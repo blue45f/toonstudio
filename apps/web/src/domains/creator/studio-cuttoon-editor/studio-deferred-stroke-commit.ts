@@ -1,3 +1,4 @@
+import { planStudioDeferredStrokeHistoryPrefixes } from "./studio-deferred-stroke-history-prefix";
 import { normalizeStudioProceduralSourceTransition, normalizeStudioProceduralDocumentTransition, studioAuthoringDocumentError } from "./studio-procedural-source-transition";
 import { registerStudioPendingStrokeCommitFlusher } from "./studio-pending-stroke-commit-flusher";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
@@ -692,19 +693,9 @@ export function createStudioDeferredStrokeCommitEngine(
     }
     let accIndex = finalIndex - 1;
     let previousPages = normalizedBasePages;
+    const snapshotAt = planStudioDeferredStrokeHistoryPrefixes(finalPages, batch.pageId, batch.strokes);
     for (let kept = 1; kept <= batch.strokes.length; kept += 1) {
-      const dropped = new Set(batch.strokes.slice(kept).map((stroke) => stroke.id));
-      const snapshot =
-        dropped.size === 0
-          ? finalPages
-          : finalPages.map((page) =>
-              page.id === batch.pageId
-                ? {
-                    ...page,
-                    elements: page.elements.filter((element) => !dropped.has(element.id)),
-                  }
-                : page
-            );
+      const snapshot = snapshotAt(kept);
       const appended = appendStudioPagesHistorySnapshot(accHistory, accIndex, snapshot);
       recordStudioHistoryTransition({
         mutationKind: "elements.commit",

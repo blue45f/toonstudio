@@ -17,7 +17,7 @@ describe("Studio live dynamic brush integration boundary", () => {
     const surfaceStart = source("../studio-cuttoon-editor/studio-live-surface-start.ts");
     const pointerStart = surfaceStart.slice(
       surfaceStart.indexOf("const wetInkOverlayStarted ="),
-      surfaceStart.indexOf("liveRetainedMediaDraftDirectRef.current = retainedMediaDirect"),
+      surfaceStart.indexOf("gpuLiveInkPinnedRef.current ="),
     );
     expect(pointerStart).toContain(
       "liveDynamicBrushOverlayRendererRef.current.begin(next).status === \"started\"",
@@ -26,9 +26,10 @@ describe("Studio live dynamic brush integration boundary", () => {
     expect(pointerStart).toContain(
       'liveDynamicBrushDraftDirectRef.current = strokeSurfaceRoute.kind === "dynamic"',
     );
-    expect(pointerStart).toContain("|| dynamicBrushDirect");
-    expect(pointerStart).toContain("|| wetInkOverlayStarted");
-    expect(pointerStart).toContain("|| retainedMediaDirect");
+    expect(pointerStart).toContain("retainedMediaAdmitted: retainedMediaDirect");
+    expect(pointerStart).toContain('liveRetainedMediaDraftDirectRef.current = strokeSurfaceRoute.kind === "retained-media"');
+    expect(pointerStart).toContain('liveWetInkDraftDirectRef.current = strokeSurfaceRoute.kind === "wet-ink"');
+    expect(pointerStart).toContain('const direct = strokeSurfaceRoute.kind !== "konva"');
 
     const flush = page.slice(
       page.indexOf("const flushDirectLiveDraft ="),

@@ -253,7 +253,7 @@ describe("유화 painter의 스냅샷 타일 수명", () => {
   });
 });
 
-it("안료 영역만 읽되 이전 활성 미리보기 타일과 혼색 호출을 보존한다", () => {
+it("활성 표면 초기화는 호스트가 맡고 혼색 기여분만 제한해서 읽는다", () => {
   const { created, painter, target } = setup();
   Object.assign(target.context, { getContextAttributes: () => ({ alpha: true }) });
   Object.assign(target.context, { clearRect: vi.fn() });
@@ -264,7 +264,7 @@ it("안료 영역만 읽되 이전 활성 미리보기 타일과 혼색 호출�
   });
   painter.paint(target.context, paintInput(), "stroke-1", surface, null, true);
   expect(created[1]?.reads.at(-1)).toEqual({ x: 17, y: 17, width: 6, height: 6, revision: 11 });
-  expect(target.context.clearRect).toHaveBeenCalledWith(8, 8, 24, 24);
+  expect(target.context.clearRect).not.toHaveBeenCalled();
   expect(target.puts.at(-1)).toMatchObject({ x: 17, y: 17 });
   expect(paintStudioOilRibbonCarrier).toHaveBeenCalledTimes(2);
   vi.mocked(paintStudioOilRibbonCarrier).mockReset();

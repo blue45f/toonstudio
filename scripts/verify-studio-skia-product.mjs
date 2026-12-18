@@ -20,7 +20,12 @@ async function gpuReady(count) {
   assert.equal(await page.locator('[data-studio-skia-document-surface]').count(), 1);
 }
 async function viewTool(id) {
-  await page.getByRole('button', { name: '전체 도구', exact: true }).click();
+  const railTrigger = page.getByRole('button', { name: '전체 도구', exact: true }).filter({ visible: true });
+  if (await railTrigger.count()) await railTrigger.click();
+  else {
+    await page.locator('[data-studio-clarity-menu-trigger="true"]').filter({ visible: true }).click();
+    await page.getByText('모든 도구', { exact: true }).filter({ visible: true }).click();
+  }
   const catalog = page.getByRole('dialog', { name: '전체 도구', exact: true });
   await catalog.getByRole('searchbox', { name: '전체 도구 검색', exact: true }).fill(id);
   await catalog.locator(`[data-studio-catalog-tool-id="${id}"]`).click();
@@ -28,17 +33,17 @@ async function viewTool(id) {
 try {
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'ko-KR' });
   page.on('pageerror', error => report.errors.push(error.message));
-  await page.goto(new URL('/studio/canvas', origin).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const editorUrl = new URL('/studio/canvas', origin);
+  // 테스트용 로컬 방을 고정하여 첫 저장 때 자동으로 방을 발급하는 내비게이션과 경합하지 않는다.
+  editorUrl.searchParams.set('room', 'work-instant-skia-product-qa');
+  editorUrl.searchParams.set('startTool', 'draw');
+  await page.goto(editorUrl.href, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.locator('[data-studio-editor="true"]').waitFor({ timeout: 60000 });
   for (const name of ['나중에', '닫기', '빈 캔버스', '확인']) {
     const button = page.getByRole('button', { name, exact: true }).first();
     if (await button.isVisible()) await button.click({ timeout: 1500 }).catch(() => undefined);
   }
   await page.keyboard.press('Escape');
-  // 새 문서의 시작 안내에서 실제 사용자가 고르는 그리기 동작을 먼저 완료한다.
-  const startDrawing = page.locator('[data-canvas-start-mode="draw"]');
-  await startDrawing.waitFor({ state: 'visible', timeout: 15000 });
-  await startDrawing.click();
   await expect(page.locator('[data-studio-cinematic-canvas-welcome="true"]')).toHaveCount(0);
   const pen = page.locator('[data-studio-rail-tool-id="pen"]');
   await expect(pen).toBeEnabled({ timeout: 45000 }); await pen.click();
@@ -67,11 +72,28 @@ try {
   await expect(host).toHaveAttribute('data-studio-konva-document-shadow', 'unmounted');
   const selectRail = page.locator('[data-studio-rail-tool-id="select"]');
   if (await selectRail.isVisible()) await selectRail.click(); else await viewTool('select');
-  // 선택 도구로 바뀌면 도구 옵션 높이도 달라지므로 현재 캔버스 위치에서 같은 획을 선택한다.
-  const selectionBounds = await page.locator('.konvajs-content').boundingBox();
-  assert(selectionBounds, '선택 도구의 실제 캔버스 위치를 확인하지 못했습니다');
-  await page.mouse.click(selectionBounds.x + selectionBounds.width * 0.4, selectionBounds.y + 165);
-  await expect(page.locator('[data-studio-selection-badge="true"]')).toBeVisible();
+  // 도구 옵션이 바뀌면 Stage의 스크롤 원점도 움직일 수 있다. 표시된 첫 획의 픽셀을 직접 찾는다.
+  await gpuReady(3);
+  const inkPoint = await page.locator('[data-studio-skia-document-surface]').evaluate(surface => {
+    const probe = document.createElement('canvas');
+    probe.width = surface.width;
+    probe.height = surface.height;
+    const context = probe.getContext('2d', { willReadFrequently: true });
+    if (!context) return null;
+    const x = Math.floor(surface.width * 0.4);
+    context.drawImage(surface, 0, 0);
+    const { data } = context.getImageData(x, 0, 1, surface.height);
+    const box = surface.getBoundingClientRect();
+    const firstAlpha = Array.from({ length: surface.height }, (_, row) => data[row * 4 + 3])
+      .findIndex(alpha => alpha > 200);
+    return firstAlpha < 0 ? null : {
+      x: box.left + (x + 0.5) * box.width / surface.width,
+      y: box.top + (firstAlpha + 0.5) * box.height / surface.height,
+    };
+  });
+  assert(inkPoint, '선택할 원고 획을 GPU 화면에서 찾지 못했습니다');
+  await page.mouse.click(inkPoint.x, inkPoint.y);
+  await expect(page.getByText('1개 선택', { exact: true })).toBeVisible();
   await gpuReady(3);
   await expect(host).toHaveAttribute('data-studio-konva-document-shadow', 'unmounted');
   await expect(page.locator('[data-studio-document-renderer="skia-canvaskit-document-webgl2"]')).toBeVisible();
@@ -80,7 +102,7 @@ try {
   await gpuReady(3);
   await expect(host).toHaveAttribute('data-studio-konva-document-shadow', 'unmounted');
   await viewTool('zoom');
-  await page.getByRole('button', { name: '캔버스 실제 픽셀 100%', exact: true }).click();
+  await page.getByRole('button', { name: '캔버스 확대율 200퍼센트', exact: true }).click();
   await gpuReady(3);
   await expect(page.locator('[data-studio-skia-document-surface]')).toHaveAttribute('data-studio-skia-compiled-items', '0');
   await page.getByRole('button', { name: '보기 도구 닫기', exact: true }).click();

@@ -238,6 +238,8 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
   type PictureBatch = { items: readonly SkiaDocumentItem[]; picture: SkPicture; bytes: number };
   let frameBatches: PictureBatch[] = [];
   let previousItems: readonly SkiaDocumentItem[] = [];
+  let itemPictureBytes = 0;
+  let compositePictureBytes = 0;
   let presentedItems: readonly SkiaDocumentItem[] = [];
   let presentedLayout: string | null = null;
   let presentedRevision: object | null = null;
@@ -252,8 +254,11 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
     && keys.every((key, index) => key.id === items[index]?.id && key.token === itemTokens.get(items[index]!.revision));
   // Snapshot descriptors must not retain previous raw point arrays or compiled dab buffers.
   const snapshots: Array<{ layout: string; keys: readonly SnapshotKey[]; image: Image; bytes: number }> = [];
-  const sameItems = (a: readonly SkiaDocumentItem[], b: readonly SkiaDocumentItem[]) => a.length === b.length
-    && a.every((item, index) => item.id === b[index]?.id && item.revision === b[index]?.revision);
+  const startsWithItems = (items: readonly SkiaDocumentItem[], prefix: readonly SkiaDocumentItem[]) =>
+    items.length >= prefix.length && prefix.every((item, index) =>
+      item.id === items[index]?.id && item.revision === items[index]?.revision);
+  const sameItems = (a: readonly SkiaDocumentItem[], b: readonly SkiaDocumentItem[]) =>
+    a.length === b.length && startsWithItems(a, b);
   const clearSnapshots = () => { for (const snapshot of snapshots) safeDelete(snapshot.image); snapshots.length = 0; };
   let disposed = false; let failure: string | null = null; let running = false;
   type Pending = { frame: SkiaDocumentFrame; resolve: (receipt: SkiaDocumentReceipt) => void };
@@ -264,7 +269,7 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
     for (const batch of frameBatches) safeDelete(batch.picture);
     frameBatches = [];
     for (const entry of cache.values()) safeDelete(entry.picture);
-    cache.clear(); previousItems = [];
+    cache.clear(); previousItems = []; itemPictureBytes = 0; compositePictureBytes = 0;
   };
   // Failure is terminal: release resources even while recovery UI stays mounted.
   // Subsequent dispose and device-loss callbacks are intentionally idempotent.
@@ -310,14 +315,19 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
   function compile(frame: SkiaDocumentFrame): { items: number; batches: number } {
     const shape = `${frame.documentWidth}:${frame.documentHeight}`;
     if (documentShape !== shape) { clearPictures(); documentShape = shape; }
-    const same = frame.items.length === previousItems.length && frame.items.every((item, index) =>
-      item.id === previousItems[index]?.id && item.revision === previousItems[index]?.revision);
-    if (same) return { items: 0, batches: 0 };
+    const prefixMatches = startsWithItems(frame.items, previousItems);
+    if (prefixMatches && frame.items.length === previousItems.length) return { items: 0, batches: 0 };
+    // 기존 획이 그대로인 경우 완료된 배치는 보존하고 새 획과 끝의 미완성 배치만 준비한다.
+    const itemStart = prefixMatches ? previousItems.length : 0;
+    const batchStart = Math.floor(itemStart / SKIA_DOCUMENT_PICTURE_BATCH_SIZE);
     const next = new Map<string, { revision: object; picture: SkPicture; bytes: number }>();
-    const allocated: SkPicture[] = []; let compiled = 0; let bytes = 0;
+    const allocated: SkPicture[] = [];
+    let compiled = 0;
+    let itemBytes = prefixMatches ? itemPictureBytes : 0;
     const bounds = [0, 0, frame.documentWidth, frame.documentHeight];
     try {
-      for (const item of frame.items) {
+      for (let index = itemStart; index < frame.items.length; index++) {
+        const item = frame.items[index]!;
         let entry = cache.get(item.id);
         if (!entry || entry.revision !== item.revision) {
           const recorder = new ck!.PictureRecorder();
@@ -357,14 +367,17 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
             entry = { revision: item.revision, picture, bytes: picture.approximateBytesUsed() }; compiled++;
           } finally { recorder.delete(); }
         }
-        bytes += entry.bytes;
-        if (bytes > budget) throw new Error("GPU document picture budget exceeded; original document preserved");
+        itemBytes += entry.bytes;
+        if (itemBytes > budget) throw new Error("GPU document picture budget exceeded; original document preserved");
         next.set(item.id, entry);
       }
       // Append changes only its bounded composite batch, not one document-wide picture.
-      const batches: PictureBatch[] = [];
+      const batches: PictureBatch[] = frameBatches.slice(0, batchStart);
+      let batchBytes = prefixMatches
+        ? compositePictureBytes - (frameBatches[batchStart]?.bytes ?? 0)
+        : 0;
       let compiledBatches = 0;
-      for (let offset = 0; offset < frame.items.length; offset += SKIA_DOCUMENT_PICTURE_BATCH_SIZE) {
+      for (let offset = batchStart * SKIA_DOCUMENT_PICTURE_BATCH_SIZE; offset < frame.items.length; offset += SKIA_DOCUMENT_PICTURE_BATCH_SIZE) {
         const items = frame.items.slice(offset, offset + SKIA_DOCUMENT_PICTURE_BATCH_SIZE);
         const previous = frameBatches[batches.length];
         let batch = previous;
@@ -372,21 +385,30 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
           const recorder = new ck!.PictureRecorder();
           try {
             const target = recorder.beginRecording(bounds, true);
-            for (const item of items) target.drawPicture(next.get(item.id)!.picture);
+            for (const item of items) {
+              const entry = next.get(item.id) ?? cache.get(item.id);
+              if (!entry) throw new Error("GPU document picture is missing");
+              target.drawPicture(entry.picture);
+            }
             const picture = recorder.finishRecordingAsPicture(); allocated.push(picture);
             batch = { items, picture, bytes: picture.approximateBytesUsed() }; compiledBatches++;
           } finally { recorder.delete(); }
         }
-        bytes += batch.bytes;
-        if (bytes > budget) throw new Error("GPU document composite budget exceeded");
+        batchBytes += batch.bytes;
+        if (itemBytes + batchBytes > budget) throw new Error("GPU document composite budget exceeded");
         batches.push(batch);
       }
-      for (let index = 0; index < frameBatches.length; index++) {
+      for (let index = batchStart; index < frameBatches.length; index++) {
         if (batches[index] !== frameBatches[index]) safeDelete(frameBatches[index]!.picture);
       }
       frameBatches = batches;
-      for (const [id, old] of cache) if (next.get(id) !== old) safeDelete(old.picture);
-      cache.clear(); for (const [id, value] of next) cache.set(id, value);
+      if (!prefixMatches) {
+        for (const [id, old] of cache) if (next.get(id) !== old) safeDelete(old.picture);
+        cache.clear();
+      }
+      for (const [id, value] of next) cache.set(id, value);
+      itemPictureBytes = itemBytes;
+      compositePictureBytes = batchBytes;
       previousItems = [...frame.items]; return { items: compiled, batches: compiledBatches };
     } catch (cause) {
       for (const picture of allocated) safeDelete(picture);
@@ -400,7 +422,7 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
       && surface !== null && canvas.width === surfaceWidth && canvas.height === surfaceHeight;
     const unchanged = backingValid && presentedLayout === layout && sameItems(presentedItems, frame.items);
     const appended = backingValid && presentedLayout === layout && frame.items.length > presentedItems.length
-      && presentedItems.every((item, index) => item.id === frame.items[index]?.id && item.revision === frame.items[index]?.revision);
+      && startsWithItems(frame.items, presentedItems);
     const canRestoreSnapshot = backingValid && surfaceWidth === Math.ceil(frame.width * frame.dpr)
       && surfaceHeight === Math.ceil(frame.height * frame.dpr);
     const restoreIndex = canRestoreSnapshot ? snapshots.findIndex((snapshot) => snapshot.layout === layout && snapshotMatches(snapshot.keys, frame.items)) : -1;
@@ -446,7 +468,7 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
     return { status: "presented", revision: frame.revision, stats: {
       compiledItems: compiled.items, compiledBatches: compiled.batches, cachedBatches: frameBatches.length,
       cachedItems: cache.size, paintedItems, presentation,
-      pictureBytes: [...cache.values()].reduce((sum, item) => sum + item.bytes, frameBatches.reduce((sum, batch) => sum + batch.bytes, 0)),
+      pictureBytes: itemPictureBytes + compositePictureBytes,
       retainedSnapshotBytes: snapshots.reduce((sum, item) => sum + item.bytes, 0),
       gpuCacheBytes: Number.isFinite(gpuBytes) ? gpuBytes : null,
       imageTextureBytes: imageCache.bytes, cachedImages: imageCache.size,

@@ -20,7 +20,6 @@ import {
   resolveStudioRetainedEraserRenderInputIncremental,
   resolveStudioRetainedHighlighterTapInput,
   resolveStudioRetainedPencilRenderInputIncremental,
-  sameStudioNumberPrefix,
   sameStudioNumberSeries,
   syncCopiedNumberSeries,
   type StudioRetainedPointStreamCursor,
@@ -29,6 +28,7 @@ import { resolveStudioBrushRuntimeProgramSet } from "../brush/studio-brush-compo
 import { resolveStudioCalligraphyRenderTip } from "../brush/studio-calligraphy-nib-profile";
 import { planStudioCalligraphyRibbon } from "../brush/studio-calligraphy-ribbon";
 import { studioOilFamilyPlanFields } from "../brush/studio-fluid-paint-reference";
+import { resolveStudioOilRetainedPrograms } from "../brush/studio-oil-commit-cache";
 import { studioLiveVisibleTapDocumentRadius } from "../brush/studio-live-visible-tap";
 import {
   StudioOilRibbonCarrierPlanner,
@@ -665,31 +665,14 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         : planOilBrushDabs(planInput);
       if (dabs.length === 0) return true;
       const radiusPx = oilRadiusMean(dabs);
-      const basePrograms = studioOilRibbonProgramsForBrush(
+      // Rebuilding pending oil strokes must use the same stable bristle geometry as their
+      // flattened previews and the canonical document. Reattach/replay is not a new stroke.
+      const programs = resolveStudioOilRetainedPrograms(studioOilRibbonProgramsForBrush(
         brush,
         fxBrushSeedFromKey(element.id),
         runtimeEnginePrograms?.oil,
-      );
-      // Use fixed-anchor banding and frozen rest-radius anchor during live draft appends so prior runs remain stable.
-      const programs = target === this.activeContext
-        ? {
-            ...basePrograms,
-            ...(basePrograms?.bristlePhysics?.enabled
-              ? {
-                  bristlePhysics: {
-                    ...basePrograms.bristlePhysics,
-                    restRadiusAnchor: "settled-prefix-v2" as const,
-                  },
-                }
-              : {}),
-            bristleBanding: "fixed-anchor-v2" as const,
-          }
-        : basePrograms;
-      const reusedDabs = active.oilPlanner?.reusedDabs ?? 0;
-      const canPatchDirtyTiles = target === this.activeContext && !finalizeOil && this.oilUnderlay.hasProvider()
-        && active.paintedOilPasses > 0 && prefixKept && reusedDabs > 16 && dabs.length >= reusedDabs
-        && sameStudioNumberPrefix(element.pressures, active.paintedOilPressures);
-      if (target === this.activeContext && !canPatchDirtyTiles) {
+      ));
+      if (target === this.activeContext) {
         clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
       }
       const carrier = active.oilCarrierPlanner
@@ -700,10 +683,9 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         points: dabs, radiusPx,
         paddingRadiusPx: oilMaxPaddingRadius(dabs, radiusPx),
       };
-      const dirtyPoints = canPatchDirtyTiles ? dabs.slice(Math.max(0, reusedDabs - 16)) : undefined;
       try {
         if (!this.surface || !this.oilUnderlay.paint(context, paintInput, element.id,
-          this.surface, this.settledCanvas, target === this.activeContext, dirtyPoints)) {
+          this.surface, this.settledCanvas, target === this.activeContext)) {
           paintStudioOilRibbonCarrier(context as unknown as StudioOilRibbonPaintContext,
             { ...paintInput, skipDestinationReadback: true });
         }

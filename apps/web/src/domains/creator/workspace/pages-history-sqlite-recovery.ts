@@ -295,6 +295,8 @@ export class StudioPagesHistorySqliteRecovery implements StudioPagesHistoryRecov
     const rows = await this.#database.listJournalEntries(this.#projectId);
     const parsedRows = new Map<number, ValidatedSqliteHistoryEntry>();
     for (const row of rows) {
+      // A verified snapshot is the recovery frontier; older payloads cannot participate.
+      if (checkpoint && row.seq <= checkpoint.stored.sequence) continue;
       const parsed = parseStoredEntry(row.payload, row.crc32, this.#identity, null);
       if (parsed && parsed.stored.sequence === row.seq) parsedRows.set(row.seq, parsed);
     }

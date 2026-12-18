@@ -4,14 +4,12 @@
  *
  * 증명하는 것
  * 1. 종이(Konva 스테이지)가 있다 — 없으면 즉시 FAIL, 조용히 통과하지 않는다.
- * 2. 입력 점 수 vs 커밋 점 수 — SQLite 자동저장(verify-studio-brushes.mts persistedStudioDocument 와 같은
- *    훅)에서 커밋 획의 points 를 읽어 디스패치한 pointermove 수와 허용오차 안인지. 입력 단계 거리 필터
+ * 2. 입력 점 수 vs 커밋 점 수 — 제품의 OPFS/SQLite 자동저장에서 커밋 획의 points 를 읽어 디스패치한 pointermove 수와 허용오차 안인지. 입력 단계 거리 필터
  *    (sampleSpacing, studio-brush.ts strokeSampleDistanceForBrushFamily)를 감안해 기대치 =
  *    min(디스패치 수, *디스패치한 제스처* 경로길이(문서 단위)/sampleSpacing). 경로길이는 커밋 점이 아니라
  *    제스처 기하에서 잰다(커밋 점으로 재면 꼬리가 잘려도 자기 자신을 통과시킨다). 같은 이유로 커밋 경로
- *    길이 자체도 디스패치 길이의 ±15% 안이어야 한다(committed-path-length). 훅을 못 읽는 환경(preview
- *    빌드엔 /src 가 없다)에서는 inputDeliveryRatio(관측/디스패치 pointermove) ≥ 0.95 로 대체하고
- *    committedSource 에 그렇게 표기한다.
+ *    길이 자체도 디스패치 길이의 ±15% 안이어야 한다(committed-path-length). 저장된 획을 읽지 못하면
+ *    입력 수신율이 높아도 커밋 검증은 실패다.
  * 3. pointerup 뒤 미완 획 0 — 커밋 300ms 후와 900ms 후 캡처가 같고(더 그려지는 것이 없다), 자동저장 문서의
  *    draw 요소가 정확히 1개다. 앱은 라이브/드래프트 획을 DOM 에 노출하지 않으므로 이 두 증거로 판정한다.
  * 4. 라이브 vs 커밋 픽셀 패리티 — 제스처 전반부(버튼 다운) 캡처와 커밋 캡처를 전반부 경로 경계상자 영역에서만
@@ -46,8 +44,10 @@ import { pathToFileURL } from "node:url";
 import { chromium, type Browser, type CDPSession, type Locator, type Page } from "playwright";
 
 import { STUDIO_CANVAS_WIDTH } from "../apps/web/src/domains/creator/canvas/studio-canvas-constants";
+import { studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
 
 import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview-fixture.mjs";
+import { readDurableStudioAutosaveDocument, readDurableStudioAutosaveError } from "./lib/studio-verify-durable-autosave.mjs";
 import {
   findFreePort,
   spawnVitePreview,
@@ -103,21 +103,14 @@ const FRAME_P95_BUDGET_MS = 33.4; // 프레임시간 p95 — 헤드리스/SwiftS
 // 회귀 신호는 "수십 건" 단위이므로 6 이 노이즈와 회귀를 가르는 선이다. 환경변수로 조정 가능.
 const LONG_TASK_MAX = Number(process.env.TOONSPECTRUM_LONG_STROKE_LONG_TASK_MAX ?? "6") || 6;
 const HEAP_GROWTH_MAX_BYTES = 64 * 1024 * 1024; // 해제 후 힙 증가 상한
-const COMMIT_READ_TIMEOUT_MS = 8_000; // 커밋 획이 SQLite 자동저장에 나타날 때까지 폴링 상한
+const COMMIT_READ_TIMEOUT_MS = 8_000; // 커밋 획이 내구성 자동저장에 나타날 때까지 폴링 상한
 /** 개발 서버에서 API(:4001)가 없을 때 나는 선택적 루프백 실패 — 게이트 결함이 아니다. */
 const EXPECTED_DEV_NOISE =
   /\/api\/(?:studio-ai\/status|kmas\/merge-on-access|analytics\/traffic\/)|socket\.io/u;
-// 직접 띄운 production preview의 개발 모듈 404만 fallback 진단이다. API 오류·다른 상태는 실패한다.
-const PREVIEW_DEV_MODULE_NOISE =
-  /^Failed to load resource: the server responded with a status of 404 \(Not Found\) @ http:\/\/[^/]+\/src\/domains\/creator\/(?:brush\/studio-brush-catalog|studio-autosave(?:-sqlite-store)?)\.ts$/u;
 /** WebGPU 검증 경고(console.warning) — 실패 원인 진단용으로 센다. */
 const GPU_VALIDATION_WARNING = /is invalid due to a previous error|WebGPU|GPUDevice/u;
-/** 개발 서버가 /src 로 서빙하는 모듈 — 페이지 안에서 import 해 stale-dist 없이 카탈로그·자동저장을 읽는다. */
-const DEV_MODULES = {
-  catalog: "/src/domains/creator/brush/studio-brush-catalog.ts",
-  autosave: "/src/domains/creator/studio-autosave.ts",
-  sqliteStore: "/src/domains/creator/storage/autosave-sqlite-store.ts",
-} as const;
+/** 개발 서버 카탈로그. 운영 미리보기에서는 실행자가 고정한 실제 카탈로그 값을 사용한다. */
+const DEV_CATALOG_MODULE = "/src/domains/creator/brush/studio-brush-catalog.ts";
 
 interface Box { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 interface Point { readonly x: number; readonly y: number }
@@ -446,8 +439,8 @@ async function selectBrush(
 }
 
 /** 브러시 결정: env → dev 서버 전체 카탈로그 → preview env fallback. */
-async function resolveBrush(page: Page): Promise<BrushChoice> {
-  const catalog = await page.evaluate(async ({ wantedId, wantedName, modulePath }) => {
+async function resolveBrush(page: Page, devSourceAvailable: boolean): Promise<BrushChoice> {
+  const catalog = devSourceAvailable ? await page.evaluate(async ({ wantedId, wantedName, modulePath }) => {
     try {
       const module = await import(/* @vite-ignore */ modulePath) as unknown as {
         STUDIO_LISTED_ALL_BRUSH_CATALOG_ITEMS: ReadonlyArray<{
@@ -469,7 +462,7 @@ async function resolveBrush(page: Page): Promise<BrushChoice> {
     } catch {
       return null;
     }
-  }, { wantedId: BRUSH_ID_ENV, wantedName: BRUSH_NAME_ENV, modulePath: DEV_MODULES.catalog });
+  }, { wantedId: BRUSH_ID_ENV, wantedName: BRUSH_NAME_ENV, modulePath: DEV_CATALOG_MODULE }) : null;
   if (catalog) return { ...catalog, source: "catalog" };
   if (BRUSH_NAME_ENV) return {
     id: BRUSH_ID_ENV,
@@ -772,54 +765,33 @@ async function diffShots(page: Page, a: string, b: string, regions: Record<strin
   }, { left: a, right: b, areas: regions, threshold: PIXEL_DELTA_THRESHOLD });
 }
 
-/**
- * 커밋 획을 SQLite 자동저장에서 읽는다(verify-studio-brushes.mts persistedStudioDocument 의 dev 포트:
- * dist 매니페스트 대신 /src 모듈을 페이지 안에서 import). preview 빌드(/src 없음)에서는 null.
- */
+/** dev 서버와 프로덕션 미리보기 모두 제품과 같은 내구성 저장소에서 읽는다. */
 async function readCommittedStroke(page: Page): Promise<CommittedStroke | null> {
   const deadline = Date.now() + COMMIT_READ_TIMEOUT_MS;
-  let latest: CommittedStroke | null = null;
+  const key = studioAutosaveKey({});
   while (Date.now() < deadline) {
-    latest = await page.evaluate(async (modules) => {
-      try {
-        const [autosave, store] = await Promise.all([
-          import(/* @vite-ignore */ modules.autosave) as unknown as
-            Promise<{ studioAutosaveKey(input: Record<string, never>): string }>,
-          import(/* @vite-ignore */ modules.sqliteStore) as unknown as
-            Promise<{ acquireStudioAutosaveSqliteStore(): Promise<{
-              read(key: string): Promise<{ state: string; payload?: unknown } | null>;
-            }> }>,
-        ]);
-        const stored = await (await store.acquireStudioAutosaveSqliteStore()).read(autosave.studioAutosaveKey({}));
-        if (stored?.state !== "snapshot" || !stored.payload || typeof stored.payload !== "object") {
-          return { drawCount: 0, points: [], sampleSpacing: null, pendingStrokeDurability: null };
-        }
-        const payload = stored.payload as {
-          currentPageId?: unknown; pagesList?: Array<{ id?: unknown; elements?: unknown[] }>;
-          pendingStrokeDurability?: unknown;
-        };
-        const pageRecord = payload.pagesList?.find((entry) => entry.id === payload.currentPageId)
-          ?? payload.pagesList?.[0];
-        const draws = (pageRecord?.elements ?? []).filter((element): element is Record<string, unknown> =>
-          Boolean(element) && typeof element === "object" && (element as Record<string, unknown>).type === "draw");
-        const first = draws[0];
-        const points = Array.isArray(first?.points)
-          ? first.points.filter((value): value is number => typeof value === "number" && Number.isFinite(value))
-          : [];
-        const spacing = first?.sampleSpacing;
-        return {
-          drawCount: draws.length, points,
-          sampleSpacing: typeof spacing === "number" && Number.isFinite(spacing) ? spacing : null,
-          pendingStrokeDurability: payload.pendingStrokeDurability ?? null,
-        };
-      } catch {
-        return null;
-      }
-    }, DEV_MODULES);
-    if (latest === null || latest.drawCount > 0) return latest;
+    const saved = await readDurableStudioAutosaveDocument(page, key);
+    const record = saved?.pagesList.find((entry) => entry.id === saved.currentPageId)
+      ?? saved?.pagesList[0];
+    const draws = (record?.elements ?? []).filter((element): element is Record<string, unknown> =>
+      Boolean(element) && typeof element === "object" && (element as Record<string, unknown>).type === "draw");
+    const first = draws[0];
+    if (saved && first) {
+      const { pendingStrokeDurability } = JSON.parse(saved.raw) as { pendingStrokeDurability?: unknown };
+      return {
+        drawCount: draws.length,
+        points: Array.isArray(first.points)
+          ? first.points.filter((point): point is number => typeof point === "number" && Number.isFinite(point))
+          : [],
+        sampleSpacing: typeof first.sampleSpacing === "number" && Number.isFinite(first.sampleSpacing)
+          ? first.sampleSpacing
+          : null,
+        pendingStrokeDurability: pendingStrokeDurability ?? null,
+      };
+    }
     await page.waitForTimeout(100);
   }
-  return latest;
+  return null;
 }
 
 function pathLength(points: readonly number[]): number {
@@ -879,7 +851,10 @@ async function main(): Promise<void> {
   const preview = SPAWN_PREVIEW
     ? await (async () => {
         const port = await findFreePort({ unavailableMessage: "could not reserve preview port" });
-        const child = spawnVitePreview({ port, runner: "node-vite-bin", logPath: join(OUT_DIR, "preview.log") });
+        const child = spawnVitePreview({
+          port, runner: "node-vite-bin", logPath: join(OUT_DIR, "preview.log"),
+          outDir: process.env.TOONSPECTRUM_VERIFY_DIST?.trim() || undefined,
+        });
         const origin = `http://127.0.0.1:${port}/`;
         await waitForServer(origin, { maxAttempts: 100, pollIntervalMs: 100, requestInit: { redirect: "manual" } });
         return { child, studioUrl: `${origin}studio/canvas` };
@@ -928,8 +903,7 @@ async function main(): Promise<void> {
       if (!text) return;
       rawConsoleErrors.push(text);
       if (offlineApi.isExpectedConsole(message.text(), message.location().url)) return;
-      const expected = EXPECTED_DEV_NOISE.test(text)
-        || (preview && message.location().url.startsWith(`${new URL(studioUrl).origin}/`) && PREVIEW_DEV_MODULE_NOISE.test(text));
+      const expected = EXPECTED_DEV_NOISE.test(text);
       if (!expected) consoleErrors.push(text.slice(0, 300));
     });
     // tsx(esbuild keepNames)가 직렬화된 page.evaluate 함수에 남기는 __name 헬퍼 — 브라우저에는 없다
@@ -946,7 +920,7 @@ async function main(): Promise<void> {
     await page.locator(".konvajs-content").first().waitFor({ state: "visible", timeout: 60_000 })
       .catch(() => undefined);
     await dismissChrome(page);
-    const brush = await resolveBrush(page);
+    const brush = await resolveBrush(page, !preview);
     await activateBrushOperation(page, brush.operation);
     if (brush.name) await selectBrush(page, brush.name, brush.operation, brush.id);
     const evidenceFixture = await prepareEvidenceFixture(page);
@@ -1028,8 +1002,8 @@ async function main(): Promise<void> {
       dispatchedMoves: dispatched, observedPointerMoves: parityCounters.moves,
       coalescedSamples: parityCounters.coalesced, inputDeliveryRatio: deliveryRatio,
       committedSource: committed
-        ? "sqlite-autosave(/src import)"
-        : "unavailable (preview build?) → inputDeliveryRatio fallback",
+        ? "durable-autosave(OPFS/SQLite)"
+        : "unavailable",
       gestureLengthCss, cssToDocument, gestureLengthDocument, committedPathLength,
       committedPoints, expectedCommittedPoints: expectedPoints, sampleSpacing: committed?.sampleSpacing ?? null,
       drawCount: committed?.drawCount ?? null, pendingStrokeDurability: committed?.pendingStrokeDurability ?? null,
@@ -1070,8 +1044,8 @@ async function main(): Promise<void> {
         `committed path ${committedPathLength.toFixed(1)}doc-px vs dispatched ${gestureLengthDocument.toFixed(1)}doc-px `
         + `(±${Math.round(COMMITTED_PATH_TOLERANCE * 100)}%, css→doc ×${cssToDocument.toFixed(4)})${gpuNote}`);
     } else {
-      check("input-vs-committed-points(inputDeliveryRatio fallback)", deliveryRatio >= INPUT_DELIVERY_MIN,
-        `committed hook unavailable; inputDeliveryRatio=${deliveryRatio.toFixed(3)} (min ${INPUT_DELIVERY_MIN})`);
+      check("input-vs-committed-points", false,
+        `No persisted drawing: ${await readDurableStudioAutosaveError(page) ?? "snapshot unavailable before deadline"}`);
     }
     check("input-delivery-ratio", deliveryRatio >= INPUT_DELIVERY_MIN,
       `observed=${parityCounters.moves} coalesced=${parityCounters.coalesced} / dispatched=${dispatched}`
@@ -1080,10 +1054,8 @@ async function main(): Promise<void> {
     check("no-unfinished-strokes(pixels 300ms↔900ms)", settleRatio <= SETTLED_CHANGED_RATIO_MAX,
       `changed=${settleDiff.changedPixels}/${settleDiff.width * settleDiff.height}`
       + ` (${(settleRatio * 100).toFixed(3)}%) Δmax=${settleDiff.maxChannelDelta}`);
-    if (committed) {
-      check("no-unfinished-strokes(persisted draw count)", committed.drawCount === 1,
-        `drawCount=${committed.drawCount}${gpuNote}`);
-    }
+    check("no-unfinished-strokes(persisted draw count)", committed?.drawCount === 1,
+      `drawCount=${committed?.drawCount ?? "unavailable"}${gpuNote}`);
     const second = liveDiff.regions.secondHalf!;
     check("live-vs-committed-second-half-ink", second.changed >= INK_MIN_CHANGED_PIXELS,
       `second-half region changed=${second.changed}/${second.pixels} (min ${INK_MIN_CHANGED_PIXELS})`

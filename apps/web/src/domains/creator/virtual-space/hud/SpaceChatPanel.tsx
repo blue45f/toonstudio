@@ -24,7 +24,7 @@ export interface SpaceChatPanelProps {
   readonly typingNames: readonly string[];
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  readonly onSend: (scope: StudioVirtualSpaceChatScope, text: string) => void;
+  readonly onSend: (scope: StudioVirtualSpaceChatScope, text: string) => boolean | void;
   readonly onTyping: (scope: StudioVirtualSpaceChatScope, typing: boolean) => void;
   /** 닫을 때 월드(캔버스)로 포커스를 돌려보낸다. */
   readonly onReturnFocus?: () => void;
@@ -131,7 +131,7 @@ export const SpaceChatPanel = memo(function SpaceChatPanel({
     event.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    onSend(scope, text);
+    if (onSend(scope, text) === false) return;
     setDraft("");
     onTyping(scope, false);
     inputRef.current?.focus();

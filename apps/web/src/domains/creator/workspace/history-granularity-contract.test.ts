@@ -114,8 +114,8 @@ describe("E — 지연 커밋 배치는 획 개수만큼의 히스토리 항목�
 
     expect(expand).toContain("if (batch.strokes.length === 0) return;");
     expect(expand).toContain("if (batch.strokes.length === 1)");
-    expect(expand).toContain("batch.strokes.slice(kept).map((stroke) => stroke.id)");
-    expect(expand).toContain("page.elements.filter((element) => !dropped.has(element.id))");
+    expect(expand).toContain("planStudioDeferredStrokeHistoryPrefixes(finalPages, batch.pageId, batch.strokes)");
+    expect(expand).toContain("const snapshot = snapshotAt(kept)");
     expect(expand).toContain("appendStudioPagesHistorySnapshot(accHistory, accIndex, snapshot)");
     expect(expand).toContain("recordStudioHistoryTransition({");
     // 기준 스냅샷이 상한에 밀려 사라졌으면 펼치지 않는다(엉뚱한 상태로 점프 금지).

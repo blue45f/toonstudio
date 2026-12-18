@@ -2107,7 +2107,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   .space-request-toast,
   .space-toast,
   .space-proximity__card,
-  .space-minimap__self-ring,
+  .space-minimap__self-ring, .space-minimap__destination-ring,
   .space-interact-prompt,
   .space-popover,
   .space-mobile-reactions,

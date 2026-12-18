@@ -110,8 +110,38 @@ function boundsEqual(a: StudioShellCanvasBounds | null, b: StudioShellCanvasBoun
   );
 }
 
-/** 캔버스·패널 경계를 관찰한다. 저장 쓰기는 없다. */
-export function observeStudioShellCanvasBounds(listener: (bounds: StudioShellCanvasBounds | null) => void): () => void {
+type CanvasBoundsListener = (bounds: StudioShellCanvasBounds | null) => void;
+interface StudioShellCanvasBoundsOwner {
+  readonly listeners: Set<CanvasBoundsListener>;
+  bounds: StudioShellCanvasBounds | null;
+  stop: () => void;
+}
+let sharedCanvasBounds: StudioShellCanvasBoundsOwner | null = null;
+
+/** 동일 작업실의 플로팅 도구는 한 번 측정한 경계를 공유한다. */
+export function observeStudioShellCanvasBounds(listener: CanvasBoundsListener): () => void {
+  if (!sharedCanvasBounds) {
+    const owner: StudioShellCanvasBoundsOwner = { listeners: new Set(), bounds: null, stop: () => undefined };
+    owner.stop = measureStudioShellCanvasBounds((next) => {
+      owner.bounds = next;
+      for (const notify of [...owner.listeners]) {
+        if (owner.listeners.has(notify)) notify(next);
+      }
+    });
+    sharedCanvasBounds = owner;
+  }
+  const owner = sharedCanvasBounds;
+  const notify: CanvasBoundsListener = (bounds) => listener(bounds);
+  owner.listeners.add(notify);
+  listener(owner.bounds);
+  return () => {
+    if (!owner.listeners.delete(notify) || owner.listeners.size > 0) return;
+    if (sharedCanvasBounds === owner) sharedCanvasBounds = null;
+    owner.stop();
+  };
+}
+
+function measureStudioShellCanvasBounds(listener: CanvasBoundsListener): () => void {
   let observed = new Set<HTMLElement>();
   let observedEditor: HTMLElement | null = null;
   let lastBounds: StudioShellCanvasBounds | null = null;
@@ -148,8 +178,12 @@ export function observeStudioShellCanvasBounds(listener: (bounds: StudioShellCan
     const inspector = editor.querySelector<HTMLElement>("#studio-inspector");
     const targets = new Set<HTMLElement>(canvases);
     if (inspector) targets.add(inspector);
-    const canvas = canvases.find((element) => clientBounds(element) !== null);
-    let bounds = canvas ? clientBounds(canvas) : null;
+    let canvas: HTMLElement | undefined;
+    let bounds: StudioShellCanvasBounds | null = null;
+    for (const candidate of canvases) {
+      bounds = clientBounds(candidate);
+      if (bounds) { canvas = candidate; break; }
+    }
     if (bounds) for (let ancestor = canvas?.parentElement; ancestor; ancestor = ancestor.parentElement) {
       const style = getComputedStyle(ancestor);
       const clipX = CLIPPED_OVERFLOW.test(style.overflowX), clipY = CLIPPED_OVERFLOW.test(style.overflowY);

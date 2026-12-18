@@ -558,6 +558,10 @@ function copyBatch(batch: StudioCanonicalWebGpuAnalyticBatch): StudioCanonicalWe
   };
 }
 
+// 이 모듈이 검증하고 깊게 동결한 계획만 복사 없이 소비한다. Worker로 복제되거나
+// 외부에서 조립한 객체는 구조가 같아도 이 증표가 없어 매번 검증한다.
+const validatedFrozenPlans = new WeakSet<StudioEngineWebGpuBrushPlan>();
+
 function freezePlan(plan: StudioEngineWebGpuBrushPlan): StudioEngineWebGpuBrushPlan {
   for (const dab of plan.dabs) {
     Object.freeze(dab.color.components);
@@ -648,7 +652,9 @@ export function adaptLoweredStudioCanonicalBrushWebGpuDabs(
         blendMode: unsupportedBlend,
       };
     }
-    return { status: "ready", plan: freezePlan(plan) };
+    freezePlan(plan);
+    validatedFrozenPlans.add(plan);
+    return { status: "ready", plan };
   } catch {
     return { status: "rejected", reason: "invalid-lowered-plan" };
   }
@@ -675,25 +681,17 @@ function snapshotFrame(
     if (!validRasterRect(rasterRect)) {
       return { status: "rejected", reason: "invalid-raster-rect" };
     }
-    if (input.update.dabs.length > maxDabs) {
-      return { status: "rejected", reason: "request-limit" };
-    }
-    const update: StudioEngineWebGpuBrushPlan = {
-      kind: input.update.kind,
-      mode: input.update.mode,
-      loweringVersion: input.update.loweringVersion,
-      strokeId: input.update.strokeId,
-      dabs: input.update.dabs.map(copyDab),
-      batches: input.update.batches.map(copyBatch),
+    const incoming = input.update;
+    if (incoming.dabs.length > maxDabs) return { status: "rejected", reason: "request-limit" };
+    const trusted = validatedFrozenPlans.has(incoming);
+    const update = trusted ? incoming : {
+      kind: incoming.kind, mode: incoming.mode, loweringVersion: incoming.loweringVersion,
+      strokeId: incoming.strokeId, dabs: incoming.dabs.map(copyDab), batches: incoming.batches.map(copyBatch),
     };
-    const plan = validatePlan(update, maxDabs);
-    if (!plan) return { status: "rejected", reason: "invalid-plan" };
-    for (const dab of plan.dabs) {
-      if (
-        dab.color.space !== STUDIO_ENGINE_WEBGPU_BRUSH_WORKING_COLOR_SPACE
-        || dab.composite.blendMode !== "normal"
-      ) return { status: "rejected", reason: "invalid-plan" };
-    }
+    const plan = trusted ? update : validatePlan(update, maxDabs);
+    if (!plan || (!trusted && plan.dabs.some((dab) => (
+      dab.color.space !== STUDIO_ENGINE_WEBGPU_BRUSH_WORKING_COLOR_SPACE || dab.composite.blendMode !== "normal"
+    )))) return { status: "rejected", reason: "invalid-plan" };
     return {
       status: "ready",
       frame: {
@@ -1164,7 +1162,7 @@ export class StudioEngineWebGpuBrushRuntime {
   private readonly onDeviceLost: ((info: GPUDeviceLostInfo) => void) | undefined;
 
   private status: StudioEngineWebGpuBrushStats["status"] = "ready";
-  private targetTexture: GPUTexture | null = null;
+  private target: { readonly texture: GPUTexture; readonly view: GPUTextureView } | null = null;
   private presentationBindGroup: GPUBindGroup | null = null;
   private instanceBuffer: GPUBuffer | null = null;
   private staging: Float32Array | null = null;
@@ -1257,10 +1255,11 @@ export class StudioEngineWebGpuBrushRuntime {
           | GPU_TEXTURE_BINDING
           | GPU_TEXTURE_COPY_SRC,
       });
+      const view = replacement.createView();
       const replacementBindGroup = this.device.createBindGroup({
         label: `Studio Engine Worker brush presentation bindings epoch ${input.resizeEpoch}`,
         layout: this.resources.presentationBindGroupLayout,
-        entries: [{ binding: 0, resource: replacement.createView() }],
+        entries: [{ binding: 0, resource: view }],
       });
       this.surface.width = input.width;
       this.surface.height = input.height;
@@ -1271,8 +1270,8 @@ export class StudioEngineWebGpuBrushRuntime {
         colorSpace: STUDIO_ENGINE_WEBGPU_BRUSH_PRESENTATION_COLOR_SPACE,
         usage: GPU_TEXTURE_RENDER_ATTACHMENT,
       });
-      safeDestroyTexture(this.targetTexture);
-      this.targetTexture = replacement;
+      safeDestroyTexture(this.target?.texture ?? null);
+      this.target = { texture: replacement, view };
       replacement = null;
       this.presentationBindGroup = replacementBindGroup;
       this.width = input.width;
@@ -1329,7 +1328,7 @@ export class StudioEngineWebGpuBrushRuntime {
       frame.update.mode === "append"
       && (!this.hasRetainedBase || !sameRasterRect(this.retainedRasterRect, frame.rasterRect))
     ) return { status: "rejected", reason: "append-without-base" };
-    if (!this.targetTexture || !this.presentationBindGroup) {
+    if (!this.target || !this.presentationBindGroup) {
       this.failClosed();
       return { status: "rejected", reason: "runtime-failed" };
     }
@@ -1339,17 +1338,10 @@ export class StudioEngineWebGpuBrushRuntime {
       if (plan.dabs.length > 0 && !instanceBuffer) {
         throw new Error("WebGPU brush instance allocation failed");
       }
-      const packed = packStudioEngineWebGpuBrushDabs(
-        plan.dabs,
-        frame.rasterRect,
-        this.width,
-        this.height,
-        this.staging ?? undefined,
-      );
-      if (!this.staging || packed.buffer !== this.staging.buffer) {
-        this.staging = new Float32Array(packed.buffer);
-      }
-      if (instanceBuffer && packed.byteLength > 0) {
+      if (instanceBuffer && this.staging) {
+        const packed = packStudioEngineWebGpuBrushDabs(
+          plan.dabs, frame.rasterRect, this.width, this.height, this.staging,
+        );
         this.device.queue.writeBuffer(
           instanceBuffer,
           0,
@@ -1365,7 +1357,7 @@ export class StudioEngineWebGpuBrushRuntime {
       const brushPass = encoder.beginRenderPass({
         label: `Studio Engine Worker RGBA16F brush request ${frame.requestSequence}`,
         colorAttachments: [{
-          view: this.targetTexture.createView(),
+          view: this.target.view,
           clearValue: { r: 0, g: 0, b: 0, a: 0 },
           loadOp: frame.update.mode === "rebuild" ? "clear" : "load",
           storeOp: "store",
@@ -1449,6 +1441,7 @@ export class StudioEngineWebGpuBrushRuntime {
     if (required === 0) return null;
     if (this.instanceBuffer && this.instanceCapacity >= required) return this.instanceBuffer;
     const capacity = nextCapacity(required, this.maxDabs);
+    const staging = new Float32Array(capacity * STUDIO_ENGINE_WEBGPU_BRUSH_INSTANCE_FLOATS);
     const replacement = this.device.createBuffer({
       label: `Studio Engine Worker rich brush instances ${capacity}`,
       size: capacity * STUDIO_ENGINE_WEBGPU_BRUSH_INSTANCE_BYTES,
@@ -1456,6 +1449,7 @@ export class StudioEngineWebGpuBrushRuntime {
     });
     safeDestroyBuffer(this.instanceBuffer);
     this.instanceBuffer = replacement;
+    this.staging = staging;
     this.instanceCapacity = capacity;
     this.instanceBufferAllocations += 1;
     return replacement;
@@ -1505,9 +1499,9 @@ export class StudioEngineWebGpuBrushRuntime {
 
   private releaseResources(): void {
     safeDestroyBuffer(this.instanceBuffer);
-    safeDestroyTexture(this.targetTexture);
+    safeDestroyTexture(this.target?.texture ?? null);
     this.instanceBuffer = null;
-    this.targetTexture = null;
+    this.target = null;
     this.presentationBindGroup = null;
     this.staging = null;
     this.instanceCapacity = 0;

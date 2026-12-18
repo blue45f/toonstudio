@@ -24,14 +24,14 @@ export function StudioMobileBrushQuickBridge({
       data-studio-mobile-brush-quick-bridge="true"
       className="mb-3 rounded-2xl border border-line bg-card/85 p-2.5"
     >
-      <div className="mb-2 flex items-center justify-between gap-2 px-1">
-        <span className="min-w-0 truncate text-xs font-semibold text-fg [word-break:keep-all]">
+      <div className="mb-2 flex flex-col gap-1.5 px-1">
+        <span className="min-w-0 text-xs font-semibold leading-snug text-fg [overflow-wrap:anywhere]">
           {savedCount === 0
             ? bt("기본 브러시는 저장 없이 바로 조절해요", "Adjust built-in brushes right away")
             : bt(`현재 브러시 · ${activeBrushName}`, `Active brush · ${activeBrushName}`)}
         </span>
         {savedCount === 0 ? (
-          <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 [word-break:keep-all]">
+          <span className="w-fit max-w-full rounded-lg border border-line bg-panel px-2 py-1 text-xs font-medium leading-snug text-fg-2 [overflow-wrap:anywhere]">
             {activeBrushName}
           </span>
         ) : null}

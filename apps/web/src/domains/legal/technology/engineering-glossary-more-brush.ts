@@ -112,8 +112,8 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like riding one taxi to the destination: switching cars midway jolts the passenger (the stroke) and muddles the fare.",
     ),
     inToonstudio: t(
-      "pointer-down에서 living-ink, hokusai, stamp, gpu, live-ink, wet-ink, dynamic, konva 순으로 첫 가능한 레인을 골라 획 끝까지 고정합니다(brush/studio-stroke-surface-route.ts, ADR-0018). 실패해도 다른 레인으로 넘기지 않고 실패를 드러냅니다. 마지막 konva 레인이 Canvas2D 커밋의 종단 경로입니다.",
-      "At pointer-down the first capable lane in the order living-ink, hokusai, stamp, gpu, live-ink, wet-ink, dynamic, konva is chosen and fixed until the stroke ends (brush/studio-stroke-surface-route.ts, ADR-0018). A failure is surfaced rather than handed to another lane. The final konva lane is the Canvas2D commit of last resort.",
+      "pointer-down에서 living-ink, hokusai, stamp, gpu, live-ink, wet-ink, retained-media, dynamic, konva 순으로 첫 가능한 레인을 골라 획 끝까지 고정합니다(brush/studio-stroke-surface-route.ts, ADR-0018). 실패해도 다른 레인으로 넘기지 않고 실패를 드러냅니다. 마지막 konva 레인이 Canvas2D 커밋의 종단 경로입니다.",
+      "At pointer-down the first capable lane in the order living-ink, hokusai, stamp, gpu, live-ink, wet-ink, retained-media, dynamic, konva is chosen and fixed until the stroke ends (brush/studio-stroke-surface-route.ts, ADR-0018). A failure is surfaced rather than handed to another lane. The final konva lane is the Canvas2D commit of last resort.",
     ),
     chapters: ["brush-render-authority", "brush-engine"],
     atlasIds: ["stroke-surface-route-pointerdown"],

@@ -439,6 +439,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
         gpuAdmitted: gpuPin,
         liveInkAdmitted: liveInkOverlayStarted,
         wetInkAdmitted: wetInkOverlayStarted,
+        retainedMediaAdmitted: retainedMediaDirect,
         dynamicAdmitted: dynamicBrushDirect,
       });
       if (strokeSurfaceRoute.kind === "living-ink") {
@@ -476,13 +477,12 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
         }
       }
       studioStrokeSurfaceRouteRef.current = strokeSurfaceRoute;
-      const direct = (strokeSurfaceRoute.kind === "konva" && (isDirectLiveDraftEl(next) || next.mode === "eraser"))
-        || strokeSurfaceRoute.kind === "living-ink" || hokusaiPinned || pixelDirect || stampDirect
-        || liveInkOverlayStarted || wetInkOverlayStarted || gpuPin || dynamicBrushDirect || retainedMediaDirect;
+      const direct = strokeSurfaceRoute.kind !== "konva"
+        || pixelDirect || isDirectLiveDraftEl(next) || next.mode === "eraser";
       liveDraftDirectRef.current = direct;
       liveStampDraftDirectRef.current = strokeSurfaceRoute.kind === "stamp";
       liveDynamicBrushDraftDirectRef.current = strokeSurfaceRoute.kind === "dynamic";
-      liveRetainedMediaDraftDirectRef.current = retainedMediaDirect;
+      liveRetainedMediaDraftDirectRef.current = strokeSurfaceRoute.kind === "retained-media";
       liveWetInkDraftDirectRef.current = strokeSurfaceRoute.kind === "wet-ink";
       gpuLiveInkPinnedRef.current = strokeSurfaceRoute.kind === "gpu";
       if (!stampDirect) liveStampOverlayRendererRef.current.resetActive();
