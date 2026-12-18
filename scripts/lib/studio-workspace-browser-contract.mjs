@@ -94,10 +94,15 @@ export async function assertStudioWorkspaceHome(page) {
   if (mobile) {
     await assertMobileWorkspaceNavigation(page, home, mainNavigation);
   } else {
-    await expect(navigation).toHaveCount(6);
+    await expect(navigation).toHaveCount(5);
     assert.deepEqual(await navigation.evaluateAll((links) => links.map((link) => new URL(link.href).pathname)),
-      ["/home", "/studio", "/production", "/discover", "/community", "/sitemap"]);
+      ["/home", "/studio", "/production", "/discover", "/community"]);
     await expect(mainNavigation.locator("button")).toHaveCount(0);
+    const supportNavigation = home.locator(".workspace-support-nav");
+    const allTools = supportNavigation.getByRole("button", { name: /^(전체|All)$/u });
+    await expect(allTools).toBeVisible();
+    await expect(allTools).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(supportNavigation.getByRole("link")).toHaveAttribute("href", "/settings");
   }
   await expect(home.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator(".vs2-bottom, .public-site-journey, video")).toHaveCount(0);
