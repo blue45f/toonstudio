@@ -1,26 +1,25 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * skill-router v3.0: Zero-Parse Binary CSR + BM25F+ + Cross-Lingual Bigram + Concave Submodular MMR
- * - SKR3 binary flat-buffer index (~1 MiB, 64-bit hash CSR dictionary + signed Int16 postings + 64-bit SimHash signatures)
- * - 4-Zone SKILL.md parser (Identity / Multi-line Positive Description / Headings & Code IDs / Negative Trigger Boundary)
- * - Korean agglutinative Josa/Eomi stemmer + Cross-Lingual KO->EN Canonical Bigram Bridge + per-(skill, term) deduplication
- * - Submodular Coverage Decay + SimHash Jaccard MMR + --cwd workspace stack fusion + on-demand --capsule digests
+ * skill-router (SKR4): Zero-Parse Binary CSR + Trigram Fuzzy Recovery + Query Negation Gate +
+ * Korean Phonetic Loanword Lattice + Hybrid Gemini Virtual Bridge + Submodular Facet-MMR + IPC Daemon.
  */
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const MAGIC_SKR3 = 0x33524b53; // "SKR3"
-const SCHEMA_VERSION = 3;
-const SHARED_TMP_BIN = '/tmp/skill-router-index.v3.bin';
+const SHARED_TMP_BIN = '/tmp/skill-router-index.csr.bin';
 const SHARED_TMP_JSON = '/tmp/skill-router-index.slim.json';
+const SHARED_TMP_CACHE = '/tmp/skill-router-parse-cache.json';
 const HOST_HOME = '/Users/hjunkim';
-const EXCLUDED_FOLDERS = new Set(['auto-skill-router', 'using-superpowers', 'find-skills']);
+const REAL_DIR = path.dirname(fs.realpathSync(__filename));
 const {
-  GEMINI_USER_SKILLS, BRAND_NAMESPACES, GENERIC_BRAND_META_RE, BIT_GENERIC_BRAND_META,
-  ALL_BRAND_MASK, STACK_RULES, MODIFIER_ANCHORS, STOP_WORDS, KO_SUFFIXES,
-  KO_CONCEPT_MAP, NEG_CLAUSE_RE, HEADING_RE, RAW_WORD_RE,
-} = require(path.join(path.dirname(fs.realpathSync(__filename)), 'skill-router-lexicon.cjs'));
+  GEMINI_VIRTUAL_CATALOG, BRAND_NAMESPACES, BIT_GENERIC_BRAND_META, ALL_BRAND_MASK,
+  STACK_RULES, FILE_EXT_SIGNALS, MODIFIER_ANCHORS, STOP_WORDS, KO_SUFFIXES,
+  KO_CONCEPT_MAP, QUERY_NEGATION_PATTERNS, NON_NEGATED_NOUNS, RAW_WORD_RE,
+} = require(path.join(REAL_DIR, 'skill-router-lexicon.cjs'));
+const {
+  createIndexer, extractTrigrams, MAGIC_SKR, SCHEMA_CSR,
+} = require(path.join(REAL_DIR, 'skill-router-indexer.cjs'));
 function canReadDir(d) { try { fs.accessSync(d, fs.constants.R_OK); return fs.statSync(d).isDirectory(); } catch { return false; } }
 function canReadFile(f) { try { fs.accessSync(f, fs.constants.R_OK); return fs.statSync(f).isFile(); } catch { return false; } }
 function align4(n) { return (n + 3) & ~3; }
@@ -36,223 +35,55 @@ function resolvePaths() {
   return {
     skillsDir,
     canScan: Boolean(skillsDir),
-    primaryBinPath: path.join(primaryAgentsDir, 'skill-index.v3.bin'),
-    sandboxBinPath: envHome !== HOST_HOME ? path.join(envHome, '.agents', 'skill-index.v3.bin') : null,
+    primaryBinPath: path.join(primaryAgentsDir, 'skill-index.csr.bin'),
+    sandboxBinPath: envHome !== HOST_HOME ? path.join(envHome, '.agents', 'skill-index.csr.bin') : null,
     primaryJsonPath: path.join(primaryAgentsDir, 'skill-index.json'),
     sandboxJsonPath: envHome !== HOST_HOME ? path.join(envHome, '.agents', 'skill-index.json') : null,
-    binCandidates: [SHARED_TMP_BIN, path.join(HOST_HOME, '.agents', 'skill-index.v3.bin'), path.join(envHome, '.agents', 'skill-index.v3.bin')],
+    primaryCachePath: path.join(primaryAgentsDir, 'skill-parse-cache.json'),
+    binCandidates: [
+      SHARED_TMP_BIN,
+      path.join(HOST_HOME, '.agents', 'skill-index.csr.bin'),
+      path.join(envHome, '.agents', 'skill-index.csr.bin'),
+    ],
   };
 }
-function hash64(str) {
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  for (let i = 0; i < str.length; i += 1) {
-    const c = str.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193);
-    h2 ^= c + 0x9e3779b9 + ((h2 << 6) >>> 0) + (h2 >>> 2);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 0x85ebca6b);
-  }
-  return [h1 >>> 0, h2 >>> 0];
-}
-function popcount32(x) {
-  let v = x - ((x >>> 1) & 0x55555555);
-  v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
-  return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
-}
-function lightEnglishStem(tok) {
-  const n = tok.length;
-  if (n <= 4 || !/^[a-z]+$/.test(tok)) return null;
-  if (tok.endsWith('ies') && n > 5) return `${tok.slice(0, -3)}y`;
-  if (tok.endsWith('ing') && n > 6) return tok.slice(0, -3);
-  if (tok.endsWith('tions') && n > 6) return tok.slice(0, -1);
-  if (tok.endsWith('es') && n > 5 && (tok.endsWith('ches') || tok.endsWith('shes') || tok.endsWith('xes') || tok.endsWith('sses'))) return tok.slice(0, -2);
-    if (tok.endsWith('s') && !tok.endsWith('ss') && !tok.endsWith('us') && !tok.endsWith('is') && tok !== 'nextjs' && tok !== 'threejs') return tok.slice(0, -1);
-  return null;
-}
-function stemKorean(word) {
-  for (let i = 0; i < KO_SUFFIXES.length; i += 1) {
-    const suf = KO_SUFFIXES[i];
-    if (word.length >= suf.length + 2 && word.endsWith(suf)) return word.slice(0, -suf.length);
-  }
-  return word;
-}
-function decomposeWord(rawWord) {
-  const primary = [];
-  const sub = [];
-  if (/[가-힣]/.test(rawWord)) {
-    const stemmed = stemKorean(rawWord);
-    if (!STOP_WORDS.has(stemmed) && stemmed.length >= 2) primary.push(stemmed);
-    if (stemmed !== rawWord && !STOP_WORDS.has(rawWord)) sub.push(rawWord);
-    if (stemmed.length >= 4) {
-      const p2 = stemmed.slice(0, 2);
-      const s2 = stemmed.slice(-2);
-      const mid = stemmed.length >= 5 ? stemmed.slice(0, -2) : null;
-      if (!STOP_WORDS.has(p2)) sub.push(p2);
-      if (!STOP_WORDS.has(s2)) sub.push(s2);
-      if (mid && mid.length >= 2 && !STOP_WORDS.has(mid)) sub.push(mid);
-    }
-    return { primary, sub };
-  }
-  const camelSplit = rawWord.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').toLowerCase();
-  const cleanFull = rawWord.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '');
-  if (cleanFull.length >= 2 && !STOP_WORDS.has(cleanFull) && !/^\d+$/.test(cleanFull)) {
-    const compact = cleanFull.replace(/[._/:-]+/g, '');
-    primary.push(cleanFull);
-    if (compact.length >= 2 && compact !== cleanFull && !STOP_WORDS.has(compact)) sub.push(compact);
-    const eStem = lightEnglishStem(cleanFull);
-    if (eStem && !STOP_WORDS.has(eStem)) sub.push(eStem);
-  }
-  const parts = camelSplit.split(/[^a-z0-9]+/).filter(Boolean);
-  for (let i = 0; i < parts.length; i += 1) {
-    const p = parts[i];
-    if (p.length >= 2 && !STOP_WORDS.has(p) && !/^\d+$/.test(p)) {
-      if (p !== cleanFull) sub.push(p);
-      const pStem = lightEnglishStem(p);
-      if (pStem && !STOP_WORDS.has(pStem)) sub.push(pStem);
-      const alphaPrefix = p.match(/^([a-z]{3,})\d+$/);
-      if (alphaPrefix && !STOP_WORDS.has(alphaPrefix[1])) sub.push(alphaPrefix[1]);
-    }
-  }
-  return { primary, sub };
-}
-function tokenizeDocumentZone(text, includeBigrams = false) {
-  const tf = new Map();
-  if (!text) return tf;
-  const matches = text.match(RAW_WORD_RE) || [];
-  const seq = [];
-  const bump = (tok, delta) => {
-    if (!tok || tok.length < 2 || STOP_WORDS.has(tok) || /^\d+$/.test(tok)) return;
-    tf.set(tok, (tf.get(tok) || 0) + delta);
-  };
-  for (let i = 0; i < matches.length; i += 1) {
-    const { primary, sub } = decomposeWord(matches[i]);
-    for (let j = 0; j < primary.length; j += 1) {
-      bump(primary[j], 1.0);
-      if (includeBigrams) seq.push(primary[j]);
-    }
-    for (let j = 0; j < sub.length; j += 1) {
-      bump(sub[j], 0.7);
-      if (includeBigrams && primary.length === 0 && j === 0) seq.push(sub[j]);
-    }
-  }
-  if (includeBigrams) {
-    for (let i = 0; i + 1 < seq.length; i += 1) {
-      const a = lightEnglishStem(seq[i]) || seq[i];
-      const b = lightEnglishStem(seq[i + 1]) || seq[i + 1];
-      if (a !== b && a.length >= 2 && b.length >= 2 && !a.includes('-') && !b.includes('-')) bump(`${a}_${b}`, 0.95);
-    }
-  }
-  return tf;
-}
-function analyzeQueryFacets(query) {
-  const normalizedQuery = query.replace(/\btam[\s,/-]+sam[\s,/-]+som\b/gi, 'tamsamsom');
-  const facets = [];
-  const rawMatches = normalizedQuery.match(RAW_WORD_RE) || [];
-  const seqForBigrams = [];
-  const seenPrimary = new Set();
-  for (let i = 0; i < rawMatches.length; i += 1) {
-    const raw = rawMatches[i];
-    if (raw.toLowerCase() === 'tamsamsom') {
-      if (!seenPrimary.has('tam_sam_som')) {
-        seenPrimary.add('tam_sam_som');
-        facets.push({ label: 'tam-sam-som', isBigram: false, isModifier: false, tokens: [['tam_sam', 1.05], ['tam', 0.92], ['sam', 0.85], ['som', 0.85]] });
-        seqForBigrams.push('tam');
-      }
-      continue;
-    }
-    const { primary, sub } = decomposeWord(raw);
-    const anchor = primary[0] || sub[0];
-    if (!anchor || seenPrimary.has(anchor)) continue;
-    seenPrimary.add(anchor);
-    const anchorLow = anchor.toLowerCase();
-    const isModifier = MODIFIER_ANCHORS.has(anchorLow);
-    const modScale = isModifier ? 0.38 : 1.0;
-    const tokenWeights = new Map();
-    const addTok = (t, w) => {
-      if (!t || t.length < 2 || STOP_WORDS.has(t) || /^\d+$/.test(t)) return;
-      const scaled = w * modScale;
-      if ((tokenWeights.get(t) || 0) < scaled) tokenWeights.set(t, scaled);
-    };
-    for (let j = 0; j < primary.length; j += 1) addTok(primary[j], 1.0);
-    for (let j = 0; j < sub.length; j += 1) addTok(sub[j], 0.86);
-    const rawLow = raw.toLowerCase();
-    let canonicalEnHead = null;
-    for (let k = 0; k < KO_CONCEPT_MAP.length; k += 1) {
-      const [ko, enList] = KO_CONCEPT_MAP[k];
-      if (anchorLow === ko || rawLow === ko || (anchorLow.length >= 3 && ko.length >= 3 && anchorLow.includes(ko))) {
-        const specificity = anchorLow === ko ? 0.92 : 0.72;
-        if (!canonicalEnHead && enList.length > 0) {
-          const head = enList[0].split('_')[0];
-          canonicalEnHead = lightEnglishStem(head) || head;
-        }
-        for (let e = 0; e < enList.length; e += 1) {
-          const w = specificity / Math.sqrt(1 + e * 0.35);
-          addTok(enList[e], w);
-          const st = lightEnglishStem(enList[e]);
-          if (st) addTok(st, w * 0.95);
-        }
-      }
-    }
-    if (tokenWeights.size > 0) {
-      facets.push({ label: anchor, isBigram: false, isModifier, tokens: Array.from(tokenWeights.entries()) });
-      if (canonicalEnHead) seqForBigrams.push(canonicalEnHead);
-      else {
-        const parts = raw.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').toLowerCase()
-          .split(/[^a-z0-9가-힣]+/).filter((p) => p.length >= 2 && !STOP_WORDS.has(p));
-        for (let p = 0; p < parts.length; p += 1) seqForBigrams.push(lightEnglishStem(parts[p]) || stemKorean(parts[p]));
-      }
-    }
-  }
-  const seenBigrams = new Set();
-  for (let i = 0; i + 1 < seqForBigrams.length; i += 1) {
-    const a = seqForBigrams[i];
-    const b = seqForBigrams[i + 1];
-    const bg = `${a}_${b}`;
-    if (a !== b && !seenBigrams.has(bg)) {
-      seenBigrams.add(bg);
-      facets.push({ label: bg, isBigram: true, isModifier: false, tokens: [[bg, 1.24]] });
-    }
-  }
-  return facets;
-}
-function readCapsuleOnDemand(filePath) {
-  try {
-    const fd = fs.openSync(filePath, 'r');
-    const buf = Buffer.allocUnsafe(6144);
-    const bytes = fs.readSync(fd, buf, 0, 6144, 0);
-    fs.closeSync(fd);
-    let body = buf.toString('utf8', 0, bytes);
-    if (body.startsWith('---')) {
-      const end = body.indexOf('\n---', 3);
-      if (end > 0) body = body.slice(end + 4);
-    }
-    const lines = body.split(/\r?\n/);
-    const picked = [];
-    for (let i = 0; i < lines.length && picked.length < 3; i += 1) {
-      const t = lines[i].trim();
-      if (/^(?:[-*]|\d+\.)\s+/.test(t)) {
-        const clean = t.replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 88);
-        if (clean.length >= 12) picked.push(clean);
-      }
-    }
-    return picked.join(' | ').slice(0, 240);
-  } catch { return ''; }
-}
+const { hash64, popcount32, lightEnglishStem, tokenizeDocumentZone, expandConceptTokens, extractQueryNegations, analyzeQueryFacets, fuzzyRecoverTerm, readCapsuleOnDemand } = require(path.join(REAL_DIR, 'skill-router-nlp.cjs'));
 function mountBinaryIndex(rawBuf) {
-  if (!rawBuf || rawBuf.length < 32) return null;
+  if (!rawBuf || rawBuf.length < 48) return null;
   const buf = (rawBuf.byteOffset & 3) === 0 ? rawBuf : Buffer.from(rawBuf);
-  if (buf.readUInt32LE(0) !== MAGIC_SKR3 || buf.readUInt32LE(4) !== SCHEMA_VERSION) return null;
+  if (buf.readUInt32LE(0) !== MAGIC_SKR || buf.readUInt32LE(4) !== SCHEMA_CSR) return null;
   const N = buf.readUInt32LE(8);
   const T = buf.readUInt32LE(12);
   const P = buf.readUInt32LE(16);
   const A = buf.readUInt32LE(20);
   const fingerprint = buf.readBigUInt64LE(24);
-  const offHashLo = 32; const offHashHi = offHashLo + 4 * T; const offPostStart = offHashHi + 4 * T; const offIdfQ = offPostStart + 4 * (T + 1); const offSkillMeta = align4(offIdfQ + 2 * T); const offSkillFlags = offSkillMeta + 4 * (N + 1); const offSigLo = offSkillFlags + 4 * N; const offSigHi = offSigLo + 4 * N; const offPostSkill = offSigHi + 4 * N; const offPostWeight = offPostSkill + 2 * P; const offArena = offPostWeight + 2 * P;
-  if (offArena + A > buf.length) return null;
+  const V = buf.readUInt32LE(32);
+  const G = buf.readUInt32LE(36);
+  const M = buf.readUInt32LE(40);
+  const VA = buf.readUInt32LE(44);
+  const offHashLo = 48;
+  const offHashHi = offHashLo + 4 * T;
+  const offPostStart = offHashHi + 4 * T;
+  const offIdfQ = offPostStart + 4 * (T + 1);
+  const offSkillMeta = align4(offIdfQ + 2 * T);
+  const offSkillFlags = offSkillMeta + 4 * (N + 1);
+  const offSigLo = offSkillFlags + 4 * N;
+  const offSigHi = offSigLo + 4 * N;
+  const offPostSkill = offSigHi + 4 * N;
+  const offPostWeight = offPostSkill + 2 * P;
+  const offVocabTermIdx = align4(offPostWeight + 2 * P);
+  const offVocabStrOff = offVocabTermIdx + 4 * V;
+  const offVocabTriCnt = offVocabStrOff + 4 * (V + 1);
+  const offTriHash = align4(offVocabTriCnt + V);
+  const offTriStart = offTriHash + 4 * G;
+  const offTriVocabId = offTriStart + 4 * (G + 1);
+  const offArena = align4(offTriVocabId + 2 * M);
+  const offVocabArena = offArena + A;
+  if (offVocabArena + VA > buf.length) return null;
   const skillMetaOff = new Uint32Array(buf.buffer, buf.byteOffset + offSkillMeta, N + 1);
   const baseEnd = skillMetaOff[0] > 0 ? skillMetaOff[0] - 1 : 0;
   return {
-    N, T, P, fingerprint, buf, offArena,
+    N, T, P, V, G, M, fingerprint, buf, offArena, offVocabArena,
     baseDir: buf.toString('utf8', offArena, offArena + baseEnd),
     termHashLo: new Uint32Array(buf.buffer, buf.byteOffset + offHashLo, T),
     termHashHi: new Uint32Array(buf.buffer, buf.byteOffset + offHashHi, T),
@@ -264,6 +95,13 @@ function mountBinaryIndex(rawBuf) {
     sigHi: new Uint32Array(buf.buffer, buf.byteOffset + offSigHi, N),
     postSkillId: new Uint16Array(buf.buffer, buf.byteOffset + offPostSkill, P),
     postWeight: new Int16Array(buf.buffer, buf.byteOffset + offPostWeight, P),
+    vocabTermIdx: new Uint32Array(buf.buffer, buf.byteOffset + offVocabTermIdx, V),
+    vocabStrOff: new Uint32Array(buf.buffer, buf.byteOffset + offVocabStrOff, V + 1),
+    vocabTriCnt: new Uint8Array(buf.buffer, buf.byteOffset + offVocabTriCnt, V),
+    triHash: new Uint32Array(buf.buffer, buf.byteOffset + offTriHash, G),
+    triStart: new Uint32Array(buf.buffer, buf.byteOffset + offTriStart, G + 1),
+    triVocabId: new Uint16Array(buf.buffer, buf.byteOffset + offTriVocabId, M),
+    virtualCatalog: null,
   };
 }
 function decodeSkillMeta(idxView, skillId) {
@@ -298,36 +136,95 @@ function binarySearchTerm(idxView, hi, lo) {
   }
   return -1;
 }
+function compileVirtualCatalog(idx) {
+  if (idx.virtualCatalog) return idx.virtualCatalog;
+  const onDisk = new Set();
+  for (let i = 0; i < idx.N; i += 1) onDisk.add(decodeFolderFast(idx, i));
+  const vList = [];
+  for (let i = 0; i < GEMINI_VIRTUAL_CATALOG.length; i += 1) {
+    const [name, posDesc, negDesc] = GEMINI_VIRTUAL_CATALOG[i];
+    if (onDisk.has(name)) continue;
+    const zA = tokenizeDocumentZone(`${name.replace(/-/g, ' ')} ${name}`, true);
+    const zB = tokenizeDocumentZone(posDesc, true);
+    const zN = tokenizeDocumentZone(negDesc || '', false);
+    const weights = new Map();
+    let sLo = 0;
+    let sHi = 0;
+    const allPos = new Set([...zA.keys(), ...zB.keys()]);
+    for (const tok of allPos) {
+      const [hi, lo] = hash64(tok);
+      const tIdx = binarySearchTerm(idx, hi, lo);
+      const idf = tIdx >= 0 ? idx.termIdfQ[tIdx] / 1000 : 5.4;
+      const inA = zA.get(tok) || 0;
+      const inB = zB.get(tok) || 0;
+      let tfScore = 0;
+      if (inA > 0) tfScore += 3.05 * ((inA * 2.3) / (inA + 0.91) + 0.30);
+      if (inB > 0) tfScore += 2.05 * ((inB * 2.3) / (inB + 1.30) + 0.30);
+      weights.set(tok, tfScore * (0.35 + idf * 0.82));
+      if (idf >= 2.1) {
+        const bit = hi & 63;
+        if (bit < 32) sLo |= (1 << bit);
+        else sHi |= (1 << (bit - 32));
+      }
+    }
+    for (const [tok, negTf] of zN.entries()) {
+      if (weights.has(tok) || tok.includes('_')) continue;
+      const [hi, lo] = hash64(tok);
+      const tIdx = binarySearchTerm(idx, hi, lo);
+      const idf = tIdx >= 0 ? idx.termIdfQ[tIdx] / 1000 : 4.2;
+      weights.set(tok, -(1.6 + Math.min(1.5, negTf * 0.4)) * idf);
+    }
+    let flags = 1;
+    const fLow = name.toLowerCase();
+    for (let b = 0; b < BRAND_NAMESPACES.length; b += 1) {
+      const [prefix, bit] = BRAND_NAMESPACES[b];
+      if (fLow.startsWith(`${prefix}-`) || fLow === prefix) flags |= bit;
+    }
+    const comb = `${name} ${posDesc}`.toLowerCase();
+    for (let s = 0; s < STACK_RULES.length; s += 1) {
+      if (STACK_RULES[s][2].test(comb)) flags |= STACK_RULES[s][1];
+    }
+    vList.push({
+      name,
+      description: posDesc.slice(0, 150),
+      weights,
+      flags: flags >>> 0,
+      sigLo: sLo >>> 0,
+      sigHi: sHi >>> 0,
+    });
+  }
+  idx.virtualCatalog = vList;
+  return vList;
+}
 function safeWrite(targetPath, data) {
   if (!targetPath) return false;
   try { fs.mkdirSync(path.dirname(targetPath), { recursive: true }); fs.writeFileSync(targetPath, data); return true; } catch { return false; }
 }
-function buildIndex(paths = resolvePaths(), quiet = false) {
-  const { skillsDir, canScan, primaryBinPath, sandboxBinPath, primaryJsonPath, sandboxJsonPath } = paths;
+function buildIndex(paths = resolvePaths(), quiet = false, forceFull = false) {
+  const { skillsDir, canScan, primaryBinPath, sandboxBinPath, primaryJsonPath, sandboxJsonPath, primaryCachePath } = paths;
   if (!canScan || !skillsDir) {
     console.error('Skills directory is not directly readable in this sandbox; using cached index.');
     process.exit(1);
   }
-  const { parseSkillMd, buildBinaryAndJsonIndex } = require(path.join(path.dirname(fs.realpathSync(__filename)), 'skill-router-indexer.cjs')).createIndexer({ hash64, tokenizeDocumentZone });
-  const dirents = fs.readdirSync(skillsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
-  const entries = [];
-  for (let i = 0; i < dirents.length; i += 1) {
-    const d = dirents[i];
-    if (!d.name || d.name.startsWith('.') || (!d.isDirectory() && !d.isSymbolicLink())) continue;
-    const parsed = parseSkillMd(path.join(skillsDir, d.name, 'SKILL.md'), d.name);
-    if (parsed) entries.push(parsed);
+  const t0 = process.hrtime.bigint();
+  const { scanSkillsIncremental, buildBinaryAndJsonIndex } = createIndexer({ hash64, tokenizeDocumentZone });
+  const cacheTarget = canReadDir(path.dirname(primaryCachePath)) ? primaryCachePath : SHARED_TMP_CACHE;
+  const { entries, reused, parsedCount } = scanSkillsIncremental(skillsDir, cacheTarget, forceFull);
+  if (cacheTarget !== SHARED_TMP_CACHE && canReadFile(cacheTarget)) {
+    try { fs.copyFileSync(cacheTarget, SHARED_TMP_CACHE); } catch {}
   }
   let dirMtimeMs = 0;
   try { dirMtimeMs = Math.trunc(fs.statSync(skillsDir).mtimeMs); } catch {}
-  const { binBuffer, jsonString, numTerms, numPostings } = buildBinaryAndJsonIndex(entries, skillsDir, dirMtimeMs);
+  const { binBuffer, jsonString, numTerms, numPostings, numFuzzyVocab, numTrigrams } = buildBinaryAndJsonIndex(entries, skillsDir, dirMtimeMs);
   safeWrite(primaryBinPath, binBuffer);
   safeWrite(sandboxBinPath, binBuffer);
   safeWrite(SHARED_TMP_BIN, binBuffer);
   safeWrite(primaryJsonPath, jsonString);
   safeWrite(sandboxJsonPath, jsonString);
   safeWrite(SHARED_TMP_JSON, jsonString);
+  const elapsedMs = (Number(process.hrtime.bigint() - t0) / 1e6).toFixed(1);
   if (!quiet) {
-    console.log(`Indexed ${entries.length} skills (SKR3 Binary CSR: ${(binBuffer.length / 1024).toFixed(1)} KiB, ${numTerms} terms, ${numPostings} postings) -> ${primaryBinPath}`);
+    console.log(`Indexed ${entries.length} skills in ${elapsedMs} ms (reused=${reused}, parsed=${parsedCount} | SKR4 CSR: ${(binBuffer.length / 1024).toFixed(1)} KiB, ${numTerms} terms, ${numPostings} postings, ${numFuzzyVocab} fuzzy-vocab, ${numTrigrams} trigrams) -> ${primaryBinPath}`);
   }
   return mountBinaryIndex(binBuffer);
 }
@@ -337,7 +234,7 @@ function loadBinaryIndex(paths = resolvePaths()) {
   if (paths.canScan && paths.skillsDir) {
     try { expectedFp = BigInt(Math.trunc(fs.statSync(paths.skillsDir).mtimeMs)) & 0x0fffffffffffn; } catch {}
   }
-  if (cachedMountedIndex && (expectedFp === null || (cachedMountedIndex.fingerprint & 0x0fffffffffffn) === expectedFp)) { return cachedMountedIndex; }
+  if (cachedMountedIndex && (expectedFp === null || (cachedMountedIndex.fingerprint & 0x0fffffffffffn) === expectedFp)) return cachedMountedIndex;
   for (let i = 0; i < paths.binCandidates.length; i += 1) {
     const candidate = paths.binCandidates[i];
     if (!candidate || !canReadFile(candidate)) continue;
@@ -349,33 +246,62 @@ function loadBinaryIndex(paths = resolvePaths()) {
       }
     } catch {}
   }
-  cachedMountedIndex = buildIndex(paths, true);
+  cachedMountedIndex = buildIndex(paths, true, false);
   return cachedMountedIndex;
 }
-function detectWorkspaceMask(cwd) {
-  if (!cwd) return { brandMask: 0, stackMask: 0 };
+function detectWorkspaceSignals(cwd, filesOpt) {
   let brandMask = 0;
   let stackMask = 0;
-  const cwdLow = cwd.toLowerCase();
-  for (let i = 0; i < BRAND_NAMESPACES.length; i += 1) {
-    const [, bit, triggers] = BRAND_NAMESPACES[i];
-    if (triggers.some((t) => cwdLow.includes(t))) brandMask |= bit;
-  }
-  try {
-    if (canReadFile(path.join(cwd, 'Cargo.toml'))) stackMask |= (1 << 10);
-    if (canReadFile(path.join(cwd, 'pyproject.toml')) || canReadFile(path.join(cwd, 'requirements.txt'))) stackMask |= (1 << 16);
-    if (canReadFile(path.join(cwd, 'playwright.config.ts')) || canReadFile(path.join(cwd, 'playwright.config.js'))) stackMask |= (1 << 14);
-    if (canReadFile(path.join(cwd, 'drizzle.config.ts')) || canReadFile(path.join(cwd, 'drizzle.config.js'))) stackMask |= (1 << 13);
-    const pkgPath = path.join(cwd, 'package.json');
-    if (canReadFile(pkgPath)) {
-      const pkg = fs.readFileSync(pkgPath, 'utf8').slice(0, 4096).toLowerCase();
-      if (pkg.includes('"react"')) stackMask |= (1 << 12);
-      if (pkg.includes('three') || pkg.includes('webgpu') || pkg.includes('pixi') || pkg.includes('konva')) stackMask |= (1 << 11);
-      if (pkg.includes('drizzle') || pkg.includes('pg') || pkg.includes('supabase') || pkg.includes('sqlite')) stackMask |= (1 << 13);
-      if (pkg.includes('@playwright/test') || pkg.includes('vitest')) stackMask |= (1 << 14);
+  const contextTokenMap = new Map();
+  const addCtx = (tok, w) => { if ((contextTokenMap.get(tok) || 0) < w) contextTokenMap.set(tok, w); };
+  if (cwd) {
+    const cwdLow = cwd.toLowerCase();
+    for (let i = 0; i < BRAND_NAMESPACES.length; i += 1) {
+      const [, bit, triggers] = BRAND_NAMESPACES[i];
+      if (triggers.some((t) => cwdLow.includes(t))) brandMask |= bit;
     }
-  } catch {}
-  return { brandMask, stackMask };
+    if (cwdLow.split('/').some((seg) => seg === 'crates' || seg === 'rust' || seg === 'src-tauri')) stackMask |= (1 << 10);
+    if (cwdLow.split('/').some((seg) => seg === 'shaders' || seg === 'wgsl' || seg === 'gpu')) stackMask |= (1 << 11);
+    if (cwdLow.split('/').some((seg) => seg === 'e2e' || seg === 'playwright')) stackMask |= (1 << 14);
+    if (cwdLow.split('/').some((seg) => seg === 'drizzle' || seg === 'migrations')) stackMask |= (1 << 13);
+    let dir = cwd;
+    for (let depth = 0; depth < 4 && dir && dir !== '/'; depth += 1) {
+      try {
+        if (canReadFile(path.join(dir, 'Cargo.toml'))) stackMask |= (1 << 10);
+        if (canReadFile(path.join(dir, 'pyproject.toml')) || canReadFile(path.join(dir, 'requirements.txt'))) stackMask |= (1 << 16);
+        if (canReadFile(path.join(dir, 'playwright.config.ts')) || canReadFile(path.join(dir, 'playwright.config.js'))) stackMask |= (1 << 14);
+        if (canReadFile(path.join(dir, 'drizzle.config.ts')) || canReadFile(path.join(dir, 'drizzle.config.js'))) stackMask |= (1 << 13);
+        const pkgPath = path.join(dir, 'package.json');
+        if (canReadFile(pkgPath)) {
+          const pkg = fs.readFileSync(pkgPath, 'utf8').slice(0, 4096).toLowerCase();
+          if (pkg.includes('"react"')) stackMask |= (1 << 12);
+          if (pkg.includes('three') || pkg.includes('webgpu') || pkg.includes('pixi') || pkg.includes('konva')) stackMask |= (1 << 11);
+          if (pkg.includes('drizzle') || pkg.includes('pg') || pkg.includes('supabase') || pkg.includes('sqlite')) stackMask |= (1 << 13);
+          if (pkg.includes('@playwright/test') || pkg.includes('vitest')) stackMask |= (1 << 14);
+        }
+      } catch {}
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  if (filesOpt) {
+    const fileList = Array.isArray(filesOpt) ? filesOpt : String(filesOpt).split(',').map((s) => s.trim()).filter(Boolean);
+    for (let i = 0; i < fileList.length; i += 1) {
+      const f = fileList[i];
+      for (let r = 0; r < FILE_EXT_SIGNALS.length; r += 1) {
+        const [rx, sigs] = FILE_EXT_SIGNALS[r];
+        if (rx.test(f)) {
+          for (let s = 0; s < sigs.length; s += 1) addCtx(sigs[s], 0.52);
+          const joined = sigs.join(' ');
+          for (let k = 0; k < STACK_RULES.length; k += 1) {
+            if (STACK_RULES[k][2].test(joined)) stackMask |= STACK_RULES[k][1];
+          }
+        }
+      }
+    }
+  }
+  return { brandMask, stackMask, contextTokens: Array.from(contextTokenMap.entries()) };
 }
 function detectQueryBrandMask(queryLow) {
   let mask = 0;
@@ -385,38 +311,77 @@ function detectQueryBrandMask(queryLow) {
   }
   return mask;
 }
-function route(query, opts = {}) {
+function routeInternal(query, opts = {}) {
   const topK = opts.topK || 3;
   const minScoreOpt = opts.minScore;
   const useMmr = opts.useMmr !== false;
   const includeCapsule = Boolean(opts.capsule);
   const wantExplain = Boolean(opts.explain);
-  if (!query || !query.trim()) return [];
+  const includeGeminiVirtual = Boolean(opts.gemini);
+  if (!query || !query.trim()) return { results: [], virtualHints: [] };
   const idx = loadBinaryIndex();
-  const facets = analyzeQueryFacets(query);
-  if (facets.length === 0) return [];
+  const ws = detectWorkspaceSignals(opts.cwd, opts.files);
+  const { cleanedQuery, negTokenWeights, negRoots } = extractQueryNegations(query);
+  const facets = analyzeQueryFacets(cleanedQuery, ws.contextTokens);
+  if (facets.length === 0) return { results: [], virtualHints: [] };
   const F = facets.length;
   let domainFacetCount = 0;
-  for (let f = 0; f < F; f += 1) if (!facets[f].isBigram && !facets[f].isModifier) domainFacetCount += 1;
+  for (let f = 0; f < F; f += 1) if (!facets[f].isBigram && !facets[f].isModifier && !facets[f].isContext) domainFacetCount += 1;
   const uniqueTermOwners = new Map();
+  const resolvedTokWeights = new Map();
   const facetMaxIdf = new Float32Array(F);
+  const fuzzyCorrections = [];
+  const registerResolvedTerm = (termIdx, tokStr, f, effWeight) => {
+    const idf = idx.termIdfQ[termIdx] / 1000;
+    if (idf > facetMaxIdf[f]) facetMaxIdf[f] = idf;
+    const prev = uniqueTermOwners.get(termIdx);
+    if (!prev || effWeight > prev.qWeight) uniqueTermOwners.set(termIdx, { facetIdx: f, qWeight: effWeight, idf });
+    const prevTok = resolvedTokWeights.get(tokStr);
+    if (!prevTok || effWeight > prevTok.qWeight) resolvedTokWeights.set(tokStr, { facetIdx: f, qWeight: effWeight, idf });
+  };
   for (let f = 0; f < F; f += 1) {
     const toks = facets[f].tokens;
+    let facetExactMatched = false;
     for (let t = 0; t < toks.length; t += 1) {
       const [tok, qWeight] = toks[t];
       const [hi, lo] = hash64(tok);
       const termIdx = binarySearchTerm(idx, hi, lo);
-      if (termIdx < 0) continue;
-      const idf = idx.termIdfQ[termIdx] / 1000;
-      if (idf > facetMaxIdf[f]) facetMaxIdf[f] = idf;
-      const prev = uniqueTermOwners.get(termIdx);
-      if (!prev || qWeight > prev.qWeight) uniqueTermOwners.set(termIdx, { facetIdx: f, qWeight, idf });
+      if (termIdx >= 0) {
+        facetExactMatched = true;
+        registerResolvedTerm(termIdx, tok, f, qWeight);
+      }
+    }
+    // Zero-overhead trigger: invoke trigram fuzzy recovery ONLY when the primary facet missed exact lookup
+    if (!facetExactMatched && !facets[f].isBigram && !facets[f].isContext && toks.length > 0) {
+      const [primaryTok, primaryW] = toks[0];
+      const recov = fuzzyRecoverTerm(idx, primaryTok);
+      if (recov) {
+        const effW = primaryW * recov.discount;
+        registerResolvedTerm(recov.termIdx, recov.word, f, effW);
+        fuzzyCorrections.push([primaryTok, recov.word]);
+        const st = lightEnglishStem(recov.word);
+        if (st) {
+          const [sHi, sLo] = hash64(st);
+          const sIdx = binarySearchTerm(idx, sHi, sLo);
+          if (sIdx >= 0) registerResolvedTerm(sIdx, st, f, effW * 0.94);
+        }
+        // Also check KO_CONCEPT_MAP if a Korean typo recovered a Korean concept anchor!
+        if (/[가-힣]/.test(recov.word)) {
+          const expKo = expandConceptTokens(recov.word);
+          if (expKo) {
+            for (const [eTok, eW] of expKo.tokenWeights.entries()) {
+              const [eHi, eLo] = hash64(eTok);
+              const eIdx = binarySearchTerm(idx, eHi, eLo);
+              if (eIdx >= 0) registerResolvedTerm(eIdx, eTok, f, eW * recov.discount);
+            }
+          }
+        }
+      }
     }
   }
-  if (uniqueTermOwners.size === 0) return [];
+  if (uniqueTermOwners.size === 0 && resolvedTokWeights.size === 0) return { results: [], virtualHints: [] };
   const N = idx.N;
-  const queryLow = query.toLowerCase();
-  const ws = detectWorkspaceMask(opts.cwd);
+  const queryLow = cleanedQuery.toLowerCase();
   const activeBrandMask = detectQueryBrandMask(queryLow) | ws.brandMask;
   const candidateMap = new Map();
   for (const [termIdx, { facetIdx, qWeight, idf }] of uniqueTermOwners.entries()) {
@@ -448,7 +413,24 @@ function route(query, opts = {}) {
       }
     }
   }
-  if (candidateMap.size === 0) return [];
+  // Apply explicit Query-Level Negation penalties ("윤문하지 말고", "Prisma 말고", "without animations")
+  if (negTokenWeights.size > 0) {
+    for (const [negTok, negW] of negTokenWeights.entries()) {
+      const [hi, lo] = hash64(negTok);
+      const tIdx = binarySearchTerm(idx, hi, lo);
+      if (tIdx < 0) continue;
+      const start = idx.termPostStart[tIdx];
+      const end = idx.termPostStart[tIdx + 1];
+      for (let p = start; p < end; p += 1) {
+        const skillId = idx.postSkillId[p];
+        const rawW = idx.postWeight[p] / 100;
+        if (rawW >= 7.2) {
+          const rec = candidateMap.get(skillId);
+          if (rec) rec.neg -= Math.min(36, rawW * negW * 2.25);
+        }
+      }
+    }
+  }
   const baseMinScore = minScoreOpt !== undefined ? minScoreOpt : 13.0;
   const singleFacetMinScore = minScoreOpt !== undefined ? minScoreOpt : (domainFacetCount >= 3 ? 18.5 : 14.5);
   const candidates = [];
@@ -461,27 +443,114 @@ function route(query, opts = {}) {
       const fsVal = rec.f1[f] + 0.22 * rec.f2[f] + 0.06 * rec.fRest[f];
       fScores[f] = fsVal;
       rawSum += fsVal;
-      if (!facets[f].isBigram && !facets[f].isModifier && fsVal >= 3.2 && facetMaxIdf[f] >= 1.35) coveredDomainFacets += 1;
+      if (!facets[f].isBigram && !facets[f].isModifier && !facets[f].isContext && fsVal >= 3.2 && facetMaxIdf[f] >= 1.35) {
+        coveredDomainFacets += 1;
+      }
     }
     if (domainFacetCount > 0 && coveredDomainFacets === 0) continue;
     const flags = idx.skillFlags[skillId];
     let contextMult = (flags & 1) !== 0 ? 1.24 : 1.0;
     const skillBrand = flags & ALL_BRAND_MASK;
     if (skillBrand !== 0) {
-      if ((skillBrand & activeBrandMask) !== 0) contextMult *= 1.18;
-      else contextMult *= (flags & BIT_GENERIC_BRAND_META) !== 0 ? 0.34 : 0.90;
+      if ((skillBrand & activeBrandMask) !== 0) contextMult *= 1.20;
+      else if (activeBrandMask !== 0) contextMult *= 0.30;
+      else contextMult *= (flags & BIT_GENERIC_BRAND_META) !== 0 ? 0.34 : 0.56;
     }
     if (ws.stackMask !== 0 && (flags & ws.stackMask) !== 0) contextMult *= 1.12;
     const synergy = 1 + 0.12 * Math.min(4, Math.max(0, coveredDomainFacets - 1));
     const folder = decodeFolderFast(idx, skillId);
     const fLow = folder.toLowerCase();
+    let negTotal = rec.neg;
+    if (negRoots.size > 0) {
+      for (const nr of negRoots) if (nr.length >= 3 && fLow.includes(nr)) negTotal -= 28.0;
+    }
     const exactBonus = (fLow.includes('-') && fLow.length >= 7 && (queryLow.includes(fLow) || queryLow.includes(fLow.replace(/-/g, ' ')))) ? 14.0 : 0;
-    const totalBase = (rawSum * synergy + exactBonus + rec.neg) * contextMult;
+    const totalBase = (rawSum * synergy + exactBonus + negTotal) * contextMult;
     if (totalBase < (coveredDomainFacets >= 2 ? baseMinScore : singleFacetMinScore)) continue;
     if (rec.maxIdf < 1.95 && exactBonus === 0) continue;
-    candidates.push({ skillId, folder, flags, fScores, contextMult, synergy, exactBonus, neg: rec.neg, baseScore: totalBase });
+    candidates.push({
+      skillId, isVirtual: false, vMeta: null, folder, flags, fScores,
+      sigLo: idx.sigLo[skillId], sigHi: idx.sigHi[skillId],
+      contextMult, synergy, exactBonus, neg: negTotal, baseScore: totalBase,
+    });
   }
-  if (candidates.length === 0) return [];
+  // Score Gemini cloud-DB virtual user:* skills
+  const vCat = compileVirtualCatalog(idx);
+  const virtualScored = [];
+  for (let vIdx = 0; vIdx < vCat.length; vIdx += 1) {
+    const vk = vCat[vIdx];
+    const f1 = new Float32Array(F);
+    const f2 = new Float32Array(F);
+    const fRest = new Float32Array(F);
+    let negTotal = 0;
+    let maxIdf = 0;
+    for (let f = 0; f < F; f += 1) {
+      const fToks = facets[f].tokens;
+      for (let t = 0; t < fToks.length; t += 1) {
+        const [tokStr, qWeight] = fToks[t];
+        const w = vk.weights.get(tokStr);
+        if (w === undefined) continue;
+        const idf = Math.max(facetMaxIdf[f], 5.2);
+        if (idf > facetMaxIdf[f]) facetMaxIdf[f] = idf;
+        if (w < 0) {
+          if (qWeight >= 0.72) negTotal += w * qWeight;
+        } else {
+          const val = w * qWeight;
+          if (idf * qWeight > maxIdf) maxIdf = idf * qWeight;
+          if (val > f1[f]) { fRest[f] += f2[f]; f2[f] = f1[f]; f1[f] = val; }
+          else if (val > f2[f]) { fRest[f] += f2[f]; f2[f] = val; }
+          else fRest[f] += val;
+        }
+      }
+    }
+    if (negTokenWeights.size > 0) {
+      for (const [nTok, nW] of negTokenWeights.entries()) {
+        const w = vk.weights.get(nTok);
+        if (w && w >= 7.2) negTotal -= Math.min(36, w * nW * 2.25);
+      }
+    }
+    const fLow = vk.name.toLowerCase();
+    if (negRoots.size > 0) {
+      for (const nr of negRoots) if (nr.length >= 3 && fLow.includes(nr)) negTotal -= 28.0;
+    }
+    const fScores = new Float32Array(F);
+    let rawSum = 0;
+    let coveredDomainFacets = 0;
+    for (let f = 0; f < F; f += 1) {
+      const fsVal = f1[f] + 0.22 * f2[f] + 0.06 * fRest[f];
+      fScores[f] = fsVal;
+      rawSum += fsVal;
+      if (!facets[f].isBigram && !facets[f].isModifier && !facets[f].isContext && fsVal >= 3.2 && facetMaxIdf[f] >= 1.35) {
+        coveredDomainFacets += 1;
+      }
+    }
+    if (domainFacetCount > 0 && coveredDomainFacets === 0) continue;
+    let contextMult = 1.24;
+    const skillBrand = vk.flags & ALL_BRAND_MASK;
+    if (skillBrand !== 0) contextMult *= (skillBrand & activeBrandMask) !== 0 ? 1.20 : (activeBrandMask !== 0 ? 0.30 : 0.56);
+    if (ws.stackMask !== 0 && (vk.flags & ws.stackMask) !== 0) contextMult *= 1.12;
+    const synergy = 1 + 0.12 * Math.min(4, Math.max(0, coveredDomainFacets - 1));
+    const exactBonus = (fLow.includes('-') && fLow.length >= 7 && (queryLow.includes(fLow) || queryLow.includes(fLow.replace(/-/g, ' ')))) ? 14.0 : 0;
+    const totalBase = (rawSum * synergy + exactBonus + negTotal) * contextMult;
+    if (totalBase < (coveredDomainFacets >= 2 ? baseMinScore : singleFacetMinScore)) continue;
+    if (maxIdf < 1.95 && exactBonus === 0) continue;
+    const vCand = {
+      skillId: N + vIdx, isVirtual: true, vMeta: vk, folder: vk.name, flags: vk.flags, fScores,
+      sigLo: vk.sigLo, sigHi: vk.sigHi, contextMult, synergy, exactBonus, neg: negTotal, baseScore: totalBase,
+    };
+    virtualScored.push(vCand);
+    if (includeGeminiVirtual) candidates.push(vCand);
+  }
+  virtualScored.sort((a, b) => b.baseScore - a.baseScore);
+  if (candidates.length === 0) {
+    const hints = virtualScored.slice(0, 2).map((vc) => ({
+      name: vc.folder,
+      score: Math.round(vc.baseScore * 10) / 10,
+      activation: `lookup_skills("user:${vc.folder}")`,
+      description: vc.vMeta.description,
+    }));
+    return { results: [], virtualHints: hints };
+  }
   candidates.sort((a, b) => b.baseScore - a.baseScore || a.folder.localeCompare(b.folder));
   const pool = candidates.slice(0, 48);
   const top1Base = pool[0].baseScore;
@@ -502,20 +571,17 @@ function route(query, opts = {}) {
       let uncoveredDomainFacets = 0;
       for (let f = 0; f < F; f += 1) {
         uncoveredGain += facetUtility[f] * cand.fScores[f];
-        if (!facets[f].isBigram && !facets[f].isModifier && facetUtility[f] >= 0.50 && cand.fScores[f] >= 3.2) {
+        if (!facets[f].isBigram && !facets[f].isModifier && !facets[f].isContext && facetUtility[f] >= 0.50 && cand.fScores[f] >= 3.2) {
           uncoveredDomainFacets += 1;
         }
       }
       const dynSynergy = 1 + 0.16 * Math.min(4, Math.max(0, uncoveredDomainFacets - 1));
       let maxSim = 0;
-      const cLo = idx.sigLo[cand.skillId];
-      const cHi = idx.sigHi[cand.skillId];
       const cPref = cand.folder.split('-')[0];
       for (let s = 0; s < selected.length; s += 1) {
         const pCand = selected[s].cand;
-        const pId = pCand.skillId;
-        const inter = popcount32(cLo & idx.sigLo[pId]) + popcount32(cHi & idx.sigHi[pId]);
-        const union = popcount32(cLo | idx.sigLo[pId]) + popcount32(cHi | idx.sigHi[pId]);
+        const inter = popcount32(cand.sigLo & pCand.sigLo) + popcount32(cand.sigHi & pCand.sigHi);
+        const union = popcount32(cand.sigLo | pCand.sigLo) + popcount32(cand.sigHi | pCand.sigHi);
         if (union > 0 && inter / union > maxSim) maxSim = inter / union;
         const pPref = pCand.folder.split('-')[0];
         if (pPref.length >= 4 && pPref === cPref && (cand.flags & ALL_BRAND_MASK) === 0 && maxSim < 0.45) maxSim = 0.45;
@@ -528,17 +594,14 @@ function route(query, opts = {}) {
     used[bestIdx] = 1;
     const chosen = pool[bestIdx];
     selected.push({ cand: chosen, marginalScore: bestMarginal });
-    // Only decay facets that were genuinely covered (>= 6.2), protecting incidental <6.0 mentions like "React" in unslop
     for (let f = 0; f < F; f += 1) {
-      if (chosen.fScores[f] >= 6.2) {
-        facetUtility[f] *= Math.exp(-chosen.fScores[f] / 9.5);
-      }
+      if (chosen.fScores[f] >= 6.2) facetUtility[f] *= Math.exp(-chosen.fScores[f] / 9.5);
     }
   }
-  return selected.map(({ cand, marginalScore }) => {
-    const meta = decodeSkillMeta(idx, cand.skillId);
+  const results = selected.map(({ cand, marginalScore }) => {
+    const meta = cand.isVirtual ? { folder: cand.folder, name: cand.folder, description: cand.vMeta.description } : decodeSkillMeta(idx, cand.skillId);
     const isGeminiUser = (cand.flags & 1) !== 0;
-    const fullPath = `${idx.baseDir}/${meta.folder}/SKILL.md`;
+    const fullPath = cand.isVirtual ? `gemini://user:${meta.name}` : `${idx.baseDir}/${meta.folder}/SKILL.md`;
     const matchedFacets = [];
     for (let f = 0; f < F; f += 1) if (!facets[f].isBigram && cand.fScores[f] >= 2.0) matchedFacets.push(facets[f].label);
     const item = {
@@ -552,61 +615,117 @@ function route(query, opts = {}) {
       activation: isGeminiUser ? `lookup_skills("user:${meta.name}")` : `view_file("${fullPath}")`,
       matchedFacets,
     };
-    if (includeCapsule) {
+    if (cand.isVirtual) item.virtual = true;
+    if (fuzzyCorrections.length > 0) item.fuzzyRecovered = fuzzyCorrections.map(([a, b]) => `${a}->${b}`);
+    if (includeCapsule && !cand.isVirtual) {
       const cap = readCapsuleOnDemand(fullPath);
       if (cap) item.capsule = cap;
     }
     if (wantExplain) {
       const facetScores = {};
       for (let f = 0; f < F; f += 1) if (cand.fScores[f] > 0.05) facetScores[facets[f].label] = Math.round(cand.fScores[f] * 100) / 100;
-      item.explain = { synergy: Math.round(cand.synergy * 100) / 100, contextMult: Math.round(cand.contextMult * 100) / 100, negPenalty: Math.round(cand.neg * 100) / 100, exactBonus: cand.exactBonus, facetScores };
+      item.explain = {
+        synergy: Math.round(cand.synergy * 100) / 100,
+        contextMult: Math.round(cand.contextMult * 100) / 100,
+        negPenalty: Math.round(cand.neg * 100) / 100,
+        exactBonus: cand.exactBonus,
+        facetScores,
+      };
     }
     return item;
   });
+  const virtualHints = !includeGeminiVirtual
+    ? virtualScored
+      .filter((vc) => vc.baseScore >= Math.max(17.5, top1Base * 0.72))
+      .slice(0, 2)
+      .map((vc) => ({
+        name: vc.folder,
+        score: Math.round(vc.baseScore * 10) / 10,
+        activation: `lookup_skills("user:${vc.folder}")`,
+        description: vc.vMeta.description,
+      }))
+    : [];
+  return { results, virtualHints };
 }
+function route(query, opts = {}) {
+  return routeInternal(query, opts).results;
+}
+const { runStreamServer, runDaemonWorker, handleDaemonCmd } = require(path.join(REAL_DIR, 'skill-router-daemon.cjs'));
 function runBuiltInBench() {
   const idx = loadBinaryIndex();
-  const sampleQueries = [
+  compileVirtualCatalog(idx);
+  const exactQueries = [
     '브러시를 웹어셈블리랑 WebGPU 컴퓨트 셰이더로 극한까지 고도화해줘',
     '예비창업패키지 사업계획서 PSST 양식이랑 TAM SAM SOM 재무모델 고도화해줘',
     'React 컴포넌트 리팩토링하고 바이브코딩 AI 티 나는 UI 정돈하고 Playwright 접근성 테스트 추가해줘',
-    'Supabase PostgreSQL 쿼리 인덱스 최적화랑 Drizzle ORM 패턴 그리고 오프라인 PWA 동기화 설계',
+    '수파베이스 포스트그레스 쿼리 인덱스 최적화랑 드리즐 ORM 마이그레이션 설계',
     '오늘 저녁 메뉴로 김치찌개 먹을까 삼겹살 구워 먹을까 배고프다',
   ];
-  for (const q of sampleQueries) route(q, { topK: 3 });
-  const timesUs = [];
+  const fuzzyQueries = [
+    'playwirght e2e accessibilty verification',
+    'posgresql drizle schema migration',
+    'blneder vrm character rigging',
+  ];
+  for (const q of exactQueries) route(q, { topK: 3 });
+  const exactUs = [];
   for (let iter = 0; iter < 80; iter += 1) {
-    for (const q of sampleQueries) {
+    for (const q of exactQueries) {
       const t0 = process.hrtime.bigint();
       route(q, { topK: 3 });
-      timesUs.push(Number(process.hrtime.bigint() - t0) / 1000);
+      exactUs.push(Number(process.hrtime.bigint() - t0) / 1000);
     }
   }
-  timesUs.sort((a, b) => a - b);
+  const fuzzyUs = [];
+  for (let iter = 0; iter < 60; iter += 1) {
+    for (const q of fuzzyQueries) {
+      const t0 = process.hrtime.bigint();
+      route(q, { topK: 3 });
+      fuzzyUs.push(Number(process.hrtime.bigint() - t0) / 1000);
+    }
+  }
+  exactUs.sort((a, b) => a - b);
+  fuzzyUs.sort((a, b) => a - b);
   console.log(JSON.stringify({
-    engine: 'skill-router v3.0 (SKR3 Binary CSR + BM25F+ + Cross-Lingual Bigram + Concave Submodular MMR)',
+    engine: 'skill-router SKR4 (Binary CSR + Trigram Fuzzy CSR + Query Negation Gate + Hybrid Gemini Virtual Bridge + Submodular MMR)',
     indexedSkills: idx.N,
+    virtualGeminiSkills: idx.virtualCatalog ? idx.virtualCatalog.length : 0,
     indexedTerms: idx.T,
     indexedPostings: idx.P,
+    fuzzyVocabTerms: idx.V,
+    uniqueTrigrams: idx.G,
     binaryBytes: idx.buf.length,
-    inProcessRouteLatencyUs: {
-      p50: Number(timesUs[Math.floor(timesUs.length * 0.5)].toFixed(1)),
-      p95: Number(timesUs[Math.floor(timesUs.length * 0.95)].toFixed(1)),
-      mean: Number((timesUs.reduce((a, b) => a + b, 0) / timesUs.length).toFixed(1)),
+    exactRouteLatencyUs: {
+      p50: Number(exactUs[Math.floor(exactUs.length * 0.5)].toFixed(1)),
+      p95: Number(exactUs[Math.floor(exactUs.length * 0.95)].toFixed(1)),
+      mean: Number((exactUs.reduce((a, b) => a + b, 0) / exactUs.length).toFixed(1)),
+    },
+    fuzzyTypoRouteLatencyUs: {
+      p50: Number(fuzzyUs[Math.floor(fuzzyUs.length * 0.5)].toFixed(1)),
+      p95: Number(fuzzyUs[Math.floor(fuzzyUs.length * 0.95)].toFixed(1)),
     },
   }, null, 2));
 }
 function main() {
   const args = process.argv.slice(2);
   const cmd = args[0];
-  if (!cmd || cmd === 'build') { buildIndex(); return; }
+  if (cmd === '__daemon__') { runDaemonWorker({ loadBinaryIndex, compileVirtualCatalog, routeInternal }); return; }
+  if (cmd === 'stream') { runStreamServer({ loadBinaryIndex, compileVirtualCatalog, routeInternal }); return; }
+  if (!cmd || cmd === 'build') { buildIndex(resolvePaths(), false, args.includes('--full')); return; }
   if (cmd === 'bench') { runBuiltInBench(); return; }
+  if (cmd === 'eval') {
+    const { runEvalSuite } = require(path.join(REAL_DIR, 'skill-router-eval.cjs'));
+    runEvalSuite({ route, routeInternal, loadBinaryIndex }, args.includes('--json'));
+    return;
+  }
+  if (cmd === 'daemon') { handleDaemonCmd(fs.realpathSync(__filename), args[1] || 'status', args.slice(2), routeInternal); return; }
   if (cmd === 'route' || cmd === 'explain') {
     let topK = 3;
     let asJson = false;
     let capsule = false;
     let useMmr = true;
+    let gemini = false;
     let cwd = null;
+    let files = null;
     let minScore;
     const batchQueries = [];
     const qParts = [];
@@ -614,32 +733,44 @@ function main() {
       const a = args[i];
       if (a === '--top' && i + 1 < args.length) topK = Math.max(1, Number.parseInt(args[++i], 10) || 3);
       else if (a === '--cwd' && i + 1 < args.length) cwd = args[++i];
+      else if (a === '--files' && i + 1 < args.length) files = args[++i];
       else if (a === '--min-score' && i + 1 < args.length) minScore = Number.parseFloat(args[++i]);
       else if (a === '--q' && i + 1 < args.length) batchQueries.push(args[++i]);
       else if (a === '--json') asJson = true;
       else if (a === '--capsule') capsule = true;
+      else if (a === '--gemini' || a === '--include-virtual') gemini = true;
       else if (a === '--no-mmr') useMmr = false;
       else qParts.push(a);
     }
     const wantExplain = cmd === 'explain';
-    const opts = { topK, capsule, useMmr, cwd, minScore, explain: wantExplain };
+    const opts = { topK, capsule, useMmr, gemini, cwd, files, minScore, explain: wantExplain };
     if (batchQueries.length > 0) {
       console.log(JSON.stringify(batchQueries.map((q) => ({ query: q, results: route(q, opts) })), null, 2));
       return;
     }
-    const res = route(qParts.join(' ').trim(), opts);
-    if (asJson || wantExplain) { console.log(JSON.stringify(res, null, 2)); return; }
-    if (res.length === 0) { console.log('No matching specialized skills above confidence threshold.'); return; }
-    for (let i = 0; i < res.length; i += 1) {
-      const r = res[i];
-      console.log(`${i + 1}. ${r.name} (score=${r.score.toFixed(1)}, conf=${r.confidence}%, facets=[${r.matchedFacets.join(', ')}]) -> ${r.path}`);
+    const { results, virtualHints } = routeInternal(qParts.join(' ').trim(), opts);
+    if (asJson || wantExplain) { console.log(JSON.stringify(results, null, 2)); return; }
+    if (results.length === 0 && virtualHints.length === 0) {
+      console.log('No matching specialized skills above confidence threshold.');
+      return;
+    }
+    for (let i = 0; i < results.length; i += 1) {
+      const r = results[i];
+      const fz = r.fuzzyRecovered ? ` [fuzzy: ${r.fuzzyRecovered.join(', ')}]` : '';
+      console.log(`${i + 1}. ${r.name} (score=${r.score.toFixed(1)}, conf=${r.confidence}%, facets=[${r.matchedFacets.join(', ')}])${fz} -> ${r.path}`);
       console.log(`   activate: ${r.activation}`);
       console.log(`   ${r.description}`);
       if (r.capsule) console.log(`   capsule: ${r.capsule}`);
     }
+    if (virtualHints.length > 0) {
+      for (let i = 0; i < virtualHints.length; i += 1) {
+        const vh = virtualHints[i];
+        console.log(`   [gemini-db] ${vh.activation} (score=${vh.score.toFixed(1)}) — ${vh.description.slice(0, 96)}`);
+      }
+    }
     return;
   }
-  console.log('Usage: skill-router build | route "<query>" [--top 3] [--cwd <dir>] [--capsule] [--json] | explain "<query>" | bench');
+  console.log('Usage: skill-router build [--full] | route "<query>" [--top 3] [--cwd <dir>] [--files <f1,f2>] [--capsule] [--gemini] [--json] | explain "<query>" | eval | bench | daemon <start|stop|status|query>');
 }
 if (require.main === module) main();
-module.exports = { buildIndex, loadBinaryIndex, route, analyzeQueryFacets };
+module.exports = { buildIndex, loadBinaryIndex, route, routeInternal, analyzeQueryFacets, extractQueryNegations };
