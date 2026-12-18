@@ -54,7 +54,7 @@ export function HomeSceneReelHero() {
           <PenLine size={20} aria-hidden="true" />
           <span>{bi("그리기", "Draw")}</span>
         </Link>
-        <Link className="scene-action" href="/production">
+        <Link className="scene-action home-cover__team" href="/production">
           {bi("팀 협업·승인 시작", "Start team review")}
         </Link>
       </div>

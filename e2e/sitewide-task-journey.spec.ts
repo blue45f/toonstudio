@@ -48,21 +48,23 @@ async function bodyPalette(page: Page) {
   });
 }
 
-test("설정의 목적 선택·편집·목록·Back이 단일 작업과 초점을 유지한다", async ({ page }) => {
+test("설정 타일은 주소·새로고침과 키보드 초점을 유지한다", async ({ page }) => {
   await ready(page, "/settings?project=keep", "설정");
-  const choices = page.getByRole("navigation", { name: "바꾸려는 설정 선택" });
-  await expect(choices.getByRole("link")).toHaveCount(5);
-  await choices.getByRole("link", { name: "내 데이터" }).click();
+  const choices = page.getByRole("tablist");
+  await expect(choices.getByRole("tab")).toHaveText(["화면", "소리", "언어", "데이터", "계정"]);
+  const appearance = choices.getByRole("tab", { name: "화면", exact: true });
+  const data = choices.getByRole("tab", { name: "데이터", exact: true });
+  await expect(appearance).toHaveAttribute("aria-selected", "true");
+  await data.click();
   await expect(page).toHaveURL(/project=keep&view=data/u);
-  await expect(page.getByRole("heading", { name: "설정", level: 1 })).toBeFocused();
+  await expect(data).toBeFocused();
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
-  await page.getByRole("link", { name: "설정 목록으로" }).click();
-  await expect(choices).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole("tab", { name: "내 데이터", exact: true })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: "화면·음성", exact: true }).click();
-  await expect(page).toHaveURL(/view=display/u);
-  await expect(page.getByRole("tablist")).toBeVisible();
+  await page.keyboard.press("Home");
+  await expect(appearance).toBeFocused();
+  await expect(page).toHaveURL(/project=keep&view=display/u);
+  await page.reload();
+  await expect(appearance).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("화면");
   await bounded(page);
 });
 
@@ -108,4 +110,67 @@ test("전 페이지 공통 목적 화면은 세 테마에서 읽기·초점·접
     }
     expect(palettes.size, `${path}의 세 테마가 서로 다른 실제 팔레트인지`).toBe(3);
   }
+});
+
+test("좁은 발표 화면에서는 진행 표시와 키보드 목차를 분리한다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/ir/present", { waitUntil: "domcontentloaded" });
+  const progress = page.getByRole("progressbar", { name: "발표 진행" });
+  await expect(progress).toBeVisible();
+  await expect(page.getByRole("button", { name: /번 씬 —/u })).toHaveCount(0);
+
+  const chapters = page.getByRole("button", { name: "목차", exact: true });
+  await chapters.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "발표 목차" });
+  const nextScene = dialog.getByRole("button", { name: /예비 창업 도전자 소개/u });
+  await expect(nextScene).toBeVisible();
+  expect((await nextScene.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await nextScene.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(progress).toHaveAttribute("value", "2");
+  await expect(chapters).toBeFocused();
+  await bounded(page);
+});
+
+test("모바일에서 이벤트 문구를 즉시 읽고 한 글자 검색어도 누를 수 있다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/events", { waitUntil: "domcontentloaded" });
+  const card = page.locator("article").filter({ has: page.getByRole("heading", { name: /6개월 무료/u }) }).first();
+  await expect(card).toBeVisible();
+  expect(await card.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
+
+  await page.goto("/research/open-creation", { waitUntil: "domcontentloaded" });
+  for (const label of ["꽃", "용"]) {
+    const topic = page.getByRole("button", { name: label, exact: true });
+    await expect(topic).toBeVisible();
+    const hitArea = await topic.boundingBox();
+    expect(hitArea?.width).toBeGreaterThanOrEqual(44);
+    expect(hitArea?.height).toBeGreaterThanOrEqual(44);
+    await topic.click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(label);
+  }
+});
+
+test("더보기 계열 메뉴는 화면 폭 전환 뒤에도 열림 상태와 닫기 초점을 유지한다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/learn", { waitUntil: "domcontentloaded" });
+  const filter = page.getByRole("button", { name: "거르기", exact: true });
+  await expect(filter).toBeVisible();
+  await filter.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const sheet = page.getByRole("dialog", { name: "거르기" });
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(filter).toBeFocused();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(filter).toBeVisible();
 });

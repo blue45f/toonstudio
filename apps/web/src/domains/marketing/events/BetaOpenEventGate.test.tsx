@@ -67,6 +67,22 @@ describe("BetaOpenEventGate", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
+  it("작은 기능 지도에서는 가입 혜택을 접고, 선택했을 때만 내용을 펼친다", () => {
+    vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true }));
+    try {
+      renderGate();
+      act(() => vi.advanceTimersByTime(32_000));
+
+      const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+      expect(region.dataset.betaOpenVariant).toBe("collapsed");
+      fireEvent.click(within(region).getByRole("button", { name: "가입 혜택 펼치기" }));
+      expect(screen.getByRole("region", { name: "베타 오픈 혜택" }).dataset.betaOpenVariant).toBe("full");
+      expect(screen.getByRole("button", { name: "가입하고 6개월 무료 받기" })).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps benefit details collapsed and persists dismissal", () => {
     renderGate();
     act(() => vi.advanceTimersByTime(32_000));

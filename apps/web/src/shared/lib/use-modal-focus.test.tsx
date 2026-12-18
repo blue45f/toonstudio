@@ -38,6 +38,37 @@ describe("useModalFocus", () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it("모달을 연 메뉴 항목이 사라져도 지정한 트리거로 돌아간다", () => {
+    function MenuHarness() {
+      const [open, setOpen] = useState(false);
+      const dialogRef = useRef<HTMLDivElement>(null);
+      const triggerRef = useRef<HTMLButtonElement>(null);
+      useModalFocus(dialogRef, open, { restoreFocusRef: triggerRef });
+      return (
+        <div>
+          <button ref={triggerRef} type="button">메뉴 열기</button>
+          {open ? (
+            <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="메뉴 대화상자">
+              <button type="button" onClick={() => setOpen(false)}>취소</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setOpen(true)}>항목 선택</button>
+          )}
+        </div>
+      );
+    }
+
+    render(<MenuHarness />);
+    const item = screen.getByRole("button", { name: "항목 선택" });
+    item.focus();
+    fireEvent.click(item);
+    expect(item.isConnected).toBe(false);
+    const cancel = screen.getByRole("button", { name: "취소" });
+    expect(document.activeElement).toBe(cancel);
+    fireEvent.click(cancel);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "메뉴 열기" }));
+  });
+
   it("Escape를 onEscape로 넘긴다", () => {
     const onEscape = vi.fn();
     render(<Harness onEscape={onEscape} />);

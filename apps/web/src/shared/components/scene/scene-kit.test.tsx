@@ -36,6 +36,14 @@ describe("장면 목록", () => {
 });
 
 describe("ScenePanel", () => {
+  it("기능 소개의 새 삽화는 해상도별 정지 이미지로만 표시한다", () => {
+    const { container } = render(<ScenePanel scene="feature-atelier" />);
+    const image = screen.getByRole("img", { name: SCENES["feature-atelier"].ko }).querySelector("img");
+    expect(image?.getAttribute("src")).toContain("/feature-atelier.webp");
+    expect(image?.getAttribute("srcset")).toContain("/feature-atelier-small.webp");
+    expect(container.querySelector("video, button")).toBeNull();
+  });
+
   it("그림이 아직 없는 장면은 실제 그림과 그 설명만 보여 준다", () => {
     const { container } = render(<ScenePanel scene="pinboard" />);
     expect(screen.getByRole("img", { name: SCENES.crew.ko })).toBeTruthy();
@@ -142,6 +150,27 @@ describe("MoreMenu", () => {
   it("담을 것이 없으면 단추도 없다", () => {
     const { container } = render(<MoreMenu label="더보기" items={[]} />);
     expect(container.innerHTML).toBe("");
+  });
+
+  it("defaultOpen 으로 연 뒤 닫고 좁은 폭으로 바뀌어도 시트가 저절로 열리지 않는다", () => {
+    const copy = vi.fn();
+    const { rerender } = render(
+      <MemoryRouter>
+        <MoreMenu label="더보기" defaultOpen items={[{ label: "주소 복사", onSelect: copy }]} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("menuitem", { name: "주소 복사" }));
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    media(["max-width: 47.99rem"]);
+    rerender(
+      <MemoryRouter>
+        <MoreMenu label="더보기" defaultOpen items={[{ label: "주소 복사", onSelect: copy }]} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("dialog", { name: "더보기" })).toBeNull();
+    expect(screen.getByRole("button", { name: "더보기" })).toBeTruthy();
   });
 });
 

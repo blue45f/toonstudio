@@ -155,7 +155,9 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
       if (interactionOpen()) return;
       if (hasSeenMarketingEventForIdentity(BETA_OPEN_EVENT.id, userId) || shownRef.current) return;
       shownRef.current = true;
-      setCollapsed(document.querySelector('[data-plaza-workbench="true"]') !== null || isBenefitPage(pathname) || isCollaborationPage(pathname));
+      // 작은 기능 지도에서는 원고와 다음 단계 버튼이 가려지지 않도록 혜택을 접어 둔다.
+      const mobileFeatureMap = /^\/features\/*$/iu.test(pathname) && window.matchMedia?.("(max-width: 47.99rem)").matches === true;
+      setCollapsed(mobileFeatureMap || document.querySelector('[data-plaza-workbench="true"]') !== null || isBenefitPage(pathname) || isCollaborationPage(pathname));
       setVisible(true);
     };
     const onIntent = () => {

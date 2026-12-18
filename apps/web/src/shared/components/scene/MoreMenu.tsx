@@ -60,8 +60,12 @@ function TriggerBody({ icon: Icon = MoreHorizontal, text }: Pick<MoreMenuProps, 
   );
 }
 
-function MoreSheet({ label, items, icon, text, className, defaultOpen = false }: MoreMenuProps) {
-  const [open, setOpen] = useState(defaultOpen);
+interface ControlledMoreMenuProps extends MoreMenuProps {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+}
+
+function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: ControlledMoreMenuProps) {
   const [drag, setDrag] = useState(0);
   const startY = useRef<number | null>(null);
 
@@ -73,13 +77,13 @@ function MoreSheet({ label, items, icon, text, className, defaultOpen = false }:
     if (startY.current !== null) setDrag(Math.max(0, event.clientY - startY.current));
   };
   const onUp = () => {
-    if (drag > CLOSE_DRAG) setOpen(false);
+    if (drag > CLOSE_DRAG) onOpenChange(false);
     startY.current = null;
     setDrag(0);
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger asChild>
         <button type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={label}>
           <TriggerBody icon={icon} text={text} />
@@ -100,7 +104,7 @@ function MoreSheet({ label, items, icon, text, className, defaultOpen = false }:
           <ul className="more-menu__list">
             {items.map((item) => {
               const shared = { className: "more-menu__item", "data-active": item.active, "data-danger": item.danger } as const;
-              const choose = () => { setOpen(false); item.onSelect?.(); };
+              const choose = () => { onOpenChange(false); item.onSelect?.(); };
               return (
                 <li key={item.id ?? item.label}>
                   {item.to && !item.disabled ? <Link href={item.to} {...shared} aria-current={item.active ? "page" : undefined} onClick={choose}><ItemBody item={item} /></Link>
@@ -117,9 +121,9 @@ function MoreSheet({ label, items, icon, text, className, defaultOpen = false }:
   );
 }
 
-function MorePopover({ label, items, icon, text, className, defaultOpen }: MoreMenuProps) {
+function MorePopover({ label, items, icon, text, className, open, onOpenChange }: ControlledMoreMenuProps) {
   return (
-    <DropdownMenu.Root defaultOpen={defaultOpen}>
+    <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>
         <button type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={label}>
           <TriggerBody icon={icon} text={text} />
@@ -152,7 +156,11 @@ function MorePopover({ label, items, icon, text, className, defaultOpen }: MoreM
 
 /** 둘째 줄 이하의 모든 조작. 폰에서는 아래에서 올라오는 시트, 넓은 화면에서는 단추 곁의 목록. */
 export function MoreMenu(props: MoreMenuProps) {
+  // 열림 상태를 상위에서 한 번만 초기화해 화면 폭이 데스크톱↔모바일로 바뀔 때 defaultOpen 이 다시 열리지 않게 한다.
+  const [open, setOpen] = useState(() => Boolean(props.defaultOpen));
   const narrow = useMediaQuery(SCENE_NARROW);
   if (props.items.length === 0) return null;
-  return narrow ? <MoreSheet {...props} /> : <MorePopover {...props} />;
+  return narrow
+    ? <MoreSheet {...props} open={open} onOpenChange={setOpen} />
+    : <MorePopover {...props} open={open} onOpenChange={setOpen} />;
 }

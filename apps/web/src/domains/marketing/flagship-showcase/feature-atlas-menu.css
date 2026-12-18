@@ -20,11 +20,27 @@
 
 .fsh-atlas-trigger--nav { border-radius: 8px; }
 
-/* 소개 화면(page)에서는 본문의 채움 주 행동과 겹치지 않게 중립 테두리 단추로 둔다. */
+/* 삽화 위에서는 배경색과 관계없이 이름과 초점이 읽혀야 한다. */
 .fsh-atlas-trigger[data-variant="page"] {
-  border-color: var(--color-line-strong);
+  border-color: var(--color-scrim);
   border-radius: 8px;
-  background: transparent;
+  background: var(--color-on-scrim);
+  color: var(--color-scrim);
+}
+
+.fsh-atlas-trigger[data-variant="page"]:focus-visible {
+  outline-color: var(--color-on-scrim);
+  box-shadow: 0 0 0 2px var(--color-scrim);
+}
+
+@media (forced-colors: active) {
+  .fsh-atlas-trigger[data-variant="page"] {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .fsh-atlas-trigger[data-variant="page"]:focus-visible { outline-color: Highlight; }
 }
 
 .fsh-atlas-backdrop {

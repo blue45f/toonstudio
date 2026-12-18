@@ -30,6 +30,7 @@ function faceFill(tone: ProofTone, defs: string): string {
  */
 export function EditorProofBase({ plate, tones = {} }: EditorProofBaseProps) {
   const defs = `pe${useId().replace(/:/g, "")}`;
+  const perspectiveClip = `${defs}-perspective-clip`;
   const tone = (spot: EditorProofSpot): ProofTone => tones[spot] ?? plate;
   const dotsFill = (spot: EditorProofSpot) => (tone(spot) === "ink" ? "var(--print-ink)" : plateVar(tone(spot) as PlateId));
   const [ax, ay] = [SIDE_X + SIDE - 60, BOTTOM_Y - 100];
@@ -78,8 +79,8 @@ export function EditorProofBase({ plate, tones = {} }: EditorProofBaseProps) {
       <rect x={PAGE.x} y={PAGE.y} width={PAGE.w} height={PAGE.h} fill="var(--print-paper)" stroke="var(--print-ink)" strokeWidth={1.4} />
       <path d={BRUSH_DOTS} fill={dotsFill("brush")} />
       <path d={BRUSH} fill="var(--print-ink)" />
-      <clipPath id={`${defs}-p2`}><rect x={P2.x} y={P2.y} width={P2.w} height={P2.h} /></clipPath>
-      <path d={PERSPECTIVE} clipPath={`url(#${defs}-p2)`} fill="none" stroke="var(--print-ink)" strokeWidth={1} strokeOpacity={0.45} />
+      <clipPath id={perspectiveClip}><rect x={P2.x} y={P2.y} width={P2.w} height={P2.h} /></clipPath>
+      <path d={PERSPECTIVE} clipPath={`url(#${perspectiveClip})`} fill="none" stroke="var(--print-ink)" strokeWidth={1} strokeOpacity={0.45} />
       <path d={CUBE_TOP} fill="var(--print-paper)" />
       <path d={CUBE_SIDE} fill={faceFill(tone("model"), defs)} />
       <path d={CUBE_FRONT} fill={printTone(defs, "ink", 2)} />

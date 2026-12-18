@@ -42,8 +42,8 @@ export function EventCard({ event }: { event: MarketingEvent }) {
 
   return (
     <motion.article
-      initial={animated ? { opacity: 0, y: 24 } : false}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={animated ? { y: 12 } : false}
+      whileInView={animated ? { y: 0 } : undefined}
       viewport={{ once: true, margin: "-64px" }}
       transition={{ duration: 0.5, ease: "easeOut" }}
       className="overflow-hidden rounded-4xl border border-line-strong bg-panel shadow-xl shadow-black/5"

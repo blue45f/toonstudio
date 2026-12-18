@@ -440,12 +440,14 @@ export function IrPresentPage() {
     <div className="ir-present">
       <div className="stage" ref={stageRef} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="progress-top">
+          <progress className="compact-progress" aria-label={bi("발표 진행", "Presentation progress")} max={TOTAL} value={idx + 1} />
           <div className="segments">
             {SCENE_META.map((sceneMeta, i) => (
               <button
                 key={sceneMeta.title}
                 type="button"
                 aria-label={bi(`${i + 1}번 씬 — ${sceneMeta.title}`, `Scene ${i + 1} — ${sceneMeta.title}`)}
+                aria-current={i === idx ? "step" : undefined}
                 className={i < idx ? "done" : i === idx ? "now" : undefined}
                 onClick={() => { unlockAudio(); goTo(i); }}
               />
@@ -558,6 +560,7 @@ export function IrPresentPage() {
                   key={sceneRow.title}
                   type="button"
                   className={sceneRow.index === idx ? "chapter-item now min-h-11" : "chapter-item min-h-11"}
+                  aria-current={sceneRow.index === idx ? "step" : undefined}
                   onClick={() => { unlockAudio(); setChaptersOpen(false); goTo(sceneRow.index); }}
                 >
                   <span className="n">{String(sceneRow.index + 1).padStart(2, "0")}</span>
