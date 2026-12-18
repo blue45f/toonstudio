@@ -82,8 +82,20 @@ describe("Studio pages history SQLite recovery", () => {
       payload: new Uint8Array([8, 9]),
     });
 
+    const storedRows = await database.listJournalEntries(`history:${IDENTITY.documentId}`);
+    const readSupersededPayload = vi.fn(() => storedRows[0]!.payload);
     const reopened = createStudioPagesHistorySqliteRecovery({ database, identity: IDENTITY });
+    const listRows = vi.spyOn(database, "listJournalEntries").mockResolvedValueOnce(
+      storedRows.map((row) => row.seq === 1 ? {
+        seq: row.seq,
+        crc32: row.crc32,
+        get payload() { return readSupersededPayload(); },
+      } : row),
+    );
     const scan = await reopened.scanLatest();
+    expect(listRows).toHaveBeenCalledOnce();
+    expect(readSupersededPayload).not.toHaveBeenCalled();
+    listRows.mockRestore();
     expect(scan).toMatchObject({
       lastSequence: 3,
       selectedSlot: "a",
