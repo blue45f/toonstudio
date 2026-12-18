@@ -274,10 +274,10 @@ impl SparseDirtyTileBounds {
     pub fn mark_dab(&mut self, x: f32, y: f32, radius: f32) {
         let r = radius.max(0.25) + 1.0;
         let inv = 1.0 / (DIRTY_TILE_SIZE_PX as f32);
-        let x0 = ((x - r) * inv).floor() as i32;
-        let y0 = ((y - r) * inv).floor() as i32;
-        let x1 = ((x + r) * inv).floor() as i32;
-        let y1 = ((y + r) * inv).floor() as i32;
+        let x0 = floor_to_i32_no_std((x - r) * inv);
+        let y0 = floor_to_i32_no_std((y - r) * inv);
+        let x1 = floor_to_i32_no_std((x + r) * inv);
+        let y1 = floor_to_i32_no_std((y + r) * inv);
         if !self.has_dirty {
             self.has_dirty = true;
             self.min_tx = x0;
@@ -523,4 +523,10 @@ mod tests {
         assert!((x0 - 10.0).abs() < 1e-3 && (y0 - 20.0).abs() < 1e-3);
         assert!((x1 - 40.0).abs() < 1e-3 && (y1 - 25.0).abs() < 1e-3);
     }
+}
+
+#[inline]
+fn floor_to_i32_no_std(v: f32) -> i32 {
+    let i = v as i32;
+    if (i as f32) > v { i - 1 } else { i }
 }
