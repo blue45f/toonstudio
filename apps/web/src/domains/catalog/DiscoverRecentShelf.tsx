@@ -27,8 +27,10 @@ export function DiscoverRecentShelf() {
     bt("최근 본 작품을 불러오지 못했어요.", "Couldn't load recently viewed stories."),
   );
   const { data, loading, error, reload } = useLocalCatalogFallback(recentPath, apiState);
-  const titles = orderTitlesByIds(ids, data?.items ?? []);
-  if (ids.length === 0) return null;
+  const visitedTitles = orderTitlesByIds(ids, data?.items ?? []);
+  // 이 화면의 추천과 같은 웹툰 범위만 적용한다. 내 서재와 기기 방문 이력은 그대로 둔다.
+  const titles = visitedTitles.filter(title => title.type === "webtoon");
+  if (ids.length === 0 || (!loading && !error && visitedTitles.length > 0 && titles.length === 0)) return null;
 
   const heading = bt("최근 본 작품", "Recently viewed");
   return (
