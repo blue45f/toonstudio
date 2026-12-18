@@ -112,3 +112,63 @@ test("--verify-r2 사전 검증은 200 응답 시 통과하고 403 응답 시 �
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("Workers 전용 토큰(R2 목록 403)이라도 Workers 권한(200)과 공개 R2 엣지 카나리(200)가 모두 확인되면 무변경 에셋 HEAD 검증 폴백을 허용하고, Workers 권한도 없으면 차단한다", async () => {
+  const { DEFAULT_WEB_URL } = await import("./verify-production-post-deploy-smoke.mjs");
+  const accountId = "0123456789abcdef0123456789abcdef";
+  const secretToken = "cf_secret_workers_only_token_67890";
+
+  const fallbackOk = await verifyCloudflareR2BucketPermission({
+    accountId,
+    apiToken: secretToken,
+    liveEdgeOrigin: DEFAULT_WEB_URL,
+    fetchImpl: async (url) => {
+      if (String(url).includes("/r2/buckets/")) {
+        return new Response(
+          JSON.stringify({ success: false, errors: [{ code: 10000, message: "Authentication error" }] }),
+          { status: 403 },
+        );
+      }
+      if (String(url).includes("/workers/scripts/toonspectrum-web/deployments")) {
+        return new Response(JSON.stringify({ success: true, result: { deployments: [] } }), { status: 200 });
+      }
+      if (String(url) === `${DEFAULT_WEB_URL}/brand/toonstudio-product-tour.mp4`) {
+        return new Response(null, {
+          status: 200,
+          headers: {
+            "x-toonstudio-large-asset-source": "r2",
+            etag: '"110129f8b677a13e6f897192a1602db5"',
+          },
+        });
+      }
+      return new Response(null, { status: 404 });
+    },
+  });
+  assert.equal(fallbackOk.ok, true);
+  assert.equal(fallbackOk.probeScope, "live-edge-fallback");
+  assert.equal(fallbackOk.liveEdgeOrigin, DEFAULT_WEB_URL);
+
+  await assert.rejects(
+    () => verifyCloudflareR2BucketPermission({
+      accountId,
+      apiToken: secretToken,
+      liveEdgeOrigin: DEFAULT_WEB_URL,
+      fetchImpl: async (url) => {
+        if (String(url).includes("/r2/buckets/")) {
+          return new Response(
+            JSON.stringify({ success: false, errors: [{ code: 10000, message: `Authentication error ${secretToken}` }] }),
+            { status: 403 },
+          );
+        }
+        return new Response(JSON.stringify({ success: false }), { status: 403 });
+      },
+    }),
+    (error) => {
+      assert.equal(error.httpStatus, 403);
+      assert.equal(error.step, "verify-cloudflare-r2-precheck");
+      assert.doesNotMatch(error.message, new RegExp(secretToken, "u"));
+      return true;
+    },
+  );
+});
+
