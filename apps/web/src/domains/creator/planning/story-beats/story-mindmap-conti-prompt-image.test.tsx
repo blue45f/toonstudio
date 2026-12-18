@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createPlotrDocumentFromTemplate, clearPlotrMemoryStoreForTest } from "./story-beat-device-store";
+import { createPlotrDocumentFromTemplate, clearPlotrMemoryStoreForTest, loadPlotrDocument, savePlotrDocument } from "./story-beat-device-store";
 import { buildStoryCutImageRequest } from "./story-image-generation";
 import { isStoryRasterDataUrl } from "./story-image-model";
 import {
@@ -206,7 +206,7 @@ describe("스토리 아틀리에 4대 핵심 기능 내재화 검증 (마인드�
     expect(synthesized.assets.some((a) => a.name === "강현" && a.referenceImageDataUrl === sheetPng)).toBe(true);
   });
 
-  it("그림이 없는 대본 컷도 대사와 프롬프트를 보존한다", () => {
+  it("그림이 없는 대본 컷과 원본 대본을 저장 후 다시 열어도 보존한다", async () => {
     const doc = createPlotrDocumentFromTemplate("proj-conti-script-only", "thriller");
     const page = createSyntheticContiPage("page-with-two-panels");
     const script = '[컷 1] 문을 연다.\n[컷 2] 불을 켠다.\n[컷 3] 뒤를 돌아본다.\n강현: "마지막 대사."';
@@ -225,6 +225,18 @@ describe("스토리 아틀리에 4대 핵심 기능 내재화 검증 (마인드�
     expect(result.cuts[2]?.renderReady).toBe(false);
     expect(result.cuts[2]?.scenePrompt).toBeTruthy();
     expect(result.compiledScript).toContain("마지막 대사.");
+    const persisted = await savePlotrDocument({
+      ...doc, rawScript: result.companionScript || result.compiledScript,
+      cuts: result.cuts, assets: result.assets,
+    });
+    expect(persisted.savedToDevice).toBe(true);
+    clearPlotrMemoryStoreForTest();
+    localStorage.clear();
+    const reopened = await loadPlotrDocument(doc.projectId);
+    expect(reopened.rawScript).toBe(script);
+    expect(reopened.cuts[2]?.dialogues[0]?.text).toBe("마지막 대사.");
+    expect(reopened.cuts[2]?.scenePrompt).toBe(result.cuts[2]?.scenePrompt);
+    expect(reopened.cuts[0]?.generatedImage?.dataUrl).toBe(page.pageDataUrl);
   });
 
   it("AI 응답보다 최신 수동 프롬프트를 우선하며 다른 컷의 변경은 유지한다", () => {

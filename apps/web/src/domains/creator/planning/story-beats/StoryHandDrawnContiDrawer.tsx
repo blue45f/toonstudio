@@ -3,6 +3,7 @@
  */
 import { ArrowDown, ArrowUp, CheckCircle2, FileImage, Merge, Scissors, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { StoryContiBoundaryPreview } from "./StoryContiBoundaryPreview";
 import {
   editContiPageCut,
   synthesizeHandDrawnContiToStory,
@@ -46,6 +47,8 @@ export function StoryHandDrawnContiDrawer({
 
   const [pages, setPages] = useState<readonly HandDrawnContiPageDraft[]>([]);
   const [activePageId, setActivePageId] = useState<string | null>(null);
+  const [editedPageIds, setEditedPageIds] = useState<readonly string[]>([]);
+  const [selectedCutId, setSelectedCutId] = useState<string | null>(null);
   const [characterSheets, setCharacterSheets] = useState<readonly CharacterSheetAttachment[]>([]);
   const [companionScript, setCompanionScript] = useState<string>(storyDoc.rawScript);
   const [attachSketchAsCutImage, setAttachSketchAsCutImage] = useState(true);
@@ -55,6 +58,18 @@ export function StoryHandDrawnContiDrawer({
 
   const activePage = pages.find((p) => p.pageId === activePageId) ?? pages[0] ?? null;
   const totalDetectedCuts = pages.reduce((sum, p) => sum + p.cuts.length, 0);
+  const selectedBoundary = activePage?.cuts.find((cut) => cut.id === selectedCutId) ?? activePage?.cuts[0];
+
+  const editCut = (page: HandDrawnContiPageDraft, cutId: string, operation: Parameters<typeof editContiPageCut>[2]) => {
+    setPages((prev) => prev.map((item) => item.pageId === page.pageId ? editContiPageCut(item, cutId, operation) : item));
+    setEditedPageIds((prev) => prev.includes(page.pageId) ? prev : [...prev, page.pageId]);
+  };
+  const redetectPage = (page: HandDrawnContiPageDraft, sensitivity: number) => {
+    setPages((prev) => prev.map((item) => item.pageId === page.pageId ? updateContiPageSensitivity(item, sensitivity) : item));
+    setEditedPageIds((prev) => prev.filter((id) => id !== page.pageId));
+    setSelectedCutId(null);
+    setStatusMessage(t("선택한 페이지의 컷 경계를 다시 감지했어요.", "Detected panel boundaries again for the selected page."));
+  };
 
   const handleUploadPages = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.currentTarget.files ?? []);
@@ -191,7 +206,7 @@ export function StoryHandDrawnContiDrawer({
         </button>
       </header>
 
-      <fieldset disabled={applying} className="min-w-0 space-y-3 border-0 p-0">
+      <fieldset disabled={applying || disabled} className="min-w-0 space-y-3 border-0 p-0">
         <div className="flex flex-wrap items-center gap-2">
           <input ref={pageInputRef} type="file" multiple accept="image/png,image/jpeg,image/webp" aria-label="손그림 콘티 페이지 업로드" data-testid="conti-drawer-page-file-input" className="sr-only" onChange={(e) => { void handleUploadPages(e); }} />
           <button type="button" data-testid="conti-drawer-upload-pages-btn" disabled={disabled || busy} onClick={() => pageInputRef.current?.click()} className={`${BTN} border-accent bg-accent text-on-accent`}>
@@ -220,7 +235,7 @@ export function StoryHandDrawnContiDrawer({
                     <button
                       type="button"
                       aria-pressed={p.pageId === activePage.pageId}
-                      onClick={() => setActivePageId(p.pageId)}
+                      onClick={() => { setActivePageId(p.pageId); setSelectedCutId(null); }}
                       className={`${BTN} ${p.pageId === activePage.pageId ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2"}`}
                     >
                       <span>콘티 {idx + 1}쪽 ({p.cuts.length}컷)</span>
@@ -239,45 +254,39 @@ export function StoryHandDrawnContiDrawer({
                 ))}
               </div>
 
-              <label className="inline-flex min-h-11 items-center gap-2 text-xs text-fg-2">
-                <span>선 감지 민감도</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  aria-label="손그림 콘티 선 감지 민감도"
-                  value={activePage.sensitivity}
-                  onChange={(e) => {
-                    const nextVal = Number(e.target.value);
-                    setPages((prev) => prev.map((p) => (p.pageId === activePage.pageId ? updateContiPageSensitivity(p, nextVal) : p)));
-                  }}
-                  className="w-24 accent-accent"
-                />
-                <span className="tabular-nums">{activePage.sensitivity}</span>
-              </label>
             </div>
+
+            <StoryContiBoundaryPreview key={activePage.pageId} page={activePage}
+              selectedCutId={selectedBoundary?.id ?? null}
+              manuallyEdited={editedPageIds.includes(activePage.pageId)}
+              disabled={disabled || busy}
+              onRedetect={(sensitivity) => redetectPage(activePage, sensitivity)}
+            />
 
             <ol aria-label="감지된 손그림 컷 후보 목록" data-testid="conti-drawer-detected-cuts" className="grid gap-2 sm:grid-cols-2">
               {activePage.cuts.map((cut, idx) => (
                 <li key={cut.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel p-2.5">
                   <div>
-                    <strong className="font-semibold text-fg tabular-nums">컷 {idx + 1}</strong>
+                    <button type="button" aria-pressed={selectedBoundary?.id === cut.id}
+                      onClick={() => setSelectedCutId(cut.id)}
+                      className="min-h-11 rounded px-1.5 font-semibold text-fg tabular-nums aria-pressed:bg-accent-soft focus-visible:outline focus-visible:outline-accent">
+                      {t(`컷 ${idx + 1} 경계 보기`, `View panel ${idx + 1} boundary`)}
+                    </button>
                     <span className="ml-1.5 text-fg-2 tabular-nums">
                       {Math.round(cut.rect.width * 100)}×{Math.round(cut.rect.height * 100)}%
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
-                    <button type="button" title="위아래로 나누기" onClick={() => setPages((prev) => prev.map((p) => (p.pageId === activePage.pageId ? editContiPageCut(p, cut.id, "split-h") : p)))} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised">
+                    <button type="button" title="위아래로 나누기" onClick={() => editCut(activePage, cut.id, "split-h")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised">
                       <Scissors className="inline size-3" aria-hidden="true" /> 상하
                     </button>
-                    <button type="button" title="좌우로 나누기" onClick={() => setPages((prev) => prev.map((p) => (p.pageId === activePage.pageId ? editContiPageCut(p, cut.id, "split-v") : p)))} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised">
+                    <button type="button" title="좌우로 나누기" onClick={() => editCut(activePage, cut.id, "split-v")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised">
                       좌우
                     </button>
-                    <button type="button" disabled={idx >= activePage.cuts.length - 1} title="다음 컷과 합치기" onClick={() => setPages((prev) => prev.map((p) => (p.pageId === activePage.pageId ? editContiPageCut(p, cut.id, "merge-next") : p)))} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised disabled:opacity-40">
+                    <button type="button" disabled={idx >= activePage.cuts.length - 1} title="다음 컷과 합치기" onClick={() => editCut(activePage, cut.id, "merge-next")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised disabled:opacity-40">
                       <Merge className="inline size-3" aria-hidden="true" /> 합치기
                     </button>
-                    <button type="button" aria-label={`손그림 컷 ${idx + 1} 제외`} onClick={() => setPages((prev) => prev.map((p) => (p.pageId === activePage.pageId ? editContiPageCut(p, cut.id, "delete") : p)))} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg-2 hover:text-fg">
+                    <button type="button" aria-label={`손그림 컷 ${idx + 1} 제외`} onClick={() => editCut(activePage, cut.id, "delete")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg-2 hover:text-fg">
                       <Trash2 className="inline size-3" aria-hidden="true" />
                     </button>
                   </div>
