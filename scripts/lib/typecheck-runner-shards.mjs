@@ -26,8 +26,34 @@ export function validateRunnerShard(runnerShard) {
   return { index, count };
 }
 
-export function sliceRunnerShardGroups(groups, runnerShard) {
-  return groups.filter((_, idx) => (idx % runnerShard.count) === (runnerShard.index - 1));
+// 선언을 건너뛰는 컴파일러 설정이어도 파일 누락 없이 검사 영수증에 포함한다.
+// 선언이 수천 개 연속으로 나오는 경우 한 실행기에만 몰리지 않도록 먼저 분리한다.
+export function sliceRunnerShardGroups(groups, runnerShard, identity) {
+  const skipped = new Set(identity.files
+    .filter((file) => (identity.options.skipLibCheck && file.declaration)
+      || (identity.options.skipDefaultLibCheck && file.defaultLibrary))
+    .map((file) => file.path));
+  const declarations = [];
+  const activeGroups = [];
+  for (const group of groups) {
+    const active = [];
+    for (const path of group) {
+      if (skipped.has(path)) declarations.push(path);
+      else active.push(path);
+    }
+    if (active.length > 0) activeGroups.push(active);
+  }
+  const matchesShard = (_, index) => index % runnerShard.count === runnerShard.index - 1;
+  const assigned = activeGroups.filter(matchesShard);
+  const assignedDeclarations = declarations.filter(matchesShard);
+  if (assignedDeclarations.length === 0) return assigned;
+  if (assigned.length === 0) return [assignedDeclarations];
+  // 별도 워커 초기화를 늘리지 않으면서 기존 활성 파일의 순서는 유지한다.
+  const declarationCountPerGroup = Math.ceil(assignedDeclarations.length / assigned.length);
+  return assigned.map((group, index) => [
+    ...group,
+    ...assignedDeclarations.slice(index * declarationCountPerGroup, (index + 1) * declarationCountPerGroup),
+  ]);
 }
 
 // 시간 제한에 걸려도 마지막으로 완료한 샤드의 JSON을 잘라 쓰지 않는다.
