@@ -106,12 +106,24 @@ function drawBatchesDirectly(
   const native = unwrapNative2dContext(context);
   context.fillStyle = stroke;
   if (native && native !== context) native.fillStyle = stroke;
+  let previousPolygons: readonly StudioWetRibbonPolygon[] | null = null;
+  let previousPath: Path2D | null = null;
   for (const batch of batches) {
     if (batch.polygons.length === 0) continue;
     const alpha = Math.min(1, Math.max(0, batch.opacity * opacity));
     if (alpha <= 0) continue;
     context.globalAlpha = alpha;
-    const compiled = compileBatchPath2D(batch);
+    // Adjacent opacity levels often emit the same ordered immutable strips. Reuse their
+    // geometry, not the paint operation: merging the fills would change antialiased edges.
+    const polygons = batch.polygons;
+    const previous = previousPolygons;
+    const sameGeometry: boolean = previousPath !== null && previous !== null
+      && (previous === polygons
+        || (previous.length === polygons.length
+          && polygons.every((polygon, index) => polygon === previous[index])));
+    const compiled: Path2D | null = native ? (sameGeometry ? previousPath : compileBatchPath2D(batch)) : null;
+    previousPath = compiled;
+    previousPolygons = polygons;
     if (compiled && native) {
       if (native !== context) native.globalAlpha = alpha;
       native.fill(compiled);
