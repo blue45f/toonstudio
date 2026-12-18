@@ -40,6 +40,8 @@ it.each([
   const partyId = matches ? owner.partyId : otherParty?.id;
   const aggregate = {
     ...project,
+    handoffs: [{ ...handoff, id: "older-handoff", handoffRevision: handoff.handoffRevision - 1 }, ...project.handoffs],
+    clarifications: [...project.clarifications, { ...thread, id: "older-clarification", handoffId: "older-handoff", question: "이전 인계의 질문" }],
     parties: project.parties.map((party) => party.id === partyId ? { ...party, accountUserId: actorId } : party),
     assignments: [...(ownerFirst ? [role, otherRole] : [otherRole, role]),
       ...project.assignments.filter((assignment) => assignment.id !== owner.id)],
@@ -72,6 +74,7 @@ it.each([
     </MemoryRouter>,
   );
 
+  expect(screen.queryByText("이전 인계의 질문")).toBeNull();
   const question = (await screen.findByText(thread.question, { selector: "p" })).closest("li");
   if (!question) throw new Error("회차 질문을 찾지 못했어요.");
   const form = within(question);
