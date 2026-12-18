@@ -57,6 +57,7 @@ pub mod studio_ai;
 pub mod studio_music;
 pub mod studio_projects;
 pub mod studio_strokes_tsh1;
+pub(crate) mod studio_stroke_access;
 mod studio_team_trash;
 pub mod studio_uploads;
 pub mod supporter_payment;
@@ -493,6 +494,7 @@ fn route_request(
             &state.stroke_tsh1,
             state.realtime_plane.as_ref(),
             Some(&state.realtime_hub),
+            &state.creator_studio,
         )? {
             return Ok(res);
         }
@@ -573,6 +575,12 @@ pub fn dispatch_websocket_upgrade(
     active_ws: &Arc<std::sync::atomic::AtomicUsize>,
 ) {
     if crate::realtime::is_native_ws_upgrade_request(req, &state.config) {
+        let stroke_user = if crate::realtime::is_raw_stroke_websocket(req) {
+            authenticate_session_with_pg(req, &state.config, state.storage.as_ref(), state.pg_read.as_deref(), unix_timestamp_ms(), state.rust_db_authoritative())
+                .ok().and_then(|auth| auth.session).map(|session| session.user_id)
+        } else {
+            None
+        };
         crate::realtime::handle_websocket_upgrade(
             &state.realtime_hub,
             req,
@@ -584,6 +592,8 @@ pub fn dispatch_websocket_upgrade(
                 stop,
                 active_ws,
                 stroke_tsh1: Some(&state.stroke_tsh1),
+                stroke_user: stroke_user.as_deref(),
+                creator_state: &state.creator_studio,
                 realtime_plane: state.realtime_plane.as_ref(),
             },
         );

@@ -294,6 +294,13 @@ export class StudioTsh1StrokeSyncClient {
     const encoded = encodeDrawElementsToTshbBatch(input, this.nowFn);
     if (!encoded) return null;
 
+    return this.syncEncodedCommittedBatch(input, encoded);
+  }
+
+  async syncEncodedCommittedBatch(
+    input: StudioStrokeSyncBatchInput,
+    encoded: { readonly primaryDomainId: string; readonly tshbBytes: Uint8Array },
+  ): Promise<StudioStrokeSyncServerReceipt | null> {
     const params = new URLSearchParams({
       roomId: input.roomId,
       materialDomainId: encoded.primaryDomainId,
@@ -332,10 +339,10 @@ export class StudioTsh1StrokeSyncClient {
               break;
             }
             // 4xx 영구 거절 페이로드는 큐 고착을 막기 위해 폐기
-            this.offlineQueue.shift();
+            if (this.offlineQueue[0] === head) this.offlineQueue.shift();
             continue;
           }
-          this.offlineQueue.shift();
+          if (this.offlineQueue[0] === head) this.offlineQueue.shift();
           lastReceipt = (await response.json()) as StudioStrokeSyncServerReceipt;
         } catch {
           // 오프라인/네트워크 오류: 큐 선두에 그대로 유지하고 다음 플러시 때 재전송

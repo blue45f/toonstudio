@@ -29,6 +29,8 @@ import {
   StudioTscrBidirectionalStream,
 } from "./studio-tscr-bidirectional-stream";
 
+import { StudioTsh1StrokeSyncClient } from "./studio-tsh1-stroke-sync-service";
+
 const MEM64_WORKFLOW_PATH = path.join(
   path.resolve(process.cwd()),
   "apps/web/public/wasm/studio-wasm64-workflow-kernels-memory64.wasm",
@@ -60,6 +62,7 @@ class InMemoryBinaryWsBus {
 class MockBinaryWebSocket implements BinaryWebSocketLike {
   binaryType = "arraybuffer";
   readyState = 0;
+  acknowledgeWrites = true;
   onopen: ((ev: unknown) => void) | null = null;
   onmessage: ((ev: { readonly data: unknown }) => void) | null = null;
   onclose: ((ev: unknown) => void) | null = null;
@@ -77,7 +80,10 @@ class MockBinaryWebSocket implements BinaryWebSocketLike {
 
   send(data: ArrayBuffer | Uint8Array): void {
     if (this.readyState !== 1) throw new Error("socket closed");
-    this.bus.broadcastExcept(this, data);
+    if (this.acknowledgeWrites) {
+      this.bus.broadcastExcept(this, data);
+      this.onmessage?.({ data: "tscr:stored" });
+    }
   }
 
   close(): void {
@@ -155,12 +161,13 @@ describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 Web
       }),
     } as unknown as StudioWebGpuCanvasHandle;
 
+    const artistSocket = bus.connectPeer();
     const streamA = new StudioTscrBidirectionalStream({
       roomId: "work-realtime-777",
       actorKey: "artist-alpha",
       activePageId: "cut-01",
       wsBaseUrl: "https://toonstudio.local",
-      createWebSocket: () => bus.connectPeer(),
+      createWebSocket: () => artistSocket,
       nowFn: () => 1_770_000_001_000,
     });
     const streamB = new StudioTscrBidirectionalStream({
@@ -177,6 +184,7 @@ describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 Web
 
     streamA.connect();
     streamB.connect();
+    artistSocket.onmessage?.({ data: "tscr:receipts-v1" });
     expect(streamA.isWebSocketOpen).toBe(true);
     expect(streamB.isWebSocketOpen).toBe(true);
 
@@ -231,6 +239,37 @@ describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 Web
 
     streamA.close();
     streamB.close();
+  });
+
+  it("retries a buffered, unconfirmed stroke over HTTP when the socket closes", async () => {
+    const bus = new InMemoryBinaryWsBus();
+    const socket = bus.connectPeer();
+    socket.acknowledgeWrites = false;
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ ingestedCount: 1 }), { status: 200 }),
+    );
+    const stream = new StudioTscrBidirectionalStream({
+      roomId: "work-realtime-777",
+      actorKey: "artist-alpha",
+      activePageId: "cut-01",
+      wsBaseUrl: "https://toonstudio.local",
+      createWebSocket: () => socket,
+      httpFallbackClient: new StudioTsh1StrokeSyncClient({ fetchFn }),
+    });
+    stream.connect();
+    socket.onmessage?.({ data: "tscr:receipts-v1" });
+    const write = stream.publishCommittedBatch({
+      roomId: "work-realtime-777",
+      pageId: "cut-01",
+      actorKey: "artist-alpha",
+      strokes: [makeDrawEl("st-unconfirmed", "v6:v10-extreme-razor-gpen-ink", 40, 50, 12)],
+    });
+    expect(fetchFn).not.toHaveBeenCalled();
+    socket.close();
+    await expect(write).resolves.toBe("http-tshb");
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledWith(expect.stringContaining("/api/studio/strokes/tsh1"), expect.objectContaining({ method: "POST" }));
+    stream.close();
   });
 
   it("자기 에코와 중복 패킷을 O(1)로 차단하고 역순 HLC 도착 시 겹치지 않는 타일은 변조하지 않은 채 교차 더티 타일만 국소 재합성한다", () => {

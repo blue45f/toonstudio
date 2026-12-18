@@ -3,7 +3,7 @@
  *
  * - 송신(Outbound): 로컬에서 확정된 `DrawEl[]` 배치 또는 Undo Tombstone을 24바이트 `TSCR` 봉투로 포장해
  *   열려 있는 순수 바이너리 WebSocket(`/api/studio/strokes/ws`, `binaryType = "arraybuffer"`)으로 즉시 전송하고,
- *   소켓 연결 전·오프라인 구간에는 `StudioTsh1StrokeSyncClient` HTTP WAL 큐(`/api/studio/strokes/tsh1`)로 무손실 폴백한다.
+ *   서버의 WAL 기록 확인을 기다리며 소켓 연결 전·오프라인 구간에는 `StudioTsh1StrokeSyncClient` HTTP WAL 큐(`/api/studio/strokes/tsh1`)로 무손실 폴백한다.
  * - 수신(Inbound): 원격 동료가 칠한 확정 획 `TSCR` 바이너리 브로드캐스트를 즉시 디코딩해
  *   `StudioWebGpuRemoteTscrTileMerger`(`64KB` CoW 타일 캐시 + WebGPU 증분 피드)에 합류시킨다.
  * - 펜 다운 보호: 로컬 작가가 `240Hz` 필기 중(`isLocalPenDown() === true`)일 때는 타일 캐시만 백그라운드 갱신하고,
@@ -31,6 +31,9 @@ import {
   StudioTsh1StrokeSyncClient,
   type StudioStrokeSyncBatchInput,
 } from "./studio-tsh1-stroke-sync-service";
+
+const WRITE_RECEIPT_TIMEOUT_MS = 5_000;
+const MAX_PENDING_WRITES = 32;
 
 export const STUDIO_STROKES_TSCR_WS_PATH = "/api/studio/strokes/ws" as const;
 export const STUDIO_STROKES_TSCR_SIO_EVENT = "studio:strokes:tscr" as const;
@@ -122,7 +125,9 @@ export class StudioTscrBidirectionalStream {
   private readonly nowFn: () => number;
 
   private ws: BinaryWebSocketLike | null = null;
+  private receiptCapableSocket: BinaryWebSocketLike | null = null;
   private closed = false;
+  private readonly pendingWrites: Array<(stored: boolean) => void> = [];
   private wsSentFrames = 0;
   private httpFallbackBatches = 0;
   private tombstoneLogicalCounter = 0;
@@ -172,14 +177,26 @@ export class StudioTscrBidirectionalStream {
         const socket = this.createWebSocket(this.wsUrl);
         socket.binaryType = "arraybuffer";
         socket.onmessage = (ev) => {
+          if (this.ws !== socket) return;
+          if (ev.data === "tscr:receipts-v1") {
+            this.receiptCapableSocket = socket;
+            return;
+          }
+          if (ev.data === "tscr:stored" || ev.data === "tscr:retry") {
+            this.pendingWrites.shift()?.(ev.data === "tscr:stored");
+            return;
+          }
           const bytes = extractBinaryBytesFromEvent(ev.data);
           if (bytes) this.ingestInboundTscrBytes(bytes);
         };
         socket.onclose = () => {
-          if (this.ws === socket) this.ws = null;
+          if (this.ws !== socket) return;
+          this.ws = null;
+          this.receiptCapableSocket = null;
+          this.releaseUnconfirmedWrites();
         };
         socket.onerror = () => {
-          // 오류 시 HTTP `/api/studio/strokes/tsh1` WAL 큐 경로가 자동으로 폴백을 담당한다.
+          if (this.ws === socket) this.retireUnconfirmedSocket(socket);
         };
         this.ws = socket;
       } catch {
@@ -226,40 +243,55 @@ export class StudioTscrBidirectionalStream {
     };
   }
 
-  /**
-   * 확정된 로컬 `DrawEl[]` 스트로크 배치를 `TSCR[TSHB]` 바이너리 프레임으로 즉시 송신한다.
-   * WebSocket이 열려 있으면 무헤더 바이너리 프레임으로 직송하고, 닫혀 있으면 HTTP WAL 큐로 폴백한다.
-   */
+  private releaseUnconfirmedWrites(): void {
+    for (const finish of this.pendingWrites.splice(0)) finish(false);
+  }
+
+  private retireUnconfirmedSocket(socket: BinaryWebSocketLike): void {
+    if (this.ws !== socket) return;
+    this.ws = null;
+    this.receiptCapableSocket = null;
+    this.releaseUnconfirmedWrites();
+    try {
+      socket.close();
+    } catch {
+      // Pending writes have already moved to HTTP.
+    }
+  }
+
+  private sendWithStorageReceipt(frame: Uint8Array): Promise<boolean> {
+    const socket = this.ws;
+    if (!socket || socket.readyState !== 1 || this.receiptCapableSocket !== socket) return Promise.resolve(false);
+    if (this.pendingWrites.length >= MAX_PENDING_WRITES) {
+      this.retireUnconfirmedSocket(socket);
+      return Promise.resolve(false);
+    }
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.retireUnconfirmedSocket(socket), WRITE_RECEIPT_TIMEOUT_MS);
+      this.pendingWrites.push((stored) => {
+        clearTimeout(timer);
+        resolve(stored);
+      });
+      try {
+        socket.send(frame);
+        this.wsSentFrames += 1;
+      } catch {
+        this.retireUnconfirmedSocket(socket);
+      }
+    });
+  }
+
+  /** An open WebSocket is not a storage receipt. Retry the same encoded strokes via HTTP. */
   async publishCommittedBatch(input: StudioStrokeSyncBatchInput): Promise<"ws-tscr" | "http-tshb" | "empty"> {
     const encoded = encodeDrawElementsToTshbBatch(input, this.nowFn);
     if (!encoded) return "empty";
 
-    const tscrFrame = encodeTscrStrokeEnvelope(encoded.tshbBytes);
-    if (this.isWebSocketOpen && this.ws) {
-      try {
-        this.ws.send(tscrFrame);
-        this.wsSentFrames += 1;
-        return "ws-tscr";
-      } catch {
-        // 전송 실패 시 즉시 아래 HTTP WAL 오프라인 복구 경로로 폴백
-      }
-    }
-
-    if (this.liveSocket && this.liveSocket.connected) {
-      try {
-        const copy = new Uint8Array(tscrFrame.byteLength);
-        copy.set(tscrFrame);
-        this.liveSocket.emit(STUDIO_STROKES_TSCR_SIO_EVENT, {
-          workId: input.roomId,
-          data: copy.buffer,
-        });
-      } catch {
-        // Socket.IO 보조 릴레이 실패는 무시하고 HTTP 정본 커밋을 수행
-      }
+    if (await this.sendWithStorageReceipt(encodeTscrStrokeEnvelope(encoded.tshbBytes))) {
+      return "ws-tscr";
     }
 
     this.httpFallbackBatches += 1;
-    await this.httpClient.syncCommittedBatch(input);
+    await this.httpClient.syncEncodedCommittedBatch(input, encoded);
     return "http-tshb";
   }
 
@@ -282,15 +314,7 @@ export class StudioTscrBidirectionalStream {
     });
     const tscrFrame = encodeTscrStrokeEnvelope(tsht);
 
-    if (this.isWebSocketOpen && this.ws) {
-      try {
-        this.ws.send(tscrFrame);
-        this.wsSentFrames += 1;
-        return "ws-tscr";
-      } catch {
-        // 폴백 진행
-      }
-    }
+    if (await this.sendWithStorageReceipt(tscrFrame)) return "ws-tscr";
 
     await this.httpClient.sendUndoStrokeTombstone({
       roomId: this.roomId,
@@ -355,6 +379,8 @@ export class StudioTscrBidirectionalStream {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    this.receiptCapableSocket = null;
+    this.releaseUnconfirmedWrites();
     this.liveSocket?.off(STUDIO_STROKES_TSCR_SIO_EVENT, this.boundOnSioTscr);
     if (this.ws) {
       const s = this.ws;

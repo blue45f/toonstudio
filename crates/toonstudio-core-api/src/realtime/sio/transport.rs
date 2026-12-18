@@ -26,6 +26,7 @@ use crate::routes::studio_strokes_tsh1::StudioStrokeTsh1Service;
 
 #[derive(Default)]
 pub struct WsStrokeSessionDeps<'a> {
+    pub creator_state: Option<&'a crate::routes::creator_studio_store::CreatorStudioState>,
     pub raw_tscr_room: Option<(String, String)>,
     pub stroke_tsh1: Option<&'a StudioStrokeTsh1Service>,
     pub realtime_plane: Option<&'a RealtimeDataPlaneState>,
@@ -93,6 +94,11 @@ pub fn run_websocket_session_with_strokes(
     if let Some((ref room_id, ref actor_id)) = stroke_deps.raw_tscr_room {
         hub.stroke_stream
             .register_raw_ws_subscriber(&eio_sid, room_id, actor_id, ws_sink);
+        if send_ws_text(&writer_mtx, "tscr:receipts-v1").is_err() {
+            hub.stroke_stream.unregister_raw_ws_subscriber(&eio_sid);
+            hub.close_eio_session(&eio_sid);
+            return;
+        }
     }
 
     if is_eio {
@@ -138,21 +144,44 @@ pub fn run_websocket_session_with_strokes(
                 } else if let Some((work_id, actor_id)) =
                     hub.stroke_stream.subscriber_work_and_actor(&eio_sid)
                 {
-                    if let Ok(inner_wire) = unwrap_tscr_stroke_wire(&bytes) {
-                        if let Some(svc) = stroke_deps.stroke_tsh1 {
-                            let _ = svc.ingest_raw_binary_wire(
+                    let stored = if let (Some(state), Some(svc), Ok(inner_wire)) = (
+                        stroke_deps.creator_state,
+                        stroke_deps.stroke_tsh1,
+                        unwrap_tscr_stroke_wire(&bytes),
+                    ) {
+                        if crate::routes::studio_stroke_access::require_access(
+                            state, &actor_id, &work_id, true,
+                        )
+                        .is_ok()
+                            && svc
+                                .ingest_raw_binary_wire(
+                                    &work_id,
+                                    "default-canvas-domain",
+                                    &inner_wire,
+                                    stroke_deps.realtime_plane,
+                                )
+                                .is_ok()
+                        {
+                            hub.stroke_stream.fanout_raw_ws_tscr(
                                 &work_id,
-                                "default-canvas-domain",
-                                &inner_wire,
-                                stroke_deps.realtime_plane,
+                                &bytes,
+                                Some(&eio_sid),
+                                state,
                             );
+                            true
+                        } else {
+                            false
                         }
-                        let _ = hub.fanout_external_tscr_stroke(
-                            &work_id,
-                            &actor_id,
-                            &bytes,
-                            Some(&eio_sid),
-                        );
+                    } else {
+                        false
+                    };
+                    if send_ws_text(
+                        &writer_mtx,
+                        if stored { "tscr:stored" } else { "tscr:retry" },
+                    )
+                    .is_err()
+                    {
+                        break;
                     }
                 } else if decode_tscr_envelope(&bytes).is_ok() {
                     let _ = send_ws_binary(&writer_mtx, &bytes);
