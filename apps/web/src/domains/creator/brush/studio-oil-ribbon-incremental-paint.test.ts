@@ -131,6 +131,17 @@ describe("paintStudioOilRibbonCarrierIncremental", () => {
       radiusPx: 8,
       incrementalKey: "oil-live",
     });
+    const originalDeposit = pixelAt(destination, width, 24, 14);
+    expect(originalDeposit).not.toEqual(BLUE_CANVAS);
+    destination.set(paper);
+    // Model a scene redraw after its destination backing surface has been cleared.
+    paintStudioOilRibbonCarrierIncremental(context, {
+      carrier: prefixCarrier, stroke: "#fcd300", opacity: 1,
+      points: prefixDabs.map((dab) => ({ x: dab.x, y: dab.y })),
+      radiusPx: 8, incrementalKey: "oil-live",
+    });
+    expect(pixelAt(destination, width, 24, 14)).toEqual(originalDeposit);
+
     const firstReads = reads.length;
     expect(firstReads).toBe(1);
     expect(studioOilRibbonIncrementalCacheSizeForTests()).toBe(1);
