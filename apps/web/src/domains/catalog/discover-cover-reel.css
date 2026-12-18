@@ -26,25 +26,31 @@
   outline-offset: 3px;
 }
 .discover-reel__slide {
+  position: relative;
   flex: 0 0 100%;
   height: var(--reel-height);
   scroll-snap-align: start;
-}
-.discover-reel__link {
-  display: block;
-  height: 100%;
-  border-radius: 1.25rem;
-  overflow: hidden;
   transition: transform 200ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
 }
-.discover-reel__link:active {
+.discover-reel__link {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 1.25rem;
+}
+.discover-reel__slide:has(.discover-reel__link:active) {
   transform: scale(0.985);
 }
 .discover-reel__link:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
-.discover-reel__poster,
+.discover-reel__poster {
+  height: 100%;
+  width: 100%;
+  border-radius: 1.25rem;
+  overflow: hidden;
+}
 .discover-reel .discover-reel__poster > div {
   height: 100%;
   width: 100%;
@@ -136,9 +142,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .discover-reel__slide,
   .discover-reel__link,
   .discover-reel__dots > span {
     transition: none;
+    transform: none;
   }
 }
 
