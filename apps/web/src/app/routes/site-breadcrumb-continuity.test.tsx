@@ -130,7 +130,7 @@ describe("전역 브레드크럼 및 작품 상세 필터 복귀 연속성", () 
     ["calendar", "/calendar"],
     ["search", "/search"],
   ])(
-    "작품 찾기 5대 허브 레일(%s)이 등록된 다섯 허브를 빠짐없이 연결하고 현재 허브를 표시한다",
+    "작품 찾기 5대 허브 선택 메뉴(%s)가 등록된 다섯 허브를 빠짐없이 연결하고 현재 허브를 표시한다",
     (currentHub, expectedPath) => {
       const registeredPaths = new Set(appRoutes.map((route) => route.path));
       render(
@@ -140,12 +140,16 @@ describe("전역 브레드크럼 및 작품 상세 필터 복귀 연속성", () 
       );
 
       const nav = screen.getByTestId("catalog-hub-nav");
-      const links = within(nav).getAllByRole("link");
+      const switcher = within(nav).getByRole("button", { name: /작품 찾기$/u });
+      expect(switcher.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.keyDown(switcher, { key: "Enter" });
+      const choices = screen.getByRole("menu");
+      const links = within(choices).getAllByRole("menuitem");
       expect(links).toHaveLength(5);
       for (const link of links) {
         const href = link.getAttribute("href") ?? "";
         expect(registeredPaths.has(href), `unregistered hub href: ${href}`).toBe(true);
-        expect(link.className).toContain("min-h-11");
+        expect(link.className).toContain("more-menu__item");
       }
       const activeLinks = links.filter((link) => link.getAttribute("aria-current") === "page");
       expect(activeLinks).toHaveLength(1);

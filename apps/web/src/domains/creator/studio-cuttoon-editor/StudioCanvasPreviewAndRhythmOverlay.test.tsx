@@ -316,7 +316,7 @@ describe("StudioCanvasPreviewAndRhythmOverlay", () => {
     expect(clarityCss).toMatch(/z-index:\s*35;/u);
     expect(clarityCss).toMatch(/z-index:\s*30;/u);
     expect(clarityCss).toMatch(/z-index:\s*25;/u);
-    expect(clarityCss).toContain('@media(min-width:1660px){.studio-drawing-workflow-switcher{display:inline-flex}}');
+    expect(clarityCss).toContain('@media(min-width:1280px){.studio-drawing-workflow-switcher{display:inline-flex}}');
     expect(clarityCss).toContain('[data-studio-rail-tool-id="frame-anim"]');
     // 도구 계열별 보석색은 강조색 하나로 모았다(SPEC §6): 셀렉터는 남고 값은 --color-accent.
     expect(clarityCss).toMatch(/\[data-studio-rail-tool-id="frame-anim"\]\{\s*--studio-jewel-ink:var\(--color-accent\);/u);
