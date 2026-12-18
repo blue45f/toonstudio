@@ -9,6 +9,17 @@ afterEach(() => {
 });
 
 describe("StudioGen3dFeatureWorkbench", () => {
+  it("Rodin Gen-1.5는 종료 안내로만 표시하고 계획은 Gen-2.5를 유지한다", () => {
+    render(<StudioGen3dFeatureWorkbench accordionGroupName="rodin-retirement" />);
+
+    expect(screen.queryByTestId("rodin-ver-Gen-1.5")).toBeNull();
+    expect(screen.getByText(/Gen-1\.5.*2026-12-23/u)).toBeTruthy();
+    for (const mode of ["3D Editing", "Generation"]) {
+      fireEvent.click(screen.getByTestId(`rodin-card-${mode}`));
+      expect(screen.getByTestId("rodin-version-badge").textContent).toContain("Gen-2.5");
+    }
+  });
+
   it("Tripo V3 3원 모델 라우터, 12단계 체인, 5비율 포즈 마네킹 반영 및 경쟁사 REA 통합 워크벤치를 렌더링하고 제어한다", () => {
     const onApplySliders = vi.fn();
     render(

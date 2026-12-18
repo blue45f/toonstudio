@@ -16,7 +16,6 @@ import {
   type Pro3dCardMode,
   type Pro3dEditOperation,
   type Pro3dSubMode,
-  type Pro3dVersion,
   type Pro3dThinkingEffortId,
   type Gen3dV3ExportFormat,
   type Gen3dV3GenerationMode,
@@ -76,7 +75,6 @@ export function StudioGen3dFeatureWorkbench({
   const [armsLengthRatio, setArmsLengthRatio] = useState<number>(1.0);
   const [spanOfLegs, setSpanOfLegs] = useState<number>(10.0);
   const [pro3dCardMode, setPro3dCardMode] = useState<Pro3dCardMode>("Generation");
-  const [pro3dVersion, setPro3dVersion] = useState<Pro3dVersion>("Gen-2.5");
   const [pro3dSubMode, setPro3dSubMode] = useState<Pro3dSubMode>("Standard");
   const [controlNetMode, setControlNetMode] = useState<Pro3dControlNetMode>("bbox");
   const [thinkingEffort, setThinkingEffort] = useState<Pro3dThinkingEffortId>("High");
@@ -168,7 +166,7 @@ export function StudioGen3dFeatureWorkbench({
     () =>
       planPro3dGen25Session({
         cardMode: pro3dCardMode,
-        requestedVersion: pro3dVersion,
+        requestedVersion: "Gen-2.5",
         subMode: pro3dSubMode,
         controlNetMode,
         bboxDimensions: [1.4, 2.0, 1.2],
@@ -177,7 +175,7 @@ export function StudioGen3dFeatureWorkbench({
         thinkingEffort,
         editOperation,
       }),
-    [pro3dCardMode, pro3dVersion, pro3dSubMode, controlNetMode, thinkingEffort, editOperation],
+    [pro3dCardMode, pro3dSubMode, controlNetMode, thinkingEffort, editOperation],
   );
 
   const lodLadder = useMemo(
@@ -554,23 +552,6 @@ export function StudioGen3dFeatureWorkbench({
                   카드: {cm}
                 </button>
               ))}
-              {(["Gen-2.5", "Gen-1.5"] as const).map((ver) => (
-                <button
-                  key={ver}
-                  type="button"
-                  data-testid={`rodin-ver-${ver}`}
-                  disabled={pro3dPlan.versionLockedByEditingCard && ver === "Gen-1.5"}
-                  aria-pressed={pro3dPlan.effectiveVersion === ver}
-                  onClick={() => setPro3dVersion(ver)}
-                  className={`rounded border px-1.5 py-0.5 text-xs ${
-                    pro3dPlan.effectiveVersion === ver
-                      ? "border-accent bg-accent-soft font-semibold text-fg"
-                      : "border-line bg-panel text-fg-2 disabled:opacity-40"
-                  }`}
-                >
-                  {ver}
-                </button>
-              ))}
               {(["Standard", "Remix Gen", "Turbo Gen"] as const).map((sm) => (
                 <button
                   key={sm}
@@ -644,9 +625,12 @@ export function StudioGen3dFeatureWorkbench({
                 ))}
               </div>
             )}
+            <p className="text-xs text-fg-3">
+              Rodin Gen-1.5는 선택할 수 없어요. Hyper3D 지원 종료: 2026-12-23.
+            </p>
             <span data-testid="rodin-plan-readout" className="text-xs text-fg-3">
               {pro3dPlan.controlNetSummaryKo} · Thinking:{" "}
-              <strong>{pro3dPlan.thinkingEffort?.labelKo ?? "N/A (Gen-1.5)"}</strong>
+              <strong>{pro3dPlan.thinkingEffort?.labelKo ?? "해당 없음"}</strong>
               {pro3dPlan.deemosBangPartsEnabled ? " · Deemos Bang 파트 분할 활성" : ""}
             </span>
           </div>
