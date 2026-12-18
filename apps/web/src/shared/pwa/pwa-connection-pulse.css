@@ -58,10 +58,19 @@
   pointer-events: none;
 }
 
-/* 모바일 드로잉 에디터 하단 도구 막대(펜·지우개·색·레이어)를 오프라인 배지가 가리지 않게 위로 띄운다. */
+/* 오프라인 상태 배지는 홈/스튜디오의 하단 주요 컨트롤과 겹치지 않도록 콤팩트하게 배치하고 모바일 에디터에서는 도구 막대 위로 띄운다. */
+.pwa-pulse[data-state="offline"] {
+  z-index: 90;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.8125rem;
+  max-width: min(22rem, calc(100vw - 2rem));
+}
+
 @media (max-width: 767px) {
   :root:has([data-studio-canvas-feedback="true"]) .pwa-pulse[data-state="offline"] {
-    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    left: 0.75rem;
+    max-width: calc(100vw - 1.5rem);
   }
 }
 
