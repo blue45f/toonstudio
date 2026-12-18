@@ -580,6 +580,12 @@ export interface StudioWebGpuMediaDabBackend {
   flushPackedDabRing(
     brushId: string | null | undefined,
     ring: {
+      peekContiguousSpan?(maxDabs?: number): {
+        readonly buffer: ArrayBufferLike;
+        readonly byteOffset: number;
+        readonly byteLength: number;
+        readonly count: number;
+      };
       peekContiguousSubarray(maxDabs?: number): { readonly slice: Float32Array; readonly count: number };
       consume(count: number): void;
     },
@@ -685,9 +691,8 @@ export function createStudioWebGpuMediaDabBackend(
           dabStorageBytes = grownBytes;
         }
         if (dabStorageBuffer) {
-          const uploadView =
-            packedDabs.length === floatCount ? packedDabs : packedDabs.subarray(0, floatCount);
-          device.queue.writeBuffer(dabStorageBuffer, 0, uploadView.buffer, uploadView.byteOffset, byteLength);
+          // Pass packedDabs.buffer + byteOffset directly without allocating a .subarray() TypedArray wrapper.
+          device.queue.writeBuffer(dabStorageBuffer, 0, packedDabs.buffer, packedDabs.byteOffset, byteLength);
         }
       }
       lastUploadedDabs = dabCount;
@@ -695,23 +700,60 @@ export function createStudioWebGpuMediaDabBackend(
     },
     flushPackedDabRing(brushId, ring, viewportWidth, viewportHeight, docScaleX = 1, docScaleY = 1, seed = 101) {
       if (disposed) return 0;
-      let total = 0;
-      for (let pass = 0; pass < 2; pass += 1) {
-        const view = ring.peekContiguousSubarray();
-        if (view.count <= 0) break;
-        const uploaded = this.uploadPackedDabs(
-          brushId,
-          view.slice,
-          view.count,
+      const spec = resolveStudioWebGpuMediaDabSpec(brushId);
+      if (spec) {
+        packStudioWebGpuMediaDabUniforms(
+          spec,
           viewportWidth,
           viewportHeight,
           docScaleX,
           docScaleY,
           seed,
+          uniformScratch,
         );
-        ring.consume(uploaded);
-        total += uploaded;
-        if (uploaded < view.count) break;
+      }
+      let total = 0;
+      for (let pass = 0; pass < 2; pass += 1) {
+        if (typeof ring.peekContiguousSpan === "function") {
+          const span = ring.peekContiguousSpan();
+          if (span.count <= 0) break;
+          const byteLength = span.byteLength;
+          if (device && pipeline && spec && typeof device.queue?.writeBuffer === "function") {
+            const dstOffsetBytes = total * 32;
+            const requiredBytes = dstOffsetBytes + byteLength;
+            if ((!dabStorageBuffer || dabStorageBytes < requiredBytes) && typeof device.createBuffer === "function") {
+              dabStorageBuffer?.destroy?.();
+              const grownBytes = Math.max(requiredBytes, Math.ceil(dabStorageBytes * 1.5), 32 * 1024);
+              dabStorageBuffer = device.createBuffer({
+                size: grownBytes,
+                usage: (typeof GPUBufferUsage !== "undefined" ? (GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST) : 0x88),
+              });
+              dabStorageBytes = grownBytes;
+            }
+            if (dabStorageBuffer) {
+              device.queue.writeBuffer(dabStorageBuffer, dstOffsetBytes, span.buffer, span.byteOffset, byteLength);
+            }
+          }
+          const consumed = span.count;
+          ring.consume(consumed);
+          total += consumed;
+        } else {
+          const view = ring.peekContiguousSubarray();
+          if (view.count <= 0) break;
+          const uploaded = this.uploadPackedDabs(
+            brushId,
+            view.slice,
+            view.count,
+            viewportWidth,
+            viewportHeight,
+            docScaleX,
+            docScaleY,
+            seed,
+          );
+          ring.consume(uploaded);
+          total += uploaded;
+          if (uploaded < view.count) break;
+        }
       }
       lastUploadedDabs = total;
       return total;

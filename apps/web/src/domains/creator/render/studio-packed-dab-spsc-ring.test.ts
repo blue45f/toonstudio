@@ -3,6 +3,9 @@ import {
   PACKED_DAB_STRIDE_F32,
   StudioPackedDabPipeline,
   StudioPackedDabSpscRing,
+  buildMonotonePressureLut256,
+  evalTactileDynamicsBatchF32,
+  mixKmRgbLinearInto,
   probeStudioWasmCapabilities,
 } from "./studio-packed-dab-spsc-ring";
 import { createStudioWebGpuMediaDabBackend } from "./studio-webgpu-media-dab-wgsl";
@@ -128,5 +131,40 @@ describe("studio-packed-dab-spsc-ring", () => {
     backend.dispose();
     expect(destroy).toHaveBeenCalledTimes(1);
     expect(backend.active).toBe(false);
+  });
+
+  it("supports zero-wrapper peekContiguousSpan, pre-allocated touchedTileKeys, and KM/LUT Rust parity kernels", () => {
+    const ring = new StudioPackedDabSpscRing(32, true);
+    const pipeline = new StudioPackedDabPipeline({ baseRadius: 14, spacingRatio: 0.2 });
+    pipeline.reset();
+    for (let i = 0; i < 40; i += 1) {
+      pipeline.pushPoint(240 + i * 6, 240 + i * 6, 0.75, 0.05, -0.05, 0.004, ring);
+    }
+    expect(pipeline.touchedTileKeyCount).toBeGreaterThanOrEqual(2);
+    const span = ring.peekContiguousSpan();
+    expect(span.count).toBeGreaterThan(0);
+    expect(span.byteLength).toBe(span.count * PACKED_DAB_STRIDE_F32 * 4);
+    ring.consume(span.count);
+    pipeline.clearDirtyTiles();
+    expect(pipeline.touchedTileKeyCount).toBe(0);
+
+    // 2-flux Kubelka-Munk physical blue + yellow -> green peak
+    const rgb = new Float32Array(3);
+    mixKmRgbLinearInto(0.04, 0.14, 0.72, 0.92, 0.78, 0.04, 0.5, rgb, 0);
+    expect(rgb[1]!).toBeGreaterThan(rgb[0]!);
+    expect(rgb[1]!).toBeGreaterThan(rgb[2]!);
+
+    // Monotone 256-entry LUT + batch tactile dynamics parity
+    const lut = buildMonotonePressureLut256(0.04, 0.94, 1.35);
+    expect(lut[0]).toBe(0);
+    expect(lut[255]).toBeCloseTo(1, 5);
+    for (let i = 1; i < lut.length; i += 1) {
+      expect(lut[i]!).toBeGreaterThanOrEqual(lut[i - 1]!);
+    }
+    const samples = new Float32Array([0.1, 0.8, 0.02, 0.5, 0.2, 0.5, 0.95, 0.05, 0.5]);
+    const outScales = new Float32Array(6);
+    expect(evalTactileDynamicsBatchF32(samples, 3, lut, 0.2, 0.1, 0.1, 0.15, outScales)).toBe(3);
+    expect(outScales[0]!).toBeLessThan(outScales[2]!);
+    expect(outScales[2]!).toBeLessThan(outScales[4]!);
   });
 });

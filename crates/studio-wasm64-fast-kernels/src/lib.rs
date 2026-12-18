@@ -23,6 +23,7 @@ pub mod codec_and_qa_kernels;
 pub mod extended_kernels;
 pub mod extra_kernels;
 pub mod hybrid_stroke_dab_kernel;
+pub mod pigment_and_dynamics_kernel;
 pub mod kernels;
 pub mod pool_and_spatial_kernels;
 mod scratch_pool;
@@ -40,6 +41,11 @@ pub use extended_kernels::{
 pub use hybrid_stroke_dab_kernel::{
     hybrid_stroke_emit_packed_dabs_f32, HybridStrokeConfig, OneEuroState2D, PackedDabInstance,
     SparseDirtyTileBounds, DIRTY_TILE_SIZE_PX, INPUT_POINT_STRIDE_F32, PACKED_DAB_STRIDE_F32,
+};
+pub use pigment_and_dynamics_kernel::{
+    build_monotone_pressure_lut_256, eval_tactile_dynamics_batch_f32, fast_sqrt_f32,
+    km_ks_to_reflectance, km_wet_mix_rgba_batch_f32, mix_km_rgb_linear, reflectance_to_km_ks,
+    LINEAR_RGBA_STRIDE_F32, STUDIO_DYNAMICS_LUT_SIZE,
 };
 pub use extra_kernels::{
     atrous_denoise_step_rgba, hairline_dark_ridge_binarize_u8, subink_antibleed_dilate_u8,

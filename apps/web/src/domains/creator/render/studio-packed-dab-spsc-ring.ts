@@ -140,6 +140,8 @@ export class StudioPackedDabSpscRing {
   private localRead = 0;
   private droppedCount = 0;
   private readonly peekView: { slice: Float32Array<ArrayBufferLike>; count: number } = { slice: new Float32Array(0), count: 0 };
+  private readonly peekSpanView = { buffer: new ArrayBuffer(0) as ArrayBufferLike, byteOffset: 0, byteLength: 0, floatOffset: 0, count: 0 };
+  private readonly statsView = { capacityDabs: 0, isShared: false, availableToRead: 0, droppedDabs: 0 };
 
   constructor(capacityDabs = 4096, forceNonShared = false) {
     this.capacityDabs = nextPowerOfTwo(capacityDabs);
@@ -154,6 +156,9 @@ export class StudioPackedDabSpscRing {
     this.buffer = canShare ? new SharedArrayBuffer(totalBytes) : new ArrayBuffer(totalBytes);
     this.indices = new Int32Array(this.buffer, 0, RING_HEADER_BYTES / 4);
     this.data = new Float32Array(this.buffer, RING_HEADER_BYTES, this.capacityDabs * PACKED_DAB_STRIDE_F32);
+    this.peekSpanView.buffer = this.buffer;
+    this.statsView.capacityDabs = this.capacityDabs;
+    this.statsView.isShared = this.isShared;
   }
 
   private loadWrite(): number {
@@ -264,6 +269,42 @@ export class StudioPackedDabSpscRing {
     return count;
   }
 
+  /**
+   * Zero-allocation contiguous span descriptor (`0 B` heap churn — avoids `TypedArray.subarray()` wrapper allocation).
+   * Pass `span.buffer`, `span.byteOffset`, `span.byteLength` directly to `GPUQueue.writeBuffer`.
+   */
+  peekContiguousSpan(maxDabs = this.capacityDabs): {
+    readonly buffer: ArrayBufferLike;
+    readonly byteOffset: number;
+    readonly byteLength: number;
+    readonly floatOffset: number;
+    readonly count: number;
+  } {
+    const r = this.loadRead();
+    const w = this.loadWrite();
+    const avail = w - r;
+    if (avail <= 0) {
+      this.peekSpanView.byteOffset = RING_HEADER_BYTES;
+      this.peekSpanView.byteLength = 0;
+      this.peekSpanView.floatOffset = 0;
+      this.peekSpanView.count = 0;
+      return this.peekSpanView;
+    }
+    const startSlot = r & this.mask;
+    const count = Math.min(avail, maxDabs, this.capacityDabs - startSlot);
+    const floatOffset = startSlot * PACKED_DAB_STRIDE_F32;
+    this.peekSpanView.byteOffset = RING_HEADER_BYTES + floatOffset * 4;
+    this.peekSpanView.byteLength = count * PACKED_DAB_BYTES;
+    this.peekSpanView.floatOffset = floatOffset;
+    this.peekSpanView.count = count;
+    return this.peekSpanView;
+  }
+
+  /** Raw underlying `Float32Array` view over the ring's dab slots (zero-alloc indexed access via `floatOffset`). */
+  get rawDataView(): Float32Array<ArrayBufferLike> {
+    return this.data;
+  }
+
   /** Returns zero-copy contiguous `.subarray()` view of available dabs without wrap copy. */
   peekContiguousSubarray(maxDabs = this.capacityDabs): { readonly slice: Float32Array; readonly count: number } {
     const r = this.loadRead();
@@ -371,6 +412,12 @@ export class StudioPackedDabPipeline {
   private hasLast = false;
   private pointCount = 0;
   private emittedTotal = 0;
+  /** Pre-allocated open-addressed hash table (size 256) + dense key list for touched 256x256 tiles (0 B/move). */
+  private readonly tileHashSlots = new Int32Array(256);
+  private readonly tileHashStamp = new Uint32Array(256);
+  private currentTileStamp = 1;
+  readonly touchedTileKeys = new Int32Array(128);
+  touchedTileKeyCount = 0;
   readonly dirty: SparseDirtyTileBoundsView = {
     hasDirty: false,
     minTx: 0,
@@ -396,6 +443,23 @@ export class StudioPackedDabPipeline {
     this.hasLast = false;
     this.pointCount = 0;
     this.emittedTotal = 0;
+    this.dirty.hasDirty = false;
+    this.dirty.minTx = 0;
+    this.dirty.minTy = 0;
+    this.dirty.maxTx = 0;
+    this.dirty.maxTy = 0;
+    this.dirty.dirtyCount = 0;
+    this.clearDirtyTiles();
+  }
+
+  /** O(1) zero-allocation reset of per-frame touched tile keys using stamp rotation. */
+  clearDirtyTiles(): void {
+    this.touchedTileKeyCount = 0;
+    this.currentTileStamp = (this.currentTileStamp + 1) >>> 0;
+    if (this.currentTileStamp === 0) {
+      this.tileHashStamp.fill(0);
+      this.currentTileStamp = 1;
+    }
     this.dirty.hasDirty = false;
     this.dirty.minTx = 0;
     this.dirty.minTy = 0;
@@ -430,6 +494,29 @@ export class StudioPackedDabPipeline {
       if (y1 > this.dirty.maxTy) this.dirty.maxTy = y1;
     }
     this.dirty.dirtyCount = (this.dirty.maxTx - this.dirty.minTx + 1) * (this.dirty.maxTy - this.dirty.minTy + 1);
+    const stamp = this.currentTileStamp;
+    const slots = this.tileHashSlots;
+    const stamps = this.tileHashStamp;
+    const dense = this.touchedTileKeys;
+    for (let ty = y0; ty <= y1; ty += 1) {
+      for (let tx = x0; tx <= x1; tx += 1) {
+        const key = ((ty & 0xffff) << 16) | (tx & 0xffff);
+        let h = (Math.imul(key, 0x9e3779b1) >>> 24) & 255;
+        for (let probe = 0; probe < 8; probe += 1) {
+          if (stamps[h] !== stamp) {
+            stamps[h] = stamp;
+            slots[h] = key;
+            if (this.touchedTileKeyCount < dense.length) {
+              dense[this.touchedTileKeyCount] = key;
+              this.touchedTileKeyCount += 1;
+            }
+            break;
+          }
+          if (slots[h] === key) break;
+          h = (h + 1) & 255;
+        }
+      }
+    }
   }
 
   /**
@@ -591,4 +678,134 @@ export class StudioPackedDabPipeline {
     }
     return emitted;
   }
+}
+
+// ── TypeScript 1:1 Parity Kernels for `crates/studio-wasm64-fast-kernels/src/pigment_and_dynamics_kernel.rs` ──
+
+export const STUDIO_DYNAMICS_LUT_SIZE = 256 as const;
+const KM_EPS = 1e-4;
+const KM_MAX_KS = 128;
+
+function clampUnit(v: number): number {
+  return Number.isNaN(v) || v <= 0 ? 0 : v >= 1 ? 1 : v;
+}
+
+export function reflectanceToKmKs(r: number): number {
+  const rc = r < KM_EPS ? KM_EPS : r > 1 - KM_EPS ? 1 - KM_EPS : r;
+  const om = 1 - rc;
+  const ks = (om * om) / (2 * rc);
+  return ks > KM_MAX_KS ? KM_MAX_KS : ks;
+}
+
+export function kmKsToReflectance(ks: number): number {
+  const k = ks > 0 ? ks : 0;
+  return clampUnit(1 + k - Math.sqrt(k * k + 2 * k));
+}
+
+/**
+ * Zero-allocation 2-flux Kubelka-Munk linear RGB mixer (`out` Float32Array/number[] length >= 3).
+ * Exact mathematical match to Rust `mix_km_rgb_linear`.
+ */
+export function mixKmRgbLinearInto(
+  baseR: number,
+  baseG: number,
+  baseB: number,
+  brushR: number,
+  brushG: number,
+  brushB: number,
+  t: number,
+  out: Float32Array | number[],
+  offset = 0,
+): void {
+  const w = clampUnit(t);
+  if (w <= 1e-6) {
+    out[offset] = clampUnit(baseR);
+    out[offset + 1] = clampUnit(baseG);
+    out[offset + 2] = clampUnit(baseB);
+    return;
+  }
+  if (w >= 1 - 1e-6) {
+    out[offset] = clampUnit(brushR);
+    out[offset + 1] = clampUnit(brushG);
+    out[offset + 2] = clampUnit(brushB);
+    return;
+  }
+  const inv = 1 - w;
+  out[offset] = kmKsToReflectance(reflectanceToKmKs(baseR) * inv + reflectanceToKmKs(brushR) * w);
+  out[offset + 1] = kmKsToReflectance(reflectanceToKmKs(baseG) * inv + reflectanceToKmKs(brushG) * w);
+  out[offset + 2] = kmKsToReflectance(reflectanceToKmKs(baseB) * inv + reflectanceToKmKs(brushB) * w);
+}
+
+/**
+ * Builds a monotone non-decreasing 256-entry stylus response LUT using the exact rational curve
+ * `x / (gamma - (gamma - 1) * x)` from Rust `build_monotone_pressure_lut_256` (zero allocations).
+ */
+export function buildMonotonePressureLut256(
+  deadzone: number,
+  saturation: number,
+  gamma: number,
+  outLut: Float32Array = new Float32Array(STUDIO_DYNAMICS_LUT_SIZE),
+): Float32Array {
+  const dz = Math.min(0.95, clampUnit(deadzone));
+  const sat = Math.max(dz + 0.02, clampUnit(saturation));
+  const span = Math.max(1e-4, sat - dz);
+  const g = gamma < 0.25 ? 0.25 : gamma > 4 ? 4 : gamma;
+  let prev = 0;
+  for (let idx = 0; idx < STUDIO_DYNAMICS_LUT_SIZE; idx += 1) {
+    const raw = idx / (STUDIO_DYNAMICS_LUT_SIZE - 1);
+    const x = clampUnit((raw - dz) / span);
+    const denom = Math.max(1e-4, g - (g - 1) * x);
+    const shaped = Math.fround(clampUnit(x / denom));
+    if (shaped > prev) prev = shaped;
+    outLut[idx] = prev;
+  }
+  return outLut;
+}
+
+/**
+ * Batch tactile dynamics evaluator matching Rust `eval_tactile_dynamics_batch_f32` (zero allocations).
+ * Input `samplesPsa`: `[pressure, speedNorm, arcProgress]` stride 3.
+ * Output `outScales`: `[radiusScale, opacityScale]` stride 2.
+ */
+export function evalTactileDynamicsBatchF32(
+  samplesPsa: Float32Array,
+  count: number,
+  lut: Float32Array,
+  velocityThinning: number,
+  taperStart: number,
+  taperEnd: number,
+  minSizeRatio: number,
+  outScales: Float32Array,
+): number {
+  const safeCount = Math.min(count, Math.floor(samplesPsa.length / 3), Math.floor(outScales.length / 2));
+  const vThin = velocityThinning < -0.85 ? -0.85 : velocityThinning > 0.85 ? 0.85 : velocityThinning;
+  const tStart = clampUnit(taperStart);
+  const tEnd = clampUnit(taperEnd);
+  const minR = clampUnit(minSizeRatio);
+  const maxIdx = STUDIO_DYNAMICS_LUT_SIZE - 1;
+
+  for (let i = 0; i < safeCount; i += 1) {
+    const p = clampUnit(samplesPsa[i * 3]!);
+    const v = clampUnit(samplesPsa[i * 3 + 1]!);
+    const arc = clampUnit(samplesPsa[i * 3 + 2]!);
+
+    const scaled = p * maxIdx;
+    const lo = Math.min(maxIdx, scaled | 0);
+    const hi = Math.min(maxIdx, lo + 1);
+    const frac = scaled - lo;
+    const pMapped = lut[lo]! + (lut[hi]! - lut[lo]!) * frac;
+
+    const startEnv = tStart > 1e-4 && arc < tStart
+      ? (() => { const u = arc / tStart; return u * u * (3 - 2 * u); })()
+      : 1;
+    const endEnv = tEnd > 1e-4 && (1 - arc) < tEnd
+      ? (() => { const u = (1 - arc) / tEnd; return u * u * (3 - 2 * u); })()
+      : 1;
+    const taper = startEnv < endEnv ? startEnv : endEnv;
+    const velRaw = 1 - vThin * v;
+    const velScale = velRaw < 0.15 ? 0.15 : velRaw > 1.85 ? 1.85 : velRaw;
+    outScales[i * 2] = (minR + (1 - minR) * pMapped * taper) * velScale;
+    outScales[i * 2 + 1] = clampUnit(pMapped * (0.35 + 0.65 * taper));
+  }
+  return safeCount;
 }

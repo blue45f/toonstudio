@@ -188,3 +188,77 @@ pub unsafe extern "C" fn wasm_fast_hybrid_stroke_emit_dabs_f32(
         Err(err) => map_kernel_error(err),
     }
 }
+
+/// Batch 2-flux Kubelka-Munk wet-into-wet linear RGBA mixer (`wasm32` & `wasm64` C-ABI).
+/// Returns actively mixed pixel count or negative FFI error code.
+///
+/// # Safety
+/// Caller must pass valid non-overlapping pointers for `canvas_rgba_ptr` (`pixel_count * 4` floats)
+/// and `mask_ptr` (`pixel_count` floats).
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn wasm_fast_km_wet_mix_rgba_f32(
+    canvas_rgba_ptr: *mut f32,
+    mask_ptr: *const f32,
+    pixel_count: u32,
+    brush_r: f32,
+    brush_g: f32,
+    brush_b: f32,
+    brush_a: f32,
+    wetness: f32,
+) -> i32 {
+    if pixel_count == 0 {
+        return 0;
+    }
+    let px = pixel_count as usize;
+    let rgba_len = px.saturating_mul(crate::LINEAR_RGBA_STRIDE_F32);
+    if canvas_rgba_ptr.is_null() || mask_ptr.is_null() {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    if !ffi_range_valid(canvas_rgba_ptr, rgba_len) || !ffi_range_valid(mask_ptr, px) {
+        return FFI_ERR_OUT_OF_BOUNDS;
+    }
+    if ranges_overlap(
+        canvas_rgba_ptr as *const u8,
+        rgba_len * mem::size_of::<f32>(),
+        mask_ptr as *const u8,
+        px * mem::size_of::<f32>(),
+    ) {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    let canvas_rgba = unsafe { slice::from_raw_parts_mut(canvas_rgba_ptr, rgba_len) };
+    let mask = unsafe { slice::from_raw_parts(mask_ptr, px) };
+    match crate::km_wet_mix_rgba_batch_f32(
+        canvas_rgba,
+        mask,
+        [brush_r, brush_g, brush_b, brush_a],
+        wetness,
+    ) {
+        Ok(touched) => count_to_i32(touched),
+        Err(err) => map_kernel_error(err),
+    }
+}
+
+/// Builds a monotone 256-entry stylus response LUT into `out_lut_ptr` (`256 x f32`).
+///
+/// # Safety
+/// Caller must ensure `out_lut_ptr` points to at least 256 valid `f32` elements.
+#[no_mangle]
+pub unsafe extern "C" fn wasm_fast_build_pressure_lut_256(
+    deadzone: f32,
+    saturation: f32,
+    gamma: f32,
+    out_lut_ptr: *mut f32,
+) -> i32 {
+    if out_lut_ptr.is_null() {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    if !ffi_range_valid(out_lut_ptr, crate::STUDIO_DYNAMICS_LUT_SIZE) {
+        return FFI_ERR_OUT_OF_BOUNDS;
+    }
+    let slice_mut = unsafe { slice::from_raw_parts_mut(out_lut_ptr, crate::STUDIO_DYNAMICS_LUT_SIZE) };
+    let mut lut = [0.0_f32; crate::STUDIO_DYNAMICS_LUT_SIZE];
+    crate::build_monotone_pressure_lut_256(deadzone, saturation, gamma, &mut lut);
+    slice_mut.copy_from_slice(&lut);
+    crate::STUDIO_DYNAMICS_LUT_SIZE as i32
+}

@@ -1451,6 +1451,29 @@ export class StudioEngineWebGpuBrushRuntime {
     return this.resources.mediaDabBackend;
   }
 
+  /**
+   * Drains a zero-copy `StudioPackedDabSpscRing` directly into the runtime's WGSL media dab backend
+   * using the runtime's current surface dimensions (0 B/move steady-state).
+   */
+  public flushPackedDabRing(
+    brushId: string | null | undefined,
+    ring: Parameters<StudioWebGpuMediaDabBackend["flushPackedDabRing"]>[1],
+    docScaleX = 1,
+    docScaleY = 1,
+    seed = 101,
+  ): number {
+    if (this.status !== "ready") return 0;
+    return this.resources.mediaDabBackend.flushPackedDabRing(
+      brushId,
+      ring,
+      this.width,
+      this.height,
+      docScaleX,
+      docScaleY,
+      seed,
+    );
+  }
+
   public dispose(): void {
     if (this.status === "disposed") return;
     this.status = "disposed";
