@@ -7,7 +7,7 @@
  * algorithm as remixing the whole stroke from paper each frame.
  */
 
-import { studioOilMapPoint as mapPoint, studioOilReadbackPlan } from "./studio-oil-readback-plan";
+import { studioOilDeviceBounds, studioOilMapPoint as mapPoint, studioOilReadbackPlan } from "./studio-oil-readback-plan";
 import type { StudioOilAffineTransform as AffineTransform, StudioOilDeviceRect as DeviceRect } from "./studio-oil-readback-plan";
 
 import {
@@ -173,7 +173,9 @@ export function paintStudioOilRibbonCarrierIncremental(
     let mixed: Uint8ClampedArray;
     let mixedRect = rect;
     let image: ImageData | { data: Uint8ClampedArray; width: number; height: number };
-    let needsPutImageData = true;
+    let putImage: ImageData | { data: Uint8ClampedArray; width: number; height: number } | null = null;
+    let putX = rect.x;
+    let putY = rect.y;
     if (
       previous
       && sameTransform(previous.transform, transform)
@@ -198,9 +200,6 @@ export function paintStudioOilRibbonCarrierIncremental(
         mixedRect = prevRect;
         mixed = previous.data;
         image = previous.imageData;
-        if (suffixLen === 0) {
-          needsPutImageData = false;
-        }
       } else {
         mixedRect = { x: unionX, y: unionY, width: unionW, height: unionH };
         mixed = new Uint8ClampedArray(unionW * unionH * 4);
@@ -235,20 +234,78 @@ export function paintStudioOilRibbonCarrierIncremental(
           ? new ImageData(mixed as unknown as ImageDataArray, unionW, unionH)
           : { data: mixed, width: unionW, height: unionH };
       }
+
       if (suffixLen > 0) {
-        const mappedSuffix = new Array<{ x: number; y: number }>(suffixLen);
-        for (let i = 0; i < suffixLen; i += 1) {
-          const point = input.points[suffixStart + i]!;
-          const mapped = mapPoint(transform, point.x, point.y);
-          mappedSuffix[i] = { x: mapped.x - mixedRect.x, y: mapped.y - mixedRect.y };
-        }
-        applyStudioOilWetIntoWetStroke(
-          mixed,
-          mixedRect.width,
-          mixedRect.height,
-          mappedSuffix,
-          settings,
+        const suffixPoints = input.points.slice(suffixStart);
+        const dirtyRect = studioOilDeviceBounds(
+          suffixPoints,
+          Math.ceil(settings.radiusPx + 2),
+          transform,
+          canvas.width,
+          canvas.height,
         );
+        if (dirtyRect) {
+          // Mix and upload only the suffix dirty sub-rect instead of pushing the entire growing bbox.
+          const dx = dirtyRect.x;
+          const dy = dirtyRect.y;
+          const dw = dirtyRect.width;
+          const dh = dirtyRect.height;
+          const isFullUpload = (
+            dx === mixedRect.x
+            && dy === mixedRect.y
+            && dw === mixedRect.width
+            && dh === mixedRect.height
+          );
+          const mappedSuffix = new Array<{ x: number; y: number }>(suffixLen);
+          if (isFullUpload) {
+            for (let i = 0; i < suffixLen; i += 1) {
+              const point = suffixPoints[i]!;
+              const mapped = mapPoint(transform, point.x, point.y);
+              mappedSuffix[i] = { x: mapped.x - mixedRect.x, y: mapped.y - mixedRect.y };
+            }
+            applyStudioOilWetIntoWetStroke(mixed, mixedRect.width, mixedRect.height, mappedSuffix, settings);
+            putImage = image;
+            putX = mixedRect.x;
+            putY = mixedRect.y;
+          } else {
+            const dirtyData = new Uint8ClampedArray(dw * dh * 4);
+            copyRect(
+              mixed,
+              mixedRect.width,
+              dirtyData,
+              dw,
+              dw,
+              dh,
+              dx - mixedRect.x,
+              dy - mixedRect.y,
+              0,
+              0,
+            );
+            for (let i = 0; i < suffixLen; i += 1) {
+              const point = suffixPoints[i]!;
+              const mapped = mapPoint(transform, point.x, point.y);
+              mappedSuffix[i] = { x: mapped.x - dx, y: mapped.y - dy };
+            }
+            applyStudioOilWetIntoWetStroke(dirtyData, dw, dh, mappedSuffix, settings);
+            copyRect(
+              dirtyData,
+              dw,
+              mixed,
+              mixedRect.width,
+              dw,
+              dh,
+              0,
+              0,
+              dx - mixedRect.x,
+              dy - mixedRect.y,
+            );
+            putImage = typeof ImageData === "function"
+              ? new ImageData(dirtyData as unknown as ImageDataArray, dw, dh)
+              : { data: dirtyData, width: dw, height: dh };
+            putX = dx;
+            putY = dy;
+          }
+        }
       }
     } else {
       const read = native.getImageData(rect.x, rect.y, rect.width, rect.height);
@@ -270,10 +327,13 @@ export function paintStudioOilRibbonCarrierIncremental(
       image = typeof ImageData === "function"
         ? new ImageData(mixed as unknown as ImageDataArray, mixedRect.width, mixedRect.height)
         : { data: mixed, width: mixedRect.width, height: mixedRect.height };
+      putImage = image;
+      putX = mixedRect.x;
+      putY = mixedRect.y;
     }
 
-    if (needsPutImageData) {
-      native.putImageData(image, mixedRect.x, mixedRect.y);
+    if (putImage) {
+      native.putImageData(putImage, putX, putY);
     }
     const nextPointCount = input.points.length;
     const savedPoints = new Array<{ x: number; y: number }>(nextPointCount);
