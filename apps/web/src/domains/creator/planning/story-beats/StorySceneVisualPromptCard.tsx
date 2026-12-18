@@ -1,0 +1,317 @@
+/**
+ * 장면별 구체 시각 프롬프트 인스펙터 카드 + 5인 자문단 콘티 사전 점검 패널.
+ *
+ * - 각 컷 카드에서 장면 프롬프트(`scenePrompt`), 공유 장면 환경(`sceneEnvironment`),
+ *   컷 유형 7종(`panelType`), 회상 컷(`isFlashback`)을 바로 편집한다.
+ * - '시각 묘사 강화'(8대 콘티 규칙 적용), 'AI 프롬프트 다듬기', '분석 원본으로 되돌리기',
+ *   그리고 '로컬 콘티 렌더링'($0 온디바이스 PNG 생성)을 한 자리에서 제공한다.
+ */
+import {
+  CheckCircle2,
+  Image as ImageIcon,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Wand2,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  STORY_CUT_PANEL_TYPE_LABELS,
+  type PlotrCutCard,
+  type PlotrDocumentState,
+  type StoryCutPanelType,
+} from "./story-beat-types";
+import {
+  composeConcreteSceneVisualPrompt,
+  evaluateContiReadinessPerspectives,
+} from "./story-scene-visual-prompt";
+
+export interface StorySceneVisualPromptCardProps {
+  readonly document: PlotrDocumentState;
+  readonly cut: PlotrCutCard;
+  readonly disabled?: boolean;
+  readonly aiRewriteBusy?: boolean;
+  readonly onChangeCutFields: (
+    cutId: string,
+    patch: Partial<Pick<PlotrCutCard, "scenePrompt" | "originalScenePrompt" | "sceneEnvironment" | "panelType" | "isFlashback">>,
+    noticeKo?: string,
+  ) => void;
+  readonly onEnhancePrompt: (cutId: string) => void;
+  readonly onAiRewritePrompt: (cutId: string) => void;
+  readonly onResetPrompt: (cutId: string) => void;
+  readonly onRenderLocalConti: (cutId: string) => void;
+}
+
+const BTN_SM =
+  "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
+
+const PANEL_TYPE_ORDER: readonly StoryCutPanelType[] = Object.freeze([
+  "normal",
+  "establishing",
+  "eye-closeup",
+  "scroll-action",
+  "sd",
+  "gag-face",
+  "montage",
+]);
+
+export function StorySceneVisualPromptCard({
+  document,
+  cut,
+  disabled = false,
+  aiRewriteBusy = false,
+  onChangeCutFields,
+  onEnhancePrompt,
+  onAiRewritePrompt,
+  onResetPrompt,
+  onRenderLocalConti,
+}: StorySceneVisualPromptCardProps) {
+  const derived = useMemo(
+    () =>
+      composeConcreteSceneVisualPrompt({
+        cut,
+        assets: document.assets,
+        worldSettingNote: document.helper.worldSettingNote,
+        docMood: document.helper.mood,
+      }),
+    [cut, document.assets, document.helper.worldSettingNote, document.helper.mood],
+  );
+
+  const displayedPrompt = cut.scenePrompt ?? derived.scenePrompt;
+  const displayedEnv = cut.sceneEnvironment ?? derived.sceneEnvironment;
+  const activePanelType = cut.panelType ?? derived.panelType;
+  const isFlashback = Boolean(cut.isFlashback ?? derived.isFlashback);
+  const canReset =
+    Boolean(cut.originalScenePrompt?.trim()) &&
+    Boolean(cut.scenePrompt?.trim()) &&
+    cut.scenePrompt !== cut.originalScenePrompt;
+
+  return (
+    <section
+      aria-label={`${cut.sceneTitle} 장면별 시각 프롬프트`}
+      data-testid={`story-scene-prompt-card-${cut.id}`}
+      className="space-y-2 rounded-xl border border-line bg-panel p-2.5 text-xs [word-break:keep-all]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <span className="inline-flex items-center gap-1.5 font-bold text-fg">
+          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <span>장면 프롬프트</span>
+          {cut.contiSketchDataUrl ? (
+            <span className="rounded-md border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
+              손그림 구도 연결됨
+            </span>
+          ) : null}
+        </span>
+
+        <div className="flex flex-wrap items-center gap-1">
+          <select
+            aria-label={`${cut.sceneTitle} 컷 유형`}
+            data-testid={`story-cut-panel-type-${cut.id}`}
+            disabled={disabled}
+            value={activePanelType}
+            onChange={(e) =>
+              onChangeCutFields(
+                cut.id,
+                { panelType: e.target.value as StoryCutPanelType },
+                `${cut.sceneTitle} 유형을 '${STORY_CUT_PANEL_TYPE_LABELS[e.target.value as StoryCutPanelType]}'으로 바꿨어요.`,
+              )
+            }
+            className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg"
+          >
+            {PANEL_TYPE_ORDER.map((pt) => (
+              <option key={pt} value={pt}>
+                {STORY_CUT_PANEL_TYPE_LABELS[pt]}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            data-testid={`story-cut-flashback-${cut.id}`}
+            disabled={disabled}
+            aria-pressed={isFlashback}
+            onClick={() =>
+              onChangeCutFields(
+                cut.id,
+                { isFlashback: !isFlashback },
+                !isFlashback ? `${cut.sceneTitle}을 회상 컷으로 전환했어요.` : `${cut.sceneTitle}을 현재 장면으로 되돌렸어요.`,
+              )
+            }
+            className={`${BTN_SM} ${
+              isFlashback
+                ? "border-accent bg-accent-soft text-accent"
+                : "border-line bg-card text-fg-2 hover:text-fg"
+            }`}
+          >
+            <span>{isFlashback ? "회상 컷" : "현재 장면"}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 장면 환경 잠금 줄 (시간대 · 날씨 · 빛 색감 공유) */}
+      <label className="flex flex-wrap items-center gap-1.5 text-xs text-fg-2">
+        <span className="inline-flex items-center gap-1 font-semibold text-fg-3">
+          <Sun className="size-3.5 text-accent" aria-hidden="true" />
+          <span>장면 환경 고정</span>
+        </span>
+        <input
+          type="text"
+          data-testid={`story-scene-env-input-${cut.id}`}
+          disabled={disabled}
+          value={displayedEnv}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          onChange={(e) =>
+            onChangeCutFields(cut.id, { sceneEnvironment: e.target.value })
+          }
+          className="min-h-11 min-w-[12rem] flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+        />
+      </label>
+
+      {/* 장면 프롬프트 텍스트 편집기 */}
+      <textarea
+        rows={3}
+        aria-label={`${cut.sceneTitle} 장면 프롬프트 편집`}
+        data-testid={`story-scene-prompt-textarea-${cut.id}`}
+        disabled={disabled}
+        value={displayedPrompt}
+        onChange={(e) =>
+          onChangeCutFields(cut.id, {
+            scenePrompt: e.target.value,
+            originalScenePrompt: cut.originalScenePrompt ?? derived.scenePrompt,
+          })
+        }
+        className="w-full rounded-lg border border-line bg-card p-2.5 text-xs leading-relaxed text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      />
+
+      {/* 프롬프트 강화 · AI 재작성 · 원본 복원 · 온디바이스 로컬 콘티 렌더링 */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-testid={`story-enhance-prompt-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() => onEnhancePrompt(cut.id)}
+          className={`${BTN_SM} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <span>시각 묘사 강화</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid={`story-ai-rewrite-prompt-btn-${cut.id}`}
+          disabled={disabled || aiRewriteBusy}
+          onClick={() => onAiRewritePrompt(cut.id)}
+          className={`${BTN_SM} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Wand2 className="size-3.5 text-accent" aria-hidden="true" />
+          <span>{aiRewriteBusy ? "다듬는 중…" : "AI 프롬프트 다듬기"}</span>
+        </button>
+
+        {canReset ? (
+          <button
+            type="button"
+            data-testid={`story-reset-prompt-btn-${cut.id}`}
+            disabled={disabled}
+            onClick={() => onResetPrompt(cut.id)}
+            className={`${BTN_SM} border-accent/45 bg-accent-soft text-accent`}
+          >
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            <span>분석 원본으로 되돌리기</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          data-testid={`story-local-render-cut-${cut.id}`}
+          disabled={disabled}
+          onClick={() => onRenderLocalConti(cut.id)}
+          className={`${BTN_SM} ml-auto border-accent/50 bg-accent-soft text-accent`}
+        >
+          <ImageIcon className="size-3.5" aria-hidden="true" />
+          <span>로컬 콘티 렌더링</span>
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function StoryContiPerspectivesReviewCard({
+  document,
+}: {
+  readonly document: PlotrDocumentState;
+}) {
+  const [open, setOpen] = useState(false);
+  const review = useMemo(() => evaluateContiReadinessPerspectives(document), [document]);
+
+  if (document.cuts.length === 0) return null;
+
+  return (
+    <section
+      aria-label="5인 자문단 콘티 사전 점검"
+      data-testid="story-perspectives-review-card"
+      className="space-y-2.5 rounded-xl border border-line bg-panel p-3 text-xs [word-break:keep-all]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 font-bold text-fg">
+            <ShieldCheck className="size-4 text-accent" aria-hidden="true" />
+            <span>5인 자문단 콘티 · 생성 준비도 검증</span>
+          </span>
+          <span
+            data-testid="story-perspectives-vote-split"
+            className="rounded-md border border-accent/40 bg-accent-soft px-2 py-0.5 font-semibold tabular-nums text-accent"
+          >
+            {review.voteSplitKo}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          data-testid="story-perspectives-toggle-btn"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className={`${BTN_SM} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <span>{open ? "자문단 의견 접기" : "5인 자문단 상세 보기"}</span>
+        </button>
+      </div>
+
+      <p className="text-fg-2">
+        <strong className="text-fg">종합 판정:</strong> {review.consensusVerdictKo}
+      </p>
+
+      {open ? (
+        <div className="space-y-2 border-t border-line pt-2.5">
+          <div className="grid gap-1.5 rounded-lg border border-line bg-card p-2.5 text-fg-2">
+            <p><strong className="text-fg">핵심 가드레일:</strong> {review.keyGuardrailKo}</p>
+            <p><strong className="text-fg">결론 반전 임계치:</strong> {review.decisionFlipThresholdKo}</p>
+            <p><strong className="text-fg">핵심 쟁점(Fault Line):</strong> {review.faultLineKo}</p>
+          </div>
+          <ol className="grid gap-1.5 sm:grid-cols-2">
+            {review.advisors.map((adv) => (
+              <li
+                key={adv.code}
+                className="rounded-lg border border-line bg-card p-2.5"
+              >
+                <div className="flex items-center justify-between gap-2 font-semibold text-fg">
+                  <span className="tabular-nums">
+                    {adv.code} · {adv.roleKo}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-accent">
+                    <CheckCircle2 className="size-3" aria-hidden="true" />
+                    <span>{adv.verdict}</span>
+                  </span>
+                </div>
+                <p className="mt-1 leading-relaxed text-fg-2">{adv.noteKo}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+    </section>
+  );
+}

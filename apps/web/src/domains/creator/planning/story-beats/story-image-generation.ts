@@ -1,7 +1,7 @@
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { STORY_CONTINUATION_GUIDANCE, storyContinuationSource } from "./story-image-continuation";
 import type { StudioAiResolvedImageReference } from "../../ai/studio-ai-reference-images";
-import type { PlotrConsistencyAsset, PlotrCutCard, PlotrDocumentState, StoryCutImage } from "./story-beat-types";
+import { STORY_CUT_PANEL_TYPE_LABELS, type PlotrConsistencyAsset, type PlotrCutCard, type PlotrDocumentState, type StoryCutImage } from "./story-beat-types";
 import { isStoryRasterDataUrl } from "./story-image-model";
 import { describeStoryStyle } from "./story-style-recipe";
 import { storyImageText as t } from "./story-image-copy";
@@ -75,6 +75,9 @@ export function buildStoryCutImageRequest(document: PlotrDocumentState, cutId: s
   const continuationId = mode === "generate" ? options.continuationCutId ?? cut.continuationCutId : undefined;
   const continuation = continuationId ? storyContinuationSource(document, cutId, continuationId) : undefined;
   if (continuation) references.push(reference(`previous-${continuation.id}`, "method", continuation.generatedImage.dataUrl, continuation.sceneTitle, STORY_CONTINUATION_GUIDANCE));
+  if (mode === "generate" && cut.contiSketchDataUrl && !continuation) {
+    references.push(reference(`conti-sketch-${cut.id}`, "method", cut.contiSketchDataUrl, "Storyboard rough sketch", "Follow this rough storyboard sketch framing, pose placement and layout while rendering cleanly in the target art style."));
+  }
   if (mode !== "generate" && cut.generatedImage) references.push(reference("original-composition", "method", cut.generatedImage.dataUrl, "Original image", mode === "restyle" ? "Preserve this exact composition, characters, poses, objects, geometry and framing. Change only the art style." : "Original image to edit; preserve everything not requested to change."));
   const assets = cut.referencedAssetIds.map((id) => {
     const asset = document.assets.find((entry) => entry.id === id);
@@ -94,8 +97,24 @@ export function buildStoryCutImageRequest(document: PlotrDocumentState, cutId: s
   });
   references.push(...styles(document));
   const instruction = options.instruction?.trim() ?? "";
+  const panelTypeLine = mode !== "restyle" && cut.panelType && cut.panelType !== "normal"
+    ? `Panel type: ${STORY_CUT_PANEL_TYPE_LABELS[cut.panelType]} (${cut.panelType}).`
+    : "";
+  const envLine = mode !== "restyle" && cut.sceneEnvironment?.trim()
+    ? `Shared scene environment (keep time-of-day, weather and light color strictly consistent): ${cut.sceneEnvironment.trim()}.`
+    : "";
+  const visualPromptLine = mode !== "restyle" && cut.scenePrompt?.trim()
+    ? `Visual beat description: ${cut.scenePrompt.trim()}`
+    : "";
+  const flashbackLine = mode !== "restyle" && cut.isFlashback
+    ? "Flashback memory treatment: slightly desaturated palette with subtle soft edge vignette."
+    : "";
   const prompt = [mode === "restyle" ? "Restyle the original image only. Keep all identity, layout, poses, object positions, framing and composition unchanged." : mode === "edit" ? `Edit the original image: ${instruction}. Preserve all unmentioned content.` : "Draw one finished storyboard panel, using every supplied reference in its designated role.",
     mode === "restyle" ? "" : `Scene: ${cut.sceneTitle}. Action: ${cut.actionSummary}. Location: ${cut.locationName}. Emotion: ${cut.emotionBeat}.`,
+    visualPromptLine,
+    envLine,
+    panelTypeLine,
+    flashbackLine,
     mode === "restyle" ? "" : `Camera: ${cut.cameraShot}, ${cut.cameraSide}, ${cut.framingPreset ?? "specified framing"}. Lighting: ${cut.lightingMood ?? "scene appropriate"}. Composition: ${cut.compositionBrief}.`,
     mode !== "restyle" && cut.blocking3d ? `3D blocking (positions/camera): ${JSON.stringify(cut.blocking3d)}.` : "", stylePrompt(document),
     continuation ? STORY_CONTINUATION_GUIDANCE : "",

@@ -1,5 +1,6 @@
 import {
   type SpatialBoardNode,
+  type SpatialBoardNodeAssetCategory,
   type SpatialQuickArrow,
   type Vec2Tuple,
 } from "../studio-spatial-story-board-canvas";
@@ -19,12 +20,22 @@ export interface CompiledMindmapCutDraft {
   readonly nodeId: string;
   readonly titleKo: string;
   readonly narrationOrDialogue: string;
+  readonly imageDataUrl?: string;
+}
+
+export interface CompiledMindmapAssetDraft {
+  readonly nodeId: string;
+  readonly category: SpatialBoardNodeAssetCategory;
+  readonly name: string;
+  readonly visualNote: string;
+  readonly imageDataUrl?: string;
 }
 
 export interface CompiledMindmapBranchResult {
   readonly rootNodeId: string | null;
   readonly includedNodeIds: readonly string[];
   readonly cutDrafts: readonly CompiledMindmapCutDraft[];
+  readonly extractedAssets: readonly CompiledMindmapAssetDraft[];
   readonly compiledScript: string;
   readonly cutCount: number;
   readonly summaryKo: string;
@@ -115,15 +126,36 @@ export function compileSpatialMindmapBranchToConti(options: {
     options.arrows,
     options.selectedNodeId,
   );
-  const cutDrafts: CompiledMindmapCutDraft[] = ordered.map((node, index) => ({
+  const assetNodes = ordered.filter(
+    (node) => node.kind === "character-note" || node.kind === "reference-image",
+  );
+  const sceneNodes = ordered.filter(
+    (node) =>
+      node.kind !== "sub-board" &&
+      node.kind !== "character-note" &&
+      node.kind !== "reference-image",
+  );
+  const cutSourceNodes = sceneNodes.length > 0 ? sceneNodes : ordered.filter((n) => n.kind !== "sub-board");
+
+  const extractedAssets: CompiledMindmapAssetDraft[] = assetNodes.map((node) => ({
+    nodeId: node.id,
+    category:
+      node.assetCategory ?? (node.kind === "character-note" ? "character" : "prop"),
+    name: node.titleKo.trim() || "마인드맵 소재",
+    visualNote: node.bodyKo.trim() || node.titleKo.trim(),
+    ...(node.imageDataUrl ? { imageDataUrl: node.imageDataUrl } : {}),
+  }));
+
+  const cutDrafts: CompiledMindmapCutDraft[] = cutSourceNodes.map((node, index) => ({
     cutNumber: index + 1,
     nodeId: node.id,
     titleKo: node.titleKo.trim() || `장면 ${index + 1}`,
     narrationOrDialogue: node.bodyKo.trim() || node.titleKo.trim() || `컷 ${index + 1} 장면`,
+    ...(node.imageDataUrl ? { imageDataUrl: node.imageDataUrl } : {}),
   }));
 
   const compiledScript = cutDrafts
-    .map((draft) => `[${draft.titleKo}] ${draft.narrationOrDialogue}`)
+    .map((draft, idx) => `[컷 ${idx + 1}] ${draft.titleKo} — ${draft.narrationOrDialogue}`)
     .join("\n");
 
   const summaryKo =
@@ -133,8 +165,9 @@ export function compileSpatialMindmapBranchToConti(options: {
 
   return {
     rootNodeId: options.selectedNodeId,
-    includedNodeIds: cutDrafts.map((d) => d.nodeId),
+    includedNodeIds: ordered.map((d) => d.id),
     cutDrafts,
+    extractedAssets,
     compiledScript,
     cutCount: cutDrafts.length,
     summaryKo,

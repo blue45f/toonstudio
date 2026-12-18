@@ -134,6 +134,28 @@ export interface PlotrLegacyCutScriptSource {
   readonly raw?: string;
 }
 
+export type StoryCutPanelType =
+  | "normal"
+  | "sd"
+  | "gag-face"
+  | "eye-closeup"
+  | "montage"
+  | "establishing"
+  | "scroll-action";
+
+export type StoryScriptAnalysisDepth = "concise" | "detailed";
+
+export const STORY_CUT_PANEL_TYPE_LABELS: Readonly<Record<StoryCutPanelType, string>> =
+  Object.freeze({
+    normal: "보통 컷",
+    sd: "SD(치비) 컷",
+    "gag-face": "개그 표정 컷",
+    "eye-closeup": "눈 클로즈업",
+    montage: "요약 몽타주",
+    establishing: "공간 설정 컷",
+    "scroll-action": "세로 연속 액션",
+  });
+
 export interface PlotrCutCard {
   readonly id: string;
   readonly orderIndex: number;
@@ -155,6 +177,18 @@ export interface PlotrCutCard {
   readonly panelBorderWidthPx: number;
   readonly renderReady: boolean;
   readonly compositionBrief: string;
+  /** 장면별 구체 시각 묘사 프롬프트(옵션 — 편집·강화·원본 복원 지원). */
+  readonly scenePrompt?: string;
+  /** 최초 분석 시점의 장면 프롬프트 원본(옵션 — 1클릭 되돌리기 기준). */
+  readonly originalScenePrompt?: string;
+  /** 같은 장면 컷들이 공유하는 시간대·날씨·빛 환경 고정값(옵션). */
+  readonly sceneEnvironment?: string;
+  /** 웹툰·콘티 컷 연출 유형(옵션 — 기본값 normal). */
+  readonly panelType?: StoryCutPanelType;
+  /** 회상 장면 여부(옵션 — 기본값 false). */
+  readonly isFlashback?: boolean;
+  /** 다중 손그림 콘티 분석에서 잘라낸 원본 러프 스케치 참조 DataURL(옵션). */
+  readonly contiSketchDataUrl?: string;
   /** 비주얼 프리뷰 구도 프리셋(옵션 — 없으면 cameraShot에서 결정론 추론). */
   readonly framingPreset?: PlotrCameraFramingId;
   /** 비주얼 프리뷰 조명 무드(옵션 — 없으면 장면/세계관 문맥에서 결정론 추론). */
