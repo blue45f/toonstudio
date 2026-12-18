@@ -1,10 +1,10 @@
 /**
- * Quality-preserving incremental oil paint for live drafts.
+ * Quality-preserving incremental oil paint for live drafts backed by a 256×256 sparse dirty-tile map.
  *
- * The shipped wet-into-wet path reads the growing stroke bbox every Konva sceneFunc. That
- * readback is a 50–150ms main-thread stall. Stations are prefix-stable under the ordinary
- * (sub-cap) sampler, so mixing only the new suffix into a retained paper snapshot is the same
- * algorithm as remixing the whole stroke from paper each frame.
+ * The shipped wet-into-wet path reads and copies a growing stroke bbox every Konva sceneFunc.
+ * Fixed 256×256 sparse tiles ensure each move only touches the 1–4 tiles overlapping the new suffix
+ * (`O(1)` per move as strokes grow from n=400 to n=3200), while lazy per-tile paper snapshots
+ * preserve exact wet-into-wet spectral mixing pixels without ever rereading already-mixed areas.
  */
 
 import { studioOilDeviceBounds, studioOilMapPoint as mapPoint, studioOilReadbackPlan } from "./studio-oil-readback-plan";
@@ -20,20 +20,38 @@ import {
 } from "./studio-oil-ribbon-carrier";
 import { applyStudioOilWetIntoWetStroke } from "./studio-oil-wet-into-wet";
 
+export const STUDIO_OIL_RIBBON_TILE_SIZE = 256;
 const MAX_CACHES = 4;
 const POINT_EPSILON = 1e-4;
+const TILE_KEY_STRIDE = 65536;
 
 export interface StudioOilRibbonIncrementalPaintInput extends StudioOilRibbonPaintInput {
   readonly incrementalKey: string;
 }
 
+interface OilTile {
+  readonly tx: number;
+  readonly ty: number;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8ClampedArray;
+  readonly loaded: Uint8Array;
+}
+
 interface OilIncrementalCache {
   readonly key: string;
   transform: AffineTransform;
-  rect: DeviceRect;
-  data: Uint8ClampedArray;
-  imageData: ImageData | { data: Uint8ClampedArray; width: number; height: number };
-  points: readonly { readonly x: number; readonly y: number }[];
+  canvasWidth: number;
+  canvasHeight: number;
+  readonly tiles: Map<number, OilTile>;
+  readonly points: { x: number; y: number }[];
+  scratchData: Uint8ClampedArray;
+  scratchImageW: number;
+  scratchImageH: number;
+  scratchImage: ImageData | { data: Uint8ClampedArray; width: number; height: number } | null;
+  mappedPointsScratch: { x: number; y: number }[];
 }
 
 const caches = new Map<string, OilIncrementalCache>();
@@ -44,6 +62,14 @@ export function resetStudioOilRibbonIncrementalPaintForTests(): void {
 
 export function studioOilRibbonIncrementalCacheSizeForTests(): number {
   return caches.size;
+}
+
+export function studioOilRibbonIncrementalTileCountForTests(key: string): number {
+  return caches.get(key)?.tiles.size ?? 0;
+}
+
+function tileKey(tx: number, ty: number): number {
+  return ty * TILE_KEY_STRIDE + tx;
 }
 
 function sameTransform(left: AffineTransform, right: AffineTransform): boolean {
@@ -83,50 +109,140 @@ function copyRect(
   destinationX: number,
   destinationY: number,
 ): void {
+  const rowBytes = width * 4;
   for (let row = 0; row < height; row += 1) {
     const sourceOffset = ((sourceY + row) * sourceWidth + sourceX) * 4;
     const destinationOffset = ((destinationY + row) * destinationWidth + destinationX) * 4;
     destination.set(
-      source.subarray(sourceOffset, sourceOffset + width * 4),
+      source.subarray(sourceOffset, sourceOffset + rowBytes),
       destinationOffset,
     );
   }
 }
 
-type DeviceStrip = DeviceRect;
+function getOrCreateTile(
+  cache: OilIncrementalCache,
+  tx: number,
+  ty: number,
+): OilTile {
+  const key = tileKey(tx, ty);
+  const existing = cache.tiles.get(key);
+  if (existing) return existing;
+  const x = tx * STUDIO_OIL_RIBBON_TILE_SIZE;
+  const y = ty * STUDIO_OIL_RIBBON_TILE_SIZE;
+  const width = Math.min(STUDIO_OIL_RIBBON_TILE_SIZE, cache.canvasWidth - x);
+  const height = Math.min(STUDIO_OIL_RIBBON_TILE_SIZE, cache.canvasHeight - y);
+  const pixelCount = width * height;
+  const tile: OilTile = {
+    tx,
+    ty,
+    x,
+    y,
+    width,
+    height,
+    data: new Uint8ClampedArray(pixelCount * 4),
+    loaded: new Uint8Array(pixelCount),
+  };
+  cache.tiles.set(key, tile);
+  return tile;
+}
 
-function newDestinationStrips(previous: DeviceRect, union: DeviceRect): DeviceStrip[] {
-  const strips: DeviceStrip[] = [];
-  if (union.x < previous.x) {
-    const width = Math.min(union.x + union.width, previous.x) - union.x;
-    if (width > 0) {
-      strips.push({ x: union.x, y: union.y, width, height: union.height });
+/**
+ * Ensures every pixel inside the device intersection `[ix, iy, iw, ih]` of `tile`
+ * has been snapshotted once from `native.getImageData`, never overwriting already-mixed pixels.
+ */
+function ensureTileRectLoaded(
+  native: NonNullable<StudioOilRibbonPaintContext["_context"]>,
+  tile: OilTile,
+  ix: number,
+  iy: number,
+  iw: number,
+  ih: number,
+): void {
+  const lx0 = ix - tile.x;
+  const ly0 = iy - tile.y;
+  let minUx = iw;
+  let minUy = ih;
+  let maxUx = -1;
+  let maxUy = -1;
+  for (let row = 0; row < ih; row += 1) {
+    const rowBase = (ly0 + row) * tile.width + lx0;
+    for (let col = 0; col < iw; col += 1) {
+      if (tile.loaded[rowBase + col] === 0) {
+        if (col < minUx) minUx = col;
+        if (col > maxUx) maxUx = col;
+        if (row < minUy) minUy = row;
+        if (row > maxUy) maxUy = row;
+      }
     }
   }
-  if (union.x + union.width > previous.x + previous.width) {
-    const x = Math.max(union.x, previous.x + previous.width);
-    const width = union.x + union.width - x;
-    if (width > 0) {
-      strips.push({ x, y: union.y, width, height: union.height });
+  if (maxUx < minUx) return;
+  const uw = maxUx - minUx + 1;
+  const uh = maxUy - minUy + 1;
+  const read = native.getImageData(ix + minUx, iy + minUy, uw, uh);
+  const src = read.data;
+  for (let row = 0; row < uh; row += 1) {
+    const tileRowBase = (ly0 + minUy + row) * tile.width + (lx0 + minUx);
+    const srcRowBase = row * uw;
+    for (let col = 0; col < uw; col += 1) {
+      const idx = tileRowBase + col;
+      if (tile.loaded[idx] === 0) {
+        const sOff = (srcRowBase + col) * 4;
+        const dOff = idx * 4;
+        tile.data[dOff] = src[sOff]!;
+        tile.data[dOff + 1] = src[sOff + 1]!;
+        tile.data[dOff + 2] = src[sOff + 2]!;
+        tile.data[dOff + 3] = src[sOff + 3]!;
+        tile.loaded[idx] = 1;
+      }
     }
   }
-  const innerLeft = Math.max(union.x, previous.x);
-  const innerRight = Math.min(union.x + union.width, previous.x + previous.width);
-  const innerWidth = innerRight - innerLeft;
-  if (innerWidth > 0 && union.y < previous.y) {
-    const height = Math.min(union.y + union.height, previous.y) - union.y;
-    if (height > 0) {
-      strips.push({ x: innerLeft, y: union.y, width: innerWidth, height });
-    }
+}
+
+function getScratchView(
+  cache: OilIncrementalCache,
+  width: number,
+  height: number,
+): { data: Uint8ClampedArray; image: ImageData | { data: Uint8ClampedArray; width: number; height: number } } {
+  const needed = width * height * 4;
+  if (cache.scratchData.length < needed) {
+    // Grow geometrically so minor dirty-rect jitter never reallocates.
+    const nextSize = Math.max(needed, cache.scratchData.length * 2, 64 * 64 * 4);
+    cache.scratchData = new Uint8ClampedArray(nextSize);
+    cache.scratchImage = null;
   }
-  if (innerWidth > 0 && union.y + union.height > previous.y + previous.height) {
-    const y = Math.max(union.y, previous.y + previous.height);
-    const height = union.y + union.height - y;
-    if (height > 0) {
-      strips.push({ x: innerLeft, y, width: innerWidth, height });
-    }
+  const view = cache.scratchData.length === needed
+    ? cache.scratchData
+    : cache.scratchData.subarray(0, needed);
+  if (
+    !cache.scratchImage
+    || cache.scratchImageW !== width
+    || cache.scratchImageH !== height
+    || cache.scratchImage.data.buffer !== view.buffer
+    || cache.scratchImage.data.byteOffset !== view.byteOffset
+    || cache.scratchImage.data.byteLength !== view.byteLength
+  ) {
+    cache.scratchImageW = width;
+    cache.scratchImageH = height;
+    cache.scratchImage = typeof ImageData === "function"
+      ? new ImageData(view as unknown as ImageDataArray, width, height)
+      : { data: view, width, height };
   }
-  return strips;
+  return { data: view, image: cache.scratchImage };
+}
+
+function getMappedPointsScratch(
+  cache: OilIncrementalCache,
+  length: number,
+): { x: number; y: number }[] {
+  const arr = cache.mappedPointsScratch;
+  while (arr.length < length) {
+    arr.push({ x: 0, y: 0 });
+  }
+  if (arr.length !== length) {
+    arr.length = length;
+  }
+  return arr;
 }
 
 function remember(cache: OilIncrementalCache): void {
@@ -139,9 +255,53 @@ function remember(cache: OilIncrementalCache): void {
   }
 }
 
+function writeRectIntoTiles(
+  cache: OilIncrementalCache,
+  rect: DeviceRect,
+  source: Uint8ClampedArray,
+  markLoaded: boolean,
+): void {
+  const tx0 = Math.floor(rect.x / STUDIO_OIL_RIBBON_TILE_SIZE);
+  const ty0 = Math.floor(rect.y / STUDIO_OIL_RIBBON_TILE_SIZE);
+  const tx1 = Math.floor((rect.x + rect.width - 1) / STUDIO_OIL_RIBBON_TILE_SIZE);
+  const ty1 = Math.floor((rect.y + rect.height - 1) / STUDIO_OIL_RIBBON_TILE_SIZE);
+  for (let ty = ty0; ty <= ty1; ty += 1) {
+    for (let tx = tx0; tx <= tx1; tx += 1) {
+      const tile = getOrCreateTile(cache, tx, ty);
+      const ix0 = Math.max(rect.x, tile.x);
+      const iy0 = Math.max(rect.y, tile.y);
+      const ix1 = Math.min(rect.x + rect.width, tile.x + tile.width);
+      const iy1 = Math.min(rect.y + rect.height, tile.y + tile.height);
+      const iw = ix1 - ix0;
+      const ih = iy1 - iy0;
+      if (iw <= 0 || ih <= 0) continue;
+      copyRect(
+        source,
+        rect.width,
+        tile.data,
+        tile.width,
+        iw,
+        ih,
+        ix0 - rect.x,
+        iy0 - rect.y,
+        ix0 - tile.x,
+        iy0 - tile.y,
+      );
+      if (markLoaded) {
+        const lx0 = ix0 - tile.x;
+        const ly0 = iy0 - tile.y;
+        for (let row = 0; row < ih; row += 1) {
+          const start = (ly0 + row) * tile.width + lx0;
+          tile.loaded.fill(1, start, start + iw);
+        }
+      }
+    }
+  }
+}
+
 /**
- * Live Konva oil: mix only the unseen suffix against a retained paper snapshot, then paint the
- * same bristle overlay the one-shot path uses.
+ * Live Konva oil: mix only the unseen suffix against the 256×256 sparse dirty-tile backing buffer,
+ * then paint the same bristle overlay the one-shot path uses.
  */
 export function paintStudioOilRibbonCarrierIncremental(
   context: StudioOilRibbonPaintContext,
@@ -170,72 +330,18 @@ export function paintStudioOilRibbonCarrierIncremental(
   const previous = caches.get(input.incrementalKey);
 
   try {
-    let mixed: Uint8ClampedArray;
-    let mixedRect = rect;
-    let image: ImageData | { data: Uint8ClampedArray; width: number; height: number };
-    let putImage: ImageData | { data: Uint8ClampedArray; width: number; height: number } | null = null;
-    let putX = rect.x;
-    let putY = rect.y;
     if (
       previous
+      && previous.canvasWidth === canvas.width
+      && previous.canvasHeight === canvas.height
       && sameTransform(previous.transform, transform)
       && isPointPrefix(previous.points, input.points)
     ) {
-      const prevRect = previous.rect;
-      const unionX = Math.min(prevRect.x, rect.x);
-      const unionY = Math.min(prevRect.y, rect.y);
-      const unionW = Math.max(prevRect.x + prevRect.width, rect.x + rect.width) - unionX;
-      const unionH = Math.max(prevRect.y + prevRect.height, rect.y + rect.height) - unionY;
-      const sameBounds = (
-        unionX === prevRect.x
-        && unionY === prevRect.y
-        && unionW === prevRect.width
-        && unionH === prevRect.height
-      );
       const suffixStart = previous.points.length;
       const suffixLen = input.points.length - suffixStart;
 
-      if (sameBounds) {
-        // Fast path: stroke stayed inside retained bbox — mutate in place with zero buffer copy or getImageData.
-        mixedRect = prevRect;
-        mixed = previous.data;
-        image = previous.imageData;
-      } else {
-        mixedRect = { x: unionX, y: unionY, width: unionW, height: unionH };
-        mixed = new Uint8ClampedArray(unionW * unionH * 4);
-        copyRect(
-          previous.data,
-          prevRect.width,
-          mixed,
-          unionW,
-          prevRect.width,
-          prevRect.height,
-          0,
-          0,
-          prevRect.x - unionX,
-          prevRect.y - unionY,
-        );
-        for (const strip of newDestinationStrips(prevRect, mixedRect)) {
-          const grown = native.getImageData(strip.x, strip.y, strip.width, strip.height);
-          copyRect(
-            grown.data,
-            strip.width,
-            mixed,
-            unionW,
-            strip.width,
-            strip.height,
-            0,
-            0,
-            strip.x - unionX,
-            strip.y - unionY,
-          );
-        }
-        image = typeof ImageData === "function"
-          ? new ImageData(mixed as unknown as ImageDataArray, unionW, unionH)
-          : { data: mixed, width: unionW, height: unionH };
-      }
-
       if (suffixLen > 0) {
+        // Compute device bounds for only the new suffix without cloning the full stroke array.
         const suffixPoints = input.points.slice(suffixStart);
         const dirtyRect = studioOilDeviceBounds(
           suffixPoints,
@@ -245,110 +351,103 @@ export function paintStudioOilRibbonCarrierIncremental(
           canvas.height,
         );
         if (dirtyRect) {
-          // Mix and upload only the suffix dirty sub-rect instead of pushing the entire growing bbox.
           const dx = dirtyRect.x;
           const dy = dirtyRect.y;
           const dw = dirtyRect.width;
           const dh = dirtyRect.height;
-          const isFullUpload = (
-            dx === mixedRect.x
-            && dy === mixedRect.y
-            && dw === mixedRect.width
-            && dh === mixedRect.height
-          );
-          const mappedSuffix = new Array<{ x: number; y: number }>(suffixLen);
-          if (isFullUpload) {
-            for (let i = 0; i < suffixLen; i += 1) {
-              const point = suffixPoints[i]!;
-              const mapped = mapPoint(transform, point.x, point.y);
-              mappedSuffix[i] = { x: mapped.x - mixedRect.x, y: mapped.y - mixedRect.y };
+          const { data: dirtyData, image: dirtyImage } = getScratchView(previous, dw, dh);
+
+          const tx0 = Math.floor(dx / STUDIO_OIL_RIBBON_TILE_SIZE);
+          const ty0 = Math.floor(dy / STUDIO_OIL_RIBBON_TILE_SIZE);
+          const tx1 = Math.floor((dx + dw - 1) / STUDIO_OIL_RIBBON_TILE_SIZE);
+          const ty1 = Math.floor((dy + dh - 1) / STUDIO_OIL_RIBBON_TILE_SIZE);
+
+          // Step 1: Lazy-load only uncovered pixels in the 1–4 touched tiles and gather into scratch.
+          for (let ty = ty0; ty <= ty1; ty += 1) {
+            for (let tx = tx0; tx <= tx1; tx += 1) {
+              const tile = getOrCreateTile(previous, tx, ty);
+              const ix0 = Math.max(dx, tile.x);
+              const iy0 = Math.max(dy, tile.y);
+              const ix1 = Math.min(dx + dw, tile.x + tile.width);
+              const iy1 = Math.min(dy + dh, tile.y + tile.height);
+              const iw = ix1 - ix0;
+              const ih = iy1 - iy0;
+              if (iw <= 0 || ih <= 0) continue;
+              ensureTileRectLoaded(native, tile, ix0, iy0, iw, ih);
+              copyRect(
+                tile.data,
+                tile.width,
+                dirtyData,
+                dw,
+                iw,
+                ih,
+                ix0 - tile.x,
+                iy0 - tile.y,
+                ix0 - dx,
+                iy0 - dy,
+              );
             }
-            applyStudioOilWetIntoWetStroke(mixed, mixedRect.width, mixedRect.height, mappedSuffix, settings);
-            putImage = image;
-            putX = mixedRect.x;
-            putY = mixedRect.y;
-          } else {
-            const dirtyData = new Uint8ClampedArray(dw * dh * 4);
-            copyRect(
-              mixed,
-              mixedRect.width,
-              dirtyData,
-              dw,
-              dw,
-              dh,
-              dx - mixedRect.x,
-              dy - mixedRect.y,
-              0,
-              0,
-            );
-            for (let i = 0; i < suffixLen; i += 1) {
-              const point = suffixPoints[i]!;
-              const mapped = mapPoint(transform, point.x, point.y);
-              mappedSuffix[i] = { x: mapped.x - dx, y: mapped.y - dy };
-            }
-            applyStudioOilWetIntoWetStroke(dirtyData, dw, dh, mappedSuffix, settings);
-            copyRect(
-              dirtyData,
-              dw,
-              mixed,
-              mixedRect.width,
-              dw,
-              dh,
-              0,
-              0,
-              dx - mixedRect.x,
-              dy - mixedRect.y,
-            );
-            putImage = typeof ImageData === "function"
-              ? new ImageData(dirtyData as unknown as ImageDataArray, dw, dh)
-              : { data: dirtyData, width: dw, height: dh };
-            putX = dx;
-            putY = dy;
           }
+
+          // Step 2: Mix only the suffix inside dirtyRect.
+          const mappedSuffix = getMappedPointsScratch(previous, suffixLen);
+          for (let i = 0; i < suffixLen; i += 1) {
+            const point = suffixPoints[i]!;
+            const mapped = mapPoint(transform, point.x, point.y);
+            mappedSuffix[i]!.x = mapped.x - dx;
+            mappedSuffix[i]!.y = mapped.y - dy;
+          }
+          applyStudioOilWetIntoWetStroke(dirtyData, dw, dh, mappedSuffix, settings);
+
+          // Step 3: Scatter back into the touched tiles and upload only dirtyRect.
+          writeRectIntoTiles(previous, dirtyRect, dirtyData, false);
+          native.putImageData(dirtyImage, dx, dy);
+        }
+
+        // Append only the new points in place instead of cloning the whole history.
+        for (let i = suffixStart; i < input.points.length; i += 1) {
+          const point = input.points[i]!;
+          previous.points.push({ x: point.x, y: point.y });
         }
       }
-    } else {
-      const read = native.getImageData(rect.x, rect.y, rect.width, rect.height);
-      mixed = read.data;
-      const pointCount = input.points.length;
-      const mappedPoints = new Array<{ x: number; y: number }>(pointCount);
-      for (let i = 0; i < pointCount; i += 1) {
-        const point = input.points[i]!;
-        const mapped = mapPoint(transform, point.x, point.y);
-        mappedPoints[i] = { x: mapped.x - rect.x, y: mapped.y - rect.y };
-      }
-      applyStudioOilWetIntoWetStroke(
-        mixed,
-        rect.width,
-        rect.height,
-        mappedPoints,
-        settings,
-      );
-      image = typeof ImageData === "function"
-        ? new ImageData(mixed as unknown as ImageDataArray, mixedRect.width, mixedRect.height)
-        : { data: mixed, width: mixedRect.width, height: mixedRect.height };
-      putImage = image;
-      putX = mixedRect.x;
-      putY = mixedRect.y;
+
+      remember(previous);
+      paintStudioOilRibbonCarrierOverlay(context, input, true);
+      return { wetIntoWetApplied: true, usedLiveDestination: true, hitPass: false };
     }
 
-    if (putImage) {
-      native.putImageData(putImage, putX, putY);
-    }
-    const nextPointCount = input.points.length;
-    const savedPoints = new Array<{ x: number; y: number }>(nextPointCount);
-    for (let i = 0; i < nextPointCount; i += 1) {
-      const point = input.points[i]!;
-      savedPoints[i] = { x: point.x, y: point.y };
-    }
-    remember({
+    // Fresh stroke or invalidated transform/prefix: read initial bbox once and seed sparse tiles.
+    const cache: OilIncrementalCache = {
       key: input.incrementalKey,
       transform,
-      rect: mixedRect,
-      data: mixed,
-      imageData: image,
-      points: savedPoints,
-    });
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+      tiles: new Map(),
+      points: new Array<{ x: number; y: number }>(input.points.length),
+      scratchData: new Uint8ClampedArray(Math.max(rect.width * rect.height * 4, 64 * 64 * 4)),
+      scratchImageW: 0,
+      scratchImageH: 0,
+      scratchImage: null,
+      mappedPointsScratch: [],
+    };
+    const read = native.getImageData(rect.x, rect.y, rect.width, rect.height);
+    const mixed = read.data;
+    const pointCount = input.points.length;
+    const mappedPoints = getMappedPointsScratch(cache, pointCount);
+    for (let i = 0; i < pointCount; i += 1) {
+      const point = input.points[i]!;
+      cache.points[i] = { x: point.x, y: point.y };
+      const mapped = mapPoint(transform, point.x, point.y);
+      mappedPoints[i]!.x = mapped.x - rect.x;
+      mappedPoints[i]!.y = mapped.y - rect.y;
+    }
+    applyStudioOilWetIntoWetStroke(mixed, rect.width, rect.height, mappedPoints, settings);
+    const image = typeof ImageData === "function"
+      ? new ImageData(mixed as unknown as ImageDataArray, rect.width, rect.height)
+      : { data: mixed, width: rect.width, height: rect.height };
+    writeRectIntoTiles(cache, rect, mixed, true);
+    native.putImageData(image, rect.x, rect.y);
+    remember(cache);
     paintStudioOilRibbonCarrierOverlay(context, input, true);
     return { wetIntoWetApplied: true, usedLiveDestination: true, hitPass: false };
   } catch {

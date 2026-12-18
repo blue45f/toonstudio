@@ -508,3 +508,121 @@ export function resolveStudioEngineVNextMediaGpuCoverage(
           : "wgsl-dry-grain";
   return Object.freeze({ supportedOnWgsl: true, family: spec.family, providerCapability });
 }
+
+/**
+ * Reusable zero-allocation uniform packer for the 6-mode WGSL media dab shader (`8` floats = 32 bytes).
+ */
+export function packStudioWebGpuMediaDabUniforms(
+  spec: StudioWebGpuMediaDabSpec,
+  viewportWidth: number,
+  viewportHeight: number,
+  docScaleX = 1,
+  docScaleY = 1,
+  seed = 101,
+  out: Float32Array = new Float32Array(STUDIO_WEBGPU_MEDIA_DAB_UNIFORM_FLOATS),
+): Float32Array {
+  const safeW = Math.max(1, viewportWidth);
+  const safeH = Math.max(1, viewportHeight);
+  out[0] = spec.shaderModeCode;
+  out[1] = spec.family === "fluid" ? spec.wetEdgeStrength : spec.paperToothThreshold;
+  out[2] = spec.family === "oil" ? spec.bristleRakeCount : spec.granulationStrength;
+  out[3] = Math.max(0, Math.round(seed));
+  out[4] = 1 / safeW;
+  out[5] = 1 / safeH;
+  out[6] = docScaleX;
+  out[7] = docScaleY;
+  return out;
+}
+
+export interface StudioWebGpuMediaDabBackend {
+  readonly active: boolean;
+  readonly pipeline: GPURenderPipeline | null;
+  readonly supportedFamilies: readonly StudioWebGpuMediaShaderFamily[];
+  resolveForBrush(brushId: string | null | undefined): {
+    readonly spec: StudioWebGpuMediaDabSpec | null;
+    readonly useWgslPipeline: boolean;
+  };
+  packUniforms(
+    brushId: string | null | undefined,
+    viewportWidth: number,
+    viewportHeight: number,
+    docScaleX?: number,
+    docScaleY?: number,
+    seed?: number,
+  ): Float32Array | null;
+  evaluateFallback(
+    brushId: string | null | undefined,
+    localX: number,
+    localY: number,
+    docX: number,
+    docY: number,
+    pressure: number,
+    angleRad: number,
+    seed: number,
+  ): StudioWebGpuMediaDabModulationResult;
+  dispose(): void;
+}
+
+/**
+ * Default-on media dab backend connecting `STUDIO_WEBGPU_MEDIA_DAB_SHADER` (modes 1..6) to the live
+ * WebGPU render path with a zero-allocation uniform scratch buffer and deterministic CPU fallback.
+ */
+export function createStudioWebGpuMediaDabBackend(
+  device: GPUDevice | null | undefined,
+  format: GPUTextureFormat = "rgba16float",
+): StudioWebGpuMediaDabBackend {
+  const pipeline = device ? createStudioWebGpuMediaDabPipeline(device, format) : null;
+  const uniformScratch = new Float32Array(STUDIO_WEBGPU_MEDIA_DAB_UNIFORM_FLOATS);
+  const fallbackOut = { coverageScale: 1, tintScale: 1 };
+  let disposed = false;
+
+  return {
+    get active(): boolean {
+      return !disposed && pipeline !== null;
+    },
+    pipeline,
+    supportedFamilies: STUDIO_WEBGPU_EXPANDED_MEDIA_FAMILIES,
+    resolveForBrush(brushId) {
+      const spec = resolveStudioWebGpuMediaDabSpec(brushId);
+      return {
+        spec,
+        useWgslPipeline: !disposed && pipeline !== null && spec !== null,
+      };
+    },
+    packUniforms(brushId, viewportWidth, viewportHeight, docScaleX = 1, docScaleY = 1, seed = 101) {
+      const spec = resolveStudioWebGpuMediaDabSpec(brushId);
+      if (!spec || disposed) return null;
+      return packStudioWebGpuMediaDabUniforms(
+        spec,
+        viewportWidth,
+        viewportHeight,
+        docScaleX,
+        docScaleY,
+        seed,
+        uniformScratch,
+      );
+    },
+    evaluateFallback(brushId, localX, localY, docX, docY, pressure, angleRad, seed) {
+      const spec = resolveStudioWebGpuMediaDabSpec(brushId);
+      if (!spec) {
+        fallbackOut.coverageScale = 1;
+        fallbackOut.tintScale = 1;
+        return fallbackOut;
+      }
+      return evaluateStudioWebGpuMediaDabModulation(
+        spec,
+        localX,
+        localY,
+        docX,
+        docY,
+        pressure,
+        angleRad,
+        seed,
+        fallbackOut,
+      );
+    },
+    dispose() {
+      disposed = true;
+    },
+  };
+}
