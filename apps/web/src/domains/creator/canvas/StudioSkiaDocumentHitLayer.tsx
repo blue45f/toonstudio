@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Shape } from "react-konva/lib/ReactKonvaCore";
 
 import { canSelectStudioCanvasElement } from "./studio-canvas-element-selection";
@@ -37,23 +37,26 @@ export function StudioSkiaDocumentHitLayer({
   const runtimeRef = useRef<
     ReturnType<typeof createStudioSkiaDocumentHitIndex> | null
   >(null);
-  if (!runtimeRef.current) {
-    runtimeRef.current = createStudioSkiaDocumentHitIndex();
-  }
-  const runtime = runtimeRef.current;
-  const regions = useMemo(
-    () => runtime.sync(elements),
-    [elements, runtime],
-  );
-
-  useEffect(() => () => runtime.dispose(), [runtime]);
+  const shapeRef = useRef<Konva.Shape | null>(null);
+  useLayoutEffect(() => {
+    const runtime = createStudioSkiaDocumentHitIndex();
+    runtimeRef.current = runtime;
+    return () => {
+      runtimeRef.current = null;
+      runtime.dispose();
+    };
+  }, []);
+  useLayoutEffect(() => {
+    runtimeRef.current?.sync(elements);
+    shapeRef.current?.getLayer()?.batchDraw();
+  }, [elements]);
 
   const resolveEvent = (
     event: Konva.KonvaEventObject<MouseEvent | TouchEvent | PointerEvent>,
     select: boolean,
   ) => {
     const point = localPointer(event as Konva.KonvaEventObject<Event>);
-    const element = point ? runtime.resolve(point, effectiveScale) : null;
+    const element = point ? runtimeRef.current?.resolve(point, effectiveScale) : null;
     event.target.setAttrs({
       studioElementId: element?.id,
       // The existing Stage background path owns empty-click deselection and marquee start.
@@ -64,11 +67,12 @@ export function StudioSkiaDocumentHitLayer({
 
   return (
     <Shape
+      ref={shapeRef}
       name="skia-document-hit-proxy"
       sceneFunc={() => undefined}
       hitFunc={(context, shape) => {
         context.beginPath();
-        for (const region of regions) {
+        for (const region of runtimeRef.current?.regions() ?? []) {
           context.rect(region.x, region.y, region.w, region.h);
         }
         context.fillStrokeShape(shape);
