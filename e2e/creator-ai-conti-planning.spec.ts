@@ -59,12 +59,17 @@ test.describe("AI 기획·아이디어·콘티 고도화 워크플로우 (Deskto
       // 원본 PNG의 경계를 직접 조절해도 민감도 변경이나 재감지 취소로 잃지 않는다.
       const episodePlanning = new URL(page.url());
       episodePlanning.searchParams.set("view", "episodes");
-      await page.goto(episodePlanning.href);
-      await page.getByRole("button", { name: "대본·컷 아틀리에 열기" }).click({ timeout: 15_000 });
-      await page.getByTestId("story-open-hand-drawn-conti-btn").click({ timeout: 15_000 });
-      const drawer = page.getByTestId("story-hand-drawn-conti-drawer");
+      // WebKit에서는 이전 대본 탭의 늦은 URL 복원과 새 화면 이동을 분리한다.
+      const planningPage = await page.context().newPage();
+      planningPage.on("pageerror", (err) => pageErrors.push(err.message));
+      await planningPage.setViewportSize({ width: viewport.width, height: viewport.height });
+      await mockGuestApi(planningPage);
+      await planningPage.goto(episodePlanning.href);
+      await planningPage.getByRole("button", { name: "대본·컷 아틀리에 열기" }).click({ timeout: 15_000 });
+      await planningPage.getByTestId("story-open-hand-drawn-conti-btn").click({ timeout: 15_000 });
+      const drawer = planningPage.getByTestId("story-hand-drawn-conti-drawer");
       await expect(drawer).toBeVisible();
-      const png = await page.evaluate(() => {
+      const png = await planningPage.evaluate(() => {
         const canvas = document.createElement("canvas");
         canvas.width = 320;
         canvas.height = 520;
@@ -95,6 +100,7 @@ test.describe("AI 기획·아이디어·콘티 고도화 워크플로우 (Deskto
       expect(await originalBoundary.evaluate((element) => element.style.height)).toBe(adjustedHeight);
       await originalBoundary.press("Escape");
       await expect(drawer).toBeHidden();
+      await planningPage.close();
 
       // 2) /story-lab: 서사 긴장도 진단 및 6컷 콘티 프로젝트 전환 카드
       await page.goto(`/story-lab?idea=${encodeURIComponent("심야 던전 카페")}`);
