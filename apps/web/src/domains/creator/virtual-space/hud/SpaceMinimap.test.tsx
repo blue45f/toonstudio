@@ -129,6 +129,18 @@ describe("SpaceMinimap quick travel", () => {
     expect(onMoveTo).not.toHaveBeenCalled();
   });
 
+  it("목적지를 현재 위치와 색 없이도 구분하고 이동이 끝나면 목적지 표식을 지운다", () => {
+    const props = { manifest: campus, self: { x: 448, y: 540 }, people: [], currentRoomId: null,
+      variant: "full" as const, onMoveTo: vi.fn() };
+    const { container, rerender } = render(<SpaceMinimap {...props} destination={{ x: 700, y: 620 }} />);
+    expect(container.querySelector("circle.space-minimap__self")).toBeTruthy();
+    expect(container.querySelector("rect.space-minimap__destination-dot")?.getAttribute("transform")).toBe("rotate(45)");
+    expect(container.querySelector(".space-minimap__destination")?.getAttribute("transform")).toBe("translate(700 620)");
+    rerender(<SpaceMinimap {...props} />);
+    expect(container.querySelector(".space-minimap__destination")).toBeNull();
+    expect(container.querySelector("circle.space-minimap__self")).toBeTruthy();
+  });
+
   it("미니 변형에는 바로 가기 버튼을 그리지 않는다", () => {
     render(<SpaceMinimap manifest={campus} self={{ x: 448, y: 540 }} people={[]}
       currentRoomId={null} variant="mini" onMoveTo={vi.fn()} onJumpTo={vi.fn()} onJumpToPlace={vi.fn()} />);

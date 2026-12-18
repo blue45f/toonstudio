@@ -1,0 +1,529 @@
+﻿경로,소스 그룹,등록 목적,동적 파라미터 여부,데스크톱 1440,모바일 390,착지 경로,실패 API,소스 파일
+/,discover,홈(정본) — 추천·이어보기와 모든 탐색의 시작점,False,본문 확인,본문 확인,/,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/about,support,소개 — 서비스를 소개하는 표면,False,본문 확인,미검증,/about,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/compare,라우터 접점,,False,본문 확인,미검증,/about/compare,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/about/crawler,라우터 접점,,False,본문 확인,미검증,/about/crawler,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/data,라우터 접점,,False,본문 확인,미검증,/about/data,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/principles,라우터 접점,,False,본문 확인,미검증,/about/principles,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/studio,라우터 접점,,False,본문 확인,미검증,/about/studio,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/about/technology,라우터 접점,,False,본문 확인,미검증,/about/technology,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/3d-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/3d-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/ai-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/ai-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/architecture,라우터 접점,,False,본문 확인,미검증,/about/technology/architecture,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/atlas,라우터 접점,,False,본문 확인,미검증,/about/technology/atlas,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/automation-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/automation-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/benchmarks/3d-studio,라우터 접점,,False,본문 확인,미검증,/about/technology/benchmarks/3d-studio,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/benchmarks/ai-assist,라우터 접점,,False,본문 확인,미검증,/about/technology/benchmarks/ai-assist,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/benchmarks/brushes,라우터 접점,,False,본문 확인,미검증,/about/technology/benchmarks/brushes,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/benchmarks/collab-office,라우터 접점,,False,본문 확인,미검증,/about/technology/benchmarks/collab-office,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/benchmarks/filters,라우터 접점,,False,본문 확인,미검증,/about/technology/benchmarks/filters,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/collab-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/collab-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/deck,라우터 접점,,False,본문 확인,미검증,/about/technology/deck,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/deck/ppt,라우터 접점,,False,본문 확인,미검증,/about/technology/deck/ppt,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/drawing-compare,라우터 접점,,False,본문 확인,미검증,/about/technology/drawing-compare,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/exclusive-capabilities,라우터 접점,,False,본문 확인,미검증,/about/technology/exclusive-capabilities,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/field-notes,라우터 접점,,False,본문 확인,미검증,/about/technology/field-notes,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/glossary,라우터 접점,,False,본문 확인,미검증,/about/technology/glossary,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/guides,라우터 접점,,False,본문 확인,미검증,/about/technology/guides,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/infrastructure,라우터 접점,,False,본문 확인,미검증,/about/technology/infrastructure,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/lettering-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/lettering-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/libraries,라우터 접점,,False,본문 확인,미검증,/about/technology/libraries,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/licenses,라우터 접점,,False,본문 확인,미검증,/about/technology/licenses,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/market-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/market-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/monetization-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/monetization-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/playbook,라우터 접점,,False,본문 확인,미검증,/about/technology/playbook,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/publish-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/publish-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/references,라우터 접점,,False,본문 확인,미검증,/about/technology/references,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/runtime-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/runtime-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/story,라우터 접점,,False,본문 확인,미검증,/about/technology/story,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/story-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/story-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/videos,라우터 접점,,False,본문 확인,미검증,/about/technology/videos,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/technology/virtual-office-benchmarks,라우터 접점,,False,본문 확인,미검증,/about/technology/virtual-office-benchmarks,,apps/web/src/app/routes/groups/legal.routes.tsx
+/about/workflow,라우터 접점,,False,본문 확인,미검증,/about/workflow,,apps/web/src/app/routes/groups/legal.routes.tsx
+/accessibility,라우터 접점,,False,본문 확인,미검증,/accessibility,,apps/web/src/app/routes/groups/legal.routes.tsx
+/account/points,account,포인트 — 보유 포인트와 이용 내역 표면,False,미검증,미검증,,,apps/web/src/app/routes/groups/account.routes.tsx
+/admin,admin,관리자 — 플랫폼 운영 콘솔 표면,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/analytics/traffic,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/analytics/web-vitals,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/community,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/engagement/announcements,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/growth/inquiries,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/growth/promotions,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/integrations,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/members,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/monetization/creator-support,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/monetization/funding,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/monetization/plans,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/monetization/revenue,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/monetization/supporters,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/overview,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/platform/operations,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/security/access,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/security/audit,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/trust/cases,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/trust/community,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/users/members,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/admin/web-vitals,라우터 접점,,False,미검증,미검증,,,packages/contracts/src/admin-routes.ts
+/ai,라우터 접점,,False,본문 확인,미검증,/studio/ai-lab,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/asset-points,라우터 접점,,False,본문 확인,미검증,/asset-points,,apps/web/src/app/routes/groups/account.routes.tsx
+/auth/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/account.routes.tsx
+/author/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/authors,discover,작가 — 작가 목록을 둘러보는 표면,False,본문 확인,본문 확인,/authors,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/automation,라우터 접점,,False,본문 확인,미검증,/automation,,apps/web/src/app/routes/groups/integrations.routes.tsx
+/brand-film,라우터 접점,,False,본문 확인,미검증,/brand-film,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/brush-lab,라우터 접점,,False,본문 확인,미검증,/studio/assets/brushes/new,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/business,support,비즈니스 — 기업 대상 안내 표면,False,본문 확인,미검증,/business,,apps/web/src/app/routes/groups/legal.routes.tsx
+/business-plan,라우터 접점,,False,본문 확인,미검증,/business-plan,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/calendar,discover,연재 캘린더 — 요일·일정별 연재를 확인하는 표면,False,본문 확인,본문 확인,/calendar,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/canvas,라우터 접점,,False,본문 확인,미검증,/studio/canvas,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/challenges,라우터 접점,,False,본문 확인,미검증,/showcase/challenges,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/character,create,캐릭터 진입 별칭 — 정본 캐릭터 제작 화면으로 연결하는 호환 리다이렉트,False,본문 확인,미검증,/studio/assets/characters/new,,apps/web/src/app/routes/groups/creator-character-alias-routes.tsx
+/character-chat,discover,캐릭터 챗 — 작품 속 캐릭터와 대화하는 체험 표면,False,본문 확인,미검증,/character-chat,,apps/web/src/app/routes/groups/character-chat.routes.tsx
+/character-chat/manage,라우터 접점,,False,본문 확인,미검증,/character-chat/manage,,apps/web/src/app/routes/groups/character-chat.routes.tsx
+/character-lab,라우터 접점,,False,본문 확인,미검증,/studio/character,,apps/web/src/app/routes/groups/creator-character-alias-routes.tsx
+/character-shaper,라우터 접점,,False,본문 확인,미검증,/studio/assets/characters/new,,apps/web/src/app/routes/groups/creator-character-alias-routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/collaborate,라우터 접점,,False,본문 확인,본문 확인,/collaborate,,apps/web/src/app/routes/groups/community.routes.tsx
+/collaborate/gallery,라우터 접점,,False,본문 확인,미검증,/collaborate/gallery,,apps/web/src/app/routes/groups/community.routes.tsx
+/collaborate/moderation,라우터 접점,,False,본문 확인,미검증,/collaborate/moderation,,apps/web/src/app/routes/groups/community.routes.tsx
+/collaborate/new,라우터 접점,,False,본문 확인,미검증,/collaborate/new,,apps/web/src/app/routes/groups/community.routes.tsx
+/collaborate/positions,라우터 접점,,False,본문 확인,미검증,/collaborate/positions,,apps/web/src/app/routes/groups/community.routes.tsx
+/collaborate/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/community.routes.tsx
+/collaborate/visual-audit/edit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/community.routes.tsx
+/collaborate/workspace,라우터 접점,,False,본문 확인,미검증,/team/recruiting,,apps/web/src/app/routes/groups/community.routes.tsx
+/community,community,커뮤니티 허브 — 게시판과 모임의 정본 입구,False,본문 확인,본문 확인,/community,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/cafes,community,카페 — 주제별 모임 공간 표면,False,본문 확인,본문 확인,/community/cafes,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/cafes/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/cafes/visual-audit/manage,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/events,라우터 접점,,False,본문 확인,미검증,/community/events,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/participate,라우터 접점,,False,본문 확인,미검증,/community/participate,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/post/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/promote,라우터 접점,,False,본문 확인,미검증,/community/promote,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/promote/moderation,라우터 접점,,False,본문 확인,미검증,/community/promote/moderation,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/promote/new,라우터 접점,,False,본문 확인,미검증,/community/promote/new,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/promote/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/promote/visual-audit/edit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/share,라우터 접점,,False,본문 확인,미검증,/community/share,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/timelapses,라우터 접점,,False,본문 확인,미검증,/community/timelapses,,apps/web/src/app/routes/groups/community.routes.tsx
+/community/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/community.routes.tsx
+/compare,discover,비교 — 작품을 나란히 비교하는 표면,False,본문 확인,본문 확인,/compare,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/compare/studio,discover,제작 도구 비교 — 툰스튜디오와 글로벌 제작 도구 6종을 공개 스펙 기준으로 대조하는 표면,False,본문 확인,본문 확인,/compare/studio,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/contact,support,연락처 — 제휴·문의 연락 표면,False,본문 확인,미검증,/contact,,apps/web/src/app/routes/groups/legal.routes.tsx
+/copyright,support,저작권 — 권리 안내 표면,False,본문 확인,미검증,/copyright,,apps/web/src/app/routes/groups/legal.routes.tsx
+/create,라우터 접점,,False,본문 확인,본문 확인,/create,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/create/challenges,라우터 접점,,False,본문 확인,미검증,/showcase/challenges,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/create/promo,라우터 접점,,False,본문 확인,미검증,/showcase/promo,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/create/series/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/create/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/creator-hub,라우터 접점,,False,본문 확인,미검증,/studio,,apps/web/src/app/routes/groups/creator-resources.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/creator-hub/references,라우터 접점,,False,본문 확인,미검증,/research/assets,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/creator-support,라우터 접점,,False,본문 확인,미검증,/creator-support,,apps/web/src/app/routes/groups/legal.routes.tsx
+/creator/early-access,라우터 접점,,False,본문 확인,미검증,/creator/early-access,,apps/web/src/app/routes/groups/monetization.routes.tsx
+/creator/membership,라우터 접점,,False,본문 확인,미검증,/creator/membership,,apps/web/src/app/routes/groups/monetization.routes.tsx
+/creator/revenue,라우터 접점,,False,본문 확인,미검증,/creator/revenue,,apps/web/src/app/routes/groups/monetization.routes.tsx
+/creators,community,창작자 — 창작자 디렉터리 표면,False,본문 확인,본문 확인,/creators,,apps/web/src/app/routes/groups/account.routes.tsx
+/cuts,discover,컷 모아보기 — 인상적인 컷을 둘러보는 표면,False,본문 확인,본문 확인,/cuts,,apps/web/src/app/routes/groups/cuts.routes.tsx
+/cuts/rewards,라우터 접점,,False,본문 확인,미검증,/cuts/rewards,,apps/web/src/app/routes/groups/cuts.routes.tsx
+/cuts/studio,라우터 접점,,False,본문 확인,미검증,/cuts/studio,,apps/web/src/app/routes/groups/cuts.routes.tsx
+/design,support,디자인 — 디자인 시스템을 보여 주는 표면,False,본문 확인,미검증,/design,,apps/web/src/app/routes/groups/legal.routes.tsx
+/developers,라우터 접점,,False,본문 확인,미검증,/developers,,apps/web/src/app/routes/groups/integrations.routes.tsx
+/devices,라우터 접점,,False,본문 확인,미검증,/devices,,apps/web/src/app/routes/groups/creator.routes.tsx
+/discover,라우터 접점,,False,본문 확인,본문 확인,/discover,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/discover/works,라우터 접점,,False,본문 확인,본문 확인,/discover/works,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/docs/infrastructure,라우터 접점,,False,본문 확인,미검증,/docs/infrastructure,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/draw-app,create,드로잉 앱 실행 별칭 — 설치형 드로잉 캔버스 시작 경로로 연결하는 호환 리다이렉트,False,본문 확인,미검증,/studio/canvas,,apps/web/src/app/routes/groups/pwa.routes.tsx
+/ecosystem,라우터 접점,,False,본문 확인,미검증,/ecosystem/education,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/ecosystem/collaboration,라우터 접점,,False,본문 확인,미검증,/ecosystem/collaboration,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/ecosystem/education,라우터 접점,,False,본문 확인,미검증,/ecosystem/education,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/ecosystem/fandom,라우터 접점,,False,본문 확인,미검증,/ecosystem/fandom,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/ecosystem/library,라우터 접점,,False,본문 확인,미검증,/ecosystem/library,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/events,라우터 접점,,False,본문 확인,미검증,/events,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/events/beta-open,라우터 접점,,False,본문 확인,미검증,/events/beta-open,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/explore,discover,탐색 허브 — 장르·태그·큐레이션으로 작품을 찾는 정본 입구,False,본문 확인,본문 확인,/explore,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/features,라우터 접점,,False,본문 확인,미검증,/features,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/feedback,support,피드백 — 서비스 의견을 보내는 표면,False,본문 확인,미검증,/feedback,,apps/web/src/app/routes/groups/legal.routes.tsx
+/fortune,discover,운세 — 재미로 보는 오늘의 운세 표면,False,본문 확인,미검증,/fortune,,apps/web/src/app/routes/groups/experience.routes.tsx
+/fortune/compatibility,라우터 접점,,False,본문 확인,미검증,/fortune/compatibility,,apps/web/src/app/routes/groups/experience.routes.tsx
+/fortune/monthly,라우터 접점,,False,본문 확인,미검증,/fortune/monthly,,apps/web/src/app/routes/groups/experience.routes.tsx
+/fortune/prescription,라우터 접점,,False,본문 확인,미검증,/fortune/prescription,,apps/web/src/app/routes/groups/experience.routes.tsx
+/fortune/saju,라우터 접점,,False,본문 확인,미검증,/fortune/saju,,apps/web/src/app/routes/groups/experience.routes.tsx
+/fortune/tarot,라우터 접점,,False,본문 확인,미검증,/fortune/tarot,,apps/web/src/app/routes/groups/experience.routes.tsx
+/fortune/today,라우터 접점,,False,본문 확인,미검증,/fortune/today,,apps/web/src/app/routes/groups/experience.routes.tsx
+/fortune/yearly,라우터 접점,,False,본문 확인,미검증,/fortune/yearly,,apps/web/src/app/routes/groups/experience.routes.tsx
+/fortune/zodiac,라우터 접점,,False,본문 확인,미검증,/fortune/zodiac,,apps/web/src/app/routes/groups/experience.routes.tsx
+/guide,discover,가이드 — 서비스 이용법을 안내하는 표면,False,본문 확인,본문 확인,/guide,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/help,support,도움말 허브 — 지원 안내의 정본 입구,False,본문 확인,미검증,/help,,apps/web/src/app/routes/groups/legal.routes.tsx
+/home,라우터 접점,,False,본문 확인,미검증,/home,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/hub,라우터 접점,,False,본문 확인,미검증,/hub,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/insights,discover,인사이트 — 창작·시장 지표를 보는 표면,False,본문 확인,본문 확인,/insights,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/insights/resources,라우터 접점,,False,본문 확인,미검증,/insights/resources,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/install,라우터 접점,,False,본문 확인,미검증,/install,,apps/web/src/app/routes/groups/pwa.routes.tsx
+/integrations,라우터 접점,,False,본문 확인,미검증,/integrations,,apps/web/src/app/routes/groups/legal.routes.tsx
+/ir,라우터 접점,,False,본문 확인,미검증,/ir,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/ir/present,라우터 접점,,False,본문 확인,미검증,/ir/present,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/learn,라우터 접점,,False,본문 확인,본문 확인,/learn,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/learn/LearnPage.tsx
+/learn/accessibility,라우터 접점,,False,본문 확인,미검증,/learn/accessibility,,apps/web/src/domains/learn/LearnPage.tsx
+/learn/careers,라우터 접점,,False,본문 확인,미검증,/learn/careers,,apps/web/src/domains/learn/LearnPage.tsx
+/learn/classes,라우터 접점,,False,본문 확인,미검증,/learn/classes,,apps/web/src/domains/learn/LearnPage.tsx
+/learn/classroom,라우터 접점,,False,본문 확인,미검증,/learn/classroom,,apps/web/src/domains/learn/LearnPage.tsx
+/learn/contract-checklist,라우터 접점,,False,본문 확인,미검증,/learn/contract-checklist,,apps/web/src/domains/learn/LearnPage.tsx
+/learn/direction,라우터 접점,,False,본문 확인,미검증,/learn/direction,,apps/web/src/domains/learn/LearnPage.tsx
+/learn/education,라우터 접점,,False,본문 확인,미검증,/ecosystem/education,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/learn/glossary,라우터 접점,,False,본문 확인,미검증,/learn/glossary,,apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/assessment-rubric,라우터 접점,,False,본문 확인,미검증,/learn/lessons/assessment-rubric,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/assignment-design,라우터 접점,,False,본문 확인,미검증,/learn/lessons/assignment-design,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/background-scene,라우터 접점,,False,본문 확인,미검증,/learn/lessons/background-scene,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/camera-perspective,라우터 접점,,False,본문 확인,미검증,/learn/lessons/camera-perspective,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/character-consistency,라우터 접점,,False,본문 확인,미검증,/learn/lessons/character-consistency,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/character-silhouette,라우터 접점,,False,본문 확인,미검증,/learn/lessons/character-silhouette,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/classroom-operations,라우터 접점,,False,본문 확인,미검증,/learn/lessons/classroom-operations,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/color-layers,라우터 접점,,False,본문 확인,미검증,/learn/lessons/color-layers,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/color-script,라우터 접점,,False,본문 확인,미검증,/learn/lessons/color-script,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-angles,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-angles,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-color,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-color,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-emotion,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-emotion,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-expression,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-expression,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-framing,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-framing,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-lettering,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-lettering,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-panels,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-panels,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-reading,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-reading,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-scroll,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-scroll,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-shots,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-shots,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-space,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-space,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-story,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-story,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-time,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-time,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/direction-transitions,라우터 접점,,False,본문 확인,미검증,/learn/lessons/direction-transitions,,apps/web/src/domains/learn/direction/direction-course.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/episode-arc,라우터 접점,,False,본문 확인,미검증,/learn/lessons/episode-arc,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/feedback-revision,라우터 접점,,False,본문 확인,미검증,/learn/lessons/feedback-revision,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/hiatus-notice-ops,라우터 접점,,False,본문 확인,미검증,/learn/lessons/hiatus-notice-ops,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/inking,라우터 접점,,False,본문 확인,미검증,/learn/lessons/inking,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/lettering,라우터 접점,,False,본문 확인,미검증,/learn/lessons/lettering,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/outsourcing-communication,라우터 접점,,False,본문 확인,미검증,/learn/lessons/outsourcing-communication,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/publish-check,라우터 접점,,False,본문 확인,미검증,/learn/lessons/publish-check,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/reader-data-reading,라우터 접점,,False,본문 확인,미검증,/learn/lessons/reader-data-reading,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/review-approval-flow,라우터 접점,,False,본문 확인,미검증,/learn/lessons/review-approval-flow,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/scroll-rhythm,라우터 접점,,False,본문 확인,미검증,/learn/lessons/scroll-rhythm,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/season-arc-design,라우터 접점,,False,본문 확인,미검증,/learn/lessons/season-arc-design,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/serial-schedule,라우터 접점,,False,본문 확인,미검증,/learn/lessons/serial-schedule,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/story-board,라우터 접점,,False,본문 확인,미검증,/learn/lessons/story-board,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-ai-coloring,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-ai-coloring,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-background-practice,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-background-practice,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-bg3d-practice,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-bg3d-practice,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-classroom-practice,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-classroom-practice,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-co-drawing,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-co-drawing,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-compare-review,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-compare-review,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-episode-assembly,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-episode-assembly,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-first-page,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-first-page,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-layer-practice,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-layer-practice,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-lettering-practice,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-lettering-practice,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-mannequin-pose,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-mannequin-pose,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/studio-serial-calendar,라우터 접점,,False,본문 확인,미검증,/learn/lessons/studio-serial-calendar,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/team-roles-permissions,라우터 접점,,False,본문 확인,미검증,/learn/lessons/team-roles-permissions,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lessons/tone-effects,라우터 접점,,False,본문 확인,미검증,/learn/lessons/tone-effects,,apps/web/src/domains/learn/learning-content.ts; apps/web/src/domains/learn/LearnContent.tsx
+/learn/lti/deep-linking,라우터 접점,,False,본문 확인,미검증,/learn/lti/deep-linking,,apps/web/src/domains/learn/LearnPage.tsx
+/learn/paths/advanced-craft,라우터 접점,,False,본문 확인,미검증,/learn/paths/advanced-craft,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/character-consistency-path,라우터 접점,,False,본문 확인,미검증,/learn/paths/character-consistency-path,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/classroom-teaching,라우터 접점,,False,본문 확인,미검증,/learn/paths/classroom-teaching,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/collaboration-production,라우터 접점,,False,본문 확인,미검증,/learn/paths/collaboration-production,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/direction-practice,라우터 접점,,False,본문 확인,미검증,/learn/paths/direction-practice,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/episode-production,라우터 접점,,False,본문 확인,미검증,/learn/paths/episode-production,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/first-three-panels,라우터 접점,,False,본문 확인,미검증,/learn/paths/first-three-panels,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/publish-ready,라우터 접점,,False,본문 확인,미검증,/learn/paths/publish-ready,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/review-and-finish,라우터 접점,,False,본문 확인,미검증,/learn/paths/review-and-finish,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/serial-operations,라우터 접점,,False,본문 확인,미검증,/learn/paths/serial-operations,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/story-direction,라우터 접점,,False,본문 확인,미검증,/learn/paths/story-direction,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/studio-quickstart,라우터 접점,,False,본문 확인,미검증,/learn/paths/studio-quickstart,,apps/web/src/domains/learn/learning-paths.ts
+/learn/paths/visual-finish,라우터 접점,,False,본문 확인,미검증,/learn/paths/visual-finish,,apps/web/src/domains/learn/learning-paths.ts
+/learn/process,라우터 접점,,False,본문 확인,미검증,/learn/process,,apps/web/src/domains/learn/LearnPage.tsx
+/learn/recipes,라우터 접점,,False,본문 확인,미검증,/learn/recipes,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/learn/records,라우터 접점,,False,본문 확인,미검증,/learn/records,,apps/web/src/domains/learn/LearnPage.tsx
+/learn/resources,라우터 접점,,False,본문 확인,미검증,/learn/resources,,apps/web/src/domains/learn/LearnPage.tsx
+/learn/studio,라우터 접점,,False,본문 확인,미검증,/learn/studio,,apps/web/src/domains/learn/LearnContent.tsx
+/learn/trace,라우터 접점,,False,본문 확인,미검증,/learn/trace,,apps/web/src/domains/learn/LearnPage.tsx
+/library,personal,서재 모듈 — 읽은·찜한 작품 (개인 그룹),False,본문 확인,미검증,/library,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/lists/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/engagement.routes.tsx
+/login,라우터 접점,,False,본문 확인,미검증,/auth/login,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/make,라우터 접점,,False,본문 확인,미검증,/create,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/manual,support,매뉴얼 진입 별칭 — 정본 스튜디오 매뉴얼로 연결하는 호환 리다이렉트,False,본문 확인,미검증,/studio/manual,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/manual/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/market,market,마켓 허브 — 소재 거래의 정본 입구,False,본문 확인,본문 확인,/market,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/browse,market,마켓 둘러보기 — 판매 중인 소재를 탐색하는 표면,False,본문 확인,본문 확인,/market/browse,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/cart,라우터 접점,,False,본문 확인,미검증,/market/cart,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/checkout/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/compare,라우터 접점,,False,본문 확인,미검증,/market/compare,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/creator/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/fit,라우터 접점,,False,본문 확인,미검증,/market/fit,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/fit-lab,라우터 접점,,False,본문 확인,미검증,/market/fit-lab,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/library,personal,보유 소재 모듈 — 설치·보관한 소재 (개인 그룹),False,본문 확인,본문 확인,/market/library,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/manage,market,판매 관리 — 내 판매 소재를 운영하는 표면,False,본문 확인,미검증,/market/manage,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/orders,라우터 접점,,False,본문 확인,미검증,/market/orders,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/publish,market,소재 등록 — 판매할 소재를 올리는 표면,False,본문 확인,미검증,/market/publish,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/resource/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/seller,라우터 접점,,False,본문 확인,미검증,/market/seller,,apps/web/src/app/routes/groups/market.routes.tsx
+/market/wishlist,market,찜 목록 — 관심 소재를 모아 보는 표면,False,본문 확인,본문 확인,/market/wishlist,,apps/web/src/app/routes/groups/market.routes.tsx
+/marketplace,라우터 접점,,False,본문 확인,미검증,/market,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/me,personal,공개 프로필·계정 모듈 — 내 작품과 활동 (개인 그룹),False,미검증,미검증,,,apps/web/src/app/routes/groups/account.routes.tsx
+/membership,account,멤버십 — 구독 상태를 관리하는 표면,False,본문 확인,미검증,/membership,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/membership/usage,라우터 접점,,False,본문 확인,미검증,/membership/usage,,apps/web/src/app/routes/groups/account.routes.tsx
+/memberships,라우터 접점,,False,본문 확인,미검증,/memberships,,apps/web/src/app/routes/groups/monetization.routes.tsx
+/messages,community,메시지 — 이용자끼리 대화를 주고받는 표면,False,본문 확인,미검증,/messages,,apps/web/src/app/routes/groups/account.routes.tsx
+/messages/new,라우터 접점,,False,본문 확인,미검증,/messages/new,,apps/web/src/app/routes/groups/account.routes.tsx
+/messages/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/account.routes.tsx
+/more,라우터 접점,,False,본문 확인,미검증,/sitemap,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/motion-webtoon,라우터 접점,,False,본문 확인,미검증,/studio/motion-webtoon,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/music,라우터 접점,,False,본문 확인,미검증,/studio/assets/audio,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/my,라우터 접점,,False,본문 확인,미검증,/my,,apps/web/src/app/routes/groups/account.routes.tsx
+/new,라우터 접점,,False,본문 확인,미검증,/create,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/news,discover,뉴스 — 플랫폼과 업계 소식을 전하는 표면,False,본문 확인,본문 확인,/news,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/newsletter,discover,뉴스레터 — 새 작품과 소식을 받아 보는 표면,False,본문 확인,본문 확인,/newsletter,,apps/web/src/app/routes/groups/newsletter.routes.tsx
+/newsletter/compose,라우터 접점,,False,본문 확인,미검증,/newsletter/compose,,apps/web/src/app/routes/groups/newsletter.routes.tsx
+/notifications,account,알림 — 활동 알림을 확인하는 표면,False,본문 확인,미검증,/notifications,,apps/web/src/app/routes/groups/engagement.routes.tsx
+/now,라우터 접점,,False,본문 확인,미검증,/now,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/offline,라우터 접점,,False,본문 확인,미검증,/offline,,apps/web/src/app/routes/groups/pwa.routes.tsx
+/onboarding/character,라우터 접점,,False,본문 확인,미검증,/onboarding/character,,apps/web/src/app/routes/groups/creator.routes.tsx
+/onboarding/taste,account,취향 온보딩 — 처음 취향을 고르는 표면,False,본문 확인,미검증,/onboarding/taste,,apps/web/src/app/routes/groups/engagement.routes.tsx
+/open-creation,라우터 접점,,False,본문 확인,미검증,/research/open-creation,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/opportunities,라우터 접점,,False,본문 확인,미검증,/opportunities,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/pencafe/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/community.routes.tsx
+/play,discover,플레이 — 작품을 감상·체험하는 표면,False,본문 확인,본문 확인,/play,,apps/web/src/app/routes/groups/experience.routes.tsx
+/pricing,account,요금제 — 플랜을 비교하고 선택하는 표면,False,본문 확인,본문 확인,/pricing,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/principles,라우터 접점,,False,본문 확인,미검증,/about/principles,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/privacy,support,개인정보처리방침 — 방침 문서 표면,False,본문 확인,미검증,/privacy,,apps/web/src/app/routes/groups/legal.routes.tsx
+/product-tour,라우터 접점,,False,본문 확인,본문 확인,/product-tour,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/production,create,프로덕션 — 프로젝트 단위 제작 허브,False,본문 확인,본문 확인,/production,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/pinned-review,라우터 접점,,False,본문 확인,미검증,/production/pinned-review,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects,라우터 접점,,False,본문 확인,본문 확인,/production/projects,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/activity,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/control,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/episodes,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/episodes/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/handoff,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/manuscripts,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/overview,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/planning,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/procurement,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/production,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/review,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/rights,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/risks,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/schedule,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/projects/visual-audit/settings,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/review/visual-audit/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/workspaces,라우터 접점,,False,본문 확인,미검증,/team/people,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/workspaces/join,라우터 접점,,False,본문 확인,미검증,/team/people/join,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/workspaces/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/production/workspaces/visual-audit/usage,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/promo-library,라우터 접점,,False,본문 확인,미검증,/promo-library,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/publish,라우터 접점,,False,본문 확인,미검증,/publish,,apps/web/src/app/routes/groups/integrations.routes.tsx
+/publishing,라우터 접점,,False,본문 확인,미검증,/studio/publish,,apps/web/src/app/routes/groups/creator-resources.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/random,discover,랜덤 — 우연히 새 작품을 만나는 표면,False,본문 확인,미검증,/random,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/ranking,discover,랭킹 — 인기 작품 순위를 확인하는 탐색 표면,False,본문 확인,본문 확인,/ranking,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/read/spatial,라우터 접점,,False,본문 확인,미검증,/read/spatial,,apps/web/src/app/routes/groups/creator.routes.tsx
+/recipes,라우터 접점,,False,본문 확인,미검증,/learn/recipes,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/recommend,discover,추천 — 취향 기반으로 작품을 제안하는 표면,False,본문 확인,본문 확인,/recommend,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/references,discover,레퍼런스 — 제작에 쓰는 참고 자료를 모아 보는 표면,False,본문 확인,본문 확인,/references,,apps/web/src/app/routes/groups/reference.routes.tsx
+/research,라우터 접점,,False,본문 확인,미검증,/research,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/3d-assets,라우터 접점,,False,본문 확인,미검증,/research/3d-assets,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/archive,라우터 접점,,False,본문 확인,미검증,/research/archive,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/assets,라우터 접점,,False,본문 확인,미검증,/research/assets,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/books,라우터 접점,,False,본문 확인,미검증,/research/books,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/catalog,라우터 접점,,False,본문 확인,미검증,/research/catalog,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/catalog/notebook,라우터 접점,,False,본문 확인,미검증,/research/catalog/notebook,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/character-3d,라우터 접점,,False,본문 확인,미검증,/studio/character,,apps/web/src/app/routes/groups/creator-character-alias-routes.tsx
+/research/checklist,라우터 접점,,False,본문 확인,미검증,/research/checklist,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/creatures,라우터 접점,,False,본문 확인,미검증,/research/creatures,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/fonts,라우터 접점,,False,본문 확인,미검증,/research/fonts,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/material-assets,라우터 접점,,False,본문 확인,미검증,/research/material-assets,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/materials,라우터 접점,,False,본문 확인,미검증,/research/materials,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/music-metadata,라우터 접점,,False,본문 확인,미검증,/research/music-metadata,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-creation,라우터 접점,,False,본문 확인,미검증,/research/open-creation,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data,라우터 접점,,False,본문 확인,미검증,/research/open-data,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/ambientcg,라우터 접점,,False,본문 확인,미검증,/research/open-data/ambientcg,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/dpla,라우터 접점,,False,본문 확인,미검증,/research/open-data/dpla,502 /api/creator-resources/providers,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/europeana,라우터 접점,,False,본문 확인,미검증,/research/open-data/europeana,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/gbif,라우터 접점,,False,본문 확인,미검증,/research/open-data/gbif,502 /api/creator-resources/providers,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/internetarchive,라우터 접점,,False,본문 확인,미검증,/research/open-data/internetarchive,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/kheritage,라우터 접점,,False,본문 확인,미검증,/research/open-data/kheritage,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/korean,라우터 접점,,False,본문 확인,미검증,/research/open-data/korean,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/musicbrainz,라우터 접점,,False,본문 확인,미검증,/research/open-data/musicbrainz,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/nasa,라우터 접점,,False,본문 확인,미검증,/research/open-data/nasa,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/neis,라우터 접점,,False,본문 확인,미검증,/research/open-data/neis,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/smithsonian,라우터 접점,,False,본문 확인,미검증,/research/open-data/smithsonian,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/tourapi,라우터 접점,,False,본문 확인,미검증,/research/open-data/tourapi,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/vam,라우터 접점,,False,본문 확인,미검증,/research/open-data/vam,502 /api/creator-resources/providers,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/open-data/wikimedia,라우터 접점,,False,본문 확인,미검증,/research/open-data/wikimedia,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/packs,라우터 접점,,False,본문 확인,미검증,/research/packs,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/rijksmuseum,라우터 접점,,False,본문 확인,미검증,/research/rijksmuseum,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/space-assets,라우터 접점,,False,본문 확인,미검증,/research/space-assets,502 /api/creator-resources/providers,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/story,라우터 접점,,False,본문 확인,미검증,/story-lab,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/vam,라우터 접점,,False,본문 확인,미검증,/research/vam,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/research/weather-light,라우터 접점,,False,본문 확인,미검증,/research/weather-light,,apps/web/src/app/routes/groups/creator-resources.routes.tsx
+/reviews,discover,리뷰 — 독자 리뷰를 모아 보는 표면,False,본문 확인,본문 확인,/reviews,,apps/web/src/app/routes/groups/community.routes.tsx
+/search,discover,검색 — 작품·작가·태그를 찾는 탐색 표면,False,본문 확인,본문 확인,/search,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/settings,account,설정 허브 — 계정·앱 설정의 정본 입구,False,본문 확인,본문 확인,/settings,,apps/web/src/app/routes/groups/account.routes.tsx
+/settings/ai,라우터 접점,,False,미검증,미검증,,,apps/web/src/app/routes/groups/account.routes.tsx
+/settings/api-keys,라우터 접점,,False,미검증,미검증,,,apps/web/src/app/routes/groups/integrations.routes.tsx
+/settings/integrations,라우터 접점,,False,미검증,미검증,,,apps/web/src/app/routes/groups/integrations.routes.tsx
+/settings/notifications,라우터 접점,,False,미검증,미검증,,,apps/web/src/app/routes/groups/account.routes.tsx
+/settings/role,라우터 접점,,False,미검증,미검증,,,apps/web/src/app/routes/groups/account.routes.tsx
+/shaper,create,3D 캐릭터 작업실 소개와 제작 도구 안내,False,본문 확인,미검증,/studio/assets/characters/new,,apps/web/src/app/routes/groups/creator-character-alias-routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/share/version/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/showcase,라우터 접점,,False,본문 확인,미검증,/showcase,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/showcase/challenges,라우터 접점,,False,본문 확인,미검증,/showcase/challenges,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/showcase/promo,라우터 접점,,False,본문 확인,미검증,/showcase/promo,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/showcase/reviews,라우터 접점,,False,본문 확인,미검증,/showcase/reviews,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/showcase/reviews/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/showcase/series/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/showcase/work/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator-showcase-routes.tsx
+/signup,라우터 접점,,False,본문 확인,미검증,/auth/signup,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/sitemap,support,전체 메뉴 — 하려는 목적을 고르는 정본 입구,False,본문 확인,미검증,/sitemap,,apps/web/src/app/routes/groups/legal.routes.tsx
+/sitemap/all,support,전체 디렉터리 — 모든 기능과 상세 검색 조건을 확인하는 표면,False,본문 확인,미검증,/sitemap/all,,apps/web/src/app/routes/groups/legal.routes.tsx
+/sitemap/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/legal.routes.tsx
+/status,라우터 접점,,False,본문 확인,미검증,/status,,apps/web/src/app/routes/groups/legal.routes.tsx
+/story,라우터 접점,,False,본문 확인,미검증,/story-lab,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/story-lab,라우터 접점,,False,본문 확인,미검증,/story-lab,,apps/web/src/app/routes/groups/creator-resources.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio,create,스튜디오 허브 — 작품 제작의 정본 입구,False,본문 확인,본문 확인,/studio,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts; apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/ai-lab,라우터 접점,,False,본문 확인,미검증,/studio/ai-lab,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/ai-runtime,라우터 접점,,False,본문 확인,미검증,/studio/ai-lab,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/ai-settings,라우터 접점,,False,본문 확인,미검증,/settings/ai,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/analytics,create,창작자 분석 — 작품 성과 지표를 보는 표면,False,본문 확인,미검증,/studio/analytics,,apps/web/src/app/routes/groups/creator.routes.tsx
+/studio/anchor-lab,라우터 접점,,False,본문 확인,미검증,/studio/anchor-lab,,apps/web/src/app/routes/groups/labs.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/animation,라우터 접점,,False,본문 확인,미검증,/studio/animation,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/assets,create,작품 재료 — 제작 소재를 관리하는 표면,False,본문 확인,본문 확인,/studio/assets,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts; apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/assets/3d,라우터 접점,,False,본문 확인,미검증,/studio/bg3d,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/assets/audio,라우터 접점,,False,본문 확인,미검증,/studio/assets/audio,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/assets/brushes,라우터 접점,,False,본문 확인,미검증,/studio/brushes,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/assets/brushes/new,라우터 접점,,False,본문 확인,미검증,/studio/assets/brushes/new,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/assets/brushes/visual-audit/edit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/assets/characters/new,라우터 접점,,False,본문 확인,미검증,/studio/assets/characters/new,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/bg3d,라우터 접점,,False,본문 확인,본문 확인,/studio/bg3d,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/branching-cuttoon,라우터 접점,,False,본문 확인,미검증,/studio/branching-cuttoon,,apps/web/src/app/routes/groups/labs.routes.tsx
+/studio/brush-lab,라우터 접점,,False,본문 확인,미검증,/studio/assets/brushes/new,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/brushes,라우터 접점,,False,본문 확인,본문 확인,/studio/brushes,,apps/web/src/domains/creator/workspace/route-registry.ts; apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/canvas,라우터 접점,,False,본문 확인,본문 확인,/studio/canvas,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/canvas/poser,라우터 접점,,False,본문 확인,미검증,/studio/canvas/poser,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/character,라우터 접점,,False,본문 확인,미검증,/studio/character,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/character-convert,라우터 접점,,False,본문 확인,미검증,/studio/character-convert,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/character-lab,라우터 접점,,False,본문 확인,미검증,/studio/character,,apps/web/src/app/routes/groups/creator-character-alias-routes.tsx
+/studio/comic,라우터 접점,,False,본문 확인,미검증,/studio/comic,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/companion/navigator,라우터 접점,,False,본문 확인,미검증,/studio/companion/navigator,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/companion/reference,라우터 접점,,False,본문 확인,미검증,/studio/companion/reference,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/companion/review,라우터 접점,,False,본문 확인,미검증,/studio/companion/review,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/companion/workspace,라우터 접점,,False,본문 확인,미검증,/studio/companion/workspace,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/compose/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/draft/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/easy-comic,라우터 접점,,False,본문 확인,미검증,/studio/easy-comic,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/ecosystem,라우터 접점,,False,본문 확인,미검증,/studio/ecosystem,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/ecosystem/viewer,라우터 접점,,False,본문 확인,미검증,/studio/ecosystem/viewer,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/engines,라우터 접점,,False,본문 확인,미검증,/studio/engines,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/environment,라우터 접점,,False,본문 확인,미검증,/studio/environment,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/generate,라우터 접점,,False,본문 확인,본문 확인,/studio/generate,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/growth,라우터 접점,,False,본문 확인,미검증,/studio/growth,,apps/web/src/app/routes/groups/creator.routes.tsx
+/studio/growth-ip,라우터 접점,,False,본문 확인,미검증,/studio/growth-ip,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/immersive,라우터 접점,,False,본문 확인,미검증,/studio/immersive,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/import,create,가져오기 — 외부 원고를 불러오는 표면,False,본문 확인,본문 확인,/studio/import,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/jobs,라우터 접점,,False,본문 확인,본문 확인,/studio/jobs,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/join,라우터 접점,,False,본문 확인,미검증,/studio/join,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/lift3d,라우터 접점,,False,본문 확인,미검증,/studio/lift3d,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/manual,라우터 접점,,False,본문 확인,미검증,/studio/manual,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/manual/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/mcp,라우터 접점,,False,본문 확인,미검증,/studio/mcp,,apps/web/src/app/routes/groups/creator.routes.tsx
+/studio/motion-webtoon,라우터 접점,,False,본문 확인,미검증,/studio/motion-webtoon,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/new,create,새 작품 — 작품 만들기를 시작하는 표면,False,본문 확인,미검증,/studio/new,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/office,라우터 접점,,False,본문 확인,미검증,/studio/space,,apps/web/src/app/routes/groups/creator.routes.tsx
+/studio/onboarding,라우터 접점,,False,본문 확인,미검증,/onboarding/character,,apps/web/src/app/routes/groups/creator.routes.tsx
+/studio/p/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/p/visual-audit/assets,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/p/visual-audit/d/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/p/visual-audit/export,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/p/visual-audit/overview,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/p/visual-audit/production,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/p/visual-audit/review,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/p/visual-audit/settings,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/p/visual-audit/space,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/p/visual-audit/story,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/pdf-workbench,라우터 접점,,False,본문 확인,미검증,/studio/pdf-workbench,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/poser,라우터 접점,,False,본문 확인,본문 확인,/studio/poser,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts; apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/present,라우터 접점,,False,본문 확인,미검증,/studio/present,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/projects,라우터 접점,,False,본문 확인,미검증,/studio/projects,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/publish,라우터 접점,,False,본문 확인,미검증,/studio/publish,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/recovery,라우터 접점,,False,본문 확인,미검증,/studio,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/remix/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/animation,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/assets,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/bg3d,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/brush-lab,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx
+/studio/remix/visual-audit/brushes,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/canvas,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/character,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/comic,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/compose/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/poser,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/present,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/review,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/stories,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/storyworld,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/remix/visual-audit/versions,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/review,라우터 접점,,False,본문 확인,미검증,/studio/review,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/share,라우터 접점,,False,본문 확인,미검증,/studio/share,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/space,라우터 접점,,False,본문 확인,본문 확인,/studio/space,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/stories,라우터 접점,,False,본문 확인,미검증,/studio/stories,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/story-tools,라우터 접점,,False,본문 확인,미검증,/studio/story-tools,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/storyworld,라우터 접점,,False,본문 확인,미검증,/studio/storyworld,,apps/web/src/domains/creator/workspace/route-registry.ts; apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/support,라우터 접점,,False,본문 확인,미검증,/studio/support,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/templates,create,템플릿 — 제작 템플릿을 고르는 표면,False,본문 확인,본문 확인,/studio/templates,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/toolchain,라우터 접점,,False,본문 확인,미검증,/studio/toolchain,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/trash,라우터 접점,,False,본문 확인,미검증,/studio,,apps/web/src/app/routes/groups/creator.routes.tsx; apps/web/src/domains/creator/workspace/route-registry.ts
+/studio/versions,라우터 접점,,False,본문 확인,미검증,/studio/versions,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/animation,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/assets,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/bg3d,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/brush-lab,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/creator.routes.tsx
+/studio/work/visual-audit/brushes,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/canvas,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/character,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/comic,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/compose/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/poser,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/present,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/publish,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/review,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/stories,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/storyworld,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/studio/work/visual-audit/versions,라우터 접점,,True,미검증,미검증,,,apps/web/src/domains/creator/studio-router/studio-route-manifest.ts
+/support,support,지원 — 문의와 지원을 받는 표면,False,본문 확인,미검증,/support,,apps/web/src/app/routes/groups/legal.routes.tsx
+/support-creators,support,창작자 후원 — 창작자 지원을 안내하는 표면,False,본문 확인,미검증,/support-creators,,apps/web/src/app/routes/groups/legal.routes.tsx
+/support-us,support,후원 — 서비스 후원을 안내하는 표면,False,본문 확인,미검증,/support-us,,apps/web/src/app/routes/groups/legal.routes.tsx
+/tags,discover,태그 — 태그별로 작품을 찾는 표면,False,본문 확인,본문 확인,/tags,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/team,라우터 접점,,False,본문 확인,미검증,/team,,apps/web/src/app/routes/groups/marketing.routes.tsx
+/team/organization,라우터 접점,,False,본문 확인,미검증,/team/organization,,apps/web/src/app/routes/groups/production.routes.tsx
+/team/people,라우터 접점,,False,본문 확인,미검증,/team/people,,apps/web/src/app/routes/groups/production.routes.tsx
+/team/people/join,라우터 접점,,False,본문 확인,미검증,/team/people/join,,apps/web/src/app/routes/groups/production.routes.tsx
+/team/people/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/team/people/visual-audit/usage,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/production.routes.tsx
+/team/recruiting,라우터 접점,,False,본문 확인,미검증,/team/recruiting,,apps/web/src/app/routes/groups/community.routes.tsx
+/tech,support,기술 쇼케이스 — WebGPU·OPFS·Remotion·AI 하네스·Chrome 웹 API를 체험하는 개발자 표면,False,본문 확인,미검증,/tech,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/tech/infrastructure,라우터 접점,,False,본문 확인,미검증,/tech/infrastructure,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/terms,support,이용약관 — 약관 문서 표면,False,본문 확인,미검증,/terms,,apps/web/src/app/routes/groups/legal.routes.tsx
+/title/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/title/visual-audit/episodes,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/title/visual-audit/read/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/catalog.routes.tsx
+/tour,라우터 접점,,False,본문 확인,미검증,/product-tour,,apps/web/src/app/routes/groups/legacy.routes.tsx
+/u/visual-audit,라우터 접점,,True,미검증,미검증,,,apps/web/src/app/routes/groups/account.routes.tsx
+/watch,라우터 접점,,False,본문 확인,미검증,/watch,,apps/web/src/app/routes/groups/pwa.routes.tsx
+/production/projects/sample-project/activity,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/activity,,별도 브라우저 실측
+/production/projects/sample-project/control,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/control,,별도 브라우저 실측
+/production/projects/sample-project/episodes,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/episodes,,별도 브라우저 실측
+/production/projects/sample-project/handoff,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/handoff,,별도 브라우저 실측
+/production/projects/sample-project/manuscripts,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/manuscripts,,별도 브라우저 실측
+/production/projects/sample-project/overview,create,제품 제공 공개 샘플,False,본문 확인,본문 확인,/production/projects/sample-project/overview,,별도 브라우저 실측
+/production/projects/sample-project/planning,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/planning,,별도 브라우저 실측
+/production/projects/sample-project/procurement,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/procurement,,별도 브라우저 실측
+/production/projects/sample-project/production,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/production,,별도 브라우저 실측
+/production/projects/sample-project/review,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/review,,별도 브라우저 실측
+/production/projects/sample-project/rights,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/rights,,별도 브라우저 실측
+/production/projects/sample-project/risks,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/risks,,별도 브라우저 실측
+/production/projects/sample-project/schedule,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/schedule,,별도 브라우저 실측
+/production/projects/sample-project/settings,create,제품 제공 공개 샘플,False,본문 확인,미검증,/production/projects/sample-project/settings,,별도 브라우저 실측

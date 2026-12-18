@@ -584,9 +584,11 @@ struct TileKmUniforms {
 
 @group(0) @binding(0) var<uniform> params: TileKmUniforms;
 @group(0) @binding(1) var base_tile: texture_2d<f32>;
-@group(0) @binding(2) var<storage, read_write> stroke_wash_padded: array<f32>;
+@group(0) @binding(2) var<storage, read> previous_stroke_wash_padded: array<f32>;
 @group(0) @binding(3) var<storage, read> dab_coverage_padded: array<f32>;
 @group(0) @binding(4) var out_tile: texture_storage_2d<rgba16float, write>;
+// Use distinct ping-pong buffers per dispatch; workgroups cannot synchronize with each other.
+@group(0) @binding(5) var<storage, read_write> next_stroke_wash_padded: array<f32>;
 
 // 16x16 코어 + 상하좌우 1px 로컬 Sobel 헤일로 = 18x18 = 324 floats 공유 메모리
 var<workgroup> shared_impasto_height: array<f32, 324>;
@@ -604,6 +606,14 @@ fn world_locked_dual_paper_grain(doc_xy: vec2<f32>) -> f32 {
   return clamp(0.65 * cold_press + 0.35 * cotton_fiber, 0.0, 1.0);
 }
 
+fn merged_wash_at(p: vec2<u32>) -> f32 {
+  let index = p.y * 272u + p.x;
+  let doc_xy = params.tile_origin_doc_px + vec2<f32>(p) - vec2<f32>(7.5);
+  let grain = mix(1.0, world_locked_dual_paper_grain(doc_xy), clamp(params.grain_strength, 0.0, 1.0));
+  let incoming = clamp(dab_coverage_padded[index] * grain, 0.0, 1.0);
+  return max(previous_stroke_wash_padded[index], incoming);
+}
+
 @compute @workgroup_size(16, 16, 1)
 fn cs_tile_km_main(
   @builtin(global_invocation_id) gid: vec3<u32>,
@@ -615,27 +625,25 @@ fn cs_tile_km_main(
   let pad_y = core_y + 8u;
   let pad_idx = pad_y * 272u + pad_x;
 
-  // D05: 스트로크-격리 워시 상한(max) 병합 — 자기 교차 알파 이중 누적 원천 차단
-  let doc_xy = params.tile_origin_doc_px + vec2<f32>(f32(core_x) + 0.5, f32(core_y) + 0.5);
-  let grain = mix(1.0, world_locked_dual_paper_grain(doc_xy), clamp(params.grain_strength, 0.0, 1.0));
-  let incoming_cov = clamp(dab_coverage_padded[pad_idx] * grain, 0.0, 1.0);
-  let merged_wash = max(stroke_wash_padded[pad_idx], incoming_cov);
-  stroke_wash_padded[pad_idx] = merged_wash;
-
+  // Each invocation writes only its core pixel and derives halo values from the same immutable inputs.
+  let merged_wash = merged_wash_at(vec2<u32>(pad_x, pad_y));
+  if (core_x < 256u && core_y < 256u) {
+    next_stroke_wash_padded[pad_idx] = merged_wash;
+  }
   let sx = lid.x + 1u;
   let sy = lid.y + 1u;
   shared_impasto_height[sy * 18u + sx] = merged_wash * params.film_thickness;
   if (lid.x == 0u) {
-    shared_impasto_height[sy * 18u + 0u] = stroke_wash_padded[pad_y * 272u + (pad_x - 1u)] * params.film_thickness;
+    shared_impasto_height[sy * 18u] = merged_wash_at(vec2<u32>(pad_x - 1u, pad_y)) * params.film_thickness;
   }
   if (lid.x == 15u) {
-    shared_impasto_height[sy * 18u + 17u] = stroke_wash_padded[pad_y * 272u + (pad_x + 1u)] * params.film_thickness;
+    shared_impasto_height[sy * 18u + 17u] = merged_wash_at(vec2<u32>(pad_x + 1u, pad_y)) * params.film_thickness;
   }
   if (lid.y == 0u) {
-    shared_impasto_height[0u * 18u + sx] = stroke_wash_padded[(pad_y - 1u) * 272u + pad_x] * params.film_thickness;
+    shared_impasto_height[sx] = merged_wash_at(vec2<u32>(pad_x, pad_y - 1u)) * params.film_thickness;
   }
   if (lid.y == 15u) {
-    shared_impasto_height[17u * 18u + sx] = stroke_wash_padded[(pad_y + 1u) * 272u + pad_x] * params.film_thickness;
+    shared_impasto_height[17u * 18u + sx] = merged_wash_at(vec2<u32>(pad_x, pad_y + 1u)) * params.film_thickness;
   }
   workgroupBarrier();
 

@@ -1,4 +1,4 @@
-import { Check, Copy } from "lucide-react";
+import { Check, ChevronDown, Copy } from "lucide-react";
 import { useId, useRef, type ReactNode, type RefObject } from "react";
 
 import { cx } from "@/shared/lib/cx";
@@ -70,9 +70,12 @@ export function StudioExportBasicOptions({
         </div>
         <p id={formatHelpId} className="sr-only">{formatHelp}</p>
       </fieldset>
-      <details className="studio-export-resolution mt-2 min-w-0 rounded-lg border border-line" data-studio-export-resolution="true">
-        <summary className="min-h-11 cursor-pointer px-3 py-3 text-xs text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          {exportMenuText("scale")} <span className="ml-1 font-semibold tabular-nums text-fg">{exportScale}×</span>
+      <details className="studio-export-resolution group mt-2 min-w-0 rounded-lg border border-line" data-studio-export-resolution="true">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 text-xs text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <span>{bi("이미지 크기 변경", "Change image size")}</span>
+          <span className="flex shrink-0 items-center gap-2 font-semibold tabular-nums text-fg">
+            {exportScale}×<ChevronDown size={16} aria-hidden="true" className="group-open:rotate-180" />
+          </span>
         </summary>
         <fieldset className="min-w-0 px-2 pb-2" disabled={locked} aria-describedby={locked ? busyHelpId : undefined}>
         <legend className="sr-only">{exportMenuText("scale")}</legend>

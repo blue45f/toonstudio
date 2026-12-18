@@ -66,7 +66,7 @@ export interface VirtualSpaceStagePopoversProps {
   readonly chatOpen: boolean;
   readonly setChatOpen: (open: boolean) => void;
   readonly chatTypingNames: readonly string[];
-  readonly sendSpaceChat: (scope: "nearby" | "all", text: string) => void;
+  readonly sendSpaceChat: (scope: "nearby" | "all", text: string) => boolean;
   readonly sendSpaceChatTyping: (scope: "nearby" | "all", typing: boolean) => void;
   readonly onChatInputChange: (typing: boolean) => void;
   readonly engineBridge: StudioVirtualSpaceEngineBridge;

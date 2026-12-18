@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * ToonStudio 브러시 극한 성능·품질 4단계 릴리스 검증 오라클 (Falsifiable Release-Build Verifier).
+ * ToonStudio 브러시 커널의 합성 마이크로벤치와 참조 검증.
+ * 브라우저에서 그리거나 GPU에 제출하지 않는다. 제품 장시간 검증은 verify-studio-long-session.mts 참고.
  *
  * 실행:
  *   node --expose-gc --import tsx/esm scripts/verify-studio-extreme-brush-quality.mjs
  *
  * 검증 게이트:
- *   1. NFR-PERF : 7,200 프레임(120Hz/240Hz, 60초 연속 드로잉) p99 <= 8.33 ms, 메인 스레드 JS p99 <= 1.50 ms, Jank(>16.67ms) == 0
- *   2. NFR-MEM  : 정상 상태 WASM64 재할당 == 0, 이벤트당 힙 잔존 < 1.0 B/event, GC 후 OLS 라이브 플로어 기울기 <= 0.50 MiB/hr
+ *   1. NFR-PERF : 가상 타임스탬프가 붙은 7,200회 커널 실행 p99 <= 8.33 ms, 메인 스레드 JS p99 <= 1.50 ms, Jank(>16.67ms) == 0
+ *   2. NFR-MEM  : 정상 상태 WASM64 재할당 == 0, 이벤트당 힙 잔존 < 1.0 B/event, GC 후 메모리 기울기 <= 0.50 MiB/합성 입력 1시간
  *   3. NFR-COLOR: OKLab P3 색역 압축 |Delta h| < 0.01 deg, 코어/고정점 DeltaE_OK <= 0.002, K-M 청+황 채도 이득 > 3.0x, T19 그을음 == 0
  *   4. NFR-GEOM : C2 구심 스플라인 현 오차 < 0.05 px, 90° 만화 잉크 코너 유지율 >= 0.92, G2 CVE 감쇠 >= 25x, T11 배치(1/7/64) 편차 < 1e-12
  *   5. NFR-SYNC : 10,000 시드 3-피어 HLC 다이제스트 수렴 100%, JSON 대비 >= 10x 압축, T14 예측 스크래치 폐기 후 정본 해시 100% 보존
@@ -139,7 +140,7 @@ async function main() {
     throw new Error(`WASM64 memory64 비활성 상태예요 (bits=${bridge.addressBits})`);
   }
 
-  const TOTAL_FRAMES = 7200; // 60.0s nonstop 120Hz frames (14,400 240Hz stylus events)
+  const TOTAL_FRAMES = 7200; // 14,400 input records with simulated 240 Hz timestamps
   const ring = new StudioSpscStylusRing(4096);
   const rawStroke = new Float64Array(64 * 4);
   const subdivOut = new Float64Array(64 * 16 * 4);
@@ -220,7 +221,7 @@ async function main() {
   runTimedBatch(2500, false);
   void samplePostGcHeapUsed();
 
-  // 2) NFR-PERF & NFR-MEM over 7,200 active 120Hz/240Hz frames (60s nonstop drawing soak)
+  // 2) Kernel-only timings across 7,200 loop iterations. This is not a timed drawing session.
   const baselineHeapBytes = samplePostGcHeapUsed();
   heapCheckpoints[0] = baselineHeapBytes;
   const wasmAllocsBefore = bridge.getStats().allocCount;
@@ -242,7 +243,7 @@ async function main() {
   const retainedDeltaBytes = Math.max(0, finalHeapBytes - baselineHeapBytes);
   const bytesPerEvent = retainedDeltaBytes / totalEventsProcessed;
 
-  // OLS linear regression across steady-state post-GC checkpoints [10s, 20s, 30s, 40s, 50s, 60s]
+  // Model post-GC heap growth against synthetic input time, not elapsed wall time.
   let sumT = 0;
   let sumH = 0;
   for (let k = 1; k <= 6; k += 1) {
@@ -466,9 +467,11 @@ async function main() {
       memory64Active: true,
       addressBits: 64,
     },
+    productBrowserSoakVerified: false,
     nfrPerf: {
-      frames: TOTAL_FRAMES,
-      stylusEvents240Hz: totalEventsProcessed,
+      scope: "node-kernel-microbenchmark",
+      iterations: TOTAL_FRAMES,
+      syntheticStylusEvents: totalEventsProcessed,
       elapsedSeconds: +benchElapsedS.toFixed(4),
       frameP50Ms: +frameP50Ms.toFixed(4),
       frameP99Ms: +frameP99Ms.toFixed(4),
@@ -479,7 +482,7 @@ async function main() {
     nfrMem: {
       steadyStateWasmAllocs: wasmAllocsDelta,
       bytesPerStylusEvent: +bytesPerEvent.toFixed(4),
-      liveFloorSlopeMiBPerHour: +floorSlopeMiBPerActiveHour.toFixed(4),
+      liveFloorSlopeMiBPerSyntheticInputHour: +floorSlopeMiBPerActiveHour.toFixed(4),
       gcExposed: typeof globalThis.gc === "function",
       pass:
         wasmAllocsDelta === 0 &&

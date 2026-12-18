@@ -159,7 +159,11 @@ export function MoreMenu(props: MoreMenuProps) {
   // 열림 상태를 상위에서 한 번만 초기화해 화면 폭이 데스크톱↔모바일로 바뀔 때 defaultOpen 이 다시 열리지 않게 한다.
   const [open, setOpen] = useState(() => Boolean(props.defaultOpen));
   const narrow = useMediaQuery(SCENE_NARROW);
-  if (props.items.length === 0) return null;
+  // 항목이 모두 사라지면 닫힘으로 되돌린다. 항목이 다시 생겨도 defaultOpen을 다시 적용하지 않는다.
+  if (props.items.length === 0) {
+    if (open) setOpen(false);
+    return null;
+  }
   return narrow
     ? <MoreSheet {...props} open={open} onOpenChange={setOpen} />
     : <MorePopover {...props} open={open} onOpenChange={setOpen} />;

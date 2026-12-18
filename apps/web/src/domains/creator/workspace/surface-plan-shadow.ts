@@ -85,6 +85,7 @@ const STROKE_LANE_RUNTIME: Readonly<
   stamp: "js", // canvas2d-stamp-pattern
   gpu: "webgpu", // canonical-webgpu-* stroke surface
   "live-ink": "js", // canvas2d-causal-ink live overlay
+  "retained-media": "js", // retained Canvas2D material overlay
   "wet-ink": "js", // canvas2d-wet-field / wet-ribbon
   dynamic: "js", // canvas2d-dynamic-coverage
   konva: "js", // Konva canvas2d surface
@@ -162,6 +163,7 @@ export function admittedLanes(
   if (input.gpuAdmitted) lanes.push("gpu");
   if (input.liveInkAdmitted) lanes.push("live-ink");
   if (input.wetInkAdmitted) lanes.push("wet-ink");
+  if (input.retainedMediaAdmitted === true) lanes.push("retained-media");
   if (input.dynamicAdmitted) lanes.push("dynamic");
   lanes.push("konva");
   return lanes;

@@ -256,7 +256,7 @@
 /* 다시 할 기록이 없으면 '다시 하기' 칸을 접는다(폰 첫 화면 조작 수 −1). 되돌리면 같은 자리에 다시 나타난다. */
 /* 쓸 수 없는 단추는 안내용 칸(span)에 싸여 있으므로 그 칸째 접는다. */
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions]:has([data-studio-primary-action="redo"]:disabled) {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(44px, 2.75rem), 1fr));
 }
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions] > :is([data-studio-primary-action="redo"]:disabled, :has(> [data-studio-primary-action="redo"]:disabled)) {
   display: none;

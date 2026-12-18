@@ -115,6 +115,44 @@ describe("ProductionLandingPage portfolio", () => {
     vi.clearAllMocks();
   });
 
+  it.each(["guest", "empty", "member", "error"] as const)(
+    "검수 바로가기는 %s 상태의 실제 대상에 스크롤하고 초점을 둔다",
+    async (mode) => {
+      const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+      const scroll = vi.fn();
+      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scroll });
+      try {
+        if (mode === "guest") resetUser(null);
+        if (mode === "empty") api.listProductionProjects.mockResolvedValueOnce({ projects: [] });
+        if (mode === "error") api.listProductionProjects.mockRejectedValueOnce(new Error("network"));
+        render(<MemoryRouter initialEntries={["/production#review-inbox"]}><ProductionLandingPage /></MemoryRouter>);
+
+        const sample = mode === "guest" || mode === "empty";
+        if (sample) expect(await screen.findByRole("heading", { name: "내가 처리할 검수" })).toBeTruthy();
+        await waitFor(() => {
+          const anchor = document.getElementById("review-inbox");
+          expect(anchor).toBeTruthy();
+          expect(document.activeElement).toBe(anchor);
+          expect(scroll).toHaveBeenCalledWith({ block: "start" });
+          expect(anchor?.closest("[hidden]")).toBeNull();
+        });
+        const anchor = document.activeElement;
+        if (mode === "member") expect(anchor?.textContent).toBe("내가 맡은 일");
+        if (mode === "error") expect(anchor?.getAttribute("role")).toBe("alert");
+        if (sample) {
+          const toggle = screen.getByRole("button", { name: /^검수$/u });
+          expect(toggle.getAttribute("aria-expanded")).toBe("true");
+          fireEvent.click(toggle);
+          expect(toggle.getAttribute("aria-expanded")).toBe("false");
+          expect(scroll).toHaveBeenCalledTimes(1);
+        }
+      } finally {
+        if (original) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", original);
+        else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+      }
+    },
+  );
+
   it("첫 연재에서는 예시 벽과 저장 작품 연결 단추 하나를 보이고 목록 도구는 숨긴다", async () => {
     api.listProductionProjects.mockResolvedValueOnce({ projects: [] });
     api.getProductionPersonalInbox.mockResolvedValueOnce({ items: [], counts: {} });

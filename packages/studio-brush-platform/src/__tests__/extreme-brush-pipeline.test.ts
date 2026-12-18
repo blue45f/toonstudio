@@ -151,6 +151,23 @@ describe("AC-002: 240Hz SPSC Stylus Ring, WASM64 1-Euro + C2 Centripetal Spline 
     bridge.dispose();
   });
 
+  it("preserves varying tilt and crosses the azimuth seam along the short arc", () => {
+    const input = Array.from({ length: 9 }, (_, index) => ({
+      x: index * 7,
+      y: 0,
+      tMs: index * 8,
+      pressure: 0.65,
+      velocity: 100,
+      altitudeDeg: 20 + index * 5,
+      azimuthDeg: (350 + index * 2.5) % 360,
+    }));
+    const output = applyStabilizer(input, { kind: "one-euro", strength: 0.6, predictionMs: 0 });
+    expect(output[0]).toMatchObject({ altitudeDeg: 20, azimuthDeg: 350 });
+    expect(output.at(-1)).toMatchObject({ altitudeDeg: 60, azimuthDeg: 10 });
+    expect(output.slice(1, -1).some((sample) => sample.altitudeDeg > 20 && sample.altitudeDeg < 60)).toBe(true);
+    expect(output.every((sample) => sample.azimuthDeg >= 350 || sample.azimuthDeg <= 10)).toBe(true);
+  });
+
   it("maintains T11 batch-size invariance (< 1e-12) across chunk sizes 1, 7, and 64", () => {
     const totalSamples = 192;
     const stream = new Float64Array(totalSamples * 4);

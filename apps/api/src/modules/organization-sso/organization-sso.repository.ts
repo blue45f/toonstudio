@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import type { Pool, PoolClient } from "pg";
 import {
-  ORGANIZATION_SSO_FREE_POLICY, canManageOrganizationSso, maskSsoClientId,
-  normalizeSamlEntityId, normalizeSamlSignatureAlgorithm, normalizeSamlSsoUrl, normalizeSsoAllowedDomains, normalizeSsoIssuer, ssoAccountProvider, ssoDomainOfEmail, ssoIssuerHost,
-  type OrganizationSsoDiscoverResult, type OrganizationSsoProviderDetail, type OrganizationSsoProviderKind, type OrganizationSsoProviderSummary, type SamlSignatureAlgorithm,
+  ORGANIZATION_SSO_FREE_POLICY, canManageOrganizationSso,
+  normalizeSamlEntityId, normalizeSamlSsoUrl, normalizeSsoAllowedDomains, normalizeSsoIssuer, ssoAccountProvider, ssoDomainOfEmail, ssoIssuerHost,
+  type OrganizationSsoDiscoverResult, type OrganizationSsoProviderDetail, type OrganizationSsoProviderSummary, type SamlSignatureAlgorithm,
 } from "@toonstudio/contracts/organization-sso";
 import { ORGANIZATION_FREE_POLICY, type OrganizationRole } from "@toonstudio/contracts/production-organization";
 import {
@@ -13,16 +13,20 @@ import {
 } from "./organization-sso-oidc";
 import {
   buildSamlClient, buildSamlLoginUrl, buildSamlServiceProviderMetadata, normalizeSamlCertificatePem,
-  normalizeSpSigningPrivateKeyPem, OrganizationSsoSamlError, parseSamlIdpMetadata, samlBaseUrlFromCallbackUrl, samlCertificateFingerprint,
-  verifySamlResponse, verifySpSigningKeyPair,
+  OrganizationSsoSamlError, parseSamlIdpMetadata, samlBaseUrlFromCallbackUrl,
+  verifySamlResponse,
   type VerifiedSamlIdentity,
 } from "./organization-sso-saml";
 import {
-  decryptOrganizationSsoSecret, decryptSpSigningPrivateKey, encryptOrganizationSsoSecret, encryptSpSigningPrivateKey,
+  decryptOrganizationSsoSecret, decryptSpSigningPrivateKey, encryptOrganizationSsoSecret,
   resolveOrganizationSsoEncryptionKey,
 } from "./organization-sso-crypto";
 import { createPkceCodeChallenge, issuePkceVerifier } from "../../server/oauth";
 import { issueSsoNonce, issueSsoState, readSsoStateProvider, verifyBrowserBoundSsoState } from "./organization-sso-state";
+import {
+  avatarFor, providerKindOf, resolveSamlSigning, toMemberLink, toProviderSummary, toSamlProviderConfig,
+  type SsoMemberLinkRow, type SsoProviderRow,
+} from "./organization-sso-records";
 import type { CreateOrganizationSsoProviderInput, UpdateOrganizationSsoProviderInput } from "./organization-sso.dto";
 
 export const ORGANIZATION_SSO_POOL = "ORGANIZATION_SSO_POOL";
@@ -35,24 +39,6 @@ export class OrganizationSsoLoginError extends Error {
     this.name = "OrganizationSsoLoginError";
     this.code = code;
   }
-}
-
-interface SsoProviderRow {
-  id: string; organization_id: string; kind: string; display_name: string; issuer: string; client_id: string | null;
-  client_secret_ciphertext: string | null; saml_sso_url: string | null; saml_certificate: string | null;
-  saml_sign_authn_request: boolean; saml_signature_algorithm: string;
-  saml_signing_private_key_ciphertext: string | null; saml_signing_certificate: string | null;
-  allowed_domains: string[]; auto_provision: boolean;
-  require_sso: boolean; enabled: boolean; created_at: Date; updated_at: Date;
-}
-
-interface SsoMemberLinkRow { user_id: string; display_name: string; email: string | null }
-
-const AVATAR_COLORS = ["#ff5a36", "#9b7bff", "#5a8cff", "#22b8a6", "#ff6b9d", "#f4a52a"];
-function avatarFor(seed: string): string {
-  let hash = 0;
-  for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
 }
 
 @Injectable()
@@ -109,31 +95,7 @@ export class OrganizationSsoRepository {
       `SELECT count(*)::int count FROM account WHERE provider=$1`,
       [ssoAccountProvider(row.id)],
     )).rows[0].count;
-    return {
-      id: row.id,
-      organizationId: row.organization_id,
-      kind: (row.kind === "saml" ? "saml" : "oidc") as OrganizationSsoProviderKind,
-      displayName: row.display_name,
-      issuer: row.issuer,
-      issuerHost: ssoIssuerHost(row.issuer),
-      clientIdMasked: row.client_id ? maskSsoClientId(row.client_id) : null,
-      samlSsoUrl: row.saml_sso_url,
-      samlCertificateFingerprint: row.saml_certificate ? samlCertificateFingerprint(row.saml_certificate) : null,
-      samlSignAuthnRequest: row.saml_sign_authn_request ?? false,
-      samlSignatureAlgorithm: row.saml_sign_authn_request
-        ? normalizeSamlSignatureAlgorithm(row.saml_signature_algorithm)
-        : null,
-      samlSigningCertificateFingerprint: row.saml_signing_certificate
-        ? samlCertificateFingerprint(row.saml_signing_certificate)
-        : null,
-      allowedDomains: [...row.allowed_domains],
-      autoProvision: row.auto_provision,
-      requireSso: row.require_sso,
-      enabled: row.enabled,
-      linkedMemberCount: linked,
-      createdAt: row.created_at.toISOString(),
-      updatedAt: row.updated_at.toISOString(),
-    };
+    return toProviderSummary(row, linked);
   }
 
   private async audit(client: PoolClient, organizationId: string, actor: string, action: string, target: string): Promise<void> {
@@ -153,49 +115,6 @@ export class OrganizationSsoRepository {
       throw new ServiceUnavailableException("조직 SSO 암호화 키(ORGANIZATION_SSO_ENCRYPTION_KEY)가 설정되지 않았어요.");
     }
     return key;
-  }
-
-  /**
-   * SP 서명 입력 검증. 개인키·인증서는 함께 입력해야 하고, 함께 있으면
-   * 짝이 맞아야 한다. 서명을 켜려면 둘 다 필요하다. 개인키는 암호화해
-   * 저장한다. 키·인증서 교체는 함께만 가능해 한쪽만 바꾸는 실수를 막는다.
-   * 서명을 꺼도 키·인증서는 저장해 두어 나중에 켤 때 다시 붙여넣지 않게 한다.
-   */
-  private resolveSamlSigning(
-    input: {
-      samlSignAuthnRequest?: boolean; samlSignatureAlgorithm?: SamlSignatureAlgorithm;
-      samlSigningPrivateKey?: string; samlSigningCertificate?: string;
-    },
-    existing: {
-      signAuthnRequest: boolean; signatureAlgorithm: string;
-      signingPrivateKeyCiphertext: string | null; signingCertificate: string | null;
-    } | null,
-  ): {
-    signAuthnRequest: boolean; signatureAlgorithm: SamlSignatureAlgorithm;
-    signingPrivateKeyCiphertext: string | null; signingCertificate: string | null;
-  } {
-    const keyProvided = Boolean(input.samlSigningPrivateKey);
-    const certProvided = Boolean(input.samlSigningCertificate);
-    if (keyProvided !== certProvided) {
-      throw new ConflictException("SP 서명 개인키와 인증서는 함께 입력해 주세요.");
-    }
-    const signAuthnRequest = input.samlSignAuthnRequest ?? existing?.signAuthnRequest ?? false;
-    const signatureAlgorithm = normalizeSamlSignatureAlgorithm(input.samlSignatureAlgorithm ?? existing?.signatureAlgorithm);
-    let signingPrivateKeyCiphertext = existing?.signingPrivateKeyCiphertext ?? null;
-    let signingCertificate = existing?.signingCertificate ?? null;
-    if (keyProvided && certProvided) {
-      const privateKey = normalizeSpSigningPrivateKeyPem(input.samlSigningPrivateKey);
-      const certificate = normalizeSamlCertificatePem(input.samlSigningCertificate);
-      if (!privateKey || !certificate || !verifySpSigningKeyPair(privateKey, certificate)) {
-        throw new ConflictException("SP 서명 개인키와 인증서가 올바르지 않거나 같은 키 쌍이 아니에요.");
-      }
-      signingPrivateKeyCiphertext = encryptSpSigningPrivateKey(privateKey, this.requireEncryptionKey());
-      signingCertificate = certificate;
-    }
-    if (signAuthnRequest && (!signingPrivateKeyCiphertext || !signingCertificate)) {
-      throw new ConflictException("서명을 켜려면 SP 서명 개인키와 인증서가 필요해요.");
-    }
-    return { signAuthnRequest, signatureAlgorithm, signingPrivateKeyCiphertext, signingCertificate };
   }
 
   async listProviders(actor: string, organizationId: string): Promise<{ providers: OrganizationSsoProviderSummary[] }> {
@@ -222,7 +141,7 @@ export class OrganizationSsoRepository {
          FROM account a JOIN "user" u ON u.id=a."userId"
          WHERE a.provider=$1 ORDER BY u.email, a."userId"`,
         [ssoAccountProvider(providerId)],
-      )).rows.map((member) => ({ userId: member.user_id, displayName: member.display_name, email: member.email }));
+      )).rows.map(toMemberLink);
       return { provider: await this.summary(client, row), members };
     });
   }
@@ -264,7 +183,7 @@ export class OrganizationSsoRepository {
         if (!issuer || !samlSsoUrl || !samlCertificate) {
           throw new ConflictException("SAML IdP 엔티티 ID·SSO URL·서명 인증서가 올바르지 않아요.");
         }
-        const signing = this.resolveSamlSigning(input, null);
+        const signing = resolveSamlSigning(input, null, () => this.requireEncryptionKey());
         samlSignAuthnRequest = signing.signAuthnRequest;
         samlSignatureAlgorithm = signing.signatureAlgorithm;
         samlSigningPrivateKeyCiphertext = signing.signingPrivateKeyCiphertext;
@@ -310,7 +229,7 @@ export class OrganizationSsoRepository {
       const row = await this.providerRow(client, organizationId, providerId);
       const allowedDomains = normalizeSsoAllowedDomains(input.allowedDomains);
       if (!allowedDomains) throw new ConflictException("허용 도메인이 올바르지 않아요.");
-      if ((row.kind === "saml" ? "saml" : "oidc") !== input.kind) {
+      if (providerKindOf(row) !== input.kind) {
         throw new ConflictException("제공자 종류는 바꿀 수 없어요. 삭제한 뒤 다시 등록해 주세요.");
       }
       if (input.kind === "oidc") {
@@ -334,12 +253,12 @@ export class OrganizationSsoRepository {
         if (!samlSsoUrl || !samlCertificate) {
           throw new ConflictException("SAML IdP SSO URL·서명 인증서가 올바르지 않아요.");
         }
-        const signing = this.resolveSamlSigning(input, {
+        const signing = resolveSamlSigning(input, {
           signAuthnRequest: row.saml_sign_authn_request ?? false,
           signatureAlgorithm: row.saml_signature_algorithm ?? "rsa-sha256",
           signingPrivateKeyCiphertext: row.saml_signing_private_key_ciphertext ?? null,
           signingCertificate: row.saml_signing_certificate ?? null,
-        });
+        }, () => this.requireEncryptionKey());
         await client.query(
           `UPDATE organization_sso_provider SET display_name=$3,saml_sso_url=$4,saml_certificate=$5,
            allowed_domains=$6,auto_provision=$7,require_sso=$8,enabled=$9,
@@ -397,13 +316,7 @@ export class OrganizationSsoRepository {
         );
       }
       const samlClient = buildSamlClient(
-        {
-          id: row.id, issuer: row.issuer, samlSsoUrl: row.saml_sso_url, samlCertificate: row.saml_certificate,
-          signAuthnRequest: row.saml_sign_authn_request,
-          signatureAlgorithm: normalizeSamlSignatureAlgorithm(row.saml_signature_algorithm),
-          signingPrivateKey,
-          signingCertificate: row.saml_signing_certificate ?? undefined,
-        },
+        toSamlProviderConfig({ ...row, saml_sso_url: row.saml_sso_url, saml_certificate: row.saml_certificate }, signingPrivateKey),
         baseUrl,
       );
       return {
@@ -515,13 +428,7 @@ export class OrganizationSsoRepository {
           }
         }
         const samlClient = buildSamlClient(
-          {
-            id: provider.id, issuer: provider.issuer, samlSsoUrl: provider.saml_sso_url, samlCertificate: provider.saml_certificate,
-            signAuthnRequest: provider.saml_sign_authn_request,
-            signatureAlgorithm: normalizeSamlSignatureAlgorithm(provider.saml_signature_algorithm),
-            signingPrivateKey,
-            signingCertificate: provider.saml_signing_certificate ?? undefined,
-          },
+          toSamlProviderConfig({ ...provider, saml_sso_url: provider.saml_sso_url, saml_certificate: provider.saml_certificate }, signingPrivateKey),
           baseUrl,
         );
         authorizeUrl = await buildSamlLoginUrl(samlClient, state);

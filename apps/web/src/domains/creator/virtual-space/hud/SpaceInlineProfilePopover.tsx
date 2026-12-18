@@ -1,5 +1,5 @@
 import { Check, Lock, Shield, Unlock, User, UserPlus, VolumeX, X } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -49,6 +49,8 @@ export function SpaceInlineProfilePopover({
     top: 56,
     maxHeight: 420,
   });
+  const dialogId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLElement>(null);
 
@@ -94,6 +96,7 @@ export function SpaceInlineProfilePopover({
       event.preventDefault();
       event.stopPropagation();
       setOpen(false);
+      triggerRef.current?.focus();
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("keydown", onKeyDown, true);
@@ -112,6 +115,7 @@ export function SpaceInlineProfilePopover({
 
   const popoverDialog = open ? (
     <section
+      id={dialogId}
       ref={popoverRef}
       role="dialog"
       aria-label={bt("내 프로필과 공간 제어", "My profile & room controls")}
@@ -261,6 +265,8 @@ export function SpaceInlineProfilePopover({
       <button
         type="button"
         data-testid="space-inline-profile-btn"
+        ref={triggerRef}
+        aria-controls={open ? dialogId : undefined}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => {

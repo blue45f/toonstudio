@@ -529,7 +529,14 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
               style={{ height: `${Math.round(sizeRatio * 100)}%`, opacity: Math.max(0.35, opacityPercent / 100) }}
             />
           </span>
-          <span className="text-xs font-medium leading-none tabular-nums" aria-hidden="true">{Math.round(strokeWidth)}</span>
+          <span className="flex flex-col items-center gap-1 text-[10px] font-semibold leading-none tabular-nums" aria-hidden="true">
+            <span className={cn("whitespace-nowrap", draggingKind === "brush-size" && "text-accent")}>
+              {Math.round(strokeWidth)}px
+            </span>
+            <span className={cn("whitespace-nowrap", draggingKind === "brush-opacity" && "text-accent")}>
+              {opacityPercent}%
+            </span>
+          </span>
         </div>
       </aside>
 

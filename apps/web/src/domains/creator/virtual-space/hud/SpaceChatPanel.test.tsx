@@ -58,6 +58,18 @@ describe("SpaceChatPanel", () => {
     expect(props.onTyping).toHaveBeenCalledWith("all", false);
   });
 
+  it("연결 실패로 전송이 거부되면 문구를 남겨 다시 보낼 수 있다", () => {
+    const onSend = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    renderPanel({ open: true, onSend });
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "채팅 입력" });
+    fireEvent.change(input, { target: { value: "다시 보낼 검수 메모" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(input.value).toBe("다시 보낼 검수 메모");
+    fireEvent.submit(input.closest("form")!);
+    expect(onSend).toHaveBeenCalledTimes(2);
+    expect(input.value).toBe("");
+  });
+
   it("빈 입력은 전송 버튼이 비활성화되고 전송되지 않는다", () => {
     const { props } = renderPanel({ open: true });
     const send = screen.getByRole("button", { name: "보내기" }) as HTMLButtonElement;

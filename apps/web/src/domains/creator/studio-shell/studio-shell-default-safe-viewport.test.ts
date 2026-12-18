@@ -9,6 +9,7 @@ import {
 } from "../inspector/floating-surface";
 import {
   observeStudioShellCanvasBounds,
+  needsStudioShellCanvasBounds,
   excludeDockedStudioInspector,
   readStudioShellFloatingViewport,
   resolveStudioShellDefaultSafeViewport,
@@ -96,6 +97,17 @@ describe("저장하지 않은 두 상태 UI의 기본 표시 범위", () => {
     expect(studioShellLayoutForUserControl(locked, viewport, viewport, constraints, before)).toBe(locked);
   });
 
+  it("자동 배치를 실제로 사용하는 화면에서만 캔버스 실측을 구독한다", () => {
+    const input = options();
+    expect(needsStudioShellCanvasBounds(input)).toBe(true);
+    expect(needsStudioShellCanvasBounds({ ...input, viewport: { ...viewport, width: 1024 } })).toBe(true);
+    expect(needsStudioShellCanvasBounds({ ...input, viewport: { ...viewport, width: 1023 } })).toBe(false);
+    expect(needsStudioShellCanvasBounds({ ...input, layoutOverride: "checking" })).toBe(false);
+    expect(needsStudioShellCanvasBounds({ ...input, layoutOverride: "present" })).toBe(false);
+    expect(needsStudioShellCanvasBounds({ ...input, layout: { ...input.layout, sizeLocked: true } })).toBe(false);
+    expect(needsStudioShellCanvasBounds({ ...input, layout: { ...input.layout, dock: "left" } })).toBe(false);
+  });
+
   it("기존 drawing-options의 작성된 dock inset 계산을 그대로 유지한다", () => {
     const node = document.createElement("div");
     node.dataset.studioDrawOptionsDockLeft = "308"; node.dataset.studioDrawOptionsDockRight = "420";
@@ -144,6 +156,55 @@ describe("표시 경계 관찰의 변경·정리", () => {
     const stop = observeStudioShellCanvasBounds((bounds) => observed.push(bounds));
     try { expect(observed).toEqual([{ left: 352.5, top: 333.75, right: 1268.75, bottom: 1163.75 }]); }
     finally { stop(); }
+  });
+
+  it("두 플로팅 도구의 초기·resize 측정은 공유하고 마지막 구독에서만 해제한다", () => {
+    document.body.innerHTML = '<div data-studio-editor="true"><div data-studio-canvas-viewport></div></div>';
+    const element = document.querySelector<HTMLElement>("[data-studio-canvas-viewport]");
+    if (!element) throw new Error("시험용 캔버스가 없습니다.");
+    let width = 600;
+    const rect = vi.spyOn(element, "getBoundingClientRect")
+      .mockImplementation(() => DOMRect.fromRect({ x: 100, y: 80, width, height: 400 }));
+    Object.defineProperties(element, {
+      clientWidth: { get: () => width }, clientHeight: { value: 400 },
+      offsetWidth: { get: () => width }, offsetHeight: { value: 400 },
+    });
+    const callbacks: (() => void)[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { callbacks.push(callback); }
+      observe() {} unobserve() {} disconnect = disconnect;
+    });
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => frames.push(fn));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const left = vi.fn(), right = vi.fn();
+    const stopLeft = observeStudioShellCanvasBounds(left);
+    const stopRight = observeStudioShellCanvasBounds(right);
+    try {
+      expect(callbacks).toHaveLength(1);
+      expect(rect).toHaveBeenCalledTimes(1);
+      expect(left.mock.calls[0]).toEqual(right.mock.calls[0]);
+      width = 700;
+      callbacks[0]?.(); callbacks[0]?.();
+      expect(frames).toHaveLength(1);
+      frames.shift()?.(0);
+      expect(rect).toHaveBeenCalledTimes(2);
+      expect(left.mock.lastCall).toEqual(right.mock.lastCall);
+      stopLeft(); stopLeft();
+      expect(disconnect).not.toHaveBeenCalled();
+      width = 800;
+      callbacks[0]?.(); frames.shift()?.(0);
+      expect(left).toHaveBeenCalledTimes(2);
+      expect(right.mock.lastCall?.[0]).toMatchObject({ right: 900 });
+    } finally { stopLeft(); stopRight(); }
+    expect(disconnect).toHaveBeenCalledOnce();
+    const restart = vi.fn();
+    const stopRestart = observeStudioShellCanvasBounds(restart);
+    try {
+      expect(callbacks).toHaveLength(2);
+      expect(restart.mock.lastCall?.[0]).toMatchObject({ right: 900 });
+    } finally { stopRestart(); }
   });
 
   it("실제 캔버스 resize와 좌우 도킹 신호를 관찰하고 정리 뒤에는 호출하지 않는다", async () => {

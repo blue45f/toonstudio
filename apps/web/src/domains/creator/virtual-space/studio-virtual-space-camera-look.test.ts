@@ -285,6 +285,26 @@ describe("키보드로 카메라 둘러보기 연결", () => {
     expect(store.setLook.mock.calls).toHaveLength(calls);
   });
 
+  it("월드에서 HUD로 Tab 이동하면 눌린 이동 상태를 놓고 다시 눌러야 움직인다", () => {
+    const canvas = document.createElement("canvas");
+    canvas.tabIndex = 0;
+    const talk = document.createElement("button");
+    document.body.append(canvas, talk);
+    const { key, last } = lookSetup({ can: () => document.activeElement === canvas });
+    canvas.focus();
+    key("keydown", "Space", {}, canvas);
+    key("keydown", "ArrowRight", {}, canvas);
+    expect(last()).toEqual([true, 1, 0]);
+    talk.focus();
+    expect(last()).toEqual([false, 0, 0]);
+    expect(key("keydown", "Space", {}, talk).defaultPrevented).toBe(false);
+    canvas.focus();
+    expect(key("keydown", "Space", { repeat: true }, canvas).defaultPrevented).toBe(false);
+    expect(last()).toEqual([false, 0, 0]);
+    expect(key("keydown", "Space", {}, canvas).defaultPrevented).toBe(true);
+    expect(last()).toEqual([true, 0, 0]);
+  });
+
   it("해제하면 눌린 상태를 놓고 이후 입력을 받지 않는다", () => {
     const store = { setLook: vi.fn<(held: boolean, x: number, y: number) => void>() };
     const dispose = bindStudioCameraLook(store, () => true, window);

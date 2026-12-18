@@ -16,8 +16,8 @@ vi.mock("@/platform/use-api-resource", () => ({ useApiResource: mocks.read }));
 // 로컬 대체 데이터 계약은 전용 테스트에서 다루며 여기서는 표시 상태와 방문 순서를 검증한다.
 vi.mock("./local-catalog-fallback", () => ({ useLocalCatalogFallback: (_url: string | null, resource: unknown) => resource }));
 
-function title(id: string): Title {
-  return { id, slug: id, title: `작품-${id}` } as Title;
+function title(id: string, type: Title["type"] = "webtoon"): Title {
+  return { id, slug: id, title: `작품-${id}`, type } as Title;
 }
 function state(overrides: { data?: { items: Title[] } | null; loading?: boolean; error?: string | null } = {}) {
   mocks.read.mockReturnValue({ data: null, loading: false, error: null, reload: mocks.reload, ...overrides });
@@ -52,6 +52,23 @@ describe("DiscoverRecentShelf", () => {
     expect(document.querySelector('a[href*="/read/"]')).toBeNull();
   });
 
+  it("혼합 방문 기록에서는 웹툰만 원래 순서대로 표시하고 다른 작품 기록은 지우지 않는다", () => {
+    mocks.recentlyViewed = ["b", "novel", "a"];
+    state({ data: { items: [title("novel", "webnovel"), title("a"), title("b")] } });
+    renderShelf();
+    const list = screen.getByRole("list", { name: "최근 본 작품" });
+    expect(within(list).getAllByRole("link").map(link => link.getAttribute("href"))).toEqual(["/title/b", "/title/a"]);
+    expect(mocks.recentlyViewed).toEqual(["b", "novel", "a"]);
+  });
+
+  it("웹툰 아닌 기록만 정상 확인되면 빈 최근 작품 선반을 만들지 않는다", () => {
+    mocks.recentlyViewed = ["novel"];
+    state({ data: { items: [title("novel", "webnovel")] } });
+    renderShelf();
+    expect(screen.queryByRole("heading", { name: "최근 본 작품" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("불러오기 실패는 빈 기록으로 숨기지 않고 동일 요청을 재시도한다", () => {
     mocks.recentlyViewed = ["a"];
     state({ error: "실패" });
@@ -80,12 +97,21 @@ describe("DiscoverRecentShelf", () => {
     expect(screen.getByRole("link", { name: /내 서재/ }).getAttribute("href")).toBe("/library");
   });
 
-  it("기존 최근 방문 10개 한도를 유지하고 받은 항목만 표시한다", () => {
-    mocks.recentlyViewed = Array.from({ length: DISCOVER_RECENT_LIMIT + 2 }, (_, i) => `work-${i}`);
-    state({ data: { items: mocks.recentlyViewed.map(title) } });
+  it("기기 방문 목록은 최대 24개 조회하고 웹툰 최대 10개만 표시한다", () => {
+    mocks.recentlyViewed = Array.from({ length: 26 }, (_, i) => `work-${i}`);
+    state({ data: { items: mocks.recentlyViewed.map(id => title(id)) } });
     renderShelf();
-    expect(mocks.read).toHaveBeenCalledWith(`/api/titles?ids=${encodeURIComponent(mocks.recentlyViewed.slice(0, 10).join(","))}`, expect.any(String));
-    expect(within(screen.getByRole("list", { name: "최근 본 작품" })).getAllByRole("link")).toHaveLength(10);
+    expect(mocks.read).toHaveBeenCalledWith(`/api/titles?ids=${encodeURIComponent(mocks.recentlyViewed.slice(0, 24).join(","))}`, expect.any(String));
+    expect(within(screen.getByRole("list", { name: "최근 본 작품" })).getAllByRole("link")).toHaveLength(DISCOVER_RECENT_LIMIT);
+  });
+  it("최근 비웹툰 열 건 다음에 본 웹툰도 빠뜨리지 않는다", () => {
+    const novels = Array.from({ length: 10 }, (_, i) => title(`novel-${i}`, "webnovel"));
+    mocks.recentlyViewed = [...novels.map(({ id }) => id), "webtoon-last"];
+    state({ data: { items: [title("webtoon-last"), ...novels] } });
+    renderShelf();
+    const links = within(screen.getByRole("list", { name: "최근 본 작품" })).getAllByRole("link");
+    expect(links.map(link => link.getAttribute("href"))).toEqual(["/title/webtoon-last"]);
+    expect(mocks.recentlyViewed).toHaveLength(11);
   });
   it("갱신 오류가 나도 이미 받은 최근 작품은 지우지 않는다", () => {
     mocks.recentlyViewed = ["a"];

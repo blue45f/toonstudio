@@ -640,11 +640,11 @@ async function openBg3d(page: Page): Promise<void> {
 }
 
 test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
-  test.beforeEach(async ({ page, baseURL }) => {
+  test.beforeEach(async ({ page, baseURL }, info) => {
     if (!baseURL) throw new Error("3D 화면 검사를 실행할 앱 주소가 필요합니다.");
     await page.addInitScript(({ origin, session }) => {
       if (window !== window.top || location.origin !== origin) return;
-      localStorage.setItem("toonstudio-auth-session-v1", JSON.stringify(session));
+      if (session) localStorage.setItem("toonstudio-auth-session-v1", JSON.stringify(session));
       window.__studioRasterImagePresentationProbe = {
         version: 1,
         expectationEpoch: 0,
@@ -652,7 +652,7 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
         receiptEpoch: 0,
         receipt: null,
       };
-    }, { origin: new URL(baseURL).origin, session: TEST_CREATOR_SESSION });
+    }, { origin: new URL(baseURL).origin, session: info.tags.includes("@guest-render") ? null : TEST_CREATOR_SESSION });
     // 첫 저장이 끝나면 '게시 준비 제안' 카드(문서당 한 번만 뜨는 비모달 안내)가 문서 메뉴 아래에 떠서
     // 그 밑에 놓인 컨트롤('해제' 등)로 가는 포인터를 가로챈다. 이 스위트가 판정하는 3D 렌더와는 무관한
     // 안내라서 사용자가 하듯 ✕ 로 닫는다. 뜨는 시각이 저장 시점에 달려 있으므로 시각을 맞추지 않고,
@@ -665,16 +665,26 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     );
   });
 
-  test("3D 배경 편집기가 실제 3D 프레임을 그린다", async ({ page }) => {
+  test("3D 배경 편집기가 실제 3D 프레임을 그린다", { tag: "@guest-render" }, async ({ page }) => {
     test.setTimeout(300_000);
     const fatal = collectFatalErrors(page);
-    await openStudio(page);
-    await openBg3d(page);
-
-    // 엔진은 직접 선택한 백엔드로 정착해야 한다. WebGPU가 없어도 WebGL2로 내려가지 않으므로
-    // (ADR-0018) 이 레인은 WebGL2를 명시적으로 고른다. 능력 probe가 끝나기 전 배지는 "확인 중"
-    // 이므로 정착할 때까지 폴링한다 — 영원히 "확인 중"에 머무는 것 자체가 잡아야 할 회귀다.
-    await ensureBg3dWebGl2(page);
+    // 서버 원고 권한 없이 3D 배경 진입부터 실제로 조작한다.
+    await page.goto("/studio/bg3d", { waitUntil: "domcontentloaded" });
+    const dialog = page.locator(BG3D_DIALOG);
+    const entry = page.getByRole("button", { name: "3D 배경", exact: true }).filter({ visible: true }).first();
+    await expect(dialog.or(entry).first()).toBeVisible();
+    if (!await dialog.isVisible()) await entry.click();
+    await selectBg3dProfessionalMode(page);
+    const badge = dialog.getByTestId("studio-bg3d-active-engine-badge");
+    const webgl = dialog.getByRole("button", { name: "WebGL2로 계속", exact: true });
+    // ADR-0018: 가속 불가 화면에서는 사용자가 직접 선택해야 캔버스가 생긴다.
+    await expect(webgl.or(badge.filter({ hasText: /WebGL2 활성|WebGPU 활성/u })).first()).toBeVisible();
+    if (await webgl.isVisible()) {
+      await webgl.click();
+      await expect(badge).toHaveAttribute("data-active-engine", /webgl2/i);
+    }
+    await foldBg3dCutPanel(page);
+    await expect(dialog.getByTestId("unified-stage-primitive-palette")).toBeVisible();
 
     // 빈 장면에도 접지 그리드가 있어 완전한 단색이 아니다 — 즉 렌더 루프가 살아 있다.
     const empty = await frameStats(page, BG3D_VIEWPORT);
@@ -682,11 +692,11 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     expect(empty.distinctColors).toBeGreaterThan(1);
 
     // 도형을 넣으면 프레임이 실제로 달라져야 한다. 여기가 "3D 배경이 깨진다"를 잡는 지점이다.
-    await page.locator('[aria-label="상자 추가"]').first().click();
+    await dialog.getByTestId("unified-primitive-box").click();
     const withBox = await waitForFrameChange(page, BG3D_VIEWPORT, empty, "상자 추가");
     expect(withBox.distinctColors).toBeGreaterThan(1);
 
-    await page.locator('[aria-label="원기둥 추가"]').first().click();
+    await dialog.getByTestId("unified-primitive-cylinder").click();
     const withCylinder = await waitForFrameChange(page, BG3D_VIEWPORT, withBox, "원기둥 추가");
     expect(withCylinder.distinctColors).toBeGreaterThan(1);
     // 셰이딩된 솔리드는 뷰포트를 한 색으로 덮지 않는다.

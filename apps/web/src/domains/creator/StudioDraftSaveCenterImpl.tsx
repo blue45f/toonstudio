@@ -785,7 +785,7 @@ export function StudioDraftSaveCenter({
   const forceVisible = model.tone === "danger" || model.tone === "warning" ? "true" : undefined;
   if (embedded && menubarSlot) return <>
     {serviceStatusSlot?.kind === "modal" ? createPortal(statusRegions, serviceStatusSlot.element) : statusRegions}
-    {criticalSaveLabel && editorStatusSlot ? createPortal(<span data-studio-draft-save-attention="true">{criticalSaveLabel}</span>, editorStatusSlot.summary) : null}
+    {criticalSaveLabel && editorStatusSlot ? createPortal(<span data-studio-draft-save-attention="true" className="sr-only sm:not-sr-only sm:!inline">{criticalSaveLabel}</span>, editorStatusSlot.summary) : null}
     {createPortal(dialog, menubarSlot)}
   </>;
   if (inline) {

@@ -13,7 +13,7 @@ import { isPageReviewLocked } from "../../studio-page-review";
 import type { StudioQuickActionId } from "../../studio-quick-actions";
 import { isSelectionUsable, selectAllPixels } from "../../studio-selection-tools";
 import {
-  currentStudioVectorReferenceBudgets, renderStudioVectorReference
+  currentStudioVectorReferenceBudgets, prepareStudioVectorReferenceExport, renderPreparedStudioVectorReference
 } from "../../drawing/vector-fill-reference";
 import { studioWorkAssetDestructiveEditReason } from "../../project/work-asset-edit-guard";
 import type { StudioFilterDraft, StudioFilterKind } from "../../filter/studio-filter-menu";
@@ -500,16 +500,13 @@ export function useRasterFilterDialogSlice({
       const { resolveStudioRasterEditReason } = await import("../../status-i18n/studio-producer-error-i18n-exports-raster");
       if (runId !== studioFilterPreparationRunIdRef.current || controller.signal.aborted) return;
       const initialContext = currentStudioFilterPageRasterContext(layerName, rasterRuntime, studioSelectedFilterLayerId);
-      const planned = rasterRuntime.planStudioEditableRasterCopy(initialContext.input);
-      if (!planned.ok) throw new Error(resolveStudioRasterEditReason(planned.reason));
-      const rendered = await rasterRuntime.renderStudioEditableRasterCopy(
-        planned.plan,
-        renderStudioVectorReference,
-        {
-          rasterExecutionBackend: "offscreen-worker",
-          signal: controller.signal,
-        },
+      const prepared = await rasterRuntime.prepareAndRenderStudioEditableRasterCopy(
+        initialContext.input,
+        prepareStudioVectorReferenceExport,
+        renderPreparedStudioVectorReference,
+        { rasterExecutionBackend: "offscreen-worker", signal: controller.signal },
       );
+      if (!prepared.ok) throw new Error(resolveStudioRasterEditReason(prepared.reason));
       if (
         runId !== studioFilterPreparationRunIdRef.current ||
         controller.signal.aborted ||
@@ -518,13 +515,13 @@ export function useRasterFilterDialogSlice({
         !canApplyStudioMutation(mutationTicket)
       ) return;
       const latestContext = currentStudioFilterPageRasterContext(layerName, rasterRuntime, studioSelectedFilterLayerId);
-      if (!rasterRuntime.isStudioEditableRasterCopyPlanCurrent(planned.plan, latestContext.input)) {
+      if (!rasterRuntime.isStudioEditableRasterCopyPlanCurrent(prepared.plan, latestContext.input)) {
         throw new Error(t("studio.hostStatus.filterPreviewPageChanged", "필터 미리보기 준비 중 페이지가 바뀌었어요. 최신 화면에서 다시 시도해 주세요."));
       }
       const image = {
         ...rasterRuntime.materializeStudioEditableRasterCopy({
-          plan: planned.plan,
-          rendered,
+          plan: prepared.plan,
+          rendered: prepared.rendered,
           newId: uid(),
         }),
         ...(layerScopedFilter && selected?.groupId ? { groupId: selected.groupId } : {}),
@@ -537,7 +534,7 @@ export function useRasterFilterDialogSlice({
         target: "page-composite",
         elementId: image.id,
         image,
-        plan: planned.plan,
+        plan: prepared.plan,
         mutationTicket,
         pageId,
         historyIndex,

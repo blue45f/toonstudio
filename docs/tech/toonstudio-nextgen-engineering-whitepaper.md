@@ -102,7 +102,7 @@ flowchart TD
 웹 그래픽스 앱이 망가지는 가장 흔한 원인은 "GPU가 실패하면 조용히 Canvas2D로 넘어가자"는 자동 폴백이다. 겉으로는 돌아가는 것처럼 보이지만 색감·혼색·선폭이 미묘하게 틀어지고, 어느 엔진에서 버그가 났는지 추적조차 불가능해진다. ToonStudio는 [ADR-0018](../adr/0018-no-automatic-engine-fallback-vello-primary.md)과 기계 생성 원장인 [Studio 렌더러/엔진 역할 원장](../engines/renderer-roles.md)으로 **권위(Authority)당 단일 `primary` 소유자** 불변식을 코드 테스트로 강제한다.
 
 - **`konva` (`primary`)**: 문서 표시(`document-display`), 포인터 입력(`pointer-input`), 선택/변형 크롬(`selection-transform-chrome`)
-- **`canvas2d-draw-node` (`primary`)**: 래스터 브러시 종단 커밋(`raster-brush-commit`, fail-visible). 포인터 다운 입구에서 `living-ink → hokusai → stamp → gpu → live-ink → wet-ink → dynamic → konva` 레인을 1회 고정하며, 획 도중 다른 레인으로 갈아타지 않는다.
+- **`canvas2d-draw-node` (`primary`)**: 래스터 브러시 종단 커밋(`raster-brush-commit`, fail-visible). 포인터 다운 입구에서 `living-ink → hokusai → stamp → gpu → live-ink → wet-ink → retained-media → dynamic → konva` 레인을 1회 고정하며, 획 도중 다른 레인으로 갈아타지 않는다.
 - **`hokusai-wasm` (`primary`)**: 연필·목탄·유화·수채 자연매체 권위(`natural-media`, Dedicated Worker 실행)
 - **`skia-document-webgl2` (`primary`)**: 일반 선화·마커·지원 벡터 문서의 WebGL2 retained 표시(`document-vector-island`, `SkPicture` 재사용)
 - **`webgpu-brush-runtime` (`provider` → 목표 `primary`)**: 전용 WebGPU 타일·분광 브러시 런타임. 현재는 명시 선택형 `provider`이며, `raster-brush-commit` 기본 승격이 `target`이다.

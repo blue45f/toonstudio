@@ -3,7 +3,10 @@ import type {
   StudioWetRibbonPolygon,
 } from "./studio-wet-ribbon-carrier";
 import {
+  studioWetRibbonContinuousContours,
+  studioWetRibbonPolygonSourcesAreImmutable,
   traceStudioWetRibbonCarrierBatch,
+  traceStudioWetRibbonContours,
 } from "./studio-wet-ribbon-contours";
 
 import type { StudioCanvasContextLike } from "../canvas/studio-stage-handle-types";
@@ -33,6 +36,9 @@ interface BakedWetRibbonEntry {
 }
 
 const PATH2D_CACHE = new WeakMap<readonly StudioWetRibbonPolygon[], Path2D>();
+// The live planner reuses a mutable bucket array but the contour cache returns an immutable,
+// content-checked snapshot. Reuse its compiled geometry across unchanged draft repaints.
+const CONTOUR_PATH2D_CACHE = new WeakMap<readonly StudioWetRibbonPolygon[], Path2D>();
 const BAKED_RIBBON_CACHE = new Map<readonly StudioWetRibbonCarrierBatch[], BakedWetRibbonEntry>();
 const BAKED_RIBBON_MAX_BYTES = 48 * 1024 * 1024;
 const BAKED_RIBBON_MAX_ENTRIES = 48;
@@ -56,8 +62,12 @@ function measureBatchesBounds(
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
+  const measuredPolygons = new Set<StudioWetRibbonPolygon>();
   for (const batch of batches) {
     for (const poly of batch.polygons) {
+      // Opacity bands can reference the same polygon, which cannot extend the union twice.
+      if (measuredPolygons.has(poly)) continue;
+      measuredPolygons.add(poly);
       const pts = poly.points;
       for (let i = 0; i + 1 < pts.length; i += 2) {
         const x = pts[i]!;
@@ -89,9 +99,14 @@ function compileBatchPath2D(batch: StudioWetRibbonCarrierBatch): Path2D | null {
   if (typeof Path2D !== "function") return null;
   const cached = PATH2D_CACHE.get(batch.polygons);
   if (cached) return cached;
-  const path = new Path2D();
-  traceStudioWetRibbonCarrierBatch(path, batch);
-  if (Object.isFrozen(batch.polygons)) {
+  const contours = studioWetRibbonContinuousContours(batch.polygons);
+  let path = CONTOUR_PATH2D_CACHE.get(contours);
+  if (!path) {
+    path = new Path2D();
+    traceStudioWetRibbonContours(path, contours);
+    CONTOUR_PATH2D_CACHE.set(contours, path);
+  }
+  if (Object.isFrozen(batch.polygons) && studioWetRibbonPolygonSourcesAreImmutable(batch.polygons)) {
     PATH2D_CACHE.set(batch.polygons, path);
   }
   return path;
@@ -106,12 +121,24 @@ function drawBatchesDirectly(
   const native = unwrapNative2dContext(context);
   context.fillStyle = stroke;
   if (native && native !== context) native.fillStyle = stroke;
+  let previousPolygons: readonly StudioWetRibbonPolygon[] | null = null;
+  let previousPath: Path2D | null = null;
   for (const batch of batches) {
     if (batch.polygons.length === 0) continue;
     const alpha = Math.min(1, Math.max(0, batch.opacity * opacity));
     if (alpha <= 0) continue;
     context.globalAlpha = alpha;
-    const compiled = compileBatchPath2D(batch);
+    // Adjacent opacity levels often emit the same ordered immutable strips. Reuse their
+    // geometry, not the paint operation: merging the fills would change antialiased edges.
+    const polygons = batch.polygons;
+    const previous = previousPolygons;
+    const sameGeometry: boolean = previousPath !== null && previous !== null
+      && (previous === polygons
+        || (previous.length === polygons.length
+          && polygons.every((polygon, index) => polygon === previous[index])));
+    const compiled: Path2D | null = native ? (sameGeometry ? previousPath : compileBatchPath2D(batch)) : null;
+    previousPath = compiled;
+    previousPolygons = polygons;
     if (compiled && native) {
       if (native !== context) native.globalAlpha = alpha;
       native.fill(compiled);

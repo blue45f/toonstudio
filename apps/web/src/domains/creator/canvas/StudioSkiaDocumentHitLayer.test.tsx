@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { act, cleanup, render, renderHook } from "@testing-library/react";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { bindStudioCuttoonStagePointersDownArmed } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-down-armed";
@@ -122,6 +122,28 @@ describe("Skia 문서 선택의 도구 권위 경계", () => {
       });
     },
   );
+
+  it("StrictMode 재연결 뒤에도 현재 획만 선택한다", () => {
+    const onSelect = vi.fn();
+    const replacement: DrawEl = { ...stroke, id: "replacement", points: [10, 50, 80, 50] };
+    const view = (element: DrawEl) => (
+      <StrictMode>
+        <StudioSkiaDocumentHitLayer elements={[element]} effectiveScale={1}
+          onSelect={onSelect} selectionState={idleSelection} />
+      </StrictMode>
+    );
+    const mounted = render(view(stroke));
+    const initial = hitEvent().event;
+    dispatchDown(initial);
+    expect(onSelect).toHaveBeenLastCalledWith(stroke.id, initial);
+    onSelect.mockClear();
+    mounted.rerender(view(replacement));
+    dispatchDown(hitEvent().event);
+    expect(onSelect).not.toHaveBeenCalled();
+    const next = hitEvent(false, { x: 10, y: 50 }).event;
+    dispatchDown(next);
+    expect(onSelect).toHaveBeenLastCalledWith(replacement.id, next);
+  });
 
   it("드로잉 도구에서는 요소 선택을 시작하지 않는다", () => {
     const onSelect = vi.fn();

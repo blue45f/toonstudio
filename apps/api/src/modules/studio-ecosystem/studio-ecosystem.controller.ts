@@ -13,12 +13,12 @@ import {
   StudioEcosystemEventsService,
   type StudioEcosystemRealtimeEvent,
 } from "./studio-ecosystem-events.service";
-import {
-  StudioEcosystemService,
-  type EcosystemCafePostAttachmentInput,
-  type PlazaAvatarFacing,
-  type PlazaPresenceAvailability,
-} from "./studio-ecosystem.service";
+import type {
+  EcosystemCafePostAttachmentInput,
+  PlazaAvatarFacing,
+  PlazaPresenceAvailability,
+} from "./studio-ecosystem-records";
+import { StudioEcosystemService } from "./studio-ecosystem.service";
 
 /** 프록시·로드밸런서의 유휴 연결 종료보다 짧게 잡은 SSE heartbeat 주기. */
 export const STUDIO_ECOSYSTEM_SSE_HEARTBEAT_MS = 25_000;

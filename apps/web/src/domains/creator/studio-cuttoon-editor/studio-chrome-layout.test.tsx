@@ -225,7 +225,11 @@ describe("Stage-Lens 5-Stage Continuity & Honest SaveProof (UX-04)", () => {
       />,
     );
 
-    expect(screen.getAllByRole("button").filter((b) => b.hasAttribute("data-studio-stage-step"))).toHaveLength(5);
+    const steps = screen.getAllByRole("button").filter((b) => b.hasAttribute("data-studio-stage-step"));
+    expect(steps).toHaveLength(5);
+    for (const step of steps) expect(step.getAttribute("data-tooltip")).toBe(step.lastElementChild?.textContent);
+    const proof = document.querySelector('[data-studio-save-proof-chip="true"]');
+    expect(proof?.getAttribute("data-tooltip")).toBe(proof?.textContent);
     fireEvent.click(document.querySelector('[data-studio-stage-step="material"]')!);
     expect(onSelectWorkMode).toHaveBeenCalledWith("all");
 
