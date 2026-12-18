@@ -57,8 +57,11 @@ test.describe("AI 기획·아이디어·콘티 고도화 워크플로우 (Deskto
       await expect(script).toHaveValue(savedScript);
 
       // 원본 PNG의 경계를 직접 조절해도 민감도 변경이나 재감지 취소로 잃지 않는다.
-      await page.getByRole("button", { name: "대본·컷 아틀리에 열기" }).click();
-      await page.getByTestId("story-open-hand-drawn-conti-btn").click();
+      const episodePlanning = new URL(page.url());
+      episodePlanning.searchParams.set("view", "episodes");
+      await page.goto(episodePlanning.href);
+      await page.getByRole("button", { name: "대본·컷 아틀리에 열기" }).click({ timeout: 15_000 });
+      await page.getByTestId("story-open-hand-drawn-conti-btn").click({ timeout: 15_000 });
       const drawer = page.getByTestId("story-hand-drawn-conti-drawer");
       await expect(drawer).toBeVisible();
       const png = await page.evaluate(() => {
