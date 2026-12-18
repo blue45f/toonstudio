@@ -358,8 +358,7 @@ async function selectBrush(page: Page, profile: BrushProfile): Promise<void> {
   await catalog.getByRole("tab", { name: "전체", exact: true }).click();
   await catalog.getByRole("searchbox").fill(profile.item.name);
   const option = catalog.getByRole("button", { name: `${profile.item.name} 선택`, exact: true });
-  // Large catalogues mount progressively, so a preset far down the list is not in the DOM until
-  // its scrollport reaches the observer sentinel. Reveal in bounded batches before giving up.
+  // Reveal virtualized brush rows in bounded batches.
   for (let batch = 0; batch < 24 && await option.count() === 0; batch += 1) {
     const sentinel = catalog.locator('[data-studio-brush-progressive-sentinel="true"]');
     if (await sentinel.count() === 0) break;
@@ -370,8 +369,7 @@ async function selectBrush(page: Page, profile: BrushProfile): Promise<void> {
   }
   await option.waitFor({ state: "visible" });
   await option.scrollIntoViewIfNeeded();
-  await option.click({ force: true });
-  await catalog.waitFor({ state: "detached" }).catch(() => {});
+  await option.click();
   await page.waitForFunction(
     ({ expectedName }) => document
       .querySelector('[data-studio-brush-active-pill="true"]')
@@ -380,7 +378,9 @@ async function selectBrush(page: Page, profile: BrushProfile): Promise<void> {
     { expectedName: profile.item.name },
     { timeout: 15_000 },
   );
-  // Leave the pointer away from chrome; the first stroke must not start on a tooltip.
+  // Desktop keeps the catalog open; dismiss it so it cannot intercept the stroke.
+  if (await catalog.isVisible()) await page.keyboard.press("Escape");
+  await catalog.waitFor({ state: "hidden", timeout: 8_000 });
   await page.mouse.move(4, 4);
 }
 
