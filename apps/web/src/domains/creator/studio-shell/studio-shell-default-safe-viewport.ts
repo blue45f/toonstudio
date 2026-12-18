@@ -25,23 +25,28 @@ export function excludeDockedStudioInspector(canvas: StudioShellCanvasBounds, in
   return canvas;
 }
 
-export function usesStudioShellDefaultSafeViewport(id: StudioShellFloatingSurfaceDefinition["id"]): boolean {
-  return id === "offline-readiness" || id === "collaboration";
+type StudioShellSafeViewportInput = {
+  definition: StudioShellFloatingSurfaceDefinition;
+  viewport: StudioFloatingSurfaceViewport;
+  layout: StudioFloatingSurfaceLayout;
+  layoutOverride: StudioFloatingSurfaceLayoutOverride;
+};
+
+export function needsStudioShellCanvasBounds({ definition, viewport, layout, layoutOverride }: StudioShellSafeViewportInput): boolean {
+  return (definition.id === "offline-readiness" || definition.id === "collaboration")
+    && viewport.width >= 1024 && layoutOverride === "none"
+    && !layout.positionLocked && !layout.sizeLocked
+    && layout.xRatio === definition.defaultLayout.xRatio && layout.yRatio === definition.defaultLayout.yRatio
+    && layout.dock === definition.defaultLayout.dock;
 }
 
 /** 자동 배치는 표시 범위만 바꾼다. 저장 배치는 유지한다. */
-export function resolveStudioShellDefaultSafeViewport({ definition, viewport, canvas, layout, layoutOverride, size }: {
-  definition: StudioShellFloatingSurfaceDefinition;
-  viewport: StudioFloatingSurfaceViewport;
+export function resolveStudioShellDefaultSafeViewport(input: StudioShellSafeViewportInput & {
   canvas: StudioShellCanvasBounds | null;
-  layout: StudioFloatingSurfaceLayout;
-  layoutOverride: StudioFloatingSurfaceLayoutOverride;
   size: Readonly<{ width: number; height: number }>;
 }): StudioFloatingSurfaceViewport {
-  if (!usesStudioShellDefaultSafeViewport(definition.id) || viewport.width < 1024
-    || !canvas || layoutOverride !== "none" || layout.positionLocked || layout.sizeLocked
-    || layout.xRatio !== definition.defaultLayout.xRatio || layout.yRatio !== definition.defaultLayout.yRatio
-    || layout.dock !== definition.defaultLayout.dock
+  const { viewport, canvas, size } = input;
+  if (!needsStudioShellCanvasBounds(input) || !canvas
     || ![canvas.left, canvas.top, canvas.right, canvas.bottom].every(Number.isFinite)) return viewport;
   const gap = 8;
   const left = Math.max(viewport.insetLeft ?? 0, canvas.left + gap);
