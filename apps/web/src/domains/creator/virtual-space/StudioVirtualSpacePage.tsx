@@ -193,7 +193,7 @@ export function VirtualSpaceExperience({
   const peersRef = useRef(snapshot.peers);
   useEffect(() => { selfRef.current = snapshot.self; peersRef.current = snapshot.peers; }, [snapshot.peers, snapshot.self]);
   const mergedPlacedFixtures = useStudioVirtualSpacePeerFixtures({ controllerRef, snapshot, selfSessionId: fallbackIdentity, localRequests: placedFixtureRequests });
-  const { chatOpen, setChatOpen, chatSnapshot, chatTypingNames, sendSpaceChat, sendSpaceChatTyping, sendChatMessage, setChatTyping } = useStudioSpaceChat({ snapshot, setSnapshot, controllerRef, nickname });
+  const { chatOpen, setChatOpen, chatSnapshot, chatTypingNames, sendSpaceChat, sendSpaceChatTyping, sendChatMessage, setChatTyping } = useStudioSpaceChat({ snapshot, setSnapshot, controllerRef, nickname, allowLocalEcho: personal, notify });
   const statusExtras = useSpaceStatusExtras();
   const onChatInputChange = useCallback((typing: boolean) => {
     setChatTyping(typing);

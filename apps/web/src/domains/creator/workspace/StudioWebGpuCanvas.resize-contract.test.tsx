@@ -397,6 +397,46 @@ describe("StudioWebGpuCanvas resize/request boundary", () => {
     }]);
   });
 
+  it("does not read DOM layout for journal suffixes but honors resize and DPR changes", async () => {
+    const handle = createRef<StudioWebGpuCanvasHandle>();
+    const view = render(<StudioWebGpuCanvas ref={handle} width={800} height={1_200} />);
+    const root = view.container.firstElementChild;
+    if (!root) throw new Error("Missing GPU compositor");
+    const bounds = vi.spyOn(root, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 640, 480));
+    await act(async () => { handle.current?.replacePinnedJournalBaseline([stroke]); });
+    const engine = engineHarness.instances.at(-1);
+    expect(engine?.viewportKey).toContain('"cssWidth":640');
+    bounds.mockClear();
+
+    const patch = {
+      strokeIndex: 0, previousPointCount: 2, suffixPoints: [45, 50], suffixPressures: [0.8],
+    };
+    act(() => {
+      handle.current?.appendPinnedJournalSuffix(patch);
+      handle.current?.appendPinnedJournalSuffixBatch({ patches: [patch] });
+    });
+    expect(bounds).not.toHaveBeenCalled();
+    expect(engine?.calls.slice(-2).map(({ method }) => method)).toEqual([
+      "journal-append", "journal-append-batch",
+    ]);
+
+    act(() => {
+      resizeObserverCallback?.([{ contentRect: new DOMRect(0, 0, 700, 500) } as ResizeObserverEntry],
+        {} as ResizeObserver);
+      vi.stubGlobal("devicePixelRatio", 2);
+      handle.current?.appendPinnedJournalSuffix(patch);
+    });
+    expect(engine?.viewportKey).toContain('"cssWidth":700');
+    expect(engine?.viewportKey).toContain('"dpr":2');
+    expect(bounds).not.toHaveBeenCalled();
+
+    bounds.mockReturnValue(new DOMRect(0, 0, 720, 520));
+    act(() => globalThis.dispatchEvent(new Event("resize")));
+    expect(bounds).toHaveBeenCalledTimes(1);
+    expect(engine?.viewportKey).toContain('"cssWidth":720');
+  });
+
   it("moves the compositor in CSS without issuing an unregistered pixel-surface request", async () => {
     const handle = createRef<StudioWebGpuCanvasHandle>();
     const requests: StudioWebGpuSurfaceFrameRequest[] = [];

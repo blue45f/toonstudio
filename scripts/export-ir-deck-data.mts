@@ -12,7 +12,7 @@ import { ASKS, BUSINESS_MODEL, CAPABILITIES, FLOW_STEPS, FOUNDER_CAREER, GTM_STE
 import { SCENE_META } from "../apps/web/src/domains/marketing/ir-present-scene-data";
 import { SCENE_NODES_A } from "../apps/web/src/domains/marketing/ir-present-scenes-a";
 import { SCENE_NODES_B } from "../apps/web/src/domains/marketing/ir-present-scenes-b";
-import { formatProductTourDuration, formatProductTourTime, PRODUCT_TOUR, productTourChapterHref } from "../apps/web/src/domains/marketing/product-tour-content";
+import { formatProductTourDuration, formatProductTourTime, PRODUCT_TOUR, productTourChapterHref, productTourFilmVisual } from "../apps/web/src/domains/marketing/product-tour-content";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sources = [
@@ -56,7 +56,7 @@ const data = {
     durationLabel: formatProductTourDuration(PRODUCT_TOUR.duration, "ko"),
     chapters: PRODUCT_TOUR.chapters.map((chapter, index) => ({
       number: index + 1, title: chapter.ko, start: chapter.start,
-      time: formatProductTourTime(chapter.start), visual: chapter.visual,
+      time: formatProductTourTime(chapter.start), visual: productTourFilmVisual(chapter),
       href: productTourChapterHref(chapter.start), summary: chapter.summary.ko,
     })),
   },

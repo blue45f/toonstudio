@@ -33,8 +33,8 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
     {
       title: t("엔진은 펜을 내릴 때 한 번만 고릅니다", "Pick the engine once, when the pen goes down"),
       body: t(
-        "펜을 내리는 순간 8가지 레인 중 하나를 고르고 획이 끝날 때까지 바꾸지 않습니다. GPU가 중간에 사라져도 몰래 다른 엔진으로 넘기지 않고 마지막 정상 화면을 지킵니다(ADR-0018).",
-        "The moment the pen goes down, one of eight lanes is chosen and kept until the stroke ends. If the GPU vanishes midway, the work is not quietly handed to another engine and the last good frame is kept (ADR-0018).",
+        "펜을 내리는 순간 9가지 레인 중 하나를 고르고 획이 끝날 때까지 바꾸지 않습니다. GPU가 중간에 사라져도 몰래 다른 엔진으로 넘기지 않고 마지막 정상 화면을 지킵니다(ADR-0018).",
+        "The moment the pen goes down, one of nine lanes is chosen and kept until the stroke ends. If the GPU vanishes midway, the work is not quietly handed to another engine and the last good frame is kept (ADR-0018).",
       ),
     },
     {

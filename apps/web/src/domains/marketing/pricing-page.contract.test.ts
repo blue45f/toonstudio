@@ -35,9 +35,10 @@ describe("pricing page contracts", () => {
 
   it("states clearly that billing is off during the beta and nothing here can be purchased", () => {
     const pageSource = readSource(PAGE_SOURCE);
-    expect(pageSource).toContain("베타 기간에는 무료로 써요");
+    expect(pageSource).toContain('nowFree", "지금 무료"');
     expect(pageSource).toContain("그 위 등급은 아직 결제로 열 수 없고");
-    expect(pageSource).toContain("베타 혜택으로 제공");
+    expect(pageSource).toContain('paymentsClosed", "결제는 아직 열리지 않았어요"');
+    expect(pageSource).toContain('data-testid="pricing-payments-closed"');
     expect(pageSource).not.toContain("결제하기");
     expect(pageSource).not.toContain("checkout");
   });
@@ -58,9 +59,10 @@ describe("pricing page contracts", () => {
 
   it("links to the membership policy, free start and support instead of any checkout", () => {
     const pageSource = readSource(PAGE_SOURCE);
-    expect(pageSource).toContain('href="/membership"');
-    expect(pageSource).toContain('href="/create"');
-    expect(pageSource).toContain('href="/support-us"');
+    expect(pageSource).toMatch(/action=\{\{[^}]+to: "\/create"[^}]*\}\}/u);
+    expect(pageSource).toContain('icon: ScrollText, to: "/membership"');
+    expect(pageSource).toContain('icon: HandHeart, to: "/support-us"');
+    expect(pageSource).toContain("more={more}");
   });
 
   it("keeps the tier finder free of the rainbow top line and other color headlines", () => {

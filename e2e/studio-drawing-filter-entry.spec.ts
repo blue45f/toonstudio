@@ -12,7 +12,14 @@ const singleFilters = STUDIO_FILTER_DIALOG_CATALOG.map(({ kind }) => kind);
 
 async function downloadCurrentArtwork(page: Page, pngPath?: string, scale?: 1 | 2) {
   const panel = await openStudioExportPanel(page);
-  if (scale) await panel.getByRole("button", { name: `${scale}×`, exact: true }).click();
+  if (scale) {
+    const sizeOptions = panel.locator('[data-studio-export-resolution="true"]');
+    const summary = sizeOptions.locator(":scope > summary");
+    await expect(summary).toContainText("이미지 크기 변경");
+    if (await sizeOptions.getAttribute("open") === null) await summary.press("Enter");
+    await sizeOptions.getByRole("button", { name: `${scale}×`, exact: true }).press("Enter");
+    await expect(summary).toContainText(`${scale}×`);
+  }
   const download = page.waitForEvent("download");
   await panel.getByRole("button", { name: "PNG로 내려받기", exact: true }).click();
   const artwork = await download;
@@ -54,8 +61,29 @@ async function drawTestStroke(page: Page, mobile: boolean) {
   await page.mouse.down();
   await page.mouse.move(canvas.x + canvas.width * 0.56, canvas.y + canvas.height * 0.53, { steps: 12 });
   await page.mouse.up();
-  await expect(page.getByRole("button", { name: "되돌리기 · 실행취소", exact: true }).filter({ visible: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /^(되돌리기 · 실행취소|되돌리기)$/u }).filter({ visible: true })).toBeEnabled();
 }
+
+test("데스크톱 원고 상단의 실행 취소·다시 실행과 메뉴가 겹치지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto(`/studio/draft/filter-toolbar-${randomUUID()}?uiMode=full`, { waitUntil: "domcontentloaded" });
+  await drawTestStroke(page, false);
+  const toolbar = page.locator('[data-studio-drawing-clarity-header="true"]:not(.studio-drawing-clarity-mobile-header)');
+  const undo = toolbar.getByRole("button", { name: "되돌리기 · 실행취소", exact: true });
+  const redo = toolbar.getByRole("button", { name: "다시 · 다시실행", exact: true });
+  for (const width of [1180, 1240, 1279, 1280, 1440, 1599, 1600, 1999, 2000, 2400]) {
+    await page.setViewportSize({ width, height: 960 });
+    await expect.poll(() => toolbar.evaluate(header => {
+      const right = header.getBoundingClientRect().right;
+      return Math.ceil(Math.max(...Array.from(header.children, child => child.getBoundingClientRect().right)) - right);
+    }), { message: `${width}px 상단 버튼이 화면 밖으로 밀리지 않는다` }).toBeLessThanOrEqual(0);
+    await undo.click({ trial: true });
+  }
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await undo.click();
+  await redo.click();
+  await expect(undo).toBeEnabled();
+});
 
 for (const width of [1440, 390]) {
   const mobile = width === 390;
@@ -68,16 +96,16 @@ for (const width of [1440, 390]) {
       if (mobile) {
         await page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true }).click();
         const tasks = page.getByRole("dialog", { name: "원고 도구" });
-        await tasks.locator('[data-drawing-task-category="drawing"]').click();
+        const category = tasks.locator('[data-drawing-task-category="drawing"]');
+        if (!await category.isVisible()) await tasks.getByText("모든 원고 도구", { exact: true }).click();
+        await category.click();
         const list = tasks.getByRole("combobox", { name: "필터 선택" });
         const ids = await list.locator("option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
         expect(ids).toEqual(expect.arrayContaining(singleFilters));
         await expect(list.locator('option[value="mosaic"]')).toBeEnabled();
         await list.selectOption("mosaic");
       } else {
-        const menuBar = page.getByRole("navigation", { name: "원고 빠른 메뉴" });
-        await menuBar.getByRole("menuitem", { name: "필터", exact: true }).click();
-        const list = page.getByRole("menu", { name: "필터", exact: true });
+        const list = await openStudioMainMenu(page, "filter");
         await expect(page.locator("[data-studio-brush-active-pill]").filter({ visible: true })).toContainText("브러시");
         expect(await list.locator("[data-studio-menu-item-id]").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-studio-menu-item-id")))).toEqual(expect.arrayContaining(singleFilters));
         await list.locator('[data-studio-menu-item-id="mosaic"]').click();
@@ -103,7 +131,7 @@ for (const width of [1440, 390]) {
   });
 }
 
-test("가로 태블릿에서 선택한 이미지의 브러시와 필터를 키보드로 열고 늦은 엠보스 처리를 되돌린다", async ({ page }) => {
+test("가로 태블릿에서 브러시 초점을 복원하고 작업 메뉴의 엠보스를 적용·되돌린다", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/studio/draft/tablet-image-tools", { waitUntil: "domcontentloaded" });
   const layers = await openStudioMainMenu(page, "layer");
@@ -113,14 +141,10 @@ test("가로 태블릿에서 선택한 이미지의 브러시와 필터를 키�
 
   const tools = page.locator(".studio-drawing-selected-tools");
   const brush = tools.getByRole("button", { name: "브러시", exact: true });
-  const filter = tools.getByRole("menuitem", { name: "필터", exact: true });
   await expect(brush).toBeInViewport();
-  await expect(filter).toBeInViewport();
-  await brush.click();
+  await brush.press("Enter");
   await page.getByRole("button", { name: "펜·브러시 · 닫기" }).click();
   await expect(brush).toBeFocused();
-  await brush.press("Tab");
-  await expect(filter).toBeFocused();
   // 가져온 배의 모래색 선체에서 픽셀을 읽어 도구 초점이나 상태 알림에 영향을 받지 않는다.
   const hull = new Map<number, number>();
   await expect.poll(async () => {
@@ -141,8 +165,10 @@ test("가로 태블릿에서 선택한 이미지의 브러시와 필터를 키�
     }
     return different;
   }
-  await filter.press("ArrowDown");
-  await page.getByRole("menu", { name: "필터", exact: true }).locator('[data-studio-menu-item-id="emboss"]').click();
+  const filterMenu = await openStudioMainMenu(page, "filter");
+  const emboss = filterMenu.locator('[data-studio-menu-item-id="emboss"]');
+  await expect(emboss).toBeVisible();
+  await emboss.press("Enter");
   const dialog = page.getByRole("dialog", { name: /엠보스/u });
   await expect(dialog.getByText("선택한 이미지 레이어에 비파괴 필터로 적용해요.")).toBeVisible();
   // SW가 모듈을 캐시해도 실제 Worker의 첫 처리 요청을 늦춘 뒤 원래 요청과 전송 버퍼를 그대로 보낸다.
@@ -221,17 +247,16 @@ test("첫 필터 엔진 수신이 늦어도 취소·다시 선택해 원고에 �
   });
   try {
     await page.setViewportSize({ width: 1440, height: 960 });
-    await page.goto("/studio/draft/slow-first-filter", { waitUntil: "domcontentloaded" });
+    await page.goto(`/studio/draft/slow-first-filter-${randomUUID()}?uiMode=full`, { waitUntil: "domcontentloaded" });
     await drawTestStroke(page, false);
     const original = await downloadCurrentArtwork(page, info.outputPath("mosaic-before.png"));
     // 내보내기에서 사용한 워커와 분리해, 새로 연 원고의 첫 필터 엔진부터 지연시킨다.
     delayFilterEngine = true;
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
-    const quick = page.getByRole("navigation", { name: "원고 빠른 메뉴" });
     const open = async () => {
-      await quick.getByRole("menuitem", { name: "필터", exact: true }).click();
-      await page.getByRole("menu", { name: "필터", exact: true }).locator('[data-studio-menu-item-id="mosaic"]').click();
+      const menu = await openStudioMainMenu(page, "filter");
+      await menu.locator('[data-studio-menu-item-id="mosaic"]').click();
     };
     const preparing = page.locator('[data-studio-filter-preparing="true"]');
     await open();
@@ -257,7 +282,8 @@ test("첫 필터 엔진 수신이 늦어도 취소·다시 선택해 원고에 �
     const filtered = await downloadCurrentArtwork(page, info.outputPath("mosaic-applied.png"));
     expect(filtered.length).toBe(original.length);
     expect(filtered.equals(original)).toBe(false);
-    await page.getByRole("button", { name: "되돌리기 · 실행취소", exact: true }).filter({ visible: true }).click();
+    const undo = page.getByRole("button", { name: "되돌리기 · 실행취소", exact: true }).filter({ visible: true });
+    await undo.click({ timeout: 5_000 });
     const restored = await downloadCurrentArtwork(page, info.outputPath("mosaic-undo.png"));
     expect(restored.equals(original)).toBe(true);
     await page.getByRole("button", { name: "다시 · 다시실행", exact: true }).filter({ visible: true }).click();
@@ -279,8 +305,8 @@ async function addFilterTestBitmap(page: Page) {
 }
 
 async function openManuscriptFilter(page: Page, id: string) {
-  await page.getByRole("navigation", { name: "원고 빠른 메뉴" }).getByRole("menuitem", { name: "필터", exact: true }).click();
-  const item = page.getByRole("menu", { name: "필터", exact: true }).locator(`[data-studio-menu-item-id="${id}"]`);
+  const menu = await openStudioMainMenu(page, "filter");
+  const item = menu.locator(`[data-studio-menu-item-id="${id}"]`);
   await expect(item).toBeEnabled({ timeout: 5_000 });
   await item.click();
   const dialog = page.locator('[role="dialog"][aria-labelledby="studio-filter-dialog-title"]');

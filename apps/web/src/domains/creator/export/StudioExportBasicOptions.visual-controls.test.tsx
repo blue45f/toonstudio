@@ -65,6 +65,8 @@ describe("실제 결과와 연결된 내보내기 시각 선택", () => {
     if (!(scale instanceof HTMLDetailsElement) || !(extra instanceof HTMLDetailsElement)) throw new Error("내보내기 상세 설정 누락");
     const scaleToggle = scale.querySelector(":scope > summary"), extraToggle = extra.querySelector(":scope > summary");
     if (!scaleToggle || !extraToggle) throw new Error("내보내기 상세 설정 펼침 누락");
+    expect(scaleToggle.textContent).toContain("이미지 크기 변경");
+    expect(scaleToggle.textContent).toContain("2×");
     // JSDOM 역할 조회는 닫힌 details의 가시성 판정이 아니다. 접힘과 동일 입력 보존을 검증한다.
     const scaleChoice = within(scale).getByRole("button", { name: "3×", hidden: true });
     const tileInfo = extra.querySelector('[data-studio-export-tile-plan="true"]');

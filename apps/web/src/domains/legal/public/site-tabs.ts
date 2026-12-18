@@ -29,12 +29,15 @@ export function useSiteTabs<T extends string>({
   fallback,
   param,
   serializeFallback = false,
+  pushHistory = false,
 }: {
   readonly ids: readonly T[];
   readonly fallback: T;
   readonly param?: string;
   /** 목록 화면과 기본 편집 탭을 주소로 구분해야 할 때 기본값도 명시한다. */
   readonly serializeFallback?: boolean;
+  /** 탭을 고를 때마다 브라우저 기록에 남겨 뒤로·앞으로 가기로 탭을 오가게 한다. */
+  readonly pushHistory?: boolean;
 }): SiteTabsState<T> {
   const [params, setParams] = useSearchParams();
   const [localValue, setLocalValue] = useState<T>(fallback);
@@ -50,13 +53,14 @@ export function useSiteTabs<T extends string>({
       setLocalValue(next);
       return;
     }
+    if (pushHistory && next === value && raw === next) return;
     setParams((current) => {
       const updated = new URLSearchParams(current);
       if (next === fallback && !serializeFallback) updated.delete(param);
       else updated.set(param, next);
       return updated;
-    }, { replace: true, preventScrollReset: true });
-  }, [fallback, param, serializeFallback, setParams]);
+    }, { replace: !pushHistory, preventScrollReset: true });
+  }, [fallback, param, pushHistory, serializeFallback, setParams, value, raw]);
 
   const isMounted = useCallback((id: T) => id === value || visited.has(id), [value, visited]);
 

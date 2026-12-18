@@ -602,8 +602,10 @@ export function bindStudioCameraPan(
     target.removeAttribute("data-camera-panning");
   };
   const onKeyDown = (event: Event) => {
-    if ((event as KeyboardEvent).code !== "Space") return;
-    spaceHeld = true;
+    const key = event as KeyboardEvent;
+    if (key.code !== "Space" || key.isComposing || key.altKey || key.metaKey || key.ctrlKey
+      || (key.repeat && !spaceHeld) || isUiKeyTarget(key.target)) return;
+    spaceHeld = canPan();
     syncReady();
   };
   const onKeyUp = (event: Event) => {
@@ -616,6 +618,7 @@ export function bindStudioCameraPan(
     syncReady();
     endDrag(false);
   };
+  const onFocusIn = (event: Event) => { if (isUiKeyTarget(event.target)) onBlur(); };
   const onVisibilityChange = () => {
     if (typeof document !== "undefined" && document.visibilityState === "hidden") onBlur();
   };
@@ -649,7 +652,6 @@ export function bindStudioCameraPan(
   const onUp = (event: Event) => {
     if (drag && (event as PointerEvent).pointerId === drag.pointerId) endDrag(event.type === "pointerup");
   };
-  // 오른쪽 버튼을 놓을 때 뜨는 브라우저 메뉴가 끌기를 끊지 않게 한다.
   const onContextMenu = (event: Event) => {
     if (canPan()) event.preventDefault();
   };
@@ -657,6 +659,7 @@ export function bindStudioCameraPan(
   keys.addEventListener("keydown", onKeyDown);
   keys.addEventListener("keyup", onKeyUp);
   keys.addEventListener("blur", onBlur);
+  keys.addEventListener("focusin", onFocusIn);
   if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibilityChange);
   target.addEventListener("pointerdown", onDown);
   target.addEventListener("pointermove", onMove);
@@ -668,6 +671,7 @@ export function bindStudioCameraPan(
     keys.removeEventListener("keydown", onKeyDown);
     keys.removeEventListener("keyup", onKeyUp);
     keys.removeEventListener("blur", onBlur);
+    keys.removeEventListener("focusin", onFocusIn);
     if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibilityChange);
     target.removeEventListener("pointerdown", onDown);
     target.removeEventListener("pointermove", onMove);
@@ -681,7 +685,6 @@ export function bindStudioCameraPan(
   };
 }
 
-/** 키보드 둘러보기에 쓰는 글쇠 → 방향(오른쪽·아래가 +). 걷기 키와 같다. */
 const LOOK_KEY_DIRECTION: ReadonlyMap<string, readonly [number, number]> = new Map<string, readonly [number, number]>([
   ["ArrowLeft", [-1, 0]], ["KeyA", [-1, 0]],
   ["ArrowRight", [1, 0]], ["KeyD", [1, 0]],
@@ -689,9 +692,9 @@ const LOOK_KEY_DIRECTION: ReadonlyMap<string, readonly [number, number]> = new M
   ["ArrowDown", [0, 1]], ["KeyS", [0, 1]],
 ]);
 
-function isTypingTarget(target: EventTarget | null): boolean {
+function isUiKeyTarget(target: EventTarget | null): boolean {
   return typeof Element !== "undefined" && target instanceof Element
-    && target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]') !== null;
+    && target.closest('input,textarea,select,button,a[href],[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="button"],[data-space-interactive="true"]') !== null;
 }
 
 /**
@@ -711,7 +714,6 @@ export function bindStudioCameraLook(
   const publish = () => {
     let x = 0;
     let y = 0;
-    // 방향은 Space를 누르고 있을 때만 센다. 걷기 키로만 쓰는 동안에는 시점을 건드리지 않는다.
     if (spaceHeld) {
       for (const code of held) {
         const direction = LOOK_KEY_DIRECTION.get(code);
@@ -727,9 +729,9 @@ export function bindStudioCameraLook(
   };
   const onKeyDown = (event: Event) => {
     const key = event as KeyboardEvent;
-    if (key.isComposing || key.metaKey || key.ctrlKey || key.altKey || isTypingTarget(key.target)) return;
+    if (key.isComposing || key.metaKey || key.ctrlKey || key.altKey || isUiKeyTarget(key.target)) return;
     if (key.code === "Space") {
-      if (!canLook()) return;
+      if (!canLook() || (key.repeat && !spaceHeld)) return;
       // 스페이스가 페이지를 아래로 밀거나 초점 있는 단추를 누르지 않게 한다.
       key.preventDefault();
       if (!spaceHeld) { spaceHeld = true; publish(); }
@@ -748,17 +750,20 @@ export function bindStudioCameraLook(
     if (held.delete(code)) publish();
   };
 
+  const onFocusIn = () => { if (!canLook() && (spaceHeld || held.size > 0)) release(); };
   const onVisibilityChange = () => {
     if (typeof document !== "undefined" && document.visibilityState === "hidden") release();
   };
   keys.addEventListener("keydown", onKeyDown);
   keys.addEventListener("keyup", onKeyUp);
   keys.addEventListener("blur", release);
+  keys.addEventListener("focusin", onFocusIn);
   if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibilityChange);
   return () => {
     keys.removeEventListener("keydown", onKeyDown);
     keys.removeEventListener("keyup", onKeyUp);
     keys.removeEventListener("blur", release);
+    keys.removeEventListener("focusin", onFocusIn);
     if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibilityChange);
     release();
   };

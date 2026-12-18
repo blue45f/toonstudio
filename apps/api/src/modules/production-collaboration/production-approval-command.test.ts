@@ -10,6 +10,7 @@ import {
   type ProductionTask,
   type Submission,
 } from "@toonstudio/contracts/production";
+import { applyCollaborationGraphCommand } from "./commands/collaboration-graph-commands";
 import { applyProductionReviewDecision, assertProductionSubmissionActor, assertProductionSubmissionApproval, assertProductionTaskMutationSafety } from "./production-approval-command";
 
 const at = "2026-10-28T09:00:00.000Z";
@@ -141,6 +142,15 @@ describe("제출본 검수와 인계 권위", () => {
     for (const status of ["decision-recorded", "accepted-risk", "closed"] as const) {
       expect(() => assertProductionSubmissionApproval({ ...base, clarifications: [{ ...thread, status }] }, submission, "reviewer-user", at)).not.toThrow();
     }
+    const updatedAt = "2026-10-28T10:00:00.000Z";
+    const answered = applyCollaborationGraphCommand(base, {
+      type: "upsert-clarification",
+      clarification: { ...thread, status: "decision-recorded", answer: "기존 의상을 유지해요.",
+        decisionRecordId: "decision-question", updatedAt },
+    }, "reviewer-user").aggregate;
+    expect(answered.clarifications).toEqual([{ ...thread, status: "decision-recorded",
+      answer: "기존 의상을 유지해요.", decisionRecordId: "decision-question", updatedAt }]);
+    expect(() => assertProductionSubmissionApproval(answered, submission, "reviewer-user", at)).not.toThrow();
     for (const status of ["cancelled", "superseded"] as const) {
       expect(() => assertProductionSubmissionApproval({ ...base, handoffs: [{ ...handoff, status }] }, submission, "reviewer-user", at)).not.toThrow();
     }

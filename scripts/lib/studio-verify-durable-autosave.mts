@@ -128,7 +128,7 @@ async function installBridge(
               .map((link) => link.href),
           ].filter((url) => url.startsWith(window.location.origin));
           let found = urls.find((url) =>
-            /\/assets\/studio-autosave-sqlite-store-[A-Za-z0-9_-]+\.js(?:\?.*)?$/u.test(url)
+            /\/assets\/(?:studio-)?autosave-sqlite-store-[A-Za-z0-9_-]+\.js(?:\?.*)?$/u.test(url)
           ) ?? null;
           if (!found && urls.some((url) => url.includes("/@vite/client"))) {
             found = new URL("/src/domains/creator/storage/autosave-sqlite-store.ts", window.location.origin).href;
@@ -139,7 +139,7 @@ async function installBridge(
             );
             if (editorUrl) {
               const source = await fetch(editorUrl).then((response) => response.text());
-              const match = source.match(/\.\/studio-autosave-sqlite-store-[A-Za-z0-9_-]+\.js/u);
+              const match = source.match(/\.\/(?:studio-)?autosave-sqlite-store-[A-Za-z0-9_-]+\.js/u);
               if (match) found = new URL(match[0], editorUrl).href;
             }
           }
@@ -178,9 +178,9 @@ async function installBridge(
               .map((script) => script.src),
           ].filter((url) => url.startsWith(window.location.origin)))];
           let found = resourceUrls.find((url) =>
-            /\/assets\/studio-autosave-opfs-session-[A-Za-z0-9_-]+\.js(?:\?.*)?$/u.test(url)
+            /\/assets\/(?:studio-)?autosave-opfs-session-[A-Za-z0-9_-]+\.js(?:\?.*)?$/u.test(url)
           ) ?? resourceUrls.find((url) =>
-            /\/src\/domains\/creator\/studio-autosave-opfs-session\.ts(?:\?.*)?$/u.test(url)
+            /\/src\/domains\/creator\/(?:studio-autosave-opfs-session|storage\/autosave-opfs-session)\.ts(?:\?.*)?$/u.test(url)
           ) ?? null;
           if (!found && resourceUrls.some((url) => url.includes("/@vite/client"))) {
             found = new URL(
@@ -200,7 +200,7 @@ async function installBridge(
             for (const editorUrl of editorUrls) {
               const source = await fetch(editorUrl).then((response) => response.text());
               const match = source.match(
-                /\.\/studio-autosave-opfs-session-[A-Za-z0-9_-]+\.js/u,
+                /\.\/(?:studio-)?autosave-opfs-session-[A-Za-z0-9_-]+\.js/u,
               );
               if (match) {
                 found = new URL(match[0], editorUrl).href;

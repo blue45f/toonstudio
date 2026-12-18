@@ -188,20 +188,46 @@ describe("StudioBrushTray", () => {
     const options = screen.getAllByRole("option");
     expect(options.filter((option) => option.tabIndex === 0)).toHaveLength(1);
     expect(options[0]?.tabIndex).toBe(0);
-    const scrollIntoView = vi.fn();
-    Object.defineProperty(options[1]!, "scrollIntoView", {
-      configurable: true,
-      value: scrollIntoView,
-    });
+    const tray = screen.getByRole("listbox");
+    Object.defineProperty(tray, "clientWidth", { value: 70, configurable: true });
+    vi.spyOn(options[1]!, "getBoundingClientRect").mockReturnValue(new DOMRect(48, 0, 44, 44));
 
     options[0]?.focus();
     fireEvent.keyDown(options[0]!, { key: "ArrowRight" });
     expect(document.activeElement).toBe(options[1]);
     expect(options[1]?.tabIndex).toBe(0);
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    expect(tray.scrollLeft).toBe(22);
 
     fireEvent.keyDown(options[1]!, { key: "End" });
     expect(document.activeElement).toBe(options.at(-1));
+  });
+
+  it("reveals the brush selected in the library without moving focus from its opener", () => {
+    const onSelect = vi.fn();
+    const onOpenLibrary = vi.fn();
+    const shelf = (activeBrushId: string, libraryOpen: boolean) => (
+      <StudioBrushTray
+        activeBrushId={activeBrushId}
+        favoriteBrushIds={["pen", "neon"]}
+        libraryOpen={libraryOpen}
+        onSelect={onSelect}
+        onOpenLibrary={onOpenLibrary}
+      />
+    );
+    const { rerender } = render(shelf("pen", false));
+    const tray = screen.getByRole("listbox");
+    const opener = screen.getByRole("button", { name: "브러시 전체 라이브러리와 관리 열기" });
+    opener.focus();
+    Object.defineProperty(tray, "clientWidth", { value: 70, configurable: true });
+    const neon = screen.getByRole("option", { name: /네온/u });
+    vi.spyOn(neon, "getBoundingClientRect").mockReturnValue(new DOMRect(60, 0, 44, 44));
+
+    rerender(shelf("neon", true));
+    expect(tray.scrollLeft).toBe(0);
+    rerender(shelf("neon", false));
+    expect(tray.scrollLeft).toBe(34);
+    expect(document.activeElement).toBe(opener);
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("blocks provider-unavailable V6 presets without mutating active brush and restores focus on retry/dismiss", async () => {

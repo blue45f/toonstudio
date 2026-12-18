@@ -247,7 +247,8 @@ export const SpaceMinimap = memo(function SpaceMinimap({
       })}
       {destination ? <g className="space-minimap__destination" transform={`translate(${destination.x} ${destination.y})`}>
         <circle className="space-minimap__destination-ring" r={labelSize * 0.95} />
-        <circle className="space-minimap__destination-dot" r={labelSize * 0.42} />
+        <rect className="space-minimap__destination-dot" x={-labelSize * 0.32} y={-labelSize * 0.32}
+          width={labelSize * 0.64} height={labelSize * 0.64} transform="rotate(45)" />
       </g> : null}
       <circle className="space-minimap__self-ring" cx={self.x} cy={self.y} r={labelSize * 0.95} />
       <circle className="space-minimap__self" cx={self.x} cy={self.y} r={labelSize * 0.5} />

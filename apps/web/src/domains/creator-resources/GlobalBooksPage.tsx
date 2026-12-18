@@ -289,7 +289,7 @@ export function GlobalBooksPage() {
       title={tx("글로벌 만화·도서 판본 탐색")}
       intro={tx("공급자를 고르지 않아도 Open Library와 무료 Google Books API의 글로벌 서지, openBD의 일본 ISBN 정보를 함께 확인해요. 결과는 판본 조사와 원문 연결을 위한 메타데이터이며, 표지·본문 이용 권한을 의미하지 않아요.")}
     >
-      <section aria-labelledby="global-books-providers-title">
+      <section aria-labelledby="global-books-providers-title" className="space-y-3">
         <h2 id="global-books-providers-title" className="sr-only">{tx("검색 제공처 상태")}</h2>
         <div className="grid gap-3 md:grid-cols-3">
           {(["openlibrary", "googlebooks", "openbd"] as const).map((provider) => {
@@ -303,11 +303,11 @@ export function GlobalBooksPage() {
                     <span className="block text-xs leading-5 text-fg-2">{identity.tagline}</span>
                   </span>
                 </p>
-                <ProviderStatus provider={provider} />
               </div>
             );
           })}
         </div>
+        <ProviderStatus providers={["openlibrary", "googlebooks", "openbd"]} />
       </section>
 
       <section aria-labelledby="global-books-search-title" className="space-y-4">

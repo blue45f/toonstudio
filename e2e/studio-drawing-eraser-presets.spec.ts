@@ -27,7 +27,9 @@ async function openErasers(page: Page) {
   if (await eraser.getAttribute("aria-pressed") !== "true") await eraser.click();
   if (await eraser.getAttribute("aria-expanded") !== "true") await eraser.click();
   const picker = page.locator("[data-studio-eraser-quick-picker=true]").filter({ visible: true }).first();
-  await expect(picker.getByRole("button")).toHaveCount(5);
+  const presets = picker.locator("button[data-studio-eraser-quick-option]");
+  await expect(presets).toHaveCount(modes.length);
+  for (const mode of modes) await expect(presets.and(picker.locator(`[data-studio-eraser-quick-option="${mode}"]`))).toBeVisible();
   return picker;
 }
 

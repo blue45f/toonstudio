@@ -165,6 +165,29 @@ describe("StudioDraftPreviewLayers", () => {
     });
   });
 
+  it.each([
+    ["ink-wash--sumi-core", "normal"],
+    ["ink-particle", "dynamic"],
+  ] as const)("paints %s once when the store publishes a new active draft", (brush, lane) => {
+    const store = new StudioDraftPreviewStore();
+    const first = draw("active", { brush });
+    store.setActive(first);
+    const layerRef = { current: null };
+    const refs = lane === "normal" ? { normalLayerRef: layerRef } : { dynamicLayerRef: layerRef };
+    render(<StudioDraftPreviewLayers store={store} {...refs} />);
+    const paint = layerHarness.drawSceneByName.get(`studio-draft-preview-${lane}`);
+    expect(paint).toHaveBeenCalledTimes(1);
+
+    const next = { ...first, points: [...first.points, 20, 20] };
+    act(() => store.setActive(next));
+    expect(paint).toHaveBeenCalledTimes(2);
+
+    // The pointer scheduler retains an imperative fallback for in-place geometry; the store's
+    // identity fast path does not run the layout effect a second time.
+    act(() => store.setActive(next));
+    expect(paint).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps settled pixels idle while a source-over fixed FX draft advances", () => {
     const store = new StudioDraftPreviewStore();
     store.settle(draw("first"));

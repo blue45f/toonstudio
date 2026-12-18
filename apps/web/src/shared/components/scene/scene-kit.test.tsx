@@ -152,6 +152,19 @@ describe("MoreMenu", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it.each([false, true])("빈 메뉴가 다시 나타나도 닫힌 상태를 유지한다 (narrow=%s)", (narrow) => {
+    if (narrow) media(["max-width: 47.99rem"]);
+    const items = [{ label: "주소 복사" }];
+    const { rerender } = render(<MemoryRouter><MoreMenu label="더보기" defaultOpen items={items} /></MemoryRouter>);
+    const role = narrow ? "dialog" : "menu";
+    expect(screen.getByRole(role)).toBeTruthy();
+    rerender(<MemoryRouter><MoreMenu label="더보기" defaultOpen items={[]} /></MemoryRouter>);
+    expect(screen.queryByRole(role)).toBeNull();
+    rerender(<MemoryRouter><MoreMenu label="더보기" defaultOpen items={items} /></MemoryRouter>);
+    expect(screen.queryByRole(role)).toBeNull();
+    expect(screen.getByRole("button", { name: "더보기" })).toBeTruthy();
+  });
+
   it("defaultOpen 으로 연 뒤 닫고 좁은 폭으로 바뀌어도 시트가 저절로 열리지 않는다", () => {
     const copy = vi.fn();
     const { rerender } = render(

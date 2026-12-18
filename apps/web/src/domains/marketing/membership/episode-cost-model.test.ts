@@ -90,9 +90,9 @@ describe("신뢰 규정과 무료 진입 표시", () => {
     expect(screen.getByText(/카드 등록 없이 시작해요/u)).toBeTruthy();
     expect(screen.getByText(/실측 전 모델값/u)).toBeTruthy();
     expect(screen.queryAllByText("확정 필요").length).toBe(0);
-    expect(screen.getByText("330C")).toBeTruthy();
+    expect(screen.getByText("330 크레딧")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "100컷" }));
-    expect(screen.getByText("810C")).toBeTruthy();
+    expect(screen.getByText("810 크레딧")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /결제|구매/u })).toBeNull();
   });
 });

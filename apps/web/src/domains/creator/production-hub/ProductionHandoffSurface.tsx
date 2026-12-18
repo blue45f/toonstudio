@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { evaluateHandoffReadiness, type CreativeInstructionPriority, type HandoffStatus, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 
+import { activeClarificationAssignmentIds } from "./production-clarification-actor";
 import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
 import { ProductionDivisionHandoffTriageSuite } from "./ProductionDivisionHandoffTriageSuite";
 import type { ProductionCommandExecutor } from "./production-command-execution";
@@ -115,8 +116,7 @@ export function ProductionHandoffSurface({
   }
   const clarifications = aggregate.clarifications.filter((entry) => entry.handoffId === handoff.id);
   const readiness = evaluateHandoffReadiness({ package: handoff, clarifications });
-  const viewerAssignmentId = aggregate.assignments.find((assignment) =>
-    aggregate.parties.find((party) => party.id === assignment.partyId)?.accountUserId === userId)?.id ?? null;
+  const viewerAssignmentIds = activeClarificationAssignmentIds(aggregate, userId);
   const episodeName = episodeNameFor(handoff.episodeId);
   const statusLabel = HANDOFF_STATUS_LABELS[handoff.status];
   const nextProcess = handoffNextProcess(aggregate, handoff.episodeId);
@@ -295,7 +295,7 @@ export function ProductionHandoffSurface({
             {clarifications.map((thread) => {
               const blockingOpen = thread.blocking && thread.status === "open";
               const owner = productionAssignmentName(aggregate, thread.answerOwnerAssignmentId);
-              const canAnswer = canEdit && (isDemo ? roleLens === "story" : viewerAssignmentId === thread.answerOwnerAssignmentId);
+              const canAnswer = canEdit && (isDemo ? roleLens === "story" : viewerAssignmentIds.has(thread.answerOwnerAssignmentId));
               return (
                 <article key={thread.id} className={cn("rounded-xl border p-3", blockingOpen ? "border-bad/30 bg-bad/10" : "border-line bg-panel")}>
                   <div className="flex flex-wrap items-center gap-2">

@@ -31,7 +31,7 @@ export function AdminGateOverrideProvider({
 
 export function useAdminGate(): AdminGateState {
   const override = useContext(AdminGateOverrideContext);
-  const { data: session, status } = useSession();
+  const { data: session, ready, status } = useSession();
   const uid = session?.user?.id;
   const [gate, setGate] = useState<AdminGate>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -39,6 +39,12 @@ export function useAdminGate(): AdminGateState {
 
   useEffect(() => {
     if (override) return;
+    // 브라우저 캐시는 아직 확인된 세션이 아니다. 세션 확인이 먼저 끝나야
+    // 같은 계정을 갱신하며 이전 리비전의 권한 조회를 취소하는 경합이 없다.
+    if (!ready) {
+      setGate({ kind: "loading" });
+      return;
+    }
     if (status === "unauthenticated") {
       setGate({ kind: "guest" });
       return;
@@ -48,7 +54,7 @@ export function useAdminGate(): AdminGateState {
       return;
     }
     return startAdminMeCheck(uid, setGate, retry);
-  }, [attempt, override, retry, status, uid]);
+  }, [attempt, override, ready, retry, session, status, uid]);
 
   return override ?? { gate, uid };
 }

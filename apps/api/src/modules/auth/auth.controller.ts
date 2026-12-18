@@ -61,19 +61,18 @@ import {
   revokeAuthOneTimeToken,
 } from "./auth-one-time-token";
 import {
-  oauthLinkSessionCookieName,
-  oauthPkceVerifierCookieName,
-  oauthStateCookieName,
-  resolveOAuthLinkSessionCookieClearOptions,
-  resolveOAuthLinkSessionCookieOptions,
   resolveOAuthLinkSessionCookieValue,
-  resolveOAuthPkceVerifierCookieClearOptions,
-  resolveOAuthPkceVerifierCookieOptions,
   resolveOAuthPkceVerifierCookieValue,
-  resolveOAuthStateCookieClearOptions,
-  resolveOAuthStateCookieOptions,
   resolveOAuthStateCookieValue,
 } from "../../oauth-state-cookie";
+import {
+  applyOAuthLinkSessionCookie,
+  applyOAuthPkceVerifierCookie,
+  applyOAuthStateCookie,
+  clearOAuthLinkSessionCookie,
+  clearOAuthPkceVerifierCookie,
+  clearOAuthStateCookie,
+} from "./auth-oauth-cookies";
 import { getAppConfig } from "../../server/app-config";
 import {
   buildAuthorizeUrl,
@@ -102,7 +101,6 @@ import {
 } from "../../server/oauth";
 import {
   decryptSessionCookieToken,
-  encryptSessionCookieToken,
   invalidateSessionUser,
   signSession,
   verifySessionToken,
@@ -1456,83 +1454,6 @@ function genericEmailDispatchResponse() {
   } as const;
 }
 
-function applyOAuthStateCookie(
-  response: Response,
-  provider: OAuthProviderId,
-  state: string,
-): void {
-  response.cookie(
-    oauthStateCookieName(provider),
-    state,
-    {
-      ...resolveOAuthStateCookieOptions(provider),
-      httpOnly: true,
-      secure: true,
-    },
-  );
-}
-
-function applyOAuthLinkSessionCookie(
-  response: Response,
-  provider: OAuthProviderId,
-  token: string,
-): void {
-  response.cookie(
-    oauthLinkSessionCookieName(provider),
-    encryptSessionCookieToken(token, "apple-link"),
-    {
-      ...resolveOAuthLinkSessionCookieOptions(provider),
-      httpOnly: true,
-      secure: true,
-    },
-  );
-}
-
-function applyOAuthPkceVerifierCookie(
-  response: Response,
-  provider: OAuthProviderId,
-  verifier: string,
-): void {
-  response.cookie(
-    oauthPkceVerifierCookieName(provider),
-    verifier,
-    {
-      ...resolveOAuthPkceVerifierCookieOptions(provider),
-      httpOnly: true,
-      secure: true,
-    },
-  );
-}
-
-function clearOAuthStateCookie(
-  response: Response,
-  provider: OAuthProviderId,
-): void {
-  response.clearCookie(
-    oauthStateCookieName(provider),
-    resolveOAuthStateCookieClearOptions(provider),
-  );
-}
-
-function clearOAuthLinkSessionCookie(
-  response: Response,
-  provider: OAuthProviderId,
-): void {
-  response.clearCookie(
-    oauthLinkSessionCookieName(provider),
-    resolveOAuthLinkSessionCookieClearOptions(provider),
-  );
-}
-
-function clearOAuthPkceVerifierCookie(
-  response: Response,
-  provider: OAuthProviderId,
-): void {
-  response.clearCookie(
-    oauthPkceVerifierCookieName(provider),
-    resolveOAuthPkceVerifierCookieClearOptions(provider),
-  );
-}
 
 function authRateLimitExceeded(): HttpException {
   return new HttpException(

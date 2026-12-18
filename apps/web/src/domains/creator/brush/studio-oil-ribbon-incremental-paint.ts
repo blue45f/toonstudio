@@ -18,6 +18,7 @@ import {
   type StudioOilRibbonPaintInput,
   type StudioOilRibbonPaintReceipt,
 } from "./studio-oil-ribbon-carrier";
+import type { StudioOilRibbonNativeReadback } from "./studio-oil-ribbon-carrier-types";
 import { applyStudioOilWetIntoWetStroke } from "./studio-oil-wet-into-wet";
 
 const MAX_CACHES = 4;
@@ -29,6 +30,12 @@ export interface StudioOilRibbonIncrementalPaintInput extends StudioOilRibbonPai
 
 interface OilIncrementalCache {
   readonly key: string;
+  readonly native: StudioOilRibbonNativeReadback;
+  readonly canvasWidth: number;
+  readonly canvasHeight: number;
+  readonly stroke: string;
+  readonly radiusPx: number;
+  readonly mixModel: StudioOilRibbonPaintInput["mixModel"];
   transform: AffineTransform;
   rect: DeviceRect;
   data: Uint8ClampedArray;
@@ -173,6 +180,12 @@ export function paintStudioOilRibbonCarrierIncremental(
     let mixedRect = rect;
     if (
       previous
+      && previous.native === native
+      && previous.canvasWidth === canvas.width
+      && previous.canvasHeight === canvas.height
+      && previous.stroke === input.stroke
+      && (previous.points.length < input.points.length || previous.radiusPx === settings.radiusPx)
+      && previous.mixModel === input.mixModel
       && sameTransform(previous.transform, transform)
       && isPointPrefix(previous.points, input.points)
     ) {
@@ -185,33 +198,39 @@ export function paintStudioOilRibbonCarrierIncremental(
           - Math.min(previous.rect.y, rect.y),
       };
       mixedRect = union;
-      mixed = new Uint8ClampedArray(union.width * union.height * 4);
-      copyRect(
-        previous.data,
-        previous.rect.width,
-        mixed,
-        union.width,
-        previous.rect.width,
-        previous.rect.height,
-        0,
-        0,
-        previous.rect.x - union.x,
-        previous.rect.y - union.y,
-      );
-      for (const strip of newDestinationStrips(previous.rect, union)) {
-        const grown = native.getImageData(strip.x, strip.y, strip.width, strip.height);
+      if (union.width === previous.rect.width && union.height === previous.rect.height) {
+        // Konva may have cleared this scene. Reuse the allocation, not the scene pixels:
+        // putImageData below must still restore the complete mixed region.
+        mixed = previous.data;
+      } else {
+        mixed = new Uint8ClampedArray(union.width * union.height * 4);
         copyRect(
-          grown.data,
-          strip.width,
+          previous.data,
+          previous.rect.width,
           mixed,
           union.width,
-          strip.width,
-          strip.height,
+          previous.rect.width,
+          previous.rect.height,
           0,
           0,
-          strip.x - union.x,
-          strip.y - union.y,
+          previous.rect.x - union.x,
+          previous.rect.y - union.y,
         );
+        for (const strip of newDestinationStrips(previous.rect, union)) {
+          const grown = native.getImageData(strip.x, strip.y, strip.width, strip.height);
+          copyRect(
+            grown.data,
+            strip.width,
+            mixed,
+            union.width,
+            strip.width,
+            strip.height,
+            0,
+            0,
+            strip.x - union.x,
+            strip.y - union.y,
+          );
+        }
       }
       const suffix = input.points.slice(previous.points.length);
       if (suffix.length > 0) {
@@ -247,6 +266,12 @@ export function paintStudioOilRibbonCarrierIncremental(
     native.putImageData(image, mixedRect.x, mixedRect.y);
     remember({
       key: input.incrementalKey,
+      native,
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+      stroke: input.stroke,
+      radiusPx: settings.radiusPx,
+      mixModel: input.mixModel,
       transform,
       rect: mixedRect,
       data: mixed,

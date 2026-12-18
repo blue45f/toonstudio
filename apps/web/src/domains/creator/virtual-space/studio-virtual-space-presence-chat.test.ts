@@ -108,6 +108,42 @@ describe("채팅·타이핑 패킷 파싱", () => {
 });
 
 describe("말풍선 채팅 송수신", () => {
+  it("서버 목록에만 있는 상대에게는 전송된 것처럼 표시하지 않고 위치가 동기화되면 다시 보낸다", () => {
+    const clock = createClock();
+    const { portFor } = createLinkedPorts([SELF, PEER]);
+    const self = new StudioVirtualSpacePresenceController(SELF, portFor(SELF), { x: 100, y: 100 }, clock.dependencies);
+    const peer = new StudioVirtualSpacePresenceController(PEER, portFor(PEER), { x: 100, y: 100 }, clock.dependencies);
+    self.start();
+    expect(self.sendChat("all", "연결 후 다시 보내기", true)).toBe(false);
+    expect(self.snapshot().chatMessages).toHaveLength(0);
+    peer.start();
+    self.refresh();
+    peer.refresh();
+    expect(self.sendChat("all", "연결 후 다시 보내기", true)).toBe(true);
+    expect(peer.snapshot().chatMessages.map((message) => message.text)).toEqual(["연결 후 다시 보내기"]);
+  });
+
+  it("위치 동기화 후 전송 경로가 거부하면 내 기록에도 남기지 않는다", () => {
+    const clock = createClock();
+    const { portFor } = createLinkedPorts([SELF, PEER]);
+    const selfPort = portFor(SELF);
+    let dropChat = true;
+    const self = new StudioVirtualSpacePresenceController(SELF, {
+      ...selfPort,
+      send: (id, raw) => dropChat && parseStudioVirtualSpacePacket(raw)?.kind === "chat" ? false : selfPort.send(id, raw),
+    }, { x: 100, y: 100 }, clock.dependencies);
+    const peer = new StudioVirtualSpacePresenceController(PEER, portFor(PEER), { x: 100, y: 100 }, clock.dependencies);
+    self.start();
+    peer.start();
+    self.refresh();
+    peer.refresh();
+    expect(self.sendChat("all", "접속 복구 확인", true)).toBe(false);
+    expect(self.snapshot().chatMessages).toHaveLength(0);
+    dropChat = false;
+    expect(self.sendChat("all", "접속 복구 확인", true)).toBe(true);
+    expect(peer.snapshot().chatMessages.map((message) => message.text)).toEqual(["접속 복구 확인"]);
+  });
+
   it("보낸 채팅이 상대 로그·말풍선과 내 로그·말풍선에 함께 남는다", () => {
     const { self, peer } = createPair();
     expect(self.sendChat("all", "안녕하세요!")).toBe(true);

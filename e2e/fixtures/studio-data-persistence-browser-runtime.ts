@@ -582,14 +582,21 @@ export const studioDataPersistenceBrowserHarness = {
     if (!importedPrimaryDoc || !importedSecondaryDoc) {
       throw new Error("가져온 .toonstudio 패키지에서 문서 목록이 누락되었습니다.");
     }
-    const importedPrimaryAutosave = readStudioAutosave(
-      window.localStorage,
-      studioAutosaveKey({ userId: null, workId: importedPrimaryDoc.id }),
-    );
-    if (!importedPrimaryAutosave) {
-      throw new Error("가져온 .toonstudio 패키지의 주 원고 자동저장이 복원되지 않았습니다.");
+    const importedPrimaryKey = studioAutosaveKey({ userId: null, workId: importedPrimaryDoc.id });
+    const importedSession = await openStudioAutosaveDocumentSession(importedPrimaryKey);
+    const importedPrimaryAutosave = await (async () => {
+      try {
+        return await reconcileStudioAutosaveWithOpfsPrimary({
+          storage: window.localStorage, key: importedPrimaryKey, session: importedSession.session, sqlite: null,
+        });
+      } finally {
+        await closeDocumentSession(importedSession);
+      }
+    })();
+    if (importedPrimaryAutosave.authority !== "opfs-journal" || !importedPrimaryAutosave.candidate) {
+      throw new Error("가져온 .toonstudio 패키지의 주 원고가 OPFS 저널에서 복원되지 않았습니다.");
     }
-    const importedPackageParity = summarizeAutosavePayloadParity(importedPrimaryAutosave.payload);
+    const importedPackageParity = summarizeAutosavePayloadParity(importedPrimaryAutosave.candidate.payload);
     const importedLibrary = readStudioProjectLibrary(window.localStorage);
     const importedDocsInStore = readStudioProjectDocuments(window.localStorage, importedPackage.project.id);
     const importedSaveProfile = studioSaveProfileForProject(window.localStorage, importedPackage.project.id);
@@ -1133,6 +1140,7 @@ export const studioDataPersistenceBrowserHarness = {
       type: builtPackage.blob.type,
     });
 
+    let remainingQuotaFailures = 1;
     const quotaFailingStorage: Storage = {
       get length() { return window.localStorage.length; },
       clear: () => window.localStorage.clear(),
@@ -1140,7 +1148,8 @@ export const studioDataPersistenceBrowserHarness = {
       key: (i) => window.localStorage.key(i),
       removeItem: (k) => window.localStorage.removeItem(k),
       setItem: (k, v) => {
-        if (k.includes("autosave")) {
+        if (k === STUDIO_SAVE_PROFILE_STORAGE_KEY && remainingQuotaFailures > 0) {
+          remainingQuotaFailures--;
           throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
         }
         window.localStorage.setItem(k, v);
@@ -1151,13 +1160,24 @@ export const studioDataPersistenceBrowserHarness = {
       await importStudioProjectPackage(packageFile, {
         storage: quotaFailingStorage,
         now: "2026-09-20T12:00:00.000Z",
+        createProjectId: () => "quota-fixture",
+        createDocumentId: (() => { let id = 0; return () => `quota-doc-${++id}`; })(),
       });
-    } catch (cause) {
-      const importErr = cause as { readonly code?: string } | null;
-      quotaImportErrorCode =
-        (importErr && typeof importErr.code === "string" ? importErr.code : null) ??
-        (cause as { name?: string })?.name ??
-        null;
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause ?? error : error;
+      const { code, name } = (cause ?? {}) as { code?: unknown; name?: string };
+      quotaImportErrorCode = typeof code === "string" ? code : name ?? null;
+    }
+    const rejectedKey = studioAutosaveKey({ userId: null, workId: "import-document-quota-doc-1" });
+    const rejectedSession = await openStudioAutosaveDocumentSession(rejectedKey);
+    let rejectedImportAutosaveRemoved: boolean;
+    try {
+      const rejected = await reconcileStudioAutosaveWithOpfsPrimary({
+        storage: window.localStorage, key: rejectedKey, session: rejectedSession.session, sqlite: null,
+      });
+      rejectedImportAutosaveRemoved = rejected.candidate === null;
+    } finally {
+      await closeDocumentSession(rejectedSession);
     }
     const libraryAfterQuotaFailure = readStudioProjectLibrary(window.localStorage);
     const baselineAfterQuotaFailure = readStudioAutosave(window.localStorage, baselineKey);
@@ -1322,6 +1342,7 @@ export const studioDataPersistenceBrowserHarness = {
       },
       quotaAndWriteFailure: {
         quotaImportErrorCode,
+        rejectedImportAutosaveRemoved,
         originalProjectPreserved:
           libraryAfterQuotaFailure.projects.length === 1 &&
           libraryAfterQuotaFailure.projects[0]?.id === fixture.project.id,
