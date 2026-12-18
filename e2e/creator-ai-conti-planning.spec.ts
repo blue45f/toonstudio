@@ -1,4 +1,27 @@
-import { expect, test, type Page } from "@playwright/test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { expect, test as base, type Page } from "@playwright/test";
+
+const test = base.extend({
+  page: async ({ page, browserName, playwright, baseURL }, use) => {
+    if (browserName !== "webkit") return use(page);
+    // Playwright WebKit의 비영속 컨텍스트는 OPFS를 열지 못할 수 있다.
+    // 일반 브라우저 프로필의 실제 SQLite 저장 경로를 임시 프로필에서 검증한다.
+    const profileDir = await mkdtemp(join(tmpdir(), "toon-conti-webkit-"));
+    try {
+      const context = await playwright.webkit.launchPersistentContext(profileDir, { baseURL });
+      try {
+        await use(context.pages()[0] ?? await context.newPage());
+      } finally {
+        await context.close();
+      }
+    } finally {
+      await rm(profileDir, { recursive: true, force: true });
+    }
+  },
+});
 
 async function mockGuestApi(page: Page) {
   await page.route("**/api/**", async (route) => {
