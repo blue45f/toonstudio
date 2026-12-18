@@ -1,5 +1,5 @@
 import { Minus, Plus, RotateCcw, Sparkles } from "lucide-react";
-import { useRef, useState, type PointerEvent, type ReactElement, type ReactNode, type WheelEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactElement, type ReactNode, type WheelEvent } from "react";
 import {
   MINDMAP_ZOOM_STEP,
   zoomAroundPoint,
@@ -29,6 +29,27 @@ export function StudioInfiniteMindmapViewport({
     zoom: 1,
   });
   const [isPanning, setIsPanning] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if ((e.metaKey || e.ctrlKey) && e.key === "0") {
+        e.preventDefault();
+        setViewport({ panX: 0, panY: 0, zoom: 1 });
+      } else if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        setViewport((prev) => zoomAroundPoint(prev, prev.zoom + MINDMAP_ZOOM_STEP, 240, 160));
+      } else if (e.key === "-") {
+        e.preventDefault();
+        setViewport((prev) => zoomAroundPoint(prev, prev.zoom - MINDMAP_ZOOM_STEP, 240, 160));
+      }
+    };
+    el.addEventListener("keydown", onKey);
+    return () => el.removeEventListener("keydown", onKey);
+  }, []);
   const panAnchorRef = useRef<{
     readonly pointerId: number;
     readonly startX: number;
@@ -145,6 +166,7 @@ export function StudioInfiniteMindmapViewport({
       </div>
 
       <div
+        ref={stageRef}
         data-testid="mindmap-pan-stage"
         onPointerDown={handleStagePointerDown}
         onPointerMove={handleStagePointerMove}

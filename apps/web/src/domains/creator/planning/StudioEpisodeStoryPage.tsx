@@ -122,7 +122,7 @@ export function StudioEpisodeStoryPage({
         <div>
           <h1 className="text-lg font-semibold tracking-tight text-fg">이야기 짜기</h1>
           <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            회차마다 줄거리를 짧게 적어 두면, 콘티를 짤 때 길을 잃지 않아요.
+            회차마다 줄거리를 짧게 적어 두면 콘티를 짤 때 길을 잃지 않아요. 대본·컷 아틀리에를 열면 마인드맵, 대본·손그림 콘티 분석, 장면별 프롬프트와 이미지 생성·채색·무비까지 한곳에서 이어져요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
