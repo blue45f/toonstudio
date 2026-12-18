@@ -31,7 +31,7 @@ import {
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
 const read = (url: string) => readFileSync(join(root, url));
-const fetchModel: typeof fetch = async input => new Response(new Uint8Array(read(String(input))));
+const fetchModel: typeof fetch = async input => new Response(new Uint8Array(read(new URL(String(input), "https://toonstudio.test").pathname)));
 type ImportModels = NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>;
 
 describe("웹툰 장면의 배경·인물·소품", () => {
@@ -298,8 +298,9 @@ describe("웹툰 장면의 배경·인물·소품", () => {
     const add = vi.fn<ImportModels>().mockResolvedValue(true);
     const plan = planWebtoonStageScene(WEBTOON_STAGE_SCENES[0]!, "mobile", true);
     const broken: typeof fetch = async input => {
-      const bytes = new Uint8Array(read(String(input)));
-      if (String(input) === plan.at(-1)?.entry.assetUrl) bytes[bytes.length - 1] ^= 1;
+      const pathname = new URL(String(input), "https://toonstudio.test").pathname;
+      const bytes = new Uint8Array(read(pathname));
+      if (pathname === plan.at(-1)?.entry.assetUrl) bytes[bytes.length - 1] ^= 1;
       return new Response(bytes);
     };
     expect(await importStageActors({ importMarketplaceModelFiles: add }, plan, broken)).toBe(false);

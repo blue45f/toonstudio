@@ -10,17 +10,22 @@ export function StoryContiBoundaryPreview({
   manuallyEdited,
   disabled,
   onRedetect,
+  onSelectCut,
+  onNudgeBoundary,
 }: {
   readonly page: HandDrawnContiPageDraft;
   readonly selectedCutId: string | null;
   readonly manuallyEdited: boolean;
   readonly disabled: boolean;
   readonly onRedetect: (sensitivity: number) => void;
+  readonly onSelectCut: (id: string) => void;
+  readonly onNudgeBoundary: (axis: "width" | "height", amount: number) => void;
 }) {
   const [sensitivity, setSensitivity] = useState(page.sensitivity);
   const [confirmRedetect, setConfirmRedetect] = useState(false);
   const helpId = useId();
   const selectedIndex = page.cuts.findIndex((cut) => cut.id === selectedCutId);
+  const selectedCut = page.cuts[selectedIndex];
   const redetect = () => {
     setConfirmRedetect(false);
     onRedetect(sensitivity);
@@ -28,7 +33,7 @@ export function StoryContiBoundaryPreview({
   return (
     <div className="space-y-2">
       <figure className="m-0 grid justify-items-center gap-2">
-        <div className="relative w-full max-w-[32rem] overflow-hidden rounded border border-line bg-card">
+        <div data-testid="conti-drawer-visual-stage" className="relative w-full max-w-[32rem] overflow-hidden rounded border border-line bg-card">
           <img
             src={page.pageDataUrl}
             alt={t(`원본 콘티: ${page.fileName}`, `Original storyboard: ${page.fileName}`)}
@@ -36,13 +41,18 @@ export function StoryContiBoundaryPreview({
             height={page.height}
             className="block h-auto w-full"
           />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute inset-0 overflow-hidden">
             {page.cuts.map(({ id, rect }, index) => (
-              <div
+              <button
+                type="button"
                 key={id}
+                disabled={disabled}
+                aria-label={t(`감지된 손그림 컷 ${index + 1} 경계 선택`, `Select detected panel ${index + 1} boundary`)}
+                aria-pressed={id === selectedCutId}
+                onClick={() => onSelectCut(id)}
                 data-testid="conti-preview-boundary"
                 data-selected={id === selectedCutId}
-                className={`absolute border-2 outline outline-1 outline-bg ${id === selectedCutId ? "border-accent bg-accent/15" : "border-fg"}`}
+                className={`absolute border-2 outline outline-1 outline-bg focus-visible:ring-2 focus-visible:ring-accent ${id === selectedCutId ? "border-accent bg-accent/15" : "border-fg"}`}
                 style={{
                   left: `${rect.x * 100}%`, top: `${rect.y * 100}%`,
                   width: `${rect.width * 100}%`, height: `${rect.height * 100}%`,
@@ -51,7 +61,7 @@ export function StoryContiBoundaryPreview({
                 <span className={`absolute left-0 top-0 rounded-br px-1.5 text-xs font-bold ${id === selectedCutId ? "bg-accent text-on-accent" : "bg-card text-fg"}`}>
                   {index + 1}
                 </span>
-              </div>
+              </button>
             ))}
           </div>
         </div>
@@ -61,6 +71,25 @@ export function StoryContiBoundaryPreview({
             : t(`원본에서 ${selectedIndex + 1}번 컷의 경계를 보고 있어요.`, `Viewing the boundary of panel ${selectedIndex + 1} on the original.`)}
         </figcaption>
       </figure>
+      {selectedCut && (
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-line bg-panel p-2">
+          <p className="basis-full text-xs font-semibold text-fg tabular-nums">
+            {t("선택 컷 경계 미세 조정", "Fine-tune selected panel boundary")}
+            {" "}{Math.round(selectedCut.rect.width * 100)}×{Math.round(selectedCut.rect.height * 100)}%
+          </p>
+          {([
+            ["height", 0.04, "세로 넓히기", "Increase height"],
+            ["height", -0.04, "세로 줄이기", "Reduce height"],
+            ["width", 0.04, "가로 넓히기", "Increase width"],
+            ["width", -0.04, "가로 줄이기", "Reduce width"],
+          ] as const).map(([axis, delta, ko, en]) => (
+            <button key={ko} type="button" disabled={disabled} onClick={() => onNudgeBoundary(axis, delta)}
+              className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg hover:bg-raised disabled:opacity-40">
+              {t(ko, en)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <label className="inline-flex min-h-11 items-center gap-2 text-xs text-fg-2">
           <span>{t("선 감지 민감도", "Line detection sensitivity")}</span>
@@ -99,5 +128,18 @@ export function StoryContiBoundaryPreview({
         </div>
       )}
     </div>
+  );
+}
+
+export function StoryContiCropThumbnail({ page, rect }: {
+  readonly page: HandDrawnContiPageDraft;
+  readonly rect: HandDrawnContiPageDraft["cuts"][number]["rect"];
+}) {
+  const bounds = `${rect.x * page.width} ${rect.y * page.height} ${rect.width * page.width} ${rect.height * page.height}`;
+  return (
+    <svg viewBox={bounds} preserveAspectRatio="xMidYMid meet" aria-hidden="true"
+      className="size-10 shrink-0 overflow-hidden rounded border border-line bg-card">
+      <image href={page.pageDataUrl} width={page.width} height={page.height} />
+    </svg>
   );
 }

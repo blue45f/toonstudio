@@ -88,7 +88,11 @@ export function SpaceSidePanel({ id, panel, personal, desktop, onSelect, onClose
   const body = <>
     <header className="space-side-panel__header">
       {!desktop ? <span className="space-sheet__grip" aria-hidden /> : null}
-      {detail && activeTab ? <button type="button" className="space-icon-button" onClick={() => onSelect(activeTab)}
+      {detail && activeTab ? <button type="button" className="space-icon-button" onClick={() => {
+        // The back button unmounts on selection; keep keyboard focus on the persistent parent tab.
+        tabRefs.current.get(activeTab)?.focus();
+        onSelect(activeTab);
+      }}
         aria-label={bt(`${spaceKoParticle(SPACE_HUD_PANEL_META[activeTab].titleKo, "으로")} 돌아가기`, `Back to ${SPACE_HUD_PANEL_META[activeTab].titleEn}`)}>
         <ChevronLeft size={18} aria-hidden />
       </button> : null}

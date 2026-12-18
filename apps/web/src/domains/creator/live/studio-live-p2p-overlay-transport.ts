@@ -1,7 +1,7 @@
 import {
   capabilityRoleAllowed,
   channelCanCarry,
-  isReliableMeshLink,
+  isReliableMeshLink, studioLiveP2pChatStaysOnServer,
 } from "./studio-live-p2p-peer-policy";
 import type { StudioLiveP2pPeerLink } from "./studio-live-p2p-peer-policy";
 import { StudioLiveP2pMeshHandshake } from "./studio-live-p2p-mesh-handshake";
@@ -345,9 +345,9 @@ class StudioLiveP2pOverlayTransport implements StudioLiveTransport {
     });
     await this.primary.connect();
   }
-
   send(envelope: StudioLiveEnvelope): boolean {
     if (this.closed) return false;
+    if (studioLiveP2pChatStaysOnServer(envelope, this.primary)) return this.primary.send(envelope);
     const cooperativeLock =
       this.canvasLockPolicy === "cooperative"
       && isStudioLiveP2pCooperativeLockKind(envelope.kind);

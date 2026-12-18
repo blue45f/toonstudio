@@ -558,11 +558,9 @@ export function StudioMannequinPoserPanel({
       }
       video.srcObject = stream;
       await video.play();
-      if (webcamSessionRef.current !== session || abortController.signal.aborted) {
-        stopStudioMannequinMediaStream(stream);
-        video.srcObject = null;
-        return;
-      }
+      // Stop/close already released the assigned stream. A stale playback completion
+      // must not detach a newer session, which can be using the same video element.
+      if (webcamSessionRef.current !== session || abortController.signal.aborted) return;
       webcamLandmarkerRef.current = landmarker;
       webcamActiveRef.current = true;
       webcamLoadingRef.current = false;

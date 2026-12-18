@@ -56,6 +56,42 @@ test.describe("AI 기획·아이디어·콘티 고도화 워크플로우 (Deskto
       await expect(page).toHaveURL(isReadyStoryRoute);
       await expect(script).toHaveValue(savedScript);
 
+      // 원본 PNG의 경계를 직접 조절해도 민감도 변경이나 재감지 취소로 잃지 않는다.
+      await page.getByTestId("story-open-hand-drawn-conti-btn").click();
+      const drawer = page.getByTestId("story-hand-drawn-conti-drawer");
+      await expect(drawer).toBeVisible();
+      const png = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 520;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("콘티 시험용 캔버스를 만들지 못했어요.");
+        context.fillStyle = "white";
+        context.fillRect(0, 0, 320, 520);
+        context.fillStyle = "#505050";
+        context.fillRect(16, 30, 288, 160);
+        context.fillRect(16, 285, 288, 160);
+        return canvas.toDataURL("image/png").split(",")[1];
+      });
+      await drawer.getByTestId("conti-drawer-page-file-input").setInputFiles({
+        name: "conti-original.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(png ?? "", "base64"),
+      });
+      const preview = drawer.getByTestId("conti-drawer-visual-stage");
+      await expect(preview.getByRole("img", { name: "원본 콘티: conti-original.png" })).toBeVisible();
+      const originalBoundary = preview.getByTestId("conti-preview-boundary").first();
+      await originalBoundary.click();
+      const startHeight = await originalBoundary.evaluate((element) => element.style.height);
+      await drawer.getByRole("button", { name: "세로 줄이기" }).click();
+      const adjustedHeight = await originalBoundary.evaluate((element) => element.style.height);
+      expect(Number.parseFloat(adjustedHeight)).toBeLessThan(Number.parseFloat(startHeight));
+      await drawer.getByRole("button", { name: "이 페이지 다시 감지" }).click();
+      await drawer.getByRole("button", { name: "편집 유지" }).click();
+      expect(await originalBoundary.evaluate((element) => element.style.height)).toBe(adjustedHeight);
+      await originalBoundary.press("Escape");
+      await expect(drawer).toBeHidden();
+
       // 2) /story-lab: 서사 긴장도 진단 및 6컷 콘티 프로젝트 전환 카드
       await page.goto(`/story-lab?idea=${encodeURIComponent("심야 던전 카페")}`);
       await expect(page.getByRole("form", { name: "기획 워크시트" })).toBeVisible();

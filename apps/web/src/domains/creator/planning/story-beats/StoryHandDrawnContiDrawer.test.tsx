@@ -65,6 +65,27 @@ it("미리보기는 원본 경계를 표시하고 민감도 조절 또는 취소
   expect(screen.queryByText("다시 감지하면 이 페이지의 분할·병합·제외 편집이 사라져요.")).toBeNull();
 });
 
+it("원본의 컷을 선택해 경계를 미세 조정하고 다시 감지 취소 시 조정값을 보존한다", async () => {
+  const page = samplePage();
+  vi.mocked(decodeContiPageToDraft).mockResolvedValue(page);
+  const close = vi.fn();
+  render(<StoryHandDrawnContiDrawer document={createEmptyPlotrDocument("conti-boundary")}
+    onClose={close} onApplySynthesizedConti={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText("손그림 콘티 페이지 업로드"), {
+    target: { files: [new File(["fixture"], page.fileName, { type: "image/png" })] },
+  });
+  const boundary = await screen.findByRole("button", { name: "감지된 손그림 컷 2 경계 선택" });
+  fireEvent.click(boundary);
+  expect(boundary.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "세로 넓히기" }));
+  expect(Number.parseFloat(boundary.style.height)).toBeCloseTo(44);
+  fireEvent.click(screen.getByRole("button", { name: "이 페이지 다시 감지" }));
+  fireEvent.click(screen.getByRole("button", { name: "편집 유지" }));
+  expect(Number.parseFloat(boundary.style.height)).toBeCloseTo(44);
+  fireEvent.keyDown(boundary, { key: "Escape" });
+  expect(close).toHaveBeenCalledOnce();
+});
+
 function mount() {
   const doc = createPlotrDocumentFromTemplate("conti-limits", "thriller");
   const apply = vi.fn();

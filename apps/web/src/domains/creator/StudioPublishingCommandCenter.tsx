@@ -1703,7 +1703,7 @@ export function StudioPublishingCommandCenter({
             {pages.length === 0 ? (
               <StudioPublishEmptyDropzone mutationLocked={mutationLocked} onPickImages={onPickImages} />
             ) : (
-              <ol className={cn("mt-4", STUDIO_UPLOAD_PAGE_LIST_CLASS)}>
+              <ol aria-label="원고 이미지 목록" className={cn("mt-4", STUDIO_UPLOAD_PAGE_LIST_CLASS)}>
                 {pages.map((page, index) => (
                   <li key={page.id} className={STUDIO_UPLOAD_PAGE_ROW_CLASS}>
                     <span className="numeral grid size-8 shrink-0 place-items-center rounded-lg bg-raised text-xs font-bold text-fg-2">{index + 1}</span>

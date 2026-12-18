@@ -124,78 +124,27 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 /**
- * Canvas 2D가 지원되지 않는 환경(jsdom 등)을 위한 순수 TypeScript PNG 바이너리 인코더.
- * 조명 그라데이션과 피사체 구도 실루엣을 픽셀 버퍼에 직접 합성해 표준 PNG DataURL을 만든다.
+ * RGBA(width * height * 4) 픽셀 버퍼를 표준 무압축 PNG(IHDR+IDAT+IEND) DataURL로 인코딩한다.
  */
-export function encodeProceduralContiPngDataUrl(options: {
-  readonly width: number;
-  readonly height: number;
-  readonly skyTop: SrgbTuple;
-  readonly skyBottom: SrgbTuple;
-  readonly ground: SrgbTuple;
-  readonly subject: SrgbTuple;
-  readonly accent: SrgbTuple;
-  readonly framing: "closeup" | "bust" | "full" | "high-angle";
-}): string {
-  const w = Math.max(16, Math.min(160, Math.round(options.width)));
-  const h = Math.max(16, Math.min(160, Math.round(options.height)));
+export function encodeRgbaPixelsToPngDataUrl(
+  width: number,
+  height: number,
+  rgbaPixels: Uint8Array,
+): string {
+  const w = Math.max(1, Math.min(512, Math.round(width)));
+  const h = Math.max(1, Math.min(512, Math.round(height)));
   const rowStride = 1 + w * 4;
   const rawScanlines = new Uint8Array(h * rowStride);
-  const horizonY = Math.round(h * 0.68);
-  const headRadius =
-    options.framing === "closeup"
-      ? w * 0.24
-      : options.framing === "bust"
-        ? w * 0.15
-        : w * 0.09;
-  const headCenterX = w * 0.5;
-  const headCenterY = options.framing === "closeup" ? h * 0.44 : h * 0.38;
-  const torsoHalfW = headRadius * 1.65;
-
   for (let y = 0; y < h; y += 1) {
     const rowOffset = y * rowStride;
     rawScanlines[rowOffset] = 0;
-    const t = y / Math.max(1, horizonY);
-    const isGround = y >= horizonY;
-    const bgR = isGround
-      ? options.ground.r
-      : Math.round(options.skyTop.r + (options.skyBottom.r - options.skyTop.r) * Math.min(1, t));
-    const bgG = isGround
-      ? options.ground.g
-      : Math.round(options.skyTop.g + (options.skyBottom.g - options.skyTop.g) * Math.min(1, t));
-    const bgB = isGround
-      ? options.ground.b
-      : Math.round(options.skyTop.b + (options.skyBottom.b - options.skyTop.b) * Math.min(1, t));
-
-    for (let x = 0; x < w; x += 1) {
-      const px = rowOffset + 1 + x * 4;
-      const dx = x - headCenterX;
-      const dy = y - headCenterY;
-      const inHead = dx * dx + dy * dy <= headRadius * headRadius;
-      const inTorso =
-        y >= headCenterY + headRadius * 0.78 &&
-        y <= h * 0.94 &&
-        Math.abs(dx) <= torsoHalfW * (1 - ((y - h * 0.94) / Math.max(1, h)) * 0.15);
-      const isBorder = x < 2 || x >= w - 2 || y < 2 || y >= h - 2;
-
-      if (isBorder) {
-        rawScanlines[px] = options.accent.r;
-        rawScanlines[px + 1] = options.accent.g;
-        rawScanlines[px + 2] = options.accent.b;
-      } else if (inHead || inTorso) {
-        rawScanlines[px] = options.subject.r;
-        rawScanlines[px + 1] = options.subject.g;
-        rawScanlines[px + 2] = options.subject.b;
-      } else {
-        rawScanlines[px] = bgR;
-        rawScanlines[px + 1] = bgG;
-        rawScanlines[px + 2] = bgB;
-      }
-      rawScanlines[px + 3] = 255;
+    const srcStart = y * w * 4;
+    const srcEnd = Math.min(rgbaPixels.length, srcStart + w * 4);
+    if (srcEnd > srcStart) {
+      rawScanlines.set(rgbaPixels.subarray(srcStart, srcEnd), rowOffset + 1);
     }
   }
 
-  // zlib stored blocks (max 65535 bytes per block)
   const blocks: Uint8Array[] = [];
   let cursor = 0;
   while (cursor < rawScanlines.length) {
@@ -220,8 +169,8 @@ export function encodeProceduralContiPngDataUrl(options: {
   const ihdr = new Uint8Array(13);
   writeUint32BE(ihdr, 0, w);
   writeUint32BE(ihdr, 4, h);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
@@ -238,6 +187,77 @@ export function encodeProceduralContiPngDataUrl(options: {
     pos += part.length;
   }
   return `data:image/png;base64,${bytesToBase64(full)}`;
+}
+
+/**
+ * Canvas 2D가 지원되지 않는 환경(jsdom 등)을 위한 순수 TypeScript PNG 바이너리 인코더.
+ * 조명 그라데이션과 피사체 구도 실루엣을 픽셀 버퍼에 직접 합성해 표준 PNG DataURL을 만든다.
+ */
+export function encodeProceduralContiPngDataUrl(options: {
+  readonly width: number;
+  readonly height: number;
+  readonly skyTop: SrgbTuple;
+  readonly skyBottom: SrgbTuple;
+  readonly ground: SrgbTuple;
+  readonly subject: SrgbTuple;
+  readonly accent: SrgbTuple;
+  readonly framing: "closeup" | "bust" | "full" | "high-angle";
+}): string {
+  const w = Math.max(16, Math.min(160, Math.round(options.width)));
+  const h = Math.max(16, Math.min(160, Math.round(options.height)));
+  const rgba = new Uint8Array(w * h * 4);
+  const horizonY = Math.round(h * 0.68);
+  const headRadius =
+    options.framing === "closeup"
+      ? w * 0.24
+      : options.framing === "bust"
+        ? w * 0.15
+        : w * 0.09;
+  const headCenterX = w * 0.5;
+  const headCenterY = options.framing === "closeup" ? h * 0.44 : h * 0.38;
+  const torsoHalfW = headRadius * 1.65;
+
+  for (let y = 0; y < h; y += 1) {
+    const t = y / Math.max(1, horizonY);
+    const isGround = y >= horizonY;
+    const bgR = isGround
+      ? options.ground.r
+      : Math.round(options.skyTop.r + (options.skyBottom.r - options.skyTop.r) * Math.min(1, t));
+    const bgG = isGround
+      ? options.ground.g
+      : Math.round(options.skyTop.g + (options.skyBottom.g - options.skyTop.g) * Math.min(1, t));
+    const bgB = isGround
+      ? options.ground.b
+      : Math.round(options.skyTop.b + (options.skyBottom.b - options.skyTop.b) * Math.min(1, t));
+
+    for (let x = 0; x < w; x += 1) {
+      const px = (y * w + x) * 4;
+      const dx = x - headCenterX;
+      const dy = y - headCenterY;
+      const inHead = dx * dx + dy * dy <= headRadius * headRadius;
+      const inTorso =
+        y >= headCenterY + headRadius * 0.78 &&
+        y <= h * 0.94 &&
+        Math.abs(dx) <= torsoHalfW * (1 - ((y - h * 0.94) / Math.max(1, h)) * 0.15);
+      const isBorder = x < 2 || x >= w - 2 || y < 2 || y >= h - 2;
+
+      if (isBorder) {
+        rgba[px] = options.accent.r;
+        rgba[px + 1] = options.accent.g;
+        rgba[px + 2] = options.accent.b;
+      } else if (inHead || inTorso) {
+        rgba[px] = options.subject.r;
+        rgba[px + 1] = options.subject.g;
+        rgba[px + 2] = options.subject.b;
+      } else {
+        rgba[px] = bgR;
+        rgba[px + 1] = bgG;
+        rgba[px + 2] = bgB;
+      }
+      rgba[px + 3] = 255;
+    }
+  }
+  return encodeRgbaPixelsToPngDataUrl(w, h, rgba);
 }
 
 function tryBrowserCanvasRender(options: {

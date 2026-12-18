@@ -38,6 +38,17 @@ export function StoryHandDrawnContiDrawer({
   onApplySynthesizedConti,
   onClose,
 }: StoryHandDrawnContiDrawerProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const section = sectionRef.current;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.stopPropagation();
+      onClose();
+    };
+    section?.addEventListener("keydown", onEscape);
+    return () => section?.removeEventListener("keydown", onEscape);
+  }, [onClose]);
   const pageInputRef = useRef<HTMLInputElement>(null);
   const sheetInputRef = useRef<HTMLInputElement>(null);
   const scriptFileInputRef = useRef<HTMLInputElement>(null);

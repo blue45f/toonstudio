@@ -734,6 +734,29 @@ describe("StudioMannequinPoserPanel", () => {
     expect(handRuntimeMocks.dispose).toHaveBeenCalledOnce();
   });
 
+  it("취소했던 웹캠의 재생이 늦게 시작되어도 현재 카메라 영상은 유지된다", async () => {
+    const oldStop = vi.fn();
+    const newStop = vi.fn();
+    const oldStream = { getTracks: () => [{ stop: oldStop }] } as unknown as MediaStream;
+    const newStream = { getTracks: () => [{ stop: newStop }] } as unknown as MediaStream;
+    installHandWebcamStubs(vi.fn().mockResolvedValueOnce(oldStream).mockResolvedValueOnce(newStream));
+    const pending = Promise.withResolvers<void>();
+    vi.mocked(HTMLMediaElement.prototype.play).mockReturnValueOnce(pending.promise);
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "카메라·캡처" }));
+    const start = screen.getByRole("button", { name: "웹캠 실시간 동작 인식 시작" });
+    fireEvent.click(start);
+    await waitFor(() => expect(document.querySelector("video")?.srcObject).toBe(oldStream));
+    fireEvent.click(start);
+    fireEvent.click(start);
+    await screen.findByRole("button", { name: "실시간 동작 인식 중지" });
+    await act(async () => { pending.resolve(); });
+
+    expect(document.querySelector("video")?.srcObject).toBe(newStream);
+    expect(oldStop).toHaveBeenCalledOnce();
+    expect(newStop).not.toHaveBeenCalled();
+  });
+
   it("손 트래킹 토글은 준비 중 표시를 거쳐 켜지고 다시 누르면 손 엔진만 해제한다", async () => {
     await openCameraTabAndStartWebcam();
     handRuntimeMocks.init.mockResolvedValue({

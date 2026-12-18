@@ -42,10 +42,11 @@ import { planStageFormationModels, type StageFormation } from "./studio-stage-fo
 import { COMPOSITE_PRESETS } from "../workspace/background-3d-composites";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { readStudioStageSettingItems } from "./studio-bg3d-selected-model-replacement";
+import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
 const fetchAsset: typeof fetch = async (input) =>
-  new Response(Uint8Array.from(readFileSync(join(publicDir, String(input)))));
+  new Response(Uint8Array.from(readFileSync(join(publicDir, new URL(String(input), "https://toonstudio.test").pathname))));
 
 function catalogEntry(id: string) {
   const entry = findStudioStageActorCatalogEntry(id);
@@ -423,7 +424,7 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     const closed = importStageActors(host, [actor], request);
     controller.abort();
     await expect(closed).resolves.toBe(false);
-    expect(request).toHaveBeenCalledWith(actor.entry.assetUrl, { signal: controller.signal });
+    expect(request).toHaveBeenCalledWith(`${actor.entry.assetUrl}?sha256=${actor.entry.sha256}`, { signal: controller.signal });
     expect(importer).not.toHaveBeenCalled();
   });
 
@@ -596,7 +597,7 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
       selectedCustomModel: existing,
     };
     expect(await spawnDialogueDuoOnHost(host, {
-      fetchImpl: async (url) => String(url).endsWith("/romance-male.vrm")
+      fetchImpl: async (url) => new URL(String(url), "https://toonstudio.test").pathname.endsWith("/romance-male.vrm")
         ? new Response(null, { status: 404 }) : fetchAsset(url),
     })).toBe(false);
     expect(importFiles).not.toHaveBeenCalled();
@@ -709,5 +710,49 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     expect(applySelectedCharacterHeightMeters(host, Number.NaN)).toBe(false);
     expect(transform).toHaveBeenCalledTimes(4);
     mesh.geometry.dispose();
+  });
+});
+
+describe("3D 모델 다운로드의 파일 신원", () => {
+  it("공개 고정명 모델만 해시로 구분하고 기존 서명·내용주소는 유지한다", () => {
+    const digest = "a".repeat(64);
+    const url = "/assets/3d/desk.glb";
+    for (const entry of STUDIO_STAGE_ALL_ACTOR_ENTRIES) {
+      const request = new URL(studioBg3dModelRequestUrl(entry.assetUrl, entry.sha256), "https://toonstudio.test");
+      const identity = request.searchParams.get("sha256")
+        ?? request.pathname.split("/").at(-1)?.replace(/\.(?:glb|vrm)$/iu, "");
+      expect(identity).toBe(entry.sha256);
+    }
+    expect(studioBg3dModelRequestUrl(url, digest)).toBe(`${url}?sha256=${digest}`);
+    expect(studioBg3dModelRequestUrl("/vrm/hero.vrm", `sha256:${digest}`)).toBe(`/vrm/hero.vrm?sha256=${digest}`);
+    for (const unchanged of [
+      "https://cdn.example/model.glb?signed=fixture", `${url}?signed=fixture`, `${url}#preview`,
+      `/assets/studio/bundle-v2/models/${digest}.glb`, `/vrm/${digest}.vrm`, "/assets/3d/desk.webp",
+    ]) expect(studioBg3dModelRequestUrl(unchanged, digest)).toBe(unchanged);
+    expect(() => studioBg3dModelRequestUrl(url, "invalid")).toThrow(TypeError);
+    expect(() => studioBg3dModelRequestUrl(url, "A".repeat(64))).toThrow(TypeError);
+    expect(() => studioBg3dModelRequestUrl("/assets/3d/../desk.glb", digest)).toThrow(TypeError);
+  });
+
+  it("같은 경로의 새 모델은 이전 HTTP 캐시와 분리하고 구형 바이트는 계속 거부한다", async () => {
+    const base = catalogEntry("stage-pose-neutral");
+    const oldBytes = createMinimalGlbBuffer({ asset: { version: "2.0", generator: "old" } });
+    const newBytes = createMinimalGlbBuffer({ asset: { version: "2.0", generator: "new" } });
+    const entry = (buffer: ArrayBuffer) => ({
+      ...base, byteLength: buffer.byteLength, sha256: createHash("sha256").update(new Uint8Array(buffer)).digest("hex"),
+    });
+    const previous = entry(oldBytes);
+    const current = entry(newBytes);
+    const oldRequest = `${base.assetUrl}?sha256=${previous.sha256}`;
+    const newRequest = `${base.assetUrl}?sha256=${current.sha256}`;
+    const request = vi.fn<typeof fetch>(async input =>
+      new Response(String(input) === newRequest ? newBytes.slice(0) : oldBytes.slice(0)));
+    await expect(fetchStageActorEntryAsFile(previous, request)).resolves.toHaveProperty("size", oldBytes.byteLength);
+    await expect(fetchStageActorEntryAsFile(current, request)).resolves.toHaveProperty("size", newBytes.byteLength);
+    expect(request).toHaveBeenNthCalledWith(1, oldRequest);
+    expect(request).toHaveBeenNthCalledWith(2, newRequest);
+    expect(oldRequest).not.toBe(newRequest);
+    await expect(fetchStageActorEntryAsFile(current, async () => new Response(oldBytes.slice(0))))
+      .rejects.toThrow(/원본/);
   });
 });

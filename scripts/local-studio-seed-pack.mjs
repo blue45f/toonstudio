@@ -332,10 +332,15 @@ export function buildStudioSeedPackSql(recipe = buildStudioSeedPackRecipe(), { e
   record("creator_work", has("user", "creator_work"), () => `INSERT INTO public."creator_work" ("id", "userId", "title", "description", "cover", "tags", "format", "pages", "doc", "status", "views", "revision", "seriesId", "episodeNo", "createdAt", "updatedAt") VALUES\n  ${
     recipe.episodes.map((ep) => {
       const epSlices = recipe.cutSlices.filter((s) => s.episodeId === ep.id);
+      const pageId = `${ep.id}-page-1`;
       const doc = {
+        version: 2,
+        title: ep.title,
+        description: ep.description,
+        currentPageId: pageId,
         width: 800, packId: recipe.packId, artBibleId: recipe.artBible.id, totalCuts: ep.totalCuts,
         cutSlices: epSlices.map((s) => ({ id: s.id, cutStart: s.cutStart, cutEnd: s.cutEnd, assigneeUserId: s.assigneeUserId, status: s.status })),
-        pagesList: [{ id: `${ep.id}-page-1`, canvasH: 1280, elements: [], groups: [] }],
+        pagesList: [{ id: pageId, canvasW: 800, canvasH: 1280, bg: "#ffffff", bgGrad: null, elements: [], groups: [] }],
       };
       return `(${[sqlLiteral(ep.id), sqlLiteral(recipe.series.userId), sqlLiteral(ep.title), sqlLiteral(ep.description), sqlLiteral(ep.cover), sqlJsonb(["스튜디오분업", "로컬시드", ep.pipelinePhase]), "'cuttoon'", sqlJsonb([]), sqlJsonb(doc), sqlLiteral(ep.status), sqlLiteral(ep.views), "1", sqlLiteral(recipe.series.id), sqlLiteral(ep.episodeNo), ts, ts].join(", ")})`;
     }).join(",\n  ")
