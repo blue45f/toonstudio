@@ -44,9 +44,17 @@ test.describe("AI 기획·아이디어·콘티 고도화 워크플로우 (Deskto
       await page.getByTestId("ai-blueprint-open-studio-btn").click();
       await expect(page).toHaveURL(/\/studio\/p\/[^/]+\/story/u);
       const createdPath = new URL(page.url()).pathname;
+      const isReadyStoryRoute = (url: URL) => url.pathname === createdPath
+        && url.searchParams.get("view") === "script" && url.searchParams.has("uiMode");
+      const script = page.getByRole("textbox", { name: "대본", exact: true });
+      await expect(page).toHaveURL(isReadyStoryRoute);
+      await expect(script).toHaveValue(/일기장/u);
+      const savedScript = await script.inputValue();
 
-      await page.reload();
-      expect(new URL(page.url()).pathname).toBe(createdPath);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      // 대본 진입 옵션이 복원되기 전에 다른 화면으로 이동하면 WebKit에서 뒤늦은 URL 갱신과 경합한다.
+      await expect(page).toHaveURL(isReadyStoryRoute);
+      await expect(script).toHaveValue(savedScript);
 
       // 2) /story-lab: 서사 긴장도 진단 및 6컷 콘티 프로젝트 전환 카드
       await page.goto(`/story-lab?idea=${encodeURIComponent("심야 던전 카페")}`);
