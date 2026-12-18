@@ -149,8 +149,12 @@ export function StudioEditorOpeningCover() {
           </div>
         </div>
       )}
+      <div aria-hidden="true" data-studio-editor-opening-paper="true"
+        className="pointer-events-none absolute inset-x-0 bottom-16 top-11 grid place-items-center px-10 md:inset-x-12 md:bottom-8 md:top-[88px]">
+        <div className="aspect-[4/5] max-h-[75%] w-full max-w-sm rounded-2xl border border-line-strong bg-panel shadow-sm" />
+      </div>
       {/* 바로 그리기 잉크의 한 줄과 같은 자리·같은 크기(잉크가 걷혀도 글이 움직이지 않게). */}
-      <p role="status" className="absolute inset-x-0 top-1/2 m-0 px-6 text-center text-[0.9375rem] leading-normal text-fg-2 [word-break:keep-all]">
+      <p role="status" className="absolute inset-x-0 top-1/2 m-0 px-6 text-center text-[0.9375rem] leading-normal text-fg [word-break:keep-all]">
         {bt("원고를 여는 중", "Opening your draft")}
       </p>
       {phone ? <OpeningDockSkeleton /> : null}
