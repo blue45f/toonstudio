@@ -66,7 +66,9 @@ describe("StudioFeatureAtlasMenu — 6대 영역 × 24개 핵심 기능 아틀�
     expect(within(dialog).getAllByRole("link")).toHaveLength(24);
 
     // Escape 닫기 + 트리거 포커스 복원
-    fireEvent.keyDown(window, { key: "Escape" });
+    expect(trigger.hasAttribute("inert")).toBe(true);
+    fireEvent.keyDown(searchInput, { key: "Escape" });
+    expect(trigger.hasAttribute("inert")).toBe(false);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(trigger);

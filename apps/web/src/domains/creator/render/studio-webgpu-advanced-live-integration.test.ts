@@ -74,15 +74,21 @@ describe("Studio advanced WebGPU live-ink integration", () => {
     expect(page).toContain("preparedStroke: gpuStartPlan?.preparation");
     expect(page).toContain("direct: overlayCandidate && gpuStartPlan !== null");
     expect(page).toContain('webGpuBackendRef.current === "webgpu"');
-    expect(page).toContain("const direct =");
-    expect(page).toContain("|| liveInkOverlayStarted");
-    expect(page).toContain("|| wetInkOverlayStarted");
-    expect(page).toContain("|| gpuPin");
-    expect(page).toContain("|| dynamicBrushDirect");
     const liveSurfaceStart = page.slice(
       page.indexOf("function beginStudioDrawLiveSurfaces("),
       page.indexOf("function onStageDown("),
     );
+    expectInOrder(liveSurfaceStart, [
+      "const strokeSurfaceRoute = resolveStudioStrokeSurfaceRoute({",
+      "gpuAdmitted: gpuPin",
+      "liveInkAdmitted: liveInkOverlayStarted",
+      "wetInkAdmitted: wetInkOverlayStarted",
+      "dynamicAdmitted: dynamicBrushDirect",
+      "studioStrokeSurfaceRouteRef.current = strokeSurfaceRoute",
+      'const direct = strokeSurfaceRoute.kind !== "konva"',
+      "liveDraftDirectRef.current = direct",
+      'gpuLiveInkPinnedRef.current = strokeSurfaceRoute.kind === "gpu"',
+    ]);
     expect(liveSurfaceStart).toContain("overlayCandidate");
     expect(liveSurfaceStart).toContain("const selectedMedia = pinnedMedia ?? selectStudioLiveStrokeMedia(next, {");
     const mediaSelection = source("../live/studio-live-stroke-media-selection.ts");

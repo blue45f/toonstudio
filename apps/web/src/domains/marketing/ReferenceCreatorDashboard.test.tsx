@@ -104,7 +104,10 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(HERO_NAME);
     const bands = [...(root?.querySelectorAll("[data-home-band]") ?? [])].map((band) => band.getAttribute("data-home-band"));
     expect(bands).toEqual(["hero", "start", "try", "finale"]);
-    expect(root?.querySelectorAll("details, p")).toHaveLength(0);
+    expect(root?.querySelectorAll("details")).toHaveLength(0);
+    expect([...root?.querySelectorAll("p") ?? []].map((paragraph) => paragraph.textContent?.trim())).toEqual([
+      "베타 운영 중 · 지금은 결제 없음 · 1인 개발",
+    ]);
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["해보기", "연재"]);
     // 예전 장면 탭·재생 단추·증거 밴드는 남지 않는다.
     expect(screen.queryByRole("toolbar")).toBeNull();
@@ -155,9 +158,20 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
   it("홈은 원화 장면만 받고 영상은 읽지 않는다", async () => {
     const root = await dashboard();
     expect(root?.querySelectorAll("video, iframe")).toHaveLength(0);
-    const sources = [...(root?.querySelectorAll("img") ?? [])].map((image) => image.getAttribute("src") ?? "");
-    expect(sources.length).toBeGreaterThanOrEqual(5);
-    for (const src of sources) expect(src).toMatch(/^\/brand\//u);
+    const cover = root?.querySelector('[data-home-band="hero"] picture');
+    const artwork = [...root?.querySelectorAll("img") ?? []];
+    expect(artwork.filter((image) => cover?.contains(image))).toHaveLength(1);
+    expect(cover?.querySelector("img")?.getAttribute("src")).toMatch(/^data:image\/gif;/u);
+    const coverSources = [...cover?.querySelectorAll("source[srcset]") ?? []];
+    expect(coverSources).toHaveLength(2);
+    for (const source of coverSources) {
+      const candidates = source.getAttribute("srcset")?.split(",") ?? [];
+      expect(candidates).toHaveLength(3);
+      for (const candidate of candidates) expect(candidate.trim()).toMatch(/^\/brand\/.*\.webp \d+w$/u);
+    }
+    const sceneArtwork = artwork.filter((image) => !cover?.contains(image));
+    expect(sceneArtwork.length).toBeGreaterThanOrEqual(4);
+    for (const image of sceneArtwork) expect(image.getAttribute("src")).toMatch(/^\/brand\//u);
   });
 
   it("움직임을 허용하면 장면 컷과 유령 선이 움직이고, 줄이면 멈춘다", async () => {
@@ -192,7 +206,12 @@ describe("공개 홈 — 로그인한 사람의 이어서 하기 한 줄", () =>
     expect(listProjects).toHaveBeenCalledTimes(1);
     expect(document.querySelector("[data-now-card]")).toBeNull();
     const hero = screen.getByRole("region", { name: HERO_NAME });
-    expect(within(hero).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/create"]);
+    const heroLinks = within(hero).getAllByRole("link");
+    expect(heroLinks).toEqual([
+      within(hero).getByRole("link", { name: "그리기" }),
+      within(hero).getByRole("link", { name: "팀 협업·승인 시작" }),
+    ]);
+    expect(heroLinks.map((link) => link.getAttribute("href"))).toEqual(["/create", "/production"]);
   });
 
   it("이어 할 회차가 있으면 첫 화면에서 새 원고보다 먼저 이어 갈 회차를 지목한다", async () => {

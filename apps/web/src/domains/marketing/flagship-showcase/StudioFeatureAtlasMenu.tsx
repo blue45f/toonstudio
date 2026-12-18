@@ -47,12 +47,9 @@ export function StudioFeatureAtlasMenu({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
 
-  const closeAndRestoreFocus = useCallback(() => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  }, []);
+  const close = useCallback(() => setOpen(false), []);
 
-  useModalFocus(backdropRef, open, { onEscape: closeAndRestoreFocus });
+  useModalFocus(backdropRef, open, { onEscape: close, restoreFocusRef: triggerRef });
 
   useEffect(() => {
     if (!open) return;
@@ -99,7 +96,7 @@ export function StudioFeatureAtlasMenu({
             className="fsh-atlas-scrim"
             tabIndex={-1}
             aria-label={lang === "en" ? "Dismiss Feature Atlas" : "기능 아틀라스 배경 닫기"}
-            onClick={closeAndRestoreFocus}
+            onClick={close}
           />
           <div
             id={dialogId}
@@ -127,7 +124,7 @@ export function StudioFeatureAtlasMenu({
                 data-testid="feature-atlas-close"
                 className="fsh-btn"
                 aria-label={lang === "en" ? "Close Feature Atlas" : "기능 아틀라스 닫기"}
-                onClick={closeAndRestoreFocus}
+                onClick={close}
               >
                 <X size={16} strokeWidth={1.8} aria-hidden="true" />
                 <span>{lang === "en" ? "Close" : "닫기"}</span>
