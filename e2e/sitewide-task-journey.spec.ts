@@ -62,6 +62,14 @@ test("설정 타일은 주소·새로고침과 키보드 초점을 유지한다"
   await page.keyboard.press("Home");
   await expect(appearance).toBeFocused();
   await expect(page).toHaveURL(/project=keep&view=display/u);
+  await page.goBack();
+  await expect(data).toHaveAttribute("aria-selected", "true");
+  await expect(data).toBeFocused();
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("데이터");
+  await expect(page).toHaveURL(/project=keep&view=data/u);
+  await page.goForward();
+  await expect(appearance).toBeFocused();
+  await expect(appearance).toHaveAttribute("aria-selected", "true");
   await page.reload();
   await expect(appearance).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toHaveAccessibleName("화면");

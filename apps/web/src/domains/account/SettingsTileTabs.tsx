@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 
 import { siteTabId, siteTabPanelId } from "@/domains/legal/public/site-tabs";
@@ -25,6 +25,11 @@ export function SettingsTileTabs<T extends string>({
   readonly idPrefix: string;
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  useLayoutEffect(() => {
+    if (refs.current.some((node) => node === document.activeElement)) {
+      refs.current[tabs.findIndex((tab) => tab.id === value)]?.focus();
+    }
+  }, [tabs, value]);
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = tabs.length - 1;
     const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (index + 1) % tabs.length

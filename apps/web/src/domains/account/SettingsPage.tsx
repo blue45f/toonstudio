@@ -98,7 +98,7 @@ export function SettingsPage() {
     [],
   );
 
-  const { value: activeTab, select: selectTab, isMounted } = useSiteTabs({ ids: SETTINGS_TABS, fallback: "display", param: "view", serializeFallback: true });
+  const { value: activeTab, select: selectTab, isMounted } = useSiteTabs({ ids: SETTINGS_TABS, fallback: "display", param: "view", serializeFallback: true, pushHistory: true });
   const { openAnchor } = useSiteTabAnchors(SETTINGS_HASH_TABS, activeTab, selectTab);
   const [showAll, setShowAll] = useState(false);
   const [engineOpen, setEngineOpen] = useState(() => location.hash === "#settings-wasm64");
