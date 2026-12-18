@@ -1600,7 +1600,7 @@ async function main(): Promise<void> {
   const externalOrigin = process.env.TOONSPECTRUM_VERIFY_ORIGIN?.trim();
   const port = externalOrigin ? null : await findFreePort();
   const origin = externalOrigin ? `${externalOrigin.replace(/\/+$/, "")}/` : `http://127.0.0.1:${port}/`;
-  const studioUrl = `${origin}studio`;
+  const studioUrl = new URL("studio/canvas?startTool=draw", origin).href;
   const server: ChildProcess | null = port === null
     ? null
     : spawnVitePreview({ port, runner: "node-vite-bin", logPath: join(OUTPUT_DIR, "preview.log") });
