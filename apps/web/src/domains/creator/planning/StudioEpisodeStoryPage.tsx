@@ -120,7 +120,7 @@ export function StudioEpisodeStoryPage({
     <section aria-label="이야기 짜기" className="space-y-4 text-fg">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-4 sm:p-5">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-fg">이야기 짜기</h1>
+          <h2 className="text-lg font-semibold tracking-tight text-fg">이야기 짜기</h2>
           <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             회차마다 줄거리를 짧게 적어 두면 콘티를 짤 때 길을 잃지 않아요. 대본·컷 아틀리에를 열면 마인드맵, 대본·손그림 콘티 분석, 장면별 프롬프트와 이미지 생성·채색·무비까지 한곳에서 이어져요.
           </p>
@@ -192,7 +192,7 @@ export function StudioEpisodeStoryPage({
           className="space-y-3 rounded-xl border border-line bg-panel p-4"
         >
           <div className="space-y-1 border-b border-line pb-3">
-            <h2 className="text-sm font-semibold text-fg">{arc.title} — 시즌 흐름</h2>
+            <h3 className="text-sm font-semibold text-fg">{arc.title} — 시즌 흐름</h3>
             <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
               {arc.goal || "이번 시즌에 이루고 싶은 것을 한 줄로 적어 보세요."}
             </p>
@@ -401,7 +401,7 @@ function EpisodeSynopsisEditor({
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-        <h2 className="text-base font-semibold tabular-nums text-fg">{plan.episodeNumber}화 줄거리</h2>
+        <h3 className="text-base font-semibold tabular-nums text-fg">{plan.episodeNumber}화 줄거리</h3>
         {beats && beats.length > 0 && (
           <button
             type="button"
@@ -418,7 +418,7 @@ function EpisodeSynopsisEditor({
           aria-label="독자 반응 기획 메모"
           className="rounded-xl border border-line bg-card p-3.5 shadow-[inset_2px_0_0_var(--color-accent)]"
         >
-          <h3 className="text-xs font-semibold text-accent">이전 회차 독자 반응 메모</h3>
+          <h4 className="text-xs font-semibold text-accent">이전 회차 독자 반응 메모</h4>
           <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-fg-2">
             {plan.readerReactionMemo}
           </p>
@@ -492,7 +492,7 @@ function EpisodeSynopsisEditor({
         className="space-y-3 rounded-xl border border-line bg-card/55 p-3.5"
       >
         <div>
-          <h3 className="text-sm font-semibold text-fg">다음 전개 제안</h3>
+          <h4 className="text-sm font-semibold text-fg">다음 전개 제안</h4>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             제안은 선택지예요. 마음에 드는 것만 핵심 사건에 넣고, 나머지는 무시해도 저장할 수 있어요.
           </p>
