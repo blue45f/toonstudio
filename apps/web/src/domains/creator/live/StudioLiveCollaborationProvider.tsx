@@ -722,9 +722,8 @@ export function StudioLiveCollaborationProvider({
           });
           await crdtBinding.start();
           if (cancelled) return;
-          if (!crdtBinding.recoveryRequired && crdtDocument) {
-            // 섀도우 검증 (HOST_INSERTION_SPEC 3의 1단계): 병합 코어를 CRDT 변경과
-            // 병행 실행해 해시를 대조한다. 진단 전용이라 실패해도 세션은 계속된다.
+          if (import.meta.env.VITE_STUDIO_STROKE_MERGE_SHADOW === "1" && !crdtBinding.recoveryRequired && crdtDocument) {
+            // 개발 진단에서만 문서 전체를 두 번 해시한다. 정본 동기화·저장·복구에는 사용하지 않는다.
             try {
               const shadowModule = await import("./merge/stroke-merge-shadow-adapter");
               if (!cancelled && crdtDocument) {

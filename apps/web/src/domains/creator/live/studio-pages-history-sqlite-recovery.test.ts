@@ -132,6 +132,32 @@ describe("Studio pages history SQLite recovery", () => {
     expect(await reopened.readLatestPayload()).toEqual(new Uint8Array([11]));
   });
 
+  it("rejects a changed previously validated payload even with the same sequence and row CRC", async () => {
+    const database = await openMemoryDatabase();
+    const recovery = createStudioPagesHistorySqliteRecovery({ database, identity: IDENTITY });
+    await recovery.acquireWriter({ ownerId: "writer-a" });
+    const write = (id: string, value: number) => recovery.appendCommand({
+      id,
+      revision: value,
+      pageId: "page-sqlite",
+      payload: new Uint8Array([value]),
+    });
+    await write("first", 1);
+    await write("second", 2);
+
+    const projectId = `history:${IDENTITY.documentId}`;
+    const [cached] = await database.listJournalEntries(projectId);
+    const parsed = JSON.parse(cached!.payload) as { payloadBase64: string };
+    parsed.payloadBase64 = "Ag==";
+    await database.appendJournalEntry(projectId, { ...cached!, payload: JSON.stringify(parsed) });
+
+    expect(await write("replacement", 3)).toMatchObject({ sequence: 1 });
+    await recovery.releaseWriter();
+    const reopened = createStudioPagesHistorySqliteRecovery({ database, identity: IDENTITY });
+    expect((await reopened.scanLatest()).entries.map(({ id }) => id)).toEqual(["replacement"]);
+    expect(await reopened.readLatestPayload()).toEqual(new Uint8Array([3]));
+  });
+
   it("is the product default and restores the verified undo frontier on reopen", async () => {
     const database = await openMemoryDatabase();
     const first = await createDefaultStudioPagesHistoryDurableRuntime({

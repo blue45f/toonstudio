@@ -239,7 +239,11 @@ describe("StudioPage page-composite filter integration boundary", () => {
     expect(text).toContain("pagesHiRef.current !== historyIndex");
     expect(text).toContain("currentPageIdRef.current !== pageId");
     expect(text).toContain("!canApplyStudioMutation(mutationTicket)");
-    expect(text.indexOf("await rasterRuntime.renderStudioEditableRasterCopy")).toBeLessThan(
+    expect(text).toContain("await rasterRuntime.prepareAndRenderStudioEditableRasterCopy(");
+    expect(text).toContain("prepareStudioVectorReferenceExport,");
+    expect(text).toContain("renderPreparedStudioVectorReference,");
+    expect(text).not.toContain("rasterRuntime.planStudioEditableRasterCopy");
+    expect(text.indexOf("await rasterRuntime.prepareAndRenderStudioEditableRasterCopy")).toBeLessThan(
       text.indexOf("pagesHiRef.current !== historyIndex"),
     );
   });

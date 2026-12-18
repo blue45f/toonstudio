@@ -1,6 +1,7 @@
 import { fromUint8Array, toUint8Array } from "js-base64";
 
 import { calculateStudioCrc32 } from "../studio-crc32";
+import { createStudioSqliteValidationCache } from "./pages-history-sqlite-validation-cache";
 
 import type { StudioLocalDatabase } from "./local-database";
 import type {
@@ -218,6 +219,7 @@ export class StudioPagesHistorySqliteRecovery implements StudioPagesHistoryRecov
   readonly #now: () => number;
   readonly #closeDatabaseOnAbort: boolean;
   readonly #lockManager: StudioPagesHistorySqliteRecoveryOptions["lockManager"];
+  readonly #validationCache = createStudioSqliteValidationCache<ValidatedSqliteHistoryEntry>();
   #lease: StudioOpfsRecoveryWriterLease | null = null;
   #lastPayload: Uint8Array | null = null;
   #aborted = false;
@@ -273,7 +275,19 @@ export class StudioPagesHistorySqliteRecovery implements StudioPagesHistoryRecov
     }
   }
 
-  async #validatedFrontier(): Promise<{
+  #validateRow(
+    row: { readonly seq: number; readonly payload: string; readonly crc32: number },
+    slot: "a" | "b" | null,
+    useCache: boolean,
+  ): ValidatedSqliteHistoryEntry | null {
+    const { seq, payload, crc32 } = row;
+    const parse = () => parseStoredEntry(payload, crc32, this.#identity, slot);
+    return useCache
+      ? this.#validationCache.read(`${slot ?? "journal"}:${seq}`, payload, crc32, parse, (entry) => entry.payload.byteLength)
+      : parse();
+  }
+
+  async #validatedFrontier(useCache = false): Promise<{
     readonly entries: readonly ValidatedSqliteHistoryEntry[];
     readonly ignoredSlots: readonly ("a" | "b")[];
   }> {
@@ -282,7 +296,7 @@ export class StudioPagesHistorySqliteRecovery implements StudioPagesHistoryRecov
     const validSnapshots: ValidatedSqliteHistoryEntry[] = [];
     for (const row of snapshots) {
       const slot = row.slot === 0 ? "a" : "b";
-      const parsed = parseStoredEntry(row.payload, row.crc32, this.#identity, slot);
+      const parsed = this.#validateRow(row, slot, useCache);
       if (parsed?.stored.kind === "checkpoint" && parsed.stored.sequence === row.seq) {
         validSnapshots.push(parsed);
       } else {
@@ -297,7 +311,7 @@ export class StudioPagesHistorySqliteRecovery implements StudioPagesHistoryRecov
     for (const row of rows) {
       // A verified snapshot is the recovery frontier; older payloads cannot participate.
       if (checkpoint && row.seq <= checkpoint.stored.sequence) continue;
-      const parsed = parseStoredEntry(row.payload, row.crc32, this.#identity, null);
+      const parsed = this.#validateRow(row, null, useCache);
       if (parsed && parsed.stored.sequence === row.seq) parsedRows.set(row.seq, parsed);
     }
     if (!checkpoint) {
@@ -401,7 +415,7 @@ export class StudioPagesHistorySqliteRecovery implements StudioPagesHistoryRecov
         );
         this.#lease = lease;
       }
-      const frontier = await this.#validatedFrontier();
+      const frontier = await this.#validatedFrontier(true);
       const sequence = (frontier.entries.at(-1)?.stored.sequence ?? 0) + 1;
       const payloadCrc32 = calculateStudioCrc32(bytes);
       const stored: StoredSqliteHistoryEntry = Object.freeze({
@@ -492,7 +506,10 @@ export class StudioPagesHistorySqliteRecovery implements StudioPagesHistoryRecov
       });
     }
     // 디스크 해제가 성공하기 전까지 close/retry가 사용할 소유 증거를 보존한다.
-    if (this.#lease === lease) this.#lease = null;
+    if (this.#lease === lease) {
+      this.#lease = null;
+      this.#validationCache.clear();
+    }
   }
 
   async abort(): Promise<void> {
