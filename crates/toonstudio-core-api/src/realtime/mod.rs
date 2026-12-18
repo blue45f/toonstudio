@@ -21,7 +21,9 @@ use crate::http_types::{HttpRequest, HttpResponse};
 use crate::routes::studio_strokes_tsh1::StudioStrokeTsh1Service;
 use crate::security_middleware::{apply_security_headers, ApiError};
 use sio::server::RealtimeHub;
-use sio::transport::{handle_eio_polling_request, run_websocket_session_with_strokes, WsStrokeSessionDeps};
+use sio::transport::{
+    handle_eio_polling_request, run_websocket_session_with_strokes, WsStrokeSessionDeps,
+};
 use tscr_stroke_stream::STUDIO_STROKES_WS_PATH;
 use ws::handshake::{format_ws_switching_protocols, validate_ws_upgrade_request};
 
@@ -63,11 +65,17 @@ pub fn handle_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> Http
     handle_eio_polling_request(hub, req)
 }
 
+pub(crate) fn is_raw_stroke_websocket(req: &HttpRequest) -> bool {
+    req.normalized_lower_path == STUDIO_STROKES_WS_PATH || req.query_first("stream") == Some("tscr")
+}
+
 pub struct WsUpgradeContext<'a> {
     pub config: &'a ServerConfig,
     pub request_id: &'a str,
     pub stop: &'a Arc<AtomicBool>,
     pub active_ws: &'a Arc<AtomicUsize>,
+    pub creator_state: &'a crate::routes::creator_studio_store::CreatorStudioState,
+    pub stroke_user: Option<&'a str>,
     pub stroke_tsh1: Option<&'a StudioStrokeTsh1Service>,
     pub realtime_plane: Option<&'a RealtimeDataPlaneState>,
 }
@@ -114,6 +122,34 @@ pub fn handle_websocket_upgrade(
         }
     };
 
+    let is_raw_tscr_ws = is_raw_stroke_websocket(req);
+    let raw_tscr_room = if is_raw_tscr_ws {
+        let authorized = req
+            .query_first("roomId")
+            .or_else(|| req.query_first("workId"))
+            .map(str::trim)
+            .filter(|room| !room.is_empty() && room.len() <= 160)
+            .zip(ws_ctx.stroke_user)
+            .filter(|(room, user)| {
+                crate::routes::studio_stroke_access::require_access(
+                    ws_ctx.creator_state,
+                    user,
+                    room,
+                    false,
+                )
+                .is_ok()
+            });
+        let Some((room, user)) = authorized else {
+            let _ = stream.write_all(
+                b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            );
+            return;
+        };
+        Some((room.to_owned(), user.to_owned()))
+    } else {
+        None
+    };
+
     if active_ws.fetch_add(1, Ordering::SeqCst) >= MAX_NATIVE_WS_CONNECTIONS {
         active_ws.fetch_sub(1, Ordering::SeqCst);
         let _ = stream.write_all(
@@ -127,26 +163,6 @@ pub fn handle_websocket_upgrade(
         active_ws.fetch_sub(1, Ordering::SeqCst);
         return;
     }
-
-    let is_raw_tscr_ws = req.normalized_lower_path == STUDIO_STROKES_WS_PATH
-        || req.query_first("stream") == Some("tscr");
-    let raw_tscr_room = if is_raw_tscr_ws {
-        req.query_first("roomId")
-            .or_else(|| req.query_first("workId"))
-            .map(str::trim)
-            .filter(|s| !s.is_empty() && s.len() <= 160)
-            .map(|room| {
-                let actor = req
-                    .query_first("actorId")
-                    .map(str::trim)
-                    .filter(|a| !a.is_empty() && a.len() <= 160)
-                    .unwrap_or("ws-peer")
-                    .to_string();
-                (room.to_string(), actor)
-            })
-    } else {
-        None
-    };
 
     let is_eio = !is_raw_tscr_ws
         && (req.query.contains_key("EIO")
@@ -170,6 +186,7 @@ pub fn handle_websocket_upgrade(
         Arc::clone(active_ws),
         WsStrokeSessionDeps {
             raw_tscr_room,
+            creator_state: Some(ws_ctx.creator_state),
             stroke_tsh1: ws_ctx.stroke_tsh1,
             realtime_plane: ws_ctx.realtime_plane,
         },

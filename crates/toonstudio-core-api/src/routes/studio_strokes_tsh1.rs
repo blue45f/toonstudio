@@ -95,7 +95,7 @@ impl StudioStrokeTsh1Service {
     }
 
     fn scoped_domain_key(room_id: &str, domain_id: &str) -> String {
-        format!("{room_id}::{domain_id}")
+        format!("{}:{room_id}{domain_id}", room_id.len())
     }
 
     /// 순수 바이너리 WebSocket(`TSCR` 내부 `TSHB`·`TSHT`) 프레임을 WAL 및 16-샤드 CRDT에 즉시 반영한다.
@@ -106,43 +106,101 @@ impl StudioStrokeTsh1Service {
         wire_bytes: &[u8],
         realtime_plane: Option<&RealtimeDataPlaneState>,
     ) -> Result<(), String> {
+        if wire_bytes.len() > MAX_TSH1_WIRE_BODY_BYTES {
+            return Err("stroke frame exceeds limit".into());
+        }
         let wall_ms = unix_timestamp_ms();
         if wire_bytes.len() >= 36 && wire_bytes[0..4] == TSHT_WIRE_MAGIC {
             let t = verify_and_decode_tsht_tombstone_wire(wire_bytes).map_err(str::to_string)?;
             let scoped = Self::scoped_domain_key(room_id, t.material_domain_id);
             {
                 let mut wal = self.wal_store.lock().map_err(|_| "WAL lock".to_string())?;
-                wal.append_tombstone(&scoped, t.fencing_epoch, t.hlc_packed, t.actor_id, t.stroke_id).map_err(|e| e.to_string())?;
-                if let Some(p) = self.wal_path.as_deref() { wal.flush_to_file(p).map_err(|e| e.to_string())?; }
+                wal.append_tombstone(
+                    &scoped,
+                    t.fencing_epoch,
+                    t.hlc_packed,
+                    t.actor_id,
+                    t.stroke_id,
+                )
+                .map_err(|e| e.to_string())?;
+                if let Some(p) = self.wal_path.as_deref() {
+                    wal.flush_to_file(p).map_err(|e| e.to_string())?;
+                }
             }
-            let ts = HlcTimestamp { packed: t.hlc_packed, actor_id: t.actor_id };
-            let op = HlcStrokeChunkOp { stroke_id: t.stroke_id.to_string(), material_domain_id: t.material_domain_id.to_string(), layer_kind: LayerDomainKind::Coloring, fencing_epoch: t.fencing_epoch, creation_hlc: ts, mutation_hlc: ts, payload_leb128: None };
+            let ts = HlcTimestamp {
+                packed: t.hlc_packed,
+                actor_id: t.actor_id,
+            };
+            let op = HlcStrokeChunkOp {
+                stroke_id: t.stroke_id.to_string(),
+                material_domain_id: t.material_domain_id.to_string(),
+                layer_kind: LayerDomainKind::Coloring,
+                fencing_epoch: t.fencing_epoch,
+                creation_hlc: ts,
+                mutation_hlc: ts,
+                payload_leb128: None,
+            };
             if let Ok(mut shard) = self.room_shards[Self::room_shard_index(room_id)].lock() {
-                let room = shard.entry(room_id.to_string()).or_insert_with(|| CrdtRoomState::new(1));
-                let _ = room.kernel.apply_remote_stroke_batch(std::slice::from_ref(&op), wall_ms);
+                let room = shard
+                    .entry(room_id.to_string())
+                    .or_insert_with(|| CrdtRoomState::new(1));
+                let _ = room
+                    .kernel
+                    .apply_remote_stroke_batch(std::slice::from_ref(&op), wall_ms);
                 room.state_version += 1;
             }
-            if let Some(p) = realtime_plane { let _ = p.mirror_stroke_ops(room_id, std::slice::from_ref(&op), wall_ms); }
+            if let Some(p) = realtime_plane {
+                let _ = p.mirror_stroke_ops(room_id, std::slice::from_ref(&op), wall_ms);
+            }
         } else if wire_bytes.len() >= 16 && wire_bytes[0..4] == TSHB_WIRE_MAGIC {
-            let (_, entries) = verify_and_decode_tshb_wire_batch(wire_bytes).map_err(str::to_string)?;
+            let (_, entries) =
+                verify_and_decode_tshb_wire_batch(wire_bytes).map_err(str::to_string)?;
             let mut scoped_keys = Vec::with_capacity(entries.len());
             let mut sids = Vec::with_capacity(entries.len());
             for e in &entries {
-                let dom = if e.material_domain_id.is_empty() { default_domain } else { e.material_domain_id };
+                let dom = if e.material_domain_id.is_empty() {
+                    default_domain
+                } else {
+                    e.material_domain_id
+                };
                 scoped_keys.push(Self::scoped_domain_key(room_id, dom));
-                sids.push(if e.stroke_id.is_empty() { derive_tsh1_stroke_id(&e.header) } else { e.stroke_id.to_string() });
+                sids.push(if e.stroke_id.is_empty() {
+                    derive_tsh1_stroke_id(&e.header)
+                } else {
+                    e.stroke_id.to_string()
+                });
             }
             {
                 let mut wal = self.wal_store.lock().map_err(|_| "WAL lock".to_string())?;
-                let items: Vec<HlcStrokeBatchItem<'_>> = entries.iter().enumerate().map(|(i, e)| HlcStrokeBatchItem { material_domain_id: scoped_keys[i].as_str(), fencing_epoch: e.fencing_epoch, stroke_id: sids[i].as_str(), tsh1_frame: e.tsh1_bytes }).collect();
+                let items: Vec<HlcStrokeBatchItem<'_>> = entries
+                    .iter()
+                    .enumerate()
+                    .map(|(i, e)| HlcStrokeBatchItem {
+                        material_domain_id: scoped_keys[i].as_str(),
+                        fencing_epoch: e.fencing_epoch,
+                        stroke_id: sids[i].as_str(),
+                        tsh1_frame: e.tsh1_bytes,
+                    })
+                    .collect();
                 wal.append_tsh1_batch(&items).map_err(|e| e.to_string())?;
-                if let Some(p) = self.wal_path.as_deref() { wal.flush_to_file(p).map_err(|e| e.to_string())?; }
+                if let Some(p) = self.wal_path.as_deref() {
+                    wal.flush_to_file(p).map_err(|e| e.to_string())?;
+                }
             }
             if let Ok(mut shard) = self.room_shards[Self::room_shard_index(room_id)].lock() {
-                let room = shard.entry(room_id.to_string()).or_insert_with(|| CrdtRoomState::new(1));
-                let _ = room.kernel.ingest_binary_tshb_batch(default_domain, LayerDomainKind::Coloring, wire_bytes, wall_ms);
+                let room = shard
+                    .entry(room_id.to_string())
+                    .or_insert_with(|| CrdtRoomState::new(1));
+                let _ = room.kernel.ingest_binary_tshb_batch(
+                    default_domain,
+                    LayerDomainKind::Coloring,
+                    wire_bytes,
+                    wall_ms,
+                );
                 room.state_version += 1;
             }
+        } else {
+            return Err("unsupported stroke frame".into());
         }
         Ok(())
     }
@@ -154,14 +212,33 @@ pub fn handle(
     service: &StudioStrokeTsh1Service,
     realtime_plane: Option<&RealtimeDataPlaneState>,
     realtime_hub: Option<&RealtimeHub>,
+    creator_state: &super::creator_studio_store::CreatorStudioState,
 ) -> Result<Option<HttpResponse>, ApiError> {
     if req.path != STROKE_API_PATH {
         return Ok(None);
     }
+    if matches!(
+        req.method,
+        HttpMethod::Get | HttpMethod::Post | HttpMethod::Delete
+    ) {
+        let uid = require_authenticated_user(ctx)?;
+        let (room_id, _) = resolve_room_and_domain(req)?;
+        super::studio_stroke_access::require_access(
+            creator_state,
+            uid,
+            &room_id,
+            req.method != HttpMethod::Get,
+        )?;
+    }
     match req.method {
-        HttpMethod::Post => post_strokes(req, ctx, service, realtime_plane, realtime_hub).map(Some),
+        HttpMethod::Post => {
+            post_strokes(req, service, realtime_plane, realtime_hub, creator_state).map(Some)
+        }
         HttpMethod::Get => get_strokes(req, ctx, service).map(Some),
-        HttpMethod::Delete => delete_stroke_tombstone(req, ctx, service, realtime_plane, realtime_hub).map(Some),
+        HttpMethod::Delete => {
+            delete_stroke_tombstone(req, service, realtime_plane, realtime_hub, creator_state)
+                .map(Some)
+        }
         _ => Ok(None),
     }
 }
@@ -269,12 +346,11 @@ struct PreparedStrokeEntry {
 
 fn post_strokes(
     req: &HttpRequest,
-    ctx: &RequestContext,
     service: &StudioStrokeTsh1Service,
     realtime_plane: Option<&RealtimeDataPlaneState>,
     realtime_hub: Option<&RealtimeHub>,
+    creator_state: &super::creator_studio_store::CreatorStudioState,
 ) -> Result<HttpResponse, ApiError> {
-    let uid = require_authenticated_user(ctx)?;
     if req.body.len() > MAX_TSH1_WIRE_BODY_BYTES {
         return Err(ApiError::new(
             413,
@@ -304,67 +380,67 @@ fn post_strokes(
     }
 
     let body_bytes = req.body.as_ref();
-    let (wire_format, prepared): (&'static str, Vec<PreparedStrokeEntry>) =
-        if body_bytes[0..4] == TSHB_WIRE_MAGIC {
-            let (_flags, entries) =
-                verify_and_decode_tshb_wire_batch(body_bytes).map_err(ApiError::bad_request)?;
-            let mut list = Vec::with_capacity(entries.len());
-            for entry in entries {
-                let raw_dom = if entry.material_domain_id.is_empty() {
-                    default_domain.as_str()
-                } else {
-                    if !is_valid_identifier(entry.material_domain_id, 160) {
-                        return Err(ApiError::bad_request(
-                            "TSHB 엔트리 내 materialDomainId 형식이 올바르지 않아요.",
-                        ));
-                    }
-                    entry.material_domain_id
-                };
-                let sid = if entry.stroke_id.is_empty() {
-                    derive_tsh1_stroke_id(&entry.header)
-                } else {
-                    if !is_valid_identifier(entry.stroke_id, 160) {
-                        return Err(ApiError::bad_request(
-                            "TSHB 엔트리 내 strokeId 형식이 올바르지 않아요.",
-                        ));
-                    }
-                    entry.stroke_id.to_string()
-                };
-                list.push(PreparedStrokeEntry {
-                    scoped_domain: StudioStrokeTsh1Service::scoped_domain_key(&room_id, raw_dom),
-                    raw_domain: raw_dom.to_string(),
-                    stroke_id: sid,
-                    fencing_epoch: entry.fencing_epoch,
-                    hlc_packed: entry.header.hlc_packed,
-                    actor_id: entry.header.actor_id,
-                    tsh1_bytes: entry.tsh1_bytes.to_vec(),
-                });
-            }
-            ("tshb", list)
-        } else if body_bytes.len() >= 28 && body_bytes[0..4] == TSH1_WIRE_MAGIC {
-            let header = verify_and_parse_tsh1_wire(body_bytes).map_err(ApiError::bad_request)?;
-            let sid = explicit_stroke_id
-                .map(str::to_string)
-                .unwrap_or_else(|| derive_tsh1_stroke_id(&header));
-            let scoped_domain =
-                StudioStrokeTsh1Service::scoped_domain_key(&room_id, &default_domain);
-            (
-                "tsh1",
-                vec![PreparedStrokeEntry {
-                    scoped_domain,
-                    raw_domain: default_domain.clone(),
-                    stroke_id: sid,
-                    fencing_epoch: default_epoch,
-                    hlc_packed: header.hlc_packed,
-                    actor_id: header.actor_id,
-                    tsh1_bytes: body_bytes.to_vec(),
-                }],
-            )
-        } else {
-            return Err(ApiError::bad_request(
-                "지원하지 않는 바이너리 스트로크 매직 헤더예요 (TSH1 또는 TSHB 필요).",
-            ));
-        };
+    let (wire_format, prepared): (&'static str, Vec<PreparedStrokeEntry>) = if body_bytes[0..4]
+        == TSHB_WIRE_MAGIC
+    {
+        let (_flags, entries) =
+            verify_and_decode_tshb_wire_batch(body_bytes).map_err(ApiError::bad_request)?;
+        let mut list = Vec::with_capacity(entries.len());
+        for entry in entries {
+            let raw_dom = if entry.material_domain_id.is_empty() {
+                default_domain.as_str()
+            } else {
+                if !is_valid_identifier(entry.material_domain_id, 160) {
+                    return Err(ApiError::bad_request(
+                        "TSHB 엔트리 내 materialDomainId 형식이 올바르지 않아요.",
+                    ));
+                }
+                entry.material_domain_id
+            };
+            let sid = if entry.stroke_id.is_empty() {
+                derive_tsh1_stroke_id(&entry.header)
+            } else {
+                if !is_valid_identifier(entry.stroke_id, 160) {
+                    return Err(ApiError::bad_request(
+                        "TSHB 엔트리 내 strokeId 형식이 올바르지 않아요.",
+                    ));
+                }
+                entry.stroke_id.to_string()
+            };
+            list.push(PreparedStrokeEntry {
+                scoped_domain: StudioStrokeTsh1Service::scoped_domain_key(&room_id, raw_dom),
+                raw_domain: raw_dom.to_string(),
+                stroke_id: sid,
+                fencing_epoch: entry.fencing_epoch,
+                hlc_packed: entry.header.hlc_packed,
+                actor_id: entry.header.actor_id,
+                tsh1_bytes: entry.tsh1_bytes.to_vec(),
+            });
+        }
+        ("tshb", list)
+    } else if body_bytes.len() >= 28 && body_bytes[0..4] == TSH1_WIRE_MAGIC {
+        let header = verify_and_parse_tsh1_wire(body_bytes).map_err(ApiError::bad_request)?;
+        let sid = explicit_stroke_id
+            .map(str::to_string)
+            .unwrap_or_else(|| derive_tsh1_stroke_id(&header));
+        let scoped_domain = StudioStrokeTsh1Service::scoped_domain_key(&room_id, &default_domain);
+        (
+            "tsh1",
+            vec![PreparedStrokeEntry {
+                scoped_domain,
+                raw_domain: default_domain.clone(),
+                stroke_id: sid,
+                fencing_epoch: default_epoch,
+                hlc_packed: header.hlc_packed,
+                actor_id: header.actor_id,
+                tsh1_bytes: body_bytes.to_vec(),
+            }],
+        )
+    } else {
+        return Err(ApiError::bad_request(
+            "지원하지 않는 바이너리 스트로크 매직 헤더예요 (TSH1 또는 TSHB 필요).",
+        ));
+    };
 
     // 1) toonstudio-rust-db HlcStrokeWalStore 원자 그룹 커밋 + 증분 디스크 플러시
     let (total_samples, committed_wal_records, ordered_domain_count) = {
@@ -435,7 +511,10 @@ fn post_strokes(
                     .or_insert(p.hlc_packed);
             }
         }
-        (room.state_version, room.kernel.canonical_state_digest_fnv1a64())
+        (
+            room.state_version,
+            room.kernel.canonical_state_digest_fnv1a64(),
+        )
     };
 
     // 3) RealtimeDataPlaneState 인메모리 미러링 + WebSocket TSCR 실시간 바이너리 브로드캐스트
@@ -445,7 +524,14 @@ fn post_strokes(
         }
     }
     let broadcast_peers = realtime_hub
-        .and_then(|hub| wrap_stroke_wire_in_tscr_envelope(body_bytes).ok().map(|tscr| hub.fanout_external_tscr_stroke(&room_id, uid, &tscr, None)))
+        .and_then(|hub| {
+            wrap_stroke_wire_in_tscr_envelope(body_bytes)
+                .ok()
+                .map(|tscr| {
+                    hub.stroke_stream
+                        .fanout_raw_ws_tscr(&room_id, &tscr, None, creator_state)
+                })
+        })
         .unwrap_or(0);
 
     Ok(private_json(
@@ -534,12 +620,11 @@ fn get_strokes(
 
 fn delete_stroke_tombstone(
     req: &HttpRequest,
-    ctx: &RequestContext,
     service: &StudioStrokeTsh1Service,
     realtime_plane: Option<&RealtimeDataPlaneState>,
     realtime_hub: Option<&RealtimeHub>,
+    creator_state: &super::creator_studio_store::CreatorStudioState,
 ) -> Result<HttpResponse, ApiError> {
-    let uid = require_authenticated_user(ctx)?;
     let (room_id, domain_id) = resolve_room_and_domain(req)?;
     let stroke_id = req
         .query_first("strokeId")
@@ -560,8 +645,14 @@ fn delete_stroke_tombstone(
             .wal_store
             .lock()
             .map_err(|_| internal_wal_err("stroke WAL lock poisoned"))?;
-        wal.append_tombstone(&scoped_domain, fencing_epoch, hlc_packed, actor_id, stroke_id)
-            .map_err(|e| ApiError::bad_request(&e.to_string()))?;
+        wal.append_tombstone(
+            &scoped_domain,
+            fencing_epoch,
+            hlc_packed,
+            actor_id,
+            stroke_id,
+        )
+        .map_err(|e| ApiError::bad_request(&e.to_string()))?;
         if let Some(path) = service.wal_path.as_deref() {
             wal.flush_to_file(path)
                 .map_err(|e| internal_wal_err(&e.to_string()))?;
@@ -606,10 +697,20 @@ fn delete_stroke_tombstone(
     }
     let broadcast_peers = realtime_hub
         .and_then(|hub| {
-            encode_tsht_tombstone_wire(0, fencing_epoch, hlc_packed, actor_id, &domain_id, stroke_id)
-                .ok()
-                .and_then(|tsht| wrap_stroke_wire_in_tscr_envelope(&tsht).ok())
-                .map(|tscr| hub.fanout_external_tscr_stroke(&room_id, uid, &tscr, None))
+            encode_tsht_tombstone_wire(
+                0,
+                fencing_epoch,
+                hlc_packed,
+                actor_id,
+                &domain_id,
+                stroke_id,
+            )
+            .ok()
+            .and_then(|tsht| wrap_stroke_wire_in_tscr_envelope(&tsht).ok())
+            .map(|tscr| {
+                hub.stroke_stream
+                    .fanout_raw_ws_tscr(&room_id, &tscr, None, creator_state)
+            })
         })
         .unwrap_or(0);
 
@@ -629,148 +730,5 @@ fn delete_stroke_tombstone(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use bytes::Bytes;
-    use studio_crdt_sync_kernel::encode_raw_tsh1_frame;
-
-    use crate::aes_gcm::sign_session_jwt;
-    use crate::config::ServerConfig;
-    use crate::crypto::unix_timestamp_ms;
-    use crate::http_types::{parse_request_target, ResponseBody};
-    use crate::routes::{dispatch_request, CoreState};
-
-    fn authed_request(
-        method: HttpMethod,
-        target: &str,
-        body: Vec<u8>,
-        state: &CoreState,
-    ) -> HttpRequest {
-        let (path, normalized_lower_path, raw_query, query) = parse_request_target(target);
-        let now_ms = unix_timestamp_ms();
-        let token = sign_session_jwt("demo-artist-01", 1, &state.config.auth_session_secret, now_ms);
-        let mut headers = vec![
-            ("x-user-id".to_string(), token),
-            ("content-type".to_string(), "application/octet-stream".to_string()),
-        ];
-        if method.is_csrf_protected() {
-            headers.push(("origin".to_string(), "http://localhost:5173".to_string()));
-        }
-        HttpRequest {
-            method,
-            raw_target: target.to_string(),
-            path,
-            normalized_lower_path,
-            raw_query,
-            query,
-            headers,
-            body: Bytes::from(body),
-        }
-    }
-
-    fn response_bytes(res: HttpResponse) -> Vec<u8> {
-        match res.body {
-            ResponseBody::Bytes(b) => b.to_vec(),
-            _ => Vec::new(),
-        }
-    }
-
-    #[test]
-    fn live_http_tshb_batch_ingest_orders_domain_replays_binary_and_tombstones_undo() {
-        let config = ServerConfig::from_env_map(|_| None).unwrap();
-        let state = CoreState::new(config);
-
-        // 미인증 요청은 401로 차단
-        let (p, lp, rq, q) = parse_request_target("/api/studio/strokes/tsh1?roomId=work-live-1");
-        let unauthed = HttpRequest {
-            method: HttpMethod::Get,
-            raw_target: "/api/studio/strokes/tsh1?roomId=work-live-1".into(),
-            path: p,
-            normalized_lower_path: lp,
-            raw_query: rq,
-            query: q,
-            headers: Vec::new(),
-            body: Bytes::new(),
-        };
-        assert_eq!(dispatch_request(&unauthed, &state).status, 401);
-
-        let f_late = encode_raw_tsh1_frame((9_000_u64 << 16) | 2, 77, 0, 18, &[0x01, 0x02, 0x03]);
-        let f_early = encode_raw_tsh1_frame((8_500_u64 << 16) | 1, 88, 1, 12, &[0x09, 0x0A]);
-        let tshb = encode_tshb_wire_batch(
-            0,
-            &[
-                TshbBatchEntryInput {
-                    material_domain_id: "cut-01:wet-km38",
-                    stroke_id: "st-epoch2",
-                    fencing_epoch: 2,
-                    tsh1_bytes: &f_late,
-                },
-                TshbBatchEntryInput {
-                    material_domain_id: "cut-01:wet-km38",
-                    stroke_id: "st-epoch1",
-                    fencing_epoch: 1,
-                    tsh1_bytes: &f_early,
-                },
-            ],
-        )
-        .unwrap();
-
-        let post_req = authed_request(
-            HttpMethod::Post,
-            "/api/studio/strokes/tsh1?roomId=work-live-1&materialDomainId=cut-01:wet-km38",
-            tshb,
-            &state,
-        );
-        let post_res = dispatch_request(&post_req, &state);
-        assert_eq!(post_res.status, 200);
-        let post_json: serde_json::Value =
-            serde_json::from_slice(&response_bytes(post_res)).unwrap();
-        assert_eq!(post_json["wireFormat"], "tshb");
-        assert_eq!(post_json["ingestedCount"], 2);
-        assert_eq!(post_json["totalSamples"], 30);
-        assert_eq!(post_json["orderedDomainCount"], 2);
-
-        // GET 바이너리 TSHB 정본 순서(fencing_epoch 1 -> 2) 리플레이 검증
-        let get_bin_req = authed_request(
-            HttpMethod::Get,
-            "/api/studio/strokes/tsh1?roomId=work-live-1&materialDomainId=cut-01:wet-km38&format=tshb",
-            Vec::new(),
-            &state,
-        );
-        let get_bin_res = dispatch_request(&get_bin_req, &state);
-        assert_eq!(get_bin_res.status, 200);
-        let replay_bytes = response_bytes(get_bin_res);
-        let (_flags, decoded) = verify_and_decode_tshb_wire_batch(&replay_bytes).unwrap();
-        assert_eq!(decoded.len(), 2);
-        assert_eq!(decoded[0].stroke_id, "st-epoch1");
-        assert_eq!(decoded[1].stroke_id, "st-epoch2");
-
-        // DELETE Undo Tombstone 기록 후 활성 스트로크 1건만 남는지 검증
-        let del_req = authed_request(
-            HttpMethod::Delete,
-            &format!(
-                "/api/studio/strokes/tsh1?roomId=work-live-1&materialDomainId=cut-01:wet-km38&strokeId=st-epoch1&fencingEpoch=1&actorId=88&hlc={}",
-                (9_500_u64 << 16) | 1
-            ),
-            Vec::new(),
-            &state,
-        );
-        let del_res = dispatch_request(&del_req, &state);
-        assert_eq!(del_res.status, 200);
-        let del_json: serde_json::Value =
-            serde_json::from_slice(&response_bytes(del_res)).unwrap();
-        assert_eq!(del_json["remainingActiveCount"], 1);
-
-        let get_json_req = authed_request(
-            HttpMethod::Get,
-            "/api/studio/strokes/tsh1?roomId=work-live-1&materialDomainId=cut-01:wet-km38&format=json",
-            Vec::new(),
-            &state,
-        );
-        let get_json_res = dispatch_request(&get_json_req, &state);
-        assert_eq!(get_json_res.status, 200);
-        let meta: serde_json::Value =
-            serde_json::from_slice(&response_bytes(get_json_res)).unwrap();
-        assert_eq!(meta["orderedStrokeIds"], json!(["st-epoch2"]));
-    }
-}
+#[path = "studio_strokes_tsh1_tests.rs"]
+mod tests;

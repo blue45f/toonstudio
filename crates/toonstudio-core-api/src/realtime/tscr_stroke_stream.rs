@@ -11,7 +11,6 @@ use std::sync::Mutex;
 use crate::realtime::crdt_bridge::{unwrap_tscr_stroke_wire, wrap_stroke_wire_in_tscr_envelope};
 use crate::realtime::sio::sink::{ClientSink, OutboundFrame};
 
-pub const STUDIO_STROKES_TSCR_EVENT: &str = "studio:strokes:tscr";
 pub const STUDIO_STROKES_WS_PATH: &str = "/api/studio/strokes/ws";
 
 #[derive(Clone)]
@@ -115,6 +114,7 @@ impl TscrStrokeStreamBroker {
         work_id: &str,
         tscr_bytes: &[u8],
         except_session_id: Option<&str>,
+        creator_state: &crate::routes::creator_studio_store::CreatorStudioState,
     ) -> usize {
         let targets: Vec<ClientSink> = {
             let Ok(guard) = self.inner.lock() else {
@@ -126,7 +126,17 @@ impl TscrStrokeStreamBroker {
             room_map
                 .iter()
                 .filter(|(sid, _)| except_session_id != Some(sid.as_str()))
-                .map(|(_, sink)| sink.clone())
+                .filter_map(|(sid, sink)| {
+                    let sub = guard.by_session.get(sid)?;
+                    crate::routes::studio_stroke_access::require_access(
+                        creator_state,
+                        &sub.actor_id,
+                        &sub.work_id,
+                        false,
+                    )
+                    .ok()?;
+                    Some(sink.clone())
+                })
                 .collect()
         };
         if targets.is_empty() {
@@ -179,7 +189,12 @@ mod tests {
         ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())))
     }
 
-    fn authed_req(method: HttpMethod, target: &str, body: Vec<u8>, state: &CoreState) -> HttpRequest {
+    fn authed_req(
+        method: HttpMethod,
+        target: &str,
+        body: Vec<u8>,
+        state: &CoreState,
+    ) -> HttpRequest {
         let (path, normalized_lower_path, raw_query, query) = parse_request_target(target);
         let token = sign_session_jwt(
             "demo-artist-01",
@@ -189,7 +204,10 @@ mod tests {
         );
         let mut headers = vec![
             ("x-user-id".to_string(), token),
-            ("content-type".to_string(), "application/octet-stream".to_string()),
+            (
+                "content-type".to_string(),
+                "application/octet-stream".to_string(),
+            ),
         ];
         if method.is_csrf_protected() {
             headers.push(("origin".to_string(), "http://localhost:5173".to_string()));
@@ -207,20 +225,29 @@ mod tests {
     }
 
     #[test]
-    fn bidirectional_tscr_broadcast_fans_out_tshb_and_tsht_to_raw_ws_and_socketio_peers() {
+    fn tscr_broadcast_limits_raw_strokes_to_authorized_peers() {
         let config = ServerConfig::from_env_map(|_| None).unwrap();
         let state = CoreState::new(config);
+        crate::routes::studio_stroke_access::seed_work(
+            &state.creator_studio,
+            "work-collab-99",
+            "artist-b",
+        );
 
         // 피어 B: 순수 바이너리 WebSocket(`/api/studio/strokes/ws`) 구독자
         let sink_b = make_polling_sink();
-        state
-            .realtime_hub
-            .stroke_stream
-            .register_raw_ws_subscriber("ws_peer_b", "work-collab-99", "artist-b", sink_b.clone());
+        state.realtime_hub.stroke_stream.register_raw_ws_subscriber(
+            "ws_peer_b",
+            "work-collab-99",
+            "artist-b",
+            sink_b.clone(),
+        );
 
         // 피어 C: Socket.IO `/studio-live` 룸 참여자
         let sink_c = make_polling_sink();
-        state.realtime_hub.open_eio_session("eio_peer_c", sink_c.clone());
+        state
+            .realtime_hub
+            .open_eio_session("eio_peer_c", sink_c.clone());
         state.realtime_hub.handle_sio_packet(
             "eio_peer_c",
             SioPacket::connect("/studio-live", Some(json!({ "userId": "artist-c" }))),
@@ -238,7 +265,7 @@ mod tests {
         );
         let _ = sink_c.drain_raw_binary_frames();
 
-        // 작가 A가 확정 획 배치를 커밋하면 WAL 영속화와 동시에 피어 B(Raw WS)와 피어 C(Socket.IO)에 TSCR 바이너리가 즉시 브로드캐스트됨
+        // 작가 A가 확정 획 배치를 커밋하면 WAL 영속화와 동시에 권한이 확인된 피어 B에만 원본 바이너리를 전송한다.
         let f1 = encode_raw_tsh1_frame((12_000_u64 << 16) | 1, 77, 2, 16, &[0x04, 0x08, 0x0c]);
         let tshb = encode_tshb_wire_batch(
             0,
@@ -265,7 +292,7 @@ mod tests {
             ResponseBody::Bytes(b) => serde_json::from_slice(&b).unwrap(),
             _ => panic!("expected json receipt"),
         };
-        assert_eq!(post_body["broadcastPeers"], 2);
+        assert_eq!(post_body["broadcastPeers"], 1);
 
         // 피어 B 수신 검증: 순수 TSCR[TSHB] 바이너리 프레임
         let frames_b = sink_b.drain_raw_binary_frames().unwrap();
@@ -277,12 +304,10 @@ mod tests {
         assert_eq!(entries_b.len(), 1);
         assert_eq!(entries_b[0].stroke_id, "st-live-1");
 
-        // 피어 C 수신 검증: Socket.IO 바이너리 첨부 프레임도 동일한 TSCR[TSHB] 바이트
-        let frames_c = sink_c.drain_raw_binary_frames().unwrap();
-        assert_eq!(frames_c.len(), 1);
-        assert_eq!(frames_c[0], frames_b[0]);
+        // 기존 Socket.IO 룸은 원본 스트로크 수신 권한을 증명하지 않는다.
+        assert!(sink_c.drain_raw_binary_frames().unwrap().is_empty());
 
-        // 작가 A가 Undo(DELETE) 실행 시 무JSON TSCR[TSHT] 바이너리 Tombstone이 피어 B·C 모두에게 브로드캐스트됨
+        // 작가 A가 Undo(DELETE) 실행 시 무JSON TSCR[TSHT] 바이너리 Tombstone이 권한이 확인된 피어 B에 전송된다.
         let del_res = dispatch_request(
             &authed_req(
                 HttpMethod::Delete,

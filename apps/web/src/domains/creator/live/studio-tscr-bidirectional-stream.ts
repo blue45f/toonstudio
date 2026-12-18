@@ -245,19 +245,6 @@ export class StudioTscrBidirectionalStream {
       }
     }
 
-    if (this.liveSocket && this.liveSocket.connected) {
-      try {
-        const copy = new Uint8Array(tscrFrame.byteLength);
-        copy.set(tscrFrame);
-        this.liveSocket.emit(STUDIO_STROKES_TSCR_SIO_EVENT, {
-          workId: input.roomId,
-          data: copy.buffer,
-        });
-      } catch {
-        // Socket.IO 보조 릴레이 실패는 무시하고 HTTP 정본 커밋을 수행
-      }
-    }
-
     this.httpFallbackBatches += 1;
     await this.httpClient.syncCommittedBatch(input);
     return "http-tshb";
