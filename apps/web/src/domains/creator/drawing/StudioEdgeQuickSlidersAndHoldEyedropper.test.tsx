@@ -67,6 +67,8 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
     expect(screen.getAllByRole("slider")).toHaveLength(1);
     const bar = screen.getByRole("slider", { name: "브러시 굵기·진하기" });
     expect(bar.getAttribute("aria-valuetext")).toBe("20px · 50%");
+    expect(bar.textContent).toContain("20px");
+    expect(bar.textContent).toContain("50%");
     fireEvent.pointerDown(bar, { pointerId: 1, clientX: 20, clientY: 200 });
     fireEvent.pointerMove(bar, { pointerId: 1, clientX: 21, clientY: 130 }); // upward -> thicker
     // 끄는 동안 종이 가운데에 실제 굵기 점이 비친다.

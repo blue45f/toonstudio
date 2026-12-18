@@ -29,6 +29,7 @@ import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
 import {
   createStudioCoalescedFrameBudgetTracker,
   decimateStudioCoalescedPointerBatch,
+  studioCoalescedPointerBatchNeedsDecimation,
 } from "./studio-cuttoon-coalesced-decimator";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
@@ -158,16 +159,16 @@ export function bindStudioCuttoonStagePointersBatch(
       || Boolean(pointerEvent.shiftKey)
       || (activeDrawing !== null && isStudioPixelPencilRenderMode(activeDrawing.brush))
       || (activeDrawing?.mode === "pen" && Boolean(activeDrawing.brushEnginePrograms?.material));
-    const decimatedAuthoritative = decimateStudioCoalescedPointerBatch(
-      batch.authoritative,
-      coordinateMapper,
-      {
-        tightBudget: budgetDecision.tightBudget,
-        severeBudget: budgetDecision.severeBudget,
-        coordinateScale: h.drawingInputSettingsRef?.current?.coordinateScale ?? h.effScale,
-        bypass: decimationBypass,
-      },
-    );
+    // 일반 1~2점 배달은 축소기가 그대로 반환하므로 Set/Map과 샘플 래퍼 없이 순회한다.
+    const decimatedAuthoritative = studioCoalescedPointerBatchNeedsDecimation(
+      batch.authoritative.length, budgetDecision.tightBudget, decimationBypass,
+    )
+      ? decimateStudioCoalescedPointerBatch(batch.authoritative, coordinateMapper, {
+          tightBudget: budgetDecision.tightBudget,
+          severeBudget: budgetDecision.severeBudget,
+          coordinateScale: h.drawingInputSettingsRef?.current?.coordinateScale ?? h.effScale,
+        })
+      : null;
     const mutableDirectSurfaceActive = (
       (
         liveDraftDirectRef.current
@@ -197,7 +198,7 @@ export function bindStudioCuttoonStagePointersBatch(
       && gpuLiveSourceJournalRef.current !== null;
     const immediateBatchMutation = !compactGpuSourceJournalActive
       && shouldOwnStudioCoalescedBatchDraft({
-        authoritativeSampleCount: decimatedAuthoritative.entries.length,
+        authoritativeSampleCount: decimatedAuthoritative?.entries.length ?? batch.authoritative.length,
         gpuPinned: gpuLiveInkPinnedRef.current,
         fixedRateFilterActive: drawingFixedRateFilterRef.current !== null,
         immediateCausalInput: drawingImmediateCausalInputRef.current,
@@ -231,9 +232,9 @@ export function bindStudioCuttoonStagePointersBatch(
     }
     try {
       for (const [sampleIndex, sample] of batch.authoritative.entries()) {
-        if (!decimatedAuthoritative.keptIndices.has(sampleIndex)) continue;
+        if (decimatedAuthoritative && !decimatedAuthoritative.keptIndices.has(sampleIndex)) continue;
         const point =
-          decimatedAuthoritative.pointsByIndex.get(sampleIndex)
+          decimatedAuthoritative?.pointsByIndex.get(sampleIndex)
           ?? coordinateMapper.pointFor(sample);
         if (point) {
           drawingLastAuthoritativePointerRef.current = sample;

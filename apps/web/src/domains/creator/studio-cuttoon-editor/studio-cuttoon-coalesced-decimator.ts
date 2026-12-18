@@ -168,6 +168,15 @@ function isLocalPressureExtrema(
   );
 }
 
+/** 축소가 불필요한 경로는 호출 측에서 컬렉션을 만들지 않고 원본 샘플을 순회할 수 있다. */
+export function studioCoalescedPointerBatchNeedsDecimation(
+  sampleCount: number,
+  tightBudget: boolean,
+  bypass?: boolean,
+): boolean {
+  return !bypass && tightBudget && sampleCount > 2;
+}
+
 /**
  * Coalesced 샘플 배열을 순회하며 일직선 과밀 포인트만 병합 제거하고 코너(`>= 18°`) 및
  * 필압 변곡점을 100% 보존한 엔트리 목록을 반환한다.
@@ -178,7 +187,7 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
   options: StudioCoalescedDecimateOptions,
 ): StudioCoalescedDecimationResult<T> {
   const count = samples.length;
-  if (options.bypass || !options.tightBudget || count <= 2) {
+  if (!studioCoalescedPointerBatchNeedsDecimation(count, options.tightBudget, options.bypass)) {
     return {
       entries: samples.map((sample, originalIndex) => ({
         originalIndex,

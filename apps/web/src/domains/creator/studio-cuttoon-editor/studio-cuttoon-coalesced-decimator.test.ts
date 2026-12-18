@@ -7,6 +7,7 @@ import {
 import {
   createStudioCoalescedFrameBudgetTracker,
   decimateStudioCoalescedPointerBatch,
+  studioCoalescedPointerBatchNeedsDecimation,
   STUDIO_COALESCED_CORNER_PRESERVE_DEG,
 } from "./studio-cuttoon-coalesced-decimator";
 
@@ -135,6 +136,15 @@ describe("studio-cuttoon-coalesced-decimator", () => {
     expect(keptIndices).toContain(5);
     expect(keptIndices).toContain(7);
     expect(result.preservedPressureExtremaCount).toBeGreaterThanOrEqual(2);
+  });
+
+  it("짧은 배달과 축소 예외는 교체용 컬렉션 없이 원본 샘플을 그대로 쓴다", () => {
+    expect(studioCoalescedPointerBatchNeedsDecimation(0, true)).toBe(false);
+    expect(studioCoalescedPointerBatchNeedsDecimation(1, true)).toBe(false);
+    expect(studioCoalescedPointerBatchNeedsDecimation(2, true)).toBe(false);
+    expect(studioCoalescedPointerBatchNeedsDecimation(3, false)).toBe(false);
+    expect(studioCoalescedPointerBatchNeedsDecimation(3, true, true)).toBe(false);
+    expect(studioCoalescedPointerBatchNeedsDecimation(3, true)).toBe(true);
   });
 
   it("프레임 예산이 넉넉하거나 bypass 옵션이 켜져 있으면 모든 샘플을 무변형 통과시킨다", () => {
