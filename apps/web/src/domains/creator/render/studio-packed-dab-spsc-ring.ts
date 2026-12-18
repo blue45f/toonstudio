@@ -64,7 +64,7 @@ function safeValidateWasm(bytes: Uint8Array): boolean {
     return false;
   }
   try {
-    return WebAssembly.validate(bytes);
+    return WebAssembly.validate(bytes as BufferSource);
   } catch {
     return false;
   }
@@ -139,7 +139,7 @@ export class StudioPackedDabSpscRing {
   private localWrite = 0;
   private localRead = 0;
   private droppedCount = 0;
-  private readonly peekView = { slice: new Float32Array(0), count: 0 };
+  private readonly peekView: { slice: Float32Array<ArrayBufferLike>; count: number } = { slice: new Float32Array(0), count: 0 };
 
   constructor(capacityDabs = 4096, forceNonShared = false) {
     this.capacityDabs = nextPowerOfTwo(capacityDabs);
