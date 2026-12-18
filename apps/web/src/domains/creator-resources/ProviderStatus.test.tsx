@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProviderStatus } from "./ProviderStatus";
@@ -37,6 +37,22 @@ describe("제공처 설정 상태 재시도", () => {
     render(<ProviderStatus />);
     expect(await screen.findByText(failureText)).toBeTruthy();
     expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("공용 상태를 한 번 다시 확인해 세 제공처를 함께 복구한다", async () => {
+    request.mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(summary());
+    render(<ProviderStatus providers={["openlibrary", "googlebooks", "openbd"]} />);
+    await screen.findByText(failureText);
+    expect(request).toHaveBeenCalledTimes(2);
+    const retry = screen.getByRole("button", { name: "제공처 상태 다시 확인" });
+    retry.focus();
+    fireEvent.click(retry);
+    await screen.findByText(/Google Books.*서버 인증키 설정됨/u);
+    expect(screen.getAllByText(/인증키 없이 검색 가능/u)).toHaveLength(2);
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(document.activeElement).toBe(retry);
   });
 
   it.each([401, 404, 429, 500])("%i은 재시도하지 않는다", async (status) => {

@@ -97,12 +97,21 @@ describe("DiscoverRecentShelf", () => {
     expect(screen.getByRole("link", { name: /내 서재/ }).getAttribute("href")).toBe("/library");
   });
 
-  it("기존 최근 방문 10개 한도를 유지하고 받은 항목만 표시한다", () => {
-    mocks.recentlyViewed = Array.from({ length: DISCOVER_RECENT_LIMIT + 2 }, (_, i) => `work-${i}`);
+  it("기기 방문 목록은 최대 24개 조회하고 웹툰 최대 10개만 표시한다", () => {
+    mocks.recentlyViewed = Array.from({ length: 26 }, (_, i) => `work-${i}`);
     state({ data: { items: mocks.recentlyViewed.map(id => title(id)) } });
     renderShelf();
-    expect(mocks.read).toHaveBeenCalledWith(`/api/titles?ids=${encodeURIComponent(mocks.recentlyViewed.slice(0, 10).join(","))}`, expect.any(String));
-    expect(within(screen.getByRole("list", { name: "최근 본 작품" })).getAllByRole("link")).toHaveLength(10);
+    expect(mocks.read).toHaveBeenCalledWith(`/api/titles?ids=${encodeURIComponent(mocks.recentlyViewed.slice(0, 24).join(","))}`, expect.any(String));
+    expect(within(screen.getByRole("list", { name: "최근 본 작품" })).getAllByRole("link")).toHaveLength(DISCOVER_RECENT_LIMIT);
+  });
+  it("최근 비웹툰 열 건 다음에 본 웹툰도 빠뜨리지 않는다", () => {
+    const novels = Array.from({ length: 10 }, (_, i) => title(`novel-${i}`, "webnovel"));
+    mocks.recentlyViewed = [...novels.map(({ id }) => id), "webtoon-last"];
+    state({ data: { items: [title("webtoon-last"), ...novels] } });
+    renderShelf();
+    const links = within(screen.getByRole("list", { name: "최근 본 작품" })).getAllByRole("link");
+    expect(links.map(link => link.getAttribute("href"))).toEqual(["/title/webtoon-last"]);
+    expect(mocks.recentlyViewed).toHaveLength(11);
   });
   it("갱신 오류가 나도 이미 받은 최근 작품은 지우지 않는다", () => {
     mocks.recentlyViewed = ["a"];

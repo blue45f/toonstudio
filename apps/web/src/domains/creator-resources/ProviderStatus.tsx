@@ -34,10 +34,15 @@ async function fetchProviderAvailability(signal: AbortSignal): Promise<ProviderA
   return value;
 }
 
-export function ProviderStatus({ provider }: { provider?: ResourceProvider }) {
+export function ProviderStatus({ provider, providers }: {
+  provider?: ResourceProvider;
+  providers?: readonly ResourceProvider[];
+}) {
   const inRouter = useInRouterContext();
   const [entries, setEntries] = useState<ProviderAvailability[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const checking = !failed && entries === null;
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 8000);
@@ -47,15 +52,22 @@ export function ProviderStatus({ provider }: { provider?: ResourceProvider }) {
       .catch(() => { if (!disposed) setFailed(true); })
       .finally(() => window.clearTimeout(timer));
     return () => { disposed = true; window.clearTimeout(timer); controller.abort(); };
-  }, []);
+  }, [attempt]);
   return <section aria-label="데이터 제공처 설정 상태" className="rounded-xl border border-line bg-panel p-4 text-sm leading-7">
     <p className="font-semibold">검색 제공처 설정</p>
     <div role="status">
-      {failed ? <p className="text-fg-2">{resourceStatusText("resources.status.provider.statusCheckFailed", "설정 상태를 확인하지 못했어요. 검색을 다시 시도하거나 공식 사이트를 확인하세요.")}</p>
-        : entries ? entries.filter((entry) => !provider || entry.provider === provider).map((entry) =>
+      {failed ? <p className="text-fg-2">{resourceStatusText("resources.status.provider.statusCheckFailed", "설정 상태를 확인하지 못했어요. 아래에서 설정 상태를 다시 확인할 수 있어요.")}</p>
+        : entries ? entries.filter((entry) => (!provider || entry.provider === provider) && (!providers || providers.includes(entry.provider))).map((entry) =>
           <p key={entry.provider}>{RESOURCE_LABELS[entry.provider]} · {entry.availability === "keyless" ? "인증키 없이 검색 가능" : entry.availability === "configured" ? "서버 인증키 설정됨" : "서버 인증키 미설정"}</p>)
           : <p className="text-fg-2">{resourceStatusText("resources.status.provider.statusChecking", "설정 상태 확인 중…")}</p>}
     </div>
+    <button type="button" aria-disabled={checking} className="mt-2 min-h-11 rounded-lg border border-line px-3 font-semibold aria-disabled:opacity-60"
+      onClick={() => {
+        if (checking) return;
+        setFailed(false);
+        setEntries(null);
+        setAttempt((current) => current + 1);
+      }}>{resourceStatusText("resources.status.provider.recheck", "제공처 상태 다시 확인")}</button>
     <p className="text-xs text-fg-2">인증키 설정 여부만 표시해요. 실제 연결 성공·이용권한·잔여 쿼터를 보증하지 않아요.</p>
     {provider === "met" && inRouter && <ReferenceQueryExplanation />}
   </section>;
