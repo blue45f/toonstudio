@@ -1,4 +1,4 @@
-import { CloudOff, Download, PenLine, RefreshCw, WifiOff } from "lucide-react";
+import { CloudOff, Download, PenLine, RefreshCw, Wifi, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -16,9 +16,9 @@ import "./pwa-offline.css";
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("pwa-offline-page", ko, en);
 
-function OfflineHeroArt() {
+function OfflineHeroArt({ online }: { online: boolean }) {
   return (
-    <svg viewBox="0 0 240 160" aria-hidden="true" className="pwa-offline__hero-art">
+    <svg viewBox="0 0 240 160" aria-hidden="true" className="pwa-offline__hero-art" data-connection={online ? "online" : "offline"}>
       <defs>
         <linearGradient id="pwa-offline-g" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="var(--spectrum-pigment-3d, oklch(0.62 0.14 245))" />
@@ -34,8 +34,11 @@ function OfflineHeroArt() {
         strokeLinecap="round"
         className="pwa-offline__cloud"
       />
-      {/* 끊김 표시 */}
-      <path d="M78 96l84-52M162 96L78 44" stroke="var(--spectrum-pigment-draw, oklch(0.62 0.17 28))" strokeWidth="7" strokeLinecap="round" />
+      {online ? (
+        <path d="m98 69 15 15 29-30" fill="none" stroke="url(#pwa-offline-g)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+      ) : (
+        <path d="M78 96l84-52M162 96L78 44" stroke="var(--spectrum-pigment-draw, oklch(0.62 0.17 28))" strokeWidth="7" strokeLinecap="round" />
+      )}
       {/* 펜 */}
       <g transform="rotate(-24 120 128)">
         <rect x="112" y="104" width="16" height="52" rx="8" fill="url(#pwa-offline-g)" />
@@ -156,9 +159,9 @@ export function PwaOfflinePage() {
   return (
     <section className="pwa-offline" aria-labelledby="pwa-offline-title">
       <div className="pwa-offline__card">
-        <OfflineHeroArt />
+        <OfflineHeroArt online={online} />
         <p className="pwa-offline__eyebrow">
-          <WifiOff size={14} aria-hidden="true" />
+          {online ? <Wifi size={14} aria-hidden="true" /> : <WifiOff size={14} aria-hidden="true" />}
           {online ? bi("연결됨", "Connected") : bi("연결 없음", "No connection")}
         </p>
         <h1 id="pwa-offline-title" className="pwa-offline__title">

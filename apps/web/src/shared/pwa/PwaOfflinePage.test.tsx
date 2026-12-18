@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { workspaceTaskRoute } from "@/shared/components/workspace/workspace-task-route";
@@ -55,6 +55,23 @@ describe("PwaOfflinePage", () => {
     expect(screen.getByRole("heading", { name: "연결이 돌아왔어요" })).toBeTruthy();
     const drawLink = screen.getByRole("link", { name: "긴급 드로잉 보드 열기" });
     expect(drawLink.getAttribute("href")).toBe("/offline-draw/");
+  });
+
+  it("연결 이벤트에 따라 그림과 안내를 함께 바꾼다", () => {
+    const { container } = render(<PwaOfflinePage />);
+    const connectionArt = () => container.querySelector(".pwa-offline__hero-art");
+    expect(connectionArt()?.getAttribute("data-connection")).toBe("online");
+    expect(connectionArt()?.getAttribute("aria-hidden")).toBe("true");
+
+    Object.defineProperty(window.navigator, "onLine", { value: false, configurable: true });
+    fireEvent(window, new Event("offline"));
+    expect(connectionArt()?.getAttribute("data-connection")).toBe("offline");
+    expect(screen.getByRole("heading", { name: "오프라인이에요" })).toBeTruthy();
+
+    Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
+    fireEvent(window, new Event("online"));
+    expect(connectionArt()?.getAttribute("data-connection")).toBe("online");
+    expect(screen.getByRole("heading", { name: "연결이 돌아왔어요" })).toBeTruthy();
   });
 
   it("캐시된 리소스 수를 표시한다", () => {
