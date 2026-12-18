@@ -55,18 +55,33 @@ async function drawTestStroke(page: Page, mobile: boolean) {
   const viewport = page.locator("[data-studio-canvas-viewport]").first();
   await expect(viewport).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
   if (await pen.getAttribute("aria-pressed") !== "true") await pen.click();
-  const canvas = await viewport.boundingBox();
-  if (!canvas) throw new Error("원고 작업 영역이 없습니다.");
-  await page.mouse.move(canvas.x + canvas.width * 0.48, canvas.y + canvas.height * 0.43);
+  await expect(pen).toHaveAttribute("aria-pressed", "true");
+  const stage = viewport.locator(".konvajs-content");
+  await expect(stage).toBeVisible();
+  const fractions = [[0.48, 0.43], [0.56, 0.53]] as const;
+  const strokePoints = () => viewport.evaluate((node, positions) => {
+    const box = node.getBoundingClientRect();
+    return positions.map(([x, y]) => ({ x: box.x + box.width * x, y: box.y + box.height * y }));
+  }, fractions);
+  await expect.poll(async () => {
+    const points = await strokePoints();
+    return stage.evaluate((node, coordinates) => coordinates.every(({ x, y }) => {
+      const target = document.elementFromPoint(x, y);
+      return target?.tagName === "CANVAS" && node.contains(target);
+    }), points);
+  }, { message: "획의 시작과 끝이 화면에 표시된 원고 캔버스를 가리킨다" }).toBe(true);
+  const [start, end] = await strokePoints();
+  if (!start || !end) throw new Error("획의 시작과 끝 좌표를 찾을 수 없습니다.");
+  await page.mouse.move(start.x, start.y);
   await page.mouse.down();
-  await page.mouse.move(canvas.x + canvas.width * 0.56, canvas.y + canvas.height * 0.53, { steps: 12 });
+  await page.mouse.move(end.x, end.y, { steps: 12 });
   await page.mouse.up();
   await expect(page.getByRole("button", { name: /^(되돌리기 · 실행취소|되돌리기)$/u }).filter({ visible: true })).toBeEnabled();
 }
 
 test("데스크톱 원고 상단의 실행 취소·다시 실행과 메뉴가 겹치지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto(`/studio/draft/filter-toolbar-${randomUUID()}?uiMode=full`, { waitUntil: "domcontentloaded" });
+  await page.goto(`/studio/draft/filter-toolbar-${randomUUID()}?uiMode=full&startTool=draw`, { waitUntil: "domcontentloaded" });
   await drawTestStroke(page, false);
   const toolbar = page.locator('[data-studio-drawing-clarity-header="true"]:not(.studio-drawing-clarity-mobile-header)');
   const undo = toolbar.getByRole("button", { name: "되돌리기 · 실행취소", exact: true });
