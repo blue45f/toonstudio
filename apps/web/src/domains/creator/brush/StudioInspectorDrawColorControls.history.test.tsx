@@ -79,7 +79,9 @@ describe("Inspector color history lifecycle", () => {
     const toggle = screen.getByRole("button", { name: "최근 색" });
     fireEvent.click(toggle);
     await screen.findByRole("button", { name: "#445566 색상 선택" });
-    fireEvent.click(screen.getByRole("button", { name: "히스토리 전체 지우기" }));
+    fireEvent.click(screen.getByRole("button", { name: /색 기록 1색 전체 지우기$/u }));
+    expect(screen.getByRole("button", { name: "#445566 색상 선택" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /색 기록 1색 지우기 확정$/u }));
     expect(screen.getByText("기록된 색상이 없어요.")).toBeTruthy();
     fireEvent.click(toggle); fireEvent.click(toggle);
     expect(screen.queryByRole("button", { name: "#445566 색상 선택" })).toBeNull();

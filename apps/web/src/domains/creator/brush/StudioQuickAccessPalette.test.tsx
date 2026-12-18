@@ -234,6 +234,8 @@ describe("StudioQuickAccessPalette", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "펜 세트에서 제거" }),
     );
+    expect(screen.getByRole("button", { name: "펜 실행" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "펜 세트에서 제거 확정" }));
     await waitFor(() => {
       expect(document.activeElement).toBe(
         screen.getByRole("button", { name: "다시 실행 실행" }),
@@ -246,6 +248,8 @@ describe("StudioQuickAccessPalette", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "주력 기본 명령 복원" }),
     );
+    expect(onStateChange.mock.calls.at(-1)?.[0]?.sets[0]?.commandIds).not.toContain("pen");
+    fireEvent.click(screen.getByRole("button", { name: /^주력 기본 명령 복원 확정/u }));
     latestState = onStateChange.mock.calls.at(-1)?.[0] as
       | StudioQuickAccessState
       | undefined;
