@@ -109,3 +109,82 @@ pub use simulation_and_media::*;
 
 mod simd_spatial_codec;
 pub use simd_spatial_codec::*;
+
+
+/// Hybrid zero-allocation stroke -> 32-byte packed dab emitter (both wasm32 & wasm64 ABI via `usize`).
+/// Writes up to `max_dabs * 8` floats to `out_dabs_ptr` and optionally writes `[min_tx, min_ty, max_tx, max_ty, count]`
+/// to `out_dirty_bounds_ptr` (5 x `i32`). Returns emitted dab count or negative FFI error code.
+///
+/// # Safety
+/// Caller must ensure input/output buffers are non-overlapping, aligned, and valid for the specified lengths.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn wasm_fast_hybrid_stroke_emit_dabs_f32(
+    input_ptr: *const f32,
+    point_count: u32,
+    base_radius: f32,
+    spacing_ratio: f32,
+    min_cutoff_hz: f32,
+    beta_speed: f32,
+    pressure_gamma: f32,
+    velocity_thinning: f32,
+    subdivisions_per_span: u32,
+    base_seed: u32,
+    mode_flags: u32,
+    out_dabs_ptr: *mut f32,
+    max_dabs: u32,
+    out_dirty_bounds_ptr: *mut i32,
+) -> i32 {
+    if point_count == 0 || max_dabs == 0 {
+        return 0;
+    }
+    let in_len = (point_count as usize).saturating_mul(crate::INPUT_POINT_STRIDE_F32);
+    let out_len = (max_dabs as usize).saturating_mul(crate::PACKED_DAB_STRIDE_F32);
+    if input_ptr.is_null() || out_dabs_ptr.is_null() {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    if !ffi_range_valid(input_ptr, in_len) || !ffi_range_valid(out_dabs_ptr, out_len) {
+        return FFI_ERR_OUT_OF_BOUNDS;
+    }
+    if ranges_overlap(
+        input_ptr as *const u8,
+        in_len * mem::size_of::<f32>(),
+        out_dabs_ptr as *const u8,
+        out_len * mem::size_of::<f32>(),
+    ) {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    let cfg = crate::HybridStrokeConfig {
+        base_radius,
+        spacing_ratio,
+        min_cutoff_hz,
+        beta_speed,
+        pressure_gamma,
+        velocity_thinning,
+        subdivisions_per_span,
+        base_seed,
+        mode_flags,
+        ..crate::HybridStrokeConfig::default()
+    };
+    let input = unsafe { slice::from_raw_parts(input_ptr, in_len) };
+    let out_dabs = unsafe { slice::from_raw_parts_mut(out_dabs_ptr, out_len) };
+    let mut dirty = crate::SparseDirtyTileBounds::new();
+    match crate::hybrid_stroke_emit_packed_dabs_f32(input, point_count as usize, &cfg, out_dabs, &mut dirty) {
+        Ok(emitted) => {
+            if !out_dirty_bounds_ptr.is_null() && ffi_range_valid(out_dirty_bounds_ptr, 5) {
+                let bounds = unsafe { slice::from_raw_parts_mut(out_dirty_bounds_ptr, 5) };
+                if dirty.has_dirty {
+                    bounds[0] = dirty.min_tx;
+                    bounds[1] = dirty.min_ty;
+                    bounds[2] = dirty.max_tx;
+                    bounds[3] = dirty.max_ty;
+                    bounds[4] = dirty.dirty_count.min(i32::MAX as u32) as i32;
+                } else {
+                    bounds.fill(0);
+                }
+            }
+            count_to_i32(emitted)
+        }
+        Err(err) => map_kernel_error(err),
+    }
+}

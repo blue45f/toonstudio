@@ -22,6 +22,7 @@ mod free_list_validation;
 pub mod codec_and_qa_kernels;
 pub mod extended_kernels;
 pub mod extra_kernels;
+pub mod hybrid_stroke_dab_kernel;
 pub mod kernels;
 pub mod pool_and_spatial_kernels;
 mod scratch_pool;
@@ -35,6 +36,10 @@ pub use extended_kernels::{
     foley_biquad_friction_block, photo_sketch_extract_lines, wet_paper_capillary_step,
     xpbd_cloth_distance_step, FOLEY_DEFAULT_SEED, FOLEY_MAX_SAMPLES, FOLEY_STATE_LEN,
     PHOTO_SKETCH_MAX_RADIUS, XPBD_MAX_ITERATIONS,
+};
+pub use hybrid_stroke_dab_kernel::{
+    hybrid_stroke_emit_packed_dabs_f32, HybridStrokeConfig, OneEuroState2D, PackedDabInstance,
+    SparseDirtyTileBounds, DIRTY_TILE_SIZE_PX, INPUT_POINT_STRIDE_F32, PACKED_DAB_STRIDE_F32,
 };
 pub use extra_kernels::{
     atrous_denoise_step_rgba, hairline_dark_ridge_binarize_u8, subink_antibleed_dilate_u8,

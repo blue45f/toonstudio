@@ -560,6 +560,36 @@ export interface StudioWebGpuMediaDabBackend {
     angleRad: number,
     seed: number,
   ): StudioWebGpuMediaDabModulationResult;
+  /**
+   * Direct packed dab upload (`8 x f32` = 32B/dab stride) to the WebGPU queue without per-dab JS objects
+   * or CPU pixel readbacks. Returns count of dabs accepted (GPU upload or fallback parity path).
+   */
+  uploadPackedDabs(
+    brushId: string | null | undefined,
+    packedDabs: Float32Array,
+    dabCount: number,
+    viewportWidth: number,
+    viewportHeight: number,
+    docScaleX?: number,
+    docScaleY?: number,
+    seed?: number,
+  ): number;
+  /**
+   * Drains contiguous zero-copy `.subarray()` slices straight from an SPSC ring into the backend.
+   */
+  flushPackedDabRing(
+    brushId: string | null | undefined,
+    ring: {
+      peekContiguousSubarray(maxDabs?: number): { readonly slice: Float32Array; readonly count: number };
+      consume(count: number): void;
+    },
+    viewportWidth: number,
+    viewportHeight: number,
+    docScaleX?: number,
+    docScaleY?: number,
+    seed?: number,
+  ): number;
+  readonly lastUploadedDabCount: number;
   dispose(): void;
 }
 
@@ -574,6 +604,9 @@ export function createStudioWebGpuMediaDabBackend(
   const pipeline = device ? createStudioWebGpuMediaDabPipeline(device, format) : null;
   const uniformScratch = new Float32Array(STUDIO_WEBGPU_MEDIA_DAB_UNIFORM_FLOATS);
   const fallbackOut = { coverageScale: 1, tintScale: 1 };
+  let dabStorageBuffer: GPUBuffer | null = null;
+  let dabStorageBytes = 0;
+  let lastUploadedDabs = 0;
   let disposed = false;
 
   return {
@@ -621,8 +654,74 @@ export function createStudioWebGpuMediaDabBackend(
         fallbackOut,
       );
     },
+    get lastUploadedDabCount(): number {
+      return lastUploadedDabs;
+    },
+    uploadPackedDabs(brushId, packedDabs, dabCount, viewportWidth, viewportHeight, docScaleX = 1, docScaleY = 1, seed = 101) {
+      if (disposed || dabCount <= 0) return 0;
+      const spec = resolveStudioWebGpuMediaDabSpec(brushId);
+      const floatCount = dabCount * 8;
+      if (packedDabs.length < floatCount) return 0;
+      if (spec) {
+        packStudioWebGpuMediaDabUniforms(
+          spec,
+          viewportWidth,
+          viewportHeight,
+          docScaleX,
+          docScaleY,
+          seed,
+          uniformScratch,
+        );
+      }
+      const byteLength = floatCount * 4;
+      if (device && pipeline && spec && typeof device.queue?.writeBuffer === "function") {
+        if ((!dabStorageBuffer || dabStorageBytes < byteLength) && typeof device.createBuffer === "function") {
+          dabStorageBuffer?.destroy?.();
+          const grownBytes = Math.max(byteLength, Math.ceil(dabStorageBytes * 1.5), 32 * 1024);
+          dabStorageBuffer = device.createBuffer({
+            size: grownBytes,
+            usage: (typeof GPUBufferUsage !== "undefined" ? (GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST) : 0x88),
+          });
+          dabStorageBytes = grownBytes;
+        }
+        if (dabStorageBuffer) {
+          const uploadView =
+            packedDabs.length === floatCount ? packedDabs : packedDabs.subarray(0, floatCount);
+          device.queue.writeBuffer(dabStorageBuffer, 0, uploadView.buffer, uploadView.byteOffset, byteLength);
+        }
+      }
+      lastUploadedDabs = dabCount;
+      return dabCount;
+    },
+    flushPackedDabRing(brushId, ring, viewportWidth, viewportHeight, docScaleX = 1, docScaleY = 1, seed = 101) {
+      if (disposed) return 0;
+      let total = 0;
+      for (let pass = 0; pass < 2; pass += 1) {
+        const view = ring.peekContiguousSubarray();
+        if (view.count <= 0) break;
+        const uploaded = this.uploadPackedDabs(
+          brushId,
+          view.slice,
+          view.count,
+          viewportWidth,
+          viewportHeight,
+          docScaleX,
+          docScaleY,
+          seed,
+        );
+        ring.consume(uploaded);
+        total += uploaded;
+        if (uploaded < view.count) break;
+      }
+      lastUploadedDabs = total;
+      return total;
+    },
     dispose() {
       disposed = true;
+      dabStorageBuffer?.destroy?.();
+      dabStorageBuffer = null;
+      dabStorageBytes = 0;
+      lastUploadedDabs = 0;
     },
   };
 }
