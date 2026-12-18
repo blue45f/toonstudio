@@ -7,8 +7,10 @@ import {
   planCreatorPublicationMediaMutation,
 } from "./creator-publication-media.contract";
 
+// 서버가 선언한 형식과 실제 바이트(PNG 시그니처)를 맞춰 보므로 시그니처 뒤에 구분용 문자열을 붙인다.
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const dataUrl = (value: string) =>
-  `data:image/png;base64,${Buffer.from(value).toString("base64")}`;
+  `data:image/png;base64,${Buffer.concat([PNG_SIGNATURE, Buffer.from(value)]).toString("base64")}`;
 
 describe("creator publication media mutation planning", () => {
   it("stages inline media without persisting Base64 and preserves remote values", () => {
