@@ -21,6 +21,8 @@ interface MockCoalescedSample {
   readonly pressure: number;
   readonly tiltX?: number;
   readonly tiltY?: number;
+  readonly twist?: number;
+  readonly tangentialPressure?: number;
   readonly timeStamp: number;
   readonly shiftKey?: boolean;
 }
@@ -136,6 +138,31 @@ describe("studio-cuttoon-coalesced-decimator", () => {
     expect(keptIndices).toContain(5);
     expect(keptIndices).toContain(7);
     expect(result.preservedPressureExtremaCount).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each([
+    { twist: 0, tangentialPressure: 0, nextTwist: 359, nextTangential: 0 },
+    { twist: 359, tangentialPressure: 0, nextTwist: 0, nextTangential: 0 },
+    { twist: 0, tangentialPressure: 0, nextTwist: 0, nextTangential: -0.02 },
+  ])("직선에서 배럴 회전·접선 필압 변화 전후를 보존한다 (%j)", ({
+    twist, tangentialPressure, nextTwist, nextTangential,
+  }) => {
+    const samples: MockCoalescedSample[] = Array.from({ length: 11 }, (_, index) => ({
+      x: index * 2,
+      y: 10,
+      pressure: 0.5,
+      timeStamp: index * 4,
+      twist: index === 5 ? nextTwist : twist,
+      tangentialPressure: index === 5 ? nextTangential : tangentialPressure,
+    }));
+    const result = decimateStudioCoalescedPointerBatch(samples, identityMapper, {
+      tightBudget: true,
+      severeBudget: true,
+    });
+
+    const kept = result.entries.map(({ sample }) => sample);
+    expect(kept).toEqual([samples[0], samples[4], samples[5], samples[6], samples[10]]);
+    expect(result.droppedCount).toBe(6);
   });
 
   it("짧은 배달과 축소 예외는 교체용 컬렉션 없이 원본 샘플을 그대로 쓴다", () => {
