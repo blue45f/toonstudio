@@ -201,6 +201,7 @@ export function StoryHandDrawnContiDrawer({
 
   return (
     <section
+      ref={sectionRef}
       aria-label="손그림 콘티 · 대본 통합 분석"
       data-testid="story-hand-drawn-conti-drawer"
       className="space-y-3 rounded-xl border border-accent/45 bg-panel p-3.5 text-xs [word-break:keep-all]"
