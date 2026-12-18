@@ -45,9 +45,9 @@ describe("PromoVideoLibraryPage — 20종 REA 3-Mode 뷰 스위처·필터·허�
     fireEvent.click(screen.getByText("다운로드·활용 안내", { selector: "summary" }));
     fireEvent.click(screen.getByText("제작·탐색 참고 자료", { selector: "summary" }));
     const pipelineNav = screen.getByRole("navigation", {
-      name: "창작·예고편·배포 6단계 통합 동선",
+      name: "창작·예고편·배포 동선",
     });
-    expect(pipelineNav).toBeTruthy();
+    expect(within(pipelineNav).getAllByRole("link")).toHaveLength(6);
 
     const presetNav = screen.getByRole("navigation", {
       name: "경쟁사 표준 탐색·랭킹 바로가기",
@@ -222,6 +222,13 @@ describe("홍보 영상 찾기·복귀와 필터 경계", () => {
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Clip category" }).value).toBe("shorts");
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Aspect ratio filter" }).value).toBe("vertical-9-16");
     expect(screen.getByText("49 / 204 clips")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Download original" })).toHaveLength(49);
+    const originals = screen.getAllByRole("link", { name: /.+ · Download original MP4$/u });
+    expect(originals).toHaveLength(49);
+    expect(new Set(originals.map((link) => link.getAttribute("aria-label"))).size).toBe(49);
+    expect(originals.map((link) => link.getAttribute("href"))).toContain("/brand/promo-shorts/shorts-1-drawing-autocolor.mp4");
+    for (const link of originals) {
+      expect(link.hasAttribute("download")).toBe(true);
+      expect(link.getAttribute("href")).toMatch(/^\/brand\/promo-shorts\/.+\.mp4$/u);
+    }
   });
 });
