@@ -20,7 +20,12 @@ async function gpuReady(count) {
   assert.equal(await page.locator('[data-studio-skia-document-surface]').count(), 1);
 }
 async function viewTool(id) {
-  await page.getByRole('button', { name: '전체 도구', exact: true }).click();
+  const railTrigger = page.getByRole('button', { name: '전체 도구', exact: true }).filter({ visible: true });
+  if (await railTrigger.count()) await railTrigger.click();
+  else {
+    await page.locator('[data-studio-clarity-menu-trigger="true"]').filter({ visible: true }).click();
+    await page.getByText('모든 도구', { exact: true }).filter({ visible: true }).click();
+  }
   const catalog = page.getByRole('dialog', { name: '전체 도구', exact: true });
   await catalog.getByRole('searchbox', { name: '전체 도구 검색', exact: true }).fill(id);
   await catalog.locator(`[data-studio-catalog-tool-id="${id}"]`).click();
@@ -97,7 +102,7 @@ try {
   await gpuReady(3);
   await expect(host).toHaveAttribute('data-studio-konva-document-shadow', 'unmounted');
   await viewTool('zoom');
-  await page.getByRole('button', { name: '캔버스 실제 픽셀 100%', exact: true }).click();
+  await page.getByRole('button', { name: '캔버스 확대율 200퍼센트', exact: true }).click();
   await gpuReady(3);
   await expect(page.locator('[data-studio-skia-document-surface]')).toHaveAttribute('data-studio-skia-compiled-items', '0');
   await page.getByRole('button', { name: '보기 도구 닫기', exact: true }).click();
