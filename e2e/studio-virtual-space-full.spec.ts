@@ -208,6 +208,7 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await expect(cursorChatInput).toBeHidden();
 
     // 초대 시트 노출 확인
+    await ensureWorkToolsDrawerOpen(pageA);
     await pageA.getByTestId("space-inline-profile-btn").click();
     await pageA.getByTestId("space-inline-open-invite-btn").click();
     const inviteSheet = pageA.getByTestId("space-invite-sheet");
@@ -252,6 +253,7 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await enterButton.click();
 
     await expect(guestPage.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 30_000 });
+    await ensureWorkToolsDrawerOpen(guestPage);
     const guestProfileBtn = guestPage.getByTestId("space-inline-profile-btn");
     await expect(guestProfileBtn).toContainText("초대 게스트");
     await guestProfileBtn.click();
@@ -278,6 +280,10 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await installVirtualSpaceEnvironment(desktopPage);
     await desktopPage.goto("/studio/space", { waitUntil: "domcontentloaded" });
     await expect(desktopPage.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 45_000 });
+    await expect(desktopPage.getByRole("navigation", { name: "공간 도구" })).toBeVisible();
+    await assertNoHorizontalOverflow(desktopPage);
+    await expectNoBlockingWcagViolations(desktopPage, "데스크톱 기본 도크");
+    await ensureWorkToolsDrawerOpen(desktopPage);
     await expect(desktopPage.getByRole("toolbar", { name: "가상 스튜디오 도구" })).toBeVisible();
     await assertNoHorizontalOverflow(desktopPage);
     await expectNoBlockingWcagViolations(desktopPage, "데스크톱 1440×900 /studio/space");
@@ -297,6 +303,10 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await mobilePage.goto("/studio/space", { waitUntil: "domcontentloaded" });
     await expect(mobilePage.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 30_000 });
 
+    await expect(mobilePage.getByRole("navigation", { name: "공간 도구" })).toBeVisible();
+    await assertNoHorizontalOverflow(mobilePage);
+    await expectNoBlockingWcagViolations(mobilePage, "모바일 기본 도크");
+    await ensureWorkToolsDrawerOpen(mobilePage);
     const mobileDock = mobilePage.getByTestId("space-mobile-dock");
     const joystickPad = mobilePage.getByTestId("space-joystick-pad");
     await expect(mobileDock).toBeVisible();
