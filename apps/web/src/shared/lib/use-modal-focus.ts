@@ -7,6 +7,8 @@ export interface UseModalFocusOptions {
   readonly lockScroll?: boolean;
   /** Escape 키로 닫을 때 호출한다. 없으면 Escape를 처리하지 않는다. */
   readonly onEscape?: () => void;
+  /** 사라지는 메뉴 항목에서 열 경우 포커스를 돌려줄 실제 트리거. */
+  readonly restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
 function modalTargets(panel: HTMLElement): HTMLElement[] {
@@ -34,6 +36,7 @@ export function useModalFocus(
   options: UseModalFocusOptions = {},
 ): void {
   const openerRef = useRef<HTMLElement | null>(null);
+  const restoreFocusRef = options.restoreFocusRef;
   const onEscapeRef = useRef(options.onEscape);
   onEscapeRef.current = options.onEscape;
 
@@ -41,13 +44,13 @@ export function useModalFocus(
   useLayoutEffect(() => {
     if (!active) return;
     const activeElement = panelRef.current?.ownerDocument.activeElement;
-    openerRef.current =
+    openerRef.current = restoreFocusRef?.current ?? (
       activeElement instanceof HTMLElement &&
       activeElement !== panelRef.current?.ownerDocument.body &&
       !panelRef.current?.contains(activeElement)
         ? activeElement
-        : null;
-  }, [active, panelRef]);
+        : null);
+  }, [active, panelRef, restoreFocusRef]);
 
   useModalBackgroundInert(panelRef, active, { lockScroll: options.lockScroll ?? true });
 

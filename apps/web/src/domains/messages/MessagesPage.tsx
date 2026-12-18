@@ -84,6 +84,7 @@ export function MessagesPage() {
   const [sessionCheckTimedOut, setSessionCheckTimedOut] = useState(false);
   const messageViewportRef = useRef<HTMLDivElement>(null);
   const blockDialogRef = useRef<HTMLDivElement>(null);
+  const blockMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const reportDialogRef = useRef<HTMLFormElement>(null);
   const shouldScrollToLatestRef = useRef(true);
 
@@ -190,6 +191,7 @@ export function MessagesPage() {
   }, [threadId]);
 
   useModalFocus(blockDialogRef, blockConfirmTarget !== null, {
+    restoreFocusRef: blockMenuTriggerRef,
     onEscape: () => {
       if (!busy) setBlockConfirmTarget(null);
     },
@@ -588,6 +590,7 @@ export function MessagesPage() {
                 onToggleMute={() => void toggleMute()}
                 onToggleArchive={() => void toggleArchive()}
                 onBlock={requestBlockOtherUser}
+                menuTriggerRef={blockMenuTriggerRef}
               />
 
               {detailError && <p role="alert" className="border-b border-danger/30 bg-danger-soft px-4 py-2 text-xs text-danger">{detailError}</p>}

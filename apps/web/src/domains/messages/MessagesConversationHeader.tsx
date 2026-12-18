@@ -1,6 +1,8 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Archive, ArrowLeft, CircleSlash2, MoreHorizontal, Volume2, VolumeX } from "lucide-react";
 
+import type { Ref } from "react";
+
 import type { MessagingThreadSummary } from "@/platform/messaging-client";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -16,11 +18,12 @@ interface Props {
   readonly onToggleMute: () => void;
   readonly onToggleArchive: () => void;
   readonly onBlock: () => void;
+  readonly menuTriggerRef?: Ref<HTMLButtonElement>;
 }
 
 const MENU_ITEM_CLASS = "flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-fg outline-none data-[highlighted]:bg-raised data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
 
-export function MessagesConversationHeader({ thread, tab, busy, onToggleMute, onToggleArchive, onBlock }: Props) {
+export function MessagesConversationHeader({ thread, tab, busy, onToggleMute, onToggleArchive, onBlock, menuTriggerRef }: Props) {
   const t = useBilingual("domains.messages.MessagesConversationHeader");
   const categories = {
     feedback: t("작품 피드백", "Work feedback"),
@@ -64,7 +67,7 @@ export function MessagesConversationHeader({ thread, tab, busy, onToggleMute, on
         </div>
         <DropdownMenu.Root modal={false}>
           <DropdownMenu.Trigger asChild>
-            <button type="button" className={iconButtonClass} aria-label={t("대화 메뉴", "Conversation menu")}>
+            <button ref={menuTriggerRef} type="button" className={iconButtonClass} aria-label={t("대화 메뉴", "Conversation menu")}>
               <MoreHorizontal size={18} aria-hidden="true" />
             </button>
           </DropdownMenu.Trigger>
