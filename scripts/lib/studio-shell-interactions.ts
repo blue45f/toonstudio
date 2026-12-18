@@ -84,6 +84,17 @@ const CLARITY_ACTION_CATEGORIES: Readonly<Record<string, string>> = {
   windows: "workspace", view: "workspace", help: "workspace", device: "workspace", status: "workspace",
 };
 
+/** 간단한 화면의 상단 메뉴에서 실제 빠른 작업을 실행한다. 다른 셸은 기존 진입점을 쓴다. */
+export async function runStudioClarityDrawerQuickAction(page: Page, action: "search" | "all-tools"): Promise<boolean> {
+  const trigger = page.locator('[data-studio-clarity-menu-trigger="true"][data-studio-menu-drawer="true"]');
+  if (await trigger.filter({ visible: true }).count() === 0) return false;
+  const menu = await visibleStudioControl(trigger, "Studio 간단한 메뉴", 10_000);
+  if (await menu.getAttribute("aria-expanded") !== "true") await menu.click({ timeout: 10_000 });
+  const command = page.locator(`[data-studio-clarity-menu-popover="true"] button[data-studio-menu-quick="${action}"]`);
+  await (await visibleStudioControl(command, `Studio 빠른 작업 ${action}`, 10_000)).click({ timeout: 10_000 });
+  return true;
+}
+
 /** 현재 그리기 셸에 표시된 헤더 버튼이나 더보기 메뉴로 명령을 실행한다. */
 export async function runStudioClarityAction(page: Page, actionId: string, timeoutMs?: number): Promise<void> {
   const categoryId = CLARITY_ACTION_CATEGORIES[actionId];
