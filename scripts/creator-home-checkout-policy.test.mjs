@@ -30,6 +30,20 @@ describe("creator homepage production checkout", () => {
     expect(checkout.with["fetch-depth"]).toBe(1);
   });
 
+  it("reuses the same NUL-delimited list of PR files for scope and lint", () => {
+    const scope = steps.find((step) => step.name === "Detect changed verification scope");
+    const lint = steps.find((step) => step.name === "Lint changed homepage files");
+    const snapshot = 'changed_file_path="$RUNNER_TEMP/creator-home-changed-files.nul"';
+    expect(scope.run).toContain(snapshot);
+    expect(lint.run).toContain(snapshot);
+    expect(scope.run).toContain(String.raw`jq -j '.[] | .filename, "\u0000"'`);
+    expect(scope.run).toContain("mapfile -d '' -t changed");
+    expect(lint.run).toContain("while IFS= read -r -d '' file");
+    expect(scope.run.match(/\/pulls\/\$PR_NUMBER\/files\?/gu)).toHaveLength(1);
+    expect(lint.run).not.toMatch(/\bcurl\b|\bapi\b/u);
+    expect(lint.if).toContain("github.event_name == 'pull_request'");
+  });
+
   it("includes the checked-in glue and verified WASM used by browser engine imports", () => {
     for (const sourcePath of [
       "packages/studio-engine-vello/src/render.ts",
