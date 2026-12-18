@@ -107,9 +107,6 @@ const COMMIT_READ_TIMEOUT_MS = 8_000; // 커밋 획이 내구성 자동저장에
 /** 개발 서버에서 API(:4001)가 없을 때 나는 선택적 루프백 실패 — 게이트 결함이 아니다. */
 const EXPECTED_DEV_NOISE =
   /\/api\/(?:studio-ai\/status|kmas\/merge-on-access|analytics\/traffic\/)|socket\.io/u;
-// 직접 띄운 production preview의 개발 모듈 404만 fallback 진단이다. API 오류·다른 상태는 실패한다.
-const PREVIEW_DEV_MODULE_NOISE =
-  /^Failed to load resource: the server responded with a status of 404 \(Not Found\) @ http:\/\/[^/]+\/src\/domains\/creator\/brush\/studio-brush-catalog\.ts$/u;
 /** WebGPU 검증 경고(console.warning) — 실패 원인 진단용으로 센다. */
 const GPU_VALIDATION_WARNING = /is invalid due to a previous error|WebGPU|GPUDevice/u;
 /** 개발 서버 카탈로그. 운영 미리보기에서는 실행자가 고정한 실제 카탈로그 값을 사용한다. */
@@ -442,8 +439,8 @@ async function selectBrush(
 }
 
 /** 브러시 결정: env → dev 서버 전체 카탈로그 → preview env fallback. */
-async function resolveBrush(page: Page): Promise<BrushChoice> {
-  const catalog = await page.evaluate(async ({ wantedId, wantedName, modulePath }) => {
+async function resolveBrush(page: Page, devSourceAvailable: boolean): Promise<BrushChoice> {
+  const catalog = devSourceAvailable ? await page.evaluate(async ({ wantedId, wantedName, modulePath }) => {
     try {
       const module = await import(/* @vite-ignore */ modulePath) as unknown as {
         STUDIO_LISTED_ALL_BRUSH_CATALOG_ITEMS: ReadonlyArray<{
@@ -465,7 +462,7 @@ async function resolveBrush(page: Page): Promise<BrushChoice> {
     } catch {
       return null;
     }
-  }, { wantedId: BRUSH_ID_ENV, wantedName: BRUSH_NAME_ENV, modulePath: DEV_CATALOG_MODULE });
+  }, { wantedId: BRUSH_ID_ENV, wantedName: BRUSH_NAME_ENV, modulePath: DEV_CATALOG_MODULE }) : null;
   if (catalog) return { ...catalog, source: "catalog" };
   if (BRUSH_NAME_ENV) return {
     id: BRUSH_ID_ENV,
@@ -854,7 +851,10 @@ async function main(): Promise<void> {
   const preview = SPAWN_PREVIEW
     ? await (async () => {
         const port = await findFreePort({ unavailableMessage: "could not reserve preview port" });
-        const child = spawnVitePreview({ port, runner: "node-vite-bin", logPath: join(OUT_DIR, "preview.log") });
+        const child = spawnVitePreview({
+          port, runner: "node-vite-bin", logPath: join(OUT_DIR, "preview.log"),
+          outDir: process.env.TOONSPECTRUM_VERIFY_DIST?.trim() || undefined,
+        });
         const origin = `http://127.0.0.1:${port}/`;
         await waitForServer(origin, { maxAttempts: 100, pollIntervalMs: 100, requestInit: { redirect: "manual" } });
         return { child, studioUrl: `${origin}studio/canvas` };
@@ -903,8 +903,7 @@ async function main(): Promise<void> {
       if (!text) return;
       rawConsoleErrors.push(text);
       if (offlineApi.isExpectedConsole(message.text(), message.location().url)) return;
-      const expected = EXPECTED_DEV_NOISE.test(text)
-        || (preview && message.location().url.startsWith(`${new URL(studioUrl).origin}/`) && PREVIEW_DEV_MODULE_NOISE.test(text));
+      const expected = EXPECTED_DEV_NOISE.test(text);
       if (!expected) consoleErrors.push(text.slice(0, 300));
     });
     // tsx(esbuild keepNames)가 직렬화된 page.evaluate 함수에 남기는 __name 헬퍼 — 브라우저에는 없다
@@ -921,7 +920,7 @@ async function main(): Promise<void> {
     await page.locator(".konvajs-content").first().waitFor({ state: "visible", timeout: 60_000 })
       .catch(() => undefined);
     await dismissChrome(page);
-    const brush = await resolveBrush(page);
+    const brush = await resolveBrush(page, !preview);
     await activateBrushOperation(page, brush.operation);
     if (brush.name) await selectBrush(page, brush.name, brush.operation, brush.id);
     const evidenceFixture = await prepareEvidenceFixture(page);
