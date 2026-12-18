@@ -1,7 +1,8 @@
-import { studioOilDeviceBounds } from "../brush/studio-oil-readback-plan";
+import { studioOilDeviceBounds, studioOilReadbackPlan } from "../brush/studio-oil-readback-plan";
 import { paintStudioOilRibbonCarrier } from "../brush/studio-oil-ribbon-carrier";
 import type { StudioOilRibbonPaintInput } from "../brush/studio-oil-ribbon-carrier-types";
 import type { StudioLiveInkSurface } from "./studio-live-ink-overlay";
+import { intersectStudioLiveOilOutput, studioLiveOilOutputBounds } from "./studio-live-oil-output-bounds";
 import { releaseStudioLiveOverlayCanvas } from "./studio-live-overlay-canvas-cleanup";
 import { StudioLiveOilSnapshotTiles } from "./studio-live-oil-snapshot-tiles";
 
@@ -106,6 +107,13 @@ export class StudioLiveOilUnderlayPainter {
     const canClip = typeof context.beginPath === "function"
       && typeof context.rect === "function" && typeof context.clip === "function";
 
+    // 타일 내부 혼색 순서와 입력은 그대로 두고, 출력 readback만 줄인다.
+    // putImageData는 clip을 무시하므로 안료 운반에 쓰는 내부 사각형을 줄이면 안 된다.
+    context.setTransform(transform);
+    // 활성 오버레이는 alpha:true로 만든다. 속성 조회가 없는 WebKit도 기본 alpha는 true다.
+    const wet = active && canClip && target.getContextAttributes?.().alpha !== false
+      ? studioOilReadbackPlan(context, tilePaintInput) : null;
+    const output = wet && studioLiveOilOutputBounds(tilePaintInput, wet.rect, transform);
     for (let tileY = minTileY; tileY <= maxTileY; tileY += 1) {
       const ty = Math.max(y, tileY * tileSize);
       const th = Math.min(y + h, (tileY + 1) * tileSize) - ty;
@@ -124,13 +132,24 @@ export class StudioLiveOilUnderlayPainter {
           context.clip();
         }
         context.setTransform(transform);
-        paintStudioOilRibbonCarrier(Object.assign(context, { _context: context }), tilePaintInput);
+        const receipt = paintStudioOilRibbonCarrier(Object.assign(context, { _context: context }), tilePaintInput);
         context.restore();
-        const tileRect = { x: tx, y: ty, width: tw, height: th };
-        const after = context.getImageData(tx, ty, tw, th);
+        let tileRect = { x: tx, y: ty, width: tw, height: th };
+        if (output && receipt.usedLiveDestination) {
+          tileRect = intersectStudioLiveOilOutput(tileRect, output);
+          if (tileRect.width < tw || tileRect.height < th) {
+            // 새 획 밖에 남아 있을 수 있는 이전 미리보기도 기존과 같이 지운다.
+            target.save();
+            target.setTransform(1, 0, 0, 1, 0, 0);
+            target.clearRect(tx, ty, tw, th);
+            target.restore();
+          }
+          if (tileRect.width <= 0 || tileRect.height <= 0) continue;
+        }
+        const after = context.getImageData(tileRect.x, tileRect.y, tileRect.width, tileRect.height);
         this.snapshotTiles.contribute(after, tileRect);
         if (active) {
-          target.putImageData(after, tx, ty);
+          target.putImageData(after, tileRect.x, tileRect.y);
         } else {
           context.putImageData(after, tx, ty);
           target.save();
