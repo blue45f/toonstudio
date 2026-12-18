@@ -11,6 +11,29 @@ import { parseProviderAvailability } from "@/shared/lib/creator-resource-workflo
 import { RESOURCE_LABELS } from "@/shared/lib/creator-resources";
 import { apiFetch, apiPath } from "@/platform/api";
 
+const RETRYABLE_GATEWAY_STATUS = new Set([502, 503, 504]);
+
+async function fetchProviderAvailability(signal: AbortSignal): Promise<ProviderAvailability[]> {
+  const path = apiPath("/api/creator-resources/providers");
+  const options = { signal, headers: { Accept: "application/json" } };
+  const fetchResponse = async () => {
+    signal.throwIfAborted();
+    return apiFetch(path, options);
+  };
+
+  let response = await fetchResponse();
+  if (RETRYABLE_GATEWAY_STATUS.has(response.status)) {
+    // 공개 설정 조회만 한 번 재시도한다. 첫 요청과 같은 중단·제한 시간을 사용한다.
+    void response.body?.cancel().catch(() => undefined);
+    response = await fetchResponse();
+  }
+  if (!response.ok) throw new Error("configuration_unavailable");
+  const value = parseProviderAvailability(await response.json());
+  signal.throwIfAborted();
+  if (!value) throw new Error("configuration_invalid");
+  return value;
+}
+
 export function ProviderStatus({ provider }: { provider?: ResourceProvider }) {
   const inRouter = useInRouterContext();
   const [entries, setEntries] = useState<ProviderAvailability[] | null>(null);
@@ -19,13 +42,9 @@ export function ProviderStatus({ provider }: { provider?: ResourceProvider }) {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 8000);
     let disposed = false;
-    void apiFetch(apiPath("/api/creator-resources/providers"), { signal: controller.signal, headers: { Accept: "application/json" } })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("configuration_unavailable");
-        const value = parseProviderAvailability(await response.json());
-        if (!value) throw new Error("configuration_invalid");
-        if (!disposed) setEntries(value);
-      }).catch(() => { if (!disposed) setFailed(true); })
+    void fetchProviderAvailability(controller.signal)
+      .then((value) => { if (!disposed) setEntries(value); })
+      .catch(() => { if (!disposed) setFailed(true); })
       .finally(() => window.clearTimeout(timer));
     return () => { disposed = true; window.clearTimeout(timer); controller.abort(); };
   }, []);
