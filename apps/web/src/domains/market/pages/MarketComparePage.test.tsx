@@ -53,7 +53,9 @@ describe("MarketComparePage", () => {
     const previous = screen.getByRole("button", { name: "이전 열 보기" });
     const next = screen.getByRole("button", { name: "다음 열 보기" });
 
-    expect(viewport.getAttribute("tabindex")).toBeNull();
+    expect(viewport.tabIndex).toBe(0);
+    viewport.focus();
+    expect(document.activeElement).toBe(viewport);
     expect(previous.tagName).toBe("BUTTON");
     expect(next.tagName).toBe("BUTTON");
     expect(previous.getAttribute("aria-controls")).toBe(viewport.id);
