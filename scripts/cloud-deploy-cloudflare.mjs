@@ -443,7 +443,10 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
     }
 
     activeStep = "sync:cloudflare-r2-assets";
-    run("pnpm", ["run", "sync:cloudflare-r2-assets"]);
+    const r2SyncEnv = (env.TOONSTUDIO_R2_LIVE_EDGE_ORIGIN || "").trim()
+      ? env
+      : { ...env, TOONSTUDIO_R2_LIVE_EDGE_ORIGIN: DEFAULT_WEB_URL };
+    run("pnpm", ["run", "sync:cloudflare-r2-assets"], { env: r2SyncEnv });
     activeStep = "wrangler-deploy";
     run(
       "pnpm",

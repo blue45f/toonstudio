@@ -41,7 +41,7 @@ function runnerFixture({ oldState = workerState(previousVersion, previousSha), n
         : args.includes("wrangler") && args.includes("deploy") ? (args.includes("--dry-run") ? "dry-run" : "publish")
           : args.includes("sync:cloudflare-r2-assets") ? "r2"
             : args.includes("secret") ? "secret" : "preflight";
-      events.push({ stage, bin, args: [...args] });
+      events.push({ stage, bin, args: [...args], env: options.env });
       assertNoSuccess();
       if (["capture", "secret", "r2", "publish", "verify"].includes(stage)) {
         const rollback = JSON.parse(read(rollbackPath));
@@ -137,6 +137,9 @@ test("이전 운영 캡처 → 시크릿/R2 → Worker 배포 → 새 상태/HTT
     await fixture.invoke();
     const stages = fixture.events.map(({ stage }) => stage);
     assert.deepEqual(stages.filter((stage) => stage !== "preflight"), ["old-state", "capture", "secret", "secret", "r2", "publish", "new-state", "verify", "smoke"]);
+    const { DEFAULT_WEB_URL } = await import("./verify-production-post-deploy-smoke.mjs");
+    const r2 = fixture.events.find(({ stage }) => stage === "r2");
+    assert.equal(r2?.env?.TOONSTUDIO_R2_LIVE_EDGE_ORIGIN, DEFAULT_WEB_URL);
     const capture = fixture.events.find(({ stage }) => stage === "capture");
     const verify = fixture.events.find(({ stage }) => stage === "verify");
     const value = (event, flag) => event.args[event.args.indexOf(flag) + 1];
