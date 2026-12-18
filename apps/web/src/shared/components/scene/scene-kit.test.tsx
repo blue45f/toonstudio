@@ -151,6 +151,27 @@ describe("MoreMenu", () => {
     const { container } = render(<MoreMenu label="더보기" items={[]} />);
     expect(container.innerHTML).toBe("");
   });
+
+  it("defaultOpen 으로 연 뒤 닫고 좁은 폭으로 바뀌어도 시트가 저절로 열리지 않는다", () => {
+    const copy = vi.fn();
+    const { rerender } = render(
+      <MemoryRouter>
+        <MoreMenu label="더보기" defaultOpen items={[{ label: "주소 복사", onSelect: copy }]} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("menuitem", { name: "주소 복사" }));
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    media(["max-width: 47.99rem"]);
+    rerender(
+      <MemoryRouter>
+        <MoreMenu label="더보기" defaultOpen items={[{ label: "주소 복사", onSelect: copy }]} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("dialog", { name: "더보기" })).toBeNull();
+    expect(screen.getByRole("button", { name: "더보기" })).toBeTruthy();
+  });
 });
 
 describe("PictureTile", () => {

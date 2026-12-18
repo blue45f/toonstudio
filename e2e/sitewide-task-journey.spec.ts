@@ -153,3 +153,24 @@ test("모바일에서 이벤트 문구를 즉시 읽고 한 글자 검색어도 
     await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(label);
   }
 });
+
+test("더보기 계열 메뉴는 화면 폭 전환 뒤에도 열림 상태와 닫기 초점을 유지한다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/learn", { waitUntil: "domcontentloaded" });
+  const filter = page.getByRole("button", { name: "거르기", exact: true });
+  await expect(filter).toBeVisible();
+  await filter.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const sheet = page.getByRole("dialog", { name: "거르기" });
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(filter).toBeFocused();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(filter).toBeVisible();
+});
