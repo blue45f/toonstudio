@@ -30,6 +30,6 @@ describe("studio WebGPU viewport contract boundary", () => {
     expect(engine).not.toContain("export interface StudioGpuViewport");
     expect(viewport).toContain('from "./studio-webgpu-viewport-contract"');
     expect(viewport).not.toContain('from "./studio-webgpu-engine"');
-    expect(canvas).toContain('from "./render/studio-webgpu-viewport-contract"');
+    expect(canvas).toContain('from "../render/studio-webgpu-viewport-contract"');
   });
 });
