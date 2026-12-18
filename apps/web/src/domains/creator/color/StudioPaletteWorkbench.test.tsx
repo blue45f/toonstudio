@@ -147,7 +147,7 @@ describe("StudioPaletteWorkbench", () => {
     renderWorkbench();
 
     fireEvent.click(screen.getByRole("tab", { name: "팔레트" }));
-    fireEvent.click(screen.getByRole("button", { name: "현재 색 모음을 내 팔레트에 저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "현재 색 모음을 이 기기의 내 팔레트에 저장" }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
     expect(mocks.save.mock.calls[0]?.[0]).toMatchObject({
       name: "작업 색 #112233",
