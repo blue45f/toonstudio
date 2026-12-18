@@ -64,7 +64,7 @@ describe("홈 첫 컷", () => {
     mount();
     const images = cover()?.querySelectorAll("img") ?? [];
     expect(images).toHaveLength(1);
-    expect(images[0]?.hasAttribute("src")).toBe(false);
+    expect(images[0]?.getAttribute("src")).toMatch(/^data:image\/gif;/u);
     const desktop = cover()?.querySelector("picture source:not([media])");
     expect(desktop?.getAttribute("srcset")).toContain("courier-cover-1280.webp 1280w");
     expect(desktop?.getAttribute("srcset")).toContain("courier-cover-2720.webp 2720w");

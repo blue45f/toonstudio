@@ -16,6 +16,7 @@ import "./home-cover.css";
 /** 스크립트가 늦게 뜨거나 새 탭으로 열 때 주 행동이 가는 곳. */
 const START_FALLBACK_HREF = "/create";
 const COVER = "/brand/ink-tide/scenes/courier-cover";
+const COVER_PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 /**
  * 홈 첫 컷. 화면을 꽉 채운 장면 한 장, 그 위에 걸친 내레이션 칸 하나, 채운 단추 하나.
@@ -47,6 +48,7 @@ export function HomeSceneReelHero() {
         {/* WebKit은 React가 아직 picture에 붙이지 않은 img의 src도 읽으므로 원격 폴백 요청을 두지 않는다. */}
         <img
           className="scene-panel__still"
+          src={COVER_PLACEHOLDER}
           width={1280}
           height={720}
           alt=""
