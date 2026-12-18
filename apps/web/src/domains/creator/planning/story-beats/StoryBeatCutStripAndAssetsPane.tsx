@@ -49,6 +49,7 @@ import type { StoryCutImageOptions } from "./story-image-generation";
 import type { DerivedThreeDBlockingSpec } from "./story-atelier-presets-and-blocking";
 import { StoryContextPromptBar } from "./StoryVisualControlCards";
 import { renderLocalContiCutImage } from "./story-local-conti-rasterizer";
+import { applyAiCutScenePromptRewrite } from "./story-ai-cut-prompt-rewrite";
 import {
   populateDocumentScenePrompts,
   requestAiCutScenePromptRewrite,
@@ -270,14 +271,10 @@ function ProjectCutStripAndAssetsPane({
       const latest = readCurrent ? readCurrent() : document;
       const rewritten = await requestAiCutScenePromptRewrite(latest, cutId, controller.signal);
       if (controller.signal.aborted) return;
-      onUpdateDocument(
-        (prev) => ({
-          ...prev,
-          cuts: prev.cuts.map((c) =>
-            c.id === cutId ? { ...c, scenePrompt: rewritten, originalScenePrompt: c.originalScenePrompt ?? rewritten } : c,
-          ),
-        }),
+      await onUpdateDocument(
+        (prev) => applyAiCutScenePromptRewrite(prev, latest, cutId, rewritten),
         "장면 프롬프트를 구체 시각 묘사로 다듬었어요.",
+        () => !controller.signal.aborted,
       );
     } catch {
       // 취소 시 유지

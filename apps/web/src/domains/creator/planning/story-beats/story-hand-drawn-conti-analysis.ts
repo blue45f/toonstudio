@@ -19,6 +19,7 @@ import { createConsistencyAsset } from "./story-beat-consistency-and-batch";
 import { extractConsistencyAssetsFromScript } from "./story-beat-genre-templates";
 import { parseScriptToPlotrCuts, retimeStoryCuts } from "./story-beat-script-cut-engine";
 import { composeConcreteSceneVisualPrompt } from "./story-scene-visual-prompt";
+import { storyDocumentContentKey } from "./story-document-validation";
 import { isStoryRasterDataUrl } from "./story-image-model";
 import { storyImageFingerprint } from "./story-image-generation";
 import type {
@@ -52,6 +53,8 @@ export interface SynthesizedContiResult {
   readonly cuts: readonly PlotrCutCard[];
   readonly assets: readonly PlotrConsistencyAsset[];
   readonly compiledScript: string;
+  readonly companionScript: string;
+  readonly sourceContentKey: string;
   readonly summaryKo: string;
 }
 
@@ -257,12 +260,18 @@ export function editContiPageCut(
  * 검수를 마친 다중 손그림 콘티 페이지 + 선택 대본 + 캐릭터 시트를 통합해
  * 컷 카드 목록, 일관성 소재, 장면별 프롬프트를 한 번에 합성한다.
  */
+export interface HandDrawnContiCrop {
+  readonly dataUrl: string;
+  readonly width: number;
+  readonly height: number;
+}
+
 export function synthesizeHandDrawnContiToStory(options: {
   readonly doc: PlotrDocumentState;
   readonly pages: readonly HandDrawnContiPageDraft[];
   readonly companionScript: string;
   readonly characterSheets: readonly CharacterSheetAttachment[];
-  readonly cropCutImageDataUrl: (page: HandDrawnContiPageDraft, cut: SketchCutCandidate) => string | null;
+  readonly cropCutImageDataUrl: (page: HandDrawnContiPageDraft, cut: SketchCutCandidate) => HandDrawnContiCrop | string | null;
   readonly attachSketchAsCutImage?: boolean;
 }): SynthesizedContiResult {
   const {
@@ -323,15 +332,15 @@ export function synthesizeHandDrawnContiToStory(options: {
     }
   });
 
-  const defaultLocation =
-    workingAssets.find((a) => a.category === "location")?.name ??
+  const defaultLocation = workingAssets.find((a) => a.category === "location")?.name ??
     (doc.helper.worldSettingNote.trim().slice(0, 18) || "주요 무대");
 
   const synthesizedCuts: PlotrCutCard[] = flatDetected.map((entry, globalIdx) => {
     const geom = classifySketchCutGeometry(entry.candidate, entry.page.width, entry.page.height);
     const pairedBeat = scriptBeats[globalIdx];
     const croppedRaw = cropCutImageDataUrl(entry.page, entry.candidate);
-    const validCropped = croppedRaw && isStoryRasterDataUrl(croppedRaw) ? croppedRaw : undefined;
+    const croppedUrl = typeof croppedRaw === "string" ? croppedRaw : croppedRaw?.dataUrl;
+    const validCropped = croppedUrl && isStoryRasterDataUrl(croppedUrl) ? croppedUrl : undefined;
 
     const actionSummary =
       pairedBeat?.actionSummary ??
@@ -343,8 +352,8 @@ export function synthesizeHandDrawnContiToStory(options: {
         ? pairedBeat.referencedAssetIds
         : Object.freeze(charIds.slice(0, 2));
 
-    const cropPixelW = Math.max(16, Math.round(entry.candidate.rect.width * entry.page.width));
-    const cropPixelH = Math.max(16, Math.round(entry.candidate.rect.height * entry.page.height));
+    const cropPixelW = typeof croppedRaw === "object" && croppedRaw ? croppedRaw.width : Math.max(1, Math.round(entry.candidate.rect.width * entry.page.width));
+    const cropPixelH = typeof croppedRaw === "object" && croppedRaw ? croppedRaw.height : Math.max(1, Math.round(entry.candidate.rect.height * entry.page.height));
 
     const draftCut: PlotrCutCard = {
       id: `conti-cut-${entry.pageIndex + 1}-${globalIdx + 1}`,
@@ -386,23 +395,22 @@ export function synthesizeHandDrawnContiToStory(options: {
         : {}),
     };
 
-    const promptPack = composeConcreteSceneVisualPrompt({
-      cut: draftCut,
-      assets: workingAssets,
-      worldSettingNote: doc.helper.worldSettingNote,
-      docMood: doc.helper.mood,
-    });
-
-    return Object.freeze({
-      ...draftCut,
-      scenePrompt: promptPack.scenePrompt,
-      originalScenePrompt: promptPack.scenePrompt,
-      sceneEnvironment: promptPack.sceneEnvironment,
-      isFlashback: promptPack.isFlashback,
-    });
+    return draftCut;
   });
 
-  const compiledScript = synthesizedCuts
+  // 그림 없는 대본 컷도 남기고 모든 컷에 동일한 프롬프트 규칙을 적용한다.
+  const uncoveredBeats = scriptBeats.slice(flatDetected.length);
+  const allCuts = synthesizedCuts.concat(uncoveredBeats.map((beat, index) => {
+    const orderIndex = flatDetected.length + index;
+    return { ...beat, id: `conti-script-only-${orderIndex + 1}`, orderIndex, renderReady: false };
+  })).map((cut) => {
+    const { scenePrompt, sceneEnvironment, isFlashback } = composeConcreteSceneVisualPrompt({
+      cut, assets: workingAssets, worldSettingNote: doc.helper.worldSettingNote, docMood: doc.helper.mood,
+    });
+    return Object.freeze({ ...cut, scenePrompt, originalScenePrompt: scenePrompt, sceneEnvironment, isFlashback });
+  });
+
+  const compiledScript = allCuts
     .map((cut) => {
       const dlgLines = cut.dialogues.map((d) =>
         d.kind === "narration" ? `(나레이션) ${d.text}` : `${d.speaker || "화자"}: "${d.text}"`,
@@ -412,10 +420,12 @@ export function synthesizeHandDrawnContiToStory(options: {
     .join("\n\n");
 
   return {
-    cuts: retimeStoryCuts(synthesizedCuts, false),
+    cuts: retimeStoryCuts(allCuts, false),
     assets: workingAssets,
     compiledScript,
-    summaryKo: `손그림 콘티 ${pages.length}쪽에서 ${synthesizedCuts.length}컷을 추출하고 장면별 시각 프롬프트와 소재 ${workingAssets.length}건을 연결했어요.`,
+    companionScript,
+    sourceContentKey: storyDocumentContentKey(doc),
+    summaryKo: `손그림 콘티 ${pages.length}쪽에서 ${flatDetected.length}컷을 추출했고, 그림 없는 대본 컷 ${uncoveredBeats.length}건도 보존했어요.`,
   };
 }
 

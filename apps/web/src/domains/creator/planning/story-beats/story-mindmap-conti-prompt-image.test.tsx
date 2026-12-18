@@ -27,6 +27,7 @@ import {
   synthesizeHandDrawnContiToStory,
   type HandDrawnContiPageDraft,
 } from "./story-hand-drawn-conti-analysis";
+import { applyAiCutScenePromptRewrite } from "./story-ai-cut-prompt-rewrite";
 import {
   composeConcreteSceneVisualPrompt,
   evaluateContiReadinessPerspectives,
@@ -203,6 +204,43 @@ describe("스토리 아틀리에 4대 핵심 기능 내재화 검증 (마인드�
     expect(synthesized.cuts[0]?.generatedImage?.origin).toBe("imported");
     expect(synthesized.cuts[0]?.scenePrompt).toContain("강현(외형과 의상은 연결된 인물 시트 기준 유지)");
     expect(synthesized.assets.some((a) => a.name === "강현" && a.referenceImageDataUrl === sheetPng)).toBe(true);
+  });
+
+  it("그림이 없는 대본 컷도 대사와 프롬프트를 보존한다", () => {
+    const doc = createPlotrDocumentFromTemplate("proj-conti-script-only", "thriller");
+    const page = createSyntheticContiPage("page-with-two-panels");
+    const script = '[컷 1] 문을 연다.\n[컷 2] 불을 켠다.\n[컷 3] 뒤를 돌아본다.\n강현: "마지막 대사."';
+    const result = synthesizeHandDrawnContiToStory({
+      doc,
+      pages: [page],
+      companionScript: script,
+      characterSheets: [],
+      cropCutImageDataUrl: () => ({ dataUrl: page.pageDataUrl, width: 17, height: 23 }),
+    });
+    expect(result.cuts).toHaveLength(3);
+    expect(result.companionScript).toBe(script);
+    expect(result.cuts[0]?.generatedImage).toMatchObject({ width: 17, height: 23 });
+    expect(result.cuts[2]?.dialogues[0]?.text).toBe("마지막 대사.");
+    expect(result.cuts[2]?.generatedImage).toBeUndefined();
+    expect(result.cuts[2]?.renderReady).toBe(false);
+    expect(result.cuts[2]?.scenePrompt).toBeTruthy();
+    expect(result.compiledScript).toContain("마지막 대사.");
+  });
+
+  it("AI 응답보다 최신 수동 프롬프트를 우선하며 다른 컷의 변경은 유지한다", () => {
+    const initial = populateDocumentScenePrompts(createPlotrDocumentFromTemplate("proj-prompt-late", "rofan"));
+    const [target, other, ...rest] = initial.cuts;
+    expect(target).toBeDefined();
+    expect(other).toBeDefined();
+    if (!target || !other) throw new Error("테스트 컷이 없어요.");
+    const manuallyEdited = { ...initial, cuts: [{ ...target, scenePrompt: "수동으로 바꾼 문장" }, other, ...rest] };
+    expect(() => applyAiCutScenePromptRewrite(manuallyEdited, initial, target.id, "늦은 응답")).toThrow("최신 프롬프트");
+    const otherEdited = { ...other, scenePrompt: "다른 컷 편집" };
+    const applied = applyAiCutScenePromptRewrite({ ...initial, cuts: [target, otherEdited, ...rest] }, initial, target.id, "새 프롬프트");
+    expect(applied.cuts[0]?.scenePrompt).toBe("새 프롬프트");
+    expect(applied.cuts[0]?.originalScenePrompt).toBe(target.originalScenePrompt);
+    expect(applied.cuts[1]).toBe(otherEdited);
+    expect(() => applyAiCutScenePromptRewrite({ ...initial, cuts: [other, ...rest] }, initial, target.id, "늦은 응답")).toThrow();
   });
 
   it("3) 장면별 프롬프트 생성: 8대 시각 규칙 정제, 장소별 환경 잠금, 원본 복원 및 5인 자문단 사전 점검이 동작한다", () => {
