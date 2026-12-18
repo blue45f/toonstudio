@@ -142,7 +142,14 @@ const CONTOUR_CACHE_MAX_ENTRIES = 512;
 const CONTOUR_CACHE_MAX_COORDINATES = 1_048_576;
 let cachedContourCoordinates = 0;
 
-function continuousBatchContours(polygons: readonly StudioWetRibbonPolygon[]): readonly StudioWetRibbonPolygon[] {
+export function studioWetRibbonPolygonSourcesAreImmutable(polygons: readonly StudioWetRibbonPolygon[]): boolean {
+  return polygons.every((source) => (
+    Object.isFrozen(source) && Object.isFrozen(source.points)
+    && (!source.strip || (Object.isFrozen(source.strip) && Object.isFrozen(source.strip.startSection) && Object.isFrozen(source.strip.endSection)))
+  ));
+}
+
+export function studioWetRibbonContinuousContours(polygons: readonly StudioWetRibbonPolygon[]): readonly StudioWetRibbonPolygon[] {
   const cached = CONTOUR_CACHE.get(polygons);
   if (cached) {
     CONTOUR_CACHE.delete(polygons);
@@ -153,10 +160,7 @@ function continuousBatchContours(polygons: readonly StudioWetRibbonPolygon[]): r
     cachedContourCoordinates -= cached.coordinateCount;
   }
   const contours = buildContinuousBatchContours(polygons);
-  if (!polygons.every((source) => (
-    Object.isFrozen(source) && Object.isFrozen(source.points)
-    && (!source.strip || (Object.isFrozen(source.strip) && Object.isFrozen(source.strip.startSection) && Object.isFrozen(source.strip.endSection)))
-  ))) return contours;
+  if (!studioWetRibbonPolygonSourcesAreImmutable(polygons)) return contours;
   const coordinateCount = contours.reduce((count, contour) => count + contour.points.length, 0)
     + polygons.reduce((count, poly) => count + poly.points.length + (poly.strip?.startSection.length ?? 0) + (poly.strip?.endSection.length ?? 0), 0);
   if (coordinateCount > CONTOUR_CACHE_MAX_COORDINATES) return contours;
@@ -176,7 +180,14 @@ export function traceStudioWetRibbonCarrierBatch(
   sink: StudioWetRibbonPathSink,
   batch: StudioWetRibbonCarrierBatch,
 ): void {
-  for (const plannedPolygon of continuousBatchContours(batch.polygons)) {
+  traceStudioWetRibbonContours(sink, studioWetRibbonContinuousContours(batch.polygons));
+}
+
+export function traceStudioWetRibbonContours(
+  sink: StudioWetRibbonPathSink,
+  contours: readonly StudioWetRibbonPolygon[],
+): void {
+  for (const plannedPolygon of contours) {
     const points = plannedPolygon.points;
     const firstX = points[0];
     const firstY = points[1];
@@ -199,7 +210,7 @@ function formatPathNumber(value: number): string {
 
 /** SVG serializes the same continuous, quantized contours consumed by the Canvas path sink. */
 export function studioWetRibbonCarrierBatchPathData(batch: StudioWetRibbonCarrierBatch): string {
-  return continuousBatchContours(batch.polygons).map((plannedPolygon) => {
+  return studioWetRibbonContinuousContours(batch.polygons).map((plannedPolygon) => {
     const points = plannedPolygon.points;
     const firstX = points[0];
     const firstY = points[1];

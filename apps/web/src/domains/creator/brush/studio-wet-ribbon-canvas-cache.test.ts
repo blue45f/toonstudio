@@ -44,6 +44,52 @@ describe("wet ribbon native path reuse", () => {
       { path: created[1], alpha: 0.375 },
     ]);
   });
+  it("reuses the native path for unchanged live arrays, but detects changes at the same length", () => {
+    const created: object[] = [];
+    class TestPath {
+      constructor() { created.push(this); }
+      moveTo() {}
+      lineTo() {}
+      closePath() {}
+    }
+    vi.stubGlobal("Path2D", TestPath);
+    const fill = vi.fn();
+    const context = { fillStyle: "", globalAlpha: 1, fill } as unknown as CanvasRenderingContext2D;
+    const fixed = Object.freeze({ points: Object.freeze([0, 0, 8, 0, 8, 8]) });
+    const next = Object.freeze({ points: Object.freeze([2, 1, 10, 1, 10, 8]) });
+    const polygons = [fixed];
+    const batch = { layer: "core", opacity: 0.5, coverageCeiling: 0.5, polygons } as const;
+    const paint = () => paintStudioWetRibbonPlanFast(context, [batch], "#123456", 1, true);
+
+    paint();
+    paint();
+    expect(created).toHaveLength(1);
+    polygons[0] = next;
+    paint();
+    paint();
+    expect(created).toHaveLength(2);
+    expect(fill.mock.calls).toEqual([[created[0]], [created[0]], [created[1]], [created[1]]]);
+  });
+
+  it.each([false, true])("never retains native geometry sourced from mutable points (frozen array: %s)", (freeze) => {
+    const fill = vi.fn();
+    class TestPath {
+      moveTo() {}
+      lineTo() {}
+      closePath() {}
+    }
+    vi.stubGlobal("Path2D", TestPath);
+    const context = { fillStyle: "", globalAlpha: 1, fill } as unknown as CanvasRenderingContext2D;
+    const points = [0, 0, 8, 0, 8, 8];
+    const sources = [Object.freeze({ points })];
+    const polygons = freeze ? Object.freeze(sources) : sources;
+    const batch = { layer: "core", opacity: 0.5, coverageCeiling: 0.5, polygons } as const;
+    paintStudioWetRibbonPlanFast(context, [batch], "#123456", 1, true);
+    points[0] = 2;
+    paintStudioWetRibbonPlanFast(context, [batch], "#123456", 1, true);
+    expect(fill.mock.calls[0]?.[0]).not.toBe(fill.mock.calls[1]?.[0]);
+  });
+
   it("measures shared geometry once while including all distinct polygons in the baked bounds", () => {
     const boundsReads = vi.fn();
     const makePolygon = (points: readonly number[]) => ({
