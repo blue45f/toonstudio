@@ -146,6 +146,55 @@ describe("표시 경계 관찰의 변경·정리", () => {
     finally { stop(); }
   });
 
+  it("두 플로팅 도구의 초기·resize 측정은 공유하고 마지막 구독에서만 해제한다", () => {
+    document.body.innerHTML = '<div data-studio-editor="true"><div data-studio-canvas-viewport></div></div>';
+    const element = document.querySelector<HTMLElement>("[data-studio-canvas-viewport]");
+    if (!element) throw new Error("시험용 캔버스가 없습니다.");
+    let width = 600;
+    const rect = vi.spyOn(element, "getBoundingClientRect")
+      .mockImplementation(() => DOMRect.fromRect({ x: 100, y: 80, width, height: 400 }));
+    Object.defineProperties(element, {
+      clientWidth: { get: () => width }, clientHeight: { value: 400 },
+      offsetWidth: { get: () => width }, offsetHeight: { value: 400 },
+    });
+    const callbacks: (() => void)[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { callbacks.push(callback); }
+      observe() {} unobserve() {} disconnect = disconnect;
+    });
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => frames.push(fn));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const left = vi.fn(), right = vi.fn();
+    const stopLeft = observeStudioShellCanvasBounds(left);
+    const stopRight = observeStudioShellCanvasBounds(right);
+    try {
+      expect(callbacks).toHaveLength(1);
+      expect(rect).toHaveBeenCalledTimes(1);
+      expect(left.mock.calls[0]).toEqual(right.mock.calls[0]);
+      width = 700;
+      callbacks[0]?.(); callbacks[0]?.();
+      expect(frames).toHaveLength(1);
+      frames.shift()?.(0);
+      expect(rect).toHaveBeenCalledTimes(2);
+      expect(left.mock.lastCall).toEqual(right.mock.lastCall);
+      stopLeft(); stopLeft();
+      expect(disconnect).not.toHaveBeenCalled();
+      width = 800;
+      callbacks[0]?.(); frames.shift()?.(0);
+      expect(left).toHaveBeenCalledTimes(2);
+      expect(right.mock.lastCall?.[0]).toMatchObject({ right: 900 });
+    } finally { stopLeft(); stopRight(); }
+    expect(disconnect).toHaveBeenCalledOnce();
+    const restart = vi.fn();
+    const stopRestart = observeStudioShellCanvasBounds(restart);
+    try {
+      expect(callbacks).toHaveLength(2);
+      expect(restart.mock.lastCall?.[0]).toMatchObject({ right: 900 });
+    } finally { stopRestart(); }
+  });
+
   it("실제 캔버스 resize와 좌우 도킹 신호를 관찰하고 정리 뒤에는 호출하지 않는다", async () => {
     document.body.innerHTML = '<div data-studio-editor="true"><div data-studio-inspector-dock="right"><div data-studio-canvas-viewport></div><section id="studio-inspector"></section></div></div>';
     const element = document.querySelector<HTMLElement>("[data-studio-canvas-viewport]");
