@@ -1,5 +1,5 @@
 import { Clapperboard, FolderKanban, Plus } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 import { ProductIntentStart } from "@/domains/creator-resources/public/product-intent-start";
@@ -8,6 +8,7 @@ import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { PRODUCT_IDENTITY } from "@/shared/lib/product-identity";
 
+import { creatorSectionFromHash } from "./creator-home-navigation";
 import { AboutJourneyPager } from "./public/intro-primitives";
 import { StageCutBuilder } from "./public/stage-cut-builder";
 import { StudioAnnotatedTour } from "./StudioAnnotatedTour";
@@ -29,8 +30,12 @@ const StudioTourDownload = lazy(() =>
 );
 
 const SCOPE = "domains.marketing.CreatorHomeExperience";
-/** 이 주소로 들어오면 접힌 연습·도움을 펼친 채로 연다. */
-const MORE_ANCHORS = new Set(["#creator-start", "#creator-flow", "#creator-bridge", "#creator-tour", "#creator-support", "#creator-closing"]);
+/** Public section links retain their known heading (including legacy aliases). */
+const DISCLOSURE_ANCHORS = new Set(["#creator-tour", "#creator-tour-title", "#creator-closing"]);
+const DISCLOSURE_HEADINGS = new Set([
+  "creator-toolkit-title", "creator-process-title", "creator-bridge-title",
+  "creator-support-title", "creator-closing-title",
+]);
 
 export function CreatorStudioIntroduction() {
   const language = useI18n((state) => state.lang);
@@ -38,7 +43,14 @@ export function CreatorStudioIntroduction() {
   const docLocale: "ko" | "en" = language.toLowerCase().startsWith("ko") ? "ko" : "en";
 
   const { hash } = useLocation();
-  const [openMore] = useState(() => MORE_ANCHORS.has(hash));
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    const section = creatorSectionFromHash(hash);
+    if (disclosure.current && (DISCLOSURE_ANCHORS.has(hash) ||
+      (section && DISCLOSURE_HEADINGS.has(section.headingId)))) {
+      disclosure.current.open = true;
+    }
+  }, [hash]);
 
   return (
     <PageEntrance variant="rise"><>
@@ -55,7 +67,7 @@ export function CreatorStudioIntroduction() {
       </div>
 
       {/* 시작 방법·제작 흐름·연습·도움·문서는 한 번 눌러 펼친다. 순서와 주소(#creator-*)는 그대로다. */}
-      <details className="stage-cut-more" open={openMore || undefined}>
+      <details className="stage-cut-more" ref={disclosure}>
         <summary className="cf-shell stage-cut-more__summary">{bi("연습·도움", "Practice & help")}</summary>
 
         <div id="creator-start" className="cf-shell cf-home-wayfinding">
