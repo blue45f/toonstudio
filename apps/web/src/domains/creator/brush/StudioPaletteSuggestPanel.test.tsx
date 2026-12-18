@@ -112,8 +112,8 @@ describe("StudioPaletteSuggestPanel mount-time render contract", () => {
   });
 
   it("does not render the saved message by default, and renders it when given", () => {
-    // 패널 제목 옆의 AI 연결 상태 배지(span)도 role="status" 라서, 저장 안내는 그것을 단 문단(p)으로만 가른다.
-    const savedMessageStatus = /<p [^>]*role="status"/;
+    // 입력 안내와 별개로 저장 메시지 자체가 라이브 영역에 있어야 한다.
+    const savedMessageStatus = /<p [^>]*role="status"[^>]*>(?:[^<]|<(?!\/p>))*저장했어요\./u;
     expect(renderPanel({ configured: true, suggestion: SUGGESTION, savedMessage: null })).not.toMatch(savedMessageStatus);
     const html = renderPanel({ configured: true, suggestion: SUGGESTION, savedMessage: "저장했어요." });
     expect(html).toContain("저장했어요.");

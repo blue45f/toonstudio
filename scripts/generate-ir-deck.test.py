@@ -2,10 +2,13 @@
 
 import copy
 import importlib.util
+from io import BytesIO
 import json
 from pathlib import Path
 import tempfile
 import unittest
+
+from PIL import Image, ImageChops
 
 SPEC = importlib.util.spec_from_file_location("ir_deck", Path(__file__).with_name("generate-ir-deck.py"))
 MODULE = importlib.util.module_from_spec(SPEC)
@@ -26,6 +29,24 @@ class IrDeckTests(unittest.TestCase):
             self.assertIn(self.data["scenes"][i]["title"], slide.notes_slide.notes_text_frame.text)
             self.assertIn(self.data["narration"][i]["text"], slide.notes_slide.notes_text_frame.text)
         MODULE.verify_layout(self.deck)
+
+    def test_character_workbench_webp_pixels_survive_pptx_embedding(self):
+        asset = next(capability["image"] for capability in self.data["capabilities"] if capability["id"] == "three-d")
+        with Image.open(MODULE.PUBLIC / asset.lstrip("/")) as source:
+            self.assertEqual(source.format, "WEBP")
+            screenshots = [shape.image for shape in self.deck.slides[16].shapes if hasattr(shape, "image")]
+            embedded = [image for image in screenshots if image.content_type == "image/png" and image.size == source.size]
+            self.assertEqual(len(embedded), 1)
+            with Image.open(BytesIO(embedded[0].blob)) as actual:
+                self.assertIsNone(ImageChops.difference(source.convert("RGBA"), actual.convert("RGBA")).getbbox(alpha_only=False))
+
+    def test_pdf_with_korean_text_but_no_required_embedded_font_is_rejected(self):
+        with MODULE.fitz.open() as pdf:
+            page = pdf.new_page()
+            page.insert_text((30, 30), "한글 글꼴", fontname="korea")
+            self.assertIn("한글", page.get_text())
+            with self.assertRaisesRegex(ValueError, "한글 글꼴이 PDF에 내장되지"):
+                MODULE.verify_pdf_korean_fonts(pdf)
 
     def test_tour_links_use_actual_chapter_offsets(self):
         links = {

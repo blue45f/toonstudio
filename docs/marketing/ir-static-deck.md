@@ -21,7 +21,7 @@ PDF는 같은 PPTX에서 변환한다. 이 자료가 있다고 해서 멘토 전
 
 ## 생성과 읽기 전용 검사
 
-저장소 루트에서 실행한다. Node와 설치된 `tsx`, Python의 `python-pptx`, `lxml`, `PyMuPDF`,
+저장소 루트에서 실행한다. Node와 설치된 `tsx`, Python의 `python-pptx`, `lxml`, `PyMuPDF`, `Pillow`,
 LibreOffice, `Noto Sans CJK KR` 글꼴이 필요하다. 외부 생성 API나 유료 서비스는 쓰지 않는다.
 
 ```bash

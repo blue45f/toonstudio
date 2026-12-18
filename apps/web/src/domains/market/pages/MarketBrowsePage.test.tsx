@@ -695,7 +695,12 @@ describe("소재 찾기의 기본·보조 작업 구분", () => {
     if (!menu || !summary) throw new Error("마켓 메뉴가 필요합니다.");
     const before = screen.getByLabelText("현재 검색 쿼리").textContent;
     fireEvent.click(summary);
-    const hrefs = new Set([...menu.querySelectorAll("a[href]")].map(link => link.getAttribute("href")));
+    const navigation = within(menu).getByRole("navigation", { name: "마켓" });
+    const trigger = within(navigation).getByRole("button", { name: "찾아보기, 마켓" });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const marketMenu = screen.getByRole("menu", { name: "찾아보기, 마켓" });
+    const hrefs = new Set([...marketMenu.querySelectorAll("a[href]"), ...menu.querySelectorAll("a[href]")].map(link => link.getAttribute("href")));
+    fireEvent.keyDown(marketMenu, { key: "Escape" });
     for (const href of ["/market", "/market/browse", "/market/library", "/market/wishlist", "/market/seller", "/market/orders", "/studio/assets", "/studio/brushes", "/research", "/learn/paths/visual-finish", "/research/3d-assets"]) expect(hrefs.has(href), href).toBe(true);
     const link = within(menu).getByRole("link", { name: "브러시 만들기" });
     link.focus(); fireEvent.keyDown(link, { key: "Escape" });

@@ -94,7 +94,7 @@
     {
       "scene": 17,
       "title": "제품 심층 ② 3D와 협업",
-      "markupSha256": "061de30e98c514092def3b690bb9d62e62332215600f9066b5ccc489b3d68926"
+      "markupSha256": "7417a8190702948410db5ef7bfc997cc2a09003bb19ec5bf5c26a564cb47b49e"
     },
     {
       "scene": 18,
@@ -143,7 +143,7 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-b.tsx",
-      "sha256": "25b136ffac0c61472835e4b7c92dd7ecfe6d33a5a70e75e52f5c4b642d85f818"
+      "sha256": "36c3351a1141e6634f3110e06df7304b48860a9e3f310b838fa8a74e346b67c1"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-pipeline-widget.tsx",
@@ -151,18 +151,18 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-pitch-data.ts",
-      "sha256": "fd615cf2f9ff7d1f3ec471963250c5e554facd9596598494bdcba8c11e8f2fc4"
+      "sha256": "6a38e8c4a25c89fdca1edb3d1adea5bdbd0996e4ddbf4377d8f899b53d50c9d2"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-content.ts",
-      "sha256": "db5c61c73696e6c04d5906a2d333a49708ca543cfdc1902df834770c834c85a1"
+      "sha256": "671b6fe9e89754271458d0597ba18f361e7123e09db1bcd81f2724389407c23f"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-asset.generated.ts",
       "sha256": "a52a3ac18c5b6af7a5f76099a071a57188eec5d9577c2420c945ffdafc4db980"
     }
   ],
-  "sourceSha256": "2c8f63992fca5e911b264cbf64e278e8cd922ccaa56f521297a18c48534689fe",
+  "sourceSha256": "e3e6b0f60cf9a42c818b9f72ece1404b35747f04be7e46d5ff569da4a76e636a",
   "scenes": [
     {
       "scene": 1,

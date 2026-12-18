@@ -462,7 +462,7 @@ describe("StudioLeftToolRail", () => {
     expect(fill.getAttribute("data-hint-description")).toContain(
       "래스터 이미지 레이어를 먼저 선택하세요.",
     );
-    expect(fill.getAttribute("data-hint-description")).toContain("채울 수 있는 래스터 이미지 하나");
+    expect(fill.getAttribute("data-hint-description")).toContain("채울 수 있는 이미지 레이어 하나");
 
     fireEvent.click(fill);
     expect(props.stableHandlers.toggleAdvancedFill).toHaveBeenCalledOnce();
@@ -761,25 +761,25 @@ describe("StudioLeftToolRail", () => {
     expect(closedZoom.getAttribute("aria-controls")).toBe("studio-view-tools-hud-zoom");
     expect(closedZoom.getAttribute("data-hint-preview")).toBe("view-hud");
     expect(closedZoom.getAttribute("data-hint-preview-variant")).toBe("zoom-open");
-    expect(closedZoom.getAttribute("data-hint-description")).toContain("HUD를 열어");
+    expect(closedZoom.getAttribute("data-hint-description")).toContain("조절 패널을 열어");
     const closedRotate = screen.getByRole("button", { name: "보기 회전 (R)" });
     expect(closedRotate.getAttribute("data-hint-preview")).toBe("view-hud");
     expect(closedRotate.getAttribute("data-hint-preview-variant")).toBe("rotate-open");
 
     view.rerender(<StudioLeftToolRail {...createProps({ viewTool: "zoom" })} />);
-    const openZoom = screen.getByRole("button", { name: "확대·축소 HUD 닫기 (Z)" });
+    const openZoom = screen.getByRole("button", { name: "확대·축소 조절 패널 닫기 (Z)" });
     expect(openZoom.getAttribute("aria-expanded")).toBe("true");
     expect(openZoom.getAttribute("data-hint-preview")).toBe("view-hud");
     expect(openZoom.getAttribute("data-hint-preview-variant")).toBe("zoom-close");
-    expect(openZoom.getAttribute("data-hint-description")).toContain("HUD를 닫아요");
+    expect(openZoom.getAttribute("data-hint-description")).toContain("조절 패널을 닫아요");
 
     view.rerender(<StudioLeftToolRail {...createProps({ viewTool: "rotate" })} />);
-    const openRotate = screen.getByRole("button", { name: "회전 HUD 닫기 (R)" });
+    const openRotate = screen.getByRole("button", { name: "회전 조절 패널 닫기 (R)" });
     expect(openRotate.getAttribute("aria-expanded")).toBe("true");
     expect(openRotate.getAttribute("aria-controls")).toBe("studio-view-tools-hud-rotate");
     expect(openRotate.getAttribute("data-hint-preview")).toBe("view-hud");
     expect(openRotate.getAttribute("data-hint-preview-variant")).toBe("rotate-close");
-    expect(openRotate.getAttribute("data-hint-description")).toContain("회전 HUD를 닫아요");
+    expect(openRotate.getAttribute("data-hint-description")).toContain("회전 조절 패널을 닫아요");
   });
 
   it("activates perspective as a usable pen workflow instead of preserving an eraser or pixel gesture", () => {

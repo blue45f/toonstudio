@@ -69,8 +69,10 @@ await check('Actual root has one coherent public experience', () => {
   assert.doesNotMatch(experience + dashboard, /<h1\b/u);
   const hero = readFileSync(resolve(root, marketing, 'home-scene-reel/HomeSceneReelHero.tsx'), 'utf8');
   assert.equal([...hero.matchAll(/<h1\b/gu)].length, 1);
-  for (const section of ['HomeNowCard.tsx', 'home-bands/HomeStartBand.tsx', 'home-bands/HomeTryBand.tsx',
-    'home-bands/HomeProofBand.tsx', 'home-bands/HomeFinaleBand.tsx']) {
+  const homeBands = ['HomeStartBand', 'HomeTryBand', 'HomeFinaleBand'];
+  const bandPositions = homeBands.map((band) => dashboard.indexOf('<' + band + ' '));
+  assert.ok(bandPositions.every((position, i) => position >= 0 && (i === 0 || position > bandPositions[i - 1])));
+  for (const section of homeBands.map((band) => 'home-bands/' + band + '.tsx')) {
     assert.doesNotMatch(readFileSync(resolve(root, marketing, section), 'utf8'), /<h1\b/u, section);
   }
   const intent = readFileSync(resolve(root, 'apps/web/src/domains/creator-resources/ProductIntentStart.tsx'), 'utf8');
