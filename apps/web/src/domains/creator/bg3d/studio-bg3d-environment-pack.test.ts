@@ -223,7 +223,7 @@ describe("Studio BG3D Blender 5.2 environment pack", () => {
       loadStudioBg3dBundledEnvironmentSource(asset.id),
     ]);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(fetcher).toHaveBeenCalledWith(asset.url, {
+    expect(fetcher).toHaveBeenCalledWith(`${asset.url}?sha256=${asset.sha256.replace(/^sha256:/u, "")}`, {
       cache: "force-cache",
       credentials: "same-origin",
     });

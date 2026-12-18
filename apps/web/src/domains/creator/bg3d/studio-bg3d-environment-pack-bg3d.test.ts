@@ -241,7 +241,7 @@ describe("Studio BG3D Blender 5.2 Wave 4 environment pack", () => {
       }));
       const loaded = await loadStudioBg3dBundledEnvironmentSource(asset.id, { fetcher });
       expect(fetcher).toHaveBeenCalledOnce();
-      expect(fetcher).toHaveBeenCalledWith(asset.url, {
+      expect(fetcher).toHaveBeenCalledWith(`${asset.url}?sha256=${asset.sha256.replace(/^sha256:/u, "")}`, {
         cache: "force-cache",
         credentials: "same-origin",
       });

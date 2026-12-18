@@ -24,7 +24,7 @@ import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
 const cup = "meshy-prop-iced-coffee-cup";
-const fetchAsset: typeof fetch = async url => new Response(Uint8Array.from(readFileSync(join(publicDir, String(url)))));
+const fetchAsset: typeof fetch = async url => new Response(Uint8Array.from(readFileSync(join(publicDir, new URL(String(url), "https://toonstudio.test").pathname))));
 
 function prop(id: string) {
   const entry = STUDIO_STAGE_MESHY_PROP_PACK.find(item => item.id === "meshy-prop-" + id);

@@ -7,6 +7,8 @@
  * 3. 같은 공간 안의 복수 캐릭터(투샷 대화, 마주 보기 정렬, 신장 미터 스케일링)를 즉시 배치·정렬한다.
  */
 
+import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
+
 import {
   isStudioStageCastModel,
   findStudioStageActorCatalogEntry,
@@ -230,7 +232,8 @@ export async function fetchStageActorEntryAsFile(
     throw new Error(`3D 에셋 등록 정보를 확인해 주세요. ${entry.labelKo}`);
   }
   signal?.throwIfAborted();
-  const response = signal ? await fetchImpl(entry.assetUrl, { signal }) : await fetchImpl(entry.assetUrl);
+  const requestUrl = studioBg3dModelRequestUrl(entry.assetUrl, entry.sha256);
+  const response = signal ? await fetchImpl(requestUrl, { signal }) : await fetchImpl(requestUrl);
   signal?.throwIfAborted();
   if (!response.ok) {
     throw new Error(`3D 에셋을 불러오지 못했어요 (${response.status}): ${entry.labelKo}`);
