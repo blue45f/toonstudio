@@ -205,7 +205,15 @@ try {
   await page.waitForTimeout(400);
   if (await clarity.isVisible()) {
     // 기본 그리기에서 같은 권한·disabled 계약을 가진 실제 필터 명령을 검색해 실행한다.
-    await clarity.locator('[data-studio-clarity-find-tools="true"]').click();
+    const header = clarity.locator('[data-studio-drawing-clarity-header="true"]');
+    const standaloneSearch = header.locator('[data-studio-clarity-find-tools="true"]');
+    if (await standaloneSearch.isVisible()) {
+      await standaloneSearch.click();
+    } else {
+      await header.getByRole("button", { name: "메뉴", exact: true }).click();
+      const menu = page.locator('[data-studio-clarity-menu-popover="true"]');
+      await menu.locator('[data-studio-clarity-find-tools="true"]').click();
+    }
     const commandSearch = page.getByRole("dialog", { name: "기능·설정 찾기", exact: true });
     await commandSearch.waitFor({ state: "visible" });
     await commandSearch.getByRole("combobox", { name: "기능·설정 찾기", exact: true }).fill("가우시안 블러");

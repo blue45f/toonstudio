@@ -56,7 +56,8 @@ async function desktop(page, engine) {
   await page.getByRole("button", { name: "모든 도구 고정", exact: true }).click();
   await expect(boxes).toHaveCount(toolCount);
   for (let index = 27; index < toolCount; index += 1) await boxes.nth(index).check();
-  await page.getByRole("button", { name: "선택 제거", exact: true }).click();
+  await page.getByRole("button", { name: "선택한 도구 고정 해제", exact: true }).click();
+  await expect(boxes).toHaveCount(27);
   await page.getByRole("combobox", { name: "도구막대 보기 방식", exact: true }).selectOption("double");
   await pinned.getByRole("button", { name: / 맨 위로$/u }).nth(26).click();
   await page.getByRole("button", { name: "구성 적용", exact: true }).click();
