@@ -37,7 +37,7 @@ describe("toolbar draft editor", () => {
   it("supports multi-selection and reports concurrent configuration changes rather than overwriting them", () => {
     const { value, onApply, onCancel, view } = setup();
     fireEvent.click(screen.getByRole("button", { name: "추가 목록 선택" }));
-    fireEvent.click(screen.getByRole("button", { name: "선택 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "선택한 도구 고정" }));
     view.rerender(<StudioToolbarConfigurator value={{ ...value, view: "list" }} onApply={onApply} onCancel={onCancel} />);
     expect(screen.getByRole("alert").textContent).toContain("다른 화면에서 구성이 바뀌었어요");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "구성 적용" }).disabled).toBe(true);
