@@ -57,6 +57,16 @@ export function isReliableMeshLink(peer: StudioLiveP2pPeerLink): boolean {
     && channel.maxRetransmits === null && channel.maxPacketLifeTime === null;
 }
 
+/** 저장된 원고 채팅은 서버 신원과 방 권한 검사를 유지한다. 열린 RTC가 탭 로컬 발신자를 게이트웨이 연결과 같게 만들지 않는다. */
+export function studioLiveP2pChatStaysOnServer(
+  envelope: { readonly kind: string },
+  primary: { readonly mode: string; readonly crdtFanout: string },
+): boolean {
+  return envelope.kind === "chat:message"
+    && primary.mode === "server"
+    && primary.crdtFanout === "authoritative";
+}
+
 export function capabilityRoleAllowed(
   context: Pick<StudioLiveTransportContext, "participant">,
   peer: StudioLiveP2pPeerLink,
