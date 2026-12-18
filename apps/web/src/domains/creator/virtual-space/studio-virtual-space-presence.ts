@@ -592,19 +592,17 @@ export class StudioVirtualSpacePresenceController {
     }
   }
 
-  private sendPacketToPeers(packet: string): void {
+  private sendPacketToPeers(packet: string, requireReachablePeer = false): boolean {
+    let accepted = false;
     for (const peer of this.port.getPeers().slice(0, STUDIO_VIRTUAL_SPACE_MAX_PARTICIPANTS - 1)) {
-      if (peer.sessionId !== this.participant.sessionId) {
-        this.port.send(peer.sessionId, packet);
-      }
+      if (peer.sessionId === this.participant.sessionId || (requireReachablePeer && !this.peers.has(peer.sessionId))) continue;
+      if (this.port.send(peer.sessionId, packet)) accepted = true;
     }
+    return accepted;
   }
 
-  /**
-   * 말풍선 채팅을 보낸다. 자기 로그·말풍선에도 즉시 반영하고, typing은 종료한다.
-   * 빈 문장·살균 후 빈 문장이면 보내지 않고 false를 돌려준다.
-   */
-  sendChat(scope: StudioVirtualSpaceChatScope, rawText: string): boolean {
+  /** Shared chat only echoes once the transport accepts it for at least one same-world peer. */
+  sendChat(scope: StudioVirtualSpaceChatScope, rawText: string, requireReachablePeer = false): boolean {
     if (this.closed) return false;
     const sanitized = sanitizeStudioPresenceBubble(rawText);
     if (!sanitized) return false;
@@ -620,7 +618,8 @@ export class StudioVirtualSpacePresenceController {
       scope,
       text,
     });
-    if (packet) this.sendPacketToPeers(packet);
+    const accepted = packet !== null && this.sendPacketToPeers(packet, requireReachablePeer);
+    if (requireReachablePeer && !accepted) return false;
     this.chatMessages = appendStudioChatMessage(this.chatMessages, {
       id: `${this.participant.sessionId}:${sequence}`,
       sessionId: this.participant.sessionId,
