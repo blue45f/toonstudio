@@ -5,6 +5,12 @@
  "created": "2026-12-17",
  "note": "툰스튜디오 키아트를 화풍 기준으로 쓴 생성 그림과 영상이다. 실제 제품 화면이 아니다.",
  "scenes": {
+  "feature-atelier": {
+   "kind": "still",
+   "image_model": "Nano Banana 2.1",
+   "created": "2026-12-18",
+   "note": "툰스튜디오 전용 생성 삽화. 실제 제품 화면이 아니며 영상은 없다."
+  },
   "courier": {
    "kind": "hero"
   },

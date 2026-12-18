@@ -136,6 +136,17 @@ export const SCENES = {
   door: stillOf(authoredScenes.shelf),
   signpost: stillOf(authoredScenes.map),
   popup: stillOf(authoredScenes.gallery),
+  "feature-atelier": {
+    ko: "작업대 위 만화 원고 사이를 가로지르는 주홍색 잉크",
+    en: "A ribbon of vermilion ink sweeps across comic pages on a drawing desk",
+    wide: {
+      src: `${ROOT}/feature-atelier.webp`,
+      small: `${ROOT}/feature-atelier-small.webp`,
+      width: 1120,
+      height: 630,
+      focus: "63% 50%",
+    },
+  },
   cafe: stillOf(authoredScenes.shelf),
   cinema: stillOf(authoredScenes.gallery),
   bars: stillOf(authoredScenes.shelf),

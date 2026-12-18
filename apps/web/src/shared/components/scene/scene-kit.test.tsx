@@ -36,6 +36,14 @@ describe("장면 목록", () => {
 });
 
 describe("ScenePanel", () => {
+  it("기능 소개의 새 삽화는 해상도별 정지 이미지로만 표시한다", () => {
+    const { container } = render(<ScenePanel scene="feature-atelier" />);
+    const image = screen.getByRole("img", { name: SCENES["feature-atelier"].ko }).querySelector("img");
+    expect(image?.getAttribute("src")).toContain("/feature-atelier.webp");
+    expect(image?.getAttribute("srcset")).toContain("/feature-atelier-small.webp");
+    expect(container.querySelector("video, button")).toBeNull();
+  });
+
   it("그림이 아직 없는 장면은 실제 그림과 그 설명만 보여 준다", () => {
     const { container } = render(<ScenePanel scene="pinboard" />);
     expect(screen.getByRole("img", { name: SCENES.crew.ko })).toBeTruthy();

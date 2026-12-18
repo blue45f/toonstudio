@@ -272,7 +272,7 @@ export function FeaturesOverviewPage() {
   return (
     <Container size="wide" className="intro-page">
       <SceneHead
-        scene="popup"
+        scene="feature-atelier"
         title={bi("기능", "Features")}
         titleId="features-overview-title"
         action={{ label: bi("그려 보기", "Draw"), to: "/create", icon: ArrowRight }}

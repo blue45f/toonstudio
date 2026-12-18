@@ -40,6 +40,15 @@ function renderProof(activePins?: readonly number[]) {
 }
 
 describe("교정지(ProofSheet)", () => {
+  it("원근 클립과 망점 패턴이 고유 ID를 쓰고 클립 참조는 올바른 대상을 가리킨다", () => {
+    const { container } = renderProof();
+    const ids = [...container.querySelectorAll("svg [id]")].map((element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const clip = container.querySelector("clipPath[id$='-perspective-clip']");
+    expect(clip).not.toBeNull();
+    expect(container.querySelector("path[clip-path]")?.getAttribute("clip-path")).toBe(`url(#${clip?.id})`);
+  });
+
   it("핀마다 번호 이름표 하나 — href 가 있으면 링크, 없으면 글자 — 를 한 목록에 둔다", () => {
     renderProof();
     const figure = screen.getByRole("figure", { name: "작업실 교정지" });

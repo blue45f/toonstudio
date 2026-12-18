@@ -105,6 +105,21 @@
 .scene-head[data-size="hero"] .scene-head__scene { block-size: clamp(17rem, 52svh, 34rem); }
 .scene-head[data-size="strip"] .scene-head__scene { block-size: clamp(8.5rem, 22svh, 13rem); }
 
+.scene-head__scene .scene-panel__frame {
+  border-radius: clamp(0.625rem, 1.7vw, 1.25rem);
+  outline: 1px solid var(--color-line);
+  outline-offset: -1px;
+}
+
+.scene-head__scene .scene-panel__toggle {
+  inset-inline-end: 0.75rem;
+  inset-block-end: 0.75rem;
+}
+
+@media (forced-colors: active) {
+  .scene-head__scene .scene-panel__frame { outline-color: CanvasText; }
+}
+
 /* 그림 귀퉁이의 이름표. 만화의 장소 자막처럼 종이에 먹으로 쓴다. */
 .scene-head__corner { position: absolute; z-index: 2; inset-block-start: 0.75rem; inset-inline-start: 0.75rem; }
 

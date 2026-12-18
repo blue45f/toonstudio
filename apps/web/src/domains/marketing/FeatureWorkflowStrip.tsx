@@ -1,12 +1,17 @@
 import { ArrowRight } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 
+import { SpectrumNavIcon } from "@/shared/components/icons/SpectrumNavIcon";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
-import { WORKFLOW_STAGES } from "./public/workflow-stages";
+import { WORKFLOW_STAGES, type WorkflowStageId } from "./public/workflow-stages";
+
+const STAGE_GLYPHS: Record<WorkflowStageId, string> = {
+  plan: "learn", world: "bg3d", art: "studio", review: "community", release: "production",
+};
 
 /** 기능 이름을 모르면 한 화를 그리는 순서로 찾는다. 선택한 장면만 불러온다. */
 export function FeatureWorkflowStrip() {
@@ -37,9 +42,8 @@ export function FeatureWorkflowStrip() {
           {bi("제작 과정 자세히 보기", "See the full production flow")}<ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
-      <div className="grid grid-cols-3 gap-1 sm:grid-cols-5" role="toolbar" aria-labelledby="features-workflow-title">
+      <div className="grid grid-cols-5 gap-1 sm:gap-2" role="toolbar" aria-labelledby="features-workflow-title">
         {WORKFLOW_STAGES.map((item, i) => {
-          const Icon = item.icon;
           return (
             <button key={item.id} type="button"
               ref={(element) => { buttons.current[i] = element; }}
@@ -49,12 +53,13 @@ export function FeatureWorkflowStrip() {
               onClick={() => setIndex(i)}
               onKeyDown={(event) => step(event, i)}
               className={cn(
-                "flex min-h-11 min-w-0 flex-col items-center justify-start gap-1 border-b-2 px-1 py-2 text-xs font-bold leading-5 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-sm",
-                i === index ? "border-accent bg-accent/10 text-fg" : "border-line text-fg-2 hover:border-fg hover:text-fg",
+                "flex min-h-11 min-w-0 flex-col items-center justify-start gap-1 rounded-xl border px-1 py-2 text-center text-xs font-semibold leading-tight [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:gap-2 sm:px-2 sm:py-3 sm:text-sm",
+                i === index ? "border-accent bg-accent/10 text-fg" : "border-line bg-panel text-fg-2 hover:border-fg hover:text-fg",
               )}
             >
-              <span aria-hidden="true" className="flex items-center gap-1.5 font-mono tabular-nums">
-                {String(i + 1).padStart(2, "0")}<Icon size={17} />
+              <span aria-hidden="true" className="flex flex-col items-center gap-0.5 font-mono tabular-nums sm:flex-row sm:gap-2">
+                <SpectrumNavIcon id={STAGE_GLYPHS[item.id]} fallbackIcon={item.icon} size={18} badge scale="sm" />
+                <span className="text-fg-2">{String(i + 1).padStart(2, "0")}</span>
               </span>
               {bi(item.ko.tab, item.en.tab)}
             </button>
@@ -62,7 +67,7 @@ export function FeatureWorkflowStrip() {
         })}
       </div>
       <div id="features-workflow-current" data-testid={`features-workflow-stage-${stage.id}`}
-        className="grid min-w-0 items-center gap-3 border-b border-line py-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-7 sm:py-7">
+        className="mt-3 grid min-w-0 items-center gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-7 sm:p-7">
         <div className="mx-auto w-full max-w-[16rem] sm:max-w-[22rem]">
           <WorkflowIllustration key={stage.art} kind={stage.art} decorative sizes="(max-width: 639px) 16rem, 22rem" />
         </div>
