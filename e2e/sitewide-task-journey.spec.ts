@@ -48,21 +48,23 @@ async function bodyPalette(page: Page) {
   });
 }
 
-test("설정의 목적 선택·편집·목록·Back이 단일 작업과 초점을 유지한다", async ({ page }) => {
+test("설정 타일은 주소·새로고침과 키보드 초점을 유지한다", async ({ page }) => {
   await ready(page, "/settings?project=keep", "설정");
-  const choices = page.getByRole("navigation", { name: "바꾸려는 설정 선택" });
-  await expect(choices.getByRole("link")).toHaveCount(5);
-  await choices.getByRole("link", { name: "내 데이터" }).click();
+  const choices = page.getByRole("tablist");
+  await expect(choices.getByRole("tab")).toHaveText(["화면", "소리", "언어", "데이터", "계정"]);
+  const appearance = choices.getByRole("tab", { name: "화면", exact: true });
+  const data = choices.getByRole("tab", { name: "데이터", exact: true });
+  await expect(appearance).toHaveAttribute("aria-selected", "true");
+  await data.click();
   await expect(page).toHaveURL(/project=keep&view=data/u);
-  await expect(page.getByRole("heading", { name: "설정", level: 1 })).toBeFocused();
+  await expect(data).toBeFocused();
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
-  await page.getByRole("link", { name: "설정 목록으로" }).click();
-  await expect(choices).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole("tab", { name: "내 데이터", exact: true })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: "화면·음성", exact: true }).click();
-  await expect(page).toHaveURL(/view=display/u);
-  await expect(page.getByRole("tablist")).toBeVisible();
+  await page.keyboard.press("Home");
+  await expect(appearance).toBeFocused();
+  await expect(page).toHaveURL(/project=keep&view=display/u);
+  await page.reload();
+  await expect(appearance).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("화면");
   await bounded(page);
 });
 
