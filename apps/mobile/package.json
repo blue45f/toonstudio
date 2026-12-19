@@ -6,7 +6,7 @@
   "description": "Capacitor Android and iOS wrapper for the ToonStudio web application.",
   "scripts": {
     "build": "pnpm run typecheck && pnpm run verify:native-media && pnpm run test:shell",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "node ../../scripts/run-native-standalone-typecheck.mjs tsconfig.json",
     "verify:native-media": "node scripts/verify-native-media-permissions.mjs",
     "verify:store-release": "node scripts/verify-store-release-readiness.mjs",
     "doctor": "pnpm run verify:native-media && pnpm run verify:store-release && pnpm run test:shell && pnpm run sync && cap doctor",
