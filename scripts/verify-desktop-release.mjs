@@ -62,26 +62,23 @@ export function verifyDesktopRelease(root = DEFAULT_ROOT) {
   }
 
   // --- 1. 버전 일치 (루트·모바일·데스크톱) ---
-  const readPackageVersion = (relativePath) => {
+  const readJson = (relativePath) => {
     const full = path.join(root, relativePath);
     if (!existsSync(full)) {
       fail(`파일이 없습니다: ${relativePath}`);
       return null;
     }
     try {
-      return JSON.parse(readFileSync(full, "utf8")).version ?? null;
+      return JSON.parse(readFileSync(full, "utf8"));
     } catch {
       fail(`${relativePath} JSON 파싱 실패`);
       return null;
     }
   };
-  const rootVersion = readPackageVersion("package.json");
-  const mobileVersion = readPackageVersion(
-    path.join("apps", "mobile", "package.json"),
-  );
-  const desktopVersion = readPackageVersion(
-    path.join("apps", "desktop", "package.json"),
-  );
+  const rootVersion = readJson("package.json")?.version;
+  const mobileVersion = readJson(path.join("apps", "mobile", "package.json"))?.version;
+  const desktopPackage = readJson(path.join("apps", "desktop", "package.json"));
+  const desktopVersion = desktopPackage?.version;
   if (rootVersion && mobileVersion) {
     check(
       rootVersion === mobileVersion,
@@ -94,6 +91,12 @@ export function verifyDesktopRelease(root = DEFAULT_ROOT) {
       `루트 버전(${rootVersion})과 데스크톱 버전(${desktopVersion})이 다릅니다`,
     );
   }
+
+  check(desktopPackage?.type === "module" && desktopPackage.main === "./dist/main.js",
+    "데스크톱 패키지의 ESM 진입점은 ./dist/main.js여야 합니다");
+  const desktopBuild = readJson(path.join("apps", "desktop", "tsconfig.build.json"));
+  check(desktopBuild?.compilerOptions?.rootDir === "src" && desktopBuild.compilerOptions.outDir === "dist"
+    && desktopBuild.compilerOptions.noEmit === false, "데스크톱 빌드는 src의 ESM 진입점과 CommonJS preload를 dist에 출력해야 합니다");
 
   // --- 2. electron-builder 설치 프로그램 설정 ---
   const builderConfigPath = requireFile("electron-builder.yml");
@@ -114,6 +117,10 @@ export function verifyDesktopRelease(root = DEFAULT_ROOT) {
       "자동 업데이트 피드 URL",
     );
     requireText(builderConfig, "- toonstudio", "딥링크 스킴(toonstudio://)");
+    const packagedFiles = builderConfig.match(/^files:\r?\n((?:[ \t]+(?:[^\r\n]+)\r?\n)+)/mu)?.[1] ?? "";
+    check(/^ {2}- dist\/\*\*\/\*$/mu.test(packagedFiles)
+      && !/^\s*-\s*['"]?!dist\//mu.test(packagedFiles),
+    "설치 패키지에 dist/main.js와 dist/preload.cjs가 함께 들어가야 합니다");
     check(
       !builderConfig.includes("CSC_KEY_PASSWORD="),
       "electron-builder.yml에 서명 비밀번호 값이 들어 있습니다",
@@ -130,10 +137,29 @@ export function verifyDesktopRelease(root = DEFAULT_ROOT) {
       "딥링크 프로토콜 등록",
     );
     requireText(mainSource, "autoUpdater", "자동 업데이트 연결");
-    requireText(mainSource, "contextIsolation: true", "contextIsolation");
-    requireText(mainSource, "nodeIntegration: false", "nodeIntegration 차단");
-    requireText(mainSource, "sandbox: true", "preload sandbox");
-    requireText(mainSource, 'path.join(__dirname, "preload.cjs")', "CommonJS preload");
+    check(/^import\s*\{\s*fileURLToPath\s*\}\s*from\s*"node:url";$/mu.test(mainSource)
+      && /^const preloadPath = fileURLToPath\(new URL\("\.\/preload\.cjs", import\.meta\.url\)\);$/mu.test(mainSource),
+    "ESM 진입점은 현재 모듈 위치에서 CommonJS preload를 해석해야 합니다(./preload.cjs)");
+    // BrowserWindow 밖에 같은 설정 문구가 있어도 실제 창의 권한 검사를 통과하지 못한다.
+    const windows = [...mainSource.matchAll(/new BrowserWindow\(\{\r?\n([\s\S]*?)^ {2}\}\);/gmu)];
+    check(windows.length === 1, "검사 대상 BrowserWindow 설정을 하나로 확인해야 합니다");
+    const preferences = windows[0]?.[1].match(/^ {4}webPreferences: \{\r?\n([\s\S]*?)^ {4}\},/mu)?.[1] ?? "";
+    const requiredPreferences = new Map([
+      ["preload", "preloadPath"], ["contextIsolation", "true"], ["nodeIntegration", "false"], ["sandbox", "true"],
+    ]);
+    const options = new Map();
+    for (const line of preferences.split(/\r?\n/u).map((value) => value.trim())) {
+      if (!line || line.startsWith("//")) continue;
+      const option = line.match(/^([a-zA-Z_$][\w$]*)\s*:\s*([^,]+),$/u);
+      if (!option || options.has(option[1])) {
+        fail("BrowserWindow webPreferences에서는 중복이나 직접 선언하지 않은 설정을 사용할 수 없습니다");
+        continue;
+      }
+      options.set(option[1], option[2].trim());
+    }
+    for (const [key, value] of requiredPreferences) {
+      check(options.get(key) === value, `BrowserWindow webPreferences에 ${key}: ${value} 설정이 필요합니다`);
+    }
     requireText(mainSource, "detectSteamRuntime", "Steam 실행 감지");
   }
   const preloadPath = requireFile(path.join("src", "preload.cts"));
