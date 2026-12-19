@@ -367,8 +367,8 @@ importers:
         specifier: 4.0.549
         version: 4.0.549(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       rhino3dm:
-        specifier: 8.35.0
-        version: 8.35.0
+        specifier: 9.2.0
+        version: 9.2.0
       roughjs:
         specifier: ^4.6.6
         version: 4.6.6
@@ -8567,8 +8567,9 @@ packages:
     resolution: {integrity: sha512-9LkiTwjUh6rT555DtE9rTX+BKByPfrMzEAtnlEtdEwr3Nkffwiihqe2bWADg+OQRjt9gl6ICdmB/ZFDCGAtSow==}
     engines: {node: '>= 4'}
 
-  rhino3dm@8.35.0:
-    resolution: {integrity: sha512-YcMDgOT7m132Zd/Nw1AAMFkrtpx2SD30V7Mq3P7jfab6ItURXCOdS8dHe+bMGiNQPRJuYEX+Nvos6c9T1xJ6tA==}
+  rhino3dm@9.2.0:
+    resolution: {integrity: sha512-lriXsmFYnfYFKb5cTZVKCfW2S9xCKO5IFHTDrkuh0xP15eDB5Vz3Y6IEr+n3FrJfZQBar/VhiPz72w1qnLQ03A==}
+    engines: {node: '>=22'}
 
   rimraf@4.4.1:
     resolution: {integrity: sha512-Gk8NlF062+T9CqNGn6h4tls3k6T1+/nXdOcSZVikNVtlRdYpA7wRJJMoXmuvOnLW844rPjdQ7JgXCYM6PPC/og==}
@@ -17443,7 +17444,7 @@ snapshots:
 
   retry@0.12.0: {}
 
-  rhino3dm@8.35.0: {}
+  rhino3dm@9.2.0: {}
 
   rimraf@4.4.1:
     dependencies:

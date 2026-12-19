@@ -20,7 +20,7 @@ obscure, or claim ownership of these libraries.
 | `@gltf-transform/functions` | 4.4.2 | MIT | <https://github.com/donmccurdy/glTF-Transform> |
 | `manifold-3d` | 3.5.1 | Apache-2.0 | <https://github.com/elalish/manifold> |
 | `opencascade.js` / OpenCascade WASM | 1.1.1 | LGPL-2.1-only | <https://github.com/donalffons/opencascade.js> |
-| `rhino3dm` / openNURBS WASM | 8.32.1 | MIT | <https://github.com/mcneel/rhino3dm> |
+| `rhino3dm` / openNURBS WASM | 9.2.0 | MIT | <https://github.com/mcneel/rhino3dm> |
 | `web-ifc` WASM | 0.0.81 | MPL-2.0 | <https://github.com/ThatOpen/engine_web-ifc/tree/43189a7d65cd6e471d3fb674939dd1844ee46ac6> |
 | `web-ifc`에 내장된 geokernel | 0.10.0 (`web-ifc` 0.0.81) | MPL-2.0 | <https://github.com/ThatOpen/engine_web-ifc/blob/43189a7d65cd6e471d3fb674939dd1844ee46ac6/src/ts/geokernel/geokernel.js> |
 | `xatlasjs` | 0.2.0 | MIT | <https://github.com/repalash/xatlas.js> |

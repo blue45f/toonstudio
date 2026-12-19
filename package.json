@@ -463,7 +463,7 @@
     "react-router-dom": "7.18.7",
     "recast-navigation": "0.44.0",
     "remotion": "4.0.549",
-    "rhino3dm": "8.35.0",
+    "rhino3dm": "9.2.0",
     "roughjs": "^4.6.6",
     "simplify-js": "^1.2.4",
     "socket.io-client": "^4.8.4",
