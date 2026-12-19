@@ -5,6 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, sy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import { parse as parseYaml } from "yaml";
+
 import {
   STUDIO_WASM_ARTIFACTS, collectStudioWasmSource, main,
   materializeStudioWasm, validateStudioWasmManifest,
@@ -97,6 +99,15 @@ test("Git의 줄끝 설정과 무관하게 WASM 검증 소스의 원본 바이�
     writeFileSync(join(target, sourcePaths[0]), "changed source\n");
     assert.throws(() => validateStudioWasmManifest(f.manifest, { root: target }), /빌드 입력과 다릅니다/u);
   }
+});
+
+test("WASM 소스 체크아웃 규칙이 변하면 Windows 데스크톱 검증이 실행된다", () => {
+  const workflowUrl = new URL("../.github/workflows/desktop-installer.yml", import.meta.url);
+  const workflow = parseYaml(readFileSync(workflowUrl, "utf8"));
+  assert.ok(workflow.on.pull_request.paths.includes(".gitattributes"));
+  assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
+  assert.ok(workflow.jobs.package.strategy.matrix.include.some(({ platform }) => platform === "windows"));
+  assert.ok(workflow.jobs.package.steps.some(({ run }) => run === "node scripts/materialize-studio-wasm.mjs"));
 });
 
 const noNetwork = async () => { assert.fail("이 경로에서는 네트워크를 사용하면 안 됩니다."); };
