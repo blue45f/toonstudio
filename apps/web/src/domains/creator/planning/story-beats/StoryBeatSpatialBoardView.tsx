@@ -8,7 +8,7 @@ import {
   countNodesInSubtree,
   createNestedSubBoard,
   getBoardBreadcrumbPath,
-  resolveQuickArrowGeometry,
+  resolveQuickArrowGeometryWithLookup,
   snapCardWithElasticGuides,
   type ElasticSnapGuideLine,
   type SpatialBoardNode,
@@ -102,12 +102,27 @@ export function PlotrSpatialBoardView({
     readonly originX: number;
     readonly originY: number;
     readonly zoom: number;
-    readonly snapshotBeforeDrag: SpatialStoryBoardDocument;
-    moved: boolean;
+    readonly source: SpatialStoryBoardDocument;
+    position: { x: number; y: number } | null;
+  } | null>(null);
+  const [dragPreview, setDragPreview] = useState<{
+    nodeId: string;
+    source: SpatialStoryBoardDocument;
+    x: number;
+    y: number;
   } | null>(null);
 
   const idCounterRef = useRef(1);
-  const nextLocalId = (prefix: string) => `${prefix}-${idCounterRef.current++}`;
+  const nextLocalId = (prefix: string) => {
+    const used = new Set([
+      ...latestDocRef.current.nodes.map((node) => node.id),
+      ...latestDocRef.current.arrows.map((arrow) => arrow.id),
+      ...Object.keys(latestDocRef.current.boards),
+    ]);
+    let id = `${prefix}-${idCounterRef.current++}`;
+    while (used.has(id)) id = `${prefix}-${idCounterRef.current++}`;
+    return id;
+  };
 
   const commitWithUndo = (nextDoc: SpatialStoryBoardDocument, recordHistory = true) => {
     if (recordHistory) {
@@ -139,10 +154,19 @@ export function PlotrSpatialBoardView({
   const breadcrumbs = useMemo(() => getBoardBreadcrumbPath(document, safeBoardId), [document, safeBoardId]);
   const boardNodes = useMemo(() => document.nodes.filter((n) => n.boardId === safeBoardId), [document.nodes, safeBoardId]);
   const boardArrows = useMemo(() => document.arrows.filter((a) => a.boardId === safeBoardId), [document.arrows, safeBoardId]);
-  const resolvedArrows = useMemo(
-    () => boardArrows.map((arrow) => ({ arrow, geom: resolveQuickArrowGeometry(arrow, boardNodes) })).filter((entry) => entry.geom !== null),
-    [boardArrows, boardNodes],
-  );
+  const displayedNodes = useMemo(() => {
+    if (dragPreview?.source !== document) return boardNodes;
+    return boardNodes.map((node) => node.id === dragPreview.nodeId
+      ? { ...node, x: dragPreview.x, y: dragPreview.y }
+      : node);
+  }, [boardNodes, document, dragPreview]);
+  const resolvedArrows = useMemo(() => {
+    const byId = new Map(displayedNodes.map((node) => [node.id, node]));
+    return boardArrows.flatMap((arrow) => {
+      const geom = resolveQuickArrowGeometryWithLookup(arrow, (id) => byId.get(id));
+      return geom ? [{ arrow, geom }] : [];
+    });
+  }, [boardArrows, displayedNodes]);
   const subtreeCount = useMemo(() => countNodesInSubtree(document, safeBoardId), [document, safeBoardId]);
   const selectedNode = boardNodes.find((n) => n.id === selectedNodeId) ?? boardNodes[0] ?? null;
 
@@ -309,6 +333,7 @@ export function PlotrSpatialBoardView({
     node: SpatialBoardNode,
     zoom: number,
   ) => {
+    if (!event.isPrimary || event.button !== 0 || dragNodeRef.current) return;
     if (event.pointerType === "touch" && !(event.target instanceof Element && event.target.closest("[data-spatial-drag-handle]"))) return;
     dragNodeRef.current = {
       pointerId: event.pointerId,
@@ -318,22 +343,24 @@ export function PlotrSpatialBoardView({
       originX: node.x,
       originY: node.y,
       zoom,
-      snapshotBeforeDrag: latestDocRef.current,
-      moved: false,
+      source: document,
+      position: null,
     };
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // jsdom 폴백
-    }
   };
 
   const handleNodePointerMove = (event: PointerEvent<HTMLDivElement>, node: SpatialBoardNode) => {
     const drag = dragNodeRef.current;
-    if (!drag || drag.pointerId !== event.pointerId || drag.nodeId !== node.id) return;
+    if (!drag || drag.pointerId !== event.pointerId || drag.nodeId !== node.id || drag.source !== document) return;
     const dx = (event.clientX - drag.startClientX) / Math.max(0.25, drag.zoom);
     const dy = (event.clientY - drag.startClientY) / Math.max(0.25, drag.zoom);
-    if (Math.hypot(dx, dy) > 3) drag.moved = true;
+    if (!drag.position) {
+      if (Math.hypot(dx, dy) <= 3) return;
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Capture may be unavailable during synthetic input or cancellation.
+      }
+    }
     const snapped = snapCardWithElasticGuides(
       node,
       Math.max(12, Math.round(drag.originX + dx)),
@@ -341,31 +368,32 @@ export function PlotrSpatialBoardView({
       boardNodes.filter((n) => n.id !== node.id),
       { snapThresholdPx: 14, preferredGapPx: 24 },
     );
+    drag.position = { x: snapped.x, y: snapped.y };
     setActiveGuides(snapped.guides);
-    onChange({
-      ...document,
-      nodes: document.nodes.map((item) => (item.id === node.id ? { ...item, x: snapped.x, y: snapped.y } : item)),
-    });
+    setDragPreview({ nodeId: node.id, source: document, x: snapped.x, y: snapped.y });
   };
 
-  const handleNodePointerUp = (event: PointerEvent<HTMLDivElement>, node: SpatialBoardNode) => {
+  const endNodeDrag = (event: PointerEvent<HTMLDivElement>, node: SpatialBoardNode, apply: boolean) => {
     const drag = dragNodeRef.current;
     if (!drag || drag.pointerId !== event.pointerId || drag.nodeId !== node.id) return;
     dragNodeRef.current = null;
-    if (drag.moved) {
-      setUndoStack((prev) => [...prev.slice(-29), drag.snapshotBeforeDrag]);
-      setRedoStack([]);
-      setStatusNote(`"${node.titleKo}" 노드를 새 위치로 옮겼어요.`);
-    }
-    try {
+    setDragPreview(null);
+    setActiveGuides([]);
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch {
-      // noop
     }
+    const position = drag.position;
+    if (!apply || drag.source !== document || !position || (position.x === drag.originX && position.y === drag.originY)) return;
+    commitWithUndo({
+      ...document,
+      nodes: document.nodes.map((item) => item.id === node.id ? { ...item, ...position } : item),
+    });
+    setSelectedNodeId(node.id);
+    setStatusNote(`"${node.titleKo}" 노드를 새 위치로 옮겼어요.`);
   };
 
-  const stageWidth = Math.max(760, ...boardNodes.map((n) => n.x + n.width + 80));
-  const stageHeight = Math.max(400, ...boardNodes.map((n) => n.y + n.height + 80));
+  const stageWidth = Math.max(760, ...displayedNodes.map((n) => n.x + n.width + 80));
+  const stageHeight = Math.max(400, ...displayedNodes.map((n) => n.y + n.height + 80));
 
   const boardSectionRef = useRef<HTMLElement>(null);
   const keyActionRef = useRef<(event: KeyboardEvent) => void>(() => {});
@@ -624,7 +652,7 @@ export function PlotrSpatialBoardView({
               })}
             </svg>
 
-            {boardNodes.map((node) => {
+            {displayedNodes.map((node) => {
               const isSelected = selectedNode?.id === node.id;
               const isConnectSource = connectFromId === node.id;
               return (
@@ -634,7 +662,12 @@ export function PlotrSpatialBoardView({
                   data-mindmap-interactive="true"
                   onPointerDown={(e) => handleNodePointerDown(e, node, viewport.zoom)}
                   onPointerMove={(e) => handleNodePointerMove(e, node)}
-                  onPointerUp={(e) => handleNodePointerUp(e, node)}
+                  onPointerUp={(e) => endNodeDrag(e, node, true)}
+                  onPointerCancel={(e) => endNodeDrag(e, node, false)}
+                  onPointerLeave={(e) => {
+                    if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) endNodeDrag(e, node, false);
+                  }}
+                  onLostPointerCapture={(e) => { if (e.target === e.currentTarget) endNodeDrag(e, node, false); }}
                   style={{ left: `${node.x}px`, top: `${node.y}px`, width: `${node.width}px`, minHeight: `${node.height}px` }}
                   className={`absolute flex cursor-move flex-col justify-between rounded-xl border p-2.5 text-left ${
                     isConnectSource

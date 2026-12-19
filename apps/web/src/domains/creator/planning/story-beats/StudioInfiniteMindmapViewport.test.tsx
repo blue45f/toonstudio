@@ -74,7 +74,7 @@ describe("무한 팬/줌 마인드맵 공간 스토리보드", () => {
     // 노드 드래그 재배치
     const firstNode = doc.nodes.find((node) => node.boardId === doc.rootBoardId)!;
     const nodeEl = screen.getByTestId(`spatial-node-${firstNode.id}`);
-    fireEvent.pointerDown(nodeEl, { pointerId: 2, clientX: 50, clientY: 50 });
+    fireEvent.pointerDown(nodeEl, { pointerId: 2, pointerType: "mouse", isPrimary: true, button: 0, clientX: 50, clientY: 50 });
     fireEvent.pointerMove(nodeEl, { pointerId: 2, clientX: 130, clientY: 95 });
     fireEvent.pointerUp(nodeEl, { pointerId: 2, clientX: 130, clientY: 95 });
     expect(onChange).toHaveBeenCalled();
@@ -100,8 +100,9 @@ describe("무한 팬/줌 마인드맵 공간 스토리보드", () => {
 
     fireEvent.pointerDown(handle, { ...touch, clientX: 30, clientY: 30 });
     fireEvent.pointerMove(handle, { ...touch, clientX: 72, clientY: 66 });
+    expect(onChange).not.toHaveBeenCalled();
     fireEvent.pointerUp(handle, { ...touch, clientX: 72, clientY: 66 });
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       nodes: expect.arrayContaining([expect.objectContaining({ id: "node-1", x: 116, y: 96 })]),
     }));
   });

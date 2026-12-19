@@ -18,6 +18,9 @@
 import { validStrokes, type Stroke } from "@/shared/components/sketch-pad/sketch-strokes";
 import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
 
+import { moodboardSpatialSnapshotSchema } from "./studio-spatial-board-schema";
+import type { SpatialStoryBoardDocument } from "./studio-spatial-story-board-canvas";
+
 export type MoodboardCardKind = "image" | "note" | "link" | "todo" | "sketch";
 
 export interface MoodboardCard {
@@ -44,6 +47,7 @@ export interface Moodboard {
   readonly title: string;
   readonly columns: readonly MoodboardColumn[];
   readonly connections?: readonly MoodboardConnection[];
+  readonly spatialBoard?: SpatialStoryBoardDocument;
   readonly cards: Readonly<Record<string, MoodboardCard>>;
 }
 
@@ -267,6 +271,9 @@ export function deserializeMoodboard(
       if (seen.has(key)) return { ok: false, reason: "두 카드의 연결이 중복돼요." };
       seen.add(key);
     }
+  }
+  if (b.spatialBoard !== undefined && !moodboardSpatialSnapshotSchema.safeParse(b.spatialBoard).success) {
+    return { ok: false, reason: "자유 공간 보드의 카드 또는 연결을 읽을 수 없어요." };
   }
   // 열 검증: id 중복·깨진 참조·중복 배치를 전부 거부한다.
   const columnIds = new Set<string>();
