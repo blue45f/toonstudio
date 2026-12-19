@@ -32,6 +32,7 @@ import {
   probeStudioOnnxWebGpuAdapter,
   studioOnnxWebGpuApiAvailable,
 } from "./wasm64/onnx-webgpu-probe";
+import { loadStudioOnnxWebgpuRuntime } from "./toon-silicon-runtime/studio-onnx-webgpu-runtime";
 import { sha256HexPortable } from "./studio-sha256";
 
 import type { InferenceSession, Tensor } from "onnxruntime-web";
@@ -357,10 +358,6 @@ function validateBudgets(partial: Partial<StudioOnnxInferenceBudgets> | undefine
     }
   }
   return Object.freeze(budgets);
-}
-
-async function loadStudioOnnxRuntime(): Promise<StudioOnnxRuntime> {
-  return await import("onnxruntime-web/webgpu");
 }
 
 function defaultBaseUrl(): string {
@@ -691,7 +688,7 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
     this.registry = options.registry;
     this.budgets = validateBudgets(options.budgets);
     this.urlPolicy = Object.freeze({ ...options.urlPolicy });
-    this.loadRuntime = options.loadRuntime ?? loadStudioOnnxRuntime;
+    this.loadRuntime = options.loadRuntime ?? loadStudioOnnxWebgpuRuntime;
     this.loadModelBytes = options.loadModelBytes ?? fetchStudioOnnxModelBytes;
     this.executionProvider = options.executionProvider ?? "webgpu";
     this.hardwareCascadeMode = options.hardwareCascade ?? "auto";
