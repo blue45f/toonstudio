@@ -9,6 +9,7 @@ import {
   type ProjectSpaceGatewayAuthority,
   type StudioProjectSpaceGatewayScope,
 } from "./studio-project-space-gateway-scope";
+import type { StudioProjectSpaceChatMessage } from "./studio-project-space-live-chat";
 import { createStudioProjectSpacePeerLane } from "./studio-project-space-presence";
 import type { StudioLiveAuthPrincipal, StudioLiveSocket } from "./studio-live.protocol";
 
@@ -19,12 +20,21 @@ const joinSchema = z.object({
 
 export interface StudioProjectSpaceLiveSession {
   readonly scope: StudioProjectSpaceGatewayScope;
+  readonly auth: ProjectSpaceGatewayAuthority;
   readonly lane: ReturnType<typeof createStudioProjectSpacePeerLane>;
   readonly adapter: ReturnType<typeof createStudioProjectSpaceIdentityAdapter>;
+  readonly chatSentAt: number[];
 }
 
 export interface StudioProjectSpaceLiveHost {
   readonly sessions: Map<string, StudioProjectSpaceLiveSession>;
+  readonly chats: Map<string, {
+    latest: number;
+    readonly entries: Array<{
+      readonly dedupeKey: string;
+      readonly message: StudioProjectSpaceChatMessage;
+    }>;
+  }>;
   readonly projects: Pick<ProductionCollaborationService, "getProject">;
   readonly collaboration: Pick<CreatorCollaborationRepository, "getAuthorization">;
   readonly locks: { withWorkMutation<T>(key: string, operation: () => Promise<T>): Promise<T> };
@@ -99,7 +109,7 @@ export async function joinStudioProjectSpace(
     return null;
   }
   const lane = createStudioProjectSpacePeerLane(client, scope, (current) => host.sessions.get(client.id)?.scope === current);
-  host.sessions.set(client.id, { scope, lane, adapter });
+  host.sessions.set(client.id, { scope, auth, lane, adapter, chatSentAt: [] });
   return { joined: true, projectId: scope.subject.projectId };
 }
 

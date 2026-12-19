@@ -10,6 +10,11 @@ import {
   type StudioProjectSpaceLiveSession,
 } from "./studio-project-space-live-gateway";
 import {
+  createStudioProjectSpaceChatJournal,
+  replayStudioProjectSpaceChat,
+  sendStudioProjectSpaceChat,
+} from "./studio-project-space-live-chat";
+import {
   Ack,
   ConnectedSocket,
   MessageBody,
@@ -247,6 +252,7 @@ export class StudioLiveGateway
   private readonly voiceMembershipBySocket = new Map<string, StudioLiveVoiceMemberInternal>();
   private readonly studioLiveOpRooms: StudioLiveOpRoomRegistry;
   private readonly projectSpaceSessions = new Map<string, StudioProjectSpaceLiveSession>();
+  private readonly projectSpaceChats = createStudioProjectSpaceChatJournal();
   /** 발신자(work+actor)별 제출 직렬화 체인 — op 채널 FIFO 강제 (계약 요구 2). */
   private readonly opSubmitTailBySender = new Map<string, Promise<void>>();
   private readonly deliveredInterServerVoiceSignals = new Map<string, number>();
@@ -425,6 +431,26 @@ export class StudioLiveGateway
   ) {
     const accepted = relayStudioProjectSpacePeer(this.projectSpaceHost(), client, body);
     return reply(ack, accepted ? { ok: true, data: { accepted: true } } : failure("forbidden", "프로젝트 공간 상태를 보낼 수 없어요."));
+  }
+
+  @SubscribeMessage("studio:project-space:chat")
+  async sendProjectSpaceChat(
+    @ConnectedSocket() client: StudioLiveSocket,
+    @MessageBody() body: unknown,
+    @Ack() ack?: StudioLiveAckCallback<{ seq: number; senderConnectionId: string; text: string; sentAt: string }>,
+  ) {
+    const message = await sendStudioProjectSpaceChat(this.projectSpaceHost(), client, body);
+    return reply(ack, message ? { ok: true, data: message } : failure("forbidden", "프로젝트 공간 채팅을 보낼 수 없어요."));
+  }
+
+  @SubscribeMessage("studio:project-space:chat:replay")
+  async replayProjectSpaceChat(
+    @ConnectedSocket() client: StudioLiveSocket,
+    @MessageBody() body: unknown,
+    @Ack() ack?: StudioLiveAckCallback<{ messages: readonly { seq: number; senderConnectionId: string; text: string; sentAt: string }[]; latest: number; missingOlder: boolean }>,
+  ) {
+    const replay = await replayStudioProjectSpaceChat(this.projectSpaceHost(), client, body);
+    return reply(ack, replay ? { ok: true, data: replay } : failure("forbidden", "프로젝트 공간 채팅을 불러올 수 없어요."));
   }
 
   @SubscribeMessage("studio:project-space:leave")
@@ -675,6 +701,7 @@ export class StudioLiveGateway
   private projectSpaceHost(): StudioProjectSpaceLiveHost {
     return {
       sessions: this.projectSpaceSessions,
+      chats: this.projectSpaceChats,
       projects: this.productionProjects,
       collaboration: this.creatorCollaboration,
       locks: this.studioLiveLockRepository,

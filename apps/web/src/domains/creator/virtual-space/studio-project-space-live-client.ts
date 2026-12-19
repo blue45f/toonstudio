@@ -10,10 +10,19 @@ export interface StudioProjectSpacePeerEvent {
     | { readonly kind: "cursor"; readonly x: number; readonly y: number };
 }
 
+export interface StudioProjectSpaceChatMessage {
+  readonly seq: number;
+  readonly senderConnectionId: string;
+  readonly text: string;
+  readonly sentAt: string;
+}
+
 export interface StudioProjectSpaceLiveClient {
   readonly projectId: string;
   sendCursor(x: number, y: number): boolean;
   sendPresence(state: "active" | "idle" | "away"): boolean;
+  sendChat(text: string): Promise<StudioProjectSpaceChatMessage | null>;
+  replayChat(after?: number): Promise<readonly StudioProjectSpaceChatMessage[]>;
   close(): void;
 }
 
@@ -47,6 +56,7 @@ function parsePeerEvent(value: unknown, projectId: string): StudioProjectSpacePe
 export async function connectStudioProjectSpaceLive(input: {
   readonly projectId: string;
   readonly onPeer: (event: StudioProjectSpacePeerEvent) => void;
+  readonly onChat?: (message: StudioProjectSpaceChatMessage) => void;
   readonly createSocket?: (sessionToken: string) => StudioLiveSocketLike;
   readonly requestTicket?: typeof requestStudioLiveAuthTicket;
 }): Promise<StudioProjectSpaceLiveClient | null> {
@@ -62,6 +72,14 @@ export async function connectStudioProjectSpaceLive(input: {
     if (event) input.onPeer(event);
   };
   socket.on("studio:project-space:peer", onPeer);
+  const onChat = (value: unknown) => {
+    if (!input.onChat || !value || typeof value !== "object") return;
+    const event = value as { subject?: { kind?: string; projectId?: string }; message?: StudioProjectSpaceChatMessage };
+    if (event.subject?.kind !== "project-space" || event.subject.projectId !== input.projectId || !event.message) return;
+    if (typeof event.message.seq !== "number" || typeof event.message.text !== "string" || typeof event.message.senderConnectionId !== "string") return;
+    input.onChat(event.message);
+  };
+  socket.on("studio:project-space:chat", onChat);
   await new Promise<void>((resolve, reject) => {
     const timer = globalThis.setTimeout(() => reject(new Error("project-space-connect-timeout")), 8_000);
     socket.on("connect", () => { globalThis.clearTimeout(timer); resolve(); });
@@ -75,6 +93,7 @@ export async function connectStudioProjectSpaceLive(input: {
   });
   if (!joined) {
     socket.off("studio:project-space:peer", onPeer);
+    socket.off("studio:project-space:chat", onChat);
     socket.disconnect();
     return null;
   }
@@ -87,9 +106,31 @@ export async function connectStudioProjectSpaceLive(input: {
     projectId: input.projectId,
     sendCursor: (x, y) => send({ kind: "cursor", x, y }),
     sendPresence: (state) => send({ kind: "presence", state }),
+    sendChat(text) {
+      const trimmed = text.trim();
+      if (!socket.connected || !trimmed) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        socket.emit("studio:project-space:chat", {
+          subject,
+          clientMessageId: globalThis.crypto.randomUUID().replaceAll("-", "").slice(0, 32),
+          text: trimmed,
+        }, (ack: { ok?: boolean; data?: StudioProjectSpaceChatMessage }) => {
+          resolve(ack?.ok === true && ack.data ? ack.data : null);
+        });
+      });
+    },
+    replayChat(after = 0) {
+      if (!socket.connected) return Promise.resolve([]);
+      return new Promise((resolve) => {
+        socket.emit("studio:project-space:chat:replay", { subject, after }, (ack: { ok?: boolean; data?: { messages?: StudioProjectSpaceChatMessage[] } }) => {
+          resolve(ack?.ok === true && Array.isArray(ack.data?.messages) ? ack.data.messages : []);
+        });
+      });
+    },
     close() {
       socket.emit("studio:project-space:leave");
       socket.off("studio:project-space:peer", onPeer);
+      socket.off("studio:project-space:chat", onChat);
       socket.disconnect();
     },
   };

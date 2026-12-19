@@ -51,6 +51,18 @@ describe("project-space live client", () => {
     });
     expect(onPeer).toHaveBeenCalledTimes(1);
     expect(client?.sendCursor(4, 5)).toBe(true);
+    socket.emit = ((event: string, ...args: unknown[]) => {
+      const ack = args.at(-1);
+      if (event === "studio:project-space:chat" && typeof ack === "function") {
+        ack({ ok: true, data: { seq: 1, senderConnectionId: "self", text: "안녕", sentAt: "2026-12-19T00:00:00.000Z" } });
+      }
+      if (event === "studio:project-space:chat:replay" && typeof ack === "function") {
+        ack({ ok: true, data: { messages: [{ seq: 1, senderConnectionId: "self", text: "안녕", sentAt: "2026-12-19T00:00:00.000Z" }], latest: 1, missingOlder: false } });
+      }
+      return socket;
+    }) as typeof socket.emit;
+    await expect(client?.sendChat("안녕")).resolves.toMatchObject({ text: "안녕" });
+    await expect(client?.replayChat()).resolves.toEqual([{ seq: 1, senderConnectionId: "self", text: "안녕", sentAt: "2026-12-19T00:00:00.000Z" }]);
     client?.close();
     expect(socket.connected).toBe(false);
   });
