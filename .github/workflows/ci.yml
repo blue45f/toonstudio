@@ -1440,20 +1440,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
-      - name: Compute typecheck-shards cache key
-        id: typecheck-shards-key
-        shell: bash
-        run: |
-          set -euo pipefail
-          printf 'key=core-typecheck-shards-v1-%s-%s-%s\n' \
-            "${RUNNER_OS}" "${RUNNER_ARCH}" \
-            "$(node scripts/typecheck-shards.mjs --print-cache-key)" >> "$GITHUB_OUTPUT"
-      - name: Restore typecheck-shards checkpoint cache
-        id: typecheck-shards-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: node_modules/.cache/typecheck-shards/report.json
-          key: ${{ steps.typecheck-shards-key.outputs.key }}
       - name: Build API and web without repeating the required web typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=6144
