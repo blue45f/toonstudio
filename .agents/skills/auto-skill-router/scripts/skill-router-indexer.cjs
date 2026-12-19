@@ -1,11 +1,11 @@
 'use strict';
 /**
- * skill-router-indexer.cjs: Incremental mtime-cached 4-Zone SKILL.md parser +
- * SKR Binary CSR + Zone-A Character-Trigram Fuzzy Vocabulary CSR Builder.
+ * skill-router-indexer.cjs: Nanosecond Directory Digest + O(1) 48-Byte Header Peek +
+ * Incremental 4-Zone SKILL.md parser + SKR4 Binary CSR & Character-Trigram Fuzzy CSR Builder.
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const MAGIC_SKR = 0x34524b53; // "SKR4": CSR dictionary + Trigram Fuzzy CSR
+const MAGIC_SKR = 0x34524b53; // "SKR4": CSR dictionary + Trigram Fuzzy CSR + 64-bit Directory Digest
 const SCHEMA_CSR = 4;
 const EXCLUDED_FOLDERS = new Set(['auto-skill-router', 'using-superpowers', 'find-skills']);
 function align4(n) { return (n + 3) & ~3; }
@@ -60,6 +60,69 @@ function extractTrigrams(word) {
     }
   }
   return out;
+}
+const headerPeekBuf = Buffer.allocUnsafe(64);
+const trailerPeekBuf = Buffer.allocUnsafe(2);
+function computeDirectoryDigest(skillsDir) {
+  let dirents;
+  try {
+    dirents = fs.readdirSync(skillsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  } catch {
+    return { digest64: 0n, digestHex: '0000000000000000', validItems: [] };
+  }
+  let h = 0xcbf29ce484222325n;
+  const prime = 0x100000001b3n;
+  const mask = 0xffffffffffffffffn;
+  const validItems = [];
+  for (let i = 0; i < dirents.length; i += 1) {
+    const d = dirents[i];
+    if (!d.name || d.name.startsWith('.') || !d.isDirectory() || d.isSymbolicLink()) continue;
+    const skillDir = path.join(skillsDir, d.name);
+    const skillFile = path.join(skillDir, 'SKILL.md');
+    let dirStat;
+    let st;
+    try {
+      dirStat = fs.lstatSync(skillDir);
+      st = fs.lstatSync(skillFile, { bigint: true });
+    } catch { continue; }
+    if (!dirStat.isDirectory() || dirStat.isSymbolicLink() || !st.isFile() || st.isSymbolicLink() || st.nlink !== 1n || (st.mode & 0o022n) !== 0n) continue;
+    for (let c = 0; c < d.name.length; c += 1) {
+      h = ((h ^ BigInt(d.name.charCodeAt(c))) * prime) & mask;
+    }
+    h = ((h ^ (st.size & mask)) * prime) & mask;
+    h = ((h ^ (st.mtimeNs & mask)) * prime) & mask;
+    validItems.push({
+      folder: d.name,
+      skillFile,
+      mtimeTag: Number(st.mtimeNs & 0x1fffffffffffffn),
+      size: Number(st.size),
+    });
+  }
+  h = ((h ^ (BigInt(validItems.length) << 32n)) * prime) & mask;
+  if (h === 0n) h = 1n;
+  return { digest64: h, digestHex: h.toString(16).padStart(16, '0'), validItems };
+}
+function cacheHeaderIsValid(cachePath, expectedDigestHex) {
+  if (!cachePath || !expectedDigestHex) return false;
+  let fd = -1;
+  try {
+    const st = fs.lstatSync(cachePath);
+    if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || (st.mode & 0o022) !== 0 || st.size < 31) return false;
+    fd = fs.openSync(cachePath, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+    const expectedPrefix = `{"__digest":"${expectedDigestHex}"`;
+    const headBytes = fs.readSync(fd, headerPeekBuf, 0, Math.min(48, st.size), 0);
+    const tailBytes = fs.readSync(fd, trailerPeekBuf, 0, 1, st.size - 1);
+    fs.closeSync(fd);
+    fd = -1;
+    if (tailBytes !== 1 || trailerPeekBuf[0] !== 0x7d) return false;
+    if (headBytes < expectedPrefix.length + 1) return false;
+    const headStr = headerPeekBuf.toString('utf8', 0, expectedPrefix.length + 1);
+    const nextCh = headStr[expectedPrefix.length];
+    return headStr.startsWith(expectedPrefix) && (nextCh === ',' || nextCh === '}');
+  } catch {
+    if (fd >= 0) { try { fs.closeSync(fd); } catch {} }
+    return false;
+  }
 }
 function createIndexer({ hash64, tokenizeDocumentZone }) {
   function parseSkillMd(filePath, folderName) {
@@ -131,40 +194,29 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
         }
       } catch {}
     }
+    const { digest64, digestHex, validItems } = computeDirectoryDigest(skillsDir);
     const nextCache = Object.create(null);
-    const dirents = fs.readdirSync(skillsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    nextCache.__digest = digestHex;
     const entries = [];
     let reused = 0;
     let parsedCount = 0;
-    for (let i = 0; i < dirents.length; i += 1) {
-      const d = dirents[i];
-      if (!d.name || d.name.startsWith('.') || !d.isDirectory() || d.isSymbolicLink()) continue;
-      const skillDir = path.join(skillsDir, d.name);
-      const skillFile = path.join(skillDir, 'SKILL.md');
-      let dirStat;
-      let st;
-      try {
-        dirStat = fs.lstatSync(skillDir);
-        st = fs.lstatSync(skillFile);
-      } catch { continue; }
-      if (!dirStat.isDirectory() || dirStat.isSymbolicLink() || !st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || (st.mode & 0o022) !== 0) continue;
-      const mtime = Math.trunc(st.mtimeMs);
-      const size = st.size;
-      const hit = prevCache[d.name];
-      if (hit && hit.m === mtime && hit.s === size && hit.p && hit.p.tz) {
+    for (let i = 0; i < validItems.length; i += 1) {
+      const { folder, skillFile, mtimeTag, size } = validItems[i];
+      const hit = prevCache[folder];
+      if (hit && hit.m === mtimeTag && hit.s === size && hit.p && hit.p.tz) {
         entries.push(hit.p);
-        nextCache[d.name] = hit;
+        nextCache[folder] = hit;
         reused += 1;
       } else {
-        const parsed = parseSkillMd(skillFile, d.name);
+        const parsed = parseSkillMd(skillFile, folder);
         if (parsed) {
           entries.push(parsed);
-          nextCache[d.name] = { m: mtime, s: size, p: parsed };
+          nextCache[folder] = { m: mtimeTag, s: size, p: parsed };
           parsedCount += 1;
         }
       }
     }
-    if (cachePath && (parsedCount > 0 || Object.keys(prevCache).length !== entries.length)) {
+    if (cachePath && (parsedCount > 0 || prevCache.__digest !== digestHex)) {
       try {
         const directory = path.dirname(cachePath);
         const dirStat = fs.lstatSync(directory);
@@ -179,9 +231,9 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
         }
       } catch {}
     }
-    return { entries, reused, parsedCount };
+    return { entries, reused, parsedCount, digest64, digestHex };
   }
-  function buildBinaryAndJsonIndex(skills, baseDir, dirMtimeMs = 0) {
+  function buildBinaryAndJsonIndex(skills, baseDir, fingerprint64 = 1n) {
     const N = Math.max(1, skills.length);
     const maxDfZoneC = Math.max(70, Math.floor(N * 0.16));
     const maxDfZoneB = Math.max(110, Math.floor(N * 0.20));
@@ -210,7 +262,6 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
       for (const tok of zN.keys()) if (!seen.has(tok)) df.set(tok, (df.get(tok) || 0) + 1);
       zones[i] = { zA, zB, zC, zN, lenB, lenC };
     }
-    // Also include high-signal Zone-B vocabulary (df >= 2, length 4..20) in fuzzy trigram recovery
     for (const [tok, freq] of df.entries()) {
       if (freq >= 2 && freq <= maxDfZoneB && tok.length >= 4 && tok.length <= 20 && /^[a-z0-9]+$/.test(tok)) {
         fuzzyCandidateSet.add(tok);
@@ -299,7 +350,6 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
       termIdxByTok.set(sortedTerms[i].tok, i);
       totalPostings += sortedTerms[i].postings.length >>> 1;
     }
-    // Build Character-Trigram CSR table over indexed Fuzzy Vocabulary (capped <65535 entries)
     const fuzzyVocab = [];
     for (const tok of fuzzyCandidateSet) {
       const tIdx = termIdxByTok.get(tok);
@@ -333,7 +383,6 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
     const G = sortedTriEntries.length;
     let totalTriPostings = 0;
     for (let i = 0; i < G; i += 1) totalTriPostings += sortedTriEntries[i][1].length;
-    // Build Skill Metadata String Arena
     const arenaChunks = [];
     const baseBuf = Buffer.from(`${baseDir}\0`, 'utf8');
     arenaChunks.push(baseBuf);
@@ -350,8 +399,6 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
     }
     skillMetaOff[skills.length] = arenaCursor;
     const arenaBuf = Buffer.concat(arenaChunks, arenaCursor);
-    // SKR4 48-byte Header:
-    // [0:magic][4:ver][8:N][12:T][16:P][20:A][24:fingerprint64][32:V][36:G][40:M(triPostings)][44:VA(vocabArenaBytes)]
     const HEADER_BYTES = 48;
     const offHashLo = HEADER_BYTES;
     const offHashHi = offHashLo + 4 * T;
@@ -372,14 +419,14 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
     const offArena = align4(offTriVocabId + 2 * totalTriPostings);
     const offVocabArena = offArena + arenaBuf.length;
     const outBuf = Buffer.allocUnsafe(offVocabArena + vocabArenaBuf.length);
-    const fingerprint = (BigInt(Math.trunc(dirMtimeMs)) & 0x0fffffffffffn) ^ (BigInt(skills.length) << 44n);
+    const fp64 = typeof fingerprint64 === 'bigint' ? (fingerprint64 & 0xffffffffffffffffn) : (BigInt(Math.trunc(fingerprint64)) & 0xffffffffffffffffn);
     outBuf.writeUInt32LE(MAGIC_SKR, 0);
     outBuf.writeUInt32LE(SCHEMA_CSR, 4);
     outBuf.writeUInt32LE(skills.length, 8);
     outBuf.writeUInt32LE(T, 12);
     outBuf.writeUInt32LE(totalPostings, 16);
     outBuf.writeUInt32LE(arenaBuf.length, 20);
-    outBuf.writeBigUInt64LE(fingerprint, 24);
+    outBuf.writeBigUInt64LE(fp64, 24);
     outBuf.writeUInt32LE(V, 32);
     outBuf.writeUInt32LE(G, 36);
     outBuf.writeUInt32LE(totalTriPostings, 40);
@@ -426,7 +473,7 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
     arenaBuf.copy(outBuf, offArena);
     vocabArenaBuf.copy(outBuf, offVocabArena);
     const jsonPayload = {
-      v: 4, b: baseDir, m: dirMtimeMs,
+      v: 4, b: baseDir, d: fp64.toString(16).padStart(16, '0'),
       s: skills.map((sk) => [sk.folder, sk.name === sk.folder ? '' : sk.name, sk.description]),
       p: jsonPostings,
     };
@@ -440,26 +487,9 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
     };
   }
   function cacheIsStale(skillsDir, cachePath) {
-    let cache;
-    try { cache = JSON.parse(fs.readFileSync(cachePath, 'utf8')); }
-    catch { return true; }
-    if (!cache || typeof cache !== 'object') return true;
-    const seen = new Set();
-    let dirents;
-    try { dirents = fs.readdirSync(skillsDir, { withFileTypes: true }); }
-    catch { return true; }
-    for (const d of dirents) {
-      if (!d.name || d.name.startsWith('.') || !d.isDirectory() || d.isSymbolicLink()) continue;
-      const skillFile = path.join(skillsDir, d.name, 'SKILL.md');
-      let st;
-      try { st = fs.lstatSync(skillFile); } catch { continue; }
-      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || (st.mode & 0o022) !== 0) continue;
-      seen.add(d.name);
-      const hit = cache[d.name];
-      if (!hit || hit.m !== Math.trunc(st.mtimeMs) || hit.s !== st.size) return true;
-    }
-    return Object.keys(cache).some((id) => !seen.has(id));
+    const { digestHex } = computeDirectoryDigest(skillsDir);
+    return !cacheHeaderIsValid(cachePath, digestHex);
   }
   return { parseSkillMd, scanSkillsIncremental, buildBinaryAndJsonIndex, cacheIsStale };
 }
-module.exports = { createIndexer, extractTrigrams, MAGIC_SKR, SCHEMA_CSR };
+module.exports = { createIndexer, extractTrigrams, computeDirectoryDigest, cacheHeaderIsValid, MAGIC_SKR, SCHEMA_CSR };

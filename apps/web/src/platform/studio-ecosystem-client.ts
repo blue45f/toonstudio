@@ -369,6 +369,36 @@ export const studioEcosystemClient = {
     }>("/studio-ecosystem/support/triage", { message });
   },
 
+  routeSkills(payload: {
+    readonly query: string;
+    readonly topK?: number;
+    readonly files?: string;
+    readonly includeVirtual?: boolean;
+    readonly capsule?: boolean;
+  }) {
+    return api.post<{
+      engine: string;
+      routeUs: number;
+      inputRedacted: boolean;
+      totalMatched: number;
+      skills: readonly {
+        readonly name: string;
+        readonly folder: string;
+        readonly score: number;
+        readonly mmrScore: number;
+        readonly confidence: number;
+        readonly facetCoveragePct: number;
+        readonly activation: string;
+        readonly description: string;
+        readonly matchedFacets: readonly string[];
+        readonly imeRecovered?: readonly string[];
+        readonly fuzzyRecovered?: readonly string[];
+        readonly capsule?: string;
+        readonly virtual?: boolean;
+      }[];
+    }>("/studio-ecosystem/skills/route", payload);
+  },
+
   issueDeliveryRightsCertificate(payload: {
     readonly workTitle: string;
     readonly episodeLabel: string;

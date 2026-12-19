@@ -7,6 +7,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const CLI = path.join(__dirname, 'skill-router.cjs');
+const { hangulToQwerty, qwertyToHangul } = require(path.join(__dirname, 'skill-router-ime.cjs'));
 const terms = 'quasitracer quasicompositor';
 const skill = (id, terms) => `---\nname: ${id}\ndescription: ${terms} precision workflow\n---\n# ${terms}\n- PRIVATE_STUB not for display\n`;
 
@@ -52,6 +53,7 @@ test('suggests the matching skill and persists an owner-only cache', (t) => {
   const results = f.routeJson(terms);
   assert.equal(results[0]?.folder, 'quasitracer');
   assert.equal(typeof results[0]?.score, 'number');
+  assert.equal(typeof results[0]?.facetCoveragePct, 'number');
   assert.equal(JSON.stringify(results).includes('PRIVATE_STUB'), false);
   assert.equal(fs.statSync(f.cache).mode & 0o777, 0o600);
   assert.equal(fs.statSync(f.index).mode & 0o777, 0o600);
@@ -102,4 +104,34 @@ test('a changed source or malformed cache triggers a rebuild without exposing so
   fs.writeFileSync(source, skill('quasitracer', 'edited other hints'));
   f.routeJson(terms);
   assert.notDeepEqual(fs.readFileSync(f.cache), original);
+});
+
+test('recovers bidirectional 2-Beolsik Hangul <-> QWERTY IME mistypes and query negations', (t) => {
+  assert.equal(hangulToQwerty('ㅈ듀헤ㅕ'), 'webgpu');
+  assert.equal(hangulToQwerty('ㅈㄷㅠㅎㅔㅕ'), 'webgpu');
+  assert.equal(hangulToQwerty('ㅔㅣ묮갸홋'), 'playwright');
+  assert.equal(hangulToQwerty('ㅠㅣ둥ㄷㄱ'), 'blender');
+  assert.equal(hangulToQwerty('ㅇ걐킫'), 'drizzle');
+  assert.equal(qwertyToHangul('drizzle'), 'ㅇ걐킫');
+  assert.equal(qwertyToHangul('tkdjqrPghlrtj'), '사업계획서');
+  assert.equal(qwertyToHangul('qmfjtl'), '브러시');
+  assert.equal(qwertyToHangul('akwcnaqjq'), '맞춤법');
+  assert.equal(qwertyToHangul('dbsans'), '윤문');
+
+  const f = fixture(t);
+  f.add('webgpu-shader-engine', skill('webgpu-shader-engine', 'webgpu wgsl compute shader brush rendering'));
+  f.add('korean-grammar-lint', skill('korean-grammar-lint', '맞춤법 오탈자 교열 lint grammar spelling'));
+  f.add('korean-prose-humanizer', skill('korean-prose-humanizer', '윤문 자연스러운 문장 humanize prose'));
+  for (let i = 0; i < 12; i++) f.add(`filler-${i}`, skill(`filler-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 15);
+
+  const imeEnHit = f.routeJson('ㅈ듀헤ㅕ qmfjtl 컴퓨트 셰이더');
+  assert.equal(imeEnHit[0]?.folder, 'webgpu-shader-engine');
+  assert.ok(Array.isArray(imeEnHit[0]?.imeRecovered));
+  assert.ok(imeEnHit[0]?.imeRecovered.includes('ㅈ듀헤ㅕ->webgpu'));
+  assert.ok(imeEnHit[0]?.imeRecovered.includes('qmfjtl->브러시'));
+
+  const imeNegHit = f.routeJson('한국어 원고 dbsans 말고 akwcnaqjq 점검');
+  assert.equal(imeNegHit[0]?.folder, 'korean-grammar-lint');
+  assert.equal(imeNegHit.some((r) => r.folder === 'korean-prose-humanizer'), false);
 });

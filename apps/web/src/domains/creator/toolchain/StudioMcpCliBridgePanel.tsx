@@ -85,6 +85,12 @@ const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
     descriptionKo: "문의 문장을 자동 분류하고 즉시 자가진단·상담원 연결 여부를 판정해요.",
     sampleArgsJson: '{"message":"OPFS 원고 저장 복구 방법을 알려주세요"}',
   },
+  {
+    name: "studio.skills.route",
+    groupKo: "스킬 라우터",
+    descriptionKo: "한영 오타·두벌식 한영키 실수·무공백 복합어·제외 조건과 작업 파일을 분석해 최적 전문 스킬을 1ms 미만으로 라우팅해요.",
+    sampleArgsJson: '{"query":"웹툰 ㅈ듀헤ㅕ 브러시 컴퓨트 셰이더 최적화","topK":3,"files":"apps/web/src/brush.wgsl"}',
+  },
 ]);
 
 const MCP_CLIENT_CONFIG = JSON.stringify(
@@ -159,6 +165,14 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
         });
       } else if (selectedTool.name === "studio.support.triage") {
         result = await studioEcosystemClient.triageSupport(String(parsed.message ?? ""));
+      } else if (selectedTool.name === "studio.skills.route") {
+        result = await studioEcosystemClient.routeSkills({
+          query: String(parsed.query ?? ""),
+          ...(parsed.topK !== undefined ? { topK: Number(parsed.topK) } : {}),
+          ...(parsed.files !== undefined ? { files: String(parsed.files) } : {}),
+          ...(parsed.includeVirtual !== undefined ? { includeVirtual: Boolean(parsed.includeVirtual) } : {}),
+          ...(parsed.capsule !== undefined ? { capsule: Boolean(parsed.capsule) } : {}),
+        });
       } else {
         result = {
           mode: "local-dry-run",

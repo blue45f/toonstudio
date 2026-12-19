@@ -152,6 +152,9 @@ describe("StudioEcosystemService", () => {
     expect(() => service.triageSupportMessage("환불", undefined)).toThrow(
       UnauthorizedException,
     );
+    expect(() =>
+      service.routeStudioSkills({ query: "웹툰 브러시 셰이더" }, undefined),
+    ).toThrow(UnauthorizedException);
   });
 
   it("프로비저닝된 배정으로만 역할 부여·타인 평가·감사 로그 조회가 된다", () => {
@@ -434,6 +437,28 @@ describe("StudioEcosystemService", () => {
       ).status,
     ).toBe("ready");
     expect(service.triageSupportMessage("환불 문의합니다", actor).suggestHumanEscalation).toBe(true);
+
+    const fakeSecret = ["sk", "proj", "NeverLeakApiRouterSecret99999"].join("-");
+    const routed = service.routeStudioSkills(
+      {
+        query: `웹툰 ㅈ듀헤ㅕ qmfjtl 컴퓨트 셰이더 최적화 ${fakeSecret}`,
+        files: "apps/web/src/brush.wgsl",
+        topK: 3,
+      },
+      actor,
+    );
+    expect(routed.engine).toContain("SKR4+");
+    expect(routed.inputRedacted).toBe(true);
+    expect(routed.totalMatched).toBeGreaterThan(0);
+    expect(routed.skills[0]?.imeRecovered).toContain("ㅈ듀헤ㅕ->webgpu");
+    expect(JSON.stringify(routed).includes(fakeSecret)).toBe(false);
+    expect(JSON.stringify(routed).includes("/Users/")).toBe(false);
+    expect(() =>
+      service.routeStudioSkills({ query: " ", topK: 3 }, actor),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      service.routeStudioSkills({ query: "웹툰 브러시", topK: 99 }, actor),
+    ).toThrow(BadRequestException);
   });
 
   it("파티 생성·카페 작성·RBAC 변경 시 실시간 이벤트를 발행한다", () => {

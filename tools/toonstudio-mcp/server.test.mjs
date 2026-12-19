@@ -647,4 +647,16 @@ test("21. studio.skills.route가 SKR4+ 무공백 복합어·오탈자·부정 �
   assert.equal(secretRes.ok, true);
   assert.equal(secretRes.inputRedacted, true);
   assert.equal(JSON.stringify(secretRes).includes(fakeToken), false);
+  assert.equal(JSON.stringify(secretRes).includes("/Users/"), false);
+
+  const imeRes = callTool(engine, 5, "studio.skills.route", {
+    query: "웹툰 ㅈ듀헤ㅕ qmfjtl 컴퓨트 셰이더 최적화",
+    files: "apps/web/src/brush.wgsl",
+    topK: 2,
+  });
+  assert.equal(imeRes.ok, true);
+  assert.ok(imeRes.totalMatched >= 1);
+  assert.ok(Array.isArray(imeRes.skills[0].imeRecovered));
+  assert.ok(imeRes.skills[0].imeRecovered.includes("ㅈ듀헤ㅕ->webgpu"));
+  assert.equal(typeof imeRes.skills[0].facetCoveragePct, "number");
 });

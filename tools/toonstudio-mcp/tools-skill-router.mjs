@@ -1,8 +1,8 @@
 /**
  * ToonStudio MCP — SKR4+ Zero-Alloc Sub-Millisecond Skill Router Bridge.
  * 외부 AI 에이전트(Claude, Cursor, Gemini, Codex, Antigravity)가 작업 시작 전
- * 툰스튜디오 전용 및 범용 엔지니어링 스킬을 오타·음차 외래어·무공백 복합어·부정 의도까지
- * 반영해 1ms 미만으로 추천받도록 표준 MCP 툴(`studio.skills.route`)을 제공한다.
+ * 툰스튜디오 전용 및 범용 엔지니어링 스킬을 두벌식 한영 오타·영문 오탈자·음차 외래어·
+ * 무공백 복합어·부정 의도까지 반영해 1ms 미만으로 추천받도록 표준 MCP 툴(`studio.skills.route`)을 제공한다.
  */
 
 import { createRequire } from "node:module";
@@ -22,12 +22,18 @@ function getRouter() {
   return cachedRouter;
 }
 
+function sanitizeHomePath(text) {
+  return redactSensitiveText(text)
+    .replace(/\/Users\/[^/"\s]+\/\.agents\/skills\//gu, "~/.agents/skills/")
+    .replace(/\/home\/[^/"\s]+\/\.agents\/skills\//gu, "~/.agents/skills/");
+}
+
 export function createSkillRouterMcpTools() {
   return [
     {
       name: "studio.skills.route",
       description:
-        "작업 요청(한국어·영문·무공백 복합어·음차 외래어·오탈자·제외 조건)과 열려 있는 파일 목록을 분석해 최적의 직교 전문 스킬 1~5개를 1ms 미만으로 라우팅합니다.",
+        "작업 요청(한국어·영문·두벌식 한영키 오타·무공백 복합어·음차 외래어·오탈자·제외 조건)과 열려 있는 파일 목록을 분석해 최적의 직교 전문 스킬 1~5개를 1ms 미만으로 라우팅합니다.",
       annotations: {
         title: "전문 에이전트 스킬 고속 라우팅 (SKR4+)",
         readOnlyHint: true,
@@ -74,10 +80,12 @@ export function createSkillRouterMcpTools() {
           score: item.score,
           mmrScore: item.mmrScore,
           confidence: item.confidence,
-          activation: redactSensitiveText(item.activation),
+          facetCoveragePct: item.facetCoveragePct,
+          activation: sanitizeHomePath(item.activation),
           description: redactSensitiveText(item.description),
           matchedFacets: item.matchedFacets.map((f) => redactSensitiveText(f)),
-          ...(item.fuzzyRecovered ? { fuzzyRecovered: item.fuzzyRecovered } : {}),
+          ...(item.imeRecovered ? { imeRecovered: item.imeRecovered.map((v) => redactSensitiveText(v)) } : {}),
+          ...(item.fuzzyRecovered ? { fuzzyRecovered: item.fuzzyRecovered.map((v) => redactSensitiveText(v)) } : {}),
           ...(item.capsule ? { capsule: redactSensitiveText(item.capsule) } : {}),
           ...(item.virtual ? { virtual: true } : {}),
         }));
