@@ -103,3 +103,22 @@ test('a changed source or malformed cache triggers a rebuild without exposing so
   f.routeJson(terms);
   assert.notDeepEqual(fs.readFileSync(f.cache), original);
 });
+
+test('falls back to the host skill library when HOME is a Gemini sandbox user directory', (t) => {
+  const host = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'skill-router-host-')));
+  t.after(() => fs.rmSync(host, { recursive: true, force: true }));
+  const skills = path.join(host, '.agents', 'skills');
+  fs.mkdirSync(skills, { recursive: true, mode: 0o700 });
+  const dir = path.join(skills, 'quasitracer');
+  fs.mkdirSync(dir, { mode: 0o700 });
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), skill('quasitracer', terms), { mode: 0o600 });
+  const sandboxHome = path.join(host, '.gemini', 'users', 'sandbox-user');
+  fs.mkdirSync(sandboxHome, { recursive: true, mode: 0o700 });
+  const result = spawnSync(process.execPath, [CLI, 'build'], {
+    env: { ...process.env, HOME: sandboxHome }, encoding: 'utf8', timeout: 10_000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const match = /^Indexed (\d+) skills\b/u.exec(result.stdout);
+  assert.ok(match, result.stdout);
+  assert.equal(Number(match[1]), 1);
+});

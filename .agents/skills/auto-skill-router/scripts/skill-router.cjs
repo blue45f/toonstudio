@@ -42,9 +42,12 @@ function safeWrite(p, d) {
 }
 function resolvePaths() {
   const envHome = os.homedir();
+  const gemIdx = envHome.indexOf('/.gemini/users/');
+  const hostHome = gemIdx > 0 ? envHome.slice(0, gemIdx) : null;
   const candidates = [
     process.env.SKILL_ROUTER_SKILLS_DIR || null,
     path.join(envHome, '.agents', 'skills'),
+    hostHome ? path.join(hostHome, '.agents', 'skills') : null,
   ].filter(Boolean);
   let skillsDir = null;
   for (const c of candidates) {
@@ -230,15 +233,17 @@ function buildIndex(paths = resolvePaths(), quiet = false, forceFull = false) {
 let cachedMountedIndex = null;
 let lastFpCheckMs = 0;
 let cachedExpectedFp = null;
+let cachedStaleFlag = false;
 function loadBinaryIndex(paths = resolvePaths()) {
   const now = Date.now();
-  if (now - lastFpCheckMs > 1500) {
+  if (!cachedMountedIndex || now - lastFpCheckMs > 1500) {
     lastFpCheckMs = now;
     if (paths.canScan && paths.skillsDir) {
       try { cachedExpectedFp = BigInt(Math.trunc(fs.statSync(paths.skillsDir).mtimeMs)) & 0x0fffffffffffn; } catch {}
     }
+    cachedStaleFlag = Boolean(paths.canScan && paths.skillsDir && paths.primaryCachePath && cacheIsStale(paths.skillsDir, paths.primaryCachePath));
   }
-  const cacheBroken = Boolean(paths.canScan && paths.skillsDir && paths.primaryCachePath && cacheIsStale(paths.skillsDir, paths.primaryCachePath));
+  const cacheBroken = cachedStaleFlag;
   if (!cacheBroken && cachedMountedIndex && (cachedExpectedFp === null || (cachedMountedIndex.fingerprint & 0x0fffffffffffn) === cachedExpectedFp)) return cachedMountedIndex;
   for (let i = 0; i < paths.binCandidates.length; i += 1) {
     const candidate = paths.binCandidates[i];
@@ -254,6 +259,7 @@ function loadBinaryIndex(paths = resolvePaths()) {
     } catch {}
   }
   cachedMountedIndex = buildIndex(paths, true, false);
+  cachedStaleFlag = false;
   return cachedMountedIndex;
 }
 const cwdSignalCache = new Map();
