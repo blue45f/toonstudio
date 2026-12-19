@@ -13,6 +13,50 @@ import { StudioBg3dArchitecturalModelingPanel } from "./StudioBg3dArchitecturalM
 describe("StudioBg3dArchitecturalModelingPanel", () => {
   afterEach(cleanup);
 
+  it("아치돌과 창의 설정은 따로 유지하고 변경한 모양을 장면에 전달한다", () => {
+    const insert = vi.fn((_primitives: readonly BgPrimitive[], _label: string) => true);
+    render(<StudioBg3dArchitecturalModelingPanel onInsertScenePrimitives={insert} />);
+    const place = screen.getByTestId("spatial-modeler-arch-insert-scene-btn");
+    fireEvent.click(screen.getByTestId("spatial-modeler-arch-preset-grand-arch"));
+    fireEvent.change(screen.getByLabelText("아치돌 수: 17개"), { target: { value: "12" } });
+    fireEvent.click(screen.getByTestId("spatial-modeler-arch-kind-window-bay"));
+    fireEvent.change(screen.getByLabelText("전면 창 분할: 3칸"), { target: { value: "5" } });
+    fireEvent.click(place);
+    const bay = insert.mock.calls[0]?.[0] ?? [];
+    const glazing = bay.filter((p) => p.id.includes("-glass-"));
+    expect(glazing).toHaveLength(14);
+    expect(glazing.every((p) => p.materialOverride?.opacityMultiplier === 0.38)).toBe(true);
+    expect(glazing.filter((p) => p.rotation[1] !== 0)).toHaveLength(4);
+    fireEvent.click(screen.getByTestId("spatial-modeler-arch-kind-door-arch"));
+    expect(screen.getByLabelText("아치돌 수: 25개")).toBeTruthy();
+    fireEvent.click(place);
+    const arch = insert.mock.calls[1]?.[0] ?? [];
+    expect(arch.filter((p) => p.id.includes("-arch-stone-"))).toHaveLength(24);
+    expect(arch.some((p) => p.kind === "hemisphere")).toBe(false);
+    const key = arch.find((p) => p.id.endsWith("frame-top"));
+    if (!key) throw new Error("쐐기돌이 없습니다.");
+    expect(key.position[1] + key.scale[1] / 2).toBeCloseTo(3.6, 6);
+    for (const parts of [bay, arch]) {
+      expect(new Set(parts.map((p) => p.id)).size).toBe(parts.length);
+      expect(parts.every((p) => p.scale.every((s) => s > 0))).toBe(true);
+    }
+  });
+
+  it.each([3, 7, 12, 23, 24])("L자 계단 %i단의 참이 양쪽 디딤판에 닿고 최상단 높이를 지킨다", (count) => {
+    const { primitives } = buildSketchUpArchitecturalComponentPrimitives({
+      kind: "staircase-l-landing", widthMeters: 1.2, heightMeters: 3.3, depthMeters: 4.6, stepOrBayCount: count,
+    });
+    expect(primitives).toHaveLength(count + 1);
+    const half = Math.floor(count / 2);
+    const lower = primitives[half - 1], landing = primitives[half], upper = primitives[half + 1], last = primitives[count];
+    if (!lower || !landing || !upper || !last) throw new Error("계단 부재가 빠졌습니다.");
+    expect(lower.position[2] + lower.scale[2] / 2).toBeCloseTo(landing.position[2] - landing.scale[2] / 2, 7);
+    expect(lower.position[1]).toBeCloseTo(landing.position[1], 7);
+    expect(upper.position[0] - upper.scale[0] / 2).toBeCloseTo(landing.scale[0] / 2, 7);
+    expect(upper.position[1] - landing.position[1]).toBeCloseTo(3.3 / count, 7);
+    expect(last.position[1] + last.scale[1] / 2).toBeCloseTo(3.3, 7);
+  });
+
   it("입력한 치수·단수·배치 위치를 실제 삽입 명령으로 전달하고 성공 후에만 완료를 표시한다", () => {
     const insert = vi.fn((_primitives: readonly BgPrimitive[], _label: string) => true);
     const onStatusChange = vi.fn();
