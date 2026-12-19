@@ -1,12 +1,17 @@
 /**
  * 375px 모바일 웹툰 출고 프리플라이트 · 스마트 여백 분할 ·
- * SDF 말풍선 세로 원고 PNG 실시간 합성 미리보기 및 3레이어 회차 PSD(8BPS) 내보내기 카드.
+ * SDF 말풍선 세로 원고 PNG & 3레이어 회차 PSD(8BPS) · B5 출판만화 다단 페이지 조판 PNG 내보내기 카드.
  */
-import { CheckCircle2, Download, Layers, Scissors, ShieldCheck, Smartphone } from "lucide-react";
+import { BookOpen, CheckCircle2, Download, Layers, Scissors, ShieldCheck, Smartphone } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import { triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  compositePrintMangaPagesPng,
+  type MangaReadingDirection,
+  type RenderedPrintMangaPagePng,
+} from "./story-print-manga-page-compositor";
 import {
   compositeVerticalWebtoonEpisodeStrip,
   exportVerticalWebtoonEpisodePsdBytes,
@@ -49,6 +54,8 @@ export function StoryWebtoonMobilePreflightCard({
 }: StoryWebtoonMobilePreflightCardProps) {
   const report = useMemo(() => auditWebtoonMobilePreflight(storyDoc), [storyDoc]);
   const [stripPreview, setStripPreview] = useState<CompositedVerticalWebtoonEpisode | null>(null);
+  const [readingDir, setReadingDir] = useState<MangaReadingDirection>("ltr");
+  const [mangaPages, setMangaPages] = useState<readonly RenderedPrintMangaPagePng[] | null>(null);
   const [psdBusy, setPsdBusy] = useState(false);
   const [localStatusKo, setLocalStatusKo] = useState<string | null>(null);
 
@@ -73,6 +80,15 @@ export function StoryWebtoonMobilePreflightCard({
     setStripPreview(composed);
     setLocalStatusKo(
       `세로 통합 원고(${composed.widthPx}×${composed.heightPx}px)와 여백 안전 슬라이스 PNG ${composed.slices.length}장을 합성했어요.`,
+    );
+  };
+
+  const handleComposePrintMangaPages = () => {
+    if (disabled) return;
+    const pages = compositePrintMangaPagesPng(storyDoc, { readingDirection: readingDir, cutsPerPage: 4 });
+    setMangaPages(pages);
+    setLocalStatusKo(
+      `B5 출판만화 페이지 ${pages.length}쪽(${readingDir === "ltr" ? "좌→우 한국 만화" : "우→좌 일본 단행본"} 읽기 순서)을 조판했어요.`,
     );
   };
 
@@ -124,7 +140,7 @@ export function StoryWebtoonMobilePreflightCard({
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-fg">
             <Smartphone className="size-4 text-accent" aria-hidden="true" />
-            <span>375px 모바일 웹툰 프리플라이트 · 스마트 여백 분할</span>
+            <span>375px 모바일 웹툰 프리플라이트 · 세로/B5 출판 조판</span>
           </h3>
           <span
             data-testid="story-preflight-contrast-badge"
@@ -166,19 +182,12 @@ export function StoryWebtoonMobilePreflightCard({
       </div>
 
       {stripPreview ? (
-        <div
-          data-testid="story-vertical-strip-preview"
-          className="space-y-2 rounded-xl border border-line bg-card p-2.5"
-        >
+        <div data-testid="story-vertical-strip-preview" className="space-y-2 rounded-xl border border-line bg-card p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-fg tabular-nums">
               세로 통합 원고 미리보기 ({stripPreview.widthPx}×{stripPreview.heightPx}px · 슬라이스 {stripPreview.slices.length}장)
             </span>
-            <button
-              type="button"
-              onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-strip-full.png`, stripPreview.compositePngDataUrl)}
-              className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
-            >
+            <button type="button" onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-strip-full.png`, stripPreview.compositePngDataUrl)} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <Download className="size-3.5 text-accent" aria-hidden="true" />
               <span>통합 세로 PNG 저장</span>
             </button>
@@ -186,19 +195,32 @@ export function StoryWebtoonMobilePreflightCard({
           <div className="grid gap-2 sm:grid-cols-3">
             {stripPreview.slices.map((sl) => (
               <figure key={sl.sliceIndex} className="space-y-1 rounded-lg border border-line bg-panel p-2">
-                <img
-                  src={sl.dataUrl}
-                  alt={`세로 원고 분할 ${sl.sliceIndex}번 미리보기`}
-                  className="max-h-44 w-full rounded border border-line object-contain"
-                />
+                <img src={sl.dataUrl} alt={`세로 원고 분할 ${sl.sliceIndex}번 미리보기`} className="max-h-44 w-full rounded border border-line object-contain" />
                 <figcaption className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
                   <span>#{sl.sliceIndex} ({sl.widthPx}×{sl.heightPx})</span>
-                  <button
-                    type="button"
-                    onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-slice-${sl.sliceIndex}.png`, sl.dataUrl)}
-                    className="min-h-11 px-2 font-semibold text-accent hover:underline"
-                  >
+                  <button type="button" onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-slice-${sl.sliceIndex}.png`, sl.dataUrl)} className="min-h-11 px-2 font-semibold text-accent hover:underline">
                     PNG 저장
+                  </button>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {mangaPages && mangaPages.length > 0 ? (
+        <div data-testid="story-print-manga-preview" className="space-y-2 rounded-xl border border-line bg-card p-2.5">
+          <span className="block font-semibold text-fg tabular-nums">
+            B5 출판만화 다단 페이지 조판 ({mangaPages.length}쪽 · {mangaPages[0]!.readingDirection === "ltr" ? "좌→우" : "우→좌"})
+          </span>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {mangaPages.map((pg) => (
+              <figure key={pg.pageNumber} className="space-y-1 rounded-lg border border-line bg-panel p-2">
+                <img src={pg.dataUrl} alt={`출판만화 ${pg.pageNumber}쪽 미리보기`} className="max-h-52 w-full rounded border border-line object-contain" />
+                <figcaption className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
+                  <span>{pg.pageNumber}쪽 ({pg.cutIds.length}칸 · {pg.widthPx}×{pg.heightPx})</span>
+                  <button type="button" onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-b5-p${pg.pageNumber}.png`, pg.dataUrl)} className="min-h-11 px-2 font-semibold text-accent hover:underline">
+                    B5 PNG 저장
                   </button>
                 </figcaption>
               </figure>
@@ -210,13 +232,7 @@ export function StoryWebtoonMobilePreflightCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {report.denseBubbles.length > 0 ? (
-            <button
-              type="button"
-              data-testid="story-preflight-autosplit-bubbles-btn"
-              disabled={disabled}
-              onClick={handleAutoSplitDenseBubbles}
-              className={`${BTN} border-accent bg-accent text-on-accent`}
-            >
+            <button type="button" data-testid="story-preflight-autosplit-bubbles-btn" disabled={disabled} onClick={handleAutoSplitDenseBubbles} className={`${BTN} border-accent bg-accent text-on-accent`}>
               <Scissors className="size-3.5" aria-hidden="true" />
               <span className="tabular-nums">긴 말풍선 호흡 자동 분할 ({report.denseBubbles.length}건)</span>
             </button>
@@ -226,44 +242,37 @@ export function StoryWebtoonMobilePreflightCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            data-testid="story-compose-vertical-strip-btn"
-            disabled={disabled}
-            onClick={handleComposeVerticalStrip}
-            className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
-          >
+          <button type="button" data-testid="story-compose-vertical-strip-btn" disabled={disabled} onClick={handleComposeVerticalStrip} className={`${BTN} border-accent/50 bg-accent-soft text-accent`}>
             <Smartphone className="size-3.5" aria-hidden="true" />
             <span>세로 원고 · 분할 PNG 합성</span>
           </button>
-          <button
-            type="button"
-            data-testid="story-export-vertical-strip-psd-btn"
-            disabled={disabled || psdBusy}
-            onClick={() => { void handleExportVerticalPsd(); }}
-            className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-          >
+          <button type="button" data-testid="story-export-vertical-strip-psd-btn" disabled={disabled || psdBusy} onClick={() => { void handleExportVerticalPsd(); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <Layers className="size-3.5 text-accent" aria-hidden="true" />
             <span>{psdBusy ? "PSD 직렬화 중…" : "3레이어 세로 PSD 내려받기"}</span>
           </button>
-          <button
-            type="button"
-            data-testid="story-preflight-export-manifest-btn"
+          <select
+            aria-label="출판만화 읽기 방향"
+            data-testid="story-print-manga-reading-dir"
             disabled={disabled}
-            onClick={handleExportSliceManifest}
-            className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            value={readingDir}
+            onChange={(e) => setReadingDir(e.target.value as MangaReadingDirection)}
+            className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg"
           >
+            <option value="ltr">좌→우 (한국 만화)</option>
+            <option value="rtl">우→좌 (일본 단행본)</option>
+          </select>
+          <button type="button" data-testid="story-compose-print-manga-btn" disabled={disabled} onClick={handleComposePrintMangaPages} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+            <BookOpen className="size-3.5 text-accent" aria-hidden="true" />
+            <span>B5 출판 페이지 조판</span>
+          </button>
+          <button type="button" data-testid="story-preflight-export-manifest-btn" disabled={disabled} onClick={handleExportSliceManifest} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>분할 매니페스트(.json)</span>
           </button>
         </div>
       </div>
 
-      {localStatusKo ? (
-        <p role="status" className="text-fg-2">
-          {localStatusKo}
-        </p>
-      ) : null}
+      {localStatusKo ? <p role="status" className="text-fg-2">{localStatusKo}</p> : null}
     </section>
   );
 }

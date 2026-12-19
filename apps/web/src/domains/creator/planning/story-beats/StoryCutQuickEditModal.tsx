@@ -2,9 +2,15 @@
  * 선택 컷 인라인 부분 편집 · 포인터 드래그 마퀴(M)/1-Euro 구심 스플라인 올가미(L) ·
  * OKLab 전경/배경 분리 · 클로즈업 · 원본 복원 · 4레이어 PSD 내보내기 · 즉시 채색 드로어.
  */
-import { Eraser, FlipHorizontal2, ImageMinus, Lasso, Layers, Paintbrush, RotateCcw, SquareDashed, Wand2, ZoomIn } from "lucide-react";
+import { Eraser, FlipHorizontal2, ImageMinus, Lasso, Layers, Paintbrush, RotateCcw, Sparkles, SquareDashed, Wand2, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
+import {
+  PLOTR_EFFECT_LINE_LABELS,
+  type PlotrCutCard,
+  type PlotrDocumentState,
+  type PlotrEffectLineKind,
+} from "./story-beat-types";
+import { bakeCutNprEffectLinesOnDevice } from "./story-npr-effect-and-continuity";
 import {
   applyCutCanvasRegionEdit,
   clampRegionRect,
@@ -46,6 +52,9 @@ export function StoryCutQuickEditModal({
   const [lassoPoints, setLassoPoints] = useState<readonly NormalizedPoint2D[]>([]);
   const [instructionKo, setInstructionKo] = useState("");
   const [inkThreshold, setInkThreshold] = useState(96);
+  const [nprEffect, setNprEffect] = useState<Exclude<PlotrEffectLineKind, "none">>(
+    cut.effectLine !== "none" ? cut.effectLine : "focus",
+  );
   const [editBusy, setEditBusy] = useState(false);
   const [psdStatusKo, setPsdStatusKo] = useState<string | null>(null);
   const dragAnchorRef = useRef<{ readonly x: number; readonly y: number } | null>(null);
@@ -369,6 +378,31 @@ export function StoryCutQuickEditModal({
             <button type="button" data-testid={`story-modal-autocolor-btn-${cut.id}`} disabled={isLocked} onClick={() => runEdit((prev) => colorizeCutLineartOnDevice(prev, cut.id, { inkThreshold }), `${cut.sceneTitle} 선화에 스펙트럼 팔레트·조명 셀 채색을 바로 입혔어요.`)} className={`${BTN} border-accent/50 bg-accent-soft text-accent`}>
               <Paintbrush className="size-3.5" aria-hidden="true" />
               <span>이 컷 선화 즉시 채색</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
+            <select
+              aria-label={`${cut.sceneTitle} 실픽셀 만화 효과선 종류`}
+              data-testid={`story-cut-npr-effect-select-${cut.id}`}
+              disabled={isLocked}
+              value={nprEffect}
+              onChange={(e) => setNprEffect(e.target.value as Exclude<PlotrEffectLineKind, "none">)}
+              className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+            >
+              {(["focus", "speed", "fall", "flash"] as const).map((kind) => (
+                <option key={kind} value={kind}>{PLOTR_EFFECT_LINE_LABELS[kind]}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-effect-btn-${cut.id}`}
+              disabled={isLocked}
+              onClick={() => runEdit((prev) => bakeCutNprEffectLinesOnDevice(prev, cut.id, nprEffect), `${cut.sceneTitle} 이미지 위에 '${PLOTR_EFFECT_LINE_LABELS[nprEffect]}' 실픽셀 효과선을 합성했어요.`)}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+              <span>실픽셀 효과선 베이킹</span>
             </button>
           </div>
           {psdStatusKo ? <p role="status" className="text-fg-2">{psdStatusKo}</p> : null}
