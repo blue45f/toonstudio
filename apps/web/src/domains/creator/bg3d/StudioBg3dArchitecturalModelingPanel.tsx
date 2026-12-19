@@ -1,5 +1,5 @@
 import { Building2, ChevronDown, Plus } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 
 import { StudioPrecision3dCraftPanel } from "../precision-3d-craft";
@@ -65,6 +65,67 @@ const INPUT_FIELDS: readonly {
   { key: "z", labelKo: "배치 Z (m)", min: -1000, max: 1000 },
 ];
 
+type Preview = ReturnType<typeof import("./studio-bg3d-architecture-preview").createArchitecturePreview>;
+
+function ArchitecturePreview({ parts }: { readonly parts: readonly BgPrimitive[] }) {
+  const t = useT();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const preview = useRef<Preview | null>(null);
+  const [phase, setPhase] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [angle, setAngle] = useState(32);
+  const [top, setTop] = useState(false);
+  useEffect(() => {
+    const target = canvas.current;
+    if (!target) return;
+    let active = true;
+    const unavailable = () => { if (active) setPhase("unavailable"); };
+    target.addEventListener("webglcontextlost", unavailable);
+    void import("./studio-bg3d-architecture-preview").then(({ createArchitecturePreview }) => {
+      if (!active) return;
+      preview.current = createArchitecturePreview(target);
+      setPhase("ready");
+    }).catch(unavailable);
+    return () => {
+      active = false;
+      target.removeEventListener("webglcontextlost", unavailable);
+      preview.current?.dispose();
+      preview.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (phase !== "ready") return;
+    const frame = requestAnimationFrame(() => {
+      try { preview.current?.draw(parts, angle, top); }
+      catch { setPhase("unavailable"); }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [parts, angle, top, phase]);
+  const title = t("studio.bg3d.architecture.preview", "배치 전 미리보기");
+  return (
+    <div className="space-y-1 text-xs text-fg-2" role="group" aria-label={title}>
+      <div className="flex items-center justify-between gap-1">
+        <span className="font-semibold">{title}</span>
+        {phase === "ready" ? <button type="button" aria-pressed={top} onClick={() => setTop(!top)}
+          className="min-h-11 rounded-lg border border-line px-3 font-semibold hover:bg-raised aria-pressed:border-accent aria-pressed:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          {t("studio.bg3d.architecture.top", "평면 보기")}
+        </button> : null}
+      </div>
+      <canvas ref={canvas} hidden={phase !== "ready"} role="img" aria-label={title}
+        className="aspect-[5/3] w-full rounded-lg border border-line bg-panel" />
+      {phase === "ready" ? (
+        <label className="flex items-center gap-2">
+          <span className="shrink-0">{t("studio.bg3d.architecture.angle", "시점 회전")}</span>
+          <input type="range" value={angle} min={-180} max={180} aria-valuetext={angle + "°"}
+            onChange={(event) => setAngle(Number(event.target.value))}
+            className="min-h-11 min-w-0 flex-1 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
+          <span aria-hidden className="w-10 text-right tabular-nums">{angle}°</span>
+        </label>
+      ) : <p>{phase === "loading" ? t("studio.bg3d.architecture.previewLoading", "미리보기를 준비하고 있어요.")
+        : t("studio.bg3d.architecture.unavailable", "미리보기를 열 수 없어요. 치수 입력과 배치는 계속할 수 있어요.")}</p>}
+    </div>
+  );
+}
+
 /** 건축 요소를 치수와 위치에 맞춰 만들고 실제 장면의 편집 명령으로 배치한다. */
 export function StudioBg3dArchitecturalModelingPanel({
   disabled = false,
@@ -75,6 +136,8 @@ export function StudioBg3dArchitecturalModelingPanel({
   const inputId = useId();
   const [kind, setKind] = useState<SketchUpArchitecturalComponentKind>("staircase-straight");
   const [count, setCount] = useState(8);
+  const [stonePairs, setStonePairs] = useState(8);
+  const [panes, setPanes] = useState(3);
   const [inputs, setInputs] = useState<Record<InputKey, string>>({
     width: "3.6", height: "3.2", depth: "4.2", x: "0", y: "0", z: "0",
   });
@@ -102,8 +165,8 @@ export function StudioBg3dArchitecturalModelingPanel({
   const depthMeters = usesDepth ? values.depth : 4.2;
   const result = useMemo(() => validationError ? null : buildSketchUpArchitecturalComponentPrimitives({
     kind, widthMeters: values.width, heightMeters: values.height, depthMeters,
-    stepOrBayCount: count,
-  }), [kind, count, validationError, values.width, values.height, depthMeters]);
+    stepOrBayCount: count, archStonePairs: stonePairs, frontPanes: panes,
+  }), [kind, count, stonePairs, panes, validationError, values.width, values.height, depthMeters]);
 
   const updateStatus = (messageKo: string) => {
     setStatus(messageKo);
@@ -147,6 +210,7 @@ export function StudioBg3dArchitecturalModelingPanel({
             onClick={() => {
               setKind(preset.kind);
               setCount(preset.count);
+              if (preset.kind === "door-arch") setStonePairs(8);
               setInputs((prev) => ({
                 ...prev,
                 width: preset.width,
@@ -182,14 +246,27 @@ export function StudioBg3dArchitecturalModelingPanel({
         ))}
       </div>
       {!usesDepth ? <p id={`${inputId}-depth-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.depthUnused", "나선형 계단은 가로를 기준으로 원형 배치하므로 깊이 입력을 사용하지 않아요.")}</p> : null}
-      <label htmlFor={`${inputId}-count`} className="block space-y-1 text-xs text-fg-2">
+      {kind === "door-arch" || kind === "window-bay" ? (
+        <label className="block text-xs font-semibold text-fg-2">
+          {kind === "door-arch"
+            ? t("studio.bg3d.architecture.stones", { count: 2 * stonePairs + 1 }, "아치돌 수: {count}개")
+            : t("studio.bg3d.architecture.panes", { count: panes }, "전면 창 분할: {count}칸")}
+          <input type="range" min={kind === "door-arch" ? 3 : 1} max={kind === "door-arch" ? 16 : 8}
+            value={kind === "door-arch" ? stonePairs : panes} disabled={disabled}
+            aria-valuetext={String(kind === "door-arch" ? 2 * stonePairs + 1 : panes)}
+            onChange={(event) => (kind === "door-arch" ? setStonePairs : setPanes)(Number(event.target.value))}
+            className="block min-h-11 w-full accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
+        </label>
+      ) : null}
+      <label hidden={!usesCount} htmlFor={`${inputId}-count`} className="space-y-1 text-xs text-fg-2">
         <span>{t("studio.bg3d.architecture.count", { count }, "계단 단수 / 열주 경간 수: {count}")}</span>
         <input id={`${inputId}-count`} type="range" min="3" max="24" step="1" disabled={disabled || !usesCount}
           aria-describedby={!usesCount ? `${inputId}-count-unused` : undefined}
           aria-label={t("studio.bg3d.architecture.countLabel", "건축 컴포넌트 분할 수")} value={count}
           onChange={(event) => setCount(Number(event.target.value))} className="min-h-11 w-full accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
       </label>
-      {!usesCount ? <p id={`${inputId}-count-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.countUnused", "분할 수는 계단 단수와 열주 회랑 경간에만 사용해요. 선택한 건축 요소에는 적용하지 않아요.")}</p> : null}
+      {result ? <ArchitecturePreview parts={result.primitives} /> : null}
+      {!usesCount ? <p hidden id={`${inputId}-count-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.countUnused", "분할 수는 계단 단수와 열주 회랑 경간에만 사용해요. 선택한 건축 요소에는 적용하지 않아요.")}</p> : null}
       {validationError ? <p id={`${inputId}-error`} role="alert" className="text-xs text-danger">{validationError}</p> : null}
       {!onInsertScenePrimitives ? <p className="text-xs text-fg-2">{t("studio.bg3d.architecture.noScene", "3D 배경 편집기에서 장면을 열면 건축 요소를 배치할 수 있어요.")}</p> : null}
       <button type="button" data-testid="spatial-modeler-arch-insert-scene-btn"
