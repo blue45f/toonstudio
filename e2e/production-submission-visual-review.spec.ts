@@ -174,6 +174,8 @@ test("모바일에서 클립보드 권한이 없으면 고정 검수 원고 주�
   await prepareProject(page);
   await page.goto("/production/projects/production-project/review?task=target-task&episode=episode-12", { waitUntil: "domcontentloaded" });
   const workspace = page.locator("[data-production-review-workspace]");
+  // 같은 시점에 뜨는 첫 검수 화면 테스트처럼, 처음 컴파일되는 개발 서버를 기다린 뒤 버튼을 확인한다.
+  await expect(workspace).toBeVisible({ timeout: 120_000 });
   const copy = workspace.getByRole("button", { name: "검수 링크 복사" });
   await expect(copy).toBeVisible();
   expect((await copy.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
