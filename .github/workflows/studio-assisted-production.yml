@@ -149,16 +149,23 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/studio-assisted-production/playwright.json
         run: |
           set -euo pipefail
+          # Keep eight runners, but split the measured 26m AI drawing step:
+          # desktop on 1, mobile lineart on 2, mobile shadow/no-op on 7.
+          # The aggregate verifier still requires each unique case exactly once.
+          SHARD_FILTER=()
           case "${{ matrix.shard }}" in
             1)
               SHARD_SPECS=(
                 e2e/studio-ai-drawing-layer.spec.ts
               )
+              SHARD_FILTER=(--grep '1440px AI 선화·그림자 실제 원고 입력')
               ;;
             2)
               SHARD_SPECS=(
                 e2e/studio-production-workflow.spec.ts
+                e2e/studio-ai-drawing-layer.spec.ts
               )
+              SHARD_FILTER=(--grep 'studio-production-workflow\.spec\.ts|375px AI 선화·그림자 실제 원고 입력 lineart')
               ;;
             3)
               SHARD_SPECS=(
@@ -190,7 +197,9 @@ jobs:
               SHARD_SPECS=(
                 e2e/studio-openpose-reference.spec.ts
                 e2e/studio-clean-pen-image.spec.ts
+                e2e/studio-ai-drawing-layer.spec.ts
               )
+              SHARD_FILTER=(--grep 'studio-(openpose-reference|clean-pen-image)\.spec\.ts|375px AI 선화·그림자 실제 원고 입력 (shadow|미적용)')
               ;;
             8)
               SHARD_SPECS=(
@@ -204,7 +213,7 @@ jobs:
               ;;
           esac
           pnpm exec playwright test --config=playwright.config.ts --project=chromium \
-            "${SHARD_SPECS[@]}" \
+            "${SHARD_SPECS[@]}" "${SHARD_FILTER[@]}" \
             --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure \
             --output="$ASSISTED_EVIDENCE_DIR/test-results" \
             2>&1 | tee "$ASSISTED_EVIDENCE_DIR/playwright.log"
