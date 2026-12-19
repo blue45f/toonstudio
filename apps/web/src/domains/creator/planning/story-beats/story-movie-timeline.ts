@@ -1,8 +1,6 @@
 /**
- * 다중 컷 AI 무비 · 애니매틱 타임라인 엔진 (클립 자르기·속도·역방향·페이드 · 전역 자막 · 효과음 · SRT/번들 출력).
- *
- * - 완성된 컷들을 4초/8초 등 클립으로 구성하고, 여러 컷에 걸쳐 이어지는 전역 자막(Global Subtitles)과
- *   컷별 대사 자막, 상업 이용 가능한 자체 합성 효과음 프리셋을 하나의 타임라인으로 통합한다.
+ * 다중 컷 AI 무비 · 애니매틱 타임라인 엔진
+ * (실시간 프레임 리졸버 · 클립 자르기/붙이기 · 속도·역방향·페이드 · 전역 자막 · 효과음 · SRT/번들 출력).
  */
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 
@@ -54,6 +52,20 @@ export interface StoryMovieTimelineState {
   readonly globalSubtitles: readonly StoryMovieGlobalSubtitle[];
 }
 
+export interface ResolvedMovieFrameSnapshot {
+  readonly playheadSec: number;
+  readonly totalSec: number;
+  readonly activeClip: StoryMovieClip | null;
+  readonly activeClipIndex: number;
+  readonly localProgress: number;
+  readonly opacity: number;
+  readonly scale: number;
+  readonly translateXPct: number;
+  readonly translateYPct: number;
+  readonly cutSubtitleKo: string;
+  readonly activeGlobalSubtitles: readonly string[];
+}
+
 export function effectiveClipDurationSec(clip: StoryMovieClip): number {
   const safeSpeed = Math.max(0.25, Math.min(4, clip.speed));
   return Number((Math.max(0.5, clip.durationSec) / safeSpeed).toFixed(2));
@@ -63,6 +75,97 @@ export function totalMovieTimelineDurationSec(timeline: StoryMovieTimelineState)
   return Number(
     timeline.clips.reduce((acc, clip) => acc + effectiveClipDurationSec(clip), 0).toFixed(2),
   );
+}
+
+/**
+ * 임의 재생 시각(`playheadSec`)에서 활성 클립, 카메라 변환(줌·패닝·흔들림), 페이드 불투명도,
+ * 컷 대사 자막 및 겹치는 전역 자막을 결정론적으로 계산한다.
+ */
+export function resolveMovieFrameAtTime(
+  timeline: StoryMovieTimelineState,
+  playheadSecRaw: number,
+): ResolvedMovieFrameSnapshot {
+  const totalSec = totalMovieTimelineDurationSec(timeline);
+  const playheadSec = Math.max(0, Math.min(totalSec, Number.isFinite(playheadSecRaw) ? playheadSecRaw : 0));
+  const activeGlobalSubtitles = timeline.globalSubtitles
+    .filter((g) => playheadSec >= g.startSec && playheadSec <= g.endSec)
+    .map((g) => g.textKo);
+
+  if (timeline.clips.length === 0) {
+    return {
+      playheadSec,
+      totalSec,
+      activeClip: null,
+      activeClipIndex: -1,
+      localProgress: 0,
+      opacity: 1,
+      scale: 1,
+      translateXPct: 0,
+      translateYPct: 0,
+      cutSubtitleKo: "",
+      activeGlobalSubtitles,
+    };
+  }
+
+  let cursor = 0;
+  let chosenIdx = timeline.clips.length - 1;
+  let clipStart = 0;
+  let clipDur = effectiveClipDurationSec(timeline.clips[chosenIdx]!);
+
+  for (let i = 0; i < timeline.clips.length; i += 1) {
+    const d = effectiveClipDurationSec(timeline.clips[i]!);
+    if (playheadSec < cursor + d || i === timeline.clips.length - 1) {
+      chosenIdx = i;
+      clipStart = cursor;
+      clipDur = Math.max(0.05, d);
+      break;
+    }
+    cursor += d;
+  }
+
+  const clip = timeline.clips[chosenIdx]!;
+  const localElapsed = Math.max(0, Math.min(clipDur, playheadSec - clipStart));
+  const rawProgress = localElapsed / clipDur;
+  const localProgress = clip.reversed ? 1 - rawProgress : rawProgress;
+
+  const fadeWindow = Math.min(0.45, clipDur * 0.28);
+  let opacity = 1;
+  if (clip.fadeIn && fadeWindow > 0 && localElapsed < fadeWindow) {
+    opacity = Math.min(opacity, localElapsed / fadeWindow);
+  }
+  if (clip.fadeOut && fadeWindow > 0 && clipDur - localElapsed < fadeWindow) {
+    opacity = Math.min(opacity, (clipDur - localElapsed) / fadeWindow);
+  }
+  opacity = Number(Math.max(0.08, Math.min(1, opacity)).toFixed(3));
+
+  let scale = 1;
+  let translateXPct = 0;
+  let translateYPct = 0;
+  if (clip.cameraMotion === "zoom-in") {
+    scale = Number((1 + localProgress * 0.14).toFixed(4));
+  } else if (clip.cameraMotion === "pan-down") {
+    scale = 1.12;
+    translateYPct = Number(((0.5 - localProgress) * 9).toFixed(2));
+  } else if (clip.cameraMotion === "shake") {
+    scale = 1.05;
+    const damp = Math.exp(-localProgress * 2.4);
+    translateXPct = Number((Math.sin(localProgress * Math.PI * 14) * 2.2 * damp).toFixed(2));
+    translateYPct = Number((Math.cos(localProgress * Math.PI * 11) * 1.4 * damp).toFixed(2));
+  }
+
+  return {
+    playheadSec: Number(playheadSec.toFixed(2)),
+    totalSec,
+    activeClip: clip,
+    activeClipIndex: chosenIdx,
+    localProgress: Number(localProgress.toFixed(3)),
+    opacity,
+    scale,
+    translateXPct,
+    translateYPct,
+    cutSubtitleKo: clip.cutSubtitleKo,
+    activeGlobalSubtitles,
+  };
 }
 
 function inferDefaultSfx(cut: PlotrCutCard): MovieSfxPresetId {
@@ -82,9 +185,6 @@ function inferDefaultMotion(cut: PlotrCutCard): MovieCameraMotionId {
   return "static";
 }
 
-/**
- * 현재 문서의 컷 목록에서 무비 타임라인 초기 상태를 구성한다.
- */
 export function buildMovieTimelineFromDocument(
   doc: PlotrDocumentState,
   defaultClipDurationSec: 4 | 8 = 4,
@@ -139,7 +239,6 @@ export function updateMovieClip(
   };
 }
 
-/** 클립을 절반 지점에서 앞·뒤 두 클립으로 분할('자르기')한다. */
 export function splitMovieClipAtMidpoint(
   timeline: StoryMovieTimelineState,
   clipId: string,
@@ -168,7 +267,6 @@ export function splitMovieClipAtMidpoint(
   return { ...timeline, clips: Object.freeze(next) };
 }
 
-/** 같은 원본 컷에서 나뉜 인접 클립이나 연속 클립을 다시 하나로 합친다('붙이기'). */
 export function mergeMovieClipWithNext(
   timeline: StoryMovieTimelineState,
   clipId: string,
@@ -243,37 +341,22 @@ function formatSrtTime(sec: number): string {
   return `${pad(hours)}:${pad(mins)}:${pad(secs)},${pad(ms, 3)}`;
 }
 
-/**
- * 컷별 대사 자막과 여러 컷에 걸치는 전역 자막을 시간순으로 병합해 표준 SubRip(`.srt`) 텍스트를 생성한다.
- */
 export function buildMovieTimelineSrt(timeline: StoryMovieTimelineState): string {
   const cues: { readonly startSec: number; readonly endSec: number; readonly text: string }[] = [];
   let cursor = 0;
   for (const clip of timeline.clips) {
     const dur = effectiveClipDurationSec(clip);
     if (clip.cutSubtitleKo.trim()) {
-      cues.push({
-        startSec: cursor,
-        endSec: cursor + dur,
-        text: clip.cutSubtitleKo.trim(),
-      });
+      cues.push({ startSec: cursor, endSec: cursor + dur, text: clip.cutSubtitleKo.trim() });
     }
     cursor += dur;
   }
   for (const gsub of timeline.globalSubtitles) {
-    cues.push({
-      startSec: gsub.startSec,
-      endSec: gsub.endSec,
-      text: `[전역] ${gsub.textKo}`,
-    });
+    cues.push({ startSec: gsub.startSec, endSec: gsub.endSec, text: `[전역] ${gsub.textKo}` });
   }
   cues.sort((a, b) => a.startSec - b.startSec || a.endSec - b.endSec);
-
   return cues
-    .map(
-      (cue, idx) =>
-        `${idx + 1}\n${formatSrtTime(cue.startSec)} --> ${formatSrtTime(cue.endSec)}\n${cue.text}`,
-    )
+    .map((cue, idx) => `${idx + 1}\n${formatSrtTime(cue.startSec)} --> ${formatSrtTime(cue.endSec)}\n${cue.text}`)
     .join("\n\n");
 }
 

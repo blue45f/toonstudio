@@ -1,7 +1,9 @@
-import { Minus, Plus, RotateCcw, Sparkles } from "lucide-react";
+import { Maximize2, Minus, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactElement, type ReactNode, type WheelEvent } from "react";
+import type { SpatialBoardNode } from "../studio-spatial-story-board-canvas";
 import {
   MINDMAP_ZOOM_STEP,
+  computeMindmapFitViewport,
   zoomAroundPoint,
   type MindmapViewportTransform,
 } from "./studio-infinite-mindmap-engine";
@@ -9,8 +11,10 @@ import {
 export interface StudioInfiniteMindmapViewportProps {
   readonly stageWidth: number;
   readonly stageHeight: number;
+  readonly nodes?: readonly Pick<SpatialBoardNode, "x" | "y" | "width" | "height">[];
   readonly selectedNodeTitle?: string | null;
   readonly nodeCount: number;
+  readonly onAutoLayout?: () => void;
   readonly onCompileToConti: () => void;
   readonly children: (viewport: MindmapViewportTransform) => ReactNode;
 }
@@ -18,8 +22,10 @@ export interface StudioInfiniteMindmapViewportProps {
 export function StudioInfiniteMindmapViewport({
   stageWidth,
   stageHeight,
+  nodes = [],
   selectedNodeTitle,
   nodeCount,
+  onAutoLayout,
   onCompileToConti,
   children,
 }: StudioInfiniteMindmapViewportProps): ReactElement {
@@ -30,6 +36,16 @@ export function StudioInfiniteMindmapViewport({
   });
   const [isPanning, setIsPanning] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
+  const nodesRef = useRef(nodes);
+  nodesRef.current = nodes;
+
+  const fitAllNodesInStage = () => {
+    const el = stageRef.current;
+    const cw = el?.clientWidth || 760;
+    const ch = el?.clientHeight || 416;
+    setViewport(computeMindmapFitViewport(nodesRef.current, cw, ch));
+  };
+
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -39,6 +55,9 @@ export function StudioInfiniteMindmapViewport({
       if ((e.metaKey || e.ctrlKey) && e.key === "0") {
         e.preventDefault();
         setViewport({ panX: 0, panY: 0, zoom: 1 });
+      } else if (e.key.toLowerCase() === "f" && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        fitAllNodesInStage();
       } else if (e.key === "+" || e.key === "=") {
         e.preventDefault();
         setViewport((prev) => zoomAroundPoint(prev, prev.zoom + MINDMAP_ZOOM_STEP, 240, 160));
@@ -50,6 +69,7 @@ export function StudioInfiniteMindmapViewport({
     el.addEventListener("keydown", onKey);
     return () => el.removeEventListener("keydown", onKey);
   }, []);
+
   const panAnchorRef = useRef<{
     readonly pointerId: number;
     readonly startX: number;
@@ -142,6 +162,16 @@ export function StudioInfiniteMindmapViewport({
           </button>
           <button
             type="button"
+            data-testid="mindmap-fit-view-btn"
+            disabled={nodeCount === 0}
+            onClick={fitAllNodesInStage}
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 hover:bg-raised disabled:opacity-45"
+          >
+            <Maximize2 className="size-3.5" aria-hidden="true" />
+            전체 맞춤
+          </button>
+          <button
+            type="button"
             data-testid="mindmap-zoom-reset-btn"
             onClick={() => setViewport({ panX: 0, panY: 0, zoom: 1 })}
             className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 hover:bg-raised"
@@ -149,6 +179,17 @@ export function StudioInfiniteMindmapViewport({
             <RotateCcw className="size-3.5" aria-hidden="true" />
             화면 초기화
           </button>
+          {onAutoLayout ? (
+            <button
+              type="button"
+              data-testid="mindmap-auto-layout-btn"
+              disabled={nodeCount <= 1}
+              onClick={onAutoLayout}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/45 bg-accent-soft px-2.5 text-xs font-semibold text-accent disabled:opacity-45"
+            >
+              자동 계층 정렬
+            </button>
+          ) : null}
         </div>
 
         <button
