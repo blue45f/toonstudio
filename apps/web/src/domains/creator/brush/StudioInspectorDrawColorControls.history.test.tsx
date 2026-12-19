@@ -41,7 +41,7 @@ describe("Inspector color history lifecycle", () => {
     fireEvent.click(screen.getByRole("button", { name: "등록" }));
     expect(screen.getByRole("button", { name: "#123456 색상 선택" })).toBeTruthy();
     fireEvent.click(toggle);
-    expect(screen.queryByText("컬러 히스토리 (Color History)")).toBeNull();
+    expect(screen.queryByText("사용한 색 기록")).toBeNull();
     fireEvent.click(toggle);
     expect(screen.getByRole("button", { name: "#123456 색상 선택" })).toBeTruthy();
     await waitFor(() => expect(f.values.get("recent-colors")).toBe('["#123456","#445566"]'));
@@ -68,7 +68,7 @@ describe("Inspector color history lifecycle", () => {
     fireEvent.click(screen.getByRole("button", { name: "색상 선택기에서 변경" }));
     expect(screen.getByRole("button", { name: "#abcdef 색상 선택" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "근사색" }));
-    expect(screen.queryByText("컬러 히스토리 (Color History)")).toBeNull();
+    expect(screen.queryByText("사용한 색 기록")).toBeNull();
     fireEvent.click(toggle);
     expect(screen.getByRole("button", { name: "#abcdef 색상 선택" })).toBeTruthy();
     await waitFor(() => expect(f.values.get("recent-colors")).toBe('["#abcdef","#445566"]'));
