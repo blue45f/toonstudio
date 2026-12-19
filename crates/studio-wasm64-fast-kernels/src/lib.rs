@@ -23,6 +23,8 @@ pub mod codec_and_qa_kernels;
 pub mod extended_kernels;
 pub mod extra_kernels;
 pub mod kernels;
+pub mod luminous_ribbon_kernel;
+pub mod oil_bristle_banding_kernel;
 pub mod pool_and_spatial_kernels;
 mod scratch_pool;
 pub mod simd_compositor;
@@ -31,6 +33,7 @@ pub mod supergap_drawing_kernels;
 pub use codec_and_qa_kernels::{
     crc32_ieee_u8, png_unfilter_scanlines_u8, tile_ssd_inpaint_match_rgba, ycbcr_ssim_windowed_f32,
 };
+pub(crate) use extended_kernels::sqrt_f32 as fast_sqrt_f32;
 pub use extended_kernels::{
     foley_biquad_friction_block, photo_sketch_extract_lines, wet_paper_capillary_step,
     xpbd_cloth_distance_step, FOLEY_DEFAULT_SEED, FOLEY_MAX_SAMPLES, FOLEY_STATE_LEN,
@@ -42,6 +45,16 @@ pub use extra_kernels::{
 pub use kernels::{
     meijster_edt2d_sq_f32, oil_bristle_stamp_accumulate_rgba, pack_bc1_tile_rgba_to_64bit,
     sdf_gap_close_flood_fill_u8, FastKernelError, OilBristleConfig,
+};
+pub use luminous_ribbon_kernel::{
+    luminous_emit_round_cap_f32, luminous_extrude_section_quad_f32,
+    luminous_extrude_sections_batch_f32, normalize_ccw_in_place_f32, quantize_luminous_f32,
+    signed_polygon_area_f32, LUMINOUS_QUAD_FLOATS, LUMINOUS_QUANTIZE_SCALE,
+    LUMINOUS_ROUND_CAP_FLOATS, LUMINOUS_ROUND_COS_24, LUMINOUS_ROUND_SIN_24, LUMINOUS_ROUND_STEPS,
+};
+pub use oil_bristle_banding_kernel::{
+    oil_band_runs_i8, oil_wet_into_wet_envelope_f32, OIL_FIXED_MAX_LOAD, OIL_WIDTH_BUCKETS,
+    OIL_WIDTH_BUCKET_SIZE,
 };
 pub use pool_and_spatial_kernels::{
     batch_trs_obb_3d, spatial_hash_hit_test_2d, PoolSpatialError, RingSlabOffsetPool,

@@ -1,4 +1,5 @@
 import type { StudioOilRibbonBristleLane, StudioOilRibbonPath } from "./studio-oil-ribbon-carrier-types";
+import { tryWasmOilBandRuns } from "../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
 
 export interface FixedAnchorBristleRunInput { readonly points: readonly number[]; readonly load: number; readonly width: number; readonly bristleIndex: number; readonly runIndex: number; }
 interface Bucket { readonly band: number; readonly bucket: number; readonly paths: StudioOilRibbonPath[]; prevRun: FixedAnchorBristleRunInput | null; weldBuffer: number[] | null; members: number; }
@@ -14,14 +15,26 @@ export function planFixedAnchorBristleLanesFast<TRun extends FixedAnchorBristleR
 ): readonly StudioOilRibbonBristleLane[] {
   const count = config.loadBands * WIDTH_BUCKETS, buckets = new Array<Bucket | undefined>(count), inv = 1 / FIXED_MAX_LOAD;
   for (let h = 0; h < runsByHair.length; h += 1) {
-    const hair = runsByHair[h]!; let held = -1;
+    const hair = runsByHair[h]!;
+    const loads = new Float32Array(hair.length), widths = new Float32Array(hair.length);
+    for (let r = 0; r < hair.length; r += 1) { loads[r] = hair[r]!.load; widths[r] = hair[r]!.width; }
+    const accelerated = tryWasmOilBandRuns(loads, widths, config.loadBands, config.dryLiftoff, config.hysteresis);
+    let held = -1;
     for (let r = 0; r < hair.length; r += 1) {
-      const run = hair[r]!, norm = run.load * inv;
-      if (norm < config.dryLiftoff) { held = -1; continue; }
-      const sc = norm * config.loadBands, raw = Math.min(config.loadBands - 1, Math.floor(sc));
-      const band = held < 0 || (raw > held && sc >= held + 1 + config.hysteresis) || (raw < held && sc <= held - config.hysteresis) ? raw : held;
-      held = band;
-      const wb = Math.min(WIDTH_BUCKETS - 1, Math.floor(run.width / WIDTH_BUCKET)), key = band * WIDTH_BUCKETS + wb;
+      const run = hair[r]!;
+      let band: number, wb: number;
+      if (accelerated) {
+        band = accelerated.bands[r]!; wb = accelerated.buckets[r]!;
+        if (band < 0 || wb < 0) { held = -1; continue; }
+      } else {
+        const norm = run.load * inv;
+        if (norm < config.dryLiftoff) { held = -1; continue; }
+        const sc = norm * config.loadBands, raw = Math.min(config.loadBands - 1, Math.floor(sc));
+        band = held < 0 || (raw > held && sc >= held + 1 + config.hysteresis) || (raw < held && sc <= held - config.hysteresis) ? raw : held;
+        held = band;
+        wb = Math.min(WIDTH_BUCKETS - 1, Math.floor(run.width / WIDTH_BUCKET));
+      }
+      const key = band * WIDTH_BUCKETS + wb;
       let e = buckets[key]; if (e === undefined) { e = { band, bucket: wb, paths: [], prevRun: null, weldBuffer: null, members: 0 }; buckets[key] = e; }
       const prev = e.prevRun;
       if (prev !== null && prev.bristleIndex === run.bristleIndex && prev.runIndex === run.runIndex - 1) {
