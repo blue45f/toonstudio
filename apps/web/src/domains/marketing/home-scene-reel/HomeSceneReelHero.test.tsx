@@ -73,6 +73,7 @@ describe("홈 첫 컷", () => {
     expect(mobile?.getAttribute("srcset")).toContain("courier-cover-portrait-450.webp 450w");
     expect(mobile?.getAttribute("srcset")).toContain("courier-cover-portrait-1422.webp 1422w");
     expect(images[0]?.getAttribute("alt")).toBe("");
+    expect(images[0]?.getAttribute("aria-hidden")).toBe("true");
     expect(cover()?.querySelector("video")).toBeNull();
   });
 
