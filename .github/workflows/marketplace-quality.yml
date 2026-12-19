@@ -217,7 +217,7 @@ jobs:
             available_bytes=$((10#$available_bytes))
             for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
               if test -e "$target"; then
-                du -s -B1 -- "$target"
+                printf 'SDK 경로 있음: %s\n' "$target"
               else
                 printf 'SDK 경로 없음: %s\n' "$target"
               fi
@@ -531,7 +531,7 @@ jobs:
             available_bytes=$((10#$available_bytes))
             for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
               if test -e "$target"; then
-                du -s -B1 -- "$target"
+                printf 'SDK 경로 있음: %s\n' "$target"
               else
                 printf 'SDK 경로 없음: %s\n' "$target"
               fi
