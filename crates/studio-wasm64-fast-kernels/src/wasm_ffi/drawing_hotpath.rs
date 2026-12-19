@@ -170,3 +170,66 @@ pub unsafe extern "C" fn wasm_fast_oil_band_runs_i8(
         Err(err) => map_kernel_error(err),
     }
 }
+
+/// Batch evaluates current CPU media dab modulation (`mode 1..6`).
+///
+/// # Safety
+/// Caller must ensure `inputs_ptr` (`sample_count * 5`) and `out_ptr` (`sample_count * 2`)
+/// are valid, non-overlapping slices.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn wasm_fast_media_dab_modulate_batch_f32(
+    mode: u32,
+    seed: u32,
+    paper_tooth_threshold: f32,
+    bristle_rake_count: f32,
+    wet_edge_strength: f32,
+    relief_lighting_strength: f32,
+    pressure: f32,
+    inputs_ptr: *const f32,
+    sample_count: usize,
+    out_ptr: *mut f32,
+) -> i32 {
+    if sample_count == 0 {
+        return 0;
+    }
+    if inputs_ptr.is_null() || out_ptr.is_null() {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    let Some(in_len) = sample_count.checked_mul(crate::MEDIA_DAB_INPUT_STRIDE_F32) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    let Some(out_len) = sample_count.checked_mul(crate::MEDIA_DAB_OUTPUT_STRIDE_F32) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    let (Some(in_bytes), Some(out_bytes)) = (
+        in_len.checked_mul(mem::size_of::<f32>()),
+        out_len.checked_mul(mem::size_of::<f32>()),
+    ) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    if !ffi_range_valid(inputs_ptr as usize, in_bytes)
+        || !ffi_range_valid(out_ptr as usize, out_bytes)
+    {
+        return FFI_ERR_OUT_OF_BOUNDS;
+    }
+    if ranges_overlap(inputs_ptr as usize, in_bytes, out_ptr as usize, out_bytes) {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    let inputs = unsafe { slice::from_raw_parts(inputs_ptr, in_len) };
+    let out = unsafe { slice::from_raw_parts_mut(out_ptr, out_len) };
+    match crate::media_dab_modulate_batch_f32(
+        mode,
+        seed,
+        paper_tooth_threshold,
+        bristle_rake_count,
+        wet_edge_strength,
+        relief_lighting_strength,
+        pressure,
+        inputs,
+        out,
+    ) {
+        Ok(processed) => count_to_i32(processed),
+        Err(err) => map_kernel_error(err),
+    }
+}

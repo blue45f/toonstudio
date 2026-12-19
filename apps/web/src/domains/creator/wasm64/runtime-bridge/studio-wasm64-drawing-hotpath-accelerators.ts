@@ -163,6 +163,75 @@ export function tryWasmLuminousRoundCap(
   });
 }
 
+export function tryWasmMediaDabModulation(
+  mode: number,
+  seed: number,
+  paperToothThreshold: number,
+  bristleRakeCount: number,
+  wetEdgeStrength: number,
+  reliefLightingStrength: number,
+  pressure: number,
+  docX: number,
+  docY: number,
+  localX: number,
+  localY: number,
+  angleRad: number,
+): { readonly coverageScale: number; readonly tintScale: number } | null {
+  return withAllocatedBuffers([5 * 4, 2 * 4], (ptrs, exports) => {
+    const [inPtr, outPtr] = ptrs;
+    new Float32Array(exports.memory.buffer, inPtr!, 5).set([docX, docY, localX, localY, angleRad]);
+    const processed = exports.callI32(
+      "wasm_fast_media_dab_modulate_batch_f32",
+      mode >>> 0,
+      seed >>> 0,
+      paperToothThreshold,
+      bristleRakeCount,
+      wetEdgeStrength,
+      reliefLightingStrength,
+      pressure,
+      exports.ptrArg(inPtr!),
+      exports.memory64Active ? BigInt(1) : 1,
+      exports.ptrArg(outPtr!),
+    );
+    if (processed !== 1) return null;
+    const out = new Float32Array(exports.memory.buffer, outPtr!, 2);
+    return { coverageScale: out[0]!, tintScale: out[1]! };
+  });
+}
+
+export function tryWasmMediaDabModulationBatch(
+  mode: number,
+  seed: number,
+  paperToothThreshold: number,
+  bristleRakeCount: number,
+  wetEdgeStrength: number,
+  reliefLightingStrength: number,
+  pressure: number,
+  inputs5f32: Float32Array,
+): Float32Array | null {
+  if (inputs5f32.length === 0 || inputs5f32.length % 5 !== 0) return null;
+  const sampleCount = inputs5f32.length / 5;
+  return withAllocatedBuffers([inputs5f32.byteLength, sampleCount * 2 * 4], (ptrs, exports) => {
+    const [inPtr, outPtr] = ptrs;
+    new Float32Array(exports.memory.buffer, inPtr!, inputs5f32.length).set(inputs5f32);
+    const processed = exports.callI32(
+      "wasm_fast_media_dab_modulate_batch_f32",
+      mode >>> 0,
+      seed >>> 0,
+      paperToothThreshold,
+      bristleRakeCount,
+      wetEdgeStrength,
+      reliefLightingStrength,
+      pressure,
+      exports.ptrArg(inPtr!),
+      exports.memory64Active ? BigInt(sampleCount) : sampleCount,
+      exports.ptrArg(outPtr!),
+    );
+    if (processed !== sampleCount) return null;
+    return new Float32Array(exports.memory.buffer, outPtr!, sampleCount * 2).slice();
+  });
+}
+
 export function tryWasmOilBandRuns(
   loads: Float32Array,
   widths: Float32Array,

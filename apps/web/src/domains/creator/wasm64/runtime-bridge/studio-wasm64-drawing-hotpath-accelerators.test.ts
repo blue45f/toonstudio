@@ -14,8 +14,14 @@ import {
   tryWasmLuminousBodyPolygon,
   tryWasmLuminousExtrudeSections,
   tryWasmLuminousRoundCap,
+  tryWasmMediaDabModulation,
+  tryWasmMediaDabModulationBatch,
   tryWasmOilBandRuns,
 } from "./studio-wasm64-drawing-hotpath-accelerators";
+import {
+  evaluateStudioWebGpuMediaDabModulation,
+  resolveStudioWebGpuMediaDabSpec,
+} from "../../render/studio-webgpu-media-dab-wgsl";
 import {
   createFastKernelsExtFromBytes,
   type FastKernelsExtRuntime,
@@ -200,6 +206,63 @@ describe("drawing hot-path WASM accelerators", () => {
     const wasmMs = performance.now() - wasmStart;
     expect(wasm).not.toBeNull();
     console.log(`[BENCH][oil-bands-2000] wasm=${wasmMs.toFixed(3)}ms js=${jsMs.toFixed(3)}ms`);
+    expect(wasmMs).toBeGreaterThan(0);
+    expect(jsMs).toBeGreaterThan(0);
+  });
+
+  it("matches TypeScript media dab modulation across all six families", () => {
+    const ids = ["watercolor", "oil", "crayon", "pencil", "marker", "airbrush"] as const;
+    const samples = [
+      [0.35, 0.42, 14.5, 22.25, 0.55, 0.4, 101],
+      [-0.2, 0.1, 3.7, 8.6, 0.8, 1.1, 7],
+    ] as const;
+    for (const id of ids) {
+      const spec = resolveStudioWebGpuMediaDabSpec(id)!;
+      for (const [localX, localY, docX, docY, pressure, angle, seed] of samples) {
+        setCachedFastKernelsExtRuntimeSlot(null);
+        const js = evaluateStudioWebGpuMediaDabModulation(spec, localX, localY, docX, docY, pressure, angle, seed);
+        setCachedFastKernelsExtRuntimeSlot(runtime);
+        const wasm = tryWasmMediaDabModulation(
+          spec.shaderModeCode,
+          seed,
+          spec.paperToothThreshold,
+          spec.bristleRakeCount,
+          spec.wetEdgeStrength,
+          spec.reliefLightingStrength,
+          pressure,
+          docX,
+          docY,
+          localX,
+          localY,
+          angle,
+        );
+        expect(wasm).not.toBeNull();
+        expect(Math.abs(wasm!.coverageScale - js.coverageScale)).toBeLessThan(2e-4);
+        expect(Math.abs(wasm!.tintScale - js.tintScale)).toBeLessThan(2e-4);
+      }
+    }
+  });
+
+  it("measures media dab modulation against the TypeScript fallback", () => {
+    const spec = resolveStudioWebGpuMediaDabSpec("oil")!;
+    const samples = 2_000;
+    setCachedFastKernelsExtRuntimeSlot(null);
+    const jsStart = performance.now();
+    for (let i = 0; i < samples; i += 1) {
+      evaluateStudioWebGpuMediaDabModulation(spec, 0.2, -0.1, i * 0.3, i * 0.2, 0.6, 0.4, 101);
+    }
+    const jsMs = performance.now() - jsStart;
+    setCachedFastKernelsExtRuntimeSlot(runtime);
+    const inputs = new Float32Array(samples * 5);
+    for (let i = 0; i < samples; i += 1) inputs.set([i * 0.3, i * 0.2, 0.2, -0.1, 0.4], i * 5);
+    const wasmStart = performance.now();
+    const batched = tryWasmMediaDabModulationBatch(
+      spec.shaderModeCode, 101, spec.paperToothThreshold, spec.bristleRakeCount,
+      spec.wetEdgeStrength, spec.reliefLightingStrength, 0.6, inputs,
+    );
+    const wasmMs = performance.now() - wasmStart;
+    expect(batched).toHaveLength(samples * 2);
+    console.log(`[BENCH][media-dab-${samples}] wasm=${wasmMs.toFixed(3)}ms js=${jsMs.toFixed(3)}ms`);
     expect(wasmMs).toBeGreaterThan(0);
     expect(jsMs).toBeGreaterThan(0);
   });

@@ -26,8 +26,8 @@ const CAS_PATH_PREFIX = "/assets/studio/wasm-cas";
 export const STUDIO_WASM_ARTIFACTS = Object.freeze([
   ["apps/web/public/wasm/studio-wasm64-extended-suite.wasm", "studio-wasm64-extended-suite.wasm", 496 * 1024],
   ["apps/web/public/wasm/studio-wasm64-extended-suite-memory64.wasm", "studio-wasm64-extended-suite-memory64.wasm", 496 * 1024],
-  ["apps/web/public/wasm/studio-wasm64-fast-kernels.wasm", "studio-wasm64-fast-kernels.wasm", 128 * 1024],
-  ["apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm", "studio-wasm64-fast-kernels-memory64.wasm", 128 * 1024],
+  ["apps/web/public/wasm/studio-wasm64-fast-kernels.wasm", "studio-wasm64-fast-kernels.wasm", 160 * 1024],
+  ["apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm", "studio-wasm64-fast-kernels-memory64.wasm", 160 * 1024],
   ["apps/web/public/wasm/studio-wasm64-drawing-core.wasm", "studio-wasm64-drawing-core.wasm", 64 * 1024],
   ["apps/web/public/wasm/studio-wasm64-drawing-core-simd.wasm", "studio-wasm64-drawing-core-simd.wasm", 64 * 1024],
   ["apps/web/public/wasm/studio-wasm64-drawing-core-relaxed-simd.wasm", "studio-wasm64-drawing-core-relaxed-simd.wasm", 64 * 1024],
