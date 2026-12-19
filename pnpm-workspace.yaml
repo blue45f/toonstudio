@@ -3,6 +3,7 @@ packages:
   - "apps/*"
   - "packages/*"
   - "tests/integration/*"
+  - "tools/typescript-native"
 
 # 제품 정책: 최신 그래픽/창작 런타임을 즉시 검증할 수 있도록 pnpm의
 # 24시간 신규 릴리스 숙성 게이트는 사용하지 않는다. 핵심 그래픽 런타임의 exact version,
