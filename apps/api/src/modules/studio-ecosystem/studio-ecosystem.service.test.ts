@@ -471,6 +471,18 @@ describe("StudioEcosystemService", () => {
     expect(phaseOrders.length).toBeGreaterThanOrEqual(2);
     expect(phaseOrders).toEqual([...phaseOrders].sort((a, b) => a - b));
 
+    const choseongNeg = service.routeStudioSkills(
+      {
+        query: "수파배이스드리쥴스키마 설계하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(choseongNeg.skills.some((s) => s.name === "playwright-ux-verification")).toBe(true);
+    expect(choseongNeg.skills[0]?.imeRecovered).toContain("ㅍㄹㅇㄹㅇㅌ->플레이라이트");
+    expect(choseongNeg.skills[0]?.fuzzyRecovered).toContain("수파배이스->수파베이스");
+
     expect(() =>
       service.routeStudioSkills({ query: " ", topK: 3 }, actor),
     ).toThrow(BadRequestException);

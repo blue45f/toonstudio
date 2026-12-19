@@ -221,4 +221,36 @@ function createKoreanJamoMatcher(koAnchors) {
     return bestKo ? { word: bestKo, dist: bestDist, discount: bestDist === 1 ? 0.90 : 0.82 } : null;
   };
 }
-module.exports = { hasCompatJamo, hangulToQwerty, qwertyToHangul, decomposeHangulToJamo, createKoreanJamoMatcher };
+function extractHangulChoseong(word) {
+  let out = '';
+  for (let i = 0; i < word.length; i += 1) {
+    const code = word.charCodeAt(i);
+    if (code < 0xac00 || code > 0xd7a3) return null;
+    const cho = Math.trunc((code - 0xac00) / 588);
+    out += CHO_JAMO[cho];
+  }
+  return out;
+}
+function isPureChoseongToken(str) {
+  if (!str || str.length < 3 || str.length > 12 || !/^[ㄱ-ㅎ]+$/.test(str)) return false;
+  if (/^([ㄱ-ㅎ])\1+$/.test(str) || /^[ㅋㅎ]+$/.test(str)) return false;
+  return true;
+}
+function createChoseongMatcher(koAnchors) {
+  const map = new Map();
+  for (let i = 0; i < koAnchors.length; i += 1) {
+    const ko = koAnchors[i];
+    if (ko.length < 3 || ko.length > 12 || !/^[가-힣]+$/.test(ko)) continue;
+    const cs = extractHangulChoseong(ko);
+    if (!cs || cs.length < 3) continue;
+    if (!map.has(cs)) map.set(cs, ko);
+  }
+  return function matchKoreanChoseong(raw) {
+    if (!isPureChoseongToken(raw)) return null;
+    return map.get(raw) || null;
+  };
+}
+module.exports = {
+  hasCompatJamo, hangulToQwerty, qwertyToHangul, decomposeHangulToJamo,
+  createKoreanJamoMatcher, extractHangulChoseong, isPureChoseongToken, createChoseongMatcher,
+};

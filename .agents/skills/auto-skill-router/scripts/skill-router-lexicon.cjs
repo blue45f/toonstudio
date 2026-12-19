@@ -121,6 +121,12 @@ const KO_CONCEPT_MAP = (
   '컨테이너:container,context,deployment|클린:clean,solid|아키텍처:architecture,structure,system|' +
   '저작권:rights,c2pa,provenance,bom|권리:rights,bom,c2pa,provenance|식자:lettering,sfx,balloon,webtoon|말풍선:balloon,lettering,sfx|' +
   '보안:security,vulnerability,rls,auth|성능:performance,fps,latency|최적화:optimization,optimize,optimal|고도화:advancement,upgrade,refine|' +
+  // Korean startup & creator studio shorthand abbreviations
+  '예창패:psst,예비,창업패키지,grant,grants,startup,business_plan|초창패:psst,초기,창업패키지,grant,startup,business_plan|' +
+  '도창패:psst,도약,창업패키지,grant,startup,business_plan|청창사:psst,창업패키지,grant,startup,business_plan|' +
+  '사계서:business,business_plan,plan,advancement,psst,pitch|클튜:brush,2d_brush,stroke,toonstudio,webtoon|' +
+  '포샵:photoshop,layer,brush,canvas|필압:brush,2d_brush,stroke,dynamics,pigment|선화:lineart,stroke,2d_brush,inking|' +
+  '채색:cel,shading,pigment,color|콘티:storyboards,storyboard,cut,webtoon|' +
   // Korean phonetic tech loanwords
   '플레이라이트:playwright,e2e|수파베이스:supabase,postgres|포스트그레스:postgres,postgresql,sql|드리즐:drizzle,orm|' +
   '테일윈드:tailwind,css|주스탄드:zustand,state|탠스택:tanstack,query|파이어베이스:firebase,firestore|' +
@@ -130,9 +136,20 @@ const KO_CONCEPT_MAP = (
   '웹소켓:websocket,realtime|서비스워커:service_worker,pwa,offline|도커:docker,container|비테스트:vitest,test|' +
   '스토리북:storybook,component|머메이드:mermaid,diagram|프레이머:framer,motion|래딕스:radix,primitives'
 ).split('|').map((row) => { const idx = row.indexOf(':'); return [row.slice(0, idx), row.slice(idx + 1).split(',')]; });
-// Query-level negative intent patterns ("윤문하지 말고", "Prisma 말고", "애니메이션 빼고", "without animations")
+const FILE_CONTENT_SIGNALS = [
+  [/(?:navigator\.gpu|GPUDevice|@webgpu\/types|\bwgsl\b|createComputePipeline|three\/webgpu|three\/tsl)/i, ['webgpu', 'wgsl', 'shader'], 1 << 11],
+  [/(?:drizzle-orm|pgTable|sqliteTable|postgres-js|@supabase\/supabase-js)/i, ['drizzle', 'postgres', 'schema'], 1 << 13],
+  [/(?:@playwright\/test|@axe-core\/playwright|AxeBuilder)/i, ['playwright', 'accessibility', 'e2e'], 1 << 14],
+  [/(?:loro-crdt|LoroDoc|\byjs\b|Y\.Doc|SharedArrayBuffer)/i, ['crdt', 'sync', 'collab'], 0],
+  [/(?:navigator\.storage\.getDirectory|\bopfs\b|wa-sqlite|@sqlite\.org\/sqlite-wasm)/i, ['opfs', 'sqlite', 'durability'], 1 << 13],
+  [/(?:framer-motion|motion\/react|useSpring|AnimatePresence)/i, ['framer', 'motion', 'spring'], 1 << 12],
+  [/(?:@radix-ui\/react-|\bcmdk\b|oklch\()/i, ['radix', 'chrome', 'oklch'], 1 << 12],
+  [/(?:from\s+["']three["']|@react-three\/fiber|@pixiv\/three-vrm|GLTFLoader|VRMLoaderPlugin|HUMANOID_BONE)/i, ['threejs', 'vrm', '3d', 'rigging'], 1 << 15],
+  [/(?:brushProgramIR|dynamic\s+brushes|stroke-local\s+coverage|Kubelka)/i, ['brush', 'canvas', 'stroke'], 1 << 11],
+];
+// Query-level negative intent patterns ("윤문하지 말고", "Prisma 말고", "Prisma말고Drizzle", "윤문말고맞춤법", "without animations")
 const QUERY_NEGATION_PATTERNS = [
-  /([가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_.-]{2,22})\s*(?:은|는|을|를|이|가)?\s*(?:하지\s*말(?:고|아줘|아|며)?|말고|제외하(?:고|여)?|빼고|생략하(?:고|여)?|금지(?![어칙]))(?![가-힣])/g,
+  /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여)?|빼고|생략하(?:고|여)?|금지(?![어칙]))/g,
   /\b(?:without|excluding|except|exclude)\s+([a-z0-9_-]{3,22})(?:\s+(?:or|and)\s+([a-z0-9_-]{3,22}))?\b/gi,
 ];
 const NON_NEGATED_NOUNS = new Set(
@@ -150,6 +167,7 @@ module.exports = {
   ALL_BRAND_MASK,
   STACK_RULES,
   FILE_EXT_SIGNALS,
+  FILE_CONTENT_SIGNALS,
   MODIFIER_ANCHORS,
   STOP_WORDS,
   KO_SUFFIXES,

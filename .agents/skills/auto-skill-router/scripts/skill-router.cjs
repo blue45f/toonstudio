@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * skill-router (SKR4+ Extreme Data Plane): O(1) Open-Addressed Hash CSR + Zero-Syscall Warm Arena +
- * Nanosecond Digest Mount + Bidirectional 2-Beolsik IME + Hangul Jamo-Fuzzy + Negation Gate + Phase-DAG MMR.
+ * skill-router (SKR4+ Extreme Bitset Data Plane): O(1) Open-Addressed Hash CSR + 31-Bit Sparse Bitset Arena +
+ * Inverted Virtual Mini-CSR + Choseong/2-Beolsik/Jamo-Fuzzy + Active-File Symbol Probe + 4-Phase DAG MMR.
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -90,7 +90,6 @@ function mountBinaryIndex(rawBuf) {
   const termHashLo = new Uint32Array(buf.buffer, buf.byteOffset + offHashLo, T);
   const termHashHi = new Uint32Array(buf.buffer, buf.byteOffset + offHashHi, T);
   const triHash = new Uint32Array(buf.buffer, buf.byteOffset + offTriHash, G);
-  // Build O(1) Open-Addressed Power-of-2 Hash Tables for Terms & Trigrams
   const termCap = nextPow2(Math.max(1024, T * 2 + (T >>> 1)));
   const termHashMask = termCap - 1;
   const termHashSlot = new Int32Array(termCap).fill(-1);
@@ -225,8 +224,9 @@ function loadBinaryIndex(explicitPaths) {
   cachedHeaderValid = true;
   return cachedMountedIndex;
 }
-const MAX_ARENA_SKILLS = 2560, MAX_ARENA_FACETS = 32, MAX_ARENA_TERMS = 65536, MAX_QUERY_TERMS = 512;
+const MAX_ARENA_SKILLS = 2560, MAX_ARENA_FACETS = 32, MAX_USABLE_FACETS = 31, MAX_ARENA_TERMS = 65536, MAX_QUERY_TERMS = 512;
 const arenaGen = new Uint32Array(MAX_ARENA_SKILLS);
+const arenaFacetMask = new Uint32Array(MAX_ARENA_SKILLS);
 const arenaTouched = new Uint16Array(MAX_ARENA_SKILLS);
 const arenaF1 = new Float32Array(MAX_ARENA_SKILLS * MAX_ARENA_FACETS);
 const arenaF2 = new Float32Array(MAX_ARENA_SKILLS * MAX_ARENA_FACETS);
@@ -238,31 +238,57 @@ const termOwnerTouched = new Uint32Array(MAX_QUERY_TERMS);
 const termOwnerFacet = new Uint8Array(MAX_ARENA_TERMS);
 const termOwnerWeight = new Float32Array(MAX_ARENA_TERMS);
 const termOwnerIdf = new Float32Array(MAX_ARENA_TERMS);
+const domOrdinalScratch = new Uint8Array(MAX_ARENA_FACETS);
 let currentArenaGen = 1;
-function touchArenaSkill(skillId, F, gen, touchedCount) {
+function touchArenaSkillFast(skillId, gen, touchedCount) {
   if (arenaGen[skillId] !== gen) {
     arenaGen[skillId] = gen;
+    arenaFacetMask[skillId] = 0;
     arenaNeg[skillId] = 0;
     arenaMaxIdf[skillId] = 0;
-    const base = skillId * MAX_ARENA_FACETS;
-    for (let f = 0; f < F; f += 1) { arenaF1[base + f] = 0; arenaF2[base + f] = 0; arenaFRest[base + f] = 0; }
     arenaTouched[touchedCount] = skillId;
     return touchedCount + 1;
   }
   return touchedCount;
 }
-function evaluateCandidateFast(baseOff, F, facets, facetMaxIdf, domainFacetCount, flags, idx, skillId, sigLo, sigHi, negInit, maxIdf, activeBrandMask, stackMask, queryLow, negRoots, baseMinScore, singleFacetMinScore, isVirtual, vMeta) {
-  let rawSum = 0, coveredDomainFacets = 0, minDomIdx = 99, maxDomIdx = -1, domOrdinal = 0;
-  for (let f = 0; f < F; f += 1) {
+function accumulateFacetSlot(skillId, facetIdx, val) {
+  const slot = skillId * MAX_ARENA_FACETS + facetIdx;
+  const fBit = 1 << facetIdx;
+  if ((arenaFacetMask[skillId] & fBit) === 0) {
+    arenaFacetMask[skillId] |= fBit;
+    arenaF1[slot] = val;
+    arenaF2[slot] = 0;
+    arenaFRest[slot] = 0;
+  } else if (val > arenaF1[slot]) {
+    arenaFRest[slot] += arenaF2[slot];
+    arenaF2[slot] = arenaF1[slot];
+    arenaF1[slot] = val;
+  } else if (val > arenaF2[slot]) {
+    arenaFRest[slot] += arenaF2[slot];
+    arenaF2[slot] = val;
+  } else {
+    arenaFRest[slot] += val;
+  }
+}
+function evaluateCandidateFast(
+  baseOff, fMask, F, domainFacetBitMask, domOrdinals, facetMaxIdf, domainFacetCount,
+  flags, idx, skillId, sigLo, sigHi, negInit, maxIdf, activeBrandMask, stackMask,
+  queryLow, negRoots, baseMinScore, singleFacetMinScore, isVirtual, vMeta
+) {
+  if (domainFacetCount > 0 && (fMask & domainFacetBitMask) === 0) return null;
+  let rawSum = 0, coveredDomainFacets = 0, minDomIdx = 99, maxDomIdx = -1;
+  let m = fMask;
+  while (m !== 0) {
+    const lsb = m & -m;
+    const f = 31 - Math.clz32(lsb);
+    m ^= lsb;
     const fsVal = arenaF1[baseOff + f] + 0.22 * arenaF2[baseOff + f] + 0.06 * arenaFRest[baseOff + f];
     rawSum += fsVal;
-    if (!facets[f].isBigram && !facets[f].isModifier && !facets[f].isContext) {
-      if (fsVal >= 3.2 && facetMaxIdf[f] >= 1.35) {
-        coveredDomainFacets += 1;
-        if (domOrdinal < minDomIdx) minDomIdx = domOrdinal;
-        if (domOrdinal > maxDomIdx) maxDomIdx = domOrdinal;
-      }
-      domOrdinal += 1;
+    if ((domainFacetBitMask & lsb) !== 0 && fsVal >= 3.2 && facetMaxIdf[f] >= 1.35) {
+      coveredDomainFacets += 1;
+      const ord = domOrdinals[f];
+      if (ord < minDomIdx) minDomIdx = ord;
+      if (ord > maxDomIdx) maxDomIdx = ord;
     }
   }
   if (domainFacetCount > 0 && coveredDomainFacets === 0) return null;
@@ -286,7 +312,13 @@ function evaluateCandidateFast(baseOff, F, facets, facetMaxIdf, domainFacetCount
   const totalBase = (rawSum * synergy + exactBonus + negTotal) * contextMult;
   if (totalBase < (coveredDomainFacets >= 2 ? baseMinScore : singleFacetMinScore)) return null;
   const fScores = new Float32Array(F);
-  for (let f = 0; f < F; f += 1) fScores[f] = arenaF1[baseOff + f] + 0.22 * arenaF2[baseOff + f] + 0.06 * arenaFRest[baseOff + f];
+  let m2 = fMask;
+  while (m2 !== 0) {
+    const lsb = m2 & -m2;
+    const f = 31 - Math.clz32(lsb);
+    m2 ^= lsb;
+    fScores[f] = arenaF1[baseOff + f] + 0.22 * arenaF2[baseOff + f] + 0.06 * arenaFRest[baseOff + f];
+  }
   return { skillId, isVirtual, vMeta, folder, cPref, flags, fScores, sigLo, sigHi, coveredDomainFacets, contextMult, synergy, exactBonus, neg: negTotal, baseScore: totalBase };
 }
 function routeInternal(query, opts = {}) {
@@ -307,9 +339,15 @@ function routeInternal(query, opts = {}) {
   const { cleanedQuery, negTokenWeights, negRoots, imeNegRecovered, fuzzyNegRecovered } = extractQueryNegations(query);
   const facets = analyzeQueryFacets(cleanedQuery, ws.contextTokens);
   if (facets.length === 0) return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], executionPlan: [] };
-  const F = Math.min(MAX_ARENA_FACETS, facets.length);
-  let domainFacetCount = 0;
-  for (let f = 0; f < F; f += 1) if (!facets[f].isBigram && !facets[f].isModifier && !facets[f].isContext) domainFacetCount += 1;
+  const F = Math.min(MAX_USABLE_FACETS, facets.length);
+  let domainFacetCount = 0, domainFacetBitMask = 0;
+  for (let f = 0; f < F; f += 1) {
+    if (!facets[f].isBigram && !facets[f].isModifier && !facets[f].isContext) {
+      domOrdinalScratch[f] = domainFacetCount;
+      domainFacetBitMask |= (1 << f);
+      domainFacetCount += 1;
+    }
+  }
   currentArenaGen = (currentArenaGen + 1) >>> 0 || 1;
   const gen = currentArenaGen;
   let touchedTermsCount = 0;
@@ -398,20 +436,17 @@ function routeInternal(query, opts = {}) {
   for (let ti = 0; ti < touchedTermsCount; ti += 1) {
     const termIdx = termOwnerTouched[ti];
     const facetIdx = termOwnerFacet[termIdx], qWeight = termOwnerWeight[termIdx], idf = termOwnerIdf[termIdx];
+    const idfProd = idf * qWeight;
     const start = idx.termPostStart[termIdx], end = idx.termPostStart[termIdx + 1];
     for (let p = start; p < end; p += 1) {
       const skillId = idx.postSkillId[p];
       if (skillId >= N) continue;
-      touchedCount = touchArenaSkill(skillId, F, gen, touchedCount);
+      touchedCount = touchArenaSkillFast(skillId, gen, touchedCount);
       const rawW = idx.postWeight[p] * 0.01;
       if (rawW < 0) { if (qWeight >= 0.72) arenaNeg[skillId] += rawW * qWeight; }
       else {
-        const val = rawW * qWeight;
-        if (idf * qWeight > arenaMaxIdf[skillId]) arenaMaxIdf[skillId] = idf * qWeight;
-        const slot = skillId * MAX_ARENA_FACETS + facetIdx;
-        if (val > arenaF1[slot]) { arenaFRest[slot] += arenaF2[slot]; arenaF2[slot] = arenaF1[slot]; arenaF1[slot] = val; }
-        else if (val > arenaF2[slot]) { arenaFRest[slot] += arenaF2[slot]; arenaF2[slot] = val; }
-        else arenaFRest[slot] += val;
+        if (idfProd > arenaMaxIdf[skillId]) arenaMaxIdf[skillId] = idfProd;
+        accumulateFacetSlot(skillId, facetIdx, rawW * qWeight);
       }
     }
   }
@@ -437,8 +472,10 @@ function routeInternal(query, opts = {}) {
   const candidates = [];
   for (let i = 0; i < touchedCount; i += 1) {
     const skillId = arenaTouched[i];
+    const fMask = arenaFacetMask[skillId];
+    if (fMask === 0) continue;
     const cand = evaluateCandidateFast(
-      skillId * MAX_ARENA_FACETS, F, facets, facetMaxIdf, domainFacetCount,
+      skillId * MAX_ARENA_FACETS, fMask, F, domainFacetBitMask, domOrdinalScratch, facetMaxIdf, domainFacetCount,
       idx.skillFlags[skillId], idx, skillId, idx.sigLo[skillId], idx.sigHi[skillId],
       arenaNeg[skillId], arenaMaxIdf[skillId], activeBrandMask, ws.stackMask, queryLow, negRoots,
       baseMinScore, singleFacetMinScore, false, null
@@ -446,45 +483,67 @@ function routeInternal(query, opts = {}) {
     if (cand) candidates.push(cand);
   }
   const wantVirtual = includeGeminiVirtual || Boolean(opts.wantVirtualHints);
-  const vCat = wantVirtual ? compileVirtual(idx) : [];
   const virtualScored = [];
-  for (let vIdx = 0; vIdx < vCat.length; vIdx += 1) {
-    const vk = vCat[vIdx];
-    const vSlotId = N + vIdx;
-    touchArenaSkill(vSlotId, F, gen, 0);
-    const baseOff = vSlotId * MAX_ARENA_FACETS;
-    let negInit = 0, maxIdf = 0;
+  if (wantVirtual) {
+    const vCat = compileVirtual(idx);
+    const vPostMap = vCat.termPostings;
+    let vTouchedMask = 0;
     for (let f = 0; f < F; f += 1) {
       const fToks = facets[f].tokens;
       for (let t = 0; t < fToks.length; t += 1) {
         const [tokStr, qWeight] = fToks[t];
-        const w = vk.weights.get(tokStr);
-        if (w === undefined) continue;
+        const postArr = vPostMap ? vPostMap.get(tokStr) : null;
+        if (!postArr) continue;
         const idf = Math.max(facetMaxIdf[f], 5.2);
         if (idf > facetMaxIdf[f]) facetMaxIdf[f] = idf;
-        if (w < 0) { if (qWeight >= 0.72) negInit += w * qWeight; }
-        else {
-          const val = w * qWeight;
-          if (idf * qWeight > maxIdf) maxIdf = idf * qWeight;
-          const slot = baseOff + f;
-          if (val > arenaF1[slot]) { arenaFRest[slot] += arenaF2[slot]; arenaF2[slot] = arenaF1[slot]; arenaF1[slot] = val; }
-          else if (val > arenaF2[slot]) { arenaFRest[slot] += arenaF2[slot]; arenaF2[slot] = val; }
-          else arenaFRest[slot] += val;
+        const idfProd = idf * qWeight;
+        for (let k = 0; k < postArr.length; k += 2) {
+          const vIdx = postArr[k], w = postArr[k + 1];
+          const vSlotId = N + vIdx;
+          if ((vTouchedMask & (1 << vIdx)) === 0) {
+            vTouchedMask |= (1 << vIdx);
+            arenaGen[vSlotId] = gen;
+            arenaFacetMask[vSlotId] = 0;
+            arenaNeg[vSlotId] = 0;
+            arenaMaxIdf[vSlotId] = 0;
+          }
+          if (w < 0) { if (qWeight >= 0.72) arenaNeg[vSlotId] += w * qWeight; }
+          else {
+            if (idfProd > arenaMaxIdf[vSlotId]) arenaMaxIdf[vSlotId] = idfProd;
+            accumulateFacetSlot(vSlotId, f, w * qWeight);
+          }
         }
       }
     }
-    if (negTokenWeights.size > 0) for (const [nTok, nW] of negTokenWeights.entries()) {
-      const w = vk.weights.get(nTok);
-      if (w && w >= 7.2) negInit -= Math.min(36, w * nW * 2.25);
+    if (vTouchedMask !== 0 && negTokenWeights.size > 0 && vPostMap) {
+      for (const [nTok, nW] of negTokenWeights.entries()) {
+        const postArr = vPostMap.get(nTok);
+        if (!postArr) continue;
+        for (let k = 0; k < postArr.length; k += 2) {
+          const vIdx = postArr[k], w = postArr[k + 1];
+          if ((vTouchedMask & (1 << vIdx)) !== 0 && w >= 7.2) {
+            arenaNeg[N + vIdx] -= Math.min(36, w * nW * 2.25);
+          }
+        }
+      }
     }
-    const vCand = evaluateCandidateFast(
-      baseOff, F, facets, facetMaxIdf, domainFacetCount, vk.flags, idx, vSlotId, vk.sigLo, vk.sigHi,
-      negInit, maxIdf, activeBrandMask, ws.stackMask, queryLow, negRoots,
-      baseMinScore, singleFacetMinScore, true, vk
-    );
-    if (vCand) { virtualScored.push(vCand); if (includeGeminiVirtual) candidates.push(vCand); }
+    let vm = vTouchedMask;
+    while (vm !== 0) {
+      const lsb = vm & -vm;
+      const vIdx = 31 - Math.clz32(lsb);
+      vm ^= lsb;
+      const vk = vCat[vIdx];
+      const vSlotId = N + vIdx;
+      const vCand = evaluateCandidateFast(
+        vSlotId * MAX_ARENA_FACETS, arenaFacetMask[vSlotId], F, domainFacetBitMask, domOrdinalScratch,
+        facetMaxIdf, domainFacetCount, vk.flags, idx, vSlotId, vk.sigLo, vk.sigHi,
+        arenaNeg[vSlotId], arenaMaxIdf[vSlotId], activeBrandMask, ws.stackMask, queryLow, negRoots,
+        baseMinScore, singleFacetMinScore, true, vk
+      );
+      if (vCand) { virtualScored.push(vCand); if (includeGeminiVirtual) candidates.push(vCand); }
+    }
+    virtualScored.sort((a, b) => b.baseScore - a.baseScore);
   }
-  virtualScored.sort((a, b) => b.baseScore - a.baseScore);
   if (candidates.length === 0) {
     const emptyOut = {
       results: [],
@@ -513,7 +572,7 @@ function routeInternal(query, opts = {}) {
       for (let f = 0; f < F; f += 1) {
         uncoveredGain += facetUtility[f] * cand.fScores[f];
         cNormSq += cand.fScores[f] * cand.fScores[f];
-        if (!facets[f].isBigram && !facets[f].isModifier && !facets[f].isContext && facetUtility[f] >= 0.50 && cand.fScores[f] >= 3.2) uncoveredDomainFacets += 1;
+        if ((domainFacetBitMask & (1 << f)) !== 0 && facetUtility[f] >= 0.50 && cand.fScores[f] >= 3.2) uncoveredDomainFacets += 1;
       }
       const dynSynergy = 1 + 0.16 * Math.min(4, Math.max(0, uncoveredDomainFacets - 1));
       let maxSim = 0;

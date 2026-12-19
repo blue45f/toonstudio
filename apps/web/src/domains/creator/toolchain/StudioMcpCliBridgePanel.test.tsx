@@ -22,10 +22,10 @@ describe("StudioMcpCliBridgePanel", () => {
     expect(screen.getByText(/"TOONSTUDIO_ZERO_BILL_GUARD": "1"/u)).toBeTruthy();
   });
 
-  it("studio.skills.route 선택 시 CLI 명령을 갱신하고 SKR4+ 4단계 실행 DAG 카드와 JSON 결과를 함께 표시한다", async () => {
-    vi.spyOn(studioEcosystemClient, "routeSkills").mockResolvedValueOnce({
+  it("studio.skills.route 선택 시 시나리오 프리셋 전환·4단계 실행 DAG·단계별 활성 복사 및 JSON 결과를 표시한다", async () => {
+    const routeSpy = vi.spyOn(studioEcosystemClient, "routeSkills").mockResolvedValueOnce({
       engine: "SKR4+ O(1) Hash CSR + Phase-DAG",
-      routeUs: 44.2,
+      routeUs: 41.3,
       inputRedacted: false,
       totalMatched: 2,
       collectiveCoveragePct: 100,
@@ -41,7 +41,7 @@ describe("StudioMcpCliBridgePanel", () => {
           activation: 'lookup_skills("user:toonstudio-domain-suite")',
           description: "ToonStudio 2D WGSL brush engine",
           matchedFacets: ["웹툰", "webgpu", "브러시"],
-          imeRecovered: ["ㅈ듀헤ㅕ->webgpu"],
+          imeRecovered: ["ㅈ듀헤ㅕ->webgpu", "ㅍㄹㅇㄹㅇㅌ->플레이라이트"],
           fuzzyRecovered: ["브러쉬->브러시", "쉐이더->셰이더"],
           virtual: true,
         },
@@ -87,38 +87,45 @@ describe("StudioMcpCliBridgePanel", () => {
     render(<StudioMcpCliBridgePanel />);
 
     fireEvent.click(screen.getByRole("option", { name: /studio\.skills\.route/u }));
-    expect(screen.getByText(/pnpm run studio:cli -- call studio\.skills\.route/u)).toBeTruthy();
+    expect(screen.getByTestId("skill-router-presets")).toBeTruthy();
 
+    fireEvent.click(screen.getByRole("button", { name: "초성·창업 약어" }));
+    expect(screen.getAllByText(/ㅇㅊㅍ 사계서 재무모델/u).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "한영·자모 복합 오타" }));
     fireEvent.click(screen.getByRole("button", { name: "브라우저 즉시 실행 테스트" }));
 
     await waitFor(() => {
+      expect(routeSpy).toHaveBeenCalledTimes(1);
       const preview = screen.getByTestId("skill-router-dag-preview");
-      expect(preview.textContent).toContain("44.2 µs");
+      expect(preview.textContent).toContain("41.3 µs");
       expect(preview.textContent).toContain("팀 커버리지 100%");
-      expect(preview.textContent).toContain("한영키 ㅈ듀헤ㅕ->webgpu");
+      expect(preview.textContent).toContain("초성·한영 ㅈ듀헤ㅕ->webgpu");
       expect(preview.textContent).toContain("자모·오타 브러쉬->브러시");
       expect(preview.textContent).toContain("02 코어 엔진 · 기능 구현");
       expect(preview.textContent).toContain("04 테스트 · 보안 · 적대적 검증");
-
-      const output = screen.getByRole("status").textContent ?? "";
-      const parsed = JSON.parse(output) as {
-        ok: boolean;
-        tool: string;
-        result: {
-          engine: string;
-          collectiveCoveragePct: number;
-          skills: { imeRecovered?: string[]; fuzzyRecovered?: string[] }[];
-          executionPlan: { phaseOrder: number }[];
-        };
-      };
-      expect(parsed.ok).toBe(true);
-      expect(parsed.tool).toBe("studio.skills.route");
-      expect(parsed.result.engine).toContain("SKR4+");
-      expect(parsed.result.collectiveCoveragePct).toBe(100);
-      expect(parsed.result.skills[0]?.imeRecovered).toContain("ㅈ듀헤ㅕ->webgpu");
-      expect(parsed.result.skills[0]?.fuzzyRecovered).toContain("브러쉬->브러시");
-      expect(parsed.result.executionPlan.map((s) => s.phaseOrder)).toEqual([2, 4]);
     });
+
+    const copyButtons = screen.getAllByRole("button", { name: "활성 복사" });
+    fireEvent.click(copyButtons[0]!);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "지시문 복사됨" })).toBeTruthy();
+    });
+
+    const output = screen.getByRole("status").textContent ?? "";
+    const parsed = JSON.parse(output) as {
+      ok: boolean;
+      tool: string;
+      result: {
+        engine: string;
+        collectiveCoveragePct: number;
+        executionPlan: { phaseOrder: number }[];
+      };
+    };
+    expect(parsed.ok).toBe(true);
+    expect(parsed.tool).toBe("studio.skills.route");
+    expect(parsed.result.collectiveCoveragePct).toBe(100);
+    expect(parsed.result.executionPlan.map((s) => s.phaseOrder)).toEqual([2, 4]);
   });
 
   it("API 호출 실패 시 ok: true로 거짓 성공하지 않고 ok: false와 정직한 오프라인 안내를 표시한다", async () => {

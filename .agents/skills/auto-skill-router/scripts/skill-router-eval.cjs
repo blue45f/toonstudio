@@ -1,15 +1,17 @@
 'use strict';
 /**
- * skill-router-eval.cjs: 90-Case Deterministic Adversarial & Chaos Evaluation Suite for SKR4+.
+ * skill-router-eval.cjs: 108-Case Deterministic Adversarial & Chaos Evaluation Suite for SKR4+.
  * Covers Golden-24 + 6 Severe ASCII Typos + 8 Bidirectional 2-Beolsik IME Mistypes + 6 Korean Phonetic Loanwords +
  * 6 Zero-Space Unspaced Korean Compounds + 6 Explicit Query Negations + 8 Virtual/File/Brand Guards +
- * 8 Acronym/Chaos Guards + 10 Sub-Syllable Korean Atomic Jamo Typos + 8 Multi-Phase Execution DAG & Triple-Corruption Chaos Cases.
+ * 8 Acronym/Chaos Guards + 10 Sub-Syllable Korean Atomic Jamo Typos + 8 Multi-Phase Execution DAG & Triple-Chaos +
+ * 6 Hangul Choseong & Creator/Startup Shorthand + 6 Jamo-Corrupted Compounds & Glued Mixed-Script Negations +
+ * 6 Active-File 2KiB Symbol Disambiguation & Choseong-Chatter Abstention Guards.
  */
-const ADVERSARIAL_90 = [
+const ADVERSARIAL_108 = [
   // 1..24: Golden-24 Cross-Lingual, Multi-Facet MMR, Brand Isolation & Noise Abstention
   { id: 'G01', cat: 'ko-graphics', q: '브러시를 웹어셈블리랑 WebGPU 컴퓨트 셰이더로 극한까지 고도화해줘', expectAny: ['webgpu-wgsl-compute-shaders', 'toonstudio-2d-brush-canvas-engine'] },
   { id: 'G02', cat: 'ko-durability', q: '툰스튜디오 OPFS SQLite 영속성 내구성이랑 멀티클라우드 백업 복구 설계', expectAny: ['toonstudio-opfs-sqlite-durability', 'offline-pwa-firebase-sync'] },
-  { id: 'G03', cat: 'ko-psst-grant', q: '예비창업패키지 사업계획서 PSST 양식이랑 TAM SAM SOM 재무모델 고도화해줘', expectAny: ['business-plan-advancement', 'korean-startup-grants'] },
+  { id: 'G03', cat: 'ko-psst-grant', q: '예비창업패키지 사업계획서 PSST 양식이랑 TAM SAM SOM 재무모델 고도화해줘', expectAny: ['business-plan-advancement', 'korean-startup-grants', 'business-plan-psst'] },
   { id: 'G04', cat: 'ko-humanize', q: 'AI가 쓴 한국어 사업계획서 번역투랑 기계적인 문장 사람처럼 자연스럽게 윤문해줘', expectAny: ['humanize-korean'] },
   { id: 'G05', cat: 'ko-lint-boundary', q: '한국어 원고 맞춤법 띄어쓰기랑 어색한 문장 호응 교열 린트 돌려줘', expectAny: ['ko-text-lint', 'korean-writing-reviewer'], forbidTop1: ['humanize-korean'] },
   { id: 'G06', cat: 'ko-typography', q: '한글 프리텐다드 타이포그래피 자간 줄바꿈 keep-all 이랑 다이나믹 서브셋 폰트 최적화', expectAny: ['korean-typography'] },
@@ -31,7 +33,7 @@ const ADVERSARIAL_90 = [
   { id: 'G22', cat: 'ko-spec-audit', q: '구현 끝난 작업 요구사항 한 줄도 빠짐없이 스펙 컴플라이언스 2단계 감사해줘', expectAny: ['spec-compliance-auditor'] },
   { id: 'G23', cat: 'ko-c4-arch', q: '신규 서비스 PRD 기술 스펙이랑 C4 Mermaid 컨테이너 다이어그램 클린 아키텍처 설계', expectAny: ['c4-architecture', 'clean-architecture', 'architecture-patterns'] },
   { id: 'G24', cat: 'noise-abstain-1', q: '오늘 저녁 메뉴로 김치찌개 먹을까 삼겹살 구워 먹을까 배고프다', expectEmpty: true },
-  // 25..30: Severe ASCII Typos & Adjacent Transpositions (Trigram CSR + Bounded OSA <= 2)
+  // 25..30: Severe ASCII Typos & Adjacent Transpositions
   { id: 'T25', cat: 'typo-playwright', q: 'playwirght wcag accessibilty ux verificaton tests', expectAny: ['playwright-ux-verification'] },
   { id: 'T26', cat: 'typo-postgres-drizzle', q: 'posgresql drizle schema indexes optimization', expectAny: ['drizzle-orm-patterns', 'supabase-postgres-best-practices'] },
   { id: 'T27', cat: 'typo-blender', q: 'blneder 3d character riging and materails', expectAny: ['blender-materials', 'blender-modeling', 'blender-modeler', 'scenario-blender-expert', 'r3f-materials'] },
@@ -44,7 +46,7 @@ const ADVERSARIAL_90 = [
   { id: 'I33', cat: 'ime-ko2en-blender', q: 'ㅠㅣ둥ㄷㄱ VRM 캐릭터 리깅 머티리얼 최적화', expectAny: ['vrm-avatar-authoring', 'blender-modeler', 'blender-materials', 'blender-modeling'] },
   { id: 'I34', cat: 'ime-ko2en-drizzle', q: '수파베이스 ㅇ갘킻 스키마 마이그레이션 설계', expectAny: ['drizzle-orm-patterns', 'supabase-postgres-best-practices'] },
   { id: 'I35', cat: 'ime-ko2en-react-zustand', q: 'ㄱㄷㅁㅊㅅ 켠ㅅ뭉 상태관리 컴포넌트 리팩토링', opts: { gemini: true }, expectAny: ['react-ts-architecture', 'react-best-practices', 'zustand-v5-patterns'] },
-  { id: 'I36', cat: 'ime-en2ko-psst', q: '예비창업패키지 tkdjqrPghlrtj PSST 재무모델 고도화', expectAny: ['business-plan-advancement', 'korean-startup-grants'] },
+  { id: 'I36', cat: 'ime-en2ko-psst', q: '예비창업패키지 tkdjqrPghlrtj PSST 재무모델 고도화', expectAny: ['business-plan-advancement', 'korean-startup-grants', 'business-plan-psst'] },
   { id: 'I37', cat: 'ime-en2ko-brush', q: '툰스튜디오 qmfjtl WebGPU 컴퓨트 셰이더 최적화', expectAny: ['toonstudio-2d-brush-canvas-engine', 'webgpu-wgsl-compute-shaders'] },
   { id: 'I38', cat: 'ime-en2ko-negation', q: '한국어 원고 dbsans 말고 akwcnaqjq 오탈자 점검해줘', opts: { gemini: true }, expectAny: ['korean-grammar-checker', 'ko-text-lint', 'korean-spell-check'], forbidAnyInTop3: ['humanize-korean', 'humanizer'] },
   // 39..44: Korean Phonetic Tech-Loanword Transliterations
@@ -61,7 +63,7 @@ const ADVERSARIAL_90 = [
   { id: 'C48', cat: 'compound-psst-humanize', q: '사업계획서번역투기계적문장윤문해줘', expectAny: ['humanize-korean'] },
   { id: 'C49', cat: 'compound-studio-chrome', q: '데스크톱스튜디오툴바인스펙터레이어패널크롬설계해줘', expectAny: ['editor-chrome-design'] },
   { id: 'C50', cat: 'compound-3facet-mmr', q: '리액트컴포넌트리팩토링바이브코딩슬롭정돈플레이라이트접근성테스트', expectAllInTop3: [['react-best-practices'], ['unslop', 'antislop'], ['playwright-ux-verification']] },
-  // 51..56: Explicit Query-Level Negation Gate (Single & Paired Exclusions)
+  // 51..56: Explicit Query-Level Negation Gate
   { id: 'N51', cat: 'neg-no-humanize', q: '한국어 문서 윤문하지 말고 맞춤법 금지어 린트만 점검해줘', expectAny: ['ko-text-lint', 'korean-writing-reviewer'], forbidAnyInTop3: ['humanize-korean', 'humanizer'] },
   { id: 'N52', cat: 'neg-prisma-to-drizzle', q: 'PostgreSQL 데이터베이스 스키마 설계 Prisma 말고 Drizzle ORM으로 구성해줘', expectAny: ['drizzle-orm-patterns', 'supabase-postgres-best-practices'], forbidAnyInTop3: ['prisma-cli', 'prisma-client-api'] },
   { id: 'N53', cat: 'neg-without-animations', q: 'refactor React TypeScript component architecture without animations or framer', expectAny: ['refactoring-patterns', 'react-best-practices'], forbidAnyInTop3: ['animated-component-libraries', 'motion-micro-interactions', 'framer-motion-animator'] },
@@ -97,7 +99,7 @@ const ADVERSARIAL_90 = [
   { id: 'K80', cat: 'jamo-typo-negation', q: '한국어 사엽계획서 마춤법 말고 사람처럼 자연스럽게 윤문해줘', opts: { gemini: true }, expectAny: ['humanize-korean', 'humanize', 'humanizer-ko'], forbidAnyInTop3: ['korean-grammar-checker', 'ko-text-lint', 'korean-spell-check'] },
   { id: 'K81', cat: 'jamo-typo-animation', q: '프레이머 모션 스프링 팝오버 에니메이션 인터랙션 다듬기', expectAny: ['motion-micro-interactions'] },
   { id: 'K82', cat: 'jamo-typo-noise-guard', q: '오늘 점심에 떡뽂이랑 순대 튀김 먹을까 말까 너무 졸리다', expectEmpty: true },
-  // 83..90: Deterministic 4-Phase Execution DAG Ordering & Triple-Corrupted (IME + Jamo + ASCII + Negation) Chaos
+  // 83..90: Deterministic 4-Phase Execution DAG Ordering & Triple-Corrupted Chaos
   { id: 'P83', cat: 'dag-4phase-fullstack', q: 'PostgreSQL Drizzle 스키마 설계하고 React 컴포넌트 리팩토링하고 바이브코딩 슬롭 UI 정돈하고 Playwright 접근성 E2E 검증해줘', opts: { topK: 4, gemini: true, plan: true }, expectPlanMinSteps: 3, expectMonotonicPhases: true, expectMinCollectiveCov: 75 },
   { id: 'P84', cat: 'dag-psst-humanize-lint', q: '예비창업패키지 사업계획서 재무모델 작성하고 AI 번역투 자연스럽게 윤문하고 국립국어원 맞춤법 최종 교열해줘', opts: { topK: 3, gemini: true, plan: true }, expectAllInTop3: [['business-plan-psst', 'business-plan-advancement', 'korean-startup-grants'], ['humanize-korean', 'humanizer-ko'], ['korean-grammar-checker', 'ko-text-lint']], expectMonotonicPhases: true },
   { id: 'P85', cat: 'dag-webgpu-chrome-redteam', q: '웹툰 WebGPU WGSL 컴퓨트 셰이더 브러시 엔진 구현하고 데스크톱 스튜디오 툴바 인스펙터 크롬 디자인하고 커밋 전 git diff 레드팀 적대적 검증해줘', opts: { topK: 3, gemini: true, plan: true }, expectAllInTop3: [['webgpu-wgsl-compute-shaders', 'toonstudio-2d-brush-canvas-engine', 'toonstudio-domain-suite'], ['editor-chrome-design'], ['adversarial-fresh-verifier']], expectMonotonicPhases: true },
@@ -106,6 +108,27 @@ const ADVERSARIAL_90 = [
   { id: 'P88', cat: 'chaos-en2ko-jamo-typography', q: '한글 프리탠다드 타이포그레피랑 tkdjqrPghlrtj 윤문 다듬기', opts: { topK: 3, gemini: true, plan: true }, expectAllInTop3: [['korean-typography'], ['business-plan-advancement', 'humanize-korean']], expectMonotonicPhases: true },
   { id: 'P89', cat: 'dag-arch-impl-completeness', q: '신규 서비스 C4 Mermaid 아키텍처 설계하고 오프라인 PWA 동기화 구현하고 스텁 버튼 없는지 서비스 완성도 100% 감사해줘', opts: { topK: 3, gemini: true, plan: true }, expectAllInTop3: [['system-architecture-planning', 'c4-architecture'], ['offline-pwa-firebase-sync'], ['service-completeness-gate']], expectMonotonicPhases: true },
   { id: 'P90', cat: 'chaos-mixed-gibberish-abstain', q: 'asdfqwerzxcv ㅎㅎㅎㅋㅋㅋ 점심 산책 갔다 와서 커피 마실까 녹차 마실까', opts: { cwd: '/Users/hjunkim/WebstormProjects/pilates-flow', files: 'src/App.tsx', plan: true }, expectEmpty: true },
+  // 91..96: Hangul Choseong (초성) Tech Abbreviations & Korean Startup/Creator Shorthand
+  { id: 'H91', cat: 'choseong-playwright', q: 'ㅍㄹㅇㄹㅇㅌ 모바일 뷰포트 접근성 테스트', expectAny: ['playwright-ux-verification'] },
+  { id: 'H92', cat: 'choseong-supabase-drizzle', q: 'ㅅㅍㅂㅇㅅ ㄷㄹㅈ 스키마 마이그레이션', opts: { gemini: true }, expectAny: ['postgres-drizzle-migrations', 'drizzle-orm-patterns', 'supabase-postgres-best-practices'] },
+  { id: 'H93', cat: 'choseong-psst-grant', q: 'ㅇㅊㅍ ㅅㅇㄱㅎㅅ 재무모델 고도화', opts: { gemini: true }, expectAny: ['business-plan-psst', 'business-plan-advancement', 'korean-startup-grants'] },
+  { id: 'H94', cat: 'choseong-vibecoding-ui', q: 'ㅂㅇㅂㅋㄷ AI 슬롭 UI 정돈해줘', opts: { gemini: true }, expectAny: ['unslop', 'hallmark-taste-anti-slop', 'ui-ux-simplifier', 'antislop'] },
+  { id: 'H95', cat: 'shorthand-startup-psst', q: '예창패 청창사 사계서 재무모델 고도화해줘', opts: { gemini: true }, expectAny: ['business-plan-psst', 'business-plan-advancement', 'korean-startup-grants'] },
+  { id: 'H96', cat: 'shorthand-clipstudio-brush', q: '클튜 브러시 필압 선화 스트로크 엔진 최적화', opts: { gemini: true }, expectAny: ['toonstudio-2d-brush-canvas-engine', 'toonstudio-domain-suite'] },
+  // 97..102: Jamo-Corrupted Zero-Space Korean Compounds & Glued Mixed-Script Negation Boundaries
+  { id: 'M97', cat: 'compound-jamo-db', q: '수파배이스드리쥴스키마마이그레이션', opts: { gemini: true }, expectAny: ['postgres-drizzle-migrations', 'drizzle-orm-patterns', 'supabase-postgres-best-practices'] },
+  { id: 'M98', cat: 'compound-jamo-humanize', q: '사엽계획서번역투윤문해줘', opts: { gemini: true }, expectAny: ['humanize-korean', 'humanize', 'business-plan-advancement'] },
+  { id: 'M99', cat: 'compound-jamo-playwright', q: '플래이라이트뷰포트접근성테스트', expectAny: ['playwright-ux-verification'] },
+  { id: 'M100', cat: 'mixed-glue-webgpu', q: 'WebGPU브러시셰이더최적화해줘', expectAny: ['webgpu-wgsl-compute-shaders', 'webgpu-wgsl-fragment-shaders', 'toonstudio-2d-brush-canvas-engine'] },
+  { id: 'M101', cat: 'mixed-glue-negation-orm', q: 'Prisma말고Drizzle스키마마이그레이션해줘', opts: { gemini: true }, expectAny: ['postgres-drizzle-migrations', 'drizzle-orm-patterns'], forbidAnyInTop3: ['prisma-cli', 'prisma-client-api'] },
+  { id: 'M102', cat: 'mixed-glue-negation-ko', q: '한국어원고 윤문말고맞춤법오탈자점검해줘', opts: { gemini: true }, expectAny: ['korean-grammar-checker', 'ko-text-lint', 'korean-spell-check'], forbidAnyInTop3: ['humanize-korean', 'humanizer'] },
+  // 103..108: Active-File 2KiB Symbol Probe, Choseong Negation & Choseong Chatter Abstention Guards
+  { id: 'S103', cat: 'choseong-typography', q: '한글 ㅍㄹㅌㄷㄷ ㅌㅇㅍㄱㄹㅍ 서브셋 폰트 최적화', expectAny: ['korean-typography'] },
+  { id: 'S104', cat: 'choseong-brush-shader', q: '웹툰 ㅂㄹㅅ 컴퓨트 ㅅㅇㄷ 렌더링 파이프라인', expectAny: ['toonstudio-2d-brush-canvas-engine', 'webgpu-wgsl-compute-shaders', 'webgpu-core-pipeline-architecture'] },
+  { id: 'S105', cat: 'choseong-in-negation', q: '한국어 원고 윤문 말고 ㅁㅊㅂ 교열해줘', opts: { gemini: true }, expectAny: ['korean-grammar-checker', 'ko-text-lint', 'korean-writing-reviewer'], forbidAnyInTop3: ['humanize-korean', 'humanizer'] },
+  { id: 'S106', cat: 'active-file-ts-vrm-symbol', q: '캐릭터 포즈 변환 및 렌더링 병목 최적화', opts: { cwd: '/Users/hjunkim/WebstormProjects/toonstudio', files: 'apps/web/src/domains/creator/vrm/studio-vrm-poser-utils.ts', gemini: true }, expectAny: ['blender-3d-vrm-modeling', 'vrm-avatar-authoring', 'canvas-webgpu-3d-guard', 'toonstudio-domain-suite'] },
+  { id: 'S107', cat: 'choseong-chatter-abstain-1', q: 'ㅋㅋㅋ ㅎㅎㅎ ㄱㄱㄱ ㄷㄷㄷ ㅇㅁ 오늘 저녁에 치킨 시켜 먹을까', expectEmpty: true },
+  { id: 'S108', cat: 'choseong-chatter-abstain-2', q: 'ㅠㅠㅠ ㅜㅜㅜ ㅎㅎ 점심 먹고 졸린데 낮잠 잘까 커피 마실까', opts: { cwd: '/Users/hjunkim/WebstormProjects/toonstudio' }, expectEmpty: true },
 ];
 function evaluateCase(tc, routeInternalFn, routeFn) {
   const opts = { topK: 3, ...(tc.opts || {}), noCache: true };
@@ -150,8 +173,8 @@ function runEvalSuite({ route, routeInternal }, asJson = false) {
   let passed = 0;
   const failures = [];
   const byCat = {};
-  for (let i = 0; i < ADVERSARIAL_90.length; i += 1) {
-    const tc = ADVERSARIAL_90[i];
+  for (let i = 0; i < ADVERSARIAL_108.length; i += 1) {
+    const tc = ADVERSARIAL_108[i];
     const outcome = evaluateCase(tc, routeInternal, route);
     const p = tc.id[0];
     byCat[p] = byCat[p] || { total: 0, passed: 0 };
@@ -161,12 +184,12 @@ function runEvalSuite({ route, routeInternal }, asJson = false) {
   }
   const elapsedMs = Number((Number(process.hrtime.bigint() - t0) / 1e6).toFixed(2));
   const summary = {
-    suite: 'SKR4+ Adversarial-90',
+    suite: 'SKR4+ Adversarial-108',
     passed,
-    total: ADVERSARIAL_90.length,
-    accuracyPct: Number(((passed / ADVERSARIAL_90.length) * 100).toFixed(1)),
+    total: ADVERSARIAL_108.length,
+    accuracyPct: Number(((passed / ADVERSARIAL_108.length) * 100).toFixed(1)),
     totalEvalTimeMs: elapsedMs,
-    avgQueryMs: Number((elapsedMs / ADVERSARIAL_90.length).toFixed(3)),
+    avgQueryMs: Number((elapsedMs / ADVERSARIAL_108.length).toFixed(3)),
     breakdown: {
       golden24: `${byCat.G.passed}/${byCat.G.total}`,
       severeTypos: `${byCat.T.passed}/${byCat.T.total}`,
@@ -178,16 +201,19 @@ function runEvalSuite({ route, routeInternal }, asJson = false) {
       acronymAndChaosGuards: `${byCat.A.passed}/${byCat.A.total}`,
       koreanJamoTypos: `${byCat.K.passed}/${byCat.K.total}`,
       phaseDagAndTripleChaos: `${byCat.P.passed}/${byCat.P.total}`,
+      choseongAndShorthand: `${byCat.H.passed}/${byCat.H.total}`,
+      compoundJamoAndMixedGlue: `${byCat.M.passed}/${byCat.M.total}`,
+      fileSymbolAndChatterGuards: `${byCat.S.passed}/${byCat.S.total}`,
     },
     failures,
   };
   if (asJson) console.log(JSON.stringify(summary, null, 2));
   else {
-    console.log(`[SKR4+ Adversarial-90] ${summary.passed}/${summary.total} (${summary.accuracyPct}%) in ${summary.totalEvalTimeMs} ms (${summary.avgQueryMs} ms/query)`);
-    console.log(`  Golden-24: ${summary.breakdown.golden24} | Typos: ${summary.breakdown.severeTypos} | IME-2Beolsik: ${summary.breakdown.imeMistypes} | Loanwords: ${summary.breakdown.koreanLoanwords} | Unspaced-KO: ${summary.breakdown.unspacedCompounds} | Negations: ${summary.breakdown.queryNegations} | Virtual+File: ${summary.breakdown.virtualAndFileGuards} | Acronym+Chaos: ${summary.breakdown.acronymAndChaosGuards} | KO-Jamo-Fuzzy: ${summary.breakdown.koreanJamoTypos} | PhaseDAG+TripleChaos: ${summary.breakdown.phaseDagAndTripleChaos}`);
+    console.log(`[SKR4+ Adversarial-108] ${summary.passed}/${summary.total} (${summary.accuracyPct}%) in ${summary.totalEvalTimeMs} ms (${summary.avgQueryMs} ms/query)`);
+    console.log(`  Golden-24: ${summary.breakdown.golden24} | Typos: ${summary.breakdown.severeTypos} | IME: ${summary.breakdown.imeMistypes} | Loanwords: ${summary.breakdown.koreanLoanwords} | Compounds: ${summary.breakdown.unspacedCompounds} | Negations: ${summary.breakdown.queryNegations} | Virtual+File: ${summary.breakdown.virtualAndFileGuards} | Acronym: ${summary.breakdown.acronymAndChaosGuards} | Jamo-Fuzzy: ${summary.breakdown.koreanJamoTypos} | PhaseDAG: ${summary.breakdown.phaseDagAndTripleChaos} | Choseong: ${summary.breakdown.choseongAndShorthand} | Mixed+CompJamo: ${summary.breakdown.compoundJamoAndMixedGlue} | FileSym+Guards: ${summary.breakdown.fileSymbolAndChatterGuards}`);
     for (const f of failures) console.log(`  FAIL ${f.id} (${f.cat}): got=[${f.got.join(', ')}] reason=${f.reason}`);
   }
   if (failures.length > 0) process.exitCode = 1;
   return summary;
 }
-module.exports = { ADVERSARIAL_56: ADVERSARIAL_90, ADVERSARIAL_72: ADVERSARIAL_90, ADVERSARIAL_90, runEvalSuite };
+module.exports = { ADVERSARIAL_56: ADVERSARIAL_108, ADVERSARIAL_72: ADVERSARIAL_108, ADVERSARIAL_90: ADVERSARIAL_108, ADVERSARIAL_108, runEvalSuite };

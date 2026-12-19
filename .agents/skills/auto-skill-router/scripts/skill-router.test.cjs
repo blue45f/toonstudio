@@ -174,3 +174,41 @@ test('recovers Korean sub-syllable Jamo typos and synthesizes a monotonic 4-phas
   assert.equal(parsed.executionPlan[2]?.folder, 'unslop-ui-polish');
   assert.equal(parsed.executionPlan[3]?.folder, 'playwright-ux-audit');
 });
+
+test('decodes Hangul Choseong, Jamo-corrupted compounds, mixed-script negations, and O_NOFOLLOW file symbol headers', (t) => {
+  const { matchKoreanChoseong, segmentKoreanCompoundRich } = require(path.join(__dirname, 'skill-router-nlp.cjs'));
+  assert.equal(matchKoreanChoseong('ㅍㄹㅇㄹㅇㅌ'), '플레이라이트');
+  assert.equal(matchKoreanChoseong('ㅅㅍㅂㅇㅅ'), '수파베이스');
+  assert.equal(matchKoreanChoseong('ㅋㅋㅋㅋ'), null);
+  const rich = segmentKoreanCompoundRich('수파배이스드리쥴스키마마이그레이션');
+  assert.deepEqual(
+    rich?.map((x) => x.word),
+    ['수파베이스', '드리즐', '스키마', '마이그레이션'],
+  );
+
+  const f = fixture(t);
+  f.add('drizzle-pg-engine', skill('drizzle-pg-engine', 'drizzle postgres schema migration sql'));
+  f.add('prisma-orm-legacy', skill('prisma-orm-legacy', 'prisma schema client migration'));
+  f.add('webgpu-compute-core', skill('webgpu-compute-core', 'webgpu wgsl compute shader pipeline'));
+  for (let i = 0; i < 10; i++) f.add(`filler-ext-${i}`, skill(`filler-ext-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 13);
+
+  const workDir = path.join(f.home, 'workspace');
+  fs.mkdirSync(workDir, { recursive: true });
+  const gpuTs = path.join(workDir, 'worker.ts');
+  fs.writeFileSync(gpuTs, 'export async function init() { return navigator.gpu.requestAdapter(); }\n');
+  const symTs = path.join(workDir, 'symlink-drizzle.ts');
+  const outsideTs = path.join(f.home, 'outside-drizzle.ts');
+  fs.writeFileSync(outsideTs, "import { pgTable } from 'drizzle-orm/pg-core';\n");
+  fs.symlinkSync(outsideTs, symTs);
+
+  const byHeader = f.routeJson('pipeline optimization', '--cwd', workDir, '--files', 'worker.ts');
+  assert.equal(byHeader[0]?.folder, 'webgpu-compute-core');
+
+  const symlinkIgnored = f.routeJson('pipeline optimization', '--cwd', workDir, '--files', 'symlink-drizzle.ts');
+  assert.equal(symlinkIgnored.some((r) => r.folder === 'drizzle-pg-engine'), false);
+
+  const gluedNeg = f.routeJson('Prisma말고Drizzle스키마마이그레이션해줘');
+  assert.equal(gluedNeg[0]?.folder, 'drizzle-pg-engine');
+  assert.equal(gluedNeg.some((r) => r.folder === 'prisma-orm-legacy'), false);
+});

@@ -1,12 +1,12 @@
 'use strict';
 /**
- * skill-router-context.cjs: Virtual Gemini Cloud Catalog Compiler, Cached Workspace/Git/File Signal Detector,
- * and Honest Uncached + Cached Microsecond Latency Benchmark Runner for SKR4+.
+ * skill-router-context.cjs: Inverted Mini-CSR Virtual Gemini Catalog Compiler,
+ * Mtime-Cached 2KiB Active-File Content Import Probe, and Honest Uncached + Cached Microsecond Benchmark.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  GEMINI_VIRTUAL_CATALOG, BRAND_NAMESPACES, STACK_RULES, FILE_EXT_SIGNALS, STOP_WORDS,
+  GEMINI_VIRTUAL_CATALOG, BRAND_NAMESPACES, STACK_RULES, FILE_EXT_SIGNALS, FILE_CONTENT_SIGNALS, STOP_WORDS,
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
 const { hash64, tokenizeDocumentZone } = require(path.join(__dirname, 'skill-router-nlp.cjs'));
 function canReadFile(f) { try { fs.accessSync(f, fs.constants.R_OK); return fs.statSync(f).isFile(); } catch { return false; } }
@@ -15,6 +15,7 @@ function compileVirtualCatalog(idx, decodeFolderTupleFast, lookupTermFast) {
   const onDisk = new Set();
   for (let i = 0; i < idx.N; i += 1) onDisk.add(decodeFolderTupleFast(idx, i)[0]);
   const vList = [];
+  const termPostings = new Map();
   for (let i = 0; i < GEMINI_VIRTUAL_CATALOG.length; i += 1) {
     const [name, posDesc, negDesc] = GEMINI_VIRTUAL_CATALOG[i];
     if (onDisk.has(name)) continue;
@@ -31,7 +32,8 @@ function compileVirtualCatalog(idx, decodeFolderTupleFast, lookupTermFast) {
       let tfScore = 0;
       if (inA > 0) tfScore += 3.05 * ((inA * 2.3) / (inA + 0.91) + 0.30);
       if (inB > 0) tfScore += 2.05 * ((inB * 2.3) / (inB + 1.30) + 0.30);
-      weights.set(tok, tfScore * (0.35 + idf * 0.82));
+      const w = tfScore * (0.35 + idf * 0.82);
+      weights.set(tok, w);
       if (idf >= 2.1) {
         const bit = hi & 63;
         if (bit < 32) sLo |= (1 << bit); else sHi |= (1 << (bit - 32));
@@ -52,11 +54,18 @@ function compileVirtualCatalog(idx, decodeFolderTupleFast, lookupTermFast) {
     }
     const comb = (name + ' ' + posDesc).toLowerCase();
     for (let s = 0; s < STACK_RULES.length; s += 1) if (STACK_RULES[s][2].test(comb)) flags |= STACK_RULES[s][1];
+    const vIdx = vList.length;
     vList.push({
       name, fLow, cPref: fLow.split('-')[0], description: posDesc.slice(0, 150),
       weights, flags: flags >>> 0, sigLo: sLo >>> 0, sigHi: sHi >>> 0,
     });
+    for (const [tok, w] of weights.entries()) {
+      let arr = termPostings.get(tok);
+      if (!arr) { arr = []; termPostings.set(tok, arr); }
+      arr.push(vIdx, w);
+    }
   }
+  vList.termPostings = termPostings;
   idx.virtualCatalog = vList;
   return vList;
 }
@@ -111,6 +120,38 @@ function probeCwdCached(cwd) {
   cwdSignalCache.set(cwd, entry);
   return entry;
 }
+const filePeekBuf = Buffer.allocUnsafe(2048);
+const fileSignalCache = new Map();
+function probeActiveFileHeader(absPath) {
+  let fd = -1;
+  try {
+    const st = fs.lstatSync(absPath);
+    if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || st.size === 0) return null;
+    const hit = fileSignalCache.get(absPath);
+    if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit;
+    fd = fs.openSync(absPath, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+    const bytes = fs.readSync(fd, filePeekBuf, 0, Math.min(2048, st.size), 0);
+    fs.closeSync(fd);
+    fd = -1;
+    const sample = filePeekBuf.toString('utf8', 0, bytes);
+    const sigs = [];
+    let stackMask = 0;
+    for (let i = 0; i < FILE_CONTENT_SIGNALS.length; i += 1) {
+      const [rx, tokens, bit] = FILE_CONTENT_SIGNALS[i];
+      if (rx.test(sample)) {
+        stackMask |= bit;
+        for (let t = 0; t < tokens.length; t += 1) sigs.push(tokens[t]);
+      }
+    }
+    const entry = { mtimeMs: st.mtimeMs, size: st.size, sigs, stackMask };
+    if (fileSignalCache.size > 256) fileSignalCache.clear();
+    fileSignalCache.set(absPath, entry);
+    return entry;
+  } catch {
+    if (fd >= 0) { try { fs.closeSync(fd); } catch {} }
+    return null;
+  }
+}
 function detectWorkspaceSignals(cwd, filesOpt) {
   if (!cwd && !filesOpt) return { brandMask: 0, stackMask: 0, contextTokens: null };
   const base = probeCwdCached(cwd);
@@ -120,7 +161,7 @@ function detectWorkspaceSignals(cwd, filesOpt) {
   for (let i = 0; i < base.branchTokens.length; i += 1) contextTokenMap.set(base.branchTokens[i][0], base.branchTokens[i][1]);
   if (filesOpt) {
     const fileList = Array.isArray(filesOpt) ? filesOpt : String(filesOpt).split(',').map((s) => s.trim()).filter(Boolean);
-    for (let i = 0; i < fileList.length; i += 1) {
+    for (let i = 0; i < Math.min(8, fileList.length); i += 1) {
       const f = fileList[i];
       for (let r = 0; r < FILE_EXT_SIGNALS.length; r += 1) {
         const [rx, sigs] = FILE_EXT_SIGNALS[r];
@@ -128,6 +169,19 @@ function detectWorkspaceSignals(cwd, filesOpt) {
           for (let s = 0; s < sigs.length; s += 1) if ((contextTokenMap.get(sigs[s]) || 0) < 0.54) contextTokenMap.set(sigs[s], 0.54);
           const joined = sigs.join(' ');
           for (let k = 0; k < STACK_RULES.length; k += 1) if (STACK_RULES[k][2].test(joined)) stackMask |= STACK_RULES[k][1];
+        }
+      }
+      if (/\.[cm]?[jt]sx?$/i.test(f)) {
+        const absPath = path.isAbsolute(f) ? f : (cwd ? path.resolve(cwd, f) : null);
+        if (absPath) {
+          const probed = probeActiveFileHeader(absPath);
+          if (probed && probed.sigs.length > 0) {
+            stackMask |= probed.stackMask;
+            for (let s = 0; s < probed.sigs.length; s += 1) {
+              const tok = probed.sigs[s];
+              if ((contextTokenMap.get(tok) || 0) < 0.58) contextTokenMap.set(tok, 0.58);
+            }
+          }
         }
       }
     }
@@ -163,12 +217,12 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     'ㅔㅣ묮갸홋 모바일 뷰포트 접근성 테스트',
     '예비창업패키지 tkdjqrPghlrtj PSST 고도화',
   ];
-  const jamoTypoQueries = [
-    '예비창업패키지 사엽계획서 PSST 재무모델 고도화',
-    '한국어 원고 마춤법 오탈자 교열 점검',
-    '웹툰 브러쉬 웹지피우 컴퓨트 쉐이더 최적화',
+  const jamoAndChoseongQueries = [
+    'ㅇㅊㅍ 사엽계획서 PSST 재무모델 고도화',
+    'ㅍㄹㅇㄹㅇㅌ 접근성 E2E 테스트',
+    '수파배이스드리쥴스키마마이그레이션',
   ];
-  for (const q of [...exactQueries, ...fuzzyQueries, ...imeQueries, ...jamoTypoQueries]) route(q, { topK: 3, noCache: true });
+  for (const q of [...exactQueries, ...fuzzyQueries, ...imeQueries, ...jamoAndChoseongQueries]) route(q, { topK: 3, noCache: true });
   const measure = (queries, iters, noCache) => {
     const samples = [];
     for (let iter = 0; iter < iters; iter += 1) {
@@ -186,7 +240,7 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     };
   };
   console.log(JSON.stringify({
-    engine: 'skill-router SKR4+ (O(1) Open-Addressed CSR + Zero-Syscall Arena + 2-Beolsik IME + Hangul Jamo-Fuzzy + Phase-DAG MMR)',
+    engine: 'skill-router SKR4+ (O(1) Hash CSR + 31-Bit Sparse Bitset Arena + Choseong/2-Beolsik/Jamo-Fuzzy + Phase-DAG MMR)',
     indexedSkills: idx.N,
     virtualGeminiSkills: idx.virtualCatalog ? idx.virtualCatalog.length : 0,
     indexedTerms: idx.T,
@@ -197,7 +251,7 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     uncachedExactRouteLatencyUs: measure(exactQueries, 150, true),
     uncachedFuzzyTypoRouteLatencyUs: measure(fuzzyQueries, 100, true),
     uncachedImeMistypeRouteLatencyUs: measure(imeQueries, 100, true),
-    uncachedKoreanJamoTypoRouteLatencyUs: measure(jamoTypoQueries, 100, true),
+    uncachedKoreanJamoAndChoseongLatencyUs: measure(jamoAndChoseongQueries, 100, true),
     cachedHotLoopLatencyUs: measure(exactQueries, 150, false),
   }, null, 2));
 }

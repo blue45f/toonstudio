@@ -674,4 +674,14 @@ test("21. studio.skills.route가 SKR4+ 무공백 복합어·오탈자·부정 �
   assert.ok(jamoDagRes.skills[0].fuzzyRecovered.includes("브러쉬->브러시"));
   assert.ok(jamoDagRes.skills[0].fuzzyRecovered.includes("쉐이더->셰이더"));
   assert.equal(JSON.stringify(jamoDagRes).includes("/Users/"), false);
+
+  const choseongRes = callTool(engine, 7, "studio.skills.route", {
+    query: "Prisma말고Drizzle스키마 설계하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증",
+    topK: 3,
+    includePlan: true,
+  });
+  assert.equal(choseongRes.ok, true);
+  const choseongNames = choseongRes.skills.map((s) => s.name);
+  assert.equal(choseongNames.includes("prisma-cli"), false);
+  assert.ok(choseongNames.includes("playwright-ux-verification"));
 });
