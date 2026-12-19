@@ -135,3 +135,42 @@ test('recovers bidirectional 2-Beolsik Hangul <-> QWERTY IME mistypes and query 
   assert.equal(imeNegHit[0]?.folder, 'korean-grammar-lint');
   assert.equal(imeNegHit.some((r) => r.folder === 'korean-prose-humanizer'), false);
 });
+
+test('recovers Korean sub-syllable Jamo typos and synthesizes a monotonic 4-phase Execution DAG', (t) => {
+  const { decomposeHangulToJamo } = require(path.join(__dirname, 'skill-router-ime.cjs'));
+  const { matchKoreanJamoFuzzy } = require(path.join(__dirname, 'skill-router-nlp.cjs'));
+  assert.equal(decomposeHangulToJamo('브러쉬'), 'ㅂㅡㄹㅓㅅㅜㅣ');
+  assert.equal(matchKoreanJamoFuzzy('사엽계획서')?.word, '사업계획서');
+  assert.equal(matchKoreanJamoFuzzy('브러쉬')?.word, '브러시');
+  assert.equal(matchKoreanJamoFuzzy('쉐이더')?.word, '셰이더');
+  assert.equal(matchKoreanJamoFuzzy('마춤법')?.word, '맞춤법');
+  assert.equal(matchKoreanJamoFuzzy('플래이라이트')?.word, '플레이라이트');
+
+  const f = fixture(t);
+  f.add('postgres-drizzle-schema', skill('postgres-drizzle-schema', 'postgresql drizzle schema migration sql'));
+  f.add('webgpu-brush-core', skill('webgpu-brush-core', 'webgpu wgsl compute shader brush rendering'));
+  f.add('unslop-ui-polish', skill('unslop-ui-polish', 'unslop vibecoded ui typography polish'));
+  f.add('playwright-ux-audit', skill('playwright-ux-audit', 'playwright e2e accessibility audit verification'));
+  for (let i = 0; i < 12; i++) f.add(`filler-dag-${i}`, skill(`filler-dag-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 16);
+
+  const planRes = f.command(
+    'plan',
+    '수파배이스 드리쥴 스키마 설계하고 웹지피우 브러쉬 쉐이더 구현하고 바이브코딩 슬롭 정돈하고 플래이라이트 접근성 테스트 검증',
+    '--top',
+    '4',
+    '--json',
+  );
+  assert.equal(planRes.status, 0, planRes.stderr);
+  const parsed = JSON.parse(planRes.stdout);
+  assert.ok(parsed.collectiveCoveragePct >= 75);
+  assert.equal(parsed.executionPlan.length, 4);
+  assert.deepEqual(
+    parsed.executionPlan.map((step) => step.phaseOrder),
+    [1, 2, 3, 4],
+  );
+  assert.equal(parsed.executionPlan[0]?.folder, 'postgres-drizzle-schema');
+  assert.equal(parsed.executionPlan[1]?.folder, 'webgpu-brush-core');
+  assert.equal(parsed.executionPlan[2]?.folder, 'unslop-ui-polish');
+  assert.equal(parsed.executionPlan[3]?.folder, 'playwright-ux-audit');
+});

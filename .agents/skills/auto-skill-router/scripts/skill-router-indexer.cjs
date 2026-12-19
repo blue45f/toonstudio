@@ -63,44 +63,45 @@ function extractTrigrams(word) {
 }
 const headerPeekBuf = Buffer.allocUnsafe(64);
 const trailerPeekBuf = Buffer.allocUnsafe(2);
-function computeDirectoryDigest(skillsDir) {
+function computeDirectoryDigest(skillsDir, onlyDigest = false) {
   let dirents;
   try {
-    dirents = fs.readdirSync(skillsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    dirents = fs.readdirSync(skillsDir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : (a.name > b.name ? 1 : 0)));
   } catch {
     return { digest64: 0n, digestHex: '0000000000000000', validItems: [] };
   }
   let h = 0xcbf29ce484222325n;
   const prime = 0x100000001b3n;
   const mask = 0xffffffffffffffffn;
-  const validItems = [];
+  const validItems = onlyDigest ? null : [];
+  let validCount = 0;
   for (let i = 0; i < dirents.length; i += 1) {
     const d = dirents[i];
     if (!d.name || d.name.startsWith('.') || !d.isDirectory() || d.isSymbolicLink()) continue;
-    const skillDir = path.join(skillsDir, d.name);
-    const skillFile = path.join(skillDir, 'SKILL.md');
-    let dirStat;
+    const skillFile = `${skillsDir}/${d.name}/SKILL.md`;
     let st;
     try {
-      dirStat = fs.lstatSync(skillDir);
       st = fs.lstatSync(skillFile, { bigint: true });
     } catch { continue; }
-    if (!dirStat.isDirectory() || dirStat.isSymbolicLink() || !st.isFile() || st.isSymbolicLink() || st.nlink !== 1n || (st.mode & 0o022n) !== 0n) continue;
+    if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1n || (st.mode & 0o022n) !== 0n) continue;
     for (let c = 0; c < d.name.length; c += 1) {
       h = ((h ^ BigInt(d.name.charCodeAt(c))) * prime) & mask;
     }
     h = ((h ^ (st.size & mask)) * prime) & mask;
     h = ((h ^ (st.mtimeNs & mask)) * prime) & mask;
-    validItems.push({
-      folder: d.name,
-      skillFile,
-      mtimeTag: Number(st.mtimeNs & 0x1fffffffffffffn),
-      size: Number(st.size),
-    });
+    validCount += 1;
+    if (!onlyDigest) {
+      validItems.push({
+        folder: d.name,
+        skillFile,
+        mtimeTag: Number(st.mtimeNs & 0x1fffffffffffffn),
+        size: Number(st.size),
+      });
+    }
   }
-  h = ((h ^ (BigInt(validItems.length) << 32n)) * prime) & mask;
+  h = ((h ^ (BigInt(validCount) << 32n)) * prime) & mask;
   if (h === 0n) h = 1n;
-  return { digest64: h, digestHex: h.toString(16).padStart(16, '0'), validItems };
+  return { digest64: h, digestHex: h.toString(16).padStart(16, '0'), validItems: validItems || [] };
 }
 function cacheHeaderIsValid(cachePath, expectedDigestHex) {
   if (!cachePath || !expectedDigestHex) return false;

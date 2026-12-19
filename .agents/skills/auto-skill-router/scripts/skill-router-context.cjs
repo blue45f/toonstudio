@@ -1,7 +1,7 @@
 'use strict';
 /**
  * skill-router-context.cjs: Virtual Gemini Cloud Catalog Compiler, Cached Workspace/Git/File Signal Detector,
- * and Deterministic Microsecond Latency Benchmark Runner for SKR4+.
+ * and Honest Uncached + Cached Microsecond Latency Benchmark Runner for SKR4+.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,10 +10,10 @@ const {
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
 const { hash64, tokenizeDocumentZone } = require(path.join(__dirname, 'skill-router-nlp.cjs'));
 function canReadFile(f) { try { fs.accessSync(f, fs.constants.R_OK); return fs.statSync(f).isFile(); } catch { return false; } }
-function compileVirtualCatalog(idx, decodeFolderFast, binarySearchTerm) {
+function compileVirtualCatalog(idx, decodeFolderTupleFast, lookupTermFast) {
   if (idx.virtualCatalog) return idx.virtualCatalog;
   const onDisk = new Set();
-  for (let i = 0; i < idx.N; i += 1) onDisk.add(decodeFolderFast(idx, i));
+  for (let i = 0; i < idx.N; i += 1) onDisk.add(decodeFolderTupleFast(idx, i)[0]);
   const vList = [];
   for (let i = 0; i < GEMINI_VIRTUAL_CATALOG.length; i += 1) {
     const [name, posDesc, negDesc] = GEMINI_VIRTUAL_CATALOG[i];
@@ -22,14 +22,12 @@ function compileVirtualCatalog(idx, decodeFolderFast, binarySearchTerm) {
     const zB = tokenizeDocumentZone(posDesc, true);
     const zN = tokenizeDocumentZone(negDesc || '', false);
     const weights = new Map();
-    let sLo = 0;
-    let sHi = 0;
+    let sLo = 0, sHi = 0;
     for (const tok of new Set([...zA.keys(), ...zB.keys()])) {
       const [hi, lo] = hash64(tok);
-      const tIdx = binarySearchTerm(idx, hi, lo);
+      const tIdx = lookupTermFast(idx, hi, lo);
       const idf = tIdx >= 0 ? idx.termIdfQ[tIdx] / 1000 : 5.4;
-      const inA = zA.get(tok) || 0;
-      const inB = zB.get(tok) || 0;
+      const inA = zA.get(tok) || 0, inB = zB.get(tok) || 0;
       let tfScore = 0;
       if (inA > 0) tfScore += 3.05 * ((inA * 2.3) / (inA + 0.91) + 0.30);
       if (inB > 0) tfScore += 2.05 * ((inB * 2.3) / (inB + 1.30) + 0.30);
@@ -42,7 +40,7 @@ function compileVirtualCatalog(idx, decodeFolderFast, binarySearchTerm) {
     for (const [tok, negTf] of zN.entries()) {
       if (weights.has(tok) || tok.includes('_')) continue;
       const [hi, lo] = hash64(tok);
-      const tIdx = binarySearchTerm(idx, hi, lo);
+      const tIdx = lookupTermFast(idx, hi, lo);
       const idf = tIdx >= 0 ? idx.termIdfQ[tIdx] / 1000 : 4.2;
       weights.set(tok, -(1.6 + Math.min(1.5, negTf * 0.4)) * idf);
     }
@@ -54,7 +52,10 @@ function compileVirtualCatalog(idx, decodeFolderFast, binarySearchTerm) {
     }
     const comb = (name + ' ' + posDesc).toLowerCase();
     for (let s = 0; s < STACK_RULES.length; s += 1) if (STACK_RULES[s][2].test(comb)) flags |= STACK_RULES[s][1];
-    vList.push({ name, description: posDesc.slice(0, 150), weights, flags: flags >>> 0, sigLo: sLo >>> 0, sigHi: sHi >>> 0 });
+    vList.push({
+      name, fLow, cPref: fLow.split('-')[0], description: posDesc.slice(0, 150),
+      weights, flags: flags >>> 0, sigLo: sLo >>> 0, sigHi: sHi >>> 0,
+    });
   }
   idx.virtualCatalog = vList;
   return vList;
@@ -65,8 +66,7 @@ function probeCwdCached(cwd) {
   const now = Date.now();
   const hit = cwdSignalCache.get(cwd);
   if (hit && now - hit.ts < 3000) return hit;
-  let brandMask = 0;
-  let stackMask = 0;
+  let brandMask = 0, stackMask = 0;
   const branchTokens = [];
   const cwdLow = cwd.toLowerCase();
   for (let i = 0; i < BRAND_NAMESPACES.length; i += 1) {
@@ -78,8 +78,7 @@ function probeCwdCached(cwd) {
   if (segs.some((s) => s === 'shaders' || s === 'wgsl' || s === 'gpu')) stackMask |= (1 << 11);
   if (segs.some((s) => s === 'e2e' || s === 'playwright')) stackMask |= (1 << 14);
   if (segs.some((s) => s === 'drizzle' || s === 'migrations')) stackMask |= (1 << 13);
-  let dir = cwd;
-  let readGitHead = false;
+  let dir = cwd, readGitHead = false;
   for (let depth = 0; depth < 4 && dir && dir !== '/'; depth += 1) {
     try {
       if (canReadFile(path.join(dir, 'Cargo.toml'))) stackMask |= (1 << 10);
@@ -113,13 +112,12 @@ function probeCwdCached(cwd) {
   return entry;
 }
 function detectWorkspaceSignals(cwd, filesOpt) {
+  if (!cwd && !filesOpt) return { brandMask: 0, stackMask: 0, contextTokens: null };
   const base = probeCwdCached(cwd);
   let stackMask = base.stackMask;
+  if (!filesOpt && base.branchTokens.length === 0) return { brandMask: base.brandMask, stackMask, contextTokens: null };
   const contextTokenMap = new Map();
-  for (let i = 0; i < base.branchTokens.length; i += 1) {
-    const [tok, w] = base.branchTokens[i];
-    contextTokenMap.set(tok, w);
-  }
+  for (let i = 0; i < base.branchTokens.length; i += 1) contextTokenMap.set(base.branchTokens[i][0], base.branchTokens[i][1]);
   if (filesOpt) {
     const fileList = Array.isArray(filesOpt) ? filesOpt : String(filesOpt).split(',').map((s) => s.trim()).filter(Boolean);
     for (let i = 0; i < fileList.length; i += 1) {
@@ -134,20 +132,20 @@ function detectWorkspaceSignals(cwd, filesOpt) {
       }
     }
   }
-  return { brandMask: base.brandMask, stackMask, contextTokens: Array.from(contextTokenMap.entries()) };
+  return { brandMask: base.brandMask, stackMask, contextTokens: contextTokenMap.size > 0 ? Array.from(contextTokenMap.entries()) : null };
 }
 function detectQueryBrandMask(queryLow) {
   let mask = 0;
   for (let i = 0; i < BRAND_NAMESPACES.length; i += 1) {
     const [, bit, triggers] = BRAND_NAMESPACES[i];
-    if (triggers.some((t) => queryLow.includes(t))) mask |= bit;
+    for (let j = 0; j < triggers.length; j += 1) if (queryLow.includes(triggers[j])) { mask |= bit; break; }
   }
   return mask;
 }
-function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderFast, route }) {
+function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFast, route }) {
   const idx = loadBinaryIndex();
   compileVirtual(idx);
-  for (let i = 0; i < idx.N; i += 1) decodeFolderFast(idx, i);
+  for (let i = 0; i < idx.N; i += 1) decodeFolderTupleFast(idx, i);
   const exactQueries = [
     '브러시를 웹어셈블리랑 WebGPU 컴퓨트 셰이더로 극한까지 고도화해줘',
     '예비창업패키지 사업계획서 PSST 양식이랑 TAM SAM SOM 재무모델 고도화해줘',
@@ -165,13 +163,18 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderFast, ro
     'ㅔㅣ묮갸홋 모바일 뷰포트 접근성 테스트',
     '예비창업패키지 tkdjqrPghlrtj PSST 고도화',
   ];
-  for (const q of [...exactQueries, ...fuzzyQueries, ...imeQueries]) route(q, { topK: 3 });
-  const measure = (queries, iters) => {
+  const jamoTypoQueries = [
+    '예비창업패키지 사엽계획서 PSST 재무모델 고도화',
+    '한국어 원고 마춤법 오탈자 교열 점검',
+    '웹툰 브러쉬 웹지피우 컴퓨트 쉐이더 최적화',
+  ];
+  for (const q of [...exactQueries, ...fuzzyQueries, ...imeQueries, ...jamoTypoQueries]) route(q, { topK: 3, noCache: true });
+  const measure = (queries, iters, noCache) => {
     const samples = [];
     for (let iter = 0; iter < iters; iter += 1) {
       for (const q of queries) {
         const t0 = process.hrtime.bigint();
-        route(q, { topK: 3 });
+        route(q, { topK: 3, noCache });
         samples.push(Number(process.hrtime.bigint() - t0) / 1000);
       }
     }
@@ -183,7 +186,7 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderFast, ro
     };
   };
   console.log(JSON.stringify({
-    engine: 'skill-router SKR4+ (Zero-Alloc SoA + Nanosecond Digest + 2-Beolsik IME Transducer + Trigram Fuzzy CSR + Negation Gate + Hybrid MMR)',
+    engine: 'skill-router SKR4+ (O(1) Open-Addressed CSR + Zero-Syscall Arena + 2-Beolsik IME + Hangul Jamo-Fuzzy + Phase-DAG MMR)',
     indexedSkills: idx.N,
     virtualGeminiSkills: idx.virtualCatalog ? idx.virtualCatalog.length : 0,
     indexedTerms: idx.T,
@@ -191,9 +194,11 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderFast, ro
     fuzzyVocabTerms: idx.V,
     uniqueTrigrams: idx.G,
     binaryBytes: idx.buf.length,
-    exactRouteLatencyUs: measure(exactQueries, 120),
-    fuzzyTypoRouteLatencyUs: measure(fuzzyQueries, 80),
-    imeMistypeRouteLatencyUs: measure(imeQueries, 80),
+    uncachedExactRouteLatencyUs: measure(exactQueries, 150, true),
+    uncachedFuzzyTypoRouteLatencyUs: measure(fuzzyQueries, 100, true),
+    uncachedImeMistypeRouteLatencyUs: measure(imeQueries, 100, true),
+    uncachedKoreanJamoTypoRouteLatencyUs: measure(jamoTypoQueries, 100, true),
+    cachedHotLoopLatencyUs: measure(exactQueries, 150, false),
   }, null, 2));
 }
 module.exports = { compileVirtualCatalog, detectWorkspaceSignals, detectQueryBrandMask, runBuiltInBench };

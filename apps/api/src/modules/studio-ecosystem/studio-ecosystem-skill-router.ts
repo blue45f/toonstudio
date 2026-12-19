@@ -12,6 +12,7 @@ export interface StudioSkillRouteInput {
   readonly topK?: number;
   readonly files?: string;
   readonly includeVirtual?: boolean;
+  readonly includePlan?: boolean;
   readonly capsule?: boolean;
 }
 
@@ -31,12 +32,27 @@ export interface StudioRoutedSkillItem {
   readonly virtual?: boolean;
 }
 
+export interface StudioSkillExecutionStep {
+  readonly step: number;
+  readonly phaseOrder: number;
+  readonly phaseId: string;
+  readonly phaseKo: string;
+  readonly skill: string;
+  readonly folder: string;
+  readonly confidence: number;
+  readonly activation: string;
+  readonly targetFacets: readonly string[];
+}
+
 export interface StudioSkillRouteOutput {
   readonly engine: string;
   readonly routeUs: number;
   readonly inputRedacted: boolean;
   readonly totalMatched: number;
+  readonly collectiveCoveragePct: number;
+  readonly uncoveredFacets: readonly string[];
   readonly skills: readonly StudioRoutedSkillItem[];
+  readonly executionPlan?: readonly StudioSkillExecutionStep[];
   readonly virtualHints?: readonly {
     readonly name: string;
     readonly score: number;
@@ -61,6 +77,18 @@ interface RawRouterItem {
   readonly virtual?: boolean;
 }
 
+interface RawExecutionStep {
+  readonly step: number;
+  readonly phaseOrder: number;
+  readonly phaseId: string;
+  readonly phaseKo: string;
+  readonly skill: string;
+  readonly folder: string;
+  readonly confidence: number;
+  readonly activation: string;
+  readonly targetFacets: readonly string[];
+}
+
 interface RawRouterModule {
   routeInternal(
     query: string,
@@ -70,10 +98,14 @@ interface RawRouterModule {
       readonly files: string | null;
       readonly gemini: boolean;
       readonly wantVirtualHints: boolean;
+      readonly plan: boolean;
       readonly capsule: boolean;
     },
   ): {
     readonly results: readonly RawRouterItem[];
+    readonly collectiveCoveragePct?: number;
+    readonly uncoveredFacets?: readonly string[];
+    readonly executionPlan?: readonly RawExecutionStep[];
     readonly virtualHints: readonly {
       readonly name: string;
       readonly score: number;
@@ -137,16 +169,24 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
   const rawFiles = optionalText(input?.files, "작업 파일 경로", 400);
   const cleanFiles = rawFiles ? redactText(rawFiles) : null;
   const includeVirtual = optionalBoolean(input?.includeVirtual, "가상 스킬 포함 여부") ?? true;
+  const includePlan = optionalBoolean(input?.includePlan, "실행 DAG 포함 여부") ?? true;
   const capsule = optionalBoolean(input?.capsule, "캡슐 요약 포함 여부") ?? false;
 
   const { repoRoot, mod } = loadRouter();
   const t0 = process.hrtime.bigint();
-  const { results, virtualHints } = mod.routeInternal(cleanQuery, {
+  const {
+    results,
+    virtualHints,
+    collectiveCoveragePct,
+    uncoveredFacets,
+    executionPlan,
+  } = mod.routeInternal(cleanQuery, {
     topK,
     cwd: repoRoot,
     files: cleanFiles,
     gemini: includeVirtual,
     wantVirtualHints: !includeVirtual,
+    plan: includePlan,
     capsule,
   });
   const routeUs = Number((Number(process.hrtime.bigint() - t0) / 1000).toFixed(1));
@@ -167,12 +207,29 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     ...(item.virtual ? { virtual: true } : {}),
   }));
 
+  const sanitizedPlan: StudioSkillExecutionStep[] | undefined = includePlan
+    ? (executionPlan ?? []).map((step) => ({
+        step: step.step,
+        phaseOrder: step.phaseOrder,
+        phaseId: step.phaseId,
+        phaseKo: step.phaseKo,
+        skill: step.skill,
+        folder: step.folder,
+        confidence: step.confidence,
+        activation: redactText(step.activation),
+        targetFacets: step.targetFacets.map((f) => redactText(f)),
+      }))
+    : undefined;
+
   return {
-    engine: "SKR4+ Zero-Alloc SoA CSR",
+    engine: "SKR4+ O(1) Hash CSR + Phase-DAG",
     routeUs,
     inputRedacted,
     totalMatched: skills.length,
+    collectiveCoveragePct: collectiveCoveragePct ?? 0,
+    uncoveredFacets: (uncoveredFacets ?? []).map((f) => redactText(f)),
     skills,
+    ...(sanitizedPlan !== undefined ? { executionPlan: sanitizedPlan } : {}),
     ...(virtualHints.length > 0 ? { virtualHints } : {}),
   };
 }

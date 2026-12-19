@@ -90,9 +90,9 @@ const KO_CONCEPT_MAP = (
   '린트:lint,ko_text_lint,vale,kiwi|금지어:lint,vale,ko_text_lint|점검:lint,check,verify,audit|' +
   '맞춤법:lint,kiwi,vale,grammar,spelling|띄어쓰기:spacing,kiwi,lint|교열:lint,reviewer,proofread,vale|문장:writing,sentence,reviewer|' +
   '호응:writing,reviewer,grammar|원고:writing,draft,reviewer,lint|어색한:writing,reviewer,awkward|' +
-  '타이포그래피:typography,hangul,typeset|타이포:typography,hangul,typeset|자간:spacing,letter,leading,rhythm,typography|' +
+  '타이포그래피:typography,korean_typography,hangul,typeset|타이포:typography,korean_typography,hangul,typeset|자간:spacing,letter,leading,rhythm,typography|' +
   '줄바꿈:keep_all,keep,breaking,line|서브셋:subset,pyftsubset,unicode_range,dynamic|폰트:font,face,pairing,pretendard|' +
-  '프리텐다드:pretendard,font,hangul|한글:hangul,korean|한국어:korean,ko,hangul|' +
+  '프리텐다드:pretendard,korean_typography,hangul|한글:hangul,korean|한국어:korean,ko,hangul|' +
   '시선:angles,angle,contrarian,perspectives|비틀:contrarian,orthogonal,remix,angles|직교:orthogonal,angles|각도:angles,angle,lens,lenses|' +
   '소재:ideas,idea,hook,story|콘텐츠:content,channel,storyboards,drafts|리믹스:remix,repurpose,fresh|멀티유즈:channel,drafts,storyboards|' +
   '스토리보드:storyboards,storyboard,cut|미팅:meeting,meetings|회의:meeting,meetings,negotiations,board|' +

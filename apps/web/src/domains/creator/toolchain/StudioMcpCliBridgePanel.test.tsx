@@ -22,12 +22,14 @@ describe("StudioMcpCliBridgePanel", () => {
     expect(screen.getByText(/"TOONSTUDIO_ZERO_BILL_GUARD": "1"/u)).toBeTruthy();
   });
 
-  it("studio.skills.route 선택 시 CLI 명령을 갱신하고 SKR4+ 실시간 라우팅 결과를 표시한다", async () => {
+  it("studio.skills.route 선택 시 CLI 명령을 갱신하고 SKR4+ 4단계 실행 DAG 카드와 JSON 결과를 함께 표시한다", async () => {
     vi.spyOn(studioEcosystemClient, "routeSkills").mockResolvedValueOnce({
-      engine: "SKR4+ Zero-Alloc SoA CSR",
-      routeUs: 112.4,
+      engine: "SKR4+ O(1) Hash CSR + Phase-DAG",
+      routeUs: 44.2,
       inputRedacted: false,
-      totalMatched: 1,
+      totalMatched: 2,
+      collectiveCoveragePct: 100,
+      uncoveredFacets: [],
       skills: [
         {
           name: "toonstudio-domain-suite",
@@ -35,12 +37,49 @@ describe("StudioMcpCliBridgePanel", () => {
           score: 98.4,
           mmrScore: 98.4,
           confidence: 96,
-          facetCoveragePct: 100,
+          facetCoveragePct: 75,
           activation: 'lookup_skills("user:toonstudio-domain-suite")',
           description: "ToonStudio 2D WGSL brush engine",
           matchedFacets: ["웹툰", "webgpu", "브러시"],
           imeRecovered: ["ㅈ듀헤ㅕ->webgpu"],
+          fuzzyRecovered: ["브러쉬->브러시", "쉐이더->셰이더"],
           virtual: true,
+        },
+        {
+          name: "playwright-ux-verification",
+          folder: "playwright-ux-verification",
+          score: 82.1,
+          mmrScore: 68.5,
+          confidence: 92,
+          facetCoveragePct: 50,
+          activation: 'lookup_skills("user:playwright-ux-verification")',
+          description: "Playwright E2E accessibility verification",
+          matchedFacets: ["플레이라이트", "접근성"],
+          fuzzyRecovered: ["플래이라이트->플레이라이트"],
+        },
+      ],
+      executionPlan: [
+        {
+          step: 1,
+          phaseOrder: 2,
+          phaseId: "core-implementation",
+          phaseKo: "02 코어 엔진 · 기능 구현",
+          skill: "toonstudio-domain-suite",
+          folder: "toonstudio-domain-suite",
+          confidence: 96,
+          activation: 'lookup_skills("user:toonstudio-domain-suite")',
+          targetFacets: ["웹툰", "webgpu", "브러시"],
+        },
+        {
+          step: 2,
+          phaseOrder: 4,
+          phaseId: "verification-audit",
+          phaseKo: "04 테스트 · 보안 · 적대적 검증",
+          skill: "playwright-ux-verification",
+          folder: "playwright-ux-verification",
+          confidence: 92,
+          activation: 'lookup_skills("user:playwright-ux-verification")',
+          targetFacets: ["플레이라이트", "접근성"],
         },
       ],
     });
@@ -53,17 +92,32 @@ describe("StudioMcpCliBridgePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "브라우저 즉시 실행 테스트" }));
 
     await waitFor(() => {
+      const preview = screen.getByTestId("skill-router-dag-preview");
+      expect(preview.textContent).toContain("44.2 µs");
+      expect(preview.textContent).toContain("팀 커버리지 100%");
+      expect(preview.textContent).toContain("한영키 ㅈ듀헤ㅕ->webgpu");
+      expect(preview.textContent).toContain("자모·오타 브러쉬->브러시");
+      expect(preview.textContent).toContain("02 코어 엔진 · 기능 구현");
+      expect(preview.textContent).toContain("04 테스트 · 보안 · 적대적 검증");
+
       const output = screen.getByRole("status").textContent ?? "";
       const parsed = JSON.parse(output) as {
         ok: boolean;
         tool: string;
-        result: { engine: string; skills: { imeRecovered?: string[]; facetCoveragePct: number }[] };
+        result: {
+          engine: string;
+          collectiveCoveragePct: number;
+          skills: { imeRecovered?: string[]; fuzzyRecovered?: string[] }[];
+          executionPlan: { phaseOrder: number }[];
+        };
       };
       expect(parsed.ok).toBe(true);
       expect(parsed.tool).toBe("studio.skills.route");
       expect(parsed.result.engine).toContain("SKR4+");
+      expect(parsed.result.collectiveCoveragePct).toBe(100);
       expect(parsed.result.skills[0]?.imeRecovered).toContain("ㅈ듀헤ㅕ->webgpu");
-      expect(parsed.result.skills[0]?.facetCoveragePct).toBe(100);
+      expect(parsed.result.skills[0]?.fuzzyRecovered).toContain("브러쉬->브러시");
+      expect(parsed.result.executionPlan.map((s) => s.phaseOrder)).toEqual([2, 4]);
     });
   });
 

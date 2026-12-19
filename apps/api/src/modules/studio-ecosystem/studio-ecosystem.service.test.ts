@@ -450,9 +450,27 @@ describe("StudioEcosystemService", () => {
     expect(routed.engine).toContain("SKR4+");
     expect(routed.inputRedacted).toBe(true);
     expect(routed.totalMatched).toBeGreaterThan(0);
+    expect(routed.collectiveCoveragePct).toBeGreaterThan(0);
     expect(routed.skills[0]?.imeRecovered).toContain("ㅈ듀헤ㅕ->webgpu");
+    expect(routed.executionPlan?.length).toBeGreaterThan(0);
     expect(JSON.stringify(routed).includes(fakeSecret)).toBe(false);
     expect(JSON.stringify(routed).includes("/Users/")).toBe(false);
+
+    const jamoDag = service.routeStudioSkills(
+      {
+        query: "수파배이스 드리쥴 스키마 설계하고 웹툰 브러쉬 쉐이더 구현하고 플래이라이트 접근성 검증",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(jamoDag.collectiveCoveragePct).toBeGreaterThanOrEqual(60);
+    expect(jamoDag.skills[0]?.fuzzyRecovered).toContain("브러쉬->브러시");
+    expect(jamoDag.skills[0]?.fuzzyRecovered).toContain("쉐이더->셰이더");
+    const phaseOrders = (jamoDag.executionPlan ?? []).map((s) => s.phaseOrder);
+    expect(phaseOrders.length).toBeGreaterThanOrEqual(2);
+    expect(phaseOrders).toEqual([...phaseOrders].sort((a, b) => a - b));
+
     expect(() =>
       service.routeStudioSkills({ query: " ", topK: 3 }, actor),
     ).toThrow(BadRequestException);

@@ -6,12 +6,15 @@ const {
   QUERY_NEGATION_PATTERNS, NON_NEGATED_NOUNS, RAW_WORD_RE,
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
 const { extractTrigrams } = require(path.join(__dirname, 'skill-router-indexer.cjs'));
-const { hasCompatJamo, hangulToQwerty, qwertyToHangul } = require(path.join(__dirname, 'skill-router-ime.cjs'));
+const {
+  hasCompatJamo, hangulToQwerty, qwertyToHangul, createKoreanJamoMatcher,
+} = require(path.join(__dirname, 'skill-router-ime.cjs'));
 const KO_CONCEPT_BY_KEY = new Map(KO_CONCEPT_MAP);
 const SORTED_KO_ANCHORS = KO_CONCEPT_MAP
   .map((r) => r[0])
   .filter((k) => k.length >= 2)
-  .sort((a, b) => b.length - a.length || a.localeCompare(b));
+  .sort((a, b) => b.length - a.length || (a < b ? -1 : (a > b ? 1 : 0)));
+const matchKoreanJamoFuzzy = createKoreanJamoMatcher(SORTED_KO_ANCHORS);
 const TECH_ACRONYM_RE = /^(?:[A-Z]{2,10}[0-9]{0,2}|[A-Z][a-z]+[A-Z][A-Za-z0-9]*)$/;
 function isTechAcronym(rawWord) {
   return rawWord.length >= 3 && rawWord.length <= 14 && TECH_ACRONYM_RE.test(rawWord);
@@ -49,11 +52,18 @@ function stemKorean(word) {
   }
   return word;
 }
+function hasKoSubstringConcept(stemmed) {
+  if (stemmed.length < 3) return false;
+  for (let k = 0; k < KO_CONCEPT_MAP.length; k += 1) {
+    const ko = KO_CONCEPT_MAP[k][0];
+    if (ko.length >= 3 && stemmed.includes(ko)) return true;
+  }
+  return false;
+}
 function segmentKoreanCompound(text) {
   if (text.length < 4 || !/^[가-힣]+$/.test(text) || KO_CONCEPT_BY_KEY.has(text)) return null;
   const segments = [];
-  let pos = 0;
-  let coveredChars = 0;
+  let pos = 0, coveredChars = 0;
   while (pos < text.length) {
     let matched = null;
     for (let i = 0; i < SORTED_KO_ANCHORS.length; i += 1) {
@@ -63,13 +73,8 @@ function segmentKoreanCompound(text) {
         break;
       }
     }
-    if (matched) {
-      segments.push(matched);
-      coveredChars += matched.length;
-      pos += matched.length;
-    } else {
-      pos += 1;
-    }
+    if (matched) { segments.push(matched); coveredChars += matched.length; pos += matched.length; }
+    else pos += 1;
   }
   if (segments.length >= 2 && coveredChars >= Math.min(4, text.length)) return segments;
   return null;
@@ -78,7 +83,7 @@ function tryDecodeImeTarget(rawToken) {
   if (!rawToken || rawToken.length < 2) return null;
   if (hasCompatJamo(rawToken)) {
     const qw = hangulToQwerty(rawToken);
-    if (qw && /^[a-z][a-z0-9_-]{1,28}$/.test(qw) && !STOP_WORDS.has(qw)) return qw;
+    if (qw && /^[a-z][a-z0-9_-]{1,28}$/.test(qw) && !STOP_WORDS.has(qw)) return { word: qw, kind: 'ime' };
     return null;
   }
   if (/^[A-Za-z]{4,28}$/.test(rawToken)) {
@@ -86,22 +91,28 @@ function tryDecodeImeTarget(rawToken) {
     if (ko && /^[가-힣]{2,}$/.test(ko)) {
       const koStem = stemKorean(ko);
       if (KO_CONCEPT_BY_KEY.has(koStem) || KO_CONCEPT_BY_KEY.has(ko) || segmentKoreanCompound(koStem)) {
-        return koStem;
+        return { word: koStem, kind: 'ime' };
       }
+    }
+    return null;
+  }
+  if (/^[가-힣]{2,14}$/.test(rawToken)) {
+    const koStem = stemKorean(rawToken);
+    if (!STOP_WORDS.has(koStem) && !NON_NEGATED_NOUNS.has(koStem) && !KO_CONCEPT_BY_KEY.has(koStem) && !hasKoSubstringConcept(koStem)) {
+      const jamoHit = matchKoreanJamoFuzzy(koStem);
+      if (jamoHit) return { word: jamoHit.word, kind: 'jamo' };
     }
   }
   return null;
 }
 function decomposeWord(rawWord) {
-  const primary = [];
-  const sub = [];
+  const primary = [], sub = [];
   if (/[가-힣]/.test(rawWord) && !hasCompatJamo(rawWord)) {
     const stemmed = stemKorean(rawWord);
     if (!STOP_WORDS.has(stemmed) && stemmed.length >= 2) primary.push(stemmed);
     if (stemmed !== rawWord && !STOP_WORDS.has(rawWord)) sub.push(rawWord);
     if (stemmed.length >= 4) {
-      const p2 = stemmed.slice(0, 2);
-      const s2 = stemmed.slice(-2);
+      const p2 = stemmed.slice(0, 2), s2 = stemmed.slice(-2);
       const mid = stemmed.length >= 5 ? stemmed.slice(0, -2) : null;
       if (!STOP_WORDS.has(p2)) sub.push(p2);
       if (!STOP_WORDS.has(s2)) sub.push(s2);
@@ -142,14 +153,8 @@ function tokenizeDocumentZone(text, includeBigrams = false) {
   };
   for (let i = 0; i < matches.length; i += 1) {
     const { primary, sub } = decomposeWord(matches[i]);
-    for (let j = 0; j < primary.length; j += 1) {
-      bump(primary[j], 1.0);
-      if (includeBigrams) seq.push(primary[j]);
-    }
-    for (let j = 0; j < sub.length; j += 1) {
-      bump(sub[j], 0.7);
-      if (includeBigrams && primary.length === 0 && j === 0) seq.push(sub[j]);
-    }
+    for (let j = 0; j < primary.length; j += 1) { bump(primary[j], 1.0); if (includeBigrams) seq.push(primary[j]); }
+    for (let j = 0; j < sub.length; j += 1) { bump(sub[j], 0.7); if (includeBigrams && primary.length === 0 && j === 0) seq.push(sub[j]); }
   }
   if (includeBigrams) {
     for (let i = 0; i + 1 < seq.length; i += 1) {
@@ -209,17 +214,21 @@ function extractQueryNegations(query) {
   const negTokenWeights = new Map();
   const negRoots = new Set();
   const imeNegRecovered = [];
+  const fuzzyNegRecovered = [];
   const ingestTarget = (rawT) => {
     const trimmed = rawT.trim();
     if (!trimmed || trimmed.length < 2) return false;
-    const imeDecoded = tryDecodeImeTarget(trimmed);
-    const effectiveRaw = imeDecoded || trimmed;
+    const decoded = tryDecodeImeTarget(trimmed);
+    const effectiveRaw = decoded ? decoded.word : trimmed;
     const lowT = effectiveRaw.toLowerCase();
     const stemT = /[가-힣]/.test(lowT) ? stemKorean(lowT) : (lightEnglishStem(lowT) || lowT);
     if (STOP_WORDS.has(lowT) || STOP_WORDS.has(stemT) || NON_NEGATED_NOUNS.has(lowT) || NON_NEGATED_NOUNS.has(stemT)) return false;
     const expanded = expandConceptTokens(effectiveRaw);
     if (!expanded) return false;
-    if (imeDecoded) imeNegRecovered.push([trimmed, imeDecoded]);
+    if (decoded) {
+      if (decoded.kind === 'ime') imeNegRecovered.push([trimmed, decoded.word]);
+      else fuzzyNegRecovered.push([trimmed, decoded.word]);
+    }
     negRoots.add(stemT);
     for (const [tok, w] of expanded.tokenWeights.entries()) {
       if (!tok.includes('_') && tok.length >= 3) {
@@ -242,7 +251,7 @@ function extractQueryNegations(query) {
       return kept ? ' ' : full;
     });
   }
-  return { cleanedQuery, negTokenWeights, negRoots, imeNegRecovered };
+  return { cleanedQuery, negTokenWeights, negRoots, imeNegRecovered, fuzzyNegRecovered };
 }
 function analyzeQueryFacets(query, extraContextTokens = null) {
   const normalizedQuery = query.replace(/\btam[\s,/-]+sam[\s,/-]+som\b/gi, 'tamsamsom');
@@ -254,28 +263,38 @@ function analyzeQueryFacets(query, extraContextTokens = null) {
     if (hasCompatJamo(raw)) {
       const qw = hangulToQwerty(raw);
       if (qw && /^[a-z][a-z0-9_-]{1,28}$/.test(qw) && !STOP_WORDS.has(qw)) {
-        expandedInputs.push({ word: qw, imeFrom: raw });
+        expandedInputs.push({ word: qw, imeFrom: raw, jamoFrom: null, discount: 1.0 });
       }
       continue;
     }
     if (/[가-힣]/.test(raw)) {
       const stemmed = stemKorean(raw);
-      const compoundSegs = segmentKoreanCompound(stemmed);
-      if (compoundSegs) {
-        for (let s = 0; s < compoundSegs.length; s += 1) expandedInputs.push({ word: compoundSegs[s], imeFrom: null });
-        continue;
+      if (STOP_WORDS.has(stemmed)) continue;
+      if (!KO_CONCEPT_BY_KEY.has(stemmed) && !MODIFIER_ANCHORS.has(stemmed)) {
+        const compoundSegs = segmentKoreanCompound(stemmed);
+        if (compoundSegs) {
+          for (let s = 0; s < compoundSegs.length; s += 1) {
+            expandedInputs.push({ word: compoundSegs[s], imeFrom: null, jamoFrom: null, discount: 1.0 });
+          }
+          continue;
+        }
+        const jamoHit = matchKoreanJamoFuzzy(stemmed);
+        if (jamoHit) {
+          expandedInputs.push({ word: jamoHit.word, imeFrom: null, jamoFrom: stemmed, discount: jamoHit.discount });
+          continue;
+        }
       }
     }
-    expandedInputs.push({ word: raw, imeFrom: null });
+    expandedInputs.push({ word: raw, imeFrom: null, jamoFrom: null, discount: 1.0 });
   }
   const seqForBigrams = [];
   const seenPrimary = new Set();
   for (let i = 0; i < expandedInputs.length; i += 1) {
-    const { word: raw, imeFrom } = expandedInputs[i];
+    const { word: raw, imeFrom, jamoFrom, discount } = expandedInputs[i];
     if (raw.toLowerCase() === 'tamsamsom') {
       if (!seenPrimary.has('tam_sam_som')) {
         seenPrimary.add('tam_sam_som');
-        facets.push({ label: 'tam-sam-som', rawWord: raw, imeFrom: null, isBigram: false, isModifier: false, isContext: false, tokens: [['tam_sam', 1.05], ['tam', 0.92], ['sam', 0.85], ['som', 0.85]] });
+        facets.push({ label: 'tam-sam-som', rawWord: raw, imeFrom: null, jamoFrom: null, canonicalHead: 'tam', isBigram: false, isModifier: false, isContext: false, tokens: [['tam_sam', 1.05], ['tam', 0.92], ['sam', 0.85], ['som', 0.85]] });
         seqForBigrams.push('tam');
       }
       continue;
@@ -284,7 +303,7 @@ function analyzeQueryFacets(query, extraContextTokens = null) {
     if (!expanded || seenPrimary.has(expanded.anchor)) continue;
     seenPrimary.add(expanded.anchor);
     const isModifier = MODIFIER_ANCHORS.has(expanded.anchorLow);
-    const modScale = isModifier ? 0.38 : 1.0;
+    const modScale = (isModifier ? 0.38 : 1.0) * discount;
     const scaledTokens = [];
     for (const [tok, w] of expanded.tokenWeights.entries()) scaledTokens.push([tok, w * modScale]);
     if (scaledTokens.length > 0) {
@@ -306,7 +325,7 @@ function analyzeQueryFacets(query, extraContextTokens = null) {
         }
       }
       if (!coalesced) {
-        facets.push({ label: expanded.anchor, rawWord: raw, imeFrom, canonicalHead: expanded.canonicalEnHead, isBigram: false, isModifier, isContext: false, tokens: scaledTokens });
+        facets.push({ label: expanded.anchor, rawWord: raw, imeFrom, jamoFrom, canonicalHead: expanded.canonicalEnHead, isBigram: false, isModifier, isContext: false, tokens: scaledTokens });
         if (expanded.canonicalEnHead) seqForBigrams.push(expanded.canonicalEnHead);
         else {
           const parts = raw.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').toLowerCase()
@@ -318,16 +337,15 @@ function analyzeQueryFacets(query, extraContextTokens = null) {
   }
   const seenBigrams = new Set();
   for (let i = 0; i + 1 < seqForBigrams.length && facets.length < 26; i += 1) {
-    const a = seqForBigrams[i];
-    const b = seqForBigrams[i + 1];
+    const a = seqForBigrams[i], b = seqForBigrams[i + 1];
     const bg = a + '_' + b;
     if (a !== b && !seenBigrams.has(bg)) {
       seenBigrams.add(bg);
-      facets.push({ label: bg, rawWord: bg, imeFrom: null, isBigram: true, isModifier: false, isContext: false, tokens: [[bg, 1.24]] });
+      facets.push({ label: bg, rawWord: bg, imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: true, isModifier: false, isContext: false, tokens: [[bg, 1.24]] });
     }
   }
   if (extraContextTokens && extraContextTokens.length > 0) {
-    facets.push({ label: '@context', rawWord: '@context', imeFrom: null, isBigram: false, isModifier: true, isContext: true, tokens: extraContextTokens });
+    facets.push({ label: '@context', rawWord: '@context', imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: false, isModifier: true, isContext: true, tokens: extraContextTokens });
   }
   return facets.slice(0, 30);
 }
@@ -363,12 +381,9 @@ function recoverImeTokens(rawWord) {
   }
   return null;
 }
-const osaDp0 = new Uint8Array(32);
-const osaDp1 = new Uint8Array(32);
-const osaDp2 = new Uint8Array(32);
+const osaDp0 = new Uint8Array(32), osaDp1 = new Uint8Array(32), osaDp2 = new Uint8Array(32);
 function osaDistanceBounded(a, b, maxDist) {
-  const la = a.length;
-  const lb = b.length;
+  const la = a.length, lb = b.length;
   if (lb > 30 || Math.abs(la - lb) > maxDist) return maxDist + 1;
   for (let j = 0; j <= lb; j += 1) osaDp1[j] = j;
   for (let i = 1; i <= la; i += 1) {
@@ -377,8 +392,7 @@ function osaDistanceBounded(a, b, maxDist) {
     const ca = a.charCodeAt(i - 1);
     for (let j = 1; j <= lb; j += 1) {
       const cb = b.charCodeAt(j - 1);
-      const cost = ca === cb ? 0 : 1;
-      let val = Math.min(osaDp1[j] + 1, osaDp2[j - 1] + 1, osaDp1[j - 1] + cost);
+      let val = Math.min(osaDp1[j] + 1, osaDp2[j - 1] + 1, osaDp1[j - 1] + (ca === cb ? 0 : 1));
       if (i > 1 && j > 1 && ca === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === cb && osaDp0[j - 2] + 1 < val) {
         val = osaDp0[j - 2] + 1;
       }
@@ -392,14 +406,24 @@ function osaDistanceBounded(a, b, maxDist) {
 }
 const fuzzyHitsScratch = new Uint8Array(65536);
 const fuzzyTouchedScratch = [];
-function binarySearchU32(arr, len, target) {
-  let left = 0;
-  let right = len - 1;
+function lookupTrigramFast(idx, targetHash) {
+  const slotArr = idx.triHashSlot;
+  if (slotArr) {
+    const mask = idx.triHashMask;
+    let s = targetHash & mask;
+    while (true) {
+      const gIdx = slotArr[s];
+      if (gIdx < 0) return -1;
+      if (idx.triHash[gIdx] === targetHash) return gIdx;
+      s = (s + 1) & mask;
+    }
+  }
+  let left = 0, right = idx.G - 1;
   while (left <= right) {
     const mid = (left + right) >>> 1;
-    const v = arr[mid];
-    if (v < target) left = mid + 1;
-    else if (v > target) right = mid - 1;
+    const v = idx.triHash[mid];
+    if (v < targetHash) left = mid + 1;
+    else if (v > targetHash) right = mid - 1;
     else return mid;
   }
   return -1;
@@ -409,10 +433,9 @@ function fuzzyRecoverTerm(idx, tok) {
   const tris = extractTrigrams(tok);
   if (tris.length < 3) return null;
   for (let i = 0; i < tris.length; i += 1) {
-    const gIdx = binarySearchU32(idx.triHash, idx.G, tris[i]);
+    const gIdx = lookupTrigramFast(idx, tris[i]);
     if (gIdx < 0) continue;
-    const pStart = idx.triStart[gIdx];
-    const pEnd = idx.triStart[gIdx + 1];
+    const pStart = idx.triStart[gIdx], pEnd = idx.triStart[gIdx + 1];
     if (pEnd - pStart > 700) continue;
     for (let p = pStart; p < pEnd; p += 1) {
       const vId = idx.triVocabId[p];
@@ -420,11 +443,7 @@ function fuzzyRecoverTerm(idx, tok) {
       if (fuzzyHitsScratch[vId] < 255) fuzzyHitsScratch[vId] += 1;
     }
   }
-  let bestVId = -1;
-  let bestRank = -1;
-  let bestDist = 99;
-  let bestDice = 0;
-  let bestWord = '';
+  let bestVId = -1, bestRank = -1, bestDist = 99, bestDice = 0, bestWord = '';
   for (let i = 0; i < fuzzyTouchedScratch.length; i += 1) {
     const vId = fuzzyTouchedScratch[i];
     const hits = fuzzyHitsScratch[vId];
@@ -432,8 +451,7 @@ function fuzzyRecoverTerm(idx, tok) {
     if (hits < 2) continue;
     const dice = (2 * hits) / (tris.length + idx.vocabTriCnt[vId]);
     if (dice < 0.40) continue;
-    const sStart = idx.offVocabArena + idx.vocabStrOff[vId];
-    const sEnd = idx.offVocabArena + idx.vocabStrOff[vId + 1];
+    const sStart = idx.offVocabArena + idx.vocabStrOff[vId], sEnd = idx.offVocabArena + idx.vocabStrOff[vId + 1];
     if (Math.abs((sEnd - sStart) - tok.length) > 6) continue;
     const cand = idx.buf.toString('utf8', sStart, sEnd);
     const minLen = Math.min(cand.length, tok.length);
@@ -443,9 +461,7 @@ function fuzzyRecoverTerm(idx, tok) {
     if (dist > maxDist) continue;
     const idfBonus = idx.termIdfQ[idx.vocabTermIdx[vId]] / 25000;
     const rank = (maxDist + 1 - dist) * 2.2 + dice + idfBonus;
-    if (rank > bestRank) {
-      bestRank = rank; bestVId = vId; bestDist = dist; bestDice = dice; bestWord = cand;
-    }
+    if (rank > bestRank) { bestRank = rank; bestVId = vId; bestDist = dist; bestDice = dice; bestWord = cand; }
   }
   fuzzyTouchedScratch.length = 0;
   if (bestVId < 0) return null;
@@ -464,9 +480,7 @@ function readCapsuleOnDemand(filePath) {
       if (end > 0) body = body.slice(end + 4);
     }
     const lines = body.split(/\r?\n/);
-    const work = [];
-    const gate = [];
-    const fallback = [];
+    const work = [], gate = [], fallback = [];
     let kind = 'other';
     for (let i = 0; i < lines.length; i += 1) {
       const t = lines[i].trim();
@@ -493,6 +507,6 @@ function readCapsuleOnDemand(filePath) {
 }
 module.exports = {
   hash64, popcount32, isTechAcronym, lightEnglishStem, stemKorean, segmentKoreanCompound,
-  decomposeWord, tokenizeDocumentZone, expandConceptTokens, extractQueryNegations,
+  matchKoreanJamoFuzzy, decomposeWord, tokenizeDocumentZone, expandConceptTokens, extractQueryNegations,
   analyzeQueryFacets, recoverImeTokens, fuzzyRecoverTerm, readCapsuleOnDemand,
 };
