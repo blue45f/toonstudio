@@ -212,3 +212,53 @@ test('decodes Hangul Choseong, Jamo-corrupted compounds, mixed-script negations,
   assert.equal(gluedNeg[0]?.folder, 'drizzle-pg-engine');
   assert.equal(gluedNeg.some((r) => r.folder === 'prisma-orm-legacy'), false);
 });
+
+test('handles contrastive migration negations, 2-stage chained IME+Jamo/keydrop typos, leaf-dir symbols, and parallel-wave DAGs', (t) => {
+  const f = fixture(t);
+  f.add('drizzle-pg-engine', skill('drizzle-pg-engine', 'drizzle postgres schema migration sql'));
+  f.add('prisma-orm-legacy', skill('prisma-orm-legacy', 'prisma schema client migration'));
+  f.add('webgpu-compute-core', skill('webgpu-compute-core', 'webgpu wgsl compute shader pipeline'));
+  f.add('offline-opfs-engine', skill('offline-opfs-engine', 'offline opfs sqlite sync durability'));
+  f.add('playwright-a11y-audit', skill('playwright-a11y-audit', 'playwright accessibility verification audit'));
+  f.add('psst-grant-planner', skill('psst-grant-planner', 'business_plan psst financial startup grant'));
+  for (let i = 0; i < 10; i++) f.add(`filler-wave-${i}`, skill(`filler-wave-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 16);
+
+  const migKo = f.routeJson('Prisma 대신 Drizzle 스키마 설계');
+  assert.equal(migKo[0]?.folder, 'drizzle-pg-engine');
+  assert.equal(migKo.some((r) => r.folder === 'prisma-orm-legacy'), false);
+
+  const migEn = f.routeJson('migrate from Prisma to Drizzle postgres schema');
+  assert.equal(migEn[0]?.folder, 'drizzle-pg-engine');
+  assert.equal(migEn.some((r) => r.folder === 'prisma-orm-legacy'), false);
+
+  const chained = f.routeJson('tkdjqrpghlrtj 재무모델');
+  assert.equal(chained[0]?.folder, 'psst-grant-planner');
+  assert.ok(chained[0]?.imeRecovered?.includes('tkdjqrpghlrtj->사업계획서'));
+
+  const keydrop = f.routeJson('ㅈ듀혀 컴퓨트 셰이더');
+  assert.equal(keydrop[0]?.folder, 'webgpu-compute-core');
+  assert.ok(keydrop[0]?.imeRecovered?.includes('ㅈ듀혀->webgpu'));
+
+  const leafDir = path.join(f.home, 'leaf-gpu-pkg');
+  fs.mkdirSync(leafDir, { recursive: true });
+  fs.writeFileSync(path.join(leafDir, 'renderer.ts'), 'export const dev = navigator.gpu;\n');
+  const leafHit = f.routeJson('pipeline optimization', '--cwd', leafDir);
+  assert.equal(leafHit[0]?.folder, 'webgpu-compute-core');
+
+  const waveOut = f.command(
+    'plan',
+    'Drizzle 스키마 설계하고 WebGPU 컴퓨트 셰이더와 오프라인 OPFS 동기화 구현하고 Playwright 접근성 감사',
+    '--top',
+    '4',
+    '--json',
+  );
+  assert.equal(waveOut.status, 0, waveOut.stderr);
+  const parsed = JSON.parse(waveOut.stdout);
+  assert.equal(parsed.activationBundle.maxConcurrency, 2);
+  assert.equal(parsed.activationBundle.parallelWaves, 3);
+  const parallelSteps = parsed.executionPlan.filter((s) => s.executionMode === 'parallel');
+  assert.equal(parallelSteps.length, 2);
+  assert.deepEqual(parallelSteps[0]?.dependsOnSteps, [1]);
+  assert.deepEqual(parsed.executionPlan[3]?.dependsOnSteps, [2, 3]);
+});

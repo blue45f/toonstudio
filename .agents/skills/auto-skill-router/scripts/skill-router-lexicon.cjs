@@ -147,13 +147,13 @@ const FILE_CONTENT_SIGNALS = [
   [/(?:from\s+["']three["']|@react-three\/fiber|@pixiv\/three-vrm|GLTFLoader|VRMLoaderPlugin|HUMANOID_BONE)/i, ['threejs', 'vrm', '3d', 'rigging'], 1 << 15],
   [/(?:brushProgramIR|dynamic\s+brushes|stroke-local\s+coverage|Kubelka)/i, ['brush', 'canvas', 'stroke'], 1 << 11],
 ];
-// Query-level negative intent patterns ("윤문하지 말고", "Prisma 말고", "Prisma말고Drizzle", "윤문말고맞춤법", "without animations")
+// Query-level negative & contrastive replacement patterns ("윤문하지 말고", "Prisma 대신", "Prisma말고Drizzle", "without animations")
 const QUERY_NEGATION_PATTERNS = [
-  /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여)?|빼고|생략하(?:고|여)?|금지(?![어칙]))/g,
-  /\b(?:without|excluding|except|exclude)\s+([a-z0-9_-]{3,22})(?:\s+(?:or|and)\s+([a-z0-9_-]{3,22}))?\b/gi,
+  /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:(?:쓰|사용하)지\s*말(?:고|아줘|아|며)?|하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여)?|빼고|생략하(?:고|여)?|금지(?![어칙])|대신(?:에)?(?=\s|$))/g,
+  /\b(?:without|excluding|except|exclude|instead\s+of|rather\s+than)\s+([a-z0-9_.-]{2,22})(?:\s+(?:or|and)\s+([a-z0-9_.-]{2,22}))?\b/gi,
 ];
 const NON_NEGATED_NOUNS = new Set(
-  'jank lag downtime loss allocation allocations gc source reload errors error friction flicker cls blocking mocks mock stubs stub dependencies dependency 손실 오류 에러 중단 끊김 지연 할당 누락 빠짐 의존성'.split(' ')
+  'jank lag downtime loss allocation allocations gc source reload errors error friction flicker cls blocking mocks mock stubs stub dependencies dependency legacy old current existing previous local remote 손실 오류 에러 중단 끊김 지연 할당 누락 빠짐 의존성 기존 예전 레거시 구버전 현재 수동 로컬 서버'.split(' ')
 );
 const NEG_CLAUSE_RE = /(?:do\s+not\s+(?:use|trigger|apply)|don't\s+use|not\s+(?:intended\s+)?for|skip\s+(?:it\s+)?for|never\s+use|윤문은\s*하지\s*않는다|탐지기가\s*아니다|대신하지\s*않는다|확대\s*적용하지\s*않는다)[^.\n;!]*/gi;
 const HEADING_RE = /^#{1,3}\s+(.+)$/gm;

@@ -138,6 +138,10 @@ export interface AcademyClassroomView {
 
 export interface StudioSkillExecutionStepView {
   readonly step: number;
+  readonly wave?: number;
+  readonly laneId?: string;
+  readonly executionMode?: "parallel" | "sequential";
+  readonly dependsOnSteps?: readonly number[];
   readonly phaseOrder: number;
   readonly phaseId: string;
   readonly phaseKo: string;
@@ -146,6 +150,14 @@ export interface StudioSkillExecutionStepView {
   readonly confidence: number;
   readonly activation: string;
   readonly targetFacets: readonly string[];
+}
+
+export interface StudioSkillActivationBundleView {
+  readonly parallelWaves: number;
+  readonly maxConcurrency: number;
+  readonly geminiSkills: readonly string[];
+  readonly localPaths: readonly string[];
+  readonly batchDirective: string;
 }
 
 export interface StudioSkillRouteResultView {
@@ -171,6 +183,7 @@ export interface StudioSkillRouteResultView {
     readonly virtual?: boolean;
   }[];
   readonly executionPlan?: readonly StudioSkillExecutionStepView[];
+  readonly activationBundle?: StudioSkillActivationBundleView;
 }
 
 export const studioEcosystemClient = {

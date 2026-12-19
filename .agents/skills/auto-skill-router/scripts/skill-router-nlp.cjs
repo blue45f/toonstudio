@@ -150,6 +150,10 @@ function tryDecodeImeTarget(rawToken) {
       if (KO_CONCEPT_BY_KEY.has(koStem) || KO_CONCEPT_BY_KEY.has(ko) || segmentKoreanCompound(koStem)) {
         return { word: koStem, kind: 'ime' };
       }
+      if (koStem.length >= 3) {
+        const jamoChain = matchKoreanJamoFuzzy(koStem);
+        if (jamoChain && jamoChain.dist === 1) return { word: jamoChain.word, kind: 'ime' };
+      }
     }
     return null;
   }
@@ -295,8 +299,32 @@ function extractQueryNegations(query) {
     }
     return true;
   };
+  // Directional Korean migration-off: "A에서 B(으)로 마이그레이션/전환/이전/교체/포팅/이관/바꿔/갈아타"
   cleanedQuery = cleanedQuery.replace(
-    /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:이나|나|과|와|이랑|랑|\s+및\s+)([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여)?|빼고|생략하(?:고|여)?)/g,
+    /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*에서\s+((?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s+(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})){0,2})\s*(?:으로|로)\s*(마이그레이션|전환|이전|교체|포팅|이관|바꿔|갈아타)/g,
+    (full, src, dst, verb) => (ingestTarget(src) ? ` ${dst} ${verb}` : full)
+  );
+  // Directional English replace/migrate-from: "replace A with B", "migrate/switch/move/port from A to B"
+  cleanedQuery = cleanedQuery.replace(
+    /\breplace\s+([A-Za-z0-9_.-]{2,22}(?:\s+[A-Za-z0-9_.-]{2,22})?)\s+with\b/gi,
+    (full, src) => {
+      const parts = src.trim().split(/\s+/);
+      let hit = false;
+      for (let i = 0; i < parts.length; i += 1) if (ingestTarget(parts[i])) hit = true;
+      return hit ? ' with' : full;
+    }
+  );
+  cleanedQuery = cleanedQuery.replace(
+    /\b(migrate|migrating|migration|switch|switching|move|moving|port|porting)\s+(?:away\s+)?from\s+([A-Za-z0-9_.-]{2,22}(?:\s+[A-Za-z0-9_.-]{2,22})?)\s+to\b/gi,
+    (full, verb, src) => {
+      const parts = src.trim().split(/\s+/);
+      let hit = false;
+      for (let i = 0; i < parts.length; i += 1) if (ingestTarget(parts[i])) hit = true;
+      return hit ? ` ${verb} to` : full;
+    }
+  );
+  cleanedQuery = cleanedQuery.replace(
+    /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:이나|나|과|와|이랑|랑|\s+및\s+)([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:(?:쓰|사용하)지\s*말(?:고|아줘|아|며)?|하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여)?|빼고|생략하(?:고|여)?|대신(?:에)?(?=\s|$))/g,
     (full, a, b) => ((ingestTarget(a) | ingestTarget(b)) ? ' ' : full)
   );
   for (let p = 0; p < QUERY_NEGATION_PATTERNS.length; p += 1) {
@@ -425,19 +453,39 @@ function recoverImeTokens(rawWord) {
     if (!ko || !/^[가-힣]{2,}$/.test(ko)) return null;
     const stemmed = stemKorean(ko);
     if (STOP_WORDS.has(stemmed)) return null;
-    const segs = segmentKoreanCompound(stemmed);
+    const segs = segmentKoreanCompoundRich(stemmed);
     if (segs) {
       const merged = new Map();
       for (let i = 0; i < segs.length; i += 1) {
-        const exp = expandConceptTokens(segs[i]);
-        if (exp) for (const [t, w] of exp.tokenWeights.entries()) if ((merged.get(t) || 0) < w * 0.94) merged.set(t, w * 0.94);
+        const exp = expandConceptTokens(segs[i].word);
+        const sc = 0.94 * segs[i].discount;
+        if (exp) for (const [t, w] of exp.tokenWeights.entries()) if ((merged.get(t) || 0) < w * sc) merged.set(t, w * sc);
       }
-      return merged.size > 0 ? { decoded: stemmed, tokenWeights: merged } : null;
+      return merged.size > 0 ? { decoded: segs.map((x) => x.word).join('+'), tokenWeights: merged } : null;
     }
-    const exp = expandConceptTokens(stemmed);
-    if (exp && (KO_CONCEPT_BY_KEY.has(stemmed) || KO_CONCEPT_BY_KEY.has(ko) || exp.tokenWeights.size > 1)) {
+    if (KO_CONCEPT_BY_KEY.has(stemmed) || KO_CONCEPT_BY_KEY.has(ko)) {
+      const exp = expandConceptTokens(stemmed);
+      if (exp) {
+        const scaled = new Map();
+        for (const [t, w] of exp.tokenWeights.entries()) scaled.set(t, w * 0.95);
+        return { decoded: stemmed, tokenWeights: scaled };
+      }
+    }
+    // 2-Stage Chain: QWERTY -> Hangul (Shift-missed/vowel-typo) -> Atomic Jamo Fuzzy -> Canonical Concept
+    const jamoChain = stemmed.length >= 3 ? matchKoreanJamoFuzzy(stemmed) : null;
+    if (jamoChain) {
+      const expChain = expandConceptTokens(jamoChain.word);
+      if (expChain) {
+        const scaled = new Map();
+        const sc = 0.92 * jamoChain.discount;
+        for (const [t, w] of expChain.tokenWeights.entries()) scaled.set(t, w * sc);
+        return { decoded: jamoChain.word, chainedVia: stemmed, tokenWeights: scaled };
+      }
+    }
+    const expSub = expandConceptTokens(stemmed);
+    if (expSub && expSub.tokenWeights.size > 1) {
       const scaled = new Map();
-      for (const [t, w] of exp.tokenWeights.entries()) scaled.set(t, w * 0.95);
+      for (const [t, w] of expSub.tokenWeights.entries()) scaled.set(t, w * 0.93);
       return { decoded: stemmed, tokenWeights: scaled };
     }
     return { decoded: stemmed, tokenWeights: new Map([[stemmed, 0.92]]), requireIndexedExact: true };
@@ -449,6 +497,15 @@ function recoverImeTokens(rawWord) {
     }
   }
   return null;
+}
+function isSingleCharDrop(shortStr, longStr) {
+  if (longStr.length !== shortStr.length + 1) return false;
+  let si = 0, li = 0, skipped = 0;
+  while (si < shortStr.length && li < longStr.length) {
+    if (shortStr.charCodeAt(si) === longStr.charCodeAt(li)) { si += 1; li += 1; }
+    else { skipped += 1; if (skipped > 1) return false; li += 1; }
+  }
+  return true;
 }
 const osaDp0 = new Uint8Array(32), osaDp1 = new Uint8Array(32), osaDp2 = new Uint8Array(32);
 function osaDistanceBounded(a, b, maxDist) {
@@ -529,7 +586,8 @@ function fuzzyRecoverTerm(idx, tok) {
     const dist = osaDistanceBounded(tok, cand, maxDist);
     if (dist > maxDist) continue;
     const idfBonus = idx.termIdfQ[idx.vocabTermIdx[vId]] / 25000;
-    const rank = (maxDist + 1 - dist) * 2.2 + dice + idfBonus;
+    const dropBonus = dist === 1 && isSingleCharDrop(tok, cand) ? 0.48 : 0;
+    const rank = (maxDist + 1 - dist) * 2.2 + dice + idfBonus + dropBonus;
     if (rank > bestRank) { bestRank = rank; bestVId = vId; bestDist = dist; bestDice = dice; bestWord = cand; }
   }
   fuzzyTouchedScratch.length = 0;

@@ -1,7 +1,8 @@
 'use strict';
 /**
- * skill-router-plan.cjs: Deterministic Multi-Phase Workflow DAG Synthesizer & Collective Coverage Analyzer.
- * Orders orthogonal routed skills into canonical execution phases:
+ * skill-router-plan.cjs: Deterministic Multi-Wave Parallel Execution DAG Synthesizer,
+ * Collective Facet Coverage Analyzer, and Batch Activation Bundle Compiler.
+ * Orders orthogonal routed skills into canonical execution phases and parallel execution waves:
  *   01 architecture-schema -> 02 core-implementation -> 03 ux-polish-prose -> 04 verification-audit
  */
 const PHASE_CATALOG = [
@@ -12,7 +13,7 @@ const PHASE_CATALOG = [
 ];
 const PHASE_4_RE = /(?:playwright|vitest|e2e|qa|test|verif|audit|lint|grammar|spell|red-team|adversarial|completeness|readiness|gan-generator|quality-harness|security-rules-auditor|preflight)/i;
 const PHASE_3_RE = /(?:unslop|antislop|anti-slop|simplif|distill|quieter|impeccable|hallmark|chrome-design|typography|motion-micro|humanize|polisher|style-guide|writing-style|ux-writing)/i;
-const PHASE_1_RE = /(?:architecture|c4-|prd|spec-|drizzle|postgres|supabase|sql|migration|schema|business-plan|psst|startup-grant|tam-sam-som|fresh-ideas|perspectives|meeting|prep-for|focus-my-energy|loop-graph)/i;
+const PHASE_1_RE = /(?:architecture|c4-|prd|spec-|drizzle|postgres|supabase|\bsql\b|migration|schema|business-plan|psst|startup-grant|tam-sam-som|fresh-ideas|perspectives|meeting|prep-for|focus-my-energy|loop-graph)/i;
 
 function classifySkillPhase(folderOrName, description = '') {
   const key = `${folderOrName} ${description.slice(0, 96)}`;
@@ -49,6 +50,15 @@ function computeCollectiveCoverage(facets, F, selectedEntries) {
   };
 }
 
+function facetOverlapRatio(aFacets, bFacets) {
+  if (!aFacets || !bFacets || aFacets.length === 0 || bFacets.length === 0) return 0;
+  const setA = new Set(aFacets);
+  let inter = 0;
+  for (let i = 0; i < bFacets.length; i += 1) if (setA.has(bFacets[i])) inter += 1;
+  const union = setA.size + bFacets.length - inter;
+  return union > 0 ? inter / union : 0;
+}
+
 function synthesizeExecutionPlan(results) {
   if (!results || results.length === 0) return [];
   const tagged = results.map((item, rankIdx) => {
@@ -56,17 +66,121 @@ function synthesizeExecutionPlan(results) {
     return { item, rankIdx, phase };
   });
   tagged.sort((a, b) => a.phase.order - b.phase.order || a.rankIdx - b.rankIdx);
-  return tagged.map((entry, idx) => ({
-    step: idx + 1,
-    phaseOrder: entry.phase.order,
-    phaseId: entry.phase.id,
-    phaseKo: entry.phase.labelKo,
-    skill: entry.item.name,
-    folder: entry.item.folder,
-    confidence: entry.item.confidence,
-    activation: entry.item.activation,
-    targetFacets: entry.item.matchedFacets,
-  }));
+
+  const plan = [];
+  let waveNum = 0;
+  let prevWaveSteps = [];
+  let cursor = 0;
+  while (cursor < tagged.length) {
+    const pOrder = tagged[cursor].phase.order;
+    const group = [];
+    while (cursor < tagged.length && tagged[cursor].phase.order === pOrder) {
+      group.push(tagged[cursor]);
+      cursor += 1;
+    }
+    let canParallelize = group.length >= 2;
+    if (canParallelize) {
+      for (let i = 0; i < group.length && canParallelize; i += 1) {
+        for (let j = i + 1; j < group.length; j += 1) {
+          if (facetOverlapRatio(group[i].item.matchedFacets, group[j].item.matchedFacets) >= 0.65) {
+            canParallelize = false;
+            break;
+          }
+        }
+      }
+    }
+    if (canParallelize) {
+      waveNum += 1;
+      const curWaveSteps = [];
+      for (let g = 0; g < group.length; g += 1) {
+        const entry = group[g];
+        const stepNo = plan.length + 1;
+        curWaveSteps.push(stepNo);
+        plan.push({
+          step: stepNo,
+          wave: waveNum,
+          laneId: `W${waveNum}-${String.fromCharCode(65 + g)}`,
+          executionMode: 'parallel',
+          dependsOnSteps: prevWaveSteps.slice(),
+          phaseOrder: entry.phase.order,
+          phaseId: entry.phase.id,
+          phaseKo: entry.phase.labelKo,
+          skill: entry.item.name,
+          folder: entry.item.folder,
+          confidence: entry.item.confidence,
+          activation: entry.item.activation,
+          targetFacets: entry.item.matchedFacets,
+        });
+      }
+      prevWaveSteps = curWaveSteps;
+    } else {
+      for (let g = 0; g < group.length; g += 1) {
+        waveNum += 1;
+        const entry = group[g];
+        const stepNo = plan.length + 1;
+        plan.push({
+          step: stepNo,
+          wave: waveNum,
+          laneId: `W${waveNum}`,
+          executionMode: 'sequential',
+          dependsOnSteps: prevWaveSteps.slice(),
+          phaseOrder: entry.phase.order,
+          phaseId: entry.phase.id,
+          phaseKo: entry.phase.labelKo,
+          skill: entry.item.name,
+          folder: entry.item.folder,
+          confidence: entry.item.confidence,
+          activation: entry.item.activation,
+          targetFacets: entry.item.matchedFacets,
+        });
+        prevWaveSteps = [stepNo];
+      }
+    }
+  }
+  return plan;
 }
 
-module.exports = { PHASE_CATALOG, classifySkillPhase, computeCollectiveCoverage, synthesizeExecutionPlan };
+function buildActivationBundle(results, executionPlan) {
+  if (!results || results.length === 0) {
+    return { parallelWaves: 0, maxConcurrency: 0, geminiSkills: [], localPaths: [], batchDirective: '' };
+  }
+  const geminiSkills = [];
+  const localPaths = [];
+  for (let i = 0; i < results.length; i += 1) {
+    const act = String(results[i].activation || '');
+    if (act.startsWith('lookup_skills("') && act.endsWith('")')) {
+      geminiSkills.push(act.slice(15, -2));
+    } else if (results[i].path && !String(results[i].path).startsWith('gemini://')) {
+      localPaths.push(results[i].path);
+    }
+  }
+  const waveCounts = new Map();
+  let maxWave = 0;
+  let maxConcurrency = 1;
+  const steps = executionPlan && executionPlan.length > 0 ? executionPlan : [];
+  for (let i = 0; i < steps.length; i += 1) {
+    const w = steps[i].wave || (i + 1);
+    if (w > maxWave) maxWave = w;
+    const cnt = (waveCounts.get(w) || 0) + 1;
+    waveCounts.set(w, cnt);
+    if (cnt > maxConcurrency) maxConcurrency = cnt;
+  }
+  const parts = [];
+  if (geminiSkills.length > 0) parts.push(`lookup_skills(${JSON.stringify(geminiSkills)})`);
+  for (let i = 0; i < localPaths.length; i += 1) parts.push(`view_file(${JSON.stringify(localPaths[i])})`);
+  return {
+    parallelWaves: maxWave || results.length,
+    maxConcurrency: steps.length > 0 ? maxConcurrency : 1,
+    geminiSkills,
+    localPaths,
+    batchDirective: parts.join('; '),
+  };
+}
+
+module.exports = {
+  PHASE_CATALOG,
+  classifySkillPhase,
+  computeCollectiveCoverage,
+  synthesizeExecutionPlan,
+  buildActivationBundle,
+};

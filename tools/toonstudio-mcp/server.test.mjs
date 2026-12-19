@@ -684,4 +684,31 @@ test("21. studio.skills.route가 SKR4+ 무공백 복합어·오탈자·부정 �
   const choseongNames = choseongRes.skills.map((s) => s.name);
   assert.equal(choseongNames.includes("prisma-cli"), false);
   assert.ok(choseongNames.includes("playwright-ux-verification"));
+
+  const migrationWaveRes = callTool(engine, 8, "studio.skills.route", {
+    query: "Prisma 대신 Drizzle 스키마 설계하고 ㅈ듀혀 브러시와 오프라인 OPFS 동기화 구현하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증",
+    topK: 4,
+    includePlan: true,
+  });
+  assert.equal(migrationWaveRes.ok, true);
+  const migNames = migrationWaveRes.skills.map((s) => s.name);
+  assert.equal(migNames.includes("prisma-cli"), false);
+  assert.ok(migrationWaveRes.skills.some((s) => s.imeRecovered?.includes("ㅈ듀혀->webgpu")));
+  assert.ok(migrationWaveRes.activationBundle);
+  assert.ok(migrationWaveRes.activationBundle.parallelWaves >= 2);
+  assert.ok(migrationWaveRes.activationBundle.batchDirective.length > 0);
+  assert.ok(migrationWaveRes.executionPlan.every((step) => typeof step.wave === "number" && typeof step.laneId === "string"));
+  assert.equal(JSON.stringify(migrationWaveRes).includes("/Users/"), false);
+
+  const chainedRes = callTool(engine, 9, "studio.skills.route", {
+    query: "파이어베이스에서 수파베이스로 마이그레이션하고 tkdjqrpghlrtj 재무모델 고도화",
+    topK: 3,
+    includePlan: true,
+  });
+  assert.equal(chainedRes.ok, true);
+  assert.equal(
+    chainedRes.skills.some((s) => s.name.includes("firebase")),
+    false,
+  );
+  assert.ok(chainedRes.skills.some((s) => s.imeRecovered?.includes("tkdjqrpghlrtj->사업계획서")));
 });

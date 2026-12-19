@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * skill-router (SKR4+ Extreme Bitset Data Plane): O(1) Open-Addressed Hash CSR + 31-Bit Sparse Bitset Arena +
- * Inverted Virtual Mini-CSR + Choseong/2-Beolsik/Jamo-Fuzzy + Active-File Symbol Probe + 4-Phase DAG MMR.
+ * skill-router (SKR4+ Zero-Heap-Alloc Bitset Data Plane): O(1) Open-Addressed Hash CSR +
+ * 31-Bit Sparse Bitset Arena + Static Pool Scratch + Chained Choseong/2-Beolsik/Jamo-Fuzzy +
+ * Contrastive Migration Gate + Leaf-Dir/File Symbol Probe + Parallel-Wave Execution DAG MMR.
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -19,7 +20,9 @@ const {
 const {
   compileVirtualCatalog, detectWorkspaceSignals, detectQueryBrandMask, runBuiltInBench,
 } = require(path.join(REAL_DIR, 'skill-router-context.cjs'));
-const { computeCollectiveCoverage, synthesizeExecutionPlan } = require(path.join(REAL_DIR, 'skill-router-plan.cjs'));
+const {
+  computeCollectiveCoverage, synthesizeExecutionPlan, buildActivationBundle,
+} = require(path.join(REAL_DIR, 'skill-router-plan.cjs'));
 const {
   handleMcpRequest, runMcpServer, runStreamServer, runDaemonWorker, handleDaemonCmd,
 } = require(path.join(REAL_DIR, 'skill-router-daemon.cjs'));
@@ -145,7 +148,7 @@ function decodeFolderTupleFast(idxView, skillId) {
   const folder = idxView.buf.toString('utf8', start, nul);
   const fLow = folder.toLowerCase();
   const dash = fLow.indexOf('-');
-  const tuple = [folder, fLow, dash > 0 ? fLow.slice(0, dash) : fLow];
+  const tuple = [folder, fLow, dash > 0 ? fLow.slice(0, dash) : fLow, dash > 0 ? fLow.replace(/-/g, ' ') : null];
   idxView.folderTupleCache[skillId] = tuple;
   return tuple;
 }
@@ -224,7 +227,7 @@ function loadBinaryIndex(explicitPaths) {
   cachedHeaderValid = true;
   return cachedMountedIndex;
 }
-const MAX_ARENA_SKILLS = 2560, MAX_ARENA_FACETS = 32, MAX_USABLE_FACETS = 31, MAX_ARENA_TERMS = 65536, MAX_QUERY_TERMS = 512;
+const MAX_ARENA_SKILLS = 2560, MAX_ARENA_FACETS = 32, MAX_USABLE_FACETS = 31, MAX_ARENA_TERMS = 65536, MAX_QUERY_TERMS = 512, MAX_MMR_POOL = 48;
 const arenaGen = new Uint32Array(MAX_ARENA_SKILLS);
 const arenaFacetMask = new Uint32Array(MAX_ARENA_SKILLS);
 const arenaTouched = new Uint16Array(MAX_ARENA_SKILLS);
@@ -233,6 +236,7 @@ const arenaF2 = new Float32Array(MAX_ARENA_SKILLS * MAX_ARENA_FACETS);
 const arenaFRest = new Float32Array(MAX_ARENA_SKILLS * MAX_ARENA_FACETS);
 const arenaNeg = new Float32Array(MAX_ARENA_SKILLS);
 const arenaMaxIdf = new Float32Array(MAX_ARENA_SKILLS);
+const poolFScoresArena = new Float32Array(MAX_MMR_POOL * MAX_ARENA_FACETS);
 const termOwnerGen = new Uint32Array(MAX_ARENA_TERMS);
 const termOwnerTouched = new Uint32Array(MAX_QUERY_TERMS);
 const termOwnerFacet = new Uint8Array(MAX_ARENA_TERMS);
@@ -271,9 +275,9 @@ function accumulateFacetSlot(skillId, facetIdx, val) {
   }
 }
 function evaluateCandidateFast(
-  baseOff, fMask, F, domainFacetBitMask, domOrdinals, facetMaxIdf, domainFacetCount,
+  baseOff, fMask, domainFacetBitMask, domOrdinals, facetMaxIdf, domainFacetCount,
   flags, idx, skillId, sigLo, sigHi, negInit, maxIdf, activeBrandMask, stackMask,
-  queryLow, negRoots, baseMinScore, singleFacetMinScore, isVirtual, vMeta
+  queryLow, negRootsArr, baseMinScore, singleFacetMinScore, isVirtual, vMeta
 ) {
   if (domainFacetCount > 0 && (fMask & domainFacetBitMask) === 0) return null;
   let rawSum = 0, coveredDomainFacets = 0, minDomIdx = 99, maxDomIdx = -1;
@@ -292,10 +296,10 @@ function evaluateCandidateFast(
     }
   }
   if (domainFacetCount > 0 && coveredDomainFacets === 0) return null;
-  let folder, fLow, cPref;
-  if (isVirtual) { folder = vMeta.name; fLow = vMeta.fLow; cPref = vMeta.cPref; }
-  else { const tup = decodeFolderTupleFast(idx, skillId); folder = tup[0]; fLow = tup[1]; cPref = tup[2]; }
-  const exactBonus = (fLow.length >= 7 && cPref.length !== fLow.length && (queryLow.includes(fLow) || queryLow.includes(fLow.replace(/-/g, ' ')))) ? 14.0 : 0;
+  let folder, fLow, cPref, fSpace;
+  if (isVirtual) { folder = vMeta.name; fLow = vMeta.fLow; cPref = vMeta.cPref; fSpace = vMeta.fSpace; }
+  else { const tup = decodeFolderTupleFast(idx, skillId); folder = tup[0]; fLow = tup[1]; cPref = tup[2]; fSpace = tup[3]; }
+  const exactBonus = (fLow.length >= 7 && fSpace !== null && queryLow.length >= fLow.length && (queryLow.includes(fLow) || queryLow.includes(fSpace))) ? 14.0 : 0;
   if (maxIdf < 1.95 && exactBonus === 0) return null;
   let contextMult = (flags & 1) !== 0 ? 1.24 : 1.0;
   const skillBrand = flags & ALL_BRAND_MASK;
@@ -308,24 +312,24 @@ function evaluateCandidateFast(
   const cohesion = coveredDomainFacets >= 2 ? (coveredDomainFacets / (maxDomIdx - minDomIdx + 1)) : 0;
   const synergy = 1 + 0.12 * Math.min(4, Math.max(0, coveredDomainFacets - 1)) + 0.12 * cohesion;
   let negTotal = negInit;
-  if (negRoots.size > 0) for (const nr of negRoots) if (nr.length >= 3 && fLow.includes(nr)) negTotal -= 28.0;
+  for (let n = 0; n < negRootsArr.length; n += 1) {
+    if (fLow.includes(negRootsArr[n])) negTotal -= 28.0;
+  }
   const totalBase = (rawSum * synergy + exactBonus + negTotal) * contextMult;
   if (totalBase < (coveredDomainFacets >= 2 ? baseMinScore : singleFacetMinScore)) return null;
-  const fScores = new Float32Array(F);
-  let m2 = fMask;
-  while (m2 !== 0) {
-    const lsb = m2 & -m2;
-    const f = 31 - Math.clz32(lsb);
-    m2 ^= lsb;
-    fScores[f] = arenaF1[baseOff + f] + 0.22 * arenaF2[baseOff + f] + 0.06 * arenaFRest[baseOff + f];
-  }
-  return { skillId, isVirtual, vMeta, folder, cPref, flags, fScores, sigLo, sigHi, coveredDomainFacets, contextMult, synergy, exactBonus, neg: negTotal, baseScore: totalBase };
+  return {
+    skillId, baseOff, fMask, isVirtual, vMeta, folder, cPref, flags,
+    fScores: null, sigLo, sigHi, coveredDomainFacets, contextMult, synergy, exactBonus, neg: negTotal, baseScore: totalBase,
+  };
 }
 function routeInternal(query, opts = {}) {
   const topK = opts.topK || 3, minScoreOpt = opts.minScore, useMmr = opts.useMmr !== false;
   const includeCapsule = Boolean(opts.capsule), wantExplain = Boolean(opts.explain);
   const includeGeminiVirtual = Boolean(opts.gemini), wantPlan = Boolean(opts.plan), noCache = Boolean(opts.noCache);
-  if (!query || !query.trim()) return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], executionPlan: [] };
+  const emptyBundle = { parallelWaves: 0, maxConcurrency: 0, geminiSkills: [], localPaths: [], batchDirective: '' };
+  if (!query || !query.trim()) {
+    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], executionPlan: [], activationBundle: emptyBundle };
+  }
   const idx = loadBinaryIndex();
   const cacheKey = !noCache
     ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${opts.cwd || ''}|${opts.files || ''}|${query}`
@@ -338,7 +342,9 @@ function routeInternal(query, opts = {}) {
   const ws = detectWorkspaceSignals(opts.cwd, opts.files);
   const { cleanedQuery, negTokenWeights, negRoots, imeNegRecovered, fuzzyNegRecovered } = extractQueryNegations(query);
   const facets = analyzeQueryFacets(cleanedQuery, ws.contextTokens);
-  if (facets.length === 0) return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], executionPlan: [] };
+  if (facets.length === 0) {
+    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], executionPlan: [], activationBundle: emptyBundle };
+  }
   const F = Math.min(MAX_USABLE_FACETS, facets.length);
   let domainFacetCount = 0, domainFacetBitMask = 0;
   for (let f = 0; f < F; f += 1) {
@@ -399,7 +405,12 @@ function routeInternal(query, opts = {}) {
               anyHit = true;
             }
           }
-          if (anyHit) { imeHandled = true; facets[f].label = imeRec.decoded; imeCorrections.push([facets[f].rawWord, imeRec.decoded]); }
+          if (anyHit) {
+            imeHandled = true;
+            facets[f].label = imeRec.decoded;
+            imeCorrections.push([facets[f].rawWord, imeRec.decoded]);
+            if (imeRec.chainedVia) fuzzyCorrections.push([imeRec.chainedVia, imeRec.decoded]);
+          }
         }
       }
       if (!imeHandled) {
@@ -432,6 +443,8 @@ function routeInternal(query, opts = {}) {
   const N = Math.min(idx.N, MAX_ARENA_SKILLS - 64);
   const queryLow = cleanedQuery.toLowerCase();
   const activeBrandMask = detectQueryBrandMask(queryLow) | ws.brandMask;
+  const negRootsArr = [];
+  for (const nr of negRoots) if (nr.length >= 3) negRootsArr.push(nr);
   let touchedCount = 0;
   for (let ti = 0; ti < touchedTermsCount; ti += 1) {
     const termIdx = termOwnerTouched[ti];
@@ -475,9 +488,9 @@ function routeInternal(query, opts = {}) {
     const fMask = arenaFacetMask[skillId];
     if (fMask === 0) continue;
     const cand = evaluateCandidateFast(
-      skillId * MAX_ARENA_FACETS, fMask, F, domainFacetBitMask, domOrdinalScratch, facetMaxIdf, domainFacetCount,
+      skillId * MAX_ARENA_FACETS, fMask, domainFacetBitMask, domOrdinalScratch, facetMaxIdf, domainFacetCount,
       idx.skillFlags[skillId], idx, skillId, idx.sigLo[skillId], idx.sigHi[skillId],
-      arenaNeg[skillId], arenaMaxIdf[skillId], activeBrandMask, ws.stackMask, queryLow, negRoots,
+      arenaNeg[skillId], arenaMaxIdf[skillId], activeBrandMask, ws.stackMask, queryLow, negRootsArr,
       baseMinScore, singleFacetMinScore, false, null
     );
     if (cand) candidates.push(cand);
@@ -535,9 +548,9 @@ function routeInternal(query, opts = {}) {
       const vk = vCat[vIdx];
       const vSlotId = N + vIdx;
       const vCand = evaluateCandidateFast(
-        vSlotId * MAX_ARENA_FACETS, arenaFacetMask[vSlotId], F, domainFacetBitMask, domOrdinalScratch,
+        vSlotId * MAX_ARENA_FACETS, arenaFacetMask[vSlotId], domainFacetBitMask, domOrdinalScratch,
         facetMaxIdf, domainFacetCount, vk.flags, idx, vSlotId, vk.sigLo, vk.sigHi,
-        arenaNeg[vSlotId], arenaMaxIdf[vSlotId], activeBrandMask, ws.stackMask, queryLow, negRoots,
+        arenaNeg[vSlotId], arenaMaxIdf[vSlotId], activeBrandMask, ws.stackMask, queryLow, negRootsArr,
         baseMinScore, singleFacetMinScore, true, vk
       );
       if (vCand) { virtualScored.push(vCand); if (includeGeminiVirtual) candidates.push(vCand); }
@@ -554,17 +567,33 @@ function routeInternal(query, opts = {}) {
       collectiveCoveragePct: 0,
       uncoveredFacets: facets.filter((fc) => !fc.isBigram && !fc.isModifier && !fc.isContext).map((fc) => fc.label),
       executionPlan: [],
+      activationBundle: emptyBundle,
     };
     if (cacheKey) { queryRingKeys[queryRingPtr] = cacheKey; queryRingVals[queryRingPtr] = emptyOut; queryRingPtr = (queryRingPtr + 1) & 63; }
     return emptyOut;
   }
   candidates.sort((a, b) => (b.baseScore !== a.baseScore ? b.baseScore - a.baseScore : (a.folder < b.folder ? -1 : 1)));
-  const pool = candidates.length > 48 ? candidates.slice(0, 48) : candidates;
+  const poolLen = Math.min(MAX_MMR_POOL, candidates.length);
+  const pool = candidates.length > MAX_MMR_POOL ? candidates.slice(0, MAX_MMR_POOL) : candidates;
+  for (let i = 0; i < poolLen; i += 1) {
+    const cand = pool[i];
+    const pBase = i * MAX_ARENA_FACETS;
+    const view = poolFScoresArena.subarray(pBase, pBase + F);
+    view.fill(0);
+    let m2 = cand.fMask;
+    while (m2 !== 0) {
+      const lsb = m2 & -m2;
+      const f = 31 - Math.clz32(lsb);
+      m2 ^= lsb;
+      view[f] = arenaF1[cand.baseOff + f] + 0.22 * arenaF2[cand.baseOff + f] + 0.06 * arenaFRest[cand.baseOff + f];
+    }
+    cand.fScores = view;
+  }
   const top1Base = pool[0].baseScore;
-  const selected = [], used = new Uint8Array(pool.length), facetUtility = new Float32Array(F).fill(1.0);
-  for (let slot = 0; slot < Math.min(topK, pool.length); slot += 1) {
+  const selected = [], used = new Uint8Array(poolLen), facetUtility = new Float32Array(F).fill(1.0);
+  for (let slot = 0; slot < Math.min(topK, poolLen); slot += 1) {
     let bestIdx = -1, bestMarginal = -Infinity;
-    for (let i = 0; i < pool.length; i += 1) {
+    for (let i = 0; i < poolLen; i += 1) {
       if (used[i]) continue;
       const cand = pool[i];
       if (!useMmr || slot === 0) { if (cand.baseScore > bestMarginal) { bestMarginal = cand.baseScore; bestIdx = i; } continue; }
@@ -641,7 +670,11 @@ function routeInternal(query, opts = {}) {
     : [];
   const cov = computeCollectiveCoverage(facets, F, selected);
   const executionPlan = wantPlan ? synthesizeExecutionPlan(results) : [];
-  const out = { results, virtualHints, collectiveCoveragePct: cov.collectiveCoveragePct, uncoveredFacets: cov.uncoveredFacets, executionPlan };
+  const activationBundle = wantPlan ? buildActivationBundle(results, executionPlan) : emptyBundle;
+  const out = {
+    results, virtualHints, collectiveCoveragePct: cov.collectiveCoveragePct,
+    uncoveredFacets: cov.uncoveredFacets, executionPlan, activationBundle,
+  };
   if (cacheKey) { queryRingKeys[queryRingPtr] = cacheKey; queryRingVals[queryRingPtr] = out; queryRingPtr = (queryRingPtr + 1) & 63; }
   return out;
 }
@@ -678,10 +711,16 @@ function main() {
     if (batchQueries.length > 0) { console.log(JSON.stringify(batchQueries.map((q) => ({ query: q, results: route(q, opts) })), null, 2)); return; }
     const out = routeInternal(qParts.join(' ').trim(), opts);
     if (asJson || wantExplain) {
-      console.log(JSON.stringify(wantPlan ? { collectiveCoveragePct: out.collectiveCoveragePct, uncoveredFacets: out.uncoveredFacets, results: out.results, executionPlan: out.executionPlan } : out.results, null, 2));
+      console.log(JSON.stringify(wantPlan ? {
+        collectiveCoveragePct: out.collectiveCoveragePct,
+        uncoveredFacets: out.uncoveredFacets,
+        activationBundle: out.activationBundle,
+        results: out.results,
+        executionPlan: out.executionPlan,
+      } : out.results, null, 2));
       return;
     }
-    const { results, virtualHints, collectiveCoveragePct, executionPlan } = out;
+    const { results, virtualHints, collectiveCoveragePct, executionPlan, activationBundle } = out;
     if (results.length === 0 && virtualHints.length === 0) { console.log('No matching specialized skills above confidence threshold.'); return; }
     for (let i = 0; i < results.length; i += 1) {
       const r = results[i];
@@ -693,11 +732,13 @@ function main() {
       if (r.capsule) console.log(`   capsule: ${r.capsule}`);
     }
     if (wantPlan && executionPlan.length > 0) {
-      console.log(`   [execution-dag] collective-coverage=${collectiveCoveragePct}%`);
+      console.log(`   [execution-dag] collective-coverage=${collectiveCoveragePct}% | waves=${activationBundle.parallelWaves} | max-concurrency=${activationBundle.maxConcurrency}`);
       for (let p = 0; p < executionPlan.length; p += 1) {
         const st = executionPlan[p];
-        console.log(`   step ${st.step} (${st.phaseKo}): ${st.skill} -> ${st.activation}`);
+        const deps = st.dependsOnSteps.length > 0 ? ` [after:${st.dependsOnSteps.join(',')}]` : '';
+        console.log(`   step ${st.step} [${st.laneId}·${st.executionMode}] (${st.phaseKo})${deps}: ${st.skill} -> ${st.activation}`);
       }
+      if (activationBundle.batchDirective) console.log(`   bundle: ${activationBundle.batchDirective}`);
     }
     for (let i = 0; i < virtualHints.length; i += 1) {
       const vh = virtualHints[i];

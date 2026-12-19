@@ -483,6 +483,28 @@ describe("StudioEcosystemService", () => {
     expect(choseongNeg.skills[0]?.imeRecovered).toContain("ㅍㄹㅇㄹㅇㅌ->플레이라이트");
     expect(choseongNeg.skills[0]?.fuzzyRecovered).toContain("수파배이스->수파베이스");
 
+    const migrationWave = service.routeStudioSkills(
+      {
+        query:
+          "Prisma 대신 Drizzle 스키마 설계하고 ㅈ듀혀 브러시와 오프라인 OPFS 구현하고 tkdjqrpghlrtj 재무모델과 ㅍㄹㅇㄹㅇㅌ 접근성 검증",
+        topK: 4,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(migrationWave.skills.some((s) => s.name === "prisma-cli")).toBe(false);
+    expect(
+      migrationWave.skills.some((s) => s.imeRecovered?.includes("ㅈ듀혀->webgpu")),
+    ).toBe(true);
+    expect(migrationWave.activationBundle?.parallelWaves).toBeGreaterThanOrEqual(2);
+    expect(migrationWave.activationBundle?.batchDirective.length).toBeGreaterThan(0);
+    expect(
+      (migrationWave.executionPlan ?? []).every(
+        (step) => typeof step.wave === "number" && step.laneId.startsWith("W"),
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(migrationWave).includes("/Users/")).toBe(false);
+
     expect(() =>
       service.routeStudioSkills({ query: " ", topK: 3 }, actor),
     ).toThrow(BadRequestException);
