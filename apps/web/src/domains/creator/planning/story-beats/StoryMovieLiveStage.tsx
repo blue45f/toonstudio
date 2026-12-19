@@ -5,6 +5,7 @@ import { Music, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   encodeWavBytesToDataUrl,
+  MAX_MOVIE_AUDIO_SECONDS,
   synthesizeMovieTimelineWavBytes,
   triggerStoryWavDownload,
 } from "./story-movie-audio-wav";
@@ -36,6 +37,8 @@ export function StoryMovieLiveStage({
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const totalSec = useMemo(() => totalMovieTimelineDurationSec(timeline), [timeline]);
+  const audioTooLong = totalSec > MAX_MOVIE_AUDIO_SECONDS;
+  const audioUnavailable = "소리를 재생하지 못해 영상만 미리 보여드려요.";
   const clampedPlayhead = Math.min(playheadSec, totalSec);
 
   const frame = useMemo(
@@ -80,24 +83,32 @@ export function StoryMovieLiveStage({
     const startFrom = clampedPlayhead >= totalSec - 0.05 ? 0 : clampedPlayhead;
     setPlayheadSec(startFrom);
     setPlaying(true);
+    if (audioTooLong) return;
     try {
       const wavBytes = synthesizeMovieTimelineWavBytes(timeline, 11_025);
       const url = encodeWavBytesToDataUrl(wavBytes);
       if (!audioRef.current) audioRef.current = new Audio();
       audioRef.current.src = url;
       audioRef.current.currentTime = startFrom;
-      void audioRef.current.play().catch(() => undefined);
+      void audioRef.current.play().catch(() => onStatus?.(audioUnavailable));
     } catch {
-      // jsdom 등 오디오 재생 미지원 환경은 시각 타임라인만 재생
+      onStatus?.(audioUnavailable);
     }
   };
 
   const handleExportWav = () => {
-    if (disabled) return;
-    const wavBytes = synthesizeMovieTimelineWavBytes(timeline);
-    const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
-    triggerStoryWavDownload(`${safeName}-soundtrack.wav`, wavBytes);
-    onStatus?.(`총 ${totalSec}초 분량 폴리 효과음 마스터 사운드트랙(.wav)을 내려받았어요.`);
+    if (disabled || audioTooLong || totalSec <= 0) return;
+    try {
+      const wavBytes = synthesizeMovieTimelineWavBytes(timeline);
+      const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+      if (triggerStoryWavDownload(`${safeName}-soundtrack.wav`, wavBytes)) {
+        onStatus?.(`총 ${Math.max(0.5, totalSec)}초 분량 사운드트랙(.wav) 다운로드를 시작했어요.`);
+        return;
+      }
+    } catch {
+      // Export failure must not be reported as a successful download.
+    }
+    onStatus?.("사운드트랙(.wav)을 내려받지 못했어요.");
   };
 
   const aspectClass =
@@ -194,6 +205,11 @@ export function StoryMovieLiveStage({
           />
         </label>
 
+        {audioTooLong ? (
+          <p className="text-fg-2">
+            사운드트랙은 {MAX_MOVIE_AUDIO_SECONDS}초 이하에서 지원해요. 이 타임라인은 영상만 미리 볼 수 있어요.
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -221,7 +237,7 @@ export function StoryMovieLiveStage({
           <button
             type="button"
             data-testid="story-movie-export-wav-btn"
-            disabled={disabled}
+            disabled={disabled || audioTooLong || totalSec <= 0}
             onClick={handleExportWav}
             className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
           >
