@@ -1,7 +1,8 @@
 /**
- * 선택 컷 인라인 부분 편집 · 포인터 드래그 마퀴(M)/자유 올가미(L) · OKLab 전경/배경 분리 · 클로즈업 · 원본 복원 · 즉시 채색 드로어.
+ * 선택 컷 인라인 부분 편집 · 포인터 드래그 마퀴(M)/1-Euro 구심 스플라인 올가미(L) ·
+ * OKLab 전경/배경 분리 · 클로즈업 · 원본 복원 · 4레이어 PSD 내보내기 · 즉시 채색 드로어.
  */
-import { Eraser, FlipHorizontal2, ImageMinus, Lasso, Paintbrush, RotateCcw, SquareDashed, Wand2, ZoomIn } from "lucide-react";
+import { Eraser, FlipHorizontal2, ImageMinus, Lasso, Layers, Paintbrush, RotateCcw, SquareDashed, Wand2, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 import {
@@ -12,6 +13,8 @@ import {
   type NormalizedPoint2D,
   type NormalizedRegionRect,
 } from "./story-cut-canvas-edit-engine";
+import { exportCutSeparatedPsdBytes, triggerStoryPsdDownload } from "./story-cut-layered-psd";
+import { stabilizeAndSubdivideLassoPoints } from "./story-spectral-and-spline-kernels";
 
 export interface StoryCutQuickEditModalProps {
   readonly document: PlotrDocumentState;
@@ -30,7 +33,7 @@ const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
 
 export function StoryCutQuickEditModal({
-  document: _document,
+  document: storyDoc,
   cut,
   disabled = false,
   onUpdateDocument,
@@ -44,6 +47,7 @@ export function StoryCutQuickEditModal({
   const [instructionKo, setInstructionKo] = useState("");
   const [inkThreshold, setInkThreshold] = useState(96);
   const [editBusy, setEditBusy] = useState(false);
+  const [psdStatusKo, setPsdStatusKo] = useState<string | null>(null);
   const dragAnchorRef = useRef<{ readonly x: number; readonly y: number } | null>(null);
   const isLocked = disabled || editBusy;
 
@@ -53,6 +57,21 @@ export function StoryCutQuickEditModal({
     if (res && typeof (res as Promise<unknown>).finally === "function") {
       setEditBusy(true);
       void (res as Promise<unknown>).finally(() => setEditBusy(false));
+    }
+  };
+
+  const handleExportPsd = async () => {
+    if (isLocked) return;
+    setEditBusy(true);
+    try {
+      const psdBytes = await exportCutSeparatedPsdBytes(storyDoc, cut, inkThreshold);
+      const safeName = `${storyDoc.title.trim() || "story"}-${cut.sceneTitle}`.replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+      triggerStoryPsdDownload(`${safeName}-4layers.psd`, psdBytes);
+      setPsdStatusKo(`${cut.sceneTitle}을 배경·셀채색·조명·선화 4레이어 PSD(${psdBytes.byteLength.toLocaleString()}B)로 내보냈어요.`);
+    } catch (err) {
+      setPsdStatusKo(err instanceof Error ? err.message : "PSD 레이어 파일을 만들지 못했어요.");
+    } finally {
+      setEditBusy(false);
     }
   };
 
@@ -125,11 +144,14 @@ export function StoryCutQuickEditModal({
         }),
       );
     } else {
-      setLassoPoints((prev) => (prev.length >= 64 ? prev : [...prev, pt]));
+      setLassoPoints((prev) => (prev.length >= 256 ? prev : [...prev, pt]));
     }
   };
 
   const handlePreviewPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragAnchorRef.current && toolMode === "lasso") {
+      setLassoPoints((prev) => (prev.length >= 4 ? stabilizeAndSubdivideLassoPoints(prev) : prev));
+    }
     dragAnchorRef.current = null;
     e.currentTarget.releasePointerCapture?.(e.pointerId);
   };
@@ -165,12 +187,22 @@ export function StoryCutQuickEditModal({
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
         <div>
-          <h4 className="font-bold text-fg">{cut.sceneTitle} · 부분 편집 · 배경 분리 · 즉시 채색</h4>
+          <h4 className="font-bold text-fg">{cut.sceneTitle} · 부분 편집 · 배경 분리 · 4레이어 PSD</h4>
           <p className="mt-0.5 text-fg-2">
-            미리보기 위를 드래그해 사각(M) 또는 자유 올가미(L)로 영역을 잡고 부분 재생성·배경 분리·클로즈업을 바로 적용해요.
+            미리보기 위를 드래그해 사각(M) 또는 구심 스플라인 올가미(L)로 영역을 잡고 무봉합 재생성·배경 분리·PSD 분리를 실행해요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid={`story-cut-export-psd-btn-${cut.id}`}
+            disabled={isLocked}
+            onClick={() => { void handleExportPsd(); }}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+          >
+            <Layers className="size-3.5 text-accent" aria-hidden="true" />
+            <span>PSD 4레이어 내보내기</span>
+          </button>
           {canRestorePrevious ? (
             <button
               type="button"
@@ -306,66 +338,22 @@ export function StoryCutQuickEditModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
-            <button
-              type="button"
-              data-testid={`story-cut-remove-bg-btn-${cut.id}`}
-              disabled={isLocked}
-              onClick={() =>
-                runEdit(
-                  (prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "remove-bg" }).nextDocument,
-                  `${cut.sceneTitle}에서 배경을 투명하게 지우고 인물만 남겼어요.`,
-                )
-              }
-              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-            >
+            <button type="button" data-testid={`story-cut-remove-bg-btn-${cut.id}`} disabled={isLocked} onClick={() => runEdit((prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "remove-bg" }).nextDocument, `${cut.sceneTitle}에서 배경을 투명하게 지우고 인물만 남겼어요.`)} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
               <ImageMinus className="size-3.5 text-accent" aria-hidden="true" />
               <span>배경 지움(전경만)</span>
             </button>
 
-            <button
-              type="button"
-              data-testid={`story-cut-keep-bg-btn-${cut.id}`}
-              disabled={isLocked}
-              onClick={() =>
-                runEdit(
-                  (prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "keep-bg-only" }).nextDocument,
-                  `${cut.sceneTitle}에서 인물을 빼고 배경판만 남겼어요.`,
-                )
-              }
-              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-            >
+            <button type="button" data-testid={`story-cut-keep-bg-btn-${cut.id}`} disabled={isLocked} onClick={() => runEdit((prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "keep-bg-only" }).nextDocument, `${cut.sceneTitle}에서 인물을 빼고 배경판만 남겼어요.`)} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
               <Eraser className="size-3.5 text-accent" aria-hidden="true" />
               <span>배경만 남기기</span>
             </button>
 
-            <button
-              type="button"
-              data-testid={`story-cut-closeup-crop-btn-${cut.id}`}
-              disabled={isLocked}
-              onClick={() =>
-                runEdit(
-                  (prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "closeup-crop", region }).nextDocument,
-                  `${cut.sceneTitle}의 선택 영역을 클로즈업으로 확대했어요.`,
-                )
-              }
-              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-            >
+            <button type="button" data-testid={`story-cut-closeup-crop-btn-${cut.id}`} disabled={isLocked} onClick={() => runEdit((prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "closeup-crop", region }).nextDocument, `${cut.sceneTitle}의 선택 영역을 클로즈업으로 확대했어요.`)} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
               <ZoomIn className="size-3.5 text-accent" aria-hidden="true" />
               <span>선택 클로즈업</span>
             </button>
 
-            <button
-              type="button"
-              data-testid={`story-cut-flip-h-btn-${cut.id}`}
-              disabled={isLocked}
-              onClick={() =>
-                runEdit(
-                  (prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "flip-h" }).nextDocument,
-                  `${cut.sceneTitle}을 좌우 반전했어요.`,
-                )
-              }
-              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-            >
+            <button type="button" data-testid={`story-cut-flip-h-btn-${cut.id}`} disabled={isLocked} onClick={() => runEdit((prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "flip-h" }).nextDocument, `${cut.sceneTitle}을 좌우 반전했어요.`)} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
               <FlipHorizontal2 className="size-3.5 text-accent" aria-hidden="true" />
               <span>좌우 반전 (F)</span>
             </button>
@@ -374,36 +362,16 @@ export function StoryCutQuickEditModal({
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
             <label className="inline-flex min-h-11 items-center gap-2 text-fg-2">
               <span>선화 추출 감도</span>
-              <input
-                type="range"
-                min={32}
-                max={200}
-                step={8}
-                disabled={isLocked}
-                aria-label="선화 자동 채색 추출 감도"
-                value={inkThreshold}
-                onChange={(e) => setInkThreshold(Number(e.target.value))}
-                className="w-20 accent-accent"
-              />
+              <input type="range" min={32} max={200} step={8} disabled={isLocked} aria-label="선화 자동 채색 추출 감도" value={inkThreshold} onChange={(e) => setInkThreshold(Number(e.target.value))} className="w-20 accent-accent" />
               <span className="tabular-nums">{inkThreshold}</span>
             </label>
 
-            <button
-              type="button"
-              data-testid={`story-modal-autocolor-btn-${cut.id}`}
-              disabled={isLocked}
-              onClick={() =>
-                runEdit(
-                  (prev) => colorizeCutLineartOnDevice(prev, cut.id, { inkThreshold }),
-                  `${cut.sceneTitle} 선화에 인물 팔레트·조명 셀 채색을 바로 입혔어요.`,
-                )
-              }
-              className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
-            >
+            <button type="button" data-testid={`story-modal-autocolor-btn-${cut.id}`} disabled={isLocked} onClick={() => runEdit((prev) => colorizeCutLineartOnDevice(prev, cut.id, { inkThreshold }), `${cut.sceneTitle} 선화에 스펙트럼 팔레트·조명 셀 채색을 바로 입혔어요.`)} className={`${BTN} border-accent/50 bg-accent-soft text-accent`}>
               <Paintbrush className="size-3.5" aria-hidden="true" />
               <span>이 컷 선화 즉시 채색</span>
             </button>
           </div>
+          {psdStatusKo ? <p role="status" className="text-fg-2">{psdStatusKo}</p> : null}
         </div>
       </div>
     </section>

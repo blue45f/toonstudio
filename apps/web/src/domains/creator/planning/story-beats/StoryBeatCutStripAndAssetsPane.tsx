@@ -1,6 +1,6 @@
 /**
  * 컷 스트립 · 장면별 시각 프롬프트 일괄 생성 · AI/로컬 이미지 생성 · 1클릭 선화 채색 ·
- * 무비 타임라인 · 선택 개수 반응형 프롬프트 바 · 말풍선/효과선 · 텐션 곡선 · 그림체 패널.
+ * 375px 모바일 웹툰 프리플라이트 · 무비 타임라인 · 선택 개수 반응형 프롬프트 바 · 말풍선/효과선 · 텐션 곡선 · 그림체 패널.
  *
  * - 아직 나뉜 컷이 0개인 초기 상태에서는 후반 편집·출력 패널을 자동 은닉해 첫 화면 인지 부하를 낮춘다.
  */
@@ -49,6 +49,7 @@ import { StoryCutImageAnalysisPanel } from "./StoryCutImageAnalysisPanel";
 import { StoryNativeStageCutControl } from "./StoryNativeStageCutControl";
 import { StoryProductionControls } from "./StoryProductionControls";
 import { StoryMovieTimelinePanel } from "./StoryMovieTimelinePanel";
+import { StoryWebtoonMobilePreflightCard } from "./StoryWebtoonMobilePreflightCard";
 import { colorizeCutLineartOnDevice } from "./story-cut-canvas-edit-engine";
 import { createStoryPromptCut, storyPromptReferences } from "./story-prompt-cut";
 import type { StoryCutImageOptions } from "./story-image-generation";
@@ -290,7 +291,7 @@ function ProjectCutStripAndAssetsPane({
         current = colorizeCutLineartOnDevice(current, cut.id);
       }
       return current;
-    }, `전체 ${document.cuts.length}컷에 인물 팔레트·조명 무드 셀 채색을 일괄 반영했어요.`);
+    }, `전체 ${document.cuts.length}컷에 스펙트럼 팔레트·조명 무드 셀 채색을 일괄 반영했어요.`);
   };
 
   const handleAiRewriteCutPrompt = async (cutId: string) => {
@@ -442,20 +443,8 @@ function ProjectCutStripAndAssetsPane({
         <div role="alert" data-testid="story-ai-prompt-error" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-bad/45 bg-bad/10 px-3 py-2.5 text-xs text-fg">
           <span>{aiPromptError.messageKo}</span>
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => { void handleAiRewriteCutPrompt(aiPromptError.cutId); }}
-              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-            >
-              다시 시도
-            </button>
-            <button
-              type="button"
-              onClick={() => setAiPromptError(null)}
-              className={`${BTN} border-line bg-panel text-fg-2 hover:text-fg`}
-            >
-              닫기
-            </button>
+            <button type="button" onClick={() => { void handleAiRewriteCutPrompt(aiPromptError.cutId); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>다시 시도</button>
+            <button type="button" onClick={() => setAiPromptError(null)} className={`${BTN} border-line bg-panel text-fg-2 hover:text-fg`}>닫기</button>
           </div>
         </div>
       ) : null}
@@ -563,6 +552,11 @@ function ProjectCutStripAndAssetsPane({
 
       {showOutputAndColorSection ? (
         <>
+          <StoryWebtoonMobilePreflightCard
+            document={document}
+            disabled={images.busy || readOnly}
+            onUpdateDocument={onUpdateDocument}
+          />
           <StoryColorControls document={document} disabled={images.busy || readOnly} />
           <StoryMovieTimelinePanel document={document} disabled={images.busy || readOnly} />
           <StoryProductionControls
