@@ -32,6 +32,8 @@ export interface StudioSketchStoryboardPanelProps {
   /** 주면 구조 지도 장면 노드로도 저장한다(이 기기 저장). */
   readonly structureMapStorageKey?: string;
   readonly workTitle?: string;
+  /** 다중 페이지 손그림 콘티 · 캐릭터 시트 · 동반 대본 통합 분석 작업실로 바로 이동할 때 연결한다. */
+  readonly onOpenStoryAtelierConti?: () => void;
 }
 
 /** 분석용 격자 최대 변 길이. 원본이 커도 이 크기로 줄여 분석한다. */
@@ -481,10 +483,20 @@ export function StudioSketchStoryboardPanel(
                 </button>
               ) : null}
             </div>
-            <p className="text-xs text-fg-2">
-              대사 읽기와 등장 인물 찾기는 아직 연결하지 않았어요. 컷 나누기와
-              장면 카드·구조 지도 변환만 지금 쓸 수 있어요.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
+              <p>
+                다중 페이지 콘티와 캐릭터 시트, 동반 대본을 묶어 장면별 시각 프롬프트와 이미지까지 생성하려면 대본·컷 아틀리에의 손그림 콘티 분석을 함께 활용하세요.
+              </p>
+              {props.onOpenStoryAtelierConti ? (
+                <button
+                  type="button"
+                  className={smallButtonClass}
+                  onClick={props.onOpenStoryAtelierConti}
+                >
+                  대본·컷 아틀리에에서 통합 분석 열기
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
       ) : null}

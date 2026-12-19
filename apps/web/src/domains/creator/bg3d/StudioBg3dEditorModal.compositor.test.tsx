@@ -125,7 +125,12 @@ describe("BG3D modal compositor boundary", () => {
     fireEvent.change(screen.getByTestId("story-3d-azimuth-slider"), { target: { value: "0" } });
     fireEvent.change(screen.getByTestId("story-3d-elevation-slider"), { target: { value: "30" } });
     const href = screen.getByTestId("story-handoff-bg3d-link").getAttribute("href");
-    expect(href).toBe("/studio/bg3d?focalMm=24&azimuth=0&elevation=30");
+    expect(href).not.toBeNull();
+    const url = new URL(href ?? "", window.location.origin);
+    expect(url.pathname).toBe("/studio/bg3d");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      focalMm: "24", azimuth: "0", elevation: "30", room: "none",
+    });
     source.unmount();
 
     let live: StudioBg3dCameraSettings = { target: [0, 0, 0], position: [0, 0, 1], fovDegrees: 45 };

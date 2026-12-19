@@ -72,6 +72,7 @@ export interface StudioPlanningDetailPanelProps {
   readonly batchUnitCredit?: number | null;
   readonly onSceneTagsChange?: (tagged: readonly TaggedScene[]) => void;
   readonly onBatchPlanChange?: (plan: BatchGenerationPlan) => void;
+  readonly onOpenStoryAtelierConti?: () => void;
 }
 
 const STATUS_DOT: Readonly<Record<StoryStageStatus, string>> = {
@@ -388,6 +389,7 @@ export function StudioPlanningDetailPanel(
         onSceneCards={applySketchCards}
         structureMapStorageKey={storyStructureMapStorageKey(props.workId)}
         workTitle={props.workTitle}
+        onOpenStoryAtelierConti={props.onOpenStoryAtelierConti}
       />
 
       {/* 대본 편집 보조 */}

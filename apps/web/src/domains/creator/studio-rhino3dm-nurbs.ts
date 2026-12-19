@@ -10,7 +10,7 @@ import {
   type StudioMeshVec3,
 } from "./studio-editable-half-edge-mesh";
 
-export const STUDIO_RHINO3DM_NURBS_REVISION = 2 as const;
+export const STUDIO_RHINO3DM_NURBS_REVISION = 3 as const;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type RhinoModule = any;
@@ -20,7 +20,6 @@ let cachedPromise: Promise<RhinoModule> | null = null;
 
 type RhinoEmbindObject = {
   readonly constructor?: { readonly name?: string };
-  readonly isDeleted?: () => boolean;
 };
 
 type RhinoDisposalObserver = (
@@ -43,16 +42,16 @@ export function observeStudioRhino3dmDisposalsForTests(
   };
 }
 
-function findRhinoEmbindDestructor(object: RhinoEmbindObject): (() => void) | null {
+function findRhinoEmbindHandle(object: RhinoEmbindObject): { destroy: () => void; isDeleted: () => boolean } | null {
   // File3dm tables bind a domain `delete(id)` method that shadows Embind's
-  // zero-argument destructor. Select the prototype that owns both `delete`
-  // and `isDeleted` so cleanup cannot accidentally delete a document row.
+  // zero-argument destructor, and ModelComponent has its own isDeleted getter.
+  // Only a prototype with both actual Embind handle methods is safe.
   let prototype: object | null = object;
   while (prototype) {
     const ownDelete = Object.getOwnPropertyDescriptor(prototype, "delete")?.value;
     const ownIsDeleted = Object.getOwnPropertyDescriptor(prototype, "isDeleted")?.value;
     if (typeof ownDelete === "function" && typeof ownIsDeleted === "function") {
-      return ownDelete as () => void;
+      return { destroy: ownDelete as () => void, isDeleted: ownIsDeleted as () => boolean };
     }
     prototype = Object.getPrototypeOf(prototype) as object | null;
   }
@@ -64,15 +63,11 @@ function disposeRhinoEmbindObject(candidate: unknown): void {
     return;
   }
   const object = candidate as RhinoEmbindObject;
+  const handle = findRhinoEmbindHandle(object);
+  if (!handle) return;
   try {
-    if (object.isDeleted?.()) return;
-  } catch {
-    // Continue to the actual Embind destructor lookup.
-  }
-  const destructor = findRhinoEmbindDestructor(object);
-  if (!destructor) return;
-  try {
-    destructor.call(object);
+    if (handle.isDeleted.call(object)) return;
+    handle.destroy.call(object);
   } catch {
     // Cleanup must not hide the operation's result or original exception.
     return;
@@ -182,14 +177,19 @@ function asVec3(p: unknown): [number, number, number] {
   return [0, 0, 0];
 }
 
-function domainOf(curve: { domain?: number[] | (() => number[]) }): [number, number] {
-  try {
-    const d = typeof curve.domain === "function" ? curve.domain() : curve.domain;
-    if (Array.isArray(d) && d.length >= 2) return [Number(d[0]), Number(d[1])];
-  } catch {
-    // fall through
-  }
-  return [0, 1];
+function rhinoPoint([X, Y, Z]: readonly [number, number, number]): { X: number; Y: number; Z: number } {
+  return { X, Y, Z };
+}
+
+function readRhinoInterval(interval: unknown): [number, number] | null {
+  if (!interval || typeof interval !== "object") return null;
+  const { T0, T1 } = interval as { T0?: unknown; T1?: unknown };
+  return typeof T0 === "number" && Number.isFinite(T0) && typeof T1 === "number" && Number.isFinite(T1) && T0 < T1
+    ? [T0, T1] : null;
+}
+
+function domainOf(curve: { readonly domain?: unknown }): [number, number] {
+  return readRhinoInterval(curve.domain) ?? [0, 1];
 }
 
 /**
@@ -224,8 +224,7 @@ export async function evaluateStudioNurbsCurve(
   }
   const scope = new RhinoEmbindScope();
   try {
-    const pts = scope.own(new rhino.Point3dList());
-    for (const p of controlPoints) pts.add(p[0], p[1], p[2]);
+    const pts = controlPoints.map(rhinoPoint);
     const deg = Math.min(degree, controlPoints.length - 1);
     const curve = scope.own(rhino.NurbsCurve.create(false, deg, pts));
     if (!curve) throw new Error("NurbsCurve.create failed");
@@ -265,14 +264,14 @@ export async function evaluateStudioNurbsCurve(
 
     let knotCount = 0;
     try {
-      const knots = scope.own(curve.knots?.() ?? curve.knots);
+      const knots = scope.own(curve.knots);
       knotCount = Number(knots?.count ?? knots?.length ?? 0);
     } catch {
       knotCount = 0;
     }
 
     const doc = scope.own(new rhino.File3dm());
-    const objects = scope.own(doc.objects());
+    const objects = scope.own(doc.objects);
     objects.add(curve, null);
     const bytes = doc.toByteArray() as Uint8Array;
 
@@ -320,11 +319,8 @@ export async function evaluateStudioRationalNurbsCircle(
   const rhino = await loadStudioRhino3dm();
   const scope = new RhinoEmbindScope();
   try {
-    const circle = scope.own(new rhino.Circle([0, 0, 0], radius));
-    const curve = scope.own(
-      (typeof circle.toNurbsCurve === "function" ? circle.toNurbsCurve() : null)
-      ?? rhino.NurbsCurve.createFromCircle?.(circle),
-    );
+    const circle = scope.own(new rhino.Circle(rhinoPoint([0, 0, 0]), radius));
+    const curve = scope.own(rhino.NurbsCurve.createFromCircle(circle));
     if (!curve) throw new Error("rational NurbsCurve from circle failed");
     if (!curve.isRational) {
       // Still openNURBS circle path — some builds mark after createFromCircle
@@ -367,8 +363,7 @@ function tessellateNurbsSurface(
     pointAt: (u: number, v: number) => unknown;
     normalAt?: (u: number, v: number) => unknown;
     degree?: (dir: number) => number;
-    domain?: number[] | ((dir: number) => number[]);
-    setDomain?: (dir: number, d: number[]) => boolean;
+    domain?: (dir: number) => unknown;
   },
   uCount: number,
   vCount: number,
@@ -430,28 +425,15 @@ function tessellateNurbsSurface(
 }
 
 function surfaceDomain(
-  surface: {
-    domain?: number[] | ((dir: number) => number[]);
-    getDomain?: (dir: number) => number[];
-  },
+  surface: { domain?: (dir: number) => unknown },
   dir: number,
   fallback: [number, number],
 ): [number, number] {
   try {
-    if (typeof surface.domain === "function") {
-      const d = surface.domain(dir);
-      if (Array.isArray(d) && d.length >= 2) return [Number(d[0]), Number(d[1])];
-    } else if (Array.isArray(surface.domain) && dir === 0 && surface.domain.length >= 2) {
-      return [Number(surface.domain[0]), Number(surface.domain[1])];
-    }
-    if (typeof surface.getDomain === "function") {
-      const d = surface.getDomain(dir);
-      if (Array.isArray(d) && d.length >= 2) return [Number(d[0]), Number(d[1])];
-    }
+    return readRhinoInterval(surface.domain?.(dir)) ?? fallback;
   } catch {
-    // fallback
+    return fallback;
   }
-  return fallback;
 }
 
 /**
@@ -478,7 +460,7 @@ export async function evaluateStudioNurbsSurfaceSphere(
   const rhino = await loadStudioRhino3dm();
   const scope = new RhinoEmbindScope();
   try {
-    const sphere = scope.own(new rhino.Sphere([0, 0, 0], radius));
+    const sphere = scope.own(new rhino.Sphere(rhinoPoint([0, 0, 0]), radius));
     const surface = scope.own(rhino.NurbsSurface.createFromSphere(sphere));
     if (!surface || typeof surface.pointAt !== "function") {
       throw new Error("NurbsSurface.createFromSphere failed (openNURBS)");
@@ -544,13 +526,12 @@ export async function evaluateStudioNurbsSurfaceSuite(): Promise<{
         pointAt: (u: number, v: number) => unknown;
         normalAt?: (u: number, v: number) => unknown;
         degree?: (d: number) => number;
+        domain?: (d: number) => unknown;
       } | null = null;
       if (cylCtor) {
         try {
-          const plane = scope.own(rhino.Plane?.worldXY?.() ?? null);
-          const cyl = scope.own(plane
-            ? new cylCtor(plane, 0.5, 2)
-            : new cylCtor(0.5, 2));
+          const baseCircle = new rhino.Circle(rhinoPoint([0, 0, 0]), 0.5);
+          const cyl = new cylCtor(baseCircle, 2);
           surface = scope.own(rhino.NurbsSurface.createFromCylinder(cyl));
         } catch {
           surface = null;
@@ -558,14 +539,14 @@ export async function evaluateStudioNurbsSurfaceSuite(): Promise<{
       }
       if (!surface) {
         // Ruled surface between two circles (openNURBS createRuledSurface)
-        const circle0 = scope.own(new rhino.Circle([0, 0, 0], 0.5));
-        const circle1 = scope.own(new rhino.Circle([0, 0, 2], 0.5));
-        const c0 = scope.own(circle0.toNurbsCurve());
-        const c1 = scope.own(circle1.toNurbsCurve());
+        const circle0 = scope.own(new rhino.Circle(rhinoPoint([0, 0, 0]), 0.5));
+        const circle1 = scope.own(new rhino.Circle(rhinoPoint([0, 0, 2]), 0.5));
+        const c0 = scope.own(rhino.NurbsCurve.createFromCircle(circle0));
+        const c1 = scope.own(rhino.NurbsCurve.createFromCircle(circle1));
         surface = scope.own(rhino.NurbsSurface.createRuledSurface(c0, c1));
       }
       if (surface && typeof surface.pointAt === "function") {
-        const tess = tessellateNurbsSurface(surface, 12, 8, [0, Math.PI * 2], [0, 1]);
+        const tess = tessellateNurbsSurface(surface, 12, 8, surfaceDomain(surface, 0, [0, Math.PI * 2]), surfaceDomain(surface, 1, [0, 1]));
         surfaces.push("cylinder-or-ruled");
         totalVertices += tess.mesh.vertices.length;
         totalFaces += tess.mesh.faces.length;
@@ -577,19 +558,13 @@ export async function evaluateStudioNurbsSurfaceSuite(): Promise<{
 
     // Explicit ruled surface from two NURBS curves
     try {
-      const a = scope.own(new rhino.Point3dList());
-      const b = scope.own(new rhino.Point3dList());
-      a.add(-1, 0, 0);
-      a.add(0, 1, 0);
-      a.add(1, 0, 0);
-      b.add(-1, 0, 2);
-      b.add(0, -1, 2);
-      b.add(1, 0, 2);
+      const a = [rhinoPoint([-1, 0, 0]), rhinoPoint([0, 1, 0]), rhinoPoint([1, 0, 0])];
+      const b = [rhinoPoint([-1, 0, 2]), rhinoPoint([0, -1, 2]), rhinoPoint([1, 0, 2])];
       const c0 = scope.own(rhino.NurbsCurve.create(false, 2, a));
       const c1 = scope.own(rhino.NurbsCurve.create(false, 2, b));
       const ruled = scope.own(rhino.NurbsSurface.createRuledSurface(c0, c1));
       if (ruled && typeof ruled.pointAt === "function") {
-        const tess = tessellateNurbsSurface(ruled, 10, 6, [0, 1], [0, 1]);
+        const tess = tessellateNurbsSurface(ruled, 10, 6, surfaceDomain(ruled, 0, [0, 1]), surfaceDomain(ruled, 1, [0, 1]));
         surfaces.push("ruled");
         totalVertices += tess.mesh.vertices.length;
         totalFaces += tess.mesh.faces.length;
@@ -686,24 +661,28 @@ export async function parseStudioRhino3dmOpenNurbs(
       };
     }
     const doc = opened.doc;
-    const objects = scope.own(doc.objects());
+    const objects = scope.own(doc.objects);
     const count = objects.count as number;
     let curveSamples = 0;
     let surfaceSamples = 0;
     let meshVertices = 0;
     let meshFaces = 0;
     const meshes: StudioEditableMesh[] = [];
+    const entries = scope.own(objects.iterator());
     for (let i = 0; i < count; i += 1) {
+      const entry = entries.next();
+      if (entry.done) break;
       const objectScope = new RhinoEmbindScope();
       try {
-        const obj = objectScope.own(objects.get(i));
-        const geom = objectScope.own(obj?.geometry?.() ?? obj?.geometry);
+        const obj = objectScope.own(entry.value);
+        const geom = objectScope.own(obj?.geometry);
         if (!geom) continue;
         // Curve path — openNURBS pointAt
         if (typeof geom.pointAt === "function" && typeof geom.tangentAt === "function") {
-          for (let t = 0; t <= 1.0001; t += 0.1) {
+          const [t0, t1] = domainOf(geom);
+          for (let t = 0; t <= 10; t += 1) {
             try {
-              const p = geom.pointAt(Math.min(1, t));
+              const p = geom.pointAt(t0 + (t1 - t0) * t / 10);
               if (p) curveSamples += 1;
             } catch {
               // skip
@@ -711,31 +690,24 @@ export async function parseStudioRhino3dmOpenNurbs(
           }
         } else if (typeof geom.pointAt === "function") {
           // Surface: pointAt(u,v)
-          for (let u = 0; u <= 1.0001; u += 0.25) {
-            for (let vv = 0; vv <= 1.0001; vv += 0.25) {
+          const [u0, u1] = surfaceDomain(geom, 0, [0, 1]);
+          const [v0, v1] = surfaceDomain(geom, 1, [0, 1]);
+          for (let u = 0; u <= 4; u += 1) {
+            for (let vv = 0; vv <= 4; vv += 1) {
               try {
-                const p = geom.pointAt(Math.min(1, u), Math.min(1, vv));
+                const p = geom.pointAt(u0 + (u1 - u0) * u / 4, v0 + (v1 - v0) * vv / 4);
                 if (p) surfaceSamples += 1;
               } catch {
-                try {
-                  const p = geom.pointAt(Math.min(1, u));
-                  if (p) curveSamples += 1;
-                } catch {
-                  // skip
-                }
+                // Skip an invalid surface sample, not a curve sample.
               }
             }
           }
         }
         // Mesh path
-        if (typeof geom.vertices === "function" || geom.vertices) {
+        if (geom instanceof rhino.Mesh) {
           try {
-            const verts = objectScope.own(
-              typeof geom.vertices === "function" ? geom.vertices() : geom.vertices,
-            );
-            const faces = objectScope.own(
-              typeof geom.faces === "function" ? geom.faces() : geom.faces,
-            );
+            const verts = objectScope.own(geom.vertices);
+            const faces = objectScope.own(geom.faces);
             const vCount = verts?.count ?? verts?.length ?? 0;
             const fCount = faces?.count ?? faces?.length ?? 0;
             meshVertices += vCount;
@@ -745,14 +717,11 @@ export async function parseStudioRhino3dmOpenNurbs(
               const faceIdx: number[][] = [];
               for (let vi = 0; vi < vCount; vi += 1) {
                 const p = verts.get(vi);
-                positions.push(p[0] ?? p.X ?? 0, p[1] ?? p.Y ?? 0, p[2] ?? p.Z ?? 0);
+                positions.push(...asVec3(p));
               }
               for (let fi = 0; fi < fCount; fi += 1) {
                 const f = faces.get(fi);
-                const a = f[0] ?? f.A ?? 0;
-                const b = f[1] ?? f.B ?? 0;
-                const c = f[2] ?? f.C ?? 0;
-                faceIdx.push([a, b, c]);
+                faceIdx.push(f.D === f.C ? [f.A, f.B, f.C] : [f.A, f.B, f.C, f.D]);
               }
               meshes.push(soupToMesh(positions, faceIdx));
             }
@@ -766,9 +735,7 @@ export async function parseStudioRhino3dmOpenNurbs(
     }
     let layerCount = 0;
     try {
-      const layers = scope.own(
-        typeof doc.layers === "function" ? doc.layers() : doc.layers,
-      );
+      const layers = scope.own(doc.layers);
       layerCount = Number(layers?.count ?? layers?.length ?? 0);
     } catch {
       layerCount = 0;
@@ -796,43 +763,40 @@ export async function createStudioRhino3dmNurbsFixture(): Promise<Uint8Array> {
   const rhino = await loadStudioRhino3dm();
   const scope = new RhinoEmbindScope();
   try {
-    const pts = scope.own(new rhino.Point3dList());
-    pts.add(0, 0, 0);
-    pts.add(1, 1, 0);
-    pts.add(2, 0, 0);
-    pts.add(3, 1, 0);
+    const pts = [rhinoPoint([0, 0, 0]), rhinoPoint([1, 1, 0]), rhinoPoint([2, 0, 0]), rhinoPoint([3, 1, 0])];
     const curve = scope.own(rhino.NurbsCurve.create(false, 3, pts));
     const doc = scope.own(new rhino.File3dm());
-    const objects = scope.own(doc.objects());
+    const objects = scope.own(doc.objects);
     objects.add(curve, null);
+    const layers = scope.own(doc.layers);
+    const layer = scope.own(new rhino.Layer());
+    layer.name = "NURBS 곡면";
+    layers.add(layer);
     // Rational circle
     try {
-      const circle = scope.own(new rhino.Circle([0, 0, 0], 0.75));
-      const circ = scope.own(circle.toNurbsCurve());
+      const circle = scope.own(new rhino.Circle(rhinoPoint([0, 0, 0]), 0.75));
+      const circ = scope.own(rhino.NurbsCurve.createFromCircle(circle));
       if (circ) objects.add(circ, null);
     } catch {
       // optional
     }
     // Sphere surface
     try {
-      const sphere = scope.own(new rhino.Sphere([0, 0, 0], 0.5));
+      const sphere = scope.own(new rhino.Sphere(rhinoPoint([0, 0, 0]), 0.5));
       const surf = scope.own(rhino.NurbsSurface.createFromSphere(sphere));
       if (surf) objects.add(surf, null);
     } catch {
       // optional
     }
-    // Mesh from tessellated sphere
-    try {
-      const sphereMesh = await evaluateStudioNurbsSurfaceSphere(0.5, 8, 6);
-      const mesh = scope.own(new rhino.Mesh());
-      const verts = scope.own(mesh.vertices());
-      for (const vtx of sphereMesh.mesh.vertices) {
-        verts.add(vtx.position.x, vtx.position.y, vtx.position.z);
-      }
-      objects.add(mesh, null);
-    } catch {
-      // curve-only fixture is still valid openNURBS
+    const mesh = scope.own(new rhino.Mesh());
+    const verts = scope.own(mesh.vertices);
+    const faces = scope.own(mesh.faces);
+    for (const [x, y, z] of [[0, 0, 0], [2, 0, 0], [2, 3, 0], [0, 3, 0], [0, 0, 4]]) {
+      verts.add(x, y, z);
     }
+    faces.addFace(0, 1, 2, 3);
+    faces.addFace(1, 0, 4);
+    objects.add(mesh, null);
     const bytes = doc.toByteArray() as Uint8Array;
     return new Uint8Array(bytes);
   } finally {

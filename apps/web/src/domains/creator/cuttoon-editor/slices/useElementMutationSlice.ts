@@ -165,14 +165,19 @@ export function useElementMutationSlice({
           getWebGpuCanvasHandle: () => webGpuCanvasHandleRef.current,
         });
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setError(error instanceof Error ? error.message : "실시간 획 동기화를 시작하지 못했어요.");
+      });
     return () => {
       cancelled = true;
       void import("../../live/studio-tscr-bidirectional-stream")
         .then(({ closeSharedStudioTscrBidirectionalStream }) => {
           closeSharedStudioTscrBidirectionalStream(roomId);
         })
-        .catch(() => undefined);
+        .catch((error: unknown) => {
+          setError(error instanceof Error ? error.message : "실시간 획 동기화를 닫지 못했어요.");
+        });
     };
   }, [
     activePage.id,
@@ -180,6 +185,7 @@ export function useElementMutationSlice({
     drawingRef,
     gpuLiveInkPinnedRef,
     isRealtimeTeamSession,
+    setError,
     studioAuthUserId,
     studioCrdtOperationSyncReady,
     webGpuCanvasHandleRef,
@@ -265,7 +271,9 @@ export function useElementMutationSlice({
               fencingEpoch: syncEpoch,
             });
           })
-          .catch(() => undefined);
+          .catch((error: unknown) => {
+            setError(error instanceof Error ? error.message : "실시간 획 동기화에 실패했어요.");
+          });
       }
       // 즉시 커밋 경로와 동일한 래스터 승격 — 배치의 각 획을 개별 작업으로 큐잉한다.
       const rasterWorkId = authorizedWorkAssetScopeId;

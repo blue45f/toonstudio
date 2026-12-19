@@ -1,5 +1,7 @@
 import type * as THREE from "three";
 
+import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
+
 import {
   getStudioBg3dEnvironmentAsset,
   type StudioBg3dEnvironmentAsset,
@@ -69,7 +71,7 @@ async function fetchEnvironmentSource(
 ): Promise<StudioBg3dBundledEnvironmentSource> {
   let response: Awaited<ReturnType<EnvironmentFetch>>;
   try {
-    response = await fetcher(asset.url, {
+    response = await fetcher(studioBg3dModelRequestUrl(asset.url, asset.sha256), {
       cache: "force-cache",
       credentials: "same-origin",
     });

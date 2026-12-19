@@ -10,6 +10,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { StudioLiveCollaborationProvider } from "../live/StudioLiveCollaborationProvider";
+import { StudioProjectSpaceLiveLayer } from "./StudioProjectSpaceLiveLayer";
 import { useStudioLiveTransportAuth } from "../live/use-studio-live-transport-auth";
 import { readStudioVirtualArtStyle, writeStudioVirtualArtStyle, type StudioVirtualArtStyleKey } from "./studio-virtual-space-art-style";
 import { resolveStudioVirtualBuiltinWorld } from "./studio-virtual-space-campus-world";
@@ -424,6 +425,7 @@ export function StudioVirtualSpacePage({ projectIdOverride, homeHeader, personal
         ephemeralOnly={personal}
         showHuddleLauncher={false}
       >
+        <StudioProjectSpaceLiveLayer workId={decodedProjectId} enabled={!personal && Boolean(session.data) && !entryOpen} />
         <VirtualSpaceExperience
           key={JSON.stringify([decodedProjectId, userId, publication.snapshot.active?.scope ?? "bundled"])}
           publication={publication}

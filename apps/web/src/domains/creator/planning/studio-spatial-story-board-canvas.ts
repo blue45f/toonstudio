@@ -12,6 +12,8 @@ export type SpatialBoardNodeKind =
   | "sub-board"
   | "sticky";
 
+export type SpatialBoardNodeAssetCategory = "character" | "location" | "prop";
+
 export interface SpatialBoardNode {
   readonly id: string;
   readonly boardId: string;
@@ -25,6 +27,12 @@ export interface SpatialBoardNode {
   readonly tags: readonly string[];
   /** `kind === "sub-board"`일 때 연결되는 하위 보드 ID. */
   readonly targetSubBoardId?: string;
+  /** 마인드맵 카드에 첨부하거나 렌더링한 시각 이미지 DataURL(옵션). */
+  readonly imageDataUrl?: string;
+  /** 일관성 소재 줄(인물·배경·소품)로 승격할 때 사용할 분류(옵션). */
+  readonly assetCategory?: SpatialBoardNodeAssetCategory;
+  /** 다각도 가지 확장 시 적용된 서사 렌즈 태그(옵션). */
+  readonly lensTag?: string;
 }
 
 export interface SpatialQuickArrow {
@@ -219,8 +227,16 @@ export function resolveQuickArrowGeometry(
   arrow: SpatialQuickArrow,
   nodes: readonly SpatialBoardNode[],
 ): ResolvedQuickArrowGeometry | null {
-  const fromNode = nodes.find((n) => n.id === arrow.fromNodeId);
-  const toNode = nodes.find((n) => n.id === arrow.toNodeId);
+  return resolveQuickArrowGeometryWithLookup(arrow, (id) => nodes.find((node) => node.id === id));
+}
+
+/** 한 프레임의 연결마다 노드 목록을 반복 순회하지 않도록 공유 인덱스를 받는다. */
+export function resolveQuickArrowGeometryWithLookup(
+  arrow: SpatialQuickArrow,
+  getNode: (id: string) => SpatialBoardNode | undefined,
+): ResolvedQuickArrowGeometry | null {
+  const fromNode = getNode(arrow.fromNodeId);
+  const toNode = getNode(arrow.toNodeId);
   if (!fromNode || !toNode || fromNode.id === toNode.id) return null;
 
   const fromCenter: Vec2Tuple = [fromNode.x + fromNode.width * 0.5, fromNode.y + fromNode.height * 0.5];

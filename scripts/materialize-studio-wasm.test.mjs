@@ -5,6 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, sy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import { parse as parseYaml } from "yaml";
+
 import {
   STUDIO_WASM_ARTIFACTS, collectStudioWasmSource, main,
   materializeStudioWasm, validateStudioWasmManifest,
@@ -70,6 +72,43 @@ function fixture(t) {
   save();
   return { root, manifest, bytes, casBytes, write, save, install, calls, fetchImpl };
 }
+
+test("Git의 줄끝 설정과 무관하게 WASM 검증 소스의 원본 바이트를 유지한다", (t) => {
+  const f = fixture(t);
+  const temporary = mkdtempSync(join(tmpdir(), "studio-wasm-git-checkout-"));
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(temporary, { recursive: true, force: true }));
+  f.write(".gitattributes", readFileSync(new URL("../.gitattributes", import.meta.url)));
+  const env = { ...process.env };
+  for (const variable of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_CONFIG"]) {
+    delete env[variable];
+  }
+  const git = (...args) => {
+    const result = spawnSync("git", args, { cwd: f.root, env, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr || String(result.error));
+  };
+  git("init", "--quiet");
+  git("-c", "core.autocrlf=false", "add", "--force", ".");
+  for (const autocrlf of [false, true]) {
+    const target = join(temporary, String(autocrlf));
+    mkdirSync(target);
+    // Git checkout-index requires a forward-slash directory prefix on Windows too.
+    const prefix = `${target.replaceAll("\\", "/")}/`;
+    git("-c", `core.autocrlf=${autocrlf}`, "checkout-index", "--all", `--prefix=${prefix}`);
+    assert.deepEqual(collectStudioWasmSource(target), f.manifest.source);
+    validateStudioWasmManifest(f.manifest, { root: target });
+    writeFileSync(join(target, sourcePaths[0]), "changed source\n");
+    assert.throws(() => validateStudioWasmManifest(f.manifest, { root: target }), /빌드 입력과 다릅니다/u);
+  }
+});
+
+test("WASM 소스 체크아웃 규칙이 변하면 Windows 데스크톱 검증이 실행된다", () => {
+  const workflowUrl = new URL("../.github/workflows/desktop-installer.yml", import.meta.url);
+  const workflow = parseYaml(readFileSync(workflowUrl, "utf8"));
+  assert.ok(workflow.on.pull_request.paths.includes(".gitattributes"));
+  assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
+  assert.ok(workflow.jobs.package.strategy.matrix.include.some(({ platform }) => platform === "windows"));
+  assert.ok(workflow.jobs.package.steps.some(({ run }) => run === "node scripts/materialize-studio-wasm.mjs"));
+});
 
 const noNetwork = async () => { assert.fail("이 경로에서는 네트워크를 사용하면 안 됩니다."); };
 const absent = (f) => f.manifest.artifacts.every(({ path }) => !existsSync(join(f.root, path)));

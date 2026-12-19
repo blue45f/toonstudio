@@ -114,6 +114,27 @@ describe("local-studio-seed-pack recipe & SQL generation", () => {
     assert.equal(partition.sliceCount, 9);
   });
 
+  it("각 회차 시드가 실제 작업실에서 지원하는 원고 문서를 직렬화한다", () => {
+    const recipe = buildStudioSeedPackRecipe();
+    const { sql } = buildStudioSeedPackSql(recipe, { existingTables: new Set(["user", "creator_work"]) });
+    const documents = [...sql.matchAll(/'((?:[^']|'')*)'::jsonb/gu)]
+      .map((match) => JSON.parse(match[1].replaceAll("''", "'")))
+      .filter((value) => value?.packId === recipe.packId && Array.isArray(value.pagesList));
+    assert.equal(documents.length, 3);
+    for (const [index, document] of documents.entries()) {
+      const episode = recipe.episodes[index];
+      assert.equal(document.version, 2);
+      assert.equal(document.title, episode.title);
+      assert.equal(document.description, episode.description);
+      assert.equal(document.currentPageId, `${episode.id}-page-1`);
+      assert.deepEqual(document.pagesList, [{
+        id: document.currentPageId, canvasW: 800, canvasH: 1280,
+        bg: "#ffffff", bgGrad: null, elements: [], groups: [],
+      }]);
+      assert.equal(document.cutSlices.length, 3);
+    }
+  });
+
   it("컷 슬라이스 겹침·누락을 탐지한다", () => {
     const overlapping = validateCutSlicePartition([
       { id: "s1", episodeId: "ep1", cutStart: 1, cutEnd: 30 },

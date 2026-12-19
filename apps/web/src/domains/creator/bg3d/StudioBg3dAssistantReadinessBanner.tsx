@@ -15,6 +15,7 @@ export interface StudioBg3dAssistantReadinessHostLike {
   readonly readinessState?: StudioBg3dReadinessSnapshot;
   readonly engineRuntime?: {
     readonly preference: StudioBg3dEnginePreference;
+    readonly webgl2Probe?: { readonly supported: boolean };
     readonly setPreference: (preference: StudioBg3dEnginePreference) => void;
   };
   readonly resourceRecovery?: StudioBg3dResourceRecoveryPorts;
@@ -24,6 +25,7 @@ export interface StudioBg3dAssistantReadinessHostLike {
 export interface StudioBg3dAssistantReadinessBannerProps {
   readonly readiness: StudioBg3dReadinessSnapshot;
   readonly preference: StudioBg3dEnginePreference;
+  readonly webgl2Supported?: boolean;
   readonly hasDraftScene: boolean;
   readonly onPreferenceChange?: (preference: StudioBg3dEnginePreference) => void;
   readonly onReopenLowQuality?: () => void;
@@ -33,6 +35,7 @@ export interface StudioBg3dAssistantReadinessBannerProps {
 export function StudioBg3dAssistantReadinessBanner({
   readiness,
   preference,
+  webgl2Supported = true,
   hasDraftScene,
   onPreferenceChange,
   onReopenLowQuality,
@@ -128,6 +131,7 @@ export function StudioBg3dAssistantReadinessBanner({
           {onPreferenceChange ? (
             <StudioBg3dEngineRecoveryActions
               preference={preference}
+              webgl2Supported={webgl2Supported}
               onPreferenceChange={onPreferenceChange}
               onReopenLowQuality={onReopenLowQuality}
               onReturnTo2d={onReturnTo2d}
@@ -152,6 +156,7 @@ export function StudioBg3dAssistantHostReadinessBanner({
     <StudioBg3dAssistantReadinessBanner
       readiness={host.readinessState}
       preference={host.engineRuntime?.preference ?? host.readinessState.selectedEngine}
+      webgl2Supported={host.engineRuntime?.webgl2Probe?.supported ?? true}
       hasDraftScene={hasDraftScene}
       onPreferenceChange={host.engineRuntime?.setPreference}
       onReopenLowQuality={host.resourceRecovery?.reopenLowQuality}

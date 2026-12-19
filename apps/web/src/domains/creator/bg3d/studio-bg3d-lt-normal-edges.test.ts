@@ -47,6 +47,18 @@ describe("LT geometry-normal creases", () => {
     expect(extractStudioBg3dLtNormalEdges({ ...background, creaseAngleDegrees: 30 }).some(Boolean)).toBe(false);
   });
 
+  it.each([20, 1000])("orthographic far %s distinguishes an occlusion from a local crease", (farMeters) => {
+    const input = fixture();
+    const depthProjection = { kind: "orthographic" as const, nearMeters: 0.1, farMeters };
+    const edge = (back: number) => {
+      const depth = Float32Array.from(input.depth, (_, i) =>
+        ((i % input.width < 4 ? 5 : back) - 0.1) / (farMeters - 0.1));
+      return extractStudioBg3dLtNormalEdges({ ...input, depth, depthProjection, creaseAngleDegrees: 30 });
+    };
+    expect(edge(10).some(Boolean)).toBe(false);
+    expect(edge(5.1).filter(Boolean)).toHaveLength(input.height);
+  });
+
   it("changes actual exported line pixels, while legacy no-normal input stays compatible", () => {
     const input = fixture();
     const before = input.normalRgba.slice();

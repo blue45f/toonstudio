@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import { DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE } from "./studio-bg3d-scene-document-types";
 import {
@@ -11,7 +12,88 @@ import {
 import { StudioBg3dArchitecturalModelingPanel } from "./StudioBg3dArchitecturalModelingPanel";
 
 describe("StudioBg3dArchitecturalModelingPanel", () => {
-  afterEach(cleanup);
+  const initialLanguage = useI18n.getState().lang;
+  afterEach(() => {
+    cleanup();
+    useI18n.setState({ lang: initialLanguage });
+  });
+
+  it("상세 예제가 있는 건축 요소만 고정 GLB 링크를 표시하고 치수 편집과 분리한다", () => {
+    render(<StudioBg3dArchitecturalModelingPanel />);
+    expect(screen.queryByRole("link")).toBeNull();
+    for (const [kind, label, file] of [
+      ["door-arch", "아치형 정문", "stone-portal.glb"],
+      ["window-bay", "돌출 베이 윈도우", "bay-window.glb"],
+      ["staircase-l-landing", "L자형 참 계단", "landing-stair.glb"],
+    ]) {
+      fireEvent.click(screen.getByTestId(`spatial-modeler-arch-kind-${kind}`));
+      const link = screen.getByRole("link", {
+        name: `${label} 예제 GLB 다운로드`, description: /고정된 상세 예제 파일.*현재 편집한 값은 반영되지 않아요/,
+      });
+      expect(link.getAttribute("href")).toBe(`/assets/3d/studio-presets/${file}`);
+      expect(link.hasAttribute("download")).toBe(true);
+      link.focus();
+      expect(document.activeElement).toBe(link);
+    }
+    fireEvent.change(screen.getByLabelText("가로 (m)"), { target: { value: "7" } });
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/assets/3d/studio-presets/landing-stair.glb");
+    fireEvent.click(screen.getByTestId("spatial-modeler-arch-kind-roof-gable"));
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("영어에서도 빠른 프리셋 선택 시 고정 예제임을 알린다", () => {
+    useI18n.setState({ lang: "en" });
+    render(<StudioBg3dArchitecturalModelingPanel />);
+    fireEvent.click(screen.getByTestId("spatial-modeler-arch-preset-grand-arch"));
+    const link = screen.getByRole("link", {
+      name: "Download Arched entrance sample (GLB)", description: /fixed, detailed sample file.*does not include your edits/,
+    });
+    expect(link.getAttribute("href")).toBe("/assets/3d/studio-presets/stone-portal.glb");
+  });
+
+  it("아치돌과 창의 설정은 따로 유지하고 변경한 모양을 장면에 전달한다", () => {
+    const insert = vi.fn((_primitives: readonly BgPrimitive[], _label: string) => true);
+    render(<StudioBg3dArchitecturalModelingPanel onInsertScenePrimitives={insert} />);
+    const place = screen.getByTestId("spatial-modeler-arch-insert-scene-btn");
+    fireEvent.click(screen.getByTestId("spatial-modeler-arch-preset-grand-arch"));
+    fireEvent.change(screen.getByLabelText("아치돌 수: 17개"), { target: { value: "12" } });
+    fireEvent.click(screen.getByTestId("spatial-modeler-arch-kind-window-bay"));
+    fireEvent.change(screen.getByLabelText("전면 창 분할: 3칸"), { target: { value: "5" } });
+    fireEvent.click(place);
+    const bay = insert.mock.calls[0]?.[0] ?? [];
+    const glazing = bay.filter((p) => p.id.includes("-glass-"));
+    expect(glazing).toHaveLength(14);
+    expect(glazing.every((p) => p.materialOverride?.opacityMultiplier === 0.38)).toBe(true);
+    expect(glazing.filter((p) => p.rotation[1] !== 0)).toHaveLength(4);
+    fireEvent.click(screen.getByTestId("spatial-modeler-arch-kind-door-arch"));
+    expect(screen.getByLabelText("아치돌 수: 25개")).toBeTruthy();
+    fireEvent.click(place);
+    const arch = insert.mock.calls[1]?.[0] ?? [];
+    expect(arch.filter((p) => p.id.includes("-arch-stone-"))).toHaveLength(24);
+    expect(arch.some((p) => p.kind === "hemisphere")).toBe(false);
+    const key = arch.find((p) => p.id.endsWith("frame-top"));
+    if (!key) throw new Error("쐐기돌이 없습니다.");
+    expect(key.position[1] + key.scale[1] / 2).toBeCloseTo(3.6, 6);
+    for (const parts of [bay, arch]) {
+      expect(new Set(parts.map((p) => p.id)).size).toBe(parts.length);
+      expect(parts.every((p) => p.scale.every((s) => s > 0))).toBe(true);
+    }
+  });
+
+  it.each([3, 7, 12, 23, 24])("L자 계단 %i단의 참이 양쪽 디딤판에 닿고 최상단 높이를 지킨다", (count) => {
+    const { primitives } = buildSketchUpArchitecturalComponentPrimitives({
+      kind: "staircase-l-landing", widthMeters: 1.2, heightMeters: 3.3, depthMeters: 4.6, stepOrBayCount: count,
+    });
+    expect(primitives).toHaveLength(count + 1);
+    const half = Math.floor(count / 2);
+    const lower = primitives[half - 1], landing = primitives[half], upper = primitives[half + 1], last = primitives[count];
+    if (!lower || !landing || !upper || !last) throw new Error("계단 부재가 빠졌습니다.");
+    expect(lower.position[2] + lower.scale[2] / 2).toBeCloseTo(landing.position[2] - landing.scale[2] / 2, 7);
+    expect(lower.position[1]).toBeCloseTo(landing.position[1], 7);
+    expect(upper.position[0] - upper.scale[0] / 2).toBeCloseTo(landing.scale[0] / 2, 7);
+    expect(upper.position[1] - landing.position[1]).toBeCloseTo(3.3 / count, 7);
+    expect(last.position[1] + last.scale[1] / 2).toBeCloseTo(3.3, 7);
+  });
 
   it("입력한 치수·단수·배치 위치를 실제 삽입 명령으로 전달하고 성공 후에만 완료를 표시한다", () => {
     const insert = vi.fn((_primitives: readonly BgPrimitive[], _label: string) => true);

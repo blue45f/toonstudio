@@ -81,6 +81,8 @@ export interface StudioGpuStroke {
   readonly opacity?: number;
   readonly composite?: StudioGpuComposite;
   readonly orderKey?: string;
+  /** Optional brush identity used only to select media dab modulation. */
+  readonly brushId?: string;
   /** Internal append-only proof. It does not alter paint semantics or serialized document data. */
   readonly [STUDIO_GPU_STROKE_FEED_REVISION]?: StudioGpuStrokeFeedRevision;
 }
@@ -119,6 +121,7 @@ export interface StudioGpuLiveStrokeInput {
   readonly pressureModel?: StudioInkPressureModel;
   readonly opacity?: number;
   readonly composite?: StudioGpuComposite;
+  readonly brushId?: string;
 }
 
 export const STUDIO_GPU_MAX_BRUSH_SIZE = STUDIO_INK_MAX_BRUSH_SIZE;
@@ -152,6 +155,7 @@ export function sameStudioGpuStroke(left: StudioGpuStroke, right: StudioGpuStrok
     || !Object.is(left.opacity, right.opacity)
     || left.composite !== right.composite
     || left.orderKey !== right.orderKey
+    || left.brushId !== right.brushId
   ) {
     return false;
   }
@@ -232,6 +236,7 @@ export function buildStudioGpuLiveStroke(
     ...(input.pressureModel === undefined ? {} : { pressureModel: input.pressureModel }),
     opacity: input.opacity,
     composite: input.composite,
+    ...(input.brushId ? { brushId: input.brushId } : {}),
   };
 }
 

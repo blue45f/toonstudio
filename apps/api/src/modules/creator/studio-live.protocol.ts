@@ -4,6 +4,7 @@ import { decodeStudioCrdtBinaryEnvelope,
   STUDIO_CRDT_BINARY_SYNC_MAX_FRAGMENTS,
   copyStudioCrdtBinaryBytes,
   reassembleStudioCrdtBinarySyncEnvelope } from "@toonstudio/contracts/studio-crdt-binary-envelope";
+import type { ProjectSpaceIdentitySocketData } from "./studio-project-space-identity-adapter";
 import { encodedBase64, decodedBinaryEnvelope } from "./studio-live-crdt-wire-schema";
 import { StudioBg3dReaderCapabilitiesSchema } from "./studio-bg3d-reader-capability";
 import { z } from "zod";
@@ -1146,14 +1147,11 @@ export interface StudioLiveIdentityClaim {
   connectionId: string;
   workId: string;
   clientInstanceId: string;
-  /**
-   * Domain-separated HMAC of the authenticated database principal. It is comparison-only,
-   * adapter-visible metadata and never a session credential or raw user identifier.
-   */
+  /** Domain-separated HMAC of the authenticated database principal. Comparison-only, never a session credential or raw user id. */
   principalFingerprint: string;
 }
 
-export interface StudioLiveSocketData {
+export interface StudioLiveSocketData extends ProjectSpaceIdentitySocketData {
   studioReaderCapabilities?: readonly string[];
   studioBg3dReaderRoom?: string;
   studioPreservedDrawReaderRooms?: readonly string[];

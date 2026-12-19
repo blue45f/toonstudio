@@ -76,6 +76,7 @@ export type { AssetsBinding, R2BucketBinding, R2ObjectBinding, R2ObjectBodyBindi
 export interface CloudflareStaticEnv extends EdgeErrorDiagnosticsEnv, EdgeAiEnv {
   readonly ASSETS: AssetsBinding;
   readonly LARGE_ASSETS?: R2BucketBinding;
+  readonly RELEASE_SHA?: string;
   readonly CORE_API_ORIGIN?: string;
   readonly CORE_ORIGIN_SECRET?: string;
   /** Comma-separated stateless read replicas for public/catalog/search traffic. */

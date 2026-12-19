@@ -393,14 +393,8 @@ function collectChangedFiles({ base, staged }) {
     return [...files].sort((left, right) => left.localeCompare(right, "en"));
   }
 
-  const baseExists = run("git", ["rev-parse", "--verify", "--quiet", base], {
-    capture: true,
-    allowFailure: true,
-  });
-  if ((baseExists.status ?? 1) === 0) {
-    for (const file of gitLines(["diff", "--name-only", "--diff-filter=ACMR", "-z", `${base}...HEAD`, "--"])) {
-      files.add(file);
-    }
+  for (const file of gitLines(["diff", "--name-only", "--diff-filter=ACMR", "-z", `${base}...HEAD`, "--"])) {
+    files.add(file);
   }
   for (const file of gitLines(["diff", "--name-only", "--diff-filter=ACMR", "-z", "HEAD", "--"])) {
     files.add(file);
@@ -429,8 +423,23 @@ function buildNamingVerifyArgs(options) {
   return args;
 }
 
+export function inspectVerifyBase(options, git = (args) => run("git", args, { capture: true, allowFailure: true })) {
+  if (options.staged || options.prePush) return null;
+  const ref = git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${options.base}^{commit}`]);
+  if (ref.status !== 0) {
+    return "변경 범위 검증의 기준 커밋을 찾지 못했습니다. git fetch origin main 또는 --base=<확인한 커밋 SHA>로 다시 실행하세요.";
+  }
+  const sha = ref.stdout.trim();
+  if (git(["merge-base", sha, "HEAD"]).status !== 0) {
+    return "기준 커밋과 HEAD의 공통 커밋을 찾지 못했습니다. 얕은 체크아웃이면 이력을 더 가져오고, 아니면 --base=<확인한 커밋 SHA>를 지정하세요.";
+  }
+  return null;
+}
+
 function verify(options) {
   if (!check()) return;
+  const baseProblem = inspectVerifyBase(options);
+  if (baseProblem) { printProblems([baseProblem]); return; }
   run(process.execPath, buildNamingVerifyArgs(options));
   if (options.prePush) {
     run("sh", ["scripts/verify-pre-push.sh"]);

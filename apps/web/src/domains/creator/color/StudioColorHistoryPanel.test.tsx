@@ -26,7 +26,7 @@ describe("StudioColorHistoryPanel", () => {
     expect(scopeButton.textContent).toBe("이 작품");
   });
 
-  it("renders the history heading, scope, and enabled history controls", () => {
+  it("renders the color history title and actions", () => {
     render(
       <StudioColorHistoryPanel
         activeColor="#fcd5b5"
@@ -35,9 +35,8 @@ describe("StudioColorHistoryPanel", () => {
     );
 
     expect(screen.getByText("사용한 색 기록")).toBeDefined();
-    expect(screen.getByRole("button", { name: "색 기록을 이 작품에만 남기기" })).toBeDefined();
     expect(screen.getByRole("button", { name: "등록" })).toBeDefined();
-    expect(screen.getByRole("button", { name: /^모든 작품 색 기록 \d+색 전체 지우기$/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /^모든 작품 색 기록 \d+색 전체 지우기$/u })).toBeDefined();
   });
 
   it("calls onSelectColor when clicking a color swatch", () => {
@@ -70,7 +69,7 @@ describe("StudioColorHistoryPanel", () => {
     expect(screen.getByRole("button", { name: "#123456 색상 선택" })).toBeDefined();
   });
 
-  it("preserves history until the clear is confirmed", () => {
+  it("preserves swatches until the user confirms clearing history", () => {
     render(
       <StudioColorHistoryPanel
         activeColor="#123456"
@@ -79,10 +78,9 @@ describe("StudioColorHistoryPanel", () => {
       />,
     );
 
-    const clearBtn = screen.getByRole("button", { name: /^모든 작품 색 기록 \d+색 전체 지우기$/ });
-    fireEvent.click(clearBtn);
-    expect(screen.getByRole("button", { name: "#ffffff 색상 선택" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "모든 작품 색 기록 1색 전체 지우기" }));
     expect(screen.getByRole("status").textContent).toContain("모든 작품 색 기록 1색");
+    expect(screen.getByRole("button", { name: "#ffffff 색상 선택" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "모든 작품 색 기록 1색 지우기 확정" }));
 
     expect(screen.getByText("기록된 색상이 없어요.")).toBeDefined();

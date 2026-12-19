@@ -1,3 +1,5 @@
+export const REACT_RUNTIME_MODULE_ID = /vite\/preload-helper|\/node_modules\/(?:react|react-dom|scheduler|react-router|react-router-dom)\//u;
+
 export type StudioChunkPredicate = (id: string) => boolean;
 
 /**
@@ -310,14 +312,7 @@ export function createStudioManualChunks(predicates: {
     if (id.endsWith("/src/domains/creator/components/StudioColorVisionHintPreview.tsx")) {
       return "StudioColorVisionHintPreview";
     }
-    if (
-      id.includes("vite/preload-helper") ||
-      id.includes("/node_modules/react/") ||
-      id.includes("/node_modules/react-dom/") ||
-      id.includes("/node_modules/scheduler/") ||
-      id.includes("/node_modules/react-router/") ||
-      id.includes("/node_modules/react-router-dom/")
-    ) {
+    if (REACT_RUNTIME_MODULE_ID.test(id)) {
       return "react-runtime";
     }
     if (id.includes("/node_modules/konva/") || id.includes("/node_modules/react-konva/")) {

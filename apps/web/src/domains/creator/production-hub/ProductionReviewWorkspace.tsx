@@ -1,5 +1,6 @@
 import "./production-hub-i18n";
-import { BadgeCheck, Check, CheckCircle2, Columns2, Copy, Eye, GitCompareArrows, Layers3, ScanLine, ShieldAlert, XCircle } from "lucide-react";
+import { ProductionPinnedReviewLink } from "./ProductionPinnedReviewLink";
+import { BadgeCheck, CheckCircle2, Columns2, Eye, GitCompareArrows, Layers3, ScanLine, ShieldAlert, XCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { describeCreatorRoleLensTransition, type PreservedDraftEntry, type RoleTransitionSummary } from "./production-role-transition-model";
 
@@ -67,7 +68,6 @@ import type { ProductionClientCommand } from "./production-api";
 import { reviewLaneLabel, roleTypeLabel, submissionStatusLabel } from "./production-labels";
 import { productionErrorMessage } from "./production-error-message";
 
-import { copyText } from "@/shared/lib/copy-text";
 import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -162,7 +162,6 @@ function ProductionReviewWorkspaceForProject({
   const [mode, setMode] = useState<ReviewMode>("vertical");
   const [selectedCutId, setSelectedCutId] = useState<string | null>(() => pinnedCutResolution.cutId);
   const [cutMismatchCleared, setCutMismatchCleared] = useState(false);
-  const [copiedLinkUrl, setCopiedLinkUrl] = useState<string | null>(null);
   const [cutQuery, setCutQuery] = useState("");
   const [cutFocus, setCutFocus] = useState<"all" | "open" | "blocking">("all");
   const [questionDrafts, setQuestionDrafts] = useState<Record<string, { text: string; blocking: boolean }>>({});
@@ -606,21 +605,6 @@ function ProductionReviewWorkspaceForProject({
     revisionId: submission?.revisionRef.id ?? null,
   });
 
-  const handleCopyReviewDeepLink = async () => {
-    const origin = typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:4179";
-    const fullUrl = `${origin}${currentReviewDeepLinkPath}`;
-    setCopiedLinkUrl(fullUrl);
-    syncDeepLinkCoordinates();
-    const ok = await copyText(fullUrl);
-    if (!ok) {
-      setRequestError(bt("검수 링크를 복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요.", "Could not copy the review link. Copy it from the address bar."));
-      return;
-    }
-    setRequestNotice(
-      formatI18nTemplate(bt("고정 검수 링크를 복사했어요 ({v0} · {v1} · {v2}).", "Copied pinned review link ({v0} · {v1} · {v2})."), { v0: String((selectedEpisodeId || bt("회차 미지정", "no-episode"))), v1: String((selectedCut?.cutId ?? bt("컷 없음", "no-cut"))), v2: String((submission?.revisionRef.id ?? bt("제출본 없음", "no-submission"))) }),
-    );
-  };
-
   const linkMismatchMessages: string[] = [];
   if (explicitEpisodeInvalid && !episodeOverrideCleared) {
     linkMismatchMessages.push(
@@ -648,7 +632,7 @@ function ProductionReviewWorkspaceForProject({
       data-review-cut-id={selectedCut?.cutId ?? ""}
       data-review-submission-id={submission?.id ?? ""}
       data-review-revision-id={submission?.revisionRef.id ?? ""}
-      data-review-copied-link={copiedLinkUrl ?? ""}
+      data-review-copied-link=""
       aria-busy={pending}
     >
       <header className="border-b border-line bg-panel p-4">
@@ -661,16 +645,7 @@ function ProductionReviewWorkspaceForProject({
           <div className="flex flex-wrap items-center gap-2">
             <label className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-2">{hubText("회차")}{" "}<select aria-label={hubText("검수 회차")} disabled={pending || target.targeted} value={selectedEpisodeId} onChange={(event) => handleSelectEpisode(event.target.value)} className="ml-2 bg-transparent font-semibold text-fg outline-none">{!selectedEpisodeId ? <option value="">{bt("대상 회차 없음", "No target episode")}</option> : null}{episodes.map((episode) => <option key={episode.episodeId} value={episode.episodeId}>{episodeOptionLabel(aggregate, episode.episodeId, bt)}</option>)}</select></label>
             <label className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-2">{hubText("제출본")}{" "}<select aria-label={hubText("검수 제출본")} disabled={pending} value={submission?.id ?? ""} onChange={(event) => handleSelectSubmission(event.target.value)} className="ml-2 max-w-44 bg-transparent font-semibold text-fg outline-none"><option value="">{bt("제출본 없음", "No submission")}</option>{submissions.map((entry) => <option key={entry.id} value={entry.id}>{entry.sourceEvidence?.version === 1 ? formatI18nTemplate(bt("원고 v{v0} · {v1}", "Manuscript v{v0} · {v1}"), { v0: entry.revisionRef.revision, v1: String(submissionStatusLabel(entry.status, bt)) }) : formatI18nTemplate(bt("{v0}차 제출본 · {v1}", "Revision {v0} · {v1}"), { v0: entry.revisionRef.revision, v1: String(submissionStatusLabel(entry.status, bt)) })}</option>)}</select></label>
-            <button
-              type="button"
-              data-review-copy-deep-link="true"
-              disabled={!selectedEpisodeId}
-              onClick={() => void handleCopyReviewDeepLink()}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-9 gap-1.5 text-xs" })}
-            >
-              {copiedLinkUrl ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-              {bt("검수 링크 복사", "Copy review link")}
-            </button>
+            <ProductionPinnedReviewLink path={currentReviewDeepLinkPath} enabled={Boolean(selectedEpisodeId)} onCopyAttempt={syncDeepLinkCoordinates} />
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">

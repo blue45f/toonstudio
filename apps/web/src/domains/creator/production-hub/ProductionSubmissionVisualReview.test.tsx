@@ -112,7 +112,7 @@ describe("고정 제출 원고 이미지 패널", () => {
       expect(screen.getByRole("button", { name: "원고 겹쳐 보기" }).hasAttribute("disabled")).toBe(true);
       fireEvent.change(screen.getByRole("combobox", { name: "이미지 순번" }), { target: { value: "0" } });
       expect(screen.getAllByRole("img").map(img => img.getAttribute("src"))).toEqual([
-        f.preview(2, baseline.revision.id).url, f.preview(0, f.data.submission.revision.id).url,
+        f.preview(0, f.data.submission.revision.id).url, f.preview(2, baseline.revision.id).url,
       ]);
     } else {
       await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
@@ -315,7 +315,14 @@ describe("고정 제출 원고 이미지 패널", () => {
     expect(screen.getByRole("link", { name: "이 고정본에 핀 의견 남기기" }).getAttribute("href")).toContain("revision=capture-submitted");
     fireEvent.change(screen.getByRole("combobox", { name: "비교 기준본" }), { target: { value: "input-revision" } });
     await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
-    expect(screen.getAllByRole("img")[0]?.getAttribute("src")).toBe("https://preview.test/capture-input");
+    expect(screen.getAllByRole("img").map((image) => image.getAttribute("src"))).toEqual([
+      "https://preview.test/capture-submitted", "https://preview.test/capture-input",
+    ]);
+    const versionDetails = screen.getByText("버전 정보").closest("details");
+    expect(versionDetails?.open).toBe(false);
+    if (!versionDetails) throw new Error("버전 정보 접기 영역이 없습니다.");
+    fireEvent.click(screen.getByText("버전 정보"));
+    expect(versionDetails.open).toBe(true);
   });
   it("검수 이미지가 없으면 명시적인 정본 캡처 링크만 제공하고 자동 생성하지 않는다", async () => {
     const f = fixture();
@@ -335,6 +342,18 @@ describe("고정 제출 원고 이미지 패널", () => {
     expect(loadSubmissionVisualReview).toHaveBeenCalledTimes(1);
     expect(loadPinnedSubmissionPreviews).toHaveBeenCalledTimes(1);
   });
+  it("비교할 버전이 없으면 빈 기준본 셀렉트를 숨기고 원고는 연다", async () => {
+    const f = fixture();
+    vi.mocked(loadSubmissionVisualReview).mockResolvedValue({ ...f.data, baselines: [] });
+    vi.mocked(loadPinnedSubmissionPreviews).mockResolvedValue([f.preview(0, f.data.submission.revision.id)]);
+    render(<ProductionSubmissionVisualReview aggregate={f.aggregate} submission={f.submission} />);
+    fireEvent.click(screen.getByRole("button", { name: "제출 원고 이미지 열기" }));
+    await screen.findByRole("img");
+    expect(screen.queryByRole("combobox", { name: "비교 기준본" })).toBeNull();
+    expect(screen.getByText("비교할 버전이 없어요.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "이 고정본에 핀 의견 남기기" })).toBeTruthy();
+  });
+
   it("사용자가 열면 선택 제출본 이미지만 가져오고 입력본을 명시적으로 비교한다", async () => {
     const f = fixture();
     vi.mocked(loadPinnedSubmissionPreviews).mockImplementation(async (source) => [f.preview(0, source.revision.id, source.revision.rootGraphHash)]);
@@ -346,7 +365,7 @@ describe("고정 제출 원고 이미지 패널", () => {
     fireEvent.change(baseline, { target: { value: "input-revision" } });
     await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
     expect(screen.getAllByRole("img").map((entry) => entry.getAttribute("src"))).toEqual([
-      "https://preview.test/input-revision/0", "https://preview.test/submitted-revision/0",
+      "https://preview.test/submitted-revision/0", "https://preview.test/input-revision/0",
     ]);
     expect(screen.getByRole("link", { name: "이 고정본에 핀 의견 남기기" }).getAttribute("href")).toContain("revision=submitted-revision");
     expect((screen.getByRole("button", { name: "원고 겹쳐 보기" }) as HTMLButtonElement).disabled).toBe(true);
@@ -363,7 +382,7 @@ describe("고정 제출 원고 이미지 패널", () => {
     await screen.findByRole("img");
     fireEvent.change(screen.getByRole("combobox", { name: "비교 기준본" }), { target: { value: "input-revision" } });
     await waitFor(() => expect(screen.getAllByRole("img").map(image => image.getAttribute("src"))).toEqual([
-      "https://preview.test/input-revision/1", "https://preview.test/submitted-revision/0",
+      "https://preview.test/submitted-revision/0", "https://preview.test/input-revision/1",
     ]));
     fireEvent.click(screen.getByRole("button", { name: "원고 겹쳐 보기" }));
     expect(screen.getByRole("slider", { name: "제출본 불투명도" })).toBeTruthy();
@@ -457,20 +476,20 @@ describe("고정 제출 원고 이미지 패널", () => {
     await screen.findByRole("img");
     fireEvent.change(screen.getByRole("combobox", { name: "비교 기준본" }), { target: { value: "input-revision" } });
     await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
-    const previousImage = screen.getAllByRole("img")[0];
+    const previousImage = screen.getAllByRole("img")[1];
     if (!previousImage) throw new Error("이전 기준본 이미지가 없습니다.");
     fireEvent.error(previousImage);
     await waitFor(() => expect(refreshPinnedSubmissionPreview).toHaveBeenCalledOnce());
     const signal = vi.mocked(refreshPinnedSubmissionPreview).mock.calls[0]?.[2]?.signal;
     fireEvent.change(screen.getByRole("combobox", { name: "비교 기준본" }), { target: { value: "second-input" } });
     expect(signal?.aborted).toBe(true);
-    await waitFor(() => expect(screen.getAllByRole("img")[0]?.getAttribute("src")).toBe("https://preview.test/second-input/0"));
+    await waitFor(() => expect(screen.getAllByRole("img")[1]?.getAttribute("src")).toBe("https://preview.test/second-input/0"));
     await act(async () => {
       if (outcome === "success") pending.resolve(f.preview(0, "late-input", first.revision.rootGraphHash));
       else pending.reject(Object.assign(new Error("이전 기준본 접근이 철회되었습니다."), { status: 403 }));
     });
     expect(screen.getAllByRole("img").map((image) => image.getAttribute("src"))).toEqual([
-      "https://preview.test/second-input/0", "https://preview.test/submitted-revision/0",
+      "https://preview.test/submitted-revision/0", "https://preview.test/second-input/0",
     ]);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("link", { name: "이 고정본에 핀 의견 남기기" }).getAttribute("href")).toBe(f.data.submission.reviewHref);
@@ -509,7 +528,7 @@ describe("고정 제출 원고 이미지 패널", () => {
     expect(screen.getByRole("img").getAttribute("src")).toContain("submitted-revision");
     complete?.([f.preview(0, "second-input", second.revision.rootGraphHash)]);
     await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
-    expect(screen.getAllByRole("img")[0]?.getAttribute("src")).toContain("second-input");
+    expect(screen.getAllByRole("img")[1]?.getAttribute("src")).toContain("second-input");
   });
   it("동일한 정본을 다시 받은 주기 조회는 이미지 요청·비교 선택을 재시작하지 않는다", async () => {
     const f = fixture();

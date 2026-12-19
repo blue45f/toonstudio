@@ -1,0 +1,145 @@
+import { useId, useState } from "react";
+
+import { storyImageText as t } from "./story-image-copy";
+
+import type { HandDrawnContiPageDraft } from "./story-hand-drawn-conti-analysis";
+
+export function StoryContiBoundaryPreview({
+  page,
+  selectedCutId,
+  manuallyEdited,
+  disabled,
+  onRedetect,
+  onSelectCut,
+  onNudgeBoundary,
+}: {
+  readonly page: HandDrawnContiPageDraft;
+  readonly selectedCutId: string | null;
+  readonly manuallyEdited: boolean;
+  readonly disabled: boolean;
+  readonly onRedetect: (sensitivity: number) => void;
+  readonly onSelectCut: (id: string) => void;
+  readonly onNudgeBoundary: (axis: "width" | "height", amount: number) => void;
+}) {
+  const [sensitivity, setSensitivity] = useState(page.sensitivity);
+  const [confirmRedetect, setConfirmRedetect] = useState(false);
+  const helpId = useId();
+  const selectedIndex = page.cuts.findIndex((cut) => cut.id === selectedCutId);
+  const selectedCut = page.cuts[selectedIndex];
+  const redetect = () => {
+    setConfirmRedetect(false);
+    onRedetect(sensitivity);
+  };
+  return (
+    <div className="space-y-2">
+      <figure className="m-0 grid justify-items-center gap-2">
+        <div data-testid="conti-drawer-visual-stage" className="relative w-full max-w-[32rem] overflow-hidden rounded border border-line bg-card">
+          <img
+            src={page.pageDataUrl}
+            alt={t(`원본 콘티: ${page.fileName}`, `Original storyboard: ${page.fileName}`)}
+            width={page.width}
+            height={page.height}
+            className="block h-auto w-full"
+          />
+          <div className="absolute inset-0 overflow-hidden">
+            {page.cuts.map(({ id, rect }, index) => (
+              <button
+                type="button"
+                key={id}
+                disabled={disabled}
+                aria-label={t(`감지된 손그림 컷 ${index + 1} 경계 선택`, `Select detected panel ${index + 1} boundary`)}
+                aria-pressed={id === selectedCutId}
+                onClick={() => onSelectCut(id)}
+                data-testid="conti-preview-boundary"
+                data-selected={id === selectedCutId}
+                className={`absolute border-2 outline outline-1 outline-bg focus-visible:ring-2 focus-visible:ring-accent ${id === selectedCutId ? "border-accent bg-accent/15" : "border-fg"}`}
+                style={{
+                  left: `${rect.x * 100}%`, top: `${rect.y * 100}%`,
+                  width: `${rect.width * 100}%`, height: `${rect.height * 100}%`,
+                }}
+              >
+                <span className={`absolute left-0 top-0 rounded-br px-1.5 text-xs font-bold ${id === selectedCutId ? "bg-accent text-on-accent" : "bg-card text-fg"}`}>
+                  {index + 1}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <figcaption className="text-xs text-fg-2">
+          {selectedIndex < 0
+            ? t("아래 목록에서 컷을 선택하면 원본에 표시돼요.", "Select a panel below to highlight its boundary on the original.")
+            : t(`원본에서 ${selectedIndex + 1}번 컷의 경계를 보고 있어요.`, `Viewing the boundary of panel ${selectedIndex + 1} on the original.`)}
+        </figcaption>
+      </figure>
+      {selectedCut && (
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-line bg-panel p-2">
+          <p className="basis-full text-xs font-semibold text-fg tabular-nums">
+            {t("선택 컷 경계 미세 조정", "Fine-tune selected panel boundary")}
+            {" "}{Math.round(selectedCut.rect.width * 100)}×{Math.round(selectedCut.rect.height * 100)}%
+          </p>
+          {([
+            ["height", 0.04, "세로 넓히기", "Increase height"],
+            ["height", -0.04, "세로 줄이기", "Reduce height"],
+            ["width", 0.04, "가로 넓히기", "Increase width"],
+            ["width", -0.04, "가로 줄이기", "Reduce width"],
+          ] as const).map(([axis, delta, ko, en]) => (
+            <button key={ko} type="button" disabled={disabled} onClick={() => onNudgeBoundary(axis, delta)}
+              className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg hover:bg-raised disabled:opacity-40">
+              {t(ko, en)}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="inline-flex min-h-11 items-center gap-2 text-xs text-fg-2">
+          <span>{t("선 감지 민감도", "Line detection sensitivity")}</span>
+          <input type="range" min={0} max={100} step={5}
+            value={sensitivity}
+            aria-describedby={helpId}
+            className="w-24 accent-accent"
+            onChange={(event) => {
+              setSensitivity(Number(event.target.value));
+              setConfirmRedetect(false);
+            }}
+          />
+          <span className="tabular-nums">{sensitivity}</span>
+        </label>
+        <button type="button" disabled={disabled || (sensitivity === page.sensitivity && !manuallyEdited)}
+          aria-describedby={helpId}
+          onClick={() => { if (manuallyEdited) setConfirmRedetect(true); else redetect(); }}
+          className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg disabled:opacity-40">
+          {t("이 페이지 다시 감지", "Detect panels on this page again")}
+        </button>
+      </div>
+      <p id={helpId} className="text-xs text-fg-2">
+        {t("민감도를 바꿔도 기존 컷은 유지돼요. 다시 감지할 때만 경계가 바뀌어요.", "Moving the slider keeps your current panels. Boundaries change only when you run detection again.")}
+      </p>
+      {confirmRedetect && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warn bg-panel p-2">
+          <p role="status" className="basis-full text-xs text-fg">
+            {t("다시 감지하면 이 페이지의 분할·병합·제외 편집이 사라져요.", "Running detection again discards splits, merges and exclusions on this page.")}
+          </p>
+          <button type="button" disabled={disabled} onClick={redetect} className="min-h-11 rounded-lg border border-warn bg-card px-2 text-xs text-fg">
+            {t("편집을 버리고 다시 감지", "Discard edits and detect again")}
+          </button>
+          <button type="button" onClick={() => setConfirmRedetect(false)} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg">
+            {t("편집 유지", "Keep edits")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function StoryContiCropThumbnail({ page, rect }: {
+  readonly page: HandDrawnContiPageDraft;
+  readonly rect: HandDrawnContiPageDraft["cuts"][number]["rect"];
+}) {
+  const bounds = `${rect.x * page.width} ${rect.y * page.height} ${rect.width * page.width} ${rect.height * page.height}`;
+  return (
+    <svg viewBox={bounds} preserveAspectRatio="xMidYMid meet" aria-hidden="true"
+      className="size-10 shrink-0 overflow-hidden rounded border border-line bg-card">
+      <image href={page.pageDataUrl} width={page.width} height={page.height} />
+    </svg>
+  );
+}

@@ -598,7 +598,7 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
   },
   {
     name: "rhino3dm",
-    version: "8.32.1",
+    version: "9.2.0",
     license: "MIT",
     url: "https://github.com/mcneel/rhino3dm#readme",
     surface: "web",

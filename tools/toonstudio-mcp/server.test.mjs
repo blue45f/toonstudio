@@ -616,3 +616,35 @@ test("20. CLI verify-plugin 및 공식 plugin.json · SKILL.md 무결성과 시�
     rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("21. studio.skills.route가 SKR4+ 무공백 복합어·오탈자·부정 의도 라우팅 및 시크릿 마스킹을 검증한다", () => {
+  const engine = createToonStudioMcpEngine();
+  const emptyRes = callTool(engine, 1, "studio.skills.route", { query: "   " });
+  assert.equal(emptyRes.ok, false);
+
+  const compoundRes = callTool(engine, 2, "studio.skills.route", {
+    query: "웹툰브러시웹어셈블리컴퓨트셰이더최적화",
+    files: "apps/web/src/brush.wgsl,crates/core/lib.rs",
+    topK: 3,
+  });
+  assert.equal(compoundRes.ok, true);
+  assert.ok(compoundRes.totalMatched >= 1);
+  assert.ok(typeof compoundRes.routeUs === "number" && compoundRes.routeUs >= 0);
+
+  const negRes = callTool(engine, 3, "studio.skills.route", {
+    query: "한국어 원고 윤문하지 말고 맞춤법 오탈자 점검해줘",
+    topK: 3,
+  });
+  assert.equal(negRes.ok, true);
+  const negNames = negRes.skills.map((s) => s.name);
+  assert.equal(negNames.includes("humanize-korean"), false);
+
+  const fakeToken = ["sk", "proj", "NeverLeakSkillRouterSecret99999"].join("-");
+  const secretRes = callTool(engine, 4, "studio.skills.route", {
+    query: `playwirght wcag accessibilty verification ${fakeToken}`,
+    topK: 2,
+  });
+  assert.equal(secretRes.ok, true);
+  assert.equal(secretRes.inputRedacted, true);
+  assert.equal(JSON.stringify(secretRes).includes(fakeToken), false);
+});

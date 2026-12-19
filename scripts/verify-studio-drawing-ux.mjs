@@ -1,6 +1,7 @@
 import { createStudioDrawingIsolatedOrigin } from "./lib/studio-drawing-isolated-origin.mjs";
 import { auditDrawingControls, measureDrawingColorInteraction } from "./lib/studio-drawing-acceptance-checks.mjs";
 import { verifyRestrictedDrawingContext } from "./lib/studio-restricted-drawing-context.mjs";
+import { runDrawingEngineChecks } from "./lib/studio-drawing-engine-checks.mjs";
 import { openStudioDrawingContext } from "./lib/studio-drawing-browser-context.mjs";
 import { expectedDrawingPersistence, hasOpfsEntryPoint } from "./lib/studio-drawing-storage-capability.mjs";
 import assert from "node:assert/strict";
@@ -104,8 +105,10 @@ async function desktop(page, engine) {
   await page.getByRole("button", { name: "회귀 선화 구성 이름 변경" }).click();
   const profileName = page.getByRole("textbox", { name: "회귀 선화 구성 새 이름" });
   await profileName.fill("키보드 작업"); await profileName.press("Enter");
+  const keyboardProfile = page.getByRole("region", { name: "저장한 도구 구성", exact: true })
+    .getByRole("button", { name: /^키보드 작업(?:\s*현재 구성)?$/u });
   await page.getByRole("combobox", { name: "도구막대 보기 방식", exact: true }).selectOption("list");
-  await expect(page.getByRole("button", { name: "키보드 작업", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect(keyboardProfile).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "키보드 작업 구성을 현재 배치로 업데이트" }).click();
   await page.getByRole("button", { name: "업데이트 취소", exact: true }).click();
   await page.getByRole("button", { name: "키보드 작업 구성을 현재 배치로 업데이트" }).click();
@@ -116,12 +119,12 @@ async function desktop(page, engine) {
   await page.getByRole("button", { name: "설정 열기", exact: true }).click();
   await openBulkEdit(page);
   await page.getByText("작업별 구성 · 내 구성 저장", { exact: true }).click();
-  await expect(page.getByRole("button", { name: "키보드 작업", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "키보드 작업", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(keyboardProfile).toBeVisible();
+  await expect(keyboardProfile).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("combobox", { name: "도구막대 보기 방식" })).toHaveValue("list");
   await page.getByRole("button", { name: "키보드 작업 구성 삭제" }).click();
   await page.getByRole("button", { name: "삭제 취소", exact: true }).click();
-  await expect(page.getByRole("button", { name: "키보드 작업", exact: true })).toBeVisible();
+  await expect(keyboardProfile).toBeVisible();
   await page.getByRole("button", { name: "키보드 작업 구성 삭제" }).click();
   await page.getByRole("button", { name: "키보드 작업 구성 삭제 확인" }).click();
   await page.getByRole("button", { name: "구성 적용", exact: true }).click();
@@ -324,7 +327,7 @@ async function handheld(browser, engine, size, persistence = "saved") {
 }
 
 try {
-  for (const engine of engines) {
+  report.errors.push(...await runDrawingEngineChecks(engines, async (engine) => {
     const launcher = { chromium, firefox, webkit }[engine];
     if (!launcher) throw new Error(`Unknown engine ${engine}`);
     const browser = await launcher.launch({ headless: true });
@@ -374,8 +377,8 @@ try {
       await handheld(browser, engine, { width: 412, height: 800 }, persistence);
       if (engine === "webkit") report.storageModes.push({ engine, ...await verifyRestrictedDrawingContext(browser, url) });
     } finally { await browser.close(); }
-  }
-  assert.deepEqual(report.errors, []);
+  }));
+  if (report.errors.length > 0) process.exitCode = 1;
   assert.deepEqual(report.consoleErrors, []);
 } catch (error) {
   report.errors.push(error instanceof Error ? error.stack : String(error));

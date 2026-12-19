@@ -74,13 +74,37 @@ describe("무한 팬/줌 마인드맵 공간 스토리보드", () => {
     // 노드 드래그 재배치
     const firstNode = doc.nodes.find((node) => node.boardId === doc.rootBoardId)!;
     const nodeEl = screen.getByTestId(`spatial-node-${firstNode.id}`);
-    fireEvent.pointerDown(nodeEl, { pointerId: 2, clientX: 50, clientY: 50 });
+    fireEvent.pointerDown(nodeEl, { pointerId: 2, pointerType: "mouse", isPrimary: true, button: 0, clientX: 50, clientY: 50 });
     fireEvent.pointerMove(nodeEl, { pointerId: 2, clientX: 130, clientY: 95 });
     fireEvent.pointerUp(nodeEl, { pointerId: 2, clientX: 130, clientY: 95 });
     expect(onChange).toHaveBeenCalled();
 
     const bezier = buildCubicBezierEdgePath([20, 40], [260, 120], -12);
     expect(bezier.pathD).toContain(" C ");
+  });
+
+  it("카드 본문은 터치 스크롤을 방해하지 않고 이동 손잡이만 드래그를 저장한다", () => {
+    const doc = createSeededSpatialDoc();
+    const onChange = vi.fn();
+    render(<PlotrSpatialBoardView document={doc} onChange={onChange} />);
+
+    const card = screen.getByTestId("spatial-node-node-1");
+    const title = screen.getByRole("heading", { name: "1막 옥상 조우" });
+    const handle = card.querySelector("[data-spatial-drag-handle]");
+    if (!handle) throw new Error("이동 손잡이가 없습니다");
+    const touch = { pointerId: 7, pointerType: "touch", isPrimary: true, button: 0 };
+    fireEvent.pointerDown(title, { ...touch, clientX: 30, clientY: 30 });
+    fireEvent.pointerMove(title, { ...touch, clientX: 72, clientY: 66 });
+    fireEvent.pointerUp(title, { ...touch, clientX: 72, clientY: 66 });
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(handle, { ...touch, clientX: 30, clientY: 30 });
+    fireEvent.pointerMove(handle, { ...touch, clientX: 72, clientY: 66 });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(handle, { ...touch, clientX: 72, clientY: 66 });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      nodes: expect.arrayContaining([expect.objectContaining({ id: "node-1", x: 116, y: 96 })]),
+    }));
   });
 
   it("선택한 카드에서 콘티를 만들고 대본과 컷 수를 보여준다", () => {

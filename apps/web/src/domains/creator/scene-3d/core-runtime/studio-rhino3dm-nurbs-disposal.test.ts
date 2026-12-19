@@ -6,19 +6,27 @@ import {
   evaluateStudioNurbsSurfaceSphere,
   evaluateStudioNurbsSurfaceSuite,
   evaluateStudioRationalNurbsCircle,
+  loadStudioRhino3dm,
   observeStudioRhino3dmDisposalsForTests,
   parseStudioRhino3dmOpenNurbs,
 } from "../../studio-rhino3dm-nurbs";
 
-type DeletedRhinoObject = {
-  readonly isDeleted?: () => boolean;
-};
+function isDeletedEmbindHandle(object: object): boolean {
+  // File3dmObject shadows this with a ModelComponent status getter in Rhino 9.
+  let proto: object | null = object;
+  while (proto) {
+    const method = Object.getOwnPropertyDescriptor(proto, "isDeleted")?.value;
+    if (typeof method === "function") return method.call(object) === true;
+    proto = Object.getPrototypeOf(proto) as object | null;
+  }
+  return false;
+}
 
 describe("Studio rhino3dm deterministic disposal", () => {
   it("runs real Embind destructors for operation, document, table, and geometry wrappers", async () => {
     const disposedKinds: string[] = [];
-    const deleteSpy = vi.fn((object: DeletedRhinoObject, constructorName: string) => {
-      expect(object.isDeleted?.()).toBe(true);
+    const deleteSpy = vi.fn((object: object, constructorName: string) => {
+      expect(isDeletedEmbindHandle(object)).toBe(true);
       disposedKinds.push(constructorName);
     });
     const stopObserving = observeStudioRhino3dmDisposalsForTests(deleteSpy);
@@ -52,48 +60,45 @@ describe("Studio rhino3dm deterministic disposal", () => {
 
     expect(deleteSpy.mock.calls.length).toBeGreaterThan(20);
     for (const expectedKind of [
-      "Circle",
       "File3dm",
       "File3dmLayerTable",
       "File3dmObject",
       "File3dmObjectTable",
+      "File3dmObjectTableIter",
+      "Layer",
       "Mesh",
       "MeshFaceList",
       "MeshVertexList",
       "NurbsCurve",
       "NurbsCurveKnotList",
       "NurbsSurface",
-      "Point3dList",
-      "Sphere",
     ]) {
       expect(disposedKinds).toContain(expectedKind);
     }
   }, 120_000);
 
-  it("releases objects already created when a later constructor returns null", async () => {
-    const disposedKinds: string[] = [];
-    const deleteSpy = vi.fn((object: DeletedRhinoObject, constructorName: string) => {
-      expect(object.isDeleted?.()).toBe(true);
-      disposedKinds.push(constructorName);
+  it("releases already-owned wrappers if serializing the document throws", async () => {
+    const rhino = await loadStudioRhino3dm();
+    const brokenWrite = vi.spyOn(rhino.File3dm.prototype, "toByteArray").mockImplementation(() => {
+      throw new Error("injected File3dm write failure");
     });
-    const stopObserving = observeStudioRhino3dmDisposalsForTests(deleteSpy);
+    const disposedKinds: string[] = [];
+    const stopObserving = observeStudioRhino3dmDisposalsForTests((object, kind) => {
+      expect(isDeletedEmbindHandle(object)).toBe(true);
+      disposedKinds.push(kind);
+    });
 
     try {
-      await expect(
-        evaluateStudioNurbsCurve(
-          [
-            [0, 0, 0],
-            [1, 0, 0],
-          ],
-          8,
-          0,
-        ),
-      ).rejects.toThrow("NurbsCurve.create failed");
+      await expect(evaluateStudioNurbsCurve(
+        [[0, 0, 0], [1, 1, 0], [2, 0, 0]],
+        8,
+        2,
+      )).rejects.toThrow("injected File3dm write failure");
     } finally {
       stopObserving();
+      brokenWrite.mockRestore();
     }
 
-    expect(disposedKinds).toEqual(["Point3dList"]);
-    expect(deleteSpy).toHaveBeenCalledOnce();
+    expect(disposedKinds).toEqual(["File3dmObjectTable", "File3dm", "NurbsCurveKnotList", "NurbsCurve"]);
   }, 120_000);
 });

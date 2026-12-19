@@ -332,7 +332,7 @@ export function createStudioU2netpForegroundSegmenter(
       const mask = studioU2netpMaskFromOutputs(result.outputs);
       return Object.freeze({
         ...mask,
-        executionProvider: route,
+        executionProvider: result.receipt.activeExecutionProvider,
         receipt: result.receipt,
       });
     }

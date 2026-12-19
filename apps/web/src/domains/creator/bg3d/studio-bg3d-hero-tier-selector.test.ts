@@ -217,7 +217,7 @@ describe("studio-bg3d-hero-tier-selector", () => {
       fetcher,
       deliveryContext: { viewportWidthPx: 390 },
     });
-    expect(fetcher).toHaveBeenCalledWith(mobileAsset.url, expect.any(Object));
+    expect(fetcher).toHaveBeenCalledWith(`${mobileAsset.url}?sha256=${mobileAsset.sha256.replace(/^sha256:/u, "")}`, expect.any(Object));
     expect(loaded.asset).toBe(mobileAsset);
   });
 });

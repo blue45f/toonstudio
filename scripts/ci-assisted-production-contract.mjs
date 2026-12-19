@@ -23,21 +23,55 @@ const EXPECTED_ASSISTED_SPECS = Object.freeze([
   "studio-normal-cel-shading.spec.ts",
 ]);
 
-function assertLptShardSpecDispatch(shardJob) {
-  const caseMatch = shardJob.match(/case "\$\{\{ matrix\.shard \}\}" in\n([\s\S]*?)\n {10}esac/u);
-  assert.ok(caseMatch, "LPT 8-샤드 case 분기가 필요합니다.");
+const SPLIT_ASSISTED_SPEC = "studio-ai-drawing-layer.spec.ts";
+const SPLIT_ASSISTED_SELECTIONS = new Map([
+  [1, { filter: "1440px AI 선화·그림자 실제 원고 입력", whole: [], splitCount: 4 }],
+  [2, {
+    filter: String.raw`studio-production-workflow\.spec\.ts|375px AI 선화·그림자 실제 원고 입력 lineart`,
+    whole: ["studio-production-workflow.spec.ts"],
+    splitCount: 2,
+  }],
+  [7, {
+    filter: String.raw`studio-(openpose-reference|clean-pen-image)\.spec\.ts|375px AI 선화·그림자 실제 원고 입력 (shadow|미적용)`,
+    whole: ["studio-openpose-reference.spec.ts", "studio-clean-pen-image.spec.ts"],
+    splitCount: 2,
+  }],
+]);
+
+/** 반복되는 파일은 데스크톱·모바일 선화·모바일 그림자/미적용의 고정 분할만 허용한다. */
+export function readAssistedShardDispatch(shardJob) {
+  const caseMatch = shardJob.match(/^ {10}SHARD_FILTER=\(\)\n {10}case "\$\{\{ matrix\.shard \}\}" in\n([\s\S]*?)\n {10}esac$/mu);
+  assert.ok(caseMatch, "빈 필터와 LPT 8-샤드 case 분기가 필요합니다.");
   const caseBody = caseMatch[1];
-  const seenSpecs = [];
+  const shardLabels = [...caseBody.matchAll(/^ {12}([^\s][^\n]*)\)$/gmu)].map(match => match[1]);
+  assert.deepEqual(shardLabels, ["1", "2", "3", "4", "5", "6", "7", "8", "*"], "정확히 8개 shard와 실패 분기만 허용합니다.");
+  const seenSpecs = new Set();
+  const entries = [];
   for (const shard of [1, 2, 3, 4, 5, 6, 7, 8]) {
-    const branch = caseBody.match(new RegExp(`^ {12}${shard}\\)\\n([\\s\\S]*?)^ {14};;`, "mu"));
-    assert.ok(branch, `샤드 ${shard} LPT spec 목록이 누락되었습니다.`);
-    const specs = [...branch[1].matchAll(/e2e\/([a-z0-9-]+\.spec\.ts)/gu)].map((match) => match[1]);
-    assert.ok(specs.length >= 1, `샤드 ${shard}에는 최소 1개 spec이 있어야 합니다.`);
-    seenSpecs.push(...specs);
+    const envelope = new RegExp(`^ {12}${shard}\\)\\n([\\s\\S]*?)^ {14};;$`, "gmu");
+    const branches = [...caseBody.matchAll(envelope)];
+    assert.equal(branches.length, 1, `샤드 ${shard}는 정확히 한 번 선언해야 합니다.`);
+    const body = branches[0][1].match(/^ {14}SHARD_SPECS=\(\n((?: {16}e2e\/[a-z0-9-]+\.spec\.ts\n)+) {14}\)\n(?: {14}SHARD_FILTER=\(--grep '([^'\n]+)'\)\n)?$/u);
+    assert.ok(body, `샤드 ${shard}: spec 또는 단일 필터 선언이 아닙니다.`);
+    const specs = [...body[1].matchAll(/^ {16}e2e\/(.+)$/gmu)].map(match => match[1]);
+    assert.equal(new Set(specs).size, specs.length, `샤드 ${shard} 내부에 중복 spec이 있습니다.`);
+    const expectedSplit = SPLIT_ASSISTED_SELECTIONS.get(shard);
+    const filter = body[2];
+    assert.equal(filter, expectedSplit?.filter, `샤드 ${shard}에 검증하지 않은 grep 필터가 있습니다.`);
+    const whole = specs.filter(spec => spec !== SPLIT_ASSISTED_SPEC);
+    assert.equal(specs.includes(SPLIT_ASSISTED_SPEC), expectedSplit !== undefined, `샤드 ${shard} AI 원고 분할이 누락 또는 중복됐습니다.`);
+    if (expectedSplit) assert.deepEqual(whole, expectedSplit.whole, `샤드 ${shard}에서 필터가 다른 필수 spec을 제외할 수 있습니다.`);
+    for (const spec of whole) {
+      assert.ok(!seenSpecs.has(spec), `샤드 간 중복 spec: ${spec}`);
+      seenSpecs.add(spec);
+    }
+    entries.push({ shard, specs, filter, splitCount: expectedSplit?.splitCount ?? 0 });
   }
   assert.match(caseBody, /\*\)\n[\s\S]*?\bexit 1\b[\s\S]*?;;/u, "알 수 없는 shard 번호는 fail-closed로 중단해야 합니다.");
-  assert.equal(new Set(seenSpecs).size, seenSpecs.length, "LPT 샤드 간 중복 spec이 있습니다.");
-  assert.deepEqual([...seenSpecs].sort(), [...EXPECTED_ASSISTED_SPECS].sort(), "16개 필수 UI spec을 모두 LPT 8-샤드로 분배해야 합니다.");
+  assert.deepEqual([...seenSpecs, SPLIT_ASSISTED_SPEC].sort(), [...EXPECTED_ASSISTED_SPECS].sort(), "16개 필수 UI spec을 모두 LPT 8-샤드로 분배해야 합니다.");
+  const otherSettings = shardJob.replace(caseMatch[0], "");
+  assert.doesNotMatch(otherSettings, /--grep|--shard|--max-failures|--pass-with-no-tests|SHARD_(?:SPECS|FILTER)=/u, "다른 검사 선택 설정은 허용하지 않습니다.");
+  return entries;
 }
 
 function extractWorkflowJob(jobsBlock, name) {
@@ -94,9 +128,9 @@ export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFi
   assert.match(shardJob, /pnpm exec playwright install-deps chromium/u);
   assert.match(shardJob, /pnpm exec playwright install --with-deps chromium/u);
   assert.match(shardJob, /^ {8}timeout-minutes: 35$/mu);
-  assertLptShardSpecDispatch(shardJob);
+  readAssistedShardDispatch(shardJob);
   assert.match(shardJob, /pnpm exec playwright test --config=playwright\.config\.ts --project=chromium/u);
-  assert.match(shardJob, /"\$\{SHARD_SPECS\[@\]\}" \\\n {12}--workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
+  assert.match(shardJob, /"\$\{SHARD_SPECS\[@\]\}" "\$\{SHARD_FILTER\[@\]\}" \\\n {12}--workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
   assert.doesNotMatch(shardJob, /--shard=\$\{\{ matrix\.shard \}\}\/8/u);
   assert.match(shardJob, /assert\.equal\(stable, true,/u);
 

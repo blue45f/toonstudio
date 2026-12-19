@@ -112,8 +112,10 @@ async function ensureBrushWorkflowKernelsWarmed(
   try {
     const mod = await import("./studio-wasm64-brush-workflow-boot");
     await mod.ensureStudioBrushWorkflowWasm64Booted();
-  } catch {
+  } catch (error) {
     // 브러시 워크플로 WASM64 예열 실패 시에도 스위트 부트스트랩을 차단하지 않는다.
+    registerStudioBrushWorkflowWasm64(null);
+    if (!(error instanceof Error)) throw error;
   }
 }
 

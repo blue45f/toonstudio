@@ -1,3 +1,4 @@
+import { ArrowLeftRight, ChevronDown, FileImage, Image, Info, Layers, Pin, RefreshCw } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sameProductionRevision, type ProductionProjectAggregate, type Submission } from "@toonstudio/contracts/production";
 import type { ApprovedCutChange } from "@toonstudio/studio-project-model";
@@ -220,11 +221,13 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
 
   return <section className="border-b border-line bg-panel/50 p-4" aria-label={bt("고정 제출 원고 이미지", "Pinned submission images")}>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h3 className="text-sm font-bold">{bt("제출 원고 이미지", "Submitted manuscript images")}</h3>
-        <p className="mt-1 text-xs text-fg-2">{bt("선택한 제출본의 저장 버전을 확인하고, 이전 제출본·고정 입력본과 비교해요.", "Inspect the saved submission and compare it with previous submissions or pinned inputs.")}</p>
-      </div>
+      <h3 className="flex items-center gap-2 text-sm font-bold">
+        <FileImage aria-hidden="true" className="size-4 shrink-0 text-accent" />
+        {bt("제출 원고 이미지", "Submitted manuscript images")}
+      </h3>
       <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} disabled={demo || (opened && state.kind === "loading")}
         onClick={() => { requestGeneration.current += 1; cancelAutoRefreshes(); setAutoRefreshCount(0); setOpened(true); setRefresh((value) => value + 1); }}>
+        {opened ? <RefreshCw aria-hidden="true" className="size-4" /> : <Image aria-hidden="true" className="size-4" />}
         {opened ? bt("이미지 새로고침", "Refresh images") : bt("제출 원고 이미지 열기", "Open submitted images")}
       </button>
     </div>
@@ -233,47 +236,47 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
     {opened && state.kind === "error" ? <div role="alert" className="mt-3 rounded-xl border border-bad/30 bg-bad/10 p-3 text-sm"><p>{state.message}</p>
       {state.captureHref ? <a href={state.captureHref} className={buttonClass({ variant: "outline", className: "mt-3 min-h-11" })}>{bt("이 제출 정본으로 검수 이미지 만들기", "Create review images from this exact submission")}</a> : null}</div> : null}
     {opened && state.kind === "ready" ? <div className="mt-4 space-y-3">
-      <p className="break-all text-xs text-fg-2">{state.data.submission.artifact.title} · {state.data.submission.label} · {bt("제출 정본", "Submitted source")} {state.data.submission.sourceRevisionRef.id}</p>
-      {state.data.submission.outputEvidence ? <p className="text-sm text-fg-2">{state.data.submission.outputEvidence.selectionMode === "document"
-        ? bt("문서 전체를 이 작업의 제출 원고로 연결했어요.", "The entire document is bound to this task output.")
-        : state.data.submission.outputEvidence.selectionMode === "frames"
-          ? bt("명시적으로 연결한 프레임을 강조해요. 원본 이미지의 문맥은 함께 표시해요.", "Bound frames are highlighted with the original image context.")
-          : bt("명시적으로 연결한 페이지만 이 작업의 제출 원고로 표시해요.", "Only the explicitly bound pages are shown for this task output.")}</p> : null}
-      {state.data.submission.mapping === "captured-source" ? <p className="break-all text-xs text-fg-2">{bt("서버가 같은 제출 정본에서 만든 검수 이미지임을 확인했어요.", "The server verified these images were captured from the same submitted source.")} · {state.data.submission.revision.id}</p> : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="text-xs font-semibold">{bt("비교 기준본", "Comparison baseline")}
-          <select className="ml-2 min-h-11 max-w-full rounded-lg border border-line bg-card px-2" value={baseline ? baseline.comparisonKey ?? baseline.sourceRevisionRef.id : ""} onChange={(event) => { setBaselineId(event.target.value); setMode("changes"); setSelectedChange(null); setIndependentOrdinal(null); }}>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <span className="rounded-md bg-accent-soft px-2 py-1 font-bold text-accent">{state.data.submission.label}</span>
+        <span className="min-w-0 break-words text-fg-2">{state.data.submission.artifact.title}</span>
+      </p>
+      <div className="grid grid-cols-2 items-end gap-2 lg:grid-cols-3">
+        {state.data.baselines.length > 0 ? <label className="grid min-w-0 gap-1 text-xs font-semibold">
+          <span className="flex items-center gap-1.5"><ArrowLeftRight aria-hidden="true" className="size-3.5 shrink-0 text-fg-2" />{bt("비교 기준본", "Comparison baseline")}</span>
+          <select className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-2" value={baseline ? baseline.comparisonKey ?? baseline.sourceRevisionRef.id : ""} onChange={(event) => { setBaselineId(event.target.value); setMode("changes"); setSelectedChange(null); setIndependentOrdinal(null); }}>
             <option value="">{bt("제출본만 보기", "Submission only")}</option>
             {state.data.baselines.map((entry) => <option key={entry.comparisonKey ?? entry.sourceRevisionRef.id} value={entry.comparisonKey ?? entry.sourceRevisionRef.id}>{entry.label} · {entry.artifact.title} · {entry.sourceRevisionRef.id}</option>)}
           </select>
-        </label>
-        {!showChanges ? <label className="text-xs font-semibold">{bt("이미지 순번", "Image position")}
-          <select className="ml-2 min-h-11 rounded-lg border border-line bg-card px-2" value={selectedOrdinal ?? ""} onChange={(event) => { setSelectedChange(null); setOrdinal(Number(event.target.value)); }}>
+        </label> : null}
+        {!showChanges ? <label className="grid min-w-0 gap-1 text-xs font-semibold">
+          <span className="flex items-center gap-1.5"><FileImage aria-hidden="true" className="size-3.5 shrink-0 text-fg-2" />{bt("이미지 순번", "Image position")}</span>
+          <select className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-2" value={selectedOrdinal ?? ""} onChange={(event) => { setSelectedChange(null); setOrdinal(Number(event.target.value)); }}>
             {selectedChange && selectedOrdinal === null ? <option value="" disabled>{formatI18nTemplate(bt("삭제된 페이지 · 기준본 #{v0}", "Removed page · baseline #{v0}"), { v0: String((selectedChange.beforeIndex ?? 0) + 1) })}</option> : null}
             {ordinals.map((value, index) => <option key={value} value={value}>{index + 1} / {ordinals.length} · #{value + 1}</option>)}
           </select>
         </label> : null}
-        {useIndependentPage && !showChanges && baselinePages.length > 0 ? <label className="text-xs font-semibold">{bt("기준본 이미지 순번", "Baseline image position")}
-          <select className="ml-2 min-h-11 rounded-lg border border-line bg-card px-2" value={baselinePage?.ordinal ?? ""}
+        {useIndependentPage && !showChanges && baselinePages.length > 0 ? <label className="grid min-w-0 gap-1 text-xs font-semibold">
+          <span className="flex items-center gap-1.5"><Layers aria-hidden="true" className="size-3.5 shrink-0 text-fg-2" />{bt("기준본 이미지 순번", "Baseline image position")}</span>
+          <select className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-2" value={baselinePage?.ordinal ?? ""}
             onChange={event => setIndependentOrdinal(Number(event.target.value))}>{baselinePages.map(page =>
               <option key={page.ordinal} value={page.ordinal}>#{page.ordinal + 1}</option>)}</select>
         </label> : null}
-        {state.complete && state.data.submission.reviewHref ? <a className={buttonClass({ variant: "outline", className: "min-h-11" })} href={state.data.submission.reviewHref}>{["open", "changes-requested"].includes(state.data.submission.review.status)
+        {state.complete && state.data.submission.reviewHref ? <a className={buttonClass({ variant: "outline", className: "col-span-2 min-h-11 lg:col-span-1" })} href={state.data.submission.reviewHref}><Pin aria-hidden="true" className="size-4 shrink-0" />{["open", "changes-requested"].includes(state.data.submission.review.status)
           ? bt("이 고정본에 핀 의견 남기기", "Leave pinned feedback on this version") : bt("이 고정본의 핀 의견 확인", "View pinned feedback on this version")}</a> : null}
       </div>
       {!state.complete ? <p role="status" className="text-sm">{formatI18nTemplate(bt("확인된 원고 {v0}장을 표시하고 있어요. 나머지 원고를 확인 중이에요.", "Showing {v0} verified manuscript images while checking the remaining pages."), { v0: state.pages.length })}</p> : null}
-      {!state.data.baselines.length ? <p className="text-xs text-fg-2">{bt("비교 가능한 이전 제출본·고정 입력본의 이미지 검수가 없어요.", "No image review is available for a previous submission or pinned input.")}</p> : null}
+      {!state.data.baselines.length ? <p className="text-xs text-fg-2">{bt("비교할 버전이 없어요.", "No version to compare.")}</p> : null}
       {autoRefreshCount > 0 ? <p role="status" className="text-xs">{bt("같은 고정 원고의 이미지 주소를 갱신하는 중…", "Refreshing image URLs for the same pinned manuscript…")}</p> : null}
       {currentBaselineState?.kind === "loading" ? <p role="status" className="text-xs">{bt("고정 기준본 이미지 불러오는 중…", "Loading the pinned baseline…")}</p> : null}
       {currentBaselineState?.kind === "ready" && !currentBaselineState.complete ? <p role="status" className="text-xs">{bt("확인된 기준 원고부터 표시하고 있어요. 나머지 원고를 확인 중이에요.", "Showing verified baseline images while checking the remaining pages.")}</p> : null}
       {currentBaselineState?.kind === "error" ? <p role="alert" className="text-sm text-bad">{currentBaselineState.message}</p> : null}
       {baseline && currentBaselineState?.kind === "ready" ? <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label={bt("실제 원고 비교 방식", "Manuscript comparison mode")} className="flex gap-2">
+        <div role="group" aria-label={bt("실제 원고 비교 방식", "Manuscript comparison mode")} className="flex min-w-0 max-w-full flex-wrap gap-2">
           {approvedSubject && currentSubject && state.complete && currentBaselineState.complete ? <button type="button" aria-pressed={Boolean(showChanges)}
-            className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => setMode("changes")}>{bt("승인 후 변경 컷", "Changed cuts since approval")}</button> : null}
-          {(["compare", "overlay"] as const).map((value) => <button key={value} type="button" disabled={value === "overlay" && !canOverlay} aria-pressed={value === "overlay" ? mode === "overlay" && Boolean(canOverlay) : !showChanges && !(mode === "overlay" && canOverlay)} className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => setMode(value)}>{value === "compare" ? bt("원고 나란히", "Side by side") : bt("원고 겹쳐 보기", "Overlay")}</button>)}
+            className={buttonClass({ variant: "outline", className: "min-h-11 min-w-11" })} onClick={() => setMode("changes")}>{bt("승인 후 변경 컷", "Changed cuts since approval")}</button> : null}
+          {(["compare", "overlay"] as const).map((value) => <button key={value} type="button" disabled={value === "overlay" && !canOverlay} aria-pressed={value === "overlay" ? mode === "overlay" && Boolean(canOverlay) : !showChanges && !(mode === "overlay" && canOverlay)} className={buttonClass({ variant: "outline", className: "min-h-11 min-w-11" })} onClick={() => setMode(value)}>{value === "compare" ? bt("원고 나란히", "Side by side") : bt("원고 겹쳐 보기", "Overlay")}</button>)}
         </div>
-        {mode === "overlay" && canOverlay ? <label className="flex items-center gap-2 text-xs">{bt("제출본 불투명도", "Submission opacity")}<input type="range" min="0" max="1" step="0.05" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} /></label> : null}
+        {mode === "overlay" && canOverlay ? <label className="flex min-h-11 min-w-0 max-w-full flex-wrap items-center gap-2 text-xs">{bt("제출본 불투명도", "Submission opacity")}<input className="min-h-11 max-w-full" type="range" min="0" max="1" step="0.05" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} /></label> : null}
       </div> : null}
       {showChanges && baseline ? <Suspense fallback={<p role="status">{bt("변경 컷을 여는 중…", "Opening changed cuts…")}</p>}>
         <ApprovedCutComparison approved={approvedSubject} current={currentSubject} beforePages={baselinePages} afterPages={state.pages} onSelectChange={setSelectedChange}
@@ -283,11 +286,27 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
           {renderImage(baseline, baselinePage)}
           <div className="absolute inset-x-0 top-0" style={{ opacity }}>{renderImage(state.data.submission, currentPage)}</div>
         </div> : <div className={baseline && currentBaselineState?.kind === "ready" ? "grid items-start gap-3 sm:grid-cols-2" : "mx-auto max-w-3xl"}>
-          {baseline && currentBaselineState?.kind === "ready" ? <figure><figcaption className="bg-panel p-2 text-xs font-bold">{baseline.label} · {baseline.revision.id}</figcaption>{renderImage(baseline, baselinePage)}</figure> : null}
-          <figure><figcaption className="bg-panel p-2 text-xs font-bold">{state.data.submission.label} · {state.data.submission.revision.id}</figcaption>{renderImage(state.data.submission, currentPage)}</figure>
+          <figure><figcaption className="border-b border-accent/30 bg-accent-soft px-3 py-2 text-xs font-bold text-accent">{state.data.submission.label}</figcaption>{renderImage(state.data.submission, currentPage)}</figure>
+          {baseline && currentBaselineState?.kind === "ready" ? <figure><figcaption className="border-b border-line bg-panel px-3 py-2 text-xs font-bold">{baseline.label}</figcaption>{renderImage(baseline, baselinePage)}</figure> : null}
         </div>}
       </div>}
       {baseline && !showChanges && useIndependentPage ? <p className="text-xs text-fg-2">{bt("페이지 연결 정보가 없어 각 버전의 이미지를 따로 선택해요.", "Page matching is unavailable. Select each version’s image independently.")}</p> : null}
+      <details className="group rounded-lg border border-line bg-card px-3">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <Info aria-hidden="true" className="size-4 shrink-0 text-fg-2" />{bt("버전 정보", "Version details")}
+          <ChevronDown aria-hidden="true" className="ml-auto size-4 shrink-0 text-fg-2 group-open:rotate-180" />
+        </summary>
+        <div className="space-y-1.5 border-t border-line py-2">
+          <p className="break-all text-xs text-fg-2">{state.data.submission.artifact.title} · {state.data.submission.label} · {bt("제출 정본", "Submitted source")} {state.data.submission.sourceRevisionRef.id}</p>
+          {state.data.submission.outputEvidence ? <p className="text-xs text-fg-2">{state.data.submission.outputEvidence.selectionMode === "document"
+            ? bt("문서 전체를 이 작업의 제출 원고로 연결했어요.", "The entire document is bound to this task output.")
+            : state.data.submission.outputEvidence.selectionMode === "frames"
+              ? bt("명시적으로 연결한 프레임을 강조해요. 원본 이미지의 문맥은 함께 표시해요.", "Bound frames are highlighted with the original image context.")
+              : bt("명시적으로 연결한 페이지만 이 작업의 제출 원고로 표시해요.", "Only the explicitly bound pages are shown for this task output.")}</p> : null}
+          {state.data.submission.mapping === "captured-source" ? <p className="break-all text-xs text-fg-2">{bt("서버가 같은 제출 정본에서 만든 검수 이미지임을 확인했어요.", "The server verified these images were captured from the same submitted source.")} · {state.data.submission.revision.id}</p> : null}
+          {baseline ? <p className="break-all text-xs text-fg-2">{baseline.label} · {bt("기준 정본", "Baseline source")} {baseline.sourceRevisionRef.id} · {baseline.revision.id}</p> : null}
+        </div>
+      </details>
     </div> : null}
   </section>;
 }

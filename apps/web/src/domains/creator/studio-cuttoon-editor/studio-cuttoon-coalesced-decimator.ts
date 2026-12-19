@@ -110,6 +110,8 @@ export interface StudioDecimatedCoalescedEntry<T> {
   readonly point: { x: number; y: number } | null;
 }
 
+const EMPTY_POINTS_MAP: ReadonlyMap<number, { x: number; y: number }> = new Map();
+
 export interface StudioCoalescedDecimationResult<T> {
   readonly entries: readonly StudioDecimatedCoalescedEntry<T>[];
   readonly keptIndices: ReadonlySet<number>;
@@ -117,6 +119,8 @@ export interface StudioCoalescedDecimationResult<T> {
   readonly droppedCount: number;
   readonly preservedCornerCount: number;
   readonly preservedPressureExtremaCount: number;
+  /** true when every input sample was kept (callers can skip Set/Map lookups). */
+  readonly allKept?: boolean;
 }
 
 function finiteOr(value: unknown, fallback: number): number {
@@ -190,18 +194,25 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
 ): StudioCoalescedDecimationResult<T> {
   const count = samples.length;
   if (!studioCoalescedPointerBatchNeedsDecimation(count, options.tightBudget, options.bypass)) {
-    return {
-      entries: samples.map((sample, originalIndex) => ({
+    const entries = new Array<StudioDecimatedCoalescedEntry<T>>(count);
+    const keptIndices = new Set<number>();
+    for (let originalIndex = 0; originalIndex < count; originalIndex += 1) {
+      entries[originalIndex] = {
         originalIndex,
-        sample,
+        sample: samples[originalIndex]!,
         // 예산이 여유로운 일반 경로에서는 기존 루프의 lazy 매핑과 동일하게 동작하도록 null 허용
         point: null,
-      })),
-      keptIndices: new Set(samples.map((_, idx) => idx)),
-      pointsByIndex: new Map(),
+      };
+      keptIndices.add(originalIndex);
+    }
+    return {
+      entries,
+      keptIndices,
+      pointsByIndex: EMPTY_POINTS_MAP,
       droppedCount: 0,
       preservedCornerCount: 0,
       preservedPressureExtremaCount: 0,
+      allKept: true,
     };
   }
 
@@ -251,7 +262,7 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
 
   let anchorIdx = 0;
   // 직전 앵커 이후 병합 대기 중인 중간 인덱스들(새 끝점과의 현 오차 검사용)
-  let pendingSpanIndices: number[] = [];
+  const pendingSpanIndices: number[] = [];
 
   for (let i = 1; i < count - 1; i += 1) {
     const currSample = samples[i];
@@ -268,7 +279,7 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
     if (!pAnchor || !pPrev || !pCurr || !pNext || currSample.shiftKey) {
       kept.push({ originalIndex: i, sample: currSample, point: pCurr });
       anchorIdx = i;
-      pendingSpanIndices = [];
+      pendingSpanIndices.length = 0;
       continue;
     }
 
@@ -292,7 +303,7 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
       kept.push({ originalIndex: i, sample: currSample, point: pCurr });
       preservedCornerCount += 1;
       anchorIdx = i;
-      pendingSpanIndices = [];
+      pendingSpanIndices.length = 0;
       continue;
     }
 
@@ -329,7 +340,7 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
       kept.push({ originalIndex: i, sample: currSample, point: pCurr });
       if (isPressureExtrema) preservedPressureExtremaCount += 1;
       anchorIdx = i;
-      pendingSpanIndices = [];
+      pendingSpanIndices.length = 0;
       continue;
     }
 
@@ -339,29 +350,42 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
     const spanToNext = Math.hypot(pNext.x - pAnchor.x, pNext.y - pAnchor.y);
     let exceedsChordTolerance = spanToNext > maxMergedSpan;
     if (!exceedsChordTolerance) {
-      const candidateCheckIndices = [...pendingSpanIndices, i];
-      for (const checkIdx of candidateCheckIndices) {
-        const pt = mappedPoints[checkIdx];
+      for (let p = 0; p < pendingSpanIndices.length; p += 1) {
+        const pt = mappedPoints[pendingSpanIndices[p]!];
         if (!pt) continue;
-        const err = perpendicularDistanceToChord(
-          pt.x,
-          pt.y,
+        if (
+          perpendicularDistanceToChord(
+            pt.x,
+            pt.y,
+            pAnchor.x,
+            pAnchor.y,
+            pNext.x,
+            pNext.y,
+          ) > maxCollinearError
+        ) {
+          exceedsChordTolerance = true;
+          break;
+        }
+      }
+      if (
+        !exceedsChordTolerance
+        && perpendicularDistanceToChord(
+          pCurr.x,
+          pCurr.y,
           pAnchor.x,
           pAnchor.y,
           pNext.x,
           pNext.y,
-        );
-        if (err > maxCollinearError) {
-          exceedsChordTolerance = true;
-          break;
-        }
+        ) > maxCollinearError
+      ) {
+        exceedsChordTolerance = true;
       }
     }
 
     if (exceedsChordTolerance) {
       kept.push({ originalIndex: i, sample: currSample, point: pCurr });
       anchorIdx = i;
-      pendingSpanIndices = [];
+      pendingSpanIndices.length = 0;
       continue;
     }
 
@@ -400,5 +424,6 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
     droppedCount,
     preservedCornerCount,
     preservedPressureExtremaCount,
+    allKept: droppedCount === 0,
   };
 }

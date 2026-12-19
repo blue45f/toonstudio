@@ -138,6 +138,57 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
     fail = false; await act(() => hook.result.current.retryFailed()); expect(generate).toHaveBeenCalledTimes(3);
     expect(hook.result.current.doc.cuts.every((cut) => cut.generatedImage)).toBe(true);
   });
+  it("다른 프로젝트에서 같은 컷 ID를 사용해도 이전 프로젝트 실패를 재시도하지 않는다", async () => {
+    const generate = vi.fn(async (_request: StoryImageRequest): Promise<StoryCutImage> => {
+      throw new Error("Previous project provider error");
+    });
+    const hook = harness(fixture(1), { configurationKey: () => "config", generate });
+    await act(() => hook.result.current.generateAll());
+    expect(hook.result.current.status.jobs[0]?.state).toBe("failed");
+    const staleRetry = hook.result.current.retryFailed;
+    act(() => hook.result.current.setDoc({ ...fixture(1), projectId: "another-project" }));
+    expect(hook.result.current.status).toEqual({ phase: "idle", jobs: [], message: null });
+    await act(staleRetry);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeUndefined();
+  });
+
+  it("화면 렌더보다 원고 권위가 먼저 바뀌어도 이전 실패는 보내지 않는다", async () => {
+    const shown = fixture(1);
+    let authoritative = shown;
+    const generate = vi.fn(async (_request: StoryImageRequest): Promise<StoryCutImage> => {
+      throw new Error("Previous provider error");
+    });
+    const generator = { configurationKey: () => "config", generate };
+    const hook = renderHook(() => useStoryImageGeneration({
+      document: shown, readCurrent: () => authoritative, onChange: vi.fn(), generator,
+    }));
+    await act(() => hook.result.current.generateAll());
+    expect(hook.result.current.status.jobs[0]?.state).toBe("failed");
+    authoritative = { ...shown, projectId: "another-project" };
+    await act(() => hook.result.current.retryFailed());
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("생성 연결이 바뀌면 이전 실패는 새 연결로 보내지 않고 새 실행을 기다린다", async () => {
+    let configurationKey = "first-connection";
+    const generate = vi.fn(async (request: StoryImageRequest): Promise<StoryCutImage> => {
+      if (configurationKey === "first-connection") throw new Error("Provider unavailable");
+      return output(request);
+    });
+    const hook = harness(fixture(1), { configurationKey: () => configurationKey, generate });
+    await act(() => hook.result.current.generateAll());
+    expect(hook.result.current.status.jobs[0]?.state).toBe("failed");
+    configurationKey = "second-connection";
+    await act(() => hook.result.current.retryFailed());
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.status.jobs).toEqual([]);
+    expect(hook.result.current.status.message).toContain("AI 연결이 바뀌었어요");
+    await act(() => hook.result.current.generateAll());
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeDefined();
+  });
+
   it("컷 수정 중 도착한 오래된 결과는 적용하지 않고 다른 컷과 제목 편집을 보존한다", async () => {
     const result = deferred<StoryCutImage>(); let request: StoryImageRequest | undefined;
     const hook = harness(fixture(), { configurationKey: () => "config", generate: (input) => { request = input; return result.promise; } });
@@ -302,6 +353,10 @@ describe("이미지 생성 결과의 비동기 원본 보관·반영", () => {
     const afterChange = current; expect(guard?.()).toBe(false);
     await act(async () => { gate.resolve(undefined); await running; });
     expect(decisions).toEqual([false]); expect(current).toBe(afterChange); expect(current.cuts[0]?.generatedImage).toBeUndefined();
-    if (change !== "unmount") { expect(hook.result.current.busy).toBe(false); expect(hook.result.current.status.jobs[0]?.state).toBe("cancelled"); }
+    if (change !== "unmount") {
+      expect(hook.result.current.busy).toBe(false);
+      if (change === "project") expect(hook.result.current.status.jobs).toEqual([]);
+      else expect(hook.result.current.status.jobs[0]?.state).toBe("cancelled");
+    }
   });
 });
