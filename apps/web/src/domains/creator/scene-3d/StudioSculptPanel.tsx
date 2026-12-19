@@ -85,6 +85,9 @@ import { cn } from "@/shared/lib/utils";
 export interface StudioShaperPanelProps {
   readonly selection?: Partial<ShaperPresetSelection>;
   readonly supportedCategories?: readonly ShaperPresetCategory[];
+  readonly initialBodyParams?: StudioMannequinBodyParams;
+  /** 전체 선택 상태와 별도로 이번 클릭에서 명시한 범주만 전달한다. */
+  readonly onPresetApply?: (patch: Partial<ShaperPresetSelection>) => void;
   readonly onSelectionChange?: (selection: ShaperPresetSelection) => void;
   /** 체형 슬라이더/프리셋 값을 인형 체형 파라미터로 실시간 전달합니다. */
   readonly onBodyParamsChange?: (params: Partial<StudioMannequinBodyParams>) => void;
@@ -862,7 +865,7 @@ function GuideBanner({ ko, onClose }: { readonly ko: boolean; readonly onClose: 
 export function StudioShaperPanel({
   selection = DEFAULT_SHAPER_SELECTION,
   supportedCategories = SHAPER_MANNEQUIN_SUPPORTED_CATEGORIES,
-  onSelectionChange,
+  onSelectionChange, onPresetApply, initialBodyParams,
   onBodyParamsChange,
   onExpressionChange,
   onAppearanceChange,
@@ -878,16 +881,15 @@ export function StudioShaperPanel({
   const [activeTab, setActiveTab] = useState<ShaperSectionTab>("face");
   const [faceCategory, setFaceCategory] = useState<ShaperPresetCategory>("face");
   const [outfitCategory, setOutfitCategory] = useState<ShaperAppearanceCategory>("hair");
-  const [currentSelection, setCurrentSelection] = useState<ShaperPresetSelection>({
-    ...DEFAULT_SHAPER_SELECTION,
-    ...selection,
-  });
+  const [currentSelection, setCurrentSelection] = useState<ShaperPresetSelection>({ ...DEFAULT_SHAPER_SELECTION, ...selection });
   const [appearance, setAppearance] = useState<ShaperAppearanceState>({
     selection: { ...DEFAULT_SHAPER_APPEARANCE_STATE.selection },
     colors: { ...DEFAULT_SHAPER_APPEARANCE_STATE.colors },
   });
-  const [bodySliders, setBodySliders] = useState<ShaperBodySliderValues>({
-    ...DEFAULT_SHAPER_BODY_SLIDERS,
+  const [bodySliders, setBodySliders] = useState<ShaperBodySliderValues>(() => {
+    if (!initialBodyParams) return { ...DEFAULT_SHAPER_BODY_SLIDERS };
+    const { heightCm, headCount, build, shoulderWidth, pelvisWidth: hipWidth } = initialBodyParams;
+    return { heightCm, headCount, build, shoulderWidth, hipWidth };
   });
   const [bodyCustom, setBodyCustom] = useState(false);
   const [expression, setExpression] = useState<StudioShaperExpressionSelection>({
@@ -930,22 +932,29 @@ export function StudioShaperPanel({
     }
   };
 
-  const commitSelection = (next: ShaperPresetSelection) => {
+  const emitBodyParams = (values: ShaperBodySliderValues) => onBodyParamsChange?.(shaperBodySlidersToMannequinParams(values));
+  const commitSelection = (patch: Partial<ShaperPresetSelection>) => {
+    const next = { ...currentSelection, ...patch };
     setCurrentSelection(next);
     onSelectionChange?.(next);
+    if (patch.body) {
+      const sliders = SHAPER_BODY_PRESET_SLIDERS[patch.body] ?? DEFAULT_SHAPER_BODY_SLIDERS;
+      setBodySliders({ ...sliders });
+      setBodyCustom(false);
+      emitBodyParams(sliders);
+    }
+    onPresetApply?.(patch);
   };
-
   const selectPreset = (category: ShaperPresetCategory, presetId: string) => {
     if (disabled || !supported.has(category)) return;
-    commitSelection({ ...currentSelection, [category]: presetId });
+    commitSelection({ [category]: presetId });
   };
-
   const applyArchetype = (archetypeId: ShaperAiArchetype) => {
     if (disabled) return;
     const recommended = recommendShaperPreset(archetypeId);
-    const next = { ...currentSelection };
-    for (const category of supportedCategories) next[category] = recommended[category];
-    commitSelection(next);
+    const patch: Partial<ShaperPresetSelection> = {};
+    for (const category of supportedCategories) patch[category] = recommended[category];
+    commitSelection(patch);
   };
 
   // ── 외형 코디 ──
@@ -1058,17 +1067,6 @@ export function StudioShaperPanel({
   };
 
   // ── 체형 ──
-  const emitBodyParams = (values: ShaperBodySliderValues) => {
-    onBodyParamsChange?.(shaperBodySlidersToMannequinParams(values));
-  };
-  const applyBodyPreset = (presetId: string) => {
-    if (disabled) return;
-    const sliders = SHAPER_BODY_PRESET_SLIDERS[presetId] ?? DEFAULT_SHAPER_BODY_SLIDERS;
-    setBodySliders({ ...sliders });
-    setBodyCustom(false);
-    commitSelection({ ...currentSelection, body: presetId });
-    emitBodyParams(sliders);
-  };
   const updateBodySlider = (key: keyof ShaperBodySliderValues, value: number) => {
     if (disabled) return;
     const next = { ...bodySliders, [key]: value };
@@ -1538,7 +1536,7 @@ export function StudioShaperPanel({
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-2 motion-safe:hover:-translate-y-0.5 hover:bg-raised",
                     )}
-                    onClick={() => applyBodyPreset(preset.id)}
+                    onClick={() => selectPreset("body", preset.id)}
                   >
                     <span className="grid h-[5.5rem] place-items-center border-b border-line/60 bg-panel/65">
                       <PresetPreview category="body" presetId={preset.id} />
