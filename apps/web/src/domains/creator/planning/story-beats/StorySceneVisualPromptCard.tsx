@@ -8,6 +8,7 @@
  */
 import {
   CheckCircle2,
+  FileCode2,
   Image as ImageIcon,
   RotateCcw,
   ShieldCheck,
@@ -22,6 +23,12 @@ import {
   type PlotrDocumentState,
   type StoryCutPanelType,
 } from "./story-beat-types";
+import {
+  auditEpisodeCinematographyAndEyeFlow,
+  autoOptimizeEpisodeCinematography,
+} from "./story-cinematography-saliency-director";
+import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
   composeConcreteSceneVisualPrompt,
   evaluateContiReadinessPerspectives,
@@ -245,13 +252,41 @@ export function StorySceneVisualPromptCard({
 
 export function StoryContiPerspectivesReviewCard({
   document,
+  disabled = false,
+  onUpdateDocument,
 }: {
   readonly document: PlotrDocumentState;
+  readonly disabled?: boolean;
+  readonly onUpdateDocument?: (
+    updater: (prev: PlotrDocumentState) => PlotrDocumentState,
+    noticeKo?: string,
+  ) => boolean | void | Promise<boolean | void>;
 }) {
   const [open, setOpen] = useState(false);
   const review = useMemo(() => evaluateContiReadinessPerspectives(document), [document]);
+  const cinema = useMemo(() => auditEpisodeCinematographyAndEyeFlow(document), [document]);
 
   if (document.cuts.length === 0) return null;
+
+  const hasCinemaFindings =
+    cinema.stagnantFramingCutIds.length > 0 ||
+    cinema.bubbleCollisionCutIds.length > 0 ||
+    cinema.whiplashJumpCutIds.length > 0;
+
+  const handleAutoOptimizeCinematography = () => {
+    if (disabled || !onUpdateDocument) return;
+    onUpdateDocument(
+      (prev) => autoOptimizeEpisodeCinematography(prev).nextDocument,
+      "시선 유도 동선과 카메라 샷 변주·말풍선 상단 여백을 자동으로 최적화했어요.",
+    );
+  };
+
+  const handleExportPitchHtml = () => {
+    if (disabled) return;
+    const html = buildStandaloneStoryPitchReaderHtml(document);
+    const safeName = (document.title.trim() || "story-pitch").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+    triggerStoryTextDownload(`${safeName}-pitch-reader.html`, html, "text/html;charset=utf-8");
+  };
 
   return (
     <section
@@ -263,7 +298,7 @@ export function StoryContiPerspectivesReviewCard({
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 font-bold text-fg">
             <ShieldCheck className="size-4 text-accent" aria-hidden="true" />
-            <span>5인 자문단 콘티 · 생성 준비도 검증</span>
+            <span>5인 자문단 · 시선 동선(Eye-Flow) 디렉터 검수</span>
           </span>
           <span
             data-testid="story-perspectives-vote-split"
@@ -271,22 +306,74 @@ export function StoryContiPerspectivesReviewCard({
           >
             {review.voteSplitKo}
           </span>
+          <span
+            data-testid="story-cinematography-score-badge"
+            className={`rounded-md border px-2 py-0.5 font-semibold tabular-nums ${
+              hasCinemaFindings
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            시선·구도 {cinema.cinematographyScore}점
+          </span>
         </div>
 
-        <button
-          type="button"
-          data-testid="story-perspectives-toggle-btn"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className={`${BTN_SM} border-line bg-card text-fg hover:bg-raised`}
-        >
-          <span>{open ? "자문단 의견 접기" : "5인 자문단 상세 보기"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onUpdateDocument ? (
+            <button
+              type="button"
+              data-testid="story-auto-optimize-cinematography-btn"
+              disabled={disabled}
+              onClick={handleAutoOptimizeCinematography}
+              className={`${BTN_SM} border-accent/50 bg-accent-soft text-accent`}
+            >
+              <Sparkles className="size-3.5" aria-hidden="true" />
+              <span>카메라 변주·시선 동선 자동 보정</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid="story-export-pitch-reader-html-btn"
+            disabled={disabled}
+            onClick={handleExportPitchHtml}
+            className={`${BTN_SM} border-line bg-card text-fg hover:bg-raised`}
+          >
+            <FileCode2 className="size-3.5 text-accent" aria-hidden="true" />
+            <span>오프라인 피칭·모바일 리더(.html)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="story-perspectives-toggle-btn"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className={`${BTN_SM} border-line bg-card text-fg hover:bg-raised`}
+          >
+            <span>{open ? "자문단 의견 접기" : "5인 자문단 상세 보기"}</span>
+          </button>
+        </div>
       </div>
 
-      <p className="text-fg-2">
-        <strong className="text-fg">종합 판정:</strong> {review.consensusVerdictKo}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-card px-2.5 py-2">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="text-fg-2">
+            <strong className="text-fg">종합 판정:</strong> {review.consensusVerdictKo}
+          </p>
+          <p className="text-fg-2">{cinema.summaryKo}</p>
+        </div>
+        {cinema.eyeFlowSvgPathD ? (
+          <svg
+            role="img"
+            aria-label="회차 세로 스크롤 시선 유도 S-커브 궤적"
+            data-testid="story-eyeflow-trajectory-svg"
+            viewBox="0 0 240 56"
+            className="h-12 w-36 shrink-0 rounded border border-line bg-panel"
+          >
+            <line x1={80} y1={0} x2={80} y2={56} stroke="var(--color-line)" strokeDasharray="2 2" />
+            <line x1={160} y1={0} x2={160} y2={56} stroke="var(--color-line)" strokeDasharray="2 2" />
+            <path d={cinema.eyeFlowSvgPathD} fill="none" stroke="var(--color-accent)" strokeWidth={2.2} strokeLinecap="round" />
+          </svg>
+        ) : null}
+      </div>
 
       {open ? (
         <div className="space-y-2 border-t border-line pt-2.5">

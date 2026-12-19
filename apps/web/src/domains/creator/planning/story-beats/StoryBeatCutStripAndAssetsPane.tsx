@@ -371,7 +371,7 @@ function ProjectCutStripAndAssetsPane({
       {showBibleAndStyleSection ? (
         <>
           <PlotrCharacterConsistencySheet document={document} audit={characterAudit} onUpdateDocument={onUpdateDocument} />
-          <StoryContiPerspectivesReviewCard document={document} />
+          <StoryContiPerspectivesReviewCard document={document} disabled={images.busy || readOnly} onUpdateDocument={onUpdateDocument} />
         </>
       ) : null}
 
