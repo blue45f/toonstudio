@@ -22,6 +22,7 @@ COPY packages/studio-format-gateway/package.json packages/studio-format-gateway/
 COPY packages/studio-project-model/package.json packages/studio-project-model/package.json
 COPY packages/toonstudio-cli/package.json packages/toonstudio-cli/package.json
 COPY tests/integration/api-web/package.json tests/integration/api-web/package.json
+COPY tools/typescript-native/package.json tools/typescript-native/package.json
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
