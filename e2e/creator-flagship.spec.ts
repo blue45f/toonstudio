@@ -70,15 +70,10 @@ async function collectStudioLobbyProblems(page: Page, width: number): Promise<st
     }
   }
 
-  // 빠른 시작 카드 제목은 어절 단위로 두 줄 안에서 읽혀야 한다(글 열이 좁아 세로로 쪼개지면 안 된다).
+  // 화면에 표시하는 제목만 줄바꿈을 잰다. 스크린 리더 전용 제목은 아래의 역할·이름 검사에서 확인한다.
   // 줄 수만으로는 "스튜디오"가 "스튜디/오"로 끊긴 두 줄짜리를 놓치므로 어절마다 글자 범위가 한 줄에 놓였는지도 잰다.
-  const titles = await lobby.locator("#studio-library-first-work-title").evaluateAll((nodes) => nodes.map((node) => {
-    const style = getComputedStyle(node);
-    const lineHeight = Number.parseFloat(style.lineHeight);
-    // 화면 낭독기 전용 제목은 1px 상자에 잘려 어절 줄바꿈을 재면 거짓 실패가 난다.
-    if (node.classList.contains("sr-only") || style.clip !== "auto" || node.getBoundingClientRect().width <= 1) {
-      return { title: node.textContent ?? "", lines: 1, brokenWords: [] as string[] };
-    }
+  const titles = await lobby.locator("#studio-library-first-work-title:not(.sr-only)").evaluateAll((nodes) => nodes.map((node) => {
+    const lineHeight = Number.parseFloat(getComputedStyle(node).lineHeight);
     const brokenWords: string[] = [];
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     for (let text = walker.nextNode(); text; text = walker.nextNode()) {
@@ -98,7 +93,6 @@ async function collectStudioLobbyProblems(page: Page, width: number): Promise<st
       brokenWords,
     };
   }));
-  if (titles.length === 0) problems.push("첫 작품 블록 제목이 없습니다.");
   for (const { title, lines, brokenWords } of titles) {
     if (lines > 2) problems.push(`${title}: 제목이 ${lines}줄로 쪼개졌습니다.`);
     if (brokenWords.length > 0) problems.push(`${title}: 어절이 줄 중간에서 끊겼습니다(${brokenWords.join(", ")}).`);
@@ -387,6 +381,7 @@ for (const width of [320, 390, 912, 1024, 1280]) {
     }
     // 첫 방문은 본문에서 시작하고, 나머지 시작 방법은 실제 모바일·데스크톱 메뉴로 찾는다.
     const firstWork = library.getByRole("region", { name: "첫 원고", exact: true });
+    await expect(firstWork.getByRole("heading", { name: "첫 원고", exact: true, level: 2 })).toHaveCount(1);
     const quickDraw = firstWork.getByRole("link", { name: "그리기", exact: true });
     await expect(quickDraw).toBeVisible();
     await expect(quickDraw).toHaveAttribute("href", "/create");
@@ -484,6 +479,11 @@ for (const width of [320, 390, 1440]) {
     await expect(storageLinks).toHaveCount(6);
     expect(await storageLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href"))))
       .toEqual(["/studio/recovery", "/studio/import", "/studio?view=storage", "/studio?view=exports", "/studio?view=publications", "/production"]);
+    const saveSteps = management.getByRole("list", { name: "저장 흐름 3단계", exact: true });
+    await expect(saveSteps.getByRole("listitem")).toHaveCount(3);
+    for (const label of ["임시 저장", "내 원고", "안전 백업"]) {
+      await expect(saveSteps.getByText(label, { exact: true })).toBeVisible();
+    }
     await expect(management.getByText("저장 설정이 있는 프로젝트예요. 실제 저장 위치와 완료 시각은 원고에서 확인하세요.", { exact: true })).toBeVisible();
     await expect(management.getByText("임시 자동저장, 정식 저장, 백업, 내보내기와 게시를 분리해 관리해요. 휴지통의 완전 삭제만 되돌릴 수 없어요.", { exact: true })).toBeVisible();
     await expect(page.getByText("클라우드와 동기화됨", { exact: true })).toHaveCount(0);
