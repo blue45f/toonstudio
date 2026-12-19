@@ -268,12 +268,12 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
       {currentBaselineState?.kind === "ready" && !currentBaselineState.complete ? <p role="status" className="text-xs">{bt("확인된 기준 원고부터 표시하고 있어요. 나머지 원고를 확인 중이에요.", "Showing verified baseline images while checking the remaining pages.")}</p> : null}
       {currentBaselineState?.kind === "error" ? <p role="alert" className="text-sm text-bad">{currentBaselineState.message}</p> : null}
       {baseline && currentBaselineState?.kind === "ready" ? <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label={bt("실제 원고 비교 방식", "Manuscript comparison mode")} className="flex gap-2">
+        <div role="group" aria-label={bt("실제 원고 비교 방식", "Manuscript comparison mode")} className="flex min-w-0 max-w-full flex-wrap gap-2">
           {approvedSubject && currentSubject && state.complete && currentBaselineState.complete ? <button type="button" aria-pressed={Boolean(showChanges)}
-            className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => setMode("changes")}>{bt("승인 후 변경 컷", "Changed cuts since approval")}</button> : null}
-          {(["compare", "overlay"] as const).map((value) => <button key={value} type="button" disabled={value === "overlay" && !canOverlay} aria-pressed={value === "overlay" ? mode === "overlay" && Boolean(canOverlay) : !showChanges && !(mode === "overlay" && canOverlay)} className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => setMode(value)}>{value === "compare" ? bt("원고 나란히", "Side by side") : bt("원고 겹쳐 보기", "Overlay")}</button>)}
+            className={buttonClass({ variant: "outline", className: "min-h-11 min-w-11" })} onClick={() => setMode("changes")}>{bt("승인 후 변경 컷", "Changed cuts since approval")}</button> : null}
+          {(["compare", "overlay"] as const).map((value) => <button key={value} type="button" disabled={value === "overlay" && !canOverlay} aria-pressed={value === "overlay" ? mode === "overlay" && Boolean(canOverlay) : !showChanges && !(mode === "overlay" && canOverlay)} className={buttonClass({ variant: "outline", className: "min-h-11 min-w-11" })} onClick={() => setMode(value)}>{value === "compare" ? bt("원고 나란히", "Side by side") : bt("원고 겹쳐 보기", "Overlay")}</button>)}
         </div>
-        {mode === "overlay" && canOverlay ? <label className="flex items-center gap-2 text-xs">{bt("제출본 불투명도", "Submission opacity")}<input type="range" min="0" max="1" step="0.05" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} /></label> : null}
+        {mode === "overlay" && canOverlay ? <label className="flex min-h-11 min-w-0 max-w-full flex-wrap items-center gap-2 text-xs">{bt("제출본 불투명도", "Submission opacity")}<input className="min-h-11 max-w-full" type="range" min="0" max="1" step="0.05" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} /></label> : null}
       </div> : null}
       {showChanges && baseline ? <Suspense fallback={<p role="status">{bt("변경 컷을 여는 중…", "Opening changed cuts…")}</p>}>
         <ApprovedCutComparison approved={approvedSubject} current={currentSubject} beforePages={baselinePages} afterPages={state.pages} onSelectChange={setSelectedChange}
