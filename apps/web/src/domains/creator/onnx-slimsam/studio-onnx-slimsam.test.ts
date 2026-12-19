@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { STUDIO_ONNX_RUNTIME_VERSION, type StudioOnnxInferenceProvider, type StudioOnnxInferenceResult, type StudioOnnxTensorValue } from "../studio-onnx-inference-provider";
+import type { StudioOnnxInferenceProvider, StudioOnnxInferenceResult, StudioOnnxTensorValue } from "../studio-onnx-inference-provider";
 import { findStudioOnnxModelDescriptor } from "../wasm64/onnx-model-registry";
 import {
   applyStudioSlimSamMaskToPixels,
@@ -72,7 +72,7 @@ function fakeProvider(options: { failure?: Error; scores?: number[]; masks?: Flo
         outputs,
         receipt: {
           providerId: "onnxruntime-web",
-          runtimeVersion: STUDIO_ONNX_RUNTIME_VERSION,
+          runtimeVersion: "1.27.0",
           model: {
             id: descriptor.id,
             version: descriptor.version,
