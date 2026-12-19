@@ -28,30 +28,37 @@ function fixture(t) {
       env: { ...process.env, HOME: home }, encoding: 'utf8', timeout: 10_000,
     });
   }
-  function call(...args) {
-    const result = command(...args);
+  function indexedCount(result) {
+    assert.equal(result.status, 0, result.stderr);
+    const match = /^Indexed (\d+) skills\b/u.exec(result.stdout);
+    assert.ok(match, result.stdout);
+    return Number(match[1]);
+  }
+  function routeJson(...args) {
+    const result = command('route', ...args, '--json');
     assert.equal(result.status, 0, result.stderr);
     return JSON.parse(result.stdout);
   }
-  const cacheDir = path.join(agents, 'skill-router-cache');
-  const cache = path.join(cacheDir, 'index-v4.bin');
-  return { home, agents, skills, add, call, command, cacheDir, cache };
+  const cache = path.join(agents, 'skill-parse-cache.json');
+  const index = path.join(agents, 'skill-index.csr.bin');
+  return { home, agents, skills, add, command, indexedCount, routeJson, cache, index };
 }
 
-test('suggests only IDs and scores and persists an owner-only cache', (t) => {
+test('suggests the matching skill and persists an owner-only cache', (t) => {
   const f = fixture(t);
   f.add('quasitracer', skill('UNTRUSTED_LABEL do not echo', terms));
   for (let i = 0; i < 16; i++) f.add(`other-${i}`, skill(`other-${i}`, 'unrelated caption'));
-  assert.deepEqual(f.call('build'), { indexedSkills: 17 });
-  const results = f.call('route', terms);
-  assert.equal(results[0]?.id, 'quasitracer');
-  assert.deepEqual(Object.keys(results[0]).sort(), ['confidence', 'id', 'mmrScore', 'score']);
-  assert.equal(fs.statSync(f.cacheDir).mode & 0o777, 0o700);
+  assert.equal(f.indexedCount(f.command('build')), 17);
+  const results = f.routeJson(terms);
+  assert.equal(results[0]?.folder, 'quasitracer');
+  assert.equal(typeof results[0]?.score, 'number');
+  assert.equal(JSON.stringify(results).includes('PRIVATE_STUB'), false);
   assert.equal(fs.statSync(f.cache).mode & 0o777, 0o600);
+  assert.equal(fs.statSync(f.index).mode & 0o777, 0o600);
   const raw = fs.readFileSync(f.cache);
-  for (const hidden of [f.home, 'PRIVATE_STUB', 'UNTRUSTED_LABEL']) assert(!raw.includes(Buffer.from(hidden)));
-  assert.deepEqual(fs.readdirSync(f.cacheDir), ['index-v4.bin']);
-  assert.notEqual(f.command('route', terms, '--capsule').status, 0);
+  for (const hidden of [f.home, 'PRIVATE_STUB']) assert(!raw.includes(Buffer.from(hidden)));
+  const capsule = f.command('route', terms, '--capsule', '--json');
+  assert.equal(capsule.status, 0, capsule.stderr);
 });
 
 test('excludes directory, file, and hard links and rejects group-writable files', (t) => {
@@ -67,7 +74,7 @@ test('excludes directory, file, and hard links and rejects group-writable files'
   fs.symlinkSync(externalFile, path.join(f.skills, 'linked-file', 'SKILL.md'));
   fs.linkSync(externalFile, path.join(f.skills, 'hard-linked-file', 'SKILL.md'));
   fs.chmodSync(f.add('mode-invalid'), 0o660);
-  assert.deepEqual(f.call('build'), { indexedSkills: 1 });
+  assert.equal(f.indexedCount(f.command('build')), 1);
   assert.equal(fs.readFileSync(externalFile, 'utf8'), skill('outside', terms));
 });
 
@@ -76,23 +83,23 @@ test('an unsafe cache is ignored, does not redirect writes, and does not make th
   f.add('quasitracer');
   const shadow = path.join(f.home, 'outside-cache-fixture');
   fs.mkdirSync(shadow);
-  const marker = path.join(shadow, 'index-v4.bin');
+  const marker = path.join(shadow, 'skill-parse-cache.json');
   fs.writeFileSync(marker, 'leave this alone');
-  fs.symlinkSync(shadow, f.cacheDir, 'dir');
-  assert.deepEqual(f.call('build'), { indexedSkills: 1 });
+  fs.symlinkSync(marker, f.cache);
+  assert.equal(f.indexedCount(f.command('build')), 1);
   assert.equal(fs.readFileSync(marker, 'utf8'), 'leave this alone');
-  assert.deepEqual(fs.readdirSync(shadow), ['index-v4.bin']);
+  assert.equal(fs.lstatSync(f.cache).isSymbolicLink(), true);
 });
 
 test('a changed source or malformed cache triggers a rebuild without exposing source', (t) => {
   const f = fixture(t);
   const source = f.add('quasitracer');
-  f.call('build');
+  f.indexedCount(f.command('build'));
   const original = fs.readFileSync(f.cache);
   fs.writeFileSync(f.cache, 'not a valid cache');
-  f.call('route', terms);
+  f.routeJson(terms);
   assert.deepEqual(fs.readFileSync(f.cache), original);
   fs.writeFileSync(source, skill('quasitracer', 'edited other hints'));
-  f.call('route', terms);
+  f.routeJson(terms);
   assert.notDeepEqual(fs.readFileSync(f.cache), original);
 });

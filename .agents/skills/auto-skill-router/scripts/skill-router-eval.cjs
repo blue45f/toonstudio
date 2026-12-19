@@ -1,0 +1,129 @@
+'use strict';
+/**
+ * skill-router-eval.cjs: 56-Case Deterministic Adversarial Evaluation Suite for SKR4+.
+ * Covers Golden-24 + 6 Severe Typos + 6 Korean Phonetic Loanwords + 6 Zero-Space Unspaced Korean Compounds +
+ * 6 Explicit Query-Level Negations + 8 Virtual Gemini / Active-File / .git/HEAD Disambiguation & Noise Guards.
+ */
+const ADVERSARIAL_56 = [
+  // 1..24: Golden-24 Cross-Lingual, Multi-Facet MMR, Brand Isolation & Noise Abstention
+  { id: 'G01', cat: 'ko-graphics', q: '브러시를 웹어셈블리랑 WebGPU 컴퓨트 셰이더로 극한까지 고도화해줘', expectAny: ['webgpu-wgsl-compute-shaders', 'toonstudio-2d-brush-canvas-engine'] },
+  { id: 'G02', cat: 'ko-durability', q: '툰스튜디오 OPFS SQLite 영속성 내구성이랑 멀티클라우드 백업 복구 설계', expectAny: ['toonstudio-opfs-sqlite-durability', 'offline-pwa-firebase-sync'] },
+  { id: 'G03', cat: 'ko-psst-grant', q: '예비창업패키지 사업계획서 PSST 양식이랑 TAM SAM SOM 재무모델 고도화해줘', expectAny: ['business-plan-advancement', 'korean-startup-grants'] },
+  { id: 'G04', cat: 'ko-humanize', q: 'AI가 쓴 한국어 사업계획서 번역투랑 기계적인 문장 사람처럼 자연스럽게 윤문해줘', expectAny: ['humanize-korean'] },
+  { id: 'G05', cat: 'ko-lint-boundary', q: '한국어 원고 맞춤법 띄어쓰기랑 어색한 문장 호응 교열 린트 돌려줘', expectAny: ['ko-text-lint', 'korean-writing-reviewer'], forbidTop1: ['humanize-korean'] },
+  { id: 'G06', cat: 'ko-typography', q: '한글 프리텐다드 타이포그래피 자간 줄바꿈 keep-all 이랑 다이나믹 서브셋 폰트 최적화', expectAny: ['korean-typography'] },
+  { id: 'G07', cat: 'ko-fresh-ideas', q: '기존 기획서를 다른 시선으로 비틀어서 직교하는 콘텐츠 소재 5개랑 스토리보드 추출해줘', expectAny: ['generate-fresh-ideas'] },
+  { id: 'G08', cat: 'ko-meeting-prep', q: '내일 투자자 미팅 들어가기 전에 회의 브리핑 요약이랑 내가 챙겨야 할 약속 정리해줘', expectAny: ['meeting-briefing'] },
+  { id: 'G09', cat: 'mmr-3facet-fe', q: 'React 컴포넌트 리팩토링하고 바이브코딩 AI 티 나는 UI 정돈하고 Playwright 접근성 테스트 추가해줘', expectAllInTop3: [['react-best-practices'], ['unslop', 'antislop', 'ui-ux-simplifier'], ['playwright-ux-verification']] },
+  { id: 'G10', cat: 'ko-ui-simplify', q: '복잡하고 어지러운 대시보드 화면 인지 부하 줄이고 직관적으로 단순화해줘', expectAny: ['ui-simplifier', 'distill', 'unslop'] },
+  { id: 'G11', cat: 'mmr-db-offline', q: 'Supabase PostgreSQL 쿼리 인덱스 최적화랑 Drizzle ORM 스키마 그리고 오프라인 PWA 동기화 설계', expectAllInTop3: [['supabase-postgres-best-practices', 'drizzle-orm-patterns'], ['offline-pwa-firebase-sync']] },
+  { id: 'G12', cat: 'ko-blender-vrm', q: '블렌더 VRM 캐릭터 모델링 리깅이랑 NPR 툰 셰이더 머티리얼 최적화', expectAny: ['vrm-avatar-authoring', 'blender-modeler', 'blender-materials', 'blender-modeling', 'biomech-anatomical-rig-modeling'] },
+  { id: 'G13', cat: 'ko-editor-chrome', q: '데스크톱 스튜디오 툴바 인스펙터 레이어 패널 OKLCH 크롬 디자인해줘', expectAny: ['editor-chrome-design'] },
+  { id: 'G14', cat: 'ko-motion-spring', q: 'Framer Motion 스프링 물리 기반 팝오버 드로어 마이크로 인터랙션 애니메이션 구현', expectAny: ['motion-micro-interactions'] },
+  { id: 'G15', cat: 'ko-dc-mcp', q: 'Desktop Commander MCP로 백그라운드 프로세스 진단하고 영구 파이썬 REPL 터미널 제어해줘', expectAny: ['desktop-commander'] },
+  { id: 'G16', cat: 'ko-rea-ghidra', q: '네이티브 바이너리랑 Electron 번들 Ghidra REA로 역공학해서 클린룸 분석해줘', expectAny: ['rea', 'reverse-engineer-anything'] },
+  { id: 'G17', cat: 'ko-prod-ready', q: '배포 전에 보안 성능 유지보수 확장성 5대 지표로 프로덕션 준비도 점수 매겨줘', expectAny: ['production-readiness-check'] },
+  { id: 'G18', cat: 'ko-completeness', q: '스텁 버튼이나 가짜 목 데이터 숨은 에러 상태 없는지 서비스 완성도 100% 전수 감사해줘', expectAny: ['service-completeness-gate'] },
+  { id: 'G19', cat: 'ko-pilates', q: '필라테스 50분 생체역학 시퀀스 스프링 호흡 보이스 큐 리허설 고도화해줘', expectAny: ['pilates-spring-breathing-cadence', 'pilates-voice-cue-rehearsal-engine', 'pilates-sequence-biomechanics'] },
+  { id: 'G20', cat: 'ko-gan-harness', q: '스프린트 계약 기반으로 독립 평가자 GAN 루프 돌려서 기능 구현하고 검증해줘', expectAny: ['gan-generator-evaluator', 'relentless-quality-harness'] },
+  { id: 'G21', cat: 'ko-redteam-diff', q: '커밋 전에 git diff 전체랑 상하류 호출 그래프 동시성 경계 조건 레드팀 적대적 검증해줘', expectAny: ['adversarial-fresh-verifier'] },
+  { id: 'G22', cat: 'ko-spec-audit', q: '구현 끝난 작업 요구사항 한 줄도 빠짐없이 스펙 컴플라이언스 2단계 감사해줘', expectAny: ['spec-compliance-auditor'] },
+  { id: 'G23', cat: 'ko-c4-arch', q: '신규 서비스 PRD 기술 스펙이랑 C4 Mermaid 컨테이너 다이어그램 클린 아키텍처 설계', expectAny: ['c4-architecture', 'clean-architecture', 'architecture-patterns'] },
+  { id: 'G24', cat: 'noise-abstain-1', q: '오늘 저녁 메뉴로 김치찌개 먹을까 삼겹살 구워 먹을까 배고프다', expectEmpty: true },
+  // 25..30: Severe Typos & Adjacent Transpositions (Trigram CSR + Bounded OSA <= 2)
+  { id: 'T25', cat: 'typo-playwright', q: 'playwirght wcag accessibilty ux verificaton tests', expectAny: ['playwright-ux-verification'] },
+  { id: 'T26', cat: 'typo-postgres-drizzle', q: 'posgresql drizle schema indexes optimization', expectAny: ['drizzle-orm-patterns', 'supabase-postgres-best-practices'] },
+  { id: 'T27', cat: 'typo-blender', q: 'blneder 3d character riging and materails', expectAny: ['blender-materials', 'blender-modeling', 'blender-modeler', 'scenario-blender-expert', 'r3f-materials'] },
+  { id: 'T28', cat: 'typo-typography', q: 'pretendard hangul typograpy dynamic font subseting', expectAny: ['korean-typography'] },
+  { id: 'T29', cat: 'typo-webgpu', q: 'webgup threejs compute shdaer rendering pipeline', expectAny: ['webgpu-core-pipeline-architecture', 'webgpu-threejs-tsl', 'webgpu-wgsl-compute-shaders'] },
+  { id: 'T30', cat: 'typo-zustand-tailwind', q: 'zutsand v5 state store and tailwnid design system', expectAny: ['zustand-v5-patterns', 'tailwind-design-system', 'tailwind-4-docs'] },
+  // 31..36: Korean Phonetic Tech-Loanword Transliterations
+  { id: 'L31', cat: 'loan-supabase-drizzle', q: '수파베이스 포스트그레스 인덱스 튜닝이랑 드리즐 ORM 연결', expectAny: ['supabase-postgres-best-practices', 'drizzle-orm-patterns'] },
+  { id: 'L32', cat: 'loan-playwright', q: '플레이라이트 모바일 뷰포트랑 접근성 자동화 테스트 작성', expectAny: ['playwright-ux-verification'] },
+  { id: 'L33', cat: 'loan-ghidra-frida', q: '기드라랑 프리다로 바이너리 역공학 정적 동적 분석', expectAny: ['ghidra-reverse', 'rev-frida', 'reverse-engineer-anything'] },
+  { id: 'L34', cat: 'loan-framer-radix', q: '프레이머 모션 스프링 물리랑 팝오버 마이크로 인터랙션 다듬기', expectAny: ['motion-micro-interactions'] },
+  { id: 'L35', cat: 'loan-zustand-tailwind', q: '리액트 타입스크립트 주스탄드 상태관리랑 테일윈드 컴포넌트 리팩토링', opts: { gemini: true }, expectAny: ['react-ts-architecture', 'react-best-practices', 'zustand-v5-patterns'] },
+  { id: 'L36', cat: 'loan-remotion-video', q: '리모션 제품 프로모션 영상 시네마 자막 렌더링 구성', expectAny: ['remotion-product-promo-cinema', 'remotion-best-practices', 'remotion-captions', 'remotion-render'] },
+  // 37..42: Zero-Space Unspaced Korean Agglutinative Tech Compounds
+  { id: 'C37', cat: 'compound-db-orm', q: '수파베이스포스트그레스드리즐스키마마이그레이션해줘', expectAny: ['drizzle-orm-patterns', 'supabase-postgres-best-practices'] },
+  { id: 'C38', cat: 'compound-playwright-a11y', q: '플레이라이트뷰포트접근성테스트작성해줘', expectAny: ['playwright-ux-verification'] },
+  { id: 'C39', cat: 'compound-webgpu-shader', q: '웹지피유컴퓨트셰이더렌더링최적화해줘', expectAny: ['webgpu-wgsl-compute-shaders', 'webgpu-impl-performance', 'webgpu-core-pipeline-architecture'] },
+  { id: 'C40', cat: 'compound-psst-humanize', q: '사업계획서번역투기계적문장윤문해줘', expectAny: ['humanize-korean'] },
+  { id: 'C41', cat: 'compound-studio-chrome', q: '데스크톱스튜디오툴바인스펙터레이어패널크롬설계해줘', expectAny: ['editor-chrome-design'] },
+  { id: 'C42', cat: 'compound-3facet-mmr', q: '리액트컴포넌트리팩토링바이브코딩슬롭정돈플레이라이트접근성테스트', expectAllInTop3: [['react-best-practices'], ['unslop', 'antislop'], ['playwright-ux-verification']] },
+  // 43..48: Explicit Query-Level Negation Gate (Single & Paired Exclusions)
+  { id: 'N43', cat: 'neg-no-humanize', q: '한국어 문서 윤문하지 말고 맞춤법 금지어 린트만 점검해줘', expectAny: ['ko-text-lint', 'korean-writing-reviewer'], forbidAnyInTop3: ['humanize-korean', 'humanizer'] },
+  { id: 'N44', cat: 'neg-prisma-to-drizzle', q: 'PostgreSQL 데이터베이스 스키마 설계 Prisma 말고 Drizzle ORM으로 구성해줘', expectAny: ['drizzle-orm-patterns', 'supabase-postgres-best-practices'], forbidAnyInTop3: ['prisma-cli', 'prisma-client-api'] },
+  { id: 'N45', cat: 'neg-without-animations', q: 'refactor React TypeScript component architecture without animations or framer', expectAny: ['refactoring-patterns', 'react-best-practices'], forbidAnyInTop3: ['animated-component-libraries', 'motion-micro-interactions', 'framer-motion-animator'] },
+  { id: 'N46', cat: 'neg-paired-ko', q: '한국어 원고 윤문이나 번역은 하지 말고 국립국어원 맞춤법 오탈자 점검해줘', opts: { gemini: true }, expectAny: ['korean-grammar-checker', 'ko-text-lint', 'korean-spell-check'], forbidAnyInTop3: ['humanize-korean', 'korean-translation-polisher'] },
+  { id: 'N47', cat: 'neg-canvas2d-no-threejs', q: 'Three.js 제외하고 순수 Canvas2D 데이터 시각화 차트 구현해줘', expectAny: ['canvas2d-data-visualization', 'data-visualization'], forbidAnyInTop3: ['threejs-data-visualization'] },
+  { id: 'N48', cat: 'neg-supabase-no-firebase', q: '파이어베이스 빼고 수파베이스 포스트그레스 RLS 보안 정책 최적화', expectAny: ['supabase-postgres-best-practices', 'supabase-best-practices'], forbidAnyInTop3: ['firebase-firestore', 'firestore-rules-creation', 'firebase-security-rules-auditor'] },
+  // 49..56: Virtual Gemini Cloud Catalog, Active-File / Branch Disambiguation & Noise Abstention Guards
+  { id: 'V49', cat: 'virtual-energy-triage', q: '지금 너무 번아웃 오고 피곤한데 마감 과부하 걸린 할 일 에너지 기반으로 우선순위 정해줘', opts: { gemini: true }, expectAny: ['focus-my-energy'] },
+  { id: 'V50', cat: 'virtual-voice-card', q: '내 평소 말투 학습해서 6차원 보이스 카드로 회의 사전 공유 메모 초안 작성해줘', opts: { gemini: true }, expectAny: ['match-my-writing-style'] },
+  { id: 'V51', cat: 'virtual-perspectives', q: '아키텍처 의사결정 딜레마 5인 자문단 투표랑 반전 임계치 도출해줘', opts: { gemini: true }, expectAny: ['get-more-perspectives'] },
+  { id: 'V52', cat: 'virtual-terminal-err', q: 'EADDRINUSE address already in use 포트 충돌 프로세스 dc-mcp로 진단해줘', opts: { gemini: true }, expectAny: ['desktop-commander-terminal', 'desktop-commander'] },
+  { id: 'F53', cat: 'files-wgsl-disambig', q: '렌더링 파이프라인 성능 병목 점검 및 최적화', opts: { cwd: '/Users/hjunkim/WebstormProjects/toonstudio', files: 'src/gpu/brush.wgsl' }, expectAny: ['webgpu-impl-performance', 'webgpu-wgsl-compute-shaders'] },
+  { id: 'F54', cat: 'files-sql-disambig', q: '쿼리 슬로우 병목 점검 및 마이그레이션 설계', opts: { files: 'drizzle/0004_idx.sql,src/db/drizzle.config.ts' }, expectAny: ['drizzle-orm-patterns', 'supabase-postgres-best-practices', 'sql-queries', 'database-migration-guide'] },
+  { id: 'F55', cat: 'brand-cross-guard', q: '툰스튜디오 OPFS SQLite 저장소 영속성 복구', opts: { cwd: '/Users/hjunkim/WebstormProjects/toonstudio' }, expectAny: ['toonstudio-opfs-sqlite-durability'], forbidAnyInTop3: ['pilates-offline-backup-multicloud-ops', 'pilates-audit'] },
+  { id: 'F56', cat: 'cwd-files-noise-guard', q: '주말에 점심 메뉴로 돈까스 먹을까 라멘 먹을까 고민된다', opts: { cwd: '/Users/hjunkim/WebstormProjects/toonstudio', files: 'src/gpu/brush.wgsl,crates/core/lib.rs' }, expectEmpty: true },
+];
+function evaluateCase(tc, routeFn) {
+  const res = routeFn(tc.q, { topK: 3, ...(tc.opts || {}) });
+  const names = res.map((r) => r.folder || r.name);
+  if (tc.expectEmpty) return { pass: res.length === 0, names, reason: res.length === 0 ? 'clean_abstain' : `unexpected_hit:${names.join(',')}` };
+  if (res.length === 0) return { pass: false, names, reason: 'empty_results' };
+  if (tc.forbidTop1 && tc.forbidTop1.includes(names[0])) return { pass: false, names, reason: `forbidden_top1:${names[0]}` };
+  if (tc.forbidAnyInTop3 && names.some((n) => tc.forbidAnyInTop3.includes(n))) return { pass: false, names, reason: `forbidden_in_top3:${names.join(',')}` };
+  if (tc.expectAllInTop3) {
+    for (let g = 0; g < tc.expectAllInTop3.length; g += 1) {
+      const group = tc.expectAllInTop3[g];
+      if (!names.some((n) => group.includes(n))) return { pass: false, names, reason: `missing_facet_group:${group.join('|')}` };
+    }
+    return { pass: true, names, reason: 'all_facets_covered' };
+  }
+  const hit = names.some((n) => tc.expectAny.includes(n));
+  return { pass: hit, names, reason: hit ? `hit:${names[0]}` : `expected:${tc.expectAny.join('|')}` };
+}
+function runEvalSuite({ route }, asJson = false) {
+  const t0 = process.hrtime.bigint();
+  let passed = 0;
+  const failures = [];
+  const byCat = {};
+  for (let i = 0; i < ADVERSARIAL_56.length; i += 1) {
+    const tc = ADVERSARIAL_56[i];
+    const outcome = evaluateCase(tc, route);
+    const p = tc.id[0];
+    byCat[p] = byCat[p] || { total: 0, passed: 0 };
+    byCat[p].total += 1;
+    if (outcome.pass) { passed += 1; byCat[p].passed += 1; }
+    else failures.push({ id: tc.id, cat: tc.cat, q: tc.q, got: outcome.names, reason: outcome.reason });
+  }
+  const elapsedMs = Number((Number(process.hrtime.bigint() - t0) / 1e6).toFixed(2));
+  const summary = {
+    suite: 'SKR4+ Adversarial-56',
+    passed,
+    total: ADVERSARIAL_56.length,
+    accuracyPct: Number(((passed / ADVERSARIAL_56.length) * 100).toFixed(1)),
+    totalEvalTimeMs: elapsedMs,
+    avgQueryMs: Number((elapsedMs / ADVERSARIAL_56.length).toFixed(3)),
+    breakdown: {
+      golden24: `${byCat.G.passed}/${byCat.G.total}`,
+      severeTypos: `${byCat.T.passed}/${byCat.T.total}`,
+      koreanLoanwords: `${byCat.L.passed}/${byCat.L.total}`,
+      unspacedCompounds: `${byCat.C.passed}/${byCat.C.total}`,
+      queryNegations: `${byCat.N.passed}/${byCat.N.total}`,
+      virtualAndFileGuards: `${(byCat.V?.passed || 0) + (byCat.F?.passed || 0)}/${(byCat.V?.total || 0) + (byCat.F?.total || 0)}`,
+    },
+    failures,
+  };
+  if (asJson) console.log(JSON.stringify(summary, null, 2));
+  else {
+    console.log(`[SKR4+ Adversarial-56] ${summary.passed}/${summary.total} (${summary.accuracyPct}%) in ${summary.totalEvalTimeMs} ms (${summary.avgQueryMs} ms/query)`);
+    console.log(`  Golden-24: ${summary.breakdown.golden24} | Typos: ${summary.breakdown.severeTypos} | Loanwords: ${summary.breakdown.koreanLoanwords} | Unspaced-KO: ${summary.breakdown.unspacedCompounds} | Negations: ${summary.breakdown.queryNegations} | Virtual+FileGuards: ${summary.breakdown.virtualAndFileGuards}`);
+    for (const f of failures) console.log(`  FAIL ${f.id} (${f.cat}): got=[${f.got.join(', ')}] reason=${f.reason}`);
+  }
+  if (failures.length > 0) process.exitCode = 1;
+  return summary;
+}
+module.exports = { ADVERSARIAL_56, runEvalSuite };

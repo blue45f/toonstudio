@@ -216,7 +216,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-md bg-raised/70 px-2.5 py-1 text-xs tabular-nums text-fg-2">
             <Activity className="size-3.5 shrink-0 text-fg-3" strokeWidth={1.5} aria-hidden="true" />
-            JSON-RPC 2.0 · 48종 MCP (대표 {MCP_TOOL_CATALOG.length}종 테스트) · {STUDIO_ECOSYSTEM_COMMAND_IDS.length}개 커맨드 ·{" "}
+            JSON-RPC 2.0 · 49종 MCP (대표 {MCP_TOOL_CATALOG.length}종 테스트) · {STUDIO_ECOSYSTEM_COMMAND_IDS.length}개 커맨드 ·{" "}
             {stream.status === "connected" ? "실시간 연결" : "로컬"}
           </span>
           {showGuideLink && (
