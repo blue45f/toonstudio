@@ -12,7 +12,7 @@ const GEMINI_VIRTUAL_CATALOG = [
   ['match-my-writing-style', 'Draft, reply to, or rewrite emails, messages, pre-meeting agenda memos, posts, creator notes in personal voice or 6-dimension Voice Card (내 말투로 초안 작성 개인 문체 학습 보정 보이스 카드 회의 사전 공유 메모)', 'objective factual code literal translation content angle generation meeting briefs'],
   ['get-more-perspectives', 'Multiple expert perspectives on a decision, strategy, trade-off, dilemma, 5-lens advisory panel vote split and decision-flip threshold (다각도 의사결정 검증 5인 자문단 투표 전문 자문 교체 반전 임계치 도출)', 'factual content remixes meeting briefs task triage'],
   ['prep-for-meetings', 'Prep for an upcoming meeting, call, editorial review, sprint sync, pitch, 1:1, 30-Second Glance Card and 4-Block Brief (회의 준비 브리프 미팅 전 30초 요약 입실 직전 브리프 내가 챙겨야 할 약속 결정 사항)', 'booking calendar events energy task triage voice drafting decision panels'],
-  ['toonstudio-domain-suite', 'ToonStudio end-to-end engineering, UI consolidation, 120Hz/240Hz 2D WGSL Kubelka-Munk Vello Skia brush engine, BG3D CAD OpenSKP NPR, 64KB CoW tile, SQLite WASM OPFS, Loro HLC CRDT, webtoon lettering SFX', ''],
+  ['toonstudio-domain-suite', 'ToonStudio end-to-end engineering, UI consolidation, 120Hz/240Hz 2D WGSL Kubelka-Munk Vello Skia brush engine, BG3D CAD OpenSKP NPR, 64KB CoW tile, SQLite WASM OPFS, Loro HLC CRDT, webtoon lettering SFX, Rights BOM C2PA', ''],
   ['extreme-performance-quality-swarm', '120Hz/240Hz zero-allocation data planes, Rust WASM64 WGSL Zig SoA Signal Axum, Kubelka-Munk spectral mixing, OKLab Display-P3, 1-Euro filter, Centripetal Catmull-Rom splines, CoW GAN swarm verification', ''],
   ['canvas-webgpu-3d-guard', '120Hz/240Hz 2D Canvas, WebGPU, WGSL, Three.js TSL, React Three Fiber, Babylon.js, VRM, MediaPipe ONNX WebGPU, Remotion pipelines with SharedArrayBuffer SPSC zero-copy rings and OKLab Display-P3', ''],
   ['pilates-flow-domain-suite', 'Pilates Flow Atelier Calm Wellness UI, 50-minute biomechanical sequence builder, exercise motion atlas, spring breathing voice cue rehearsal, booking pass recurrence, offline PWA sync', ''],
@@ -90,15 +90,15 @@ const KO_CONCEPT_MAP = (
   '린트:lint,ko_text_lint,vale,kiwi|금지어:lint,vale,ko_text_lint|점검:lint,check,verify,audit|' +
   '맞춤법:lint,kiwi,vale,grammar,spelling|띄어쓰기:spacing,kiwi,lint|교열:lint,reviewer,proofread,vale|문장:writing,sentence,reviewer|' +
   '호응:writing,reviewer,grammar|원고:writing,draft,reviewer,lint|어색한:writing,reviewer,awkward|' +
-  '타이포그래피:typography,hangul,typeset|타이포:typography,hangul,typeset|자간:spacing,letter,leading,rhythm,typography|' +
+  '타이포그래피:typography,korean_typography,hangul,typeset|타이포:typography,korean_typography,hangul,typeset|자간:spacing,letter,leading,rhythm,typography|' +
   '줄바꿈:keep_all,keep,breaking,line|서브셋:subset,pyftsubset,unicode_range,dynamic|폰트:font,face,pairing,pretendard|' +
-  '프리텐다드:pretendard,font,hangul|한글:hangul,korean|한국어:korean,ko,hangul|' +
+  '프리텐다드:pretendard,korean_typography,hangul|한글:hangul,korean|한국어:korean,ko,hangul|' +
   '시선:angles,angle,contrarian,perspectives|비틀:contrarian,orthogonal,remix,angles|직교:orthogonal,angles|각도:angles,angle,lens,lenses|' +
   '소재:ideas,idea,hook,story|콘텐츠:content,channel,storyboards,drafts|리믹스:remix,repurpose,fresh|멀티유즈:channel,drafts,storyboards|' +
   '스토리보드:storyboards,storyboard,cut|미팅:meeting,meetings|회의:meeting,meetings,negotiations,board|' +
   '브리핑:briefing,briefings,structured|요약:summary,briefing,overview|리팩토링:refactoring,refactor,best_practices,vercel|' +
   '리팩터:refactor,refactoring,tdd|컴포넌트:component,components|상태관리:state,zustand,store|' +
-  '바이브코딩:vibecoded,unslop,antislop,slop|슬롭:slop,unslop,antislop,bloat,entropy|클리셰:slop,bloat,entropy|' +
+  '바이브코딩:vibecoded,unslop,antislop,slop|슬롭:unslop,slop,antislop,bloat,entropy|클리셰:slop,bloat,entropy|' +
   '정돈:unslop,declutter,clean,fixes|단순화:simplifier,simplify,declutter,quieter,distill|어지러운:cluttered,bloat,entropy,declutter|' +
   '인지:cognitive,load,usability|접근성:accessibility,wcag,axe,a11y,ux_verification|테스트:verification,e2e,tests,test,deterministic|' +
   '쿼리:queries,query,sql|인덱스:indexes,index,sql|스키마:schema,schemas,relations|마이그레이션:migrations,migration|' +
@@ -119,19 +119,37 @@ const KO_CONCEPT_MAP = (
   '적대적:adversarial,fresh,verifier|검증:verification,verifier,verify,defeat|요구사항:requirements,omitted,fidelity|' +
   '스펙:spec,prompt,line|컴플라이언스:compliance,stage,post_implementation|다이어그램:diagrams,diagram,mermaid,visualize|' +
   '컨테이너:container,context,deployment|클린:clean,solid|아키텍처:architecture,structure,system|' +
+  '저작권:rights,c2pa,provenance,bom|권리:rights,bom,c2pa,provenance|식자:lettering,sfx,balloon,webtoon|말풍선:balloon,lettering,sfx|' +
   '보안:security,vulnerability,rls,auth|성능:performance,fps,latency|최적화:optimization,optimize,optimal|고도화:advancement,upgrade,refine|' +
+  // Korean startup & creator studio shorthand abbreviations
+  '예창패:psst,예비,창업패키지,grant,grants,startup,business_plan|초창패:psst,초기,창업패키지,grant,startup,business_plan|' +
+  '도창패:psst,도약,창업패키지,grant,startup,business_plan|청창사:psst,창업패키지,grant,startup,business_plan|' +
+  '사계서:business,business_plan,plan,advancement,psst,pitch|클튜:brush,2d_brush,stroke,toonstudio,webtoon|' +
+  '포샵:photoshop,layer,brush,canvas|필압:brush,2d_brush,stroke,dynamics,pigment|선화:lineart,stroke,2d_brush,inking|' +
+  '채색:cel,shading,pigment,color|콘티:storyboards,storyboard,cut,webtoon|' +
   // Korean phonetic tech loanwords
   '플레이라이트:playwright,e2e|수파베이스:supabase,postgres|포스트그레스:postgres,postgresql,sql|드리즐:drizzle,orm|' +
   '테일윈드:tailwind,css|주스탄드:zustand,state|탠스택:tanstack,query|파이어베이스:firebase,firestore|' +
   '클라우드플레어:cloudflare,workers|리모션:remotion,video|스리제이에스:threejs,three,webgl|바빌론:babylon,3d|' +
-  '웹지피유:webgpu,wgsl|러스트:rust,cargo|타입스크립트:typescript,ts|리액트:react,component|넥스트:nextjs,next|' +
+  '웹지피유:webgpu,wgsl|러스트:rust,cargo|타입스크립트:typescript,ts|리액트:react,reactjs,jsx|넥스트:nextjs,next|' +
   '기드라:ghidra,reverse,decompile|지드라:ghidra,reverse|프리다:frida,dynamic|세미그렙:semgrep,sast|' +
   '웹소켓:websocket,realtime|서비스워커:service_worker,pwa,offline|도커:docker,container|비테스트:vitest,test|' +
   '스토리북:storybook,component|머메이드:mermaid,diagram|프레이머:framer,motion|래딕스:radix,primitives'
 ).split('|').map((row) => { const idx = row.indexOf(':'); return [row.slice(0, idx), row.slice(idx + 1).split(',')]; });
-// Query-level negative intent patterns ("윤문하지 말고", "Prisma 말고", "애니메이션 빼고", "without animations")
+const FILE_CONTENT_SIGNALS = [
+  [/(?:navigator\.gpu|GPUDevice|@webgpu\/types|\bwgsl\b|createComputePipeline|three\/webgpu|three\/tsl)/i, ['webgpu', 'wgsl', 'shader'], 1 << 11],
+  [/(?:drizzle-orm|pgTable|sqliteTable|postgres-js|@supabase\/supabase-js)/i, ['drizzle', 'postgres', 'schema'], 1 << 13],
+  [/(?:@playwright\/test|@axe-core\/playwright|AxeBuilder)/i, ['playwright', 'accessibility', 'e2e'], 1 << 14],
+  [/(?:loro-crdt|LoroDoc|\byjs\b|Y\.Doc|SharedArrayBuffer)/i, ['crdt', 'sync', 'collab'], 0],
+  [/(?:navigator\.storage\.getDirectory|\bopfs\b|wa-sqlite|@sqlite\.org\/sqlite-wasm)/i, ['opfs', 'sqlite', 'durability'], 1 << 13],
+  [/(?:framer-motion|motion\/react|useSpring|AnimatePresence)/i, ['framer', 'motion', 'spring'], 1 << 12],
+  [/(?:@radix-ui\/react-|\bcmdk\b|oklch\()/i, ['radix', 'chrome', 'oklch'], 1 << 12],
+  [/(?:from\s+["']three["']|@react-three\/fiber|@pixiv\/three-vrm|GLTFLoader|VRMLoaderPlugin|HUMANOID_BONE)/i, ['threejs', 'vrm', '3d', 'rigging'], 1 << 15],
+  [/(?:brushProgramIR|dynamic\s+brushes|stroke-local\s+coverage|Kubelka)/i, ['brush', 'canvas', 'stroke'], 1 << 11],
+];
+// Query-level negative intent patterns ("윤문하지 말고", "Prisma 말고", "Prisma말고Drizzle", "윤문말고맞춤법", "without animations")
 const QUERY_NEGATION_PATTERNS = [
-  /([가-힣A-Za-z0-9_.-]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:하지\s*말(?:고|아줘|아|며)?|말고|제외하(?:고|여)?|빼고|생략하(?:고|여)?|금지(?![어칙]))(?![가-힣])/g,
+  /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여)?|빼고|생략하(?:고|여)?|금지(?![어칙]))/g,
   /\b(?:without|excluding|except|exclude)\s+([a-z0-9_-]{3,22})(?:\s+(?:or|and)\s+([a-z0-9_-]{3,22}))?\b/gi,
 ];
 const NON_NEGATED_NOUNS = new Set(
@@ -139,7 +157,7 @@ const NON_NEGATED_NOUNS = new Set(
 );
 const NEG_CLAUSE_RE = /(?:do\s+not\s+(?:use|trigger|apply)|don't\s+use|not\s+(?:intended\s+)?for|skip\s+(?:it\s+)?for|never\s+use|윤문은\s*하지\s*않는다|탐지기가\s*아니다|대신하지\s*않는다|확대\s*적용하지\s*않는다)[^.\n;!]*/gi;
 const HEADING_RE = /^#{1,3}\s+(.+)$/gm;
-const RAW_WORD_RE = /[A-Za-z0-9][A-Za-z0-9_+./:-]{1,42}|[가-힣]{2,24}/g;
+const RAW_WORD_RE = /[A-Za-z0-9][A-Za-z0-9_+./:-]{1,42}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,36}/g;
 module.exports = {
   GEMINI_USER_SKILLS,
   GEMINI_VIRTUAL_CATALOG,
@@ -149,6 +167,7 @@ module.exports = {
   ALL_BRAND_MASK,
   STACK_RULES,
   FILE_EXT_SIGNALS,
+  FILE_CONTENT_SIGNALS,
   MODIFIER_ANCHORS,
   STOP_WORDS,
   KO_SUFFIXES,

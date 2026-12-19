@@ -22,6 +22,115 @@ describe("StudioMcpCliBridgePanel", () => {
     expect(screen.getByText(/"TOONSTUDIO_ZERO_BILL_GUARD": "1"/u)).toBeTruthy();
   });
 
+  it("studio.skills.route 선택 시 시나리오 프리셋 전환·4단계 실행 DAG·단계별 활성 복사 및 JSON 결과를 표시한다", async () => {
+    const routeSpy = vi.spyOn(studioEcosystemClient, "routeSkills").mockResolvedValueOnce({
+      engine: "SKR4+ O(1) Hash CSR + Phase-DAG",
+      routeUs: 41.3,
+      inputRedacted: false,
+      totalMatched: 2,
+      collectiveCoveragePct: 100,
+      uncoveredFacets: [],
+      skills: [
+        {
+          name: "toonstudio-domain-suite",
+          folder: "toonstudio-domain-suite",
+          score: 98.4,
+          mmrScore: 98.4,
+          confidence: 96,
+          facetCoveragePct: 75,
+          activation: 'lookup_skills("user:toonstudio-domain-suite")',
+          description: "ToonStudio 2D WGSL brush engine",
+          matchedFacets: ["웹툰", "webgpu", "브러시"],
+          imeRecovered: ["ㅈ듀헤ㅕ->webgpu", "ㅍㄹㅇㄹㅇㅌ->플레이라이트"],
+          fuzzyRecovered: ["브러쉬->브러시", "쉐이더->셰이더"],
+          virtual: true,
+        },
+        {
+          name: "playwright-ux-verification",
+          folder: "playwright-ux-verification",
+          score: 82.1,
+          mmrScore: 68.5,
+          confidence: 92,
+          facetCoveragePct: 50,
+          activation: 'lookup_skills("user:playwright-ux-verification")',
+          description: "Playwright E2E accessibility verification",
+          matchedFacets: ["플레이라이트", "접근성"],
+          fuzzyRecovered: ["플래이라이트->플레이라이트"],
+        },
+      ],
+      executionPlan: [
+        {
+          step: 1,
+          phaseOrder: 2,
+          phaseId: "core-implementation",
+          phaseKo: "02 코어 엔진 · 기능 구현",
+          skill: "toonstudio-domain-suite",
+          folder: "toonstudio-domain-suite",
+          confidence: 96,
+          activation: 'lookup_skills("user:toonstudio-domain-suite")',
+          targetFacets: ["웹툰", "webgpu", "브러시"],
+        },
+        {
+          step: 2,
+          phaseOrder: 4,
+          phaseId: "verification-audit",
+          phaseKo: "04 테스트 · 보안 · 적대적 검증",
+          skill: "playwright-ux-verification",
+          folder: "playwright-ux-verification",
+          confidence: 92,
+          activation: 'lookup_skills("user:playwright-ux-verification")',
+          targetFacets: ["플레이라이트", "접근성"],
+        },
+      ],
+    });
+
+    render(<StudioMcpCliBridgePanel />);
+
+    fireEvent.click(screen.getByRole("option", { name: /studio\.skills\.route/u }));
+    expect(screen.getByTestId("skill-router-presets")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "초성·창업 약어" }));
+    expect(screen.getAllByText(/ㅇㅊㅍ 사계서 재무모델/u).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "한영·자모 복합 오타" }));
+    fireEvent.click(screen.getByRole("button", { name: "브라우저 즉시 실행 테스트" }));
+
+    await waitFor(() => {
+      expect(routeSpy).toHaveBeenCalledTimes(1);
+      const preview = screen.getByTestId("skill-router-dag-preview");
+      expect(preview.textContent).toContain("41.3 µs");
+      expect(preview.textContent).toContain("팀 커버리지 100%");
+      expect(preview.textContent).toContain("초성·한영 ㅈ듀헤ㅕ->webgpu");
+      expect(preview.textContent).toContain("자모·오타 브러쉬->브러시");
+      expect(preview.textContent).toContain("02 코어 엔진 · 기능 구현");
+      expect(preview.textContent).toContain("04 테스트 · 보안 · 적대적 검증");
+    });
+
+    const copyButtons = screen.getAllByRole("button", { name: "활성 복사" });
+    const firstCopy = copyButtons[0];
+    expect(firstCopy).toBeDefined();
+    if (!firstCopy) throw new Error("활성 복사 버튼이 없습니다.");
+    fireEvent.click(firstCopy);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "지시문 복사됨" })).toBeTruthy();
+    });
+
+    const output = screen.getByRole("status").textContent ?? "";
+    const parsed = JSON.parse(output) as {
+      ok: boolean;
+      tool: string;
+      result: {
+        engine: string;
+        collectiveCoveragePct: number;
+        executionPlan: { phaseOrder: number }[];
+      };
+    };
+    expect(parsed.ok).toBe(true);
+    expect(parsed.tool).toBe("studio.skills.route");
+    expect(parsed.result.collectiveCoveragePct).toBe(100);
+    expect(parsed.result.executionPlan.map((s) => s.phaseOrder)).toEqual([2, 4]);
+  });
+
   it("API 호출 실패 시 ok: true로 거짓 성공하지 않고 ok: false와 정직한 오프라인 안내를 표시한다", async () => {
     vi.spyOn(studioEcosystemClient, "triageSupport").mockRejectedValueOnce(new Error("network offline"));
     render(<StudioMcpCliBridgePanel />);

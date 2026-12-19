@@ -647,4 +647,41 @@ test("21. studio.skills.route가 SKR4+ 무공백 복합어·오탈자·부정 �
   assert.equal(secretRes.ok, true);
   assert.equal(secretRes.inputRedacted, true);
   assert.equal(JSON.stringify(secretRes).includes(fakeToken), false);
+  assert.equal(JSON.stringify(secretRes).includes("/Users/"), false);
+
+  const imeRes = callTool(engine, 5, "studio.skills.route", {
+    query: "웹툰 ㅈ듀헤ㅕ qmfjtl 컴퓨트 셰이더 최적화",
+    files: "apps/web/src/brush.wgsl",
+    topK: 2,
+  });
+  assert.equal(imeRes.ok, true);
+  assert.ok(imeRes.totalMatched >= 1);
+  assert.ok(Array.isArray(imeRes.skills[0].imeRecovered));
+  assert.ok(imeRes.skills[0].imeRecovered.includes("ㅈ듀헤ㅕ->webgpu"));
+  assert.equal(typeof imeRes.skills[0].facetCoveragePct, "number");
+
+  const jamoDagRes = callTool(engine, 6, "studio.skills.route", {
+    query: "수파배이스 드리쥴 스키마 설계하고 웹툰 브러쉬 컴퓨트 쉐이더 구현하고 플래이라이트 접근성 검증",
+    topK: 3,
+    includePlan: true,
+  });
+  assert.equal(jamoDagRes.ok, true);
+  assert.ok(jamoDagRes.collectiveCoveragePct >= 60);
+  assert.ok(Array.isArray(jamoDagRes.executionPlan) && jamoDagRes.executionPlan.length >= 2);
+  for (let i = 1; i < jamoDagRes.executionPlan.length; i += 1) {
+    assert.ok(jamoDagRes.executionPlan[i].phaseOrder >= jamoDagRes.executionPlan[i - 1].phaseOrder);
+  }
+  assert.ok(jamoDagRes.skills[0].fuzzyRecovered.includes("브러쉬->브러시"));
+  assert.ok(jamoDagRes.skills[0].fuzzyRecovered.includes("쉐이더->셰이더"));
+  assert.equal(JSON.stringify(jamoDagRes).includes("/Users/"), false);
+
+  const choseongRes = callTool(engine, 7, "studio.skills.route", {
+    query: "Prisma말고Drizzle스키마 설계하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증",
+    topK: 3,
+    includePlan: true,
+  });
+  assert.equal(choseongRes.ok, true);
+  const choseongNames = choseongRes.skills.map((s) => s.name);
+  assert.equal(choseongNames.includes("prisma-cli"), false);
+  assert.ok(choseongNames.includes("playwright-ux-verification"));
 });
