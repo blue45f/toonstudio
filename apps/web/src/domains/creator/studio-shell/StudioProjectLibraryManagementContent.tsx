@@ -225,7 +225,7 @@ export function StudioProjectLibraryManagementContent({
       data-studio-first-work="true"
       className="studio-library-first-scene"
     >
-      <h2 id="studio-library-first-work-title" className="sr-only">{bi("첫 원고", "First manuscript")}</h2>
+      <h2 id="studio-library-first-work-title" className="sr-only whitespace-nowrap [word-break:keep-all]">{bi("첫 원고", "First manuscript")}</h2>
       <img
         className="studio-library-first-scene__art"
         src="/brand/page-guides/studio-library-start.webp"
