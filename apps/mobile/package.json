@@ -21,18 +21,18 @@
     "ios:prepare": "cap sync ios"
   },
   "dependencies": {
-    "@capacitor/android": "8.6.2",
+    "@capacitor/android": "8.7.1",
     "@capacitor/app": "8.1.2",
     "@capacitor/browser": "8.0.5",
-    "@capacitor/core": "8.6.2",
-    "@capacitor/ios": "8.6.2",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1",
     "@capacitor/keyboard": "8.0.6",
     "@capacitor/splash-screen": "8.0.2",
     "@capacitor/status-bar": "8.0.4"
   },
   "devDependencies": {
     "@capacitor/assets": "3.0.5",
-    "@capacitor/cli": "8.6.2",
+    "@capacitor/cli": "8.7.1",
     "@types/node": "^26.6.12",
     "typescript": "~6.0.3"
   }
