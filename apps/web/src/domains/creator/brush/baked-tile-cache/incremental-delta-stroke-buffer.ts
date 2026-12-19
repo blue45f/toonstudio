@@ -8,6 +8,7 @@
 
 import {
   RealMediaTipAtlasCache,
+  mixPigmentsKubelkaMunkFastBatch,
   selectTipMipLevel,
   type RealMediaTipId,
   type RgbColor,
@@ -440,6 +441,25 @@ export class IncrementalDeltaStrokeBuffer {
     if (w === 0 || h === 0 || !this.activeConfig) return preview;
 
     const compOpts = this.resolveCompositeOptions();
+    const kmMode = (compOpts.mode ?? "source-over") === "kubelka-munk";
+    const opacity = Math.max(0, Math.min(1, compOpts.opacity ?? 1));
+    const wetStrength = Math.max(0, Math.min(1, compOpts.wetMixStrength ?? 0.85));
+    let kmInputs = new Float64Array(0);
+    let kmOutputs = new Float64Array(0);
+    let kmMeta = new Float64Array(0);
+    let kmCount = 0;
+    const ensureKm = (next: number) => {
+      if (kmInputs.length >= next * 7) return;
+      const grownInputs = new Float64Array(next * 7);
+      const grownOutputs = new Float64Array(next * 3);
+      const grownMeta = new Float64Array(next * 8);
+      grownInputs.set(kmInputs);
+      grownOutputs.set(kmOutputs);
+      grownMeta.set(kmMeta);
+      kmInputs = grownInputs;
+      kmOutputs = grownOutputs;
+      kmMeta = grownMeta;
+    };
     for (const tile of this.liveTiles.values()) {
       if (tile.maxX <= tile.minX || tile.maxY <= tile.minY) continue;
       const originX = tile.tx * BAKER_TILE_SIZE;
@@ -456,21 +476,80 @@ export class IncrementalDeltaStrokeBuffer {
         let srcOff = (ly * BAKER_TILE_SIZE + (minPx - originX)) * 4;
         let dstOff = (dstRow + (minPx - x0)) * 4;
         for (let px = minPx; px < maxPx; px += 1) {
-          const sa = tile.data[srcOff + 3] ?? 0;
-          if (sa > 0) {
-            compositeRgbaPixelInto(
-              preview,
-              dstOff,
-              tile.data[srcOff] ?? 0,
-              tile.data[srcOff + 1] ?? 0,
-              tile.data[srcOff + 2] ?? 0,
-              sa,
-              compOpts,
-            );
+          const rawSa = tile.data[srcOff + 3] ?? 0;
+          if (rawSa > 0) {
+            if (!kmMode) {
+              compositeRgbaPixelInto(
+                preview,
+                dstOff,
+                tile.data[srcOff] ?? 0,
+                tile.data[srcOff + 1] ?? 0,
+                tile.data[srcOff + 2] ?? 0,
+                rawSa,
+                compOpts,
+              );
+            } else {
+              const sa = (rawSa * opacity) / 255;
+              const daByte = preview[dstOff + 3] ?? 0;
+              if (sa > 0 && daByte === 0) {
+                preview[dstOff] = tile.data[srcOff] ?? 0;
+                preview[dstOff + 1] = tile.data[srcOff + 1] ?? 0;
+                preview[dstOff + 2] = tile.data[srcOff + 2] ?? 0;
+                preview[dstOff + 3] = Math.round(sa * 255);
+              } else if (sa > 0) {
+                const da = daByte / 255;
+                const outA = sa + da * (1 - sa);
+                if (outA > 1e-6) {
+                  ensureKm(kmCount + 1);
+                  const inOff = kmCount * 7;
+                  kmInputs[inOff] = preview[dstOff] ?? 0;
+                  kmInputs[inOff + 1] = preview[dstOff + 1] ?? 0;
+                  kmInputs[inOff + 2] = preview[dstOff + 2] ?? 0;
+                  kmInputs[inOff + 3] = tile.data[srcOff] ?? 0;
+                  kmInputs[inOff + 4] = tile.data[srcOff + 1] ?? 0;
+                  kmInputs[inOff + 5] = tile.data[srcOff + 2] ?? 0;
+                  kmInputs[inOff + 6] = sa / outA;
+                  const meta = kmCount * 8;
+                  kmMeta[meta] = dstOff;
+                  kmMeta[meta + 1] = tile.data[srcOff] ?? 0;
+                  kmMeta[meta + 2] = tile.data[srcOff + 1] ?? 0;
+                  kmMeta[meta + 3] = tile.data[srcOff + 2] ?? 0;
+                  kmMeta[meta + 4] = sa;
+                  kmMeta[meta + 5] = da;
+                  kmMeta[meta + 6] = outA;
+                  kmMeta[meta + 7] = wetStrength;
+                  kmCount += 1;
+                }
+              }
+            }
           }
           srcOff += 4;
           dstOff += 4;
         }
+      }
+    }
+    if (kmCount > 0) {
+      mixPigmentsKubelkaMunkFastBatch(kmInputs.subarray(0, kmCount * 7), kmOutputs.subarray(0, kmCount * 3));
+      for (let i = 0; i < kmCount; i += 1) {
+        const meta = i * 8;
+        const dstOff = kmMeta[meta] ?? 0;
+        const sr = kmMeta[meta + 1] ?? 0;
+        const sg = kmMeta[meta + 2] ?? 0;
+        const sb = kmMeta[meta + 3] ?? 0;
+        const sa = kmMeta[meta + 4] ?? 0;
+        const da = kmMeta[meta + 5] ?? 0;
+        const outA = kmMeta[meta + 6] ?? 1;
+        const wet = kmMeta[meta + 7] ?? 0.85;
+        const invOutA = 1 / outA;
+        const wDst = da * (1 - sa);
+        const pdR = (sr * sa + (preview[dstOff] ?? 0) * wDst) * invOutA;
+        const pdG = (sg * sa + (preview[dstOff + 1] ?? 0) * wDst) * invOutA;
+        const pdB = (sb * sa + (preview[dstOff + 2] ?? 0) * wDst) * invOutA;
+        const mixed = i * 3;
+        preview[dstOff] = Math.max(0, Math.min(255, Math.round(pdR + ((kmOutputs[mixed] ?? 0) - pdR) * wet)));
+        preview[dstOff + 1] = Math.max(0, Math.min(255, Math.round(pdG + ((kmOutputs[mixed + 1] ?? 0) - pdG) * wet)));
+        preview[dstOff + 2] = Math.max(0, Math.min(255, Math.round(pdB + ((kmOutputs[mixed + 2] ?? 0) - pdB) * wet)));
+        preview[dstOff + 3] = Math.max(0, Math.min(255, Math.round(outA * 255)));
       }
     }
     return preview;

@@ -232,6 +232,37 @@ export function tryWasmMediaDabModulationBatch(
   });
 }
 
+export function tryWasmKm16PigmentMix(
+  r1: number,
+  g1: number,
+  b1: number,
+  r2: number,
+  g2: number,
+  b2: number,
+  ratio: number,
+): readonly [number, number, number] | null {
+  const batched = tryWasmKm16PigmentMixBatch(Float64Array.of(r1, g1, b1, r2, g2, b2, ratio));
+  if (!batched || batched.length !== 3) return null;
+  return [batched[0]!, batched[1]!, batched[2]!];
+}
+
+export function tryWasmKm16PigmentMixBatch(inputs7f64: Float64Array): Float64Array | null {
+  if (inputs7f64.length === 0 || inputs7f64.length % 7 !== 0) return null;
+  const sampleCount = inputs7f64.length / 7;
+  return withAllocatedBuffers([inputs7f64.byteLength, sampleCount * 3 * 8], (ptrs, exports) => {
+    const [inPtr, outPtr] = ptrs;
+    new Float64Array(exports.memory.buffer, inPtr!, inputs7f64.length).set(inputs7f64);
+    const processed = exports.callI32(
+      "wasm_fast_km16_mix_batch_f64",
+      exports.ptrArg(inPtr!),
+      exports.memory64Active ? BigInt(sampleCount) : sampleCount,
+      exports.ptrArg(outPtr!),
+    );
+    if (processed !== sampleCount) return null;
+    return new Float64Array(exports.memory.buffer, outPtr!, sampleCount * 3).slice();
+  });
+}
+
 export function tryWasmOilBandRuns(
   loads: Float32Array,
   widths: Float32Array,

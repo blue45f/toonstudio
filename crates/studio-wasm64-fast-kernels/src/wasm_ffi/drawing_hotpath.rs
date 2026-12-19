@@ -233,3 +233,48 @@ pub unsafe extern "C" fn wasm_fast_media_dab_modulate_batch_f32(
         Err(err) => map_kernel_error(err),
     }
 }
+
+/// Batch mixes current 16-band, 5-pigment Kubelka-Munk pairs.
+///
+/// # Safety
+/// Caller must ensure `inputs_ptr` (`sample_count * 7`) and `out_ptr` (`sample_count * 3`)
+/// are valid, non-overlapping `f64` slices.
+#[no_mangle]
+pub unsafe extern "C" fn wasm_fast_km16_mix_batch_f64(
+    inputs_ptr: *const f64,
+    sample_count: usize,
+    out_ptr: *mut f64,
+) -> i32 {
+    if sample_count == 0 {
+        return 0;
+    }
+    if inputs_ptr.is_null() || out_ptr.is_null() {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    let Some(in_len) = sample_count.checked_mul(crate::KM16_MIX_INPUT_STRIDE_F64) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    let Some(out_len) = sample_count.checked_mul(crate::KM16_MIX_OUTPUT_STRIDE_F64) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    let (Some(in_bytes), Some(out_bytes)) = (
+        in_len.checked_mul(mem::size_of::<f64>()),
+        out_len.checked_mul(mem::size_of::<f64>()),
+    ) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    if !ffi_range_valid(inputs_ptr as usize, in_bytes)
+        || !ffi_range_valid(out_ptr as usize, out_bytes)
+    {
+        return FFI_ERR_OUT_OF_BOUNDS;
+    }
+    if ranges_overlap(inputs_ptr as usize, in_bytes, out_ptr as usize, out_bytes) {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    let inputs = unsafe { slice::from_raw_parts(inputs_ptr, in_len) };
+    let out = unsafe { slice::from_raw_parts_mut(out_ptr, out_len) };
+    match crate::mix_km16_pigments_batch_f64(inputs, sample_count, out) {
+        Ok(processed) => count_to_i32(processed),
+        Err(err) => map_kernel_error(err),
+    }
+}

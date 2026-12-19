@@ -26,6 +26,8 @@ pub mod kernels;
 pub mod luminous_ribbon_kernel;
 pub mod media_dab_modulation_kernel;
 pub mod oil_bristle_banding_kernel;
+mod pigment_km16_conc_cache;
+pub mod pigment_km16_mix_kernel;
 pub mod pool_and_spatial_kernels;
 mod scratch_pool;
 pub mod simd_compositor;
@@ -60,6 +62,10 @@ pub use media_dab_modulation_kernel::{
 pub use oil_bristle_banding_kernel::{
     oil_band_runs_i8, oil_wet_into_wet_envelope_f32, OIL_FIXED_MAX_LOAD, OIL_WIDTH_BUCKETS,
     OIL_WIDTH_BUCKET_SIZE,
+};
+pub use pigment_km16_mix_kernel::{
+    mix_km16_pigments_batch_f64, mix_km16_pigments_srgb8, KM16_MIX_INPUT_STRIDE_F64,
+    KM16_MIX_OUTPUT_STRIDE_F64,
 };
 pub use pool_and_spatial_kernels::{
     batch_trs_obb_3d, spatial_hash_hit_test_2d, PoolSpatialError, RingSlabOffsetPool,
