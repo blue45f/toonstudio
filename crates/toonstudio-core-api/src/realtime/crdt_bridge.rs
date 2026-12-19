@@ -4,7 +4,10 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use studio_crdt_sync_kernel::{CrdtElementOp, StudioCrdtDocument};
+use studio_crdt_sync_kernel::{
+    CrdtElementOp, LayerDomainKind, StudioCrdtDocument, TSH1_WIRE_MAGIC, TSHB_WIRE_MAGIC,
+    TSHT_WIRE_MAGIC,
+};
 use toonstudio_rust_db::checksum_crypto::crc32_ieee;
 
 pub const TSCR_MAGIC: u32 = 0x5453_4352;
@@ -153,9 +156,10 @@ pub fn decode_tscr_envelope(bytes: &[u8]) -> Result<TscrEnvelope, CrdtBridgeErro
     if codec != TSCR_CODEC_RAW {
         return Err(CrdtBridgeError::UnsupportedCodec(codec));
     }
-    let hdr_len = bytes[8];
-    if hdr_len as usize != TSCR_HEADER_LEN {
-        return Err(CrdtBridgeError::InvalidHeaderLength(hdr_len));
+    let hdr_len_u8 = bytes[8] as usize;
+    let hdr_len_be = u16::from_be_bytes([bytes[8], bytes[9]]) as usize;
+    if hdr_len_u8 != TSCR_HEADER_LEN && hdr_len_be != TSCR_HEADER_LEN {
+        return Err(CrdtBridgeError::InvalidHeaderLength(bytes[8]));
     }
     let stored_len = u32::from_be_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]);
     let decoded_len = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
@@ -188,6 +192,31 @@ pub fn decode_tscr_envelope(bytes: &[u8]) -> Result<TscrEnvelope, CrdtBridgeErro
         kind,
         payload: payload.to_vec(),
     })
+}
+
+/// `TSH1` · `TSHB` · `TSHT` 바이너리 스트로크 페이로드를 크기에 맞춰 `TSCR` 봉투로 감싼다.
+pub fn wrap_stroke_wire_in_tscr_envelope(
+    stroke_wire: &[u8],
+) -> Result<Vec<u8>, CrdtBridgeError> {
+    if stroke_wire.len() <= MAX_CRDT_UPDATE_BYTES {
+        encode_tscr_envelope(TscrKind::Update, stroke_wire)
+    } else {
+        let sync_payload = YjsSyncMessage::Update(stroke_wire.to_vec()).encode();
+        encode_tscr_envelope(TscrKind::SyncDiff, &sync_payload)
+    }
+}
+
+/// `TSCR` 봉투의 CRC-32를 검증하고 내부 `TSH1` · `TSHB` · `TSHT` 스트로크 바이트를 추출한다.
+pub fn unwrap_tscr_stroke_wire(tscr_bytes: &[u8]) -> Result<Vec<u8>, CrdtBridgeError> {
+    let env = decode_tscr_envelope(tscr_bytes)?;
+    match env.kind {
+        TscrKind::Update => Ok(env.payload),
+        TscrKind::SyncDiff => match YjsSyncMessage::decode(&env.payload)? {
+            YjsSyncMessage::Update(inner) | YjsSyncMessage::SyncStep2(inner) => Ok(inner),
+            YjsSyncMessage::SyncStep1(_) => Err(CrdtBridgeError::InvalidSyncMessageType(0)),
+        },
+        TscrKind::StateVector => Err(CrdtBridgeError::InvalidKind(env.kind as u8)),
+    }
 }
 
 pub fn encode_var_uint(mut value: u64, out: &mut Vec<u8>) {
@@ -446,6 +475,48 @@ fn extract_optional_sv_or_ops(
     kernel: &mut StudioCrdtDocument,
     wall_ms: u64,
 ) -> YjsStateVector {
+    // 무JSON 패스트패스: TSHT 바이너리 Undo Tombstone 직접 병합
+    if payload.len() >= 36 && payload[0..4] == TSHT_WIRE_MAGIC {
+        if let Ok(op) = kernel.ingest_binary_tsht_tombstone(LayerDomainKind::Coloring, payload, wall_ms) {
+            let mut sv = YjsStateVector::default();
+            sv.clocks
+                .insert(u64::from(op.mutation_hlc.actor_id), op.mutation_hlc.packed);
+            return sv;
+        }
+    }
+    // 무JSON 패스트패스: TSHB 멀티 스트로크 바이너리 배치 직접 병합
+    if payload.len() >= 16 && payload[0..4] == TSHB_WIRE_MAGIC {
+        if let Ok(batch) = kernel.ingest_binary_tshb_batch(
+            "tscr-default-domain",
+            LayerDomainKind::Coloring,
+            payload,
+            wall_ms,
+        ) {
+            let mut sv = YjsStateVector::default();
+            for (hdr, _) in batch {
+                sv.clocks
+                    .entry(u64::from(hdr.actor_id))
+                    .and_modify(|prev| *prev = (*prev).max(hdr.hlc_packed))
+                    .or_insert(hdr.hlc_packed);
+            }
+            return sv;
+        }
+    }
+    // 무JSON 패스트패스: TSH1 64-bit HLC 2차 평면 ZigZag-LEB128 바이너리 스트로크 프레임 직접 병합
+    if payload.len() >= 28 && payload[0..4] == TSH1_WIRE_MAGIC {
+        if let Ok((hdr, _)) = kernel.ingest_binary_tsh1_stroke(
+            None,
+            "tscr-default-domain".to_string(),
+            LayerDomainKind::Coloring,
+            0,
+            payload,
+            wall_ms,
+        ) {
+            let mut sv = YjsStateVector::default();
+            sv.clocks.insert(u64::from(hdr.actor_id), hdr.hlc_packed);
+            return sv;
+        }
+    }
     if let Ok(ops) = serde_json::from_slice::<Vec<CrdtElementOp>>(payload) {
         let _ = kernel.apply_remote_delta_batch(&ops, wall_ms);
         let mut sv = YjsStateVector::default();
@@ -536,5 +607,30 @@ mod tests {
             YjsSyncMessage::SyncStep2(diff) => assert_eq!(diff, b"stroke-a"),
             other => panic!("unexpected sync msg: {other:?}"),
         }
+    }
+
+    #[test]
+    fn tscr_ingests_binary_tsh1_hlc_stroke_zero_json() {
+        let tsh1 = studio_crdt_sync_kernel::encode_raw_tsh1_frame(
+            (2_500_u64 << 16) | 3,
+            77,
+            1,
+            24,
+            &[0x04, 0x08, 0x10],
+        );
+        let env = encode_tscr_envelope(TscrKind::Update, &tsh1).unwrap();
+        let mut room_a = CrdtRoomState::new(1);
+        let mut room_b = CrdtRoomState::new(2);
+        assert!(room_a.record_tscr_update(&env, 2_510).unwrap().is_none());
+        assert!(room_b.record_tscr_update(&env, 2_512).unwrap().is_none());
+        assert_eq!(room_a.state_vector.clocks.get(&77), Some(&((2_500_u64 << 16) | 3)));
+        assert_eq!(
+            room_a.kernel.canonical_state_digest_fnv1a64(),
+            room_b.kernel.canonical_state_digest_fnv1a64()
+        );
+        assert_eq!(
+            room_a.kernel.ordered_material_domain_strokes("tscr-default-domain").len(),
+            1
+        );
     }
 }

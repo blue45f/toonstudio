@@ -8,6 +8,7 @@ import { BRUSH_STUDIO_V6_SHOWCASE_RECIPE_SEEDS } from "./brush-studio-recipe-cat
 import { BRUSH_STUDIO_V7_MATERIAL_RECIPE_SEEDS } from "./brush-studio-recipe-catalog-material";
 import { BRUSH_STUDIO_V7_ADVANCED_RECIPE_SEEDS } from "./brush-studio-recipe-catalog-material-advanced";
 import { BRUSH_STUDIO_V8_RECIPE_SEEDS } from "./brush-studio-recipe-catalog";
+import { BRUSH_STUDIO_V10_EXTREME_KM38_RECIPE_SEEDS } from "./brush-studio-recipe-catalog-extreme-km38";
 import { BRUSH_STUDIO_V9_WEBTOON_MASTER_RECIPE_SEEDS } from "./brush-studio-recipe-catalog-webtoon-master";
 import { BRUSH_STUDIO_V6_TEXTURE_RECIPE_SEEDS } from "./brush-studio-recipe-catalog-texture";
 import { defineBrushStudioV6RecipeSeed } from "./brush-studio-recipe-types";
@@ -21,6 +22,7 @@ export const BRUSH_STUDIO_V6_RECIPE_SEEDS = Object.freeze([
   ...BRUSH_STUDIO_V7_ADVANCED_RECIPE_SEEDS,
   ...BRUSH_STUDIO_V8_RECIPE_SEEDS,
   ...BRUSH_STUDIO_V9_WEBTOON_MASTER_RECIPE_SEEDS,
+  ...BRUSH_STUDIO_V10_EXTREME_KM38_RECIPE_SEEDS,
   ...BRUSH_STUDIO_V6_KM7_SPECTRAL_RECIPE_SEEDS,
   ...BRUSH_STUDIO_V6_TEXTURE_RECIPE_SEEDS,
   ...BRUSH_STUDIO_V6_MIXBOX_RECIPE_SEEDS,

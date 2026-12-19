@@ -6,31 +6,32 @@ import type { ModeledSampleIR, StabilizerGraphIR } from "@toonstudio/studio-proj
 /**
  * Stabilizer provider seam (ADR-0011 lane 3 promotion prep).
  *
- * One deterministic `StabilizerBackend` interface over the three smoothing
+ * One deterministic `StabilizerBackend` interface over the smoothing
  * lanes so the drawing pipeline can swap backends without touching call
  * sites:
  *
- * - "ema" / "spring" — the shipped first-party lanes, delegating verbatim to
- *   ./stabilizer.ts (ADR 0005).
+ * - "ema" / "spring" / "one-euro" — the first-party lanes, delegating verbatim
+ *   to ./stabilizer.ts (ADR 0005 + AC-002).
  * - "ink-stroke-modeler" — the quarantined Google Ink wasm lane, delegating
  *   to ./ink-modeler.ts. Opt-in only (ADR-0009 explicit-selection principle): selecting
  *   it requires `allowInk: true`, and processing requires a preloaded wasm
  *   modeler injected by the host — this module never loads wasm itself and
  *   stays pure/synchronous.
- *
- * Contract: import this file by direct path
- * (`@toonstudio/studio-brush-platform/src/stabilizer-provider` semantics —
- * it is intentionally NOT re-exported from the package barrel). Barrel
- * integration is a coordinator decision once lane 3 clears the blind-lab
- * gate (ADR-0009), recorded in ADR-0011.
  */
 
-export type StabilizerBackendId = "ema" | "spring" | "ink-stroke-modeler";
+export type StabilizerBackendId = "ema" | "spring" | "ink-stroke-modeler" | "one-euro";
 
 export const STABILIZER_BACKEND_IDS: readonly StabilizerBackendId[] = [
   "ema",
   "spring",
   "ink-stroke-modeler",
+];
+
+export const EXTENDED_STABILIZER_BACKEND_IDS: readonly StabilizerBackendId[] = [
+  "ema",
+  "spring",
+  "ink-stroke-modeler",
+  "one-euro",
 ];
 
 /** Production default: the shipped first-party lane (ink stays opt-in). */
@@ -90,7 +91,7 @@ export function selectStabilizerBackend(
   id: string = DEFAULT_STABILIZER_BACKEND_ID,
   options?: SelectStabilizerBackendOptions,
 ): StabilizerBackend {
-  if (id === "ema" || id === "spring") {
+  if (id === "ema" || id === "spring" || id === "one-euro") {
     return createFirstPartyBackend(id);
   }
   if (id === "ink-stroke-modeler") {
@@ -115,14 +116,12 @@ function assertRange(name: string, value: number, min: number, max: number): voi
   }
 }
 
-function createFirstPartyBackend(id: "ema" | "spring"): StabilizerBackend {
+function createFirstPartyBackend(id: "ema" | "spring" | "one-euro"): StabilizerBackend {
   return {
     id,
     process(rawPoints, params) {
       const strength = params?.strength ?? DEFAULT_STRENGTH;
       const predictionMs = params?.predictionMs ?? 0;
-      // Mirror stabilizerGraphIRSchema bounds so the seam rejects what the IR
-      // schema would reject, instead of silently producing out-of-model output.
       assertRange("strength", strength, 0, 1);
       assertRange("predictionMs", predictionMs, 0, 50);
       const config: StabilizerGraphIR = { kind: id, strength, predictionMs };
@@ -155,14 +154,8 @@ function createInkBackend(modeler: InkStrokeModeler | undefined): StabilizerBack
         x: point.x,
         y: point.y,
         tMs: point.tMs,
-        // Inputs are IR samples (pressure always known, [0,1]); the modeler
-        // interpolates within the raw range, so clamping only guards float
-        // edge noise — the -1 "unknown" sentinel cannot occur on this path.
         pressure: Math.min(1, Math.max(0, point.pressure)),
         velocity: Math.hypot(point.velocityX, point.velocityY),
-        // The ink lane does not model tilt; reset to IR schema defaults. The
-        // production integration decision for tilt passthrough belongs to the
-        // lane-3 promotion (coordinator, ADR-0011).
         altitudeDeg: 90,
         azimuthDeg: 0,
       }));

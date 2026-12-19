@@ -10,8 +10,10 @@ import {
   createStudioBrushWasm64AcceleratorFromExports,
   getStudioBrushNaturalMediaWasm64,
   getStudioBrushWasm64Accelerator,
+  getStudioBrushWorkflowWasm64,
   registerStudioBrushNaturalMediaWasm64,
   registerStudioBrushWasm64Accelerator,
+  registerStudioBrushWorkflowWasm64,
   type StudioBrushNaturalMediaWasm64,
   type StudioBrushWasm64Accelerator,
 } from "@toonstudio/studio-brush-platform";
@@ -47,6 +49,7 @@ export interface StudioWasm64BootstrapResult {
   readonly brushAcceleratorActive: boolean;
   readonly naturalMediaActive: boolean;
   readonly fastKernelsActive: boolean;
+  readonly workflowBrushKernelsActive: boolean;
   readonly sharedLinearMemory: WebAssembly.Memory | null;
   readonly fallbackReason: string | null;
 }
@@ -92,6 +95,27 @@ async function ensureFastKernelsWarmed(
     });
   } catch {
     // fast-kernels 예열 실패 시에도 스위트 부트스트랩을 차단하지 않는다.
+  }
+}
+
+async function ensureBrushWorkflowKernelsWarmed(
+  options?: LoadStudioWasm64ExtendedSuiteOptions,
+): Promise<void> {
+  if (getStudioBrushWorkflowWasm64() !== null) return;
+  // 단위 테스트가 확장 스위트 전용 fetchFn을 주입한 경우 추가 URL 요청을 보내지 않는다.
+  if (options?.fetchFn) return;
+  const hasHttp =
+    typeof fetch === "function"
+    && typeof location !== "undefined"
+    && (location.protocol === "http:" || location.protocol === "https:");
+  if (!hasHttp) return;
+  try {
+    const mod = await import("./studio-wasm64-brush-workflow-boot");
+    await mod.ensureStudioBrushWorkflowWasm64Booted();
+  } catch (error) {
+    // 브러시 워크플로 WASM64 예열 실패 시에도 스위트 부트스트랩을 차단하지 않는다.
+    registerStudioBrushWorkflowWasm64(null);
+    if (!(error instanceof Error)) throw error;
   }
 }
 
@@ -358,6 +382,7 @@ function buildBootstrapResult(): StudioWasm64BootstrapResult {
     brushAcceleratorActive: getStudioBrushWasm64Accelerator() !== null,
     naturalMediaActive: getStudioBrushNaturalMediaWasm64() !== null,
     fastKernelsActive: (getCachedFastKernelsExtRuntimeSlot()?.backend ?? "js") !== "js",
+    workflowBrushKernelsActive: getStudioBrushWorkflowWasm64() !== null,
     sharedLinearMemory: rawExports && rawExports.memory instanceof WebAssembly.Memory ? rawExports.memory : null,
     fallbackReason: telemetry.fallbackReason,
   });
@@ -378,6 +403,7 @@ export async function ensureStudioWasm64SuiteBootstrapped(
   const task = Promise.all([
     warmStudioWasmDrawingToolsRuntime(options),
     ensureFastKernelsWarmed(options),
+    ensureBrushWorkflowKernelsWarmed(options),
     ensureCumulativeBakeWarmed(),
     ensureWorkerPipelineWarmed(options),
   ])
@@ -432,6 +458,7 @@ export function resetStudioWasm64SuiteBootstrapForTests(): void {
   ownedCumulativeBake = null;
   registerStudioBrushWasm64Accelerator(null);
   registerStudioBrushNaturalMediaWasm64(null);
+  registerStudioBrushWorkflowWasm64(null);
   bootstrappedSuiteRef = null;
   inflightBootstrapPromise = null;
   setCachedExtendedSuiteRuntimeSlot(null);
