@@ -261,7 +261,7 @@ export function studioGpuStrokeFeedStyleSignature(stroke: StudioGpuStroke): stri
     stroke.size,
     stroke.opacity,
     stroke.composite,
-    stroke.orderKey,
+    stroke.orderKey, stroke.brushId,
   ].map((value) => semanticToken(value)).join("");
   return stroke.pressureModel === undefined
     ? legacySignature
@@ -278,7 +278,7 @@ export function sameStudioGpuStrokeFeedStyle(
     && left.pressureModel === right.pressureModel
     && Object.is(left.opacity ?? 1, right.opacity ?? 1)
     && (left.composite ?? "normal") === (right.composite ?? "normal")
-    && left.orderKey === right.orderKey;
+    && left.orderKey === right.orderKey && left.brushId === right.brushId;
 }
 
 function validResidualInkState(state: StudioResidualInkState | undefined): boolean {

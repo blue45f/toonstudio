@@ -13,7 +13,9 @@ import {
   resolveStudioWebGpuMediaShaderFamily,
   STUDIO_WEBGPU_EXPANDED_MEDIA_FAMILIES,
   STUDIO_WEBGPU_MEDIA_DAB_SHADER,
+  applyStudioWebGpuMediaDabs,
 } from "./studio-webgpu-media-dab-wgsl";
+import { planStudioGpuDabsWithMedia } from "./studio-webgpu-media-dab-plan";
 
 describe("STUDIO_WEBGPU_MEDIA_DAB_SHADER upgraded art textures", () => {
   it("routes all six major media families to distinct shader mode codes and capabilities", () => {
@@ -131,5 +133,27 @@ describe("STUDIO_WEBGPU_MEDIA_DAB_SHADER upgraded art textures", () => {
         }
       }
     }
+  });
+
+  it("modulates planned oil dabs and leaves unidentified strokes unchanged", () => {
+    const base = {
+      id: "media-stroke",
+      points: [4, 4, 18, 10, 32, 8],
+      color: "#336699",
+      size: 12,
+      opacity: 0.8,
+    };
+    const plain = planStudioGpuDabsWithMedia([base]);
+    const oil = planStudioGpuDabsWithMedia([{ ...base, brushId: "oil-filbert" }]);
+    expect(oil.dabs).toHaveLength(plain.dabs.length);
+    expect(oil.dabs.some((dab, index) => (
+      dab.alpha !== plain.dabs[index]!.alpha || dab.red !== plain.dabs[index]!.red
+    ))).toBe(true);
+
+    const untouched = applyStudioWebGpuMediaDabs(
+      { dabs: plain.dabs.map((dab) => ({ ...dab })) },
+      [{ brushId: undefined }],
+    );
+    expect(untouched.dabs.map((dab) => dab.alpha)).toEqual(plain.dabs.map((dab) => dab.alpha));
   });
 });

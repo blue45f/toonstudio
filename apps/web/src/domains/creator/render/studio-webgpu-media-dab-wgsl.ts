@@ -626,3 +626,55 @@ export function createStudioWebGpuMediaDabBackend(
     },
   };
 }
+
+export interface StudioWebGpuMediaDabStroke {
+  readonly brushId?: string;
+  readonly composite?: string;
+}
+
+function modulateStudioWebGpuMediaDab(
+  dab: { x: number; y: number; radius: number; red: number; green: number; blue: number; alpha: number },
+  spec: StudioWebGpuMediaDabSpec,
+  scratch: { coverageScale: number; tintScale: number },
+): void {
+  const local = dab.radius > 0 ? 0.35 : 0;
+  const modulated = evaluateStudioWebGpuMediaDabModulation(
+    spec, local, local, dab.x, dab.y, 0.7, 0, 101, scratch,
+  );
+  dab.alpha = Math.min(1, Math.max(0, dab.alpha * modulated.coverageScale));
+  dab.red = Math.min(1, Math.max(0, dab.red * modulated.tintScale));
+  dab.green = Math.min(1, Math.max(0, dab.green * modulated.tintScale));
+  dab.blue = Math.min(1, Math.max(0, dab.blue * modulated.tintScale));
+}
+
+/** Applies CPU-equivalent media coverage and tint to an already planned dab list. */
+export function applyStudioWebGpuMediaDabs<T extends { dabs: Array<{ x: number; y: number; radius: number; red: number; green: number; blue: number; alpha: number }> }>(
+  plan: T,
+  strokes: readonly StudioWebGpuMediaDabStroke[],
+  dabCounts?: readonly number[],
+): T {
+  if (plan.dabs.length === 0 || strokes.every((stroke) => !stroke.brushId || stroke.composite === "erase")) {
+    return plan;
+  }
+  const scratch = { coverageScale: 1, tintScale: 1 };
+  const dabs = plan.dabs.map((dab) => ({ ...dab }));
+  if (strokes.length === 1 && dabCounts === undefined) {
+    const spec = strokes[0]!.composite === "erase" ? null : resolveStudioWebGpuMediaDabSpec(strokes[0]!.brushId);
+    if (spec) for (const dab of dabs) modulateStudioWebGpuMediaDab(dab, spec, scratch);
+    return { ...plan, dabs };
+  }
+  if (!dabCounts || dabCounts.length !== strokes.length) return plan;
+  let offset = 0;
+  for (let strokeIndex = 0; strokeIndex < strokes.length; strokeIndex += 1) {
+    const stroke = strokes[strokeIndex]!;
+    const count = dabCounts[strokeIndex]!;
+    const spec = stroke.composite === "erase" ? null : resolveStudioWebGpuMediaDabSpec(stroke.brushId);
+    if (spec) {
+      for (let index = 0; index < count && offset + index < dabs.length; index += 1) {
+        modulateStudioWebGpuMediaDab(dabs[offset + index]!, spec, scratch);
+      }
+    }
+    offset += count;
+  }
+  return offset === plan.dabs.length ? { ...plan, dabs } : plan;
+}
