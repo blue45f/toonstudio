@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ProductionProjectRecord } from "../production-collaboration/production-collaboration.repository";
 import type { CreatorCollaborationAuthorizationSnapshot } from "./creator-collaboration.repository";
@@ -66,6 +66,21 @@ function socket(id: string) {
 }
 
 const socketsBroadcast: Array<ReturnType<typeof socket>> = [];
+
+afterEach(() => {
+  socketsBroadcast.length = 0;
+});
+
+function shareNamespace(clients: Array<ReturnType<typeof socket>>) {
+  const shared = {
+    in: (room: string) => ({
+      fetchSockets: async () => clients
+        .filter((current) => current.rooms.has(room))
+        .map((current) => ({ id: current.id, data: current.data })),
+    }),
+  };
+  for (const client of clients) client.nsp = shared;
+}
 
 function host(_sockets: Map<string, ReturnType<typeof socket>>): StudioProjectSpaceLiveHost {
   const sessions = new Map<string, StudioProjectSpaceLiveSession>();
@@ -194,46 +209,41 @@ describe("project-space live gateway", () => {
   it("keeps ordered messages over reauthentication and deduplicates replay across reconnect", async () => {
     const sender = socket("sender");
     const artist = socket("artist");
+    shareNamespace([sender, artist]);
     const live = host(new Map([[sender.id, sender], [artist.id, artist]]));
+    const expiresAt = Date.now() + 60_000;
     live.principal = (client) => ({
       userId: client.id === "artist" ? "user-2" : "user-1",
       sessionVersion: 1,
-      expiresAt: Date.now() + 60_000,
+      expiresAt,
     });
-    await joinProject(live, sender);
-    await joinProject(live, artist, "project-1", "client-2");
+    await expect(joinProject(live, sender)).resolves.toEqual({ joined: true, projectId: "project-1" });
+    await expect(joinProject(live, artist, "project-1", "client-2")).resolves.toEqual({ joined: true, projectId: "project-1" });
+    const firstClaim = live.sessions.get("sender")?.scope.claim.claimId;
     const first = await sendStudioProjectSpaceChat(live, sender as unknown as StudioLiveSocket, {
       subject: { kind: "project-space", projectId: "project-1" },
       clientMessageId: "client-one",
       text: "안녕하세요",
     });
+    expect(first?.text).toBe("안녕하세요");
     await leaveStudioProjectSpace(live, sender as unknown as StudioLiveSocket);
     const second = await sendStudioProjectSpaceChat(live, artist as unknown as StudioLiveSocket, {
       subject: { kind: "project-space", projectId: "project-1" },
       clientMessageId: "client-one",
       text: "이어 작업할게요",
     });
-    const rejoined = socket("sender-rejoined");
-    live.principal = (client) => ({
-      userId: client.id === "artist" ? "user-2" : "user-1",
-      sessionVersion: 1,
-      expiresAt: Date.now() + 60_000,
-    });
-    await joinProject(live, rejoined);
+    await expect(joinProject(live, sender)).resolves.toEqual({ joined: true, projectId: "project-1" });
+    expect(live.sessions.get("sender")?.scope.claim.claimId).not.toBe(firstClaim);
     await expect(replayStudioProjectSpaceChat(live, sender as unknown as StudioLiveSocket, {
-      subject: { kind: "project-space", projectId: "project-1" },
-      after: 0,
-    })).resolves.toBeNull();
-    await expect(replayStudioProjectSpaceChat(live, rejoined as unknown as StudioLiveSocket, {
       subject: { kind: "project-space", projectId: "project-1" },
       after: 1,
     })).resolves.toMatchObject({ latest: 2, missingOlder: false, messages: [{ text: "이어 작업할게요" }] });
-    await expect(sendStudioProjectSpaceChat(live, rejoined as unknown as StudioLiveSocket, {
+    await expect(sendStudioProjectSpaceChat(live, sender as unknown as StudioLiveSocket, {
       subject: { kind: "project-space", projectId: "project-1" },
       clientMessageId: "client-one",
       text: "안녕하세요",
     })).resolves.toEqual(first);
-    await expect(sendStudioProjectSpaceChat(live, rejoined as unknown as StudioLiveSocket, {
+    await expect(sendStudioProjectSpaceChat(live, sender as unknown as StudioLiveSocket, {
       subject: { kind: "project-space", projectId: "project-1" },
       clientMessageId: "client-one",
       text: "변조된 재시도",
@@ -244,6 +254,7 @@ describe("project-space live gateway", () => {
   it("keeps two project journals separate even when the same manuscript authorizes both", async () => {
     const one = socket("one");
     const two = socket("two");
+    shareNamespace([one, two]);
     const live = host(new Map([[one.id, one], [two.id, two]]));
     await joinProject(live, one, "project-1");
     await joinProject(live, two, "project-2", "client-2");
