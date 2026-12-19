@@ -22,6 +22,7 @@ import {
   buildSyncOnnxHardwareReport,
   collectStudioOnnxOutputTransferables,
   configureStudioOnnxWasmEnv,
+  normalizeStudioOnnxRuntimeVersion,
   createStudioOnnxSessionWithCascade,
   isStudioOnnxLocalAcceleratedModelId,
   type StudioOnnxHardwareTelemetry,
@@ -37,7 +38,6 @@ import type { InferenceSession, Tensor } from "onnxruntime-web";
 
 export type { StudioOnnxHardwareTelemetry } from "./toon-silicon-runtime/studio-onnx-session-cascade";
 
-export const STUDIO_ONNX_RUNTIME_VERSION = "1.27.0" as const;
 export const STUDIO_ONNX_EXECUTION_PROVIDERS = [
   "webgpu",
   "wasm",
@@ -149,7 +149,7 @@ export interface StudioOnnxTensorValue {
 
 export interface StudioOnnxSessionReceipt {
   readonly providerId: "onnxruntime-web";
-  readonly runtimeVersion: typeof STUDIO_ONNX_RUNTIME_VERSION;
+  readonly runtimeVersion: string;
   readonly model: {
     readonly id: string;
     readonly version: string;
@@ -638,10 +638,10 @@ function freezeReceipt(input: {
   readonly descriptor: StudioOnnxModelDescriptor;
   readonly byteLength: number;
   readonly executionProvider: StudioOnnxExecutionProvider;
-}): StudioOnnxSessionReceipt {
+}, runtimeVersion: string): StudioOnnxSessionReceipt {
   return Object.freeze({
     providerId: "onnxruntime-web",
-    runtimeVersion: STUDIO_ONNX_RUNTIME_VERSION,
+    runtimeVersion,
     model: Object.freeze({
       id: input.descriptor.id,
       version: input.descriptor.version,
@@ -985,7 +985,7 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
         descriptor,
         byteLength: bytes.byteLength,
         executionProvider: receiptProvider,
-      }),
+      }, normalizeStudioOnnxRuntimeVersion(runtime.env?.versions?.web)),
       telemetry,
       activeLeases: 0,
       idleResolvers: [],

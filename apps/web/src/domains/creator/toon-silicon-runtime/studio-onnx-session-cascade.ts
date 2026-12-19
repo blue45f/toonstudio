@@ -44,6 +44,15 @@ export interface StudioOnnxRuntimeEnvWasmLike {
 
 export interface StudioOnnxRuntimeEnvLike {
   readonly wasm?: StudioOnnxRuntimeEnvWasmLike;
+  readonly versions?: { readonly web?: string };
+}
+
+/** Fake or injected runtimes without a reported version must not claim the installed package version. */
+export function normalizeStudioOnnxRuntimeVersion(version: unknown): string {
+  return typeof version === "string" && version.length <= 64
+    && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u.test(version)
+    ? version
+    : "unknown";
 }
 
 export interface StudioOnnxHardwareTelemetry {
