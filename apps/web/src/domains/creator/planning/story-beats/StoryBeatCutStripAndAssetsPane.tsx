@@ -49,9 +49,11 @@ import { StoryCutImageAnalysisPanel } from "./StoryCutImageAnalysisPanel";
 import { StoryNativeStageCutControl } from "./StoryNativeStageCutControl";
 import { StoryProductionControls } from "./StoryProductionControls";
 import { StoryMovieTimelinePanel } from "./StoryMovieTimelinePanel";
+import { StoryWebtoonMobilePreflightCard } from "./StoryWebtoonMobilePreflightCard";
 import { applyPreparedStoryCutEdit } from "./story-cut-local-raster-preparation";
 import { useLocalStoryCutEdit } from "./use-local-story-cut-edit";
 import { colorizeCutLineartOnDevice } from "./story-cut-canvas-edit-engine";
+import { harmonizeSceneCutColorContinuity } from "./story-npr-effect-and-continuity";
 import { createStoryPromptCut, storyPromptReferences } from "./story-prompt-cut";
 import type { StoryCutImageOptions } from "./story-image-generation";
 import type { DerivedThreeDBlockingSpec } from "./story-atelier-presets-and-blocking";
@@ -299,6 +301,14 @@ function ProjectCutStripAndAssetsPane({
     }));
   };
 
+  const handleBatchHarmonizeContinuity = () => {
+    if (readOnly || images.busy || document.cuts.length < 2) return;
+    onUpdateDocument(
+      (prev) => harmonizeSceneCutColorContinuity(prev).nextDocument,
+      "같은 장소를 공유하는 연속 컷들의 OKLab 밝기·색온도 편차를 기준 컷에 맞춰 균일하게 보정했어요.",
+    );
+  };
+
   const handleAiRewriteCutPrompt = async (cutId: string) => {
     if (readOnly || aiPromptBusyCutId) return;
     promptRewriteAbortRef.current?.abort();
@@ -367,7 +377,7 @@ function ProjectCutStripAndAssetsPane({
       {showBibleAndStyleSection ? (
         <>
           <PlotrCharacterConsistencySheet document={document} audit={characterAudit} onUpdateDocument={onUpdateDocument} />
-          <StoryContiPerspectivesReviewCard document={document} />
+          <StoryContiPerspectivesReviewCard document={document} disabled={images.busy || readOnly} onUpdateDocument={onUpdateDocument} />
         </>
       ) : null}
 
@@ -398,6 +408,11 @@ function ProjectCutStripAndAssetsPane({
             <button type="button" data-testid="story-batch-autocolor-btn" onClick={handleBatchAutoColorAllCuts} disabled={readOnly || images.busy || batchColor.busy} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
               <Paintbrush className="size-3.5 text-accent" aria-hidden="true" />
               <span className="tabular-nums">전체 컷 선화 셀 채색</span>
+            </button>
+
+            <button type="button" data-testid="story-batch-continuity-harmonize-btn" onClick={handleBatchHarmonizeContinuity} disabled={readOnly || images.busy || document.cuts.length < 2} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
+              <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+              <span>동일 장소 색감 연속성 보정</span>
             </button>
 
             {document.cuts.length > 1 ? (
@@ -569,6 +584,11 @@ function ProjectCutStripAndAssetsPane({
 
       {showOutputAndColorSection ? (
         <>
+          <StoryWebtoonMobilePreflightCard
+            document={document}
+            disabled={images.busy || readOnly}
+            onUpdateDocument={onUpdateDocument}
+          />
           <StoryColorControls document={document} disabled={images.busy || readOnly} />
           <StoryMovieTimelinePanel document={document} disabled={images.busy || readOnly} />
           <StoryProductionControls

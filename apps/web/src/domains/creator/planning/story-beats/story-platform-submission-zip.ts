@@ -1,0 +1,345 @@
+/**
+ * 웹툰 플랫폼(네이버웹툰 690px · 카카오페이지 720px · 글로벌 800px) 출고 규격 통합 마스터 패키지
+ * 순수 TypedArray PKZIP(UTF-8 · IEEE 802.3 CRC-32 · 무외부의존성) 아카이브 직렬화 & 무결성 검증 엔진.
+ *
+ * - 세로 통합 원고 PNG + 컷 관통 0건 스마트 슬라이스 PNG 묶음 + 오프라인 HTML5 피칭 리더 +
+ *   24fps FCPXML v1.10 + CMX 3600 EDL + 통합 SRT + 한글 립싱크 X-Sheet + Rights BOM 매니페스트를
+ *   단일 `.zip` 바이너리로 즉시 패키징한다.
+ */
+import type { PlotrDocumentState } from "./story-beat-types";
+import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
+import {
+  buildMovieTimelineFromDocument,
+  buildMovieTimelineSrt,
+} from "./story-movie-timeline";
+import {
+  buildMovieTimelineCmx3600Edl,
+  buildMovieTimelineFcpxml,
+} from "./story-nle-fcpxml-edl-exporter";
+import { compositeVerticalWebtoonEpisodeStrip } from "./story-vertical-webtoon-strip-compositor";
+import { auditWebtoonMobilePreflight } from "./story-webtoon-mobile-preflight";
+import {
+  buildAnimationExposureSheet24Fps,
+  formatExposureSheetTableText,
+} from "./story-xsheet-and-contact-sheet";
+
+export type WebtoonSubmissionPlatformId = "naver-690" | "kakao-720" | "global-800";
+
+export interface WebtoonSubmissionPlatformSpec {
+  readonly id: WebtoonSubmissionPlatformId;
+  readonly labelKo: string;
+  readonly targetWidthPx: number;
+  readonly targetSliceHeightPx: number;
+}
+
+export const WEBTOON_SUBMISSION_PLATFORMS: Readonly<
+  Record<WebtoonSubmissionPlatformId, WebtoonSubmissionPlatformSpec>
+> = Object.freeze({
+  "naver-690": Object.freeze({
+    id: "naver-690",
+    labelKo: "네이버웹툰 출고 (690×1600)",
+    targetWidthPx: 690,
+    targetSliceHeightPx: 1600,
+  }),
+  "kakao-720": Object.freeze({
+    id: "kakao-720",
+    labelKo: "카카오페이지 출고 (720×1280)",
+    targetWidthPx: 720,
+    targetSliceHeightPx: 1280,
+  }),
+  "global-800": Object.freeze({
+    id: "global-800",
+    labelKo: "글로벌 웹툰 출고 (800×1280)",
+    targetWidthPx: 800,
+    targetSliceHeightPx: 1280,
+  }),
+});
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i += 1) {
+    let c = i;
+    for (let bit = 0; bit < 8; bit += 1) {
+      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+/** IEEE 802.3 표준 부호 없는 32비트 CRC-32 체크섬을 무할당 루프로 계산한다. */
+export function computeIEEE8023Crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i += 1) {
+    const idx = (crc ^ (bytes[i] ?? 0)) & 0xff;
+    crc = (CRC32_TABLE[idx] ?? 0) ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngDataUrlToBinaryBytes(dataUrl: string): Uint8Array {
+  const comma = dataUrl.indexOf(",");
+  const b64 = comma >= 0 ? dataUrl.slice(comma + 1).trim() : dataUrl.trim();
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) {
+    out[i] = bin.charCodeAt(i) & 0xff;
+  }
+  return out;
+}
+
+export interface ZipArchiveInputEntry {
+  readonly path: string;
+  readonly bytes: Uint8Array;
+}
+
+export interface ParsedZipDirectoryEntry {
+  readonly path: string;
+  readonly crc32: number;
+  readonly uncompressedBytes: number;
+  readonly localHeaderOffset: number;
+  readonly utf8Flag: boolean;
+}
+
+// 결정론적 MS-DOS 타임스탬프 (2026-01-01 00:00:00)
+const DETERMINISTIC_DOS_TIME = 0;
+const DETERMINISTIC_DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
+const UTF8_GP_FLAG = 0x0800;
+
+/**
+ * 파일 엔트리 배열을 단일 선할당 `Uint8Array` 버퍼 위의 표준 PKZIP v2.0(STORE · UTF-8 bit 11) 바이너리로 직렬화한다.
+ */
+export function encodePkzipStoreArchive(entries: readonly ZipArchiveInputEntry[]): Uint8Array {
+  const encoder = new TextEncoder();
+  const prepared = entries.map((entry) => {
+    const cleanPath = entry.path.replace(/^\/+/u, "");
+    const nameBytes = encoder.encode(cleanPath);
+    const crc32 = computeIEEE8023Crc32(entry.bytes);
+    return { nameBytes, data: entry.bytes, crc32 };
+  });
+
+  let localSectionBytes = 0;
+  let centralDirBytes = 0;
+  for (const item of prepared) {
+    localSectionBytes += 30 + item.nameBytes.length + item.data.length;
+    centralDirBytes += 46 + item.nameBytes.length;
+  }
+  const totalBytes = localSectionBytes + centralDirBytes + 22;
+
+  const out = new Uint8Array(totalBytes);
+  const view = new DataView(out.buffer);
+  const localOffsets = new Uint32Array(prepared.length);
+
+  let cursor = 0;
+  prepared.forEach((item, idx) => {
+    localOffsets[idx] = cursor;
+    view.setUint32(cursor, 0x04034b50, true);
+    view.setUint16(cursor + 4, 20, true);
+    view.setUint16(cursor + 6, UTF8_GP_FLAG, true);
+    view.setUint16(cursor + 8, 0, true);
+    view.setUint16(cursor + 10, DETERMINISTIC_DOS_TIME, true);
+    view.setUint16(cursor + 12, DETERMINISTIC_DOS_DATE, true);
+    view.setUint32(cursor + 14, item.crc32, true);
+    view.setUint32(cursor + 18, item.data.length, true);
+    view.setUint32(cursor + 22, item.data.length, true);
+    view.setUint16(cursor + 26, item.nameBytes.length, true);
+    view.setUint16(cursor + 28, 0, true);
+    cursor += 30;
+    out.set(item.nameBytes, cursor);
+    cursor += item.nameBytes.length;
+    out.set(item.data, cursor);
+    cursor += item.data.length;
+  });
+
+  const cdStartOffset = cursor;
+  prepared.forEach((item, idx) => {
+    view.setUint32(cursor, 0x02014b50, true);
+    view.setUint16(cursor + 4, 20, true);
+    view.setUint16(cursor + 6, 20, true);
+    view.setUint16(cursor + 8, UTF8_GP_FLAG, true);
+    view.setUint16(cursor + 10, 0, true);
+    view.setUint16(cursor + 12, DETERMINISTIC_DOS_TIME, true);
+    view.setUint16(cursor + 14, DETERMINISTIC_DOS_DATE, true);
+    view.setUint32(cursor + 16, item.crc32, true);
+    view.setUint32(cursor + 20, item.data.length, true);
+    view.setUint32(cursor + 24, item.data.length, true);
+    view.setUint16(cursor + 28, item.nameBytes.length, true);
+    view.setUint16(cursor + 30, 0, true);
+    view.setUint16(cursor + 32, 0, true);
+    view.setUint16(cursor + 34, 0, true);
+    view.setUint16(cursor + 36, 0, true);
+    view.setUint32(cursor + 38, 0, true);
+    view.setUint32(cursor + 42, localOffsets[idx] ?? 0, true);
+    cursor += 46;
+    out.set(item.nameBytes, cursor);
+    cursor += item.nameBytes.length;
+  });
+
+  view.setUint32(cursor, 0x06054b50, true);
+  view.setUint16(cursor + 4, 0, true);
+  view.setUint16(cursor + 6, 0, true);
+  view.setUint16(cursor + 8, prepared.length, true);
+  view.setUint16(cursor + 10, prepared.length, true);
+  view.setUint32(cursor + 12, centralDirBytes, true);
+  view.setUint32(cursor + 16, cdStartOffset, true);
+  view.setUint16(cursor + 20, 0, true);
+
+  return out;
+}
+
+/** 생성된 PKZIP 바이너리의 EOCD 및 Central Directory를 역파싱하고 로컬 파일 CRC-32 일치 여부를 검증한다. */
+export function inspectPkzipCentralDirectory(zipBytes: Uint8Array): readonly ParsedZipDirectoryEntry[] {
+  if (zipBytes.length < 22) throw new Error("유효한 PKZIP 아카이브 크기가 아니에요.");
+  const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
+  const eocdOffset = zipBytes.length - 22;
+  if (view.getUint32(eocdOffset, true) !== 0x06054b50) {
+    throw new Error("PKZIP EOCD(0x06054b50) 시그니처를 찾지 못했어요.");
+  }
+  const entryCount = view.getUint16(eocdOffset + 8, true);
+  let cursor = view.getUint32(eocdOffset + 16, true);
+  const decoder = new TextDecoder();
+  const entries: ParsedZipDirectoryEntry[] = [];
+
+  for (let i = 0; i < entryCount; i += 1) {
+    if (view.getUint32(cursor, true) !== 0x02014b50) {
+      throw new Error("PKZIP Central Directory(0x02014b50) 헤더가 손상됐어요.");
+    }
+    const gpFlag = view.getUint16(cursor + 8, true);
+    const crc32 = view.getUint32(cursor + 16, true);
+    const uncompressedBytes = view.getUint32(cursor + 24, true);
+    const nameLen = view.getUint16(cursor + 28, true);
+    const extraLen = view.getUint16(cursor + 30, true);
+    const commentLen = view.getUint16(cursor + 32, true);
+    const localHeaderOffset = view.getUint32(cursor + 42, true);
+    const path = decoder.decode(zipBytes.subarray(cursor + 46, cursor + 46 + nameLen));
+
+    if (view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
+      throw new Error(`로컬 파일 헤더(0x04034b50) 누락: ${path}`);
+    }
+    const localNameLen = view.getUint16(localHeaderOffset + 26, true);
+    const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
+    const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+    const payload = zipBytes.subarray(dataStart, dataStart + uncompressedBytes);
+    if (computeIEEE8023Crc32(payload) !== crc32) {
+      throw new Error(`CRC-32 무결성 불일치: ${path}`);
+    }
+
+    entries.push({
+      path,
+      crc32,
+      uncompressedBytes,
+      localHeaderOffset,
+      utf8Flag: (gpFlag & UTF8_GP_FLAG) !== 0,
+    });
+    cursor += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+export interface EpisodeSubmissionMasterZipResult {
+  readonly platform: WebtoonSubmissionPlatformSpec;
+  readonly zipBytes: Uint8Array;
+  readonly entries: readonly ParsedZipDirectoryEntry[];
+  readonly sliceCount: number;
+}
+
+/**
+ * 회차 원고 전체를 선택된 플랫폼 출고 규격(네이버·카카오·글로벌)에 맞춘 마스터 `.zip` 번들로 빌드한다.
+ */
+export function buildEpisodeSubmissionMasterZip(
+  doc: PlotrDocumentState,
+  options?: {
+    readonly platformId?: WebtoonSubmissionPlatformId;
+    readonly previewScaleFactor?: number;
+  },
+): EpisodeSubmissionMasterZipResult {
+  const platform = WEBTOON_SUBMISSION_PLATFORMS[options?.platformId ?? "naver-690"];
+  const scaleFactor = options?.previewScaleFactor ?? Math.min(1, platform.targetWidthPx / 800) * 0.45;
+  const strip = compositeVerticalWebtoonEpisodeStrip(doc, {
+    scaleFactor,
+    targetSliceHeightPx: platform.targetSliceHeightPx,
+  });
+  const preflight = auditWebtoonMobilePreflight(doc);
+  const timeline = buildMovieTimelineFromDocument(doc, 4);
+  const xsheet = buildAnimationExposureSheet24Fps(doc.title, timeline);
+  const encoder = new TextEncoder();
+
+  const files: ZipArchiveInputEntry[] = [
+    {
+      path: "00-pitch-reader.html",
+      bytes: encoder.encode(buildStandaloneStoryPitchReaderHtml(doc)),
+    },
+    {
+      path: "01-full-vertical-strip.png",
+      bytes: pngDataUrlToBinaryBytes(strip.compositePngDataUrl),
+    },
+    ...strip.slices.map((sl) => ({
+      path: `slices/slice-${String(sl.sliceIndex).padStart(2, "0")}.png`,
+      bytes: pngDataUrlToBinaryBytes(sl.dataUrl),
+    })),
+    {
+      path: "nle/episode-24fps.fcpxml",
+      bytes: encoder.encode(buildMovieTimelineFcpxml(doc.title, timeline)),
+    },
+    {
+      path: "nle/episode-cmx3600.edl",
+      bytes: encoder.encode(buildMovieTimelineCmx3600Edl(doc.title, timeline)),
+    },
+    {
+      path: "nle/episode.srt",
+      bytes: encoder.encode(buildMovieTimelineSrt(timeline)),
+    },
+    {
+      path: "nle/episode-24fps-xsheet.txt",
+      bytes: encoder.encode(formatExposureSheetTableText(xsheet)),
+    },
+    {
+      path: "manifest/submission-preflight-bom.json",
+      bytes: encoder.encode(
+        JSON.stringify(
+          {
+            schemaVersion: 1,
+            platform,
+            projectId: doc.projectId,
+            title: doc.title,
+            cutCount: doc.cuts.length,
+            sliceCount: strip.slices.length,
+            midPanelViolationCount: strip.midPanelViolationCount,
+            bubbleContrastRatio: preflight.bubbleContrastRatio,
+            wcagAaaPassed: preflight.wcagAaaPassed,
+            rightsBomClean: preflight.rightsBomClean,
+          },
+          null,
+          2,
+        ),
+      ),
+    },
+  ];
+
+  const zipBytes = encodePkzipStoreArchive(files);
+  const entries = inspectPkzipCentralDirectory(zipBytes);
+  return {
+    platform,
+    zipBytes,
+    entries,
+    sliceCount: strip.slices.length,
+  };
+}
+
+export function triggerStoryZipDownload(filename: string, zipBytes: Uint8Array): boolean {
+  if (typeof document === "undefined" || typeof URL === "undefined") return false;
+  try {
+    const safeBuffer = new Uint8Array(zipBytes.byteLength);
+    safeBuffer.set(zipBytes);
+    const blob = new Blob([safeBuffer.buffer], { type: "application/zip" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch {
+    return false;
+  }
+}

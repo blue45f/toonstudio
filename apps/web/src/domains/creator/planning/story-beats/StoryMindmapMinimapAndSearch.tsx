@@ -1,0 +1,175 @@
+/**
+ * 마인드맵 한국어 실시간 카드 검색 · 서사 그래프 건강도 진단 · 화살표 인과 관계 프리셋 편집기 · 미니맵 레이더.
+ */
+import { Activity, GitCommitHorizontal, Search } from "lucide-react";
+import { useMemo } from "react";
+import type { SpatialBoardNode, SpatialQuickArrow } from "../studio-spatial-story-board-canvas";
+import {
+  MINDMAP_ARROW_RELATION_PRESETS,
+  analyzeMindmapNarrativeHealth,
+} from "./studio-infinite-mindmap-engine";
+
+export interface StoryMindmapMinimapAndSearchProps {
+  readonly nodes: readonly SpatialBoardNode[];
+  readonly arrows: readonly SpatialQuickArrow[];
+  readonly selectedNodeId: string | null;
+  readonly searchQuery: string;
+  readonly matchedNodeIds: ReadonlySet<string>;
+  readonly stageWidth: number;
+  readonly stageHeight: number;
+  readonly onSearchQueryChange: (nextQuery: string) => void;
+  readonly onSelectNode: (nodeId: string) => void;
+  readonly onUpdateArrowLabel: (arrowId: string, labelKo: string) => void;
+}
+
+export function StoryMindmapMinimapAndSearch({
+  nodes,
+  arrows,
+  selectedNodeId,
+  searchQuery,
+  matchedNodeIds,
+  stageWidth,
+  stageHeight,
+  onSearchQueryChange,
+  onSelectNode,
+  onUpdateArrowLabel,
+}: StoryMindmapMinimapAndSearchProps) {
+  const health = useMemo(() => analyzeMindmapNarrativeHealth(nodes, arrows), [nodes, arrows]);
+  const nodeTitleById = useMemo(() => new Map(nodes.map((n) => [n.id, n.titleKo])), [nodes]);
+
+  const activeNodeOutgoingArrows = useMemo(
+    () => (selectedNodeId ? arrows.filter((a) => a.fromNodeId === selectedNodeId) : []),
+    [arrows, selectedNodeId],
+  );
+
+  const handleSearchEnter = () => {
+    const firstMatchId = nodes.find((n) => matchedNodeIds.has(n.id))?.id;
+    if (firstMatchId) onSelectNode(firstMatchId);
+  };
+
+  return (
+    <div
+      data-testid="mindmap-radar-and-search-bar"
+      className="grid gap-2.5 rounded-xl border border-line bg-card p-3 text-xs md:grid-cols-[minmax(0,1fr)_12.5rem]"
+    >
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex min-h-11 min-w-[13rem] flex-1 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5">
+            <Search className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="mindmap-search-input"
+              aria-label="마인드맵 카드 검색"
+              value={searchQuery}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleSearchEnter();
+                }
+              }}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+              placeholder="카드 제목·본문·렌즈 태그 검색 후 Enter로 이동"
+              className="min-h-11 w-full bg-transparent text-xs text-fg focus:outline-none"
+            />
+          </label>
+
+          {searchQuery.trim() ? (
+            <span data-testid="mindmap-search-count" className="rounded-md border border-accent/40 bg-accent-soft px-2 py-1 font-semibold text-accent tabular-nums">
+              {matchedNodeIds.size}건 일치
+            </span>
+          ) : null}
+
+          <span
+            data-testid="mindmap-narrative-health-badge"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-fg-2 tabular-nums"
+          >
+            <Activity className="size-3.5 text-accent" aria-hidden="true" />
+            <span>{health.summaryKo}</span>
+          </span>
+        </div>
+
+        {activeNodeOutgoingArrows.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
+            <span className="inline-flex items-center gap-1 font-semibold text-fg-2">
+              <GitCommitHorizontal className="size-3.5 text-accent" aria-hidden="true" />
+              <span>선택 카드 연결선 인과 관계</span>
+            </span>
+            {activeNodeOutgoingArrows.slice(0, 4).map((arrow) => {
+              const targetTitle = nodeTitleById.get(arrow.toNodeId) ?? "다음 카드";
+              const currentLabel = arrow.labelKo?.trim() || "연결";
+              return (
+                <label key={arrow.id} className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2 py-0.5">
+                  <span className="max-w-[7rem] truncate text-fg-2">→ {targetTitle}</span>
+                  <select
+                    aria-label={`${targetTitle} 연결 인과 라벨`}
+                    data-testid={`mindmap-edge-relation-${arrow.id}`}
+                    value={MINDMAP_ARROW_RELATION_PRESETS.includes(currentLabel) ? currentLabel : "연결"}
+                    onChange={(e) => onUpdateArrowLabel(arrow.id, e.target.value)}
+                    className="min-h-9 rounded bg-card px-1.5 text-xs font-semibold text-fg"
+                  >
+                    {MINDMAP_ARROW_RELATION_PRESETS.map((preset) => (
+                      <option key={preset} value={preset}>{preset}</option>
+                    ))}
+                  </select>
+                </label>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+
+      {/* 미니맵 레이더 (클릭 시 해당 카드 즉시 선택) */}
+      <div className="space-y-1">
+        <div className="flex items-center justify-between text-fg-3 tabular-nums">
+          <span>미니맵 레이더</span>
+          <span>{nodes.length}장</span>
+        </div>
+        <svg
+          role="img"
+          aria-label="마인드맵 전체 카드 미니맵 레이더"
+          data-testid="mindmap-minimap-svg"
+          viewBox={`0 0 ${Math.max(300, stageWidth)} ${Math.max(180, stageHeight)}`}
+          className="block h-20 w-full rounded-lg border border-line bg-panel"
+        >
+          {arrows.map((arrow) => {
+            const from = nodes.find((n) => n.id === arrow.fromNodeId);
+            const to = nodes.find((n) => n.id === arrow.toNodeId);
+            if (!from || !to) return null;
+            return (
+              <line
+                key={arrow.id}
+                x1={from.x + from.width * 0.5}
+                y1={from.y + from.height * 0.5}
+                x2={to.x + to.width * 0.5}
+                y2={to.y + to.height * 0.5}
+                stroke="var(--color-fg-3)"
+                strokeWidth={8}
+                opacity={0.45}
+              />
+            );
+          })}
+          {nodes.map((node) => {
+            const isSel = node.id === selectedNodeId;
+            const isMatch = matchedNodeIds.has(node.id);
+            return (
+              <rect
+                key={node.id}
+                data-testid={`minimap-node-${node.id}`}
+                x={node.x}
+                y={node.y}
+                width={node.width}
+                height={node.height}
+                rx={16}
+                onClick={() => onSelectNode(node.id)}
+                fill={isSel || isMatch ? "var(--color-accent)" : "var(--color-fg-2)"}
+                fillOpacity={isSel ? 0.95 : isMatch ? 0.8 : 0.35}
+                className="cursor-pointer"
+              />
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
+}

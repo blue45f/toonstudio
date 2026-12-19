@@ -4,6 +4,7 @@
 import { Music, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  computeMovieWaveformBars,
   encodeWavBytesToDataUrl,
   MAX_MOVIE_AUDIO_SECONDS,
   synthesizeMovieTimelineWavBytes,
@@ -23,6 +24,8 @@ export interface StoryMovieLiveStageProps {
   readonly disabled?: boolean;
   readonly onStatus?: (messageKo: string) => void;
 }
+
+const WAVE_BAR_COUNT = 48;
 
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
@@ -45,6 +48,11 @@ export function StoryMovieLiveStage({
     () => resolveMovieFrameAtTime(timeline, clampedPlayhead),
     [timeline, clampedPlayhead],
   );
+  const waveformBars = useMemo(() => {
+    if (audioTooLong) return Array.from({ length: WAVE_BAR_COUNT }, () => 0.1);
+    return Array.from(computeMovieWaveformBars(synthesizeMovieTimelineWavBytes(timeline, 8_000), WAVE_BAR_COUNT));
+  }, [audioTooLong, timeline]);
+  const progressRatio = totalSec > 0 ? clampedPlayhead / totalSec : 0;
 
   useEffect(() => {
     if (!playing) return;
@@ -126,6 +134,16 @@ export function StoryMovieLiveStage({
       <div
         className={`relative mx-auto w-full overflow-hidden rounded-xl border border-line bg-panel ${aspectClass}`}
       >
+        {frame.outgoingClip?.imageDataUrl && frame.dissolveOutgoingOpacity > 0 ? (
+          <img
+            src={frame.outgoingClip.imageDataUrl}
+            alt=""
+            aria-hidden="true"
+            style={{ opacity: frame.dissolveOutgoingOpacity }}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+        ) : null}
+
         {frame.activeClip?.imageDataUrl ? (
           <img
             src={frame.activeClip.imageDataUrl}
@@ -134,7 +152,7 @@ export function StoryMovieLiveStage({
               opacity: frame.opacity,
               transform: `translate(${frame.translateXPct}%, ${frame.translateYPct}%) scale(${frame.scale})`,
             }}
-            className="h-full w-full object-cover"
+            className="relative h-full w-full object-cover"
           />
         ) : (
           <div
@@ -181,8 +199,50 @@ export function StoryMovieLiveStage({
             <p className="text-fg-2 tabular-nums">
               카메라: {MOVIE_CAMERA_MOTION_LABELS[frame.activeClip.cameraMotion]} (배율 {frame.scale.toFixed(2)}x) · 사운드:{" "}
               {MOVIE_SFX_PRESET_LABELS[frame.activeClip.sfxPresetId]}
+              {" · 패닝 "}
+              {(frame.activeClip.stereoPan ?? 0) >= 0
+                ? `+${(frame.activeClip.stereoPan ?? 0).toFixed(2)}`
+                : (frame.activeClip.stereoPan ?? 0).toFixed(2)}
             </p>
           ) : null}
+        </div>
+
+        <div className="space-y-1">
+          <span className="text-fg-2">스테레오 오디오 파형</span>
+          <svg
+            role="img"
+            aria-label="스테레오 사운드트랙 오디오 파형 트랙"
+            data-testid="story-movie-waveform-scrubber"
+            viewBox={`0 0 ${WAVE_BAR_COUNT * 6} 36`}
+            className="block h-10 w-full rounded-lg border border-line bg-panel px-1"
+          >
+            {waveformBars.map((amp, idx) => {
+              const barProgress = (idx + 0.5) / WAVE_BAR_COUNT;
+              const passed = barProgress <= progressRatio;
+              const h = Math.max(3, Math.round(amp * 30));
+              const y = Math.round((36 - h) * 0.5);
+              return (
+                <rect
+                  key={idx}
+                  data-testid={`movie-waveform-bar-${idx}`}
+                  x={idx * 6 + 1}
+                  y={y}
+                  width={4}
+                  height={h}
+                  rx={1.5}
+                  fill={passed ? "var(--color-accent)" : "var(--color-fg-3)"}
+                  opacity={passed ? 0.95 : 0.45}
+                  onClick={() => {
+                    if (disabled) return;
+                    setPlaying(false);
+                    audioRef.current?.pause();
+                    setPlayheadSec(((idx + 0.5) / WAVE_BAR_COUNT) * totalSec);
+                  }}
+                  className="cursor-pointer"
+                />
+              );
+            })}
+          </svg>
         </div>
 
         <label className="block space-y-1 text-fg-2">

@@ -24,6 +24,10 @@ import {
   type NormalizedPoint2D,
 } from "./story-cut-pixel-kernels";
 import { decodePngDataUrlToRgba } from "./story-png-rgba-decoder";
+import {
+  solveHarmonicRegionInpaintRgba,
+  stabilizeAndSubdivideLassoPoints,
+} from "./story-spectral-and-spline-kernels";
 import type {
   PlotrConsistencyAsset,
   PlotrCutCard,
@@ -189,7 +193,7 @@ export function storyCutLocalEditSource(target: PlotrCutCard, lineartOnly: boole
 }
 
 /** Existing source pixels must never be replaced by an approximation on decode failure. */
-function loadCutEditSource(doc: PlotrDocumentState, target: PlotrCutCard, lineartOnly: boolean): RawRgbaBuffer {
+export function loadCutEditSource(doc: PlotrDocumentState, target: PlotrCutCard, lineartOnly: boolean): RawRgbaBuffer {
   const source = storyCutLocalEditSource(target, lineartOnly);
   if (source == null) return buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly });
   const decoded = decodePngDataUrlToRgba(source);
@@ -313,37 +317,36 @@ export function applyCutCanvasRegionEdit(options: {
 
   if (operation === "inpaint-region") {
     const useLasso = Boolean(options.lassoPoints && options.lassoPoints.length >= 3);
-    const polyMask = useLasso ? buildPolygonMaskAlpha(w, h, options.lassoPoints!) : null;
-    const rect = clampRegionRect(options.region ?? { x: 0.25, y: 0.2, width: 0.5, height: 0.45 });
-    const x0 = Math.floor(rect.x * w);
-    const y0 = Math.floor(rect.y * h);
-    const x1 = Math.min(w, Math.ceil((rect.x + rect.width) * w));
-    const y1 = Math.min(h, Math.ceil((rect.y + rect.height) * h));
+    const refinedLasso = useLasso ? stabilizeAndSubdivideLassoPoints(options.lassoPoints!) : null;
+    let mask: Uint8Array;
+    if (refinedLasso) {
+      mask = buildPolygonMaskAlpha(w, h, refinedLasso);
+    } else {
+      const rect = clampRegionRect(options.region ?? { x: 0.25, y: 0.2, width: 0.5, height: 0.45 });
+      const x0 = Math.floor(rect.x * w);
+      const y0 = Math.floor(rect.y * h);
+      const x1 = Math.min(w, Math.ceil((rect.x + rect.width) * w));
+      const y1 = Math.min(h, Math.ceil((rect.y + rect.height) * h));
+      mask = new Uint8Array(w * h);
+      for (let y = y0; y < y1; y += 1) {
+        for (let x = x0; x < x1; x += 1) {
+          mask[y * w + x] = 255;
+        }
+      }
+    }
     const directive = (options.instructionKo ?? "").trim();
     const warmBoost = /빛|불꽃|노을|금빛|강조|밝/u.test(directive) ? 26 : /어둠|그림자|밤/u.test(directive) ? -18 : 14;
     const coolBoost = /비|푸른|얼음|새벽|네온/u.test(directive) ? 22 : 0;
-
-    for (let y = 0; y < h; y += 1) {
-      for (let x = 0; x < w; x += 1) {
-        const inside = polyMask ? (polyMask[y * w + x] ?? 0) > 0 : x >= x0 && x < x1 && y >= y0 && y < y1;
-        if (!inside) continue;
-
-        let blend = 0.58;
-        if (!polyMask && x1 - x0 >= 8 && y1 - y0 >= 8) {
-          const edgeDist = Math.min(x - x0, x1 - 1 - x, y - y0, y1 - 1 - y);
-          if (edgeDist < 2) blend = 0.28 + edgeDist * 0.15;
-        }
-        const vRatio = polyMask ? y / Math.max(1, h) : (y - y0) / Math.max(1, y1 - y0);
-        const idx = (y * w + x) * 4;
-        const mixR = Math.round(accent.r * (1 - vRatio * 0.4) + rim.r * (vRatio * 0.4));
-        const mixG = Math.round(accent.g * (1 - vRatio * 0.4) + rim.g * (vRatio * 0.4));
-        const mixB = Math.round(accent.b * (1 - vRatio * 0.4) + rim.b * (vRatio * 0.4));
-        out[idx] = Math.max(0, Math.min(255, Math.round((decoded.pixels[idx] ?? 0) * (1 - blend) + mixR * blend) + warmBoost));
-        out[idx + 1] = Math.max(0, Math.min(255, Math.round((decoded.pixels[idx + 1] ?? 0) * (1 - blend) + mixG * blend)));
-        out[idx + 2] = Math.max(0, Math.min(255, Math.round((decoded.pixels[idx + 2] ?? 0) * (1 - blend) + mixB * blend) + coolBoost));
-        out[idx + 3] = 255;
-      }
-    }
+    out = new Uint8Array(
+      solveHarmonicRegionInpaintRgba({
+        source: decoded,
+        mask,
+        accent,
+        rim,
+        warmBoost,
+        coolBoost,
+      }),
+    );
     summaryKo = `${target.sceneTitle}의 ${useLasso ? "올가미" : "사각"} 선택 영역만 부분 재생성했어요(바깥 픽셀 100% 보존).`;
   } else if (operation === "remove-bg") {
     const fgMask = segmentForegroundMaskOklab(decoded);
