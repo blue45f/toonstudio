@@ -33,7 +33,7 @@ export async function decodeStoryColorLayer(blob: Blob, width: number, height: n
   inspectStudioPngStructure(new Uint8Array(await blob.arrayBuffer()), width, height);
   return decodeVerifiedStoryColorBitmap(blob, width, height, signal);
 }
-async function decodeVerifiedStoryColorBitmap(blob: Blob, width: number, height: number, signal?: AbortSignal): Promise<ImageBitmap> {
+export async function decodeVerifiedStoryColorBitmap(blob: Blob, width: number, height: number, signal?: AbortSignal, imageOrientation: ImageOrientation = "none", premultiplyAlpha: PremultiplyAlpha = "none"): Promise<ImageBitmap> {
   assertStoryColorActive(signal);
   if (typeof createImageBitmap !== "function") throw new Error(t("이 브라우저는 안전한 이미지 해독을 지원하지 않아요.", "This browser does not support the required image decoder."));
   const bitmap = await new Promise<ImageBitmap>((resolve, reject) => {
@@ -44,7 +44,7 @@ async function decodeVerifiedStoryColorBitmap(blob: Blob, width: number, height:
     const timer = setTimeout(() => fail(new Error(t("이미지를 15초 안에 해독하지 못했어요.", "The image did not decode within 15 seconds."))), 15_000);
     signal?.addEventListener("abort", abort, { once: true });
     if (signal?.aborted) { abort(); return; }
-    void createImageBitmap(blob, { imageOrientation: "none", colorSpaceConversion: "default", premultiplyAlpha: "none" }).then(value => { if (settled) value.close(); else { settled = true; clean(); resolve(value); } }, fail);
+    void createImageBitmap(blob, { imageOrientation, colorSpaceConversion: "default", premultiplyAlpha }).then(value => { if (settled) value.close(); else { settled = true; clean(); resolve(value); } }, fail);
   });
   try { assertStoryColorActive(signal); if (bitmap.width !== width || bitmap.height !== height) throw new Error(t("실제 해독 크기가 원본 정보와 달라요. EXIF 회전이 있는 파일은 정방향 사본을 준비해 주세요.", "Decoded dimensions differ from the source. Prepare an upright copy for files with EXIF rotation.")); return bitmap; }
   catch (cause) { bitmap.close(); throw cause; }
