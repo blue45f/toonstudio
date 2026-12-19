@@ -63,6 +63,8 @@ jobs:
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /.gitattributes
+            /.github/workflows/desktop-installer.yml
             /.cargo/
             /Cargo.toml
             /Cargo.lock
