@@ -12,7 +12,7 @@ import {
 } from "./story-movie-timeline";
 
 export const MOVIE_AUDIO_SAMPLE_RATE = 22_050;
-const MAX_SYNTH_SECONDS = 120;
+export const MAX_MOVIE_AUDIO_SECONDS = 120;
 
 function nextLcg(seed: number): number {
   return (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
@@ -26,26 +26,27 @@ function renderClipSfxIntoMix(options: {
   readonly mix: Float32Array;
   readonly startSample: number;
   readonly sampleCount: number;
+  readonly sampleRate: number;
   readonly preset: MovieSfxPresetId;
   readonly fadeIn: boolean;
   readonly fadeOut: boolean;
   readonly reversed: boolean;
   readonly seedBase: number;
 }): void {
-  const { mix, startSample, sampleCount, preset, fadeIn, fadeOut, reversed } = options;
-  if (sampleCount <= 0) return;
+  const { mix, startSample, sampleCount, sampleRate, preset, fadeIn, fadeOut, reversed } = options;
+  if (sampleCount <= 0 || preset === "none") return;
 
   let rng = (options.seedBase ^ 0x9e3779b9) >>> 0;
   let lpState = 0;
   let bpState = 0;
-  const fadeSamples = Math.min(Math.floor(sampleCount * 0.25), Math.floor(MOVIE_AUDIO_SAMPLE_RATE * 0.35));
+  const fadeSamples = Math.min(Math.floor(sampleCount * 0.25), Math.floor(sampleRate * 0.35));
 
   for (let i = 0; i < sampleCount; i += 1) {
     const dstIdx = startSample + i;
     if (dstIdx < 0 || dstIdx >= mix.length) break;
 
     const localIdx = reversed ? sampleCount - 1 - i : i;
-    const tSec = localIdx / MOVIE_AUDIO_SAMPLE_RATE;
+    const tSec = localIdx / sampleRate;
     rng = nextLcg(rng);
     const white = lcgSigned(rng);
 
@@ -71,14 +72,11 @@ function renderClipSfxIntoMix(options: {
       const freq = isTick ? 2_150 : 1_680;
       const env = beat < 0.03 ? Math.exp(-beat * 145) : 0;
       sample = env * Math.sin(2 * Math.PI * freq * beat) * 0.52;
-    } else if (preset === "wind") {
+    } else {
       const lfo = 0.5 + 0.5 * Math.sin(2 * Math.PI * 0.42 * tSec);
       lpState = lpState * (0.93 - lfo * 0.06) + white * 0.09;
       bpState = bpState * 0.88 + (lpState - bpState) * 0.18;
       sample = bpState * (0.45 + 0.35 * lfo);
-    } else {
-      // 무음 클립에도 클립 경계 구분용 미세한 룸톤 마커(클릭 방지 소프트 엔벨로프)만 둔다.
-      sample = tSec < 0.03 ? Math.sin(2 * Math.PI * 440 * tSec) * Math.exp(-tSec * 120) * 0.04 : 0;
     }
 
     let gain = 1;
@@ -107,8 +105,14 @@ export function synthesizeMovieTimelineWavBytes(
   timeline: StoryMovieTimelineState,
   sampleRate = MOVIE_AUDIO_SAMPLE_RATE,
 ): Uint8Array {
-  const safeRate = Math.max(8_000, Math.min(44_100, Math.round(sampleRate)));
-  const totalSec = Math.max(0.5, Math.min(MAX_SYNTH_SECONDS, totalMovieTimelineDurationSec(timeline)));
+  const safeRate = Number.isFinite(sampleRate)
+    ? Math.max(8_000, Math.min(44_100, Math.round(sampleRate)))
+    : MOVIE_AUDIO_SAMPLE_RATE;
+  const durationSec = totalMovieTimelineDurationSec(timeline);
+  if (!Number.isFinite(durationSec) || durationSec > MAX_MOVIE_AUDIO_SECONDS) {
+    throw new RangeError("Movie soundtrack exceeds supported duration");
+  }
+  const totalSec = Math.max(0.5, durationSec);
   const totalSamples = Math.max(1, Math.round(totalSec * safeRate));
   const mix = new Float32Array(totalSamples);
 
@@ -120,6 +124,7 @@ export function synthesizeMovieTimelineWavBytes(
       mix,
       startSample: cursorSamples,
       sampleCount: clipSamples,
+      sampleRate: safeRate,
       preset: clip.sfxPresetId,
       fadeIn: clip.fadeIn,
       fadeOut: clip.fadeOut,
