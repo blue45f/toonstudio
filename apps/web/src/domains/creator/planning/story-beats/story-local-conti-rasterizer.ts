@@ -6,6 +6,7 @@
  */
 import { PLOTR_LIGHTING_MOOD_PRESETS, inferCutCameraFraming, inferCutLightingMood } from "./story-beat-visual-cut-renderer";
 import { storyImageFingerprint } from "./story-image-generation";
+import { STORY_LOCAL_PNG_MAX_DIMENSION } from "./story-local-conti-png-limits";
 import { isStoryRasterDataUrl } from "./story-image-model";
 import type {
   PlotrArtStyleDna,
@@ -114,17 +115,18 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-export function encodeRgbaPixelsToPngDataUrl(width: number, height: number, rgbaPixels: Uint8Array): string {
-  const w = Math.max(1, Math.min(512, Math.round(width)));
-  const h = Math.max(1, Math.min(512, Math.round(height)));
+export function encodeRgbaPixelsToPngDataUrl(w: number, h: number, rgbaPixels: Uint8Array): string {
+  if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1
+    || w > STORY_LOCAL_PNG_MAX_DIMENSION || h > STORY_LOCAL_PNG_MAX_DIMENSION || rgbaPixels.length !== w * h * 4) {
+    throw new Error("PNG 원본 크기를 보존할 수 없어 이미지 변경을 중단했어요.");
+  }
   const rowStride = 1 + w * 4;
   const rawScanlines = new Uint8Array(h * rowStride);
   for (let y = 0; y < h; y += 1) {
     const rowOffset = y * rowStride;
     rawScanlines[rowOffset] = 0;
     const srcStart = y * w * 4;
-    const srcEnd = Math.min(rgbaPixels.length, srcStart + w * 4);
-    if (srcEnd > srcStart) rawScanlines.set(rgbaPixels.subarray(srcStart, srcEnd), rowOffset + 1);
+    rawScanlines.set(rgbaPixels.subarray(srcStart, srcStart + w * 4), rowOffset + 1);
   }
 
   const blocks: Uint8Array[] = [];
