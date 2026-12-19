@@ -37,3 +37,6 @@ apps/web/src/domains/creator/assets/whisper-base-*.json -text
 /scripts/studio-hokusai-wasm-release-contract.mjs -text
 /scripts/vello-artifact-contract.mjs -text
 /scripts/verify-studio-hokusai-wasm.mjs -text
+
+# Keep the upstream Windows Gradle wrapper CRLF byte format.
+apps/mobile/android/gradlew.bat whitespace=cr-at-eol
