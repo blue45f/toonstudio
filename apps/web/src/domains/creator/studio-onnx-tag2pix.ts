@@ -545,7 +545,7 @@ export function createStudioTag2pixColorizer(
       }
       return Object.freeze({
         color: output.data,
-        executionProvider: route,
+        executionProvider: result.receipt.activeExecutionProvider,
         receipt: result.receipt,
       });
     }

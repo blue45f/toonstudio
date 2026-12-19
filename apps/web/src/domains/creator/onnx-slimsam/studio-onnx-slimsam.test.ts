@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
-import type { StudioOnnxInferenceProvider, StudioOnnxInferenceResult, StudioOnnxTensorValue } from "../studio-onnx-inference-provider";
+import { STUDIO_ONNX_RUNTIME_VERSION, type StudioOnnxInferenceProvider, type StudioOnnxInferenceResult, type StudioOnnxTensorValue } from "../studio-onnx-inference-provider";
 import { findStudioOnnxModelDescriptor } from "../wasm64/onnx-model-registry";
 import {
   applyStudioSlimSamMaskToPixels,
@@ -64,7 +64,28 @@ function fakeProvider(options: { failure?: Error; scores?: number[]; masks?: Flo
           iou_scores: tensor("iou_scores", [1, 1, 3], Float32Array.from(options.scores ?? [0.2, 0.9, 0.4])),
           pred_masks: tensor("pred_masks", [1, 1, 3, MASK, MASK], options.masks ?? logits((candidate, x) => (candidate === 1 && x < 128 ? 4 : -4))),
         };
-      return { epoch: request.epoch, outputs } as unknown as StudioOnnxInferenceResult;
+      const descriptor = request.modelId === STUDIO_SLIMSAM_ENCODER_MODEL_ID
+        ? STUDIO_SLIMSAM_ENCODER_DESCRIPTOR
+        : STUDIO_SLIMSAM_DECODER_DESCRIPTOR;
+      return {
+        epoch: request.epoch,
+        outputs,
+        receipt: {
+          providerId: "onnxruntime-web",
+          runtimeVersion: STUDIO_ONNX_RUNTIME_VERSION,
+          model: {
+            id: descriptor.id,
+            version: descriptor.version,
+            sha256: descriptor.sha256,
+            byteLength: descriptor.byteBudget,
+          },
+          selectedExecutionProvider: "wasm",
+          attemptedExecutionProviders: ["wasm"],
+          activeExecutionProvider: "wasm",
+          attemptCount: 1,
+          failureIsolation: "fail-closed",
+        },
+      } satisfies StudioOnnxInferenceResult;
     }),
     disposeModel: vi.fn(async () => false),
     dispose: vi.fn(async () => undefined),
