@@ -2,7 +2,7 @@
  * 개별 인물 일관성 바이블 카드 (OKLCH 3색 팔레트 · 4종 표정 락 · 시그니처 소품/실루엣 ·
  * 온디바이스 3각도 턴어라운드 & 4표정 모델 시트 PNG 생성·참조 잠금).
  */
-import { Download, Sparkles } from "lucide-react";
+import { Download, Pipette, Sparkles } from "lucide-react";
 import { useState } from "react";
 import {
   PLOTR_CHARACTER_PALETTE_PRESETS,
@@ -22,6 +22,7 @@ export interface StoryCharacterBibleCardItemProps {
   readonly onChangeProp: (assetId: string, signatureProp: string) => void;
   readonly onChangeSilhouette: (assetId: string, silhouetteRule: string) => void;
   readonly onLockTurnaroundSheet: (assetId: string) => RenderedCharacterTurnaroundSheet | null;
+  readonly onExtractPaletteFromImage?: (assetId: string) => void;
 }
 
 function MiniPortraitSvg({ profile }: { readonly profile: PlotrCharacterBibleProfile }) {
@@ -61,6 +62,7 @@ export function StoryCharacterBibleCardItem({
   onChangeProp,
   onChangeSilhouette,
   onLockTurnaroundSheet,
+  onExtractPaletteFromImage,
 }: StoryCharacterBibleCardItemProps) {
   const [turnaroundSheet, setTurnaroundSheet] = useState<RenderedCharacterTurnaroundSheet | null>(null);
   const isClean = profile.consistencyScore === 100;
@@ -181,18 +183,33 @@ export function StoryCharacterBibleCardItem({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-2">
-        <button
-          type="button"
-          data-testid={`plotr-char-turnaround-btn-${profile.assetId}`}
-          onClick={() => {
-            const sheet = onLockTurnaroundSheet(profile.assetId);
-            if (sheet) setTurnaroundSheet(sheet);
-          }}
-          className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-3 text-xs font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <Sparkles className="size-3.5" aria-hidden="true" />
-          <span>3각도 턴어라운드·4표정 시트 생성 &amp; 참조 잠금</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid={`plotr-char-turnaround-btn-${profile.assetId}`}
+            onClick={() => {
+              const sheet = onLockTurnaroundSheet(profile.assetId);
+              if (sheet) setTurnaroundSheet(sheet);
+            }}
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-3 text-xs font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Sparkles className="size-3.5" aria-hidden="true" />
+            <span>3각도 턴어라운드·4표정 시트 생성 &amp; 참조 잠금</span>
+          </button>
+          {onExtractPaletteFromImage ? (
+            <button
+              type="button"
+              data-testid={`plotr-char-extract-png-palette-${profile.assetId}`}
+              disabled={!lockedReferenceUrl}
+              title={!lockedReferenceUrl ? "먼저 참조 이미지나 턴어라운드 시트를 연결해 주세요" : undefined}
+              onClick={() => onExtractPaletteFromImage(profile.assetId)}
+              className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
+            >
+              <Pipette className="size-3.5 text-accent" aria-hidden="true" />
+              <span>참조 PNG 3색 추출</span>
+            </button>
+          ) : null}
+        </div>
         {lockedReferenceUrl ? (
           <span className="text-xs font-semibold text-good">참조 시트 연결됨</span>
         ) : null}

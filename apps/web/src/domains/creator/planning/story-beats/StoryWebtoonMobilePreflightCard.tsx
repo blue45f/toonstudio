@@ -1,12 +1,18 @@
 /**
  * 375px 모바일 웹툰 출고 프리플라이트 · 스마트 여백 분할 ·
- * SDF 말풍선 세로 원고 PNG & 3레이어 회차 PSD(8BPS) · B5 출판만화 다단 페이지 조판 PNG 내보내기 카드.
+ * SDF 말풍선 세로 원고 PNG & 3레이어 회차 PSD(8BPS) · B5 출판만화 조판 · 플랫폼별 마스터 ZIP 출고 카드.
  */
-import { BookOpen, CheckCircle2, Download, Layers, Scissors, ShieldCheck, Smartphone } from "lucide-react";
+import { Archive, BookOpen, CheckCircle2, Download, Layers, Scissors, ShieldCheck, Smartphone } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import { triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  WEBTOON_SUBMISSION_PLATFORMS,
+  buildEpisodeSubmissionMasterZip,
+  triggerStoryZipDownload,
+  type WebtoonSubmissionPlatformId,
+} from "./story-platform-submission-zip";
 import {
   compositePrintMangaPagesPng,
   type MangaReadingDirection,
@@ -55,6 +61,7 @@ export function StoryWebtoonMobilePreflightCard({
   const report = useMemo(() => auditWebtoonMobilePreflight(storyDoc), [storyDoc]);
   const [stripPreview, setStripPreview] = useState<CompositedVerticalWebtoonEpisode | null>(null);
   const [readingDir, setReadingDir] = useState<MangaReadingDirection>("ltr");
+  const [platformId, setPlatformId] = useState<WebtoonSubmissionPlatformId>("naver-690");
   const [mangaPages, setMangaPages] = useState<readonly RenderedPrintMangaPagePng[] | null>(null);
   const [psdBusy, setPsdBusy] = useState(false);
   const [localStatusKo, setLocalStatusKo] = useState<string | null>(null);
@@ -104,6 +111,18 @@ export function StoryWebtoonMobilePreflightCard({
     } finally {
       setPsdBusy(false);
     }
+  };
+
+  const handleExportSubmissionMasterZip = () => {
+    if (disabled) return;
+    const built = buildEpisodeSubmissionMasterZip(storyDoc, {
+      platformId,
+      previewScaleFactor: 0.3,
+    });
+    triggerStoryZipDownload(`${safeBaseName}-${platformId}-master.zip`, built.zipBytes);
+    setLocalStatusKo(
+      `${built.platform.labelKo} 마스터 ZIP(파일 ${built.entries.length}개 · 슬라이스 ${built.sliceCount}장 · FCPXML/EDL/HTML5 포함)을 패키징했어요.`,
+    );
   };
 
   const handleExportSliceManifest = () => {
@@ -251,6 +270,22 @@ export function StoryWebtoonMobilePreflightCard({
             <span>{psdBusy ? "PSD 직렬화 중…" : "3레이어 세로 PSD 내려받기"}</span>
           </button>
           <select
+            aria-label="웹툰 플랫폼 출고 규격"
+            data-testid="story-submission-platform-select"
+            disabled={disabled}
+            value={platformId}
+            onChange={(e) => setPlatformId(e.target.value as WebtoonSubmissionPlatformId)}
+            className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg"
+          >
+            {(Object.keys(WEBTOON_SUBMISSION_PLATFORMS) as WebtoonSubmissionPlatformId[]).map((pid) => (
+              <option key={pid} value={pid}>{WEBTOON_SUBMISSION_PLATFORMS[pid].labelKo}</option>
+            ))}
+          </select>
+          <button type="button" data-testid="story-export-submission-master-zip-btn" disabled={disabled} onClick={handleExportSubmissionMasterZip} className={`${BTN} border-accent bg-accent text-on-accent`}>
+            <Archive className="size-3.5" aria-hidden="true" />
+            <span>플랫폼 마스터 ZIP 출고</span>
+          </button>
+          <select
             aria-label="출판만화 읽기 방향"
             data-testid="story-print-manga-reading-dir"
             disabled={disabled}
@@ -262,7 +297,7 @@ export function StoryWebtoonMobilePreflightCard({
             <option value="rtl">우→좌 (일본 단행본)</option>
           </select>
           <button type="button" data-testid="story-compose-print-manga-btn" disabled={disabled} onClick={handleComposePrintMangaPages} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
-            <BookOpen className="size-3.5 text-accent" aria-hidden="true" />
+            <BookOpen className="size-3.5" aria-hidden="true" />
             <span>B5 출판 페이지 조판</span>
           </button>
           <button type="button" data-testid="story-preflight-export-manifest-btn" disabled={disabled} onClick={handleExportSliceManifest} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>

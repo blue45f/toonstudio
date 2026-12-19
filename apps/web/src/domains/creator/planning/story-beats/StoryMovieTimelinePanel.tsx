@@ -1,13 +1,17 @@
 /**
  * 다중 컷 무비 · 애니매틱 타임라인 편집기
- * (실시간 모니터 · 자르기/붙이기 · 전역 자막 · 스테레오 WAV · 24fps 한글 립싱크 X-Sheet · 콘택트 시트 PNG 출력).
+ * (실시간 모니터 · 자르기/붙이기 · 전역 자막 · 스테레오 WAV · 24fps 한글 립싱크 X-Sheet · FCPXML/EDL NLE 타임라인 출력).
  */
-import { ArrowDown, ArrowUp, Download, FileSpreadsheet, Film, LayoutGrid, Merge, Plus, Scissors, Subtitles, Trash2, Volume2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Clapperboard, Download, FileCode2, FileSpreadsheet, Film, LayoutGrid, Merge, Plus, Scissors, Subtitles, Trash2, Volume2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { hasSpeechSynthesisSupport } from "./story-browser-speech";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import type { PlotrDocumentState } from "./story-beat-types";
 import { StoryMovieLiveStage } from "./StoryMovieLiveStage";
+import {
+  buildMovieTimelineCmx3600Edl,
+  buildMovieTimelineFcpxml,
+} from "./story-nle-fcpxml-edl-exporter";
 import {
   buildAnimationExposureSheet24Fps,
   formatExposureSheetTableText,
@@ -78,6 +82,7 @@ export function StoryMovieTimelinePanel({
   const totalSec = useMemo(() => totalMovieTimelineDurationSec(timeline), [timeline]);
   const readyImageClips = timeline.clips.filter((c) => Boolean(c.imageDataUrl)).length;
   const canSpeak = hasSpeechSynthesisSupport();
+  const safeBaseName = (document.title.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
 
   const handleBatchDuration = (sec: 4 | 8) => {
     setTimeline((prev) => ({
@@ -101,25 +106,29 @@ export function StoryMovieTimelinePanel({
   };
 
   const handleExportSrt = () => {
-    const srt = buildMovieTimelineSrt(timeline);
-    const safeName = (document.title.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
-    triggerStoryTextDownload(`${safeName}.srt`, srt);
+    triggerStoryTextDownload(`${safeBaseName}.srt`, buildMovieTimelineSrt(timeline));
     setStatusKo("컷 자막과 전역 자막을 합친 .srt 자막 파일을 내려받았어요.");
   };
 
   const handleExportTimelineBundle = () => {
-    const json = serializeMovieTimelinePackageJson(document.title, timeline);
-    const safeName = (document.title.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
-    triggerStoryTextDownload(`${safeName}-movie-timeline.json`, json);
+    triggerStoryTextDownload(`${safeBaseName}-movie-timeline.json`, serializeMovieTimelinePackageJson(document.title, timeline));
     setStatusKo(`총 ${totalSec}초 분량 무비 타임라인·오디오·자막 패키지를 내려받았어요.`);
   };
 
   const handleExportXSheet = () => {
     const sheet = buildAnimationExposureSheet24Fps(document.title, timeline);
-    const text = formatExposureSheetTableText(sheet);
-    const safeName = (document.title.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
-    triggerStoryTextDownload(`${safeName}-24fps-xsheet.txt`, text, "text/plain;charset=utf-8");
+    triggerStoryTextDownload(`${safeBaseName}-24fps-xsheet.txt`, formatExposureSheetTableText(sheet), "text/plain;charset=utf-8");
     setStatusKo(`총 ${sheet.totalFrames}프레임(24fps) 한글 립싱크 타임시트(X-Sheet)를 내려받았어요.`);
+  };
+
+  const handleExportFcpxml = () => {
+    triggerStoryTextDownload(`${safeBaseName}-24fps.fcpxml`, buildMovieTimelineFcpxml(document.title, timeline), "application/xml;charset=utf-8");
+    setStatusKo("Final Cut Pro · DaVinci Resolve 호환 FCPXML v1.10 타임라인을 내려받았어요.");
+  };
+
+  const handleExportEdl = () => {
+    triggerStoryTextDownload(`${safeBaseName}-cmx3600.edl`, buildMovieTimelineCmx3600Edl(document.title, timeline), "text/plain;charset=utf-8");
+    setStatusKo("Premiere · DaVinci · Avid 호환 SMPTE 24fps CMX 3600 EDL을 내려받았어요.");
   };
 
   const handleRenderContactSheet = () => {
@@ -397,6 +406,14 @@ export function StoryMovieTimelinePanel({
           <button type="button" data-testid="story-movie-render-contact-sheet-btn" disabled={disabled} onClick={handleRenderContactSheet} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <LayoutGrid className="size-3.5 text-accent" aria-hidden="true" />
             <span>콘택트 시트(.png) 생성</span>
+          </button>
+          <button type="button" data-testid="story-movie-export-fcpxml-btn" disabled={disabled} onClick={handleExportFcpxml} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+            <FileCode2 className="size-3.5 text-accent" aria-hidden="true" />
+            <span>FCPXML(.fcpxml)</span>
+          </button>
+          <button type="button" data-testid="story-movie-export-edl-btn" disabled={disabled} onClick={handleExportEdl} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+            <Clapperboard className="size-3.5 text-accent" aria-hidden="true" />
+            <span>CMX3600(.edl)</span>
           </button>
           <button type="button" data-testid="story-movie-export-bundle-btn" disabled={disabled} onClick={handleExportTimelineBundle} className={`${BTN} border-accent bg-accent text-on-accent`}>
             <Film className="size-3.5" aria-hidden="true" />

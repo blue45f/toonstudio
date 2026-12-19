@@ -1,11 +1,12 @@
 /**
  * 캐릭터 일관성 바이블 시트 · 드리프트 자동 감지 · 원클릭 동기화 ·
- * 3각도 턴어라운드 & 4표정 모델 시트 잠금 · 콘티 시트 클립보드 복사 & 전체 컷 PNG 다운로드 패널.
+ * 3각도 턴어라운드 & 4표정 모델 시트 잠금 · 참조 PNG 3색 추출 & 황금각 보색 분리 패널.
  */
 import {
   AlertTriangle,
   CheckCircle2,
   ClipboardCopy,
+  Palette,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
@@ -24,6 +25,11 @@ import {
   renderCharacterTurnaroundSheetPng,
   type RenderedCharacterTurnaroundSheet,
 } from "./story-character-turnaround-sheet";
+import {
+  auditCastColorSeparation,
+  extractCharacterPaletteFromPngDataUrl,
+  harmonizeCastColorSeparation,
+} from "./story-oklch-palette-harmony";
 import type {
   PlotrCharacterPalette,
   PlotrDocumentState,
@@ -115,6 +121,38 @@ export function PlotrCharacterConsistencySheet({
 
   const hasIssues = audit.issues.length > 0;
   const assetById = new Map(document.assets.map((a) => [a.id, a]));
+  const castColorReport = auditCastColorSeparation(document.assets);
+
+  const handleExtractPaletteFromImage = (assetId: string) => {
+    const asset = assetById.get(assetId);
+    const extracted = extractCharacterPaletteFromPngDataUrl(
+      asset?.referenceImageDataUrl,
+      asset?.name ?? "인물",
+    );
+    if (!extracted) {
+      setSheetNoticeKo("유효한 참조 PNG 이미지를 먼저 연결하거나 턴어라운드 시트를 잠가 주세요.");
+      return;
+    }
+    const notice = `'${asset?.name ?? "인물"}' 참조 PNG 픽셀에서 OKLab 대표 3색 팔레트를 추출해 잠갔어요.`;
+    onUpdateDocument(
+      (prev) => ({
+        ...prev,
+        assets: updateCharacterBibleOnAsset(prev.assets, assetId, { palette: extracted }),
+      }),
+      notice,
+    );
+    setSheetNoticeKo(notice);
+  };
+
+  const handleHarmonizeCastColors = () => {
+    const res = harmonizeCastColorSeparation(document);
+    const notice =
+      res.adjustedAssetCount > 0
+        ? `인물·배경 색채 충돌 ${res.beforeReport.collisionCount}쌍을 황금각 보색 대비로 분리했어요 (최소 ΔE_OK ${res.afterReport.minDeltaE.toFixed(2)}).`
+        : `모든 인물·배경 대표 색상이 이미 충분히 분리되어 있어요 (최소 ΔE_OK ${res.afterReport.minDeltaE.toFixed(2)}).`;
+    if (res.adjustedAssetCount > 0) onUpdateDocument(() => res.nextDocument, notice);
+    setSheetNoticeKo(notice);
+  };
 
   return (
     <section
@@ -167,6 +205,27 @@ export function PlotrCharacterConsistencySheet({
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             <span>전 컷 일관성 동기화</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="plotr-harmonize-cast-colors-btn"
+            disabled={document.assets.length < 2}
+            title={document.assets.length < 2 ? "비교할 인물·배경 소재가 2개 이상 필요해요" : undefined}
+            onClick={handleHarmonizeCastColors}
+            className={`${BTN} ${
+              castColorReport.collisionCount > 0
+                ? "border-warn/50 bg-warn/10 text-warn"
+                : "border-line bg-card text-fg hover:bg-raised"
+            } disabled:opacity-40`}
+          >
+            <Palette className="size-3.5" aria-hidden="true" />
+            <span>
+              인물·배경 보색 분리
+              {castColorReport.collisionCount > 0
+                ? ` (${castColorReport.collisionCount}쌍 겹침)`
+                : ""}
+            </span>
           </button>
 
           <button
@@ -257,6 +316,7 @@ export function PlotrCharacterConsistencySheet({
                 }))
               }
               onLockTurnaroundSheet={handleLockTurnaroundSheet}
+              onExtractPaletteFromImage={handleExtractPaletteFromImage}
             />
           ))}
         </div>
