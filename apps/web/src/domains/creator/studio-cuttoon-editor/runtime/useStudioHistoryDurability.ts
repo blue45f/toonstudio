@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { createStudioPageHistoryCommandJournalClient } from "../../project/page-shell-runtime";
 import {
+  prewarmStudioPagesHistoryCommandJournalRuntime,
   STUDIO_PAGES_HISTORY_INITIAL_DURABILITY_STATUS,
   type StudioHistoryJournalTransitionInput,
   type StudioPagesHistoryCommandJournalDurabilityStatus,
@@ -27,7 +28,22 @@ export function useStudioHistoryDurability() {
     const stopObservingDurability = client?.observeDurabilityStatus(
       setPagesHistoryDurabilityStatus,
     );
+    // Warm only after an editor is mounted, so a first stroke after a disconnect
+    // can use the existing module without waiting on the network.
+    const warmRuntime = () => {
+      if (navigator.onLine) void prewarmStudioPagesHistoryCommandJournalRuntime();
+    };
+    const stopWarmingRuntime = typeof window.requestIdleCallback === "function"
+      ? (() => {
+          const id = window.requestIdleCallback(warmRuntime, { timeout: 1000 });
+          return () => window.cancelIdleCallback(id);
+        })()
+      : (() => {
+          const id = window.setTimeout(warmRuntime, 250);
+          return () => window.clearTimeout(id);
+        })();
     return () => {
+      stopWarmingRuntime();
       stopObservingDurability?.();
       client?.dispose();
       if (pagesHistoryCommandJournalRef.current === client) {
