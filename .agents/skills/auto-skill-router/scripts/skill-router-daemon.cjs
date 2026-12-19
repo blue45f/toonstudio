@@ -165,4 +165,99 @@ async function handleDaemonCmd(entryScript, sub, restArgs, routeInternal) {
     console.log(JSON.stringify({ status: 'stopped', socket: DAEMON_SOCK }));
   }
 }
-module.exports = { DAEMON_SOCK, runStreamServer, runDaemonWorker, queryDaemon, handleDaemonCmd };
+const MCP_TOOLS = [
+  {
+    name: 'skill_router_route',
+    description: 'Route a task query across 1,700+ local skills and 23 Gemini user:* skills using SKR4 Binary CSR + Trigram Fuzzy + Negation Gate + Submodular MMR.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Task description or user prompt' },
+        topK: { type: 'number', description: 'Max orthogonal skills to return (default 3)' },
+        cwd: { type: 'string', description: 'Active workspace or subdirectory path' },
+        files: { type: 'string', description: 'Comma-separated active file paths (e.g. src/brush.wgsl,crates/lib.rs)' },
+        gemini: { type: 'boolean', description: 'Include Gemini cloud-DB virtual user:* skills' },
+        capsule: { type: 'boolean', description: 'Include section-aware workflow/gate capsules' },
+      },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'skill_router_explain',
+    description: 'Explain per-facet BM25F+ scores, synergy multipliers, and query-negation penalties for a task query.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string' },
+        topK: { type: 'number' },
+        cwd: { type: 'string' },
+        files: { type: 'string' },
+        gemini: { type: 'boolean' },
+      },
+      required: ['query'],
+    },
+  },
+];
+function handleMcpRequest(req, { idx, routeInternal }) {
+  const id = req?.id ?? null;
+  const method = req?.method;
+  if (method === 'notifications/initialized') return id === null ? null : { jsonrpc: '2.0', id, result: {} };
+  if (method === 'ping') return { jsonrpc: '2.0', id, result: {} };
+  if (method === 'initialize') {
+    return {
+      jsonrpc: '2.0',
+      id,
+      result: {
+        protocolVersion: '2024-11-05',
+        serverInfo: { name: 'auto-skill-router', version: '4.1.0' },
+        capabilities: { tools: {} },
+      },
+    };
+  }
+  if (method === 'tools/list') return { jsonrpc: '2.0', id, result: { tools: MCP_TOOLS } };
+  if (method === 'tools/call') {
+    const name = req?.params?.name;
+    const args = req?.params?.arguments ?? {};
+    if (name !== 'skill_router_route' && name !== 'skill_router_explain') {
+      return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Unknown tool: ' + String(name) } };
+    }
+    const t0 = process.hrtime.bigint();
+    const out = routeInternal(String(args.query || ''), {
+      topK: Math.max(1, Math.min(10, Number(args.topK) || 3)),
+      cwd: args.cwd ? String(args.cwd) : null,
+      files: args.files ? String(args.files) : null,
+      gemini: Boolean(args.gemini),
+      capsule: Boolean(args.capsule),
+      explain: name === 'skill_router_explain',
+    });
+    const routeUs = Number((Number(process.hrtime.bigint() - t0) / 1000).toFixed(1));
+    const payload = { ok: true, indexedSkills: idx.N, routeUs, ...out };
+    return {
+      jsonrpc: '2.0',
+      id,
+      result: {
+        content: [{ type: 'text', text: JSON.stringify(payload) }],
+        structuredContent: payload,
+      },
+    };
+  }
+  return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found: ' + String(method) } };
+}
+function runMcpServer({ loadBinaryIndex, compileVirtualCatalog, routeInternal }) {
+  const idx = loadBinaryIndex();
+  compileVirtualCatalog(idx);
+  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  rl.on('line', (line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let parsed;
+    try { parsed = JSON.parse(trimmed); }
+    catch {
+      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) + '\n');
+      return;
+    }
+    const resp = handleMcpRequest(parsed, { idx, routeInternal });
+    if (resp !== null) process.stdout.write(JSON.stringify(resp) + '\n');
+  });
+}
+module.exports = { DAEMON_SOCK, MCP_TOOLS, handleMcpRequest, runMcpServer, runStreamServer, runDaemonWorker, queryDaemon, handleDaemonCmd };

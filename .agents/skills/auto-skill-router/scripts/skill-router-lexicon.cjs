@@ -131,7 +131,7 @@ const KO_CONCEPT_MAP = (
 ).split('|').map((row) => { const idx = row.indexOf(':'); return [row.slice(0, idx), row.slice(idx + 1).split(',')]; });
 // Query-level negative intent patterns ("윤문하지 말고", "Prisma 말고", "애니메이션 빼고", "without animations")
 const QUERY_NEGATION_PATTERNS = [
-  /([가-힣A-Za-z0-9_-]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:하지\s*말(?:고|아줘|아|며)?|말고|제외하(?:고|여)?|빼고|생략하(?:고|여)?|금지(?![어칙]))(?![가-힣])/g,
+  /([가-힣A-Za-z0-9_.-]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:하지\s*말(?:고|아줘|아|며)?|말고|제외하(?:고|여)?|빼고|생략하(?:고|여)?|금지(?![어칙]))(?![가-힣])/g,
   /\b(?:without|excluding|except|exclude)\s+([a-z0-9_-]{3,22})(?:\s+(?:or|and)\s+([a-z0-9_-]{3,22}))?\b/gi,
 ];
 const NON_NEGATED_NOUNS = new Set(

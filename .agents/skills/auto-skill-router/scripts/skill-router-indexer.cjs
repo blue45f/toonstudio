@@ -65,7 +65,7 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
   function parseSkillMd(filePath, folderName) {
     let raw;
     try {
-      const fd = fs.openSync(filePath, 'r');
+      const fd = fs.openSync(filePath, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
       const buf = Buffer.allocUnsafe(16384);
       const bytes = fs.readSync(fd, buf, 0, 16384, 0);
       fs.closeSync(fd);
@@ -124,7 +124,12 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
   function scanSkillsIncremental(skillsDir, cachePath, forceFull = false) {
     let prevCache = Object.create(null);
     if (!forceFull && cachePath) {
-      try { prevCache = JSON.parse(fs.readFileSync(cachePath, 'utf8')) || Object.create(null); } catch {}
+      try {
+        const cacheStat = fs.lstatSync(cachePath);
+        if (cacheStat.isFile() && !cacheStat.isSymbolicLink() && cacheStat.nlink === 1 && (cacheStat.mode & 0o022) === 0) {
+          prevCache = JSON.parse(fs.readFileSync(cachePath, 'utf8')) || Object.create(null);
+        }
+      } catch {}
     }
     const nextCache = Object.create(null);
     const dirents = fs.readdirSync(skillsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
@@ -133,10 +138,16 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
     let parsedCount = 0;
     for (let i = 0; i < dirents.length; i += 1) {
       const d = dirents[i];
-      if (!d.name || d.name.startsWith('.') || (!d.isDirectory() && !d.isSymbolicLink())) continue;
-      const skillFile = path.join(skillsDir, d.name, 'SKILL.md');
+      if (!d.name || d.name.startsWith('.') || !d.isDirectory() || d.isSymbolicLink()) continue;
+      const skillDir = path.join(skillsDir, d.name);
+      const skillFile = path.join(skillDir, 'SKILL.md');
+      let dirStat;
       let st;
-      try { st = fs.statSync(skillFile); } catch { continue; }
+      try {
+        dirStat = fs.lstatSync(skillDir);
+        st = fs.lstatSync(skillFile);
+      } catch { continue; }
+      if (!dirStat.isDirectory() || dirStat.isSymbolicLink() || !st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || (st.mode & 0o022) !== 0) continue;
       const mtime = Math.trunc(st.mtimeMs);
       const size = st.size;
       const hit = prevCache[d.name];
@@ -155,8 +166,17 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
     }
     if (cachePath && (parsedCount > 0 || Object.keys(prevCache).length !== entries.length)) {
       try {
-        fs.mkdirSync(path.dirname(cachePath), { recursive: true });
-        fs.writeFileSync(cachePath, JSON.stringify(nextCache));
+        const directory = path.dirname(cachePath);
+        const dirStat = fs.lstatSync(directory);
+        let cacheIsSafe = true;
+        try {
+          const cacheStat = fs.lstatSync(cachePath);
+          cacheIsSafe = cacheStat.isFile() && !cacheStat.isSymbolicLink() && cacheStat.nlink === 1;
+        } catch (error) { if (error?.code !== 'ENOENT') cacheIsSafe = false; }
+        if (dirStat.isDirectory() && !dirStat.isSymbolicLink() && cacheIsSafe) {
+          fs.writeFileSync(cachePath, JSON.stringify(nextCache), { mode: 0o600 });
+          fs.chmodSync(cachePath, 0o600);
+        }
       } catch {}
     }
     return { entries, reused, parsedCount };
@@ -419,6 +439,27 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
       numTrigrams: G,
     };
   }
-  return { parseSkillMd, scanSkillsIncremental, buildBinaryAndJsonIndex };
+  function cacheIsStale(skillsDir, cachePath) {
+    let cache;
+    try { cache = JSON.parse(fs.readFileSync(cachePath, 'utf8')); }
+    catch { return true; }
+    if (!cache || typeof cache !== 'object') return true;
+    const seen = new Set();
+    let dirents;
+    try { dirents = fs.readdirSync(skillsDir, { withFileTypes: true }); }
+    catch { return true; }
+    for (const d of dirents) {
+      if (!d.name || d.name.startsWith('.') || !d.isDirectory() || d.isSymbolicLink()) continue;
+      const skillFile = path.join(skillsDir, d.name, 'SKILL.md');
+      let st;
+      try { st = fs.lstatSync(skillFile); } catch { continue; }
+      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || (st.mode & 0o022) !== 0) continue;
+      seen.add(d.name);
+      const hit = cache[d.name];
+      if (!hit || hit.m !== Math.trunc(st.mtimeMs) || hit.s !== st.size) return true;
+    }
+    return Object.keys(cache).some((id) => !seen.has(id));
+  }
+  return { parseSkillMd, scanSkillsIncremental, buildBinaryAndJsonIndex, cacheIsStale };
 }
 module.exports = { createIndexer, extractTrigrams, MAGIC_SKR, SCHEMA_CSR };

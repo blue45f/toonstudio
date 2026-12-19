@@ -6,6 +6,11 @@ const {
   QUERY_NEGATION_PATTERNS, NON_NEGATED_NOUNS, RAW_WORD_RE,
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
 const { extractTrigrams } = require(path.join(__dirname, 'skill-router-indexer.cjs'));
+const KO_CONCEPT_BY_KEY = new Map(KO_CONCEPT_MAP);
+const SORTED_KO_ANCHORS = KO_CONCEPT_MAP
+  .map((r) => r[0])
+  .filter((k) => k.length >= 2)
+  .sort((a, b) => b.length - a.length || a.localeCompare(b));
 function hash64(str) {
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b9;
@@ -38,6 +43,28 @@ function stemKorean(word) {
     if (word.length >= suf.length + 2 && word.endsWith(suf)) return word.slice(0, -suf.length);
   }
   return word;
+}
+function segmentKoreanCompound(text) {
+  if (text.length < 5 || !/^[가-힣]+$/.test(text) || KO_CONCEPT_BY_KEY.has(text)) return null;
+  const segments = [];
+  let pos = 0;
+  while (pos < text.length) {
+    let matched = null;
+    for (let i = 0; i < SORTED_KO_ANCHORS.length; i += 1) {
+      const cand = SORTED_KO_ANCHORS[i];
+      if (cand.length <= text.length - pos && text.startsWith(cand, pos)) {
+        matched = cand;
+        break;
+      }
+    }
+    if (matched) {
+      segments.push(matched);
+      pos += matched.length;
+    } else {
+      pos += 1;
+    }
+  }
+  return segments.length >= 2 ? segments : null;
 }
 function decomposeWord(rawWord) {
   const primary = [];
@@ -121,19 +148,30 @@ function expandConceptTokens(rawWord) {
   for (let j = 0; j < primary.length; j += 1) addTok(primary[j], 1.0);
   for (let j = 0; j < sub.length; j += 1) addTok(sub[j], 0.86);
   let canonicalEnHead = null;
-  for (let k = 0; k < KO_CONCEPT_MAP.length; k += 1) {
-    const [ko, enList] = KO_CONCEPT_MAP[k];
-    if (anchorLow === ko || rawLow === ko || (anchorLow.length >= 3 && ko.length >= 3 && anchorLow.includes(ko))) {
-      const specificity = anchorLow === ko ? 0.92 : 0.72;
-      if (!canonicalEnHead && enList.length > 0) {
-        const head = enList[0].split('_')[0];
-        canonicalEnHead = lightEnglishStem(head) || head;
-      }
-      for (let e = 0; e < enList.length; e += 1) {
-        const w = specificity / Math.sqrt(1 + e * 0.35);
-        addTok(enList[e], w);
-        const st = lightEnglishStem(enList[e]);
-        if (st) addTok(st, w * 0.95);
+  const exactList = KO_CONCEPT_BY_KEY.get(anchorLow) || KO_CONCEPT_BY_KEY.get(rawLow);
+  if (exactList) {
+    const head = exactList[0].split('_')[0];
+    canonicalEnHead = lightEnglishStem(head) || head;
+    for (let e = 0; e < exactList.length; e += 1) {
+      const w = 0.92 / Math.sqrt(1 + e * 0.35);
+      addTok(exactList[e], w);
+      const st = lightEnglishStem(exactList[e]);
+      if (st) addTok(st, w * 0.95);
+    }
+  } else if (/[가-힣]/.test(anchorLow) && anchorLow.length >= 3) {
+    for (let k = 0; k < KO_CONCEPT_MAP.length; k += 1) {
+      const [ko, enList] = KO_CONCEPT_MAP[k];
+      if (ko.length >= 3 && anchorLow.includes(ko)) {
+        if (!canonicalEnHead && enList.length > 0) {
+          const head = enList[0].split('_')[0];
+          canonicalEnHead = lightEnglishStem(head) || head;
+        }
+        for (let e = 0; e < enList.length; e += 1) {
+          const w = 0.72 / Math.sqrt(1 + e * 0.35);
+          addTok(enList[e], w);
+          const st = lightEnglishStem(enList[e]);
+          if (st) addTok(st, w * 0.95);
+        }
       }
     }
   }
@@ -143,30 +181,34 @@ function extractQueryNegations(query) {
   let cleanedQuery = query;
   const negTokenWeights = new Map();
   const negRoots = new Set();
+  const ingestTarget = (rawT) => {
+    const lowT = rawT.trim().toLowerCase();
+    if (!lowT || lowT.length < 2) return false;
+    const stemT = /[가-힣]/.test(lowT) ? stemKorean(lowT) : (lightEnglishStem(lowT) || lowT);
+    if (STOP_WORDS.has(lowT) || STOP_WORDS.has(stemT) || NON_NEGATED_NOUNS.has(lowT) || NON_NEGATED_NOUNS.has(stemT)) return false;
+    const expanded = expandConceptTokens(rawT.trim());
+    if (!expanded) return false;
+    negRoots.add(stemT);
+    for (const [tok, w] of expanded.tokenWeights.entries()) {
+      if (!tok.includes('_') && tok.length >= 3) {
+        if ((negTokenWeights.get(tok) || 0) < w) negTokenWeights.set(tok, w);
+        if (w >= 0.85 && /^[a-z0-9-]+$/.test(tok)) negRoots.add(tok);
+      }
+    }
+    return true;
+  };
+  // Also catch paired Korean negations like "윤문이나 번역은 하지 말고"
+  cleanedQuery = cleanedQuery.replace(
+    /([가-힣A-Za-z0-9_.-]{2,18})(?:이나|나|과|와|이랑|랑|\s+및\s+)([가-힣A-Za-z0-9_.-]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:하지\s*말(?:고|아줘|아|며)?|말고|제외하(?:고|여)?|빼고|생략하(?:고|여)?)/g,
+    (full, a, b) => ((ingestTarget(a) | ingestTarget(b)) ? ' ' : full)
+  );
   for (let p = 0; p < QUERY_NEGATION_PATTERNS.length; p += 1) {
     const rx = new RegExp(QUERY_NEGATION_PATTERNS[p].source, QUERY_NEGATION_PATTERNS[p].flags);
     cleanedQuery = cleanedQuery.replace(rx, (full, g1, g2) => {
-      const targets = [];
-      if (typeof g1 === 'string' && g1) targets.push(g1);
-      if (typeof g2 === 'string' && g2) targets.push(g2);
-      let keptAny = false;
-      for (let i = 0; i < targets.length; i += 1) {
-        const rawT = targets[i].trim();
-        const lowT = rawT.toLowerCase();
-        const stemT = /[가-힣]/.test(lowT) ? stemKorean(lowT) : (lightEnglishStem(lowT) || lowT);
-        if (STOP_WORDS.has(lowT) || STOP_WORDS.has(stemT) || NON_NEGATED_NOUNS.has(lowT) || NON_NEGATED_NOUNS.has(stemT)) continue;
-        const expanded = expandConceptTokens(rawT);
-        if (!expanded) continue;
-        keptAny = true;
-        negRoots.add(stemT);
-        for (const [tok, w] of expanded.tokenWeights.entries()) {
-          if (!tok.includes('_') && tok.length >= 3) {
-            if ((negTokenWeights.get(tok) || 0) < w) negTokenWeights.set(tok, w);
-            if (w >= 0.88 && /^[a-z0-9-]+$/.test(tok)) negRoots.add(tok);
-          }
-        }
-      }
-      return keptAny ? ' ' : full;
+      let kept = false;
+      if (typeof g1 === 'string' && g1 && ingestTarget(g1)) kept = true;
+      if (typeof g2 === 'string' && g2 && ingestTarget(g2)) kept = true;
+      return kept ? ' ' : full;
     });
   }
   return { cleanedQuery, negTokenWeights, negRoots };
@@ -175,10 +217,23 @@ function analyzeQueryFacets(query, extraContextTokens = null) {
   const normalizedQuery = query.replace(/\btam[\s,/-]+sam[\s,/-]+som\b/gi, 'tamsamsom');
   const facets = [];
   const rawMatches = normalizedQuery.match(RAW_WORD_RE) || [];
-  const seqForBigrams = [];
-  const seenPrimary = new Set();
+  const expandedInputs = [];
   for (let i = 0; i < rawMatches.length; i += 1) {
     const raw = rawMatches[i];
+    if (/[가-힣]/.test(raw)) {
+      const stemmed = stemKorean(raw);
+      const compoundSegs = segmentKoreanCompound(stemmed);
+      if (compoundSegs) {
+        for (let s = 0; s < compoundSegs.length; s += 1) expandedInputs.push(compoundSegs[s]);
+        continue;
+      }
+    }
+    expandedInputs.push(raw);
+  }
+  const seqForBigrams = [];
+  const seenPrimary = new Set();
+  for (let i = 0; i < expandedInputs.length; i += 1) {
+    const raw = expandedInputs[i];
     if (raw.toLowerCase() === 'tamsamsom') {
       if (!seenPrimary.has('tam_sam_som')) {
         seenPrimary.add('tam_sam_som');
@@ -205,7 +260,7 @@ function analyzeQueryFacets(query, extraContextTokens = null) {
     }
   }
   const seenBigrams = new Set();
-  for (let i = 0; i + 1 < seqForBigrams.length; i += 1) {
+  for (let i = 0; i + 1 < seqForBigrams.length && facets.length < 26; i += 1) {
     const a = seqForBigrams[i];
     const b = seqForBigrams[i + 1];
     const bg = a + '_' + b;
@@ -215,37 +270,36 @@ function analyzeQueryFacets(query, extraContextTokens = null) {
     }
   }
   if (extraContextTokens && extraContextTokens.length > 0) {
-    facets.push({ label: '@files', isBigram: false, isModifier: true, isContext: true, tokens: extraContextTokens });
+    facets.push({ label: '@context', isBigram: false, isModifier: true, isContext: true, tokens: extraContextTokens });
   }
-  return facets;
+  return facets.slice(0, 30);
 }
+const osaDp0 = new Uint8Array(32);
+const osaDp1 = new Uint8Array(32);
+const osaDp2 = new Uint8Array(32);
 function osaDistanceBounded(a, b, maxDist) {
   const la = a.length;
   const lb = b.length;
-  if (Math.abs(la - lb) > maxDist) return maxDist + 1;
-  const dp0 = new Uint8Array(lb + 1);
-  const dp1 = new Uint8Array(lb + 1);
-  const dp2 = new Uint8Array(lb + 1);
-  for (let j = 0; j <= lb; j += 1) dp1[j] = j;
+  if (lb > 30 || Math.abs(la - lb) > maxDist) return maxDist + 1;
+  for (let j = 0; j <= lb; j += 1) osaDp1[j] = j;
   for (let i = 1; i <= la; i += 1) {
-    dp2[0] = i;
-    let rowMin = dp2[0];
+    osaDp2[0] = i;
+    let rowMin = i;
     const ca = a.charCodeAt(i - 1);
     for (let j = 1; j <= lb; j += 1) {
       const cb = b.charCodeAt(j - 1);
       const cost = ca === cb ? 0 : 1;
-      let val = Math.min(dp1[j] + 1, dp2[j - 1] + 1, dp1[j - 1] + cost);
-      if (i > 1 && j > 1 && ca === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === cb && dp0[j - 2] + 1 < val) {
-        val = dp0[j - 2] + 1;
+      let val = Math.min(osaDp1[j] + 1, osaDp2[j - 1] + 1, osaDp1[j - 1] + cost);
+      if (i > 1 && j > 1 && ca === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === cb && osaDp0[j - 2] + 1 < val) {
+        val = osaDp0[j - 2] + 1;
       }
-      dp2[j] = val;
+      osaDp2[j] = val;
       if (val < rowMin) rowMin = val;
     }
     if (rowMin > maxDist) return maxDist + 1;
-    dp0.set(dp1);
-    dp1.set(dp2);
+    for (let j = 0; j <= lb; j += 1) { osaDp0[j] = osaDp1[j]; osaDp1[j] = osaDp2[j]; }
   }
-  return dp1[lb];
+  return osaDp1[lb];
 }
 const fuzzyHitsScratch = new Uint8Array(65536);
 const fuzzyTouchedScratch = [];
@@ -311,7 +365,7 @@ function fuzzyRecoverTerm(idx, tok) {
 }
 function readCapsuleOnDemand(filePath) {
   try {
-    const fd = fs.openSync(filePath, 'r');
+    const fd = fs.openSync(filePath, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
     const buf = Buffer.allocUnsafe(8192);
     const bytes = fs.readSync(fd, buf, 0, 8192, 0);
     fs.closeSync(fd);
@@ -349,7 +403,7 @@ function readCapsuleOnDemand(filePath) {
   } catch { return ''; }
 }
 module.exports = {
-  hash64, popcount32, lightEnglishStem, stemKorean, decomposeWord,
-  tokenizeDocumentZone, expandConceptTokens, extractQueryNegations,
+  hash64, popcount32, lightEnglishStem, stemKorean, segmentKoreanCompound,
+  decomposeWord, tokenizeDocumentZone, expandConceptTokens, extractQueryNegations,
   analyzeQueryFacets, fuzzyRecoverTerm, readCapsuleOnDemand,
 };
