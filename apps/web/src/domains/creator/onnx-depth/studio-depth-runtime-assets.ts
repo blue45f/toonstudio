@@ -1,10 +1,9 @@
 /**
  * 깊이 추정 워커 쪽 자산 로더(REA 9회차). 이 모듈은 전용 워커(`studio-depth.worker.ts`)만 import한다.
  *
- * - 런타임: `studio-onnx-runtime-assets.ts`의 전경 런타임과 같은 방식이다. `onnxruntime-web/webgpu`(JSEP 빌드)를 동적
- *   import하고, 세션을 만들 때 가져오는 JSEP wasm·mjs를 Vite `?url`(같은 출처, 빌드 해시)로 `env.wasm.wasmPaths`에
- *   고정한다. 고정하지 않으면 묶인 청크 기준 상대 경로로 찾다가 배포에서 404가 난다. WASM 실행 경로만 쓴다.
- *   그 모듈은 다른 모델 모듈 7개를 정적 import하므로 워커 번들에 끌려 들어오지 않게 여기 따로 둔다.
+ * - 런타임: 전경 런타임과 같은 공용 로더가 웹 GPU 진입점과 일치하는 Asyncify wasm·mjs를
+ *   Vite `?url`(같은 출처, 빌드 해시)로 고정한다. 깊이 워커는 기존대로 WASM 실행 경로만 쓴다.
+ *   공용 로더는 전경 모델을 import하지 않으므로 다른 모델을 워커 번들에 넣지 않는다.
  * - 모델: 같은 출처 정적 자산(`?url`)을 받아 정확한 바이트 길이를 확인한다. SHA-256은 공급자가 세션을 만들기 전에
  *   확인한다. 응답이나 바이트가 30초 동안 하나도 오지 않으면 멈춘 것으로 보고 끊는다(REA 7 말풍선 글자 읽기
  *   로더와 같은 규칙). 받은 바이트는 워커 수명 동안만 기억한다(워커를 끝내면 HTTP 캐시에서 다시 받는다).
@@ -14,6 +13,7 @@ import depthModelUrl from "../assets/depth-anything-v2-small-q4f16.onnx?url";
 import { STUDIO_DEPTH_ANYTHING_BYTE_LENGTH } from "./studio-onnx-depth-anything";
 
 import type { StudioOnnxRuntime } from "../studio-onnx-inference-provider";
+import { loadStudioOnnxWebgpuRuntime } from "../toon-silicon-runtime/studio-onnx-webgpu-runtime";
 
 /** 내려받는 동안 응답이나 바이트가 이 시간(밀리초) 동안 오지 않으면 멈춘 것으로 보고 끊는다. */
 export const STUDIO_DEPTH_MODEL_STALL_MS = 30_000;
@@ -33,19 +33,9 @@ export class StudioDepthAssetError extends Error {
 
 let runtimePromise: Promise<StudioOnnxRuntime> | null = null;
 
-async function loadRuntimeUncached(): Promise<StudioOnnxRuntime> {
-  const [ort, jsepWasm, jsepMjs] = await Promise.all([
-    import("onnxruntime-web/webgpu"),
-    import("onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url"),
-    import("onnxruntime-web/ort-wasm-simd-threaded.jsep.mjs?url"),
-  ]);
-  ort.env.wasm.wasmPaths = { wasm: jsepWasm.default, mjs: jsepMjs.default };
-  return ort;
-}
-
 /** 워커 안 ONNX Runtime(한 번만 불러오고, 실패하면 다음 호출이 다시 시도한다). */
 export function loadStudioDepthRuntime(): Promise<StudioOnnxRuntime> {
-  runtimePromise ??= loadRuntimeUncached().catch((cause: unknown) => {
+  runtimePromise ??= loadStudioOnnxWebgpuRuntime().catch((cause: unknown) => {
     runtimePromise = null;
     throw cause;
   });
