@@ -17,6 +17,7 @@ import {
   mergeRunnerShardReports, sliceRunnerShardGroups, validateRunnerShard,
   writeCheckpointFile, writeJsonAtomic,
 } from "./lib/typecheck-runner-shards.mjs";
+import { resolveFullWebNativeCommand } from "./lib/typecheck-native-command.mjs";
 import { parseArguments as parseBaseArguments, perWorkerFreeForAdaptive } from "./lib/typecheck-shards-args.mjs";
 import {
   assertCompleteCoverage, computeTypecheckShardsCacheKey, diagnosticKey, extractReusableCheckpoint,
@@ -544,15 +545,8 @@ export async function main(args = process.argv.slice(2)) {
   const scratch = mkdtempSync(resolve(tmpdir(), "toonstudio-typecheck-shards-"));
   let pool = null;
   try {
-    let tsgoExecutable = null;
-    if (options.engine === "tsgo") {
-      if (options.list || options.runnerShard) {
-        throw new Error("--engine=tsgo는 --runner-shard 및 --list를 지원하지 않습니다.");
-      }
-      tsgoExecutable = resolveTsgoExecutable();
-      if (!tsgoExecutable) {
-        throw new Error("tsgo 실행 파일을 찾을 수 없습니다. PATH 또는 node_modules/.bin/tsgo를 확인하세요.");
-      }
+    if (options.engine === "tsgo" && (options.list || options.runnerShard)) {
+      throw new Error("--engine=tsgo는 --runner-shard 및 --list를 지원하지 않습니다.");
     }
     let effectiveProject = options.project;
     let scope = options.runnerShard ? "runner-shard" : "full";
@@ -592,7 +586,7 @@ export async function main(args = process.argv.slice(2)) {
     if (options.engine === "tsgo") {
       const tsgoReport = runTsgoTypecheck(
         { project: effectiveProject, scope },
-        { executable: tsgoExecutable, cwd: dirname(options.project) },
+        { ...resolveFullWebNativeCommand({ scope, project: effectiveProject }), cwd: dirname(options.project) },
       );
       writeJsonAtomic(options.report, tsgoReport);
       const passed = tsgoReport.complete === true && tsgoReport.diagnostics.length === 0;
