@@ -322,6 +322,7 @@ export function PlotrSpatialBoardView({
     node: SpatialBoardNode,
     zoom: number,
   ) => {
+    if (event.pointerType === "touch" && !(event.target instanceof Element && event.target.closest("[data-spatial-drag-handle]"))) return;
     dragNodeRef.current = {
       pointerId: event.pointerId,
       nodeId: node.id,
@@ -691,7 +692,7 @@ export function PlotrSpatialBoardView({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => handleClickNode(node)}
-                    className="min-h-11 w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="min-h-11 w-full pr-11 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-xs font-semibold text-accent">
@@ -711,6 +712,13 @@ export function PlotrSpatialBoardView({
                     <h4 className="mt-1 text-xs font-bold text-fg">{node.titleKo}</h4>
                     <p className="mt-1 line-clamp-2 text-xs text-fg-2">{node.bodyKo}</p>
                   </button>
+                  <span
+                    aria-hidden="true"
+                    data-spatial-drag-handle="true"
+                    className="absolute right-0.5 top-0.5 grid size-11 touch-none cursor-grab place-items-center text-fg-2 active:cursor-grabbing"
+                  >
+                    <Move size={16} />
+                  </span>
                   {node.kind === "sub-board" && node.targetSubBoardId ? (
                     <button
                       type="button"
