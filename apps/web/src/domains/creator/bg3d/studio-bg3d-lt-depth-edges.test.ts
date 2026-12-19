@@ -47,6 +47,19 @@ describe("extractStudioBg3dLtDepthEdges", () => {
     expect(response.every((value) => value === 0)).toBe(true);
   });
 
+  it.each([20, 1000, 100000])("scales orthographic slopes and near-plane steps consistently (far %s)", (farMeters) => {
+    const width = 9;
+    const height = 7;
+    const depthProjection = { kind: "orthographic" as const, nearMeters: 0, farMeters };
+    const input = { width, height, depthProjection, includeCreases: true };
+    const ramp = depthImage(width, height, (x, y) => (x + y) / farMeters);
+    expect(extractStudioBg3dLtDepthEdges({ ...input, depth: ramp }).some(Boolean)).toBe(false);
+    const step = depthImage(width, height, (x) => x < 4 ? 0 : 1 / farMeters);
+    const edges = extractStudioBg3dLtDepthEdges({ ...input, depth: step });
+    expect(edges[3 * width + 3]).toBe(255);
+    expect(edges[3 * width + 4]).toBe(0);
+  });
+
   it("compensates compressed far-device-depth steps while remaining bounded", () => {
     const width = 7;
     const height = 5;

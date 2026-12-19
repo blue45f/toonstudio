@@ -31,8 +31,10 @@ import {
   studioBg3dLtInteriorLineFactor,
 } from "./studio-bg3d-lt-line-suppression";
 import {
+  alphaWeightedBoxBlur,
   boxBlur,
   byteAt,
+  hasLtTransparency,
   clamp01,
   clampedIndex,
   smoothResponse,
@@ -132,7 +134,8 @@ interface MainLineResult {
 function renderMainLine(
   input: StudioBg3dLtLineInput,
   luminance: Float32Array,
-  line: StudioBg3dLineOutputSettings
+  line: StudioBg3dLineOutputSettings,
+  masked: boolean
 ): MainLineResult {
   const { width, height, pixelCount } = input;
   const widthScale = studioBg3dLtWidthScale(line, input.window?.fullHeight ?? height);
@@ -141,7 +144,8 @@ function renderMainLine(
     ? interpolateStudioBg3dDistance(distanceWidth.nearPx, distanceWidth.farPx, studioBg3dLtPixelMeters(input, index), distanceWidth.referenceMeters)
     : line.widthPx);
   const smoothingRadius = Math.round(line.smoothing * 2);
-  const edgeField = boxBlur(luminance, width, height, smoothingRadius);
+  const edgeField = masked ? alphaWeightedBoxBlur(luminance, input.rgba, width, height, smoothingRadius)
+    : boxBlur(luminance, width, height, smoothingRadius);
   const maximumDimension = Math.max(input.window?.fullWidth ?? width, input.window?.fullHeight ?? height);
   const scaleFactor = line.scaleAwareAccuracy
     ? Math.min(1.35, Math.max(0.65, Math.sqrt(640 / maximumDimension)))
@@ -153,7 +157,8 @@ function renderMainLine(
   const suppression = resolveStudioBg3dInteriorSuppression(line);
   // 깊이는 선 설정이 요구할 때만 쓴다. 깊이 패스만 함께 내보내려고 들어온 깊이가 주선을 바꾸면 안 된다.
   const depth = input.depth && studioBg3dLineNeedsDepth(line) ? input.depth : undefined;
-  const depthChannels = depth ? extractStudioBg3dLtDepthEdgeChannels({ width, height, depth }) : null;
+  const projection = input.depthProjection ? { depthProjection: input.depthProjection } : {};
+  const depthChannels = depth ? extractStudioBg3dLtDepthEdgeChannels({ width, height, depth, ...projection }) : null;
   const includeCreases = line.depthEnabled && !line.depthOutlineOnly && !input.normalRgba;
 
   const ridgeField = extractStudioBg3dLtRidgeField({
@@ -162,6 +167,7 @@ function renderMainLine(
     field: edgeField,
     rgba: input.rgba,
     floor: threshold,
+    ignoreTransparentNeighbors: masked && smoothingRadius === 0,
   });
   let occlusion: MainLineResult["occlusion"] = null;
   if (line.hiddenLineRemoval && depth && depthChannels) {
@@ -185,6 +191,7 @@ function renderMainLine(
           height,
           normalRgba: input.normalRgba,
           depth: input.depth,
+          ...projection,
           creaseAngleDegrees: line.creaseAngleDegrees,
         })
       : null;
@@ -297,10 +304,15 @@ function renderTextureLine(
   input: StudioBg3dLtLineInput,
   luminance: Float32Array,
   main: MainLineResult,
-  line: StudioBg3dLineOutputSettings
+  line: StudioBg3dLineOutputSettings,
+  masked: boolean
 ): Uint8ClampedArray {
   const { width, height, pixelCount } = input;
-  const localAverage = boxBlur(luminance, width, height, line.smoothing > 0.66 ? 2 : 1);
+  const radius = line.smoothing > 0.66 ? 2 : 1;
+  const localAverage = masked ? alphaWeightedBoxBlur(luminance, input.rgba, width, height, radius)
+    : boxBlur(luminance, width, height, radius);
+  const neighbor = (index: number, center: number): number =>
+    masked && input.rgba[index * 4 + 3] === 0 ? center : luminance[index]!;
   const suppression = resolveStudioBg3dInteriorSuppression(line);
   // 재질선은 정의상 물체 안쪽 선이다. 윤곽 근접도 예외 없이(근접도 0) 억제 강도만큼 줄인다.
   const interiorFactor = suppression.active ? studioBg3dLtInteriorLineFactor(0, suppression.strength) : 1;
@@ -323,10 +335,10 @@ function renderTextureLine(
       const residual = Math.abs(center - localAverage[index]!) * 3;
       const laplacian = Math.abs(
         center * 4 -
-          luminance[clampedIndex(x - 1, y, width, height)]! -
-          luminance[clampedIndex(x + 1, y, width, height)]! -
-          luminance[clampedIndex(x, y - 1, width, height)]! -
-          luminance[clampedIndex(x, y + 1, width, height)]!
+          neighbor(clampedIndex(x - 1, y, width, height), center) -
+          neighbor(clampedIndex(x + 1, y, width, height), center) -
+          neighbor(clampedIndex(x, y - 1, width, height), center) -
+          neighbor(clampedIndex(x, y + 1, width, height), center)
       );
       const highFrequency = clamp01(Math.max(residual, laplacian * 0.5));
       const separationFactor = 1 - (separation[index]! / 255) * 0.85;
@@ -353,12 +365,13 @@ function renderTextureLine(
 export function renderStudioBg3dLtLineResponses(
   input: StudioBg3dLtLineInput,
   luminance: Float32Array,
-  line: StudioBg3dLineOutputSettings
+  line: StudioBg3dLineOutputSettings,
+  masked = hasLtTransparency(input.rgba)
 ): StudioBg3dLtLineResponses {
-  const main = renderMainLine(input, luminance, line);
+  const main = renderMainLine(input, luminance, line, masked);
   const texture =
     line.textureLineEnabled && line.textureLineStrength > 0
-      ? renderTextureLine(input, luminance, main, line)
+      ? renderTextureLine(input, luminance, main, line, masked)
       : null;
   return { main: main.response, texture };
 }

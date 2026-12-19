@@ -81,6 +81,29 @@ describe("실제 카메라 깊이와 거리별 외곽선", () => {
     expect([0, 10, 20, 100].map((meters) => interpolateStudioBg3dDistance(4, 1, meters, 20))).toEqual([4, 2.5, 1, 1]);
   });
 
+  it.each(["orthographic", "perspective"] as const)("%s: far와 무관하게 5m/10m 단차의 앞면에만 한 줄을 그린다", (kind) => {
+    const width = 41;
+    const height = 21;
+    const rgba = new Uint8Array(width * height * 4).fill(255);
+    const settings = lineSettings();
+    const line = { ...settings.line, depthEnabled: true, depthStrength: 1, depthOutlineOnly: true,
+      hiddenLineRemoval: true, exteriorOutlineStrength: 0, distanceWidth: null };
+    for (const far of [20, 1000]) {
+      const camera = kind === "orthographic" ? new OrthographicCamera(-1, 1, 1, -1, 0.1, far)
+        : new PerspectiveCamera(50, 1, 0.1, far);
+      const depthProjection = snapshotStudioBg3dDepthProjection(camera);
+      if (!depthProjection) throw new Error("깊이 카메라 정보 없음");
+      const device = (z: number) => (new Vector3(0, 0, -z).project(camera).z + 1) / 2;
+      const front = device(5);
+      const back = device(10);
+      const depth = Float32Array.from({ length: width * height }, (_, i) => i % width < 20 ? front : back);
+      const result = renderStudioBg3dLtLayers({ width, height, rgba, depth, depthProjection }, { ...settings, line });
+      const data = pixels(result, "main-line");
+      expect(data[(10 * width + 19) * 4 + 3]).toBe(255);
+      expect(rowMass(data, width, 10, 0, width)).toBe(1);
+    }
+  });
+
   it("전경 외곽선은 가까울수록 굵고 내부 명암선의 픽셀 폭은 바꾸지 않는다", () => {
     const settings = lineSettings();
     const near = pixels(renderStudioBg3dLtLayers(surface(1), settings), "main-line");
@@ -140,8 +163,30 @@ describe("실제 카메라 깊이와 거리별 외곽선", () => {
     expect(a).toEqual(b);
   });
 
-  it("화면 기준 폭에서 빈 질감선을 예전 WASM의 고정 폭 결과로 교체하지 않는다", () => {
+  it("직교·투명 입력은 해당 정보를 받지 않는 WASM 선화로 대체하지 않는다", () => {
+    const gbuffer = vi.spyOn(accelerators, "tryWasmExtractLtLineartFromGbuffer").mockReturnValue(null);
+    const hairline = vi.spyOn(accelerators, "tryWasmHairlineDarkRidgeBinarizeU8").mockReturnValue(null);
+    const settings = lineSettings();
+    const options = { ...settings, useWasmAcceleratedPasses: true, line: { ...settings.line,
+      distanceWidth: null, depthEnabled: true, textureLineEnabled: true, textureLineStrength: 1 } };
     const source = surface(10, true);
+    const normalRgba = new Uint8Array(source.rgba.length).fill(255);
+    renderStudioBg3dLtLayers({ ...source, normalRgba }, options);
+    const perspective = { ...source, normalRgba,
+      depthProjection: { kind: "perspective" as const, nearMeters: 0.1, farMeters: 100 } };
+    const rgba = perspective.rgba.slice();
+    rgba[3] = 0;
+    renderStudioBg3dLtLayers({ ...perspective, rgba }, options);
+    expect(gbuffer).not.toHaveBeenCalled();
+    expect(hairline).not.toHaveBeenCalled();
+    renderStudioBg3dLtLayers(perspective, options);
+    expect(gbuffer).toHaveBeenCalledTimes(1);
+    expect(hairline).toHaveBeenCalledTimes(1);
+  });
+
+  it("화면 기준 폭에서 빈 질감선을 예전 WASM의 고정 폭 결과로 교체하지 않는다", () => {
+    const source = { ...surface(10, true),
+      depthProjection: { kind: "perspective" as const, nearMeters: 0.1, farMeters: 100 } };
     const hairline = vi.spyOn(accelerators, "tryWasmHairlineDarkRidgeBinarizeU8")
       .mockReturnValue(new Uint8Array(source.width * source.height).fill(1));
     const settings = lineSettings();
