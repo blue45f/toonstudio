@@ -76,6 +76,7 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_kuwahara_ink_smooth_rgba",
   "wasm_rgba_to_cmyk_gcr_u8",
   "wasm_halftone_rot_screen_u8",
+  "wasm_fast_km16_mix_batch_f64",
 ]);
 
 const MAX_WASM_BYTE_LENGTH = 160 * 1024;

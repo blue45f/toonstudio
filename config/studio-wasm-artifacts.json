@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "67a87744461d32a1abf2bcb865b1550d53478ddb52838fb6b0cd16617c674a0a",
+    "sha256": "0aa871c60aaed604b4287392f187b2e10caf84aa8811ee28278d254a75ea63b2",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -50,8 +50,8 @@
       },
       {
         "path": "crates/studio-wasm64-fast-kernels/src",
-        "files": 35,
-        "sha256": "1295aff5c0b96b87c5c2f8759a8417afbb9f2d0e69a7b396efed8105a6d9c765"
+        "files": 37,
+        "sha256": "b050fe2d87a1b134444fe09d47c8313299206b24539b02cf57f31f99ca592f2a"
       },
       {
         "path": "crates/vendor/velato",
@@ -106,7 +106,7 @@
       {
         "path": "scripts/build-wasm64-fast-kernels.mjs",
         "files": 1,
-        "sha256": "ded500074c6a9ad67dbe045ca6f06c565041ae9a292df7e133a1a2eba287398e"
+        "sha256": "ed22d63ac30013b1e5ed1c49a4a83cd07ab0f70c16b0fc77e3c6d3b6233bf4d9"
       },
       {
         "path": "scripts/build-wasm64-memory64.mjs",
@@ -161,14 +161,14 @@
     {
       "path": "apps/web/public/wasm/studio-wasm64-fast-kernels.wasm",
       "assetName": "studio-wasm64-fast-kernels.wasm",
-      "sha256": "e70d2f6e91a2b1c3007807b5b8597cf63c584a316a6df6cdfad2e1e4f07bbeed",
-      "byteLength": 132446
+      "sha256": "6c1e9d3e724a89891fdefe94f68858e8b5b35eb86c2a8807c138a6ead87a0d52",
+      "byteLength": 142941
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm",
       "assetName": "studio-wasm64-fast-kernels-memory64.wasm",
-      "sha256": "ba2cd9c4a060750adf1bd45fb9494ad59277fa40b1bc0c6d50fdfef4ea4e5ae9",
-      "byteLength": 137353
+      "sha256": "e52e68fa536696ebdd21c7f5db180e3cd789161ad44e0ba6efd9158bc0812263",
+      "byteLength": 148077
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-drawing-core.wasm",

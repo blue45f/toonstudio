@@ -274,7 +274,11 @@ describe("drawing hot-path WASM accelerators", () => {
     expect(jsMs).toBeGreaterThan(0);
   });
 
-  it("matches TypeScript 16-band Kubelka-Munk pigment mixing", () => {
+  it.each([32, 64] as const)("matches TypeScript 16-band Kubelka-Munk pigment mixing on wasm%d", async (bits) => {
+    const wasmRuntime = bits === 32 ? runtime : await createFastKernelsExtFromBytes(
+      new Uint8Array(readFileSync(FAST32_PATH.replace(/\.wasm$/u, "-memory64.wasm"))),
+      { expectMemory64: true },
+    );
     const samples = [
       [24, 92, 224, 244, 214, 34, 0.5],
       [12, 18, 40, 220, 40, 36, 0.25],
@@ -287,7 +291,7 @@ describe("drawing hot-path WASM accelerators", () => {
       setCachedFastKernelsExtRuntimeSlot(null);
       const js: [number, number, number] = [0, 0, 0];
       mixPigmentsKubelkaMunkFast(r1, g1, b1, r2, g2, b2, ratio, js);
-      setCachedFastKernelsExtRuntimeSlot(runtime);
+      setCachedFastKernelsExtRuntimeSlot(wasmRuntime);
       const wasm = tryWasmKm16PigmentMix(r1, g1, b1, r2, g2, b2, ratio);
       expect(wasm).not.toBeNull();
       expect(wasm).toEqual(js);
@@ -295,7 +299,7 @@ describe("drawing hot-path WASM accelerators", () => {
     const inputs = new Float64Array(samples.length * 7);
     const batched = new Float64Array(samples.length * 3);
     samples.forEach((sample, index) => { inputs.set(sample, index * 7); });
-    setCachedFastKernelsExtRuntimeSlot(runtime);
+    setCachedFastKernelsExtRuntimeSlot(wasmRuntime);
     mixPigmentsKubelkaMunkFastBatch(inputs, batched);
     samples.forEach((sample, index) => {
       const js: [number, number, number] = [0, 0, 0];
