@@ -149,9 +149,9 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/studio-assisted-production/playwright.json
         run: |
           set -euo pipefail
-          # Keep eight runners, but split the measured 26m AI drawing step:
-          # desktop on 1, mobile lineart on 2, mobile shadow/no-op on 7.
-          # The aggregate verifier still requires each unique case exactly once.
+          # 러너 8개는 유지하고, 실측 26분 AI 선화 단계를 나눈다.
+          # 데스크톱은 1, 모바일 선화는 2, 모바일 그림자·미적용은 7에서 실행한다.
+          # 집계 검증은 각 고유 사례가 정확히 한 번씩만 나왔는지 그대로 확인한다.
           SHARD_FILTER=()
           case "${{ matrix.shard }}" in
             1)
