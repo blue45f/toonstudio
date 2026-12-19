@@ -7,3 +7,33 @@ packages/studio-brush-platform/src/ink-*/LICENSE-* whitespace=-blank-at-eol,-bla
 
 # Whisper 모델 JSON은 실행 중 SHA-256으로 검증하므로 줄끝을 바꾸지 않고 바이트 그대로 둔다.
 apps/web/src/domains/creator/assets/whisper-base-*.json -text
+
+# Studio WASM matches source digests against raw checkout bytes, including vendored inputs.
+# Disable line-ending conversion only for the provenance roots below.
+/crates/Cargo.lock -text
+/crates/Cargo.toml -text
+/crates/studio-engine-vello/Cargo.lock -text
+/crates/studio-engine-vello/Cargo.toml -text
+/crates/studio-engine-vello/src/** -text
+/crates/studio-wasm64-drawing-core/Cargo.toml -text
+/crates/studio-wasm64-drawing-core/src/** -text
+/crates/studio-wasm64-fast-kernels/Cargo.toml -text
+/crates/studio-wasm64-fast-kernels/src/** -text
+/crates/vendor/velato/** -text
+/crates/vendor/vello-hybrid/** -text
+/crates/vendor/vello-svg/** -text
+/crates/vendor/wgpu-toon/** -text
+/packages/studio-hokusai-wasm/Cargo.lock -text
+/packages/studio-hokusai-wasm/Cargo.toml -text
+/packages/studio-hokusai-wasm/src/** -text
+/scripts/build-vello-artifacts.mjs -text
+/scripts/build-wasm64-drawing-core.mjs -text
+/scripts/build-wasm64-extended-suite.mjs -text
+/scripts/build-wasm64-fast-kernels.mjs -text
+/scripts/build-wasm64-memory64.mjs -text
+/scripts/lib/wasm64-extended-suite-smoke.mjs -text
+/scripts/lib/wasm64-memory64-abi-adapter.mjs -text
+/scripts/lib/wasm64-slicer-audio-color-smoke.mjs -text
+/scripts/studio-hokusai-wasm-release-contract.mjs -text
+/scripts/vello-artifact-contract.mjs -text
+/scripts/verify-studio-hokusai-wasm.mjs -text
