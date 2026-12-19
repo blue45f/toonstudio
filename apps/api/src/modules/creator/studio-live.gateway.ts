@@ -1,5 +1,14 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
 import { StudioLiveAcousticBinding, verifyLocalStudioAcousticBinding } from "./studio-live-acoustic-binding";
+import { CreatorCollaborationRepository } from "./creator-collaboration.repository";
+import { ProductionCollaborationService } from "../production-collaboration/production-collaboration.service";
+import {
+  joinStudioProjectSpace,
+  leaveStudioProjectSpace,
+  relayStudioProjectSpacePeer,
+  type StudioProjectSpaceLiveHost,
+  type StudioProjectSpaceLiveSession,
+} from "./studio-project-space-live-gateway";
 import {
   Ack,
   ConnectedSocket,
@@ -237,6 +246,7 @@ export class StudioLiveGateway
   >();
   private readonly voiceMembershipBySocket = new Map<string, StudioLiveVoiceMemberInternal>();
   private readonly studioLiveOpRooms: StudioLiveOpRoomRegistry;
+  private readonly projectSpaceSessions = new Map<string, StudioProjectSpaceLiveSession>();
   /** 발신자(work+actor)별 제출 직렬화 체인 — op 채널 FIFO 강제 (계약 요구 2). */
   private readonly opSubmitTailBySender = new Map<string, Promise<void>>();
   private readonly deliveredInterServerVoiceSignals = new Map<string, number>();
@@ -266,7 +276,11 @@ export class StudioLiveGateway
     @Inject(StudioLiveAcousticBinding)
     private readonly acousticBinding: StudioLiveAcousticBinding = new StudioLiveAcousticBinding(),
     @Inject(STUDIO_LIVE_OP_REPOSITORY)
-    private readonly studioLiveOpLogStore: StudioLiveOpLogStore
+    private readonly studioLiveOpLogStore: StudioLiveOpLogStore,
+    @Inject(ProductionCollaborationService)
+    private readonly productionProjects: ProductionCollaborationService,
+    @Inject(CreatorCollaborationRepository)
+    private readonly creatorCollaboration: CreatorCollaborationRepository,
   ) {
     this.studioLiveOpRooms = new StudioLiveOpRoomRegistry(this.studioLiveOpLogStore);
   }
@@ -386,10 +400,40 @@ export class StudioLiveGateway
     this.participantAuthorizationRechecks.delete(client.id);
     this.deleteCandidateRelayAuthorizationsForSocket(client.id);
     this.removeParticipant(client.id, "disconnect");
+    void leaveStudioProjectSpace(this.projectSpaceHost(), client);
     this.clearSocketIdentityClaims(client);
     // Only the connection slot is released. The identity's rate-limit buckets deliberately survive
     // the socket so reconnecting cannot buy a fresh budget.
     this.releaseUserConnection(client.id);
+  }
+
+  @SubscribeMessage("studio:project-space:join")
+  async joinProjectSpace(
+    @ConnectedSocket() client: StudioLiveSocket,
+    @MessageBody() body: unknown,
+    @Ack() ack?: StudioLiveAckCallback<{ joined: true; projectId: string }>,
+  ) {
+    const joined = await joinStudioProjectSpace(this.projectSpaceHost(), client, body);
+    return reply(ack, joined ? { ok: true, data: joined } : failure("forbidden", "프로젝트 공간에 참가할 수 없어요."));
+  }
+
+  @SubscribeMessage("studio:project-space:peer")
+  relayProjectSpacePeer(
+    @ConnectedSocket() client: StudioLiveSocket,
+    @MessageBody() body: unknown,
+    @Ack() ack?: StudioLiveAckCallback<{ accepted: true }>,
+  ) {
+    const accepted = relayStudioProjectSpacePeer(this.projectSpaceHost(), client, body);
+    return reply(ack, accepted ? { ok: true, data: { accepted: true } } : failure("forbidden", "프로젝트 공간 상태를 보낼 수 없어요."));
+  }
+
+  @SubscribeMessage("studio:project-space:leave")
+  async leaveProjectSpace(
+    @ConnectedSocket() client: StudioLiveSocket,
+    @Ack() ack?: StudioLiveAckCallback<{ left: true }>,
+  ) {
+    await leaveStudioProjectSpace(this.projectSpaceHost(), client);
+    return reply(ack, { ok: true, data: { left: true } });
   }
 
   @SubscribeMessage("studio:join")
@@ -626,6 +670,17 @@ export class StudioLiveGateway
     @Ack() ack?: StudioLiveAckCallback<{ delivered: true; relayId: string }>
   ) {
     return this.boundHandler(studioLiveVoiceHandlers.relayDirect, client, body, ack);
+  }
+
+  private projectSpaceHost(): StudioProjectSpaceLiveHost {
+    return {
+      sessions: this.projectSpaceSessions,
+      projects: this.productionProjects,
+      collaboration: this.creatorCollaboration,
+      locks: this.studioLiveLockRepository,
+      principal: (client) => this.socketAuthentication.principal(client),
+      revalidate: (client) => this.socketAuthentication.revalidate(client),
+    };
   }
 
   private boundHandler<TArgs extends unknown[], TResult>(

@@ -40,3 +40,6 @@
 .studio-vspace-art-style-picker .studio-vspace-art-style-grid>button[aria-pressed=true]{border-color:var(--color-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--color-accent) 30%,transparent)}
 @media(max-width:520px){.studio-vspace-art-style-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.studio-vspace-art-style-picker .studio-vspace-art-style-grid>button>:is(img,svg){transition:none}}
+
+.studio-project-space-live{position:fixed;right:12px;bottom:12px;z-index:4;margin:0;max-width:min(280px,calc(100vw - 24px));padding:8px 12px;border:1px solid var(--color-line);border-radius:12px;background:var(--color-card);color:var(--color-fg);font-size:13px;font-weight:700;line-height:1.4;word-break:keep-all}
+@media(forced-colors:active){.studio-project-space-live{border:2px solid ButtonText}}
