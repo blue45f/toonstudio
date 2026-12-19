@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import { DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE } from "./studio-bg3d-scene-document-types";
 import {
@@ -11,7 +12,44 @@ import {
 import { StudioBg3dArchitecturalModelingPanel } from "./StudioBg3dArchitecturalModelingPanel";
 
 describe("StudioBg3dArchitecturalModelingPanel", () => {
-  afterEach(cleanup);
+  const initialLanguage = useI18n.getState().lang;
+  afterEach(() => {
+    cleanup();
+    useI18n.setState({ lang: initialLanguage });
+  });
+
+  it("상세 예제가 있는 건축 요소만 고정 GLB 링크를 표시하고 치수 편집과 분리한다", () => {
+    render(<StudioBg3dArchitecturalModelingPanel />);
+    expect(screen.queryByRole("link")).toBeNull();
+    for (const [kind, label, file] of [
+      ["door-arch", "아치형 정문", "stone-portal.glb"],
+      ["window-bay", "돌출 베이 윈도우", "bay-window.glb"],
+      ["staircase-l-landing", "L자형 참 계단", "landing-stair.glb"],
+    ]) {
+      fireEvent.click(screen.getByTestId(`spatial-modeler-arch-kind-${kind}`));
+      const link = screen.getByRole("link", {
+        name: `${label} 예제 GLB 다운로드`, description: /고정된 상세 예제 파일.*현재 편집한 값은 반영되지 않아요/,
+      });
+      expect(link.getAttribute("href")).toBe(`/assets/3d/studio-presets/${file}`);
+      expect(link.hasAttribute("download")).toBe(true);
+      link.focus();
+      expect(document.activeElement).toBe(link);
+    }
+    fireEvent.change(screen.getByLabelText("가로 (m)"), { target: { value: "7" } });
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/assets/3d/studio-presets/landing-stair.glb");
+    fireEvent.click(screen.getByTestId("spatial-modeler-arch-kind-roof-gable"));
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("영어에서도 빠른 프리셋 선택 시 고정 예제임을 알린다", () => {
+    useI18n.setState({ lang: "en" });
+    render(<StudioBg3dArchitecturalModelingPanel />);
+    fireEvent.click(screen.getByTestId("spatial-modeler-arch-preset-grand-arch"));
+    const link = screen.getByRole("link", {
+      name: "Download Arched entrance sample (GLB)", description: /fixed, detailed sample file.*does not include your edits/,
+    });
+    expect(link.getAttribute("href")).toBe("/assets/3d/studio-presets/stone-portal.glb");
+  });
 
   it("아치돌과 창의 설정은 따로 유지하고 변경한 모양을 장면에 전달한다", () => {
     const insert = vi.fn((_primitives: readonly BgPrimitive[], _label: string) => true);
