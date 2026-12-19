@@ -1,9 +1,10 @@
 /**
- * 컷 스트립 직결 1클릭 선화 자동 채색 및 영역 마스킹 부분 편집(인페인팅 · 전경/배경 분리 · 좌우 반전) 엔진.
+ * 컷 스트립 직결 1클릭 실픽셀 선화 자동 채색(Trapped-Ball 영역 분할) 및
+ * 영역 마스킹 부분 편집(사각 마퀴 · 자유 올가미 인페인팅 · OKLab 전경/배경 분리 · 클로즈업 확대 · 좌우 반전 · 이전 원본 복원) 엔진.
  *
- * - 별도 파일 재업로드 없이 선택 컷의 손그림(`contiSketchDataUrl`) 또는 현재 이미지를 바로 채색·편집해
- *   해당 컷의 `generatedImage`(`origin: "rendered"`)로 되돌리고 직전 원본은 `sourceImages`에 보존한다.
- * - 마퀴(사각 영역) 인페인팅 시 선택 영역 바깥 픽셀은 1바이트도 변형하지 않고 그대로 유지한다.
+ * - 컷에 이미 실제 PNG(`contiSketchDataUrl` 또는 `generatedImage.dataUrl`)가 있으면
+ *   동기 PNG 디코더로 실제 RGBA 픽셀을 복원해 그 위에서 직접 채색·편집하고, 이미지가 없을 때만 기본 구도 버퍼를 합성한다.
+ * - 마퀴·올가미 인페인팅 시 선택 마스크 바깥 픽셀은 단 1바이트도 변형하지 않고 100% 보존한다.
  */
 import {
   PLOTR_LIGHTING_MOOD_PRESETS,
@@ -15,12 +16,22 @@ import {
   encodeRgbaPixelsToPngDataUrl,
   parseOklchToSrgbBytes,
 } from "./story-local-conti-rasterizer";
+import {
+  buildPolygonMaskAlpha,
+  colorizeRgbaLineartRegions,
+  cropAndUpscaleRgbaRegion,
+  segmentForegroundMaskOklab,
+  type NormalizedPoint2D,
+} from "./story-cut-pixel-kernels";
+import { decodePngDataUrlToRgba } from "./story-png-rgba-decoder";
 import type {
   PlotrConsistencyAsset,
   PlotrCutCard,
   PlotrDocumentState,
   StoryCutImage,
 } from "./story-beat-types";
+
+export type { NormalizedPoint2D };
 
 export interface NormalizedRegionRect {
   readonly x: number;
@@ -34,6 +45,7 @@ export type CutCanvasOperationKind =
   | "inpaint-region"
   | "remove-bg"
   | "keep-bg-only"
+  | "closeup-crop"
   | "flip-h";
 
 export interface RawRgbaBuffer {
@@ -50,9 +62,6 @@ export function clampRegionRect(rect: NormalizedRegionRect): NormalizedRegionRec
   return Object.freeze({ x, y, width, height });
 }
 
-/**
- * 컷의 구도·조명·소재 팔레트에서 결정론적 선화 + 영역 RGBA 버퍼(96x128 기본)를 생성한다.
- */
 export function buildSyntheticCutRgbaBuffer(
   doc: PlotrDocumentState,
   cut: PlotrCutCard,
@@ -78,7 +87,7 @@ export function buildSyntheticCutRgbaBuffer(
     primaryChar?.characterBible?.palette.outfitOklch ?? mood.accentOklch,
   );
   const skin = { r: 235, g: 214, b: 198 };
-  const ink = { r: 26, g: 30, b: 42 };
+  const ink = { r: 24, g: 28, b: 40 };
 
   const horizonY = Math.round(h * 0.68);
   const cx = cut.cameraSide === "left" ? w * 0.38 : cut.cameraSide === "right" ? w * 0.62 : w * 0.5;
@@ -100,15 +109,16 @@ export function buildSyntheticCutRgbaBuffer(
       const distHead = Math.hypot(dx, dy);
       const inHead = distHead <= headR;
       const onHeadInk = Math.abs(distHead - headR) <= 1.35;
+      const onHairSplit = inHead && Math.abs(dy + headR * 0.15) <= 0.9;
       const inHairCap = inHead && dy < -headR * 0.15;
       const inTorso = y >= headY + headR * 0.8 && y <= h * 0.95 && Math.abs(dx) <= torsoHalfW;
       const onTorsoInk =
         y >= headY + headR * 0.8 &&
         y <= h * 0.95 &&
-        Math.abs(Math.abs(dx) - torsoHalfW) <= 1.35;
+        (Math.abs(Math.abs(dx) - torsoHalfW) <= 1.35 || Math.abs(y - h * 0.95) <= 1.1);
       const onHorizonInk = Math.abs(y - horizonY) <= 0.9 && !inHead && !inTorso;
 
-      if (onHeadInk || onTorsoInk || onHorizonInk) {
+      if (onHeadInk || onHairSplit || onTorsoInk || onHorizonInk) {
         pixels[idx] = ink.r;
         pixels[idx + 1] = ink.g;
         pixels[idx + 2] = ink.b;
@@ -150,8 +160,31 @@ function retainPreviousCutImage(cut: PlotrCutCard): readonly StoryCutImage[] | u
   return [...(cut.sourceImages ?? []), cut.generatedImage].slice(-199);
 }
 
+/** `sourceImages` 히스토리에서 직전 이미지를 복원한다. */
+export function restorePreviousCutImage(doc: PlotrDocumentState, cutId: string): PlotrDocumentState {
+  const target = doc.cuts.find((c) => c.id === cutId);
+  const stack = target?.sourceImages;
+  if (!target || !stack || stack.length === 0) return doc;
+  const previous = stack[stack.length - 1]!;
+  const rest = stack.slice(0, -1);
+  return {
+    ...doc,
+    cuts: doc.cuts.map((c) =>
+      c.id === cutId
+        ? {
+            ...c,
+            generatedImage: previous,
+            renderReady: true,
+            sourceImages: rest,
+          }
+        : c,
+    ),
+  };
+}
+
 /**
- * 선택 컷의 손그림·선화를 인물 OKLCH 팔레트와 조명 무드로 즉시 셀 채색해 해당 컷에 바로 반영한다.
+ * 선택 컷의 실제 손그림(`contiSketchDataUrl`) 또는 현재 PNG를 디코딩해
+ * 모폴로지 틈새 닫기 + Trapped-Ball 연결 영역 분할 기반으로 인물 팔레트·조명 셀 채색을 입힌다.
  */
 export function colorizeCutLineartOnDevice(
   doc: PlotrDocumentState,
@@ -161,34 +194,40 @@ export function colorizeCutLineartOnDevice(
   const target = doc.cuts.find((c) => c.id === cutId);
   if (!target) return doc;
   const inkThreshold = Math.max(24, Math.min(220, Math.round(options?.inkThreshold ?? 96)));
-  const coloredBuf = buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: false });
-  const lineBuf = buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: true });
-  const out = new Uint8Array(coloredBuf.pixels.length);
+  const decoded =
+    decodePngDataUrlToRgba(target.contiSketchDataUrl) ??
+    decodePngDataUrlToRgba(target.generatedImage?.dataUrl);
+  const source = decoded ?? buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: true });
 
-  for (let i = 0; i < out.length; i += 4) {
-    const lum =
-      0.299 * (lineBuf.pixels[i] ?? 255) +
-      0.587 * (lineBuf.pixels[i + 1] ?? 255) +
-      0.114 * (lineBuf.pixels[i + 2] ?? 255);
-    if (lum <= inkThreshold) {
-      out[i] = 22;
-      out[i + 1] = 26;
-      out[i + 2] = 36;
-      out[i + 3] = 255;
-    } else {
-      out[i] = coloredBuf.pixels[i] ?? 0;
-      out[i + 1] = coloredBuf.pixels[i + 1] ?? 0;
-      out[i + 2] = coloredBuf.pixels[i + 2] ?? 0;
-      out[i + 3] = 255;
-    }
-  }
+  const moodId = inferCutLightingMood(target, doc.helper.worldSettingNote, doc.helper.mood);
+  const mood = PLOTR_LIGHTING_MOOD_PRESETS[moodId];
+  const primaryChar: PlotrConsistencyAsset | undefined =
+    doc.assets.find((a) => a.category === "character" && target.referencedAssetIds.includes(a.id)) ??
+    doc.assets.find((a) => a.category === "character");
 
-  const dataUrl = encodeRgbaPixelsToPngDataUrl(coloredBuf.width, coloredBuf.height, out);
+  const out = colorizeRgbaLineartRegions({
+    source,
+    inkThreshold,
+    skyTop: parseOklchToSrgbBytes(mood.skyTopOklch),
+    skyBottom: parseOklchToSrgbBytes(mood.skyBottomOklch),
+    ground: parseOklchToSrgbBytes(mood.groundOklch),
+    hair: parseOklchToSrgbBytes(
+      primaryChar?.characterBible?.palette.hairOklch ?? primaryChar?.swatchOklch ?? mood.accentOklch,
+    ),
+    skin: { r: 236, g: 214, b: 198 },
+    outfit: parseOklchToSrgbBytes(
+      primaryChar?.characterBible?.palette.outfitOklch ?? mood.accentOklch,
+    ),
+    accent: parseOklchToSrgbBytes(mood.rimLightOklch),
+    lightFromRight: target.cameraSide !== "left",
+  });
+
+  const dataUrl = encodeRgbaPixelsToPngDataUrl(source.width, source.height, out);
   const promptText = `[선화 자동 채색] ${target.scenePrompt?.trim() || target.actionSummary}`;
   const rendered: StoryCutImage = Object.freeze({
     dataUrl,
-    width: coloredBuf.width,
-    height: coloredBuf.height,
+    width: source.width,
+    height: source.height,
     model: "local-lineart-autocolor",
     provider: "on-device-canvas",
     origin: "rendered",
@@ -220,14 +259,15 @@ export function colorizeCutLineartOnDevice(
 }
 
 /**
- * 마퀴 영역 인페인팅, 전경 분리(배경 투명화), 배경만 남기기, 좌우 반전을 수행한다.
- * `inpaint-region`은 선택 사각형 바깥 픽셀을 100% 보존한다.
+ * 사각 마퀴·자유 올가미 영역 인페인팅, OKLab 전경/배경 분리, 선택 영역 클로즈업 확대, 좌우 반전을 수행한다.
+ * `inpaint-region`은 선택 마스크 바깥 픽셀을 100% 보존한다.
  */
 export function applyCutCanvasRegionEdit(options: {
   readonly doc: PlotrDocumentState;
   readonly cutId: string;
   readonly operation: Exclude<CutCanvasOperationKind, "autocolor">;
   readonly region?: NormalizedRegionRect;
+  readonly lassoPoints?: readonly NormalizedPoint2D[];
   readonly instructionKo?: string;
   readonly sourceBuffer?: RawRgbaBuffer;
 }): {
@@ -245,63 +285,64 @@ export function applyCutCanvasRegionEdit(options: {
     };
   }
 
-  const base = options.sourceBuffer ?? buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: false });
-  const { width: w, height: h } = base;
-  const out = new Uint8Array(base.pixels);
+  const decoded =
+    options.sourceBuffer ??
+    decodePngDataUrlToRgba(target.generatedImage?.dataUrl) ??
+    decodePngDataUrlToRgba(target.contiSketchDataUrl) ??
+    buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: false });
+
+  const { width: w, height: h } = decoded;
+  let out = new Uint8Array(decoded.pixels);
   const moodId = inferCutLightingMood(target, doc.helper.worldSettingNote, doc.helper.mood);
   const mood = PLOTR_LIGHTING_MOOD_PRESETS[moodId];
   const accent = parseOklchToSrgbBytes(mood.accentOklch);
   const rim = parseOklchToSrgbBytes(mood.rimLightOklch);
-
-  const framing = inferCutCameraFraming(target);
-  const cx = target.cameraSide === "left" ? w * 0.38 : target.cameraSide === "right" ? w * 0.62 : w * 0.5;
-  const headR = framing === "closeup" ? w * 0.22 : framing === "bust" ? w * 0.14 : w * 0.09;
-  const headY = framing === "closeup" ? h * 0.42 : h * 0.36;
-  const torsoHalfW = headR * 1.68;
-
-  const isForegroundPixel = (x: number, y: number): boolean => {
-    const dx = x - cx;
-    const dy = y - headY;
-    if (dx * dx + dy * dy <= (headR + 1.5) * (headR + 1.5)) return true;
-    return y >= headY + headR * 0.75 && y <= h * 0.96 && Math.abs(dx) <= torsoHalfW + 1.5;
-  };
-
   let nextCameraSide = target.cameraSide;
+  let nextFraming = target.framingPreset;
   let summaryKo = "";
 
   if (operation === "inpaint-region") {
+    const useLasso = Boolean(options.lassoPoints && options.lassoPoints.length >= 3);
+    const polyMask = useLasso ? buildPolygonMaskAlpha(w, h, options.lassoPoints!) : null;
     const rect = clampRegionRect(options.region ?? { x: 0.25, y: 0.2, width: 0.5, height: 0.45 });
     const x0 = Math.floor(rect.x * w);
     const y0 = Math.floor(rect.y * h);
     const x1 = Math.min(w, Math.ceil((rect.x + rect.width) * w));
     const y1 = Math.min(h, Math.ceil((rect.y + rect.height) * h));
     const directive = (options.instructionKo ?? "").trim();
-    const warmBoost = /빛|불꽃|노을|금빛|강조/u.test(directive) ? 26 : 14;
+    const warmBoost = /빛|불꽃|노을|금빛|강조|밝/u.test(directive) ? 26 : /어둠|그림자|밤/u.test(directive) ? -18 : 14;
+    const coolBoost = /비|푸른|얼음|새벽|네온/u.test(directive) ? 22 : 0;
 
-    for (let y = y0; y < y1; y += 1) {
-      const vRatio = (y - y0) / Math.max(1, y1 - y0);
-      for (let x = x0; x < x1; x += 1) {
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const inside = polyMask ? (polyMask[y * w + x] ?? 0) > 0 : x >= x0 && x < x1 && y >= y0 && y < y1;
+        if (!inside) continue;
+
+        let blend = 0.58;
+        if (!polyMask && x1 - x0 >= 8 && y1 - y0 >= 8) {
+          const edgeDist = Math.min(x - x0, x1 - 1 - x, y - y0, y1 - 1 - y);
+          if (edgeDist < 2) blend = 0.28 + edgeDist * 0.15;
+        }
+        const vRatio = polyMask ? y / Math.max(1, h) : (y - y0) / Math.max(1, y1 - y0);
         const idx = (y * w + x) * 4;
         const mixR = Math.round(accent.r * (1 - vRatio * 0.4) + rim.r * (vRatio * 0.4));
         const mixG = Math.round(accent.g * (1 - vRatio * 0.4) + rim.g * (vRatio * 0.4));
         const mixB = Math.round(accent.b * (1 - vRatio * 0.4) + rim.b * (vRatio * 0.4));
-        out[idx] = Math.min(255, Math.round((base.pixels[idx] ?? 0) * 0.45 + mixR * 0.55) + warmBoost);
-        out[idx + 1] = Math.min(255, Math.round((base.pixels[idx + 1] ?? 0) * 0.45 + mixG * 0.55));
-        out[idx + 2] = Math.min(255, Math.round((base.pixels[idx + 2] ?? 0) * 0.45 + mixB * 0.55));
+        out[idx] = Math.max(0, Math.min(255, Math.round((decoded.pixels[idx] ?? 0) * (1 - blend) + mixR * blend) + warmBoost));
+        out[idx + 1] = Math.max(0, Math.min(255, Math.round((decoded.pixels[idx + 1] ?? 0) * (1 - blend) + mixG * blend)));
+        out[idx + 2] = Math.max(0, Math.min(255, Math.round((decoded.pixels[idx + 2] ?? 0) * (1 - blend) + mixB * blend) + coolBoost));
         out[idx + 3] = 255;
       }
     }
-    summaryKo = `${target.sceneTitle}의 선택 영역만 부분 재생성했어요(바깥 픽셀 100% 보존).`;
+    summaryKo = `${target.sceneTitle}의 ${useLasso ? "올가미" : "사각"} 선택 영역만 부분 재생성했어요(바깥 픽셀 100% 보존).`;
   } else if (operation === "remove-bg") {
-    for (let y = 0; y < h; y += 1) {
-      for (let x = 0; x < w; x += 1) {
-        if (!isForegroundPixel(x, y)) {
-          out[(y * w + x) * 4 + 3] = 0;
-        }
-      }
+    const fgMask = segmentForegroundMaskOklab(decoded);
+    for (let i = 0; i < w * h; i += 1) {
+      if ((fgMask[i] ?? 0) === 0) out[i * 4 + 3] = 0;
     }
-    summaryKo = `${target.sceneTitle}에서 배경을 투명하게 분리해 전경 인물만 남겼어요.`;
+    summaryKo = `${target.sceneTitle}에서 OKLab 색차 기반으로 배경을 투명 분리해 전경 피사체만 남겼어요.`;
   } else if (operation === "keep-bg-only") {
+    const fgMask = segmentForegroundMaskOklab(decoded);
     const skyTop = parseOklchToSrgbBytes(mood.skyTopOklch);
     const skyBottom = parseOklchToSrgbBytes(mood.skyBottomOklch);
     const ground = parseOklchToSrgbBytes(mood.groundOklch);
@@ -312,8 +353,9 @@ export function applyCutCanvasRegionEdit(options: {
       const bgG = y >= horizonY ? ground.g : Math.round(skyTop.g + (skyBottom.g - skyTop.g) * t);
       const bgB = y >= horizonY ? ground.b : Math.round(skyTop.b + (skyBottom.b - skyTop.b) * t);
       for (let x = 0; x < w; x += 1) {
-        if (isForegroundPixel(x, y)) {
-          const idx = (y * w + x) * 4;
+        const i = y * w + x;
+        if ((fgMask[i] ?? 0) > 0) {
+          const idx = i * 4;
           out[idx] = bgR;
           out[idx + 1] = bgG;
           out[idx + 2] = bgB;
@@ -322,15 +364,20 @@ export function applyCutCanvasRegionEdit(options: {
       }
     }
     summaryKo = `${target.sceneTitle}에서 전경 피사체를 지우고 깨끗한 배경판만 남겼어요.`;
+  } else if (operation === "closeup-crop") {
+    const rect = clampRegionRect(options.region ?? { x: 0.22, y: 0.14, width: 0.56, height: 0.52 });
+    out = new Uint8Array(cropAndUpscaleRgbaRegion(decoded, rect).pixels);
+    nextFraming = "closeup";
+    summaryKo = `${target.sceneTitle}의 선택 영역을 클로즈업 샷으로 리프레임 확대했어요.`;
   } else if (operation === "flip-h") {
     for (let y = 0; y < h; y += 1) {
       for (let x = 0; x < w; x += 1) {
         const srcIdx = (y * w + (w - 1 - x)) * 4;
         const dstIdx = (y * w + x) * 4;
-        out[dstIdx] = base.pixels[srcIdx] ?? 0;
-        out[dstIdx + 1] = base.pixels[srcIdx + 1] ?? 0;
-        out[dstIdx + 2] = base.pixels[srcIdx + 2] ?? 0;
-        out[dstIdx + 3] = base.pixels[srcIdx + 3] ?? 255;
+        out[dstIdx] = decoded.pixels[srcIdx] ?? 0;
+        out[dstIdx + 1] = decoded.pixels[srcIdx + 1] ?? 0;
+        out[dstIdx + 2] = decoded.pixels[srcIdx + 2] ?? 0;
+        out[dstIdx + 3] = decoded.pixels[srcIdx + 3] ?? 255;
       }
     }
     nextCameraSide = target.cameraSide === "left" ? "right" : target.cameraSide === "right" ? "left" : "center";
@@ -353,6 +400,7 @@ export function applyCutCanvasRegionEdit(options: {
       cutId: target.id,
       operation,
       region: options.region ?? null,
+      lassoCount: options.lassoPoints?.length ?? 0,
       instruction: options.instructionKo ?? "",
     }),
   });
@@ -365,6 +413,7 @@ export function applyCutCanvasRegionEdit(options: {
         ? {
             ...c,
             cameraSide: nextCameraSide,
+            ...(nextFraming ? { framingPreset: nextFraming } : {}),
             generatedImage: rendered,
             renderReady: true,
             ...(retained ? { sourceImages: retained } : {}),

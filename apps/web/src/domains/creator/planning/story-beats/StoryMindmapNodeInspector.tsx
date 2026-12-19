@@ -1,12 +1,14 @@
 /**
- * 마인드맵 선택 노드 편집 · 방향성 가지 확장(빠른 2분기 / 심층 5각도) · 이미지 생성·첨부 · 소재 승격 인스펙터.
+ * 마인드맵 선택 노드 편집 · 방향성 가지 확장(빠른 2분기 / 심층 5각도) · 복제 · 되돌리기/다시 실행 · 이미지 생성·첨부 · 소재 승격 인스펙터.
  */
 import {
   ArrowDownRight,
   ArrowRight,
   BookmarkPlus,
+  Copy,
   Download,
   ImagePlus,
+  Redo2,
   Sparkles,
   Trash2,
   Undo2,
@@ -23,9 +25,12 @@ import { readStoryImageFileDetails } from "./story-image-raster";
 export interface StoryMindmapNodeInspectorProps {
   readonly selectedNode: SpatialBoardNode | null;
   readonly canUndo: boolean;
+  readonly canRedo?: boolean;
   readonly canSyncFromStory: boolean;
   readonly expandBusy: boolean;
   readonly onUndo: () => void;
+  readonly onRedo?: () => void;
+  readonly onDuplicateNode?: (node: SpatialBoardNode) => void;
   readonly onSyncFromStory?: () => void;
   readonly onUpdateNode: (
     nodeId: string,
@@ -48,9 +53,12 @@ const BTN =
 export function StoryMindmapNodeInspector({
   selectedNode,
   canUndo,
+  canRedo = false,
   canSyncFromStory,
   expandBusy,
   onUndo,
+  onRedo,
+  onDuplicateNode,
   onSyncFromStory,
   onUpdateNode,
   onDeleteNode,
@@ -119,6 +127,18 @@ export function StoryMindmapNodeInspector({
             <Undo2 className="size-3.5" aria-hidden="true" />
             <span>되돌리기</span>
           </button>
+          {onRedo ? (
+            <button
+              type="button"
+              data-testid="mindmap-redo-btn"
+              disabled={!canRedo}
+              onClick={onRedo}
+              className={`${BTN} border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg`}
+            >
+              <Redo2 className="size-3.5" aria-hidden="true" />
+              <span>다시 실행</span>
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -159,7 +179,6 @@ export function StoryMindmapNodeInspector({
             </label>
           </div>
 
-          {/* 방향성 가지 확장 (오른쪽 / 아래쪽 / 5각도 심층 / AI 확장) */}
           <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
             <button
               type="button"
@@ -203,7 +222,6 @@ export function StoryMindmapNodeInspector({
             </button>
           </div>
 
-          {/* 시각 이미지 첨부 · 로컬 생성 · 내려받기 · 일관성 소재 등록 · 삭제 */}
           <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
             <input
               ref={fileRef}
@@ -276,6 +294,18 @@ export function StoryMindmapNodeInspector({
                   <span>일관성 소재로 등록</span>
                 </button>
               </div>
+            ) : null}
+
+            {onDuplicateNode && selectedNode.kind !== "sub-board" ? (
+              <button
+                type="button"
+                data-testid="mindmap-duplicate-node-btn"
+                onClick={() => onDuplicateNode(selectedNode)}
+                className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+              >
+                <Copy className="size-3.5 text-accent" aria-hidden="true" />
+                <span>복제</span>
+              </button>
             ) : null}
 
             <button

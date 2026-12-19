@@ -2,6 +2,7 @@ import {
   type SpatialBoardNode,
   type SpatialBoardNodeAssetCategory,
   type SpatialQuickArrow,
+  type SpatialStoryBoardDocument,
   type Vec2Tuple,
 } from "../studio-spatial-story-board-canvas";
 
@@ -61,6 +62,38 @@ export function zoomAroundPoint(
   };
 }
 
+/** 보드의 모든 노드가 화면 중앙에 여유 있게 들어오도록 최적 zoom · panX · panY를 계산한다. */
+export function computeMindmapFitViewport(
+  nodes: readonly Pick<SpatialBoardNode, "x" | "y" | "width" | "height">[],
+  containerWidth: number,
+  containerHeight: number,
+  paddingPx = 36,
+): MindmapViewportTransform {
+  if (nodes.length === 0 || containerWidth <= 0 || containerHeight <= 0) {
+    return { panX: 0, panY: 0, zoom: 1 };
+  }
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const node of nodes) {
+    minX = Math.min(minX, node.x);
+    minY = Math.min(minY, node.y);
+    maxX = Math.max(maxX, node.x + node.width);
+    maxY = Math.max(maxY, node.y + node.height);
+  }
+  const contentW = Math.max(120, maxX - minX + paddingPx * 2);
+  const contentH = Math.max(100, maxY - minY + paddingPx * 2);
+  const zoom = clampMindmapZoom(Math.min(containerWidth / contentW, containerHeight / contentH, 1.25));
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+  return {
+    zoom,
+    panX: Math.round(containerWidth / 2 - centerX * zoom),
+    panY: Math.round(containerHeight / 2 - centerY * zoom),
+  };
+}
+
 /** 시작점과 끝점을 부드러운 3차 베지어 곡선(SVG C 커맨드)으로 잇는다. */
 export function buildCubicBezierEdgePath(
   start: Vec2Tuple,
@@ -88,6 +121,112 @@ export function buildCubicBezierEdgePath(
   };
 }
 
+/**
+ * 사이클 안전 Sugiyama 계층형 DAG 자동 정렬:
+ * 진입 차수·최장 경로 랭크(열) 배정 + 부모 무게중심(Barycenter) 교차 최소화 정렬로 카드 겹침 0px를 보장한다.
+ */
+export function autoLayoutSpatialMindmapBoard(
+  boardDoc: SpatialStoryBoardDocument,
+  boardId: string,
+): SpatialStoryBoardDocument {
+  const targetNodes = boardDoc.nodes.filter((n) => n.boardId === boardId);
+  if (targetNodes.length <= 1) return boardDoc;
+  const nodeById = new Map(targetNodes.map((n) => [n.id, n]));
+  const boardArrows = boardDoc.arrows.filter(
+    (a) => a.boardId === boardId && nodeById.has(a.fromNodeId) && nodeById.has(a.toNodeId) && a.fromNodeId !== a.toNodeId,
+  );
+
+  const inDegree = new Map<string, number>();
+  const outgoing = new Map<string, string[]>();
+  const parents = new Map<string, string[]>();
+  for (const node of targetNodes) {
+    inDegree.set(node.id, 0);
+    outgoing.set(node.id, []);
+    parents.set(node.id, []);
+  }
+  for (const arrow of boardArrows) {
+    outgoing.get(arrow.fromNodeId)!.push(arrow.toNodeId);
+    parents.get(arrow.toNodeId)!.push(arrow.fromNodeId);
+    inDegree.set(arrow.toNodeId, (inDegree.get(arrow.toNodeId) ?? 0) + 1);
+  }
+
+  const rankById = new Map<string, number>();
+  const remainingIn = new Map(inDegree);
+  const queue: string[] = [...targetNodes]
+    .filter((n) => (remainingIn.get(n.id) ?? 0) === 0)
+    .sort((a, b) => (a.y === b.y ? a.x - b.x : a.y - b.y))
+    .map((n) => n.id);
+
+  for (const rootId of queue) rankById.set(rootId, 0);
+
+  const visited = new Set<string>();
+  while (queue.length > 0 || visited.size < targetNodes.length) {
+    if (queue.length === 0) {
+      const cycleBreak = targetNodes.find((n) => !visited.has(n.id));
+      if (!cycleBreak) break;
+      if (!rankById.has(cycleBreak.id)) rankById.set(cycleBreak.id, 0);
+      queue.push(cycleBreak.id);
+    }
+    const currId = queue.shift()!;
+    if (visited.has(currId)) continue;
+    visited.add(currId);
+    const currRank = rankById.get(currId) ?? 0;
+    for (const nextId of outgoing.get(currId) ?? []) {
+      if (!visited.has(nextId)) {
+        rankById.set(nextId, Math.max(rankById.get(nextId) ?? 0, currRank + 1));
+      }
+      const nextDeg = (remainingIn.get(nextId) ?? 1) - 1;
+      remainingIn.set(nextId, nextDeg);
+      if (nextDeg <= 0 && !visited.has(nextId)) queue.push(nextId);
+    }
+  }
+
+  const columns = new Map<number, SpatialBoardNode[]>();
+  for (const node of targetNodes) {
+    const r = rankById.get(node.id) ?? 0;
+    const list = columns.get(r) ?? [];
+    list.push(node);
+    columns.set(r, list);
+  }
+
+  const sortedRanks = [...columns.keys()].sort((a, b) => a - b);
+  const placedPos = new Map<string, { readonly x: number; readonly y: number }>();
+  let cursorX = 36;
+  const colGapX = 76;
+  const rowGapY = 26;
+
+  for (const rank of sortedRanks) {
+    const colNodes = columns.get(rank) ?? [];
+    colNodes.sort((a, b) => {
+      const pa = (parents.get(a.id) ?? []).map((pid) => placedPos.get(pid)?.y).filter((v): v is number => v !== undefined);
+      const pb = (parents.get(b.id) ?? []).map((pid) => placedPos.get(pid)?.y).filter((v): v is number => v !== undefined);
+      const baryA = pa.length > 0 ? pa.reduce((s, v) => s + v, 0) / pa.length : a.y;
+      const baryB = pb.length > 0 ? pb.reduce((s, v) => s + v, 0) / pb.length : b.y;
+      return baryA === baryB ? a.id.localeCompare(b.id) : baryA - baryB;
+    });
+
+    let cursorY = 36;
+    let maxColW = 224;
+    for (const node of colNodes) {
+      placedPos.set(node.id, { x: cursorX, y: cursorY });
+      cursorY += node.height + rowGapY;
+      maxColW = Math.max(maxColW, node.width);
+    }
+    cursorX += maxColW + colGapX;
+  }
+
+  return {
+    ...boardDoc,
+    nodes: boardDoc.nodes.map((node) => {
+      const next = node.boardId === boardId ? placedPos.get(node.id) : undefined;
+      return next ? { ...node, x: next.x, y: next.y } : node;
+    }),
+  };
+}
+
+/**
+ * 사이클 안전 위상 순서(동일 깊이에서는 화면 Y→X 순서 우선)로 연결된 마인드맵 가지를 수집한다.
+ */
 export function collectConnectedMindmapBranch(
   nodes: readonly SpatialBoardNode[],
   arrows: readonly SpatialQuickArrow[],
@@ -98,22 +237,77 @@ export function collectConnectedMindmapBranch(
     return [...nodes].sort((a, b) => (a.y === b.y ? a.x - b.x : a.y - b.y));
   }
 
-  const visited = new Set<string>([rootNodeId]);
-  const queue: string[] = [rootNodeId];
-  const ordered: SpatialBoardNode[] = [];
-
-  while (queue.length > 0) {
-    const currentId = queue.shift()!;
-    const current = byId.get(currentId);
-    if (current) ordered.push(current);
+  const reachable = new Set<string>([rootNodeId]);
+  const bfs: string[] = [rootNodeId];
+  while (bfs.length > 0) {
+    const curr = bfs.shift()!;
     for (const arrow of arrows) {
-      if (arrow.fromNodeId === currentId && !visited.has(arrow.toNodeId) && byId.has(arrow.toNodeId)) {
-        visited.add(arrow.toNodeId);
-        queue.push(arrow.toNodeId);
+      if (arrow.fromNodeId === curr && !reachable.has(arrow.toNodeId) && byId.has(arrow.toNodeId)) {
+        reachable.add(arrow.toNodeId);
+        bfs.push(arrow.toNodeId);
+      }
+    }
+  }
+
+  const inDeg = new Map<string, number>();
+  for (const id of reachable) inDeg.set(id, 0);
+  for (const arrow of arrows) {
+    if (reachable.has(arrow.fromNodeId) && reachable.has(arrow.toNodeId) && arrow.fromNodeId !== arrow.toNodeId) {
+      inDeg.set(arrow.toNodeId, (inDeg.get(arrow.toNodeId) ?? 0) + 1);
+    }
+  }
+  inDeg.set(rootNodeId, 0);
+
+  const ordered: SpatialBoardNode[] = [];
+  const emitted = new Set<string>();
+  const ready: string[] = [rootNodeId];
+
+  while (emitted.size < reachable.size) {
+    ready.sort((aId, bId) => {
+      if (aId === rootNodeId) return -1;
+      if (bId === rootNodeId) return 1;
+      const a = byId.get(aId)!;
+      const b = byId.get(bId)!;
+      return a.y === b.y ? a.x - b.x : a.y - b.y;
+    });
+    let nextId = ready.shift();
+    if (!nextId) {
+      nextId = [...reachable].find((id) => !emitted.has(id));
+      if (!nextId) break;
+    }
+    if (emitted.has(nextId)) continue;
+    emitted.add(nextId);
+    const node = byId.get(nextId);
+    if (node) ordered.push(node);
+
+    for (const arrow of arrows) {
+      if (arrow.fromNodeId === nextId && reachable.has(arrow.toNodeId) && !emitted.has(arrow.toNodeId)) {
+        const deg = (inDeg.get(arrow.toNodeId) ?? 1) - 1;
+        inDeg.set(arrow.toNodeId, deg);
+        if (deg <= 0) ready.push(arrow.toNodeId);
       }
     }
   }
   return ordered;
+}
+
+function formatCutBlockFromCard(index: number, titleKo: string, rawBody: string): string {
+  const lines = rawBody
+    .split(/\r?\n/u)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return `[컷 ${index + 1}] ${titleKo}`;
+  const dialogueLines: string[] = [];
+  const actionParts: string[] = [];
+  for (const line of lines) {
+    if (/^(?:\(나레이션\)|[가-힣A-Za-z0-9_]{1,16}\s*[:：]\s*["“])/u.test(line)) {
+      dialogueLines.push(line);
+    } else {
+      actionParts.push(line);
+    }
+  }
+  const headAction = actionParts.length > 0 ? `${titleKo} — ${actionParts.join(" ")}` : titleKo;
+  return [`[컷 ${index + 1}] ${headAction}`, ...dialogueLines].join("\n");
 }
 
 export function compileSpatialMindmapBranchToConti(options: {
@@ -155,7 +349,7 @@ export function compileSpatialMindmapBranchToConti(options: {
   }));
 
   const compiledScript = cutDrafts
-    .map((draft, idx) => `[컷 ${idx + 1}] ${draft.titleKo} — ${draft.narrationOrDialogue}`)
+    .map((draft, idx) => formatCutBlockFromCard(idx, draft.titleKo, draft.narrationOrDialogue))
     .join("\n");
 
   const summaryKo =
