@@ -1,4 +1,4 @@
-# ToonStudio MCP · CLI · 공식 스킬/플러그인 패키지 (v2.4 · 48종 툴 · ₩0 Fail-Closed)
+# ToonStudio MCP · CLI · 공식 스킬/플러그인 패키지 (v2.4 · 49종 툴 · ₩0 Fail-Closed)
 
 `tools/toonstudio-mcp`는 외부 AI 에이전트(**Claude Code · Cursor · Gemini CLI · Codex · Antigravity**)와 로컬 터미널에서 툰스튜디오의 드로잉·포토샵 비파괴 보정·3D/VRM/Blender/SketchUp·분업 OS·무과금 14모드 AI·6대 플랫폼 프리플라이트·하이퍼 오토메이션·10분 긴급 대타·글로벌 6통화 외주·OSMU IP 확장·AI QA 심의·C2PA 저작권 증빙·BEP/7개국 세무·브러시 100점 점검·3D VRM 밀착 점검·플러그인 샌드박스 검증·통합 소재 검색을 제어하는 표준 **MCP(Model Context Protocol, JSON-RPC 2.0)** 서버, 통합 CLI, 공식 스킬(`SKILL.md`) 및 플러그인(`plugin.json`) 패키지다.
 
@@ -7,7 +7,7 @@
 ## 빠른 시작 (CLI)
 
 ```sh
-# 1. 환경·빌드·로컬 스택·플러그인·48종 MCP 툴 종합 진단
+# 1. 환경·빌드·로컬 스택·플러그인·49종 MCP 툴 종합 진단
 node tools/toonstudio-mcp/cli.mjs doctor
 
 # 2. 클라이언트별 복붙 즉시 연동 MCP JSON 생성
@@ -25,7 +25,7 @@ node tools/toonstudio-mcp/cli.mjs completion bash
 # 4. 서드파티 플러그인/공식 스킬 매니페스트 샌드박스 보안 검증
 node tools/toonstudio-mcp/cli.mjs verify-plugin tools/toonstudio-mcp/plugin.json
 
-# 5. 전체 48종 툴 목록 · 무료 AI 할당량(₩0) · 14모드 확인
+# 5. 전체 49종 툴 목록 · 무료 AI 할당량(₩0) · 14모드 확인
 node tools/toonstudio-mcp/cli.mjs list
 node tools/toonstudio-mcp/cli.mjs quota
 node tools/toonstudio-mcp/cli.mjs ai-modes
@@ -50,7 +50,7 @@ node tools/toonstudio-mcp/cli.mjs draw-demo
 | `tools/toonstudio-mcp/tools-ecosystem.mjs` | Waves 12~24 핵심 생태계 12종 MCP 툴 및 리소스·프롬프트 정본 |
 | `tools/toonstudio-mcp/cli.mjs` | `doctor`, `mcp-config`, `init-skill`, `completion`, `verify-plugin`, `batch`, `call` 통합 CLI |
 
-## 제공 MCP 툴 (총 48종)
+## 제공 MCP 툴 (총 49종)
 
 ### Waves 12~24 생태계 v2 툴 (12종)
 1. `toonstudio_preflight_6platforms` — 네이버·카카오·레진·리디·픽코마·WEBTOON Global 6대 플랫폼 규격 일괄 점검
@@ -74,6 +74,10 @@ node tools/toonstudio-mcp/cli.mjs draw-demo
 - **무과금 AI & 현지화·출고 (5종)**: `studio.ai.list_modes`, `studio.ai.free_quota_status`, `studio.ai.run_creative_assist`, `studio.localization.translate_episode`, `studio.export.preflight_check`
 - **웹툰 모델러·IP·광장·카페·RBAC·고객센터·세션 (9종)**: `studio.modeler.compile_cut`, `studio.ip.evaluate_readiness`, `studio.plaza.list_roles`, `studio.plaza.create_party`, `studio.cafe.create_post`, `studio.rbac.check_permission`, `studio.rbac.assign_role`, `studio.support.triage`, `studio.session.snapshot`
 
+### 전문 스킬 라우팅 (1종)
+
+`studio.skills.route`는 작업 요청과 열린 파일 경로를 읽어 전문 스킬 1~5개를 고른다. 읽기 전용이며 스킬 본문을 실행하거나 저장하지 않는다.
+
 ### 제작 도구 준비 (1종)
 
 `studio.creative.plan`은 이미지·영상·홍보·시점·연결 도구 31개를 웹 작업실과 같은 목록에서 읽는다. 인자를 생략하면 전체 목록을, `category`를 지정하면 해당 분류를 보여 준다. `toolId`만 지정해 필요한 입력과 옵션 범위를 먼저 볼 수 있다.
@@ -95,12 +99,12 @@ node tools/toonstudio-mcp/cli.mjs call studio.creative.plan --json '{"toolId":"s
 
 ### 공용 집필·작화 준비 (3종)
 
-- `studio.story.list_presets`: 웹 집필 도구와 같은 8개 분류·65개 도구·17개 출력 언어 및 입력 항목을 조회한다.
+- `studio.story.list_presets`: 웹 집필 도구와 같은 8개 분류·75개 도구·17개 출력 언어 및 입력 항목을 조회한다.
 - `studio.story.prepare_prompt`: 입력을 검사하고 비밀값을 가린 공용 프롬프트를 준비한다. 모델 호출과 저장은 하지 않는다.
 - `studio.comic.list_styles`: 자체 작화 지침 23종을 조회한다.
 
 이 3개 도구와 프리셋 모델 실행은 저장소의 `packages/contracts/src`를 단일 정본으로 사용한다.
-`tools/toonstudio-mcp` 디렉터리만 복사한 환경에서도 기존 로컬 점검과 48개 도구 목록은 시작된다.
+`tools/toonstudio-mcp` 디렉터리만 복사한 환경에서도 기존 로컬 점검과 49개 도구 목록은 시작된다.
 공용 계약이 빠지면 집필·작화 조회와 준비·프리셋 실행은 `writing_contract_unavailable`,
 `aiExecuted:false`로 실패하며 입력 전송·원장 기록·가짜 카탈로그나 프롬프트 생성을 하지 않는다.
 해당 기능을 사용하려면 원래 상대 경로가 유지되는 저장소 checkout에서 실행한다.
@@ -108,7 +112,7 @@ node tools/toonstudio-mcp/cli.mjs call studio.creative.plan --json '{"toolId":"s
 
 ## 실제 로컬 집필 실행
 
-독립 CLI/STDIO 호스트에서 명시적으로 로컬 AI를 연결하면 `studio.ai.generate_text`와 프리셋 실행용 `studio.story.generate_text`가 추가되어 총 50개가 된다. 두 실행 도구는 같은 중복 방지·복구 원장을 사용한다. 기본 48개 도구와 플러그인 권한은 유지한다. [설정·실행·복구 절차](local-writing.md)를 따른다.
+독립 CLI/STDIO 호스트에서 명시적으로 로컬 AI를 연결하면 `studio.ai.generate_text`와 프리셋 실행용 `studio.story.generate_text`가 추가되어 총 51개가 된다. 두 실행 도구는 같은 중복 방지·복구 원장을 사용한다. 기본 49개 도구와 플러그인 권한은 유지한다. [설정·실행·복구 절차](local-writing.md)를 따른다.
 
 ### 명시적 계정 연결
 

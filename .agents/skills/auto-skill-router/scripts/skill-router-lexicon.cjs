@@ -1,29 +1,93 @@
 'use strict';
+/**
+ * skill-router-lexicon.cjs: Cross-lingual KO<->EN concept lattice, phonetic tech-loanword decoder,
+ * brand/stack bitmasks, negative boundary regexes, and Gemini virtual user:* skill catalog.
+ */
+const GEMINI_USER_SKILLS = new Set(
+  'adversarial-fresh-verifier auto-skill-router blender-3d-vrm-modeling business-plan-advancement canvas-webgpu-3d-guard codebase-advancement-hardening desktop-commander desktop-commander-terminal editor-chrome-design exhaustive-e2e-qa extreme-performance-quality-swarm focus-my-energy gan-generator-evaluator generate-fresh-ideas get-more-perspectives hallmark-taste-anti-slop humanize-korean humanizer humanizer-ko impeccable-ui-critique korean-grammar-checker korean-style-guide korean-translation-polisher korean-typography loop-graph-engineer match-my-writing-style motion-micro-interactions offline-pwa-firebase-sync pilates-flow-domain-suite playwright-ux-verification postgres-drizzle-migrations prep-for-meetings production-readiness-check rea react-ts-architecture relentless-quality-harness reverse-engineer-anything service-completeness-gate spec-compliance-auditor system-architecture-planning toonstudio-domain-suite ui-ux-simplifier unslop'.split(' ')
+);
+// Gemini user:* skills that exist in Gemini's cloud DB (not duplicated as separate folders in ~/.agents/skills)
+const GEMINI_VIRTUAL_CATALOG = [
+  ['focus-my-energy', 'Prioritize or sequence tasks by energy, chronotype, mental bandwidth, tired, fried, burnout, overwhelmed, deadline overload (에너지 기반 할 일 우선순위 크로노타입 골든타임 번아웃 피로 마감 과부하 10분 쪼개기 Deep Work)', 'calendar booking medical advice meeting briefs decision panels drafting'],
+  ['match-my-writing-style', 'Draft, reply to, or rewrite emails, messages, pre-meeting agenda memos, posts, creator notes in personal voice or 6-dimension Voice Card (내 말투로 초안 작성 개인 문체 학습 보정 보이스 카드 회의 사전 공유 메모)', 'objective factual code literal translation content angle generation meeting briefs'],
+  ['get-more-perspectives', 'Multiple expert perspectives on a decision, strategy, trade-off, dilemma, 5-lens advisory panel vote split and decision-flip threshold (다각도 의사결정 검증 5인 자문단 투표 전문 자문 교체 반전 임계치 도출)', 'factual content remixes meeting briefs task triage'],
+  ['prep-for-meetings', 'Prep for an upcoming meeting, call, editorial review, sprint sync, pitch, 1:1, 30-Second Glance Card and 4-Block Brief (회의 준비 브리프 미팅 전 30초 요약 입실 직전 브리프 내가 챙겨야 할 약속 결정 사항)', 'booking calendar events energy task triage voice drafting decision panels'],
+  ['toonstudio-domain-suite', 'ToonStudio end-to-end engineering, UI consolidation, 120Hz/240Hz 2D WGSL Kubelka-Munk Vello Skia brush engine, BG3D CAD OpenSKP NPR, 64KB CoW tile, SQLite WASM OPFS, Loro HLC CRDT, webtoon lettering SFX', ''],
+  ['extreme-performance-quality-swarm', '120Hz/240Hz zero-allocation data planes, Rust WASM64 WGSL Zig SoA Signal Axum, Kubelka-Munk spectral mixing, OKLab Display-P3, 1-Euro filter, Centripetal Catmull-Rom splines, CoW GAN swarm verification', ''],
+  ['canvas-webgpu-3d-guard', '120Hz/240Hz 2D Canvas, WebGPU, WGSL, Three.js TSL, React Three Fiber, Babylon.js, VRM, MediaPipe ONNX WebGPU, Remotion pipelines with SharedArrayBuffer SPSC zero-copy rings and OKLab Display-P3', ''],
+  ['pilates-flow-domain-suite', 'Pilates Flow Atelier Calm Wellness UI, 50-minute biomechanical sequence builder, exercise motion atlas, spring breathing voice cue rehearsal, booking pass recurrence, offline PWA sync', ''],
+  ['loop-graph-engineer', 'Autonomous Agent Loops Maker Checker pipeline, Ralph fresh-context state, HLC causal event logs, CoW worktree DAGs, Knowledge Graph and GraphRAG modeling (루프 엔지니어링 그래프 엔지니어링 병렬 스웜 DAG)', ''],
+  ['react-ts-architecture', 'Optimize and structure React 19, TypeScript, Zustand, Tailwind CSS component composition, custom hooks, state stores, data fetching, list virtualization, bundle splitting', ''],
+  ['postgres-drizzle-migrations', 'Design and verify PostgreSQL schemas, Drizzle ORM models, Supabase Row-Level Security RLS policies, connection pools, zero-downtime SQL migrations', ''],
+  ['blender-3d-vrm-modeling', 'Model, texture, light, rig, optimize 3D assets, scenes, VRM characters, pose references across Blender MCP, GLTF GLB, KTX2, Meshopt, Three.js, Babylon.js, NPR toon shaders', ''],
+  ['korean-grammar-checker', '국립국어원 표준 한국어 어문 규정 기반 맞춤법 띄어쓰기 영문 약어 조사 호응 구두점 오류 검사 최종 교열 오탈자 점검', ''],
+  ['korean-style-guide', '한국어 문서 어조 합쇼체 해요체 해라체 용어 통일 숫자 단위 표기 목록 종결어미 날짜 인용 형식 스타일 일관성 통일', ''],
+  ['korean-translation-polisher', '영문 외국어 번역 초안 번역투 한국어 비즈니스 문서 메일 제품 소개 시놉시스 보도자료 기술 문서 자연스러운 한국어 어순 교정 MTPE', ''],
+  ['humanizer-ko', 'KatFishNet 한국어 언어학 연구 37개 한국어 AI 문체 패턴 점검 자연도 등급 공문서 개조식 보고서 웹툰 대사 발표 대본 학술 초록 다듬기', ''],
+  ['desktop-commander-terminal', 'Troubleshoot terminal errors command not found permission denied EADDRINUSE address already in use npm ERR ModuleNotFoundError ENOENT inspect ports processes zsh bash persistent REPL Docker SSH via dc-mcp', ''],
+  ['codebase-advancement-hardening', 'Systematic root-cause debugging, TDD red-green-refactor cycles, monorepo boundary enforcement, dead-code and circular-dependency elimination, bundle runtime optimization', ''],
+  ['hallmark-taste-anti-slop', 'Eliminate AI-generated look and distributional convergence from web pages, SaaS apps, studio interfaces using Hallmark Floor Reflex gates, Taste one-idea composition, DESIGN.md tokens', ''],
+  ['impeccable-ui-critique', 'Critique, steer, audit, polish frontend interfaces using Impeccable vocabulary, UX heuristics P0 to P3, visual boldness or restraint tuning before shipping', ''],
+  ['system-architecture-planning', 'End-to-end product planning, PRD technical specification, system architecture design, Domain-Driven Design DDD, SPARC lifecycle, C4 Mermaid diagrams, ADRs, implementation tickets', ''],
+  ['rea', 'Reverse engineer native, managed, Electron JavaScript, packaged, firmware, WASM, and browser targets with REA Ghidra static provider and clean-room AgentEnv Evidence contracts', ''],
+  ['ui-ux-simplifier', 'Simplify complex cluttered AI-generated UI screens into intuitive calm interfaces using Delete-Demote-Defer, Progressive Disclosure, Hick Law, Don Norman affordances, cognitive load reduction', ''],
+];
 const BRAND_NAMESPACES = [
   ['toonstudio', 1 << 1, ['toonstudio', '툰스튜디오', '웹툰', 'bg3d', 'openskp'], false],
+  ['pilates', 1 << 2, ['pilates', '필라테스'], false],
+  ['bccard', 1 << 3, ['bccard', '비씨카드', 'eatpl'], true],
+  ['hola-poke', 1 << 4, ['hola', 'poke', '포케'], true],
+  ['toss', 1 << 5, ['toss', '토스'], true],
+  ['lck', 1 << 6, ['lck', '롤챔스', 'esports'], true],
+  ['git-teacher', 1 << 7, ['teacher', '입문'], true],
+  ['bmad', 1 << 8, ['bmad'], true],
+  ['beard', 1 << 9, ['beard'], true],
+  ['stitch', 1 << 18, ['stitch', '스티치'], true],
 ];
 const GENERIC_BRAND_META_RE = /-(?:upgrade|audit|maintenance)$/;
 const BIT_GENERIC_BRAND_META = 1 << 20;
 const ALL_BRAND_MASK = BRAND_NAMESPACES.reduce((acc, row) => acc | row[1], 0);
+const STACK_RULES = [
+  ['rust', 1 << 10, /\b(?:rust|cargo|tokio|axum|wasm|wasm64|crates?)\b/],
+  ['webgpu', 1 << 11, /\b(?:webgpu|wgsl|threejs|three|tsl|canvas|shader|vello|skia|webgl)\b/],
+  ['react', 1 << 12, /\b(?:react|nextjs|tsx|jsx|zustand|tailwind|vite|framer)\b/],
+  ['postgres', 1 << 13, /\b(?:postgres|postgresql|drizzle|supabase|sql|sqlite|opfs)\b/],
+  ['playwright', 1 << 14, /\b(?:playwright|e2e|vitest|axe|wcag|qa)\b/],
+  ['blender', 1 << 15, /\b(?:blender|vrm|gltf|glb|rigging|mesh|3d)\b/],
+  ['python', 1 << 16, /\b(?:python|pytest|fastapi|pandas|pytorch)\b/],
+];
+const FILE_EXT_SIGNALS = [
+  [/\.wgsl$/i, ['wgsl', 'shader', 'webgpu']],
+  [/\.rs$/i, ['rust', 'cargo']],
+  [/\.(?:spec|test)\.[cm]?[jt]sx?$/i, ['playwright', 'e2e', 'verification']],
+  [/\.(?:tsx|jsx)$/i, ['react', 'component', 'ui']],
+  [/\.(?:sql)$/i, ['sql', 'postgres', 'migration']],
+  [/drizzle/i, ['drizzle', 'schema', 'migration']],
+  [/\.(?:blend|vrm|glb|gltf)$/i, ['blender', '3d', 'vrm']],
+  [/\.py$/i, ['python']],
+];
 const MODIFIER_ANCHORS = new Set(
   '고도화 최적화 개선 설계 구현 분석 추가 작성 구축 적용 정리 확인 체크 극한 upgrade optimize improve design build add create analyze'.split(' ')
 );
 const STOP_WORDS = new Set(
-  'use used using when whenever the and for with from that this into your user users any all are can not will or to of in on at by as is be it an via also only more most need needs make makes based including includes include support supports tool tools skill skills should must before after across through without within between how what where which who why such other than then them their these those each every both either over under about 작업 코드 파일 프로젝트 기반 대한 위한 통해 및 등 수 것 있는 없는 하는 되는 그리고 거나 또는 바탕 모두 전체 새로 오늘 내일 지금 빨리 알려줘 해줘 만들어줘 추가해줘 작성해줘 세팅해줘 세팅 준비해줘 준비 기존 나는 같은 것처럼 한 줄도 빠짐없이 직접'.split(' ')
+  'use used using when whenever the and for with from that this into your user users any all are can not will or to of in on at by as is be it an via also only more most need needs make makes based including includes include support supports tool tools skill skills should must before after across through without within between how what where which who why such other than then them their these those each every both either over under about 작업 코드 파일 프로젝트 기반 대한 위한 통해 및 등 수 것 있는 없는 하는 되는 그리고 거나 또는 바탕 모두 전체 새로 오늘 내일 지금 빨리 알려줘 해줘 만들어줘 추가해줘 작성해줘 세팅해줘 세팅 준비해줘 준비 기존 나는 같은 것처럼 한 줄도 빠짐없이 직접 말고 마세요'.split(' ')
 );
 const KO_SUFFIXES = (
-  '으로부터 에서는 이라서 이라도 이라며 이니까 해주고 해줘서 해줄래 다듬어줘 고도화해줘 최적화해줘 추가해줘 설계해줘 분석해줘 검증해줘 감사해줘 교정해줘 단순화해줘 추출해줘 구축해줘 ' +
+  '으로부터 에서는 이라서 이라도 이라며 이니까 해주고 해줘서 해줄래 다듬어줘 고도화해줘 최적화해줘 추가해줘 설계해줘 분석해줘 검증해줘 감사해줘 교정해줘 단순화해줘 추출해줘 구축해줘 점검해줘 ' +
   '이랑은 으로는 에서도 에게서 까지의 부터의 처럼은 으로 에서 에게 까지 부터 처럼 보다 이랑 하고 하며 해서 해줘 하기 하는 되는 없는 있는 이라 이나 에는 에도 만을 만은 이고 이며 ' +
   '을 를 이 가 은 는 와 과 의 에 로 도 만 랑'
 ).split(' ');
+// 1-to-1 Semantic Concept Lattice + Korean Phonetic Tech-Loanword Transliterations
 const KO_CONCEPT_MAP = (
   '툰스튜디오:toonstudio,webtoon|웹툰:webtoon,toonstudio,lettering,comic|브러시:brush,brushes,2d_brush,stroke,pigment,vello,skia|' +
   '캔버스:canvas,2d,konva,skia|웹어셈블리:wasm,webassembly,wasm64,simd|컴퓨트:compute,workgroup|셰이더:shader,shaders,wgsl,tsl,fragment|' +
-  '렌더링:rendering,render,pipeline|영속성:durability,persistence,recovery,checkpoint|내구성:durability,persistence,recovery|저장소:storage,opfs,sqlite,persistence|백업:backup,multicloud,recovery|예약:booking,copilot,pass|' +
+  '렌더링:rendering,render,pipeline|영속성:durability,persistence,recovery,checkpoint|내구성:durability,persistence,recovery|' +
+  '저장소:storage,opfs,sqlite,persistence|백업:backup,multicloud,recovery|예약:booking,copilot,pass|' +
   '동기화:sync,synchronization,realtime|협업:collab,collaboration,yjs,crdt,multi|오프라인:offline,pwa,cache|' +
   '예비창업패키지:psst,예비,창업패키지,grant,grants,startup|창업패키지:psst,창업패키지,grant,grants,startup|' +
   '사업계획서:business,business_plan,plan,advancement,psst,pitch|재무모델:financial,modeling,ltv,cac,bep,runway|창업:startup,grant,founder,ir|' +
   '윤문:humanize,humanizer,natural,prose|번역투:humanize,translation|기계적:mechanical,parallel,humanize|' +
+  '린트:lint,ko_text_lint,vale,kiwi|금지어:lint,vale,ko_text_lint|점검:lint,check,verify,audit|' +
   '맞춤법:lint,kiwi,vale,grammar,spelling|띄어쓰기:spacing,kiwi,lint|교열:lint,reviewer,proofread,vale|문장:writing,sentence,reviewer|' +
   '호응:writing,reviewer,grammar|원고:writing,draft,reviewer,lint|어색한:writing,reviewer,awkward|' +
   '타이포그래피:typography,hangul,typeset|타이포:typography,hangul,typeset|자간:spacing,letter,leading,rhythm,typography|' +
@@ -41,7 +105,7 @@ const KO_CONCEPT_MAP = (
   '패턴:patterns,pattern,best_practices|블렌더:blender|모델링:modeling,modeler,mesh,hero|머티리얼:materials,material,pbr,npr|' +
   '리깅:rigging,rig,armature,vrm|데스크톱:desktop,desktop_class|스튜디오:studio,app|툴바:tool,palettes,menu,bars,toolbar|' +
   '인스펙터:inspectors,inspector,property,rows|레이어:layer,lists,layers|패널:palettes,command,region,dense|크롬:chrome,oklch|' +
-  '모션:motion,spring,tactile|애니메이션:animation,transitions,choreographed|프로세스:process,processes,daemon,diagnostics|' +
+  '모션:motion,spring,tactile|물리:physics,spring|팝오버:popover,origins|드로어:drawer,sheet|마이크로:micro,tactile|인터랙션:interactions,interaction,micro_interactions|캐릭터:character,characters,avatar,vrm|뷰포트:viewport,responsive|애니메이션:animation,transitions,choreographed|프로세스:process,processes,daemon,diagnostics|' +
   '터미널:terminal,shell,zsh,repl|네이티브:native,managed,firmware|바이너리:binary,binaries,targets|' +
   '번들:packaged,bundles,bundle,agentenv|타겟:targets,target,browser|역공학:reverse,engineer,anything,decompile|' +
   '배포:release,deploy,shipping|프로덕션:production,operational|준비도:readiness,pillars,score|지표:pillars,score,maintainability,scalability|' +
@@ -55,14 +119,43 @@ const KO_CONCEPT_MAP = (
   '적대적:adversarial,fresh,verifier|검증:verification,verifier,verify,defeat|요구사항:requirements,omitted,fidelity|' +
   '스펙:spec,prompt,line|컴플라이언스:compliance,stage,post_implementation|다이어그램:diagrams,diagram,mermaid,visualize|' +
   '컨테이너:container,context,deployment|클린:clean,solid|아키텍처:architecture,structure,system|' +
-  '보안:security,vulnerability,rls,auth|성능:performance,fps,latency|최적화:optimization,optimize,optimal|고도화:advancement,upgrade,refine'
+  '보안:security,vulnerability,rls,auth|성능:performance,fps,latency|최적화:optimization,optimize,optimal|고도화:advancement,upgrade,refine|' +
+  // Korean phonetic tech loanwords
+  '플레이라이트:playwright,e2e|수파베이스:supabase,postgres|포스트그레스:postgres,postgresql,sql|드리즐:drizzle,orm|' +
+  '테일윈드:tailwind,css|주스탄드:zustand,state|탠스택:tanstack,query|파이어베이스:firebase,firestore|' +
+  '클라우드플레어:cloudflare,workers|리모션:remotion,video|스리제이에스:threejs,three,webgl|바빌론:babylon,3d|' +
+  '웹지피유:webgpu,wgsl|러스트:rust,cargo|타입스크립트:typescript,ts|리액트:react,component|넥스트:nextjs,next|' +
+  '기드라:ghidra,reverse,decompile|지드라:ghidra,reverse|프리다:frida,dynamic|세미그렙:semgrep,sast|' +
+  '웹소켓:websocket,realtime|서비스워커:service_worker,pwa,offline|도커:docker,container|비테스트:vitest,test|' +
+  '스토리북:storybook,component|머메이드:mermaid,diagram|프레이머:framer,motion|래딕스:radix,primitives'
 ).split('|').map((row) => { const idx = row.indexOf(':'); return [row.slice(0, idx), row.slice(idx + 1).split(',')]; });
+// Query-level negative intent patterns ("윤문하지 말고", "Prisma 말고", "애니메이션 빼고", "without animations")
+const QUERY_NEGATION_PATTERNS = [
+  /([가-힣A-Za-z0-9_.-]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:하지\s*말(?:고|아줘|아|며)?|말고|제외하(?:고|여)?|빼고|생략하(?:고|여)?|금지(?![어칙]))(?![가-힣])/g,
+  /\b(?:without|excluding|except|exclude)\s+([a-z0-9_-]{3,22})(?:\s+(?:or|and)\s+([a-z0-9_-]{3,22}))?\b/gi,
+];
+const NON_NEGATED_NOUNS = new Set(
+  'jank lag downtime loss allocation allocations gc source reload errors error friction flicker cls blocking mocks mock stubs stub dependencies dependency 손실 오류 에러 중단 끊김 지연 할당 누락 빠짐 의존성'.split(' ')
+);
 const NEG_CLAUSE_RE = /(?:do\s+not\s+(?:use|trigger|apply)|don't\s+use|not\s+(?:intended\s+)?for|skip\s+(?:it\s+)?for|never\s+use|윤문은\s*하지\s*않는다|탐지기가\s*아니다|대신하지\s*않는다|확대\s*적용하지\s*않는다)[^.\n;!]*/gi;
 const HEADING_RE = /^#{1,3}\s+(.+)$/gm;
 const RAW_WORD_RE = /[A-Za-z0-9][A-Za-z0-9_+./:-]{1,42}|[가-힣]{2,24}/g;
-
 module.exports = {
-  BRAND_NAMESPACES, GENERIC_BRAND_META_RE, BIT_GENERIC_BRAND_META,
-  ALL_BRAND_MASK, MODIFIER_ANCHORS, STOP_WORDS, KO_SUFFIXES,
-  KO_CONCEPT_MAP, NEG_CLAUSE_RE, HEADING_RE, RAW_WORD_RE,
+  GEMINI_USER_SKILLS,
+  GEMINI_VIRTUAL_CATALOG,
+  BRAND_NAMESPACES,
+  GENERIC_BRAND_META_RE,
+  BIT_GENERIC_BRAND_META,
+  ALL_BRAND_MASK,
+  STACK_RULES,
+  FILE_EXT_SIGNALS,
+  MODIFIER_ANCHORS,
+  STOP_WORDS,
+  KO_SUFFIXES,
+  KO_CONCEPT_MAP,
+  QUERY_NEGATION_PATTERNS,
+  NON_NEGATED_NOUNS,
+  NEG_CLAUSE_RE,
+  HEADING_RE,
+  RAW_WORD_RE,
 };

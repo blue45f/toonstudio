@@ -23,12 +23,12 @@ test("작화 목록은 제작의 원문 유지와 17언어를 함께 알리되 �
   assert.equal(tool("studio.story.prepare_prompt").handler({ ...input, language: "auto" }).ok, false);
 });
 
-test("기본 집필 도구는 읽기 전용 3종이며 공용 65개와 17언어를 노출한다", () => {
+test("기본 집필 도구는 읽기 전용 3종이며 공용 75개와 17언어를 노출한다", () => {
   const tools = createStoryWritingMcpTools();
   assert.equal(tools.length, 3);
   assert.equal(tools.every((entry) => entry.annotations.readOnlyHint), true);
   const result = tool("studio.story.list_presets").handler({});
-  assert.equal(result.totalPresets, 65);
+  assert.equal(result.totalPresets, 75);
   assert.equal(result.languages.length, 17);
   assert.deepEqual(result.presets.map((preset) => preset.id), STORY_TOOL_PRESETS.map((preset) => preset.id));
   assert.equal(result.execution.aiExecuted, false);
@@ -125,16 +125,16 @@ async function copyStandaloneTools(t) {
   return { directory, toolDirectory };
 }
 
-test("단독 복사본은 48종 목록을 유지하고 계약 없는 준비·실행을 원문 노출 없이 거절한다", async (t) => {
+test("단독 복사본은 49종 목록을 유지하고 계약 없는 준비·실행을 원문 노출 없이 거절한다", async (t) => {
   const { directory, toolDirectory } = await copyStandaloneTools(t);
   const { createToonStudioMcpEngine } = await import(pathToFileURL(join(toolDirectory, "server.mjs")).href);
   const list = { jsonrpc: "2.0", id: 1, method: "tools/list" };
-  assert.equal(createToonStudioMcpEngine().handleJsonRpcRequest(list).result.tools.length, 48);
+  assert.equal(createToonStudioMcpEngine().handleJsonRpcRequest(list).result.tools.length, 49);
   let calls = 0;
   const engine = createToonStudioMcpEngine({ stateFile: join(directory, "state.json"),
     localTextHost: { generate: async () => { calls++; throw Error("unexpected-model-call"); } },
   });
-  assert.equal(engine.handleJsonRpcRequest(list).result.tools.length, 50);
+  assert.equal(engine.handleJsonRpcRequest(list).result.tools.length, 51);
   for (const [name, args] of [
     ["studio.story.list_presets", {}],
     ["studio.story.prepare_prompt", input],

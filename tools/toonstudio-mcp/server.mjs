@@ -27,6 +27,7 @@ import { createLocalTextHost, createLocalTextMcpTools } from "./local-text-host.
 import { createCreativePlanMcpTools } from "./tools-creative-plan.mjs";
 import { createStoryWritingMcpTools } from "./tools-story-writing.mjs";
 import { createIllustrationMcpTools } from "./illustration-tools.mjs";
+import { createSkillRouterMcpTools } from "./tools-skill-router.mjs";
 import { createAccountHost } from "./account-host.mjs";
 import { createAccountMcpTools } from "./account-tools.mjs";
 
@@ -586,6 +587,7 @@ export function createToonStudioMcpEngine(options = {}) {
     ...createEcosystemV2McpTools({ state, persistState }),
     ...createLocalTextMcpTools(options.localTextHost, { dryRun: options.dryRun }),
     ...createCreativePlanMcpTools(),
+    ...createSkillRouterMcpTools(),
     ...createStoryWritingMcpTools({ localTextHost: options.localTextHost, dryRun: options.dryRun }),
     ...createAccountMcpTools(options.accountHost, { dryRun: options.dryRun }),
     ...createIllustrationMcpTools(options.accountHost, { illustrations: options.illustrations, dryRun: options.dryRun }),

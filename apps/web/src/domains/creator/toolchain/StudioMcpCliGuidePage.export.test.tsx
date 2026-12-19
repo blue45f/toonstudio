@@ -74,7 +74,7 @@ describe("StudioMcpCliGuidePage URL sync, search & CSV export", () => {
     const snippets = within(screen.getByRole("region", { name: "클라이언트별 설정 스니펫" }));
     expect(snippets.getByRole("tab", { name: "터미널 CLI" }).getAttribute("aria-selected")).toBe("true");
 
-    const reference = within(screen.getByRole("region", { name: "제공 MCP 툴 전체 레퍼런스 (48종)" }));
+    const reference = within(screen.getByRole("region", { name: "제공 MCP 툴 전체 레퍼런스 (49종)" }));
     expect(reference.getByText("studio.rbac.assign_role")).toBeTruthy();
     expect(reference.queryByText("studio.canvas.draw_stroke")).toBeNull();
 
