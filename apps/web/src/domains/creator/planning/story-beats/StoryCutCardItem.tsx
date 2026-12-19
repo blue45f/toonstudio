@@ -24,6 +24,8 @@ import {
 import { PlotrVisualCutPreviewCard } from "./StoryBeatVisualCutPreviewCard";
 import { StoryCutImagePreview } from "./StoryCutImagePreview";
 import { StoryCutQuickEditModal } from "./StoryCutQuickEditModal";
+import { applyPreparedStoryCutEdit, type LocalCutEditCommit } from "./story-cut-local-raster-preparation";
+import { useLocalStoryCutEdit } from "./use-local-story-cut-edit";
 import { colorizeCutLineartOnDevice } from "./story-cut-canvas-edit-engine";
 import { isStoryAiGeneratedImage, storyImageOriginLabel } from "./story-image-origin";
 import {
@@ -55,10 +57,7 @@ export interface StoryCutCardItemProps {
   readonly onGenerateAiImage: (cutId: string) => void;
   readonly onRenderLocalConti: (cutId: string) => void;
   readonly onAiRewritePrompt: (cutId: string) => void;
-  readonly onUpdateDocument: (
-    updater: (prev: PlotrDocumentState) => PlotrDocumentState,
-    noticeKo?: string,
-  ) => boolean | void | Promise<boolean | void>;
+  readonly onUpdateDocument: LocalCutEditCommit;
 }
 
 const BTN =
@@ -96,6 +95,8 @@ export function StoryCutCardItem({
   const expanded = isDetailOpen ?? isSelected;
   const [dropActive, setDropActive] = useState(false);
   const [showQuickEdit, setShowQuickEdit] = useState(false);
+  const localColor = useLocalStoryCutEdit(`${document.projectId}:${cut.id}`, readOnly || imagesBusy || !expanded);
+
 
   const handleDropAsset = (event: DragEvent<HTMLLIElement>) => {
     event.preventDefault();
@@ -276,13 +277,12 @@ export function StoryCutCardItem({
             <button
               type="button"
               data-testid={`story-quick-autocolor-cut-${cut.id}`}
-              disabled={imagesBusy || readOnly}
-              onClick={() =>
-                onUpdateDocument(
-                  (prev) => colorizeCutLineartOnDevice(prev, cut.id),
-                  `${cut.sceneTitle} 선화에 인물 팔레트·조명 셀 채색을 바로 반영했어요.`,
-                )
-              }
+              disabled={imagesBusy || readOnly || localColor.busy}
+              onClick={() => localColor.run(signal => applyPreparedStoryCutEdit({
+                snapshot: document, targetIds: [cut.id], lineartOnly: true, commit: onUpdateDocument, signal,
+                edit: (prev, sources) => colorizeCutLineartOnDevice(prev, cut.id, { sourceBuffer: sources.get(cut.id) }),
+                notice: `${cut.sceneTitle} 선화에 인물 팔레트·조명 셀 채색을 바로 반영했어요.`,
+              }))}
               className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
             >
               <Paintbrush className="size-3.5 text-accent" aria-hidden="true" />

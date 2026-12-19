@@ -49,6 +49,8 @@ import { StoryCutImageAnalysisPanel } from "./StoryCutImageAnalysisPanel";
 import { StoryNativeStageCutControl } from "./StoryNativeStageCutControl";
 import { StoryProductionControls } from "./StoryProductionControls";
 import { StoryMovieTimelinePanel } from "./StoryMovieTimelinePanel";
+import { applyPreparedStoryCutEdit } from "./story-cut-local-raster-preparation";
+import { useLocalStoryCutEdit } from "./use-local-story-cut-edit";
 import { colorizeCutLineartOnDevice } from "./story-cut-canvas-edit-engine";
 import { createStoryPromptCut, storyPromptReferences } from "./story-prompt-cut";
 import type { StoryCutImageOptions } from "./story-image-generation";
@@ -116,6 +118,7 @@ function ProjectCutStripAndAssetsPane({
     readCurrent,
   });
   const generateCut = images.generateCut;
+  const batchColor = useLocalStoryCutEdit(document.projectId, readOnly || images.busy);
   const [pendingCut, setPendingCut] = useState<{ id: string; options: StoryCutImageOptions } | null>(null);
   useEffect(() => {
     if (!pendingCut || !document.cuts.some((cut) => cut.id === pendingCut.id)) return;
@@ -283,14 +286,17 @@ function ProjectCutStripAndAssetsPane({
   };
 
   const handleBatchAutoColorAllCuts = () => {
-    if (readOnly || images.busy || document.cuts.length === 0) return;
-    onUpdateDocument((prev) => {
-      let current = populateDocumentScenePrompts(prev, { overwriteEdited: false });
-      for (const cut of current.cuts) {
-        current = colorizeCutLineartOnDevice(current, cut.id);
-      }
-      return current;
-    }, `전체 ${document.cuts.length}컷에 인물 팔레트·조명 무드 셀 채색을 일괄 반영했어요.`);
+    if (!document.cuts.length) return;
+    batchColor.run(signal => applyPreparedStoryCutEdit({
+      snapshot: document, targetIds: document.cuts.map(cut => cut.id), lineartOnly: true, requireSameCutList: true,
+      commit: onUpdateDocument, notice: `전체 ${document.cuts.length}컷에 인물 팔레트·조명 무드 셀 채색을 일괄 반영했어요.`,
+      signal,
+      edit: (prev, sources) => {
+        let current = populateDocumentScenePrompts(prev, { overwriteEdited: false });
+        for (const cut of current.cuts) current = colorizeCutLineartOnDevice(current, cut.id, { sourceBuffer: sources.get(cut.id) });
+        return current;
+      },
+    }));
   };
 
   const handleAiRewriteCutPrompt = async (cutId: string) => {
@@ -389,7 +395,7 @@ function ProjectCutStripAndAssetsPane({
               <span className="tabular-nums">빈 컷 로컬 콘티 렌더링 ({emptyCutCount}컷)</span>
             </button>
 
-            <button type="button" data-testid="story-batch-autocolor-btn" onClick={handleBatchAutoColorAllCuts} disabled={readOnly || images.busy} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
+            <button type="button" data-testid="story-batch-autocolor-btn" onClick={handleBatchAutoColorAllCuts} disabled={readOnly || images.busy || batchColor.busy} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
               <Paintbrush className="size-3.5 text-accent" aria-hidden="true" />
               <span className="tabular-nums">전체 컷 선화 셀 채색</span>
             </button>

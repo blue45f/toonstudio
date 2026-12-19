@@ -182,11 +182,15 @@ export function restorePreviousCutImage(doc: PlotrDocumentState, cutId: string):
   };
 }
 
-/** Existing source pixels must never be replaced by an approximation on decode failure. */
-function loadCutEditSource(doc: PlotrDocumentState, target: PlotrCutCard, lineartOnly: boolean): RawRgbaBuffer {
+export function storyCutLocalEditSource(target: PlotrCutCard, lineartOnly: boolean): string | undefined {
   const sketch = target.contiSketchDataUrl;
   const generated = target.generatedImage?.dataUrl;
-  const source = lineartOnly ? sketch ?? generated : generated ?? sketch;
+  return lineartOnly ? sketch ?? generated : generated ?? sketch;
+}
+
+/** Existing source pixels must never be replaced by an approximation on decode failure. */
+function loadCutEditSource(doc: PlotrDocumentState, target: PlotrCutCard, lineartOnly: boolean): RawRgbaBuffer {
+  const source = storyCutLocalEditSource(target, lineartOnly);
   if (source == null) return buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly });
   const decoded = decodePngDataUrlToRgba(source);
   if (!decoded) {
@@ -202,12 +206,12 @@ function loadCutEditSource(doc: PlotrDocumentState, target: PlotrCutCard, linear
 export function colorizeCutLineartOnDevice(
   doc: PlotrDocumentState,
   cutId: string,
-  options?: { readonly inkThreshold?: number },
+  options?: { readonly inkThreshold?: number; readonly sourceBuffer?: RawRgbaBuffer },
 ): PlotrDocumentState {
   const target = doc.cuts.find((c) => c.id === cutId);
   if (!target) return doc;
   const inkThreshold = Math.max(24, Math.min(220, Math.round(options?.inkThreshold ?? 96)));
-  const source = loadCutEditSource(doc, target, true);
+  const source = options?.sourceBuffer ?? loadCutEditSource(doc, target, true);
 
   const moodId = inferCutLightingMood(target, doc.helper.worldSettingNote, doc.helper.mood);
   const mood = PLOTR_LIGHTING_MOOD_PRESETS[moodId];
