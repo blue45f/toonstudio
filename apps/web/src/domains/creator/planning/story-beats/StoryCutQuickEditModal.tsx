@@ -38,6 +38,7 @@ export function StoryCutQuickEditModal({
 }: StoryCutQuickEditModalProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const previewBoxRef = useRef<HTMLDivElement>(null);
+  const previewImageRef = useRef<HTMLImageElement>(null);
   const [toolMode, setToolMode] = useState<SelectionToolMode>("marquee");
   const [region, setRegion] = useState<NormalizedRegionRect>({ x: 0.24, y: 0.18, width: 0.52, height: 0.46 });
   const [lassoPoints, setLassoPoints] = useState<readonly NormalizedPoint2D[]>([]);
@@ -93,7 +94,9 @@ export function StoryCutQuickEditModal({
   const canRestorePrevious = (cut.sourceImages?.length ?? 0) > 0;
 
   const toNormPoint = (clientX: number, clientY: number): NormalizedPoint2D | null => {
-    const rect = previewBoxRef.current?.getBoundingClientRect();
+    const image = previewImageRef.current;
+    if (previewImageUrl && !image?.naturalWidth) return null;
+    const rect = (image ?? previewBoxRef.current)?.getBoundingClientRect();
     if (!rect || rect.width < 4 || rect.height < 4) return null;
     return {
       x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
@@ -220,12 +223,12 @@ export function StoryCutQuickEditModal({
           onPointerMove={handlePreviewPointerMove}
           onPointerUp={handlePreviewPointerUp}
           onPointerCancel={handlePreviewPointerUp}
-          className="relative aspect-[3/4] w-full cursor-crosshair touch-none overflow-hidden rounded-xl border border-line bg-card select-none"
+          className="relative w-full self-start cursor-crosshair touch-none overflow-hidden rounded-xl bg-card outline outline-line select-none"
         >
           {previewImageUrl ? (
-            <img src={previewImageUrl} alt={`${cut.sceneTitle} 영역 선택 미리보기`} className="pointer-events-none h-full w-full object-cover" />
+            <img ref={previewImageRef} src={previewImageUrl} alt={`${cut.sceneTitle} 영역 선택 미리보기`} draggable={false} className="pointer-events-none block h-auto w-full" />
           ) : (
-            <div className="flex h-full items-center justify-center p-3 text-center text-fg-3">
+            <div className="flex aspect-[3/4] items-center justify-center p-3 text-center text-fg-3">
               손그림·생성 이미지가 없어도 기본 구도 위에 바로 채색·생성해요
             </div>
           )}

@@ -1,0 +1,1 @@
+export const STORY_LOCAL_PNG_MAX_DIMENSION = 768;

@@ -182,6 +182,19 @@ export function restorePreviousCutImage(doc: PlotrDocumentState, cutId: string):
   };
 }
 
+/** Existing source pixels must never be replaced by an approximation on decode failure. */
+function loadCutEditSource(doc: PlotrDocumentState, target: PlotrCutCard, lineartOnly: boolean): RawRgbaBuffer {
+  const sketch = target.contiSketchDataUrl;
+  const generated = target.generatedImage?.dataUrl;
+  const source = lineartOnly ? sketch ?? generated : generated ?? sketch;
+  if (source == null) return buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly });
+  const decoded = decodePngDataUrlToRgba(source);
+  if (!decoded) {
+    throw new Error("이 이미지의 형식이나 크기는 로컬 편집에서 지원하지 않아요. 원본은 변경하지 않았어요.");
+  }
+  return decoded;
+}
+
 /**
  * 선택 컷의 실제 손그림(`contiSketchDataUrl`) 또는 현재 PNG를 디코딩해
  * 모폴로지 틈새 닫기 + Trapped-Ball 연결 영역 분할 기반으로 인물 팔레트·조명 셀 채색을 입힌다.
@@ -194,10 +207,7 @@ export function colorizeCutLineartOnDevice(
   const target = doc.cuts.find((c) => c.id === cutId);
   if (!target) return doc;
   const inkThreshold = Math.max(24, Math.min(220, Math.round(options?.inkThreshold ?? 96)));
-  const decoded =
-    decodePngDataUrlToRgba(target.contiSketchDataUrl) ??
-    decodePngDataUrlToRgba(target.generatedImage?.dataUrl);
-  const source = decoded ?? buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: true });
+  const source = loadCutEditSource(doc, target, true);
 
   const moodId = inferCutLightingMood(target, doc.helper.worldSettingNote, doc.helper.mood);
   const mood = PLOTR_LIGHTING_MOOD_PRESETS[moodId];
@@ -285,11 +295,7 @@ export function applyCutCanvasRegionEdit(options: {
     };
   }
 
-  const decoded =
-    options.sourceBuffer ??
-    decodePngDataUrlToRgba(target.generatedImage?.dataUrl) ??
-    decodePngDataUrlToRgba(target.contiSketchDataUrl) ??
-    buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: false });
+  const decoded = options.sourceBuffer ?? loadCutEditSource(doc, target, false);
 
   const { width: w, height: h } = decoded;
   let out = new Uint8Array(decoded.pixels);
