@@ -69,6 +69,11 @@ import {
   buildSpatialMindmapFromStoryDocument,
   promoteMindmapNodeToConsistencyAsset,
 } from "./story-mindmap-branch-expansion";
+import {
+  syncScriveningsScenesToStoryDocument,
+  syncStoryCutsToScriveningsAndCodex,
+  syncStoryDocumentToDualSubwayTimeline,
+} from "./story-cross-view-synchronizer";
 import "./story-beat-story-atelier.css";
 
 const LazyScriveningsCodexView = lazy(() =>
@@ -668,20 +673,16 @@ export function PlotrStoryAtelierWorkbench({
                   scenes={doc.scenes}
                   snapshots={doc.sceneSnapshots}
                   codexEntries={doc.codexEntries}
-                  onChange={({ scenes, snapshots }) =>
-                    commitDocument((prev) => ({
-                      ...prev,
-                      scenes,
-                      sceneSnapshots: snapshots,
-                    }))
-                  }
+                  onPullFromCuts={() => commitDocument((prev) => syncStoryCutsToScriveningsAndCodex(prev, activeEpisodePlan?.episodeId ?? "ep-1").nextDocument, "현재 컷 스트립과 일관성 소재를 연속 대본·설정 사전으로 가져왔어요.")}
+                  onSyncToCuts={() => { void replacement.replace((prev) => syncScriveningsScenesToStoryDocument(prev, { depth: analysisDepth }).nextDocument).then((ok) => { if (ok) setNoticeKo("연속 대본 편집본을 원고와 컷 스트립에 동기화했어요(기존 생성 이미지는 보존)."); }); }}
+                  onChange={({ scenes, snapshots }) => commitDocument((prev) => ({ ...prev, scenes, sceneSnapshots: snapshots }))}
                 />
               ) : activeTab === "subway" ? (
                 <LazyDualSubwayTimelineView
                   document={doc.subwayTimeline}
-                  onChange={(subwayTimeline) =>
-                    commitDocument((prev) => ({ ...prev, subwayTimeline }))
-                  }
+                  canSyncFromCuts={doc.cuts.length > 0}
+                  onSyncFromCuts={() => commitDocument((prev) => ({ ...prev, subwayTimeline: syncStoryDocumentToDualSubwayTimeline(prev, activeEpisodePlan?.episodeNumber ?? 1) }), "현재 컷 흐름과 회상·장소 정보를 이중 지하철 노선도와 세계 지도에 반영했어요.")}
+                  onChange={(subwayTimeline) => commitDocument((prev) => ({ ...prev, subwayTimeline }))}
                 />
               ) : (
                 <LazySpatialBoardView

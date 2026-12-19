@@ -24,6 +24,8 @@ import "./story-beat-story-atelier.css";
 
 export interface PlotrDualSubwayTimelineViewProps {
   readonly document: DualSubwayTimelineDocument;
+  readonly canSyncFromCuts?: boolean;
+  readonly onSyncFromCuts?: () => void;
   readonly onChange: (next: DualSubwayTimelineDocument) => void;
   readonly onSelectEpisodeOrder?: (episodeNumber: number) => void;
 }
@@ -33,6 +35,8 @@ const BTN_BASE =
 
 export function PlotrDualSubwayTimelineView({
   document,
+  canSyncFromCuts = false,
+  onSyncFromCuts,
   onChange,
   onSelectEpisodeOrder,
 }: PlotrDualSubwayTimelineViewProps) {
@@ -180,6 +184,11 @@ export function PlotrDualSubwayTimelineView({
           </p>
         </div>
         <div role="group" aria-label="타임라인 기준 축" className="flex flex-wrap gap-1.5">
+          {onSyncFromCuts ? (
+            <button type="button" data-testid="subway-sync-from-cuts-btn" disabled={!canSyncFromCuts} onClick={onSyncFromCuts} className={`${BTN_BASE} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}>
+              현재 컷으로 노선도 동기화
+            </button>
+          ) : null}
           <button
             type="button"
             aria-pressed={axisMode === "narrative"}

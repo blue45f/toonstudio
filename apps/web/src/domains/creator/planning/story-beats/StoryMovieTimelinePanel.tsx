@@ -1,13 +1,19 @@
 /**
  * 다중 컷 무비 · 애니매틱 타임라인 편집기
- * (실시간 애니매틱 모니터 · 4초/8초 일괄 길이 · 자르기/붙이기 · 속도·역방향·페이드 · 전역 자막 · 효과음 WAV · SRT/패키지 출력).
+ * (실시간 모니터 · 자르기/붙이기 · 전역 자막 · 스테레오 WAV · 24fps 한글 립싱크 X-Sheet · 콘택트 시트 PNG 출력).
  */
-import { ArrowDown, ArrowUp, Download, Film, Merge, Plus, Scissors, Subtitles, Trash2, Volume2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, FileSpreadsheet, Film, LayoutGrid, Merge, Plus, Scissors, Subtitles, Trash2, Volume2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { hasSpeechSynthesisSupport } from "./story-browser-speech";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import type { PlotrDocumentState } from "./story-beat-types";
 import { StoryMovieLiveStage } from "./StoryMovieLiveStage";
+import {
+  buildAnimationExposureSheet24Fps,
+  formatExposureSheetTableText,
+  renderStoryboardContactSheetPng,
+  type RenderedContactSheetPng,
+} from "./story-xsheet-and-contact-sheet";
 import {
   MOVIE_CAMERA_MOTION_LABELS,
   MOVIE_SFX_PRESET_LABELS,
@@ -67,6 +73,7 @@ export function StoryMovieTimelinePanel({
   const [globalEnd, setGlobalEnd] = useState("6");
   const [globalText, setGlobalText] = useState("");
   const [statusKo, setStatusKo] = useState<string | null>(null);
+  const [contactSheet, setContactSheet] = useState<RenderedContactSheetPng | null>(null);
 
   const totalSec = useMemo(() => totalMovieTimelineDurationSec(timeline), [timeline]);
   const readyImageClips = timeline.clips.filter((c) => Boolean(c.imageDataUrl)).length;
@@ -105,6 +112,20 @@ export function StoryMovieTimelinePanel({
     const safeName = (document.title.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
     triggerStoryTextDownload(`${safeName}-movie-timeline.json`, json);
     setStatusKo(`총 ${totalSec}초 분량 무비 타임라인·오디오·자막 패키지를 내려받았어요.`);
+  };
+
+  const handleExportXSheet = () => {
+    const sheet = buildAnimationExposureSheet24Fps(document.title, timeline);
+    const text = formatExposureSheetTableText(sheet);
+    const safeName = (document.title.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+    triggerStoryTextDownload(`${safeName}-24fps-xsheet.txt`, text, "text/plain;charset=utf-8");
+    setStatusKo(`총 ${sheet.totalFrames}프레임(24fps) 한글 립싱크 타임시트(X-Sheet)를 내려받았어요.`);
+  };
+
+  const handleRenderContactSheet = () => {
+    const rendered = renderStoryboardContactSheetPng(document, { columns: 2 });
+    setContactSheet(rendered);
+    setStatusKo(`${rendered.cutCount}컷 스토리보드 콘택트 시트(${rendered.widthPx}×${rendered.heightPx}px)를 렌더링했어요.`);
   };
 
   const handleVoiceRehearsal = () => {
@@ -353,11 +374,29 @@ export function StoryMovieTimelinePanel({
         ) : null}
       </div>
 
+      {contactSheet ? (
+        <figure data-testid="story-movie-contact-sheet-preview" className="space-y-1.5 rounded-xl border border-line bg-card p-2.5">
+          <figcaption className="flex items-center justify-between text-xs font-semibold text-fg tabular-nums">
+            <span>스토리보드 콘택트 시트 ({contactSheet.widthPx}×{contactSheet.heightPx}px · {contactSheet.cutCount}컷)</span>
+            <a href={contactSheet.dataUrl} download="storyboard-contact-sheet.png" className="inline-flex min-h-11 items-center px-2 text-accent hover:underline">PNG 저장</a>
+          </figcaption>
+          <img src={contactSheet.dataUrl} alt="멀티컷 스토리보드 콘택트 시트 미리보기" className="max-h-56 w-full rounded border border-line object-contain" />
+        </figure>
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
         <div className="flex flex-wrap gap-1.5">
           <button type="button" data-testid="story-movie-export-srt-btn" disabled={disabled} onClick={handleExportSrt} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>통합 자막(.srt) 내려받기</span>
+          </button>
+          <button type="button" data-testid="story-movie-export-xsheet-btn" disabled={disabled} onClick={handleExportXSheet} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+            <FileSpreadsheet className="size-3.5 text-accent" aria-hidden="true" />
+            <span>24fps 한글 립싱크 X-Sheet</span>
+          </button>
+          <button type="button" data-testid="story-movie-render-contact-sheet-btn" disabled={disabled} onClick={handleRenderContactSheet} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+            <LayoutGrid className="size-3.5 text-accent" aria-hidden="true" />
+            <span>콘택트 시트(.png) 생성</span>
           </button>
           <button type="button" data-testid="story-movie-export-bundle-btn" disabled={disabled} onClick={handleExportTimelineBundle} className={`${BTN} border-accent bg-accent text-on-accent`}>
             <Film className="size-3.5" aria-hidden="true" />

@@ -1,11 +1,17 @@
 /**
- * 375px 모바일 웹툰 출고 프리플라이트 & 스마트 여백 분할 카드
- * (WCAG AAA 말풍선 명암비 · 긴 대사 1클릭 호흡 분할 · 컷 관통 0건 슬라이스 매니페스트 내보내기 · Rights BOM 점검).
+ * 375px 모바일 웹툰 출고 프리플라이트 · 스마트 여백 분할 ·
+ * SDF 말풍선 세로 원고 PNG 실시간 합성 미리보기 및 3레이어 회차 PSD(8BPS) 내보내기 카드.
  */
-import { CheckCircle2, Download, Scissors, ShieldCheck, Smartphone } from "lucide-react";
-import { useMemo } from "react";
+import { CheckCircle2, Download, Layers, Scissors, ShieldCheck, Smartphone } from "lucide-react";
+import { useMemo, useState } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
+import { triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  compositeVerticalWebtoonEpisodeStrip,
+  exportVerticalWebtoonEpisodePsdBytes,
+  type CompositedVerticalWebtoonEpisode,
+} from "./story-vertical-webtoon-strip-compositor";
 import {
   auditWebtoonMobilePreflight,
   autoSplitDenseCutDialoguesForMobile,
@@ -23,14 +29,35 @@ export interface StoryWebtoonMobilePreflightCardProps {
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
 
+function triggerPngDataUrlDownload(filename: string, dataUrl: string): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = filename;
+    link.click();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function StoryWebtoonMobilePreflightCard({
-  document,
+  document: storyDoc,
   disabled = false,
   onUpdateDocument,
 }: StoryWebtoonMobilePreflightCardProps) {
-  const report = useMemo(() => auditWebtoonMobilePreflight(document), [document]);
+  const report = useMemo(() => auditWebtoonMobilePreflight(storyDoc), [storyDoc]);
+  const [stripPreview, setStripPreview] = useState<CompositedVerticalWebtoonEpisode | null>(null);
+  const [psdBusy, setPsdBusy] = useState(false);
+  const [localStatusKo, setLocalStatusKo] = useState<string | null>(null);
 
-  if (document.cuts.length === 0) return null;
+  if (storyDoc.cuts.length === 0) return null;
+
+  const safeBaseName = (storyDoc.title.trim() || "webtoon-episode").replace(
+    /[^가-힣A-Za-z0-9_-]+/gu,
+    "-",
+  );
 
   const handleAutoSplitDenseBubbles = () => {
     if (disabled) return;
@@ -40,14 +67,37 @@ export function StoryWebtoonMobilePreflightCard({
     }, `모바일에서 길었던 말풍선 ${report.denseBubbles.length}건을 한국어 호흡 단위로 깔끔하게 나눴어요.`);
   };
 
+  const handleComposeVerticalStrip = () => {
+    if (disabled) return;
+    const composed = compositeVerticalWebtoonEpisodeStrip(storyDoc, { scaleFactor: 0.35 });
+    setStripPreview(composed);
+    setLocalStatusKo(
+      `세로 통합 원고(${composed.widthPx}×${composed.heightPx}px)와 여백 안전 슬라이스 PNG ${composed.slices.length}장을 합성했어요.`,
+    );
+  };
+
+  const handleExportVerticalPsd = async () => {
+    if (disabled || psdBusy) return;
+    setPsdBusy(true);
+    try {
+      const psdBytes = await exportVerticalWebtoonEpisodePsdBytes(storyDoc, { scaleFactor: 0.35 });
+      triggerStoryPsdDownload(`${safeBaseName}-vertical-episode.psd`, psdBytes);
+      setLocalStatusKo("배경여백·컷원화·말풍선 3개 레이어가 분리된 회차 세로 원고(.psd)를 내려받았어요.");
+    } catch (err) {
+      setLocalStatusKo(err instanceof Error ? err.message : "세로 원고 PSD 생성에 실패했어요.");
+    } finally {
+      setPsdBusy(false);
+    }
+  };
+
   const handleExportSliceManifest = () => {
     if (disabled) return;
     const payload = JSON.stringify(
       {
         schemaVersion: 1,
         kind: "toonstudio-webtoon-mobile-preflight",
-        projectId: document.projectId,
-        title: document.title,
+        projectId: storyDoc.projectId,
+        title: storyDoc.title,
         stripWidthPx: report.stripWidthPx,
         totalStripHeightPx: report.totalStripHeightPx,
         bubbleContrastRatio: report.bubbleContrastRatio,
@@ -61,8 +111,7 @@ export function StoryWebtoonMobilePreflightCard({
       null,
       2,
     );
-    const safeName = (document.title.trim() || "webtoon-episode").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
-    triggerStoryTextDownload(`${safeName}-mobile-preflight-slices.json`, payload);
+    triggerStoryTextDownload(`${safeBaseName}-mobile-preflight-slices.json`, payload);
   };
 
   return (
@@ -116,6 +165,48 @@ export function StoryWebtoonMobilePreflightCard({
         ))}
       </div>
 
+      {stripPreview ? (
+        <div
+          data-testid="story-vertical-strip-preview"
+          className="space-y-2 rounded-xl border border-line bg-card p-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-fg tabular-nums">
+              세로 통합 원고 미리보기 ({stripPreview.widthPx}×{stripPreview.heightPx}px · 슬라이스 {stripPreview.slices.length}장)
+            </span>
+            <button
+              type="button"
+              onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-strip-full.png`, stripPreview.compositePngDataUrl)}
+              className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+            >
+              <Download className="size-3.5 text-accent" aria-hidden="true" />
+              <span>통합 세로 PNG 저장</span>
+            </button>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {stripPreview.slices.map((sl) => (
+              <figure key={sl.sliceIndex} className="space-y-1 rounded-lg border border-line bg-panel p-2">
+                <img
+                  src={sl.dataUrl}
+                  alt={`세로 원고 분할 ${sl.sliceIndex}번 미리보기`}
+                  className="max-h-44 w-full rounded border border-line object-contain"
+                />
+                <figcaption className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
+                  <span>#{sl.sliceIndex} ({sl.widthPx}×{sl.heightPx})</span>
+                  <button
+                    type="button"
+                    onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-slice-${sl.sliceIndex}.png`, sl.dataUrl)}
+                    className="min-h-11 px-2 font-semibold text-accent hover:underline"
+                  >
+                    PNG 저장
+                  </button>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {report.denseBubbles.length > 0 ? (
@@ -134,17 +225,45 @@ export function StoryWebtoonMobilePreflightCard({
           )}
         </div>
 
-        <button
-          type="button"
-          data-testid="story-preflight-export-manifest-btn"
-          disabled={disabled}
-          onClick={handleExportSliceManifest}
-          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-        >
-          <Download className="size-3.5 text-accent" aria-hidden="true" />
-          <span>분할 매니페스트(.json) 내려받기</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="story-compose-vertical-strip-btn"
+            disabled={disabled}
+            onClick={handleComposeVerticalStrip}
+            className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+          >
+            <Smartphone className="size-3.5" aria-hidden="true" />
+            <span>세로 원고 · 분할 PNG 합성</span>
+          </button>
+          <button
+            type="button"
+            data-testid="story-export-vertical-strip-psd-btn"
+            disabled={disabled || psdBusy}
+            onClick={() => { void handleExportVerticalPsd(); }}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+          >
+            <Layers className="size-3.5 text-accent" aria-hidden="true" />
+            <span>{psdBusy ? "PSD 직렬화 중…" : "3레이어 세로 PSD 내려받기"}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="story-preflight-export-manifest-btn"
+            disabled={disabled}
+            onClick={handleExportSliceManifest}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>분할 매니페스트(.json)</span>
+          </button>
+        </div>
       </div>
+
+      {localStatusKo ? (
+        <p role="status" className="text-fg-2">
+          {localStatusKo}
+        </p>
+      ) : null}
     </section>
   );
 }
