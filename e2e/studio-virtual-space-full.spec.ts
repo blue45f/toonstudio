@@ -120,7 +120,9 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await expect(stageRoot).toBeVisible({ timeout: 45_000 });
     await expect(page.getByRole("dialog", { name: /로그인|입장 로비/u })).toHaveCount(0);
 
-    // 마감과 프로필은 데스크톱에서도 작업 도구 안에서 확인한다.
+    // 첫 진입은 공간과 기본 도구만 보이고, 작업 도구는 펼친 뒤에 마감과 프로필을 확인한다.
+    await expect(stageRoot).toHaveAttribute("data-space-hud", "calm");
+    await expect(page.getByTestId("space-work-tools-toggle")).toHaveCount(0);
     await ensureWorkToolsDrawerOpen(page);
     const countdown = page.getByTestId("space-deadline-countdown");
     await expect(countdown).toBeVisible();
