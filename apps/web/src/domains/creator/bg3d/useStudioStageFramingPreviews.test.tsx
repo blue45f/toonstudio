@@ -38,10 +38,11 @@ function setup(dialogue?: "ready" | "stale") {
     open: true, sessionKey: "scene", busy: false, quadView: false, immersive: false, document: scene.document, revision: scene.revision,
     sceneRef: { current: scene }, viewportRef: { current: fixture.ports.readViewport() }, captureRef: { current: fixture.ports.readCapture() },
     sessionRef: { current: { epoch: 1 } }, captureInFlightRef: { current: false }, isSessionCurrent: () => true,
+    pendingCameraRef: fixture.ports.pendingCamera,
   };
   const hook = renderHook(useStudioStageFramingPreviews, { initialProps: input });
   const save = () => act(() => hook.result.current.request("saved"));
-  const draw = () => act(() => hook.result.current.copyFrame?.(source, fixture.readCamera()));
+  const draw = () => act(() => { hook.result.current.copyFrame?.(source, fixture.readCamera()); });
   const finish = (index = 0) => act(() => encode.mock.calls[index]?.[0](new Blob(["frame"], { type: "image/png" })));
   const replaceDocument = (document: StudioBg3dSceneDocument, busy = false) => {
     const current = input.sceneRef.current;
@@ -200,6 +201,77 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     expect(f.encode).not.toHaveBeenCalled();
   });
 
+  it("대화 컷을 열고 렌즈가 늦게 바뀌면 목표 시점이 그려질 때만 한 번 복사한다", () => {
+    vi.useFakeTimers();
+    const f = setup("ready"), viewport = f.input.viewportRef.current, target = f.fixture.readView();
+    if (!viewport) throw new Error("테스트 뷰포트가 없습니다.");
+    viewport.applyView({ ...target, fovDegrees: target.fovDegrees + 10 });
+    f.save();
+    expect(f.result.current.copyFrame?.(f.source, f.fixture.readCamera())).toBe("retry");
+    expect(f.drawImage).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(6_000); });
+    viewport.applyView(target);
+    f.draw(); f.draw(); f.finish();
+    expect(f.drawImage).toHaveBeenCalledOnce();
+    expect(f.encode).toHaveBeenCalledOnce();
+    expect(f.result.current.images).toMatchObject([{ width: 144, height: 256 }]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("원근에서 평행으로 전환할 때 교체된 뷰포트와 실제로 그린 카메라를 확인한 뒤 복사한다", () => {
+    const f = setup(), before = f.fixture.readCamera();
+    const camera = { ...f.scene.document.camera, projection: "orthographic" as const, orthographicHeight: 5, fovDegrees: 30 };
+    const scene = { ...f.scene.document, camera, shots: [{ id: "saved", name: "평행", camera }] };
+    f.replaceDocument(scene);
+    f.input.pendingCameraRef.current = camera;
+    f.save(); f.draw();
+    f.fixture.ports.replaceScene({ document: scene });
+    const viewport = f.fixture.ports.readViewport(), capture = f.fixture.ports.readCapture();
+    if (!viewport || !capture.adapter) throw new Error("교체된 뷰포트가 없습니다.");
+    viewport.applyView({ ...camera, fovDegrees: 50 });
+    f.input.viewportRef.current = viewport;
+    f.input.captureRef.current = { camera: capture.camera, adapter: { ...capture.adapter } };
+    f.draw();
+    f.input.pendingCameraRef.current = null;
+    expect(f.result.current.copyFrame?.(f.source, before)).toBe("retry");
+    expect(f.drawImage).not.toHaveBeenCalled();
+    f.draw(); f.finish();
+    expect(f.encode).toHaveBeenCalledOnce();
+    expect(f.result.current.images).toHaveLength(1);
+  });
+
+  it.each(["세션", "문서", "버전", "촬영"] as const)("시점 대기 중 %s 변경 시 다음 프레임도 폐기한다", change => {
+    vi.useFakeTimers();
+    const f = setup();
+    f.input.pendingCameraRef.current = f.scene.document.camera;
+    f.save(); f.draw();
+    if (change === "세션") f.input.sessionRef.current = { epoch: 2 };
+    if (change === "문서") f.input.sceneRef.current = { ...f.scene, document: { ...f.scene.document } };
+    if (change === "버전") f.input.sceneRef.current = { ...f.scene, revision: f.scene.revision + 1 };
+    if (change === "촬영") f.input.captureInFlightRef.current = true;
+    f.input.pendingCameraRef.current = null;
+    f.draw();
+    expect(f.result.current.copyFrame).toBeUndefined();
+    expect(f.drawImage).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("시점이 끝내 맞지 않으면 처음 정한 기한에 재요청을 종료한다", () => {
+    vi.useFakeTimers();
+    const f = setup();
+    const camera = f.fixture.readCamera(), x = camera.position.x;
+    camera.position.x += 1;
+    f.save(); f.draw();
+    act(() => { vi.advanceTimersByTime(7_000); });
+    f.draw();
+    act(() => { vi.advanceTimersByTime(1_100); });
+    camera.position.x = x;
+    f.draw();
+    expect(f.result.current.copyFrame).toBeUndefined();
+    expect(f.encode).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("첫 프레임 기한을 넘겨 인코딩해도 한 번만 복사하고 같은 구도에 표시한다", () => {
     vi.useFakeTimers();
     const f = setup();
@@ -223,7 +295,7 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     expect(f.urls.create).not.toHaveBeenCalled();
   });
 
-  it.each(["렌즈", "세션", "삭제", "닫기"] as const)("인코딩 중 %s 변경 시 늦은 이미지가 남지 않는다", change => {
+  it.each(["렌즈", "세션", "삭제", "닫기", "카메라", "어댑터", "뷰포트", "투영 전환"] as const)("인코딩 중 %s 변경 시 늦은 이미지가 남지 않는다", change => {
     const f = setup();
     f.save(); f.draw();
     expect(f.encode).toHaveBeenCalledOnce();
@@ -231,6 +303,10 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     if (change === "세션") f.rerender({ ...f.input, sessionRef: { current: { epoch: 2 } } });
     if (change === "삭제") f.input.sceneRef.current = { ...f.scene, revision: 2, document: { ...f.scene.document, shots: [] } };
     if (change === "닫기") f.unmount();
+    if (change === "카메라") f.input.captureRef.current.camera = f.fixture.readCamera().clone();
+    if (change === "어댑터") f.input.captureRef.current.adapter = null;
+    if (change === "뷰포트") f.input.viewportRef.current = null;
+    if (change === "투영 전환") f.input.pendingCameraRef.current = f.scene.document.camera;
     f.finish();
     expect(f.urls.create).not.toHaveBeenCalled();
   });
