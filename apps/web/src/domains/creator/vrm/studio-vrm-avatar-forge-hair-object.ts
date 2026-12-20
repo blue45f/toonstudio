@@ -28,6 +28,7 @@ import {
 } from "./studio-vrm-custom-part-material";
 import { cropPixieHairPart, fitHairEnds, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
 import { layerTiedHairEnds } from "./studio-vrm-tied-hair-layers";
+import { fitStudioVrmCurtainFringe } from "./studio-vrm-curtain-fringe";
 import { shortHairCapStyle } from "./studio-vrm-short-hair-fit";
 import type { ShortHairStyle } from "./studio-vrm-short-hair";
 import { fitShortHairSpine, clearStudioVrmHairCollar, fitStudioVrmCrownCurl, fitStudioVrmHairLockSpine, fitStudioVrmTwinTailSpine } from "./studio-vrm-hair-lock-spine";
@@ -360,7 +361,8 @@ export function fitAvatarForgeHairParts(
 ): StudioVrmAuthoredHairInstance[] {
   const cap = parts.find((part) => part.role === "cap");
   const pixie = shortHairCapStyle(cap?.id ?? "") ?? (cap?.id === "cap-pixie");
-  const instances = fitHairEnds(parts, fit.torsoRatio ?? 1).map((part) => avatarForgeHairInstance(part, fit, pixie));
+  const fitted = fitStudioVrmCurtainFringe(parts, fit);
+  const instances = fitHairEnds(fitted, fit.torsoRatio ?? 1).map((part) => avatarForgeHairInstance(part, fit, pixie));
   fitStudioVrmBraidLinks(instances, fit);
   const knot = instances.find(({ part }) => part.id === "pony-root");
   const tailIndex = instances.findIndex(({ part }) => part.id === "pony-tail");
