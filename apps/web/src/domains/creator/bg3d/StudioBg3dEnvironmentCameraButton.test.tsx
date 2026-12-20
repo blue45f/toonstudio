@@ -87,6 +87,16 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     expect(screen.getAllByRole("button")).toEqual([button()]);
   });
 
+  it("좁은 화면에서도 장소와 대화 버튼을 함께 둘 때 추천·세부 구도 이름을 유지한다", () => {
+    const p = controls();
+    render(<StudioBg3dEnvironmentCameraButton {...p} compact shortLabels />);
+    expect(button().textContent).toBe("전체");
+    const detail = screen.getByRole("button", { name: `세부 구도 적용 · ${coast.detailCamera!.subject.ko}` });
+    expect(detail.textContent).toBe("세부");
+    fireEvent.click(detail);
+    expect(p.onCommit).toHaveBeenCalledOnce();
+  });
+
   it("편집 가능한 장소 33곳에 세부 구도를 제공하고 소품 세 점은 전체 맞춤만 표시한다", () => {
     const existing = STUDIO_BG3D_ENVIRONMENT_ASSETS.filter(asset => !asset.detailCamera);
     // 새 원고에 배치 가능한 장소와 소품을 모두 대조한다. 이전 첨부와 자체 제작 대체 모델은 아래에서 따로 검증한다.

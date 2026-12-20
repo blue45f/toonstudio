@@ -147,6 +147,23 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(status.classList.contains("scene-assistant__viewport-status")).toBe(true);
   });
 
+  it("소재 저장은 편집 가능한 배치가 있고 로딩과 물리 잠금이 풀릴 때만 실행한다", () => {
+    const ready = createHost({ primitives: [{ id: "bench" }] });
+    const { rerender } = render(<StudioBg3dSceneAssistantWorkspace h={ready} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "4. 작화 적용" }));
+    const save = () => screen.getByRole("button", { name: /장면을 소재로도 저장/ });
+    fireEvent.click(save());
+    expect(ready.handleSaveToLibrary).toHaveBeenCalledOnce();
+    for (const state of [{ insertBlocked: true }, { physicsInteractionLocked: true }, { primitives: [] }]) {
+      const locked = createHost({ primitives: [{ id: "bench" }], sharedCharacterCaptureElementIds: ["linked"], ...state });
+      rerender(<StudioBg3dSceneAssistantWorkspace h={locked} onOpenProfessional={vi.fn()} />);
+      expect(save()).toHaveProperty("disabled", true);
+      expect(screen.getByText(/원고에서 연결한 인물은 소재 이미지에만/)).toBeTruthy();
+      fireEvent.click(save());
+      expect(locked.handleSaveToLibrary).not.toHaveBeenCalled();
+    }
+  });
+
   it("미확정 배치에서는 작화 단계 진입과 출력을 막고 배치 화면으로 돌아갈 수 있다", () => {
     const committed = [{ id: "existing-scene" }];
     const ready = createHost({ primitives: committed });

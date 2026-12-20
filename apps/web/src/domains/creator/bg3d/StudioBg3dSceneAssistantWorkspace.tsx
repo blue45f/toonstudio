@@ -607,7 +607,10 @@ export function StudioBg3dSceneAssistantWorkspace({
         onViewCrop={placementActive || sheetState === "peek" ? undefined : viewCrop}
         transparentInsert={Boolean(h.transparentInsert)}
         onTransparentInsertChange={h.updateBackgroundTransparency ? toggleTransparentInsert : undefined}
-        saveDisabled={placementActive}
+        hasLinkedCharacters={Boolean(h.sharedCharacterCaptureElementIds?.length)}
+        saveDisabled={placementActive || Boolean(h.insertBlocked || h.physicsInteractionLocked || h.immersiveSceneActive
+          || editor.objectClipboard?.busy || editor.objectClipboard?.preview || editor.dollyZoom?.isActive())
+          || !(h.primitives?.length || h.customModels?.length)}
         onSaveToLibrary={h.handleSaveToLibrary}
       />
     );

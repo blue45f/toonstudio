@@ -580,6 +580,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   ) => void;
   commitStageHighFive: (request: StageHighFiveRequest) => boolean;
   commitStagePairGaze: import("./studio-stage-pair-gaze").StagePairGazeCommand;
+  commitStageDialogueFrame: (request: import("./studio-stage-dialogue-frame").StageDialogueFrameRequest) => boolean;
   commitStageHandProp: (request: StageHandPropRequest) => boolean;
   updateCustomModelPose: (id: string, update: CustomModelPoseUpdateInput) => boolean;
   updateCustomModelMorph: (id: string, update: CustomModelMorphUpdateInput) => boolean;

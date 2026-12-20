@@ -3,7 +3,12 @@ import { Box3, PerspectiveCamera, Group, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { getStudioBg3dBundledAssetKind, STUDIO_BG3D_ENVIRONMENT_ASSETS, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE } from "./studio-bg3d-environment-catalog";
 import type { StudioBg3dEnvironmentCamera } from "./studio-bg3d-environment-definition";
-import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { measureStudioBg3dPlacementAsset } from "./studio-bg3d-model-metric-placement";
+import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
+import { planStageDialogueFrame, stageDialogueFrameRequest } from "./studio-stage-dialogue-frame";
 import { STUDIO_STAGE_POSE_MANNEQUIN_CATALOG } from "./studio-stage-actor-catalog";
 import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { STAGE_ACTOR_MARKS } from "./studio-stage-actor-marks";
@@ -40,6 +45,94 @@ async function scene(file: string) {
   };
   return { room, asset, host, frame, world };
 }
+
+type DialogueActor = Awaited<ReturnType<typeof dialogueActor>>;
+
+async function dialogueSpace(file: string, actors: DialogueActor[]) {
+  const { host, frame, asset } = await scene(file);
+  const room = { ...createBgCustomModelInstance("storage", 2), id: "room" };
+  const document = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+  const customModels = [room, ...actors.map(item => item.model)];
+  const physicsRuntimeSourceRef = { current: { document, primitives: [], customModels } };
+  const modelRootCacheRef = { current: new Map(actors.map(({ model, root, contentHash }) =>
+    [studioBg3dModelCacheKey(model.modelId, "webgl"), {
+      root, record: { id: model.modelId, contentHash }, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
+    }] as const)) };
+  for (const { model, contentHash } of actors) host.attachmentByStorageModelIdRef.current.set(model.modelId, { hash: contentHash });
+  const ctx = {
+    ...host, physicsRuntimeSourceRef, modelRootCacheRef,
+    failedCloneIds: new Set<string>(), readyCloneIds: new Set(customModels.map(model => model.id)),
+  };
+  const request = stageDialogueFrameRequest(ctx, customModels);
+  if (!request) throw new Error(file + "에 배치할 두 인물을 찾을 수 없습니다.");
+  const viewport = { view: frame(asset.camera), viewportAspect: 1.6 };
+  return { ctx, request, customModels, viewport };
+}
+
+describe("두 인물의 대화 구도", () => {
+  it("장소의 이동·회전·크기를 따라 서고 서로 바라보며 가로와 세로 양쪽에 얼굴이 들어온다", async () => {
+    const actors = [await dialogueActor("romance-female", 0), await dialogueActor("romance-male", 1)];
+    const metrics = actors.map(({ root }) => measureStudioBg3dPlacementAsset(root));
+    const venues = [...locations, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE];
+    for (const { fileName } of venues) {
+      const { ctx, request, customModels, viewport } = await dialogueSpace(fileName, actors);
+      for (const viewportAspect of [1.6, 375 / 812]) {
+        const result = planStageDialogueFrame(ctx, request, { ...viewport, viewportAspect }, "webgl");
+        if (!result) throw new Error(fileName + " " + viewportAspect);
+        expect(result.models[0]).toBe(customModels[0]);
+        const { view } = result;
+        const camera = new PerspectiveCamera(view.fovDegrees, viewportAspect, view.nearClip, 500);
+        camera.position.fromArray(view.position);
+        camera.lookAt(...view.target);
+        camera.updateMatrixWorld();
+        const people = result.models.slice(1);
+        const feet = people.map((model, i) => new Vector3(...metrics[i].localInsertionPoint).multiplyScalar(model.scale[0])
+          .applyAxisAngle(new Vector3(0, 1, 0), model.rotation[1]).add(new Vector3(...model.position)));
+        for (const [i, person] of people.entries()) {
+          const forward = new Vector3(Math.sin(person.rotation[1]), 0, Math.cos(person.rotation[1]));
+          const toPartner = feet[1 - i].clone().sub(feet[i]).setY(0).normalize();
+          expect(forward.dot(toPartner), fileName).toBeCloseTo(1, 4);
+          const face = feet[i].clone();
+          face.y += metrics[i].size[1] * person.scale[1] * 0.91;
+          face.project(camera);
+          // 배경 전경이 중심인 세부 구도를 그대로 사용하면 대화 중인 두 얼굴이 너무 작아진다.
+          const foot = feet[i].clone().project(camera);
+          if (viewportAspect > 1) expect(face.y - foot.y, fileName).toBeGreaterThan(1.26);
+          expect(Math.abs(face.z), fileName).toBeLessThan(1);
+          expect(Math.abs(face.x), fileName).toBeLessThan(0.94);
+          expect(Math.abs(face.y), fileName).toBeLessThan(0.94);
+        }
+      }
+    }
+  }, 60_000);
+
+  it("이동하거나 감춘 인물, 다른 장소, 로딩 실패, 추가 소품이 있으면 이전 구도로 덮지 않는다", async () => {
+    const actors = [await dialogueActor("romance-female", 0), await dialogueActor("romance-male", 1)];
+    const { ctx, request, customModels, viewport } = await dialogueSpace("botanical_glasshouse.glb", actors);
+    const [room, a, b] = customModels;
+    const plan = () => planStageDialogueFrame(ctx, request, viewport, "webgl");
+    const perspective = plan()!.view;
+    const orthographic = planStageDialogueFrame(ctx, request, {
+      ...viewport, view: { ...viewport.view, projection: "orthographic" },
+    }, "webgl")!.view;
+    const distance = new Vector3(...perspective.position).distanceTo(new Vector3(...perspective.target));
+    expect(orthographic.orthographicHeight).toBeCloseTo(2 * distance * Math.tan(perspective.fovDegrees * Math.PI / 360), 5);
+    expect(orthographic.target).toEqual(perspective.target);
+    expect(stageDialogueFrameRequest(ctx, [room, a, { ...b, locked: true }])).toBeUndefined();
+    expect(stageDialogueFrameRequest(ctx, [room, { ...a, visible: false }, b])).toBeUndefined();
+    expect(stageDialogueFrameRequest(ctx, [room, a, b, createBgCustomModelInstance("table", 3)])).toBeUndefined();
+    expect(planStageDialogueFrame(ctx, request, { ...viewport, viewportAspect: 0 })).toBeUndefined();
+    ctx.failedCloneIds.add(b.id);
+    expect(plan()).toBeUndefined();
+    ctx.failedCloneIds.clear();
+    const live = ctx.physicsRuntimeSourceRef.current;
+    ctx.physicsRuntimeSourceRef.current = { ...live, customModels: [room, { ...a, position: [1, 0, 1] }, b] };
+    expect(plan()).toBeUndefined();
+    ctx.physicsRuntimeSourceRef.current = live;
+    ctx.attachmentByStorageModelIdRef.current.set(room.modelId, { hash: locations.find(asset => asset.fileName === "coastal_signal_station.glb")!.sha256 });
+    expect(plan()).toBeUndefined();
+  });
+});
 
 describe("장소 안 인물 배치", () => {
   it("편집기 장소마다 배경 좌표계의 한 명·두 명 발 위치를 제공하고 소품은 제외한다", () => {
