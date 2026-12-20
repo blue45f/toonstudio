@@ -46,12 +46,13 @@ interface DetailSession {
 
 export function useCharacterDetailView(
   h: CharacterOutputHost,
-  binding: Pick<CharacterShaperBinding, "handSide" | "setHandSide" | "busyReason" | "compareActive" | "previewEntryId" | "precisionEditor">,
+  binding: Pick<CharacterShaperBinding, "handSide" | "setHandSide" | "busyReason" | "compareActive" | "previewEntryId" | "precisionEditor" | "poseEditor">,
   slot: CharacterSlotKind, suspended: boolean, onError: (message: string) => void,
 ) {
   const bt = useBilingual("CharacterDetailView");
   const [session, setSession] = useState<DetailSession | null>(null);
   const previousSide = useRef(binding.handSide);
+  const previousBones = useRef(h.customBones);
   const stageDetailUsed = useRef(false);
   const groomStarted = useRef(false);
   const returningToStage = h.returningToStage === true;
@@ -91,6 +92,11 @@ export function useCharacterDetailView(
       groomStarted.current = true;
       inspect("hair", partPreset("hair", binding.handSide, h.activeCameraId), undefined, true);
     }
+    // 원고의 본이 바뀌고 대기 표시가 사라지는 시점이 한 렌더씩 어긋날 수 있다.
+    // 뷰포트가 변경을 확인하기 전에 손을 따라갈 신호를 소진하면 허리만 확대된다.
+    const poseReady = !binding.busyReason && h.customBones !== previousBones.current;
+    const moved = poseReady ? binding.poseEditor?.takeMovedHand?.() : null;
+    if (poseReady) previousBones.current = h.customBones;
     if (!session) { previousSide.current = binding.handSide; return; }
     if (!region || unavailable || (session.openedForGroom && !groomPreview)
       || (!groomPreview && (session.region === "hand") !== (region === "hand")) || session.owner !== binding.precisionEditor?.owner
@@ -98,7 +104,10 @@ export function useCharacterDetailView(
       session.camera.restore();
       return;
     }
-    if (blocked() || previousSide.current === binding.handSide) return;
+    if (blocked()) return;
+    if (moved && region === "hand" && session.presetId === partPreset("hand", moved, session.presetId)
+      && (binding.handSide === moved || binding.handSide === "both")) inspect("hand", session.presetId);
+    if (previousSide.current === binding.handSide) return;
     previousSide.current = binding.handSide;
     if (region === "hand" && binding.handSide !== "both") {
       const next = partPreset(region, binding.handSide, session.presetId);

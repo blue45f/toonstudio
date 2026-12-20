@@ -43,7 +43,7 @@ import { cn } from "@/shared/lib/utils";
 
 const HUD_BUTTON = cn(
   "grid size-11 min-h-11 min-w-11 shrink-0 place-items-center rounded-xl border border-line/70 bg-panel/85 text-fg-2 shadow-sm backdrop-blur [-webkit-backdrop-filter:blur(8px)]",
-  "transition-colors duration-150 hover:bg-accent-soft hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
+  "transition-colors duration-150 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
 
@@ -77,7 +77,10 @@ function statusText(input: {
   return { text: parts.join(" · "), accent: false };
 }
 
-export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, onInsertLtLayers, detailId }: CharacterShaperViewportHudProps & { detailId?: string }) {
+export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, onInsertLtLayers, detailId, onHandNotice }: CharacterShaperViewportHudProps & {
+  detailId?: string;
+  onHandNotice?: (notice: { ok: boolean; text: string }) => void;
+}) {
   const settings = useCharacterShaperSessionSettings();
   const locale = useI18n((state) => state.lang);
   const bt = useBilingual("CharacterShaperViewportHud");
@@ -108,6 +111,21 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
     : binding.handSide === "right" ? bt("오른손 편집", "Edit right hand")
     : detailId === "inspectLeftHand" ? bt("양손 적용 · 왼손 보기", "Edit both · View left")
     : bt("양손 적용 · 오른손 보기", "Edit both · View right");
+  const side = detailId === "inspectLeftHand" ? "left" : "right";
+  const canShowRaise = Boolean(viewingHand && binding.poseEditor?.raiseHand && modelReady && !(compact && compactToolsOpen));
+  const raiseLabel = side === "left" ? bt("왼손 들기", "Raise left hand") : bt("오른손 들기", "Raise right hand");
+  const raiseHand = () => {
+    const result = binding.poseEditor?.raiseHand?.(side, raiseLabel);
+    if (!result) return;
+    const text = {
+      applied: bt("손 모양은 그대로 두고 팔을 들었어요.", "Arm raised with your hand shape intact."),
+      unchanged: bt("이미 손을 들고 있어요.", "The hand is already raised."),
+      held: bt("소품을 놓은 뒤 손을 들어 주세요.", "Release the prop before raising this hand."),
+      locked: bt("팔의 잠금과 고정 상태를 확인해 주세요.", "Check arm locks and pinned joints."),
+      unavailable: bt("이 자세에서는 손을 들기 어려워요.", "Cannot raise this hand safely in this pose."),
+    }[result];
+    onHandNotice?.({ ok: result === "applied" || result === "unchanged", text });
+  };
   const originalHand = binding.handSide === "both" ? bt("처음 양손 모양", "Original hands")
     : binding.handSide === "left" ? bt("처음 왼손 모양", "Original left hand") : bt("처음 오른손 모양", "Original right hand");
   const pill = statusText({
@@ -338,7 +356,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
               onClick={() => setCompactToolsOpen((open) => !open)}
               className={cn(
                 "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-line/70 bg-panel/90 px-3 text-xs font-semibold text-fg-2 shadow-sm backdrop-blur [word-break:keep-all]",
-                "transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none",
+                "transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none",
                 STUDIO_FOCUS_RING,
                 compactToolsOpen && HUD_BUTTON_ACTIVE,
               )}
@@ -384,7 +402,11 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
 
       <div
         data-character-hud-status="true"
-        className="pointer-events-auto absolute bottom-2 left-2 flex max-w-[calc(100%-10.5rem)] flex-wrap items-center gap-1.5 xl:max-w-[75%]"
+        className={cn("absolute bottom-2 left-2 flex gap-1.5",
+          compact && canShowRaise
+            ? "pointer-events-none right-2 items-end justify-between"
+            : "pointer-events-auto max-w-[calc(100%-10.5rem)] flex-wrap items-center xl:max-w-[75%]",
+        )}
       >
         <div role="status" className="min-w-0 max-w-full">
           <StudioHudPill
@@ -398,6 +420,14 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
             {pill.text}
           </StudioHudPill>
         </div>
+        {canShowRaise && (
+          <button type="button" data-character-raise-hand={side}
+            className={cn("pointer-events-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-accent/60 bg-panel px-2.5 text-xs font-semibold text-fg enabled:hover:bg-accent enabled:hover:text-on-accent disabled:cursor-not-allowed disabled:border-line disabled:text-fg-3", STUDIO_FOCUS_RING)}
+            disabled={Boolean(cameraLocked || binding.busyReason || binding.compareActive || binding.previewEntryId
+              || (binding.handSide !== "both" && binding.handSide !== side))}
+            title={bt("손 모양을 유지하며 얼굴 옆으로 들어요.", "Raise the hand beside the face without changing its shape.")}
+            onClick={raiseHand}>{raiseLabel}</button>
+        )}
         {!compact && modelReady ? (
           <div
             data-testid="shaper-hud-context-keycaps"

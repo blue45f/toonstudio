@@ -117,6 +117,8 @@ export interface CharacterShaperBinding {
     readonly canTurn: boolean;
     readonly pinned: boolean;
     commit(value: CharacterPoseEdit, label: string): void;
+    raiseHand?(side: "left" | "right", label: string): "applied" | "unchanged" | "held" | "locked" | "unavailable";
+    takeMovedHand?(): "left" | "right" | null;
   };
   readonly precisionEditor?: {
     readonly owner: object;

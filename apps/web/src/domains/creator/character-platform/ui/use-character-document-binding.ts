@@ -214,6 +214,30 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       canTurn: Boolean(intensity?.canTurn && !poseLocked),
       pinned: intensity?.canTurn === false,
       commit: commitPoseEdit,
+      takeMovedHand: intensity?.takeMovedHand,
+      raiseHand: (side, label) => {
+        const current = authoring.authority.getSnapshot();
+        if (busyReason || current.previewDocument || current.document !== document || poseLocked || !intensity
+          || h.status !== "ready" || h.vrmCreativeReadOnly || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing || h.captureOperationRef?.current
+          || h.webcamLoading || h.idleAnimation || h.jointHandleInteracting || h.isViewportHandIkDragging
+          || h.vrmContextLost || h.turntable || h.texturePaintStrokeActive
+          || h.jointIkTransactionRef?.current || h.pendingPersistentIkCommandRef?.current || h.viewportCameraInteractionLocked
+          || (runtime.handSide !== "both" && runtime.handSide !== side)
+          || (typeof h.activeModelId === "string" && h.activeModelId !== document.model.assetId)) return "locked";
+        const hand = `${side}Hand` as const;
+        if (h.ikConstraints?.some(pin => pin.effector === hand && pin.enabled)) return "locked";
+        if (h.vrmPropItems?.some(item => item.bone === hand
+          || (item.rig?.secondary?.enabled && item.rig.secondary.bone === hand))) return "held";
+        try {
+          const result = intensity.raiseHand(side);
+          if (typeof result === "string") return result;
+          const receipt = dispatchTarget({ ...document, pose: result.pose }, label, undefined, result.sessionEdit);
+          return receipt.status === "applied" ? "applied" : "unavailable";
+        } catch (error) {
+          if (error instanceof Error) h.setJointHandleStatus?.(error.message);
+          return "unavailable";
+        }
+      },
     },
     precisionEditor: {
       owner: precisionOwner,
