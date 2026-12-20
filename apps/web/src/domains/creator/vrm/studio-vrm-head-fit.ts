@@ -58,6 +58,10 @@ export interface StudioVrmHeadFit {
   readonly torsoRatio?: number;
   /** 옷을 포함한 상체 앞면까지의 거리. 머리 깊이 반경 기준이며 몸통 표본이 있을 때만 쓴다. */
   readonly chestDepth?: number;
+  /** 가슴 본과 보조 본이 함께 당기는 상의 앞면의 실측 깊이. */
+  readonly chestSupport?: number;
+  /** 두상 너비보다 양쪽 귀가 함께 튀어나온 정도. 머리 가로 반경 단위다. */
+  readonly earClearance?: number;
   /** 망토처럼 기본 등판보다 두꺼운 의상에만 적용하는 뒤쪽 여유 거리. */
   readonly backClearance?: number;
   /** 목덜미에서 이미 두꺼워지는 옷깃은 머리끝과 별도로 맞춘다. */

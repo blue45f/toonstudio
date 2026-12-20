@@ -36,9 +36,25 @@ export function fitStudioVrmHairLockSpine(
   const sample = createStudioVrmScalpLockSampler(part, fit, [position.x, position.y, position.z], tip.y);
   const points: THREE.Vector3[] = [];
   const normals: THREE.Vector3[] = [];
+  // 기존 가슴 여유 0.105 중 0.03은 가닥 두께로 남기고, 옷이 더 두꺼운 만큼만 앞으로 보낸다.
+  const relief = part.role === "side" && part.position[2] > 0 && fit.chestSupport
+    ? THREE.MathUtils.clamp(fit.chestSupport - (fit.chestDepth ?? 1.11) - 0.075, 0, 0.32)
+    : 0;
+  const ear = part.id.startsWith("side-layer-") ? fit.earClearance : 0;
   for (let index = 0; index <= 20; index += 1) {
     const { point, normal } = sample(index / 20);
-    points.push(new THREE.Vector3(...point));
+    const center = new THREE.Vector3(...point);
+    const drop = (fit.center[1] - center.y) / fit.radiusY;
+    if (ear) {
+      const arc = THREE.MathUtils.smoothstep(drop, -0.08, 0.24) * (1 - THREE.MathUtils.smoothstep(drop, 0.27, 0.65));
+      center.x += Math.sign(center.x - fit.center[0]) * fit.radiusX * ear * arc;
+    }
+    if (relief) {
+      const lift = THREE.MathUtils.smoothstep(drop, 0.94, 2.05);
+      const settle = 1 - 0.52 * THREE.MathUtils.smoothstep(drop, 2.32, 3.38);
+      center.z += fit.frontSign * fit.radiusZ * relief * lift * settle;
+    }
+    points.push(center);
     normals.push(new THREE.Vector3(...normal).normalize());
   }
   return { points, normals, halfWidth: Math.abs(scale.x), thickness: Math.abs(scale.z) };

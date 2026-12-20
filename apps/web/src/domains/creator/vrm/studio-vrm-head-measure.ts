@@ -54,31 +54,40 @@ function skipped(object: THREE.Object3D, skip: StudioVrmHeadMeasureOptions["skip
 
 interface BodySamples {
   readonly bones: ReadonlySet<THREE.Object3D | null>;
+  readonly chestBones: ReadonlySet<THREE.Object3D | null>;
   readonly points: number[];
+  readonly frontSupport: number[];
 }
 
 /** 머리 정점을 고를 때 어깨와 가슴에 닿는 모발을 위해 몸통 표본을 함께 모은다. */
-function clothingDepth(samples: readonly number[], fit: StudioVrmHeadFit) {
-  const front: number[] = [], back: number[] = [], collar: number[] = [], collarDrops: number[] = [];
-  for (let i = 0; i < samples.length; i += 3) {
-    const x = Math.abs(samples[i] - fit.center[0]) / fit.radiusX;
-    const h = (fit.center[1] - samples[i + 1]) / fit.radiusY;
-    const depth = (samples[i + 2] - fit.center[2]) * fit.frontSign / fit.radiusZ;
-    if (x > 1.1 || h < 0.72 || h > 3.66 || Math.abs(depth) >= 2.5) continue;
-    if (depth > 0 && x >= 0.38 && h >= 1.12 && h <= 3.45) front.push(depth);
-    if (depth < 0) (h <= 1.62 ? collar : back).push(-depth);
-    if (depth < -0.8 && h <= 1.62) collarDrops.push(h);
+function clothingDepth(body: BodySamples, fit: StudioVrmHeadFit) {
+  const front: number[] = [], support: number[] = [], back: number[] = [], collar: number[] = [], collarDrops: number[] = [];
+  // 보조 본이 당기는 앞판을 별도로 재서 목깃과 등판의 표본 분포는 그대로 둔다.
+  for (const samples of [body.points, body.frontSupport]) {
+    const primary = samples === body.points;
+    for (let i = 0; i < samples.length; i += 3) {
+      const x = Math.abs(samples[i] - fit.center[0]) / fit.radiusX;
+      const h = (fit.center[1] - samples[i + 1]) / fit.radiusY;
+      const depth = (samples[i + 2] - fit.center[2]) * fit.frontSign / fit.radiusZ;
+      if (x > 1.1 || h < 0.72 || h > 3.66 || Math.abs(depth) >= 2.5) continue;
+      if (depth > 0 && x >= 0.38 && h >= 1.12 && h <= 3.45) (primary ? front : support).push(depth);
+      if (!primary || depth >= 0) continue;
+      (h <= 1.62 ? collar : back).push(-depth);
+      if (depth < -0.8 && h <= 1.62) collarDrops.push(h);
+    }
   }
   // 장식 한 점이 전체 머리카락을 밀지 않도록 가장 먼 1%는 제외한다.
   const extent = (samples: number[]) => samples.length < 8 ? 0
     : samples.sort((a, b) => a - b)[Math.floor((samples.length - 1) * 0.99)];
   const chest = extent(front);
+  const chestSupport = extent(support);
   const collarClearance = THREE.MathUtils.clamp(extent(collar) - 0.8, 0, 0.94);
   // 단추·장식 하나가 목덜미 전체를 밀어내지 않도록 윗선의 높은 표본 2%는 제외한다.
   const collarTop = collarDrops.sort((a, b) => a - b)[Math.floor(collarDrops.length * 0.02)];
   const clearance = THREE.MathUtils.clamp(extent(back) - 0.96, collarClearance, 1.46);
   return {
     ...(chest ? { chestDepth: THREE.MathUtils.clamp(chest, 0.5, 1.65) } : {}),
+    ...(chestSupport > chest ? { chestSupport: Math.min(1.65, chestSupport) } : {}),
     ...(clearance ? { backClearance: clearance } : {}),
     ...(collarClearance ? { collarClearance, collarTop } : {}),
   };
@@ -122,6 +131,7 @@ export function collectStudioVrmHeadSkinPoints(
     const headIndex = mesh.skeleton.bones.indexOf(rawHead as THREE.Bone);
     const chest = torso && mesh.skeleton.bones.map(bone => torso.bones.has(bone));
     if (headIndex < 0 && !chest?.some(Boolean)) return;
+    const auxiliary = torso && mesh.skeleton.bones.map(bone => !!bone.parent && torso.chestBones.has(bone.parent));
     const geometry = mesh.geometry;
     const position = geometry.getAttribute("position");
     const skinIndex = geometry.getAttribute("skinIndex");
@@ -148,12 +158,23 @@ export function collectStudioVrmHeadSkinPoints(
         }
       }
       if (headIndex < 0 || bestBone !== headIndex) {
-        // 새 순회 없이 8개 중 한 점만 읽고, 고밀도 의상도 2천 점까지만 계산한다.
-        if (torso && chest?.[bestBone] && vertex % 8 === 0 && torso.points.length < 2048 * 3) {
-          mesh.getVertexPosition(vertex, point).applyMatrix4(mesh.matrixWorld).applyMatrix4(toBody);
-          if (Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z)) {
-            torso.points.push(point.x, point.y, point.z);
+        if (!torso || !chest || vertex % 2 !== 0) return;
+        // 앞판은 보조 본이 가장 많이 움직여도 가슴 본의 영향을 함께 받는다.
+        // 듬성듬성한 옷의 돌출부가 빠지지 않게 이 점들만 2개 중 한 점씩, 256점까지 보충한다.
+        const primary = chest[bestBone];
+        if (primary) {
+          if (vertex % 8 !== 0 || torso.points.length >= 2048 * 3) return;
+        } else {
+          if (!auxiliary?.[bestBone] || torso.frontSupport.length >= 256 * 3) return;
+          let weight = 0;
+          for (let i = 0; i < 4; i++) {
+            if (chest[skinIndex.getComponent(vertex, i)]) weight += skinWeight.getComponent(vertex, i);
           }
+          if (weight < 0.08) return;
+        }
+        mesh.getVertexPosition(vertex, point).applyMatrix4(mesh.matrixWorld).applyMatrix4(toBody);
+        if (Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z)) {
+          (primary ? torso.points : torso.frontSupport).push(point.x, point.y, point.z);
         }
         return;
       }
@@ -201,7 +222,9 @@ export function measureStudioVrmHeadFit(
 ): StudioVrmHeadMeasurement {
   const body: BodySamples = {
     bones: new Set((["neck", "chest", "upperChest", "spine", "hips"] as const).map(name => vrm.humanoid?.getRawBoneNode(name) ?? null)),
+    chestBones: new Set((["chest", "upperChest"] as const).map(name => vrm.humanoid?.getRawBoneNode(name) ?? null)),
     points: [],
+    frontSupport: [],
   };
   const points = collectStudioVrmHeadSkinPoints(vrm, normalizedHead, options, body);
   const leftEye = localBonePosition(normalizedHead, vrm.humanoid?.getNormalizedBoneNode("leftEye") ?? null);
@@ -216,6 +239,15 @@ export function measureStudioVrmHeadFit(
   const worldScale = normalizedHead.getWorldScale(new THREE.Vector3());
   const modelHeight = sceneSize.y / Math.max(0.001, Math.abs(worldScale.y));
   const fit = resolveStudioVrmHeadFit({ profile, eyeCenter, eyeDistance, frontSign, modelHeight });
+  // 이미 잰 두상 띠에서 귀 높이의 폭을 읽는다. 한쪽만 튀어나온 장식은 제외한다.
+  let earClearance = 0;
+  for (const slab of profile?.slabs ?? []) {
+    const drop = (fit.center[1] - (slab.y0 + slab.y1) / 2) / fit.radiusY;
+    if (fit.source !== "mesh" || slab.count < 3 || drop < 0.12 || drop > 0.4) continue;
+    const width = Math.min(fit.center[0] - slab.minX, slab.maxX - fit.center[0]);
+    // 귀 뒤 겹가닥이 원래 덮는 폭은 보존하고 두피에서 과도하게 벌어지지 않게 한다.
+    earClearance = Math.max(earClearance, Math.min(0.06, width / fit.radiusX - 1.035));
+  }
   // 서 있거나 웅크려도 같은 길이를 얻도록 높이 차 대신 머리부터 골반까지 뼈 길이를 더한다.
   const hips = vrm.humanoid?.getNormalizedBoneNode("hips");
   let span = fit.center[1];
@@ -228,7 +260,12 @@ export function measureStudioVrmHeadFit(
     ? THREE.MathUtils.clamp((span / fit.radiusY - 1) / 2.8, 0.4, 1)
     : 1;
   return {
-    fit: { ...fit, ...(torso < 1 ? { torsoRatio: torso } : {}), ...clothingDepth(body.points, fit) },
+    fit: {
+      ...fit,
+      ...(earClearance ? { earClearance } : {}),
+      ...(torso < 1 ? { torsoRatio: torso } : {}),
+      ...clothingDepth(body, fit),
+    },
     profile,
     sampleCount: points.length / 3,
   };
