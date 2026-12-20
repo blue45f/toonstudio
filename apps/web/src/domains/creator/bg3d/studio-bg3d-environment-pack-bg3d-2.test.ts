@@ -432,7 +432,7 @@ describe("Studio BG3D Blender 5.2 Wave 5 environment pack", () => {
 
   it("passes all three real binaries through strict mobile verification and bundled attachment creation", async () => {
     const bytesByUrl = new Map<string, Uint8Array>(STUDIO_BG3D_ENVIRONMENT_ASSETS_V5.map((asset) => [
-      asset.url,
+      `${asset.url}?sha256=${asset.sha256.replace(/^sha256:/u, "")}`,
       new Uint8Array(readFileSync(publicAssetPath(asset.url))),
     ] as const));
     const fetcher = vi.fn(async (input: RequestInfo | URL) => {
@@ -522,15 +522,13 @@ describe("Studio BG3D Blender 5.2 Wave 5 environment pack", () => {
       if (loaded.ok) loaded.dispose();
     }
     const bundledAssetCalls = fetcher.mock.calls.filter(([input]) =>
-      STUDIO_BG3D_ENVIRONMENT_ASSETS_V5.some((asset) => String(input) === asset.url),
+      String(input).startsWith("/assets/3d/environments/"),
     );
     expect(bundledAssetCalls).toHaveLength(3);
-    for (const [index, asset] of STUDIO_BG3D_ENVIRONMENT_ASSETS_V5.entries()) {
-      expect(bundledAssetCalls[index]).toEqual([asset.url, {
-        cache: "force-cache",
-        credentials: "same-origin",
-      }]);
-    }
+    expect(bundledAssetCalls).toEqual(Array.from(bytesByUrl.keys(), (url) => [url, {
+      cache: "force-cache",
+      credentials: "same-origin",
+    }]));
   });
 
   it("projects all active bundled cards independently of local OPFS availability", () => {

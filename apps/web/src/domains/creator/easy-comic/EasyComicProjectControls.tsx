@@ -10,23 +10,22 @@ import { isEasyComicArtworkStorageAvailable, listEasyComicPendingResults, readEa
 const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45";
 type Incoming = Awaited<ReturnType<typeof readEasyComicArtworkHandoff>>;
 
-export function EasyComicProjectControls({ controller, state, locked: externalBusy, selectedPanelId, assetDataUrls, onBusyChange, onSelectPanel }: {
+export function EasyComicProjectControls({ controller, state, locked: externalBusy, selectedPanelId, assetDataUrls, onBusyChange, onArtworkApplied }: {
   readonly controller: EasyComicLibraryController;
   readonly state: EasyComicLibrarySnapshot;
   readonly locked: boolean;
   readonly selectedPanelId: string;
   readonly assetDataUrls: Readonly<Record<string, string>>;
   readonly onBusyChange: (busy: boolean) => void;
-  readonly onSelectPanel: (index: number) => void;
+  readonly onArtworkApplied: (panelId: string, acknowledged: boolean) => void;
 }) {
   const bt = useBilingual("EasyComicProjectControls");
   const navigate = useNavigate();
-  const [search, setSearch] = useSearchParams();
+  const [search] = useSearchParams();
   const resultId = search.get("project") === state.project.id ? search.get("result") : null;
   const actorId = controller.actorId;
   const [incoming, setIncoming] = useState<Incoming | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const active = useRef(true);
@@ -48,7 +47,7 @@ export function EasyComicProjectControls({ controller, state, locked: externalBu
 
   async function run(operation: () => Promise<void>) {
     if (working.current) return;
-    working.current = true; setBusy(true); onBusyChange(true); setError(null); setNotice(null);
+    working.current = true; setBusy(true); onBusyChange(true); setError(null);
     try { await operation(); }
     catch (cause) { if (active.current) setError(easyComicFailureMessage(cause)); }
     finally { working.current = false; if (active.current) { setBusy(false); onBusyChange(false); } }
@@ -90,25 +89,14 @@ export function EasyComicProjectControls({ controller, state, locked: externalBu
       <p className="text-xs text-fg-2">{bt("원본 컷의 그림만 바뀌며 대사·출연진·다른 컷은 유지돼요.", "Only the source panel artwork changes. Dialogue, cast, and other panels are preserved.")}</p>
       <a className={BUTTON} href={easyComicAssetDataUrl(incoming.asset)} download={`${incoming.asset.id}.png`}>{bt("반환 그림 다운로드", "Download returned artwork")}</a>
       <button type="button" data-testid="easy-comic-apply-artwork" className={BUTTON} disabled={locked || state.error === "conflict"} onClick={() => void run(async () => {
-        // 그림을 읽는 동안 편집기가 다시 마운트되므로, 적용을 요청한 컷을 주소에도 남긴다.
         const panelId = incoming.packet.origin.panelId;
-        const index = state.project.panels.findIndex(panel => panel.id === panelId);
-        if (index >= 0 && search.get("project") === state.project.id) {
-          onSelectPanel(index);
-          if (search.get("panel") !== panelId) {
-            const next = new URLSearchParams(search);
-            next.set("panel", panelId);
-            setSearch(next, { replace: true });
-          }
-        }
+        // 주소가 바뀌면 편집기가 다시 마운트될 수 있으므로 원본 컷과 인계 기록을 먼저 저장한다.
         const acknowledged = await controller.applyArtwork(incoming.packet.id, state.project);
-        if (!active.current || !controller.isActive()) return;
-        setIncoming(null);
-        setNotice(acknowledged ? bt("그림을 원본 컷에 적용하고 저장했어요.", "Artwork applied to the original panel and saved.")
-          : bt("원본 컷과 적용 기록은 저장했어요. 전송 목록 갱신은 완료하지 못했어요.", "The panel and receipt were saved, but the transfer queue was not updated."));
+        if (!controller.isActive()) return;
+        onArtworkApplied(panelId, acknowledged);
+        if (active.current) setIncoming(null);
       })}>{bt("이 그림을 원본 컷에 적용하고 저장", "Apply artwork to the source panel and save")}</button>
     </div> : null}
     {error ? <div role="alert" className="space-y-2 text-xs text-fg"><p>{error}</p><button type="button" className={BUTTON} disabled={busy} onClick={() => { setError(null); setAttempt((value) => value + 1); }}>{bt("인계 상태 다시 읽기", "Reload handoff status")}</button></div> : null}
-    {notice ? <p role="status" className="text-xs text-fg-2">{notice}</p> : null}
   </section>;
 }

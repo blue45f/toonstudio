@@ -616,7 +616,10 @@ export async function main(args = process.argv.slice(2)) {
       : (freeGuard?.safeFreeCapMb ?? null);
     const recycleThresholds = resolveWorkerRecycleThresholds({ heapMb: runOptions.heapMb, safeFreeCapMb: effectiveFreeCapMb });
     const onProgress = (message) => process.stdout.write(`${message}\n`);
-    pool = createPersistentWorkerPool(runOptions, scratch, { onProgress, recycleThresholds });
+    // 최초 힙은 이미 보정된 값이므로 재측정할 때는 원래 CLI 예산에서 시작한다.
+    const refreshBudget = runOptions.runnerShard && runOptions.coreMemory
+      ? () => resolveRuntimeExecutionBudget(parsedOptions) : null;
+    pool = createPersistentWorkerPool(runOptions, scratch, { onProgress, recycleThresholds, refreshBudget });
     const existingCheckpoint = resolveCheckpointForRun(runOptions);
     mkdirSync(dirname(runOptions.report), { recursive: true });
     if (!existingCheckpoint) writeCheckpointFile(runOptions.report, `${JSON.stringify({ schemaVersion: 1, scope, project: runOptions.project, complete: false, status: "running" })}\n`);

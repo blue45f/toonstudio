@@ -105,7 +105,7 @@ function fixture(sampleCount: number, direct: boolean) {
     inkMeshLivePreviewModuleRef: { current: null }, inkMeshLivePreviewRuntimeRef: { current: null },
     perspectiveRulerActive: false, isometricGridActive: false, vanishingPoints: [],
     effScale: 1, pressureCurve: 1, pressureMinSize: 0, useVelocityPressure: false, velocitySensitivity: 0,
-    replacePredictedInkTail, scheduleDraft,
+    replacePredictedInkTail, scheduleDraft, scheduleLiveDrawPressure: vi.fn(),
   } satisfies Partial<StudioCuttoonStagePointersHost>;
   // 렌더러와 Stage만 테스트 경계로 두고 배치 수집 및 실제 freehand 센서 추가를 함께 실행한다.
   const host = values as unknown as StudioCuttoonStagePointersHost;
@@ -117,16 +117,47 @@ function fixture(sampleCount: number, direct: boolean) {
   bindStudioCuttoonStagePointersFreehand(host, api);
   bindStudioCuttoonStagePointersBatch(host, api);
   const stage = { getContent: () => null, setPointersPositions: vi.fn() } as unknown as Konva.Stage;
-  const run = () => api.consumeFreehandPointerBatch(stage, event, true, {
+  const run = (delivery = event) => api.consumeFreehandPointerBatch(stage, delivery, true, {
     coordinateMapper: { pointFor: (sample: PointerEvent) => ({ x: sample.clientX, y: sample.clientY }) },
   });
   return {
-    run, transport, values, authoritative, sources, scalarReads, lastOffset, lastX, lastY,
+    run, pointer, transport, values, authoritative, sources, scalarReads, lastOffset, lastX, lastY,
     replacePredictedInkTail, scheduleDraft, publishAuthoritativeFreehandSuffix,
   };
 }
 
 describe("실제 펜 예측 배치의 v2 센서 소유권", () => {
+  it("한 번에 도착한 실제 두 점은 순서대로 한 번만 발행하고 예측 두 점은 화면에만 올린다", () => {
+    const f = fixture(16, true);
+    try {
+      // 실시간 오버레이는 직접 소유한 버퍼에 실제 점을 이어 쓴다. 비교용 원본은 동결해 둔다.
+      if (!f.authoritative.pressures) throw new Error("실제 필압 채널을 초기화하지 못했습니다.");
+      f.values.drawingRef.current = {
+        ...f.authoritative, points: f.authoritative.points.slice(), pressures: f.authoritative.pressures.slice(),
+        altitudeAngles: f.sources.altitudeAngles.slice(), azimuthAngles: f.sources.azimuthAngles.slice(),
+        contactWidths: f.sources.contactWidths.slice(), contactHeights: f.sources.contactHeights.slice(),
+        sampleTimeOffsets: f.sources.sampleTimeOffsets.slice(),
+      };
+      const input = [f.pointer(1), f.pointer(2)];
+      const predicted = [f.pointer(3), f.pointer(4)];
+      const event = Object.assign(f.pointer(2), { getCoalescedEvents: () => input, getPredictedEvents: () => predicted });
+      expect(f.run(event)).toBe(true);
+      expect(f.publishAuthoritativeFreehandSuffix).toHaveBeenCalledTimes(1);
+      const published = f.values.drawingRef.current;
+      expect(f.publishAuthoritativeFreehandSuffix.mock.results[0]?.value).toBe(published);
+      expect(f.values.scheduleLiveDrawPressure).toHaveBeenCalledTimes(2);
+      expect(published.points).toEqual([...f.authoritative.points, f.lastX + 10, f.lastY + 5, f.lastX + 20, f.lastY + 10]);
+      expect(published.sampleTimeOffsets?.slice(-2)).toEqual([f.lastOffset + 8, f.lastOffset + 16]);
+      expect(f.publishAuthoritativeFreehandSuffix).toHaveBeenCalledBefore(f.replacePredictedInkTail);
+      expect(f.replacePredictedInkTail).toHaveBeenCalledTimes(1);
+      const preview = f.replacePredictedInkTail.mock.calls[0]?.[0];
+      expect(preview?.points.slice(-4)).toEqual([f.lastX + 30, f.lastY + 15, f.lastX + 40, f.lastY + 20]);
+      expect(f.authoritative.points).toHaveLength(32);
+    } finally {
+      f.transport.dispose();
+    }
+  });
+
   it.each([1_000, 8_000, 50_000])(
     "%i점 장획의 반복 예측도 센서별 두 원소만 읽고 새 예측 접미사를 교체한다",
     (sampleCount) => {

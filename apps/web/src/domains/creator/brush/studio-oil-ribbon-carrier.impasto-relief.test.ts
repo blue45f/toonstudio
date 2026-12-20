@@ -99,13 +99,13 @@ const SCRIBBLE_PLANS_PER_SAMPLE = 2;
  *   - 2000-station long stroke: 25.0ms / 18.2ms (1.374x) -> 20.1ms / 10.9ms (1.838x)
  *   - self-crossing scribble: 64.2ms / 10.1ms (6.357x) -> 51.0-53.9ms / 4.7-5.7ms (9.412-10.046x)
  *     and CI ubuntu-24.04 run 50577276579: 52.9-53.4ms / 5.2-5.4ms (9.853-10.221x)
- * Both sides got faster; because the overlay-off carrier body shrank by ~37-40%, the overlay now
- * represents a larger share of the plan (the honest reading described in the header above).
- * The budget is `STUDIO_PERF_CALIBRATION_MAX_GROWTH` (1.5x) x these values (2.76x and 14.85x),
- * leaving the 2x-detection line at 1.38x and 7.425x.
+ * 격자 셀 중심에서 닿지 않는 부분을 제외한 후 같은 방식으로 다시 측정했다.
+ * Linux에서 여섯 번 잰 중앙값은 긴 획 1.42배, 교차 획 6.08배였다.
+ * 측정 편차를 고려해 기존 상한을 각각 2.76 → 2.40배, 14.85 → 9.30배로 낮춘다.
+ * 성능 저하 허용 비율(1.5배)과 2배 지연을 검출하는 검사는 그대로 둔다.
  */
-const LONG_STROKE_OVERLAY_RATIO = 1.84;
-const SCRIBBLE_OVERLAY_RATIO = 9.9;
+const LONG_STROKE_OVERLAY_RATIO = 1.6;
+const SCRIBBLE_OVERLAY_RATIO = 6.2;
 
 /** Kept live so no plan in a timed window can be optimized away as dead code. */
 let plannedLaneSink = 0;

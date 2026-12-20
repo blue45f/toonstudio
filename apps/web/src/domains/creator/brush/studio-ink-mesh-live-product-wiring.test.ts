@@ -36,9 +36,17 @@ describe("Google Ink mesh actual /studio product wiring", () => {
     const publishEnd = page.indexOf("drawingCrdtPublisherRef.current.append", batchEnd);
     const publish = page.slice(batchEnd, publishEnd);
     expect(batch).toContain("collectStudioStrokePointerBatch(session, pointerEvent");
-    expect(batch).toContain("for (const [sampleIndex, sample] of batch.authoritative.entries())");
-    expect(batch).toContain("for (const sample of batch.predicted)");
-    expect(batch).toContain("previewPredicted(");
+    // 묶음 순회 방식에 관계없이 실제 점을 먼저 발행하고 예측점은 별도의 미리보기에만 보낸다.
+    const delivery = batch.indexOf("publishAuthoritativeFreehandSuffix(crdtSampleStart)");
+    const prediction = batch.indexOf("for (const sample of batch.predicted)");
+    expect(delivery).toBeGreaterThan(0);
+    expect(prediction).toBeGreaterThan(delivery);
+    const input = batch.slice(0, delivery);
+    expect(input).toContain("batch.authoritative");
+    expect(input).toContain("appendFreehandStrokePoint(");
+    expect(input).toContain("transitionTimeStamps?.[sampleIndex]");
+    expect(batch.slice(prediction)).toContain("previewPredicted(");
+    expect(batch.slice(prediction)).not.toContain("publishAuthoritativeFreehandSuffix(");
     expect(batch).toContain("liveInkPredictionRendererRef.current.clear()");
     expect(publish).toContain("synchronizeAuthoritative(");
     expect(publish.indexOf("synchronizeAuthoritative("))
