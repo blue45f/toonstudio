@@ -149,11 +149,20 @@ function modelMatrix(vrm: StudioVrmHeadMeasureTarget, mesh: FaceMesh): THREE.Mat
 
 function usedVertices(geometry: THREE.BufferGeometry, visit: (vertex: number) => boolean): boolean {
   const index = geometry.index;
+  const count = geometry.getAttribute("position")?.count ?? 0;
   if (index) {
-    for (let item = 0; item < index.count; item += 1) if (visit(index.getX(item))) return true;
+    // 인접 삼각형이 공유하는 정점은 이음매 해시와 적용 증거를 한 번만 계산한다.
+    const seen = index.count > count ? new Uint8Array(count) : null;
+    for (let item = 0; item < index.count; item += 1) {
+      const vertex = index.getX(item);
+      if (seen) {
+        if (seen[vertex]) continue;
+        seen[vertex] = 1;
+      }
+      if (visit(vertex)) return true;
+    }
     return false;
   }
-  const count = geometry.getAttribute("position")?.count ?? 0;
   for (let vertex = 0; vertex < count; vertex += 1) if (visit(vertex)) return true;
   return false;
 }
@@ -206,6 +215,56 @@ function findFollowers(
   });
 }
 
+type SampleBuffer = Uint32Array | Uint8Array;
+
+type FaceMeasurements = Readonly<{
+  key: readonly unknown[];
+  buffers: readonly (readonly [SampleBuffer, SampleBuffer])[];
+  landmarks: StudioVrmAdaptiveFaceLandmarks;
+  followers: ReadonlySet<number>;
+}>;
+
+// 한 장면의 마지막 실측만 기억한다. 시선·머리 본이나 장면 전체 상자에 의존하는 추정값은 재사용하지 않는다.
+const measurements = new WeakMap<THREE.Object3D, FaceMeasurements>();
+
+function measurementInputs(
+  vrm: StudioVrmHeadMeasureTarget, bindings: readonly MeshBinding[], candidates: readonly FollowerBinding[],
+) {
+  const front = vrm.lookAt?.faceFront?.z, version = vrm.meta?.metaVersion;
+  if (version !== "0" && version !== "1" && !(typeof front === "number" && Math.abs(front) > 0.5)) return null;
+  const key: unknown[] = [front, version, bindings.length];
+  const arrays = new Set<THREE.TypedArray>();
+  for (const binding of [...bindings, ...candidates]) {
+    const { mesh, toModel } = binding;
+    const geometry = mesh.geometry;
+    if (adaptiveSourceGeometries.has(geometry)) return null;
+    key.push(mesh.id, geometry.id, ...toModel.elements);
+    if ("role" in binding && "names" in binding) key.push(binding.role, binding.names);
+    for (const attribute of [geometry.getAttribute("position"), geometry.index]) {
+      if (!attribute) continue;
+      key.push(attribute, attribute.array, attribute.itemSize, attribute.count, attribute.normalized);
+      if ("data" in attribute) key.push(attribute.data.version, attribute.data.stride, attribute.offset);
+      else key.push(attribute.version);
+      arrays.add(attribute.array);
+    }
+    const box = geometry.boundingBox;
+    if (box) key.push(box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z);
+  }
+  let bytes = 0;
+  for (const data of arrays) bytes += data.byteLength;
+  return bytes <= 4 * 1024 * 1024 ? { key, arrays } : null;
+}
+
+function matchesMeasurements(cached: FaceMeasurements, key: readonly unknown[]): boolean {
+  if (cached.key.length !== key.length || !key.every((value, index) => value === cached.key[index])) return false;
+  // setXYZ 등으로 직접 쓴 직후에는 needsUpdate 전이라도 재측정한다.
+  for (const [array, copy] of cached.buffers) {
+    if (array.length !== copy.length) return false;
+    for (let i = 0; i < array.length; i++) if (array[i] !== copy[i]) return false;
+  }
+  return true;
+}
+
 function discover(vrm: StudioVrmHeadMeasureTarget | null | undefined, withFollowers = false): Discovery {
   if (!vrm) return { bindings: [], followers: [], landmarks: null };
   vrm.scene.updateMatrixWorld(true);
@@ -225,9 +284,33 @@ function discover(vrm: StudioVrmHeadMeasureTarget | null | undefined, withFollow
     if (role) bindings.push(Object.freeze({ mesh: object, role, toModel, toLocal, names }));
     else if (withFollowers) candidates.push(Object.freeze({ mesh: object, toModel, toLocal }));
   });
-  if (bindings.length === 0) return { bindings, followers: [], landmarks: null };
+  if (bindings.length === 0) {
+    if (withFollowers) measurements.delete(vrm.scene);
+    return { bindings, followers: [], landmarks: null };
+  }
+  const previous = withFollowers ? measurements.get(vrm.scene) : null;
+  if (previous) {
+    const inputs = measurementInputs(vrm, bindings, candidates);
+    if (inputs && matchesMeasurements(previous, inputs.key)) {
+      return { bindings, followers: candidates.filter(item => previous.followers.has(item.mesh.id)), landmarks: previous.landmarks };
+    }
+    measurements.delete(vrm.scene);
+  }
   const landmarks = measureStudioVrmAdaptiveFaceLandmarks(vrm, bindings);
-  return { bindings, followers: landmarks ? findFollowers(bindings, candidates, landmarks) : [], landmarks };
+  const followers = landmarks ? findFollowers(bindings, candidates, landmarks) : [];
+  if (withFollowers && landmarks?.source === "mesh") {
+    const inputs = measurementInputs(vrm, bindings, candidates);
+    if (inputs) {
+      const buffers = Array.from(inputs.arrays, array => {
+        const bytes = array.byteOffset % 4 === 0 && array.byteLength % 4 === 0
+          ? new Uint32Array(array.buffer, array.byteOffset, array.byteLength / 4)
+          : new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
+        return [bytes, bytes.slice()] as const;
+      });
+      measurements.set(vrm.scene, { key: inputs.key, buffers, followers: new Set(followers.map(item => item.mesh.id)), landmarks });
+    }
+  }
+  return { bindings, followers, landmarks };
 }
 
 /** 조형 기준점(모델 좌표). 진단·테스트용이며 기준점을 못 잡으면 null. */
@@ -304,21 +387,21 @@ const SCRATCH_RELATIVE = new THREE.Vector3();
 type FieldInput = Readonly<{
   landmarks: StudioVrmAdaptiveFaceLandmarks;
   state: AvatarForgeSemanticFaceMorphState;
-  enabled: ReadonlySet<AvatarForgeSemanticFaceMorphId>;
   /** 홍채 크기는 홍채 메시에만 건다. 나머지 항은 역할과 무관한 같은 위치 함수다. */
   iris: boolean;
 }>;
 
-function value(input: FieldInput, id: AvatarForgeSemanticFaceMorphId): number {
-  return input.enabled.has(id) ? clampSemanticValue(input.state[id]) : 0;
+// 한 번의 조형에서 모든 정점에 적용할 강도는 같다. 정점마다 집합 조회와 범위 제한을 반복하지 않는다.
+function fieldValues(state: AvatarForgeSemanticFaceMorphState, excluded?: ReadonlySet<AvatarForgeSemanticFaceMorphId>) {
+  const values: AvatarForgeSemanticFaceMorphState = {};
+  for (const id of FACE_CONTROL_IDS) values[id] = excluded?.has(id) ? 0 : clampSemanticValue(state[id]);
+  return values;
 }
 
 function addEyeField(point: THREE.Vector3, input: FieldInput, delta: THREE.Vector3): void {
   const { landmarks } = input;
   const unit = landmarks.unit;
-  const size = value(input, "eyeSize");
-  const spacing = value(input, "eyeSpacing");
-  const tilt = value(input, "eyeTilt");
+  const { eyeSize: size = 0, eyeSpacing: spacing = 0, eyeTilt: tilt = 0 } = input.state;
   if (size === 0 && spacing === 0 && tilt === 0) return;
   const relative = SCRATCH_RELATIVE;
   for (const eye of landmarks.eyes) {
@@ -345,7 +428,7 @@ function addEyeField(point: THREE.Vector3, input: FieldInput, delta: THREE.Vecto
 
 function addIrisField(point: THREE.Vector3, input: FieldInput, delta: THREE.Vector3): void {
   const { landmarks } = input;
-  const size = input.iris ? value(input, "irisSize") : 0;
+  const size = input.iris ? input.state.irisSize ?? 0 : 0;
   if (size === 0) return;
   const eyes = landmarks.irises.length === 2 ? landmarks.irises : landmarks.eyes;
   const relative = SCRATCH_RELATIVE;
@@ -370,8 +453,7 @@ function addNoseMouthField(point: THREE.Vector3, input: FieldInput, delta: THREE
   const { landmarks } = input;
   const unit = landmarks.unit;
   const relative = SCRATCH_RELATIVE;
-  const noseHeight = value(input, "noseHeight");
-  const noseWidth = value(input, "noseWidth");
+  const { noseHeight = 0, noseWidth = 0, mouthWidth = 0, lipFullness = 0 } = input.state;
   if (noseHeight !== 0 || noseWidth !== 0) {
     relative.subVectors(point, landmarks.nose);
     const weight = ellipsoidWeight(relative, relative.z * landmarks.frontSign, unit * 0.22, unit * 0.34, unit * 0.32, 0.3);
@@ -380,8 +462,6 @@ function addNoseMouthField(point: THREE.Vector3, input: FieldInput, delta: THREE
       delta.x += (point.x - landmarks.midX) * 0.3 * noseWidth * weight;
     }
   }
-  const mouthWidth = value(input, "mouthWidth");
-  const lipFullness = value(input, "lipFullness");
   if (mouthWidth !== 0 || lipFullness !== 0) {
     relative.subVectors(point, landmarks.mouth);
     // 입안(치아·혀)은 표면보다 3~4cm 뒤에 있어 깊이 반경을 넉넉히 둔다.
@@ -403,7 +483,7 @@ function addNoseMouthField(point: THREE.Vector3, input: FieldInput, delta: THREE
 
 function addEarField(point: THREE.Vector3, input: FieldInput, delta: THREE.Vector3): void {
   const { landmarks } = input;
-  const size = value(input, "earSize");
+  const size = input.state.earSize ?? 0;
   if (size === 0) return;
   const unit = landmarks.unit;
   const relative = SCRATCH_RELATIVE;
@@ -441,15 +521,8 @@ export function displaceStudioVrmAdaptiveFacePoint(
   state: AvatarForgeSemanticFaceMorphState,
   point: THREE.Vector3,
 ): THREE.Vector3 {
-  const input: FieldInput = { landmarks, state, enabled: new Set(FACE_CONTROL_IDS), iris: false };
+  const input: FieldInput = { landmarks, state: fieldValues(state), iris: false };
   return point.clone().add(fieldDelta(point, input, new THREE.Vector3()));
-}
-
-function hasActiveValue(
-  state: AvatarForgeSemanticFaceMorphState,
-  ids: ReadonlySet<AvatarForgeSemanticFaceMorphId>,
-): boolean {
-  return [...ids].some((id) => Math.abs(clampSemanticValue(state[id])) > 1e-5);
 }
 
 type DeformTarget = Readonly<{
@@ -467,7 +540,8 @@ type DeformedBuffer = Readonly<{ attribute: THREE.BufferAttribute; moved: Uint8A
  * 결과를 재사용하고, 결과 속성도 원본처럼 그 프리미티브들이 함께 쓴다.
  */
 function deformBuffer(source: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, target: DeformTarget, input: FieldInput): DeformedBuffer {
-  const positions = new Float32Array(source.count * 3);
+  const attribute = new THREE.Float32BufferAttribute(source.count * 3, 3);
+  const positions = attribute.array;
   const moved = new Uint8Array(source.count);
   const local = new THREE.Vector3();
   const model = new THREE.Vector3();
@@ -486,7 +560,7 @@ function deformBuffer(source: THREE.BufferAttribute | THREE.InterleavedBufferAtt
     positions[index * 3 + 1] = local.y;
     positions[index * 3 + 2] = local.z;
   }
-  return any ? { attribute: new THREE.Float32BufferAttribute(positions, 3), moved } : null;
+  return any ? { attribute, moved } : null;
 }
 
 type FaceProjectionCheck = { current: (() => boolean) | null };
@@ -515,7 +589,7 @@ function recordProjectedFace(
     const point = new THREE.Vector3(), delta = new THREE.Vector3();
     for (const id of projection.pending) {
       if (!supports({ role }, id)) continue;
-      const field = { ...input, enabled: new Set([id]) };
+      const field = { ...input, state: { [id]: input.state[id] } };
       const matched = usedVertices(original, (index) => {
         if (!moved[index]) return false;
         point.fromBufferAttribute(source, index);
@@ -539,6 +613,36 @@ function recordProjectedFace(
     return node === projection.scene && samples.every(([i, point]) =>
       attribute.getX(i) === point.x && attribute.getY(i) === point.y && attribute.getZ(i) === point.z);
   });
+}
+
+/**
+ * 조형은 기본 위치만 바꾼다. 표정 채널은 셰이더가 읽기만 하고 Three.js가 지오메트리별로
+ * 별도 텍스처를 만들므로 매번 모든 표정 정점을 복제할 필요가 없다. 반면 인덱스와 일반 속성은
+ * dispose 때 GPU 버퍼도 함께 해제되므로 원본과 독립시킨다.
+ */
+function deformedGeometry(original: THREE.BufferGeometry, position: THREE.BufferAttribute): THREE.BufferGeometry {
+  if (original.type !== "BufferGeometry") {
+    const copy = original.clone().setAttribute("position", position);
+    copy.computeBoundingBox();
+    copy.computeBoundingSphere();
+    return copy;
+  }
+  const copy = new THREE.BufferGeometry();
+  copy.name = original.name;
+  if (original.index) copy.setIndex(original.index.clone());
+  const interleaved = {};
+  for (const [name, attribute] of Object.entries(original.attributes)) {
+    if (name === "position") continue;
+    copy.setAttribute(name, "isInterleavedBufferAttribute" in attribute ? attribute.clone(interleaved) : attribute.clone());
+  }
+  copy.setAttribute("position", position);
+  copy.morphTargetsRelative = original.morphTargetsRelative;
+  copy.morphAttributes = Object.fromEntries(Object.entries(original.morphAttributes).map(([name, list]) => [name, list?.slice()]));
+  for (const group of original.groups) copy.addGroup(group.start, group.count, group.materialIndex);
+  copy.setDrawRange(original.drawRange.start, original.drawRange.count);
+  copy.userData = original.userData;
+  // 새 위치의 경계는 원본 값을 물려받지 않는다. Three.js와 카메라 맞춤에서 필요할 때 계산한다.
+  return copy;
 }
 
 function deformTarget(
@@ -565,10 +669,7 @@ function deformTarget(
   if (!deformedBuffer || !usedVertices(originalGeometry, (vertex) => deformedBuffer.moved[vertex] === 1)) return null;
 
   // 법선은 원본을 그대로 둔다. 다시 계산하면 UV 이음매로 나뉜 정점의 법선이 갈라져 음영에 금이 간다.
-  const deformed = originalGeometry.clone();
-  deformed.setAttribute("position", deformedBuffer.attribute);
-  deformed.computeBoundingBox();
-  deformed.computeBoundingSphere();
+  const deformed = deformedGeometry(originalGeometry, deformedBuffer.attribute);
   binding.mesh.geometry = deformed;
   adaptiveSourceGeometries.set(deformed, originalGeometry);
   if (projection) recordProjectedFace(projection, binding, input, originalGeometry, deformed, deformedBuffer);
@@ -594,7 +695,8 @@ export function applyStudioVrmAdaptiveFaceMorphs(
 ): () => void {
   if (projectionCheckRef) projectionCheckRef.current = null;
   if (!vrm || !state) return () => undefined;
-  if (!hasActiveValue(state, new Set(FACE_CONTROL_IDS.filter((id) => !excludedSemanticIds.has(id))))) {
+  const values = fieldValues(state, excludedSemanticIds);
+  if (!FACE_CONTROL_IDS.some(id => Math.abs(values[id] ?? 0) > 1e-5)) {
     return () => undefined;
   }
   const { bindings, followers, landmarks } = discover(vrm, true);
@@ -611,10 +713,10 @@ export function applyStudioVrmAdaptiveFaceMorphs(
   ];
   const cache = new Map<unknown, Map<string, DeformedBuffer>>();
   const projection: FaceProjection | undefined = projectionCheckRef ? {
-    scene: vrm.scene, pending: new Set([...enabled].filter(id => clampSemanticValue(state[id]) !== 0)), checks: [],
+    scene: vrm.scene, pending: new Set([...enabled].filter(id => values[id] !== 0)), checks: [],
   } : undefined;
   const releases = targets
-    .map((target) => deformTarget(target, { landmarks, state, enabled, iris: target.iris }, cache, projection))
+    .map((target) => deformTarget(target, { landmarks, state: values, iris: target.iris }, cache, projection))
     .filter((release): release is () => void => release !== null);
   if (projectionCheckRef && projection && projection.pending.size === 0 && projection.checks.length > 0) {
     projectionCheckRef.current = () => projection.checks.every(check => check());

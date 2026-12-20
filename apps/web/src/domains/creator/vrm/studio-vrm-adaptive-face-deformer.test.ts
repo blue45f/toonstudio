@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   applyStudioVrmAdaptiveFaceMorphs,
@@ -388,5 +388,163 @@ describe("본·손에 붙인 소품은 얼굴 스캔 대상이 아니다", () =>
     expect(shell.geometry).toBe(originalGeometry);
     // 셸은 얼굴 메시로 세지 않는다. 이름에 face 가 들어 있어도 역할(기준점·프로필)은 원본 메시 몫이다.
     expect(inspectStudioVrmAdaptiveFaceProfile(vrm).meshCount).toBe(1);
+  });
+});
+
+function measuredFace() {
+  const { vrm, face, head } = createAdaptiveVrm();
+  face.geometry = new THREE.BufferGeometry().copy(face.geometry);
+  const eyes = [-1, 1].map(side => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.037, 12, 8));
+    eye.name = "EyeWhite";
+    eye.position.set(0.1 * side, 0.1, 0.19);
+    head.add(eye);
+    return eye;
+  });
+  const scarf = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.2, 5, 5));
+  scarf.name = "Scarf";
+  vrm.scene.add(scarf);
+  const target = { scene: vrm.scene, humanoid: vrm.humanoid, meta: { metaVersion: "1" } };
+  return { target, head, face, eyes, scarf };
+}
+
+describe("얼굴 조형 반복 편집", () => {
+  it("같은 두상의 이음매만 재사용하고 위치·인덱스·행렬·방향·역할이 바뀌면 다시 잰다", () => {
+    const { target, face, eyes, scarf, head } = measuredFace();
+    expect(inspectStudioVrmAdaptiveFaceLandmarks(target)?.source).toBe("mesh");
+    const index = scarf.geometry.index;
+    if (!index) throw new Error("이음매 검사 대상의 인덱스가 없습니다.");
+    const reads = vi.spyOn(index, "getX");
+    const apply = (size: number) => {
+      const original = face.geometry;
+      const release = applyStudioVrmAdaptiveFaceMorphs(target, { eyeSize: size, mouthWidth: 0.5 });
+      const points = copyPositions(face.geometry);
+      release();
+      expect(face.geometry).toBe(original);
+      return points;
+    };
+    const first = apply(0.55);
+    expect(reads).toHaveBeenCalled();
+    reads.mockClear();
+    expect(apply(0.35)).not.toEqual(first);
+    expect(apply(0.55)).toEqual(first);
+    expect(reads).not.toHaveBeenCalled();
+
+    const eye = eyes[0];
+    const position = eye.geometry.getAttribute("position");
+    const triangles = face.geometry.index;
+    if (!triangles) throw new Error("피부 메시의 인덱스가 없습니다.");
+    for (const change of [
+      () => { head.rotation.z = 0.04; },
+      () => { head.scale.setScalar(1.05); },
+      () => { face.scale.x = 1.1; },
+      () => { position.setX(0, position.getX(0) + 0.001); },
+      () => { position.needsUpdate = true; },
+      () => { triangles.setX(0, triangles.getX(4)); },
+      () => { triangles.array = triangles.array.slice(); },
+      () => { eye.geometry.setAttribute("position", position.clone()); },
+      () => { face.geometry = face.geometry.clone(); },
+      () => { target.meta.metaVersion = "0"; },
+      () => { eyes.forEach(mesh => { mesh.name = "EyeIris"; }); },
+    ]) {
+      change();
+      reads.mockClear();
+      apply(0.55);
+      expect(reads, String(change)).toHaveBeenCalled();
+    }
+    reads.mockRestore();
+  });
+
+  it("이음매를 공유하던 셸이 움직이거나 교체돼도 현재 연결된 셸만 얼굴을 따른다", () => {
+    const { target, face } = measuredFace();
+    const shell = new THREE.Mesh(face.geometry.clone());
+    shell.userData[STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY] = true;
+    target.scene.add(shell);
+    const edit = (joined: boolean) => {
+      const original = shell.geometry;
+      const release = applyStudioVrmAdaptiveFaceMorphs(target, { eyeSize: 0.6 });
+      if (joined) {
+        expect(shell.geometry).not.toBe(original);
+        expect(copyPositions(shell.geometry)).toEqual(copyPositions(face.geometry));
+      } else {
+        expect(shell.geometry).toBe(original);
+      }
+      release();
+      expect(shell.geometry).toBe(original);
+    };
+    edit(true);
+    edit(true);
+    shell.position.x = 0.001;
+    edit(false);
+    shell.position.x = 0;
+    edit(true);
+    const moved = shell.geometry.getAttribute("position").clone();
+    for (let i = 0; i < moved.count; i++) moved.setX(i, moved.getX(i) + 0.001);
+    shell.geometry.setAttribute("position", moved);
+    edit(false);
+    shell.geometry = face.geometry.clone();
+    edit(true);
+  });
+
+  it("눈 본으로 추정한 머리는 포즈가 바뀐 뒤 이전 기준점을 적용하지 않는다", () => {
+    const { vrm, face, head } = createAdaptiveVrm();
+    const target = { scene: vrm.scene, humanoid: vrm.humanoid, meta: { metaVersion: "1" } };
+    expect(inspectStudioVrmAdaptiveFaceLandmarks(target)?.source).toBe("bones");
+    const apply = () => {
+      const release = applyStudioVrmAdaptiveFaceMorphs(target, { eyeSize: 0.9 });
+      const points = copyPositions(face.geometry);
+      release();
+      return points;
+    };
+    const initial = apply();
+    head.position.y = -0.035;
+    expect(apply()).not.toEqual(initial);
+    head.position.y = 0;
+    expect(apply()).toEqual(initial);
+  });
+
+  it("표정 채널을 유지하면서 임시 렌더 버퍼만 해제하고 새 위치의 경계를 정확히 계산한다", () => {
+    const { target, face } = measuredFace();
+    const source = face.geometry;
+    source.addGroup(0, 120, 0);
+    source.setDrawRange(0, 120);
+    source.morphTargetsRelative = true;
+    const expression = new THREE.Float32BufferAttribute(source.getAttribute("position").count * 3, 3);
+    expression.setXYZ(0, 0.03, 0.06, -0.03);
+    source.morphAttributes.position = [expression];
+    face.updateMorphTargets();
+    if (!face.morphTargetInfluences) throw new Error("표정 채널이 없습니다.");
+    face.morphTargetInfluences[0] = 0.47;
+    const other = face.clone();
+    const originalDisposed = vi.fn();
+    source.addEventListener("dispose", originalDisposed);
+    const release = applyStudioVrmAdaptiveFaceMorphs(target, { eyeSize: 0.7 });
+    const active = face.geometry;
+    const disposed = vi.fn();
+    active.addEventListener("dispose", disposed);
+    expect(active).not.toBe(source);
+    expect(active.index).not.toBe(source.index);
+    for (const name of Object.keys(source.attributes)) {
+      expect(active.getAttribute(name)).not.toBe(source.getAttribute(name));
+    }
+    expect(active.groups).toEqual(source.groups);
+    expect(active.drawRange).toEqual(source.drawRange);
+    expect(active.morphAttributes.position).not.toBe(source.morphAttributes.position);
+    expect(active.morphAttributes.position?.[0]).toBe(expression);
+    expect(active.morphTargetsRelative).toBe(true);
+    const reference = source.clone().setAttribute("position", active.getAttribute("position"));
+    reference.computeBoundingBox();
+    reference.computeBoundingSphere();
+    if (!active.boundingBox) active.computeBoundingBox();
+    if (!active.boundingSphere) active.computeBoundingSphere();
+    expect(active.boundingBox).toEqual(reference.boundingBox);
+    expect(active.boundingSphere).toEqual(reference.boundingSphere);
+    release();
+    expect(face.geometry).toBe(source);
+    expect(other.geometry).toBe(source);
+    expect(face.morphTargetInfluences[0]).toBe(0.47);
+    expect(disposed).toHaveBeenCalledOnce();
+    expect(originalDisposed).not.toHaveBeenCalled();
+    reference.dispose();
   });
 });
