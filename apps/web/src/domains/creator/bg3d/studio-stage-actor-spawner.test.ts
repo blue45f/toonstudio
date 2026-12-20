@@ -40,7 +40,8 @@ import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-runtime";
 import { planStageFormationModels, type StageFormation } from "./studio-stage-formation";
 import { COMPOSITE_PRESETS } from "../workspace/background-3d-composites";
-import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { snapshotStudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
+import { STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { readStudioStageSettingItems } from "./studio-bg3d-selected-model-replacement";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
 
@@ -551,6 +552,23 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
       expect(createHash("sha256").update(bytes).digest("hex"), entry.id).toBe(entry.sha256);
       if (entry.thumbnailUrl) expect(existsSync(join(publicDir, entry.thumbnailUrl)), entry.id).toBe(true);
     }
+  });
+
+  it("꽃다발은 손에 들 때만 그립을 기준으로 놓고 배경 소품으로 둘 때는 42cm 높이를 유지한다", async () => {
+    const entry = STUDIO_STAGE_VERIFIED_PROP_PACK.find(item => item.id === "webtoon-peony-bouquet");
+    if (!entry) throw new Error("꽃다발이 목록에 없습니다.");
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const host = { importMarketplaceModelFiles: importer };
+    const gripTarget = { assetId: entry.id, actorId: "actor", actorModelId: "sian", hand: "left" } as const;
+    const current = () => true;
+    await expect(importStageActors(host, [{ entry, gripTarget }], fetchAsset, current)).resolves.toBe(true);
+    const grip = importer.mock.calls[0];
+    expect(grip?.[7]).toBe(current);
+    expect(snapshotStudioBg3dImportPlacements(grip?.[4] ?? [], ["glb"])).toEqual([{ classification: "prop", label: entry.labelKo, gripTarget }]);
+    await expect(importStageActors(host, [{ entry }], fetchAsset)).resolves.toBe(true);
+    expect(snapshotStudioBg3dImportPlacements(importer.mock.calls[1]?.[4] ?? [], ["glb"]))
+      .toEqual([{ classification: "prop", label: entry.labelKo, heightMeters: 0.42 }]);
+    expect(() => snapshotStudioBg3dImportPlacements([{ classification: "prop", heightMeters: 0.42, gripTarget }], ["glb"])).toThrow();
   });
 
   it("가구 카드에 맞는 모델과 실제 등록된 도형만 연결한다", async () => {

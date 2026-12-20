@@ -376,7 +376,8 @@ export async function importStageActors(
   const placements = actors.map(({ entry, positionOffset, rotationYRadians, poseId, additionalPlacements, gripTarget }, index): StudioBg3dImportPlacement => {
     const prop = entry.kind === "stage-prop";
     const x = duo ? center + (index === 0 ? -0.65 : 0.65) : center;
-    const heightMeters = entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
+    // 손에 든 소품은 그립이 크기와 위치를 정한다. 바닥 배치용 높이를 함께 보내면 가져오기가 거절된다.
+    const heightMeters = gripTarget ? undefined : entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
     return {
       classification: prop ? "prop" : "character",
       ...(heightMeters !== undefined ? { heightMeters } : {}),
