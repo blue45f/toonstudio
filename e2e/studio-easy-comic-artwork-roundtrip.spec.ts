@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { expect, type Download, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { z } from "zod";
 
@@ -8,7 +10,8 @@ import { LAYERED_TEST_STATUS } from "../tests/fixtures/layered-stage";
 import { test } from "./fixtures/studio-durable-test";
 
 // 서버 상태와 인증만 fixture로 대체한다. 작품 생성, SVG/PNG, 브러시, SQLite·OPFS와 인계 저장소, 저장과 복귀는 실제 제품 코드다.
-const ACTOR = { id: "comic-artwork-artist", name: "원고 인계 검증 작가", email: "comic-artwork@example.test", image: null, role: "creator" };
+// WebKit 영속 컨텍스트끼리 같은 출처의 OPFS를 공유해도 모의 계정의 원고는 겹치지 않는다.
+const ACTOR = { id: `comic-artwork-artist-${randomUUID()}`, name: "원고 인계 검증 작가", email: "comic-artwork@example.test", image: null, role: "creator" };
 const EMPTY_LIBRARY = { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [] };
 const DIALOGUE = "왕복인계대사보존검증";
 const CAPTION = "원본메모보존";

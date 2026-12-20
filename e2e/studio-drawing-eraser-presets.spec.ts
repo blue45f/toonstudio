@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 import { expect, type Page } from "@playwright/test";
@@ -46,7 +47,7 @@ async function stroke(page: Page, from: [number, number], to: [number, number]) 
 test("원고의 지우개 다섯 종은 선택·PNG·실행 취소·다시 열기에 같은 결과를 남긴다", async ({ page }, info) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/studio/draft/eraser-pixels-${Date.now()}?startTool=draw`);
+  await page.goto(`/studio/draft/eraser-pixels-${randomUUID()}?startTool=draw`);
   const viewport = page.locator("[data-studio-canvas-viewport]").first();
   await expect(viewport).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
   const pen = button(page, "펜");
