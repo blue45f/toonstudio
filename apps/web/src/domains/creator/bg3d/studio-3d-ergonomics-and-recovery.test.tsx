@@ -105,6 +105,7 @@ describe("3D workspaces ergonomics, Escape scoping, WebGL context, and unified p
               axisSide={1}
               onToggleAxis180Lock={vi.fn()}
               onChangeAxisSide={vi.fn()}
+              onGroundSnap={vi.fn()}
               onStatusMessage={vi.fn()}
               onClose={() => setOpen(false)}
             />

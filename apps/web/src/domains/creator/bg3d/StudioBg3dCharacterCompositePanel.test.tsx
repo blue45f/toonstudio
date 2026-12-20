@@ -163,6 +163,7 @@ describe("StudioBg3dModelingProDrawer (Blender + SketchUp 고급 3D 모델링 UI
         axisSide={1}
         onToggleAxis180Lock={vi.fn()}
         onChangeAxisSide={vi.fn()}
+        onGroundSnap={vi.fn()}
         onStatusMessage={vi.fn()}
         onClose={vi.fn()}
       />,
