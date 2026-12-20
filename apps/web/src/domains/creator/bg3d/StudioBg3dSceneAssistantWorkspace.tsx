@@ -14,6 +14,7 @@ import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSce
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StageReturnToView } from "./StudioStageActorDetailView";
 import { useStageActorDetailView } from "./useStageActorDetailView";
+import { useStageAssistantSheet } from "./useStageAssistantSheet";
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
 import { useStageDialoguePair } from "./useStageDialoguePair";
@@ -58,7 +59,7 @@ import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoo
 import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost } from "./studio-stage-actor-spawner";
 import { AssetCard, AssistantStepper, GoalPicker, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
-import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantSheetState, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
+import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 
 import "./studio-bg3d-scene-assistant.css";
 import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
@@ -302,15 +303,13 @@ export function StudioBg3dSceneAssistantWorkspace({
   const narrow = useMediaQuery("(max-width: 1023px)");
   const [cast, setCast] = useState<WebtoonStageCast | null>(null);
   const [goal, setGoal] = useState<StudioBg3dAssistantGoal>("background");
-  const [sheetState, setSheetState] = useState<StudioBg3dAssistantSheetState>("half");
+  const { sheetState, setSheetState, panelScrollRef, sheetHandleRef, aspectSelectRef, viewCrop, openInsertSettings }
+    = useStageAssistantSheet(h.open, step);
   const [cameraChoice, setCameraChoice] = useState<string | StageActorFraming>("threeQuarter");
   const [outputStyle, setOutputStyle] = useState<StudioBg3dAssistantOutputStyle>("color");
   const [proLabOpen, setProLabOpen] = useState(false);
   const [placementError, setPlacementError] = useState<string | null>(null);
   const hydratedRef = useRef(false);
-  const sheetHandleRef = useRef<HTMLButtonElement>(null), panelScrollRef = useRef<HTMLDivElement>(null);
-  const aspectSelectRef = useRef<HTMLSelectElement>(null);
-  const cropPreviewReturnRef = useRef<{ sheet: "half" | "full"; scrollTop: number } | null>(null);
 
   useEffect(() => {
     if (!h.open) return undefined;
@@ -332,32 +331,6 @@ export function StudioBg3dSceneAssistantWorkspace({
     + (h.customModels?.length ?? 0)
     + (h.sharedCharacterCaptureElementIds?.length ?? 0);
   const modalOpen = h.open;
-  // 접힌 패널은 display:none이라 scrollTop 쓰기가 무시된다. 새 단계가 실제로 열릴 때 한 번만 되돌린다.
-  const visiblePanelStep = useRef<typeof step | null>(null);
-  useLayoutEffect(() => {
-    const panel = panelScrollRef.current;
-    if (!panel || visiblePanelStep.current === step) return;
-    if (sheetState === "peek" && !panel.getClientRects().length) {
-      visiblePanelStep.current = null;
-      return;
-    }
-    panel.scrollTop = 0;
-    visiblePanelStep.current = step;
-  }, [step, sheetState]);
-  useLayoutEffect(() => {
-    const previous = cropPreviewReturnRef.current;
-    if (!previous) return;
-    if (!modalOpen || step !== "finish") {
-      cropPreviewReturnRef.current = null;
-    } else if (sheetState === "peek") {
-      sheetHandleRef.current?.focus({ preventScroll: true });
-    } else {
-      cropPreviewReturnRef.current = null;
-      const select = aspectSelectRef.current;
-      if (select && !select.disabled) select.focus({ preventScroll: true });
-      if (panelScrollRef.current) panelScrollRef.current.scrollTop = previous.scrollTop;
-    }
-  }, [modalOpen, sheetState, step]);
   const readinessPhase = h.readinessState?.phase ?? (h.isRestoringScene ? "initializing" : "ready");
   const restoringScene = Boolean(h.isRestoringScene) && readinessPhase !== "error";
   const selectedCount = h.selectedIds?.size ?? 0;
@@ -410,7 +383,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     if (h.lineArtPreview) {
       setOutputStyle(h.ltToneSettings?.mode === "none" ? "line" : "tone");
     }
-  }, [h.lineArtPreview, h.ltToneSettings?.mode, hasScene, startWithCast, waitingForCast, modalOpen, readinessPhase, restoringScene]);
+  }, [h.lineArtPreview, h.ltToneSettings?.mode, hasScene, startWithCast, waitingForCast, modalOpen, readinessPhase, restoringScene, setSheetState]);
   const assistantAssets = ((h.modelLibrary ?? []) as readonly AssistantAsset[])
     .filter((entry) => classifyAssistantAsset(entry, h.genericModelClassifications) === goal);
 
@@ -471,12 +444,6 @@ export function StudioBg3dSceneAssistantWorkspace({
   const aspectControls = <StudioBg3dAssistantCrop {...cameraControls} selectRef={aspectSelectRef}
     framing={typeof cameraChoice === "string" ? undefined : cameraChoice} selection={dialoguePair.selection}
     compact={step === "frame"} disabled={insertDisabled} onChange={selectAspectRatio} />;
-  const viewCrop = () => {
-    if (sheetState === "peek") return;
-    cropPreviewReturnRef.current = { sheet: sheetState, scrollTop: panelScrollRef.current?.scrollTop ?? 0 };
-    setSheetState("peek");
-  };
-  const openInsertSettings = () => setSheetState(cropPreviewReturnRef.current?.sheet ?? "half");
   const advance = () => {
     if (step === "finish") {
       if (insertDisabled) return;
