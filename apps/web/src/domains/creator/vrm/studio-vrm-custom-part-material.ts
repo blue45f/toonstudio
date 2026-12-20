@@ -7,7 +7,8 @@
  * 이 모듈은 본체 VRM의 실제 MToon 프로필을 샘플링해 모든 커스텀 파츠를 동일한 MToon 셰이딩·
  * 용접 법선 외곽선·매트캡 하이라이트·실시간 MaterialFx/MToon 컨트롤 계약으로 통합한다.
  */
-import { MToonMaterial, type VRM } from "@pixiv/three-vrm";
+import type { MToonMaterial, VRM } from "@pixiv/three-vrm";
+import { StudioMToonMaterial } from "../mesh-materials/studio-mtoon-webgl-runtime";
 import * as THREE from "three";
 
 import { isStudioVrmCustomPart, STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "./studio-vrm-authored-attachment";
@@ -352,7 +353,7 @@ export function createStudioVrmHairMToonMaterials(
   const hairRimFresnelPower = clamp(Math.max(profile.parametricRimFresnelPowerFactor, 4.4), 4.2, 6.2);
   const hairRimLift = clamp(profile.parametricRimLiftFactor * 0.45 + shine * 0.04, 0.02, 0.11);
 
-  const main = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
+  const main = patchStudioVrmMToonVertexColorShader(new StudioMToonMaterial({
     color: new THREE.Color(0xffffff),
     map: strandAlbedo,
     normalMap: strandNormal,
@@ -381,7 +382,7 @@ export function createStudioVrmHairMToonMaterials(
   main.userData[STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY] = { role: "hair" };
   main.userData.toonstudioComponent = "hair";
 
-  const outline = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
+  const outline = patchStudioVrmMToonVertexColorShader(new StudioMToonMaterial({
     color: new THREE.Color(0xffffff),
     isOutline: true,
     side: THREE.BackSide,
@@ -413,7 +414,7 @@ export function createStudioVrmGarmentMToonMaterial(
   weaveNormalTexture: THREE.DataTexture | null,
   profile: StudioVrmBodyMtoonProfile = DEFAULT_STUDIO_VRM_MTOON_PROFILE,
 ): MToonMaterial {
-  const material = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
+  const material = patchStudioVrmMToonVertexColorShader(new StudioMToonMaterial({
     side: THREE.DoubleSide,
     transparent: false,
     depthWrite: true,
@@ -514,7 +515,7 @@ export function attachStudioVrmGarmentOutlineMesh(
   profile: StudioVrmBodyMtoonProfile,
 ): THREE.Mesh | null {
   if (profile.outlineWidthMode === "none" || profile.outlineWidthFactor <= 0) return null;
-  const outlineMaterial = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
+  const outlineMaterial = patchStudioVrmMToonVertexColorShader(new StudioMToonMaterial({
     color: new THREE.Color(0xffffff),
     isOutline: true,
     side: THREE.BackSide,

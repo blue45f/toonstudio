@@ -3,7 +3,8 @@
  *
  * 원본 캐시 소유 재질을 변형하지 않고, 언마운트/교체 시 100% 원복 및 생성 GPU 자원(재질·외곽선·매트캡)을 전량 폐기한다.
  */
-import { MToonMaterial, type VRM } from "@pixiv/three-vrm";
+import type { MToonMaterial, VRM } from "@pixiv/three-vrm";
+import { StudioMToonMaterial } from "../mesh-materials/studio-mtoon-webgl-runtime";
 import * as THREE from "three";
 
 import {
@@ -72,7 +73,7 @@ function convertPbrMaterialToMToon(
       .multiplyScalar(clamp(0.22 + metalness * 0.45 + (1 - roughness) * 0.22, 0.2, 0.72))
     : new THREE.Color(0, 0, 0);
 
-  const mtoon = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
+  const mtoon = patchStudioVrmMToonVertexColorShader(new StudioMToonMaterial({
     color: litColor,
     // 명암 양쪽에 같은 무늬를 쓰고, 없는 텍스처는 MToon의 기본 설정을 유지한다.
     ...(std.map ? { map: std.map, shadeMultiplyTexture: std.map } : {}),
@@ -193,7 +194,7 @@ export function harmonizeStudioVrmPropObject(
     }
 
     if (includeOutlines && !allTransparentOrGlow && mesh.geometry) {
-      const outlineMaterial = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
+      const outlineMaterial = patchStudioVrmMToonVertexColorShader(new StudioMToonMaterial({
         color: new THREE.Color(0xffffff),
         isOutline: true,
         side: THREE.BackSide,
