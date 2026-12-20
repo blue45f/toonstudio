@@ -23,6 +23,20 @@ function selectionFixture(mesh: THREE.Mesh) {
   return { scene, placement, facing, root, selection, line, frame, sync };
 }
 
+function actorMesh() {
+  const geometry = new THREE.BoxGeometry(0.4, 1, 0.4);
+  const count = geometry.getAttribute("position").count;
+  const weights = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) weights[i * 4] = 1;
+  geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(count * 4), 4));
+  geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weights, 4));
+  const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicMaterial());
+  const bone = new THREE.Bone();
+  mesh.add(bone);
+  mesh.bind(new THREE.Skeleton([bone]));
+  return { mesh, geometry, bone };
+}
+
 function expectSameBounds(actual: THREE.Box3, expected: THREE.Box3) {
   expect(actual.min.distanceTo(expected.min)).toBeLessThan(1e-5);
   expect(actual.max.distanceTo(expected.max)).toBeLessThan(1e-5);
@@ -55,17 +69,43 @@ describe("장면에서 선택한 인물과 소품의 외곽선", () => {
     mesh.material.dispose();
   });
 
+  it("얼굴과 손을 살펴볼 때 선택선만 숨기고 전신으로 돌아오면 여덟 모서리를 복원한다", () => {
+    const { mesh } = actorMesh();
+    const { scene, selection, frame, line } = selectionFixture(mesh);
+    const perspective = new THREE.PerspectiveCamera(35, 4 / 3, 0.01, 100);
+    const orthographic = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
+    for (const camera of [perspective, orthographic]) {
+      camera.position.set(0, 0, 4);
+      camera.updateMatrixWorld();
+      selection.sync(false, camera);
+      expect(frame.visible).toBe(true);
+      camera.zoom = 4;
+      camera.updateProjectionMatrix();
+      selection.sync(false, camera);
+      expect(frame.visible).toBe(false);
+      expect(mesh.visible).toBe(true);
+      camera.zoom = 1;
+      camera.updateProjectionMatrix();
+      selection.sync(false, camera);
+      expect(frame.visible).toBe(true);
+    }
+    const positions = line.geometry.getAttribute("position");
+    expect(positions.count).toBe(48);
+    for (let i = 0; i < positions.count; i += 2) {
+      const corner = new THREE.Vector3().fromBufferAttribute(positions, i);
+      const end = new THREE.Vector3().fromBufferAttribute(positions, i + 1);
+      expect(corner.distanceTo(end)).toBeLessThanOrEqual(0.15);
+    }
+    scene.updateMatrixWorld(true);
+    expectSameBounds(new THREE.Box3().setFromObject(line, true), new THREE.Box3().setFromObject(mesh, true));
+    selection.dispose();
+    mesh.skeleton.dispose();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+
   it("포즈를 바꾼 뒤 실제 정점과 레이 경계를 갱신하고 이동·회전만 할 때는 정점을 다시 읽지 않는다", () => {
-    const geometry = new THREE.BoxGeometry(0.4, 1, 0.4);
-    const count = geometry.getAttribute("position").count;
-    const weights = new Float32Array(count * 4);
-    for (let i = 0; i < count; i++) weights[i * 4] = 1;
-    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(count * 4), 4));
-    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weights, 4));
-    const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicMaterial());
-    const bone = new THREE.Bone();
-    mesh.add(bone);
-    mesh.bind(new THREE.Skeleton([bone]));
+    const { mesh, geometry, bone } = actorMesh();
     const { placement, root, selection, sync } = selectionFixture(mesh);
     root.scale.setScalar(1.25);
     placement.scale.setScalar(0.8);
