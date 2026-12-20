@@ -1,23 +1,9 @@
-"""Generate the ToonStudio self-authored CC0 environment pack v1.
+"""툰스튜디오에서 직접 설계한 CC0 배경과 미리보기, 무결성 목록을 생성한다.
 
-Replacement for the retired Tripo free-wallet pack (``mcp-free-v1``). Every
-asset in this pack is original procedural geometry authored by this script:
-boxes, cylinders, and gable prisms composed per scene, flat PBR materials
-with authored colours, no textures, no external models, no network resources.
-ToonStudio dedicates the outputs to the public domain under CC0-1.0.
-
-The asset IDs and file names intentionally match the retired pack so saved
-projects that resolve environments through the catalog keep working; only
-the provenance, the directory, and the bytes change.
-
-Requirements: Python 3.11+ and numpy (thumbnails + geometry math only).
-Outputs: self-contained GLB 2.0 files (metres, glTF Y-up, grounded at Y=0),
-960x720 PNG thumbnails rendered from the same geometry by the built-in
-software rasteriser, and ``manifest.json`` with SHA-256 hashes.
-
-Example:
-  python3 scripts/generate_self_authored_environment_pack.py \
-    --output-dir apps/web/public/assets/3d/environments/authored-v1
+Python 3.11과 NumPy가 필요하다. 모든 치수는 미터이며 바닥은 Y=0이다.
+외부 모델이나 텍스처 없이 배경별 형상·재질에서 GLB와 960×720 PNG를 만든다.
+기존 심의 이력이 있는 학교 정문과 강변 정자는 임시 경로에서만 재생성한다.
+실제 배포본은 python3 scripts/generate_self_authored_environment_pack.py --check 로 검사한다.
 """
 from __future__ import annotations
 
@@ -29,74 +15,33 @@ import struct
 import sys
 import zlib
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
+
+from webtoon_environments.forms import (
+    ACCENT_BLUE, ACCENT_GREEN, ACCENT_RED, ACCENT_YELLOW, BRICK, CHARCOAL,
+    CONCRETE, CONCRETE_DARK, FABRIC, GLASS, GROUND_GREEN, STEEL,
+    STEEL_LIGHT, WOOD, WOOD_DARK, box, cyl, gable,
+    hex_rgb, triangulate_faces,
+)
+from webtoon_environments.apartment_lobby import scene_apartment_lobby
+from webtoon_environments.bus_stop import scene_bus_stop
+from webtoon_environments.convenience_fixtures import scene_convenience_fixtures
+from webtoon_environments.food_cart import scene_food_cart
+from webtoon_environments.hanok_gate import scene_hanok_gate
+from webtoon_environments.one_room import scene_one_room
+from webtoon_environments.police_box import scene_police_box
+from webtoon_environments.rooftop_stairwell import scene_rooftop_stairwell
 
 GENERATOR = "scripts/generate_self_authored_environment_pack.py"
 GENERATOR_VERSION = "1.1.0-python"
 PACK_VERSION = "authored-v1"
 CC0_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
 
-# Palette (authored colours, sRGB hex)
-CONCRETE = "#b8b4ac"
-CONCRETE_DARK = "#8f8b84"
-STEEL = "#5c6670"
-STEEL_LIGHT = "#9fb2bd"
-GLASS = "#a8c8d8"
-WOOD = "#9a6b42"
-WOOD_DARK = "#6e4a2c"
-BRICK = "#a15c48"
-WHITE = "#eef0ea"
-CHARCOAL = "#3c4147"
-ROOF_TILE = "#4a4f57"
-ACCENT_RED = "#c0453a"
-ACCENT_BLUE = "#3a6ea5"
-ACCENT_GREEN = "#5d8a5a"
-ACCENT_YELLOW = "#e0b84f"
-FABRIC = "#7a9e7e"
-GROUND = "#a9a49a"
-GROUND_GREEN = "#7d9b6a"
-
-
-def box(cx, cy, cz, sx, sy, sz, color, rot_y=0.0, name="box"):
-    return {"shape": "box", "c": (cx, cy, cz), "s": (sx, sy, sz),
-            "color": color, "rot": rot_y, "name": name}
-
-
-def cyl(cx, cy, cz, r, h, color, rot_z=0.0, seg=14, name="cylinder"):
-    return {"shape": "cyl", "c": (cx, cy, cz), "s": (r, h),
-            "color": color, "rot": rot_z, "seg": seg, "name": name}
-
-
-def gable(cx, cy, cz, sx, sy, sz, color, name="gable"):
-    """Triangular prism: ridge runs along X, base centred at (cx, cy, cz)."""
-    return {"shape": "gable", "c": (cx, cy, cz), "s": (sx, sy, sz),
-            "color": color, "rot": 0.0, "name": name}
-
-
 # ---------------------------------------------------------------- scenes
 # Each scene: parts list built from primitives only. y values are centres;
 # ground slabs sit with their top at y=0.12 unless noted.
-
-def scene_bus_stop():
-    p = [box(0, 0.06, 0, 4.4, 0.12, 1.9, CONCRETE, name="platform slab"),
-         box(0, 0.14, 0.72, 4.4, 0.05, 0.28, ACCENT_YELLOW, name="tactile strip")]
-    for x in (-1.9, 0.0, 1.9):
-        p.append(box(x, 1.3, -0.62, 0.09, 2.5, 0.09, STEEL, name="shelter post"))
-    p += [box(0, 2.62, -0.35, 4.3, 0.1, 1.15, ACCENT_BLUE, name="shelter roof"),
-          box(0, 1.45, -0.68, 4.1, 1.5, 0.04, GLASS, name="glass back panel"),
-          box(0, 0.78, -0.68, 4.1, 0.16, 0.05, STEEL, name="glass lower rail")]
-    for x in (-1.2, 0.0, 1.2):
-        p.append(box(x, 0.52, -0.35, 0.08, 0.5, 0.08, STEEL, name="bench leg"))
-    p += [box(0, 0.78, -0.33, 3.4, 0.07, 0.42, WOOD, name="wood bench seat"),
-          box(0, 1.06, -0.52, 3.4, 0.3, 0.06, WOOD, name="bench backrest"),
-          cyl(2.45, 1.15, 0.55, 0.045, 2.3, STEEL, name="sign pole"),
-          box(2.45, 2.18, 0.55, 0.72, 0.5, 0.05, ACCENT_BLUE, name="route sign"),
-          box(2.45, 2.18, 0.59, 0.6, 0.38, 0.02, WHITE, name="route board face")]
-    for x in (-2.35, 2.95):
-        p.append(cyl(x, 0.4, 0.85, 0.07, 0.8, CHARCOAL, name="bollard"))
-    return p
-
 
 def scene_school_gate():
     p = [box(0, 0.05, 0, 9.2, 0.1, 1.6, CONCRETE, name="gate apron")]
@@ -115,156 +60,6 @@ def scene_school_gate():
             p.append(box(side * (2.35 + i * 0.85), 0.95, 0, 0.09, 1.7, 0.09, CONCRETE_DARK, name="fence post"))
         p.append(box(side * 3.65, 1.55, 0, 3.5, 0.1, 0.06, CONCRETE_DARK, name="fence rail"))
         p.append(box(side * 3.65, 0.75, 0, 3.5, 0.55, 0.05, CONCRETE, name="fence panel"))
-    return p
-
-
-def scene_rooftop_stairwell():
-    p = [box(0, 0.06, 0, 5.6, 0.12, 4.6, CONCRETE, name="rooftop slab"),
-         box(-0.9, 1.45, -0.7, 2.6, 2.7, 2.0, WHITE, name="stairwell block"),
-         box(-0.9, 2.32, 0.36, 1.0, 0.85, 0.06, GLASS, name="stairwell window"),
-         box(-0.35, 1.05, 0.33, 0.85, 1.9, 0.07, ACCENT_RED, name="fire door"),
-         box(-0.35, 2.14, 0.48, 1.3, 0.08, 0.5, STEEL, name="door canopy"),
-         cyl(0.55, 2.9, -1.2, 0.16, 0.7, STEEL_LIGHT, name="vent stack"),
-         cyl(1.6, 0.55, -1.5, 0.3, 0.9, STEEL_LIGHT, name="duct drum"),
-         box(1.7, 0.5, 0.9, 1.1, 0.75, 0.7, STEEL_LIGHT, name="outdoor unit"),
-         box(1.7, 0.95, 0.9, 1.1, 0.12, 0.7, CHARCOAL, name="unit fan grille")]
-    for x in (-2.7, -1.35, 0.0, 1.35, 2.7):
-        p.append(box(x, 0.65, 2.22, 0.06, 1.1, 0.06, STEEL, name="railing post"))
-        p.append(box(x, 0.65, -2.22, 0.06, 1.1, 0.06, STEEL, name="railing post"))
-    p += [box(0, 1.18, 2.22, 5.5, 0.06, 0.06, STEEL, name="railing top rail"),
-          box(0, 1.18, -2.22, 5.5, 0.06, 0.06, STEEL, name="railing top rail"),
-          box(0, 0.65, 2.22, 5.5, 0.05, 0.05, STEEL, name="railing mid rail"),
-          box(0, 0.65, -2.22, 5.5, 0.05, 0.05, STEEL, name="railing mid rail")]
-    return p
-
-
-def scene_food_cart():
-    p = [box(0, 0.03, 0, 3.0, 0.06, 2.2, GROUND, name="alley ground patch"),
-         box(0, 0.75, 0, 1.9, 0.95, 0.85, STEEL_LIGHT, name="cart body"),
-         box(0, 1.28, 0, 2.0, 0.08, 0.95, CHARCOAL, name="cooking counter"),
-         cyl(-0.7, 0.28, 0.5, 0.28, 0.1, CHARCOAL, rot_z=90, name="cart wheel"),
-         cyl(0.7, 0.28, 0.5, 0.28, 0.1, CHARCOAL, rot_z=90, name="cart wheel"),
-         cyl(-0.7, 0.28, -0.5, 0.28, 0.1, CHARCOAL, rot_z=90, name="cart wheel"),
-         cyl(0.7, 0.28, -0.5, 0.28, 0.1, CHARCOAL, rot_z=90, name="cart wheel")]
-    for x in (-0.95, 0.95):
-        for z in (-0.45, 0.45):
-            p.append(cyl(x, 1.95, z, 0.035, 1.5, STEEL, name="canopy pole"))
-    p += [box(0, 2.78, 0, 2.5, 0.08, 1.5, ACCENT_RED, name="red canopy"),
-          box(-0.45, 1.45, 0.1, 0.5, 0.28, 0.5, STEEL, name="steamer pot"),
-          cyl(0.35, 1.42, 0.05, 0.16, 0.22, STEEL, name="stock pot"),
-          box(0.75, 1.4, -0.15, 0.4, 0.16, 0.3, ACCENT_YELLOW, name="display tray")]
-    for i, x in enumerate((-0.8, 0.0, 0.8)):
-        p += [cyl(x, 0.25, 1.05, 0.19, 0.06, ACCENT_RED, name="stool seat"),
-              cyl(x, 0.12, 1.05, 0.03, 0.22, STEEL, name="stool leg")]
-    p += [box(-1.45, 0.3, -0.7, 0.5, 0.55, 0.5, WOOD, name="crate"),
-          box(-1.45, 0.85, -0.7, 0.44, 0.5, 0.44, WOOD_DARK, name="crate top"),
-          cyl(1.5, 2.9, 0, 0.05, 0.5, STEEL, name="lamp arm"),
-          box(1.5, 3.2, 0, 0.22, 0.12, 0.22, ACCENT_YELLOW, name="hanging lamp")]
-    return p
-
-
-def scene_one_room():
-    p = [box(0, 0.04, 0, 3.6, 0.08, 3.4, WOOD, name="floor"),
-         box(0.2, 0.1, 0.3, 2.2, 0.03, 1.6, FABRIC, name="rug"),
-         box(-1.05, 0.3, -0.95, 1.1, 0.35, 2.0, WHITE, name="bed base"),
-         box(-1.05, 0.52, -0.95, 1.05, 0.14, 1.95, ACCENT_BLUE, name="bedding"),
-         box(-1.05, 0.62, -1.75, 0.9, 0.12, 0.4, WHITE, name="pillow"),
-         box(-1.6, 0.75, -0.95, 0.08, 1.0, 2.0, WOOD_DARK, name="headboard"),
-         box(0.95, 0.45, -1.25, 1.5, 0.06, 0.65, WOOD, name="desk top")]
-    for x in (0.3, 1.6):
-        p.append(box(x, 0.22, -1.25, 0.06, 0.42, 0.6, WOOD_DARK, name="desk leg"))
-    p += [box(0.95, 0.3, -0.55, 0.45, 0.08, 0.45, CHARCOAL, name="chair seat"),
-          box(0.95, 0.62, -0.36, 0.45, 0.6, 0.07, CHARCOAL, name="chair back"),
-          box(1.55, 1.05, -1.45, 0.5, 2.0, 0.45, WOOD_DARK, name="wardrobe"),
-          box(-0.2, 0.95, -1.5, 0.9, 1.8, 0.3, WOOD, name="bookshelf")]
-    for i in range(3):
-        p.append(box(-0.2, 0.45 + i * 0.5, -1.48, 0.8, 0.05, 0.26, WOOD_DARK, name="shelf board"))
-        for j in range(3):
-            p.append(box(-0.5 + j * 0.28, 0.6 + i * 0.5, -1.48, 0.09, 0.24, 0.18,
-                         [ACCENT_RED, ACCENT_YELLOW, ACCENT_GREEN][j], name="book"))
-    p += [cyl(1.55, 0.75, 0.9, 0.16, 0.05, STEEL, name="lamp base"),
-          cyl(1.55, 1.05, 0.9, 0.025, 0.6, STEEL, name="lamp stem"),
-          cyl(1.55, 1.45, 0.9, 0.16, 0.22, ACCENT_YELLOW, name="lamp shade"),
-          box(-1.3, 0.35, 1.25, 0.7, 0.55, 0.5, STEEL_LIGHT, name="mini fridge")]
-    return p
-
-
-def scene_apartment_lobby():
-    p = [box(0, 0.05, 0, 4.6, 0.1, 2.6, CONCRETE, name="lobby floor"),
-         box(0, 1.7, -1.05, 4.6, 3.3, 0.18, WHITE, name="back wall"),
-         box(-1.15, 1.55, -0.9, 1.05, 2.9, 0.1, STEEL_LIGHT, name="elevator door left"),
-         box(0.0, 1.55, -0.9, 1.05, 2.9, 0.1, STEEL_LIGHT, name="elevator door right"),
-         box(-0.58, 3.15, -0.88, 2.3, 0.12, 0.1, CHARCOAL, name="elevator header"),
-         box(1.55, 1.5, -0.92, 1.15, 2.8, 0.08, GLASS, name="glass entrance door"),
-         box(1.55, 2.98, -0.9, 1.3, 0.14, 0.1, ACCENT_BLUE, name="entrance sign")]
-    # parcel locker bank on the left wall side
-    for r in range(3):
-        for c in range(3):
-            p.append(box(-1.9, 0.55 + r * 0.55, 0.3 + c * 0.52, 0.5, 0.5, 0.45, ACCENT_GREEN, name="parcel locker"))
-    p += [box(1.2, 0.35, 0.9, 1.6, 0.1, 0.45, WOOD, name="bench"),
-          cyl(-0.6, 0.3, 1.0, 0.22, 0.5, BRICK, name="plant pot"),
-          cyl(-0.6, 0.75, 1.0, 0.3, 0.45, ACCENT_GREEN, name="plant foliage"),
-          box(2.05, 1.7, -0.85, 0.55, 0.9, 0.06, WHITE, name="notice board")]
-    return p
-
-
-def scene_hanok_gate():
-    p = [box(0, 0.09, 0, 5.4, 0.18, 1.4, CONCRETE_DARK, name="stone threshold"),
-         box(-1.35, 1.35, 0, 0.28, 2.7, 0.28, WOOD_DARK, name="wood pillar"),
-         box(1.35, 1.35, 0, 0.28, 2.7, 0.28, WOOD_DARK, name="wood pillar"),
-         box(0, 2.62, 0, 3.6, 0.24, 0.34, WOOD_DARK, name="top beam"),
-         gable(0, 3.15, 0, 4.3, 0.85, 1.5, ROOF_TILE, name="tile roof"),
-         box(0, 3.62, 0, 4.4, 0.12, 0.24, CHARCOAL, name="ridge beam"),
-         box(-0.62, 1.15, 0, 1.15, 2.1, 0.09, WOOD, name="gate door left"),
-         box(0.62, 1.15, 0, 1.15, 2.1, 0.09, WOOD, name="gate door right")]
-    for gx in (-0.62, 0.62):
-        for i in range(3):
-            p.append(box(gx, 0.55 + i * 0.6, 0.07, 0.95, 0.07, 0.03, WOOD_DARK, name="lattice bar"))
-    for side in (-1, 1):
-        p += [box(side * 2.6, 0.85, 0, 1.9, 1.5, 0.22, CONCRETE, name="courtyard wall"),
-              gable(side * 2.6, 1.85, 0, 2.1, 0.5, 0.55, ROOF_TILE, name="wall cap tiles"),
-              cyl(side * 3.3, 0.35, 0.75, 0.26, 0.7, BRICK, name="onggi jar"),
-              cyl(side * 2.95, 0.28, 0.85, 0.2, 0.55, BRICK, name="onggi jar small")]
-    return p
-
-
-def scene_convenience_fixtures():
-    p = [box(0, 0.04, 0, 4.2, 0.08, 3.0, CONCRETE, name="store floor")]
-    for sx in (-1.35, 0.0):
-        p.append(box(sx, 0.85, -0.8, 1.1, 1.6, 0.5, WHITE, name="shelf unit"))
-        for r in range(3):
-            p.append(box(sx, 0.35 + r * 0.5, -0.52, 1.05, 0.05, 0.06, STEEL, name="shelf edge"))
-            for j in range(4):
-                p.append(box(sx - 0.38 + j * 0.26, 0.5 + r * 0.5, -0.78, 0.16, 0.24, 0.3,
-                             [ACCENT_RED, ACCENT_YELLOW, ACCENT_BLUE, ACCENT_GREEN][(j + r) % 4],
-                             name="product box"))
-    p += [box(1.45, 1.0, -0.8, 0.9, 1.9, 0.6, STEEL_LIGHT, name="drinks fridge"),
-          box(1.45, 1.05, -0.48, 0.75, 1.6, 0.04, GLASS, name="fridge glass"),
-          box(0.9, 0.55, 0.95, 2.2, 1.0, 0.7, WHITE, name="checkout counter"),
-          box(0.9, 1.1, 0.95, 2.2, 0.08, 0.7, ACCENT_BLUE, name="counter top"),
-          box(1.7, 1.3, 0.85, 0.45, 0.3, 0.35, CHARCOAL, name="register"),
-          box(-1.5, 0.65, 0.9, 0.8, 1.2, 0.4, WHITE, name="microwave shelf unit"),
-          box(-1.5, 0.95, 0.9, 0.6, 0.35, 0.32, STEEL_LIGHT, name="microwave"),
-          cyl(-0.2, 0.35, 1.15, 0.24, 0.7, ACCENT_GREEN, name="recycle bin"),
-          cyl(2.0, 0.3, 1.1, 0.2, 0.06, ACCENT_RED, name="basket stack")]
-    return p
-
-
-def scene_police_box():
-    p = [box(0, 0.05, 0, 5.2, 0.1, 3.4, CONCRETE, name="forecourt"),
-         box(0, 1.5, -0.6, 4.2, 2.9, 2.2, WHITE, name="station body"),
-         box(0, 3.1, -0.6, 4.6, 0.3, 2.6, ACCENT_BLUE, name="roof band"),
-         box(0, 3.32, -0.6, 3.2, 0.16, 1.6, CHARCOAL, name="roof cap"),
-         box(-0.7, 1.25, 0.56, 1.0, 2.3, 0.08, GLASS, name="glass entrance"),
-         box(0.55, 1.35, 0.56, 0.95, 1.15, 0.08, GLASS, name="front window"),
-         box(-0.7, 2.62, 0.6, 1.6, 0.35, 0.06, ACCENT_BLUE, name="station sign"),
-         box(-0.7, 0.16, 0.95, 1.4, 0.12, 0.7, CONCRETE_DARK, name="entrance step"),
-         box(1.85, 1.9, 0.4, 0.5, 0.7, 0.3, STEEL_LIGHT, name="security camera box"),
-         cyl(2.3, 0.45, 1.2, 0.04, 0.9, STEEL, name="bike rack post"),
-         cyl(1.7, 0.45, 1.2, 0.04, 0.9, STEEL, name="bike rack post"),
-         box(2.0, 0.85, 1.2, 0.7, 0.05, 0.05, STEEL, name="bike rack rail"),
-         box(-1.9, 0.3, 1.25, 0.9, 0.4, 0.5, WOOD_DARK, name="planter"),
-         cyl(-1.9, 0.65, 1.25, 0.3, 0.35, ACCENT_GREEN, name="planter shrub")]
     return p
 
 
@@ -338,12 +133,14 @@ ASSETS = [
      "description": "상품 진열대·음료 냉장고·계산대·전자레인지 선반·분리수거함과 장바구니를 묶은 편의점 집기 세트",
      "tags": ["webtoon", "convenience store", "retail", "shelves", "refrigerator", "웹툰", "편의점", "진열대", "계산대"],
      "build": scene_convenience_fixtures,
+     "camera": {"position": [2.62, 3.246, 4.515], "target": [0, 1.118, 0], "fovDegrees": 57},
      "parts": ["product shelves", "drinks fridge", "checkout counter", "microwave unit", "recycle bin"]},
     {"slug": "webtoon_neighborhood_police_box", "id": "ts-bg3d-webtoon_neighborhood_police_box-mcp-v1",
      "name": "웹툰 동네 지구대 외관", "theme": "urban",
      "description": "유리 출입구·차양·경사로·보안 설비·자전거 거치대와 화단을 갖춘 소형 지구대 외관 모듈",
      "tags": ["webtoon", "police box", "public building", "urban", "korea", "웹툰", "지구대", "파출소", "공공건물"],
      "build": scene_police_box,
+     "camera": {"position": [3.04, 3.68, 5.6], "target": [0, 0.887, 0], "fovDegrees": 47.5},
      "parts": ["station body", "glass entrance", "sign band", "bike rack", "planter"]},
     {"slug": "webtoon_riverside_park_pavilion", "id": "ts-bg3d-webtoon_riverside_park_pavilion-mcp-v1",
      "name": "웹툰 한강 공원 쉼터", "theme": "urban",
@@ -366,14 +163,6 @@ def _rot_y(verts, degrees):
     return verts
 
 
-def _faces_to_tris(faces):
-    tris = []
-    for f in faces:
-        for i in range(1, len(f) - 1):
-            tris.append((f[0], f[i], f[i + 1]))
-    return tris
-
-
 def _chamfered_box_mesh(sx: float, sy: float, sz: float):
     """Watertight 24-vertex, 44-triangle chamfered solid preserving exact outer bounds."""
     hx, hy, hz = sx / 2.0, sy / 2.0, sz / 2.0
@@ -384,7 +173,7 @@ def _chamfered_box_mesh(sx: float, sy: float, sz: float):
         faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4),
                  (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)]
         verts = np.array(v, dtype=np.float64)
-        tris_idx = _faces_to_tris(faces)
+        tris_idx = triangulate_faces(faces)
         pos, nor = [], []
         for tri in tris_idx:
             pts = verts[list(tri)]
@@ -440,9 +229,45 @@ def _chamfered_box_mesh(sx: float, sy: float, sz: float):
     return np.array(pos, dtype=np.float64), np.array(nor, dtype=np.float64)
 
 
+def _mesh_triangles(part):
+    """연결된 면만 법선을 공유한다. 각진 모서리와 뚜껑은 별개 정점을 쓴다."""
+    vertices = np.asarray(part["vertices"], dtype=np.float64)
+    indices = np.asarray(part["indices"])
+    center = np.asarray(part.get("c", (0, 0, 0)), dtype=np.float64)
+    if (vertices.ndim != 2 or vertices.shape[1] != 3 or center.shape != (3,)
+            or indices.ndim != 2 or indices.shape[1] != 3 or not len(indices)
+            or not np.issubdtype(indices.dtype, np.integer)
+            or indices.min() < 0 or indices.max() >= len(vertices)):
+        raise ValueError("메시의 정점 좌표와 삼각형 인덱스를 확인하세요.")
+    vertices = (vertices + center).astype(np.float32)
+    if not np.isfinite(vertices).all():
+        raise ValueError("메시의 위치에 유한한 미터 단위 좌표를 입력하세요.")
+    points = vertices[indices]
+    edges = points[:, 1:].astype(np.float64) - points[:, :1]
+    normals = np.cross(edges[:, 0], edges[:, 1])
+    lengths = np.linalg.norm(normals, axis=1, keepdims=True)
+    if (lengths < 1e-12).any():
+        raise ValueError("메시에서 면적이 없는 삼각형을 제거하세요.")
+    if part.get("smooth"):
+        # 외적 크기가 두 배 면적이므로 합한 뒤 정규화하면 넓은 면의 굴곡이 더 반영된다.
+        accumulated = np.zeros(vertices.shape, dtype=np.float64)
+        for corners in indices.T:
+            np.add.at(accumulated, corners, normals)
+        normals = accumulated[indices.reshape(-1)]
+        lengths = np.linalg.norm(normals, axis=1, keepdims=True)
+        if (lengths < 1e-12).any():
+            raise ValueError("메시의 이웃한 면 방향과 정점 연결을 확인하세요.")
+        normals = normals / lengths
+    else:
+        normals = np.repeat(normals / lengths, 3, axis=0)
+    return points.reshape(-1, 3), normals.astype(np.float32)
+
+
 def part_triangles(part):
-    """Return (positions float32 [n,3], normals [n,3]) non-indexed triangles."""
+    """인덱스를 펼쳐 각 꼭짓점의 위치와 법선을 반환한다."""
     shape = part["shape"]
+    if shape == "mesh":
+        return _mesh_triangles(part)
     cx, cy, cz = part["c"]
     if shape == "box":
         sx, sy, sz = part["s"]
@@ -494,7 +319,7 @@ def part_triangles(part):
         faces = [(0, 4, 5, 1), (2, 5, 4, 3), (0, 1, 2, 3),
                  (0, 3, 4), (1, 5, 2)]
         verts = np.array(v, dtype=np.float64)
-        tris_idx = _faces_to_tris(faces)
+        tris_idx = triangulate_faces(faces)
         pos, nor = [], []
         for tri in tris_idx:
             pts = verts[list(tri)]
@@ -512,10 +337,6 @@ def part_triangles(part):
     return positions.astype(np.float32), normals.astype(np.float32)
 
 
-def hex_rgb(h):
-    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (1, 3, 5))
-
-
 def _srgb_to_linear(c: float) -> float:
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
@@ -529,6 +350,18 @@ def _finish_bucket_for_color(color: str):
     if color in (WOOD, WOOD_DARK, FABRIC, ACCENT_RED, ACCENT_BLUE, ACCENT_YELLOW, ACCENT_GREEN):
         return ("AuthoredSatinTrim", 0.04, 0.62)
     return ("AuthoredMatteMasonry", 0.0, 0.88)
+
+
+def _index_identical_vertices(pos, nor, uv, col):
+    """같은 재질에서 위치·법선·UV·색이 모두 같은 정점만 공유한다."""
+    keys = np.column_stack((pos, nor, uv, col))
+    _, first, inverse = np.unique(keys, axis=0, return_index=True, return_inverse=True)
+    # 원래 삼각형의 순서와 정점이 처음 쓰이는 순서를 지킨다.
+    order = np.argsort(first)
+    kept = first[order]
+    remap = np.empty(len(order), dtype=np.uint32)
+    remap[order] = np.arange(len(order), dtype=np.uint32)
+    return pos[kept], nor[kept], uv[kept], col[kept], remap[inverse.reshape(-1)]
 
 
 def build_glb(asset, parts):
@@ -577,7 +410,7 @@ def build_glb(asset, parts):
         uv[mx, 0], uv[mx, 1] = pos[mx, 2] * 0.5, pos[mx, 1] * 0.5
         uv[my, 0], uv[my, 1] = pos[my, 0] * 0.5, pos[my, 2] * 0.5
         uv[mz, 0], uv[mz, 1] = pos[mz, 0] * 0.5, pos[mz, 1] * 0.5
-        idx = np.arange(len(pos), dtype=np.uint32)
+        pos, nor, uv, col, idx = _index_identical_vertices(pos, nor, uv, col)
         pv = add_view(pos.tobytes(), 34962)
         accessors.append({"bufferView": pv, "componentType": 5126, "count": len(pos),
                           "type": "VEC3",
@@ -637,57 +470,131 @@ def build_glb(asset, parts):
 # ---------------------------------------------------------------- thumbnail
 
 def render_thumbnail(parts, path, width=960, height=720):
-    tris = []
+    """같은 3D 형상에 정사각형 카드 여백과 낮 조명을 적용한 미리보기를 만든다."""
+    points, normals, colors, cull = [], [], [], []
+    names = set()
     for part in parts:
+        names.add(part.get("name"))
         pos, nor = part_triangles(part)
-        rgb = np.array(hex_rgb(part["color"]))
-        for i in range(0, len(pos), 3):
-            tris.append((pos[i:i + 3].astype(np.float64), nor[i].astype(np.float64), rgb))
-    all_pos = np.concatenate([t[0] for t in tris])
-    centre = (all_pos.min(axis=0) + all_pos.max(axis=0)) / 2
-    view = np.array([1.0, 0.72, 1.0]); view /= np.linalg.norm(view)
-    right = np.cross(np.array([0.0, 1.0, 0.0]), view); right /= np.linalg.norm(right)
-    up = np.cross(view, right)
-    light = np.array([-0.45, 0.85, 0.4]); light /= np.linalg.norm(light)
-    proj = []
-    for pts, n, rgb in tris:
-        rel = pts - centre
-        xy = np.stack([rel @ right, rel @ up], axis=1)
-        dep = rel @ view
-        shade = 0.52 + 0.48 * abs(float(n @ light))
-        proj.append((xy, dep, rgb * shade))
-    all_xy = np.concatenate([p[0] for p in proj])
-    lo_xy, hi_xy = all_xy.min(axis=0), all_xy.max(axis=0)
-    span = max(float((hi_xy - lo_xy).max()), 1e-6)
-    scale = min(width, height) * 0.92 / span
-    img = np.full((height, width, 3), (240, 242, 244), dtype=np.uint8)
-    zbuf = np.full((height, width), -1e18)
-    for xy, dep, rgb in proj:
-        px = (xy - lo_xy) * scale
-        px[:, 0] += (width - (hi_xy[0] - lo_xy[0]) * scale) / 2
-        px[:, 1] = height - px[:, 1] - (height - (hi_xy[1] - lo_xy[1]) * scale) / 2
-        x0, x1 = int(max(px[:, 0].min(), 0)), int(min(px[:, 0].max(), width - 1))
-        y0, y1 = int(max(px[:, 1].min(), 0)), int(min(px[:, 1].max(), height - 1))
-        if x1 <= x0 or y1 <= y0:
-            continue
-        gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
-        (ax, ay), (bx, by), (cx2, cy2) = px
-        den = (by - cy2) * (ax - cx2) + (cx2 - bx) * (ay - cy2)
-        if abs(den) < 1e-9:
-            continue
-        l0 = ((by - cy2) * (gx - cx2) + (cx2 - bx) * (gy - cy2)) / den
-        l1 = ((cy2 - ay) * (gx - cx2) + (ax - cx2) * (gy - cy2)) / den
-        l2 = 1 - l0 - l1
-        inside = (l0 >= 0) & (l1 >= 0) & (l2 >= 0)
-        if not inside.any():
-            continue
-        pix_depth = l0 * dep[0] + l1 * dep[1] + l2 * dep[2]
-        region = zbuf[y0:y1 + 1, x0:x1 + 1]
-        upd = inside & (pix_depth > region)
-        if not upd.any():
-            continue
-        region[upd] = pix_depth[upd]
-        img[y0:y1 + 1, x0:x1 + 1][upd] = (np.clip(rgb, 0, 1) * 255).astype(np.uint8)
+        points.append(pos.reshape(-1, 3, 3))
+        normals.append(nor.reshape(-1, 3, 3).mean(axis=1))
+        colors.extend([hex_rgb(part["color"])] * (len(pos) // 3))
+        cull.extend([part["shape"] == "mesh"] * (len(pos) // 3))
+    points = np.concatenate(points).astype(np.float64)
+    normals = np.vstack(normals).astype(np.float64)
+    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-8)
+    colors = np.array(colors)
+    facing = np.cross(points[:, 1] - points[:, 0], points[:, 2] - points[:, 0])
+    cull = np.array(cull)
+    lo, hi = points.min(axis=(0, 1)), points.max(axis=(0, 1))
+
+    # 길쭉한 외벽은 간판을 향해 낮게, 깊은 실내는 가구와 바닥이 보이게 약간 높게 본다.
+    dx, dy, dz = hi - lo
+    az = np.clip(math.atan2(.95 * dz, dx), math.radians(31), math.radians(40))
+    el = math.radians(18 + 9 * min(dz / max(dx, 1e-6), 1))
+    if "stop sign" in names:
+        # 오른쪽 표지 기둥과 뒤쪽 배차 화면을 분리한다.
+        az, el = math.radians(-28), math.radians(16)
+    elif "rooftop slab" in names:
+        # 난간 너머 실외기와 기계실 입구까지 보인다.
+        az, el = math.radians(43), math.radians(32)
+    view = np.array([math.sin(az) * math.cos(el), math.sin(el), math.cos(az) * math.cos(el)])
+    light = np.array([.22, .82, .56])
+    light /= np.linalg.norm(light)
+
+    def raster(direction, w, h, margin):
+        right = np.cross([0., 1., 0.], direction)
+        right /= np.linalg.norm(right)
+        axes = np.stack([right, np.cross(right, direction), direction], axis=1)
+        xyz = points @ axes
+        xy = xyz[:, :, :2]
+        lo2, hi2 = xy.min(axis=(0, 1)), xy.max(axis=(0, 1))
+        # 52×52 잘라 채우기에서도 모서리와 지붕, 소품 끝이 남도록 중앙 정사각형 안에 맞춘다.
+        center = (lo2 + hi2) * .5
+        scale = min(w, h) * margin / max((hi2 - lo2).max(), 1e-6)
+        # 둥근 모서리에 걸릴 수 있는 대각선 끝(포장마차 간판 등)에는 여백을 더 둔다.
+        corner = np.abs(xy - center).sum(axis=2).max()
+        scale = min(scale, .85 * min(w, h) / max(corner, 1e-6))
+        offset = np.array([w - 1, h - 1]) * .5 - center * scale
+        xy[:] = xy * scale + offset
+        top = np.ceil(xy.min(axis=1)).astype(int)
+        end = np.floor(xy.max(axis=1)).astype(int) + 1
+        depth = np.full((h, w), -np.inf)
+        face = np.full((h, w), -1, dtype=np.int32)
+        # 직접 만든 메시의 앞면은 보간한 정점 법선 대신 면 방향으로 판정한다.
+        for i in np.flatnonzero(~cull | (facing @ direction > 0)):
+            x0, y0 = top[i]
+            x1, y1 = end[i]
+            if x1 <= x0 or y1 <= y0:
+                continue
+            (ax, ay, ad), (bx, by, bd), (cx, cy, cd) = xyz[i]
+            den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(den) < 1e-10:
+                continue
+            x, y = np.arange(x0, x1) - cx, np.arange(y0, y1)[:, None] - cy
+            u = ((by - cy) * x + (cx - bx) * y) / den
+            v = ((cy - ay) * x + (ax - cx) * y) / den
+            z = cd + u * (ad - cd) + v * (bd - cd)
+            current = depth[y0:y1, x0:x1]
+            # 같은 평면의 타일·몰딩은 부동소수점 오차로 얼룩지지 않도록 먼저 그린 색을 남긴다.
+            paint = (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (z > current + 1e-7)
+            current[paint] = z[paint]
+            face[y0:y1, x0:x1][paint] = i
+        return axes, scale, offset, depth, face
+
+    side = max(width, height)
+    w, h = width * 2, height * 2
+    lamp, texels, uv0, shadow, _ = raster(light, side, side, .98)
+    axes, scale, offset, depth, face = raster(view, w, h, .945)
+
+    # 카메라의 각 화소를 광원 시점으로 옮겨 처마 그늘과 가구 아래의 그림자를 확인한다.
+    transform = axes.T @ lamp
+    lit = np.maximum(normals @ light, 0)
+    ambient = np.array([.74, .76, .82]) + .018 * normals[:, 1:2]
+    sun = lit[:, None] * [.4, .36, .292]
+    bias = 1.6 / (texels * np.maximum(lit, .22))
+
+    # 네 지점의 가림 수에 대응하는 색을 먼저 만들어 작은 글자와 난간까지 2×2로 그린다.
+    shade = ambient[:, None] + sun[:, None] * np.linspace(1, 0, 5)[None, :, None]
+    palette = np.rint(np.minimum(1., colors[:, None] * shade) * 255).astype(np.uint16)
+    sky = np.array([232, 240, 250]) + np.arange(h)[:, None] / h * [22, 10, -5]
+    img = np.empty((height, width, 3), dtype=np.uint8)
+    mask = np.zeros((h, w), dtype=bool)
+    # 고해상도 화면 전체의 중간 배열을 보관하지 않고 64줄씩 처리한다.
+    for row in range(0, h, 64):
+        rows = slice(row, min(row + 64, h))
+        yy, xx = np.nonzero(face[rows] >= 0)
+        idx = face[rows][yy, xx]
+        x = (xx - offset[0]) / scale
+        y = (yy + row - offset[1]) / scale
+        z = depth[rows][yy, xx]
+        mask[rows][yy, xx] = y * axes[1, 1] + z * view[1] < lo[1] + .055 * dy
+        u, v, d = (x * a + y * b + z * c for a, b, c in transform.T)
+        u = u * texels + uv0[0]
+        v = v * texels + uv0[1]
+        d += bias[idx]
+        cover = np.zeros(len(idx), dtype=np.uint8)
+        for du, dv in ((.1, .1), (.9, .1), (.1, .9), (.9, .9)):
+            sx = np.clip((u + du).astype(int), 0, side - 1)
+            sy = np.clip((v + dv).astype(int), 0, side - 1)
+            cover += shadow[sy, sx] > d
+        sample = np.empty((rows.stop - row, w, 3), dtype=np.uint16)
+        sample[:] = sky[rows, None].round()
+        sample[yy, xx] = palette[idx, cover]
+        pairs = sample[::2] + sample[1::2]
+        img[row // 2:rows.stop // 2] = (pairs[:, ::2] + pairs[:, 1::2] + 2) // 4
+
+    # 지면에 닿는 부분만 옅게 번지게 한다. 큰 배경도 추가 이미지 라이브러리 없이 처리한다.
+    falloff = mask[::2, ::2].astype(np.float32)
+    radius = max(int(height * .013), 1)
+    kernel = 2 * radius + 1
+    # 한 번에 한 축씩 번지게 하되 전치로 가로와 세로를 번갈아 두 번씩 처리한다.
+    for _ in range(4):
+        border = np.pad(falloff.T, ((0, 0), (radius + 1, radius)))
+        sums = border.cumsum(axis=1)
+        falloff = (sums[:, kernel:] - sums[:, :-kernel]) / kernel
+    falloff[face[::2, ::2] >= 0] = 0
+    img[:] = np.round(img * (1 - falloff[:, :, None] * [.29, .28, .25]))
     raw = b"".join(b"\x00" + img[row].tobytes() for row in range(height))
 
     def chunk(kind, data):
@@ -696,23 +603,22 @@ def render_thumbnail(parts, path, width=960, height=720):
 
     png = (b"\x89PNG\r\n\x1a\n"
            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-           + chunk(b"IDAT", zlib.compress(bytes(raw), 6))
+           + chunk(b"IDAT", zlib.compress(raw, 9))
            + chunk(b"IEND", b""))
     Path(path).write_bytes(png)
 
 
 # ---------------------------------------------------------------- main
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", default=f"apps/web/public/assets/3d/environments/{PACK_VERSION}")
-    parser.add_argument("--only", action="append", choices=[a["slug"] for a in ASSETS])
-    args = parser.parse_args()
-    out = Path(args.output_dir)
+PUBLIC_PACK = Path(__file__).resolve().parents[1] / "apps/web/public/assets/3d/environments" / PACK_VERSION
+ARCHIVED = {"webtoon_school_gate_module", "webtoon_riverside_park_pavilion"}
+
+
+def render_pack(out, selected):
     (out / "thumbnails").mkdir(parents=True, exist_ok=True)
     records = []
     for asset in ASSETS:
-        if args.only and asset["slug"] not in args.only:
+        if asset["slug"] not in selected:
             continue
         parts = asset["build"]()
         glb, n_nodes, n_meshes, n_tris, n_mats = build_glb(asset, parts)
@@ -739,8 +645,8 @@ def main():
             "byteSize": len(glb),
             "sha256": f"sha256:{hashlib.sha256(glb).hexdigest()}",
             "bounds": bounds,
-            "camera": {"position": cam_pos,
-                       "target": [0.0, round(bounds[1] * 0.42, 3), 0.0], "fovDegrees": 50},
+            "camera": asset.get("camera", {"position": cam_pos,
+                       "target": [0.0, round(bounds[1] * 0.42, 3), 0.0], "fovDegrees": 50}),
             "url": f"/assets/3d/environments/{PACK_VERSION}/{file_name}",
             "fileName": file_name,
             "thumbnailUrl": f"/assets/3d/environments/{PACK_VERSION}/{thumb_rel}",
@@ -755,12 +661,57 @@ def main():
                              "units": "metres", "ground_plane": "glTF-Y=0"},
         })
         print(f"{file_name}: {len(glb)} bytes, {n_tris} tris, bounds {bounds}")
-    if not args.only:
-        manifest = {"schema": "toonstudio.bg3d-environment-pack.authored-v1",
-                    "version": PACK_VERSION, "assets": records}
-        (out / "manifest.json").write_text(
-            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"manifest.json: {len(records)} assets")
+    return records
+
+
+def merge_manifest(existing, records):
+    by_id = {item["id"]: item for item in existing}
+    by_id.update((item["id"], item) for item in records)
+    return {"schema": "toonstudio.bg3d-environment-pack.authored-v1",
+            "version": PACK_VERSION,
+            "assets": [by_id[a["id"]] for a in ASSETS if a["id"] in by_id]}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=PUBLIC_PACK)
+    parser.add_argument("--only", action="append", choices=[a["slug"] for a in ASSETS])
+    parser.add_argument("--check", action="store_true", help="임시 경로에서 생성한 결과와 배포 파일 비교")
+    args = parser.parse_args()
+    out = args.output_dir.resolve()
+    selected = set(args.only or (a["slug"] for a in ASSETS))
+    if out == PUBLIC_PACK.resolve():
+        if args.only and selected & ARCHIVED:
+            parser.error("검토 기록을 유지해야 합니다. --output-dir에 별도 검수 경로를 지정하세요.")
+        selected -= ARCHIVED
+
+    target = out / "manifest.json"
+    try:
+        manifest = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
+        if not args.check:
+            records = render_pack(out, selected)
+            merged = merge_manifest(manifest.get("assets", []), records)
+            target.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            print(f"배경 {len(records)}개와 목록을 갱신했습니다.")
+            return 0
+
+        with TemporaryDirectory() as folder:
+            generated = Path(folder)
+            records = render_pack(generated, selected)
+            differences = [str(f.relative_to(generated)) for f in sorted(generated.rglob("*"))
+                           if f.is_file() and (not (dest := out / f.relative_to(generated)).is_file()
+                                              or f.read_bytes() != dest.read_bytes())]
+            if merge_manifest(manifest.get("assets", []), records) != manifest:
+                differences.append("manifest.json")
+            if differences:
+                print("생성 결과가 다릅니다. --check를 빼고 다시 생성하세요. " +
+                      ", ".join(differences), file=sys.stderr)
+                return 1
+            print(f"배경 {len(records)}개, 미리보기와 목록이 모두 일치합니다.")
+            return 0
+    except (OSError, ValueError, KeyError) as error:
+        print(f"배경을 처리하지 못했습니다. 경로와 목록을 확인하세요. {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

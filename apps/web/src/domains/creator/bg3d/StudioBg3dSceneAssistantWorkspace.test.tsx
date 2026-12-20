@@ -620,7 +620,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     fireEvent.change(search, { target: { value: "존재하지 않는 배경" } });
     expect(screen.getByText("검색한 배경이 없어요.")).toBeTruthy();
     fireEvent.change(search, { target: { value: "가구 클러스터" } });
-    expect(grid.getByRole("button", { name: /원룸 가구 클러스터/u, description: "구도용 모형" })).toBeTruthy();
+    expect(grid.getByRole("button", { name: /원룸 가구 클러스터/u, description: "소형 세트 · 침대 옆 러그" })).toBeTruthy();
     fireEvent.change(search, { target: { value: "HARBOR 선체" } });
     const shipyard = modelLibrary.find(item => item.name === "항구 목선 수리소");
     expect(shipyard).toBeDefined();
