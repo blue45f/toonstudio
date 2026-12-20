@@ -155,8 +155,8 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
         position: transform.position, rotation: transform.rotation,
       }, asset.name, runtime, h.stableFallbackLabelByEntityId);
       const nextCustomModels = [...runtime.customModels, next];
-      const light = firstStudioLocationLight(h, runtime, attachment.hash);
       const view = frameFirstStudioLocation(h, runtime, { viewportApiRef, pendingInitialCameraRef }, next, root, attachment.hash);
+      const light = firstStudioLocationLight(h, runtime, attachment.hash, view);
       const document = view || light
         ? { ...runtime.document, ...light, ...(view && { camera: view.after }) }
         : runtime.document;

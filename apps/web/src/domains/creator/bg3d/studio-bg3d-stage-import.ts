@@ -3,6 +3,7 @@ import { getStudioBg3dBundledAssetKind, getStudioBg3dEnvironmentAssetByHash } fr
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
 import type { planStageRecast } from "./studio-stage-recast";
+import { studioStageLocationLight } from "./studio-stage-location-light";
 import { planStageHandProp } from "./studio-stage-hand-prop";
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
 import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
@@ -238,7 +239,7 @@ export function frameFirstStudioLocation(
   }, scene);
   if (!frame) return null;
   const after = frameStudioBg3dPlacedEnvironmentCamera(asset.camera, frame.view, model, source);
-  return after && isFiniteStudioBg3dNavigationView(after) ? { before: frame.view, after } : null;
+  return after && isFiniteStudioBg3dNavigationView(after) ? { before: frame.view, after, rotation: model.rotation } : null;
 }
 
 type LocationSetting = Pick<StudioStageInitialCamera, "atmosphere" | "scenery">;
@@ -270,12 +271,19 @@ export function firstStudioLocationLight(
   host: FirstLocationHost,
   scene: ImportScene,
   hash: string,
+  initialView?: ReturnType<typeof frameFirstStudioLocation>,
 ) {
   if (host.operation !== "insert" || host.initialScene || host.initialDataUrl || host.canRedo || host.transparentInsert
     || scene.document.shots?.length || !hasDefaultStageLight(scene.document)) return null;
   const asset = getStudioBg3dEnvironmentAssetByHash(hash);
   const preset = asset && LOCATION_BACKDROPS.get(asset.fileName.replace(/(?:-mobile)?\.glb$/u, ""));
-  if (!preset) return null;
+  if (!preset) {
+    // 실내 연출은 첫 추천 구도가 유효한 빈 장면에서만 허용한다. 직접 맞춘 노출도 유지한다.
+    if (!asset || !initialView || host.canUndo || host.cameraFrameLocked
+      || scene.document.nodes.length || hasStudioBg3dTemplateContent(scene)
+      || !jsonStructuresEqual(scene.document.render, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.render)) return null;
+    return studioStageLocationLight(asset.id, initialView.rotation, scene.document);
+  }
   if (host.canUndo || scene.document.nodes.length || hasStudioBg3dTemplateContent(scene)) {
     if (!canDressIncomingStageCast(host, scene)) return null;
   }

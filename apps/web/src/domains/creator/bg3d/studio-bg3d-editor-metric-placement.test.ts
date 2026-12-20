@@ -4,6 +4,15 @@ import { create as createSkpBuilder } from "openskp";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
+import { applyOrDeferStudioBg3dHistoryCamera, type StudioBg3dPendingCameraTarget } from "./studio-bg3d-camera-history-transition";
+import { createStudioBg3dHistorySnapshot, studioBg3dHistoryDocumentAtView } from "./studio-bg3d-editor-derivations";
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
+import {
+  commitStudioBg3dHistoryTransition,
+  resetStudioBg3dCommandHistory,
+  stepStudioBg3dCommandHistory,
+  type StudioBg3dHistoryCommandRefs,
+} from "./studio-bg3d-history-command-adapter";
 import { attachStudioBg3dEditorPlacementHost } from "./studio-bg3d-editor-placement-host";
 import { loadStudioBg3dMetricAttachment, resolveStudioBg3dMetricPlacementScale } from "./studio-bg3d-model-metric-placement";
 import { StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-policy";
@@ -60,7 +69,7 @@ function modelAttachment(metricPolicy?: "authored-metres") {
   return attachment;
 }
 
-function host(instanceScale?: readonly [number, number, number]) {
+function host(instanceScale?: readonly [number, number, number], locationHash?: `sha256:${string}`) {
   const begun = transitionStudioBg3dPlacementSession(createStudioBg3dPlacementSession(), {
     type: "begin", assetId: "metric-asset", storageId: "storage-model", placementToken: "metric-placement",
     sourceKind: "asset-library", floorPoint: [0, 0],
@@ -70,22 +79,27 @@ function host(instanceScale?: readonly [number, number, number]) {
   const replace = vi.fn<(mutation: { customModels: readonly BgCustomModelInstance[] }) => void>(mutation => {
     sourceRef.current = { ...sourceRef.current, customModels: [...mutation.customModels], revision: sourceRef.current.revision + 1 };
   });
-  const history = vi.fn();
+  const history = vi.fn<StudioBg3dEditorHostBag["commitImmediateHistoryTransition"]>();
+  const pendingInitialCameraRef: StudioBg3dPendingCameraTarget = { current: null };
+  const attachment = modelAttachment("authored-metres");
+  const record = createStudioBg3dCacheTestRecord("storage-model", locationHash);
   const error = vi.fn();
   const bag: Record<string, unknown> = {
     THREE, createBgCustomModelInstance, transitionStudioBg3dPlacementSession, assertStudioBg3dModelAttachmentAdmission,
     StudioBg3dModelPlacementAdmissionError, STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
+    operation: "insert", viewportApiRef: { current: null }, pendingInitialCameraRef,
+    applyOrDeferStudioBg3dHistoryCamera, studioBg3dHistoryDocumentAtView,
     placementSessionRef: { current: begun.state }, canAdmitSceneNodes: () => true,
     placementTokenSequenceRef: { current: 1 },
-    modelRootCacheRef: { current: new Map([[studioBg3dModelCacheKey("storage-model", "webgl"), createStudioBg3dCacheTestEntry(createStudioBg3dCacheTestRecord("storage-model"))]]) },
+    modelRootCacheRef: { current: new Map([[studioBg3dModelCacheKey("storage-model", "webgl"), createStudioBg3dCacheTestEntry(record)]]) },
     placementPreviewAsset: { modelId: "storage-model", name: "방", size: [20, 12, 8], localInsertionPoint: [3, -2, 5], instanceScale },
     physicsRuntimeSourceRef: sourceRef,
-    attachmentByStorageModelIdRef: { current: new Map([["storage-model", modelAttachment("authored-metres")]]) },
+    attachmentByStorageModelIdRef: { current: new Map([["storage-model", { ...attachment, hash: record.contentHash }]]) },
     commitImmediateHistoryTransition: history, replaceCanonicalDocumentState: replace, setError: error,
     setPlacementSession: vi.fn(), setSelectedIds: vi.fn(), setRefTick: vi.fn(), setPlacementPreviewAsset: vi.fn(), setSurfaceSnapStatus: vi.fn(),
   };
   attachStudioBg3dEditorPlacementHost(bag as unknown as StudioBg3dEditorHostBag);
-  return { bag, replace, history, error };
+  return { bag, replace, history, error, pendingInitialCameraRef };
 }
 
 function callHost(bag: Record<string, unknown>, name: string, ...args: readonly unknown[]) {
@@ -109,6 +123,30 @@ describe("에디터의 원본 미터 모델 배치", () => {
     const insertionPoint = new THREE.Vector3(3, -2, 5).applyQuaternion(orientation).add(new THREE.Vector3(...placed.position));
     expect(insertionPoint.distanceTo(new THREE.Vector3(30, 0.01, 40))).toBeLessThan(1e-10);
     expect(error).toHaveBeenLastCalledWith(null);
+  });
+
+  it("첫 승강장 배치와 추천 구도·조명을 한 번에 기록하고 되돌린다", () => {
+    const location = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(item => item.fileName === "seoul_subway_platform.glb");
+    if (!location) throw new Error("승강장 배경이 없습니다.");
+    const { bag, history, replace, pendingInitialCameraRef } = host(undefined, location.sha256);
+    callHost(bag, "commitCustomModelPlacement");
+    expect(history).toHaveBeenCalledOnce();
+    const [primitives, customModels, document, before, options] = history.mock.calls[0];
+    if (!before || !options?.preserveBeforeCamera) throw new Error("배치 전 구도와 이력이 없습니다.");
+    expect(replace).toHaveBeenCalledExactlyOnceWith({ customModels, document });
+    expect(document.camera).toBe(pendingInitialCameraRef.current);
+    expect(document.camera).not.toEqual(before.document.camera);
+    expect(document.lighting).not.toEqual(before.document.lighting);
+    expect(document.background).toMatchObject({ mode: "color", fogEnabled: true });
+    expect(document.render).toEqual(before.document.render);
+    const refs: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    const after = createStudioBg3dHistorySnapshot({ primitives, customModels, document });
+    resetStudioBg3dCommandHistory(refs, before);
+    commitStudioBg3dHistoryTransition(refs, { before, after, commandId: options.commandId });
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toEqual(createStudioBg3dHistorySnapshot(before));
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state).toEqual(after);
   });
 
   it("잘못된 미리보기 배율은 클릭해도 이력이나 실제 장면을 변경하지 않는다", () => {

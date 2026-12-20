@@ -9,7 +9,7 @@ import {
   stepStudioBg3dCommandHistory,
   type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
-import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS, STUDIO_BG3D_LEGACY_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { STAGE_SKIES, studioStageFloor } from "./studio-stage-sky";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import {
@@ -67,6 +67,87 @@ describe("첫 장소의 주변 풍경", () => {
     const encoded = serializeStudioBg3dSceneDocument(next);
     if (encoded === null) throw new Error("원경을 포함한 장면을 저장하지 못했습니다.");
     expect(parseStudioBg3dSceneDocument(encoded)).toEqual(next);
+  });
+
+  it.each([
+    ["classroom_art_studio", "sky-preset"],
+    ["fantasy_alchemist_workshop_library", "sky-preset"],
+    ["hanok_market_courtyard", "sky-preset"],
+    ["hospital_emergency_nurse_station", "sky-preset"],
+    ["korean_convenience_store_night", "color"],
+    ["scifi_command_corridor", "color"],
+    ["seoul_subway_platform", "color"],
+    ["stylized_cafe_interior", "sky-preset"],
+    ["urban_neon_alley", "color"],
+  ])("%s의 추천 구도에서는 기존 두 방향광과 주변광으로 명암을 잡고 원고에 보존한다", (name, mode) => {
+    const hash = locationHash(name + ".glb");
+    const model = createBgCustomModelInstance(name, 0);
+    const { stageCamera } = makeHost().ctx;
+    const view = frameFirstStudioLocation(fresh, empty, stageCamera, model, new Object3D(), hash);
+    const light = firstStudioLocationLight(fresh, empty, hash, view);
+    if (!view || !light) throw new Error("첫 장소의 조명 또는 구도가 없습니다.");
+    expect(light.background.mode).toBe(mode);
+    if (mode === "sky-preset") expect(light.background).toBe(document.background);
+    else expect(light.background.color).not.toBe(document.background.color);
+    expect(light.lighting.ambientColor).not.toBe(document.lighting.ambientColor);
+    expect(light.lighting.environment).toEqual(document.lighting.environment);
+    expect(light.lighting.localLights).toBeUndefined();
+    for (const lamp of ["key", "fill"] as const) {
+      const next = light.lighting[lamp];
+      expect(next.castsShadow).toBe(document.lighting[lamp].castsShadow);
+      expect(next.direction).not.toEqual(document.lighting[lamp].direction);
+      expect(Math.hypot(...next.direction)).toBeCloseTo(1, 10);
+    }
+    const next = { ...document, ...light, camera: view.after };
+    const encoded = serializeStudioBg3dSceneDocument(next);
+    if (!encoded) throw new Error("장소와 조명을 저장하지 못했습니다.");
+    expect(parseStudioBg3dSceneDocument(encoded)).toEqual(next);
+  });
+
+  it("세트의 열린 면이 돌아가면 두 광원의 방향도 함께 돌린다", () => {
+    const hash = locationHash("scifi_command_corridor.glb");
+    const model = createBgCustomModelInstance("command", 0);
+    const { stageCamera } = makeHost().ctx;
+    const read = () => firstStudioLocationLight(fresh, empty, hash,
+      frameFirstStudioLocation(fresh, empty, stageCamera, model, new Object3D(), hash));
+    const before = read();
+    model.rotation = [0, Math.PI / 2, 0];
+    const after = read();
+    if (!before || !after) throw new Error("지휘실 조명이 없습니다.");
+    for (const lamp of ["key", "fill"] as const) {
+      const [x, y, z] = before.lighting[lamp].direction;
+      const rotated = after.lighting[lamp].direction;
+      expect(rotated[0]).toBeCloseTo(z);
+      expect(rotated[1]).toBeCloseTo(y);
+      expect(rotated[2]).toBeCloseTo(-x);
+    }
+  });
+
+  it("구도나 조명을 직접 바꾼 장면과 같은 이름의 다른 모델에는 연출을 덧씌우지 않는다", () => {
+    const name = "urban_neon_alley.glb";
+    const hash = locationHash(name);
+    const { ctx, viewport } = makeHost();
+    const model = createBgCustomModelInstance("alley", 0);
+    const frame = () => frameFirstStudioLocation(fresh, empty, ctx.stageCamera, model, new Object3D(), hash);
+    const view = frame();
+    if (!view) throw new Error("추천 구도가 없습니다.");
+    expect(firstStudioLocationLight(fresh, empty, hash)).toBeNull();
+    expect(firstStudioLocationLight(fresh, { ...empty, customModels: actors }, hash, view)).toBeNull();
+    viewport.readFramingState.mockReturnValue({ view: { ...document.camera, zoom: 1.2 }, viewportAspect: 1 });
+    expect(firstStudioLocationLight(fresh, empty, hash, frame())).toBeNull();
+    for (const changed of [
+      { lighting: { ...document.lighting, ambientIntensity: 0.1 } },
+      { lighting: { ...document.lighting, fill: { ...document.lighting.fill, color: "#f5eacf" } } },
+      { render: { ...document.render, exposure: 1.2 } },
+      { output: { ...document.output, transparentBackground: true } },
+      { background: { ...document.background, color: "#214d80" } },
+    ]) {
+      const scene = { ...empty, document: { ...document, ...changed } };
+      expect(firstStudioLocationLight(fresh, scene, hash, view)).toBeNull();
+    }
+    const original = STUDIO_BG3D_LEGACY_ENVIRONMENT_ASSETS.find(asset => asset.fileName === name);
+    if (!original) throw new Error("비교할 원본이 없습니다.");
+    expect(firstStudioLocationLight(fresh, empty, original.sha256, view)).toBeNull();
   });
 
   it("장소를 처음 놓을 때만 모델의 이동·회전을 반영한 추천 구도를 만든다", () => {
