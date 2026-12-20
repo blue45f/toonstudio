@@ -1,4 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
@@ -19,6 +21,26 @@ const EXPECTED_HANDSHAKE_CLOSE = [
 ].join("");
 
 describe("Studio launch static-preview diagnostics", () => {
+  it("owns the Vite listener directly and awaits shutdown even after browser failure", () => {
+    expect(launchHarness).toContain('spawnVitePreview({ port, runner: "node-vite-bin"');
+    expect(launchHarness).not.toContain('runner: "pnpm-exec"');
+    expect(launchHarness).toMatch(/finally \{[^}]*await stopChildProcess\(server\);/u);
+  });
+
+  it("loads the cross-browser matrix with the same raw Node entry as nightly", () => {
+    const entry = new URL("./qa/verify-studio-cross-browser-matrix.mjs", import.meta.url);
+    const result = execFileSync(process.execPath, [
+      "--input-type=module", "-e",
+      'const matrix = await import(process.argv[1]); console.log(matrix.ENGINES.map(({ id }) => id).join(","));',
+      entry.href,
+    ], {
+      cwd: fileURLToPath(new URL("../", import.meta.url)),
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    expect(result.trim()).toBe("chromium,firefox,webkit");
+  });
+
   it("통합 도크는 여섯 제품 도구의 44px, 중앙 터치, 좌우 경계, 겹침과 스크롤을 각각 검증한다", () => {
     const targets = ["펜", "지우개", "브러시", "브러시 색상", "레이어 열기", "더보기 · 도구와 도움말"].map((name, index) =>
       ({ name, width: 44, height: 44, left: index * 48, right: index * 48 + 44, top: 790, bottom: 834, centerHit: true }));

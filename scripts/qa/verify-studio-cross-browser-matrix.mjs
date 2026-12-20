@@ -16,7 +16,7 @@ import { preview as startVitePreview } from "vite";
 
 import { isOptionalStudioPreviewApiError } from "../lib/studio-verify-preview-errors.mts";
 import { createStudioOfflinePreviewServerFixture, installStudioOfflinePreviewFixture } from "../lib/studio-offline-preview-fixture.mjs";
-import { waitForStudioShellHydration } from "../lib/studio-shell-interactions.ts";
+import { waitForStudioShellHydration } from "../lib/studio-shell-hydration.mts";
 
 const OUTPUT_DIR = resolve(process.env.TOONSPECTRUM_VERIFY_DIR ?? "artifacts/studio-cross-browser");
 const LOCALE = process.env.TOONSPECTRUM_VERIFY_LOCALE ?? "ko-KR";
