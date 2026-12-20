@@ -13,9 +13,14 @@ import {
   masterMovieTimelineWavBroadcastLufs,
   measureWavLoudnessLufs,
 } from "./story-audio-loudness-mastering";
+import { resolveMovieVisemeAtTime } from "./story-korean-formant-lipsync";
 import { buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio-exporter";
+import {
+  StoryMovieLipSyncExportButtons,
+  StoryMovieVisemeMonitorBadge,
+} from "./StoryMovieVisemeMonitorBadge";
 import {
   MAX_MOVIE_AUDIO_SECONDS,
   computeMovieWaveformBars,
@@ -63,6 +68,10 @@ export function StoryMovieLiveStage({
   const frame = useMemo(
     () => resolveMovieFrameAtTime(timeline, clampedPlayhead),
     [timeline, clampedPlayhead],
+  );
+  const viseme = useMemo(
+    () => resolveMovieVisemeAtTime(timeline, clampedPlayhead, storyDoc),
+    [timeline, clampedPlayhead, storyDoc],
   );
   const previewAnalysis = useMemo(() => {
     if (audioTooLong || totalSec <= 0) {
@@ -259,7 +268,8 @@ export function StoryMovieLiveStage({
             <span className="font-bold text-fg">
               실시간 애니매틱 모니터 · {frame.activeClip?.labelKo ?? "대기 중"}
             </span>
-            <div className="flex items-center gap-2 tabular-nums">
+            <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+              <StoryMovieVisemeMonitorBadge viseme={viseme} />
               <span data-testid="story-movie-loudness-badge" className="rounded border border-line bg-panel px-2 py-0.5 text-fg-2">
                 {broadcastMastering ? "마스터링 -16.0 LUFS" : `원본 ${previewAnalysis.lufs <= -69 ? "무음" : `${previewAnalysis.lufs} LUFS`}`}
               </span>
@@ -401,26 +411,15 @@ export function StoryMovieLiveStage({
               <span>애니매틱 GIF(.gif)</span>
             </button>
           ) : null}
-          <button
-            type="button"
-            data-testid="story-movie-export-vtt-btn"
-            disabled={disabled || timeline.clips.length === 0}
-            onClick={handleExportWebVtt}
-            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
-          >
+          <button type="button" data-testid="story-movie-export-vtt-btn" disabled={disabled || timeline.clips.length === 0} onClick={handleExportWebVtt} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
             <Captions className="size-3.5 text-accent" aria-hidden="true" />
             <span>WebVTT 자막(.vtt)</span>
           </button>
-          <button
-            type="button"
-            data-testid="story-movie-export-otio-btn"
-            disabled={disabled || timeline.clips.length === 0}
-            onClick={handleExportOtio}
-            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
-          >
+          <button type="button" data-testid="story-movie-export-otio-btn" disabled={disabled || timeline.clips.length === 0} onClick={handleExportOtio} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
             <Film className="size-3.5 text-accent" aria-hidden="true" />
             <span>OTIO(.otio)</span>
           </button>
+          <StoryMovieLipSyncExportButtons projectTitle={projectTitle} timeline={timeline} document={storyDoc} totalSec={totalSec} disabled={disabled} onStatus={onStatus} />
         </div>
       </div>
     </div>

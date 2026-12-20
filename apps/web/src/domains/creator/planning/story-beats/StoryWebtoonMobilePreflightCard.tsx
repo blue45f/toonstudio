@@ -5,6 +5,7 @@
 import { Archive, BookOpen, CheckCircle2, Download, Globe, Image, Layers, Scissors, ShieldCheck, Smartphone } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
+import { buildEpisodeDigitalComicCbz } from "./story-cbz-and-provenance-watermark";
 import { triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { buildGlobalLetteringLocalizationTsv } from "./story-localization-vtt-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
@@ -136,7 +137,16 @@ export function StoryWebtoonMobilePreflightCard({
     });
     triggerStoryZipDownload(`${safeBaseName}-${platformId}-master.zip`, built.zipBytes);
     setLocalStatusKo(
-      `${built.platform.labelKo} 마스터 ZIP(파일 ${built.entries.length}개 · 슬라이스 ${built.sliceCount}장 · FCPXML/EDL/HTML5 포함)을 패키징했어요.`,
+      `${built.platform.labelKo} 마스터 ZIP(파일 ${built.entries.length}개 · 슬라이스 ${built.sliceCount}장 · FCPXML/OTIO/립싱크 포함)을 패키징했어요.`,
+    );
+  };
+
+  const handleExportDigitalComicCbz = () => {
+    if (disabled) return;
+    const cbz = buildEpisodeDigitalComicCbz(storyDoc, { readingDirection: readingDir, cutsPerPage: 4 });
+    triggerStoryZipDownload(`${safeBaseName}-${readingDir}.cbz`, cbz.cbzBytes);
+    setLocalStatusKo(
+      `비가시 저작권 워터마크(서명 ${cbz.watermarkSignatureHex} · ${cbz.coverPsnrDb}dB)와 ComicInfo.xml이 포함된 전자책(.cbz · ${cbz.pageCount}쪽)을 내려받았어요.`,
     );
   };
 
@@ -350,6 +360,10 @@ export function StoryWebtoonMobilePreflightCard({
           <button type="button" data-testid="story-compose-print-manga-btn" disabled={disabled} onClick={handleComposePrintMangaPages} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <BookOpen className="size-3.5" aria-hidden="true" />
             <span>B5 출판 페이지 조판</span>
+          </button>
+          <button type="button" data-testid="story-export-cbz-archive-btn" disabled={disabled} onClick={handleExportDigitalComicCbz} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+            <BookOpen className="size-3.5 text-accent" aria-hidden="true" />
+            <span>디지털 만화(.cbz)</span>
           </button>
           <button type="button" data-testid="story-export-localization-tsv-btn" disabled={disabled} onClick={handleExportLocalizationTsv} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <Globe className="size-3.5 text-accent" aria-hidden="true" />

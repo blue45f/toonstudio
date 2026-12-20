@@ -1,8 +1,10 @@
 /**
- * 선택 컷의 4레이어 PSD 내보내기 · 실픽셀 NPR 효과선 · 45° 만화 스크린톤 & 2.5D 역광 림라이트 ·
- * Trapped-Ball 선화 틈새 봉합 밑색 플래팅 · 한글 SFX 조형 스탬프 · Reinhard-OKLab 장면 톤 정합 조작.
+ * 선택 컷의 4레이어 PSD & 구심 베지어 벡터 펜선(.svg) 내보내기 ·
+ * 실픽셀 NPR 효과선 · 45° 만화 스크린톤 & 2.5D 역광 림라이트 ·
+ * 구조 텐서 FDoG 결맞음 펜선화 추출 · Trapped-Ball 선화 틈새 봉합 플래팅 ·
+ * 한글 SFX 조형 스탬프 · Reinhard-OKLab 장면 톤 정합 조작.
  */
-import { Grid, Layers, Palette, SlidersHorizontal, Volume2 } from "lucide-react";
+import { FileCode2, Grid, Layers, Palette, PenTool, SlidersHorizontal, Volume2 } from "lucide-react";
 import { useState } from "react";
 import {
   PLOTR_EFFECT_LINE_LABELS,
@@ -10,6 +12,8 @@ import {
   type PlotrDocumentState,
   type PlotrEffectLineKind,
 } from "./story-beat-types";
+import { bakeCutCoherentLineArtOnDevice } from "./story-coherent-fdog-lineart";
+import { vectorizeCutCoherentInkToSvg } from "./story-coherent-lineart-vectorizer";
 import type { RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import { exportCutSeparatedPsdBytes, triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { bakeCutKoreanSfxStampOnDevice } from "./story-korean-sfx-lettering-raster";
@@ -18,6 +22,7 @@ import {
   bakeCutMangaToneOrRimOnDevice,
   type StoryMangaTonePresetId,
 } from "./story-manga-screentone-and-rimlight";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { bakeCutNprEffectLinesOnDevice } from "./story-npr-effect-and-continuity";
 import { bakeCutSceneOklabColorMatchOnDevice } from "./story-oklab-episode-color-harmonizer";
 import { bakeCutTrappedBallFlattingOnDevice } from "./story-trapped-ball-color-flatter";
@@ -37,13 +42,19 @@ export function StoryCutPsdExportButton({
   readonly disabled: boolean;
 }) {
   const [statusKo, setStatusKo] = useState<string | null>(null);
+  const safeName = `${document.title.trim() || "story"}-${cut.sceneTitle}`.replace(
+    /[^가-힣A-Za-z0-9_-]+/gu,
+    "-",
+  );
+
   const handleExportPsd = async () => {
     if (disabled) return;
     try {
       const psdBytes = await exportCutSeparatedPsdBytes(document, cut, inkThreshold);
-      const safeName = `${document.title.trim() || "story"}-${cut.sceneTitle}`.replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
       if (triggerStoryPsdDownload(`${safeName}-4layers.psd`, psdBytes)) {
-        setStatusKo(`${cut.sceneTitle}을 배경·셀채색·조명·선화 4레이어 PSD(${psdBytes.byteLength.toLocaleString()}B)로 내보냈어요.`);
+        setStatusKo(
+          `${cut.sceneTitle}을 배경·셀채색·조명·선화 4레이어 PSD(${psdBytes.byteLength.toLocaleString()}B)로 내보냈어요.`,
+        );
         return;
       }
     } catch (err) {
@@ -52,11 +63,48 @@ export function StoryCutPsdExportButton({
     }
     setStatusKo("PSD 레이어 파일을 내려받지 못했어요.");
   };
+
+  const handleExportVectorInkSvg = () => {
+    if (disabled) return;
+    const vec = vectorizeCutCoherentInkToSvg(document, cut);
+    if (
+      triggerStoryTextDownload(
+        `${safeName}-vector-ink.svg`,
+        vec.svgMarkup,
+        "image/svg+xml;charset=utf-8",
+      )
+    ) {
+      setStatusKo(
+        `${cut.sceneTitle}의 펜선을 구심 베지어 경로 ${vec.pathCount}개(제어점 ${vec.controlPointCount}개) 벡터 SVG(.svg)로 내보냈어요.`,
+      );
+      return;
+    }
+    setStatusKo("벡터 펜선(.svg)을 내려받지 못했어요.");
+  };
+
   return (
     <>
-      <button type="button" data-testid={`story-cut-export-psd-btn-${cut.id}`} disabled={disabled} onClick={() => { void handleExportPsd(); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+      <button
+        type="button"
+        data-testid={`story-cut-export-psd-btn-${cut.id}`}
+        disabled={disabled}
+        onClick={() => {
+          void handleExportPsd();
+        }}
+        className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+      >
         <Layers className="size-3.5 text-accent" aria-hidden="true" />
         <span>PSD 4레이어 내보내기</span>
+      </button>
+      <button
+        type="button"
+        data-testid={`story-cut-export-vector-ink-btn-${cut.id}`}
+        disabled={disabled}
+        onClick={handleExportVectorInkSvg}
+        className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+      >
+        <FileCode2 className="size-3.5 text-accent" aria-hidden="true" />
+        <span>벡터 펜선(.svg)</span>
       </button>
       {statusKo ? <p role="status" className="basis-full text-fg-2">{statusKo}</p> : null}
     </>
@@ -143,6 +191,23 @@ export function StoryCutNprBakeControls({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-testid={`story-cut-bake-fdog-ink-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) =>
+                bakeCutCoherentLineArtOnDevice(prev, cut.id, sourceBuffer),
+              `${cut.sceneTitle}에서 구조 텐서 접선 흐름(FDoG) 기반으로 끊김 없는 만화 펜선화를 추출했어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <PenTool className="size-3.5 text-accent" aria-hidden="true" />
+          <span>결맞음 펜선화 추출</span>
+        </button>
+
         <button
           type="button"
           data-testid={`story-cut-bake-flatting-btn-${cut.id}`}
