@@ -4,14 +4,13 @@ import { Armchair } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
+import { readStageCafeFurniture, stageCafePieces as pieces } from "./studio-stage-floor-contact";
 import { stageSubjectObject } from "./studio-bg3d-camera-composition";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
-import { planStageCafeSeating, type StageCafeFixture } from "./studio-stage-cafe-seating";
-import { createStageModelResolver } from "./studio-stage-model-identity";
+import { planStageCafeSeating } from "./studio-stage-cafe-seating";
 import type { StageDialogueActor } from "./studio-stage-dialogue-pair";
 import { measureStageSeatSupport, type StageSeatSupport } from "./studio-stage-seat-support";
-import { WEBTOON_STAGE_FOLDER, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-webtoon-scenes";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
@@ -19,33 +18,8 @@ import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-const pieces = ["linden-stool", "linden-tea"] as const;
-
 type Selection = { h: StudioBg3dSceneAssistantHost; targets: readonly StageDialogueActor[] };
 export type AddStageFurniture = (label: string, models: readonly StageSpawnSpec[], isCurrent: () => boolean) => void;
-
-/** 원고에 저장한 위치는 모델 원점이다. 좌판이 실제로 놓인 곳은 부모 변환이 반영된 경계로 확인한다. */
-function existingFurniture(h: StudioBg3dSceneAssistantHost) {
-  const known = new Map<string, StageCafeFixture["kind"]>();
-  for (const piece of pieces) {
-    for (const profile of ["desktop", "mobile"] as const) {
-      known.set("sha256:" + webtoonStageModel(piece, profile).sha256, piece);
-    }
-  }
-  const identify = createStageModelResolver(h);
-  const items: StageCafeFixture[] = [];
-  for (const model of h.customModels ?? []) {
-    if (model.visible === false) continue;
-    const kind = known.get(identify(model).contentHash ?? "");
-    if (!kind) continue;
-    const root = h.primitiveObjectsRef?.current.get(model.id);
-    const bounds = root && readStudioBg3dObjectWorldBounds(root, { visibleOnly: true });
-    if (!bounds) return null;
-    const { min, max } = bounds;
-    items.push({ kind, heightMeters: max[1] - min[1], position: [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2] });
-  }
-  return items;
-}
 
 /** 내려받는 동안 인물을 바꾸거나 가구를 움직였으면 이전 자리에 배치하지 않는다. */
 function readSelection({ h, targets }: Selection) {
@@ -56,7 +30,7 @@ function readSelection({ h, targets }: Selection) {
     const seat = measureStageSeatSupport(object);
     if (seat) seats.push(seat);
   }
-  const existing = existingFurniture(h);
+  const existing = readStageCafeFurniture(h);
   if (!existing) return null;
   const key = JSON.stringify([targets.map(actor => actor.key), seats, existing],
     (_, value: unknown) => typeof value === "number" ? Math.round(value * 1000) : value);

@@ -12,6 +12,7 @@ import { commitGradeRoutedHistoryTransition, ensureStudio3dGradeHistory, stepUni
 import { applyStudio3dCommand } from "./studio-bg3d-grade-plates";
 import { captureStudio3dPlatesFromAdapter } from "./studio-bg3d-grade-plates-production";
 import { assignUniqueNamesToDuplicatedBatch, nameNewStudioBg3dPrimitive } from "./studio-bg3d-instance-naming";
+import { stageFloorMovingIds } from "./studio-stage-floor-contact";
 import { planStudioBg3dSelectionNudge, type StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import { stageHeldPropNudgeIssue, stageLiveSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { releaseStageArm } from "./studio-stage-hand-prop-pose";
@@ -520,7 +521,8 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
   h.nudgeSceneSelection = (axis: StageNudgeAxis, direction: -1 | 1) => {
     if (!canEditSelection()) return;
     const live = physicsRuntimeSourceRef.current;
-    const next = planStudioBg3dSelectionNudge(live, selectedIds, axis, direction);
+    const targets = stageFloorMovingIds(h, live.customModels, selectedIds, axis, direction);
+    const next = planStudioBg3dSelectionNudge(live, targets, axis, direction);
     if (!next) {
       setError(stageSelectionNotice(stageHeldPropNudgeIssue(live.customModels, selectedIds) ?? "transform"));
       return;

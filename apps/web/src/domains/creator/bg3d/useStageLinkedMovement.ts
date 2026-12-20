@@ -39,6 +39,7 @@ export function useStageLinkedMovement(h: LinkedMovementHost, actor: Actor | nul
       const step = stageFloorStep(axis, sign);
       if (!step) return;
       if (step.x) next[0] = Number((next[0] + step.x).toFixed(7));
+      if (step.y) next[1] = Number((next[1] + step.y).toFixed(7));
       if (step.z) next[2] = Number((next[2] + step.z).toFixed(7));
     }
     const yaw = rotationY + sign * Math.PI / 12;

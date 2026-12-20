@@ -185,10 +185,28 @@ describe("촬영 화면에 인물 배치", () => {
     expect(f.nudge).not.toHaveBeenCalled();
   });
 
+  it("원고만 먼저 이동하고 화면이 갱신되기 전에는 같은 이동을 다시 적용하지 않는다", () => {
+    const group = new Group();
+    const f = stage({ primitiveObjectsRef: { current: new Map([["a", group]]) },
+      customModels: [{ id: "a", modelId: "actor", position: [1, 0, 0] }] });
+    const { node } = f.open();
+    fireEvent.pointerDown(node, at());
+    fireEvent.pointerUp(node, at());
+    expect(f.nudge).not.toHaveBeenCalled();
+    expect(screen.getByText("인물이 보이면 다시 눌러 주세요.")).toBeTruthy();
+    group.position.x = 1;
+    group.updateMatrixWorld(true);
+    const again = f.open().node;
+    fireEvent.pointerDown(again, at());
+    fireEvent.pointerUp(again, at());
+    expect(f.nudge).not.toHaveBeenCalled();
+  });
+
   it("방향키 한 번으로 카메라 기준 한 칸을 움직인다", () => {
     const f = stage();
     fireEvent.keyDown(f.open().node, { key: "ArrowRight" });
-    expect(f.nudge).toHaveBeenCalledExactlyOnceWith({ x: 1, z: 0 }, 1);
+    expect(f.nudge).toHaveBeenCalledExactlyOnceWith({ kind: "plan", across: 1, depth: 0,
+      right: { x: 1, z: 0 }, toward: { x: -0, z: 1 } }, 1);
   });
 
   it("선택이 비었거나 여러 명인 경우 및 소품에는 도구를 열지 않는다", () => {

@@ -8,7 +8,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost as Host } from "./studio-bg3d-assistant-host";
 import {
-  readStageFloorFrame, sameStageFloorFrame, selectedFloorActor, stageFloorPointer,
+  readStageFloorFrame, sameStageFloorFrame, selectedFloorActor, stageFloorArrow, stageFloorPointer,
   type StageFloorFrame, type StageFloorViewport,
 } from "./studio-stage-floor-frame";
 import { useStagePlanMovement } from "./useStagePlanMovement";
@@ -30,6 +30,7 @@ export function StudioStageFloorPlacement({ h, busy, viewport }: Props) {
   const surface = useRef<HTMLButtonElement>(null);
   const hold = useRef<Hold | null>(null);
   const hover = useRef<StageFloorFrame | null>(null);
+  const [notice, setNotice] = useState<{ scope: string; text: string } | null>(null);
   const [session, setSession] = useState<string | null>(null);
   const [marker, setMarker] = useState<ReturnType<typeof stageFloorPointer>>();
   const active = session !== null && scope === session && !movement.disabled;
@@ -81,13 +82,23 @@ export function StudioStageFloorPlacement({ h, busy, viewport }: Props) {
 
   if (!subject || !h.captureRef?.current?.camera) return null;
 
+  const frameForInput = () => {
+    const frame = readStageFloorFrame(h, viewport, subject.scope);
+    if (frame && frame.companion !== "blocked") return frame;
+    setNotice({ scope: subject.scope, text: frame
+      ? bt("의자의 잠금과 좌판 위치를 확인해 주세요.", "Check the seat position and lock.")
+      : bt("인물이 보이면 다시 눌러 주세요.", "Try again once the character is visible.") });
+    close();
+    return null;
+  };
   const begin = (event: Pointer) => {
     event.stopPropagation();
     if (!active || hold.current || event.isPrimary === false || event.button !== 0 || event.target !== event.currentTarget) return;
     event.preventDefault();
     const node = event.currentTarget;
-    const frame = readStageFloorFrame(h, viewport, subject.scope);
-    if (!frame || !node.setPointerCapture) return close();
+    const frame = frameForInput();
+    if (!frame) return;
+    if (!node.setPointerCapture) return close();
     try {
       node.setPointerCapture(event.pointerId);
     } catch {
@@ -120,7 +131,7 @@ export function StudioStageFloorPlacement({ h, busy, viewport }: Props) {
   const shift = marker?.shift;
   const hint = marker === null ? bt("가까운 바닥을 짚어 주세요", "Aim at nearby ground")
     : marker === undefined ? bt("발을 놓을 바닥을 짚으세요", "Pick a spot for the feet")
-      : shift ? bt("놓으면 이동", "Release to move") + " · " + Math.round(Math.hypot(shift.across, shift.depth) * 10) + " cm"
+      : shift ? (shift.seatId ? bt("의자와 함께", "With seat") : bt("놓으면 이동", "Release to move")) + " · " + Math.round(Math.hypot(shift.across, shift.depth) * 10) + " cm"
         : bt("현재 발 위치", "Current position");
 
   return (
@@ -130,11 +141,13 @@ export function StudioStageFloorPlacement({ h, busy, viewport }: Props) {
         onClick={() => {
           if (active) return close();
           if (selectedFloorActor(h)?.scope !== subject.scope) return;
+          setNotice(null);
           viewport.onOpen?.();
           setSession(subject.scope);
         }}>
         <MapPin size={17} aria-hidden />{bt("화면에서 발 위치 찍기", "Place feet in view")}
       </button>
+      {notice?.scope === subject.scope && <p role="status" className="text-xs text-fg [word-break:keep-all]">{notice.text}</p>}
       {movement.message && !movement.disabled && <p role="status" className="text-xs text-fg">{movement.message}</p>}
       {active && createPortal(
         <div data-stage-floor-placement className="absolute inset-0 z-50 overflow-hidden rounded-lg select-none">
@@ -152,8 +165,13 @@ export function StudioStageFloorPlacement({ h, busy, viewport }: Props) {
               event.preventDefault();
               event.stopPropagation();
               if (hold.current || event.repeat || selectedFloorActor(h)?.scope !== subject.scope) return;
+              const frame = frameForInput();
+              if (!frame) return;
+              const step = stageFloorArrow(h, frame, event.key === "ArrowUp" || event.key === "ArrowDown",
+                event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1);
+              if (!step) return setMarker(null);
               close();
-              movement.move(event.key === "ArrowUp" || event.key === "ArrowDown", event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1);
+              movement.nudge(step, 1);
             }}>
             <span className="pointer-events-none sr-only">{bt("방향키로 10cm 이동하거나 Esc 또는 Enter로 취소하세요.", "Move 10 cm with an arrow key or cancel with Escape or Enter.")}</span>
           </button>

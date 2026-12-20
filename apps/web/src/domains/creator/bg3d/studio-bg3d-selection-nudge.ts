@@ -48,7 +48,7 @@ export function planStudioBg3dSelectionNudge(
   center.divideScalar(roots.length);
   const yaw = direction * Math.PI / 12;
   const delta = step
-    ? new Matrix4().makeTranslation(step.x, 0, step.z)
+    ? new Matrix4().makeTranslation(step.x, step.y ?? 0, step.z)
     : new Matrix4().makeTranslation(center.x, 0, center.z).multiply(new Matrix4().makeRotationY(yaw))
       .multiply(new Matrix4().makeTranslation(-center.x, 0, -center.z));
   const identity = new Matrix4();

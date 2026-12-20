@@ -53,6 +53,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly physicsRuntimeSourceRef?: StudioStageSpawnerHostLike["physicsRuntimeSourceRef"];
   readonly commitSharedCharacterTransform?: StudioStageSpawnerHostLike["commitSharedCharacterTransform"];
   readonly sharedCharacterCaptureElementIds?: readonly string[];
+  readonly sharedCharacterGroundings?: import("./studio-unified-stage-inspector-types").StudioUnifiedStageHostLike["sharedCharacterGroundings"];
   readonly selectedIds?: ReadonlySet<string>;
   readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
   readonly layerListItems?: readonly { readonly id: string; readonly label: string }[];

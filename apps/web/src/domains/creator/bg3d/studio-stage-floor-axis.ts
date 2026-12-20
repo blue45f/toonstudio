@@ -8,6 +8,9 @@ export interface StagePlanShift extends StagePlanAxes {
   readonly kind: "plan";
   readonly across: number;
   readonly depth: number;
+  /** 발이 닿던 장소에서 화면으로 직접 옮길 때만 단차와 앉은 의자를 반영한다. */
+  readonly rise?: number;
+  readonly seatId?: string;
 }
 type Point = readonly [number, number, number];
 type View = { readonly position: Point; readonly target: Point };
@@ -37,17 +40,23 @@ function isUnit(axis: StageGroundAxis) {
     && Math.abs(Math.hypot(axis.x, axis.z) - 1) <= 1e-6;
 }
 
-export function stageFloorStep(axis: "x" | "z" | StageGroundAxis | StagePlanShift, sign: -1 | 1) {
+export function isStageFloorRise(value: number) {
+  return Number.isFinite(value) && Math.abs(value) <= 0.2 + 1e-7;
+}
+
+export function stageFloorStep(axis: "x" | "z" | StageGroundAxis | StagePlanShift, sign: -1 | 1): (StageGroundAxis & { y?: number }) | null {
   if (sign !== 1 && sign !== -1) return null;
   if (axis === "x") return { x: sign * 0.1, z: 0 };
   if (axis === "z") return { x: 0, z: sign * 0.1 };
   if (!axis || typeof axis !== "object") return null;
   if ("kind" in axis) {
-    const { across, depth, right, toward } = axis;
+    const { across, depth, right, toward, rise = 0 } = axis;
+    if (!isStageFloorRise(rise)) return null;
     if (axis.kind !== "plan" || !isUnit(right) || !isUnit(toward)
       || Math.abs(right.x * toward.x + right.z * toward.z) > 1e-6
       || !Number.isSafeInteger(across) || !Number.isSafeInteger(depth) || (!across && !depth)) return null;
     return {
+      ...(rise ? { y: sign * rise } : {}),
       x: sign * (across * right.x + depth * toward.x) / 10,
       z: sign * (across * right.z + depth * toward.z) / 10,
     };
