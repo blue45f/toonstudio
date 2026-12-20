@@ -56,6 +56,7 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
   const latest = useRef({ document, onChange, readOnly, generator, readCurrent }); latest.current = { document, onChange, readOnly, generator, readCurrent };
   const readDocument = useCallback(() => latest.current.readCurrent?.() ?? latest.current.document, []);
   const active = useRef<{ controller: AbortController; projectId: string } | null>(null);
+  const statusScope = useRef<{ projectId: string; engine: StoryImageGenerator; configurationKey: string } | null>(null);
   const mounted = useRef(true);
   const [status, setStatus] = useState<StoryImageGenerationStatus>(initialStatus);
   const statusRef = useRef(status); statusRef.current = status;
@@ -76,7 +77,13 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
     window.addEventListener("keydown", escape);
     return () => { mounted.current = false; active.current?.controller.abort(); active.current = null; window.removeEventListener("keydown", escape); };
   }, [cancel]);
-  useEffect(() => { if (active.current && active.current.projectId !== document.projectId) cancel(); }, [document.projectId, cancel]);
+  useEffect(() => {
+    if (active.current && active.current.projectId !== document.projectId) cancel();
+    if (statusScope.current && statusScope.current.projectId !== document.projectId) {
+      statusScope.current = null;
+      publish(() => initialStatus);
+    }
+  }, [document.projectId, cancel, publish]);
   useEffect(() => { if (readOnly) cancel(); }, [readOnly, cancel]);
 
   const run = useCallback(async (targets: readonly Pick<StoryImageJobStatus, "id" | "kind" | "options" | "emptyOnly" | "sceneId">[]) => {
@@ -110,6 +117,7 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
     const assetTargets = [...assetIds].filter((id) => { const asset = initial.assets.find((entry) => entry.id === id); return explicitAssetIds.has(id) || !asset || !storyAssetImage(asset); }).map((id) => ({ kind: "asset" as const, id }));
     const all = [...assetTargets, ...cutTargets];
     const jobs: StoryImageJobStatus[] = all.map((target) => ({ ...target, state: "queued", label: target.kind === "asset" ? initial.assets.find((asset) => asset.id === target.id)?.name ?? target.id : initial.cuts.find((cut) => cut.id === target.id)?.sceneTitle ?? target.id }));
+    statusScope.current = { projectId: initial.projectId, engine, configurationKey };
     setBusy(true); publish(() => ({ phase: assetTargets.length ? "assets" : "cuts", jobs, message: jobs.length ? null : t("생성할 빈 이미지가 없어요.", "There are no empty images to generate.") }));
     const inputByKey = new Map(all.map((target) => [keyOf(target), storyImageFingerprint(target.kind === "cut" ? initial.cuts.find((cut) => cut.id === target.id) : initial.assets.find((asset) => asset.id === target.id))]));
     const setJob = (target: Pick<StoryImageJobStatus, "id" | "kind">, patch: Partial<StoryImageJobStatus>) => {
@@ -186,6 +194,22 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
   }, [run, readDocument]);
   const generateCut = useCallback((id: string, options: StoryCutImageOptions = {}) => run([{ kind: "cut", id, options }]), [run]);
   const generateAsset = useCallback((id: string) => run([{ kind: "asset", id }]), [run]);
-  const retryFailed = useCallback(() => run(statusRef.current.jobs.filter((job) => job.state === "failed").map(({ id, kind, options, emptyOnly, sceneId }) => ({ id, kind, options, emptyOnly, sceneId }))), [run]);
-  return { status, busy, generateAll, generateEmptyCuts, generateScene, generateCut, generateAsset, retryFailed, cancel };
+  const retryFailed = useCallback(async () => {
+    if (active.current || latest.current.readOnly) return;
+    const failed = statusRef.current.jobs.filter((job) => job.state === "failed");
+    if (!failed.length) return;
+    const scope = statusScope.current;
+    const current = readDocument();
+    const engine = latest.current.generator;
+    if (scope?.projectId !== current.projectId) return;
+    if (scope.engine !== engine || scope.configurationKey !== engine.configurationKey()) {
+      publish(() => ({
+        ...initialStatus,
+        message: t("AI 연결이 바뀌었어요. 현재 연결로 생성하려면 대상을 다시 선택해 주세요.", "The AI connection changed. Select the items again to generate with the current connection."),
+      }));
+      return;
+    }
+    await run(failed.map(({ id, kind, options, emptyOnly, sceneId }) => ({ id, kind, options, emptyOnly, sceneId })));
+  }, [publish, readDocument, run]);
+  return { status: statusScope.current?.projectId === document.projectId ? status : initialStatus, busy, generateAll, generateEmptyCuts, generateScene, generateCut, generateAsset, retryFailed, cancel };
 }

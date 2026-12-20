@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioMainMenu } from "./studio-shell-interactions";
+import { openStudioMainMenu, runStudioClarityDrawerQuickAction } from "./studio-shell-interactions";
 import {
   openStudioMobileDrawSettings,
   openStudioMobileMoreQuickRow,
@@ -110,6 +110,20 @@ describe("이동한 실제 Studio 진입점의 회귀", () => {
     expect(await target.getAttribute("id")).toBe("live-liquify");
     expect(f.events).toEqual(["catalog-open", "search:liquify", "pin", "catalog-close"]);
     expect(catalog.hidden).toBe(true);
+  });
+
+  it.each(["search", "all-tools"] as const)("간단한 상단 메뉴의 %s를 숨은 더보기 없이 실제로 실행한다", async (action) => {
+    const f = fixture(`<button hidden data-studio-clarity-more-trigger="true">이전 더보기</button>
+      <button id="drawer" data-studio-clarity-menu-trigger="true" data-studio-menu-drawer="true" aria-expanded="false">메뉴</button>
+      <div id="popup" data-studio-clarity-menu-popover="true" hidden><button id="command" data-studio-menu-quick="${action}">빠른 작업</button></div>`);
+    const drawer = document.getElementById("drawer")!;
+    const popup = document.getElementById("popup")!;
+    drawer.onclick = () => { drawer.setAttribute("aria-expanded", "true"); popup.hidden = false; };
+    const execute = vi.fn();
+    document.getElementById("command")!.onclick = execute;
+    expect(await runStudioClarityDrawerQuickAction(f.page, action)).toBe(true);
+    expect(execute).toHaveBeenCalledOnce();
+    expect(f.events).toEqual(["drawer", "command"]);
   });
 
   it("같은 도구의 두 visible 인스턴스를 임의로 선택하지 않는다", async () => {

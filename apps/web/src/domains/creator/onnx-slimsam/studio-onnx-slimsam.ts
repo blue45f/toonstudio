@@ -375,7 +375,7 @@ export function createStudioSlimSamPointSegmenter(
     segment(embedding, point, segmentOptions = {}) {
       return serialize(async () => {
         const [x, y] = studioSlimSamInputPoint(embedding.plan, point.x, point.y);
-        const { result, route } = await infer("decoder", Object.freeze([
+        const { result } = await infer("decoder", Object.freeze([
           Object.freeze({ name: "input_points", elementType: "float32" as const, dims: Object.freeze([1, 1, 1, 2]), data: Float32Array.of(x, y) }),
           Object.freeze({ name: "input_labels", elementType: "int32" as const, dims: Object.freeze([1, 1, 1]), data: Int32Array.of(1) }),
           Object.freeze({ name: "image_embeddings", elementType: "float32" as const, dims: EMBEDDING_SHAPE, data: embedding.imageEmbeddings }),
@@ -390,7 +390,7 @@ export function createStudioSlimSamPointSegmenter(
           height: embedding.plan.height,
           mask: upsampleStudioSlimSamMask(logits, best, embedding.plan),
           score: scores[best]!,
-          executionProvider: route,
+          executionProvider: result.receipt.activeExecutionProvider,
         });
       });
     },

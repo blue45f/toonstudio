@@ -60,6 +60,23 @@ describe("studio raster stroke capture", () => {
     expect(result.dabs.length).toBeGreaterThan(1);
   });
 
+  it("applies oil media coverage when the captured stroke carries a brush identity", () => {
+    const pen = planStudioRasterStrokeCapture({
+      stroke: stroke({ brushId: "pen" }),
+      documentWidth: 100,
+      documentHeight: 80,
+    });
+    const oil = planStudioRasterStrokeCapture({
+      stroke: stroke({ brushId: "oil-filbert" }),
+      documentWidth: 100,
+      documentHeight: 80,
+    });
+    expect(oil.dabs).toHaveLength(pen.dabs.length);
+    expect(oil.dabs.some((dab, index) => (
+      dab.alpha !== pen.dabs[index]!.alpha || dab.red !== pen.dabs[index]!.red
+    ))).toBe(true);
+  });
+
   it("captures erasers as an opaque-color alpha mask, never destination-out on transparency", () => {
     const fake = fakeCanvas();
     const result = captureStudioRasterStroke({

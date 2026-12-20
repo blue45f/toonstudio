@@ -67,8 +67,22 @@ try {
         && target.y < height);
     }, { message: "The legacy support fragment must resolve below the public header" }).toBe(true);
 
-    await expect(page.locator('.cf-hero a[href="/create"]')).toHaveCount(1);
-    await expect(page.locator('.cf-hero a[href="/studio"]')).toHaveCount(1);
+    const hero = home.locator("[data-stage-cut]");
+    const heroMore = hero.locator("button.stage-cut__more");
+    await expect(hero.locator('a.stage-cut__open[data-tone="fill"]')).toHaveCount(1);
+    await heroMore.press("Enter");
+    const shortcuts = page.locator('[role="menu"]:visible, .more-menu__sheet[role="dialog"]:visible');
+    const create = shortcuts.locator('a[href="/create"]');
+    const studio = shortcuts.locator('a[href="/studio"]');
+    await expect(create).toBeVisible();
+    await expect(studio).toBeVisible();
+    for (const control of [heroMore, create, studio]) {
+      const box = await control.boundingBox();
+      assert(box && Math.min(box.width, box.height) >= 44, "Visible hero actions must retain a 44px touch target");
+    }
+    await page.keyboard.press("Escape");
+    await expect(shortcuts).toBeHidden();
+    await expect(heroMore).toBeFocused();
     // 소개 페이지는 탭 3개에서 한 번에 읽히는 서사 스크롤로 전환됐다. 원하는 구역은 제목의 주소로 열고
     // 모든 시작점이 문서 안에 있으므로 탭을 열거나 선택 상태를 검증하지 않는다.
     await expect(home.getByRole("tablist")).toHaveCount(0);
@@ -102,7 +116,7 @@ try {
     assert.deepEqual(mediaRequests, [], "The all-in-one homepage must not mount or download a video");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
     for (const control of await page.locator(
-      ".cf-hero a,.cf-intent-visual-nav a,.cf-tour-end a",
+      "a.stage-cut__open,.cf-intent-visual-nav a,.cf-tour-end a",
     ).all()) {
       const box = await control.boundingBox();
       assert(box && box.height >= 44, "Homepage navigation controls must keep the 44px touch target");

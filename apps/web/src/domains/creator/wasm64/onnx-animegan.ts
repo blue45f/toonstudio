@@ -387,7 +387,7 @@ export function createStudioAnimeganConverter(
       }
       return Object.freeze({
         anime: output.data,
-        executionProvider: route,
+        executionProvider: result.receipt.activeExecutionProvider,
         receipt: result.receipt,
       });
     }

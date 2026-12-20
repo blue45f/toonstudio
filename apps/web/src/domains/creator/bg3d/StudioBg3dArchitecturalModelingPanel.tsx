@@ -1,5 +1,5 @@
-import { Building2, ChevronDown, Plus } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { Building2, ChevronDown, Download, Plus } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 
 import { StudioPrecision3dCraftPanel } from "../precision-3d-craft";
@@ -18,15 +18,19 @@ export interface StudioBg3dArchitecturalModelingPanelProps {
   readonly onInsertScenePrimitives?: StudioBg3dInsertScenePrimitives;
 }
 
-const COMPONENT_OPTIONS: readonly { readonly id: SketchUpArchitecturalComponentKind; readonly labelKo: string }[] = [
+const COMPONENT_OPTIONS: readonly {
+  readonly id: SketchUpArchitecturalComponentKind;
+  readonly labelKo: string;
+  readonly exampleFile?: string;
+}[] = [
   { id: "staircase-straight", labelKo: "직선형 계단" },
-  { id: "staircase-l-landing", labelKo: "L자형 참 계단" },
+  { id: "staircase-l-landing", labelKo: "L자형 참 계단", exampleFile: "landing-stair.glb" },
   { id: "staircase-spiral", labelKo: "나선형 계단" },
   { id: "roof-gable", labelKo: "박공 지붕" },
   { id: "roof-hip", labelKo: "모임 지붕" },
   { id: "roof-hanok", labelKo: "한옥 팔작 지붕" },
-  { id: "window-bay", labelKo: "돌출 베이 윈도우" },
-  { id: "door-arch", labelKo: "아치형 정문" },
+  { id: "window-bay", labelKo: "돌출 베이 윈도우", exampleFile: "bay-window.glb" },
+  { id: "door-arch", labelKo: "아치형 정문", exampleFile: "stone-portal.glb" },
   { id: "street-colonnade", labelKo: "열주 회랑" },
   { id: "storefront-awning", labelKo: "상가 쇼윈도·어닝" },
   { id: "rooftop-mechanical", labelKo: "옥상 물탱크·실외기" },
@@ -65,6 +69,67 @@ const INPUT_FIELDS: readonly {
   { key: "z", labelKo: "배치 Z (m)", min: -1000, max: 1000 },
 ];
 
+type Preview = ReturnType<typeof import("./studio-bg3d-architecture-preview").createArchitecturePreview>;
+
+function ArchitecturePreview({ parts }: { readonly parts: readonly BgPrimitive[] }) {
+  const t = useT();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const preview = useRef<Preview | null>(null);
+  const [phase, setPhase] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [angle, setAngle] = useState(32);
+  const [top, setTop] = useState(false);
+  useEffect(() => {
+    const target = canvas.current;
+    if (!target) return;
+    let active = true;
+    const unavailable = () => { if (active) setPhase("unavailable"); };
+    target.addEventListener("webglcontextlost", unavailable);
+    void import("./studio-bg3d-architecture-preview").then(({ createArchitecturePreview }) => {
+      if (!active) return;
+      preview.current = createArchitecturePreview(target);
+      setPhase("ready");
+    }).catch(unavailable);
+    return () => {
+      active = false;
+      target.removeEventListener("webglcontextlost", unavailable);
+      preview.current?.dispose();
+      preview.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (phase !== "ready") return;
+    const frame = requestAnimationFrame(() => {
+      try { preview.current?.draw(parts, angle, top); }
+      catch { setPhase("unavailable"); }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [parts, angle, top, phase]);
+  const title = t("studio.bg3d.architecture.preview", "배치 전 미리보기");
+  return (
+    <div className="space-y-1 text-xs text-fg-2" role="group" aria-label={title}>
+      <div className="flex items-center justify-between gap-1">
+        <span className="font-semibold">{title}</span>
+        {phase === "ready" ? <button type="button" aria-pressed={top} onClick={() => setTop(!top)}
+          className="min-h-11 rounded-lg border border-line px-3 font-semibold hover:bg-raised aria-pressed:border-accent aria-pressed:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          {t("studio.bg3d.architecture.top", "평면 보기")}
+        </button> : null}
+      </div>
+      <canvas ref={canvas} hidden={phase !== "ready"} role="img" aria-label={title}
+        className="aspect-[5/3] w-full rounded-lg border border-line bg-panel" />
+      {phase === "ready" ? (
+        <label className="flex items-center gap-2">
+          <span className="shrink-0">{t("studio.bg3d.architecture.angle", "시점 회전")}</span>
+          <input type="range" value={angle} min={-180} max={180} aria-valuetext={angle + "°"}
+            onChange={(event) => setAngle(Number(event.target.value))}
+            className="min-h-11 min-w-0 flex-1 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
+          <span aria-hidden className="w-10 text-right tabular-nums">{angle}°</span>
+        </label>
+      ) : <p>{phase === "loading" ? t("studio.bg3d.architecture.previewLoading", "미리보기를 준비하고 있어요.")
+        : t("studio.bg3d.architecture.unavailable", "미리보기를 열 수 없어요. 치수 입력과 배치는 계속할 수 있어요.")}</p>}
+    </div>
+  );
+}
+
 /** 건축 요소를 치수와 위치에 맞춰 만들고 실제 장면의 편집 명령으로 배치한다. */
 export function StudioBg3dArchitecturalModelingPanel({
   disabled = false,
@@ -74,7 +139,10 @@ export function StudioBg3dArchitecturalModelingPanel({
   const t = useT();
   const inputId = useId();
   const [kind, setKind] = useState<SketchUpArchitecturalComponentKind>("staircase-straight");
+  const selectedOption = COMPONENT_OPTIONS.find((option) => option.id === kind);
   const [count, setCount] = useState(8);
+  const [stonePairs, setStonePairs] = useState(8);
+  const [panes, setPanes] = useState(3);
   const [inputs, setInputs] = useState<Record<InputKey, string>>({
     width: "3.6", height: "3.2", depth: "4.2", x: "0", y: "0", z: "0",
   });
@@ -102,8 +170,8 @@ export function StudioBg3dArchitecturalModelingPanel({
   const depthMeters = usesDepth ? values.depth : 4.2;
   const result = useMemo(() => validationError ? null : buildSketchUpArchitecturalComponentPrimitives({
     kind, widthMeters: values.width, heightMeters: values.height, depthMeters,
-    stepOrBayCount: count,
-  }), [kind, count, validationError, values.width, values.height, depthMeters]);
+    stepOrBayCount: count, archStonePairs: stonePairs, frontPanes: panes,
+  }), [kind, count, stonePairs, panes, validationError, values.width, values.height, depthMeters]);
 
   const updateStatus = (messageKo: string) => {
     setStatus(messageKo);
@@ -124,7 +192,7 @@ export function StudioBg3dArchitecturalModelingPanel({
     }
     updateStatus(inserted
       ? t("studio.bg3d.architecture.inserted", {
-        label: t(`studio.bg3d.architecture.kind.${kind}`, COMPONENT_OPTIONS.find((option) => option.id === kind)?.labelKo ?? result.labelKo),
+        label: t(`studio.bg3d.architecture.kind.${kind}`, selectedOption?.labelKo ?? result.labelKo),
         count: primitives.length,
       }, "{label} {count}개 요소를 현재 3D 장면에 배치했어요.")
       : t("studio.bg3d.architecture.insertRejected", "건축 요소를 배치하지 못했어요. 장면의 편집 잠금과 도형 한도를 확인하세요."));
@@ -147,6 +215,7 @@ export function StudioBg3dArchitecturalModelingPanel({
             onClick={() => {
               setKind(preset.kind);
               setCount(preset.count);
+              if (preset.kind === "door-arch") setStonePairs(8);
               setInputs((prev) => ({
                 ...prev,
                 width: preset.width,
@@ -169,6 +238,21 @@ export function StudioBg3dArchitecturalModelingPanel({
           </button>
         ))}
       </div>
+      {selectedOption?.exampleFile ? (
+        <div className="rounded-lg border border-line bg-panel px-2 pb-2 text-xs [word-break:keep-all] [overflow-wrap:anywhere]">
+          <a href={`/assets/3d/studio-presets/${selectedOption.exampleFile}`} download
+            aria-describedby={`${inputId}-example-scope`}
+            className="flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg px-1 font-semibold text-fg underline underline-offset-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <Download className="size-4 shrink-0" aria-hidden />
+            {t("studio.bg3d.architecture.downloadExample", {
+              label: t(`studio.bg3d.architecture.kind.${kind}`, selectedOption.labelKo),
+            }, "{label} 예제 GLB 다운로드")}
+          </a>
+          <p id={`${inputId}-example-scope`} className="px-1 text-fg-2">
+            {t("studio.bg3d.architecture.downloadScope", "고정된 상세 예제 파일이에요. 현재 편집한 값은 반영되지 않아요.")}
+          </p>
+        </div>
+      ) : null}
       <div className="grid grid-cols-3 gap-2">
         {INPUT_FIELDS.map(({ key, labelKo, min, max }) => (
           <label key={key} htmlFor={`${inputId}-${key}`} className="space-y-1 text-xs text-fg-2">
@@ -182,14 +266,27 @@ export function StudioBg3dArchitecturalModelingPanel({
         ))}
       </div>
       {!usesDepth ? <p id={`${inputId}-depth-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.depthUnused", "나선형 계단은 가로를 기준으로 원형 배치하므로 깊이 입력을 사용하지 않아요.")}</p> : null}
-      <label htmlFor={`${inputId}-count`} className="block space-y-1 text-xs text-fg-2">
+      {kind === "door-arch" || kind === "window-bay" ? (
+        <label className="block text-xs font-semibold text-fg-2">
+          {kind === "door-arch"
+            ? t("studio.bg3d.architecture.stones", { count: 2 * stonePairs + 1 }, "아치돌 수: {count}개")
+            : t("studio.bg3d.architecture.panes", { count: panes }, "전면 창 분할: {count}칸")}
+          <input type="range" min={kind === "door-arch" ? 3 : 1} max={kind === "door-arch" ? 16 : 8}
+            value={kind === "door-arch" ? stonePairs : panes} disabled={disabled}
+            aria-valuetext={String(kind === "door-arch" ? 2 * stonePairs + 1 : panes)}
+            onChange={(event) => (kind === "door-arch" ? setStonePairs : setPanes)(Number(event.target.value))}
+            className="block min-h-11 w-full accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
+        </label>
+      ) : null}
+      <label hidden={!usesCount} htmlFor={`${inputId}-count`} className="space-y-1 text-xs text-fg-2">
         <span>{t("studio.bg3d.architecture.count", { count }, "계단 단수 / 열주 경간 수: {count}")}</span>
         <input id={`${inputId}-count`} type="range" min="3" max="24" step="1" disabled={disabled || !usesCount}
           aria-describedby={!usesCount ? `${inputId}-count-unused` : undefined}
           aria-label={t("studio.bg3d.architecture.countLabel", "건축 컴포넌트 분할 수")} value={count}
           onChange={(event) => setCount(Number(event.target.value))} className="min-h-11 w-full accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
       </label>
-      {!usesCount ? <p id={`${inputId}-count-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.countUnused", "분할 수는 계단 단수와 열주 회랑 경간에만 사용해요. 선택한 건축 요소에는 적용하지 않아요.")}</p> : null}
+      {result ? <ArchitecturePreview parts={result.primitives} /> : null}
+      {!usesCount ? <p hidden id={`${inputId}-count-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.countUnused", "분할 수는 계단 단수와 열주 회랑 경간에만 사용해요. 선택한 건축 요소에는 적용하지 않아요.")}</p> : null}
       {validationError ? <p id={`${inputId}-error`} role="alert" className="text-xs text-danger">{validationError}</p> : null}
       {!onInsertScenePrimitives ? <p className="text-xs text-fg-2">{t("studio.bg3d.architecture.noScene", "3D 배경 편집기에서 장면을 열면 건축 요소를 배치할 수 있어요.")}</p> : null}
       <button type="button" data-testid="spatial-modeler-arch-insert-scene-btn"

@@ -164,6 +164,24 @@ describe("FeaturesOverviewPage", () => {
     ).toBe("/about/workflow");
   });
 
+  it("3D와 검수에서만 실제 예시 화면을 쓰고, 이미지 오류가 나도 선택한 단계와 링크를 유지한다", () => {
+    const { container } = renderPage();
+    const toolbar = screen.getByRole("toolbar", { name: "기획부터 출고·독자 발견까지 다섯 단계" });
+    expect(container.querySelector("[data-product-preview]")).toBeNull();
+    fireEvent.click(within(toolbar).getByRole("button", { name: "3D·소재·리서치" }));
+    expect(container.querySelector("[data-product-preview=world] img")?.getAttribute("src")).toMatch(/character-workbench-720/);
+    fireEvent.click(within(toolbar).getByRole("button", { name: "검수·연재 협업" }));
+    const review = container.querySelector("[data-product-preview=review] img");
+    expect(review?.getAttribute("src")).toMatch(/storyboard-compare/);
+    expect(screen.getByText("샘플 검수 화면: 선화·명암과 콘티를 나란히 비교")).toBeTruthy();
+    expect(review).not.toBeNull();
+    fireEvent.error(review as HTMLElement);
+    expect(container.querySelector("[data-product-preview]")).toBeNull();
+    const card = screen.getByTestId("features-workflow-stage-review");
+    expect(card.querySelector("[data-artwork-concept=true]")).not.toBeNull();
+    expect(within(card).getByRole("link", { name: "제작 과정에서 보기" }).getAttribute("href")).toBe("/about/workflow?stage=review");
+  });
+
   it("기능 지도 내려받기 구역이 PDF·DOCX·Markdown 버튼을 보여 준다", () => {
     renderPage();
     expect(

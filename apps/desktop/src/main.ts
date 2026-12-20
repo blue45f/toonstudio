@@ -9,6 +9,7 @@
  * electron-builder 설정과 환경 변수로만 다룬다.
  */
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   app,
@@ -19,7 +20,7 @@ import {
   Menu,
   shell,
 } from "electron";
-import { autoUpdater } from "electron-updater";
+import electronUpdater from "electron-updater";
 
 import {
   DESKTOP_DEFAULT_WINDOW,
@@ -36,6 +37,10 @@ import { DESKTOP_WINDOW_OPACITY_RESET_SHORTCUT, readDesktopWindowOpacity, restor
   setDesktopWindowOpacity, type DesktopWindowOpacityHost } from "./window-opacity.js";
 
 import type { DesktopUpdateStatus } from "./preload.cjs";
+
+// electron-updater is CommonJS and exposes autoUpdater as a lazy getter.
+const { autoUpdater } = electronUpdater;
+const preloadPath = fileURLToPath(new URL("./preload.cjs", import.meta.url));
 
 let mainWindow: BrowserWindow | null = null;
 const pendingDeepLinks: string[] = [];
@@ -85,7 +90,7 @@ function createWindow(): BrowserWindow {
     minHeight: DESKTOP_MIN_WINDOW.height,
     title: "툰스튜디오",
     webPreferences: {
-      preload: path.join(__dirname, "preload.cjs"),
+      preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,

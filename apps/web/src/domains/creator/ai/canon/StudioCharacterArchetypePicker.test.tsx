@@ -48,10 +48,12 @@ function pending<T>() {
   return { promise, complete };
 }
 async function openDraft() {
-  fireEvent.click(screen.getByRole("button", { name: "50종 유형에서 시작" }));
+  const launcher = screen.getByRole<HTMLButtonElement>("button", { name: "50종 유형에서 시작" });
+  fireEvent.click(launcher);
   fireEvent.change(await screen.findByRole("combobox", { name: "캐릭터 유형 선택" }), { target: { value: archetype.id } });
   fireEvent.click(screen.getByRole("button", { name: "이 유형으로 새 캐릭터 작성" }));
   await screen.findByRole("dialog", { name: "캐릭터 캐논 등록" });
+  return launcher;
 }
 function fillIdentity() {
   fireEvent.change(screen.getByLabelText("캐릭터 이름"), { target: { value: "유진" } });
@@ -129,10 +131,16 @@ describe("유형 선택부터 캐논 등록까지", () => {
 
   it("계정 전환 시 새 유형 초안을 숨기고 돌아온 계정에도 이전 콜백으로 등록하지 않는다", async () => {
     useApp.setState({ userId: "a", sessionToken: "a-token", authGeneration: 2 });
-    render(<Library />); await openDraft(); fillIdentity();
-    expect((screen.getByRole("button", { name: "50종 유형에서 시작" }) as HTMLButtonElement).disabled).toBe(true);
+    render(<Library />);
+    const launcher = await openDraft();
+    fillIdentity();
+    expect(launcher.isConnected).toBe(true);
+    expect(launcher.disabled).toBe(true);
+    expect(launcher.closest('[inert][aria-hidden="true"]')).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "50종 유형에서 시작" })).toBeNull();
     act(() => useApp.setState({ userId: "b", sessionToken: "b-token", authGeneration: 3 }));
     expect(screen.queryByRole("dialog", { name: "캐릭터 캐논 등록" })).toBeNull();
+    expect(launcher.isConnected).toBe(false);
     act(() => useApp.setState({ userId: "a", sessionToken: "a-new-token", authGeneration: 4 }));
     expect(screen.queryByDisplayValue("유진")).toBeNull();
     await openDraft();

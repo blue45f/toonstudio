@@ -12,6 +12,7 @@ use crate::realtime::ws::handshake::base64_std_encode;
 #[derive(Debug, Clone)]
 pub enum OutboundFrame {
     TextPacket(String),
+    RawBinary(Vec<u8>),
     BinaryEventWithAttachment {
         header_sio_text: String,
         binary: Vec<u8>,
@@ -36,6 +37,12 @@ impl ClientSink {
                         OutboundFrame::TextPacket(txt) => {
                             let bytes = encode_server_frame(OpCode::Text, txt.as_bytes());
                             if stream.write_all(&bytes).is_err() {
+                                return false;
+                            }
+                        }
+                        OutboundFrame::RawBinary(binary) => {
+                            let bin_ws = encode_server_frame(OpCode::Binary, binary);
+                            if stream.write_all(&bin_ws).is_err() {
                                 return false;
                             }
                         }
@@ -80,6 +87,9 @@ impl ClientSink {
         while let Some(frame) = queue.pop_front() {
             match frame {
                 OutboundFrame::TextPacket(txt) => parts.push(txt),
+                OutboundFrame::RawBinary(binary) => {
+                    parts.push(format!("b{}", base64_std_encode(&binary)));
+                }
                 OutboundFrame::BinaryEventWithAttachment {
                     header_sio_text,
                     binary,
@@ -90,5 +100,23 @@ impl ClientSink {
             }
         }
         Some(parts)
+    }
+
+    pub fn drain_raw_binary_frames(&self) -> Option<Vec<Vec<u8>>> {
+        let Self::Polling(queue_mtx) = self else {
+            return None;
+        };
+        let mut queue = queue_mtx.lock().ok()?;
+        let mut out = Vec::new();
+        let mut kept = VecDeque::new();
+        while let Some(frame) = queue.pop_front() {
+            match frame {
+                OutboundFrame::RawBinary(bin) => out.push(bin),
+                OutboundFrame::BinaryEventWithAttachment { binary, .. } => out.push(binary),
+                other => kept.push_back(other),
+            }
+        }
+        *queue = kept;
+        Some(out)
     }
 }

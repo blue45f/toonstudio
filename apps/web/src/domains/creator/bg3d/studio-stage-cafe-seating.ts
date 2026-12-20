@@ -41,6 +41,12 @@ function seatPosition({ center: [x, y, z], floorY, rotationY }: StageSeatSupport
   return { position: [x, floor, z] as const, heightMeters: y - floor, rotationYRadians: rotationY };
 }
 
+/** 인물만 교체할 때도 가구를 처음 놓을 때와 같은 접촉 범위를 쓴다. */
+export function stageCafeSeatStatus(seat: StageSeatSupport, stool: StageCafeFixture) {
+  const { position, heightMeters } = seatPosition(seat);
+  return siteStatus([stool], "linden-stool", position, heightMeters);
+}
+
 function facing(a: StageSeatSupport, b: StageSeatSupport) {
   const dx = b.center[0] - a.center[0], dz = b.center[2] - a.center[2];
   return dx * Math.sin(a.rotationY) + dz * Math.cos(a.rotationY) >= Math.hypot(dx, dz) * 0.7;

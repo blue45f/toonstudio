@@ -27,6 +27,10 @@ import {
   type StudioCroquisCapsulePenProgramId,
 } from "./croquis-capsule-pen";
 import {
+  createIncrementalPerfectEngineWalker,
+  createIncrementalOutlineRenderCache,
+} from "./outline-stroke-perfect-incremental";
+import {
   buildStudioPerfectFreehandOutline,
   resolveStudioPerfectFreehandProfile,
   studioPerfectFreehandOutlineToPathData,
@@ -1091,6 +1095,10 @@ const CROQUIS_MAX_STROKE_RADIUS = 4_096;
  * 휘발 재구축한다. 각 단계가 배치와 같은 헬퍼를 같은 순서로 호출하므로 값이 완전히 일치한다.
  */
 export function createStudioIncrementalPerfectFreehandRenderPlanner(): StudioIncrementalPerfectFreehandRenderPlanner {
+  const perfectWalker = createIncrementalPerfectEngineWalker(
+    planStudioPerfectFreehandRender,
+    STUDIO_CROQUIS_CAPSULE_OUTLINE_STROKE_ENGINE,
+  );
   let cachedContractValue: unknown = Symbol("unresolved");
   let cachedResolution: StudioOutlineStrokeContractResolution | null = null;
   let configRenderStrokeWidth = 0;
@@ -1196,8 +1204,13 @@ export function createStudioIncrementalPerfectFreehandRenderPlanner(): StudioInc
       }
       const contract = contractResolution.contract;
       if (contract.engine !== STUDIO_CROQUIS_CAPSULE_OUTLINE_STROKE_ENGINE) {
-        // perfect-freehand 엔진(글로벌 테이퍼)은 증분 대상이 아니다 — 배치로 위임.
-        return planStudioPerfectFreehandRender(input);
+        const selectedDiameterPf = Math.min(8_192, Math.max(0.01, typeof input.strokeWidth === "number" && Number.isFinite(input.strokeWidth) && input.strokeWidth > 0 ? input.strokeWidth : 0));
+        if (selectedDiameterPf <= 0) {
+          perfectWalker.reset();
+          return planStudioPerfectFreehandRender(input);
+        }
+        const renderWidthPf = Math.min(8_192, Math.max(0.01, selectedDiameterPf * contract.profile.diameterScale));
+        return perfectWalker.plan(contract, input, renderWidthPf);
       }
       if (!Array.isArray(input.points) || input.points.length % 2 !== 0) {
         return { kind: "invalid-input", reason: "invalid-points" };
@@ -1520,36 +1533,7 @@ export function createStudioIncrementalPerfectFreehandRenderPlanner(): StudioInc
   };
 }
 
-const INCREMENTAL_OUTLINE_PLANNER_CACHE = new Map<
-  string,
-  StudioIncrementalPerfectFreehandRenderPlanner
->();
-/** 활성 초안은 하나지만 draft/commit 리렌더가 겹치는 짧은 창을 위해 소수의 최근 획을 유지한다. */
-const INCREMENTAL_OUTLINE_PLANNER_LIMIT = 8;
-
-/**
- * 획 키(요소 id)로 보관된 증분 아웃라인 플랜. `StudioDrawNode` 활성 초안의
- * `planStudioPerfectFreehandRender` 자리 교체용 — 크로키 캡슐 엔진은 증분으로, 그 외 엔진은
- * 내부에서 배치로 위임한다. 반환 플랜의 `outline`은 내부 보관 배열이므로 수정하면 안 된다.
- */
-export function planStudioPerfectFreehandRenderIncremental(
-  strokeKey: string,
-  input: StudioPerfectFreehandRenderPlanInput,
-): StudioPerfectFreehandRenderPlan {
-  let planner = INCREMENTAL_OUTLINE_PLANNER_CACHE.get(strokeKey);
-  if (planner) {
-    // LRU 갱신: 재삽입으로 삽입 순서를 최근 사용 순서로 유지한다.
-    INCREMENTAL_OUTLINE_PLANNER_CACHE.delete(strokeKey);
-  } else {
-    planner = createStudioIncrementalPerfectFreehandRenderPlanner();
-  }
-  INCREMENTAL_OUTLINE_PLANNER_CACHE.set(strokeKey, planner);
-  while (
-    INCREMENTAL_OUTLINE_PLANNER_CACHE.size > INCREMENTAL_OUTLINE_PLANNER_LIMIT
-  ) {
-    const oldest = INCREMENTAL_OUTLINE_PLANNER_CACHE.keys().next().value;
-    if (oldest === undefined) break;
-    INCREMENTAL_OUTLINE_PLANNER_CACHE.delete(oldest);
-  }
-  return planner.plan(input);
-}
+const runCachedIncrementalOutlinePlan = createIncrementalOutlineRenderCache(
+  createStudioIncrementalPerfectFreehandRenderPlanner,
+);
+export const planStudioPerfectFreehandRenderIncremental = runCachedIncrementalOutlinePlan;

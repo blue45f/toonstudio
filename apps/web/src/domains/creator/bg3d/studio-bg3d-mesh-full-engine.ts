@@ -9,6 +9,7 @@
 
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
+import { buildGlazedBay, buildStonePortal } from "./studio-bg3d-architectural-openings";
 import { calibrateSketchUpArchitecturalPrimitivesPbr } from "./studio-bg3d-mesh-pbr";
 import { buildSketchUpUrbanArchitecturalPrimitives } from "./studio-bg3d-mesh-urban-components";
 
@@ -119,6 +120,8 @@ export interface SketchUpArchitecturalComponentParams {
   readonly heightMeters: number;
   readonly depthMeters: number;
   readonly stepOrBayCount: number;
+  readonly archStonePairs?: number;
+  readonly frontPanes?: number;
 }
 
 export interface SketchUpArchitecturalComponentBuildResult {
@@ -645,17 +648,19 @@ export function buildSketchUpArchitecturalComponentPrimitives(
     }
     case "staircase-l-landing": {
       labelKo = "L자형 참(Landing) 계단";
-      const half = Math.max(2, Math.floor(count / 2));
-      const riserH = h / (half * 2);
-      const treadD = (d * 0.5) / half;
+      const half = Math.floor(count / 2);
+      const riserH = h / count;
+      const treadD = d / count;
+      // 첫 디딤판 중심을 유지한다. 참 윗면과 첫 구간 마지막 디딤판의 윗면은 같은 높이다.
+      const landingZ = (half - 0.5) * treadD + w * 0.5;
       for (let i = 0; i < half; i++) {
         primitives.push(
           makePrim(
             `skp-arch-lstair-low-${i}`,
             `LStair_Lower_${i + 1}`,
             "box",
-            [0, round3((i + 0.5) * riserH), round3(i * treadD)],
-            [round3(w), round3(riserH), round3(treadD)],
+            [0, (i + 0.5) * riserH, i * treadD],
+            [w, riserH, treadD],
             "#d6ccc2",
             "Arch_Staircase",
           ),
@@ -666,20 +671,20 @@ export function buildSketchUpArchitecturalComponentPrimitives(
           "skp-arch-lstair-landing",
           "LStair_Landing",
           "box",
-          [0, round3(half * riserH), round3(half * treadD + w * 0.5)],
-          [round3(w), round3(riserH), round3(w)],
+          [0, (half - 0.5) * riserH, landingZ],
+          [w, riserH, w],
           "#b8a99a",
           "Arch_Staircase",
         ),
       );
-      for (let i = 0; i < half; i++) {
+      for (let i = 0; i < count - half; i++) {
         primitives.push(
           makePrim(
             `skp-arch-lstair-high-${i}`,
             `LStair_Upper_${i + 1}`,
             "box",
-            [round3((i + 1) * treadD + w * 0.5), round3((half + i + 0.5) * riserH), round3(half * treadD + w * 0.5)],
-            [round3(treadD), round3(riserH), round3(w)],
+            [(i + 0.5) * treadD + w * 0.5, (half + i + 0.5) * riserH, landingZ],
+            [treadD, riserH, w],
             "#d6ccc2",
             "Arch_Staircase",
           ),
@@ -744,11 +749,11 @@ export function buildSketchUpArchitecturalComponentPrimitives(
     case "window-bay":
     case "door-arch": {
       labelKo = params.kind === "window-bay" ? "돌출 베이 윈도우 (Bay Window)" : "아치형 정문 (Arched Door)";
-      primitives.push(
-        makePrim("skp-arch-frame-left", "Frame_Pillar_L", "box", [round3(-w * 0.45), round3(h * 0.5), 0], [0.22, round3(h), round3(d)], "#adb5bd", "Arch_Opening"),
-        makePrim("skp-arch-frame-right", "Frame_Pillar_R", "box", [round3(w * 0.45), round3(h * 0.5), 0], [0.22, round3(h), round3(d)], "#adb5bd", "Arch_Opening"),
-        makePrim("skp-arch-frame-top", "Frame_Crown", params.kind === "door-arch" ? "hemisphere" : "box", [0, round3(h), 0], [round3(w), round3(w * 0.45), round3(d)], "#ced4da", "Arch_Opening"),
-      );
+      const pairs = params.archStonePairs ?? 8;
+      const panes = params.frontPanes ?? 3;
+      primitives.push(...(params.kind === "door-arch"
+        ? buildStonePortal(w, h, d, Number.isFinite(pairs) ? clamp(Math.round(pairs), 3, 16) : 8)
+        : buildGlazedBay(w, h, d, Number.isFinite(panes) ? clamp(Math.round(panes), 1, 8) : 3)));
       break;
     }
     case "street-colonnade": {

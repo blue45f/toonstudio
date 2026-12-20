@@ -104,6 +104,7 @@ test("출처 확인은 항상 실행하고 Rust 설치·회귀는 관련 변경�
   assert.doesNotMatch(command("Vello 변경 범위 확인"), /git fetch|curl|gh api/u);
   const patterns = sparsePatterns(job("vello"));
   for (const path of [
+    "/.gitattributes", "/.github/workflows/desktop-installer.yml",
     "/.cargo/", "/Cargo.toml", "/Cargo.lock", "/rust-toolchain", "/rust-toolchain.toml",
     "/crates/studio-engine-vello/", "/tests/corpus/text/",
     "/crates/vendor/wgpu-toon/", "/crates/vendor/vello-hybrid/", "/crates/vendor/velato/", "/crates/vendor/vello-svg/",

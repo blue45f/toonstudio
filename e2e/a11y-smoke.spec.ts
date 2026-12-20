@@ -169,85 +169,91 @@ for (const route of DESKTOP_A11Y_ROUTES) {
   });
 }
 
-test("작업 내비게이션과 소재 검색은 세 폭에서 겹치지 않고 포인터·키보드로 열린다", async ({ page }) => {
+test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포인터·키보드로 열린다", async ({ page }) => {
+  // 작업공간 머리는 한 줄이다(검색 · 더보기 · 계정). 예전 둘째 줄(역할 여정 바)은 없고, 소재 검색·공간 지도는 더보기 안에 있다.
+  await page.goto("/production", { waitUntil: "domcontentloaded" });
+  const topbar = page.locator('[data-slot="workspace-topbar"]');
+  await expect(topbar).toBeVisible();
+  await expect(page.locator('[data-role-journey-bar="true"]')).toHaveCount(0);
+  await page.evaluate(async () => { await document.fonts.ready; });
+
+  const dialog = page.getByTestId("global-asset-search-dialog");
+  const moreTrigger = topbar.locator("button.workspace-more-trigger");
+  const searchTrigger = topbar.locator("button.workspace-search-trigger");
+  const moreItems = page.locator(".more-menu__item");
+
   for (const viewport of [{ width: 1280, height: 720 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
+    const at = `${viewport.width}px`;
     await page.setViewportSize(viewport);
-    await page.goto("/production", { waitUntil: "domcontentloaded" });
-    await expect(page.locator('[data-route-ready="production-home"]')).toBeVisible();
-    await page.evaluate(async () => { await document.fonts.ready; });
+    await expect(moreTrigger).toBeVisible();
+    await expect(moreTrigger).toHaveAccessibleName("더보기");
+    // 검색 단추는 768px 이상에서만 머리에 있고, 그보다 좁으면 더보기 안의 "검색" 항목이 된다.
+    await expect(searchTrigger).toHaveCount(viewport.width >= 768 ? 1 : 0);
 
-    const nav = page.getByRole("navigation", { name: "주 메뉴", exact: true });
-    const entries = nav.locator("[data-navigation-entry]");
-    await expect(entries).toHaveCount(5);
-    const current = nav.locator('a[aria-current="page"]');
-    await expect(current).toHaveAttribute("href", "/production");
-    await expect(current).toHaveAccessibleName(/연재/u);
-    await expect(entries.locator("svg").first()).toBeVisible();
-    const last = entries.last();
-    await expect(last).toBeInViewport();
-
-    const launcher = page.locator('[data-slot="workspace-topbar"]').getByRole("button", { name: "더보기", exact: true });
-    await expect(launcher).toBeVisible();
-    const geometry = await launcher.evaluate((button) => {
-      const nav = document.querySelector('[data-slot="workspace-nav"]');
-      if (!nav) throw new Error("주 메뉴를 찾을 수 없어요.");
-      const box = button.getBoundingClientRect();
-      const overlaps = Array.from(nav.querySelectorAll("[data-navigation-entry]")).filter((entry) => {
-        const other = entry.getBoundingClientRect();
-        return Math.min(box.right, other.right) > Math.max(box.left, other.left)
-          && Math.min(box.bottom, other.bottom) > Math.max(box.top, other.top);
-      });
-      const hitTargets = [8, box.width / 2, box.width - 8].flatMap((x) =>
-        [8, box.height / 2, box.height - 8].map((y) => {
-          const top = document.elementFromPoint(box.left + x, box.top + y);
-          return top !== null && button.contains(top);
-        }));
-      const lastEntry = nav.querySelector("[data-navigation-entry]:last-child");
-      const lastBounds = lastEntry?.getBoundingClientRect();
-      const lastHit = lastBounds ? document.elementFromPoint(
-        lastBounds.left + lastBounds.width / 2,
-        lastBounds.top + lastBounds.height / 2,
-      ) : null;
-      return {
-        width: box.width, height: box.height, overlapCount: overlaps.length, hitTargets,
-        lastReachable: Boolean(lastEntry && lastHit && lastEntry.contains(lastHit)),
+    const geometry = await topbar.evaluate((bar) => {
+      const visible = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none";
       };
+      const controls = Array.from(bar.querySelectorAll<HTMLElement>("button.workspace-more-trigger, button.workspace-search-trigger")).filter(visible);
+      const boxes = controls.map((control) => control.getBoundingClientRect());
+      const overlaps: string[] = [];
+      boxes.forEach((box, index) => boxes.slice(index + 1).forEach((other, offset) => {
+        if (Math.min(box.right, other.right) > Math.max(box.left, other.left) && Math.min(box.bottom, other.bottom) > Math.max(box.top, other.top)) {
+          overlaps.push(`${controls[index]?.className} × ${controls[index + 1 + offset]?.className}`);
+        }
+      }));
+      const targets = controls.map((control, index) => {
+        const box = boxes[index]!;
+        const hits = [8, box.width / 2, box.width - 8].flatMap((x) => [8, box.height / 2, box.height - 8].map((y) => {
+          const top = document.elementFromPoint(box.left + x, box.top + y);
+          return top !== null && control.contains(top);
+        }));
+        return { name: control.className, width: box.width, height: box.height, inViewport: box.left >= 0 && box.right <= window.innerWidth, hits };
+      });
+      return { overflow: bar.scrollWidth - bar.clientWidth, overlaps, targets };
     });
-    expect(geometry.width).toBeGreaterThanOrEqual(44);
-    expect(geometry.height).toBeGreaterThanOrEqual(44);
-    expect(geometry.overlapCount, `${viewport.width}px에서 주 메뉴가 더보기 버튼을 가리지 않아야 한다`).toBe(0);
-    expect(geometry.hitTargets).toEqual(Array(9).fill(true));
-    expect(geometry.lastReachable, `${viewport.width}px에서 마지막 바로가기를 누를 수 있어야 한다`).toBe(true);
-
-    const narrow = viewport.width === 390;
-    const menu = narrow ? page.getByRole("dialog", { name: "더보기", exact: true }) : page.getByRole("menu");
-    const asset = menu.getByRole(narrow ? "button" : "menuitem", { name: "소재 검색", exact: true });
-    const dialog = page.getByRole("dialog", { name: /통합 소재 검색/u });
-    const search = dialog.getByRole("combobox");
-    await launcher.click();
-    await expect(asset).toBeVisible();
-    const target = await asset.boundingBox();
-    expect(target?.width ?? 0).toBeGreaterThanOrEqual(44);
-    expect(target?.height ?? 0).toBeGreaterThanOrEqual(44);
-    await asset.click();
-    await expect(search).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
-
-    await launcher.focus();
-    await page.keyboard.press("Enter");
-    await expect(asset).toBeVisible();
-    if (narrow) {
-      await menu.getByRole("button", { name: "검색", exact: true }).focus();
-      await page.keyboard.press("Tab");
-    } else {
-      await page.keyboard.press("Home");
+    expect(geometry.overflow, `${at}에서 작업공간 머리가 가로로 넘치면 안 된다`).toBeLessThanOrEqual(1);
+    expect(geometry.targets, `${at} 머리 조작`).toHaveLength(viewport.width >= 768 ? 2 : 1);
+    for (const target of geometry.targets) {
+      expect(target.width, `${at} ${target.name} 너비`).toBeGreaterThanOrEqual(44);
+      expect(target.height, `${at} ${target.name} 높이`).toBeGreaterThanOrEqual(44);
+      expect(target.inViewport, `${at} ${target.name}이 화면 안에 있어야 한다`).toBe(true);
+      expect(target.hits, `${at} ${target.name}의 눌리는 자리`).toEqual(Array(9).fill(true));
     }
-    await expect(asset).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(search).toBeFocused();
+    expect(geometry.overlaps, `${at}에서 머리 조작끼리 겹치면 안 된다`).toEqual([]);
+
+    // 포인터: 더보기 → 소재 검색
+    await moreTrigger.click();
+    await expect(moreTrigger).toHaveAttribute("aria-expanded", "true");
+    const assetItem = moreItems.filter({ hasText: "소재 검색" });
+    await expect(assetItem).toBeVisible();
+    await assetItem.click();
+    await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
+    await expect(moreItems).toHaveCount(0);
+
+    // 키보드: 더보기에서 Enter → 소재 검색 항목에서 Enter
+    await moreTrigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(assetItem).toBeVisible();
+    await assetItem.focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(moreItems).toHaveCount(0);
+
+    // 단축키: 어디서든 Ctrl+Shift+K (macOS 는 ⌘⇧K)
+    await page.locator("body").click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press("Control+Shift+K");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(moreItems).toHaveCount(0);
+    await expect(page.locator('[role="dialog"]:visible, [role="menu"]:visible')).toHaveCount(0);
   }
 });
 
