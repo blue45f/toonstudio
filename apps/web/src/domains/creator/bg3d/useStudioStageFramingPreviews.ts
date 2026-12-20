@@ -15,6 +15,7 @@ interface PendingFrame {
   readonly copy: StudioStageFrameCopy;
   readonly session: Input["sessionRef"]["current"];
   readonly sessionKey: string;
+  readonly document: Input["document"];
   readonly revision: number;
   readonly hasFrame: () => boolean;
   readonly cancel: () => void;
@@ -35,6 +36,10 @@ export function stageFramingPreviewKey(shot: StudioBg3dShot, pageAspect?: number
   return JSON.stringify([shot.id, shot.camera, previewAspect(shot, pageAspect), shot.dialogue?.actorKeys]);
 }
 
+function supportsFrameCopy(backend: string) {
+  return backend === "three-webgl" || backend === "three-webgpu";
+}
+
 /** 주 뷰가 그린 버퍼 한 장만 복사한다. 정밀 편집의 수동 재촬영과 캐시 소유권을 공유하지 않는다. */
 export function useStudioStageFramingPreviews(input: Input) {
   const [cache] = useState(() => new StudioBg3dShotThumbnailCache());
@@ -43,7 +48,12 @@ export function useStudioStageFramingPreviews(input: Input) {
   const session = input.sessionRef.current;
   const pageAspect = input.document.output.exportAspectRatio;
   const enabled = input.open && !input.busy && !input.immersive && !input.quadView;
-  const ready = enabled && pending !== null && pending.revision === input.revision && pending.session === session && pending.sessionKey === input.sessionKey;
+  // 카메라를 바꾸면 정본 ref가 React 화면보다 먼저 갱신된다. 화면이 따라올 때 같은 요청의 기한을 다시 시작하지 않는다.
+  const live = input.sceneRef.current;
+  const synced = input.revision === live.revision && input.document === live.document;
+  const ownsRequest = enabled && pending !== null && pending.session === session && pending.sessionKey === input.sessionKey
+    && pending.revision === live.revision && pending.document === live.document && (synced || input.revision < live.revision);
+  const ready = ownsRequest && synced;
   useLayoutEffect(() => () => cache.clear(), [cache, input.open, input.sessionKey, session]);
   useLayoutEffect(() => {
     // 여러 컷을 촬영하는 동안 임시로 적용하는 비율로 작업 중인 사진을 지우지 않는다.
@@ -59,22 +69,22 @@ export function useStudioStageFramingPreviews(input: Input) {
     };
     const onVisibility = () => { if (document.hidden) stop(); };
     const timer = setTimeout(() => {
-      if (!ready || !pending.hasFrame()) stop();
-    }, ready && !document.hidden ? FRAME_WAIT_MS : 0);
+      if (!ownsRequest || !pending.hasFrame()) stop();
+    }, ownsRequest && !document.hidden ? FRAME_WAIT_MS : 0);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       clearTimeout(timer);
       pending.cancel();
     };
-  }, [pending, ready, session, input.sessionKey]);
+  }, [pending, ownsRequest, session, input.sessionKey]);
 
   const request = (id: string) => {
     const { document: scene, revision } = input.sceneRef.current;
     const shot = scene.shots?.find(item => item.id === id);
     if (!enabled || document.hidden || !session || !input.isSessionCurrent(session) || input.captureInFlightRef.current || !shot?.camera) return;
     const backend = input.captureRef.current.adapter?.backend;
-    if (backend && backend !== "three-webgl") return;
+    if (backend && !supportsFrameCopy(backend)) return;
     // 비율 변경 후 구도를 다시 열 때도 전환 전의 카메라로 사진을 남기지 않는다.
     if (!sameStudioBg3dNavigationView({ ...scene.camera, ...shot.camera }, scene.camera)) return;
     const aspectRatio = previewAspect(shot, scene.output.exportAspectRatio);
@@ -85,7 +95,7 @@ export function useStudioStageFramingPreviews(input: Input) {
     const current = () => active && !document.hidden && input.sessionRef.current === session && input.isSessionCurrent(session)
       && input.sceneRef.current.revision === revision && input.sceneRef.current.document === scene && !input.captureInFlightRef.current;
     const frame: PendingFrame = {
-      revision, session, sessionKey: input.sessionKey,
+      document: scene, revision, session, sessionKey: input.sessionKey,
       hasFrame: () => copied,
       cancel() { active = false; clearTimeout(encodeTimer); cache.discard(token); },
       copy(source, renderedCamera) {
@@ -99,7 +109,7 @@ export function useStudioStageFramingPreviews(input: Input) {
           if (!current() || !source.width || !source.height) return finish();
           // 투영을 바꾸면 카메라와 뷰포트가 교체된다. 저장한 시점을 그린 프레임에서만 소유자를 확정한다.
           const viewport = input.viewportRef.current, { camera, adapter } = input.captureRef.current;
-          if (adapter && adapter.backend !== "three-webgl") return finish();
+          if (adapter && !supportsFrameCopy(adapter.backend)) return finish();
           if (input.pendingCameraRef.current || !viewport || !adapter || camera !== renderedCamera) return "retry";
           const view = viewport.readView();
           // 평행 카메라는 화각을 쓰지 않아 뷰포트가 저장된 렌즈 대신 고정값을 돌려준다.

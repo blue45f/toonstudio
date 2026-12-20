@@ -5,6 +5,8 @@ import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { Scene } from "three";
 
+import { canCopyStudioBg3dFrame } from "./studio-bg3d-frame-backpressure";
+
 import {
   clearStudioBg3dView,
   createStudioBg3dElementRectCache,
@@ -85,9 +87,10 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
     if (placement.isOffscreen) return;
     // 자식이 있으면 포털 장면(state.scene)을, 없으면 기본 장면을 그린다.
     drawStudioBg3dView(renderer, state.camera, children ? state.scene : scene, placement);
-    // WebGL이 버퍼를 비우기 전에 해당 뷰가 실제로 그려진 프레임을 복사한다.
+    // 화면 버퍼가 비워지기 전에 실제로 그린 프레임만 복사한다. WebGPU 대기열이 차면 완료 후 다시 그린다.
     // 전환 직후 몇 프레임만 직접 깨운다. 이후에는 실제 장면 갱신을 기다려 demand 루프가 계속 돌지 않게 한다.
-    if (copyFrame?.(state.gl.domElement, state.camera) === "retry" && retries.current < 3) {
+    if (copyFrame && canCopyStudioBg3dFrame(state.gl)
+      && copyFrame(state.gl.domElement, state.camera) === "retry" && retries.current < 3) {
       retries.current += 1;
       state.invalidate();
     }
