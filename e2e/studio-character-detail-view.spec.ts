@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE } from "./helpers/studio-stage-journey";
+import { readStageSnapshot } from "./helpers/studio-linked-stage";
+import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   const mobile = width === 375;
@@ -140,6 +141,33 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await adjust();
         await expect(keep).toHaveAttribute("aria-checked", "true");
         await expect(side).toHaveAttribute("aria-pressed", "true");
+        await test.step("조형한 얼굴과 염색, 꽃핀을 그대로 배경에 놓고 원고에 넣는다", async () => {
+          await expect(place).toBeEnabled({ timeout: PREPARE });
+          await activate(place);
+          await expect(editor).toBeHidden({ timeout: PREPARE });
+          const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+          const assistant = await waitForStageAssistant(dialog, activate);
+          await activate(assistant.getByTestId("webtoon-stage-add-last-bus"));
+          await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          const next = assistant.locator(".scene-assistant__primary");
+          for (const step of ["frame", "finish"]) {
+            await expect(next).toBeEnabled({ timeout: PREPARE });
+            await activate(next);
+            await expect(assistant).toHaveAttribute("data-step", step);
+          }
+          await expect(next).toBeEnabled({ timeout: PREPARE });
+          await page.screenshot({ path: info.outputPath("styled-actor.png") });
+          await activate(next);
+          await waitForStageInsertion(dialog, assistant, info);
+          const { snapshot } = await readStageSnapshot(page, info, "styled-actor");
+          expect(snapshot.character).toMatchObject({
+            appearance: { avatarForge: {
+              semanticFaceMorphs: { eyeSize: expect.any(Number) },
+              hair: { baseColor: "#9d174d", frontPart: "front-see-through" },
+            } },
+            props: { items: expect.arrayContaining([expect.objectContaining({ propId: "petalHairClip" })]) },
+          });
+        });
         assertClean();
       } finally {
         await info.attach("face-hair-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
