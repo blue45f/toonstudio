@@ -5,8 +5,9 @@
  */
 import { Compass, Download } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { StoryThreeDBlockingState } from "./story-beat-types";
+import type { PlotrLightingMoodId, StoryThreeDBlockingState } from "./story-beat-types";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import { solveThreeDStageLightingRig } from "./story-three-d-lighting-rig";
 import { projectThreeDBlockingViewfinder } from "./story-three-d-perspective-camera";
 import { auditThreeDViewfinderOptics } from "./story-three-d-shot-composer";
 import {
@@ -17,6 +18,7 @@ import {
 
 export interface StoryThreeDViewfinderSvgProps {
   readonly state: StoryThreeDBlockingState;
+  readonly lightingMood?: PlotrLightingMoodId;
 }
 
 const AXIS_RULER_STROKE: Readonly<Record<PerspectiveAxisId, string>> = Object.freeze({
@@ -28,13 +30,17 @@ const AXIS_RULER_STROKE: Readonly<Record<PerspectiveAxisId, string>> = Object.fr
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-export function StoryThreeDViewfinderSvg({ state }: StoryThreeDViewfinderSvgProps) {
+export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: StoryThreeDViewfinderSvgProps) {
   const [showPerspectiveRuler, setShowPerspectiveRuler] = useState(true);
   const projected = useMemo(() => projectThreeDBlockingViewfinder(state, 240, 160), [state]);
   const optics = useMemo(() => auditThreeDViewfinderOptics(state, 2.4), [state]);
   const perspective = useMemo(
     () => solveThreeDVanishingPerspective(state, 240, 160),
     [state],
+  );
+  const lightingRig = useMemo(
+    () => solveThreeDStageLightingRig(state, lightingMood, 240, 160),
+    [state, lightingMood],
   );
   const { viewWidth: w, viewHeight: h } = projected;
 
@@ -63,7 +69,10 @@ export function StoryThreeDViewfinderSvg({ state }: StoryThreeDViewfinderSvgProp
         className={`text-xs tabular-nums ${optics.isOccludedWarning ? "font-semibold text-warn" : "text-fg-2"}`}
       >
         화각 {projected.fovHorizontalDeg}° · 삼분할 {optics.thirdsAlignmentScore}점 · 보케{" "}
-        {optics.backgroundBokehRadiusPx}px
+        {optics.backgroundBokehRadiusPx}px ·{" "}
+        <span data-testid="story-3d-lighting-setup-badge" className="font-semibold text-fg">
+          {lightingRig.patternLabelKo}
+        </span>
         {optics.isOccludedWarning ? " · 가림 주의" : ""}
       </div>
       <svg
@@ -132,6 +141,22 @@ export function StoryThreeDViewfinderSvg({ state }: StoryThreeDViewfinderSvgProp
             opacity={ln.ghosted ? 0.45 : ln.kind === "grid" ? 0.5 : 0.85}
           />
         ))}
+
+        <g data-testid="story-3d-ground-cast-shadows" opacity={0.28}>
+          {lightingRig.shadows.map((sh) => (
+            <line
+              key={`shadow-${sh.actorId}`}
+              data-testid={`viewfinder-cast-shadow-${sh.actorId}`}
+              x1={sh.footX}
+              y1={sh.footY}
+              x2={sh.tipX}
+              y2={sh.tipY}
+              stroke="var(--color-fg)"
+              strokeWidth={sh.spreadPx}
+              strokeLinecap="round"
+            />
+          ))}
+        </g>
 
         {projected.actorsBackToFront.map((actor) => {
           const fill = actor.id === "actor-a" ? "oklch(0.50 0.17 340)" : "oklch(0.48 0.16 250)";

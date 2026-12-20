@@ -20,7 +20,9 @@ import {
   equalizeEpisodeScrollTempo,
 } from "./story-scroll-tempo-equalizer";
 import { StoryContinuityAuditCard } from "./StoryContinuityAuditCard";
+import { StoryDialogueNetworkCard } from "./StoryDialogueNetworkCard";
 import { StoryProductionScheduleCard } from "./StoryProductionScheduleCard";
+import { StoryRetentionPaywallCard } from "./StoryRetentionPaywallCard";
 import { ArtStyleVisualCards } from "./StoryVisualControlCards";
 
 export interface PlotrTensionAndStylePanelProps {
@@ -293,6 +295,16 @@ export function PlotrTensionAndStylePanel({
               </button>
             </div>
           </div>
+
+          <StoryRetentionPaywallCard
+            document={document}
+            onUpdateDocument={onUpdateDocument}
+          />
+
+          <StoryDialogueNetworkCard
+            document={document}
+            onUpdateDocument={onUpdateDocument}
+          />
 
           <StoryContinuityAuditCard
             document={document}

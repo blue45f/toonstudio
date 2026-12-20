@@ -8,6 +8,8 @@
  */
 import type { PlotrDocumentState } from "./story-beat-types";
 import { buildAnansiComicInfoXml } from "./story-anansi-comicinfo-xml";
+import { buildEpisodeOklab3dCubeLut } from "./story-anisotropic-kuwahara-and-lut";
+import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
 import { buildMovieRhubarbLipSyncJson } from "./story-korean-formant-lipsync";
 import {
@@ -318,6 +320,14 @@ export function buildEpisodeSubmissionMasterZip(
     {
       path: "nle/episode-lipsync-cues.json",
       bytes: encoder.encode(buildMovieRhubarbLipSyncJson(doc.title, timeline, doc)),
+    },
+    {
+      path: "nle/episode-look-17x17x17.cube",
+      bytes: encoder.encode(buildEpisodeOklab3dCubeLut(doc)),
+    },
+    {
+      path: "script/episode-screenplay.fountain",
+      bytes: encoder.encode(buildEpisodeFountainScreenplay(doc.title, doc.cuts, doc.scenes)),
     },
     {
       path: "ebook/ComicInfo.xml",

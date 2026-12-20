@@ -1,11 +1,15 @@
 /**
- * 선택 컷의 4레이어 PSD & 구심 베지어 벡터 펜선(.svg) 내보내기 ·
+ * 선택 컷의 4레이어 PSD · 구심 베지어 벡터 펜선(.svg) · 17×17×17 3D 컬러 LUT(.cube) 내보내기 ·
  * 실픽셀 NPR 효과선 · 45° 만화 스크린톤 & 2.5D 역광 림라이트 ·
- * 구조 텐서 FDoG 결맞음 펜선화 추출 · Trapped-Ball 선화 틈새 봉합 플래팅 ·
- * 한글 SFX 조형 스탬프 · Reinhard-OKLab 장면 톤 정합 조작.
+ * 구조 텐서 FDoG 결맞음 펜선화 추출 · 이방성 쿠와하라 수채/회화 필터 ·
+ * Trapped-Ball 선화 틈새 봉합 플래팅 · 한글 SFX 조형 스탬프 · Reinhard-OKLab 장면 톤 정합 조작.
  */
-import { FileCode2, Grid, Layers, Palette, PenTool, SlidersHorizontal, Volume2 } from "lucide-react";
+import { Brush, FileCode2, Grid, Layers, Palette, PenTool, SlidersHorizontal, Volume2 } from "lucide-react";
 import { useState } from "react";
+import {
+  bakeCutAnisotropicKuwaharaOnDevice,
+  buildEpisodeOklab3dCubeLut,
+} from "./story-anisotropic-kuwahara-and-lut";
 import {
   PLOTR_EFFECT_LINE_LABELS,
   type PlotrCutCard,
@@ -67,44 +71,36 @@ export function StoryCutPsdExportButton({
   const handleExportVectorInkSvg = () => {
     if (disabled) return;
     const vec = vectorizeCutCoherentInkToSvg(document, cut);
-    if (
-      triggerStoryTextDownload(
-        `${safeName}-vector-ink.svg`,
-        vec.svgMarkup,
-        "image/svg+xml;charset=utf-8",
-      )
-    ) {
-      setStatusKo(
-        `${cut.sceneTitle}의 펜선을 구심 베지어 경로 ${vec.pathCount}개(제어점 ${vec.controlPointCount}개) 벡터 SVG(.svg)로 내보냈어요.`,
-      );
+    if (triggerStoryTextDownload(`${safeName}-vector-ink.svg`, vec.svgMarkup, "image/svg+xml;charset=utf-8")) {
+      setStatusKo(`${cut.sceneTitle}의 펜선을 구심 베지어 경로 ${vec.pathCount}개(제어점 ${vec.controlPointCount}개) 벡터 SVG(.svg)로 내보냈어요.`);
       return;
     }
     setStatusKo("벡터 펜선(.svg)을 내려받지 못했어요.");
   };
 
+  const handleExportCubeLut = () => {
+    if (disabled) return;
+    const cube = buildEpisodeOklab3dCubeLut(document, cut);
+    if (triggerStoryTextDownload(`${safeName}-look-17x17x17.cube`, cube, "text/plain;charset=utf-8")) {
+      setStatusKo(`${cut.sceneTitle}의 조명·화풍 색감을 17×17×17 3D 컬러 LUT(.cube)로 내보냈어요.`);
+      return;
+    }
+    setStatusKo("3D 컬러 LUT(.cube)를 내려받지 못했어요.");
+  };
+
   return (
     <>
-      <button
-        type="button"
-        data-testid={`story-cut-export-psd-btn-${cut.id}`}
-        disabled={disabled}
-        onClick={() => {
-          void handleExportPsd();
-        }}
-        className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-      >
+      <button type="button" data-testid={`story-cut-export-psd-btn-${cut.id}`} disabled={disabled} onClick={() => { void handleExportPsd(); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
         <Layers className="size-3.5 text-accent" aria-hidden="true" />
         <span>PSD 4레이어 내보내기</span>
       </button>
-      <button
-        type="button"
-        data-testid={`story-cut-export-vector-ink-btn-${cut.id}`}
-        disabled={disabled}
-        onClick={handleExportVectorInkSvg}
-        className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-      >
+      <button type="button" data-testid={`story-cut-export-vector-ink-btn-${cut.id}`} disabled={disabled} onClick={handleExportVectorInkSvg} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
         <FileCode2 className="size-3.5 text-accent" aria-hidden="true" />
         <span>벡터 펜선(.svg)</span>
+      </button>
+      <button type="button" data-testid={`story-cut-export-cube-lut-btn-${cut.id}`} disabled={disabled} onClick={handleExportCubeLut} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+        <Palette className="size-3.5 text-accent" aria-hidden="true" />
+        <span>3D 컬러 LUT(.cube)</span>
       </button>
       {statusKo ? <p role="status" className="basis-full text-fg-2">{statusKo}</p> : null}
     </>
@@ -206,6 +202,23 @@ export function StoryCutNprBakeControls({
         >
           <PenTool className="size-3.5 text-accent" aria-hidden="true" />
           <span>결맞음 펜선화 추출</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid={`story-cut-bake-kuwahara-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) =>
+                bakeCutAnisotropicKuwaharaOnDevice(prev, cut.id, sourceBuffer),
+              `${cut.sceneTitle}의 먹선을 보존한 채 배경·채색 면을 이방성 쿠와하라 수채·회화 터치로 정제했어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Brush className="size-3.5 text-accent" aria-hidden="true" />
+          <span>이방성 쿠와하라 회화화</span>
         </button>
 
         <button
