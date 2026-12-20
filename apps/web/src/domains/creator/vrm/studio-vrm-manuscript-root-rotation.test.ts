@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { Euler, FileLoader, Quaternion, Texture, Vector3 } from "three";
+import { Euler, FileLoader, Mesh, Quaternion, Scene, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { assertStudioBg3dTiledSceneAdmission } from "../bg3d/studio-bg3d-tiled-scene-admission";
+import { isStudioMToonRasterMaterial } from "../mesh-materials/studio-mtoon-raster-scope";
 import {
   applyCharacterPoseRuntimeV3,
   captureCharacterPoseRuntimeV3,
@@ -34,6 +36,32 @@ function loadManuscriptModel(file: string, tilted = false) {
 
   return loadStudioVrmAsset("blob:manuscript-fixture");
 }
+
+it.each(["sample.vrm", "AliciaSolid.vrm"])("%s 원고 인물과 복제한 재질을 대형 컷으로 출력할 수 있다", async file => {
+  const vrm = await loadManuscriptModel(file);
+  const scene = new Scene().add(vrm.scene);
+  try {
+    assertStudioBg3dTiledSceneAdmission(scene, "webgl");
+    let registered = 0;
+    scene.traverseVisible(object => {
+      if (!(object instanceof Mesh)) return;
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        if (!isStudioMToonRasterMaterial(material, "webgl")) continue;
+        const copy = material.clone();
+        try {
+          expect(isStudioMToonRasterMaterial(copy, "webgl")).toBe(true);
+          registered++;
+        } finally {
+          copy.dispose();
+        }
+      }
+    });
+    expect(registered).toBeGreaterThan(0);
+  } finally {
+    scene.remove(vrm.scene);
+    await disposeStudioVrmAsset(vrm);
+  }
+});
 
 it.each([
   { file: "AliciaSolid.vrm", version: "0", tilted: false },

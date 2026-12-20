@@ -120,6 +120,7 @@ describe("Studio VRM asset runtime ownership boundary", () => {
       "three/examples/jsm/loaders/GLTFLoader.js",
       "@pixiv/three-vrm",
       "./studio-vrm-gltf-codec-runtime",
+      "../mesh-materials/studio-mtoon-webgl-runtime",
       "@pixiv/three-vrm",
     ]);
     const codecRuntime = moduleEdges("./studio-vrm-gltf-codec-runtime.ts");
