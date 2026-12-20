@@ -7,6 +7,7 @@
  * 3. 같은 공간 안의 복수 캐릭터(투샷 대화, 마주 보기 정렬, 신장 미터 스케일링)를 즉시 배치·정렬한다.
  */
 
+import { readStageVerticalExtent } from "./studio-stage-model-contact";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
 
 import {
@@ -82,9 +83,11 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
   readonly addPrimitive?: (kind: "box" | "cylinder" | "plane" | "sphere") => void;
   readonly updateCustomModelTransform?: (
     id: string,
-    key: "position" | "rotation" | "scale",
-    axis: 0 | 1 | 2,
-    value: number,
+    patchOrField: "position" | "rotation" | "scale" | {
+      readonly scale: [number, number, number]; readonly position: [number, number, number];
+    },
+    optionsOrAxis: 0 | 1 | 2 | { readonly snap: boolean },
+    value?: number,
   ) => void;
   readonly updateCustomModelPose?: (
     id: string,
@@ -508,30 +511,44 @@ export function arrangeStageDialogueOnHost(
   return commitStageFormationOnHost(host, patches, models);
 }
 
-/** 화면에 보이는 모델의 실제 높이를 기준으로 축별 비율을 유지하고 발바닥을 접지한다. */
+/** 현재 자세의 실제 키와 발 높이를 읽는다. 슬라이더가 렌더보다 앞서도 최신 배율을 한 번만 적용한다. */
+export function measureStageActorHeight(host: StudioStageSpawnerHostLike, actor: StudioStageModel) {
+  const group = host.primitiveObjectsRef?.current.get(actor.id);
+  if (!group || !group.visible) return null;
+  const extent = readStageVerticalExtent(group);
+  const bounds = extent ? null : modelBounds(host, actor);
+  const floor = extent?.base.y ?? bounds?.min[1];
+  if (floor === undefined) return null;
+  const visibleHeight = extent?.height ?? (bounds ? bounds.max[1] - floor : 0);
+  const ratio = (actor.scale?.[1] ?? group.scale.y) / group.scale.y;
+  const height = visibleHeight * ratio;
+  const verticalAxis = group.parent?.matrixWorld.elements[5] ?? 1;
+  if (!(height > 0) || !Number.isFinite(height) || Math.abs(verticalAxis) < 1e-6) return null;
+  const baseY = (actor.position?.[1] ?? group.position.y) +
+    (floor - group.matrixWorld.elements[13]) * ratio / verticalAxis;
+  return Number.isFinite(baseY) ? { height, baseY } : null;
+}
+
+/** 세 축과 발 위치를 한 번에 갱신한다. 단상 위에서 키를 바꿔도 발을 아래층으로 내리지 않는다. */
 export function applySelectedCharacterHeightMeters(
   host: StudioStageSpawnerHostLike,
   targetHeightMeters: number,
-  referenceHeightMeters = 1.7,
 ): boolean {
   const selected = host.getSelectedCustomModel ? host.getSelectedCustomModel() : host.selectedCustomModel;
   if (!selected || selected.locked || selected.visible === false || !host.updateCustomModelTransform
+    || host.frozenCut || host.readyCloneIds?.has(selected.id) === false || host.failedCloneIds?.has(selected.id)
     || !isStudioStageCastModel(selected, host.genericModelClassifications) || !Number.isFinite(targetHeightMeters)) return false;
   const target = Math.max(1, Math.min(2.2, targetHeightMeters));
-  const bounds = modelBounds(host, selected);
-  const height = bounds ? bounds.max[1] - bounds.min[1] : referenceHeightMeters;
-  if (!Number.isFinite(height) || height <= 0) return false;
-  const factor = target / height;
-  for (const axis of [0, 1, 2] as const) {
-    const scale = bounds ? selected.scale?.[axis] ?? 1 : 1;
-    host.updateCustomModelTransform(selected.id, "scale", axis, Number((scale * factor).toFixed(5)));
-  }
-  if (bounds) {
-    const offset = (selected.position?.[1] ?? 0) - bounds.min[1];
-    host.updateCustomModelTransform(selected.id, "position", 1, offset * factor);
-  } else {
-    host.groundSelectedEntity?.();
-  }
+  const measured = measureStageActorHeight(host, selected);
+  if (!measured) return false;
+  const factor = target / measured.height;
+  const resize = (axis: 0 | 1 | 2) => Number(((selected.scale?.[axis] ?? 1) * factor).toFixed(5));
+  const scale: [number, number, number] = [resize(0), resize(1), resize(2)];
+  if (scale.some(value => !Number.isFinite(value) || value <= 0)) return false;
+  const [x, y, z] = selected.position ?? [0, 0, 0];
+  const movedY = measured.baseY + (y - measured.baseY) * factor;
+  if (![x, movedY, z].every(value => Number.isFinite(value) && Math.abs(value) <= 10_000)) return false;
+  host.updateCustomModelTransform(selected.id, { scale, position: [x, movedY, z] }, { snap: false });
   return true;
 }
 

@@ -37,10 +37,8 @@ import {
   type AxisHalfPlaneSide,
 } from "./studio-bg3d-180-axis-constraint";
 import {
-  computeGroundSnapTransform,
   transferTemplateStagingToCharacter,
   type CharacterInstanceRecord,
-  type GroundSnapResult,
   type TemplateActorSlotSpec,
 } from "./studio-bg3d-ground-snap-and-template-transfer";
 import type { StageTemplateSupport, StageTemplateTransfer } from "./studio-stage-template-pose";
@@ -149,7 +147,7 @@ export interface StudioBg3dProStagingDrawerProps {
   readonly onToggleAxis180Lock: (locked: boolean) => void;
   readonly onChangeAxisSide: (side: AxisHalfPlaneSide) => void;
   readonly onSelectShotSpec?: (shot: Axis180ShotSpec) => void;
-  readonly onGroundSnap?: (result: GroundSnapResult) => void;
+  readonly onGroundSnap: () => void;
   readonly onTransferPose?: StageTemplateTransfer;
   readonly supportsTemplatePose?: StageTemplateSupport;
   readonly activeAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
@@ -378,7 +376,6 @@ export function StudioBg3dProStagingDrawer({
     document.addEventListener("keydown", onKeyDownCapture, true);
     return () => document.removeEventListener("keydown", onKeyDownCapture, true);
   }, [onClose]);
-  const [characterRecord, setCharacterRecord] = useState<CharacterInstanceRecord>(DEFAULT_USER_CHARACTER);
   const [lastTransferNote, setLastTransferNote] = useState<string | null>(null);
   const [ltConfig, setLtConfig] = useState<LineArtModifierStackConfig>(() => createDefaultLineArtModifierStackConfig());
   const [switchboard, setSwitchboard] = useState<Bg3dLightSwitchboardState>(() =>
@@ -418,7 +415,7 @@ export function StudioBg3dProStagingDrawer({
   };
 
   const handleApplyTemplatePose = (slot: TemplateActorSlotSpec) => {
-    const result = transferTemplateStagingToCharacter(characterRecord, slot, {
+    const result = transferTemplateStagingToCharacter(DEFAULT_USER_CHARACTER, slot, {
       snapToGroundAfterTransfer: true,
       raycastGroundY: () => 0,
     });
@@ -426,20 +423,6 @@ export function StudioBg3dProStagingDrawer({
       ?? `미리보기 · ${slot.labelKo} · 선택한 인물에 연결되지 않아 장면을 유지했어요.`;
     setLastTransferNote(note);
     onStatusMessage(note);
-  };
-
-  const handleInstantGroundSnap = () => {
-    const snap = computeGroundSnapTransform({
-      currentPosition: characterRecord.performance.worldPosition,
-      raycastGroundY: () => 0,
-      defaultGroundY: 0,
-    });
-    setCharacterRecord((prev) => ({
-      ...prev,
-      performance: { ...prev.performance, worldPosition: snap.nextPosition },
-    }));
-    onGroundSnap?.(snap);
-    onStatusMessage(`지면 접지 완료 (Y 보정 ${snap.deltaY}m · 바닥 0mm 밀착)`);
   };
 
   const handleToggleLightGroup = (tag: Bg3dLightSemanticTag, label: string) => {
@@ -528,7 +511,7 @@ export function StudioBg3dProStagingDrawer({
             <button
               type="button"
               data-testid="bg3d-pro-ground-snap-btn"
-              onClick={handleInstantGroundSnap}
+              onClick={onGroundSnap}
               className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent"
             >
               바닥 스냅 (X)

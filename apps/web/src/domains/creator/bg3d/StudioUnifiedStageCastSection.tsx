@@ -9,10 +9,11 @@ import { StudioStagePairGaze } from "./StudioStagePairGaze";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
-import { canArrangeStudioStageCharacters, type StageSpawnSpec } from "./studio-stage-actor-spawner";
+import { canArrangeStudioStageCharacters, measureStageActorHeight, type StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { planStageCastSeparation } from "./studio-stage-cast-separation";
 import { commitStageFormationOnHost } from "./studio-stage-formation";
 import { StudioUnifiedStageCastArrangePanel } from "./StudioUnifiedStageCastArrangePanel";
+import { describeStudioBg3dGroundResult } from "./studio-bg3d-ground-command";
 
 import { StudioStageFaceControls } from "./StudioStageFaceControls";
 import {
@@ -67,7 +68,6 @@ interface StudioUnifiedStageCastSectionProps {
   readonly activeJointEuler: readonly [number, number, number];
   readonly characterSubMode: "arrange" | "pose";
   readonly onCharacterSubModeChange: (mode: "arrange" | "pose") => void;
-  readonly heightDraftCm: number;
   readonly onApplyHeightCm: (cm: number) => void;
   readonly onApplyActingPose: (preset: StudioStageActingPosePreset) => void;
   readonly onResetPose: () => void;
@@ -106,7 +106,6 @@ export function StudioUnifiedStageCastSection({
   activeJointEuler,
   characterSubMode,
   onCharacterSubModeChange,
-  heightDraftCm,
   onApplyHeightCm,
   onApplyActingPose,
   onResetPose,
@@ -128,6 +127,9 @@ export function StudioUnifiedStageCastSection({
 }: StudioUnifiedStageCastSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
   const moving = Boolean(busy || h.physicsInteractionLocked || h.isTransforming);
+  const measurement = characterSubMode === "arrange" && selectedCustomModel
+    ? measureStageActorHeight(h, selectedCustomModel)
+    : null;
   const alignable = canArrangeStudioStageCharacters(h, dialoguePair.cast);
   const hands = resolveStageHandSupport(selectedModelJoints);
   const canPose = !!h.updateCustomModelPose && humanoidSlotMap.size > 0;
@@ -337,14 +339,13 @@ export function StudioUnifiedStageCastSection({
             <StudioUnifiedStageCastArrangePanel
               busy={moving}
               totalCastCount={alignable ? dialoguePair.cast.pair.length : 0}
-              heightDraftCm={heightDraftCm}
+              heightCm={measurement ? Math.round(measurement.height * 100) : null}
               selectedModel={selectedCustomModel}
               onApplyHeightCm={onApplyHeightCm}
               onUpdateAxis={updateSelectedModelAxis}
               onGroundSnap={() => {
-                updateSelectedModelAxis("position", 1, 0);
-                h.groundSelectedEntity?.();
-                onNotice?.(bt("선택 캐릭터의 발끝을 바닥(Y=0)에 딱 맞췄어요.", "Snapped character to floor Y=0."));
+                const result = h.groundSelectedEntity?.();
+                onNotice?.(describeStudioBg3dGroundResult(result));
               }}
               onSeparateOverlaps={handleSeparateStageOverlaps}
             />

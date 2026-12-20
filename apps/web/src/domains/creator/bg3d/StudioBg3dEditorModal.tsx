@@ -95,6 +95,8 @@ export interface StudioBg3dEditorModalHost {
   readonly webXrSessionState: StudioWebXrSessionState;
   readonly requestUserClose: () => void;
   readonly handleInsert?: StudioBg3dSceneAssistantHost["handleInsert"];
+  readonly groundSelectedEntity?: StudioBg3dEditorHostBag["groundSelectedEntity"];
+  readonly hasGroundTarget?: StudioBg3dEditorHostBag["hasGroundTarget"];
   readonly onInsert?: StudioBackground3DProps["onInsert"];
   readonly outlinerController: StudioBg3dSceneOutlinerController;
   readonly sharedStageSessionScopeKey?: string;
@@ -686,10 +688,8 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                 if (placed) refreshViewport();
                 return placed;
               }}
-              onGroundSnap={() => {
-                const ground = h.groundSelectedEntity as (() => void) | undefined;
-                ground?.();
-              }}
+              onGroundSnap={h.groundSelectedEntity}
+              hasGroundTarget={h.hasGroundTarget}
               onSelectReverseShot={(shot) => {
                 const applyCam = h.applyCameraPreset as ((presetId: string) => void) | undefined;
                 applyCam?.(shot.id === "reverse" ? "reverse" : "threeQuarter");

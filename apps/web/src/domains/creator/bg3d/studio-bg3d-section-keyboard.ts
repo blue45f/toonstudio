@@ -19,6 +19,8 @@ export function createStudioBg3dSectionKeyboard(input: {
     }
     if (event.altKey || event.shiftKey) return;
     if (event.code === "KeyX" || key === "x") {
+      // 손댈 수 있는 선택이 있는 전문 뷰포트에서만 접지에 양보한다. 단면 편집 중에는 X로 종료한다.
+      if (!input.isActive() && event.target instanceof Element && event.target.closest('[data-bg3d-ground-shortcut="true"]')) return;
       if (input.toggle()) { event.preventDefault(); event.stopPropagation(); }
       return;
     }

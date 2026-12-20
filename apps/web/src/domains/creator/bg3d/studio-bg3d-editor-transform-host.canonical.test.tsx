@@ -2,13 +2,14 @@
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { useRef, useState } from "react";
-import type { Group } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { attachStudioBg3dEditorTransformHost } from "./studio-bg3d-editor-transform-host";
 import {
+  commitStudioBg3dHistoryTransition,
   resetStudioBg3dCommandHistory,
   stepStudioBg3dCommandHistory,
   type StudioBg3dHistoryCommandRefs,
@@ -22,7 +23,8 @@ import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDoc
 // 큰 에디터 배럴 대신 변환 경로가 실제 소비하는 순수 구현만 제공한다. 정본 훅은 교체하지 않는다.
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
   const { applyStudioBg3dSnapToTransform, isBgObjectTransformBlocked } = await import("./studio-bg3d-object-ops");
-  return { applyStudioBg3dSnapToTransform, isBgObjectTransformBlocked };
+  const { createStudioBg3dHistorySnapshot } = await import("./studio-bg3d-editor-derivations");
+  return { applyStudioBg3dSnapToTransform, isBgObjectTransformBlocked, createStudioBg3dHistorySnapshot };
 });
 
 type TransformAction = (
@@ -32,6 +34,7 @@ type TransformAction = (
   axisValue?: number,
 ) => void;
 interface TransformHost extends Record<string, unknown> {
+  groundSelectedEntity?: StudioBg3dEditorHostBag["groundSelectedEntity"];
   updateCustomModelTransform?: TransformAction;
   getCustomModels?: () => BgCustomModelInstance[];
   getSelectedCustomModel?: () => BgCustomModelInstance | null;
@@ -66,7 +69,7 @@ function selectedModel(host: TransformHost) {
 
 function fixture(options: Partial<EditorOptions> = {}) {
   const model = importedModel();
-  const immediateHistory = vi.fn();
+  const immediateHistory = vi.fn<StudioBg3dEditorHostBag["commitImmediateHistoryTransition"]>();
   const initialProps: EditorOptions = { open: true, rendererReady: true, isRestoringScene: false,
     dollyActive: false, snap: false, ...options };
   const view = renderHook((props: EditorOptions) => {
@@ -79,11 +82,12 @@ function fixture(options: Partial<EditorOptions> = {}) {
       isRestoringScene: props.isRestoringScene, dollyZoom: { isActive: () => props.dollyActive },
       physicsRuntimeSourceRef: canonical.liveSceneRef, primitiveObjectsRef: objects,
       selectedIdsRef: selected, selectedIds: selected.current, setRefTick,
+      selectedEntities: canonical.customModels.filter(item => selected.current.has(item.id)),
       snapSettings: { ...DEFAULT_STUDIO_BG3D_SNAP_SETTINGS, enabled: props.snap },
       commitImmediateHistoryTransition: immediateHistory,
     };
     attachStudioBg3dEditorTransformHost(host as unknown as StudioBg3dEditorHostBag);
-    return { canonical, host };
+    return { canonical, host, objects: objects.current, selected: selected.current };
   }, { initialProps });
   act(() => { view.result.current.canonical.replaceCanonicalDocumentState({ customModels: [model] }); });
   return { ...view, model, immediateHistory };
@@ -92,6 +96,72 @@ function fixture(options: Partial<EditorOptions> = {}) {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("모델 변환 호스트와 실제 정본 훅의 게시 경계", () => {
+  it("배경 바닥의 실제 높이까지 한 번만 접지하고 원고 이력의 실행 취소·다시 실행으로 복원한다", () => {
+    const { result, model, immediateHistory } = fixture();
+    const room = { ...model, id: "room", modelId: "ts-bg3d-compact_apartment_interior-v1" };
+    const actor = new Group(), environment = new Group();
+    const geometry = new BoxGeometry(), material = new MeshBasicMaterial();
+    const floor = new Mesh(geometry, material), wall = floor.clone();
+    floor.scale.set(8, 0.25, 8);
+    floor.position.y = 0.125;
+    wall.position.set(0, 1.5, 3);
+    wall.scale.set(5, 3, 0.1);
+    environment.add(floor, wall);
+    actor.add(new Mesh(geometry, material));
+    actor.position.y = 2;
+    result.current.objects.set(model.id, actor).set(room.id, environment);
+    act(() => { result.current.canonical.replaceCanonicalDocumentState({
+      customModels: [{ ...model, position: [0, 2, 0] }, room],
+    }); });
+    expect(result.current.host.hasGroundTarget).toBe(true);
+    const refs: StudioBg3dHistoryCommandRefs = { historyRef: { current: [] }, historyIndexRef: { current: -1 },
+      historyCommandTimelineRef: { current: null } };
+    resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(result.current.canonical.liveSceneRef.current));
+    immediateHistory.mockImplementation((primitives, customModels, document, before, options) => {
+      if (!before) throw new Error("접지 전 장면을 기록해야 합니다.");
+      commitStudioBg3dHistoryTransition(refs, { before, after: createStudioBg3dHistorySnapshot({ primitives, customModels, document }),
+        commandId: options?.commandId, label: options?.label, source: options?.source });
+    });
+    act(() => {
+      expect(result.current.host.groundSelectedEntity?.()).toEqual({ status: "moved", moved: 1, deltaY: -1.25, skipped: 0 });
+    });
+    expect(result.current.canonical.customModels[0]?.position).toEqual([0, 0.75, 0]);
+    expect(result.current.canonical.customModels[1]?.position).toEqual(room.position);
+    actor.position.y = 0.75;
+    const grounded = result.current.canonical.liveSceneRef.current;
+    expect(result.current.host.groundSelectedEntity?.()).toEqual({ status: "already", skipped: 0 });
+    expect(result.current.canonical.liveSceneRef.current).toBe(grounded);
+    expect(immediateHistory).toHaveBeenCalledOnce();
+    expect(immediateHistory.mock.calls[0]?.[4]?.commandId).toBe("studio.bg3d.transform.ground");
+    expect(refs.historyRef.current).toHaveLength(2);
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels[0]?.position).toEqual([0, 2, 0]);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels[0]?.position).toEqual([0, 0.75, 0]);
+    geometry.dispose();
+    material.dispose();
+  });
+
+  it("선택 없음·잠김·숨김·배경·미측정·편집 제한을 구별하며 가짜 보정이나 이력을 남기지 않는다", () => {
+    const { result, model, immediateHistory } = fixture();
+    const ground = () => result.current.host.groundSelectedEntity?.().status;
+    result.current.selected.clear();
+    expect(ground()).toBe("empty");
+    result.current.selected.add(model.id);
+    expect(ground()).toBe("unavailable");
+    for (const [status, patch] of [
+      ["locked", { locked: true }], ["hidden", { visible: false }],
+      ["background", { modelId: "ts-bg3d-compact_apartment_interior-v1" }],
+    ] as const) {
+      act(() => { result.current.canonical.replaceCanonicalDocumentState({ customModels: [{ ...model, ...patch }] }); });
+      const before = result.current.canonical.liveSceneRef.current;
+      expect(result.current.host.hasGroundTarget).toBe(false);
+      expect(ground()).toBe(status);
+      expect(result.current.canonical.liveSceneRef.current).toBe(before);
+    }
+    Object.assign(result.current.host, { physicsInteractionLocked: true });
+    expect(ground()).toBe("busy");
+    expect(immediateHistory).not.toHaveBeenCalled();
+  });
+
   it("같은 이벤트의 연속 변환을 즉시 조회와 React 모델 배열에 같은 revision으로 게시한다", () => {
     const { result, model, immediateHistory } = fixture();
     const before = result.current.canonical.liveSceneRef.current;

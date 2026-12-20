@@ -34,10 +34,9 @@ export function computeBg3dRadialPieOrigin(
 }
 
 export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  return Boolean(
-    el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable),
-  );
+  return target instanceof Element && Boolean(target.closest(
+    'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-studio-shortcut-boundary="true"]',
+  ));
 }
 
 export function readCutHostMethod<TFn>(host: unknown, key: string): TFn | null {
@@ -50,7 +49,7 @@ export interface Bg3dPieActionContext {
   readonly cutHost?: unknown;
   readonly onSelectStage: (stage: "build" | "pose" | "shot" | "ink") => void;
   readonly onToggleWallCutaway: () => void;
-  readonly onGroundSnap: () => void;
+  readonly onGroundSnap: () => string;
   readonly onSelectLiveInkMode: (mode: LiveInkPreviewMode) => void;
   readonly onApplyAtmosphere: (preset: StudioBg3dWebtoonAtmospherePreset) => void;
   readonly onOpenProStaging: () => void;
@@ -107,10 +106,7 @@ export function dispatchBg3dPieAction(item: RadialPieActionItem, context: Bg3dPi
       context.onSelectLiveInkMode("shaded-3d");
       return "3D 음영 기본 뷰로 전환했어요.";
     default:
-      if (item.id.startsWith("snap:")) {
-        context.onGroundSnap();
-        return `${item.labelKo} · 지면 접지를 적용했어요.`;
-      }
+      if (item.id.startsWith("snap:")) return context.onGroundSnap();
       context.onSelectStage("build");
       return `3D 작업 동작 실행: ${item.labelKo}`;
   }

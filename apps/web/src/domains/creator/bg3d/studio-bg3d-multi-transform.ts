@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import type { StudioBg3dGroundResult } from "./studio-bg3d-ground-command";
 import {
-  groundModelTransform,
   groundPrimitiveTransform,
   isBgObjectTransformBlocked,
   snapEulerRadians,
@@ -148,22 +148,67 @@ export function hasStudioBg3dEntityTransformChanged(
   return false;
 }
 
-/**
- * 선택된 다중 오브젝트의 바닥 접지 좌표를 한 번의 배치 패치로 계산한다.
- * 이미 선택된 조상이 함께 접지되는 자식 노드는 중복 이동에서 제외해 계층 상대 배치를 보존한다.
- */
-export function planStudioBg3dGroundSelection(input: {
+interface GroundTargetChecks {
+  readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
+  readonly isSupportModel?: (model: BgCustomModelInstance) => boolean;
+}
+
+/** 단면과 접지가 공유하는 X 키와 실제 명령의 대상 판정을 일치시킨다. */
+export function studioBg3dGroundBlockReason(entity: BgPrimitive | BgCustomModelInstance, checks: GroundTargetChecks) {
+  if (isBgObjectTransformBlocked(entity)) return "locked";
+  if (entity.visible === false || checks.effectivelyVisibleLayerIds?.has(entity.id) === false) return "hidden";
+  if (!("kind" in entity) && checks.isSupportModel?.(entity)) return "background";
+  return null;
+}
+
+type Position = [number, number, number];
+const GROUND_TOLERANCE = 1e-6;
+
+interface GroundSelection extends GroundTargetChecks {
   readonly selectedIds: ReadonlySet<string>;
   readonly primitives: readonly BgPrimitive[];
   readonly customModels: readonly BgCustomModelInstance[];
   readonly readSceneObject: (id: string) => THREE.Object3D | undefined;
-  readonly readModelSize: (modelId: string) => [number, number, number];
-}): {
+  readonly findSupportY?: (foot: Readonly<Position>, excludedIds: ReadonlySet<string>) => number | null;
+}
+
+/** 발밑의 월드 높이 차이를 부모 좌표계로 옮긴다. 회전·비균일 배율 때문에 로컬 Y만 바꾸면 수평으로 밀린다. */
+function groundTarget(input: GroundSelection, entity: BgPrimitive | BgCustomModelInstance) {
+  if (![...entity.position, ...entity.rotation, ...entity.scale].every(Number.isFinite)) return null;
+  const object = input.readSceneObject(entity.id);
+  let foot: Position;
+  if (object) {
+    object.updateWorldMatrix(true, true);
+    if (entity.parentId && !object.parent) return null;
+    const determinant = object.matrixWorld.determinant();
+    if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) return null;
+    const bounds = "kind" in entity ? new THREE.Box3().setFromObject(object, true) : measureStudioBg3dModelBounds(object);
+    if (bounds.isEmpty()) return null;
+    foot = bounds.getCenter(new THREE.Vector3()).setY(bounds.min.y).toArray();
+  } else {
+    // 캐시의 원본 크기로는 인물의 현재 자세와 원점에서 발까지의 거리를 알 수 없다.
+    if (entity.parentId || !("kind" in entity)) return null;
+    const onPlane = groundPrimitiveTransform(entity.kind, entity.position, entity.rotation, entity.scale);
+    foot = [entity.position[0], entity.position[1] - onPlane[1], entity.position[2]];
+  }
+  if (!foot.every(Number.isFinite)) return null;
+  const deltaY = (input.findSupportY?.(foot, input.selectedIds) ?? 0) - foot[1];
+  if (!Number.isFinite(deltaY)) return null;
+  if (Math.abs(deltaY) <= GROUND_TOLERANCE) return { deltaY: 0, position: entity.position };
+  const world = object ? object.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(...entity.position);
+  world.y += deltaY;
+  const position = (object?.parent?.worldToLocal(world) ?? world).toArray();
+  return position.every(Number.isFinite) ? { deltaY, position } : null;
+}
+
+/** 선택된 조상의 자식은 중복 이동하지 않고, 바뀐 위치만 하나의 배치 패치로 묶는다. */
+export function planStudioBg3dGroundSelection(input: GroundSelection): {
   readonly changed: boolean;
+  readonly result: StudioBg3dGroundResult;
   readonly primitives: BgPrimitive[];
   readonly customModels: BgCustomModelInstance[];
 } {
-  const { selectedIds, primitives, customModels, readSceneObject, readModelSize } = input;
+  const { selectedIds, primitives, customModels } = input;
   const entityById = new Map<string, BgPrimitive | BgCustomModelInstance>([
     ...primitives.map((primitive): [string, BgPrimitive] => [primitive.id, primitive]),
     ...customModels.map((model): [string, BgCustomModelInstance] => [model.id, model]),
@@ -173,70 +218,45 @@ export function planStudioBg3dGroundSelection(input: {
       item,
       selectedIds,
       (id: string) => entityById.get(id),
-      (ancestor: BgPrimitive | BgCustomModelInstance) => !isBgObjectTransformBlocked(ancestor),
+      (ancestor: BgPrimitive | BgCustomModelInstance) => !studioBg3dGroundBlockReason(ancestor, input),
     );
 
-  const groundedPositions = new Map<string, [number, number, number]>();
-
+  const groundedPositions = new Map<string, Position>();
+  let already = false;
+  let skipped = 0;
+  let deltaY: number | null = null;
+  let blocked: ReturnType<typeof studioBg3dGroundBlockReason> | "unavailable" = null;
   for (const id of selectedIds) {
     const entity = entityById.get(id);
-    if (!entity || isBgObjectTransformBlocked(entity) || hasSelectedActiveAncestor(entity)) {
+    if (!entity || hasSelectedActiveAncestor(entity)) continue;
+    const reason = studioBg3dGroundBlockReason(entity, input);
+    const target = reason ? null : groundTarget(input, entity);
+    if (!target) {
+      skipped++;
+      const failure = reason ?? "unavailable";
+      blocked = blocked && blocked !== failure ? "unavailable" : failure;
       continue;
     }
-    const object = readSceneObject(id);
-    if (object) {
-      object.updateWorldMatrix(true, true);
-      // 불러온 모델은 회전한 외접 상자의 모서리가 아니라 현재 포즈의 실제 최저점을 바닥에 놓는다.
-      const bounds = "kind" in entity ? new THREE.Box3().setFromObject(object) : measureStudioBg3dModelBounds(object);
-      if (!bounds.isEmpty() && Number.isFinite(bounds.min.y)) {
-        // 스킨 변환의 반올림 오차만 남은 같은 위치에 접지 이력을 다시 만들지 않는다.
-        if (!("kind" in entity) && Math.abs(bounds.min.y) <= 1e-6) continue;
-        const nextWorldPosition = object.getWorldPosition(new THREE.Vector3());
-        nextWorldPosition.y -= bounds.min.y;
-        object.parent?.updateWorldMatrix(true, false);
-        const nextLocalPosition = object.parent
-          ? object.parent.worldToLocal(nextWorldPosition)
-          : nextWorldPosition;
-        groundedPositions.set(id, [
-          nextLocalPosition.x,
-          nextLocalPosition.y,
-          nextLocalPosition.z,
-        ]);
-        continue;
-      }
+    if (!target.deltaY || sameTuple3(entity.position, target.position)) {
+      already = true;
+      continue;
     }
-    if (entity.parentId) continue;
-    if ("kind" in entity) {
-      groundedPositions.set(
-        id,
-        groundPrimitiveTransform(entity.kind, entity.position, entity.rotation, entity.scale),
-      );
-    } else {
-      groundedPositions.set(
-        id,
-        groundModelTransform(
-          readModelSize(entity.modelId),
-          entity.position,
-          entity.rotation,
-          entity.scale,
-        ),
-      );
-    }
+    deltaY = target.deltaY;
+    groundedPositions.set(id, target.position);
   }
 
-  let changed = false;
+  const moved = groundedPositions.size;
+  const result: StudioBg3dGroundResult = moved
+    ? { status: "moved", moved, deltaY: moved === 1 ? deltaY : null, skipped }
+    : already ? { status: "already", skipped } : { status: blocked ?? "empty" };
   const nextPrimitives = primitives.map((primitive) => {
     const nextPos = groundedPositions.get(primitive.id);
-    if (!nextPos || sameTuple3(primitive.position, nextPos)) return primitive;
-    changed = true;
-    return { ...primitive, position: nextPos };
+    return nextPos ? { ...primitive, position: nextPos } : primitive;
   });
   const nextCustomModels = customModels.map((model) => {
     const nextPos = groundedPositions.get(model.id);
-    if (!nextPos || sameTuple3(model.position, nextPos)) return model;
-    changed = true;
-    return { ...model, position: nextPos };
+    return nextPos ? { ...model, position: nextPos } : model;
   });
 
-  return { changed, primitives: nextPrimitives, customModels: nextCustomModels };
+  return { changed: moved > 0, result, primitives: nextPrimitives, customModels: nextCustomModels };
 }

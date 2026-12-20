@@ -44,6 +44,7 @@ export interface StageMorphTargetLike {
 }
 
 export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike, StudioStageCharacterCaptureHost {
+  readonly groundSelectedEntity?: () => import("./studio-bg3d-ground-command").StudioBg3dGroundResult;
   readonly commitStageHandProp?: (request: import("./studio-stage-hand-prop").StageHandPropRequest) => boolean;
   readonly commitStagePairGaze?: import("./studio-stage-pair-gaze").StagePairGazeCommand;
   readonly primitives?: ReadonlyArray<{ readonly id: string; readonly name?: string; readonly kind?: string }>;

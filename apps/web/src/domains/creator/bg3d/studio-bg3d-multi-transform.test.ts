@@ -144,7 +144,6 @@ describe("studio-bg3d-multi-transform", () => {
       primitives,
       customModels: [],
       readSceneObject: () => undefined,
-      readModelSize: () => [2, 2, 2],
     });
 
     expect(plan.changed).toBe(true);
@@ -181,7 +180,6 @@ describe("studio-bg3d-multi-transform", () => {
         id: "prop", modelId: "triangle", position: [2, 3, -1], rotation: [0, 0, Math.PI / 4], scale: [1, 1, 1],
       }],
       readSceneObject: () => placement,
-      readModelSize: () => [2, 1, 0],
     });
     expect(plan.changed).toBe(true);
     const result = plan.customModels[0];
@@ -197,9 +195,81 @@ describe("studio-bg3d-multi-transform", () => {
     placement.position.y += 1e-10;
     expect(planStudioBg3dGroundSelection({
       selectedIds: new Set(["prop"]), primitives: [], customModels: plan.customModels,
-      readSceneObject: () => placement, readModelSize: () => [2, 1, 0],
+      readSceneObject: () => placement,
     }).changed).toBe(false);
     geometry.dispose();
     mesh.material.dispose();
+  });
+
+  it("선택 묶음을 지지면에서 제외하고 월드 좌표로 구한 높이만큼 회전·배율이 다른 부모 아래에서 옮긴다", () => {
+    const parent = new THREE.Group(), mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    parent.add(mesh);
+    parent.rotation.z = Math.PI / 4;
+    parent.scale.set(2.1, 0.8, 1.4);
+    parent.position.set(3, 0.7, -1);
+    mesh.position.set(1, 3, -2);
+    parent.updateMatrixWorld(true);
+    const before = new THREE.Box3().setFromObject(mesh);
+    const center = before.getCenter(new THREE.Vector3());
+    const selectedIds = new Set(["actor", "room", "locked"]);
+    const seen: number[][] = [];
+    const actor = { id: "actor", modelId: "person", position: mesh.position.toArray(),
+      rotation: new THREE.Vector3().toArray(), scale: mesh.scale.toArray() };
+    const plan = planStudioBg3dGroundSelection({
+      selectedIds, primitives: [], customModels: [actor, { ...actor, id: "room", modelId: "room" }, { ...actor, id: "locked", locked: true }],
+      readSceneObject: () => mesh,
+      isSupportModel: model => model.modelId === "room",
+      findSupportY: (foot, excluded) => {
+        expect(excluded).toEqual(selectedIds);
+        seen.push([...foot]);
+        return 0.65;
+      },
+    });
+    expect(seen).toEqual([[center.x, before.min.y, center.z]]);
+    expect(plan.result).toMatchObject({ status: "moved", moved: 1, skipped: 2, deltaY: 0.65 - before.min.y });
+    const [moved, room, locked] = plan.customModels;
+    expect(room?.position).toEqual(actor.position);
+    expect(locked?.position).toEqual(actor.position);
+    if (!moved) throw new Error("이동한 대상이 없습니다.");
+    mesh.position.fromArray(moved.position);
+    parent.updateMatrixWorld(true);
+    const after = new THREE.Box3().setFromObject(mesh);
+    expect(after.min.y).toBeCloseTo(0.65, 8);
+    expect(after.min.x).toBeCloseTo(before.min.x, 8);
+    expect(after.min.z).toBeCloseTo(before.min.z, 8);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+
+  it("잘못된 지지면이나 거꾸로 계산할 수 없는 부모로는 위치를 덮어쓰지 않는다", () => {
+    const parent = new THREE.Group(), mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    parent.add(mesh);
+    mesh.position.y = 2;
+    const primitive: BgPrimitive = { id: "box", kind: "box", color: "#fff", position: [0, 2, 0],
+      rotation: [0, 0, 0], scale: [1, 1, 1] };
+    const input = { selectedIds: new Set(["box"]), primitives: [primitive], customModels: [],
+      readSceneObject: () => mesh };
+    expect(planStudioBg3dGroundSelection({ ...input, findSupportY: () => Number.NaN }).result.status).toBe("unavailable");
+    expect(planStudioBg3dGroundSelection({ ...input, effectivelyVisibleLayerIds: new Set() }).result.status).toBe("hidden");
+    expect(planStudioBg3dGroundSelection({ ...input, findSupportY: () => null }).primitives[0]?.position).toEqual([0, 0.5, 0]);
+    parent.scale.setY(0);
+    const failed = planStudioBg3dGroundSelection(input);
+    expect(failed.changed).toBe(false);
+    expect(failed.result.status).toBe("unavailable");
+    expect(failed.primitives[0]).toBe(primitive);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+
+  it("함께 고른 두 개의 발높이를 각각 측정하고 다시 접지할 때는 이력을 만들지 않는다", () => {
+    const box: BgPrimitive = { id: "box", kind: "box", color: "#fff", position: [-2, -1, 0],
+      rotation: [0, 0, 0], scale: [1, 1, 1] };
+    const input = { selectedIds: new Set(["box", "other"]), customModels: [],
+      readSceneObject: () => undefined, findSupportY: ([x]: readonly number[]) => x < 0 ? 0.35 : 0.8 };
+    const moved = planStudioBg3dGroundSelection({ ...input, primitives: [box, { ...box, id: "other", position: [1, 2, 0] }] });
+    expect(moved.result).toEqual({ status: "moved", moved: 2, deltaY: null, skipped: 0 });
+    expect(moved.primitives[0]?.position[1]).toBeCloseTo(0.85);
+    expect(moved.primitives[1]?.position[1]).toBeCloseTo(1.3);
+    expect(planStudioBg3dGroundSelection({ ...input, primitives: moved.primitives }).result.status).toBe("already");
   });
 });

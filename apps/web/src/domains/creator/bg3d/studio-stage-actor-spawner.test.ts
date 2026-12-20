@@ -469,9 +469,11 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
       },
       getCustomModels: () => models,
       importMarketplaceModelFiles: importFiles,
-      updateCustomModelTransform: vi.fn((id: string, key: "position" | "rotation" | "scale", axis: 0 | 1 | 2, value: number) => {
-        const found = models.find((item) => item.id === id);
-        if (found) found[key][axis] = value;
+      updateCustomModelTransform: vi.fn<NonNullable<StudioStageSpawnerHostLike["updateCustomModelTransform"]>>((id, key, axis, value) => {
+        const found = models.find(item => item.id === id);
+        if (!found) return;
+        if (typeof key === "object") Object.assign(found, key);
+        else if (typeof axis === "number" && value !== undefined) found[key][axis] = value;
       }),
       updateCustomModelPose: vi.fn(),
       changeSelectedGenericModelClassification: vi.fn(),
@@ -495,9 +497,14 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
     expect(host.updateCustomModelPose).not.toHaveBeenCalled();
 
-    // 신장 185cm 조정
-    expect(applySelectedCharacterHeightMeters(host, 1.85)).toBe(true);
-    expect(models[0]?.scale[1]).toBeCloseTo(1.85 / 1.7, 2);
+    // 로딩 도중에는 임의의 키로 바꾸지 않는다. 모델이 보이면 해당 모델의 실측 키를 사용한다.
+    expect(applySelectedCharacterHeightMeters(host, 1.85)).toBe(false);
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+    const actor = new Mesh(new BoxGeometry(0.43, 1.66, 0.3));
+    const loaded = { ...host, selectedCustomModel: models[0], primitiveObjectsRef: { current: new Map([["inst-1", actor]]) } };
+    expect(applySelectedCharacterHeightMeters(loaded, 1.85)).toBe(true);
+    expect(models[0]?.scale[1]).toBeCloseTo(1.85 / 1.66, 2);
+    actor.geometry.dispose();
 
     // 2인 대화 투샷 소환 및 마주 보기 정렬
     models.length = 0;
@@ -707,6 +714,32 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it("단차 위 인물의 키를 렌더 전에 연속 조절해도 발 위치와 비율을 보존한다", () => {
+    const mesh = new Mesh(new BoxGeometry(0.55, 1.6, 0.42));
+    mesh.position.set(2, 1.15, -3);
+    const transform = vi.fn();
+    const selected: BgCustomModelInstance = {
+      id: "person", modelId: "stage-vrm-lumi", position: [2, 1.15, -3], rotation: [0, 0, 0], scale: [1, 1, 1],
+    };
+    const host = {
+      primitiveObjectsRef: { current: new Map([[selected.id, mesh]]) },
+      selectedCustomModel: selected, updateCustomModelTransform: transform,
+    };
+    expect(applySelectedCharacterHeightMeters(host, 2)).toBe(true);
+    expect(transform).toHaveBeenCalledExactlyOnceWith("person", {
+      position: [2, expect.closeTo(1.35), -3], scale: [1.25, 1.25, 1.25],
+    }, { snap: false });
+    selected.position = [2, 1.35, -3];
+    selected.scale = [1.25, 1.25, 1.25];
+    expect(applySelectedCharacterHeightMeters(host, 1.8)).toBe(true);
+    expect(transform).toHaveBeenLastCalledWith("person", {
+      position: [2, expect.closeTo(1.25), -3], scale: [1.125, 1.125, 1.125],
+    }, { snap: false });
+    expect(applySelectedCharacterHeightMeters({ ...host, frozenCut: true }, 1.6)).toBe(false);
+    expect(transform).toHaveBeenCalledTimes(2);
+    mesh.geometry.dispose();
+  });
+
   it("현재 보이는 3D 모델의 실제 높이로 배율과 발바닥 위치를 맞춘다", () => {
     const mesh = new Mesh(new BoxGeometry(0.6, 2, 0.4));
     mesh.position.y = 1.5;
@@ -719,14 +752,13 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
       updateCustomModelTransform: transform,
     };
     expect(applySelectedCharacterHeightMeters(host, 1.8)).toBe(true);
-    expect(transform).toHaveBeenCalledWith("person", "scale", 0, 0.72);
-    expect(transform).toHaveBeenCalledWith("person", "scale", 1, 0.9);
-    expect(transform).toHaveBeenCalledWith("person", "scale", 2, 0.72);
-    expect(transform.mock.calls.at(-1)?.[3]).toBeCloseTo(0.9);
+    expect(transform).toHaveBeenCalledExactlyOnceWith("person", {
+      scale: [0.72, 0.9, 0.72], position: [0, expect.closeTo(0.9), 0],
+    }, { snap: false });
     expect(applySelectedCharacterHeightMeters({ ...host, selectedCustomModel: { ...selected, locked: true } }, 1.7)).toBe(false);
     expect(applySelectedCharacterHeightMeters({ ...host, selectedCustomModel: { ...selected, modelId: "prop-desk" } }, 1.7)).toBe(false);
     expect(applySelectedCharacterHeightMeters(host, Number.NaN)).toBe(false);
-    expect(transform).toHaveBeenCalledTimes(4);
+    expect(transform).toHaveBeenCalledTimes(1);
     mesh.geometry.dispose();
   });
 });

@@ -56,6 +56,7 @@ import {
   spawnStageActorOnHost,
   type StageSpawnSpec,
 } from "./studio-stage-actor-spawner";
+import { describeStudioBg3dGroundResult } from "./studio-bg3d-ground-command";
 import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
 import { canEditStageHands, stageArmSide } from "./studio-stage-grip-occupancy";
 import { quaternionToEulerDegrees } from "./studio-bg3d-editor-derivations";
@@ -98,7 +99,6 @@ export function StudioUnifiedStageInspector({
   const [castTab, setCastTab] = useState<"vrm" | "mannequin">("vrm");
   const [characterSubMode, setCharacterSubMode] = useState<"arrange" | "pose">("pose");
   const [preferredBoneSlot, setSelectedBoneSlot] = useState<StageHumanoidBoneSlot>("head");
-  const [heightDraftCm, setHeightDraftCm] = useState<number>(170);
   const [stageNotice, setStageNotice] = useState<string | null>(null);
   const [fullTabsStage, setFullTabsStage] = useState(() =>
     initialFullTabsOpen || (activeStage === "shot" && Boolean(readStorySceneCues())) ? activeStage : null,
@@ -185,13 +185,10 @@ export function StudioUnifiedStageInspector({
       if (placed) {
         setStageNotice(
           bt(
-            `“${entry.labelKo}”을(를) 현재 3D 공간 바닥(Y=0)에 배치했어요. 화면에서 바로 옮기거나 포즈를 바꾸세요.`,
-            `Placed "${entry.labelEn}" on the 3D stage floor (Y=0).`,
+            `‘${entry.labelKo}’ 배치를 마쳤어요. 화면에서 바로 옮길 수 있어요.`,
+            `Placed "${entry.labelEn}" in the 3D scene.`,
           ),
         );
-        if (entry.defaultHeightMeters) {
-          setHeightDraftCm(Math.round(entry.defaultHeightMeters * 100));
-        }
       } else {
         setStageNotice(
           bt("모델을 배치하지 못했어요. 잠시 후 다시 시도해 주세요.", "Could not place the asset into the scene."),
@@ -376,8 +373,9 @@ export function StudioUnifiedStageInspector({
   };
 
   const handleApplyHeightCm = (cm: number) => {
-    setHeightDraftCm(cm);
-    applySelectedCharacterHeightMeters(h, cm / 100);
+    if (busy || !selectedCustomModel || h.physicsInteractionLocked || h.isTransforming) return;
+    const changed = applySelectedCharacterHeightMeters(h, cm / 100);
+    setStageNotice(changed ? null : bt("키를 조절할 수 없어요. 인물의 선택과 잠금을 확인해 주세요.", "Check the selection and lock before resizing."));
   };
 
   const cameraDoc = h.sceneBaseDocument?.camera;
@@ -524,8 +522,8 @@ export function StudioUnifiedStageInspector({
             <button
               type="button"
               disabled={busy || Boolean(h.groundSelectionDisabledReason)}
-              title={h.groundSelectionDisabledReason ?? bt("바닥(Y=0)에 즉시 착지 (단축키 X)", "Snap to floor (X)")}
-              onClick={() => h.groundSelectedEntity?.()}
+              title={h.groundSelectionDisabledReason ?? bt("발밑 바닥에 맞추기 (X)", "Snap to floor (X)")}
+              onClick={() => setStageNotice(describeStudioBg3dGroundResult(h.groundSelectedEntity?.()))}
               className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
             >
               <MoveDown size={12} aria-hidden />
@@ -618,7 +616,7 @@ export function StudioUnifiedStageInspector({
               <div className="space-y-2 border-t border-line px-3.5 py-2.5">
                 <div className="grid grid-cols-2 gap-1.5">
                   {([
-                    { id: "ground-floor", ko: "바닥 착지 (Y=0)", en: "Ground (Y=0)" },
+                    { id: "ground-floor", ko: "모두 바닥에 맞추기", en: "Ground all" },
                     { id: "side-by-side", ko: "나란히 정렬", en: "Side-by-Side" },
                     { id: "face-each-other", ko: "마주 보기", en: "Face Each Other" },
                     { id: "bounding-separation", ko: "겹침 충돌 띄우기", en: "Separate Bounds" },
@@ -670,7 +668,6 @@ export function StudioUnifiedStageInspector({
             activeJointEuler={activeJointEuler}
             characterSubMode={characterSubMode}
             onCharacterSubModeChange={setCharacterSubMode}
-            heightDraftCm={heightDraftCm}
             onApplyHeightCm={handleApplyHeightCm}
             onApplyActingPose={handleApplyActingPose}
             onResetPose={handleResetPose}
