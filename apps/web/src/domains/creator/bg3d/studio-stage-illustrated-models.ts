@@ -111,8 +111,8 @@ export const illustrated = {
   taeoh: {
     kind: "rigged-character", height: 1.83, labelKo: "태오", labelEn: "Taeoh",
     summaryKo: "밤색 정장과 하늘색 셔츠", summaryEn: "Coffee suit and blue shirt",
-    desktop: { byteLength: 2535584, triangles: 77800, sha256: "95f100cdd669285bf5e97fb73cce06511c50a189c0da941b1d2024bfc68de33f" },
-    mobile: { byteLength: 1746424, triangles: 51600, sha256: "22d036a62403c43eb5c7897a3f1dc662f5fa23b145d2fd840341e0afd8081915" },
+    desktop: { byteLength: 2555104, triangles: 79206, sha256: "e31149e4810d88fad37c6b9a7cbaaf3edb0329a01cb6e6633841520a231b79cf" },
+    mobile: { byteLength: 1766092, triangles: 53006, sha256: "2d8b0f8ff4b9f1b0affe0b9e31425f187964fe2a0f37b4931eca61ed705ca893" },
   },
   seoha: {
     kind: "rigged-character", height: 1.62, labelKo: "서하", labelEn: "Seoha",
