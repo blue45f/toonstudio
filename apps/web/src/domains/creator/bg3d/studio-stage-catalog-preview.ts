@@ -1,3 +1,4 @@
+import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_FOLDER, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
@@ -8,6 +9,10 @@ interface ModelSource {
 }
 
 const previews = new Map<string, { readonly size: number; readonly url: string }>();
+for (const { model, sha256, byteLength } of STUDIO_STAGE_ATTACHED_MODELS) {
+  const { thumbnailUrl } = webtoonStageModel(model, "desktop");
+  if (thumbnailUrl) previews.set("sha256:" + sha256, { size: byteLength, url: thumbnailUrl });
+}
 for (const model of [...WEBTOON_STAGE_CAST, ...WEBTOON_STAGE_PROPS]) {
   for (const profile of ["desktop", "mobile"] as const) {
     const entry = webtoonStageModel(model, profile);

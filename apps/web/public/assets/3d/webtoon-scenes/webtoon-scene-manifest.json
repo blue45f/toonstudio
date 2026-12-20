@@ -125,7 +125,7 @@
       "desktop": {
         "file": "station-desktop.glb",
         "byteLength": 1130368,
-        "sha256": "900377ada26d24c1d713034817d28afb7be8cefc8816470f74c4db85f32a46ef",
+        "sha256": "45661e7ab816a08a4984b7cc1778d90d14bd3892400c9196d03b0378e12c59d3",
         "triangles": 27400,
         "drawCalls": 1,
         "maxTextureSize": 1920,
@@ -135,7 +135,7 @@
       "mobile": {
         "file": "station-mobile.glb",
         "byteLength": 741492,
-        "sha256": "98e7882341c8df4a74b94eb3223e723f7d0cd80b0641026194f442bb2ec2fb9e",
+        "sha256": "1312f1ca0723d86615aed8cf5f5df20ff1a491facddd1296d91a72294addfe37",
         "triangles": 27400,
         "drawCalls": 1,
         "maxTextureSize": 1024,
@@ -425,7 +425,7 @@
       "desktop": {
         "file": "coffeehouse-desktop.glb",
         "byteLength": 1378316,
-        "sha256": "aeaacb369055c51404c7ab5dd0b5553dbd85f0f182e73a74983e5e33fee00eb0",
+        "sha256": "f00c3f854695d82f9260d008f3b10befa6b13f5f91d549218566b34d0648913e",
         "triangles": 24685,
         "drawCalls": 1,
         "maxTextureSize": 1920,
@@ -435,7 +435,7 @@
       "mobile": {
         "file": "coffeehouse-mobile.glb",
         "byteLength": 718480,
-        "sha256": "d9754a318c5cae6d72fb803221da8d20fbefc118b5a83bb2d95237aa4577a1e9",
+        "sha256": "6ca56a6dbcf6a0b145081bb2ed1e8df92729e85204a295cf4607e7526d0a074f",
         "triangles": 24685,
         "drawCalls": 1,
         "maxTextureSize": 1024,
@@ -536,8 +536,8 @@
       "aiModel": "meshy-t2.5",
       "desktop": {
         "file": "rooftop-desktop.glb",
-        "byteLength": 1095388,
-        "sha256": "56bfb6b8998a87d67298d3b66e729f91b1863fce376996179490f3979160066e",
+        "byteLength": 1095408,
+        "sha256": "4755d220f7911f0c3be0a6ff0d14f908b312c31fdbc1fd64fc174dda40b5bb86",
         "triangles": 15455,
         "drawCalls": 1,
         "maxTextureSize": 1920,
@@ -546,8 +546,8 @@
       },
       "mobile": {
         "file": "rooftop-mobile.glb",
-        "byteLength": 478208,
-        "sha256": "b64590cb8499361056e2d9981fd20e83db05e43f6a0af0a8477ac7bed1cf682c",
+        "byteLength": 478228,
+        "sha256": "7112ab7af5396a89d0253be1f11fbce527543e6f7df10363dc9e53371cce0acb",
         "triangles": 15455,
         "drawCalls": 1,
         "maxTextureSize": 1024,
