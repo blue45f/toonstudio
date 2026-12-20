@@ -109,6 +109,19 @@ describe("함께 고른 물체의 미세 배치", () => {
     }
   });
 
+  it("평면도에서 반전한 가로축은 깊이를 바꾸지 않고, 부모와 자식을 함께 골라도 한 번만 이동한다", () => {
+    const scene = stage();
+    scene.customModels[0].parentId = "table";
+    const drag = { kind: "plan", right: { x: -1, z: 0 }, toward: { x: 0, z: 1 }, across: 4, depth: -3 } as const;
+    const moved = planStudioBg3dSelectionNudge(scene, both, drag, 1);
+    expect(moved?.primitives[0].position).toEqual([expect.closeTo(0.6), 0.8, expect.closeTo(-0.3)]);
+    expect(moved?.customModels[0]).toBe(scene.customModels[0]);
+    for (const invalid of [{ across: 0, depth: 0 }, { across: 1.5 }, { depth: Infinity },
+      { toward: drag.right }, { right: { x: 2, z: 0 } }, { right: { x: 1, z: NaN } }]) {
+      expect(planStudioBg3dSelectionNudge(scene, both, { ...drag, ...invalid }, 1)).toBeNull();
+    }
+  });
+
   it("태그·부모 숨김과 잠금 및 깨진 참조를 구분하고 보이는 물체만 따로 움직이지 않는다", () => {
     const scene = stage();
     const linked = { ...scene.customModels[0], parentId: "table" };

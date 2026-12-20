@@ -4,10 +4,10 @@ import { composeStudioBg3dDriverWorldMatrix } from "./studio-bg3d-multi-transfor
 import type { StudioBg3dLiveSceneSnapshot } from "./studio-bg3d-scene-removal";
 import { hasStudioBg3dSelectedAncestor } from "./studio-bg3d-template-instance";
 import { calculateStudioBg3dThreeWorldDeltaTransform } from "./studio-bg3d-three-hierarchy";
-import { stageFloorStep, type StageGroundAxis } from "./studio-stage-floor-axis";
+import { stageFloorStep, type StageGroundAxis, type StagePlanShift } from "./studio-stage-floor-axis";
 import { stageHeldPropNudgeIssue, stageLiveSelectionIssue } from "./studio-stage-selection";
 
-export type StageNudgeAxis = "x" | "z" | "turn" | StageGroundAxis;
+export type StageNudgeAxis = "x" | "z" | "turn" | StageGroundAxis | StagePlanShift;
 type Entity = StudioBg3dLiveSceneSnapshot["primitives"][number] | StudioBg3dLiveSceneSnapshot["customModels"][number];
 type Transform = Pick<Entity, "position" | "rotation">;
 

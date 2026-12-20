@@ -8,7 +8,9 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { readStagePlanAxes, readStagePlanObjects } from "./studio-stage-overhead-objects";
 import { StudioStagePlanMovement } from "./StudioStagePlanMovement";
-import { stageOverheadPlan, type StagePlanOption } from "./studio-stage-overhead-plan";
+import { stageOverheadPlan, type StageOverheadPlan as Plan, type StagePlanOption } from "./studio-stage-overhead-plan";
+import { useStagePlanDrag } from "./useStagePlanDrag";
+import { useStagePlanMovement } from "./useStagePlanMovement";
 
 interface Props {
   readonly h: StudioBg3dSceneAssistantHost;
@@ -17,7 +19,6 @@ interface Props {
   readonly busy: boolean;
 }
 
-type Plan = NonNullable<ReturnType<typeof stageOverheadPlan>>;
 type Marker = Plan["markers"][number];
 
 function NumberKey({ marker }: { readonly marker: Marker }) {
@@ -48,6 +49,68 @@ function PlanGrid({ plan }: { readonly plan: Plan }) {
       <circle cx={point.x} cy={point.y} r="3" fill="currentColor" />
     </g>)}
   </svg>;
+}
+
+function PlanSurface({ h, plan, movement, name, disabled, choose }: {
+  readonly h: StudioBg3dSceneAssistantHost;
+  readonly plan: Plan;
+  readonly movement: ReturnType<typeof useStagePlanMovement> | null;
+  readonly name: (marker: Marker) => string;
+  readonly disabled: (marker: Marker) => boolean;
+  readonly choose: (marker: Marker) => void;
+}) {
+  const bt = useBilingual("StudioStageOverheadPlan");
+  const { preview, enabled, bind } = useStagePlanDrag(h, plan, movement);
+  const hint = useId();
+  const dx = (preview?.across ?? 0) * plan.scale / 10;
+  const dy = (preview?.depth ?? 0) * plan.scale / 10;
+  const moving = dx !== 0 || dy !== 0;
+  const rotation = Math.atan2(dx, -dy) * 180 / Math.PI;
+  return <>
+    <div data-stage-plan-grid data-studio-escape-scope={preview ? "true" : undefined}
+      className="relative isolate overflow-hidden rounded-lg bg-panel shadow-inner" style={{ height: plan.height }}>
+      <PlanGrid plan={plan} />
+      {enabled && <span id={hint} className="sr-only">{bt("끌어서 옮기고 Esc로 취소하세요. 아래 이동 버튼도 사용할 수 있어요.",
+        "Drag to move and press Escape to cancel, or use the movement buttons below.")}</span>}
+      {plan.markers.map(marker => {
+        if (!marker.badge) return null;
+        const draggable = enabled && marker.item.active;
+        return <button key={marker.item.id} type="button" {...bind(marker, choose)}
+          aria-label={bt("평면에서 {n} 선택", "Pick {n} on the plan").replace("{n}", name(marker))}
+          aria-pressed={Boolean(marker.item.active)} aria-describedby={draggable ? hint : undefined} disabled={disabled(marker)}
+          data-stage-plan-draggable={draggable || undefined}
+          className={"absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full hover:bg-accent-soft disabled:cursor-default focus-visible:-outline-offset-2 "
+            + (draggable ? "cursor-grab select-none active:cursor-grabbing " : "")
+            + (draggable && moving ? "opacity-50 " : "") + STUDIO_FOCUS_RING}
+          style={{ left: marker.badge.x / plan.width * 100 + "%", top: marker.badge.y,
+            touchAction: draggable ? "none" : undefined }}>
+          {marker.angle !== null && <svg aria-hidden className="pointer-events-none absolute inset-0 size-full"
+            viewBox="0 0 44 44" style={{ transform: "rotate(" + marker.angle + "deg)" }}>
+            <path d="M22 1 27 8H17Z" fill="currentColor" />
+          </svg>}
+          <NumberKey marker={marker} />
+        </button>;
+      })}
+      {moving && <svg aria-hidden data-stage-plan-preview className="pointer-events-none absolute inset-0 z-10 size-full text-accent"
+        viewBox={`0 0 ${plan.width} ${plan.height}`} preserveAspectRatio="none">
+        {plan.markers.map(({ item, point }) => item.active && <g key={item.id} opacity={item.id === preview?.id ? 1 : 0.75}>
+          <line x1={point.x} y1={point.y} x2={point.x + dx} y2={point.y + dy}
+            stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" />
+          <g transform={`translate(${point.x + dx} ${point.y + dy}) rotate(${rotation})`}>
+            <circle r="6" stroke="currentColor" fill="var(--color-card)" />
+            <path d="M0 -4 4 3 0 1.5-4 3Z" fill="currentColor" />
+          </g>
+        </g>)}
+      </svg>}
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-x-2 text-fg-2">
+      <span className="inline-flex items-center gap-1"><ArrowDown aria-hidden size={13} /><Video aria-hidden size={14} />
+        {bt("카메라 쪽", "Camera side")}</span>
+      {preview ? <span role="status" className="font-bold tabular-nums text-fg">
+        {bt("이동 {n} cm", "Move {n} cm").replace("{n}", String(Math.round(Math.hypot(preview.across, preview.depth) * 10)))}
+      </span> : <span>{bt("한 칸", "Grid")} {plan.scale < 40 ? "1 m" : "50 cm"}</span>}
+    </div>
+  </>;
 }
 
 function PlanSpacing({ spacing }: { readonly spacing: NonNullable<Plan["spacing"]> }) {
@@ -107,6 +170,8 @@ export default function StudioStageOverheadPlan({ h, nodes, busy, onPick }: Prop
   const chosen = plan?.markers.filter(marker => marker.item.active) ?? [];
   const ids = h.selectedIds;
   const incomplete = ids?.size && (chosen.length !== ids.size || chosen.some(({ item }) => !ids.has(item.id)));
+  const controls = useStagePlanMovement(h, busy);
+  const movement = !incomplete && chosen.length && chosen.every(marker => !marker.item.locked) ? controls : null;
   const disabled = (marker: Marker) => busy || Boolean(marker.item.locked || h.frozenCut);
   const reveal = useRef(true);
   useLayoutEffect(() => {
@@ -128,31 +193,12 @@ export default function StudioStageOverheadPlan({ h, nodes, busy, onPick }: Prop
       ? bt("위치를 확인할 수 있는 물체가 없어요.", "No object locations are available.")
       : bt("카메라 방향을 확인할 수 없어요. 수직 구도나 90° 기울기를 조금 바꿔 주세요.",
         "Change the camera angle slightly if it points straight up or down or is rolled 90°.")}</span> : <>
-      <div data-stage-plan-grid className="relative isolate overflow-hidden rounded-lg bg-panel shadow-inner" style={{ height: plan.height }}>
-        <PlanGrid plan={plan} />
-        {plan.markers.map(marker => marker.badge && <button key={marker.item.id} type="button"
-          aria-label={bt("평면에서 {n} 선택", "Pick {n} on the plan").replace("{n}", name(marker))}
-          aria-pressed={Boolean(marker.item.active)} disabled={disabled(marker)} onClick={() => choose(marker)}
-          className={"absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full hover:bg-accent-soft disabled:cursor-default focus-visible:-outline-offset-2 " + STUDIO_FOCUS_RING}
-          style={{ left: marker.badge.x / plan.width * 100 + "%", top: marker.badge.y }}>
-          {marker.angle !== null && <svg aria-hidden className="pointer-events-none absolute inset-0 size-full"
-            viewBox="0 0 44 44" style={{ transform: "rotate(" + marker.angle + "deg)" }}>
-            <path d="M22 1 27 8H17Z" fill="currentColor" />
-          </svg>}
-          <NumberKey marker={marker} />
-        </button>)}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-2 text-fg-2">
-        <span className="inline-flex items-center gap-1"><ArrowDown aria-hidden size={13} /><Video aria-hidden size={14} />
-          {bt("카메라 쪽", "Camera side")}</span>
-        <span>{bt("한 칸", "Grid")} {plan.scale < 40 ? "1 m" : "50 cm"}</span>
-      </div>
+      <PlanSurface h={h} plan={plan} movement={movement} name={name} disabled={disabled} choose={choose} />
       {plan.spacing && <PlanSpacing spacing={plan.spacing} />}
       {incomplete ? <span role="status">{bt(
         "선택한 물체가 모두 보일 때 함께 옮길 수 있어요. 위 목록에서 여섯 개까지 선택해 주세요.",
         "To move together, all selected objects must be on the plan. Choose up to six from the list above.",
-      )}</span> : chosen.length > 0 && chosen.every(marker => !marker.item.locked)
-        && <StudioStagePlanMovement h={h} busy={busy} />}
+      )}</span> : movement && <StudioStagePlanMovement {...movement} />}
       <div className="flex min-w-0 flex-wrap gap-1">
         {plan.markers.map(marker => <button type="button" key={marker.item.id}
           className={"flex min-h-11 min-w-11 max-w-full items-center gap-1 rounded-lg px-1 py-1 text-left font-semibold hover:bg-raised aria-pressed:bg-accent-soft " + STUDIO_FOCUS_RING}

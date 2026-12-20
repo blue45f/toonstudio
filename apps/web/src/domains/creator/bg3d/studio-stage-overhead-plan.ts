@@ -1,4 +1,4 @@
-import type { StageGroundAxis } from "./studio-stage-floor-axis";
+import type { StageGroundAxis, StagePlanAxes } from "./studio-stage-floor-axis";
 
 export interface StagePlanOption {
   readonly id: string;
@@ -62,7 +62,7 @@ const rank = { character: 0, environment: 1, prop: 2 };
 
 /** 수평·깊이에 같은 축척을 쓴다. 넓은 장소의 외곽과 멀리 있는 카메라가 인물 사이 간격을 압축하지 않는다. */
 export function stageOverheadPlan(
-  objects: readonly StagePlanAnchor[], { right, toward }: { right: StageGroundAxis; toward: StageGroundAxis }, width: number,
+  objects: readonly StagePlanAnchor[], { right, toward }: StagePlanAxes, width: number,
 ) {
   const items = objects.filter(p => Number.isFinite(p.x) && Number.isFinite(p.z))
     .sort((a, b) => rank[a.kind] - rank[b.kind]);
@@ -103,7 +103,9 @@ export function stageOverheadPlan(
   }));
   const nearest = others?.sort((a, b) => a.distance - b.distance)[0];
   return {
-    width, height, markers, grid: pixel({ x: 0, y: 0 }), scale, more: items.length - shown.length,
+    width, height, markers, right, toward, grid: pixel({ x: 0, y: 0 }), scale, more: items.length - shown.length,
     spacing: first && nearest ? { from: first.number, ...nearest } : null,
   };
 }
+
+export type StageOverheadPlan = NonNullable<ReturnType<typeof stageOverheadPlan>>;

@@ -1,4 +1,14 @@
 export type StageGroundAxis = { readonly x: number; readonly z: number };
+export interface StagePlanAxes {
+  readonly right: StageGroundAxis;
+  readonly toward: StageGroundAxis;
+}
+/** 촬영 구도를 기준으로 반올림한 10 cm 단위의 부호 있는 칸 수. */
+export interface StagePlanShift extends StagePlanAxes {
+  readonly kind: "plan";
+  readonly across: number;
+  readonly depth: number;
+}
 type Point = readonly [number, number, number];
 type View = { readonly position: Point; readonly target: Point };
 
@@ -22,11 +32,26 @@ export function stageTowardCamera(right: StageGroundAxis): StageGroundAxis {
   return { x: -right.z, z: right.x };
 }
 
-export function stageFloorStep(axis: "x" | "z" | StageGroundAxis, sign: -1 | 1) {
+function isUnit(axis: StageGroundAxis) {
+  return axis && Number.isFinite(axis.x) && Number.isFinite(axis.z)
+    && Math.abs(Math.hypot(axis.x, axis.z) - 1) <= 1e-6;
+}
+
+export function stageFloorStep(axis: "x" | "z" | StageGroundAxis | StagePlanShift, sign: -1 | 1) {
   if (sign !== 1 && sign !== -1) return null;
   if (axis === "x") return { x: sign * 0.1, z: 0 };
   if (axis === "z") return { x: 0, z: sign * 0.1 };
-  if (!axis || !Number.isFinite(axis.x) || !Number.isFinite(axis.z)
-    || Math.abs(Math.hypot(axis.x, axis.z) - 1) > 1e-6) return null;
+  if (!axis || typeof axis !== "object") return null;
+  if ("kind" in axis) {
+    const { across, depth, right, toward } = axis;
+    if (axis.kind !== "plan" || !isUnit(right) || !isUnit(toward)
+      || Math.abs(right.x * toward.x + right.z * toward.z) > 1e-6
+      || !Number.isSafeInteger(across) || !Number.isSafeInteger(depth) || (!across && !depth)) return null;
+    return {
+      x: sign * (across * right.x + depth * toward.x) / 10,
+      z: sign * (across * right.z + depth * toward.z) / 10,
+    };
+  }
+  if (!isUnit(axis)) return null;
   return { x: axis.x * sign * 0.1, z: axis.z * sign * 0.1 };
 }
