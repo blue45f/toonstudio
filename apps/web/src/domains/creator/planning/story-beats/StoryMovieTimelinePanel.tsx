@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { hasSpeechSynthesisSupport } from "./story-browser-speech";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import type { PlotrDocumentState } from "./story-beat-types";
+import { StoryMovieBpmSyncBar } from "./StoryMovieBpmSyncBar";
 import { StoryMovieLiveStage } from "./StoryMovieLiveStage";
 import {
   buildMovieTimelineCmx3600Edl,
@@ -215,6 +216,17 @@ export function StoryMovieTimelinePanel({
         document={document}
         disabled={disabled}
         onStatus={setStatusKo}
+      />
+
+      <StoryMovieBpmSyncBar
+        document={document}
+        timeline={timeline}
+        safeBaseName={safeBaseName}
+        disabled={disabled}
+        onApplyTimeline={(nextTl, msg) => {
+          setTimeline(() => nextTl);
+          setStatusKo(msg);
+        }}
       />
 
       <ol aria-label="무비 타임라인 클립 목록" data-testid="story-movie-clip-list" className="grid gap-2">

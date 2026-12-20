@@ -18,7 +18,7 @@ import {
 } from "./story-beat-types";
 import { bakeCutCoherentLineArtOnDevice } from "./story-coherent-fdog-lineart";
 import { vectorizeCutCoherentInkToSvg } from "./story-coherent-lineart-vectorizer";
-import type { RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
+import type { NormalizedRegionRect, RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import { exportCutSeparatedPsdBytes, triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { bakeCutKoreanSfxStampOnDevice } from "./story-korean-sfx-lettering-raster";
 import {
@@ -29,6 +29,7 @@ import {
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { bakeCutNprEffectLinesOnDevice } from "./story-npr-effect-and-continuity";
 import { bakeCutSceneOklabColorMatchOnDevice } from "./story-oklab-episode-color-harmonizer";
+import { bakeCutPoissonSeamBlendOnDevice } from "./story-poisson-seamless-cloner";
 import { bakeCutTrappedBallFlattingOnDevice } from "./story-trapped-ball-color-flatter";
 
 const BTN =
@@ -109,10 +110,12 @@ export function StoryCutPsdExportButton({
 
 export function StoryCutNprBakeControls({
   cut,
+  region,
   disabled,
   onBake,
 }: {
   readonly cut: PlotrCutCard;
+  readonly region?: NormalizedRegionRect;
   readonly disabled: boolean;
   readonly onBake: (
     updater: (prev: PlotrDocumentState, sourceBuffer?: RawRgbaBuffer) => PlotrDocumentState,
@@ -270,6 +273,23 @@ export function StoryCutNprBakeControls({
         >
           <Palette className="size-3.5 text-accent" aria-hidden="true" />
           <span>OKLab 장면 톤·노출 정합</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid={`story-cut-bake-poisson-seam-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) =>
+                bakeCutPoissonSeamBlendOnDevice(prev, cut.id, region, sourceBuffer),
+              `${cut.sceneTitle}의 선택 영역 경계 단차를 푸아송 조화 막 솔버로 매끄럽게 정합했어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
+          <span>푸아송 경계 이음새 정합</span>
         </button>
       </div>
     </div>

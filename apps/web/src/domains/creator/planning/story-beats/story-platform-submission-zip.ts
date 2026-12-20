@@ -9,6 +9,7 @@
 import type { PlotrDocumentState } from "./story-beat-types";
 import { buildAnansiComicInfoXml } from "./story-anansi-comicinfo-xml";
 import { buildEpisodeOklab3dCubeLut } from "./story-anisotropic-kuwahara-and-lut";
+import { buildBpmBeatMarkerCsv } from "./story-bpm-beat-sync-director";
 import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
 import { buildMovieRhubarbLipSyncJson } from "./story-korean-formant-lipsync";
@@ -25,6 +26,7 @@ import {
   buildMovieTimelineFcpxml,
 } from "./story-nle-fcpxml-edl-exporter";
 import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio-exporter";
+import { auditEpisodePlatformCompliance } from "./story-platform-compliance-auditor";
 import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-compositor";
 import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
 import { compositeVerticalWebtoonEpisodeStrip } from "./story-vertical-webtoon-strip-compositor";
@@ -326,6 +328,10 @@ export function buildEpisodeSubmissionMasterZip(
       bytes: encoder.encode(buildEpisodeOklab3dCubeLut(doc)),
     },
     {
+      path: "nle/episode-bpm-beat-markers.csv",
+      bytes: encoder.encode(buildBpmBeatMarkerCsv(timeline, 120)),
+    },
+    {
       path: "script/episode-screenplay.fountain",
       bytes: encoder.encode(buildEpisodeFountainScreenplay(doc.title, doc.cuts, doc.scenes)),
     },
@@ -354,6 +360,10 @@ export function buildEpisodeSubmissionMasterZip(
     {
       path: "manifest/production-workload-schedule.json",
       bytes: encoder.encode(JSON.stringify(estimateEpisodeProductionWorkload(doc), null, 2)),
+    },
+    {
+      path: "manifest/age-rating-compliance-audit.json",
+      bytes: encoder.encode(JSON.stringify(auditEpisodePlatformCompliance(doc), null, 2)),
     },
     {
       path: "manifest/submission-preflight-bom.json",

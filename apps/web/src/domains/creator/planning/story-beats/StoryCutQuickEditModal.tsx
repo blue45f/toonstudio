@@ -7,6 +7,7 @@ import { applyPreparedStoryCutEdit, type LocalCutEditCommit } from "./story-cut-
 import { useLocalStoryCutEdit } from "./use-local-story-cut-edit";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 import { StoryCutNprBakeControls, StoryCutPsdExportButton } from "./StoryCutNprAndPsdControls";
+import { StoryCutRevisionDiffBar } from "./StoryCutRevisionDiffBar";
 import {
   applyCutCanvasRegionEdit,
   clampRegionRect,
@@ -416,7 +417,8 @@ export function StoryCutQuickEditModal({
             </button>
           </div>
 
-          <StoryCutNprBakeControls cut={cut} disabled={isLocked} onBake={runRasterEdit} />
+          <StoryCutNprBakeControls cut={cut} region={region} disabled={isLocked} onBake={runRasterEdit} />
+          <StoryCutRevisionDiffBar document={document} cut={cut} disabled={isLocked} />
         </div>
       </div>
     </section>

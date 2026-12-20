@@ -5,6 +5,7 @@
 import { Archive, BookOpen, CheckCircle2, Download, Globe, Image, Layers, Scissors, ShieldCheck, Smartphone } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
+import { StoryCompliancePreflightBadge } from "./StoryCompliancePreflightBadge";
 import { buildEpisodeDigitalComicCbz } from "./story-cbz-and-provenance-watermark";
 import { triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { buildGlobalLetteringLocalizationTsv } from "./story-localization-vtt-exporter";
@@ -218,6 +219,8 @@ export function StoryWebtoonMobilePreflightCard({
       </header>
 
       <p className="text-fg-2">{report.summaryKo}</p>
+
+      <StoryCompliancePreflightBadge document={storyDoc} disabled={disabled} onUpdateDocument={onUpdateDocument} />
 
       <div className="grid gap-2 sm:grid-cols-3">
         {report.slices.slice(0, 6).map((sl) => (
