@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { REPOSITORY_ROOT } from "./typecheck-shards-checkpoint.mjs";
 import { resolveTsgoExecutable } from "./typecheck-tsgo-engine.mjs";
 
-/** Keep distributed/checkpoint and changed-project behavior on their existing compilers. */
+/** 기본 웹 프로젝트 전체 검사에서만 로컬과 명시적으로 선택한 CI가 고정 안정판을 쓴다. */
 export function resolveFullWebNativeCommand({
   scope,
   env = process.env,
@@ -12,8 +12,13 @@ export function resolveFullWebNativeCommand({
   project = resolve(repositoryRoot, "tsconfig.json"),
   resolvePreview = resolveTsgoExecutable,
 } = {}) {
-  const isDefaultWebProject = project === resolve(repositoryRoot, "tsconfig.json");
-  if (scope !== "full" || !isDefaultWebProject || env.CI || env.GITHUB_ACTIONS || env.TOONSTUDIO_TSGO_BIN !== undefined) {
+  const fullWeb = scope === "full" && project === resolve(repositoryRoot, "tsconfig.json");
+  const ci = Boolean(env.CI || env.GITHUB_ACTIONS);
+  const pinnedCi = ci && env.TOONSTUDIO_TSGO_PINNED_STABLE === "1";
+  if (fullWeb && pinnedCi && env.TOONSTUDIO_TSGO_BIN !== undefined) {
+    throw new Error("고정 안정판과 실행 경로를 동시에 지정할 수 없습니다. TOONSTUDIO_TSGO_BIN 설정을 제거하세요.");
+  }
+  if (!fullWeb || (ci && !pinnedCi) || env.TOONSTUDIO_TSGO_BIN !== undefined) {
     const executable = resolvePreview({ env });
     if (!executable) throw new Error("tsgo 실행 파일을 찾을 수 없습니다. PATH 또는 node_modules/.bin/tsgo를 확인하세요.");
     return { executable };
