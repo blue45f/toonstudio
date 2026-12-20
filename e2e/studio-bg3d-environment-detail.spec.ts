@@ -6,6 +6,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openStudioAllTools, openStudioBg3dProfessionalMode, selectStudioBg3dTaskTab, studioBg3dSceneHistoryControl } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
+import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { createStudioStageJourney } from "./helpers/studio-stage-journey";
 
 const shots = [
@@ -49,12 +50,15 @@ async function readSavedLayer(page: Page, imagePath?: string) {
   const [file] = await Promise.all([page.waitForEvent("download"), menu.locator('[data-studio-menu-item-id="export-json"]').press("Enter")]);
   const path = await file.path();
   if (!path) throw new Error("원고 백업 파일을 읽을 수 없습니다.");
-  const doc = JSON.parse(await readFile(path, "utf8")) as { payload: { data: { pagesList: { elements: Layer[] }[] } } };
-  const layer = doc.payload.data.pagesList[0]?.elements.find(element => element.bg3dScene);
+  const doc = JSON.parse(await readFile(path, "utf8")) as { payload: { data: { pagesList: { id: string; elements: Layer[] }[] } } };
+  const manuscript = doc.payload.data.pagesList[0];
+  if (!manuscript) throw new Error("저장한 페이지가 없습니다.");
+  const layer = manuscript.elements.find(element => element.bg3dScene);
   if (!layer?.bg3dScene) throw new Error("원고에 삽입된 3D 배경 레이어가 없습니다.");
   expect(layer.src).toMatch(/^data:image\/png;base64,/u);
   if (imagePath) await writeFile(imagePath, Buffer.from(layer.src.slice(layer.src.indexOf(",") + 1), "base64"));
-  return { id: layer.id, imageHash: sha(layer.src), scene: layer.bg3dScene };
+  const expectedPage = { id: manuscript.id, elements: manuscript.elements.map(({ id }) => ({ id })) };
+  return { id: layer.id, imageHash: sha(layer.src), scene: layer.bg3dScene, expectedPage };
 }
 
 test.use({ hasTouch: true, viewport: desktop, locale: "ko-KR" });
@@ -128,8 +132,10 @@ for (const shot of shots) {
     expect(saved.scene.attachments.map(asset => asset.hash)).toEqual([assetHash]);
     expect(saved.scene.nodes.filter(node => node.kind === "model").map(node => node.name)).toEqual([shot.model + " 1"]);
     await page.keyboard.press("ControlOrMeta+s");
+    await page.locator('[data-studio-save-dot-state="saved"]').first().waitFor({ state: "attached", timeout: 60_000 });
     await page.reload({ waitUntil: "commit" });
     await page.locator('[data-studio-canvas-input-state="ready"]:visible').first().waitFor({ timeout: 120_000 });
+    await waitForStudioPageRestored(page, saved.expectedPage);
     expect(await readSavedLayer(page)).toEqual(saved);
     await openStudioLayerNavigator(page, 50_000);
     const row = page.getByRole("tree", { name: "레이어 트리" }).locator(`[id="studio-layer-${saved.id}"]`);
