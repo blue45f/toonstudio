@@ -258,7 +258,12 @@ export function RoutePurposeScene({
                     <source src={profile.video.src} type="video/mp4" />
                   </>
                 ) : profile.backdrop ? (
-                  <source src={profile.backdrop.src} type="video/mp4" />
+                  <>
+                    {profile.backdrop.portraitSrc ? (
+                      <source media="(max-width: 639px)" src={profile.backdrop.portraitSrc} type="video/mp4" />
+                    ) : null}
+                    <source src={profile.backdrop.src} type="video/mp4" />
+                  </>
                 ) : null}
               </video>
             ) : null}

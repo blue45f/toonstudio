@@ -50,6 +50,8 @@ export interface SiteRouteVisualVideo {
 export interface SiteRouteVisualBackdrop {
   readonly src: string;
   readonly poster: string;
+  readonly portraitSrc?: string;
+  readonly portraitPoster?: string;
   readonly caption: SiteRouteVisualText;
 }
 
@@ -76,35 +78,37 @@ const FILM = (startSeconds: number, endSeconds = Math.min(24, startSeconds + 6))
   endSeconds,
 });
 const BACKDROP = (
-  clip: string,
+  kind: SiteRouteVisualKind,
   poster: string,
   ko: string,
   en: string,
 ): SiteRouteVisualBackdrop => ({
-  src: `/brand/brand-clips/${clip}`,
+  src: `/brand/route-ambient/${kind}.mp4`,
   poster: `/brand/atelier-editorial/${poster}`,
+  portraitSrc: `/brand/route-ambient/${kind}-portrait.mp4`,
+  portraitPoster: `/brand/route-ambient/${kind}-portrait.webp`,
   caption: t(ko, en),
 });
 
-const CLIPS: Record<SiteRouteVisualKind, readonly [string, string, string, string]> = {
-  workflow: ["brand-1-dawn-studio.mp4", "hero-editorial-film-opener.webp", "아침 작업실의 잔잔한 빛", "Dawn light across the drawing desk"],
-  discover: ["brand-15-library.mp4", "home-daylight-desk.webp", "작품 아카이브 탐색 흐름", "Quiet motion through the library shelves"],
-  create: ["brand-2-pen-particles.mp4", "about-manuscript-start.webp", "펜 끝에서 번지는 드로잉 호흡", "Pen stroke rhythm over the canvas"],
-  planning: ["brand-18-papercraft.mp4", "start-story-planning.webp", "콘티와 장면 구조 설계", "Layered storyboard planning drift"],
-  spatial: ["brand-4-cafe-street-flythrough.mp4", "start-bg3d-stage.webp", "거리와 공간의 입체 카메라 이동", "Calm spatial camera flythrough"],
-  assets: ["brand-12-wide-pan.mp4", "export-social.webp", "소재와 권리 카드 파노라마", "Wide studio panorama of materials"],
-  production: ["brand-3-shared-canvas.mp4", "guide-p2p-virtual-studio.webp", "동시 작업 캔버스와 마감 리듬", "Shared canvas production cadence"],
-  review: ["brand-10-desk-closeup.mp4", "export-editable.webp", "작업대 클로즈업 검수", "Close-up inspection at the review desk"],
-  publish: ["brand-6-publish-light.mp4", "export-webtoon-platform.webp", "공개 전 최종 조명의 여운", "Release light across published frames"],
-  learn: ["brand-22-workshop.mp4", "start-cut-storyboard.webp", "매뉴얼과 실습 워크숍", "Guided workshop steps in motion"],
-  connect: ["brand-9-weekend-morning.mp4", "about-manuscript-together.webp", "동료 창작자와 연결되는 아침", "Warm morning table for collaboration"],
-  manage: ["brand-7-night-studio.mp4", "export-archive.webp", "밤 작업실의 정돈과 보관", "Calm night studio archive control"],
-  trust: ["brand-14-starlight.mp4", "export-print.webp", "별빛 아래 보호되는 창작 기준", "Quiet starlight protection backdrop"],
-  play: ["brand-13-golden-hour.mp4", "harbor-horizon-clean.webp", "노을빛 인터랙티브 무대", "Golden hour interactive showcase"],
+const CLIPS: Record<SiteRouteVisualKind, readonly [string, string, string]> = {
+  workflow: ["hero-editorial-film-opener.webp", "아침 작업실의 잔잔한 빛", "Dawn light across the drawing desk"],
+  discover: ["home-daylight-desk.webp", "작품 아카이브 탐색 흐름", "Quiet motion through the library shelves"],
+  create: ["about-manuscript-start.webp", "펜 끝에서 번지는 드로잉 호흡", "Pen stroke rhythm over the canvas"],
+  planning: ["start-story-planning.webp", "콘티와 장면 구조 설계", "Layered storyboard planning drift"],
+  spatial: ["start-bg3d-stage.webp", "거리와 공간의 입체 카메라 이동", "Calm spatial camera flythrough"],
+  assets: ["export-social.webp", "소재와 권리 카드 파노라마", "Wide studio panorama of materials"],
+  production: ["guide-p2p-virtual-studio.webp", "동시 작업 캔버스와 마감 리듬", "Shared canvas production cadence"],
+  review: ["export-editable.webp", "작업대 클로즈업 검수", "Close-up inspection at the review desk"],
+  publish: ["export-webtoon-platform.webp", "공개 전 최종 조명의 여운", "Release light across published frames"],
+  learn: ["start-cut-storyboard.webp", "매뉴얼과 실습 워크숍", "Guided workshop steps in motion"],
+  connect: ["about-manuscript-together.webp", "동료 창작자와 연결되는 아침", "Warm morning table for collaboration"],
+  manage: ["export-archive.webp", "밤 작업실의 정돈과 보관", "Calm night studio archive control"],
+  trust: ["export-print.webp", "아카이브 원고와 창작 기준", "Quiet archival standard backdrop"],
+  play: ["harbor-horizon-clean.webp", "노을빛 인터랙티브 무대", "Golden hour interactive showcase"],
 };
 const backdropOf = (kind: SiteRouteVisualKind): SiteRouteVisualBackdrop => {
-  const [c, p, ko, en] = CLIPS[kind];
-  return BACKDROP(c, p, ko, en);
+  const [p, ko, en] = CLIPS[kind];
+  return BACKDROP(kind, p, ko, en);
 };
 
 const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
@@ -113,7 +117,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("전체 제작 흐름", "END-TO-END WORKFLOW"),
     motion: "ribbon",
     density: "compact",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png",
+    image: "/brand/route-ambient/workflow-portrait.webp",
     imagePosition: "50% 46%",
     layers: [t("기획", "PLAN"), t("제작", "CREATE"), t("연재", "PUBLISH")],
   },
@@ -122,7 +126,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("작품·정보 탐색", "DISCOVER & RESEARCH"),
     motion: "constellation",
     density: "compact",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/romance/gpt25-bg-romance-cherry-path-vertical-depth/background.png",
+    image: "/brand/route-ambient/discover-portrait.webp",
     imagePosition: "50% 48%",
     layers: [t("찾기", "FIND"), t("비교", "COMPARE"), t("선택", "SELECT")],
   },
@@ -131,7 +135,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("창작 작업실", "CREATIVE WORKSPACE"),
     motion: "storyboard",
     density: "prominent",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/wuxia/gpt25-bg-wuxia-palace-courtyard-vertical-depth/background.png",
+    image: "/brand/route-ambient/create-portrait.webp",
     imagePosition: "50% 48%",
     video: FILM(6, 12),
     layers: [t("아이디어", "IDEA"), t("원고", "ART"), t("완성", "FINISH")],
@@ -141,7 +145,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("스토리·회차 설계", "STORY & EPISODE DESIGN"),
     motion: "storyboard",
     density: "prominent",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/daily/gpt25-bg-daily-convenience-store-vertical-depth/background.png",
+    image: "/brand/route-ambient/planning-portrait.webp",
     imagePosition: "50% 50%",
     video: FILM(12, 18),
     layers: [t("세계관", "WORLD"), t("회차", "EPISODE"), t("대본", "SCRIPT")],
@@ -151,7 +155,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("3D 장면·카메라", "3D SCENE & CAMERA"),
     motion: "camera",
     density: "prominent",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/sf/gpt25-bg-sf-space-station-vertical-depth/background.png",
+    image: "/brand/route-ambient/spatial-portrait.webp",
     imagePosition: "50% 54%",
     video: FILM(12, 18),
     layers: [t("공간", "SPACE"), t("카메라", "CAMERA"), t("렌더", "RENDER")],
@@ -161,7 +165,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("소재·권리 라이브러리", "ASSET & RIGHTS LIBRARY"),
     motion: "stack",
     density: "compact",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/sf/gpt25-bg-sf-cyber-alley-vertical-depth/background.png",
+    image: "/brand/route-ambient/assets-portrait.webp",
     imagePosition: "50% 50%",
     layers: [t("탐색", "BROWSE"), t("권리", "RIGHTS"), t("적용", "APPLY")],
   },
@@ -170,7 +174,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("연재 제작 운영", "PRODUCTION OPERATIONS"),
     motion: "timeline",
     density: "prominent",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-highway-chase-vertical-depth/background.png",
+    image: "/brand/route-ambient/production-portrait.webp",
     imagePosition: "50% 50%",
     video: FILM(12, 18),
     layers: [t("담당", "ASSIGN"), t("마감", "SCHEDULE"), t("진행", "TRACK")],
@@ -180,7 +184,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("검토·피드백", "REVIEW & FEEDBACK"),
     motion: "scan",
     density: "compact",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-hospital-corridor-vertical-depth/background.png",
+    image: "/brand/route-ambient/review-portrait.webp",
     imagePosition: "50% 48%",
     video: FILM(12, 18),
     layers: [t("검토", "REVIEW"), t("수정", "REVISE"), t("승인", "APPROVE")],
@@ -190,7 +194,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("게시·프로모션", "PUBLISH & PROMOTE"),
     motion: "scan",
     density: "prominent",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/romance/gpt25-bg-romance-ferris-wheel-vertical-depth/background.png",
+    image: "/brand/route-ambient/publish-portrait.webp",
     imagePosition: "50% 50%",
     video: FILM(18, 24),
     layers: [t("검사", "CHECK"), t("출력", "EXPORT"), t("공개", "RELEASE")],
@@ -200,7 +204,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("가이드·학습", "GUIDES & LEARNING"),
     motion: "ledger",
     density: "compact",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png",
+    image: "/brand/route-ambient/learn-portrait.webp",
     imagePosition: "50% 50%",
     layers: [t("이해", "LEARN"), t("실습", "PRACTICE"), t("적용", "APPLY")],
   },
@@ -209,7 +213,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("협업·커뮤니티", "COLLABORATE & CONNECT"),
     motion: "signal",
     density: "compact",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/wuxia/gpt25-bg-wuxia-traditional-market-vertical-depth/background.png",
+    image: "/brand/route-ambient/connect-portrait.webp",
     imagePosition: "50% 48%",
     layers: [t("모집", "MATCH"), t("대화", "DISCUSS"), t("협업", "BUILD")],
   },
@@ -218,7 +222,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("작품·계정 관리", "WORK & ACCOUNT CONTROL"),
     motion: "ledger",
     density: "compact",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/sf/gpt25-bg-sf-research-lab-vertical-depth/background.png",
+    image: "/brand/route-ambient/manage-portrait.webp",
     imagePosition: "50% 50%",
     layers: [t("정리", "ORGANIZE"), t("상태", "STATUS"), t("복구", "RECOVER")],
   },
@@ -227,7 +231,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("정책·지원·접근성", "POLICY, SUPPORT & ACCESS"),
     motion: "focus",
     density: "compact",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/daily/gpt25-bg-daily-bedroom-night-vertical-depth/background.png",
+    image: "/brand/route-ambient/trust-portrait.webp",
     imagePosition: "50% 50%",
     layers: [t("범위", "SCOPE"), t("기준", "STANDARD"), t("지원", "SUPPORT")],
   },
@@ -236,7 +240,7 @@ const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
     eyebrow: t("인터랙티브 체험", "INTERACTIVE EXPERIENCE"),
     motion: "constellation",
     density: "prominent",
-    image: "/assets/studio/generated-backgrounds/gpt25-v1/fantasy/gpt25-bg-fantasy-dragon-cliff-vertical-depth/background.png",
+    image: "/brand/route-ambient/play-portrait.webp",
     imagePosition: "50% 48%",
     video: FILM(0, 6),
     layers: [t("선택", "CHOOSE"), t("체험", "PLAY"), t("공유", "SHARE")],
@@ -248,7 +252,7 @@ const OFFLINE_PROFILE: SiteRouteVisualProfile = {
   motion: PROFILES.discover.motion,
   density: "compact",
   image: PROFILES.discover.image,
-  previewImage: `/brand/atelier-editorial/${CLIPS.discover[1]}`,
+  previewImage: `/brand/atelier-editorial/${CLIPS.discover[0]}`,
   imagePosition: PROFILES.discover.imagePosition,
   eyebrow: t("연결·기기 보관", "CONNECTION & DEVICE STORAGE"),
   layers: [t("연결 확인", "CHECK CONNECTION"), t("기기 보관", "ON-DEVICE CONTENT"), t("다시 접속", "RECONNECT")],
