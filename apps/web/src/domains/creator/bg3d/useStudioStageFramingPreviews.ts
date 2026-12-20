@@ -30,9 +30,9 @@ function previewAspect(shot: StudioBg3dShot, pageAspect?: number | null) {
   return saved === undefined ? pageAspect ?? null : saved;
 }
 
-// 인물·조명 편집에는 사진을 유지하고 같은 ID의 카메라나 출력 비율이 바뀌면 폐기한다.
+// 연기와 조명을 편집하는 동안은 원래 사진을 유지한다. 대화 상대·카메라·비율을 바꾸면 다시 찍는다.
 export function stageFramingPreviewKey(shot: StudioBg3dShot, pageAspect?: number | null) {
-  return JSON.stringify([shot.id, shot.camera, previewAspect(shot, pageAspect)]);
+  return JSON.stringify([shot.id, shot.camera, previewAspect(shot, pageAspect), shot.dialogue?.actorKeys]);
 }
 
 /** 주 뷰가 그린 버퍼 한 장만 복사한다. 정밀 편집의 수동 재촬영과 캐시 소유권을 공유하지 않는다. */

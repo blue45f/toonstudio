@@ -150,6 +150,20 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     expect(f.fixture.captures).toEqual([]);
   });
 
+  it("구도와 비율이 그대로여도 대화 상대를 교체하면 이전 배역의 사진은 비운다", () => {
+    const f = setup("ready");
+    f.save(); f.draw(); f.finish();
+    expect(f.result.current.images).toHaveLength(1);
+    const { document } = f.scene;
+    f.replaceDocument({
+      ...document, shots: document.shots?.map(shot => !shot.dialogue ? shot : {
+        ...shot, dialogue: { ...shot.dialogue, actorKeys: ["c", "b"] as const },
+      }),
+    });
+    expect(f.result.current.images).toEqual([]);
+    expect(f.urls.revoke).toHaveBeenCalledExactlyOnceWith("blob:framing");
+  });
+
   it("작은 뷰의 세로 미리보기는 원본보다 크게 확대하지 않는다", () => {
     const f = setup("ready");
     f.source.width = 334;

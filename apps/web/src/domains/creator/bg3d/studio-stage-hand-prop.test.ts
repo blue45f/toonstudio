@@ -9,6 +9,8 @@ import { StudioBg3dDestructiveMutationGuard } from "./studio-bg3d-destructive-mu
 import { withStudioGeneric3dWorkflowMetadata } from "./studio-bg3d-model-runtime-admission";
 import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
 import { stageMirrorPosePatch } from "./studio-stage-character-controls";
+import { resolveStageCast } from "./studio-stage-dialogue-pair";
+import { appendStageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import { planStageRecast } from "./studio-stage-recast";
 import { captureStageRecast } from "./studio-stage-recast-target";
 import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
@@ -364,7 +366,7 @@ describe("한 손으로 소품 들기", () => {
   });
 });
 
-async function recastFixture(profile: "desktop" | "mobile", withGrips: boolean) {
+async function recastFixture(profile: "desktop" | "mobile", withGrips: boolean, dialogue = false) {
   const { host, refs, actor, prop, request } = await setup(phone, profile);
   const drink = STUDIO_STAGE_MESHY_PROP_PACK.find(entry => entry.id === cup);
   if (!drink) throw new Error("컵을 찾을 수 없어요.");
@@ -405,6 +407,18 @@ async function recastFixture(profile: "desktop" | "mobile", withGrips: boolean) 
     destructiveMutationGuardRef: { current: new StudioBg3dDestructiveMutationGuard() },
     selectedIdsRef: { current: new Set([actor.model.id]) }, beginStageImport: () => null,
   };
+  if (dialogue) {
+    const { actors } = resolveStageCast({ ...ctx, customModels: current.customModels });
+    const first = actors.find(item => item.model?.id === actor.model.id), second = actors.find(item => item.model?.id === twin.id);
+    if (!first || !second) throw new Error("대화 배역이 없습니다.");
+    const { camera } = current.document;
+    const saved = appendStageDialogueSequence(current.document, {
+      cameras: [camera, camera, camera], actorKeys: profile === "desktop" ? [first.key, second.key] : [second.key, first.key],
+      firstOnLeft: true, labels: ["함께", "화자", "친구"],
+    });
+    if (!saved) throw new Error("대화 구도를 저장할 수 없습니다.");
+    current.document = saved;
+  }
   const spec = { entry, replaceActorId: actor.model.id };
   const replacement = captureStageRecast(ctx, spec);
   if (!replacement) throw new Error("교체 대상을 읽을 수 없어요.");
@@ -415,7 +429,7 @@ async function recastFixture(profile: "desktop" | "mobile", withGrips: boolean) 
 
 describe("웹툰 배역 교체와 손에 든 소품", () => {
   it.each(["desktop", "mobile"] as const)("%s에서 양손 소품을 새 골격에 맞추고 인물 한 명만 한 번에 교체한다", async profile => {
-    const { ctx, refs, budget, plan, current, incoming, actor, storageIds } = await recastFixture(profile, true);
+    const { ctx, refs, budget, plan, current, incoming, actor, storageIds, files } = await recastFixture(profile, true, true);
     const prior = createStudioBg3dHistorySnapshot(current);
     resetStudioBg3dCommandHistory(refs, prior);
     const interim = budget();
@@ -438,6 +452,23 @@ describe("웹툰 배역 교체와 손에 든 소품", () => {
     expect(reverted?.state.document).toEqual(prior.document);
     const redone = stepStudioBg3dCommandHistory(refs, "redo");
     expect(redone?.state.customModels).toEqual(next.customModels);
+    expect(redone?.state.document).toEqual(next.document);
+    const slot = profile === "desktop" ? 0 : 1;
+    expect(next.document.shots).toHaveLength(3);
+    for (const [index, shot] of (next.document.shots ?? []).entries()) {
+      const original = prior.document.shots?.[index];
+      if (!original?.dialogue || !shot.dialogue) throw new Error("대화 구도가 없어졌습니다.");
+      const pair = shot.dialogue.actorKeys;
+      expect(pair[slot]).not.toBe(original.dialogue.actorKeys[slot]);
+      expect(pair[1 - slot]).toBe(original.dialogue.actorKeys[1 - slot]);
+      expect(shot).toEqual({ ...original, dialogue: { ...original.dialogue, actorKeys: pair } });
+      const restored = resolveStageCast({
+        ...ctx, customModels: next.customModels, attachmentByStorageModelIdRef: { current: files },
+      }, pair);
+      expect(restored.stale).toBe(false);
+      expect(restored.slots[slot]?.model?.modelId).toBe(incoming.record.id);
+      expect(restored.slots[1 - slot]?.model?.modelId).toBe(actor.model.modelId);
+    }
     expect(next.document.camera).toEqual(current.document.camera);
     const reopened = hydrateStudioBg3dDocumentToRuntime({ document: next.document, storageModelIdByAttachmentId: storageIds });
     expect(reopened.diagnostics).toEqual([]);

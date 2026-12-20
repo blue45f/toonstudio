@@ -640,7 +640,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
         <StudioStageFramingTraceBoundary enabled={experienceMode === "simple" && !storyBlocked}>
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
-          <StageDialoguePairBoundary key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
+          <StageDialoguePairBoundary shots={sceneDoc.shots} key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
               h={h as unknown as StudioBg3dSceneAssistantHost}
