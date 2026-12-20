@@ -17,6 +17,7 @@ interface StudioBg3dAssistantFinishStepProps {
   readonly onViewCrop: (() => void) | undefined;
   readonly transparentInsert?: boolean;
   readonly onTransparentInsertChange?: ((transparent: boolean) => void) | undefined;
+  readonly hasLinkedCharacters: boolean;
   readonly saveDisabled: boolean;
   readonly onSaveToLibrary: () => void;
 }
@@ -30,6 +31,7 @@ export function StudioBg3dAssistantFinishStep({
   onViewCrop,
   transparentInsert = false,
   onTransparentInsertChange,
+  hasLinkedCharacters,
   saveDisabled,
   onSaveToLibrary,
 }: StudioBg3dAssistantFinishStepProps) {
@@ -103,12 +105,20 @@ export function StudioBg3dAssistantFinishStep({
             />
           </div>
         ) : null}
-        <div><Check size={14} aria-hidden /><span>원본 3D 장면을 함께 보존</span></div>
-        <div><Check size={14} aria-hidden /><span>캔버스에서 다시 편집 가능</span></div>
+        {hasLinkedCharacters && (
+          <div><Check size={14} aria-hidden /><span className="[word-break:keep-all]">{bt(
+            "원고에서 연결한 인물은 소재 이미지에만 담겨요.",
+            "Characters linked from the manuscript appear only in the saved image.",
+          )}</span></div>
+        )}
       </section>
 
       <button type="button" className="scene-assistant__save" disabled={busy || !hasScene || saveDisabled} onClick={onSaveToLibrary}>
-        <Save size={16} aria-hidden /><span><strong>장면을 소재로도 저장</strong><small>다른 컷과 다음 화에서 다시 사용해요.</small></span>
+        <Save size={16} aria-hidden /><span className="[word-break:keep-all]">
+          <strong>{bt("장면을 소재로도 저장", "Save scene as an asset")}</strong>
+          <small>{bt("개인 원고에서는 저장한 장면의 3D 배치를 다시 편집할 수 있어요.",
+            "In a personal draft, you can edit the saved 3D layout again.")}</small>
+        </span>
       </button>
     </div>
   );

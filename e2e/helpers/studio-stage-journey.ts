@@ -205,6 +205,20 @@ export async function frameSample(canvas: Locator) {
   }, bytes.toString("base64"));
 }
 
+/** 모델을 바꾸며 표면을 다시 만드는 단색 프레임은 원고 비교 기준으로 삼지 않는다. */
+export async function renderedStageSample(canvas: Locator, previous?: number[]) {
+  let current: number[] = [];
+  await expect.poll(async () => {
+    const sample = await frameSample(canvas);
+    const colors = new Set(new Uint32Array(Uint8Array.from(sample).buffer));
+    const ready = colors.size > 80 && (!previous || changedArea(previous, sample) > 0.12)
+      && current.length === sample.length && changedArea(current, sample) < 0.035;
+    current = sample;
+    return ready;
+  }, { timeout: 30_000, message: "3D 인물과 장소가 함께 그려진 화면을 기다립니다." }).toBe(true);
+  return current;
+}
+
 export function changedArea(previous: number[], next: number[]) {
   let changed = 0;
   for (let i = 0; i < previous.length; i += 4) {

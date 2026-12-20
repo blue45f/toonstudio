@@ -6,7 +6,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
-import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
+import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
 import { readStage, type WebtoonScene } from "./helpers/studio-webtoon-scene";
 
 async function dialogueShots(
@@ -139,6 +139,74 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
     });
+
+    for (const blocked of [false, true]) {
+      test(blocked ? "높은 발판이 사라지면 원래 장면과 선택을 남긴다" : "카페에서 제과점으로 인물에 맞춰 장소만 바꾸고 취소와 재실행을 검증한다",
+        async ({ page, baseURL }, info) => {
+          test.setTimeout(240_000);
+          const { prepare, openTool, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
+          await prepare(page, "/studio/draft/stage-setting-" + randomUUID() + "?workspace=draw");
+          await openTool(page, "bg3d");
+          const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+          const assistant = await waitForStageAssistant(dialog, activate);
+          const library = assistant.getByTestId("webtoon-stage-library");
+          const primary = assistant.locator(".scene-assistant__primary");
+          const pick = async (name: string, id: string) => {
+            await library.getByRole("searchbox").fill(name);
+            const card = library.getByTestId("webtoon-stage-add-" + id);
+            await expect(card).toBeEnabled();
+            await card.scrollIntoViewIfNeeded();
+            await activate(card);
+          };
+          await activate(library.getByRole("button", { name: "인물과 함께", exact: true }));
+          await pick(blocked ? "첫차가 오기 전" : "오후의 커피", blocked ? "before-sunrise" : "coffee-break");
+          await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          await expect(primary).toBeEnabled({ timeout: PREPARE });
+          const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+          const options = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" }).locator("option:enabled");
+          await expect(options).toHaveCount(3);
+          const subjects = await options.allTextContents();
+          const original = await renderedStageSample(canvas);
+          await activate(assistant.getByRole("button", { name: "이전", exact: true }));
+          await activate(library.getByRole("button", { name: "배경만", exact: true }));
+          await activate(library.getByRole("button", { name: "장소 교체", exact: true }));
+          const target = library.getByRole("checkbox");
+          await expect(target).toHaveCount(1);
+          await activate(target);
+          await expect(target).toBeChecked();
+          const fit = library.getByRole("button", { name: "인물에 배경 맞춤" });
+          await activate(fit);
+          await expect(fit).toHaveAttribute("aria-pressed", "true");
+          await checkStageAssistantLayout(page, info, "fit");
+          await pick("제과점 앞에서", "bakery");
+          if (blocked) {
+            await expect(assistant.getByText(/인물의 발이나 얼굴을 가릴 수 있어/u).first()).toBeVisible({ timeout: PREPARE });
+            await expect(assistant).toHaveAttribute("data-step", "choose");
+            await expect(target).toBeChecked();
+            await checkStageAssistantLayout(page, info, "protected");
+            await activate(library.getByRole("button", { name: "장소 교체 취소" }));
+            await activate(assistant.getByRole("button", { name: "2. 배치·포즈", exact: true }));
+            expect(await options.allTextContents()).toEqual(subjects);
+            await expect.poll(async () => changedArea(original, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
+          } else {
+            await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+            await expect(primary).toBeEnabled({ timeout: PREPARE });
+            const replaced = await renderedStageSample(canvas, original);
+            const after = await options.allTextContents();
+            expect(after).toHaveLength(3);
+            expect(after.filter(name => subjects.includes(name))).toHaveLength(2);
+            await expect(options.filter({ hasText: "제과점" })).toHaveCount(1);
+            await checkStageAssistantLayout(page, info, "replaced");
+            await activate(assistant.getByRole("button", { name: "장면 실행 취소", exact: true }));
+            await expect.poll(async () => changedArea(original, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
+            expect(await options.allTextContents()).toEqual(subjects);
+            await activate(assistant.getByRole("button", { name: "장면 다시 실행", exact: true }));
+            await expect.poll(async () => changedArea(replaced, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
+            expect(await options.allTextContents()).toEqual(after);
+          }
+          assertClean();
+        });
+    }
 
     test("인물과 배경을 한 번에 되돌리고 같은 구도와 포즈로 원고를 다시 연다", async ({ page, context, browser, baseURL }, info) => {
       test.setTimeout(mobile ? 540_000 : 720_000);

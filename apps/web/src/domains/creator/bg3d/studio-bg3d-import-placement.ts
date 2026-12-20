@@ -242,6 +242,21 @@ export function createStudioBg3dImportedInstances(
   });
 }
 
+/** 몸을 돌려도 GLB 원점 대신 원본 발판 중심이 지정석에 놓여야 한다. */
+export function studioBg3dPositionAtContact(
+  [px, py, pz]: readonly [number, number, number],
+  [x, y, z]: readonly [number, number, number],
+  yaw: number,
+  scale: number,
+): [number, number, number] {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return [
+    px - (c * x + s * z) * scale,
+    py - y * scale,
+    pz - (c * z - s * x) * scale,
+  ];
+}
+
 /** 공유 캐시와 이전 선택을 건드리지 않고 가져오기 한 건에 포함할 최종 인스턴스를 만든다. */
 export function placeStudioBg3dImportedModel(
   instance: BgCustomModelInstance,
@@ -254,18 +269,12 @@ export function placeStudioBg3dImportedModel(
     && placement.rotationYRadians === undefined && placement.heightMeters === undefined)) {
     return mount ? placeStudioBg3dCatalogFurniture(instance, cached, mount) : instance;
   }
-  const { size, localInsertionPoint: [x, y, z] } = bounds ?? measureStudioBg3dPlacementAsset(cached.root);
+  const { size, localInsertionPoint } = bounds ?? measureStudioBg3dPlacementAsset(cached.root);
   const scale = placement.heightMeters === undefined
     ? resolveStudioBg3dMetricInstanceScale("authored-metres", cached)[0]
     : placement.heightMeters / size[1];
-  const [px, py, pz] = placement.position ?? instance.position;
   const yaw = (placement.rotationYRadians ?? 0) % (2 * Math.PI);
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  const position: [number, number, number] = [
-    px - (c * x + s * z) * scale,
-    py - y * scale,
-    pz - (c * z - s * x) * scale,
-  ];
+  const position = studioBg3dPositionAtContact(placement.position ?? instance.position, localInsertionPoint, yaw, scale);
   if (!position.every(validCoordinate) || !size.every(value => validCoordinate(value * scale))) {
     throw new StudioBg3dModelMetricPolicyError();
   }

@@ -558,6 +558,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
     requestedId: string, session: StudioBg3dModalSession, isOperationCurrent: () => boolean, signal: AbortSignal,
   ) => Promise<Bg3dVerifiedStoredRecord | null>;
   publishPlacementSession: (next: StudioBg3dPlacementSessionState) => void;
+  locationChange?: import("./useStudioBg3dLocationChange").StudioBg3dLocationChange;
   addCustomModelToScene: (modelId: string) => Promise<boolean>; applyUserTemplate: (entry: Bg3dTemplateLibraryEntry, mode?: "verified-scene") => Promise<boolean>;
   moveCustomModelPlacement: ReturnType<typeof createStudioBg3dAssetPlacementActions>["move"];
   commitCustomModelPlacement: ReturnType<typeof createStudioBg3dAssetPlacementActions>["commit"];
@@ -580,6 +581,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   ) => void;
   commitStageHighFive: (request: StageHighFiveRequest) => boolean;
   commitStagePairGaze: import("./studio-stage-pair-gaze").StagePairGazeCommand;
+  commitStageDialogueFrame: (request: import("./studio-stage-dialogue-frame").StageDialogueFrameRequest) => boolean;
   commitStageHandProp: (request: StageHandPropRequest) => boolean;
   updateCustomModelPose: (id: string, update: CustomModelPoseUpdateInput) => boolean;
   updateCustomModelMorph: (id: string, update: CustomModelMorphUpdateInput) => boolean;

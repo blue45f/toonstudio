@@ -539,6 +539,7 @@ export function createStudioBg3dModelImportActions(
             maximumAttachments: STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
             maximumCumulativeBytes: current.document.budgets.complexity.maxModelBytes,
           });
+          replacement?.assertSettingFit?.(ctx, placements);
           const recast = planStageRecast(ctx, replacement, placements, nextAttachmentByStorageId, nextStorageIdByAttachment);
           const grip = planImportedStageGrip(ctx, plannedPlacements, placements, Boolean(placementIsCurrent && !replacement && !initialCamera));
           const { importedFormats, importedClassifications } = studioBg3dImportedWorkflowMaps(

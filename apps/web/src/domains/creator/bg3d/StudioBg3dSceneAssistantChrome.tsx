@@ -4,8 +4,10 @@ import {
   ChevronDown,
   ChevronUp,
   ImagePlus,
+  ArrowRightLeft,
 } from "lucide-react";
 import { useId, type Ref } from "react";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { resolveStudioMobileTouchPlan } from "../hardware/mobile-touch-flow";
 import { describeStudioBg3dEnvironmentUse } from "./studio-bg3d-environment-display";
 
@@ -85,7 +87,9 @@ export function SheetHandle({
   readonly onOpenInsertSettings: (() => void) | undefined;
 }) {
   const bt = useBilingual("StudioBg3dSceneAssistantChrome");
-  const next = state === "peek" ? "half" : state === "half" ? "full" : "peek";
+  const sidePanel = useMediaQuery("(pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1023px)");
+  const collapse = state === "full" || (sidePanel && state === "half");
+  const next = state === "peek" ? "half" : collapse ? "peek" : "full";
   const revealPlacement = placementActive && state !== "peek";
   const holdInsertSettings = placementActive && state === "peek" && Boolean(onOpenInsertSettings);
   const actionLabel = revealPlacement
@@ -97,12 +101,12 @@ export function SheetHandle({
       ref={buttonRef}
       type="button"
       className="scene-assistant__sheet-handle"
-      aria-label={actionLabel ?? (state === "full" ? "도구 패널 접기" : "도구 패널 펼치기")}
+      aria-label={actionLabel ?? (collapse ? "도구 패널 접기" : "도구 패널 펼치기")}
       aria-disabled={holdInsertSettings || undefined}
       onClick={holdInsertSettings ? undefined : onOpenInsertSettings ?? (() => onChange(revealPlacement ? "peek" : next))}
     >
       {actionLabel ? <strong className="scene-assistant__crop-preview-return-label">{actionLabel}</strong> : <span aria-hidden />}
-      {!holdInsertSettings ? (revealPlacement || state === "full" ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />) : null}
+      {!holdInsertSettings ? (revealPlacement || collapse ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />) : null}
     </button>
   );
 }
@@ -230,18 +234,19 @@ export function ScenePresetCard({
 }
 
 export function AssetCard({
-  asset,
+  asset, replacing,
   disabled,
   onAdd,
 }: {
   readonly asset: StudioBg3dAssistantAssetItem;
+  readonly replacing?: boolean;
   readonly disabled: boolean;
   readonly onAdd: (asset: StudioBg3dAssistantAssetItem) => void;
 }) {
   const bt = useBilingual("StudioBg3dEnvironmentUse");
   const purposeId = useId();
   const purpose = describeStudioBg3dEnvironmentUse(asset, bt);
-  const action = bt("장면에 놓고 위치를 정해요", "Place in the scene and adjust the position");
+  const action = replacing ? bt("이 장소로 바꾸기", "Use this location") : bt("장면에 놓고 위치를 정해요", "Place in the scene and adjust the position");
   const delivery = resolveHeroBg3dDeliveryAsset(asset.id, readBrowserHeroBg3dDeliveryContext());
   const deliveredAsset = delivery.asset;
   const resolvedItem = delivery.isHeroV1 && deliveredAsset && deliveredAsset.id !== asset.id
@@ -280,7 +285,7 @@ export function AssetCard({
           </span>
         ) : null}
       </span>
-      <ImagePlus size={16} aria-hidden />
+      {replacing ? <ArrowRightLeft size={16} aria-hidden /> : <ImagePlus size={16} aria-hidden />}
     </button>
   );
 }

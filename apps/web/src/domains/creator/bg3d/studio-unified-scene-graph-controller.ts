@@ -173,8 +173,8 @@ export function buildUnifiedSceneGraphTree(
   }
   // 손 소품의 원고 좌표는 부모 인물 기준이다. 화면 구도는 월드 좌표를 사용하고 정렬은 부모만 옮긴다.
   const sources = new Map(models.map(model => [model.id, model]));
-  // 잠긴 소품은 인물 이동을 막지만 반대 손 소품의 분리까지 막지는 않는다.
-  const actorEditLocks = new Set(characterIds.filter(id => nodes[id]?.locked));
+  // 잠긴 소품은 인물 전체의 이동을 막지만 반대편 손의 분리까지 막아서는 안 된다.
+  const pinnedActors = new Set<string>();
   for (const model of models) {
     if (!model.handGrip || !model.parentId) continue;
     const prop = nodes[model.id], actor = nodes[model.parentId];
@@ -193,9 +193,11 @@ export function buildUnifiedSceneGraphTree(
     }
     nodes[prop.id] = { ...prop, parentId: actor.id, gripSide: model.handGrip.side, position: world.position,
       rotationY: world.rotation[1], scale: world.scale, visible: prop.visible !== false && actor.visible !== false,
-      locked: prop.locked || actorEditLocks.has(actor.id) };
-    nodes[actor.id] = { ...actor, locked: actor.locked || model.locked, childIds: [...actor.childIds, prop.id] };
+      locked: prop.locked || actor.locked };
+    if (model.locked) pinnedActors.add(actor.id);
+    nodes[actor.id] = { ...actor, childIds: [...actor.childIds, prop.id] };
   }
+  for (const id of pinnedActors) nodes[id] = { ...nodes[id], locked: true };
   // 다시 연 장면의 누락된 인물·교체된 소품에 이전 연결이 남지 않도록 양 끝을 확인한다.
   for (const id of propIds) {
     const prop = nodes[id];
@@ -473,14 +475,12 @@ export function gripStageHandProp(
   const person = models.find(model => model.id === actorId);
   const item = models.find(model => model.id === propId);
   const shown = host.customModels?.find(model => model.id === propId);
-  // 분리는 잠긴 다른 손 소품에 손대지 않으므로 이 인물 자체의 잠금만 확인한다.
-  if (actor?.sourceType !== "customModel" || actor.kind !== "character" || actor.visible === false
-    || (release ? !person || createStageModelResolver(host)(person).locked : actor.locked)
+  if (actor?.sourceType !== "customModel" || actor.kind !== "character"
     || prop?.kind !== "prop" || prop.propAssetId !== assetId || prop.locked
+    || (release ? prop.parentId !== actorId || prop.gripSide !== hand : actor.locked)
     || !person?.modelId || selected?.id !== actorId || person.modelId !== selected.modelId
     || host.selectedIdsRef?.current.has(actorId) === false || host.selectedCustomModel?.modelId !== selected.modelId
-    || !item?.modelId || shown?.modelId !== item.modelId
-    || (release && (item.parentId !== actorId || item.handGrip?.side !== hand))) return false;
+    || !item?.modelId || shown?.modelId !== item.modelId) return false;
   return host.commitStageHandProp({
     actorId, actorModelId: person.modelId, propId, propModelId: item.modelId, assetId, hand, ...(release ? { release } : {}),
   });

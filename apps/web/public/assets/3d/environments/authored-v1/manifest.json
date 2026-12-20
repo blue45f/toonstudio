@@ -4,7 +4,7 @@
   "assets": [
     {
       "id": "ts-bg3d-webtoon_neighborhood_bus_stop-mcp-v1",
-      "generator": "scripts/generate_self_authored_environment_pack_v1.py",
+      "generator": "scripts/generate_self_authored_environment_pack.py",
       "generatorVersion": "1.1.0-python",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -21,15 +21,15 @@
       "allAnglesArtisticallyApproved": false,
       "visualReviewLevel": "single-perspective-software-render",
       "metrics": {
-        "bytes": 133232,
+        "bytes": 830672,
         "nodes": 5,
         "meshes": 4,
-        "triangles": 888,
+        "triangles": 9384,
         "materials": 4,
         "textures": 0
       },
-      "byteSize": 133232,
-      "sha256": "sha256:1334b92017f16df27a7398f868c2c0910cd511e5b3fd50e203cf8a89ef0ed2ec",
+      "byteSize": 830672,
+      "sha256": "sha256:905e946cd0570f132dd3f4ac619ebda048b38348e2dcc61ec71967419816d5d8",
       "bounds": [
         5.44,
         2.67,
@@ -73,7 +73,7 @@
         "asset_author": "ToonStudio",
         "asset_license": "CC0-1.0",
         "asset_license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "asset_generator": "scripts/generate_self_authored_environment_pack_v1.py",
+        "asset_generator": "scripts/generate_self_authored_environment_pack.py",
         "units": "metres",
         "ground_plane": "glTF-Y=0"
       }
@@ -155,7 +155,7 @@
     },
     {
       "id": "ts-bg3d-webtoon_rooftop_stairwell_entry-mcp-v1",
-      "generator": "scripts/generate_self_authored_environment_pack_v1.py",
+      "generator": "scripts/generate_self_authored_environment_pack.py",
       "generatorVersion": "1.1.0-python",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -172,15 +172,15 @@
       "allAnglesArtisticallyApproved": false,
       "visualReviewLevel": "single-perspective-software-render",
       "metrics": {
-        "bytes": 160276,
+        "bytes": 767864,
         "nodes": 5,
         "meshes": 4,
-        "triangles": 1076,
+        "triangles": 11082,
         "materials": 4,
         "textures": 0
       },
-      "byteSize": 160276,
-      "sha256": "sha256:b566f6a3f733c5e040caf17cfd555fd6cb51f362ac660beddcf6139ad6973877",
+      "byteSize": 767864,
+      "sha256": "sha256:703d1f68c20dd49c6ca1a6b677a8729e1a272f1627d9ba87d8aeec97e549370d",
       "bounds": [
         5.6,
         3.25,
@@ -224,14 +224,14 @@
         "asset_author": "ToonStudio",
         "asset_license": "CC0-1.0",
         "asset_license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "asset_generator": "scripts/generate_self_authored_environment_pack_v1.py",
+        "asset_generator": "scripts/generate_self_authored_environment_pack.py",
         "units": "metres",
         "ground_plane": "glTF-Y=0"
       }
     },
     {
       "id": "ts-bg3d-webtoon_alley_food_cart-mcp-v1",
-      "generator": "scripts/generate_self_authored_environment_pack_v1.py",
+      "generator": "scripts/generate_self_authored_environment_pack.py",
       "generatorVersion": "1.1.0-python",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -249,15 +249,15 @@
       "allAnglesArtisticallyApproved": false,
       "visualReviewLevel": "single-perspective-software-render",
       "metrics": {
-        "bytes": 236260,
+        "bytes": 987620,
         "nodes": 4,
         "meshes": 3,
-        "triangles": 1612,
+        "triangles": 13751,
         "materials": 3,
         "textures": 0
       },
-      "byteSize": 236260,
-      "sha256": "sha256:d140448414b238c84655a5a65ad92aae77184e95862a5e0df4c0a10de7f02161",
+      "byteSize": 987620,
+      "sha256": "sha256:baa065ae3cfdabc704469529e2919716c5cc90c81a798476c1eb12ef65e06fa4",
       "bounds": [
         3.31,
         3.26,
@@ -301,14 +301,14 @@
         "asset_author": "ToonStudio",
         "asset_license": "CC0-1.0",
         "asset_license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "asset_generator": "scripts/generate_self_authored_environment_pack_v1.py",
+        "asset_generator": "scripts/generate_self_authored_environment_pack.py",
         "units": "metres",
         "ground_plane": "glTF-Y=0"
       }
     },
     {
       "id": "ts-bg3d-webtoon_one_room_furniture_cluster-mcp-v1",
-      "generator": "scripts/generate_self_authored_environment_pack_v1.py",
+      "generator": "scripts/generate_self_authored_environment_pack.py",
       "generatorVersion": "1.1.0-python",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -326,29 +326,29 @@
       "allAnglesArtisticallyApproved": false,
       "visualReviewLevel": "single-perspective-software-render",
       "metrics": {
-        "bytes": 201808,
+        "bytes": 911272,
         "nodes": 4,
         "meshes": 3,
-        "triangles": 1372,
+        "triangles": 11162,
         "materials": 3,
         "textures": 0
       },
-      "byteSize": 201808,
-      "sha256": "sha256:36ab73ad91ec87cf66b30ec41a668c88c82c3f40a7a818c922b97014094ef6b2",
+      "byteSize": 911272,
+      "sha256": "sha256:3cdce5d83a33bfe44b099730b9fcb6da8f24afe82741c50ed99a074c6c07d946",
       "bounds": [
         3.6,
-        2.05,
+        3.62,
         3.65
       ],
       "camera": {
         "position": [
           2.847,
-          2.66,
+          3.524,
           3.212
         ],
         "target": [
           0.0,
-          0.861,
+          1.52,
           0.0
         ],
         "fovDegrees": 50
@@ -379,14 +379,14 @@
         "asset_author": "ToonStudio",
         "asset_license": "CC0-1.0",
         "asset_license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "asset_generator": "scripts/generate_self_authored_environment_pack_v1.py",
+        "asset_generator": "scripts/generate_self_authored_environment_pack.py",
         "units": "metres",
         "ground_plane": "glTF-Y=0"
       }
     },
     {
       "id": "ts-bg3d-webtoon_apartment_lobby_module-mcp-v1",
-      "generator": "scripts/generate_self_authored_environment_pack_v1.py",
+      "generator": "scripts/generate_self_authored_environment_pack.py",
       "generatorVersion": "1.1.0-python",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -403,15 +403,15 @@
       "allAnglesArtisticallyApproved": false,
       "visualReviewLevel": "single-perspective-software-render",
       "metrics": {
-        "bytes": 141328,
+        "bytes": 903744,
         "nodes": 5,
         "meshes": 4,
-        "triangles": 944,
+        "triangles": 11399,
         "materials": 4,
         "textures": 0
       },
-      "byteSize": 141328,
-      "sha256": "sha256:49a5abc2a1bc78d6fe676f656d54b00ca9efaf94eaf50646a9bb50564b2f2f86",
+      "byteSize": 903744,
+      "sha256": "sha256:3edaabc21ad62508101720e251fa5e483b6d37d62d0fd54588806055b7d4170c",
       "bounds": [
         4.625,
         3.35,
@@ -455,14 +455,14 @@
         "asset_author": "ToonStudio",
         "asset_license": "CC0-1.0",
         "asset_license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "asset_generator": "scripts/generate_self_authored_environment_pack_v1.py",
+        "asset_generator": "scripts/generate_self_authored_environment_pack.py",
         "units": "metres",
         "ground_plane": "glTF-Y=0"
       }
     },
     {
       "id": "ts-bg3d-webtoon_hanok_courtyard_gate-mcp-v1",
-      "generator": "scripts/generate_self_authored_environment_pack_v1.py",
+      "generator": "scripts/generate_self_authored_environment_pack.py",
       "generatorVersion": "1.1.0-python",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -479,15 +479,15 @@
       "allAnglesArtisticallyApproved": false,
       "visualReviewLevel": "single-perspective-software-render",
       "metrics": {
-        "bytes": 146480,
+        "bytes": 1057744,
         "nodes": 4,
         "meshes": 3,
-        "triangles": 988,
+        "triangles": 13772,
         "materials": 3,
         "textures": 0
       },
-      "byteSize": 146480,
-      "sha256": "sha256:e7ff4f6d3d0c220681d4628519ac7cdd7f0c93a4b43bd10a303393d96aae516c",
+      "byteSize": 1057744,
+      "sha256": "sha256:59474ce4a14990fe597a2f54350434eb1389ccc8438269459f4208619c428041",
       "bounds": [
         7.3,
         3.68,
@@ -531,14 +531,14 @@
         "asset_author": "ToonStudio",
         "asset_license": "CC0-1.0",
         "asset_license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "asset_generator": "scripts/generate_self_authored_environment_pack_v1.py",
+        "asset_generator": "scripts/generate_self_authored_environment_pack.py",
         "units": "metres",
         "ground_plane": "glTF-Y=0"
       }
     },
     {
       "id": "ts-bg3d-webtoon_convenience_store_fixture_cluster-mcp-v1",
-      "generator": "scripts/generate_self_authored_environment_pack_v1.py",
+      "generator": "scripts/generate_self_authored_environment_pack.py",
       "generatorVersion": "1.1.0-python",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -555,32 +555,32 @@
       "allAnglesArtisticallyApproved": false,
       "visualReviewLevel": "single-perspective-software-render",
       "metrics": {
-        "bytes": 280772,
+        "bytes": 1147636,
         "nodes": 5,
         "meshes": 4,
-        "triangles": 1912,
+        "triangles": 11050,
         "materials": 4,
         "textures": 0
       },
-      "byteSize": 280772,
-      "sha256": "sha256:79d402955eb6a9e78b0c733ed4be942d2da457465d95a650d81892bfaa8a2472",
+      "byteSize": 1147636,
+      "sha256": "sha256:c9a6e3414e25a5c21925b7d556baeb44f024ea0f4d995133eaa4eb10bd5508cc",
       "bounds": [
         4.3,
-        1.95,
+        3.6,
         3.0
       ],
       "camera": {
         "position": [
-          3.354,
-          2.878,
-          3.784
+          2.62,
+          3.246,
+          4.515
         ],
         "target": [
-          0.0,
-          0.819,
-          0.0
+          0,
+          1.118,
+          0
         ],
-        "fovDegrees": 50
+        "fovDegrees": 57
       },
       "url": "/assets/3d/environments/authored-v1/webtoon_convenience_store_fixture_cluster.glb",
       "fileName": "webtoon_convenience_store_fixture_cluster.glb",
@@ -607,14 +607,14 @@
         "asset_author": "ToonStudio",
         "asset_license": "CC0-1.0",
         "asset_license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "asset_generator": "scripts/generate_self_authored_environment_pack_v1.py",
+        "asset_generator": "scripts/generate_self_authored_environment_pack.py",
         "units": "metres",
         "ground_plane": "glTF-Y=0"
       }
     },
     {
       "id": "ts-bg3d-webtoon_neighborhood_police_box-mcp-v1",
-      "generator": "scripts/generate_self_authored_environment_pack_v1.py",
+      "generator": "scripts/generate_self_authored_environment_pack.py",
       "generatorVersion": "1.1.0-python",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -631,15 +631,15 @@
       "allAnglesArtisticallyApproved": false,
       "visualReviewLevel": "single-perspective-software-render",
       "metrics": {
-        "bytes": 107908,
+        "bytes": 945576,
         "nodes": 5,
         "meshes": 4,
-        "triangles": 712,
+        "triangles": 8884,
         "materials": 4,
         "textures": 0
       },
-      "byteSize": 107908,
-      "sha256": "sha256:1a588f82a25450a6d923dbb6762fe0ddc438b6e79eb26f3e7e15edd7ccb08c29",
+      "byteSize": 945576,
+      "sha256": "sha256:88d52226c105bc0f5f54ec9517593ae9866b831425ec466c4c328d4f003fac34",
       "bounds": [
         5.2,
         3.4,
@@ -647,16 +647,16 @@
       ],
       "camera": {
         "position": [
-          4.056,
-          4.054,
-          4.576
+          3.04,
+          3.68,
+          5.6
         ],
         "target": [
-          0.0,
-          1.428,
-          0.0
+          0,
+          0.887,
+          0
         ],
-        "fovDegrees": 50
+        "fovDegrees": 47.5
       },
       "url": "/assets/3d/environments/authored-v1/webtoon_neighborhood_police_box.glb",
       "fileName": "webtoon_neighborhood_police_box.glb",
@@ -683,7 +683,7 @@
         "asset_author": "ToonStudio",
         "asset_license": "CC0-1.0",
         "asset_license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "asset_generator": "scripts/generate_self_authored_environment_pack_v1.py",
+        "asset_generator": "scripts/generate_self_authored_environment_pack.py",
         "units": "metres",
         "ground_plane": "glTF-Y=0"
       }
