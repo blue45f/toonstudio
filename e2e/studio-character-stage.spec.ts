@@ -8,7 +8,7 @@ import { openStudioLayerNavigator } from "../scripts/lib/studio-shell-interactio
 import { openBg3dUiCamera, selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { GREETING_POSE, readLinkedScene } from "./helpers/studio-linked-stage";
-import { createStudioStageJourney, PREPARE } from "./helpers/studio-stage-journey";
+import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 const BOX_X = 1;
 
@@ -289,6 +289,59 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await selectBg3dUiTask(editor, "shapes");
           await expect(editor.locator('[data-bg3d-selected-inspector-id="' + boxId + '"]')).toBeVisible();
           await expect(editor.getByRole("spinbutton", { name: "위치 X", exact: true })).toHaveValue(String(BOX_X));
+        });
+        await test.step("배치한 원본의 헤어만 바꾸고 같은 인물의 표시와 위치를 확인", async () => {
+          const editor = reopened.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+          await selectActor(editor, true);
+          await activate(button(editor, mobile ? "간편" : "장면 도우미"));
+          const assistant = await waitForStageAssistant(editor, activate);
+          const edit = button(assistant, "원본 캐릭터 편집");
+          await expect(edit).toBeEnabled({ timeout: PREPARE });
+          await edit.scrollIntoViewIfNeeded();
+          await checkStageAssistantLayout(reopened, info, "edit-source");
+          await reopened.screenshot({ path: info.outputPath("edit-linked.png") });
+          await activate(edit);
+          const room = reopened.locator('[data-character-shaper="true"]');
+          const submit = button(room, "저장하고 장면으로 돌아가기");
+          await expect(submit).toBeEnabled({ timeout: PREPARE });
+          await expect(room.locator('[data-character-dock-action="place-bg3d"]')).toHaveCount(0);
+          await activate(room.locator('[data-character-category="hair"]'));
+          const hair = room.locator('[data-character-slot-card="hair:bob"]');
+          await activate(hair);
+          await expect(hair).toHaveAttribute("aria-pressed", "true");
+          await expect(submit).toBeEnabled({ timeout: PREPARE });
+          await checkStageAssistantLayout(reopened, info, "new-hair", "character");
+          await reopened.screenshot({ path: info.outputPath("new-hair.png") });
+          await activate(submit);
+          await expect(room).toBeHidden({ timeout: PREPARE });
+          await expect(editor).toBeVisible({ timeout: PREPARE });
+          await expect(button(editor, "원본 캐릭터 편집")).toBeVisible({ timeout: PREPARE });
+          const returned = await openStage(reopened);
+          await selectBg3dUiTask(returned, "layers");
+          const inspector = returned.getByTestId("studio-bg3d-shared-character-placement");
+          await expect(inspector.getByRole("list", { name: "공유 캐릭터 목록" })
+            .getByRole("button", { name: /· 표시 준비됨$/u })).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
+          await expect(inspector.getByRole("spinbutton", { name: "좌우 X (m)", exact: true })).toHaveValue(String(actorX));
+          await reopened.screenshot({ path: info.outputPath("returned.png") });
+          await activate(button(returned, "3D 배경 업데이트"));
+          await expect(returned).toBeHidden({ timeout: PREPARE });
+          const after = await readScene(reopened, info, "returned", boxId, actorX);
+          expect(after.snapshot.actorId).toBe(saved.snapshot.actorId);
+          expect(after.snapshot.backgroundId).toBe(saved.snapshot.backgroundId);
+          const expected = saved.snapshot.character.pose;
+          // 시선을 다시 계산할 때 생기는 미세한 오차는 눈 각도에만 허용한다.
+          const eye = (bone: typeof expected.bones.leftEye) => ({
+            ...bone, rotation: bone.rotation.map(value => expect.closeTo(value, 8)),
+          });
+          expect(after.snapshot.character.pose).toEqual({
+            ...expected,
+            bones: { ...expected.bones, leftEye: eye(expected.bones.leftEye), rightEye: eye(expected.bones.rightEye) },
+          });
+          expect(after.snapshot.background.camera).toEqual(saved.snapshot.background.camera);
+          expect(after.placement).toEqual(saved.placement);
+          expect(after.snapshot.character).toMatchObject({
+            appearance: { avatarForge: { hair: { style: "bob" } } },
+          });
         });
         assertClean();
       } finally {

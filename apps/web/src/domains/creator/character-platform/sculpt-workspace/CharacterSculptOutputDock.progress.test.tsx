@@ -191,3 +191,19 @@ describe("CharacterShaperOutputDock cooperative progress", () => {
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
   });
 });
+
+it.each([true, false])("원본 편집에서는 새 삽입 대신 장면 복귀로 저장한다 (좁은 도크 %s)", compact => {
+  const { element, host } = fixture();
+  const returning = { ...host, returningToStage: true };
+  render(element(returning, compact));
+  expect(screen.queryByRole("button", { name: "캔버스에 추가" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "3D 배경에 배치" })).toBeNull();
+  const save = screen.getByRole("button", { name: "저장하고 장면으로 돌아가기" });
+  if (compact) {
+    expect(save.textContent).toBe("저장");
+    expect(save.classList.contains("hover:text-on-accent")).toBe(true);
+    expect(save.classList.contains("hover:text-fg")).toBe(false);
+  }
+  fireEvent.click(save);
+  expect(host.handleInsert).toHaveBeenCalledTimes(1);
+});

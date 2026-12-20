@@ -32,6 +32,7 @@ import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLi
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import { StudioStageCharacterEdit } from "./StudioStageCharacterEdit";
 import { StudioBg3dSharedCharacterPlacementPanel } from "./StudioBg3dSharedCharacterPlacementPanel";
 import {
   STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
@@ -289,6 +290,7 @@ export function StudioUnifiedStageCastSection({
             }}
             onCommit={h.commitSharedCharacterTransform}
           />
+          <StudioStageCharacterEdit key={selectedSharedCharacter.runtimeKey} actor={selectedSharedCharacter} busy={moving} />
         </div>
       ) : null}
 

@@ -24,8 +24,8 @@ const fixture = (() => {
       get persistenceError() { return storage.error; },
     }] as const;
   }));
-  const host = { activeModelId: modelId, libraryEntries: [{ id: modelId, name: "기본 모델", source: "sample" }] };
-  return { modelId, assets, saveNow, storage, authorities, host, capture: vi.fn<(props: StudioVrmPoserProps) => void>() };
+  const host = { setError: vi.fn(), canUndo: false, activeModelId: modelId, libraryEntries: [{ id: modelId, name: "기본 모델", source: "sample" }] };
+  return { modelId, assets, saveNow, storage, authorities, host, workbench: vi.fn(), capture: vi.fn<(props: StudioVrmPoserProps) => void>() };
 })();
 
 // 3D 지원 검사는 전용 가드 시험에서 다룬다. 이 시험은 지원되는 환경의 실제 편집 계약을 확인한다.
@@ -39,8 +39,10 @@ vi.mock("../../vrm/useStudioVrmPoserController", () => ({
 }));
 vi.mock("./useCharacterSculptBinding", () => ({ useCharacterShaperBinding: () => ({}) }));
 vi.mock("../ui/use-character-platform-workbench", () => ({
-  useCharacterPlatformWorkbench: (_host: unknown, _binding: unknown, options: { documentId: string }) =>
-    ({ authoring: fixture.authorities.get(options.documentId), binding: {} }),
+  useCharacterPlatformWorkbench: (_host: unknown, _binding: unknown, options: { documentId: string }) => {
+    fixture.workbench(options);
+    return { authoring: fixture.authorities.get(options.documentId), binding: {} };
+  },
 }));
 vi.mock("../ui/use-character-authoring-inputs", () => ({ useCharacterAuthoringInputs: (h: unknown) => h }));
 vi.mock("../ui/CharacterPlatformWorkbench", () => ({ CharacterPlatformWorkbench: () => null }));
@@ -56,11 +58,12 @@ vi.mock("../../workspace/local-database-runtime", () => ({
   }) }),
 }));
 vi.mock("./StudioCharacterSculptDialog", () => ({
-  StudioCharacterShaperDialog: ({ assets }: { assets: CharacterAssetLibraryActions }) =>
-    <CharacterAssetLibraryControls assets={assets} disabled={false} query="" />,
+  StudioCharacterShaperDialog: ({ assets, h }: { assets: CharacterAssetLibraryActions; h: { onClose: () => void } }) =>
+    <><CharacterAssetLibraryControls assets={assets} disabled={false} query="" />
+      <button type="button" onClick={h.onClose}>작업실 닫기</button></>,
 }));
 
-afterEach(() => { cleanup(); fixture.storage.error = null; });
+afterEach(() => { cleanup(); fixture.storage.error = null; fixture.host.canUndo = false; vi.restoreAllMocks(); });
 
 it("같은 모델의 A 저장·B 선택 중에 도착하는 캡처를 거절하고 B의 새 캡처만 배치한다", async () => {
   const [first, second] = fixture.assets;
@@ -120,4 +123,52 @@ it("같은 컷에서 저장소가 잠기면 원본 저장을 안내하고 원고
   await expect(insert({ scene, pngDataUrl: "data:image/png;base64,QQ==", width: 32, height: 32 }))
     .rejects.toThrow("캐릭터 원본을 저장하지 못해");
   expect(place).not.toHaveBeenCalled();
+});
+
+it("원래 장면에서 허용하지 않는 캡처는 캐릭터 문서 저장 전부터 거절한다", async () => {
+  const asset = fixture.assets[0];
+  if (!asset) throw new Error("캐릭터 자산이 필요합니다.");
+  const scene = {
+    ...createDefaultStudioVrmSceneDocument(),
+    model: { source: "bundled" as const, id: fixture.modelId, name: "기본 모델" },
+    characterDocumentId: asset.documentId,
+  };
+  const place = vi.fn<StudioVrmPoserProps["onInsert"]>(() => true);
+  const check = vi.fn(() => "원래 캐릭터나 장면이 달라졌어요.");
+  render(<StudioCharacterShaper open initialScene={scene} stageReturn={{ check }} onInsert={place} onClose={vi.fn()} />);
+  await screen.findByRole("button", { name: asset.name });
+  const insert = fixture.capture.mock.lastCall?.[0].onInsert;
+  if (!insert) throw new Error("캡처 콜백이 필요합니다.");
+  fixture.saveNow.mockClear();
+  await expect(insert({ scene, pngDataUrl: "data:image/png;base64,QQ==", width: 32, height: 32 }))
+    .rejects.toThrow("원래 캐릭터나 장면");
+  expect(check).toHaveBeenCalledWith(scene, asset.documentId);
+  expect(fixture.saveNow).not.toHaveBeenCalled();
+  expect(place).not.toHaveBeenCalled();
+});
+
+it("장면 편집 도중 자동저장과 다른 자산 열기를 막고 미저장 작업은 확인 후 닫는다", async () => {
+  const [first, second] = fixture.assets;
+  if (!first || !second) throw new Error("원본과 교체 후보가 필요합니다.");
+  const scene = {
+    ...createDefaultStudioVrmSceneDocument(),
+    model: { source: "bundled" as const, id: fixture.modelId, name: "기본 모델" },
+    characterDocumentId: first.documentId,
+  };
+  const close = vi.fn();
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  fixture.host.canUndo = true;
+  fixture.saveNow.mockClear();
+  render(<StudioCharacterShaper open initialScene={scene} stageReturn={{ check: () => null }} onInsert={() => true} onClose={close} />);
+  const other = await screen.findByRole("button", { name: second.name });
+  expect(fixture.workbench).toHaveBeenLastCalledWith(expect.objectContaining({ documentId: first.documentId, readOnlyCapture: true }));
+  fireEvent.click(other);
+  expect(fixture.host.setError).toHaveBeenCalledWith(expect.stringContaining("선택한 원본"));
+  expect(screen.getByRole("button", { name: first.name }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByText("작업실 닫기"));
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("저장하지 않은 변경"));
+  expect(close).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("작업실 닫기"));
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(fixture.saveNow).not.toHaveBeenCalled();
 });

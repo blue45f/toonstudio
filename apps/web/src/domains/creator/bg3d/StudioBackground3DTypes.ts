@@ -43,6 +43,7 @@ export interface StudioBackground3DProps {
   onSeedObjectInsertConsumed?: () => void;
   /** Runtime-only page composition. Character documents remain owned by their source layers. */
   sharedSceneSession?: StudioShared3dSceneSession;
+  onEditStageCharacter?: import("../runtime-leaves/studio-character-stage-edit").EditStageCharacter;
   cutTeamDocument?: boolean;
   cutWorkId?: string;
   cutWorkResources?: import("../scene-3d/core-runtime/studio-team-vrm-cut-assets").StudioTeamVrmCutResources;

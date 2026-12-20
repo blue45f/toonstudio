@@ -75,6 +75,8 @@ const ICON_BUTTON = cn(
   STUDIO_FOCUS_RING,
 );
 
+const PRIMARY_ICON_BUTTON = cn(ICON_BUTTON, "border-accent/60 bg-accent text-on-accent hover:bg-accent-2 hover:text-on-accent");
+
 const ACTIVE_BUTTON = "border-accent/60 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent";
 
 const PRIMARY_BUTTON = cn(
@@ -454,6 +456,8 @@ export function CharacterShaperOutputDock({
     </button>
   ) : null;
 
+  const insertLabel = h.returningToStage
+    ? bt("저장하고 장면으로 돌아가기", "Save and return to scene") : bt("캔버스에 추가", "Add to canvas");
   const insert = () => {
     if (exportBlocked || placingRef.current || exportRef.current) return;
     setNotice(null);
@@ -510,7 +514,7 @@ export function CharacterShaperOutputDock({
       title={transparent ? "투명 배경 PNG로 저장" : "배경색을 포함한 PNG로 저장"}
       onClick={savePng}
       className={icon
-        ? cn(ICON_BUTTON, primary && "border-accent/60 bg-accent text-on-accent hover:bg-accent-2 hover:text-on-accent")
+        ? primary ? PRIMARY_ICON_BUTTON : ICON_BUTTON
         : primary ? PRIMARY_BUTTON : BUTTON}
     >
       <ImageDown size={16} aria-hidden />
@@ -663,13 +667,14 @@ export function CharacterShaperOutputDock({
             type="button"
             disabled={exportBlocked}
             data-character-dock-action="insert"
-            aria-label="캔버스에 추가"
-            title={auditionActive ? "후보를 확정하거나 취소한 뒤 캔버스에 넣을 수 있어요" : "지금 화면 그대로 현재 페이지에 넣어요"}
+            aria-label={insertLabel}
+            title={h.returningToStage ? insertLabel : auditionActive ? "후보를 확정하거나 취소한 뒤 캔버스에 넣을 수 있어요" : "지금 화면 그대로 현재 페이지에 넣어요"}
             onClick={insert}
-            className={compact ? cn(ICON_BUTTON, "border-accent/60 bg-accent text-on-accent hover:bg-accent-2") : PRIMARY_BUTTON}
+            className={compact ? PRIMARY_ICON_BUTTON : PRIMARY_BUTTON}
           >
             <FileImage size={16} aria-hidden />
-            {compact ? <span>{t("studio.character.workspace.insert", "추가")}</span> : "캔버스에 추가"}
+            {compact ? <span>{h.returningToStage ? bt("저장", "Save")
+              : t("studio.character.workspace.insert", "추가")}</span> : insertLabel}
           </button>
         )}
         {bg3dButton}

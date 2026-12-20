@@ -260,6 +260,7 @@ export type CharacterOutputHost = StudioVrmPoserHost & {
     readonly state: CharacterShaperDuoSceneState;
     readonly update: (state: CharacterShaperDuoSceneState) => void;
   };
+  readonly returningToStage?: boolean;
   readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
   readonly handlePlaceInBackground?: (destination?: string) => boolean | void | Promise<boolean | void>;
 };

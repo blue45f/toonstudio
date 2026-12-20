@@ -6,6 +6,7 @@ import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStageDialogueLayout } from "./StudioStageDialogueLayout";
+import { StudioStageCharacterEdit } from "./StudioStageCharacterEdit";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
 import { StudioStageHandControls } from "./StudioStageHandControls";
@@ -110,6 +111,7 @@ export function SceneAssistantArrangeStep({
       {actor && h.commitSharedCharacterTransform && (
         <StudioStageLinkedPlacement key={actor.elementId} h={h} actor={actor} busy={movementLocked} />
       )}
+      {actor && <StudioStageCharacterEdit key={actor.runtimeKey} actor={actor} busy={movementLocked} />}
       {onRecast && model && hash && !placementActive && (
         <StudioStageRecastPicker currentHash={hash} instanceId={model.id} disabled={editBlocked}
           profile={chooseStageAssetProfile(h)} onSpawn={onRecast} />

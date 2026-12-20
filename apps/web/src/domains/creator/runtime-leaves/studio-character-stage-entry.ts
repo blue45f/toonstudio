@@ -1,5 +1,13 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { StudioLocalToolImportAuthorityContext } from "../toolchain/studio-local-tool-import-authority";
+import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
+import {
+  beginStageCharacterEdit, checkStageCharacterCapture, checkStageCharacterEdit,
+  type CharacterEditOwner, type CharacterStageEdit, type CharacterStageReturn, type EditStageCharacter,
+} from "./studio-character-stage-edit";
+import { resolveExactStudioShared3dCharacterIdentity } from "./studio-shared-3d-character-identity";
 import { studioBg3dLayerEditSource } from "../studio-cuttoon-editor/runtime/studio-bg3d-layer-resume";
 import { isEffectivelyLocked } from "../layer/layers";
 
@@ -16,6 +24,7 @@ export interface StudioCharacterStageEntry {
   readonly pageId: string;
   readonly src: string;
   readonly editedId?: string;
+  readonly expectedRuntimeKey?: string;
   readonly previousIds: ReadonlySet<string>;
 }
 
@@ -75,6 +84,8 @@ interface StageInput {
   readonly targetBundleId: string | null;
   readonly operation: "insert" | "update";
   readonly insert: StudioVrmInsertHandler;
+  readonly modules: CharacterEditOwner["modules"];
+  readonly editSource: (id: string, src: string) => void;
   readonly open: (target: ReturnType<typeof selectedCharacterStage>) => void;
 }
 
@@ -89,6 +100,10 @@ interface StageTransfer extends StudioCharacterStageEntry {
 export function useStudioCharacterStageEntry(input: StageInput) {
   const { scope, page, currentPageId, enabled, editedId, shaperOpen, backgroundOpen,
     initialScene, targetBundleId, operation, insert, open } = input;
+  const authority = useContext(StudioLocalToolImportAuthorityContext);
+  const layout = useContext(StudioDocumentLayoutContext);
+  const bt = useBilingual("StudioCharacterStageEdit");
+  const [edit, setEdit] = useState<CharacterStageEdit | null>(null);
   const [entry, setEntry] = useState<StageTransfer | null>(null);
   const [failedScope, setFailedScope] = useState<string | null>(null);
   const owner = useMemo(() => ({ scope, editedId, shaperOpen, backgroundOpen, enabled }),
@@ -100,29 +115,92 @@ export function useStudioCharacterStageEntry(input: StageInput) {
     liveBackground.current = background;
     return () => { liveBackground.current = null; };
   }, [background]);
-  const current = useRef<{ owner: typeof owner; page: PageState | undefined } | null>(null);
-  const accepted = useRef<StudioCharacterStageEntry | null>(null);
+  const current = useRef<(CharacterEditOwner & { owner: typeof owner }) | null>(null);
+  const accepted = useRef<(StudioCharacterStageEntry & { ticket?: CharacterStageEdit["ticket"] }) | null>(null);
   const opened = useRef(false);
   useLayoutEffect(() => {
-    current.current = { owner, page };
+    current.current = { owner, page, authority, scope, enabled, currentPageId, modules: input.modules,
+      reviewBound: Boolean(layout?.workId || layout?.remixId) };
     return () => { current.current = null; };
-  }, [owner, page]);
+  }, [owner, page, authority, scope, enabled, currentPageId, input.modules, layout]);
   useLayoutEffect(() => () => { accepted.current = null; }, [owner]);
 
   const isCurrent = () => shaperOpen && current.current?.owner === owner;
+  const editOriginal: EditStageCharacter = actor => {
+    const live = current.current;
+    if (!backgroundOpen || operation !== "update" || liveBackground.current !== background
+      || !live || live.owner !== owner || !live.page) return "source";
+    const request = beginStageCharacterEdit(live, actor, targetBundleId, initialScene);
+    if (typeof request === "string") return request;
+    if (!selectedCharacterStage(live.page, request.backgroundId)) return "source";
+    setEntry(null);
+    setEdit(request);
+    input.editSource(request.source.elementId, request.src);
+    return null;
+  };
+  const returning: CharacterStageReturn | undefined = edit ? {
+    check: (scene, documentId) => {
+      const live = current.current;
+      const reason = isCurrent() && live && editedId === edit.source.elementId
+        ? checkStageCharacterCapture(live, edit, scene, documentId) : "source";
+      if (!reason) return null;
+      if (reason === "unsupported") return bt(
+        "이 장면에서 쓸 수 없는 소품·의상·물리 또는 IK 설정이 있어요. 설정을 확인한 뒤 다시 저장해 주세요.",
+        "Check props, clothing, physics or IK settings that this scene cannot display before saving.");
+      if (reason === "locked") return bt("원고나 레이어가 잠겨 저장하지 않았어요.", "The page or layer is locked. Nothing was applied.");
+      return bt("원래 캐릭터나 장면이 달라져 저장하지 않았어요. 같은 캐릭터와 장면을 확인해 주세요.",
+        "The original character or scene has changed. Check the character and scene before saving.");
+    },
+  } : undefined;
   const onInsert: StudioVrmInsertHandler = (result) => {
-    if (!isCurrent()) return false;
+    if (!isCurrent() || (edit && accepted.current)) return false;
     accepted.current = null;
     const before = current.current?.page;
+    let expectedRuntimeKey: string | undefined;
+    if (edit) {
+      if (returning?.check(result.scene, result.scene.characterDocumentId) || !before || !editedId
+        || !selectedCharacterStage(before, edit.backgroundId)) return false;
+      expectedRuntimeKey = resolveExactStudioShared3dCharacterIdentity([{
+        id: editedId, type: "image", vrmScene: result.scene,
+      }], editedId)?.runtimeKey;
+      if (!expectedRuntimeKey) return false;
+    }
     const previousIds = new Set(before?.elements.map(el => el.id));
     if (!insert(result)) return false;
     if (enabled && isCurrent() && before?.id === currentPageId) {
-      accepted.current = { pageId: before.id, src: result.pngDataUrl, editedId, previousIds };
+      // 승인된 동기 patchEl 자체가 원고 세대를 전진시킨다. 복귀는 적용 직후 받은 티켓으로만 이어 간다.
+      const ticket = edit ? current.current?.authority?.capture() : undefined;
+      accepted.current = { pageId: before.id, src: result.pngDataUrl, editedId, previousIds, expectedRuntimeKey, ticket };
     }
     return true;
   };
 
-  const canPlace = enabled && shaperOpen && !backgroundOpen && Boolean(page && page.id === currentPageId);
+  // 작업실의 저장과 닫기 모두 같은 배경·인물로 복귀한다. 승인 전에는 원본을 바꾸지 않는다.
+  const finishEdit = () => {
+    if (!edit || !isCurrent()) return;
+    setEdit(null);
+    const live = current.current;
+    const receipt = accepted.current;
+    accepted.current = null;
+    if (!live?.page || !live.enabled || !live.modules || live.scope !== edit.scope || editedId !== edit.source.elementId
+      || live.page.id !== edit.pageId || live.currentPageId !== edit.pageId || !live.authority || live.authority.locked) return;
+    if (receipt) {
+      const ticket = receipt.ticket;
+      if (!ticket || ticket.authScopeKey !== edit.ticket.authScopeKey || ticket.workId !== edit.ticket.workId
+        || ticket.accessGeneration !== edit.ticket.accessGeneration || !live.authority.isCurrent(ticket)) return;
+    } else if (checkStageCharacterEdit(live, edit)) return;
+    const target = selectedCharacterStage(live.page, edit.backgroundId);
+    if (!target || target.bundleId !== edit.bundleId) {
+      if (receipt) setFailedScope(scope);
+      return;
+    }
+    const actor = receipt ?? { pageId: edit.pageId, src: edit.src, editedId, previousIds: new Set([editedId]),
+      expectedRuntimeKey: edit.source.runtimeKey };
+    opened.current = false;
+    setEntry({ ...actor, scope, target, elementId: editedId });
+    open(target);
+  };
+  const canPlace = !edit && enabled && shaperOpen && !backgroundOpen && Boolean(page && page.id === currentPageId);
   const onOpenBackground = canPlace ? (src: string, destination?: string, cast?: StudioCharacterStageCast) => {
     if (!isCurrent()) return;
     const receipt = accepted.current;
@@ -151,12 +229,15 @@ export function useStudioCharacterStageEntry(input: StageInput) {
         || (bg.bg3dLtBundleId ?? null) !== entry.target.bundleId || isEffectivelyLocked(bg, page.groups ?? [])) return;
     }
     if (!entry.elementId) return enteringCharacterId(entry, page.id, page.elements);
+    if (entry.expectedRuntimeKey
+      && resolveExactStudioShared3dCharacterIdentity(page.elements, entry.elementId)?.runtimeKey !== entry.expectedRuntimeKey) return;
     const matches = page.elements.filter(el => el.id === entry.elementId);
     const actor = matches[0];
     if (matches.length === 1 && actor?.type === "image" && actor.vrmScene && actor.src === entry.src) return actor.id;
   }, [backgroundOpen, entry, matchesTarget, page]);
 
   useLayoutEffect(() => {
+    if (edit && !shaperOpen && editedId !== edit.source.elementId) setEdit(null);
     if (failedScope && (scope !== failedScope || shaperOpen || backgroundOpen)) setFailedScope(null);
     if (!entry) return;
     // 열기 요청과 실제 패널 마운트 사이의 렌더는 닫기 이벤트가 아니다.
@@ -166,10 +247,13 @@ export function useStudioCharacterStageEntry(input: StageInput) {
       opened.current = true;
       if (enteringElementId && !entry.elementId) setEntry({ ...entry, elementId: enteringElementId });
     }
-  }, [backgroundOpen, enabled, enteringElementId, entry, failedScope, scope, shaperOpen]);
+  }, [backgroundOpen, edit, editedId, enabled, enteringElementId, entry, failedScope, scope, shaperOpen]);
 
   const destinations = useMemo(() => canPlace ? characterStageDestinations(page) : [], [canPlace, page]);
   return {
+    editOriginal, returning, finishEdit,
+    // 원고가 다른 곳에서 갱신돼도 열어 둔 작업실의 편집 대상이나 저장 키는 바꾸지 않는다.
+    editingScene: edit && edit.scope === scope && edit.source.elementId === editedId ? edit.source.scene : undefined,
     destinations, isCurrent, onInsert, onOpenBackground, enteringElementId,
     cast: enteringElementId ? entry?.cast : undefined,
     transferring: Boolean(entry && backgroundOpen),
