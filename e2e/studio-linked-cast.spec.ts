@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { unzipSync } from "fflate";
 
 import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
@@ -8,6 +10,55 @@ import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readi
 import { GREETING_POSE, readLinkedScene, readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
 import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
+
+/** 마우스와 터치가 똑같이 놓을 때만 배치를 확정하는지 원고 좌표로 확인한다. */
+async function exercisePlanDrag(page: Page, info: TestInfo, mobile: boolean, actor: Locator, plan: Locator, dot: Locator) {
+  const original = ["0 cm", "0 cm", "0°"];
+  const grid = plan.locator("[data-stage-plan-grid]");
+  await grid.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(grid).toBeInViewport({ ratio: 0.98 });
+  await expect(dot).toHaveAttribute("data-stage-plan-draggable", "true");
+  await expect(dot).toHaveCSS("touch-action", "none");
+  await expect(grid).not.toHaveCSS("touch-action", "none");
+  const preview = plan.locator("[data-stage-plan-preview]");
+  const status = plan.getByRole("status").filter({ hasText: /이동 [1-9]\d* cm/u });
+  const values = actor.locator("strong");
+  const touch = mobile && page.context().browser()?.browserType().name() === "chromium"
+    ? await page.context().newCDPSession(page) : null;
+  try {
+    for (const cancel of [true, false]) {
+      const [rect, point] = await Promise.all([grid.boundingBox(), dot.boundingBox()]);
+      if (!rect || !point) throw new Error("선택한 번호 또는 평면도 영역을 읽을 수 없습니다.");
+      const x = point.x + point.width / 2, y = point.y + point.height / 2;
+      const nextX = x + (x < rect.x + rect.width / 2 ? 61 : -61);
+      const nextY = y + (y < rect.y + rect.height / 2 ? 33 : -33);
+      if (touch) {
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+        await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: nextX, y: nextY, id: 1 }] });
+      } else {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(nextX, nextY, { steps: 6 });
+      }
+      await expect(preview).toBeVisible();
+      await expect(status).toBeVisible();
+      await expect(values).toHaveText(original);
+      if (!cancel) await page.screenshot({ path: info.outputPath("plan-drag.png") });
+      if (touch) {
+        await touch.send("Input.dispatchTouchEvent", { type: cancel ? "touchCancel" : "touchEnd", touchPoints: [] });
+      } else {
+        if (cancel) await page.keyboard.press("Escape");
+        await page.mouse.up();
+      }
+      await expect(preview).toHaveCount(0);
+      await expect(dot).toHaveAttribute("aria-pressed", "true");
+      if (cancel) await expect(values).toHaveText(original);
+      else await expect(values).toHaveText([/^-?[1-9]\d*0 cm$/u, /^-?[1-9]\d*0 cm$/u, "0°"]);
+    }
+  } finally {
+    await touch?.detach();
+  }
+}
 
 async function selectActor(assistant: Locator, count = 3) {
   const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
@@ -175,6 +226,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(assistant.getByRole("button", { name: "장면 실행 취소", exact: true }));
         await expect(actor.locator("strong")).toHaveText(["0 cm", "0 cm", "0°"]);
         await expect.poll(async () => changedArea(beforeMove, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.025);
+        await exercisePlanDrag(page, info, mobile, actor, plan, dot);
+        await checkStageAssistantLayout(page, info, "plan-drag");
+        await activate(assistant.getByRole("button", { name: "장면 실행 취소", exact: true }));
+        await expect(actor.locator("strong")).toHaveText(["0 cm", "0 cm", "0°"]);
+        await expect.poll(async () => changedArea(beforeMove, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.025);
         await activate(planToggle);
         await expect(plan).toHaveCount(0);
         // 휴대폰에서는 평면도를 접어 동일한 화면 비율로 돌아온 뒤 원래 컷과도 비교한다.
@@ -193,6 +249,196 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         expect(snapshot.background.camera.fovDegrees).toBeCloseTo(40);
         expect(placement.position).toEqual([0, 0, 0]);
         expect(placement.rotationY).toBe(0);
+        assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+
+    test("세로와 가로 구도를 각 비율로 내보내고 원고 편집을 취소해도 변경을 유지한다", async ({ page, baseURL }, info) => {
+      test.setTimeout(540_000);
+      const { prepare, openTool, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+      try {
+        await prepare(page, "/studio/draft/saved-frames-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "vrm3d");
+        const place = page.locator('[data-character-stage-placement="' + (mobile ? "dock" : "header") + '"]');
+        await expect(place).toBeEnabled({ timeout: PREPARE });
+        await activate(place);
+        const assistant = await waitForStageAssistant(dialog, activate);
+        await activate(assistant.getByRole("button", { name: "장소 찾기", exact: true }));
+        await assistant.getByRole("searchbox", { name: "배경 모델 검색" }).fill("붉은 등대");
+        const fit = assistant.getByRole("button", { name: /붉은 등대와 방파제.*인물에 맞춰 배치/u });
+        await expect(fit).toBeEnabled({ timeout: PREPARE });
+        await activate(fit);
+        await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        await activate(assistant.getByRole("button", { name: "3. 구도 잡기" }));
+        const ratio = assistant.getByRole("combobox", { name: "삽입 비율" });
+        const frames = assistant.getByTestId("stage-saved-framing");
+        const save = frames.getByRole("button", { name: "현재 구도 저장" });
+        const shots = frames.getByRole("button", { name: /구도 불러오기$/u });
+        const portrait = assistant.getByTestId("stage-portrait-shots");
+        await expect(save).toBeEnabled({ timeout: PREPARE });
+        for (const [preset, shot] of [["9-16", /전신 담기$/u], ["16-9", /상반신 담기$/u]] as const) {
+          await ratio.selectOption(preset);
+          await expect(ratio).toHaveValue(preset);
+          await activate(portrait.getByRole("button", { name: shot }));
+          await activate(save);
+        }
+        await expect(shots).toHaveCount(2);
+        await expect(shots.first()).toContainText("9:16");
+        await expect(shots.last()).toContainText("16:9");
+        await activate(shots.first());
+        await expect(ratio).toHaveValue("9-16");
+        await activate(assistant.getByRole("button", { name: "장면 실행 취소", exact: true }));
+        await expect(ratio).toHaveValue("16-9");
+        await activate(assistant.getByRole("button", { name: "장면 다시 실행", exact: true }));
+        await expect(ratio).toHaveValue("9-16");
+        const mark = assistant.getByTestId("stage-framing-mark");
+        await activate(mark);
+        const options = assistant.getByRole("button", { name: /구도 표시$/u, pressed: false });
+        await expect(options).toHaveCount(2);
+        await activate(options.last());
+        await activate(options.first());
+        await activate(mark);
+        const zip = assistant.getByTestId("stage-framing-export");
+        await expect(zip).toBeEnabled({ timeout: PREPARE });
+        await shots.first().evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
+        await page.screenshot({ path: info.outputPath("two-crops.png") });
+        const [archive] = await Promise.all([
+          page.waitForEvent("download", { timeout: 240_000 }),
+          (async () => {
+            await activate(zip);
+            await expect(zip).not.toHaveAttribute("data-export-status", /^(?:pending|idle)$/u, { timeout: 240_000 });
+            expect(await zip.getAttribute("data-export-status"), await zip.evaluate(button =>
+              document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent ?? "구도 저장")).toBe("requested");
+          })(),
+        ]);
+        const path = info.outputPath("frames.zip");
+        await archive.saveAs(path);
+        const files = unzipSync(await readFile(path));
+        for (const [name, aspect] of [["001", 9 / 16], ["002", 16 / 9]] as const) {
+          const image = files["shots/" + name + "/beauty.png"];
+          if (!image) throw new Error(name + "번 컷에 PNG가 없습니다.");
+          const png = Buffer.from(image);
+          expect(png.readUInt32BE(0)).toBe(0x89504E47);
+          const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+          expect(height).toBeGreaterThanOrEqual(720);
+          expect(Math.abs(width - height * aspect)).toBeLessThanOrEqual(1);
+        }
+        await expect(ratio).toHaveValue("9-16");
+        await activate(assistant.getByRole("button", { name: "4. 작화 적용" }));
+        const insert = assistant.locator(".scene-assistant__primary");
+        await activate(insert);
+        await expect(assistant).toBeHidden({ timeout: PREPARE });
+        const saved = await readStageSnapshot(page, info, "two-crops");
+        expect(saved.snapshot.background).toMatchObject({
+          output: { exportAspectRatio: 9 / 16 },
+          shots: [{ output: { exportAspectRatio: 9 / 16 } }, { output: { exportAspectRatio: 16 / 9 } }],
+        });
+        await selectStudioLayerThroughNavigator(page, saved.snapshot.backgroundId);
+        const sheet = page.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+        if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+        await openTool(page, "bg3d");
+        const restored = await waitForStageAssistant(dialog, activate);
+        await activate(restored.getByRole("button", { name: "3. 구도 잡기" }));
+        await expect(ratio).toHaveValue("9-16");
+        await activate(shots.last());
+        await expect(ratio).toHaveValue("16-9");
+        const close = dialog.locator("header").getByRole("button", { name: /^닫기/u });
+        const [notice] = await Promise.all([
+          page.waitForEvent("dialog", { timeout: 30_000 }).then(async prompt => {
+            const message = prompt.message();
+            await prompt.dismiss();
+            return message;
+          }),
+          activate(close),
+        ]);
+        expect(notice).toContain("버리고 닫을까요");
+        await expect(restored).toBeVisible();
+        await expect(ratio).toHaveValue("16-9");
+        await activate(restored.getByRole("button", { name: "4. 작화 적용" }));
+        await activate(restored.getByRole("button", { name: "현재 컷에 다시 적용" }));
+        await expect(restored).toBeHidden({ timeout: PREPARE });
+        const updated = await readStageSnapshot(page, info, "two-crops-reopened");
+        expect(updated.snapshot.background).toHaveProperty("output.exportAspectRatio", 16 / 9);
+        expect(updated.placement).toEqual(saved.placement);
+        assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+
+    test("원고 밖 인물을 다시 담고 선화로 저장한 컷을 같은 설정으로 고친다", async ({ page, context, baseURL }, info) => {
+      test.setTimeout(420_000);
+      const { prepare, openTool, saveDraft, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const dialog = (current: Page) => current.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+      const finish = (host: Locator) => activate(host.getByRole("button", { name: "4. 작화 적용" }));
+      const chooseLines = (host: Locator) => host.getByRole("button", { name: /선화 가이드/u });
+      try {
+        await prepare(page, "/studio/draft/ink-panel-" + randomUUID() + "?workspace=draw");
+        const url = page.url();
+        await openTool(page, "vrm3d");
+        const place = page.locator('[data-character-stage-placement="' + (mobile ? "dock" : "header") + '"]');
+        await expect(place).toBeEnabled({ timeout: PREPARE });
+        await activate(place);
+        const assistant = await waitForStageAssistant(dialog(page), activate);
+        await activate(assistant.getByRole("button", { name: "장소 찾기", exact: true }));
+        await assistant.getByRole("searchbox", { name: "배경 모델 검색" }).fill("유리온실");
+        const fit = assistant.getByRole("button", { name: /햇살 드는 유리온실.*인물에 맞춰 배치/u });
+        await expect(fit).toBeEnabled({ timeout: PREPARE });
+        await activate(fit);
+        await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        const actor = await selectActor(assistant, 2);
+        const right = actor.getByRole("button", { name: "가로 +10 cm" });
+        for (let i = 0; i < 28; i++) await activate(right);
+        await expect(actor.locator("strong").first()).toHaveText("280 cm");
+        await finish(assistant);
+        const insert = assistant.locator(".scene-assistant__primary");
+        await expect(insert).toBeEnabled({ timeout: PREPARE });
+        const [warning] = await Promise.all([
+          page.waitForEvent("dialog", { timeout: 35_000 }).then(async prompt => {
+            const message = prompt.message();
+            await prompt.dismiss();
+            return message;
+          }),
+          activate(insert),
+        ]);
+        expect(warning).toMatch(/원고 밖 인물.*루미/u);
+        await expect(insert).toBeEnabled({ timeout: PREPARE });
+        await activate(assistant.getByRole("button", { name: "3. 구도 잡기" }));
+        const shots = assistant.getByTestId("stage-portrait-shots");
+        await activate(shots.getByRole("button", { name: /전신 담기$/u }));
+        await expect(shots.getByRole("status")).toHaveCount(0);
+        await finish(assistant);
+        await activate(chooseLines(assistant));
+        await expect(chooseLines(assistant)).toHaveAttribute("aria-pressed", "true");
+        await activate(insert);
+        await expect(assistant).toBeHidden({ timeout: PREPARE });
+        const saved = await readStageSnapshot(page, info, "after-cancel");
+        expect(saved.placement.position).toEqual([2.8, 0, 0]);
+        expect(saved.snapshot.background).toMatchObject({ output: { line: { enabled: true }, tone: { mode: "none" } } });
+        await saveDraft(page);
+        await page.close();
+        const reopened = await context.newPage();
+        await prepare(reopened, url);
+        await waitForStudioPageRestored(reopened, saved.sheet);
+        await selectStudioLayerThroughNavigator(reopened, saved.snapshot.backgroundId);
+        const sheet = reopened.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+        if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+        await openTool(reopened, "bg3d");
+        const restored = await waitForStageAssistant(dialog(reopened), activate);
+        await finish(restored);
+        await expect(chooseLines(restored)).toHaveAttribute("aria-pressed", "true");
+        await chooseLines(restored).scrollIntoViewIfNeeded();
+        await reopened.screenshot({ path: info.outputPath("ink-ready.png") });
+        await checkStageAssistantLayout(reopened, info, "ink-ready");
+        await activate(restored.getByRole("button", { name: "현재 컷에 다시 적용" }));
+        await expect(restored).toBeHidden({ timeout: PREPARE });
+        const updated = await readStageSnapshot(reopened, info, "ink-restored");
+        expect(updated.snapshot.background).toHaveProperty("output.line.enabled", true);
+        expect(updated.snapshot.background).toHaveProperty("output.tone.mode", "none");
+        expect(updated.placement).toEqual(saved.placement);
         assertClean();
       } finally {
         await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
