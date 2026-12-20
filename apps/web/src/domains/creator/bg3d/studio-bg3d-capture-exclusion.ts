@@ -5,12 +5,22 @@ import { applyStudioBg3dOutputObjectScope } from "./studio-bg3d-output-object-sc
 // would let uploaded assets accidentally or deliberately remove themselves from Studio exports.
 const captureExcludedObjects = new WeakSet<THREE.Object3D>();
 const depthExcludedObjects = new WeakSet<THREE.Object3D>();
+const previewCharacterGroups = new WeakSet<THREE.Object3D>();
 
 /** Read-only membership for live navigation maps; uploaded extras cannot impersonate helpers. */
-export function isStudioBg3dCaptureExcludedObject(object: THREE.Object3D): boolean { return captureExcludedObjects.has(object); }
+export function isStudioBg3dCaptureExcludedObject(object: THREE.Object3D): boolean {
+  return captureExcludedObjects.has(object) || previewCharacterGroups.has(object);
+}
 /** 렌더러가 등록한 편집 표시·배경만 판별한다. 업로드된 userData는 읽지 않는다. */
 export function isStudioBg3dRendererHelper(object: THREE.Object3D): boolean {
-  return captureExcludedObjects.has(object) || depthExcludedObjects.has(object);
+  return isStudioBg3dCaptureExcludedObject(object) || depthExcludedObjects.has(object);
+}
+
+/** 원고 인물의 출력 여부만 바뀌면 React가 이 ref를 해제한다. 영구 제외한 편집 표시에는 영향을 주지 않는다. */
+export function registerStudioBg3dPreviewCharacterGroup(group: THREE.Group | null): (() => void) | undefined {
+  if (!group) return;
+  previewCharacterGroups.add(group);
+  return () => { previewCharacterGroups.delete(group); };
 }
 
 /** Registers a renderer-owned viewport helper that never belongs in a color/depth export. */
@@ -37,7 +47,7 @@ export function hideStudioBg3dCaptureExcludedObjects(scene: THREE.Scene): () => 
 export function hideStudioBg3dCaptureHelpers(scene: THREE.Scene): () => void {
   const previousVisibility: Array<{ object: THREE.Object3D; visible: boolean }> = [];
   scene.traverse((object) => {
-    if (!captureExcludedObjects.has(object)) return;
+    if (!isStudioBg3dCaptureExcludedObject(object)) return;
     previousVisibility.push({ object, visible: object.visible });
     object.visible = false;
   });
