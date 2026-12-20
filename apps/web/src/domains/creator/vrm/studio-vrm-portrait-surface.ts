@@ -1,6 +1,7 @@
 import { createSha256Portable } from "../studio-sha256";
 import { rememberStudioVrmAuthoringPositions, studioVrmAuthoringPositionRows } from "./studio-vrm-authoring-positions";
 import { prepareStudioVrmWristSurface } from "./studio-vrm-wrist-surface";
+import { prepareStudioVrmInnerLids } from "./studio-vrm-inner-lids";
 import { repairStudioVrmBlazerSurface } from "./studio-vrm-blazer-surface";
 
 import type { BufferAttribute, Mesh, Object3D, SkinnedMesh } from "three";
@@ -110,6 +111,7 @@ export function prepareStudioVrmPortraitSurface(
   source: Parameters<typeof repairStudioVrmBlazerSurface>[1],
 ): void {
   prepareStudioVrmWristSurface(root, source);
+  prepareStudioVrmInnerLids(root, source);
   const coat = "contentHash" in source
     ? source.contentHash === "sha256:da0fda1a3eda886e85cb1e3ef9c4911f36b1e15cbe3242bbd8e6425ea0cb83b7"
     : source.bundledUrl === "/vrm/toonstudio-hero-v1/romance-male.vrm";
