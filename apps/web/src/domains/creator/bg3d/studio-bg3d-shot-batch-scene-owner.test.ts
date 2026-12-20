@@ -94,7 +94,7 @@ function fixture() {
     await vi.waitFor(() => expect(capture).toHaveBeenCalledOnce(), { timeout: 5_000 });
     return submitted.promise;
   };
-  return { f, context, presentation, setError, setProgress, capture, waitForSubmission, gpu, release, complete, download, replaceWithExternalScene, settle };
+  return { f, context, captureRef, presentation, setError, setProgress, capture, waitForSubmission, gpu, release, complete, download, replaceWithExternalScene, settle };
 }
 
 describe("도우미의 표시한 구도 렌더", () => {
@@ -210,6 +210,70 @@ describe("도우미의 표시한 구도 렌더", () => {
     }
     await expect(createStageFramingExport({ ...s.context, recoveryScope: null }, start)(["wide"])).resolves.toBe("stopped");
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["viewport", "viewport-changed"], ["camera", "camera-changed"],
+    ["position", "camera-changed"], ["projection", "projection-changed"],
+  ] as const)("런타임 대기 중 %s 변경은 검사를 통과시키지 않고 저장 버튼에 원인만 돌려준다", async (change, reason) => {
+    const s = fixture(), api = s.context.viewportApiRef.current;
+    if (!api) throw new Error("뷰포트가 필요해요.");
+    const save = createStageFramingExport(s.context, createStudioBg3dShotBatchExportRunner);
+    const run = save(["portrait", "wide"], { includeContactSheet: true });
+    expect(s.context.captureInFlightRef.current).toBe(true);
+    const camera = s.f.readCamera();
+    if (change === "viewport") s.context.viewportApiRef.current = { ...api };
+    if (change === "camera") s.captureRef.current = { ...s.captureRef.current, camera: camera.clone() };
+    if (change === "position") camera.position.x += 1e-12;
+    if (change === "projection") camera.projectionMatrix.elements[0] += 1e-12;
+    await expect(run).resolves.toBe(reason);
+    expect(s.setError).toHaveBeenCalledExactlyOnceWith(null);
+    expect(s.context.physicsRuntimeSourceRef.current).toBe(s.f.original);
+    expect(s.context.captureInFlightRef.current).toBe(false);
+    expect(s.context.shotBatchAbortRef.current).toBeNull();
+    expect(s.capture).not.toHaveBeenCalled();
+    expect(s.download).not.toHaveBeenCalled();
+  });
+
+  it.each(["abort", "inactive", "controller", "session", "epoch", "scene"] as const)(
+    "잠금을 해제할 때 %s 상태가 바뀌면 이전 구도 중단 안내를 버린다", async replacement => {
+      const s = fixture(), { context } = s;
+      const save = createStageFramingExport({
+        ...context,
+        setIsCapturing(value) {
+          context.setIsCapturing(value);
+          if (value) return;
+          if (replacement === "abort") context.shotBatchAbortRef.current?.abort();
+          if (replacement === "inactive") context.componentActiveRef.current = false;
+          if (replacement === "controller") context.shotBatchAbortRef.current = new AbortController();
+          if (replacement === "session") context.modalAssetSessionRef.current = studioBg3dModalOperationCoordinator.beginSession();
+          if (replacement === "epoch") context.shotBatchAuthorizationEpochRef.current += 1;
+          if (replacement === "scene") s.replaceWithExternalScene();
+        },
+      }, createStudioBg3dShotBatchExportRunner);
+      const run = save(["portrait"]);
+      s.f.readCamera().position.y += 0.01;
+      await expect(run).resolves.toBe("stopped");
+      expect(s.setError).toHaveBeenCalledExactlyOnceWith(null);
+      expect(s.capture).not.toHaveBeenCalled();
+      expect(s.download).not.toHaveBeenCalled();
+    },
+  );
+
+  it("촬영 중 바뀐 카메라를 덮지 않고 결과를 폐기한 뒤 구도 변경을 알린다", async () => {
+    const s = fixture();
+    const run = createStageFramingExport(s.context, createStudioBg3dShotBatchExportRunner)(["portrait"]);
+    const request = await s.waitForSubmission();
+    const camera = s.f.readCamera();
+    camera.position.x += 0.2;
+    const changed = camera.position.clone();
+    s.settle(request);
+    await expect(run).resolves.toBe("camera-changed");
+    expect(camera.position).toEqual(changed);
+    expect(s.release).toHaveBeenCalledOnce();
+    expect(s.complete).not.toHaveBeenCalled();
+    expect(s.download).not.toHaveBeenCalled();
+    expect(s.context.captureInFlightRef.current).toBe(false);
   });
 
   it("실제 고해상도 촬영 도중 취소해도 다운로드하거나 작업 카메라와 고급 설정을 덮어쓰지 않는다", async () => {

@@ -6,6 +6,8 @@ import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { CaptureState } from "./StudioBackground3DTypes";
 import type { RefObject } from "react";
 
+export type StudioBg3dShotBatchViewChange = "viewport-changed" | "camera-changed" | "projection-changed";
+
 export interface StudioBg3dShotBatchSceneOwnerPorts {
   readonly physicsRuntimeSourceRef: RefObject<StudioBg3dCanonicalDocumentSnapshot>;
   readonly modalAssetSessionRef: RefObject<StudioBg3dModalSession | null>;
@@ -16,6 +18,7 @@ export interface StudioBg3dShotBatchSceneOwnerPorts {
   readonly viewportApiRef: RefObject<BgViewportApi | null>;
   readonly captureRef: { readonly current: { readonly camera?: CaptureState["camera"] } };
   readonly pendingInitialCameraRef: RefObject<StudioBg3dCameraSettings | null>;
+  readonly onShotBatchViewChange?: (reason: StudioBg3dShotBatchViewChange) => void;
 }
 
 function staleBatch(): Error {
@@ -42,18 +45,28 @@ export function createStudioBg3dShotBatchSceneOwner(
   const ownsScene = () => ownsControls() && ports.componentActiveRef.current
     && ports.shotBatchAuthorizationEpochRef.current === authorizationEpoch
     && ports.physicsRuntimeSourceRef.current === ownedScene;
-  const ownsView = () => {
-    if (!ownedView) return true;
+  let interruption: StudioBg3dShotBatchViewChange | null = null;
+  const viewChange = (): StudioBg3dShotBatchViewChange | null => {
+    if (!ownedView) return null;
     const current = readView();
-    return current.api === ownedView.api && current.camera === ownedView.camera
-      && current.key === ownedView.key && current.projection === ownedView.projection;
+    if (current.api !== ownedView.api) return "viewport-changed";
+    if (current.camera !== ownedView.camera || current.key !== ownedView.key) return "camera-changed";
+    return current.projection !== ownedView.projection ? "projection-changed" : null;
   };
-  const isCurrent = () => ownsScene() && ownsView();
+  const isCurrent = () => {
+    if (!ownsScene()) return false;
+    const change = viewChange();
+    if (change) interruption ??= change;
+    return !change;
+  };
   const assertCurrent = () => { if (controller.signal.aborted || !isCurrent()) throw staleBatch(); };
   const assertSceneCurrent = () => { if (controller.signal.aborted || !ownsScene()) throw staleBatch(); };
   const rememberView = (api: BgViewportApi) => {
     assertSceneCurrent();
-    if (ports.viewportApiRef.current !== api) throw staleBatch();
+    if (ports.viewportApiRef.current !== api) {
+      interruption ??= "viewport-changed";
+      throw staleBatch();
+    }
     ownedView = readView();
   };
   return {
@@ -97,9 +110,11 @@ export function createStudioBg3dShotBatchSceneOwner(
     },
     releaseControls(publish: (ownsScene: boolean) => void) {
       if (!ownsControls()) return;
-      const canPublish = isCurrent();
+      const canPublish = ownsScene() && viewChange() === null;
       ports.captureInFlightRef.current = false;
       if (ports.componentActiveRef.current) publish(canPublish);
+      // 표시를 정리하는 동안에도 원고나 작업자가 바뀔 수 있어 마지막에 다시 확인한다.
+      if (interruption && !controller.signal.aborted && ownsScene()) ports.onShotBatchViewChange?.(interruption);
       if (ports.shotBatchAbortRef.current === controller) ports.shotBatchAbortRef.current = null;
     },
   };
