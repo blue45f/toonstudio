@@ -53,7 +53,11 @@ describe("Studio BG3D generic model mode integration boundary", () => {
   it("owns an explicit generic 3D tab without coupling it to a VRM runtime", () => {
     expect(source).toContain('{ id: "models", label: "소재"');
     // 탭의 정본 메타데이터와 명령은 호스트가 소유하고, 목적 메뉴가 접근성 라벨을 그린다.
-    expect(source).toContain("<StudioBg3dTaskNavigation tabs={panelTabs} active={activePanelTab} onSelect={handlePanelTabChange}");
+    const navigation = sourceBetween("<StudioBg3dTaskNavigation ", "/>");
+    expect(navigation).toContain("tabs={panelTabs}");
+    expect(navigation).toContain("active={activePanelTab}");
+    expect(navigation).toContain("onSelect={(id) => handlePanelTabChange(id as BgPanelTab)}");
+    expect(navigation).toContain("blocked={physicsInteractionLocked || immersiveSceneActive}");
     expect(taskNavigationSource).toContain('tabs: ["templates", "shapes", "models"]');
     expect(taskNavigationSource).toContain("aria-label={tab.label}");
     expect(source).toContain("<StudioGeneric3dModelModePanel");
@@ -94,7 +98,8 @@ describe("Studio BG3D generic model mode integration boundary", () => {
       "withStudioGeneric3dWorkflowMetadata(candidate, {",
       "if (!bindModelAttachment({",
     ]);
-    expect(source).toContain('from "../studio-generic-3d-workflow-metadata"');
+    expect(source).toContain('from "../workspace/generic-3d-workflow-metadata"');
+    expect(importBindingsSource).toContain('from "../workspace/generic-3d-workflow-metadata"');
     expect(admissionSource).toContain("attachStudioGeneric3dWorkflowMetadata");
     expect(source).toContain("parseStudioGeneric3dWorkflowMetadata");
     expect(upload.match(/executionBackend: "worker"/gu)).toHaveLength(2);
@@ -107,7 +112,7 @@ describe("Studio BG3D generic model mode integration boundary", () => {
       "export function disposeStudioBg3dModelCache(",
     );
 
-    expect(admissionSource).toContain('from "../studio-generic-3d-runtime-hints"');
+    expect(admissionSource).toContain('from "../workspace/generic-3d-runtime-hints"');
     expect(runtimeHintsSource).toContain("function inspectStudioGeneric3dRuntimeHints(");
     expect(runtimeHintsSource).toContain("partTransformsSupported: false");
     expect(runtimeHintsSource).toContain("renderable.isSkinnedMesh === true");

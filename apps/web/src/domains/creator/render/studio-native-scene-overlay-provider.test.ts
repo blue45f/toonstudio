@@ -228,6 +228,12 @@ describe("Studio native Canvas 2D scene overlay provider", () => {
     expect(providerSource).not.toMatch(/\bkonva\b/iu);
     expect(hostSource).not.toContain("studio-pixi-scene-provider");
     expect(hostSource).not.toMatch(/from\s+["']pixi\.js["']|import\(\s*["']pixi\.js["']\s*\)/u);
-    expect(hostSource).toContain('import(\n          "./render/studio-native-scene-overlay-provider"\n        )');
+    const guard = hostSource.indexOf("if (!enabled || !mountParent || !presentable) return;");
+    const load = hostSource.indexOf("const { createStudioNativeSceneOverlayProvider } = await import(", guard);
+    const create = hostSource.indexOf("await createStudioNativeSceneOverlayProvider({", load);
+    expect(guard).toBeGreaterThanOrEqual(0);
+    expect(load).toBeGreaterThan(guard);
+    expect(create).toBeGreaterThan(load);
+    expect(hostSource.slice(load, create)).toMatch(/import\(\s*["']\.\.\/render\/studio-native-scene-overlay-provider["']\s*\)/u);
   });
 });

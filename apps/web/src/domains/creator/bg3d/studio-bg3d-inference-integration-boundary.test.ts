@@ -65,9 +65,15 @@ describe("추론 통합 경계", () => {
 
   it("기즈모 이동 드래그가 시작·변경·종료에서 추론 세션을 부른다 (이동 모드 한정, 기하 스냅 뒤에는 눈금 스냅 생략)", () => {
     expect(sceneGraph).toMatch(/transformMode === "translate"\) h\.inferenceDrag\?\.begin\(firstObj\)/u);
-    expect(sceneGraph).toMatch(/transformMode === "translate"\) h\.inferenceDrag\?\.update\(event\?\.target\?\.axis \?\? null\)/u);
-    expect(sceneGraph).toContain("h.inferenceDrag?.end()");
-    expect(sceneGraph).toContain("dragEnd?.lastSnapped");
+    const change = sceneGraph.indexOf("onObjectChange={(event) =>");
+    const target = sceneGraph.indexOf("const target = event?.target", change);
+    const update = sceneGraph.indexOf('if (transformMode === "translate") h.inferenceDrag?.update(target?.axis ?? null)', target);
+    expect(change).toBeGreaterThan(0);
+    expect(target).toBeGreaterThan(change);
+    expect(update).toBeGreaterThan(target);
+    expect(sceneGraph.indexOf("applyMultiSelectDelta(false)", change)).toBeGreaterThan(update);
+    expect(sceneGraph).toContain("const dragEnd = h.inferenceDrag?.end()");
+    expect(sceneGraph).toContain("if (snapSettings.enabled && !dragEnd?.lastSnapped)");
   });
 
   it("HUD는 뷰포트 안내 영역에서 마운트하고 키보드 점 고르기를 줄자 점 찍기에 연결한다", () => {
