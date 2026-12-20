@@ -252,7 +252,18 @@ export function createFittedDigitContactPass(
     // A single grazing vertex must not hide a deeply intersecting phalanx.
     const angularCost = trial.reduce((sum, value, i) => sum + (value - input[i]!) ** 2, 0);
     const pad = Number.isFinite(terminal) ? terminal : nearest;
-    return 25 * penetration ** 2 + Math.max(0, nearest - 0.0005) ** 2
+    let posture = 0;
+    if (microphone && digit !== "Thumb") {
+      // 손잡이의 +Y축에서 각 손가락이 자기 뿌리 앞을 감게 한다. 끝마디는 중간마디를 따라
+      // 굽되 피부가 닿도록 여유를 둔다. 이웃 손가락의 보정 순서나 잠금에는 의존하지 않는다.
+      const base = affine[1]!.elements[13];
+      const middle = affine[2]!.elements[13] - base;
+      const tip = affine[3]!.elements[13] - base;
+      const curl = trial[8]! - trial[5]! * 2 / 3;
+      posture = 0.1 * middle ** 2 + 0.05 * tip ** 2
+        + (handSize * 0.1) ** 2 * (trial[0]! ** 2 + trial[1]! ** 2 + curl ** 2);
+    }
+    return posture + 25 * penetration ** 2 + Math.max(0, nearest - 0.0005) ** 2
       + 0.6 * Math.max(0, pad - 0.001) ** 2 + angularCost * (handSize * (phone ? 0.036 : 0.009)) ** 2;
   }
 
@@ -260,7 +271,8 @@ export function createFittedDigitContactPass(
     apply(input);
     try {
       if (!cloud) {
-        cloud = typeof vrm.humanoid.getRawBoneNode === "function" ? yield* digitSkin(vrm, names, frames, book || phone ? 1 : 2, phone && digit === "Thumb" ? 384 : MAX_POINTS) : [];
+        // 마이크의 가는 쪽은 새끼손가락 첫 마디까지 파고들 수 있어 세 마디를 함께 검사한다.
+        cloud = typeof vrm.humanoid.getRawBoneNode === "function" ? yield* digitSkin(vrm, names, frames, book || phone || microphone ? 1 : 2, phone && digit === "Thumb" ? 384 : MAX_POINTS) : [];
         if (!cloud.length) cloud = phalanxCapsules(frames, handSize);
       }
       if (!cloud.length) return;
