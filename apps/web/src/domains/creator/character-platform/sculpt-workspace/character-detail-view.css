@@ -19,3 +19,21 @@
     padding-inline: 6px;
   }
 }
+
+/* 가이드 미리보기는 320px 화면에서도 복귀·세 방향·정면광·세부 설정을 한 줄에 둔다. */
+[data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar][data-groom-camera] {
+  display: grid;
+  grid-template-columns: 44px minmax(140px, 1fr) 44px 44px;
+  gap: 4px;
+}
+[data-character-shaper-layout="mobile"] [data-groom-camera] > [data-character-detail-view] {
+  order: -1;
+}
+[data-character-shaper-layout="mobile"] [data-groom-camera] > [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(44px, 1fr));
+  gap: 4px;
+}
+[data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar][data-groom-camera] > [role="group"] button {
+  padding-inline: 2px;
+}

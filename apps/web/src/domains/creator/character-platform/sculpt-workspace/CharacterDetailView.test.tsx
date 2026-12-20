@@ -64,6 +64,77 @@ const button = (name: string) => screen.getByRole("button", { name });
 const back = () => button("원래 구도로 돌아가기");
 
 describe("캐릭터 작업실의 부위 임시 확대", () => {
+  it("가이드 미리보기만 임시로 확대하며 세 방향과 원래 구도를 한 줄에서 고를 수 있다", () => {
+    const { inspect, restore, refresh, h } = setup("face-shape");
+    refresh("face-shape", { previewEntryId: "groom-preview/panel/1", busyReason: "헤어를 만드는 중" });
+    expect(inspect).not.toHaveBeenCalled();
+    expect(button("헤어 후면")).toHaveProperty("disabled", true);
+    refresh("face-shape", { busyReason: null });
+    expect(inspect).toHaveBeenCalledWith("hairFront", expect.any(Function), undefined, "if-wider");
+    const angles = screen.getByRole("group", { name: "카메라 프리셋" });
+    expect(within(angles).getAllByRole("button").map(entry => entry.getAttribute("aria-label")))
+      .toEqual(["헤어 정면", "헤어 측면", "헤어 후면"]);
+    expect(button("정면 조명 고정").textContent).toBe("");
+    expect(button("세부 카메라 설정 펼치기").textContent).toBe("");
+    fireEvent.click(button("헤어 측면"));
+    expect(button("헤어 측면").getAttribute("aria-pressed")).toBe("true");
+    refresh("face-shape", { previewEntryId: "groom-preview/panel/2" });
+    expect(inspect.mock.calls.map(([id]) => id)).toEqual(["hairFront", "hairProfile"]);
+    expect(restore).not.toHaveBeenCalled();
+    refresh("face-shape", { previewEntryId: null });
+    expect(restore).toHaveBeenCalledOnce();
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    expect(button("얼굴 잠깐 확대")).toBeTruthy();
+  });
+
+  it("직접 고른 헤어 방향으로 확대하고 다른 구도를 선택하면 그 선택을 유지한다", () => {
+    const { inspect, restore, refresh, h } = setup();
+    h.activeCameraId = "hairBack";
+    refresh("hair", { previewEntryId: "groom-preview/panel/1" });
+    expect(inspect).toHaveBeenCalledWith("hairBack", expect.any(Function), undefined, "if-wider");
+    fireEvent.click(button("세부 카메라 설정 펼치기"));
+    fireEvent.change(screen.getByLabelText("부위·방향 확대 검사"), { target: { value: "fullBody" } });
+    expect(restore).toHaveBeenCalledOnce();
+    expect(h.setActiveCameraId).toHaveBeenCalledExactlyOnceWith("fullBody");
+    h.activeCameraId = "fullBody";
+    refresh("hair", { previewEntryId: "groom-preview/panel/2" });
+    refresh("hair", { previewEntryId: null });
+    expect(inspect).toHaveBeenCalledOnce();
+    expect(restore).toHaveBeenCalledOnce();
+    expect(button("전신").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("미리보기 전에 직접 고른 확대는 유지하고, 사용자가 복귀한 뒤에는 다시 확대하지 않는다", () => {
+    const { inspect, restore, refresh } = setup();
+    fireEvent.click(button("헤어 잠깐 확대"));
+    fireEvent.click(button("헤어 후면"));
+    refresh("hair", { previewEntryId: "groom-preview/panel/1" });
+    expect(button("헤어 후면").getAttribute("aria-pressed")).toBe("true");
+    refresh("hair", { previewEntryId: null });
+    expect(restore).not.toHaveBeenCalled();
+    fireEvent.click(back());
+    refresh("hair", { previewEntryId: "groom-preview/panel/2" });
+    fireEvent.click(back());
+    refresh("hair", { previewEntryId: "groom-preview/panel/3" });
+    expect(inspect.mock.calls.map(([id]) => id)).toEqual(["hairFront", "hairBack", "hairFront"]);
+    expect(button("헤어 잠깐 확대")).toBeTruthy();
+    refresh("hair", { previewEntryId: null });
+    expect(restore).toHaveBeenCalledTimes(2);
+  });
+
+  it("이미 가까운 구도에서는 자동 확대를 건너뛰고 직접 고른 방향만 임시로 적용한다", () => {
+    const { inspect, restore, refresh, h, onError } = setup("pose");
+    inspect.mockReturnValueOnce(false);
+    refresh("pose", { previewEntryId: "groom-preview/compact/1" });
+    expect(inspect).toHaveBeenCalledOnce();
+    expect(onError).not.toHaveBeenCalled();
+    fireEvent.click(button("헤어 후면"));
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    expect(button("헤어 후면").getAttribute("aria-pressed")).toBe("true");
+    refresh("pose", { previewEntryId: null });
+    expect(restore).toHaveBeenCalledOnce();
+  });
+
   it.each([undefined, false])("일반 작업실에서는 헤어·얼굴을 직접 선택해도 구도가 그대로다 (%s)", (returningToStage) => {
     const { inspect } = setup("face-shape", returningToStage);
     fireEvent.click(button("헤어"));

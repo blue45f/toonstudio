@@ -47,6 +47,7 @@ function isCharacterShaperGazeMode(value: string): value is CharacterShaperGazeM
 
 // 부위를 바꿔도 작업 중인 카메라는 고정하고, 해당 부위의 확대 버튼을 첫 칸에 둔다.
 const FACE_VIEWS = ["closeup", "threeQuarter", "front", "bust", "fullBody"] as const;
+const GROOM_VIEWS: readonly string[] = ["hairFront", "hairProfile", "hairBack"];
 const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>> = {
   "face-shape": FACE_VIEWS,
   eyes: FACE_VIEWS,
@@ -55,7 +56,7 @@ const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>>
   mouth: FACE_VIEWS,
   ears: FACE_VIEWS,
   expression: FACE_VIEWS,
-  hair: ["hairFront", "hairProfile", "hairBack", "bust", "fullBody"],
+  hair: [...GROOM_VIEWS, "bust", "fullBody"],
   "hand-pose": ["inspectLeftHand", "inspectRightHand", "threeQuarter", "bust", "fullBody"],
 };
 
@@ -73,9 +74,10 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   const baseCameraId = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
   const activeCameraId = detail?.presetId ?? baseCameraId;
   const cameraLocked = Boolean(h.viewportCameraInteractionLocked || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing);
-  const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.presetId && detail.locked);
-  const slotPresets = slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
-  const faceComparison = Boolean(detail?.presetId && (detail.region === "face" || detail.region === "hair"));
+  const groomPreview = detail?.groomPreview;
+  const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.locked && (detail.presetId || groomPreview));
+  const slotPresets = groomPreview ? GROOM_VIEWS : slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
+  const faceComparison = Boolean(!groomPreview && detail?.presetId && (detail.region === "face" || detail.region === "hair"));
   const hairFirst = detail?.inspectingStageCharacter && detail.region === "hair";
   const faceAngles = faceComparison && detail ? <CharacterFaceAngles view={detail} /> : null;
   const row = useRef<HTMLDivElement>(null);
@@ -114,6 +116,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
       default: return preset.label;
     }
   };
+  const groomLabel = (id: string) => id === "hairFront" ? bt("정면", "Front")
+    : id === "hairProfile" ? bt("측면", "Side") : bt("후면", "Back");
   const inspectionSelect = (
     <select
       aria-label="부위·방향 확대 검사"
@@ -131,6 +135,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
     <div
       ref={row}
       data-character-shaper-camera-pill-bar="true"
+      data-groom-camera={groomPreview || undefined}
       className={cn(
         "pointer-events-auto flex min-h-11 items-center gap-1.5",
         compact
@@ -153,6 +158,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             key={preset.id}
             type="button"
             aria-pressed={preset.id === activeCameraId}
+            aria-label={groomPreview ? cameraLabel(preset) : undefined}
             disabled={disabled}
             title={`카메라: ${preset.label}`}
             onClick={() => pickCamera(preset.id)}
@@ -165,7 +171,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
               "disabled:cursor-not-allowed",
             )}
           >
-            {cameraLabel(preset)}
+            {groomPreview ? groomLabel(preset.id) : cameraLabel(preset)}
           </button>
         ))}
         {hairFirst && faceAngles}
@@ -188,8 +194,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             : "border-line/70 bg-card text-fg-2 hover:bg-raised hover:text-fg",
         )}
       >
-        <Sun size={13} aria-hidden />
-        <span>정면광</span>
+        <Sun size={groomPreview ? 17 : 13} aria-hidden />
+        {!groomPreview && <span>정면광</span>}
       </button>
       {compact ? (
         <button
@@ -208,9 +214,9 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
               : "border-line/70 bg-card text-fg-2 hover:bg-raised hover:text-fg",
           )}
         >
-          <SlidersHorizontal size={13} aria-hidden />
-          <span className="min-[361px]:hidden">세부</span>
-          <span className="hidden min-[361px]:inline">세부 카메라</span>
+          <SlidersHorizontal size={groomPreview ? 17 : 13} aria-hidden />
+          {!groomPreview && <span className="min-[361px]:hidden">세부</span>}
+          {!groomPreview && <span className="hidden min-[361px]:inline">세부 카메라</span>}
         </button>
       ) : null}
       {!compact ? <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line/70 xl:block" /> : null}

@@ -12,7 +12,7 @@ export type StudioVrmDetailPreset =
 
 export interface StudioVrmDetailCamera {
   readonly active: boolean;
-  inspect(id: StudioVrmDetailPreset, onReturn: () => void, angle?: StudioVrmFaceAngle): boolean;
+  inspect(id: StudioVrmDetailPreset, onReturn: () => void, angle?: StudioVrmFaceAngle, fit?: "if-wider"): boolean;
   restore(): boolean;
 }
 
@@ -70,7 +70,7 @@ export function createStudioVrmDetailCamera(
     onReturn();
     return true;
   }
-  function inspect(id: StudioVrmDetailPreset, onReturn: () => void, angle?: StudioVrmFaceAngle): boolean {
+  function inspect(id: StudioVrmDetailPreset, onReturn: () => void, angle?: StudioVrmFaceAngle, fit?: "if-wider"): boolean {
     if (disposed || !vrm || !(camera instanceof PerspectiveCamera) || !orbit?.target
       || orbit.enabled === false || orbit.autoRotate || !Number.isFinite(camera.aspect) || camera.aspect <= 0) return false;
     const original = session?.original ?? readPerspective(camera, orbit);
@@ -85,6 +85,12 @@ export function createStudioVrmDetailCamera(
     const target = orbit.target.clone();
     const limits = { target, minDistance: orbit.minDistance, maxDistance: orbit.maxDistance };
     if (!frameStudioVrmCamera(candidate, limits, () => undefined, id, vrm, camera.aspect, "detail", angle)) return false;
+    // 프리셋 이름이 그대로여도 휠·핀치·렌즈 조절로 충분히 가까워졌다면 직접 잡은 구도를 보존한다.
+    if (fit === "if-wider") {
+      const height = (view: PerspectiveCamera, center: Vector3) =>
+        view.position.distanceTo(center) * 2 * Math.tan(view.getEffectiveFOV() * Math.PI / 360);
+      if (session || height(camera, orbit.target) <= height(candidate, target) * 1.1) return false;
+    }
     const settings = readPerspective(candidate, limits);
     if (!settings) return false;
     session = next;

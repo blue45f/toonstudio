@@ -247,6 +247,31 @@ function connectDetail(id = "custom", faceSign = 0) {
 }
 
 describe("원고 구도를 보존하는 캐릭터 부위 확인", () => {
+  it("헤어 자동 확대는 실제 시야가 넓을 때만 열고, 원고와 수동 확대를 그대로 보존한다", () => {
+    const { controls, camera, detail, frame, attached, cut } = connectDetail();
+    const original = frame();
+    const output = attached.readCamera();
+    const returned = vi.fn();
+    expect(detail.inspect("hairFront", returned, undefined, "if-wider")).toBe(true);
+    expect(frame()).not.toEqual(original);
+    controls.rotateLeft(0.25);
+    controls.update();
+    expect(attached.readCamera()).toEqual(output);
+    expect(cut.read?.()).toEqual(output);
+    expect(detail.restore()).toBe(true);
+    expect(frame()).toEqual(original);
+    expect(returned).toHaveBeenCalledOnce();
+    camera.zoom = 6;
+    camera.updateProjectionMatrix();
+    const manual = frame();
+    expect(detail.inspect("hairFront", returned, undefined, "if-wider")).toBe(false);
+    expect(detail.active).toBe(false);
+    expect(frame()).toEqual(manual);
+    expect(detail.inspect("hairBack", returned)).toBe(true);
+    expect(detail.restore()).toBe(true);
+    expect(frame()).toEqual(manual);
+  });
+
   it.each([[357, 250], [862, 453]])("원고에서 연 헤어는 %i×%i에서 세 방향 모두 크게 담고 출력 카메라를 유지한다", (width, height) => {
     const { scene, camera, detail, attached, cut, frame } = connectDetail();
     const hair = new Mesh(new BoxGeometry(0.26, 0.3, 0.24));
