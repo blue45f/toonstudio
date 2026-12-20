@@ -3,7 +3,7 @@ import { MARKET_UPDATE_FEATURED_PRODUCT } from "./studio-market-update-featured-
 /**
  * 공개 릴리스 노트 스냅샷이에요. 페이지를 열 때 외부 사이트를 다시 받지 않아요.
  * `live: true`는 저장소에 연결된 동작이고, `live: false`(또는 미지정)는 아직 미구현인 설계 제안이에요.
- * 확인일: 2026-12-08.
+ * 확인일: 2026-12-21.
  */
 
 export interface MarketBriefText {
@@ -35,7 +35,7 @@ export interface MarketUpdateProduct {
   readonly responses: readonly MarketDesignResponse[];
 }
 
-export const MARKET_UPDATE_REVIEWED_ON = "2026-12-08";
+export const MARKET_UPDATE_REVIEWED_ON = "2026-12-21";
 
 export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
   {
@@ -244,6 +244,30 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     name: "ibisPaint",
     notes: [
       {
+        id: "ibis-14-1-8",
+        version: "14.1.8",
+        releasedOn: "2026-12-15",
+        sourceUrl: "https://ibispaint.com/historyAndRights.jsp?newsID=321464603",
+        sourceLabel: {
+          ko: "ibisPaint 14.1.8 이력",
+          en: "ibisPaint 14.1.8 history",
+        },
+        highlights: [
+          {
+            ko: "Smart Shape가 원·타원·사각형·정다각형으로 보정할 때 그린 시작점과 방향을 따라 도형이 시작돼요.",
+            en: "When Smart Shape corrects a stroke into a circle, ellipse, rectangle, or regular polygon, the shape starts where and in the direction you drew.",
+          },
+          {
+            ko: "클라우드 동기화가 켜진 상태에서 미동기화 작품을 영구 삭제할 때 확인 경고를 띄워요.",
+            en: "With Cloud Sync on, a confirmation alert warns before permanently deleting artworks not yet synced to cloud storage.",
+          },
+          {
+            ko: "대형 캔버스 저장·재생 복구 오류, 애니메이션 자동 복원 뒤 클립 상태 이상, 3D 레이어 대량 실행 취소와 다중 카메라 재열기 초기화 버그를 고쳤어요.",
+            en: "Fixed large-canvas save and playback restoration errors, animation clip state after automatic restore, and 3D Layer undo and multi-camera reset bugs.",
+          },
+        ],
+      },
+      {
         id: "ibis-14-1-0",
         version: "14.1.0",
         releasedOn: "2026-09-07",
@@ -321,12 +345,40 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "A frame-animation cel can carry a short sound file up to 1.5 MB. Playing with sound advances the cels to the sound position. Muting keeps the clip and silences it.",
         },
       },
+      {
+        id: "unsynced-delete-guard",
+        live: false,
+        title: {
+          ko: "미동기화 로컬 원고 영구 삭제 전 경고",
+          en: "Warn before permanently deleting unsynced local works",
+        },
+        detail: {
+          ko: "클라우드 백업이 아직 끝나지 않은 로컬 원고를 영구 삭제하려 할 때 미동기화 상태를 먼저 알려 주는 안전 확인 설계 제안이에요.",
+          en: "Design proposal to warn creators when permanently deleting a local work whose cloud backup has not finished syncing.",
+        },
+      },
     ],
   },
   {
     id: "photoshop",
     name: "Photoshop",
     notes: [
+      {
+        id: "photoshop-28-1",
+        version: "28.1",
+        releasedOn: "2026-12",
+        sourceUrl: "https://helpx.adobe.com/photoshop/desktop/whats-new/photoshop-on-desktop-release-notes.html",
+        sourceLabel: {
+          ko: "Photoshop 데스크톱 28.1 릴리스 노트",
+          en: "Photoshop desktop 28.1 release notes",
+        },
+        highlights: [
+          {
+            ko: "환경설정(Preferences)에서 생성형 AI 기능의 켜고 끄기를 직접 전환할 수 있어요. 보안·안정성 수정도 함께 포함돼요.",
+            en: "Preferences now lets users turn generative AI features off or on directly, alongside security and stability fixes.",
+          },
+        ],
+      },
       {
         id: "photoshop-28",
         version: "28.0",

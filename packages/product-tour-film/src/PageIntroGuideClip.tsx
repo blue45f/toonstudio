@@ -164,7 +164,7 @@ export const PAGE_INTRO_GUIDE_PRESETS: Readonly<Record<PageIntroGuidePresetId, P
     eyebrow: "RIGHTS-CHECKED ASSET MARKET",
     title: "상업용 브러시·3D 소재를\n권리 확인 뒤 원고에 바로 장착",
     summary: "문장형 검색과 라이선스 필터, 내 원고 톤 호환성까지 한 흐름으로 점검합니다.",
-    imageSrc: "brand/luminous-atelier-20261114/scene-market-discover-aurora.webp",
+    imageSrc: "brand/atelier-scenes/scene-market-discover-aurora.webp",
     accentColor: "#1F5A45",
     accentSoft: "#E6F2EC",
     steps: [

@@ -6,6 +6,26 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
     name: "Krita",
     notes: [
       {
+        id: "krita-2026-12-report",
+        version: "5.3.5.1 · Dec 2026",
+        releasedOn: "2026-12-15",
+        sourceUrl: "https://krita.org/en/posts/2026/monthly-report-2612/",
+        sourceLabel: {
+          ko: "Krita 2026년 12월 월간 개발 리포트",
+          en: "Krita Monthly Report - December 2026",
+        },
+        highlights: [
+          {
+            ko: "Android 전용 5.3.5.1 패치에 태블릿 환경설정 내 스타일러스 커서 숨김 토글이 추가됐어요.",
+            en: "Android-only 5.3.5.1 adds a stylus cursor hiding toggle under Preferences -> Tablet settings.",
+          },
+          {
+            ko: "차기 개발(Krita Next)에서는 한 획 안에서 불투명도가 쌓이지 않는 Clamp 페인팅 모드, 중심 대신 피벗 기준 회전·기울이기, Overview 도커 흑백 미리보기 버튼, 도구 상자 비활성 도구 숨김을 소개해요.",
+            en: "Krita Next development adds Clamp painting mode to avoid opacity buildup within one stroke, pivot-based rotate and shear in the Transform Tool, a grayscale Overview Docker button, and hiding disabled tools in the Toolbox.",
+          },
+        ],
+      },
+      {
         id: "krita-5-3-5",
         version: "5.3.5",
         releasedOn: "2026-11-25",
@@ -705,6 +725,30 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "선 보정에서 느리면 세게를 고르면 천천히 그릴 때 강도 8, 빠르게 그을 때 강도 2를 쓰고 그 사이를 이어 줘요. 정수 슬라이더로 고른 강도는 속도에 따라 줄지 않아요.",
           en: "Choosing Strong when slow in stroke smoothing uses strength 8 while drawing slowly and strength 2 while drawing quickly, and blends the two in between. A strength set on the integer slider does not ease off with speed.",
+        },
+      },
+      {
+        id: "overview-grayscale-preview",
+        live: false,
+        title: {
+          ko: "내비게이터 흑백 명도 미리보기 토글",
+          en: "Grayscale value preview toggle in the navigator",
+        },
+        detail: {
+          ko: "채색 중 전체 캔버스 명도 대비를 바로 확인하도록 작은 미리보기 도커만 흑백으로 전환하는 설계 제안이에요.",
+          en: "Design proposal to toggle the miniature overview panel to grayscale so creators can check tonal contrast while coloring.",
+        },
+      },
+      {
+        id: "transform-pivot-rotate-shear",
+        live: false,
+        title: {
+          ko: "사용자 피벗 기준 회전·기울이기",
+          en: "Pivot-based rotate and shear in transform",
+        },
+        detail: {
+          ko: "변형 도구의 회전과 기울이기가 항상 선택 중앙이 아니라 사용자가 옮긴 피벗 점을 기준으로 돌도록 확장하는 설계 제안이에요.",
+          en: "Design proposal so rotate and shear in the transform tool act around a movable pivot point instead of always the selection center.",
         },
       },
     ],
