@@ -368,6 +368,21 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         }
         await first.selectOption(linked.key);
         await second.selectOption(guest.key);
+        const overhead = assistant.getByRole("button", { name: "위에서 배치", exact: true });
+        await activate(overhead);
+        const plan = assistant.getByRole("group", { name: "위에서 본 장면" });
+        const leadMarker = plan.getByRole("button", { name: /평면에서 .*원고 인물 선택/u });
+        await expect(leadMarker).toBeVisible({ timeout: PREPARE });
+        await activate(leadMarker);
+        await expect(leadMarker).toHaveAttribute("aria-pressed", "true");
+        await expect(plan.getByText(/번과 \d+번 · \d+\.\d+ m/u)).toBeVisible();
+        await expect(plan.locator("[data-stage-plan-grid]")).toBeInViewport({ ratio: 0.98 });
+        await expect(plan.getByRole("button", { name: "화면 오른쪽으로 10 cm" })).toBeInViewport({ ratio: 0.98 });
+        await page.screenshot({ path: info.outputPath("overhead-cast.png") });
+        await checkStageAssistantLayout(page, info, "overhead-cast");
+        await activate(overhead);
+        await expect(first).toHaveValue(linked.key);
+        await expect(second).toHaveValue(guest.key);
         const turn = assistant.getByRole("button", { name: /비스듬히/u });
         await expect(turn).toBeEnabled({ timeout: PREPARE });
         await activate(turn);

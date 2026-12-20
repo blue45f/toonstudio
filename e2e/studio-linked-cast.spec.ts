@@ -154,6 +154,31 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const actor = await selectActor(assistant, 2);
         await expect(actor.locator("strong")).toHaveText(["0 cm", "0 cm", "0°"]);
         await checkStageAssistantLayout(page, info, "fit-coast");
+        const planToggle = assistant.getByRole("button", { name: "위에서 배치", exact: true });
+        await activate(planToggle);
+        const plan = assistant.getByRole("group", { name: "위에서 본 장면" });
+        const dot = plan.getByRole("button", { name: /평면에서 .*원고 인물 선택/u });
+        await expect(dot).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
+        await activate(plan.getByRole("button", { name: /평면에서 .*등대.* 선택/u }));
+        await expect(actor).toHaveCount(0);
+        await activate(dot);
+        await expect(actor).toBeVisible();
+        const right = plan.getByRole("button", { name: "화면 오른쪽으로 10 cm", exact: true });
+        const beforeMove = await renderedStageSample(canvas);
+        await activate(right);
+        await expect(actor.locator("strong")).toHaveText(["10 cm", "0 cm", "0°"]);
+        await expect.poll(async () => changedArea(beforeMove, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.008);
+        await expect(plan.locator("[data-stage-plan-grid]")).toBeInViewport({ ratio: 0.98 });
+        await expect(right).toBeInViewport({ ratio: 0.98 });
+        await page.screenshot({ path: info.outputPath("overhead-move.png") });
+        await checkStageAssistantLayout(page, info, "overhead-move");
+        await activate(assistant.getByRole("button", { name: "장면 실행 취소", exact: true }));
+        await expect(actor.locator("strong")).toHaveText(["0 cm", "0 cm", "0°"]);
+        await expect.poll(async () => changedArea(beforeMove, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.025);
+        await activate(planToggle);
+        await expect(plan).toHaveCount(0);
+        // 휴대폰에서는 평면도를 접어 동일한 화면 비율로 돌아온 뒤 원래 컷과도 비교한다.
+        await expect.poll(async () => changedArea(after, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
         for (const step of ["frame", "finish"]) {
           await activate(assistant.locator(".scene-assistant__primary"));
           await expect(assistant).toHaveAttribute("data-step", step);
