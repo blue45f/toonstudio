@@ -42,13 +42,13 @@ function makeHost(overrides: Partial<Host> = {}): Host & { restoreCamera: Return
   };
 }
 
-function Harness({ h }: { readonly h: Host }) {
+function Harness({ h, suspended = false }: { readonly h: Host; readonly suspended?: boolean }) {
   const backplate = useCharacterBackplate(h);
   return (
     <div data-character-shaper-stage="true">
-      <CharacterBackplateLayer backplate={backplate} framing={DEFAULT_CHARACTER_OUTPUT_FRAMING} />
+      <CharacterBackplateLayer backplate={backplate} framing={DEFAULT_CHARACTER_OUTPUT_FRAMING} suspended={suspended} />
       <section data-testid="viewport"><canvas data-testid="gl" /></section>
-      <CharacterBackplateControls backplate={backplate} h={h} framing={DEFAULT_CHARACTER_OUTPUT_FRAMING} />
+      <CharacterBackplateControls backplate={backplate} h={h} framing={DEFAULT_CHARACTER_OUTPUT_FRAMING} suspendGuides={suspended} />
     </div>
   );
 }
@@ -271,9 +271,10 @@ describe("연결 컷 백플레이트", () => {
     };
     const scene = { characterDocumentId: "chardoc-1", render: { width: 900, height: 1300 } };
     const host = makeHost({ initialScene: scene as unknown as StudioVrmSceneDocument, initialDataUrl: PNG_1024x512 });
-    const { container } = render(
-      <StudioCutBackplateStageContext.Provider value={port}><Harness h={host} /></StudioCutBackplateStageContext.Provider>,
+    const view = (suspended: boolean) => (
+      <StudioCutBackplateStageContext.Provider value={port}><Harness h={host} suspended={suspended} /></StudioCutBackplateStageContext.Provider>
     );
+    const { container, rerender } = render(view(false));
     await vi.waitFor(
       () => expect(container.querySelector("[data-character-backplate-frame] img")).toBeTruthy(),
       { timeout: 5000 },
@@ -291,5 +292,28 @@ describe("연결 컷 백플레이트", () => {
     expect(frame!.style.height).toBe("100%");
     expect(frame!.querySelector("img")?.getAttribute("src")).toBe("blob:cut");
     expect(created).toHaveLength(1);
+
+    const panel = openPanel();
+    fireEvent.change(within(panel).getByLabelText(/불투명도/u), { target: { value: "40" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "선 긋기" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "원고 배경 패널 닫기" }));
+    const guides = () => container.querySelector('[data-character-perspective-overlay="editing"]');
+    expect(guides()).toBeTruthy();
+    const image = frame?.querySelector("img");
+    rerender(view(true));
+    expect(layer).toHaveProperty("hidden", true);
+    expect(layer?.getAttribute("data-character-backplate-layer")).toBe("off");
+    expect(guides()).toBeNull();
+    expect(screen.getByRole("button", { name: "원고 배경" })).toBeTruthy();
+    rerender(view(false));
+    expect(layer).toHaveProperty("hidden", false);
+    expect(layer?.getAttribute("data-character-backplate-layer")).toBe("on");
+    expect(guides()).toBeTruthy();
+    expect(container.querySelector("[data-character-backplate-frame] img")).toBe(image);
+    expect(created).toHaveLength(1);
+    expect(hidden).toEqual([true]);
+    expect(within(openPanel()).getByLabelText(/불투명도/u)).toHaveProperty("value", "40");
+    expect(host.restoreCamera).not.toHaveBeenCalled();
+    expect(host.captureRef.current.scene.children).toHaveLength(0);
   });
 });

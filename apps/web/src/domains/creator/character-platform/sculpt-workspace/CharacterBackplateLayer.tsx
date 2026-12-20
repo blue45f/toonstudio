@@ -84,9 +84,11 @@ function percentBox(rect: CharacterFrameRect): CSSProperties {
   };
 }
 
-export function CharacterBackplateLayer({ backplate, framing }: {
+export function CharacterBackplateLayer({ backplate, framing, suspended = false }: {
   readonly backplate: CharacterBackplateController;
   readonly framing: CharacterOutputFraming;
+  /** 부위 확대 중에는 원고를 가리되 사용자의 표시 설정과 정지 그림은 그대로 둔다. */
+  readonly suspended?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const surface = useBackplateSurface(rootRef);
@@ -138,7 +140,8 @@ export function CharacterBackplateLayer({ backplate, framing }: {
     <div
       ref={rootRef}
       aria-hidden="true"
-      data-character-backplate-layer={shown ? "on" : "off"}
+      hidden={suspended}
+      data-character-backplate-layer={shown && !suspended ? "on" : "off"}
       data-character-backplate-source={source?.kind ?? "none"}
       className="pointer-events-none absolute overflow-hidden"
       style={surface ? { left: surface.x, top: surface.y, width: surface.width, height: surface.height, opacity } : undefined}

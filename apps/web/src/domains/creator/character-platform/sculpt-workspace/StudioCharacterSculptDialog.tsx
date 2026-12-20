@@ -153,6 +153,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const busyReason = binding.busyReason;
   const detail = useCharacterDetailView(h, binding, ui.activeSlot, paintActive || backplate.panelOpen || ui.advanced,
     text => setCommitNotice({ ok: false, text }));
+  const suspendCut = detail.inspectingStageCharacter && backplate.source?.kind === "cut";
 
   // The runtime can enter or leave paint mode on its own (legacy tab change, capture, a dialog
   // opened while already painting); mirror it so the Esc chain and hotkeys agree with the HUD.
@@ -244,10 +245,14 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     h.cancelPendingPoseShare?.();
     h.onClose();
   };
-  const selectSlot = (slot: CharacterSlotKind) => {
+  const selectPart = (slot: CharacterSlotKind) => {
     binding.cancelPreview?.();
-    if (slot !== ui.activeSlot && presetScrollRef.current) presetScrollRef.current.scrollTop = 0;
+    detail.openForSlot(slot);
     dispatch({ type: "select-slot", slot });
+  };
+  const selectSlot = (slot: CharacterSlotKind) => {
+    if (slot !== ui.activeSlot && presetScrollRef.current) presetScrollRef.current.scrollTop = 0;
+    selectPart(slot);
     if (layout === "mobile") {
       setCompactLibraryOpen(false);
       setMobileTab("shelf");
@@ -552,11 +557,11 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     const viewport = (
     <div data-character-shaper-viewport="true" className={cn(VIEWPORT_WRAPPER_CLASS, "flex-1")}>
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
-        <CharacterBackplateLayer backplate={backplate} framing={outputFraming} />
+        <CharacterBackplateLayer backplate={backplate} framing={outputFraming} suspended={suspendCut} />
         <CharacterViewport h={h} presentation="shaper" framingPoseId={activePoseId ?? undefined}
           stillPreview={!paintActive && !ui.drawer && !binding.previewEntryId && !busyReason} />
         <CharacterShaperCompositionGuide framing={outputFraming} />
-        <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} />
+        <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} suspendGuides={suspendCut} />
       </div>
       {!paintActive && !touchLandscape ? (
         <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
@@ -656,7 +661,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
             >
               {activeMobileTab !== "view" ? <CharacterShaperSubslotTabs castEditor={activeMobileTab === "shelf" && !compactLibraryOpen ? castEditor : undefined} phone={phoneShelf && !compactLibraryOpen}
                 activeSlot={ui.activeSlot} binding={binding}
-                onSelectSlot={phoneShelf ? selectSlot : (slot) => { binding.cancelPreview?.(); dispatch({ type: "select-slot", slot }); }}
+                onSelectSlot={phoneShelf ? selectSlot : selectPart}
               /> : null}
               {activeMobileTab === "shelf" ? shelfContent : activeMobileTab === "view" ? (
                 <div data-character-shaper-view-tools="true" className="relative min-h-0">

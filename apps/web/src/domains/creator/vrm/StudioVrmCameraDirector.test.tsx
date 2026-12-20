@@ -247,6 +247,41 @@ function connectDetail(id = "custom", faceSign = 0) {
 }
 
 describe("원고 구도를 보존하는 캐릭터 부위 확인", () => {
+  it.each([[357, 250], [862, 453]])("원고에서 연 헤어는 %i×%i에서 세 방향 모두 크게 담고 출력 카메라를 유지한다", (width, height) => {
+    const { scene, camera, detail, attached, cut, frame } = connectDetail();
+    const hair = new Mesh(new BoxGeometry(0.26, 0.3, 0.24));
+    hair.userData.toonstudioComponent = "hair";
+    hair.position.y = 1.51;
+    scene.add(hair);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    const original = frame();
+    const output = attached.readCamera();
+    const projected = () => {
+      camera.updateMatrixWorld();
+      const vertices = hair.geometry.getAttribute("position");
+      return Array.from({ length: vertices.count }, (_, i) =>
+        new Vector3().fromBufferAttribute(vertices, i).add(hair.position).project(camera));
+    };
+    const pixelHeight = (points: Vector3[]) => {
+      const ys = points.map(point => point.y);
+      return (Math.max(...ys) - Math.min(...ys)) * height / 2;
+    };
+    const before = pixelHeight(projected());
+    const returned = vi.fn();
+    for (const id of ["hairFront", "hairProfile", "hairBack"] as const) {
+      expect(detail.inspect(id, returned)).toBe(true);
+      const points = projected();
+      expect(points.every(point => Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) < 1)).toBe(true);
+      expect(pixelHeight(points)).toBeGreaterThan(2 * before);
+      expect(attached.readCamera()).toEqual(output);
+      expect(cut.read?.()).toEqual(output);
+    }
+    expect(detail.restore()).toBe(true);
+    expect(frame()).toEqual(original);
+    expect(returned).toHaveBeenCalledOnce();
+  });
+
   it.each([[1, 320, 480], [-1, 375, 197]])("전방축 %i, %i×%i에서 고개를 숙여도 양눈을 중심으로 같은 크기로 비교한다", (sign, width, height) => {
     const { vrm, scene, detail, attached, camera, controls, frame } = connectDetail("custom", sign);
     Object.assign(vrm.meta, { metaVersion: sign > 0 ? "1" : "0" });

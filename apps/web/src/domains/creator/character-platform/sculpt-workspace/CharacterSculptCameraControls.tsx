@@ -76,6 +76,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.presetId && detail.locked);
   const slotPresets = slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
   const faceComparison = Boolean(detail?.presetId && (detail.region === "face" || detail.region === "hair"));
+  const hairFirst = detail?.inspectingStageCharacter && detail.region === "hair";
+  const faceAngles = faceComparison && detail ? <CharacterFaceAngles view={detail} /> : null;
   const row = useRef<HTMLDivElement>(null);
   const quick = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -145,7 +147,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
           faceComparison ? "md:flex-1" : "md:flex-initial md:flex-wrap md:overflow-visible",
         )}
       >
-        {faceComparison && detail ? <CharacterFaceAngles view={detail} /> : null}
+        {!hairFirst && faceAngles}
         {presets.map((preset) => (
           <button
             key={preset.id}
@@ -166,6 +168,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             {cameraLabel(preset)}
           </button>
         ))}
+        {hairFirst && faceAngles}
       </div>
       {detail ? <CharacterDetailViewButton view={detail} /> : null}
       <button
