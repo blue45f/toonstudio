@@ -10,7 +10,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { HAND_QUICK_GRIP_PRESETS, applyMultiHandSyncToStageHost } from "./studio-head-guide-and-hand-sync";
 import { applyStagePose, type StageCharacterPoseHost } from "./studio-stage-character-controls";
-import { canEditStageHands, readStageHeldProps } from "./studio-stage-grip-occupancy";
+import { canEditStageHands, type readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { readStageHand, stageHandRig, type StageHandValues } from "./studio-stage-hand-values";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
@@ -24,6 +24,7 @@ type HandState = ReturnType<typeof readStageHand>;
 type Props = {
   readonly h: StageCharacterPoseHost;
   readonly joints: readonly StageJointDescriptorLike[];
+  readonly held: ReturnType<typeof readStageHeldProps>;
   readonly busy: boolean;
   readonly collapsible?: boolean;
   readonly onNotice?: (message: string) => void;
@@ -56,14 +57,13 @@ function samePose(hand: HandState, values: StageHandValues) {
     && (!hand.point || !!active.keepIndexExtended === !!values.keepIndexExtended);
 }
 
-export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible = false }: Props) {
+export function StudioStageHandControls({ h, joints, held, busy, onNotice, collapsible = false }: Props) {
   const bt = useBilingual("StudioStageHandControls");
   const uid = useId();
   const handAnchor = useStageToolAnchor("hands");
   const [preference, select] = useState<Side>("both");
   const [opened, setOpened] = useState(false);
   const actor = h.selectedCustomModel;
-  const held = readStageHeldProps(h, actor?.id);
   const leftHeld = Boolean(held.left);
   const rightHeld = Boolean(held.right);
   const expanded = !collapsible || opened;

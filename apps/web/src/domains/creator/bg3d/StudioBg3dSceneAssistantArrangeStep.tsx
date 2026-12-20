@@ -10,6 +10,7 @@ import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
 import { StudioStageHandControls } from "./StudioStageHandControls";
 import { StudioStageGripTools } from "./StudioStageGripTools";
+import { readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
@@ -192,7 +193,8 @@ export function SceneAssistantArrangeStep({
         </section>
       ) : null}
       {!placementActive && model && h.updateCustomModelPose && (
-        <StudioStageHandControls key={"hands:" + model.id} h={h} joints={joints} busy={editBlocked} collapsible />
+        <StudioStageHandControls key={"hands:" + model.id} h={h} joints={joints}
+          held={readStageHeldProps(h, model.id)} busy={editBlocked} collapsible />
       )}
       {!placementActive && model && onAddFurniture && h.commitStageHandProp && (
         <StudioStageGripTools key={"grip:" + model.id} actorId={model.id} h={h} busy={editBlocked} onAdd={onAddFurniture} />

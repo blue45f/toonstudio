@@ -385,6 +385,7 @@ export function StudioUnifiedStageCastSection({
               {canPoseHands ? (
                 <StudioStageHandControls
                   key={selectedCustomModel.id}
+                  held={held}
                   h={h} joints={selectedModelJoints} busy={moving} onNotice={onNotice}
                 />
               ) : null}
