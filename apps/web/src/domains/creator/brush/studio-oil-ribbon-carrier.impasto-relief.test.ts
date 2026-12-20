@@ -92,20 +92,20 @@ const LONG_STROKE_PLANS_PER_SAMPLE = 4;
 const SCRIBBLE_PLANS_PER_SAMPLE = 2;
 
 /**
- * Recorded ratios of overlay-on to overlay-off, measured the way the gate measures them: the
- * geometric centre of the band over sixteen runs on an Apple-silicon dev machine under Node 24,
- * eight idle (long x1.31-x1.62, scribble x5.71-x6.94) and eight with the box deliberately
- * oversubscribed at 8 spinning hogs against 12 cores (x1.28-x1.58, x4.88-x7.51). The budget is
- * `STUDIO_PERF_CALIBRATION_MAX_GROWTH` x these, which puts the whole measured envelope inside the
- * [x0.75, x1.5] band a pinned value buys with ~26% and ~14% left over for machine-to-machine
- * drift on top of it.
+ * Recorded ratios of overlay-on to overlay-off, measured the way the gate measures them.
  *
- * The scribble sits so much higher because the overlay is 87.5% of that plan against 35.5% of the
- * long stroke's -- a self-crossing blob maximises grid area and splat density at once, which is
- * the whole reason it is here.
+ * Re-pinned 2026-12-20 (`5412d7dd6f` -> `d69f352ff5`) after the incremental oil-ribbon carrier
+ * planner sped up both strokes (A/B on Apple silicon under Node 24 / vitest.perf):
+ *   - 2000-station long stroke: 25.0ms / 18.2ms (1.374x) -> 20.1ms / 10.9ms (1.838x)
+ *   - self-crossing scribble: 64.2ms / 10.1ms (6.357x) -> 51.0-53.9ms / 4.7-5.7ms (9.412-10.046x)
+ *     and CI ubuntu-24.04 run 50577276579: 52.9-53.4ms / 5.2-5.4ms (9.853-10.221x)
+ * Both sides got faster; because the overlay-off carrier body shrank by ~37-40%, the overlay now
+ * represents a larger share of the plan (the honest reading described in the header above).
+ * The budget is `STUDIO_PERF_CALIBRATION_MAX_GROWTH` (1.5x) x these values (2.76x and 14.85x),
+ * leaving the 2x-detection line at 1.38x and 7.425x.
  */
-const LONG_STROKE_OVERLAY_RATIO = 1.36;
-const SCRIBBLE_OVERLAY_RATIO = 5.7;
+const LONG_STROKE_OVERLAY_RATIO = 1.84;
+const SCRIBBLE_OVERLAY_RATIO = 9.9;
 
 /** Kept live so no plan in a timed window can be optimized away as dead code. */
 let plannedLaneSink = 0;
