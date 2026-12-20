@@ -24,7 +24,7 @@ export function StageActorDetailTools({ detail, locked }: { detail: StageActorDe
     joint: bt("이 모델에서는 관절 위치를 확인할 수 없어요.", "This model has no usable joint positions."),
     unavailable: bt("인물과 소품을 불러온 뒤 다시 시도하세요.", "Reload the character and props, then retry."),
     framing: bt("화면이 준비되면 구도를 다시 맞춰 보세요.", "Retry when the view is ready."),
-  } satisfies Record<Reason, string>;
+  } satisfies Record<StageDetailFailure, string>;
   return <section {...anchor} tabIndex={-1} aria-label={bt("자세 살펴보기", "Inspect pose")}
     className={"space-y-1.5 rounded-xl [word-break:keep-all] " + STUDIO_FOCUS_RING}>
     <h4 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
