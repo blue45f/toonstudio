@@ -223,3 +223,31 @@ it.each([
   surface.geometry.dispose();
   VRMUtils.deepDispose(vrm.scene);
 });
+
+it.each(["sample.vrm", "Sendagaya_Shibu.vrm"])("%s에서 올림머리가 귀와 눈매, 옷깃을 파고들지 않는다", async file => {
+  const vrm = await loadCharacter(file);
+  const head = vrm.humanoid.getNormalizedBoneNode("head")!;
+  const { fit } = measureStudioVrmHeadFit(vrm, head);
+  const { center, radiusX, radiusY, radiusZ, frontSign } = fit;
+  const surface = bodySurface(vrm, head);
+  const preset = HAIR_COMBINATIONS.find(item => item.id === "bun");
+  if (!preset) throw new Error("올림머리 누락");
+  const parts = buildAvatarForgeHairParts(hairCombinationPlan(preset).preview, expandAvatarForgeHairPartsForRender);
+  const geometry = mergeStudioVrmAuthoredHairGeometry(fitAvatarForgeHairParts(parts, fit));
+  if (!geometry) throw new Error("머리 형상 누락");
+  clearStudioVrmHairCollar(geometry, fit);
+  const hair = new MeshBVH(geometry);
+  const line = new THREE.Line3();
+  const exposed = (p: THREE.Vector3) => {
+    const x = Math.abs(p.x - center[0]) / radiusX;
+    const drop = (center[1] - p.y) / radiusY;
+    const depth = (p.z - center[2]) * frontSign / radiusZ;
+    return drop > 0.91 || (drop > 0.05 && (x > 0.82 && Math.abs(depth) < 0.4 || x < 0.62 && depth > 0.48));
+  };
+  expect(hair.bvhcast(surface, new THREE.Matrix4(), {
+    intersectsTriangles: (a, b) => a.intersectsTriangle(b, line, true) && (exposed(line.start) || exposed(line.end)),
+  })).toBe(false);
+  geometry.dispose();
+  surface.geometry.dispose();
+  VRMUtils.deepDispose(vrm.scene);
+});

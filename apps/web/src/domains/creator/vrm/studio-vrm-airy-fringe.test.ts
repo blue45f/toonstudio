@@ -171,7 +171,7 @@ describe("시스루 단발의 앞머리와 귀 주변", () => {
     const fit = fitOf("sample-vrm");
     for (const id of ["wave", "crop", "pony", "wolf", "bun"]) {
       const locks = strands(preset(id), fit);
-      expect(locks.some(({ part }) => part.sectionCut)).toBe(false);
+      expect(locks.some(({ part }) => part.sectionCut === "airy-fringe" || part.sectionCut === "tucked-bob"), id).toBe(false);
       const cap = mergeStudioVrmAuthoredHairGeometry(locks.filter(({ part }) => part.role === "cap"))!;
       const merged = mergeStudioVrmAuthoredHairGeometry(locks)!;
       const baseline = cap.getAttribute("position").array;

@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { blendStudioVrmHairRoots, createStudioVrmHairRootBlend } from "./studio-vrm-hair-lock-spine";
 import { hairCapAngle, taperedHairWidth, tuckedEarCurve, type HairCapContour } from "./studio-vrm-hair-surface-fit";
+import { lowBunCapAngle, lowBunSurface } from "./studio-vrm-low-bun";
 import { createStudioVrmHairDrape } from "./studio-vrm-hair-drape";
 import { avatarForgeHairTipMix } from "./studio-vrm-avatar-forge-hair-color";
 import { smoothStudioVrmCoincidentNormals } from "./studio-vrm-custom-part-material";
@@ -402,7 +403,7 @@ function paintShell(colors: HairAttribute, offset: number, part: AvatarForgeHair
     const ny = normal ? normal.getY(index) : 0.5;
     const accent = shellAccent(part, px, py, pz, nz);
     // 캡 외피는 360° 전체가 겉머리이고, 뒷머리 껍질은 목을 보는 +z 쪽만 안쪽 음영이다.
-    const isInnerSurface = part.role === "cap" ? ny < -0.55 : part.role === "back" ? nz > 0.25 : nz < -0.25;
+    const isInnerSurface = part.role === "cap" ? ny < -0.55 : part.role === "back" || part.sectionCut === "low-bun" ? nz > 0.25 : nz < -0.25;
     const radialCross = part.role === "cap"
       ? clamp01(Math.abs(Math.sin(Math.atan2(px - CAP_PARTING_X * Math.max(0, py), pz) * 6 + py * 1.2)) * 0.62)
       : cross * 0.72;
@@ -546,8 +547,17 @@ function createShellGeometry(
   contour?: HairCapContour,
 ): THREE.BufferGeometry {
   const cut = shortHairCapStyle(part.id);
-  const geometry = part.role === "cap" ? createCapGeometry(cut ?? (part.id === "cap-pixie"), contour) : new THREE.SphereGeometry(1, 28, 20);
-  if (part.role === "cap") shapeCapToScalp(geometry, cut, options);
+  const gathered = part.sectionCut === "low-bun";
+  const geometry = gathered ? new THREE.BufferGeometry()
+    : part.role === "cap" ? createCapGeometry(cut ?? (part.id === "cap-pixie"), contour) : new THREE.SphereGeometry(1, 28, 20);
+  if (gathered) {
+    const shell = lowBunSurface(part.role === "cap", RADIAL_SEGMENTS, CAP_HEIGHT_SEGMENTS);
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(shell.positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(shell.uvs.map((v, i) => i % 2 ? v : v * 4), 2));
+    geometry.setIndex(shell.indices);
+    geometry.computeVertexNormals();
+    smoothStudioVrmCoincidentNormals(geometry, { creaseAngleDeg: 180 });
+  } else if (part.role === "cap") shapeCapToScalp(geometry, cut, options);
   else if (part.role === "back") shapeBackShellToDrape(geometry, part);
   else smoothStudioVrmCoincidentNormals(geometry, { creaseAngleDeg: 180 });
   setShellColors(geometry, part);
@@ -745,7 +755,7 @@ export function mergeStudioVrmAuthoredHairGeometry(
   const capGeometry = geometries[capIndex];
   if (cap && capGeometry) {
     const profile = shortHairCapStyle(cap.part.id) ?? (cap.part.id === "cap-pixie");
-    const thetaAt = (facing: number) => hairCapAngle(facing, profile, contour);
+    const thetaAt = cap.part.sectionCut === "low-bun" ? lowBunCapAngle : (facing: number) => hairCapAngle(facing, profile, contour);
     instances.forEach(({ part, spine, drapeLength }, index) => {
       if (!spine && drapeLength === undefined) return;
       const geometry = geometries[index];

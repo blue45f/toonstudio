@@ -1,12 +1,14 @@
 import type { AvatarForgeBangStyle, AvatarForgeHairPart, AvatarForgeHairStyle } from "./studio-vrm-avatar-forge";
 import { sanitizeHairMotion, type AvatarForgeHairMotion } from "./studio-vrm-hair-motion";
 import type { AvatarForgeHairAccentMode } from "./studio-vrm-avatar-forge-hair-color";
+import { gatherLowBun } from "./studio-vrm-low-bun";
+import { taperedPixieNape } from "./studio-vrm-pixie-nape";
 import type { ShortHairLock } from "./studio-vrm-short-hair";
 
 /** 조합한 가닥에 같은 커트가 적용되도록 편집기와 내보내기가 함께 읽는 형상 정보. */
 export type AvatarForgeHairCut = {
   shortLock?: ShortHairLock;
-  sectionCut?: "airy-fringe" | "tucked-bob";
+  sectionCut?: "airy-fringe" | "tucked-bob" | "low-bun" | "tapered-nape";
 };
 
 export const FRONT_HAIR_PART_OPTIONS = Object.freeze([
@@ -151,18 +153,20 @@ export function composeHairSections(hair: AvatarForgeHairParams, build: BuildHai
       const style = SIDE_CUT[hair.sidePart];
       source = style === "none" ? [] : build({ ...hair, style });
     } else if (id === "back" && hair.backPart) {
-      const tailHeight = hair.backPart === "back-low-bun" ? Math.max(0, hair.tailHeight - 0.45)
-        : hair.backPart === "back-high-ponytail" ? Math.min(1, hair.tailHeight + 0.3) : hair.tailHeight;
+      const tailHeight = hair.backPart === "back-high-ponytail" ? Math.min(1, hair.tailHeight + 0.3) : hair.tailHeight;
       source = build({ ...hair, style: BACK_CUT[hair.backPart], tailHeight });
     }
     for (const part of source) {
       if (sectionOf(part.role) !== id) continue;
       const tint = hair[`${id}Tint`];
       const shaped = shapeSectionPart(hair, part);
-      result.push(tint ? { ...shaped, baseColor: tint } : shaped);
+      const colored = tint ? { ...shaped, baseColor: tint } : shaped;
+      if (part.id === "pixie-nape" && hair.style === "pixie" && hair.backPart === "back-short") {
+        result.push(...taperedPixieNape(colored, hair));
+      } else result.push(colored);
     }
   }
-  return result;
+  return hair.backPart === "back-low-bun" ? gatherLowBun(result, hair) : result;
 }
 
 // 뿌리는 정수리의 가르마 쪽에 모으고, 이마 쪽에서는 굵은 갈래 사이로 잔가닥 몇 올만 내린다.
@@ -214,9 +218,6 @@ function shapeSectionPart(hair: AvatarForgeHairParams, part: AvatarForgeHairPart
     }
     return { ...part, position: [x * 1.03, y + 0.04, z - 0.24], rotation: [-0.38, part.rotation[1], part.rotation[2]],
       scale: [width * 0.82, length * 0.85, thickness] };
-  }
-  if (part.role === "bun" && hair.backPart === "back-low-bun") {
-    return { ...part, position: [x, y - 0.52, z - 0.38] };
   }
   if (part.role !== "bang") return part;
   if (hair.frontPart === "front-see-through") return airyFringe(hair, part);

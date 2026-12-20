@@ -1,6 +1,8 @@
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 import type { StudioVrmHeadFit, StudioVrmHeadVec3 } from "./studio-vrm-head-fit";
+import { lowBunEarArc } from "./studio-vrm-low-bun";
 import type { ShortHairLock, ShortHairStyle } from "./studio-vrm-short-hair";
+import { tuckPixieNape } from "./studio-vrm-pixie-nape";
 
 export function shortHairCapStyle(id: string): ShortHairStyle | undefined {
   if (id === "cap-comma") return "comma";
@@ -47,6 +49,7 @@ export function shortHairSampler(
 ) {
   const { center: [cx, cy, cz], radiusX: rx, radiusY: ry, radiusZ: rz, frontSign: sign = 1 } = fit;
   const airy = part.sectionCut === "airy-fringe";
+  const tied = part.sectionCut === "low-bun" && part.id.startsWith("temple-bridge-");
   const eye = fit.eyeCenter ? (fit.eyeCenter[1] - cy) / ry : -0.14;
   const end = path.eyeClearance === undefined ? path.end
     : Math.acos(clamp(eye + path.eyeClearance, -0.46, 0.58));
@@ -66,8 +69,8 @@ export function shortHairSampler(
       ? 1.012 + ease * (0.026 + arc * path.lift * 0.55 + 0.012 * wave * arc * Math.sin(4 * Math.PI * t))
       : 0.986 + ease * (0.061 + arc * path.lift + 0.032 * wave * arc * Math.sin(4 * Math.PI * t));
     const x = Math.sin(angle) * Math.sin(azimuth) * r;
-    const y = Math.cos(angle) * r;
     let z = Math.sin(angle) * Math.cos(azimuth) * r;
+    const y = Math.cos(angle) * r + (tied ? lowBunEarArc(z) : 0);
     if (path.eyeClearance !== undefined && fit.faceFront !== undefined) {
       // 일부 아바타는 이마가 두상 타원보다 납작하다. 끝만 이마에 가깝게 하고 뿌리 높이는 유지한다.
       const skin = (fit.faceFront - sign * cz) / rz * Math.sqrt(Math.max(0.14, 1 - x * x * 0.86));
@@ -79,7 +82,8 @@ export function shortHairSampler(
         z += Math.max(0, skin + 0.14 * thickness / rz + 0.012 - z) * overEyes ** 2;
       }
     }
-    return [cx + sign * x * rx, cy + y * ry, cz + sign * z * rz];
+    const rim = part.sectionCut === "tapered-nape" ? tuckPixieNape(y, rx, ry) : 1;
+    return [cx + sign * x * rx * (0.3 + 0.7 * rim), cy + y * ry, cz + sign * z * rz * rim];
   };
   const normal = ([x, y, z]: StudioVrmHeadVec3): StudioVrmHeadVec3 =>
     [(x - cx) / (rx * rx), (y - cy) / (ry * ry), (z - cz) / (rz * rz)];

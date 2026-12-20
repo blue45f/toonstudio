@@ -484,7 +484,11 @@ export function buildStudioVrmHairRig(
   }
 
   for (const input of singles) {
-    // 가닥은 길이와 무관하게 전부 흔들린다. 앞머리도 뿌리가 헤어라인에 고정된 채 끝만
+    // 매듭에 묶인 양쪽 갈래까지 함께 고정한다. 앞머리와 볼 옆의 풀린 가닥은 움직인다.
+    const { part } = input;
+    if (part.sectionCut === "low-bun" && (part.role === "bun"
+      || (part.role === "side" && !part.id.startsWith("cheek-wisp-")))) continue;
+    // 풀린 가닥은 길이와 무관하게 전부 흔들린다. 앞머리도 뿌리가 헤어라인에 고정된 채 끝만
     // 움직이므로 자연스럽다 — 실제 아바타의 앞머리도 스프링본을 단다.
     if (input.part.primitive === "tapered-capsule") {
       drafts.push(draftStrandChain(input, headWorldRest, relaidBones(bonesOf?.(input.part))));
