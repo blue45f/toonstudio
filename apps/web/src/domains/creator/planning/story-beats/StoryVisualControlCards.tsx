@@ -401,6 +401,13 @@ export function StoryContextPromptBar({
         <input
           type="text"
           value={promptInput}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter" && promptInput.trim()) {
+              e.preventDefault();
+              onSubmit();
+            }
+          }}
           onChange={(e) => onPromptInputChange(e.target.value)}
           placeholder="예: 비 오는 유리창 너머로 두 인물이 마주 보는 로우앵글"
           aria-label="컷 지시문 입력"

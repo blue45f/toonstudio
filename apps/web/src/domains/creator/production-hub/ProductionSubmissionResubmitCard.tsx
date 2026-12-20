@@ -370,7 +370,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
           >
             <ShieldAlert className="size-3.5" aria-hidden="true" />
             {summary.priorApprovedReviewers.length > 0
-              ? formatI18nTemplate(bt("이전 {v0}차 승인 {v1}건 미승계 · 새 리비전 별도 승인 필수", "{v1} prior rev. {v0} approval(s) not carried over"), { v0: String(summary.previousRevisionNumber), v1: summary.priorApprovedReviewers.length })
+              ? formatI18nTemplate(bt("이전 {v0}차 승인 {v1}건 미승계 · 새 리비전 별도 승인 필수", "{v1} prior rev. {v0} approval(s) not carried over"), { v0: summary.previousRevisionNumber ?? submission.revisionRef.revision - 1, v1: summary.priorApprovedReviewers.length })
               : bt("이전 리비전 승인 없음 · 새 리비전 검수 진행 중", "Fresh revision approval required")}
           </span>
         </div>
@@ -384,7 +384,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
 
       {summary.priorApprovedReviewers.length > 0 ? (
         <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-5 text-fg">
-          {formatI18nTemplate(bt("주의: {v0}의 승인은 이전 {v1}차 기록이며, 현재 {v2}차 제출본 승인으로 표시되지 않아요.", "Note: Approvals from {v0} belong to rev. {v1} and are not counted as rev. {v2} approvals."), { v0: summary.priorApprovedReviewers.map((r) => formatI18nTemplate(bt("{v0}({v1})", "{v0} ({v1})"), { v0: r.displayName, v1: reviewLaneLabel(r.lane, bt) })).join(", "), v1: String(summary.previousRevisionNumber), v2: submission.revisionRef.revision })}
+          {formatI18nTemplate(bt("주의: {v0}의 승인은 이전 {v1}차 기록이며, 현재 {v2}차 제출본 승인으로 표시되지 않아요.", "Note: Approvals from {v0} belong to rev. {v1} and are not counted as rev. {v2} approvals."), { v0: summary.priorApprovedReviewers.map((r) => formatI18nTemplate(bt("{v0}({v1})", "{v0} ({v1})"), { v0: r.displayName, v1: reviewLaneLabel(r.lane, bt) })).join(", "), v1: summary.previousRevisionNumber ?? submission.revisionRef.revision - 1, v2: submission.revisionRef.revision })}
         </p>
       ) : null}
 

@@ -124,11 +124,14 @@ describe("MarketSellerPage", () => {
   it("게스트에게는 빈 상태를 빈 상태로 보여주고 판매 관리는 로그인으로 유도한다", () => {
     mount();
     expect(screen.getByRole("heading", { name: "판매자 센터" })).toBeTruthy();
-    // 판매자 센터 링크는 마켓 내비와 센터 탭 양쪽에 있지만 도착지는 하나로 같다.
-    const centerLinks = screen.getAllByRole("link", { name: "판매자 센터" });
-    expect(centerLinks.length).toBeGreaterThanOrEqual(2);
-    for (const link of centerLinks) expect(link.getAttribute("href")).toBe("/market/seller");
-    expect(centerLinks.some((link) => link.getAttribute("aria-current") === "page")).toBeTruthy();
+    const center = screen.getByRole("link", { name: "판매자 센터" });
+    expect(center.getAttribute("href")).toBe("/market/seller");
+    expect(center.getAttribute("aria-current")).toBe("page");
+    fireEvent.keyDown(screen.getByRole("button", { name: "판매, 마켓" }), { key: "Enter" });
+    const sceneLink = screen.getByRole("menuitem", { name: "판매" });
+    expect(sceneLink.getAttribute("href")).toBe("/market/seller");
+    expect(sceneLink.getAttribute("aria-current")).toBe("page");
+    fireEvent.keyDown(sceneLink, { key: "Escape" });
     expect(screen.getByRole("link", { name: "소재 등록" }).getAttribute("href")).toBe("/market/publish");
     expect(screen.getByRole("link", { name: "패키지 관리" }).getAttribute("href")).toBe("/market/manage");
     expect(screen.getByText("아직 등록된 판매 리스팅이 없어요")).toBeTruthy();

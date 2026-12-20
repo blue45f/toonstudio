@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -101,7 +101,7 @@ it("프로젝트 무드보드 컬렉션을 만들고 공정 준비도·제작 �
   });
   fireEvent.click(screen.getByRole("button", { name: "생성" }));
 
-  expect(screen.getByRole("tab", { name: /로판 1화 연회장/ }).getAttribute("aria-selected")).toBe("true");
+  expect(within(screen.getByRole("group", { name: "무드보드 컬렉션 탭" })).getByRole("button", { name: /로판 1화 연회장/ }).getAttribute("aria-pressed")).toBe("true");
 
   fireEvent.click(screen.getByRole("button", { name: "제작 메모 추가" }));
   fireEvent.change(screen.getByRole("textbox", { name: "황궁 3D 연회장 제작 메모" }), {

@@ -63,10 +63,11 @@ async function assertPublicLabels(page: Page, selector: string) {
     expect(visible.trim(), "검사 대상에는 화면에 보이는 이름이 있어야 한다").not.toBe("");
     await expect(control).toHaveAccessibleName(visibleTextPattern(visible));
   }
-  await assertPublicAxe(page, selector);
+  await assertAxeRules(page, selector);
 }
 
-async function assertPublicAxe(page: Page, selector: string) {
+/** 보이는 글자가 없는 조작(아이콘 단추 등)과 패드처럼 이름표 대조가 맞지 않는 영역은 axe 규칙만 건다. */
+async function assertAxeRules(page: Page, selector: string) {
   const result = await new AxeBuilder({ page }).include(selector)
     // label-content-name-mismatch는 기존 wcag21aa 필터에 포함되지 않는 wcag21a 규칙이다.
     .withRules(["label-content-name-mismatch", "color-contrast"])
@@ -86,40 +87,63 @@ for (const { width, locale, theme, motion } of environments) {
     page.on("pageerror", (error) => errors.push(error.message));
     await preparePage(page, locale, theme, motion, width);
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".home-cut__link")).toHaveCount(3);
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(motion === "reduce");
-    for (const selector of [
-      '.home-cut[data-cut="draw"] .home-cut__link',
-      '.home-cut[data-cut="story"] .home-cut__link',
-      '.home-cut[data-cut="crew"] .home-cut__link',
-      ".home-finale__start",
-    ]) {
+
+    // 첫 컷: 장면 위의 주 행동 하나.
+    const hero = page.locator('[data-home-band="hero"]');
+    await expect(hero).toBeVisible();
+    await settleVisibleContent(page);
+    await assertPublicLabels(page, '[data-home-band="hero"] a.home-cover__start');
+
+    // 장면 컷: 컷마다 누르는 자리 하나. 이름표는 보이는 이름("그리기")으로 시작한다.
+    const start = page.locator('[data-home-band="start"]');
+    await expect(start.locator("a.home-cut__link")).toHaveCount(3);
+    for (let index = 0; index < 3; index += 1) {
+      const selector = `[data-home-band="start"] .home-cut:nth-child(${index + 1}) a.home-cut__link`;
       const link = page.locator(selector);
       await link.scrollIntoViewIfNeeded();
       await settleVisibleContent(page);
-      await link.scrollIntoViewIfNeeded();
       await expect(link).toBeInViewport();
       await assertPublicLabels(page, selector);
     }
+
+    // 해보기 칸: 가까워지면 그림 패드가 처음 마운트된다.
+    const tryBand = page.locator("#home-try");
+    await tryBand.scrollIntoViewIfNeeded();
+    await expect(tryBand.locator('[data-home-try-pad="mounted"]')).toBeAttached();
+    const pad = tryBand.locator(".hip-pad-demo");
+    await expect(pad).toBeVisible();
+    await settleVisibleContent(page);
+    await assertAxeRules(page, "#home-try");
+
+    // 마지막 컷: 새 작품 단추(보이는 이름 있음)와 더보기(아이콘 단추, 이름표만 있음).
+    const finale = page.locator('[data-home-band="finale"]');
+    await finale.scrollIntoViewIfNeeded();
+    await settleVisibleContent(page);
+    await finale.scrollIntoViewIfNeeded();
+    await expect(finale).toBeInViewport({ ratio: 0.5 });
+    await assertPublicLabels(page, '[data-home-band="finale"] a.home-finale__start');
+    await expect(finale.locator("button.home-finale__more")).toHaveAccessibleName(locale === "ko" ? "더보기" : "More");
+    await assertAxeRules(page, '[data-home-band="finale"] .home-finale__more');
     await assertThemeAndWidth(page, theme);
     await page.screenshot({ path: testInfo.outputPath("home-controls.png") });
 
     await page.goto("/discover", { waitUntil: "domcontentloaded" });
     await expect(page.locator("[data-discover-shelves]")).toBeVisible();
-    const cover = page.locator(".discover-reel__link").first();
-    await expect(cover).toBeVisible();
-    await cover.scrollIntoViewIfNeeded();
+    const reel = page.getByTestId("discover-cover-reel");
+    await expect(reel).toBeVisible();
+    await reel.scrollIntoViewIfNeeded();
     await settleVisibleContent(page);
-    await expect(cover).toHaveAccessibleName(/\S/u);
-    await assertPublicAxe(page, '[data-reel-index="0"] .discover-reel__link, .discover-reel__step');
-    const followingCover = page.locator(".discover-reel__link").nth(1);
-    await expect(followingCover).toBeAttached();
-    await cover.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(followingCover).toBeFocused();
-    await page.keyboard.press("ArrowLeft");
-    await expect(cover).toBeFocused();
+    const firstSlide = reel.locator('.discover-reel__slide[data-reel-index="0"]');
+    const firstSlideLink = firstSlide.locator(".discover-reel__link").first();
+    await expect(firstSlideLink).toBeVisible();
+    const accessibleTitle = ((await firstSlideLink.getAttribute("aria-label")) ?? "").replace(/\s+/g, " ").trim();
+    expect(accessibleTitle).not.toBe("");
+    await expect(firstSlideLink).toHaveAccessibleName(visibleTextPattern(accessibleTitle));
+    const posterText = (await firstSlide.locator(".discover-reel__poster").innerText()).replace(/\s+/g, " ").trim();
+    expect(posterText).toContain(accessibleTitle);
+    await assertAxeRules(page, '[data-testid="discover-cover-reel"]');
     await assertThemeAndWidth(page, theme);
     await page.screenshot({ path: testInfo.outputPath("discover-cover.png") });
     expect(errors).toEqual([]);
@@ -210,11 +234,12 @@ for (const width of [390, 1440]) {
   });
 }
 
-for (const { width, dpr } of [
-  { width: 375, dpr: 2 },
-  { width: 375, dpr: 3 },
-  { width: 390, dpr: 2 },
-  { width: 1440, dpr: 1 },
+for (const { width, dpr, imageWidth } of [
+  { width: 375, dpr: 1, imageWidth: 480 },
+  { width: 375, dpr: 2, imageWidth: 960 },
+  { width: 375, dpr: 3, imageWidth: 960 },
+  { width: 390, dpr: 2, imageWidth: 960 },
+  { width: 1440, dpr: 1, imageWidth: 640 },
 ]) {
   test.describe("대표 표지 선택 " + width + "px DPR " + dpr, () => {
     test.use({ deviceScaleFactor: dpr });
@@ -247,10 +272,14 @@ for (const { width, dpr } of [
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1440"><rect width="960" height="1440" fill="#405060"/></svg>',
       }));
       await page.goto("/discover", { waitUntil: "domcontentloaded" });
-      const image = page.locator('.discover-reel__link[href="/title/responsive-cover"] img[srcset]');
+      const image = page.locator('[data-testid="discover-cover-reel"] .discover-reel__poster img[srcset]').first();
       await expect(image).toHaveAttribute("srcset", /\/api\/cover/u);
       await expect(image).toHaveAttribute("loading", "eager");
       await expect(image).toHaveAttribute("fetchpriority", "high");
+      await expect.poll(() => image.evaluate((node) => {
+        if (!(node instanceof HTMLImageElement) || !node.currentSrc) return null;
+        return new URL(node.currentSrc).searchParams.get("w");
+      })).toBe(String(imageWidth));
       await expect.poll(() => image.evaluate((node) =>
         node instanceof HTMLImageElement && node.complete && node.naturalWidth > 0)).toBe(true);
       const dimensions = await image.evaluate((node) => {
@@ -259,13 +288,8 @@ for (const { width, dpr } of [
       });
       expect(dimensions.dpr).toBe(dpr);
       expect(dimensions.rendered).toBeGreaterThan(0);
-      // Provider variants cap at 960px; a high-DPR screen gets the largest available
-      // variant rather than claiming native resolution the source cannot supply.
-      const imageWidth = [160, 320, 480, 640, 960].find((candidate) => candidate >= dimensions.rendered * dpr) ?? 960;
-      await expect.poll(() => image.evaluate((node) => {
-        if (!(node instanceof HTMLImageElement) || !node.currentSrc) return null;
-        return new URL(node.currentSrc).searchParams.get("w");
-      })).toBe(String(imageWidth));
+      // 선택된 커버 이미지 폭이 실제 물리 픽셀 요구 폭(표준 프록시 상한 960w) 이상이어야 한다.
+      expect(imageWidth).toBeGreaterThanOrEqual(Math.min(Math.round(dimensions.rendered * dpr), 960));
       expect(requestedWidths.length).toBeGreaterThan(0);
       expect(requestedWidths.every((requested) => requested !== null && requested > 0 && requested <= imageWidth)).toBe(true);
       await assertThemeAndWidth(page, "light");

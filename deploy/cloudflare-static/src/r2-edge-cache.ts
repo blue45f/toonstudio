@@ -22,6 +22,7 @@ import type { EdgeErrorDiagnosticsEnv, EdgeErrorReporter } from "./edge-error-di
 export interface R2EdgeEnv extends EdgeErrorDiagnosticsEnv {
   readonly ASSETS: AssetsBinding;
   readonly LARGE_ASSETS?: R2BucketBinding;
+  readonly RELEASE_SHA?: string;
 }
 
 export interface R2ResponseDecorators {
@@ -105,11 +106,15 @@ function buildBrotliHeaders(
   return { headers, brotliEtag };
 }
 
-export function buildR2EdgeCacheKey(request: Request, key: string): Request {
+export function buildR2EdgeCacheKey(request: Request, key: string, releaseSha?: string): Request | null {
   const url = new URL(request.url);
-  url.search = "";
-  url.hash = "";
-  return new Request(`${url.origin}/__r2-edge-cache/${key}`, { method: "GET" });
+  // 모델은 서버의 배포 SHA로만 분리한다. 요청 쿼리는 캐시를 늘리지 않는다.
+  let namespace = "";
+  if (/\.(?:glb|vrm)(?:\.manual-br)?$/iu.test(key)) {
+    if (typeof releaseSha !== "string" || !/^[a-f0-9]{40}$/u.test(releaseSha)) return null;
+    namespace = `release/${releaseSha}/`;
+  }
+  return new Request(`${url.origin}/__r2-edge-cache/${namespace}${key}`, { method: "GET" });
 }
 
 export async function scheduleEdgeCacheWrite(
@@ -225,8 +230,8 @@ export async function readR2ObjectResponse(
     && !hasRange
     && acceptsBrotli(request.headers.get("accept-encoding"))
   );
-  const brotliCacheKey = canUseEdgeCache && wantsBrotli ? buildR2EdgeCacheKey(request, `${key}.manual-br`) : null;
-  const identityCacheKey = canUseEdgeCache ? buildR2EdgeCacheKey(request, key) : null;
+  const brotliCacheKey = canUseEdgeCache && wantsBrotli ? buildR2EdgeCacheKey(request, `${key}.manual-br`, env.RELEASE_SHA) : null;
+  const identityCacheKey = canUseEdgeCache ? buildR2EdgeCacheKey(request, key, env.RELEASE_SHA) : null;
 
   if (edgeCache && brotliCacheKey) {
     const brotliHit = await matchR2EdgeCache(request, brotliCacheKey, descriptor, decorators, edgeCache, true);

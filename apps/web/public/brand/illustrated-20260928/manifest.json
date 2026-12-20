@@ -35,22 +35,22 @@
           "file": "hero-320.webp",
           "width": 320,
           "height": 319,
-          "bytes": 32164,
-          "sha256": "7b8b5fd1230d83f690e14496ea6c767d0c311e462943cc416011131eb9841178"
+          "bytes": 32220,
+          "sha256": "629a6dc8b6d05be5fafc85eeec33ef31216b810f7d4a8d41de530fb5b538ac66"
         },
         {
           "file": "hero-640.webp",
           "width": 640,
           "height": 637,
-          "bytes": 127868,
-          "sha256": "0fd22170e5877de7d19711e167422e46a6b0bed0a5321266658fd4d128e35843"
+          "bytes": 83906,
+          "sha256": "6cc27ee9295be0fbc0cb61a0181761bffd03399b94ef3438fe9e7cb9657e2768"
         },
         {
           "file": "hero.webp",
           "width": 677,
           "height": 674,
-          "bytes": 159634,
-          "sha256": "52142d0ad1f7d832e9b86fd637062e81138915f3d3ee50d805e2c5357e4b0564"
+          "bytes": 145926,
+          "sha256": "87e6eb6908570c0b93148c837a0d0844ab5ec6ec1f0b8e18a1994ac3e526cb3c"
         }
       ]
     },
@@ -68,22 +68,22 @@
           "file": "canvas-noir-320.webp",
           "width": 320,
           "height": 319,
-          "bytes": 28572,
-          "sha256": "2c7a9431ba4ac67746c18757205733c61650ae4dfab48348cf1b991a829b7285"
+          "bytes": 32142,
+          "sha256": "5d6368f3609da155c8f9be851e7bef4b7089ebf66a29c071eb983af88fe23164"
         },
         {
           "file": "canvas-noir-640.webp",
           "width": 640,
           "height": 638,
-          "bytes": 111524,
-          "sha256": "d8c592265f56f7380700ebf32df3e0fcde52f32c8ef82f0d435a471de64ede2b"
+          "bytes": 83112,
+          "sha256": "85e1e6856445ccf43e43eb7327bc910183dd9b3419ee0f9a679feb662d4c207a"
         },
         {
           "file": "canvas-noir.webp",
           "width": 676,
           "height": 674,
-          "bytes": 136930,
-          "sha256": "3652b4b19b373d069003500c5fbb3a3b5538eb3a19d4ffca23cf533e71e17671"
+          "bytes": 146242,
+          "sha256": "e981b7dd33247d0e5d0cec5a7ee325524d334d8a78ea2f38d2220e35b37e2818"
         }
       ]
     },
@@ -101,22 +101,22 @@
           "file": "luna-320.webp",
           "width": 320,
           "height": 319,
-          "bytes": 24300,
-          "sha256": "dcd3e98b6583a04b2a2799ea99e7d52187ea1cd1037fae258d5771006a446263"
+          "bytes": 13714,
+          "sha256": "d09cbc330031ed9405f48aa183900751ac9d55502e6914a583ec4284e4675188"
         },
         {
           "file": "luna-640.webp",
           "width": 640,
           "height": 637,
-          "bytes": 88148,
-          "sha256": "a9e4dc72b557727ef3d9ee496f45729deed508aad4fbc9ec7c3f8330c56d0be5"
+          "bytes": 42740,
+          "sha256": "7800cd94e9071797b01b89b2fba835728d9c618a41fc94855bfccb4453d66b18"
         },
         {
           "file": "luna.webp",
           "width": 677,
           "height": 674,
-          "bytes": 104464,
-          "sha256": "fa2df4519f3b4461de1171b417c2db8c4d8c160ba34a5c5d001861a758e91a1b"
+          "bytes": 47624,
+          "sha256": "b7b85fbcccaeebcf370bf970a576ce5fa9f3996d0f7da66280634c68f1e5bc06"
         }
       ]
     },
@@ -131,29 +131,29 @@
           "file": "character-pink-320.webp",
           "width": 320,
           "height": 400,
-          "bytes": 7826,
-          "sha256": "443f9404439d134814d4cdf81fa88c5643106072d0273b929bf14aa2ceb42470"
+          "bytes": 20964,
+          "sha256": "cbda8c4937ec2927de5d68eb2114570e1ccaa8ee88bf01ffd23716c5e241f7ae"
         },
         {
           "file": "character-pink-640.webp",
           "width": 640,
           "height": 800,
-          "bytes": 20400,
-          "sha256": "78f6559a7864a590ded1180bb658a3a9dd89051b0854f5c923825a6b464eced7"
+          "bytes": 67274,
+          "sha256": "a3ab029496fca20f718978d508a0d664c8c31cd53048e3ca5b72ef236d40237a"
         },
         {
           "file": "character-pink-960.webp",
           "width": 960,
           "height": 1200,
-          "bytes": 33204,
-          "sha256": "38554387436ea73f989c660e08c776caf840ca9a96d87b97811d110e30a0e783"
+          "bytes": 121846,
+          "sha256": "513bf3c49d350d3f6c96df1452d19f8923b060f8ba1f6a7c44573e59be20cdfe"
         },
         {
           "file": "character-pink.webp",
           "width": 960,
           "height": 1200,
-          "bytes": 37240,
-          "sha256": "da1cb565c9a6addf4269adfe09f028589b2dd9a83458b39690856bda36c32a11"
+          "bytes": 121846,
+          "sha256": "513bf3c49d350d3f6c96df1452d19f8923b060f8ba1f6a7c44573e59be20cdfe"
         }
       ]
     },
@@ -168,29 +168,29 @@
           "file": "character-blue-320.webp",
           "width": 320,
           "height": 400,
-          "bytes": 12910,
-          "sha256": "a8152c7dd54b57897ac3f67bf2af7caddce9a332146660ba03f03cc56417165d"
+          "bytes": 26034,
+          "sha256": "50e8ac14d13015ab51a394928cd6ce9eb5a8f10d1505344ec098c9ec32c044b9"
         },
         {
           "file": "character-blue-640.webp",
           "width": 640,
           "height": 800,
-          "bytes": 33916,
-          "sha256": "9512f8cbd9ad4e4dd8fd10770dc56cb72c82a1e0519e3e503759b4d64189a96a"
+          "bytes": 73202,
+          "sha256": "60a6558201c891bb1fecde731fa9d309f55c306d40b95a0c216b0d13b2eac618"
         },
         {
           "file": "character-blue-960.webp",
           "width": 960,
           "height": 1200,
-          "bytes": 54890,
-          "sha256": "e96375f85dbe5888ca6cae592ef1ca3386991256b7dbadfeabdf80701972be18"
+          "bytes": 123744,
+          "sha256": "3defa8b6a360eb7643d6ca1f7d7fdab76bcaf0517561613af2aa1a413341a146"
         },
         {
           "file": "character-blue.webp",
           "width": 960,
           "height": 1200,
-          "bytes": 61212,
-          "sha256": "0c39805e929cf44e26f7067a2796c4b5e0e7e4a3fc31db7280eff8b60117e395"
+          "bytes": 123744,
+          "sha256": "3defa8b6a360eb7643d6ca1f7d7fdab76bcaf0517561613af2aa1a413341a146"
         }
       ]
     },
@@ -202,28 +202,28 @@
         2045,
         1357
       ],
-      "labelKo": "벚꽃 도시 배경",
+      "labelKo": "비 갠 골목 배경",
       "variants": [
         {
           "file": "background-city-320.webp",
           "width": 320,
           "height": 319,
-          "bytes": 35920,
-          "sha256": "7ffc7b68ad873821079ba44b20c8cc1527fee5832c991311be92ba15d5858fd4"
+          "bytes": 26436,
+          "sha256": "5427739d4e3940b06a210d263bf54c3a861671e98ca1f328905c3c94dd645392"
         },
         {
           "file": "background-city-640.webp",
           "width": 640,
           "height": 637,
-          "bytes": 141016,
-          "sha256": "80d5a352a87c9c49d1d79705073efb4736b687c9e12d96af040ca9ab8437a064"
+          "bytes": 94384,
+          "sha256": "df927e03663e099118072da0af4608d4ba1b6cd78daf863bb3170e280471501d"
         },
         {
           "file": "background-city.webp",
           "width": 677,
           "height": 674,
-          "bytes": 175300,
-          "sha256": "bba0194e1b299ac1bd525569e27cb8402f007d434cab37d1ae91b5f2a6be704b"
+          "bytes": 105482,
+          "sha256": "502416eeda94292e769e6b9e8ec2f1c8b98cfaa893874e3456bb957c4801aeb9"
         }
       ]
     },
@@ -235,28 +235,28 @@
         680,
         677
       ],
-      "labelKo": "달빛 로맨스 예시",
+      "labelKo": "강변 로맨스 예시",
       "variants": [
         {
           "file": "project-romance-320.webp",
           "width": 320,
           "height": 319,
-          "bytes": 19726,
-          "sha256": "146ca6352733d4922abb5c059f9c9ba9f531c051bbfc121d3759c7c6524ad3d3"
+          "bytes": 19892,
+          "sha256": "608b3b3e78b489668db13a5bc0df627db4df8bc689388d41f33c811b7bca5e7b"
         },
         {
           "file": "project-romance-640.webp",
           "width": 640,
           "height": 637,
-          "bytes": 78940,
-          "sha256": "be8533a62c0de1b29b41eee0c1648b05c05292e1baeb673c267aba53458194a2"
+          "bytes": 71860,
+          "sha256": "212be2458a5a8d55cb10d2987d40bad743072239e874b3a86831605c32e33264"
         },
         {
           "file": "project-romance.webp",
           "width": 677,
           "height": 674,
-          "bytes": 98886,
-          "sha256": "0ab1324d70ec66999990f305245296913ae006ba3c7b819806b049e8e170fd17"
+          "bytes": 89310,
+          "sha256": "ab5876d8c7123ddfdb465d8e9a6a2c138e2d84059d6d620dfa7d80e5539d41b1"
         }
       ]
     },
@@ -274,22 +274,22 @@
           "file": "project-crimson-320.webp",
           "width": 320,
           "height": 319,
-          "bytes": 20448,
-          "sha256": "d4ce545f04315c722d3d712827f09aae5e39d18ec85c09fa6e2a58605f5422c1"
+          "bytes": 30700,
+          "sha256": "75c37e5d36b895ffe21b84b022a83e62a06837e593ae8b7d569be73ae86ba4c8"
         },
         {
           "file": "project-crimson-640.webp",
           "width": 640,
           "height": 638,
-          "bytes": 85806,
-          "sha256": "9935d220e9febe942240469aaaa2cd933435886237be04b2fd8628a77f145513"
+          "bytes": 82190,
+          "sha256": "5e6cc7ce55ab5ceec4412d240225db82a46fcbd627bc4efaf87ba49caa45d593"
         },
         {
           "file": "project-crimson.webp",
           "width": 676,
           "height": 674,
-          "bytes": 108714,
-          "sha256": "872118bee4ab2baa524b959be19c3c022643c3a3ee955b10f1cbfd9065af19d6"
+          "bytes": 146686,
+          "sha256": "05bdd22d977c534d33b33413aaa9df5dc226f7ccf9a63bb56366cfe44544994f"
         }
       ]
     },
@@ -307,22 +307,22 @@
           "file": "storyboard-320.webp",
           "width": 320,
           "height": 319,
-          "bytes": 28296,
-          "sha256": "eca3061c5165b23cb7ee44d147b0d83e43c7599625510e94a8d329dedf241706"
+          "bytes": 19164,
+          "sha256": "0cb7ff385f26654f8ccef620dfc504bc30f8ce189b6c50506e02480030982a84"
         },
         {
           "file": "storyboard-640.webp",
           "width": 640,
           "height": 637,
-          "bytes": 115960,
-          "sha256": "8dbaa5f3daa5c76b24d8ef156ec8ab77edbde107ffd9ff652daaa4f6e74c9692"
+          "bytes": 64722,
+          "sha256": "fc2c99abb61ec8ccae46d609e55c9b606996cb5fa3acadb8b0f0e8694560a726"
         },
         {
           "file": "storyboard.webp",
           "width": 677,
           "height": 674,
-          "bytes": 143976,
-          "sha256": "2d29e759f4cf47ed965b12c1814e9efd4ae60b476ed927c0253f5284076aab48"
+          "bytes": 139580,
+          "sha256": "a144d4741507f58c0358445971e86118bc8a50adea00167c890f3616a7a578ab"
         }
       ]
     },
@@ -373,22 +373,22 @@
           "file": "background-classroom-320.webp",
           "width": 320,
           "height": 319,
-          "bytes": 24814,
-          "sha256": "da16c11415a9ee54b6ac54ebb5f0685054e0a18d06e01027f32142553dc0fe53"
+          "bytes": 21918,
+          "sha256": "315b134ec105250fe2b7e66c311a63a65b1f159afb9696383d6817c25be7d9a4"
         },
         {
           "file": "background-classroom-640.webp",
           "width": 640,
           "height": 638,
-          "bytes": 93494,
-          "sha256": "94bcf2ec96222e63dcb5b45e39fe8cd3d0254f3d6f4d3d7f239d5e8f87580165"
+          "bytes": 83338,
+          "sha256": "cd1aea2a98107743b38ff27e0354ab485d70ee86a42e5d6664abc818f4b84538"
         },
         {
           "file": "background-classroom.webp",
           "width": 676,
           "height": 674,
-          "bytes": 114208,
-          "sha256": "3fe3ea1a9fa3ebd8f4a5e62b130894d2bcd9c360b3704d83b0037f25f068ec0f"
+          "bytes": 92578,
+          "sha256": "471ff1cbac5a5a5569b2a4d4ac2c0028b260963b317f097b9020666b6cfc7099"
         }
       ]
     },

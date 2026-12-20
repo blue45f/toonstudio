@@ -161,6 +161,21 @@ export function applyAudiencePresetToDocument(
   };
 }
 
+export const STORY_3D_ROOM_PRESETS = Object.freeze([
+  Object.freeze({ id: "none" as const, labelKo: "야외 · 자유 무대" }),
+  Object.freeze({ id: "room-studio" as const, labelKo: "실내 원룸 · 작업실" }),
+  Object.freeze({ id: "corridor" as const, labelKo: "좁은 복도" }),
+  Object.freeze({ id: "rooftop" as const, labelKo: "옥상 난간" }),
+]);
+
+export const STORY_3D_CUTAWAY_LABELS = Object.freeze({
+  ceiling: "천장 숨김",
+  south: "앞쪽 벽 숨김",
+  west: "왼쪽 벽 숨김",
+  east: "오른쪽 벽 숨김",
+  north: "뒤쪽 벽 숨김",
+});
+
 export interface DerivedThreeDBlockingSpec {
   readonly blocking3d: StoryThreeDBlockingState;
   readonly cameraSide: PlotrCameraSide;
@@ -168,6 +183,7 @@ export interface DerivedThreeDBlockingSpec {
   readonly cameraShot: string;
   readonly axisComparison: StoryCameraAxisComparison;
   readonly axisCrossedWarning: boolean;
+  readonly cutawaySummaryKo?: string;
 }
 
 export function deriveBlockingToCutSpec(
@@ -196,12 +212,21 @@ export function deriveBlockingToCutSpec(
       : state.focalLengthMm <= 30
         ? "광각 풀샷"
         : "표준 바스트";
+  const roomMeta = STORY_3D_ROOM_PRESETS.find((r) => r.id === (state.roomPreset ?? "none"));
+  const hidden = state.hiddenSurfaces ?? [];
+  const hiddenLabels = hidden.map((s) => STORY_3D_CUTAWAY_LABELS[s]).filter(Boolean);
+  const cutawayParts: string[] = [];
+  if (roomMeta && roomMeta.id !== "none") cutawayParts.push(roomMeta.labelKo);
+  if (hiddenLabels.length > 0) cutawayParts.push(hiddenLabels.join("·"));
+  const cutawaySummaryKo = cutawayParts.length > 0 ? cutawayParts.join(" / ") : undefined;
+  const baseShot = `${lensKo} ${state.focalLengthMm}mm · ${angleKo} (${state.cameraAzimuthDeg}°)`;
   return {
     blocking3d: state,
     cameraSide,
     framingPreset,
-    cameraShot: `${lensKo} ${state.focalLengthMm}mm · ${angleKo} (${state.cameraAzimuthDeg}°)`,
+    cameraShot: cutawaySummaryKo ? `${baseShot} · [${cutawaySummaryKo}]` : baseShot,
     axisComparison,
     axisCrossedWarning: axisComparison === "crossed",
+    ...(cutawaySummaryKo ? { cutawaySummaryKo } : {}),
   };
 }

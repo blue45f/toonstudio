@@ -45,6 +45,7 @@ describe("createStudioWebGpuCommittedHandoff", () => {
     expect(handoff.strokes.map((stroke) => stroke.id)).toEqual(["front-a", "front-b"]);
     expect(handoff.lowerBarrier).toEqual({ elementId: "barrier", reason: "non-draw" });
     expect(handoff.strokes.every((stroke) => stroke.orderKey === undefined)).toBe(true);
+    expect(handoff.strokes.map((stroke) => stroke.brushId)).toEqual(["pen", "fineliner"]);
   });
 
   it("uses StudioDrawNode's point, pressure, and minimum-width contracts exactly", () => {
@@ -65,6 +66,7 @@ describe("createStudioWebGpuCommittedHandoff", () => {
       size: 1,
       opacity: 1,
       composite: "normal",
+      brushId: "pen",
     }]);
   });
 

@@ -44,6 +44,9 @@ describe("openNURBS full NURBS eval (rhino3dm WASM)", () => {
     expect(curve.tangents.length).toBe(curve.sampleCount);
     expect(curve.derivatives.length).toBe(curve.sampleCount);
     expect(curve.domain[1]).toBeGreaterThan(curve.domain[0]);
+    expect(curve.knotCount).toBe(6);
+    expect(curve.samples[0]).toEqual([0, 0, 0]);
+    expect(curve.samples.at(-1)).toEqual([3, 1, 0]);
     const nonZeroTangents = curve.tangents.filter(
       (t) => Math.hypot(t[0], t[1], t[2]) > 1e-9,
     );
@@ -56,7 +59,9 @@ describe("openNURBS full NURBS eval (rhino3dm WASM)", () => {
     expect(circ.backend).toBe("rhino3dm-opennurbs");
     expect(circ.isRational).toBe(true);
     expect(circ.sampleCount).toBeGreaterThanOrEqual(32);
-    expect(circ.arcLengthApprox).toBeGreaterThan(5); // ~2π
+    expect(circ.arcLengthApprox).toBeCloseTo(2 * Math.PI, 1);
+    expect(circ.samples[0]?.[0]).toBeCloseTo(circ.samples.at(-1)?.[0] ?? Number.NaN);
+    expect(circ.samples.some(([x]) => x < -0.99)).toBe(true);
     expect(circ.degree).toBeGreaterThanOrEqual(2);
   }, 120_000);
 
@@ -74,20 +79,31 @@ describe("openNURBS full NURBS eval (rhino3dm WASM)", () => {
     const suite = await evaluateStudioNurbsSurfaceSuite();
     expect(suite.ok).toBe(true);
     expect(suite.backend).toBe("rhino3dm-opennurbs");
-    expect(suite.surfaces.length).toBeGreaterThanOrEqual(1);
+    expect(suite.surfaces).toEqual(["sphere", "cylinder-or-ruled", "ruled"]);
     expect(suite.totalFaces).toBeGreaterThan(20);
     expect(suite.totalNormals).toBeGreaterThan(20);
     expect(suite.rationalCircleSamples).toBeGreaterThan(16);
     expect(suite.curveTangents).toBeGreaterThan(4);
   }, 120_000);
 
-  it("parses openNURBS File3dm fixture with curve samples", async () => {
+  it("round-trips real 3DM curve, sphere, quad and triangle without losing topology", async () => {
     const bytes = await createStudioRhino3dmNurbsFixture();
     expect(bytes.byteLength).toBeGreaterThan(500);
     const parsed = await parseStudioRhino3dmOpenNurbs(bytes);
     expect(parsed.ok).toBe(true);
     expect(parsed.backend).toBe("rhino3dm-opennurbs");
-    expect(parsed.objectCount + parsed.curveSamples + parsed.surfaceSamples).toBeGreaterThan(0);
+    expect(parsed.objectCount).toBe(4);
+    expect(parsed.curveSamples).toBe(22);
+    expect(parsed.surfaceSamples).toBe(25);
+    expect(parsed.meshVertices).toBe(5);
+    expect(parsed.meshFaces).toBe(2);
+    expect(parsed.layerCount).toBe(1);
+    expect(parsed.meshes[0]?.halfEdges).toHaveLength(7);
+    expect(parsed.meshes[0]?.vertices.map(({ position }) => position)).toEqual([
+      { x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }, { x: 2, y: 3, z: 0 },
+      { x: 0, y: 3, z: 0 }, { x: 0, y: 0, z: 4 },
+    ]);
+    expect(parsed.losses).toEqual([]);
     expect(parsed.hasNurbsEval).toBe(true);
   }, 120_000);
 });

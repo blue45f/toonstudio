@@ -431,6 +431,7 @@ async function connectedMesh(options: {
   localBinaryLanes?: readonly string[];
   remoteBinaryLanes?: readonly string[];
   cooperativeLocks?: boolean;
+  crdtFanout?: "authoritative" | "mesh";
 } = {}): Promise<{
   hub: MemoryRtcHub;
   localPrimary: FakePrimaryTransport;
@@ -441,8 +442,8 @@ async function connectedMesh(options: {
 }> {
   const hub = new MemoryRtcHub();
   const bus = new SignalingBus();
-  const localPrimary = bus.create(LOCAL);
-  const remotePrimary = bus.create(REMOTE);
+  const localPrimary = bus.create(LOCAL, options.crdtFanout);
+  const remotePrimary = bus.create(REMOTE, options.crdtFanout);
   if (options.cooperativeLocks) {
     localPrimary.canvasLockPolicy = "cooperative";
     remotePrimary.canvasLockPolicy = "cooperative";
@@ -650,6 +651,76 @@ describe("Studio live P2P overlay", () => {
     expect(receivedRemote).toContainEqual(release);
     local.close();
     remote.close();
+  });
+
+  it("delivers saved-work chat with authenticated socket and distinct open mesh identities", async () => {
+    const localAddress = { ...LOCAL, sessionId: "socket-alpha" };
+    const remoteAddress = { ...REMOTE, sessionId: "socket-zeta" };
+    const exposedSessions = new Map([[localAddress.sessionId, LOCAL.sessionId], [remoteAddress.sessionId, REMOTE.sessionId]]);
+    // Socket.IO exposes connection IDs on received participants and rewrites a relay's target
+    // to the receiving tab's client-instance ID. DataChannel payloads are not rewritten.
+    class SocketAddressBus extends SignalingBus {
+      override deliver(fromSessionId: string, message: StudioLiveEnvelope): void {
+        const sender = { ...message.sender, sessionId: fromSessionId };
+        if (message.targetSessionId) {
+          const targetSessionId = exposedSessions.get(message.targetSessionId);
+          if (targetSessionId) this.primaries.get(message.targetSessionId)?.emit({ ...message, targetSessionId, sender });
+          return;
+        }
+        for (const [sessionId, primary] of this.primaries) {
+          if (sessionId !== fromSessionId) primary.emit({ ...message, sender });
+        }
+      }
+    }
+    const bus = new SocketAddressBus();
+    const localPrimary = Object.assign(bus.create(localAddress), {
+      transportSessionId: (sessionId: string) => sessionId === LOCAL.sessionId ? localAddress.sessionId : sessionId,
+    });
+    const remotePrimary = Object.assign(bus.create(remoteAddress), {
+      transportSessionId: (sessionId: string) => sessionId === REMOTE.sessionId ? remoteAddress.sessionId : sessionId,
+    });
+    const rtc = new MemoryRtcHub();
+    const local = applyStudioLiveP2pOverlay(() => localPrimary, { createPeerConnection: () => rtc.create(), now: () => NOW })(contextFor(LOCAL));
+    const remote = applyStudioLiveP2pOverlay(() => remotePrimary, { createPeerConnection: () => rtc.create(), now: () => NOW })(contextFor(REMOTE));
+    const received: StudioLiveEnvelope[] = [];
+    remote.subscribe((message) => received.push(message as StudioLiveEnvelope));
+    try {
+      await local.connect();
+      await remote.connect();
+      const presence = { visibility: "active", pageId: "page-1", tool: "pen" } as const;
+      localPrimary.emit(envelope({ sender: remoteAddress, kind: "presence:heartbeat", payload: presence }));
+      remotePrimary.emit(envelope({ sender: localAddress, kind: "presence:heartbeat", payload: presence }));
+      await flush();
+      rtc.setReliable();
+      expect(local.direct?.getPeers()).toEqual([remoteAddress]);
+      expect(remote.direct?.getPeers()).toEqual([localAddress]);
+
+      const chat = envelope({ sender: LOCAL, kind: "chat:message", payload: { messageId: "team-chat-regression", text: "팀 채팅" }, sequence: 2 });
+      expect(local.send(chat)).toBe(true);
+      await flush();
+      expect(received.filter((message) => message.kind === "chat:message")).toEqual([
+        { ...chat, sender: localAddress },
+      ]);
+      expect(localPrimary.sent).toContainEqual(chat);
+    } finally {
+      local.close();
+      remote.close();
+    }
+  });
+
+  it("keeps mesh-only jam chat on its working peer link", async () => {
+    const { hub, localPrimary, local, remote, receivedRemote } = await connectedMesh({ crdtFanout: "mesh" });
+    try {
+      hub.setReliable();
+      expect(local.direct?.getPeers()).toEqual([REMOTE]);
+      const chat = envelope({ sender: LOCAL, kind: "chat:message", payload: { messageId: "jam-chat", text: "잼 채팅" }, sequence: 2 });
+      expect(local.send(chat)).toBe(true);
+      expect(receivedRemote).toContainEqual(chat);
+      expect(localPrimary.sent).not.toContainEqual(chat);
+    } finally {
+      local.close();
+      remote.close();
+    }
   });
 
   it("moves cursors and gesture previews onto the data channel", async () => {

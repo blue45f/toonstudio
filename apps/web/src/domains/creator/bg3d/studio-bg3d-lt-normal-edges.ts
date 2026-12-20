@@ -1,11 +1,17 @@
 /** Worker-safe geometric crease extraction. Lighting and texture edges are handled separately. */
-import { STUDIO_BG3D_LT_DEPTH_EDGE_MAX_PIXELS } from "./studio-bg3d-lt-depth-edges";
+import type { StudioBg3dDepthProjection } from "./studio-bg3d-depth-projection";
+import {
+  STUDIO_BG3D_LT_DEPTH_EDGE_MAX_PIXELS,
+  studioBg3dLtDepthRange,
+  studioBg3dLtOrthoDepthOffset,
+} from "./studio-bg3d-lt-depth-edges";
 
 export interface StudioBg3dLtNormalEdgeInput {
   readonly width: number;
   readonly height: number;
   readonly normalRgba: Uint8Array | Uint8ClampedArray;
   readonly depth: Float32Array;
+  readonly depthProjection?: StudioBg3dDepthProjection;
   readonly creaseAngleDegrees: number;
 }
 
@@ -26,6 +32,7 @@ export function extractStudioBg3dLtNormalEdges(input: StudioBg3dLtNormalEdgeInpu
   for (const sample of depth) {
     if (!Number.isFinite(sample) || sample < 0 || sample > 1) throw new RangeError("Invalid normal-edge depth.");
   }
+  const orthoOffset = studioBg3dLtOrthoDepthOffset(input.depthProjection);
   const response = new Uint8ClampedArray(pixels);
   const thresholdCosine = Math.cos(creaseAngleDegrees * Math.PI / 180);
   const compare = (a: number, b: number) => {
@@ -35,7 +42,7 @@ export function extractStudioBg3dLtNormalEdges(input: StudioBg3dLtNormalEdgeInpu
     const za = depth[a]!;
     const zb = depth[b]!;
     // Occlusion contours belong to the depth pass, never to the hidden/far surface's normals.
-    if (za >= 1 || zb >= 1 || Math.abs(za - zb) > 0.125 * Math.max(1 / 1024, 1 - Math.min(za, zb))) return;
+    if (za >= 1 || zb >= 1 || Math.abs(za - zb) > 0.125 * studioBg3dLtDepthRange(Math.min(za, zb), orthoOffset)) return;
     const ax = normalRgba[offsetA]! * 2 - 255;
     const ay = normalRgba[offsetA + 1]! * 2 - 255;
     const az = normalRgba[offsetA + 2]! * 2 - 255;

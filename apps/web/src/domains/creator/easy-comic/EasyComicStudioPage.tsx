@@ -91,6 +91,15 @@ export function EasyComicSavedWorkspace({ controller }: { readonly controller: E
   const bt = useBilingual("EasyComicSavedWorkspace");
   const { state, assets, assetDataUrls, loadingAssets, assetError, retryAssets } = useEasyComicProject(controller);
   const [query, setQuery] = useSearchParams();
+  const [artworkNotice, setArtworkNotice] = useState<{ projectId: string; acknowledged: boolean } | null>(null);
+  const onArtworkApplied = (panel: string, acknowledged: boolean) => {
+    const { project } = controller.getSnapshot();
+    if (!controller.isActive() || query.get("project") !== project.id || !project.panels.some(item => item.id === panel)) return;
+    const next = new URLSearchParams(query);
+    next.set("panel", panel);
+    setQuery(next, { replace: true });
+    setArtworkNotice({ projectId: project.id, acknowledged });
+  };
   useEffect(() => {
     if (state.phase !== "ready" || !state.revision || state.switching || state.dirty || !controller.isActive()) return;
     if (query.get("project") !== state.project.id) setQuery({ project: state.project.id }, { replace: true });
@@ -111,14 +120,17 @@ export function EasyComicSavedWorkspace({ controller }: { readonly controller: E
         <button type="button" className="min-h-11 rounded-xl border border-line px-4" onClick={retryAssets}>{bt("그림 다시 읽기", "Retry artwork")}</button>
       </div>}
   </Container>;
-  return <EasyComicWorkspace key={state.project.id} controller={controller} library={state}
-    assets={assets} assetDataUrls={assetDataUrls} panelId={query.get("panel")} />;
+  return <EasyComicWorkspace key={JSON.stringify([state.project.id, query.get("panel")])} controller={controller} library={state}
+    assets={assets} assetDataUrls={assetDataUrls} panelId={query.get("panel")} onArtworkApplied={onArtworkApplied}
+    artworkNotice={artworkNotice?.projectId === state.project.id ? artworkNotice.acknowledged : null} />;
 }
 
-function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelId }: {
+function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelId, onArtworkApplied, artworkNotice }: {
   readonly assets: readonly EasyComicArtworkAsset[];
   readonly assetDataUrls: Readonly<Record<string, string>>;
   readonly panelId: string | null;
+  readonly onArtworkApplied: (panelId: string, acknowledged: boolean) => void;
+  readonly artworkNotice: boolean | null;
   readonly controller: EasyComicLibraryController;
   readonly library: EasyComicLibrarySnapshot;
 }) {
@@ -428,7 +440,10 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
     <Container size="wide" className="overflow-x-clip py-5 sm:py-8">
       <EasyComicLibraryToolbar controller={controller} state={library} externalBusy={sharing || handoffBusy} />
       <EasyComicProjectControls controller={controller} state={library} selectedPanelId={selectedPanel.id}
-        assetDataUrls={assetDataUrls} onBusyChange={setHandoffBusy} onSelectPanel={setSelectedIndex} locked={sharing} />
+        assetDataUrls={assetDataUrls} onBusyChange={setHandoffBusy} onArtworkApplied={onArtworkApplied} locked={sharing} />
+      {artworkNotice !== null && <p role="status" className="mb-4 text-sm text-fg-2">{artworkNotice
+        ? bt("그림을 원본 컷에 적용하고 저장했어요.", "Artwork applied to the original panel and saved.")
+        : bt("원본 컷과 적용 기록은 저장했어요. 전송 목록 갱신은 완료하지 못했어요.", "The panel and receipt were saved, but the transfer queue was not updated.")}</p>}
       <fieldset disabled={library.switching || sharing || handoffBusy} className="m-0 min-w-0 border-0 p-0">
       <header className="atelier-surface-card rounded-2xl border border-line p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">

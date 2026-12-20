@@ -25,11 +25,13 @@ import type { StudioWebGpuCanvasHandle } from "../workspace/StudioWebGpuCanvas";
 import {
   type BinaryWebSocketLike,
   closeSharedStudioTscrBidirectionalStream,
+  ensureStudioLiveTscrBidirectionalStream,
+  publishOrEnqueueStudioStrokesTscr,
   type DeferredRemoteSceneMutation,
   StudioTscrBidirectionalStream,
 } from "./studio-tscr-bidirectional-stream";
 
-import { StudioTsh1StrokeSyncClient } from "./studio-tsh1-stroke-sync-service";
+import { enqueueStudioCommittedStrokesTsh1Sync, StudioTsh1StrokeSyncClient } from "./studio-tsh1-stroke-sync-service";
 
 const MEM64_WORKFLOW_PATH = path.join(
   path.resolve(process.cwd()),
@@ -141,9 +143,38 @@ afterEach(() => {
   closeSharedStudioTscrBidirectionalStream();
   resetStudioBrushWorkflowWasm64BootForTests();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 WebGPU·64KB CoW 증분 타일 캐시 합류기", () => {
+  it("레거시 환경에서는 실시간 소켓이나 획 업로드를 시작하지 않는다", () => {
+    vi.stubEnv("VITE_STUDIO_TSH1_STROKE_SYNC_ENABLED", "");
+    const fetchFn = vi.fn();
+    vi.stubGlobal("fetch", fetchFn);
+    const bus = new InMemoryBinaryWsBus();
+    const connect = vi.fn(() => bus.connectPeer());
+    const editor = { roomId: "work-legacy", actorKey: "artist", activePageId: "cut" };
+    expect(ensureStudioLiveTscrBidirectionalStream({ ...editor, createWebSocket: connect })).toBeNull();
+    const batch = { ...editor, pageId: "cut", strokes: [makeDrawEl("st-legacy", "gpen", 30, 40, 12)] };
+    publishOrEnqueueStudioStrokesTscr(batch);
+    enqueueStudioCommittedStrokesTsh1Sync(batch);
+    expect(connect).not.toHaveBeenCalled();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("명시적으로 활성화한 Rust 경로에서 편집기의 공유 소켓을 연다", () => {
+    vi.stubEnv("VITE_STUDIO_TSH1_STROKE_SYNC_ENABLED", "true");
+    const bus = new InMemoryBinaryWsBus();
+    const connect = vi.fn(() => bus.connectPeer());
+    const stream = ensureStudioLiveTscrBidirectionalStream({
+      roomId: "work-rust", actorKey: "artist", activePageId: "cut",
+      wsBaseUrl: "https://toonstudio.test", createWebSocket: connect,
+    });
+    expect(connect).toHaveBeenCalledOnce();
+    expect(stream?.isWebSocketOpen).toBe(true);
+  });
+
   it("작가 A의 확정 획과 Undo Tombstone을 TSCR 바이너리로 중계해 작가 B의 WebGPU·CoW 타일 캐시에 증분 반영하고 로컬 펜 다운 중에는 문서 커밋을 보류한다", async () => {
     const mem64Bytes = new Uint8Array(readFileSync(MEM64_WORKFLOW_PATH));
     await attachStudioBrushWorkflowWasm64FromBytes(mem64Bytes);

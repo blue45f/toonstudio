@@ -13,9 +13,6 @@ import { armTitleCoverTransition, canUseSafeCoverViewTransition } from "@/shared
 import type { DiscoverHomeSnapshot } from "./discover-home";
 import { pickDiscoverReel } from "./discover-reel-pick";
 
-// Match the full-width mobile track and the desktop 3:4 slide in discover-cover-reel.css.
-const REEL_POSTER_SIZES = "(min-width: 48rem) min(calc(75svh - 10.125rem), 34.5rem), (min-width: 40rem) calc(100vw - 3rem), calc(100vw - 2rem)";
-
 function ReelSlide({ title, index, onStep }: {
   readonly title: Title;
   readonly index: number;
@@ -30,6 +27,17 @@ function ReelSlide({ title, index, onStep }: {
   };
   return (
     <li className="discover-reel__slide" data-reel-index={index}>
+      <div ref={posterRef} className="discover-reel__poster">
+        <TitlePoster
+          title={title}
+          size="hero"
+          priority={index === 0}
+          sizes="(max-width: 767px) calc(100vw - 2rem), min(calc((100vh - 13.5rem) * 0.75), 34.5rem)"
+          titleAs="div"
+          unframed
+        />
+      </div>
+      {/* 카드 전체를 덮는 sibling 링크: TitleCard의 StretchedTitleLink 규약과 같아 배지·작가명과 label-content-name-mismatch 및 nested-interactive 충돌을 피한다. */}
       <Link
         onKeyDown={onKeyDown}
         href={`/title/${title.slug}`}
@@ -37,11 +45,8 @@ function ReelSlide({ title, index, onStep }: {
         data-route-return-focus={`catalog-title:${title.id}`}
         onClick={() => armTitleCoverTransition(posterRef.current, title.slug)}
         className="discover-reel__link"
-      >
-        <div ref={posterRef} className="discover-reel__poster">
-          <TitlePoster title={title} size="hero" priority={index === 0} titleAs="div" unframed sizes={REEL_POSTER_SIZES} />
-        </div>
-      </Link>
+        aria-label={title.title}
+      />
     </li>
   );
 }

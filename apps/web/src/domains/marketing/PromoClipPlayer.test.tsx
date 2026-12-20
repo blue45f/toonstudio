@@ -114,7 +114,7 @@ describe("PromoClipPlayer", () => {
     expect(alert.textContent).toContain("영상을 재생하지 못했어요");
     const retry = within(alert).getByRole("button", { name: "다시 재생" });
     expect(document.activeElement).toBe(retry);
-    const original = within(alert).getByRole("link", { name: "원본 열기" });
+    const original = within(alert).getByRole("link", { name: "원본 열기 · 그리고, 색까지 (MP4, 새 탭)" });
     expect(original.getAttribute("href")).toBe(FIRST);
     expect(original.getAttribute("target")).toBe("_blank");
     expect(original.getAttribute("rel")).toContain("noopener");

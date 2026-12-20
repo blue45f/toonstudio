@@ -49,7 +49,7 @@ import { matchingBodyRegion, matchingHandGrip, UNPINNED, quickHandGripEdit, quic
 import { applyPinPreservingPoseEdit, QUICK_BODY_REGION_OPTIONS, QUICK_CAMERA_LENS_PRESETS, type AiSceneStagingRecommendation, type AnatomicalPinState, type GizmoManipulationMode, type HandGripQuickPresetId, type QuickBodyRegionId, type QuickCameraLensPresetId, type QuickExpressionPresetId } from "./studio-3d-tactile-pose-controls";
 import { Studio3dPoseQuickGizmoBar, type Studio3dPoseQuickGizmoBarProps } from "./Studio3dPoseQuickGizmoBar";
 import {
-  STUDIO_MANNEQUIN_BODY_PRESETS, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, STUDIO_MANNEQUIN_HEAD_PRESETS,
+  STUDIO_MANNEQUIN_BODY_PRESETS, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS,
   buildStudioMannequinSpec, clampStudioMannequinBodyParams, clampStudioMannequinJointRotation,
   resolveStudioMannequinArchetypeParams, type StudioMannequinBodyParams, type StudioMannequinBodyPresetId,
   type StudioMannequinJointId, type StudioMannequinMaterialStyle, type StudioMannequinVec3,
@@ -100,6 +100,7 @@ import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-charac
 import { resolveStudioMannequinWorkbenchPose } from "./studio-mannequin-workbench-pose";
 import { StudioMannequinPoseSection } from "./StudioMannequinPoserPoseSection";
 import { StudioShaperPanel } from "./StudioSculptPanel";
+import { shaperFacePatch, shaperPoseEdit } from "./studio-sculpt-mannequin";
 import { StudioCompositionImageAssistPanel } from "../ai/StudioCompositionImageAssistPanel";
 import { captureStudioCompositionReference, captureStudioCompositionReferenceBundle } from "../ai/studio-composition-reference-generation";
 import { StudioMannequinOpenPoseExport } from "./openpose/StudioMannequinOpenPoseExport";
@@ -296,13 +297,13 @@ export function StudioMannequinPoserPanel({
     syncStateSnapshot(stateRef.current.params, poseRef.current);
   }, [commitHands, syncStateSnapshot]);
 
-  const commitParams = useCallback((nextParams: StudioMannequinBodyParams) => {
+  const commitParams = useCallback((nextParams: StudioMannequinBodyParams, scope: "body" | "face" = "body") => {
     if (importedModelsRef.current?.lead) { setError(importedCopy.bodyLocked); return; }
 
     stateRevisionRef.current += 1;
     const currentMeta = readCurrentSemanticMeta();
     let nextPose = poseRef.current;
-    if (hasActiveStudioMannequinSemanticContacts(currentMeta)) {
+    if (scope === "body" && hasActiveStudioMannequinSemanticContacts(currentMeta)) {
       const nextSpec = buildStudioMannequinSpec(applyStudioMannequinBreathingParams(nextParams, breathPhaseRef.current), handsRef.current.fingerPose);
       nextPose = retargetStudioMannequinSemanticPose(nextSpec, poseRef.current, currentMeta, jointLocksRef.current);
       poseRef.current = nextPose;
@@ -558,11 +559,9 @@ export function StudioMannequinPoserPanel({
       }
       video.srcObject = stream;
       await video.play();
-      if (webcamSessionRef.current !== session || abortController.signal.aborted) {
-        stopStudioMannequinMediaStream(stream);
-        video.srcObject = null;
-        return;
-      }
+      // Stop/close already released the assigned stream. A stale playback completion
+      // must not detach a newer session, which can be using the same video element.
+      if (webcamSessionRef.current !== session || abortController.signal.aborted) return;
       webcamLandmarkerRef.current = landmarker;
       webcamActiveRef.current = true;
       webcamLoadingRef.current = false;
@@ -1314,33 +1313,19 @@ export function StudioMannequinPoserPanel({
     return true;
   }, [activePose, commitPoseWithHistory, duo, editingPartner, jointLocks]);
 
-  const handleShaperSelectionChange = useCallback((sel: ShaperPresetSelection) => {
-    let nextParams = { ...params };
-    if (sel.body === "body-chibi") nextParams = { ...nextParams, headCount: 3.5, heightCm: 120, shoulderWidth: 0.8, pelvisWidth: 0.8 };
-    else if (sel.body === "body-tall") nextParams = { ...nextParams, headCount: 8.5, heightCm: 188, shoulderWidth: 1.15, legLength: 1.15 };
-    else if (sel.body === "body-muscular") nextParams = { ...nextParams, headCount: 7.8, heightCm: 184, shoulderWidth: 1.25, build: 2.5 };
-    else if (sel.body === "body-slim-female") nextParams = { ...nextParams, headCount: 7.2, heightCm: 162, shoulderWidth: 0.92, pelvisWidth: 1.05, build: 0.8 };
-    else if (sel.body === "body-slim-male") nextParams = { ...nextParams, headCount: 7.6, heightCm: 176, shoulderWidth: 1.08, pelvisWidth: 0.95, build: 0.9 };
-    if (sel.face === "face-sharp") nextParams = { ...nextParams, ...STUDIO_MANNEQUIN_HEAD_PRESETS.sharp.params };
-    else if (sel.face === "face-round") nextParams = { ...nextParams, ...STUDIO_MANNEQUIN_HEAD_PRESETS.round.params };
-    else if (sel.face === "face-square") nextParams = { ...nextParams, faceWidth: 1.15, chinLength: 1.05, eyeScale: 1.0, noseHeight: 1.1 };
-    else if (sel.face === "face-chibi") nextParams = { ...nextParams, ...STUDIO_MANNEQUIN_HEAD_PRESETS.chibi.params };
-    else if (sel.face === "face-oval") nextParams = { ...nextParams, ...STUDIO_MANNEQUIN_HEAD_PRESETS.anime.params };
-    if (sel.eye === "eye-romance") nextParams = { ...nextParams, eyeScale: 1.16 };
-    else if (sel.eye === "eye-gentle") nextParams = { ...nextParams, eyeScale: 1.08 };
-    else if (sel.eye === "eye-action") nextParams = { ...nextParams, eyeScale: 0.96 };
-    else if (sel.eye === "eye-cat") nextParams = { ...nextParams, eyeScale: 1.04 };
-    if (sel.nose === "nose-dot") nextParams = { ...nextParams, noseHeight: 0.84 };
-    else if (sel.nose === "nose-straight") nextParams = { ...nextParams, noseHeight: 1.04 };
-    else if (sel.nose === "nose-bridge") nextParams = { ...nextParams, noseHeight: 1.14 };
-    commitParams(nextParams);
-    if (sel.bodypose === "pose-stand") commitPoseWithHistory(createStudioMannequinRestPose(), {});
-    else if (sel.bodypose === "pose-run") applyPosePreset("dash");
-    else if (sel.bodypose === "pose-sit") applyPosePreset("sit-chair");
-    else if (sel.bodypose === "pose-hip") applyPosePreset("cross-arms");
-    else if (sel.bodypose === "pose-sword") applyPosePreset("sword-ready");
-    if (sel.handpose) applyPosePreset(sel.handpose);
-  }, [applyPosePreset, commitParams, commitPoseWithHistory, params]);
+  const handleShaperPresetApply = useCallback((patch: Partial<ShaperPresetSelection>) => {
+    if (patch.face || patch.eye || patch.nose) {
+      commitParams(clampStudioMannequinBodyParams({ ...stateRef.current.params, ...shaperFacePatch(patch) }), "face");
+    }
+    const edit = shaperPoseEdit(patch);
+    if (!edit) return;
+    setLastPosePresetId(edit.presetId);
+    if (applyPoseToPartner(partner => edit.resolve(partner.params, partner.pose), edit.handId)) return;
+    const contrapposto = edit.handOnly ? activeContrappostoRef.current : edit.hip ? "left" : null;
+    commitPoseWithHistory(edit.resolve(stateRef.current.params, poseRef.current), {
+      contrapposto, hands: edit.handId ? resolveStudioMannequinLibraryHandState(edit.handId) : undefined,
+    });
+  }, [applyPoseToPartner, commitParams, commitPoseWithHistory]);
 
   const handleShaperBodyParamsChange = useCallback((partial: Partial<StudioMannequinBodyParams>) => {
     commitParams(clampStudioMannequinBodyParams({ ...stateRef.current.params, ...partial }));
@@ -1603,7 +1588,7 @@ export function StudioMannequinPoserPanel({
               ) : null}
               {tab === "shaper" ? (
                 <fieldset disabled={Boolean(stateRef.current.imported) || modelImporting || modelRestoring} className="min-w-0 border-0 p-0 disabled:opacity-60">
-                  <StudioShaperPanel supportedCategories={SHAPER_MANNEQUIN_SUPPORTED_CATEGORIES} onSelectionChange={handleShaperSelectionChange} onBodyParamsChange={handleShaperBodyParamsChange} onExportPsd={handleExportPsdFromScene} onTriggerPoseScanner={() => setTab("pose")} onInsertCanvas={handleCapture} />
+                  <StudioShaperPanel supportedCategories={SHAPER_MANNEQUIN_SUPPORTED_CATEGORIES} initialBodyParams={params} onPresetApply={handleShaperPresetApply} onBodyParamsChange={handleShaperBodyParamsChange} onExportPsd={handleExportPsdFromScene} onTriggerPoseScanner={() => setTab("pose")} onInsertCanvas={handleCapture} />
                 </fieldset>
               ) : null}
               {tab === "body" ? (

@@ -43,7 +43,37 @@ import {
   type ZeroAllocFramePackResult,
 } from "./studio-webgpu-brush-zero-alloc-pack";
 
-export * from "./studio-webgpu-brush-runtime-types";
+export {
+  STUDIO_ENGINE_WEBGPU_BRUSH_COLOR_MODEL,
+  STUDIO_ENGINE_WEBGPU_BRUSH_DEFAULT_MAX_DABS,
+  STUDIO_ENGINE_WEBGPU_BRUSH_DEFAULT_MAX_IN_FLIGHT_SUBMISSIONS,
+  STUDIO_ENGINE_WEBGPU_BRUSH_DEFAULT_MAX_SURFACE_PIXELS,
+  STUDIO_ENGINE_WEBGPU_BRUSH_INPUT_COLOR_ENCODING,
+  STUDIO_ENGINE_WEBGPU_BRUSH_INSTANCE_BYTES,
+  STUDIO_ENGINE_WEBGPU_BRUSH_INSTANCE_FLOATS,
+  STUDIO_ENGINE_WEBGPU_BRUSH_PRESENTATION_COLOR_SPACE,
+  STUDIO_ENGINE_WEBGPU_BRUSH_RECEIPT_REVISION,
+  STUDIO_ENGINE_WEBGPU_BRUSH_TEXTURE_FORMAT,
+  STUDIO_ENGINE_WEBGPU_BRUSH_WORKING_COLOR_SPACE,
+} from "./studio-webgpu-brush-runtime-types";
+export type {
+  AdaptLoweredWebGpuDabsOptions,
+  StudioEngineWebGpuBrushCreationResult,
+  StudioEngineWebGpuBrushDeviceBoundary,
+  StudioEngineWebGpuBrushExecutionRejection,
+  StudioEngineWebGpuBrushExecutionResult,
+  StudioEngineWebGpuBrushFrame,
+  StudioEngineWebGpuBrushPlan,
+  StudioEngineWebGpuBrushPlanAdaptationResult,
+  StudioEngineWebGpuBrushRasterRect,
+  StudioEngineWebGpuBrushReceipt,
+  StudioEngineWebGpuBrushResizeResult,
+  StudioEngineWebGpuBrushRuntimeOptions,
+  StudioEngineWebGpuBrushStats,
+  StudioEngineWebGpuBrushSurface,
+  StudioEngineWebGpuBrushUnsupportedReason,
+  StudioEngineWebGpuLegacyDiagnosticOracle,
+} from "./studio-webgpu-brush-runtime-types";
 export {
   STUDIO_WEBGPU_TILE_KM_COMPUTE_SHADER,
   WEBGPU_TILE_KM_CORE_DIM,

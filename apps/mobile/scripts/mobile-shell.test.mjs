@@ -29,6 +29,20 @@ function getConfig(override) {
   return JSON.parse(result.stdout);
 }
 
+test("Capacitor 브리지와 플러그인은 같은 네이티브 메이저 버전에 고정한다", () => {
+  const { dependencies, devDependencies } = JSON.parse(readFileSync(join(mobileRoot, "package.json"), "utf8"));
+  const core = dependencies["@capacitor/core"];
+  assert.match(core, /^\d+\.\d+\.\d+$/u);
+  assert.equal(dependencies["@capacitor/android"], core);
+  assert.equal(dependencies["@capacitor/ios"], core);
+  assert.equal(devDependencies["@capacitor/cli"], core);
+  for (const [name, version] of Object.entries(dependencies)) {
+    if (!name.startsWith("@capacitor/")) continue;
+    assert.match(version, /^\d+\.\d+\.\d+$/u, name);
+    assert.equal(version.split(".")[0], core.split(".")[0], name);
+  }
+});
+
 test("기본 빌드는 운영 주소를 사용하고 스테이징과 로컬 빌드는 지정한 호스트만 허용한다", () => {
   for (const [override, url, hosts] of [
     [undefined, production, ["www.toonstudio.cloud", "toonstudio.cloud"]],

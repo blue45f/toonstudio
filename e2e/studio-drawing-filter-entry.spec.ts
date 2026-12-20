@@ -2,11 +2,14 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { buffer } from "node:stream/consumers";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { decodePng } from "image-js";
+
 
 import { STUDIO_FILTER_DIALOG_CATALOG } from "../apps/web/src/domains/creator/filter/studio-filter-catalog";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu, showStudioProjectWindowTools } from "../scripts/lib/studio-shell-interactions";
+
+import { test } from "./fixtures/studio-durable-test";
 
 const singleFilters = STUDIO_FILTER_DIALOG_CATALOG.map(({ kind }) => kind);
 
@@ -55,18 +58,33 @@ async function drawTestStroke(page: Page, mobile: boolean) {
   const viewport = page.locator("[data-studio-canvas-viewport]").first();
   await expect(viewport).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
   if (await pen.getAttribute("aria-pressed") !== "true") await pen.click();
-  const canvas = await viewport.boundingBox();
-  if (!canvas) throw new Error("원고 작업 영역이 없습니다.");
-  await page.mouse.move(canvas.x + canvas.width * 0.48, canvas.y + canvas.height * 0.43);
+  await expect(pen).toHaveAttribute("aria-pressed", "true");
+  const stage = viewport.locator(".konvajs-content");
+  await expect(stage).toBeVisible();
+  const fractions = [[0.48, 0.43], [0.56, 0.53]] as const;
+  const strokePoints = () => viewport.evaluate((node, positions) => {
+    const box = node.getBoundingClientRect();
+    return positions.map(([x, y]) => ({ x: box.x + box.width * x, y: box.y + box.height * y }));
+  }, fractions);
+  await expect.poll(async () => {
+    const points = await strokePoints();
+    return stage.evaluate((node, coordinates) => coordinates.every(({ x, y }) => {
+      const target = document.elementFromPoint(x, y);
+      return target?.tagName === "CANVAS" && node.contains(target);
+    }), points);
+  }, { message: "획의 시작과 끝이 화면에 표시된 원고 캔버스를 가리킨다" }).toBe(true);
+  const [start, end] = await strokePoints();
+  if (!start || !end) throw new Error("획의 시작과 끝 좌표를 찾을 수 없습니다.");
+  await page.mouse.move(start.x, start.y);
   await page.mouse.down();
-  await page.mouse.move(canvas.x + canvas.width * 0.56, canvas.y + canvas.height * 0.53, { steps: 12 });
+  await page.mouse.move(end.x, end.y, { steps: 12 });
   await page.mouse.up();
   await expect(page.getByRole("button", { name: /^(되돌리기 · 실행취소|되돌리기)$/u }).filter({ visible: true })).toBeEnabled();
 }
 
 test("데스크톱 원고 상단의 실행 취소·다시 실행과 메뉴가 겹치지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto(`/studio/draft/filter-toolbar-${randomUUID()}?uiMode=full`, { waitUntil: "domcontentloaded" });
+  await page.goto(`/studio/draft/filter-toolbar-${randomUUID()}?uiMode=full&startTool=draw`, { waitUntil: "domcontentloaded" });
   await drawTestStroke(page, false);
   const toolbar = page.locator('[data-studio-drawing-clarity-header="true"]:not(.studio-drawing-clarity-mobile-header)');
   const undo = toolbar.getByRole("button", { name: "되돌리기 · 실행취소", exact: true });
@@ -89,7 +107,7 @@ for (const width of [1440, 390]) {
   const mobile = width === 390;
   test(`${width}px 원고의 첫 필터 목록에서 선택을 바꾸고 적용·취소한다`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: mobile ? 844 : 960 });
-    await page.goto("/studio/draft/drawing-filter-entry?uiMode=full", { waitUntil: "domcontentloaded" });
+    await page.goto(`/studio/draft/drawing-filter-entry-${randomUUID()}?uiMode=full`, { waitUntil: "domcontentloaded" });
     await drawTestStroke(page, mobile);
 
     async function openMosaic() {
@@ -133,7 +151,10 @@ for (const width of [1440, 390]) {
 
 test("가로 태블릿에서 브러시 초점을 복원하고 작업 메뉴의 엠보스를 적용·되돌린다", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("/studio/draft/tablet-image-tools", { waitUntil: "domcontentloaded" });
+  await page.goto(`/studio/draft/tablet-image-tools-${randomUUID()}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("[data-studio-canvas-viewport]").first())
+    .toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
+  await expect(page.locator('[data-studio-clarity-menu-trigger="true"]').filter({ visible: true })).toBeVisible();
   const layers = await openStudioMainMenu(page, "layer");
   const filePicker = page.waitForEvent("filechooser");
   await layers.getByRole("menuitem", { name: /^이미지…/u }).click();
@@ -216,7 +237,7 @@ test("가로 태블릿에서 브러시 초점을 복원하고 작업 메뉴의 �
 
 test("여러 줄인 프로젝트 메뉴에서 포인터를 옮겨 필터를 열 수 있다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/studio/draft/project-filter", { waitUntil: "domcontentloaded" });
+  await page.goto(`/studio/draft/project-filter-${randomUUID()}`, { waitUntil: "domcontentloaded" });
   await drawTestStroke(page, true);
   await showStudioProjectWindowTools(page);
   const menus = page.getByRole("menubar", { name: "프로젝트 메뉴" });

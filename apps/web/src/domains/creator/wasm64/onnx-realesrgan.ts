@@ -398,7 +398,7 @@ export function createStudioRealEsrganUpscaler(
       }
       return Object.freeze({
         tile: output.data,
-        executionProvider: route,
+        executionProvider: result.receipt.activeExecutionProvider,
         receipt: result.receipt,
       });
     }

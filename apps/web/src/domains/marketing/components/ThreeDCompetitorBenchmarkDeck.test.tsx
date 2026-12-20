@@ -267,7 +267,8 @@ describe("ThreeDCompetitorBenchmarkDeck & ThreeDToolsBenchmarkPage — 상호 �
     // 외부 공식 링크 보안 속성 및 새 창 힌트
     const tooningLink = screen.getByTestId("three-d-official-link-tooning-plus");
     expect(tooningLink.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(tooningLink.textContent).toContain("새 창에서 열림");
+    expect(tooningLink.getAttribute("target")).toBe("_blank");
+    expect(tooningLink.textContent).toContain("새 탭에서 열림");
 
     // 내부 에셋 공장 정직 배너 & TOP 6 인사이트 렌더 확인
     expect(screen.getByTestId("three-d-factory-honesty-banner").textContent).toContain("오프라인 배치");

@@ -10,6 +10,7 @@
  *   네트워크 단절 시 상한(128개 배치) 오프라인 큐에 보존한 뒤 자동 재전송한다.
  */
 
+import { studioBinaryStrokeSyncEnabled } from "./studio-binary-stroke-sync-feature";
 import {
   BRUSH_XYTP_STRIDE,
   createOneEuroCentripetalConfig,
@@ -460,7 +461,7 @@ export function getSharedStudioTsh1StrokeSyncClient(): StudioTsh1StrokeSyncClien
 export function enqueueStudioCommittedStrokesTsh1Sync(
   input: StudioStrokeSyncBatchInput,
 ): void {
-  if (typeof fetch !== "function" || input.strokes.length === 0) return;
+  if (!studioBinaryStrokeSyncEnabled() || typeof fetch !== "function" || input.strokes.length === 0) return;
   void getSharedStudioTsh1StrokeSyncClient()
     .syncCommittedBatch(input)
     .catch(() => undefined);

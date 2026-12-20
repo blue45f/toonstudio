@@ -2,6 +2,7 @@
 .manuscript-wall {
   --wall-paper: var(--color-on-scrim);
   --wall-ink: var(--color-scrim);
+  --wall-stamp: color-mix(in oklch, var(--color-bad) 45%, var(--wall-ink));
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -41,9 +42,9 @@
 
 .manuscript-wall__example b {
   padding: 0.1rem 0.45rem;
-  border: 2px solid var(--color-bad);
+  border: 2px solid var(--wall-stamp);
   border-radius: 0.3rem;
-  color: var(--wall-ink);
+  color: var(--wall-stamp);
   font-size: 0.8125rem;
   font-weight: 850;
   transform: rotate(-4deg);
@@ -105,6 +106,7 @@
 }
 
 .manuscript-wall__date {
+  position: relative; /* 화면 밖 이름표(.sr-only)가 격자 칸을 차지하거나 스크롤 영역을 늘리지 않게 한다 */
   display: grid;
   justify-items: center;
   min-inline-size: 2.75rem;
@@ -190,7 +192,7 @@
 
 /* 늦은 원고는 칸 밖으로 삐져나와 기울어 있다. */
 .wall-page[data-late="true"] { transform: translate(0.85rem, 0.4rem) rotate(7deg); }
-.wall-page[data-late="true"] .wall-page__art { filter: drop-shadow(3px 3px 0 var(--color-bad)); }
+.wall-page[data-late="true"] .wall-page__art { filter: drop-shadow(3px 3px 0 var(--wall-stamp)); }
 
 .wall-page__late {
   position: absolute;
@@ -202,7 +204,7 @@
   block-size: 1.6rem;
   border: 2px solid var(--wall-paper);
   border-radius: 0.3rem;
-  background: var(--color-bad);
+  background: var(--wall-stamp);
   color: var(--wall-paper);
   transform: rotate(12deg);
 }
@@ -232,8 +234,8 @@
 .wall-art__cut[data-fill="orange"] { fill: color-mix(in oklch, var(--folio-signal) 78%, var(--wall-paper)); }
 .wall-art__cut[data-fill="blue"] { fill: color-mix(in oklch, var(--color-cool) 55%, var(--wall-ink)); }
 .wall-art__ink { fill: none; stroke: var(--wall-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.wall-art__stamp circle { fill: none; stroke: var(--color-bad); stroke-width: 2.4; }
-.wall-art__stamp path { fill: none; stroke: var(--color-bad); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.wall-art__stamp circle { fill: none; stroke: var(--wall-stamp); stroke-width: 2.4; }
+.wall-art__stamp path { fill: none; stroke: var(--wall-stamp); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* 이름표와 되돌리기는 그림 아래쪽에 얹는다. 그림은 벽 끝까지 이어진다. */
 .manuscript-wall__foot {

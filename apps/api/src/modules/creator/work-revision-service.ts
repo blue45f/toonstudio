@@ -19,10 +19,10 @@ import {
 import { requireCreatorCommunitySchema } from "./community-schema";
 import { safeDate } from "./shared";
 import { studioCrdtWorkAdvisoryLockQuery } from "./studio-crdt.repository";
+import { creatorWorkSnapshotSelection } from "./creator-work-snapshot-selection";
 import { admitStudioRolePipelineFullDocument } from "./studio-role-pipeline-full-write";
 import {
   assertCreatorWorkLinked3dPassAssetsInTransaction,
-  creatorWorkSnapshotSelection,
   mutationResultForWork,
 } from "../../server/creator/works";
 

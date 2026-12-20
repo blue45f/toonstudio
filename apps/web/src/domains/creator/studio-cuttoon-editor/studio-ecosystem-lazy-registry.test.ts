@@ -24,14 +24,14 @@ describe("studio-ecosystem-lazy-registry", () => {
     clearEcosystemLazyLoaderOverrides();
   });
 
-  it("정적 import로 무거운 패널·엔진을 끌어오지 않고 80/80 동적 import() 경계만 사용한다", () => {
+  it("정적 import로 무거운 패널·엔진을 끌어오지 않고 81/81 동적 import() 경계만 사용한다", () => {
     const sourcePath = resolve(__dirname, "./studio-ecosystem-lazy-registry.ts");
     const source = readFileSync(sourcePath, "utf8");
     const staticImportSpecifiers = [...source.matchAll(/^\s*import\s+(?!type\b)[\s\S]*?from\s+["']([^"']+)["'];?/gmu)]
       .map((m) => m[1]);
 
-    // 오직 경량 `studio-intent-lazy-loader` 한 건만 정적 import 허용
-    expect(staticImportSpecifiers).toEqual(["../studio-intent-lazy-loader"]);
+    // 오직 경량 `intent-lazy-loader` 한 건만 정적 import 허용
+    expect(staticImportSpecifiers).toEqual(["../workspace/intent-lazy-loader"]);
 
     // 81/81 전체 엔트리가 동적 `() => import("...")`로 등록되어야 한다
     const dynamicImportCount = (source.match(/\(\)\s*=>\s*import\(["']/gu) ?? []).length;

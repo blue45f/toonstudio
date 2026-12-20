@@ -10,7 +10,7 @@ import {
 
 import type { StudioBg3dEnginePreference } from "./studio-bg3d-engine-selection";
 import type { StudioBg3dFrameRenderer } from "./studio-bg3d-canvas-renderer-admission";
-import type { StudioBg3dWebGpuProbeResult } from "./studio-bg3d-webgpu-capability";
+import { probeStudioBg3dWebGpuCapability, type StudioBg3dWebGpuProbeResult } from "./studio-bg3d-webgpu-capability";
 import type { UseStudioBg3dEngineRuntimeOptions } from "./useStudioBg3dEngineRuntime";
 
 const SUPPORTED_PROBE: StudioBg3dWebGpuProbeResult = Object.freeze({
@@ -77,6 +77,33 @@ describe("useStudioBg3dEngineRuntime", () => {
       reason: "user-webgpu-override",
     });
     await waitFor(() => expect(result.current.glFactory).toBeTypeOf("function"));
+  });
+
+  it("keeps editing recoverable when mobile exposes WebGPU but returns no adapter", async () => {
+    const requestAdapter = vi.fn(async () => null);
+    vi.stubGlobal("navigator", { userAgent: "iPhone Safari", gpu: { requestAdapter } });
+    const createWebGpuRenderer = vi.fn();
+    const savePreference = vi.fn(defaultSavePreference);
+    const probeWebgl2 = () => ({ supported: true, reason: "available" } as const);
+    const { result } = renderHook(() => useStudioBg3dEngineRuntime(options({
+      deviceProfile: "mobile",
+      probe: probeStudioBg3dWebGpuCapability,
+      probeWebgl2,
+      createWebGpuRenderer,
+      savePreference,
+    })));
+
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+    expect(requestAdapter).toHaveBeenCalledOnce();
+    expect(result.current.probe.reason).toBe("adapter-unavailable");
+    expect(result.current.plan).toMatchObject({ backend: "webgpu", status: "unavailable" });
+    expect(result.current.glFactory).toBeNull();
+    expect(createWebGpuRenderer).not.toHaveBeenCalled();
+    expect(savePreference).not.toHaveBeenCalled();
+
+    act(() => result.current.setPreference("webgl2"));
+    expect(result.current.plan).toMatchObject({ backend: "webgl2", status: "available" });
+    expect(savePreference).toHaveBeenCalledExactlyOnceWith("webgl2");
   });
 
   it("normalizes a legacy persisted auto preference to explicit WebGPU", async () => {

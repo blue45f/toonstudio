@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { createMemoryEdgeCache } from "../edge-cache-coalescer.mjs";
+
 import {
   CLOUDFLARE_R2_MEDIA_CACHE_CONTROL,
   CLOUDFLARE_R2_MEDIA_IGNORE_PATTERNS,
@@ -180,5 +182,91 @@ describe("R2 media offload delivery", () => {
     expect(await response.text()).toBe("static-bytes");
     expect(harness.get).not.toHaveBeenCalled();
     expect(harness.assetFetch).toHaveBeenCalledOnce();
+  });
+});
+
+function modelCacheHarness() {
+  let body = "old-model-bytes";
+  const get = vi.fn(async (_key: string, _options?: { readonly range?: Headers }) => r2Object(body));
+  const cache = createMemoryEdgeCache();
+  const match = vi.spyOn(cache, "match");
+  const put = vi.spyOn(cache, "put");
+  const gateway = createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>(), cache });
+  const env: CloudflareStaticEnv = {
+    ASSETS: { fetch: vi.fn(async () => new Response("static-bytes")) },
+    LARGE_ASSETS: { get, head: vi.fn(async () => null) },
+    CORE_API_ORIGIN: "https://core.example.test",
+  };
+  return {
+    get, match, put,
+    setBody: (value: string) => { body = value; },
+    request: (path: string, releaseSha?: string) => gateway(
+      new Request(`https://www.toonstudio.cloud${path}`), { ...env, RELEASE_SHA: releaseSha },
+    ),
+  };
+}
+
+describe("R2 모델 캐시의 배포 신원", () => {
+  it.each(["/assets/3d/environments/room.glb", "/vrm/hero.vrm"])(
+    "%s는 새 배포의 바이트를 읽고 다음 요청부터 같은 배포의 캐시를 쓴다",
+    async path => {
+      const harness = modelCacheHarness();
+      await harness.put(new Request(`https://www.toonstudio.cloud/__r2-edge-cache/${path.slice(1)}`),
+        new Response("unversioned-stale-bytes"));
+      const old = await harness.request(path, "a".repeat(40));
+      expect(await old.text()).toBe("old-model-bytes");
+      harness.setBody("new-model-bytes");
+      const fresh = await harness.request(path, "b".repeat(40));
+      expect(await fresh.text()).toBe("new-model-bytes");
+      expect(fresh.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
+      const hit = await harness.request(path, "b".repeat(40));
+      expect(await hit.text()).toBe("new-model-bytes");
+      expect(hit.headers.get("x-toonstudio-large-asset-source")).toBe("edge-cache");
+      expect(hit.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+      expect(harness.get).toHaveBeenCalledTimes(2);
+      expect(harness.get).toHaveBeenNthCalledWith(1, path.slice(1), undefined);
+      expect(harness.get).toHaveBeenNthCalledWith(2, path.slice(1), undefined);
+    },
+  );
+
+  it("요청 쿼리가 달라도 서버 배포가 같으면 캐시를 추가로 나누지 않는다", async () => {
+    const harness = modelCacheHarness();
+    const path = "/assets/3d/environments/room.glb";
+    const first = await harness.request(`${path}?sha256=${"1".repeat(64)}&v=first`, "a".repeat(40));
+    expect(await first.text()).toBe("old-model-bytes");
+    harness.setBody("uncached-body");
+    const hit = await harness.request(`${path}?sha256=${"2".repeat(64)}&sha256=invalid&v=second`, "a".repeat(40));
+    expect(await hit.text()).toBe("old-model-bytes");
+    expect(hit.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(harness.get).toHaveBeenCalledOnce();
+  });
+
+  it.each([undefined, "", "a".repeat(39), "a".repeat(41), "A".repeat(40), "g".repeat(40), ` ${"a".repeat(40)}`])(
+    "서버 배포 SHA가 없거나 잘못되면 모델 캐시를 읽거나 쓰지 않는다: %j",
+    async releaseSha => {
+      const harness = modelCacheHarness();
+      const first = await harness.request("/assets/3d/environments/room.glb", releaseSha);
+      expect(await first.text()).toBe("old-model-bytes");
+      harness.setBody("fresh-without-cache");
+      const second = await harness.request("/assets/3d/environments/room.glb", releaseSha);
+      expect(await second.text()).toBe("fresh-without-cache");
+      expect(second.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
+      expect(harness.get).toHaveBeenCalledTimes(2);
+      expect(harness.match).not.toHaveBeenCalled();
+      expect(harness.put).not.toHaveBeenCalled();
+    },
+  );
+
+  it("모델 외의 불변 자산은 기존 캐시를 유지한다", async () => {
+    const harness = modelCacheHarness();
+    const path = "/assets/opencascade.wasm-build123.wasm";
+    const first = await harness.request(path);
+    expect(await first.text()).toBe("old-model-bytes");
+    harness.setBody("uncached-body");
+    const hit = await harness.request(`${path}?sha256=${"1".repeat(64)}`, "b".repeat(40));
+    expect(await hit.text()).toBe("old-model-bytes");
+    expect(hit.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(harness.get).toHaveBeenCalledOnce();
+    expect(harness.get).toHaveBeenCalledWith(path.slice(1), undefined);
   });
 });

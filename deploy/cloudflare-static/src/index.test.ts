@@ -2619,7 +2619,7 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
     }));
     const r2Get = vi.fn(async () => r2Object("glb-cached-bytes"));
     const gateway = createCloudflareStaticGateway({ fetch: upstream, cache });
-    const env = environment({ LARGE_ASSETS: { get: r2Get, head: vi.fn(async () => null) } });
+    const env = environment({ RELEASE_SHA: "a".repeat(40), LARGE_ASSETS: { get: r2Get, head: vi.fn(async () => null) } });
 
     const og1 = await gateway(
       new Request("https://www.toonstudio.cloud/title/popular-series", {

@@ -451,6 +451,7 @@ jobs:
               studio-brushes|pnpm run verify:studio-brushes
               studio-brush-media|pnpm run verify:studio-brush-media
               studio-brush-latency|pnpm run verify:studio-brush-latency
+              studio-cumulative-drawing-kernel|pnpm exec vitest run apps/web/src/domains/creator/live/studio-cumulative-drawing-stress.bench.test.ts --maxWorkers=1
               studio-long-stroke|TOONSPECTRUM_LONG_STROKE_SPAWN_PREVIEW=1 pnpm run verify:studio-long-stroke
               brush-planner-quality|pnpm run verify:studio-brush-planner-quality
               brush-engine-selection|pnpm run verify:studio-brush-engine-selection
@@ -549,7 +550,7 @@ jobs:
             available_bytes=$((10#$available_bytes))
             for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
               if test -e "$target"; then
-                du -s -B1 -- "$target"
+                printf 'SDK 경로 있음: %s\n' "$target"
               else
                 printf 'SDK 경로 없음: %s\n' "$target"
               fi

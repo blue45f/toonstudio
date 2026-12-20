@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WorkspaceNavigation } from "./WorkspaceNavigation";
@@ -151,6 +151,23 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(within(nav).getByRole("link", { name: selected }).getAttribute("aria-current")).toBe("page");
     expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
     expect(nav.style.getPropertyValue("--tab-count")).toBe("5");
+  });
+
+  it.each([["홈", "/"], ["만들기", "/create"]])("폰에서 %s를 누르면 미리 표시한 탭으로 실제 이동한다", (label, href) => {
+    stubPhoneViewport();
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    function CurrentPath() {
+      return <output data-testid="workspace-route">{useLocation().pathname}</output>;
+    }
+    render(<MemoryRouter initialEntries={["/home"]}><WorkspaceNavigation /><CurrentPath /></MemoryRouter>);
+    const tab = within(screen.getByRole("navigation", { name: "주 메뉴" })).getByRole("link", { name: label });
+    fireEvent.pointerDown(tab);
+    expect(tab.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByTestId("workspace-route").textContent).toBe("/home");
+    fireEvent.click(tab);
+    expect(screen.getByTestId("workspace-route").textContent).toBe(href);
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it("폰에서 지금 탭을 다시 누르면 이동하지 않고 맨 위로 부드럽게 올라간다", () => {

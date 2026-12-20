@@ -106,7 +106,7 @@ const CLIENT_SNIPPETS: readonly ClientSnippet[] = [
     labelKo: "터미널 CLI",
     fileHintKo: "원샷 드로잉 · 파이프라인 제어",
     code: [
-      "# 1. 사용 가능한 MCP/CLI 전체 48종 툴 목록·환경 진단",
+      "# 1. 사용 가능한 MCP/CLI 전체 49종 툴 목록·환경 진단",
       "pnpm run studio:cli -- list",
       "node tools/toonstudio-mcp/cli.mjs doctor",
       "node tools/toonstudio-mcp/cli.mjs verify-plugin tools/toonstudio-mcp/plugin.json",
@@ -126,10 +126,11 @@ const CLIENT_SNIPPETS: readonly ClientSnippet[] = [
 const TOOL_GROUPS: readonly McpToolReferenceGroup[] = [
   {
     domainKo: "01 기획 · 스토리 · 무과금 AI",
-    count: 9,
+    count: 10,
     tools: [
+      { name: "studio.skills.route", summaryKo: "작업 요청과 열린 파일 경로로 전문 스킬 1~5개를 고르는 읽기 전용 라우팅" },
       { name: "studio.creative.plan", summaryKo: "웹 제작 도구 조회와 입력·옵션 점검, 브라우저 진입 경로 안내" },
-      { name: "studio.story.list_presets", summaryKo: "웹 집필 화면과 동일한 65개 도구·입력 항목·17개 출력 언어 조회" },
+      { name: "studio.story.list_presets", summaryKo: "웹 집필 화면과 동일한 75개 도구·입력 항목·17개 출력 언어 조회" },
       { name: "studio.story.prepare_prompt", summaryKo: "집필 도구 입력 검증 및 비밀값을 가린 프롬프트 준비" },
       { name: "studio.comic.list_styles", summaryKo: "만화 제작 자체 작화 지침 23종과 17개 대사 언어 조회" },
       { name: "toonstudio_hyper_automate_episode", summaryKo: "한 줄 아이디어와 공정별 0~99% 자동화 비중으로 회차 제작 계획 산출" },
@@ -456,7 +457,7 @@ export function StudioMcpCliGuidePage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="mcp-tool-reference-title" className="text-base font-medium leading-[1.35] tracking-[-0.015em] text-fg sm:text-lg">
-              {bt("제공 MCP 툴 전체 레퍼런스 (48종)", "Complete MCP tool reference (48 tools)")}
+              {bt("제공 MCP 툴 전체 레퍼런스 (49종)", "Complete MCP tool reference (49 tools)")}
             </h2>
             <span className="text-xs tabular-nums text-fg-3">JSON-RPC 2.0 · stdio · CLI 호환 · AI 14모드 · Resources 4 · Prompts 4</span>
           </div>
@@ -507,7 +508,7 @@ export function StudioMcpCliGuidePage() {
               }}
               className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 font-semibold text-fg"
             >
-              {bt("전체 48종 다시 보기", "Show all 48 tools")}
+              {bt("전체 49종 다시 보기", "Show all 49 tools")}
             </button>
           </div>
         )}

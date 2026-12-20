@@ -10,7 +10,25 @@ import {
   type OneEuroCentripetalConfig,
 } from "./extreme-brush-spsc-wasm64";
 
-export * from "./extreme-brush-spsc-wasm64";
+export {
+  BRUSH_XYTP_STRIDE,
+  STYLUS_SPSC_CACHE_LINE_BYTES,
+  STYLUS_SPSC_DATA_BYTE_OFFSET,
+  STYLUS_SPSC_READ_BYTE_OFFSET,
+  STYLUS_SPSC_WRITE_BYTE_OFFSET,
+  StudioSpscStylusRing,
+  createOneEuroCentripetalConfig,
+  createStudioBrushWorkflowWasm64FromBytes,
+  createStudioBrushWorkflowWasm64FromExports,
+  getStudioBrushWorkflowWasm64,
+  registerStudioBrushWorkflowWasm64,
+} from "./extreme-brush-spsc-wasm64";
+export type {
+  DecodedHlcStrokeChunkMeta,
+  OneEuroCentripetalConfig,
+  StudioBrushWorkflowWasm64Bridge,
+  StudioBrushWorkflowWasm64Stats,
+} from "./extreme-brush-spsc-wasm64";
 
 const TAU = Math.PI * 2;
 const DERIVATIVE_CUTOFF_HZ = 1.0;

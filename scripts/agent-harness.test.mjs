@@ -9,10 +9,35 @@ import {
   ROOT,
   classifyChangedFiles,
   inspectHarness,
+  inspectVerifyBase,
   parseCli,
   resolveQualityGateCommands,
   resolveTypecheckCommands,
 } from "./agent-harness.mjs";
+
+test("검증 기준 누락이나 공통 이력 부재는 변경 검사 전에 안내한다", () => {
+  const options = { base: "origin/main", staged: false, prePush: false };
+  const calls = [];
+  assert.match(inspectVerifyBase(options, (args) => {
+    calls.push(args);
+    return { status: 1 };
+  }), /git fetch origin main/u);
+  assert.deepEqual(calls, [["rev-parse", "--verify", "--quiet", "--end-of-options", "origin/main^{commit}"]]);
+
+  const githubSha = "a".repeat(40);
+  for (const status of [0, 1]) {
+    const result = inspectVerifyBase(options, (args) => {
+      if (args[0] === "rev-parse") return { status: 0, stdout: githubSha + "\n" };
+      assert.deepEqual(args, ["merge-base", githubSha, "HEAD"]);
+      return { status };
+    });
+    if (status === 0) assert.equal(result, null);
+    else assert.match(result, /공통 커밋/u);
+  }
+  for (const mode of [{ staged: true }, { prePush: true }]) {
+    assert.equal(inspectVerifyBase({ ...options, ...mode }, () => assert.fail("별도 검증 모드는 기준을 조회하지 않아야 합니다")), null);
+  }
+});
 
 test("저장소 하네스 필수 파일과 연결이 완전하다", () => {
   assert.deepEqual(inspectHarness(ROOT), []);

@@ -113,16 +113,19 @@ const SECRET_PATTERNS = [
   /\bghp_[A-Za-z0-9]{20,}\b/gu,
   /\bgithub_pat_[A-Za-z0-9_]{20,}\b/gu,
   /\bAIza[A-Za-z0-9_-]{24,}\b/gu,
-  /\bBearer\s+[A-Za-z0-9._-]{16,}\b/gu,
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/gu,
+  /\bBearer[ \t]+[A-Za-z0-9._-]{16,}\b/gu,
+  /-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----/gu,
 ];
+
+const EMAIL_REDACTION_PATTERN =
+  /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}(?![A-Za-z0-9-])/gu;
 
 export function redactSensitiveText(raw) {
   let out = String(raw ?? "");
   for (const pattern of SECRET_PATTERNS) {
     out = out.replace(pattern, "[비밀값 마스킹됨]");
   }
-  return out.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/gu, "[이메일 비공개]");
+  return out.replace(EMAIL_REDACTION_PATTERN, "[이메일 비공개]");
 }
 
 export function containsSensitiveSecret(raw) {

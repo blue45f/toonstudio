@@ -31,7 +31,6 @@ import {
   type OrgTierId,
   type PipelineStageId,
 } from "./org-scale-3d-ecosystem-data";
-
 import { wrapSvgText } from "@/shared/lib/svg-text-wrap";
 import { cn } from "@/shared/lib/utils";
 

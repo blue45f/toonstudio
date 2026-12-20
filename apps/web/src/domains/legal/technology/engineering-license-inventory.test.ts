@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -27,6 +29,16 @@ describe("라이브러리 라이선스 현황 데이터", () => {
       expect(library.role.ko.length, library.name).toBeGreaterThan(0);
       expect(library.role.en.length, library.name).toBeGreaterThan(0);
     }
+  });
+
+  it("Rhino WASM 고지 버전은 실제 설치 선언을 따른다", () => {
+    const manifest = JSON.parse(
+      readFileSync(new URL("../../../../../../package.json", import.meta.url), "utf8"),
+    ) as { dependencies: Record<string, string> };
+    expect(ENGINEERING_LIBRARY_LICENSES.find(({ name }) => name === "rhino3dm")).toMatchObject({
+      version: manifest.dependencies.rhino3dm,
+      license: "MIT",
+    });
   });
 
   it("강한 카피레프트(GPL·AGPL) 직접 의존성은 없다", () => {

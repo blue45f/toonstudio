@@ -7,6 +7,8 @@
  * 3. 같은 공간 안의 복수 캐릭터(투샷 대화, 마주 보기 정렬, 신장 미터 스케일링)를 즉시 배치·정렬한다.
  */
 
+import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
+
 import {
   isStudioStageCastModel,
   findStudioStageActorCatalogEntry,
@@ -18,8 +20,9 @@ import {
   type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
 import { captureStudioStageReplacement, type StudioStageReplacement, type StudioStageSettingItem } from "./studio-bg3d-selected-model-replacement";
-import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import type { StudioBg3dPoseLayer, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { planStageDialogueLayout, planStageDialogueTurn, type StageDialogueSpacing } from "./studio-stage-dialogue-layout";
+import { captureStageRecast } from "./studio-stage-recast-target";
 import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { sha256HexPortable } from "../studio-sha256";
@@ -49,6 +52,8 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
       readonly output?: Pick<StudioBg3dSceneDocument["output"], "objectScope">;
     };
   } };
+  readonly sceneRecoveryError?: string | null;
+  readonly canRecastStageFamily?: (ids: readonly string[]) => boolean;
   readonly selectedIdsRef?: { readonly current: ReadonlySet<string> };
   readonly primitiveObjectsRef?: { readonly current: ReadonlyMap<string, Object3D> };
   readonly getCustomModels?: () => StudioStageSpawnerHostLike["customModels"];
@@ -83,7 +88,7 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
   ) => void;
   readonly updateCustomModelPose?: (
     id: string,
-    updater: (current: { readonly joints: readonly { readonly jointKey: string; readonly rotation?: readonly [number, number, number, number] }[] }) => {
+    updater: (current: Pick<StudioBg3dPoseLayer, "joints">) => {
       readonly joints: readonly { readonly jointKey: string; readonly rotation?: readonly [number, number, number, number] }[];
     },
   ) => void;
@@ -230,7 +235,8 @@ export async function fetchStageActorEntryAsFile(
     throw new Error(`3D 에셋 등록 정보를 확인해 주세요. ${entry.labelKo}`);
   }
   signal?.throwIfAborted();
-  const response = signal ? await fetchImpl(entry.assetUrl, { signal }) : await fetchImpl(entry.assetUrl);
+  const requestUrl = studioBg3dModelRequestUrl(entry.assetUrl, entry.sha256);
+  const response = signal ? await fetchImpl(requestUrl, { signal }) : await fetchImpl(requestUrl);
   signal?.throwIfAborted();
   if (!response.ok) {
     throw new Error(`3D 에셋을 불러오지 못했어요 (${response.status}): ${entry.labelKo}`);
@@ -293,6 +299,8 @@ export type StageSpawnSpec = {
   readonly initialCamera?: StudioStageInitialCamera;
   /** 새 묶음의 첫 항목에서만 교체 위치의 기준을 지정한다. */
   readonly replaceInstanceId?: string;
+  /** 배역 교체는 같은 장면 인스턴스 하나에만 적용한다. */
+  readonly replaceActorId?: string;
   /** 장소 교체 목록에서 직접 고른 경우에만 사용한다. 원고에는 기록하지 않는다. */
   readonly replaceSetting?: readonly StudioStageSettingItem[];
   readonly positionOffset?: readonly [number, number, number];
@@ -334,9 +342,11 @@ export async function importStageActors(
   ))) return false;
   if (actors.slice(1).some(item => item.replaceInstanceId !== undefined || item.replaceSetting !== undefined)
     || (first.replaceSetting !== undefined && first.replaceInstanceId === undefined)) return false;
-  const replacement = first.replaceInstanceId === undefined ? undefined
+  if (actors.some(item => item.replaceActorId !== undefined) && (actors.length !== 1 || placementIsCurrent)) return false;
+  const replacement = first.replaceActorId !== undefined ? captureStageRecast(host, first)
+    : first.replaceInstanceId === undefined ? undefined
     : captureStudioStageReplacement(host, first.replaceInstanceId, first.replaceSetting);
-  if (replacement === null || (replacement && (placementIsCurrent || !host.beginStageImport
+  if (replacement === null || (replacement && !replacement.cast && (placementIsCurrent || !host.beginStageImport
     || actors.some(actor => actor.entry.kind !== "stage-prop" || actor.poseId)))) return false;
   // 파일을 받기 전의 모달 세션을 고정한다. 같은 호스트가 다른 원고에 재사용될 수 있다.
   const session = host.beginStageImport?.();
@@ -345,7 +355,7 @@ export async function importStageActors(
     .catch(() => null);
   if (!files || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())) return false;
   const proposedCamera = replacement ? undefined : first.initialCamera;
-  const offset = replacement ? replacementOffset(host, replacement.instanceId, first)
+  const offset = replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
     : proposedCamera ? resolveStageSceneOffset(host, actors) : [0, 0, 0] as const;
   if (!offset) return false;
   const [dx, dy, dz] = offset;
@@ -396,6 +406,13 @@ export async function importStageActors(
   // React 렌더 시점의 정적 배열은 성공 직후에도 이전 값이다. 실시간 목록이 있을 때만 결과를 교차 확인한다.
   const after = liveModels(host);
   if (!after) return !replacement;
+  if (replacement?.cast) {
+    const index = before.findIndex(model => model.id === replacement.instanceId);
+    const actor = after[index];
+    return before.length === after.length && actor?.id === replacement.instanceId && !!actor.modelId
+      && actor.modelId !== replacement.modelId
+      && host.attachmentByStorageModelIdRef?.current.get(actor.modelId)?.hash === replacement.cast.targetHash;
+  }
   if (replacement) {
     const afterIds = new Set(after.map(item => item.id));
     if (replacement.targets.some(target => afterIds.has(target.instanceId))) return false;

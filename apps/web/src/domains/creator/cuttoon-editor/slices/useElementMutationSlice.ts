@@ -20,6 +20,7 @@ import { type MagicResizePreset, computeMagicResize } from "../../workspace/magi
 import { studioPatchValuesEqual } from "../../project/page-editor-runtime-contracts";
 import { EMPTY_STUDIO_GPU_STROKES } from "../../project/page-editor-types";
 import { type PageReviewState, patchPageReviewState } from "../../studio-page-review";
+import { studioBinaryStrokeSyncEnabled } from "../../live/studio-binary-stroke-sync-feature";
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../../render/studio-raster-publication-feature";
 import type { DrawEl, El } from "../../studio-element-model";
 import { collectStudioCommittedInkAuthorityEvidence } from "../../cuttoon-edit/studio-host-live-ink-helpers";
@@ -141,6 +142,7 @@ export function useElementMutationSlice({
   // 원격 동료의 확정 획·Undo Tombstone을 로컬 WebGPU·64KB CoW 타일 캐시에 증분 합류시킨다.
   useEffect(() => {
     if (
+      !studioBinaryStrokeSyncEnabled() ||
       !isRealtimeTeamSession ||
       !authorizedWorkAssetScopeId ||
       !studioAuthUserId ||
@@ -163,14 +165,19 @@ export function useElementMutationSlice({
           getWebGpuCanvasHandle: () => webGpuCanvasHandleRef.current,
         });
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setError(error instanceof Error ? error.message : "실시간 획 동기화를 시작하지 못했어요.");
+      });
     return () => {
       cancelled = true;
       void import("../../live/studio-tscr-bidirectional-stream")
         .then(({ closeSharedStudioTscrBidirectionalStream }) => {
           closeSharedStudioTscrBidirectionalStream(roomId);
         })
-        .catch(() => undefined);
+        .catch((error: unknown) => {
+          setError(error instanceof Error ? error.message : "실시간 획 동기화를 닫지 못했어요.");
+        });
     };
   }, [
     activePage.id,
@@ -178,6 +185,7 @@ export function useElementMutationSlice({
     drawingRef,
     gpuLiveInkPinnedRef,
     isRealtimeTeamSession,
+    setError,
     studioAuthUserId,
     studioCrdtOperationSyncReady,
     webGpuCanvasHandleRef,
@@ -249,7 +257,7 @@ export function useElementMutationSlice({
       // Wrapper also records the streamed-stroke provenance used by offline Undo/Redo.
       expandDeferredStrokeCommitHistory(batch);
       pendingStrokeAdmissionRef.current?.noteCommittedPredecessors(batch.pageId, batch.strokes, previousGeneration);
-      if (authorizedWorkAssetScopeId && studioAuthUserId && studioCrdtOperationSyncReady) {
+      if (studioBinaryStrokeSyncEnabled() && authorizedWorkAssetScopeId && studioAuthUserId && studioCrdtOperationSyncReady) {
         const syncRoomId = authorizedWorkAssetScopeId;
         const syncActorId = studioAuthUserId;
         const syncEpoch = collaborationAccessRef.current.accessGeneration;
@@ -263,7 +271,9 @@ export function useElementMutationSlice({
               fencingEpoch: syncEpoch,
             });
           })
-          .catch(() => undefined);
+          .catch((error: unknown) => {
+            setError(error instanceof Error ? error.message : "실시간 획 동기화에 실패했어요.");
+          });
       }
       // 즉시 커밋 경로와 동일한 래스터 승격 — 배치의 각 획을 개별 작업으로 큐잉한다.
       const rasterWorkId = authorizedWorkAssetScopeId;

@@ -78,6 +78,23 @@ describe("공개 화면과 Studio의 검증 런타임 경계", () => {
     expect(typeof groups.find((group) => group.priority === 50)?.name).toBe("function");
   });
 
+  it("React 런타임 분류가 우선 그룹과 Studio 분류에서 일치한다", () => {
+    const group = webCodeSplittingGroups().find((candidate) => candidate.name === "react-runtime");
+    expect(group?.test).toBeInstanceOf(RegExp);
+    if (!group?.test) throw new Error("React 런타임 규칙 누락");
+    for (const id of [
+      "\0vite/preload-helper.js",
+      ...["react", "react-dom", "scheduler", "react-router", "react-router-dom"]
+        .map((name) => `/repo/node_modules/.pnpm/${name}@1/node_modules/${name}/index.js`),
+    ]) {
+      expect(group.test.test(id), id).toBe(true);
+      expect(manualChunk(id), id).toBe("react-runtime");
+    }
+    const unrelated = "/repo/node_modules/react-is/index.js";
+    expect(group.test.test(unrelated)).toBe(false);
+    expect(manualChunk(unrelated)).toBeUndefined();
+  });
+
   it("실제 번들에서 공개 Zod 소비자가 Studio 코드를 끌어오지 않고 두 진입점이 실행된다", async () => {
     const fixtureDirectory = mkdtempSync(path.join(tmpdir(), "toonstudio-zod-runtime-"));
     const outputDirectory = path.join(fixtureDirectory, "dist");

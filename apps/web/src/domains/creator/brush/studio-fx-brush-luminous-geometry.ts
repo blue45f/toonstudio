@@ -13,6 +13,11 @@ import {
   clamp,
   finiteNumber,
 } from "./studio-fx-brush-sampling";
+import {
+  tryWasmLuminousBodyPolygon,
+  tryWasmLuminousExtrudeSections,
+  tryWasmLuminousRoundCap,
+} from "../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
 
 export type StudioFxLuminousBrushId = "neon" | "glow" | "soft-glow";
 
@@ -367,6 +372,15 @@ function sameWindingFxLuminousPolygon(
 function fxLuminousBodyPolygon(
   section: FxLuminousSection,
 ): readonly number[] {
+  const accelerated = tryWasmLuminousBodyPolygon(
+    section.from.x,
+    section.from.y,
+    section.fromRadius,
+    section.to.x,
+    section.to.y,
+    section.toRadius,
+  );
+  if (accelerated) return accelerated;
   const dx = section.to.x - section.from.x;
   const dy = section.to.y - section.from.y;
   const length = Math.hypot(dx, dy);
@@ -388,6 +402,8 @@ function fxLuminousRoundPolygon(
   center: FxLuminousPoint,
   radius: number,
 ): readonly number[] {
+  const accelerated = tryWasmLuminousRoundCap(center.x, center.y, radius);
+  if (accelerated) return accelerated;
   const points: number[] = [];
   for (let step = 0; step < FX_LUMINOUS_ROUND_STEPS; step += 1) {
     const angle = TAU * step / FX_LUMINOUS_ROUND_STEPS;
@@ -422,6 +438,21 @@ export function appendFxLuminousRunPolygons(
 ): void {
   const { polygons, sections } = state;
   polygons.length = state.bodyJoinCount;
+  const remaining = sections.length - fromSectionIndex;
+  const batchedSections = remaining > 0 ? new Float32Array(remaining * 6) : null;
+  if (batchedSections) {
+    for (let index = fromSectionIndex; index < sections.length; index += 1) {
+      const section = sections[index]!;
+      const offset = (index - fromSectionIndex) * 6;
+      batchedSections[offset] = section.from.x;
+      batchedSections[offset + 1] = section.from.y;
+      batchedSections[offset + 2] = section.fromRadius;
+      batchedSections[offset + 3] = section.to.x;
+      batchedSections[offset + 4] = section.to.y;
+      batchedSections[offset + 5] = section.toRadius;
+    }
+  }
+  const batchedBodies = batchedSections ? tryWasmLuminousExtrudeSections(batchedSections) : null;
   for (let index = fromSectionIndex; index < sections.length; index += 1) {
     const section = sections[index]!;
     const previous = index > 0 ? sections[index - 1]! : null;
@@ -430,7 +461,7 @@ export function appendFxLuminousRunPolygons(
       state.openRunStart = index;
     }
     polygons.push(Object.freeze({
-      points: fxLuminousBodyPolygon(section),
+      points: batchedBodies?.[index - fromSectionIndex] ?? fxLuminousBodyPolygon(section),
       role: "body" as const,
     }));
     if (previous && index > state.openRunStart) {

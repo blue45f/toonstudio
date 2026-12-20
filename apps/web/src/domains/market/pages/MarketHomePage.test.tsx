@@ -142,15 +142,22 @@ describe("MarketHomePage", () => {
       expect(tiles.getByRole("link", { name: new RegExp(label) })).toBeTruthy();
     }
     expect(tiles.getByRole("link", { name: /템플릿/ }).getAttribute("href")).toBe("/market/browse?kind=template");
-    const menu = within(screen.getByRole("navigation", { name: "마켓 주요 내비게이션" }));
-    // 판매 진입은 "판매자 센터" 하나만 노출한다 (S1-5). 등록·관리는 센터의 탭이라 "배포하기" 링크는 따로 두지 않는다.
-    for (const label of ["찾아보기", "내 소재", "찜한 소재", "판매자 센터", "조건 맞춤", "후보 비교"]) {
-      expect(menu.getByRole("link", { name: label })).toBeTruthy();
-    }
-    expect(menu.getByRole("link", { name: "판매자 센터" }).getAttribute("href")).toBe("/market/seller");
+    const navigation = within(screen.getByRole("navigation", { name: "마켓" }));
+    fireEvent.click(navigation.getByRole("button", { name: "마켓 홈, 마켓" }));
+    const menu = within(screen.getByRole("dialog", { name: "마켓 홈, 마켓" }));
+    for (const [name, href] of [
+      ["찾아보기", "/market/browse"], ["내 소재", "/market/library"], ["찜", "/market/wishlist"],
+      ["판매", "/market/seller"], ["맞춤", "/market/fit"], ["비교", "/market/compare"],
+    ]) expect(menu.getByRole("link", { name }).getAttribute("href")).toBe(href);
     expect(menu.queryByRole("link", { name: "배포하기" })).toBeNull();
-    expect(menu.getByRole("link", { name: "장면 레퍼런스" }).getAttribute("href")).toBe("/research/assets");
-    expect(menu.getByRole("link", { name: "제작 강좌 ↗" }).getAttribute("href")).toBe("/learn");
+  });
+
+  it("이용 안내에서 실제 다음 작업과 자료 검색으로 연결한다", () => {
+    useResources.mockReturnValue(marketPage());
+    render(<MemoryRouter initialEntries={["/market?section=guide"]}><MarketHomePage /></MemoryRouter>);
+    const next = within(screen.getByRole("navigation", { name: "리소스 선택 다음 작업" }));
+    expect(next.getByRole("link", { name: "선과 색의 완성도를 높이는 실습" }).getAttribute("href")).toBe("/learn/paths/visual-finish");
+    expect(next.getByRole("link", { name: "복식·소품·배경 레퍼런스 찾기" }).getAttribute("href")).toBe("/research/assets");
   });
 
   it("announces recent-resource skeleton loading", () => {

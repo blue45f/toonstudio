@@ -4,6 +4,8 @@
  * LRU 캐싱하고, 16파장(400~700nm) 5안료 Kubelka-Munk 광학 혼색을 제공한다.
  */
 
+import { tryWasmKm16PigmentMixBatch } from "../../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
+
 export const TIP_ATLAS_BASE_SIZE = 128 as const;
 export const TIP_ATLAS_MIP_SIZES = [128, 64, 32, 16] as const;
 export type TipMipSize = (typeof TIP_ATLAS_MIP_SIZES)[number];
@@ -631,6 +633,31 @@ export function mixPigmentsKubelkaMunkFast(
   out[0] = clampByte(linearToSrgb((scratchLin[0] ?? 0) + w1 * resR1 + t * resR2) * 255);
   out[1] = clampByte(linearToSrgb((scratchLin[1] ?? 0) + w1 * resG1 + t * resG2) * 255);
   out[2] = clampByte(linearToSrgb((scratchLin[2] ?? 0) + w1 * resB1 + t * resB2) * 255);
+}
+
+/** 여러 혼색을 한 번에 계산한다. WASM 배치가 준비되지 않으면 기존 TypeScript 경로로 되돌린다. */
+export function mixPigmentsKubelkaMunkFastBatch(inputs7: Float64Array, outputs3: Float64Array): void {
+  if (inputs7.length === 0 || inputs7.length % 7 !== 0) return;
+  const sampleCount = inputs7.length / 7;
+  if (outputs3.length < sampleCount * 3) return;
+  const accelerated = tryWasmKm16PigmentMixBatch(inputs7);
+  if (accelerated && accelerated.length === sampleCount * 3) {
+    outputs3.set(accelerated);
+    return;
+  }
+  const scratch: [number, number, number] = [0, 0, 0];
+  for (let i = 0; i < sampleCount; i += 1) {
+    const base = i * 7;
+    mixPigmentsKubelkaMunkFast(
+      inputs7[base] ?? 0, inputs7[base + 1] ?? 0, inputs7[base + 2] ?? 0,
+      inputs7[base + 3] ?? 0, inputs7[base + 4] ?? 0, inputs7[base + 5] ?? 0,
+      inputs7[base + 6] ?? 0, scratch,
+    );
+    const out = i * 3;
+    outputs3[out] = scratch[0];
+    outputs3[out + 1] = scratch[1];
+    outputs3[out + 2] = scratch[2];
+  }
 }
 
 export function mixPigmentsKubelkaMunk(colorA: RgbColor, colorB: RgbColor, ratio: number): RgbColor {

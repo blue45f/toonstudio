@@ -12,6 +12,7 @@ interface Props {
   readonly caption: string;
   readonly thumbnail?: string;
   readonly layers?: readonly string[];
+  readonly compact?: boolean;
   readonly disabled: boolean;
   readonly onAdd: () => void;
   readonly onPreview?: () => void;
@@ -19,7 +20,7 @@ interface Props {
 }
 
 /** 미리보기를 불러오지 못해도 이름과 추가 동작은 남긴다. */
-export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, disabled, onAdd, replaceTarget, onPreview, previewing }: Props) {
+export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, compact, disabled, onAdd, replaceTarget, onPreview, previewing }: Props) {
   const bt = useBilingual("StudioStageAddCard");
   return (
     <button type="button" disabled={disabled} data-testid={testId}
@@ -29,21 +30,22 @@ export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, 
         ? bt(`${replaceTarget} 교체 · ${label} · ${caption}`, `Replace ${replaceTarget} with ${label} · ${caption}`)
         : bt(`${label} 추가 · ${caption}`, `Add ${label} · ${caption}`)}
       className={cn(
-        "group relative flex min-h-11 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card text-left",
+        "group relative flex min-h-11 overflow-hidden rounded-xl border border-line bg-card text-left",
+        compact ? "min-w-11 touch-manipulation items-center gap-1.5 p-1" : "min-w-0 flex-col",
         previewing && "ring-2 ring-inset ring-accent",
         "transition-colors hover:border-accent hover:bg-accent-soft/30 focus-visible:border-accent disabled:opacity-50",
         "[overflow-wrap:anywhere] [word-break:keep-all]", STUDIO_FOCUS_RING,
       )}
       onClick={onAdd}>
-      {thumbnail && <StudioStageIllustration source={thumbnail} layers={layers} />}
-      <span className="flex w-full flex-1 items-center justify-between gap-1 px-2.5 py-2">
+      {thumbnail && <StudioStageIllustration source={thumbnail} layers={layers} compact={compact} />}
+      <span className={cn("flex flex-1 items-center justify-between gap-1", compact ? "min-w-0" : "w-full px-2.5 py-2")}>
         <span className="grid min-w-0 gap-0.5">
-          <strong className="text-sm font-semibold leading-snug text-fg">{label}</strong>
-          <span className="text-xs leading-normal text-fg-2">{caption}</span>
+          <strong className={cn("font-semibold text-fg", compact ? "text-xs" : "text-sm leading-snug")}>{label}</strong>
+          <span className={cn("text-xs text-fg-2", !compact && "leading-normal")}>{caption}</span>
         </span>
-        <span className="shrink-0 rounded-full bg-accent-soft p-1 text-accent group-hover:bg-accent group-hover:text-on-accent">
+        {!compact && <span className="shrink-0 rounded-full bg-accent-soft p-1 text-accent group-hover:bg-accent group-hover:text-on-accent">
           {replaceTarget ? <Replace size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
-        </span>
+        </span>}
       </span>
     </button>
   );

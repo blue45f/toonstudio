@@ -5,7 +5,7 @@ const MOBILE_WORKSPACE_LINKS = [
   { name: /^(홈|Home)$/u, href: "/", destination: '[data-reference-dashboard="true"]' },
   { name: /^(만들기|Create)$/u, href: "/create", destination: ".create-start-page h1" },
   { name: /^(내 작업|My work)$/u, href: "/studio", destination: "main h1" },
-  { name: /^(연재 관리|Series)$/u, href: "/production", destination: ".series-week" },
+  { name: /^(연재 관리|Series)$/u, href: "/production", destination: ".manuscript-wall" },
 ];
 const MORE_NAME = /^(더보기|More)$/u;
 const MOBILE_ROUTE_WAIT = { timeout: 15_000 };
@@ -58,6 +58,12 @@ async function assertMobileWorkspaceNavigation(page, home, navigation) {
     await expect(page).toHaveURL(new URL(href, homeUrl).href);
     // 주소가 먼저 바뀌어도 목적지 렌더링과 메뉴 닫힘까지 기다린 후 돌아간다.
     await expect(page.locator(destination)).toBeVisible(MOBILE_ROUTE_WAIT);
+    if (href === "/production") {
+      // The old hero preview was replaced by the actual interactive manuscript wall.
+      const wall = page.locator(destination);
+      await expect(wall).toHaveAccessibleName(/^(이번 주 원고 벽|This week's manuscript wall)$/u);
+      await expect(wall.getByRole("link").first()).toBeVisible(MOBILE_ROUTE_WAIT);
+    }
     await expect(home).toBeHidden();
     await expect(menuPanel).toBeHidden();
     await page.waitForLoadState("load");
@@ -94,10 +100,15 @@ export async function assertStudioWorkspaceHome(page) {
   if (mobile) {
     await assertMobileWorkspaceNavigation(page, home, mainNavigation);
   } else {
-    await expect(navigation).toHaveCount(6);
+    await expect(navigation).toHaveCount(5);
     assert.deepEqual(await navigation.evaluateAll((links) => links.map((link) => new URL(link.href).pathname)),
-      ["/home", "/studio", "/production", "/discover", "/community", "/sitemap"]);
+      ["/home", "/studio", "/production", "/discover", "/community"]);
     await expect(mainNavigation.locator("button")).toHaveCount(0);
+    const supportNavigation = home.locator(".workspace-support-nav");
+    const allTools = supportNavigation.getByRole("button", { name: /^(전체|All)$/u });
+    await expect(allTools).toBeVisible();
+    await expect(allTools).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(supportNavigation.getByRole("link")).toHaveAttribute("href", "/settings");
   }
   await expect(home.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator(".vs2-bottom, .public-site-journey, video")).toHaveCount(0);

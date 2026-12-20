@@ -2,6 +2,10 @@ import { errors, type Locator, type Page } from "playwright";
 
 import { studioStandardSevenMenuGroupFor } from "../../apps/web/src/domains/creator/studio-shell/studio-standard-seven-menu-projection";
 
+import { waitForStudioShellHydration } from "./studio-shell-hydration.mjs";
+
+export { waitForStudioShellHydration };
+
 /** 숨은 이전 셸과 현재 셸이 함께 마운트되어도 실제 조작 대상은 하나여야 한다. */
 export async function visibleStudioControl(locator: Locator, description: string, timeoutMs?: number): Promise<Locator> {
   const visible = locator.filter({ visible: true });
@@ -20,17 +24,6 @@ export async function enterStudioCharacterAdvancedEditing(page: Page, timeout = 
   }
   await advanced.click({ timeout });
   return visibleStudioControl(page.locator('[data-studio-vrm-dialog="true"]'), "고급 캐릭터 편집기", timeout);
-}
-
-/** 실제로 마운트된 셸의 사용자 조작 진입점을 기다린다. 로딩 표지만으로 준비를 선언하지 않는다. */
-export async function waitForStudioShellHydration(page: Page, timeoutMs = 60_000): Promise<void> {
-  const editor = '[data-studio-editor="true"]:visible';
-  const hydrated = page.locator([
-    `${editor}[data-studio-drawing-clarity="true"] [data-studio-clarity-more-trigger="true"]:visible`,
-    `${editor}:not([data-studio-drawing-clarity="true"]) [data-studio-command-bar-settings-trigger="true"]`,
-  ].join(", "));
-  await hydrated.waitFor({ state: "attached", timeout: timeoutMs });
-  if (await hydrated.count() !== 1) throw new Error("Studio 셸 준비 진입점은 정확히 하나여야 합니다.");
 }
 
 export interface StudioWorkspaceDormancy {
@@ -83,6 +76,17 @@ const CLARITY_ACTION_CATEGORIES: Readonly<Record<string, string>> = {
   export: "output", team: "output",
   windows: "workspace", view: "workspace", help: "workspace", device: "workspace", status: "workspace",
 };
+
+/** 간단한 화면의 상단 메뉴에서 실제 빠른 작업을 실행한다. 다른 셸은 기존 진입점을 쓴다. */
+export async function runStudioClarityDrawerQuickAction(page: Page, action: "search" | "all-tools"): Promise<boolean> {
+  const trigger = page.locator('[data-studio-clarity-menu-trigger="true"][data-studio-menu-drawer="true"]');
+  if (await trigger.filter({ visible: true }).count() === 0) return false;
+  const menu = await visibleStudioControl(trigger, "Studio 간단한 메뉴", 10_000);
+  if (await menu.getAttribute("aria-expanded") !== "true") await menu.click({ timeout: 10_000 });
+  const command = page.locator(`[data-studio-clarity-menu-popover="true"] button[data-studio-menu-quick="${action}"]`);
+  await (await visibleStudioControl(command, `Studio 빠른 작업 ${action}`, 10_000)).click({ timeout: 10_000 });
+  return true;
+}
 
 /** 현재 그리기 셸에 표시된 헤더 버튼이나 더보기 메뉴로 명령을 실행한다. */
 export async function runStudioClarityAction(page: Page, actionId: string, timeoutMs?: number): Promise<void> {
