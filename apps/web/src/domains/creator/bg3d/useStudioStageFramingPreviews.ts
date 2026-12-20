@@ -1,15 +1,25 @@
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import type { Camera } from "three";
+import { waitForStudioBg3dCapturePhase } from "./studio-bg3d-capture-adapter";
+import { waitForStudioBg3dPaintFrame } from "./studio-bg3d-editor-derivations";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
-import { STUDIO_BG3D_SHOT_THUMBNAIL_SIZE, StudioBg3dShotThumbnailCache } from "./studio-bg3d-shot-thumbnail-cache";
+import { STUDIO_BG3D_SHOT_THUMBNAIL_MAX_COUNT, STUDIO_BG3D_SHOT_THUMBNAIL_SIZE, StudioBg3dShotThumbnailCache } from "./studio-bg3d-shot-thumbnail-cache";
+import type { StageFramingPhotoRequest } from "./studio-stage-framing-photos";
 import type { StudioBg3dShotThumbnailsInput } from "./useStudioBg3dShotThumbnails";
 
 export type StudioStageFrameCopy = (source: HTMLCanvasElement, renderedCamera: Camera) => "retry" | void;
 
+type PhotoPorts = Pick<StudioBg3dShotThumbnailsInput, "readCanonical" | "acquireGpuLease" | "acquireCharacterAuthority"
+  | "verifyCharacterAuthority" | "setCapturing" | "deviceSignals" | "recoveryCeiling"> & {
+  readonly ready: () => boolean;
+  readonly readTrack: () => { width: number; height: number } | null;
+};
 type Input = Pick<StudioBg3dShotThumbnailsInput, "open" | "sessionKey" | "sessionRef" | "isSessionCurrent" | "busy"
-  | "immersive" | "quadView" | "sceneRef" | "document" | "revision" | "viewportRef" | "captureRef" | "captureInFlightRef" | "pendingCameraRef">;
+  | "immersive" | "quadView" | "sceneRef" | "document" | "revision" | "viewportRef" | "captureRef" | "captureInFlightRef" | "pendingCameraRef">
+  & { readonly photos?: PhotoPorts };
 
 interface PendingFrame {
   readonly copy: StudioStageFrameCopy;
@@ -40,8 +50,11 @@ function supportsFrameCopy(backend: string) {
   return backend === "three-webgl" || backend === "three-webgpu";
 }
 
-/** 주 뷰가 그린 버퍼 한 장만 복사한다. 정밀 편집의 수동 재촬영과 캐시 소유권을 공유하지 않는다. */
+/** 일반 저장은 그린 화면을 복사하고, 사용자가 요청한 누락분만 별도의 카메라로 촬영한다. */
 export function useStudioStageFramingPreviews(input: Input) {
+  const latest = useRef(input);
+  latest.current = input;
+  const owner = useRef<{ controller: AbortController; current: () => boolean } | null>(null);
   const [cache] = useState(() => new StudioBg3dShotThumbnailCache());
   const images = useSyncExternalStore(cache.subscribe, cache.getSnapshot, cache.getSnapshot);
   const [pending, setPending] = useState<PendingFrame | null>(null);
@@ -54,7 +67,10 @@ export function useStudioStageFramingPreviews(input: Input) {
   const ownsRequest = enabled && pending !== null && pending.session === session && pending.sessionKey === input.sessionKey
     && pending.revision === live.revision && pending.document === live.document && (synced || input.revision < live.revision);
   const ready = ownsRequest && synced;
-  useLayoutEffect(() => () => cache.clear(), [cache, input.open, input.sessionKey, session]);
+  useLayoutEffect(() => () => {
+    owner.current?.controller.abort();
+    cache.clear();
+  }, [cache, input.open, input.sessionKey, session]);
   useLayoutEffect(() => {
     // 여러 컷을 촬영하는 동안 임시로 적용하는 비율로 작업 중인 사진을 지우지 않는다.
     if (input.busy || !cache.getSnapshot().length) return;
@@ -79,10 +95,58 @@ export function useStudioStageFramingPreviews(input: Input) {
     };
   }, [pending, ownsRequest, session, input.sessionKey]);
 
+  const makePhotos = async (job: StageFramingPhotoRequest) => {
+    const start = latest.current, { photos } = start;
+    const currentSession = start.sessionRef.current;
+    const original = start.sceneRef.current, capture = start.captureRef.current, viewport = start.viewportRef.current;
+    const sameSession = () => latest.current.open && latest.current.sessionKey === start.sessionKey && currentSession !== null
+      && latest.current.sessionRef.current === currentSession && latest.current.isSessionCurrent(currentSession);
+    const current = () => sameSession() && !document.hidden && !latest.current.immersive && !latest.current.quadView
+      && latest.current.sceneRef.current === original && latest.current.captureRef.current === capture
+      && latest.current.viewportRef.current === viewport && !latest.current.pendingCameraRef.current && Boolean(latest.current.photos?.ready());
+    if (!photos || owner.current || start.busy || start.captureInFlightRef.current || job.controller.signal.aborted || !current()
+      || !viewport || !capture.createFramingAdapter || !capture.adapter || !supportsFrameCopy(capture.adapter.backend)
+      || original.revision !== start.revision || original.document !== start.document || !job.ids.length
+      || job.ids.length > STUDIO_BG3D_SHOT_THUMBNAIL_MAX_COUNT || new Set(job.ids).size !== job.ids.length) return 0;
+    const scene = photos.readCanonical();
+    if (!scene || scene.nodes.some(node => node.kind === "model" && node.animation?.playing)) return 0;
+    const aspect = scene.output.exportAspectRatio;
+    const selected = scene.shots?.filter(shot => job.ids.includes(shot.id)) ?? [];
+    if (selected.length !== job.ids.length || selected.some((shot, i) => job.ids[i] !== shot.id
+      || !shot.camera || !Object.keys(shot.camera).length || !job.isReady(shot))) return 0;
+    const shots = selected.map(shot => ({ shot, key: stageFramingPreviewKey(shot, aspect), aspectRatio: previewAspect(shot, aspect) }))
+      .filter(({ key }) => !cache.getSnapshot().some(image => image.shotId === key));
+    if (!shots.length) return 0;
+    const cast = photos.acquireCharacterAuthority();
+    if (!cast?.ok) return 0;
+    const lease = photos.acquireGpuLease();
+    if (!lease) return 0;
+    const run = { controller: job.controller, current: sameSession };
+    owner.current = run;
+    try {
+      pending?.cancel();
+      flushSync(() => { setPending(null); photos.setCapturing(true); });
+      const { captureStageFramingPhotos } = await waitForStudioBg3dCapturePhase(import("./studio-stage-framing-photos"),
+        { signal: job.controller.signal, timeoutMs: 15_000 });
+      if (!current()) return 0;
+      return await captureStageFramingPhotos({
+        request: job, shots, cache, scene, viewport, capture, readTrack: photos.readTrack,
+        deviceSignals: photos.deviceSignals, recoveryCeiling: photos.recoveryCeiling,
+        isCurrent: current, waitForPaintFrame: waitForStudioBg3dPaintFrame,
+        verifyCast: checkpoint => Boolean(latest.current.photos?.verifyCharacterAuthority(cast.lease, checkpoint)?.ok),
+      });
+    } finally {
+      try { lease.release(); } finally {
+        if (owner.current === run) owner.current = null;
+        if (sameSession()) flushSync(() => photos.setCapturing(false));
+      }
+    }
+  };
+
   const request = (id: string) => {
     const { document: scene, revision } = input.sceneRef.current;
     const shot = scene.shots?.find(item => item.id === id);
-    if (!enabled || document.hidden || !session || !input.isSessionCurrent(session) || input.captureInFlightRef.current || !shot?.camera) return;
+    if (owner.current || !enabled || document.hidden || !session || !input.isSessionCurrent(session) || input.captureInFlightRef.current || !shot?.camera) return;
     const backend = input.captureRef.current.adapter?.backend;
     if (backend && !supportsFrameCopy(backend)) return;
     // 비율 변경 후 구도를 다시 열 때도 전환 전의 카메라로 사진을 남기지 않는다.
@@ -155,5 +219,6 @@ export function useStudioStageFramingPreviews(input: Input) {
     setPending(frame);
   };
   return { request, images, copyFrame: ready ? pending?.copy : undefined,
+    makePhotos: input.photos ? makePhotos : undefined, isCaptureOwner: () => owner.current?.current() === true,
     remove: (key: string, url?: string) => cache.remove(key, url) };
 }

@@ -79,7 +79,11 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly captureCurrentFraming?: () => void;
   readonly saveDialogueSequence?: (sequence: StageDialogueSequence) => boolean;
   readonly savedShots?: readonly StudioBg3dShot[];
-  readonly framingPreviews?: Pick<StudioBg3dShotThumbnails, "images" | "remove"> & { readonly request: (shotId: string) => void };
+  readonly framingPreviews?: Pick<StudioBg3dShotThumbnails, "images" | "remove"> & {
+    readonly request: (shotId: string) => void;
+    readonly makePhotos?: (job: import("./studio-stage-framing-photos").StageFramingPhotoRequest) => Promise<number>;
+    readonly isCaptureOwner?: () => boolean;
+  };
   readonly shotThumbnails?: Pick<StudioBg3dShotThumbnails, "images" | "remove">;
   readonly setCameraFrameLocked?: (locked: boolean) => void;
   readonly sceneBaseDocument?: Pick<StudioBg3dSceneDocument, "background" | "lighting"> & StageCameraHost["sceneBaseDocument"];

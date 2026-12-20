@@ -101,6 +101,7 @@ export interface StudioBg3dEditorModalHost {
   readonly readinessState?: StudioBg3dReadinessSnapshot;
   readonly resourceRecovery?: StudioBg3dResourceRecoveryPorts;
   readonly outputPreview?: StudioBg3dOutputPreviewPorts;
+  readonly framingPreviews?: StudioBg3dSceneAssistantHost["framingPreviews"];
   readonly [key: string]: unknown;
 }
 
@@ -126,7 +127,8 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
     requestUserClose,
     updateCameraLens,
   } = h;
-  const previewCaptureOwner = h.outputPreview?.isCaptureOwner?.() === true;
+  const framingCaptureOwner = h.framingPreviews?.isCaptureOwner?.() === true;
+  const previewCaptureOwner = framingCaptureOwner || h.outputPreview?.isCaptureOwner?.() === true;
   const isCapturing = capturePresentationBusy || previewCaptureOwner;
   const [urlRequestedStage] = useState<string>(() => {
     if (readStorySceneCues()) return "shot";
@@ -160,6 +162,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
   });
   const [initialInspectorRequested, setInitialInspectorRequested] = useState(false);
   const openDetails = (tab: StudioBg3dDetailTab) => {
+    if (h.framingPreviews?.isCaptureOwner?.()) return;
     setActiveUnifiedStage(({ models: "pose", view: "shot", lt: "ink", templates: "build" } as const)[tab]);
     setInitialInspectorRequested(true);
     setExperienceMode("pro");
@@ -332,13 +335,13 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
   const storyCapture = storyBlocked ? null : async (signal: AbortSignal) => {
       const capture = h.captureRef as RefObject<{ readonly adapter?: StudioBg3dCaptureAdapter } | null> | undefined;
       const adapter = capture?.current?.adapter;
-      if (!adapter || h.outputPreview?.isCaptureOwner?.()) throw new Error("3D 화면이 아직 준비되지 않았어요.");
+      if (!adapter || h.outputPreview?.isCaptureOwner?.() || h.framingPreviews?.isCaptureOwner?.()) throw new Error("3D 화면이 아직 준비되지 않았어요.");
       const start = sceneRevision.current;
       const viewport = h.viewportApiRef as RefObject<{ readonly readView?: () => StudioBg3dCameraSettings } | null> | undefined;
       const camera = () => JSON.stringify(viewport?.current?.readView?.() ?? sceneDoc.camera);
       const before = camera();
       const image = await captureStoryRender(adapter, sceneDoc.background.color, signal);
-      if (start !== sceneRevision.current || capture?.current?.adapter !== adapter || h.outputPreview?.isCaptureOwner?.()
+      if (start !== sceneRevision.current || capture?.current?.adapter !== adapter || h.outputPreview?.isCaptureOwner?.() || h.framingPreviews?.isCaptureOwner?.()
         || before !== camera()) throw new Error("캡처 중 장면이 변경됐어요.");
       return image;
     };
@@ -453,7 +456,8 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                 to="/studio/3d/dcc/model"
                 data-testid="bg3d-open-hybrid-dcc-link"
                 aria-label={STUDIO_3D_ACTION_LABELS.precisionModeler}
-                onClick={requestUserClose}
+                inert={framingCaptureOwner || undefined}
+                onClick={event => { if (h.framingPreviews?.isCaptureOwner?.()) event.preventDefault(); else requestUserClose(); }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
               >
                 <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
@@ -465,6 +469,8 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                 href="/studio/3d/dcc/model"
                 data-testid="bg3d-open-hybrid-dcc-link"
                 aria-label={STUDIO_3D_ACTION_LABELS.precisionModeler}
+                inert={framingCaptureOwner || undefined}
+                onClick={event => { if (h.framingPreviews?.isCaptureOwner?.()) event.preventDefault(); }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
               >
                 <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
@@ -484,6 +490,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
               <button
                 type="button"
                 aria-pressed={experienceMode === "simple"}
+                disabled={framingCaptureOwner}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
                 onClick={() => {
                   setInitialInspectorRequested(false);
@@ -497,6 +504,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
               <button
                 type="button"
                 aria-pressed={experienceMode === "pro"}
+                disabled={framingCaptureOwner}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
                 onClick={() => setExperienceMode("pro")}
               >

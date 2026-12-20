@@ -364,6 +364,31 @@ describe("BG3D modal compositor boundary", () => {
       .toBe(true);
   });
 
+  it("구도 사진 촬영 중에는 중단만 허용하고 제출이 끝날 때까지 정밀 편집 전환을 막는다", () => {
+    const stop = vi.fn();
+    let owned = true;
+    const h = host({
+      framingPreviews: { images: [], remove: vi.fn(), request: vi.fn(), isCaptureOwner: () => owned },
+      captureTestChildren: <div data-bg3d-output-preview-interactive="true">
+        <button type="button" onClick={stop}>사진 만들기 중단</button>
+      </div>,
+    });
+    const view = renderModal(h);
+    const cancel = screen.getByRole("button", { name: "사진 만들기 중단" });
+    const precision = screen.getByRole("button", { name: /정밀 편집/ });
+    expect(cancel.closest("[inert]")).toBeNull();
+    expect(precision.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(precision);
+    fireEvent.click(screen.getByRole("button", { name: "모델 라이브러리" }));
+    expect(screen.getByRole("textbox", { name: "장면 검색" }).closest("[inert]")).not.toBeNull();
+    fireEvent.click(cancel);
+    expect(stop).toHaveBeenCalledOnce();
+    owned = false;
+    view.rerender(createElement(StudioBg3dEditorModal, { h: { ...h } }));
+    expect(precision.hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("textbox", { name: "장면 검색" }).closest("[inert]")).toBeNull();
+  });
+
   it("실제 Modal 조상은 임대한 출력 미리보기의 초점만 유지하고 장면·출력 변경은 잠근다", () => {
     let owns = false;
     const batch: StudioBg3dProductionBatchRuntime = {

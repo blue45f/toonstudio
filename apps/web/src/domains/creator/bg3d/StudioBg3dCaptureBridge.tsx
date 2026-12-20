@@ -15,6 +15,7 @@ import {
 
 import type { StudioBg3dCaptureAdapter } from "./studio-bg3d-capture-adapter";
 import type { CaptureState } from "./StudioBackground3DTypes";
+import type { Camera } from "three";
 
 interface RecoverableWebglRenderer {
   readonly domElement: HTMLCanvasElement;
@@ -50,8 +51,8 @@ export function CaptureBridge({
     // adapter is picked from the renderer that actually owns this canvas rather than assumed.
     const isWebGpuRenderer =
       (gl as unknown as { readonly isWebGPURenderer?: boolean }).isWebGPURenderer === true;
-    const loadAdapter = isWebGpuRenderer
-      ? import("./studio-bg3d-three-webgpu-entry").then((entry) =>
+    const loadFactory = isWebGpuRenderer
+      ? import("./studio-bg3d-three-webgpu-entry").then((entry) => (camera: Camera) =>
         entry.createStudioBg3dThreeWebGpuCaptureAdapter({
           camera,
           renderer: gl as unknown as Parameters<
@@ -59,19 +60,24 @@ export function CaptureBridge({
           >[0]["renderer"],
           scene,
         }))
-      : loadStudioBg3dThreeWebglCaptureRuntime().then((runtime) =>
+      : loadStudioBg3dThreeWebglCaptureRuntime().then((runtime) => (camera: Camera) =>
         runtime.createStudioBg3dThreeWebglCaptureAdapter({ camera, renderer: gl, scene }));
-    void loadAdapter.then((created) => {
-      if (disposed) { created.dispose?.(); return; }
-      adapter = created;
-      registerStudioBg3dCaptureEnvironmentAdapter(created, async (options) => {
-        const assertActive = () => { if (disposed) throw new Error("3D 캡처 환경 소유자가 해제됐어요."); };
+    void loadFactory.then((create) => {
+      if (disposed) return;
+      const assertActive = () => { if (disposed) throw new Error("3D 캡처 환경 소유자가 해제됐어요."); };
+      const createFramingAdapter = (view: Camera) => {
         assertActive();
-        const receipt = await acquireStudioBg3dCaptureEnvironmentReceipt(scene, gl, options);
-        assertActive();
-        return receipt;
-      });
-      updateCapture({ adapter, camera });
+        const created = create(view);
+        registerStudioBg3dCaptureEnvironmentAdapter(created, async (options) => {
+          assertActive();
+          const receipt = await acquireStudioBg3dCaptureEnvironmentReceipt(scene, gl, options);
+          assertActive();
+          return receipt;
+        });
+        return created;
+      };
+      adapter = createFramingAdapter(camera);
+      updateCapture({ adapter, camera, createFramingAdapter });
     }).catch(() => {
       if (!disposed) updateCapture({ adapter: null, camera: null });
     });
