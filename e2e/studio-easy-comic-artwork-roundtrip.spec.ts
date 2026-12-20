@@ -1,11 +1,17 @@
-import { expect, test, type Download, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+import { expect, type Download, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { z } from "zod";
+
 
 import { easyComicHandoffSchema, savedEasyComicProjectSchema } from "../apps/web/src/domains/creator/easy-comic/easy-comic-project-model";
 import { LAYERED_TEST_STATUS } from "../tests/fixtures/layered-stage";
 
+import { test } from "./fixtures/studio-durable-test";
+
 // 서버 상태와 인증만 fixture로 대체한다. 작품 생성, SVG/PNG, 브러시, SQLite·OPFS와 인계 저장소, 저장과 복귀는 실제 제품 코드다.
-const ACTOR = { id: "comic-artwork-artist", name: "원고 인계 검증 작가", email: "comic-artwork@example.test", image: null, role: "creator" };
+// WebKit 영속 컨텍스트끼리 같은 출처의 OPFS를 공유해도 모의 계정의 원고는 겹치지 않는다.
+const ACTOR = { id: `comic-artwork-artist-${randomUUID()}`, name: "원고 인계 검증 작가", email: "comic-artwork@example.test", image: null, role: "creator" };
 const EMPTY_LIBRARY = { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [] };
 const DIALOGUE = "왕복인계대사보존검증";
 const CAPTION = "원본메모보존";
@@ -246,6 +252,7 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     const cast = page.getByTestId("easy-comic-character-customizer"); await cast.locator("summary").click();
     await cast.getByLabel("캐릭터 이름", { exact: true }).fill(CHARACTER);
     await page.getByRole("button", { name: "지금 저장", exact: true }).click(); await comicReady(page);
+    await expect.poll(async () => (await project(page, projectId)).project.panels[SOURCE_PANEL_INDEX].bubble.text).toBe(DIALOGUE);
     const before = await project(page, projectId);
     expect(before.project.panels[SOURCE_PANEL_INDEX].bubble.text).toBe(DIALOGUE);
     expect(before.project.panels[SOURCE_PANEL_INDEX].caption).toBe(CAPTION);
@@ -343,7 +350,7 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     expect((await handoff(page, resultId)).status).toBe("pending");
     await page.getByTestId("easy-comic-apply-artwork").click();
     await expect(page.getByTestId("easy-comic-incoming-artwork")).toHaveCount(0); await comicReady(page);
-    expect(new URL(page.url()).searchParams.get("panel")).toBe(sourcePanel.id);
+    await expect.poll(() => new URL(page.url()).searchParams.get("panel")).toBe(sourcePanel.id);
     const applied = await project(page, projectId);
     expect(applied.appliedHandoffIds).toEqual([resultId]); expect((await handoff(page, resultId)).status).toBe("applied");
     expect(applied.project.characters).toEqual(before.project.characters);

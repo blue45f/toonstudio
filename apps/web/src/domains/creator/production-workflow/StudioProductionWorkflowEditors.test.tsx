@@ -272,8 +272,9 @@ describe("production view continuity", () => {
   it("keeps unsaved task edits through filtering and episode-matrix round trips", () => {
     const harness = commitHarness();
     render(<StudioProductionTaskBoard workspace={harness.current()} canEdit canApprove={false} canPublish={false} onCommit={harness.onCommit} />);
-    const article = screen.getByRole("heading", { name: "선화" }).closest("article")!;
-    const details = article.querySelector("details")!;
+    const article = screen.getByRole("heading", { name: "선화" }).closest("article");
+    const details = article?.querySelector("details");
+    if (!article || !details) throw new Error("선화 편집 영역 누락");
     details.open = true;
     const input = within(article).getByLabelText("작업 제목");
     fireEvent.change(input, { target: { value: "아직 저장하지 않은 선화 수정" } });
@@ -281,8 +282,12 @@ describe("production view continuity", () => {
     fireEvent.click(screen.getByRole("button", { name: "표시 조건 초기화" }));
     expect(input).toHaveProperty("value", "아직 저장하지 않은 선화 수정");
     fireEvent.click(screen.getByRole("button", { name: "회차·공정 표" }));
-    const matrix = screen.getByRole("region", { name: "회차별 제작 단계" });
-    fireEvent.click(within(matrix).getByRole("button", { name: /^선화 /u }));
+    const matrix = screen.getByRole("region", { name: "회차 컷 공정 보드" });
+    const table = within(matrix).getByRole("table", { name: "회차와 컷, 공정별 담당자와 승인 상태" });
+    fireEvent.click(within(table).getByRole("button", { name: "선화 · 진행 중 · 작화 작가" }));
+    expect(screen.getByRole("button", { name: "작업 목록", pressed: true })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "선화" }).closest("article")).toBe(article);
+    expect(document.activeElement).toBe(article.parentElement);
     expect(input).toHaveProperty("value", "아직 저장하지 않은 선화 수정");
     expect(details.open).toBe(true);
     expect(harness.onCommit).not.toHaveBeenCalled();
