@@ -5,12 +5,14 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { updateStudioBg3dModelMaterial, type StudioBg3dModelMaterialUpdate } from "./studio-bg3d-model-material-edit";
 import { commitStageHighFive, type StageHighFiveRequest } from "./studio-stage-high-five";
+import { findStageSupportY, isStageSupportModel } from "./studio-stage-support-surface";
+import type { StudioBg3dGroundResult } from "./studio-bg3d-ground-command";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
 import { commitStageHandProp, planStageGripRelease, planStagePoseWithProps, type StageHandPropRequest } from "./studio-stage-hand-prop";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { useStudioBg3dOutputObjectRegistry } from "./useStudioBg3dOutputObjectRegistry";
-import type { BgCustomModelInstance, BgPrimitive, StudioBg3dAnimationPlayback, StudioBg3dCameraSettings, StudioBg3dConstraintLayer, StudioBg3dMaterialOverride, StudioBg3dMorphLayer, StudioBg3dPoseLayer } from "./studio-bg3d-editor-runtime-bindings";
+import type { BgCustomModelInstance, BgPrimitive, StudioBg3dAnimationPlayback, StudioBg3dCameraSettings, StudioBg3dConstraintLayer } from "./studio-bg3d-editor-runtime-bindings";
 import { ensureStudio3dGradeHistory, pushStudio3dGradeCommand } from "./studio-bg3d-grade-history-bridge";
 import { captureStudio3dPlatesFromAdapter } from "./studio-bg3d-grade-plates-production";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
@@ -21,6 +23,7 @@ import {
   composeStudioBg3dDriverWorldMatrix,
   planStudioBg3dGroundSelection,
   resolveStudioBg3dModeAwareDriverTransform,
+  studioBg3dGroundBlockReason,
 } from "./studio-bg3d-multi-transform";
 import {
   planBgCustomModelMorphUpdate, applyBgCustomModelTransformUpdate, planBgCustomModelPoseUpdate,
@@ -44,8 +47,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     viewportApiRef, primitiveObjectsRef, dragInitialSelectedTransformsRef, dragInitialFirstTransformRef,
     modelRootCacheRef, captureInFlightRef, physicsPhaseRef, physicsRuntimeSourceRef,
     replaceCanonicalDocumentState, physicsInteractionLocked, commitImmediateHistoryTransition,
-    cameraLensInteractionLocked, selectedIdsRef, firstSelectedId, selectedCustomModel,
-    focusSelectionDisabledReason, primitiveById, customModelById, setRefTick,
+    selectedIdsRef, firstSelectedId, primitiveById, customModelById, setRefTick,
   } = readStudioBg3dEditorBindings(R, h);
 
   const applyMultiSelectDelta = (snap: boolean) => {
@@ -185,14 +187,15 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   }
   h.updateCustomModelAnimation = updateCustomModelAnimation;
   const canEditRig = () => isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0]) && !captureInFlightRef?.current && !h.cameraLensInteractionLocked?.();
+  const stageTransformBlocked = () => Boolean(h.frozenCut || h.placementActive || h.placementSession?.phase === "preview"
+    || h.physicsInteractionLocked || h.isTransforming || h.isUploadingModel || h.applyingTemplateId
+    || h.deletingModelId || h.immersiveSceneActive);
   const handEditContext = () => ({
     physicsRuntimeSourceRef, modelRootCacheRef, backend: h.engineRuntime?.plan?.backend,
     commitImmediateHistoryTransition, replaceCanonicalDocumentState,
     readyCloneIds: h.readyCloneIds, failedCloneIds: h.failedCloneIds,
     effectivelyVisibleLayerIds: h.effectivelyVisibleLayerIds,
-    blocked: Boolean(h.frozenCut || h.placementActive || h.placementSession?.phase === "preview"
-      || h.physicsInteractionLocked || h.isTransforming || h.isUploadingModel || h.applyingTemplateId
-      || h.deletingModelId || h.immersiveSceneActive),
+    blocked: stageTransformBlocked(),
   });
   h.commitStageHighFive = (request: StageHighFiveRequest) => canEditRig() && commitStageHighFive(handEditContext(), request);
   h.commitStagePairGaze = (request: StagePairGazeRequest) => canEditRig() ? commitStagePairGaze(handEditContext(), request) : "blocked";
@@ -389,22 +392,27 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     else setCustomModels((prev: BgCustomModelInstance[]) => prev.map((m: BgCustomModelInstance) => m.id === id ? { ...m, name: trimmed || undefined } : m));
   }
   h.renameBgObject = renameBgObject;
-  function groundSelectedEntity() {
-    if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])) return;
-    if (selectedIds.size === 0) return;
+  const groundChecks = {
+    effectivelyVisibleLayerIds: h.effectivelyVisibleLayerIds,
+    isSupportModel: (model: BgCustomModelInstance) => isStageSupportModel(h, model),
+  };
+  h.hasGroundTarget = Boolean(h.selectedEntities?.some(entity => !studioBg3dGroundBlockReason(entity, groundChecks)));
+  function groundSelectedEntity(): StudioBg3dGroundResult {
+    if (!canEditRig() || stageTransformBlocked() || h.isCapturing || h.isBatchRenderingShots
+      || h.sectionAuthoring?.active || h.sectionAuthoring?.busy) return { status: "busy" };
+    const targets = selectedIdsRef.current;
+    if (!targets.size) return { status: "empty" };
     const live = physicsRuntimeSourceRef.current;
     const plan = planStudioBg3dGroundSelection({
-      selectedIds,
+      ...groundChecks,
+      selectedIds: targets,
       primitives: live.primitives,
       customModels: live.customModels,
+      findSupportY: (foot, excluded) => findStageSupportY(h, foot, excluded),
       readSceneObject: (id: string) => primitiveObjectsRef.current.get(id),
-      readModelSize: (modelId: string) => {
-        const root = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, modelId, h.engineRuntime?.plan?.backend)?.root;
-        return root ? measureBg3dObjectSize(root) : ([2, 2, 2] as [number, number, number]);
-      },
     });
-    if (!plan.changed) return;
-    h.commitImmediateHistoryTransition?.(
+    if (!plan.changed) return plan.result;
+    commitImmediateHistoryTransition(
       plan.primitives,
       plan.customModels,
       live.document,
@@ -415,6 +423,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       primitives: plan.primitives,
       customModels: plan.customModels,
     });
+    return plan.result;
   }
   h.groundSelectedEntity = groundSelectedEntity;
   function placeSelectedModelRecipe() {

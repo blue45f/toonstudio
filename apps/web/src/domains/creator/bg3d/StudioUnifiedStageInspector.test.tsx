@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { BoxGeometry, Mesh } from "three";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -248,8 +249,9 @@ describe("StudioUnifiedStageInspector", () => {
     expect(onSelectStage).toHaveBeenCalledWith("pose");
   });
 
-  it("controls character acting poses, expressions, and height directly inside Stage 2 (pose)", () => {
-    const h = createMockHost();
+  it("포즈·표정을 바꾼 뒤 화면에서 측정한 키로 신장을 조절한다", () => {
+    const mesh = new Mesh(new BoxGeometry(0.45, 1.6, 0.32));
+    const h = createMockHost({ primitiveObjectsRef: { current: new Map([["char-1", mesh]]) } });
     render(
       <StudioUnifiedStageInspector
         h={h}
@@ -268,7 +270,39 @@ describe("StudioUnifiedStageInspector", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "신장·배치" }));
     fireEvent.click(screen.getByRole("button", { name: "182cm" }));
-    expect(h.updateCustomModelTransform).toHaveBeenCalled();
+    expect(h.updateCustomModelTransform).toHaveBeenCalledExactlyOnceWith("char-1", {
+      position: [0, expect.closeTo(0.11), 0], scale: [1.1375, 1.1375, 1.1375],
+    }, { snap: false });
+    mesh.geometry.dispose();
+  });
+
+  it("배우를 바꾸거나 실행 취소하면 편집 중이던 값 대신 새 인물의 키를 표시한다", () => {
+    const first = new Mesh(new BoxGeometry(0.45, 1.6, 0.32));
+    const second = new Mesh(new BoxGeometry(0.46, 1.85, 0.34));
+    const current = new Map([["char-1", first], ["char-2", second]]);
+    const host = createMockHost({ primitiveObjectsRef: { current } });
+    const editor = (id: string, scaleY = 1) => {
+      const model = { ...host.selectedCustomModel, id, scale: [scaleY, scaleY, scaleY] as [number, number, number] };
+      const h = { ...host, selectedIds: new Set([id]), selectedCustomModel: model, customModels: [model] };
+      return <StudioUnifiedStageInspector h={h} activeStage="pose" onSelectStage={vi.fn()} />;
+    };
+    const { rerender } = render(editor("char-1"));
+    fireEvent.click(screen.getByRole("button", { name: "신장·배치" }));
+    const label = () => screen.getByTestId("studio-cast-height").textContent;
+    expect(label()).toBe("160cm");
+    rerender(editor("char-2"));
+    expect(label()).toBe("185cm");
+    rerender(editor("char-2", 0.8));
+    expect(label()).toBe("148cm");
+    rerender(editor("char-2"));
+    expect(label()).toBe("185cm");
+    rerender(editor("pending"));
+    expect(label()).toBe("측정 중");
+    expect(screen.getByRole("slider", { name: "캐릭터 신장(cm)" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "182cm" }));
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+    first.geometry.dispose();
+    second.geometry.dispose();
   });
 
   it("supports progressive disclosure to full 6-tab pro controls and returns cleanly", () => {

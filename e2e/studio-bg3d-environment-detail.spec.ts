@@ -22,6 +22,15 @@ const shots = [
   { model: "kr_school_rooftop_hero", label: "학교 옥상 히어로 세트 · 재질 복원", subject: "펜스 옆 투샷 35mm", wide: 73, detail: 54 },
   { model: "kr_seoul_alley_street_hero", label: "서울 도심 골목·거리 · 재질 복원", subject: "가로등 대치 35mm", wide: 73, detail: 54 },
   { model: "rofan_imperial_palace_hall_balcony", label: "로판 황궁 대연회장·발코니 · 재질 복원", subject: "발코니 대화 구도", wide: 65, detail: 60 },
+  { model: "classroom_art_studio", label: "미술 교실 스튜디오", subject: "이젤 사이", wide: 44, detail: 38 },
+  { model: "fantasy_alchemist_workshop_library", label: "판타지 연금술 공방 · 서재", subject: "물약 진열대", wide: 46, detail: 32.7 },
+  { model: "hanok_market_courtyard", label: "한옥 장터 안마당", subject: "등불 아래 마당", wide: 46, detail: 43 },
+  { model: "hospital_emergency_nurse_station", label: "병원 응급실 · 간호 스테이션", subject: "응급실 접수대", wide: 46, detail: 42.6 },
+  { model: "korean_convenience_store_night", label: "한국 편의점 · 야간", subject: "음료 냉장고 앞", wide: 43, detail: 38.2 },
+  { model: "scifi_command_corridor", label: "SF 커맨드 복도", subject: "지휘실 중앙 통로", wide: 44, detail: 44.6 },
+  { model: "seoul_subway_platform", label: "서울 지하철 승강장", subject: "승강장 대기석", wide: 38, detail: 37.5 },
+  { model: "stylized_cafe_interior", label: "스타일라이즈드 카페", subject: "카페 카운터", wide: 44, detail: 36.6 },
+  { model: "urban_neon_alley", label: "어반 네온 골목", subject: "벽돌 골목", wide: 44, detail: 44.6 },
 ] as const;
 const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
 const angle = (value: number) => value.toFixed(1) + "°";

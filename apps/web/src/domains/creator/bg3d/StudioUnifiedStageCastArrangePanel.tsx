@@ -10,7 +10,7 @@ import { HEIGHT_PRESET_CM, type StudioUnifiedStageHostLike } from "./studio-unif
 export interface StudioUnifiedStageCastArrangePanelProps {
   readonly busy: boolean;
   readonly totalCastCount: number;
-  readonly heightDraftCm: number;
+  readonly heightCm: number | null;
   readonly selectedModel: NonNullable<StudioUnifiedStageHostLike["selectedCustomModel"]>;
   readonly onApplyHeightCm: (cm: number) => void;
   readonly onUpdateAxis: (field: "position" | "rotation" | "scale", axis: 0 | 1 | 2, value: number) => void;
@@ -21,7 +21,7 @@ export interface StudioUnifiedStageCastArrangePanelProps {
 export function StudioUnifiedStageCastArrangePanel({
   busy,
   totalCastCount,
-  heightDraftCm,
+  heightCm,
   selectedModel,
   onApplyHeightCm,
   onUpdateAxis,
@@ -34,28 +34,34 @@ export function StudioUnifiedStageCastArrangePanel({
     <div className="space-y-3" data-testid="unified-cast-free-placement-panel">
       <div>
         <div className="mb-1 flex items-center justify-between text-xs">
-          <span className="font-medium text-fg-2">{bt("등신대 신장(키) 비율", "Character Height")}</span>
-          <span className="font-semibold tabular-nums text-fg">{heightDraftCm}cm</span>
+          <span className="font-medium text-fg-2">{bt("캐릭터 키", "Character Height")}</span>
+          <span className="font-semibold tabular-nums text-fg" data-testid="studio-cast-height">
+            {heightCm === null ? bt("측정 중", "Measuring") : `${heightCm}cm`}
+          </span>
         </div>
         <input
           type="range"
-          min={140}
-          max={205}
+          min={100}
+          max={220}
           step={1}
-          value={heightDraftCm}
+          value={heightCm ?? 100}
+          disabled={busy || heightCm === null}
+          aria-valuetext={heightCm === null ? bt("측정 중", "Measuring") : `${heightCm}cm`}
           aria-label={bt("캐릭터 신장(cm)", "Character height in cm")}
           onChange={(event) => onApplyHeightCm(Number(event.currentTarget.value))}
-          className="w-full accent-accent"
+          className="h-11 w-full accent-accent disabled:opacity-45"
         />
-        <div className="mt-1.5 flex flex-wrap gap-1">
+        <div className="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(3.25rem,1fr))] gap-1">
           {HEIGHT_PRESET_CM.map((cm) => (
             <button
               key={cm}
               type="button"
+              disabled={busy || heightCm === null}
+              aria-pressed={heightCm === cm}
               onClick={() => onApplyHeightCm(cm)}
               className={cn(
-                "min-h-8 rounded-md border px-2 text-xs font-semibold tabular-nums transition-colors",
-                heightDraftCm === cm
+                "min-h-11 min-w-11 rounded-md border px-1 text-xs font-semibold tabular-nums transition-colors disabled:opacity-45",
+                heightCm === cm
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
               )}
@@ -89,7 +95,8 @@ export function StudioUnifiedStageCastArrangePanel({
                 onChange={(event: FormEvent<HTMLInputElement>) =>
                   onUpdateAxis("position", item.axis, Number(event.currentTarget.value))
                 }
-                className="min-h-9 w-full rounded-md border border-line bg-panel px-2 text-xs tabular-nums text-fg"
+                disabled={busy}
+                className="min-h-11 w-full rounded-md border border-line bg-panel px-2 text-xs tabular-nums text-fg"
               />
             </label>
           ))}
@@ -108,7 +115,8 @@ export function StudioUnifiedStageCastArrangePanel({
               onChange={(event: FormEvent<HTMLInputElement>) =>
                 onUpdateAxis("rotation", 1, (Number(event.currentTarget.value) * Math.PI) / 180)
               }
-              className="min-h-9 w-full rounded-md border border-line bg-panel px-2 text-xs tabular-nums text-fg"
+              disabled={busy}
+              className="min-h-11 w-full rounded-md border border-line bg-panel px-2 text-xs tabular-nums text-fg"
             />
           </label>
           <label className="flex flex-col gap-0.5 text-xs text-fg-3">
@@ -128,7 +136,8 @@ export function StudioUnifiedStageCastArrangePanel({
                 onUpdateAxis("scale", 1, s);
                 onUpdateAxis("scale", 2, s);
               }}
-              className="min-h-9 w-full rounded-md border border-line bg-panel px-2 text-xs tabular-nums text-fg"
+              disabled={busy}
+              className="min-h-11 w-full rounded-md border border-line bg-panel px-2 text-xs tabular-nums text-fg"
             />
           </label>
         </div>

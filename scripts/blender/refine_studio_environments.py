@@ -9,6 +9,7 @@ scripts/verify-studio-environment-pack.mjs can validate the pairing in CI.
 """
 
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 import math
@@ -481,9 +482,16 @@ def pbr_image(slug, channel, cache):
         image.scale(round(image.size[0] * ratio), round(image.size[1] * ratio))
     texture_output = ARTIFACTS / "textures" / bpy.context.scene.name
     texture_output.mkdir(parents=True, exist_ok=True)
-    image.file_format = "PNG"
-    image.filepath_raw = str(texture_output / (slug + "_" + channel + ".png"))
-    image.save()
+    # 안뜰 석재의 색만 JPEG로 저장한다. 노멀·거칠기에는 압축 오차를 더하지 않는다.
+    if bpy.context.scene.name == "fantasy_ruin_courtyard" and channel == "base":
+        image.file_format = "JPEG"
+        image.filepath_raw = str(texture_output / (slug + "_base.jpg"))
+        image.save(quality=96)
+        image.reload()  # 검수 렌더에도 GLB와 같은 압축 결과를 쓴다.
+    else:
+        image.file_format = "PNG"
+        image.filepath_raw = str(texture_output / (slug + "_" + channel + ".png"))
+        image.save()
     image.pack()
     cache[key] = image
     return image
@@ -638,6 +646,17 @@ def build(name, args):
     if name == "hospital_emergency_nurse_station":
         refine_hospital_curtains(objects, report)
     refine_surfaces(objects, original_materials, report)
+    export_scope = nullcontext()
+    courtyard = name == "fantasy_ruin_courtyard"
+    if courtyard:
+        # 석재의 UV 투영을 마친 뒤 장식에 독립된 팔레트 좌표를 부여한다.
+        script_dir = str(Path(__file__).resolve().parent)
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        from rune_fountain import fountain_export, refine_ruin_courtyard
+        refine_ruin_courtyard(objects, report)
+        export_scope = fountain_export()
+        report["source"] = Path(report["source"]).relative_to(ROOT).as_posix()
     bpy.context.view_layer.update()
     low, high = world_bounds(objects)
     report["bounds"] = [high.x - low.x, high.z - low.z, high.y - low.y]
@@ -647,9 +666,10 @@ def build(name, args):
         if obj.type == "MESH":
             obj.select_set(True)
     output = OUTPUT / (name + ".glb")
-    bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLB", use_selection=True,
-        export_cameras=False, export_lights=False, export_animations=False, export_yup=True,
-        export_image_format="AUTO", export_extras=False)
+    with export_scope:
+        bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLB", use_selection=True,
+            export_cameras=False, export_lights=False, export_animations=False, export_yup=True,
+            export_image_format="AUTO", export_extras=False, export_tangents=courtyard)
     metrics, digest = glb_metrics(output)
     report.update({"metrics": metrics, "sha256": "sha256:" + digest,
         "url": "/assets/3d/environments/refined-v6/" + name + ".glb",

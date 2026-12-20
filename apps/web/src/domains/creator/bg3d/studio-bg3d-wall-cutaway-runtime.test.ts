@@ -13,6 +13,22 @@ import {
   type Bg3dCutawayObjectLike,
 } from "./studio-bg3d-wall-cutaway-runtime";
 
+it("경계가 제공된 경우 형상이 다른 장식과 잘못된 상자를 위치만으로 숨기지 않는다", () => {
+  const room = { center: [0, 1.5, 0] as const, size: [6, 3, 6] as const };
+  for (const boundingBox of [
+    { min: [-3, 2.75, -1.38], max: [3, 3.1, 1.38] },
+    { min: [-5, 3.96, -0.32], max: [5, 4.04, 0.32] },
+    { min: [2.9, 0, -0.08], max: [3.1, 3, 0.08] },
+    { min: [0], max: [3] },
+    { min: [-3, 2.8, -3], max: [Number.NaN, 3, 3] },
+    { min: [3, 2.8, 3], max: [-3, 3, -3] },
+  ]) {
+    expect(inferUnlabeledCutawayWallRole({
+      name: "장식", position: { x: 3, y: 3, z: 0 }, userData: { boundingBox },
+    }, room)).toBeNull();
+  }
+});
+
 it("천장과 높이가 같은 가구와 하위 장식은 배제하고 내부에 지정한 벽만 찾는다", () => {
   const room = { center: [0, 1.5, 0] as const, size: [6, 3, 6] as const };
   const furniture = new Group();

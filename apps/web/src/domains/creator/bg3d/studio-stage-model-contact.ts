@@ -97,6 +97,22 @@ export function rememberStageModelFootprint(group: Object3D, bounds: Box3, root?
   });
 }
 
+/** 기울기 없는 모델은 렌더 직후 측정한 바닥 중심과 높이를 재사용한다. 이동·회전·배율은 현재 행렬로 반영한다. */
+export function readStageVerticalExtent(group: Object3D) {
+  const entry = footprints.get(group);
+  if (!entry) return null;
+  group.updateWorldMatrix(true, false);
+  const matrix = group.matrixWorld;
+  const e = matrix.elements;
+  if (Math.abs(e[1]) > 1e-6 || Math.abs(e[9]) > 1e-6 || !(e[5] > 0)) return null;
+  const base = entry.center.clone().applyMatrix4(matrix);
+  const height = entry.height * e[5];
+  const scale = new Vector3().setFromMatrixScale(matrix);
+  const radius = 0.5 * Math.hypot(entry.width * scale.x, entry.depth * scale.z);
+  if (![...base, height, radius].every(Number.isFinite)) return null;
+  return { base, height, radius };
+}
+
 export function forgetStageModelFootprint(group: Object3D): void {
   footprints.delete(group);
 }

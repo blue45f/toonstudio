@@ -8,6 +8,7 @@ import { resolveStudioRoute } from "../studio-router/studio-route-manifest";
 
 import { STUDIO_BG3D_HERO_V1_ENTRIES } from "./studio-bg3d-hero-catalog-entries";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
+import { createStudioBg3dSectionKeyboard } from "./studio-bg3d-section-keyboard";
 import { subscribeStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 import {
   DEFAULT_STUDIO_BG3D_PROFESSIONAL_WORKSPACE_LAYOUT,
@@ -414,7 +415,7 @@ describe("Studio BG3D professional workspace layout", () => {
     expect(screen.queryByTestId("studio-bg3d-wall-cutaway-toggle")).toBeNull();
 
     fireEvent.click(screen.getByTestId("bg3d-wall-cutaway-summary"));
-    const cutawayToggle = await screen.findByTestId("studio-bg3d-wall-cutaway-toggle");
+    const cutawayToggle = await screen.findByTestId("studio-bg3d-wall-cutaway-toggle", {}, { timeout: 5_000 });
     expect(disclosure.open).toBe(true);
     expect(within(cutawayToggle).getByRole("switch", { name: /가림 벽 자동 숨김/u })).toBeTruthy();
 
@@ -443,8 +444,53 @@ describe("Studio BG3D professional workspace layout", () => {
     );
   });
 
+  it("같은 X 입력을 단면과 접지에 동시에 보내지 않고 뷰포트의 편집 가능한 선택만 접지한다", () => {
+    let active = false;
+    const toggle = vi.fn(() => { active = !active; return true; });
+    const ground = vi.fn(() => ({ status: "moved", moved: 2, deltaY: null, skipped: 1 } as const));
+    const workspace = (hasGroundTarget: boolean) => (
+      <MemoryRouter>
+        <StudioBg3dProfessionalWorkspace outliner={<div />} inspector={<button type="button">단면</button>}
+          onGroundSnap={ground} hasGroundTarget={hasGroundTarget}
+          viewport={<div><canvas data-testid="stage" /><input aria-label="값" />
+            <div data-studio-shortcut-boundary="true"><button type="button">하위 도구</button></div></div>} />
+      </MemoryRouter>
+    );
+    const { container, rerender } = render(workspace(false));
+    const sectionKey = createStudioBg3dSectionKeyboard({
+      readScope: () => container, isOpen: () => true, isActive: () => active, isDragging: () => false,
+      toggle, exit: vi.fn(), setMode: vi.fn(), remove: vi.fn(),
+    });
+    window.addEventListener("keydown", sectionKey, true);
+    try {
+      const key = (element: HTMLElement) => fireEvent.keyDown(element, { key: "ㅌ", code: "KeyX" });
+      key(screen.getByTestId("stage"));
+      expect(active).toBe(true);
+      rerender(workspace(true));
+      key(screen.getByTestId("stage"));
+      expect(active).toBe(false);
+      expect(ground).not.toHaveBeenCalled();
+      key(screen.getByLabelText("값"));
+      key(screen.getByText("하위 도구"));
+      expect(ground).not.toHaveBeenCalled();
+      key(screen.getByTestId("stage"));
+      expect(ground).toHaveBeenCalledOnce();
+      expect(toggle).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId("studio-bg3d-bake-status").textContent).toBe("2개를 바닥에 맞췄어요. · 1개 제외");
+      key(screen.getByText("단면"));
+      expect(toggle).toHaveBeenCalledTimes(3);
+      expect(ground).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener("keydown", sectionKey, true);
+    }
+  });
+
   it("wires SplitWipeOverlay, X ground snap, 180-degree lock, radial pie menu, template pose transfer, LT style builder, and light switchboard", async () => {
-    const onGroundSnap = vi.fn();
+    const onGroundSnap = vi.fn()
+      .mockReturnValueOnce({ status: "moved", moved: 1, deltaY: -0.375, skipped: 0 })
+      .mockReturnValueOnce({ status: "already", skipped: 0 })
+      .mockReturnValueOnce({ status: "empty" })
+      .mockReturnValueOnce({ status: "locked" });
     const onSelectReverseShot = vi.fn();
     const onTransferTemplatePose = vi.fn();
 
@@ -465,7 +511,18 @@ describe("Studio BG3D professional workspace layout", () => {
     // 1. 단축키 X 지면 접지 실동작 확인
     fireEvent.keyDown(window, { key: "x" });
     expect(onGroundSnap).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("studio-bg3d-bake-status").textContent).toContain("바닥에 맞추기");
+    const groundStatus = () => screen.getByTestId("studio-bg3d-bake-status").textContent;
+    expect(groundStatus()).toContain("0.375 m");
+    expect(groundStatus()).toContain("내렸어요");
+    fireEvent.keyDown(window, { key: "x", repeat: true });
+    fireEvent.keyDown(window, { key: "x", isComposing: true });
+    fireEvent.keyDown(window, { key: "x", ctrlKey: true });
+    expect(onGroundSnap).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByTestId("studio-bg3d-ground-snap-btn"));
+    expect(groundStatus()).toContain("이미");
+    expect(groundStatus()).not.toContain("0.375");
+    fireEvent.keyDown(window, { key: "ㅌ", code: "KeyX" });
+    expect(groundStatus()).toContain("선택");
 
     // 2. 선화 분할 비교 시 Lazy StudioSplitWipeOverlay 마운트 및 비율 동기화 확인
     fireEvent.click(screen.getByRole("button", { name: "선화 분할 비교" }));
@@ -476,13 +533,18 @@ describe("Studio BG3D professional workspace layout", () => {
 
     // 3. 3D 방사형 파이 메뉴 (Q / 버튼) 열기
     fireEvent.click(screen.getByTestId("studio-bg3d-radial-pie-btn"));
-    expect(await screen.findByTestId("studio-3d-radial-pie-menu")).toBeTruthy();
+    expect(await screen.findByTestId("studio-3d-radial-pie-menu", {}, { timeout: 5_000 })).toBeTruthy();
 
     // 4. 연출·조명 도구 드로어(180도 리버스샷, 포즈 전이, 손그림 LT, 광원 스위치보드)
     fireEvent.click(screen.getByTestId("studio-bg3d-pro-staging-btn"));
     // 연출 도구를 처음 여는 시점에 지연 로드되는 모듈이 준비될 때까지 기다린다.
     const drawer = await screen.findByTestId("studio-bg3d-pro-staging-drawer", {}, { timeout: 5_000 });
     expect(drawer).toBeTruthy();
+    fireEvent.click(within(drawer).getByTestId("bg3d-pro-ground-snap-btn"));
+    expect(onGroundSnap).toHaveBeenCalledTimes(4);
+    expect(onGroundSnap.mock.calls).toEqual([[], [], [], []]);
+    expect(groundStatus()).toContain("잠금");
+    expect(groundStatus()).not.toContain("완료");
 
     fireEvent.click(within(drawer).getByTestId("bg3d-pro-shot-shot-ots-b-to-a"));
     expect(onSelectReverseShot).toHaveBeenCalledWith(

@@ -114,6 +114,7 @@ import type { StageFramingExportPort } from "./studio-stage-framing-export";
 import type { StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import type { StageHandPropRequest } from "./studio-stage-hand-prop";
 import type { StageHighFiveRequest } from "./studio-stage-high-five";
+import type { StudioBg3dGroundResult } from "./studio-bg3d-ground-command";
 import type { resolveBg3dTemplateMigrationDataPreservedNote, resolveBg3dTemplateMigrationErrorByCode } from "../status-i18n/studio-producer-error-i18n";
 import type { resolveStudioBg3dHierarchy } from "../contracts/studio-bg3d-hierarchy";
 import type { useStudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
@@ -588,7 +589,9 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   updateColor: (id: string, color: string) => void; applySurfacePreset: (id: string, presetId: string | null) => void;
   togglePrimitiveFlag: (id: string, key: "visible" | "locked") => void;
   toggleCustomModelFlag: (id: string, key: "visible" | "locked") => void;
-  renameBgObject: (id: string, kind: "primitive" | "model") => void; groundSelectedEntity: () => void;
+  renameBgObject: (id: string, kind: "primitive" | "model") => void;
+  groundSelectedEntity: () => StudioBg3dGroundResult;
+  hasGroundTarget: boolean;
   placeSelectedModelRecipe: () => void; centerAndGroundSelectedEntity: () => void;
   commitCameraViewCommand: (beforeView: StudioBg3dCameraSettings, nextView: StudioBg3dCameraSettings) => boolean;
   zoomCameraBy: (factor: number) => void; applyCameraPreset: (presetId: string) => void; focusSelectedEntity: () => void;

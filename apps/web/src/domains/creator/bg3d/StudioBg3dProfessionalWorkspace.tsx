@@ -21,11 +21,8 @@ import {
   readCutHostMethod,
 } from "./studio-bg3d-pie-actions";
 import type { Axis180ShotSpec, AxisHalfPlaneSide } from "./studio-bg3d-180-axis-constraint";
-import {
-  computeGroundSnapTransform,
-  resolveBg3dStagingShortcut,
-  type GroundSnapResult,
-} from "./studio-bg3d-ground-snap-and-template-transfer";
+import { resolveBg3dStagingShortcut } from "./studio-bg3d-ground-snap-and-template-transfer";
+import { describeStudioBg3dGroundResult, type StudioBg3dGroundResult } from "./studio-bg3d-ground-command";
 import {
   buildBakedManuscriptCutLayer,
   clampSplitWipeRatio,
@@ -110,7 +107,8 @@ interface StudioBg3dProfessionalWorkspaceProps {
   readonly activeStage?: Bg3dShelfStageId;
   readonly onActiveStageChange?: (stage: Bg3dShelfStageId) => void;
   readonly onInsertShelfAsset?: (entry: AssetShelfEntry) => boolean | Promise<boolean>;
-  readonly onGroundSnap?: (result: GroundSnapResult) => void;
+  readonly onGroundSnap?: () => StudioBg3dGroundResult;
+  readonly hasGroundTarget?: boolean;
   readonly onSelectReverseShot?: (shot: Axis180ShotSpec) => void;
   readonly onTransferTemplatePose?: StageTemplateTransfer;
   readonly supportsTemplatePose?: StageTemplateSupport;
@@ -173,6 +171,7 @@ export function StudioBg3dProfessionalWorkspace({
   onBakeToManuscriptCut,
   onInsertShelfAsset,
   onGroundSnap,
+  hasGroundTarget = Boolean(onGroundSnap),
   onSelectReverseShot,
   onTransferTemplatePose,
   supportsTemplatePose,
@@ -238,27 +237,17 @@ export function StudioBg3dProfessionalWorkspace({
     if (bakeFlashTimerRef.current !== null) clearTimeout(bakeFlashTimerRef.current);
   }, []);
 
-  const handleTriggerGroundSnap = useCallback(() => {
-    const snap = computeGroundSnapTransform({
-      currentPosition: heroCamera ? [heroCamera.target[0], 0.12, heroCamera.target[2]] : [0, 0.12, 0],
-      raycastGroundY: () => 0,
-      defaultGroundY: 0,
-    });
-    onGroundSnap?.(snap);
-    setBakeStatusMessage(
-      bi(
-        `${STUDIO_3D_ACTION_LABELS.groundToFloor}를 마쳤어요. Y를 ${snap.deltaY}m 보정해 바닥에 딱 맞췄어요`,
-        `Ground snap (X) applied — deltaY ${snap.deltaY}m`,
-      ),
-    );
-  }, [heroCamera, onGroundSnap]);
+  const runGroundSnap = useCallback(() => describeStudioBg3dGroundResult(
+    isLiveCapturing ? { status: "busy" } : onGroundSnap?.(),
+  ), [isLiveCapturing, onGroundSnap]);
+  const handleTriggerGroundSnap = useCallback(() => setBakeStatusMessage(runGroundSnap()), [runGroundSnap]);
 
   useEffect(() => {
     const onWindowKeyDown = (event: KeyboardEvent) => {
       const isEditableTarget = isEditableKeyboardTarget(event.target);
-      if (isEditableTarget || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.defaultPrevented || event.isComposing || event.repeat || isEditableTarget || event.ctrlKey || event.metaKey || event.altKey) return;
       const shortcut = resolveBg3dStagingShortcut({
-        key: event.key,
+        key: event.code === "KeyX" ? "x" : event.key,
         ctrlKey: event.ctrlKey,
         metaKey: event.metaKey,
         altKey: event.altKey,
@@ -266,6 +255,8 @@ export function StudioBg3dProfessionalWorkspace({
         isEditableTarget,
       });
       if (shortcut === "ground-snap") {
+        if (!hasGroundTarget || (event.target instanceof Element && event.target !== document.body
+          && !event.target.closest('[data-bg3d-ground-shortcut="true"]'))) return;
         event.preventDefault();
         handleTriggerGroundSnap();
         return;
@@ -277,7 +268,7 @@ export function StudioBg3dProfessionalWorkspace({
     };
     window.addEventListener("keydown", onWindowKeyDown);
     return () => window.removeEventListener("keydown", onWindowKeyDown);
-  }, [handleTriggerGroundSnap, toggleRadialPie]);
+  }, [handleTriggerGroundSnap, hasGroundTarget, toggleRadialPie]);
 
   const triggerLiveCaptureIfNeeded = useCallback(
     (stage: Stage3DMode) => {
@@ -582,10 +573,10 @@ export function StudioBg3dProfessionalWorkspace({
             {isLiveCapturing ? bi("촬영 중…", "Capturing…") : currentCut ? bi("현재 컷에 적용", "Apply to current cut") : bi("미리보기 보관", "Keep preview")}
           </button>
         ) : null}
-        {bakeStatusMessage && (!assetShelfOpen || shelf.placementNotice !== bakeStatusMessage) ? (
-          <span role="status" data-testid="studio-bg3d-bake-status" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2">{bakeStatusMessage}</span>
-        ) : null}
       </div>
+      {bakeStatusMessage && (!assetShelfOpen || shelf.placementNotice !== bakeStatusMessage) ? (
+        <span role="status" data-testid="studio-bg3d-bake-status" className="shrink-0 border-b border-line bg-card px-3 py-1.5 text-xs font-medium text-fg [word-break:keep-all]">{bakeStatusMessage}</span>
+      ) : null}
 
       <div data-testid="studio-bg3d-tools-drawer" className={toolsDrawerOpen ? "flex max-h-[38dvh] flex-col overflow-y-auto overscroll-contain border-b border-line bg-panel/95 md:max-h-none md:overflow-visible" : "hidden"}>
         <div className="flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-line px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:gap-1.5 md:px-2.5 md:py-1.5">
@@ -649,7 +640,7 @@ export function StudioBg3dProfessionalWorkspace({
             onToggleAxis180Lock={setAxis180Locked}
             onChangeAxisSide={setAxisSide}
             onSelectShotSpec={onSelectReverseShot}
-            onGroundSnap={onGroundSnap}
+            onGroundSnap={handleTriggerGroundSnap}
             onTransferPose={onTransferTemplatePose}
             supportsTemplatePose={supportsTemplatePose}
             activeAtmosphereId={activeAtmosphereId} targetDocumentId={targetDocumentId} targetCutIndex={targetCutIndex} onBakeToManuscriptCut={onBakeToManuscriptCut}
@@ -678,6 +669,7 @@ export function StudioBg3dProfessionalWorkspace({
         <div
           ref={viewportContainerRef}
           data-bg3d-professional-viewport="true"
+          data-bg3d-ground-shortcut={hasGroundTarget || undefined}
           data-bg3d-live-ink-mode={liveInkMode}
           data-bg3d-split-wipe-ratio={splitWipeRatio}
           data-bg3d-axis180-locked={axis180Locked ? "true" : "false"}
@@ -773,7 +765,7 @@ export function StudioBg3dProfessionalWorkspace({
                 cutHost,
                 onSelectStage: (stage) => handleSelectShelfStage(stage),
                 onToggleWallCutaway: handleToggleWallCutaway,
-                onGroundSnap: handleTriggerGroundSnap,
+                onGroundSnap: runGroundSnap,
                 onSelectLiveInkMode: handleSelectLiveInkMode,
                 onApplyAtmosphere: handleApplyWebtoonAtmosphere,
                 onOpenProStaging: () => setProStagingOpen(true),
