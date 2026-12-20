@@ -7,7 +7,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
 import {
-  checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant, waitForStageInsertion,
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
 
@@ -64,7 +64,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect.poll(() => frames.evaluateAll(pictures => pictures.every(element =>
             element instanceof HTMLImageElement && element.complete && element.naturalWidth === 960 && element.naturalHeight === 162,
           ))).toBe(true);
-          await expect(tools.getByRole("button")).toHaveCount(4);
+          await expect(tools.getByRole("button")).toHaveCount(5);
           await activate(shortcut("포즈"));
           await expect(poses).toBeFocused();
           await page.keyboard.press("Escape");
@@ -102,13 +102,19 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(phone).toBeEnabled({ timeout: PREPARE });
           const seeBoth = async () => {
             await activate(shortcut("소품"));
-            for (const control of [left, right, phone, panel.getByTestId("stage-grip-meshy-prop-iced-coffee-cup")]) {
+            for (const control of [
+              left, right, phone, panel.getByTestId("stage-grip-meshy-prop-iced-coffee-cup"), panel.getByTestId("stage-grip-webtoon-peony-bouquet"),
+            ]) {
               await expect(control).toBeInViewport({ ratio: 0.98 });
             }
           };
           if (mobile) {
             await page.setViewportSize({ width: 320, height });
             await seeBoth();
+            const rows = await tools.getByRole("button").evaluateAll(buttons =>
+              new Set(buttons.map(button => Math.round(button.getBoundingClientRect().top))).size,
+            );
+            expect(rows).toBe(1);
             await checkStageAssistantLayout(page, info, "compact");
             await page.screenshot({ path: info.outputPath("compact.png") });
             await page.setViewportSize({ width, height });
@@ -124,13 +130,16 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await undo(editor);
           await selectActor(editor, 2);
           await expect(right).not.toContainText("휴대폰");
+          await expect(editor.getByRole("button", { name: "손 모양 양손·손가락" })).toBeVisible();
           await redo(editor);
           await selectActor(editor, 3);
           await expect(right).toContainText("휴대폰");
+          await expect(editor.getByRole("button", { name: "손 모양 왼손" })).toBeVisible();
         });
         await test.step("왼손으로 바꾸고 오른손에는 컵을 든 채 연기 포즈 적용", async () => {
           await activate(panel.getByRole("button", { name: "왼손으로 옮기기" }));
           await expect(left).toContainText("휴대폰");
+          await expect(editor.getByRole("button", { name: "손 모양 오른손" })).toBeVisible();
           await expect(right).not.toContainText("휴대폰");
           await activate(right);
           await activate(panel.getByTestId("stage-grip-meshy-prop-iced-coffee-cup"));
@@ -252,6 +261,75 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await checkStageAssistantLayout(fresh, info, "restored");
           await fresh.screenshot({ path: info.outputPath("restored.png") });
         });
+        assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+
+    test("꽃다발을 쥔 손과 얼굴을 살펴본 뒤 소품을 유지하며 처음 구도로 돌아간다", async ({ page, baseURL }, info) => {
+      test.setTimeout(600_000);
+      const { prepare, openTool, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      try {
+        await prepare(page, "/studio/draft/portrait-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "bg3d");
+        const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+        const editor = await waitForStageAssistant(dialog, activate);
+        const library = editor.getByTestId("webtoon-stage-library");
+        await library.getByRole("searchbox", { name: "장면 검색" }).fill("아침 창가");
+        await activate(library.getByTestId("webtoon-stage-add-window-call"));
+        await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        const { id, panel, picker } = await selectActor(editor, 2);
+        const view = editor.getByRole("group", { name: "선택 인물 확대" });
+        const canvas = editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        const back = editor.getByRole("button", { name: "확대 전 구도로 돌아가기" });
+        const frame = (name: string) => view.getByRole("button", { name: name + " 크게 보기" });
+        const lock = editor.getByRole("button", { name: "구도 고정", exact: true });
+        await expect(view.getByRole("button")).toHaveCount(4);
+        await activate(lock);
+        await expect(frame("왼손")).toBeDisabled();
+        await expect(back).toHaveCount(0);
+        await activate(lock);
+
+        const tools = editor.getByRole("group", { name: "선택 인물 바로 가기" });
+        await activate(tools.getByRole("button", { name: "소품 바로 가기" }));
+        const left = panel.getByRole("group", { name: "소품을 들 손" }).getByRole("button", { name: /^왼손/u });
+        await activate(left);
+        const flowers = panel.getByTestId("stage-grip-webtoon-peony-bouquet");
+        await expect(flowers).toBeInViewport({ ratio: 0.98 });
+        await expect(flowers.locator("img")).toHaveJSProperty("naturalWidth", 480, { timeout: PREPARE });
+        await activate(flowers);
+        await expect(left).toContainText("작약 꽃다발", { timeout: PREPARE });
+        await expect(picker.locator("option:enabled")).toHaveCount(3, { timeout: PREPARE });
+        await activate(editor.getByRole("button", { name: "장면 실행 취소" }));
+        await expect(left).not.toContainText("작약 꽃다발");
+        await expect(picker.locator("option:enabled")).toHaveCount(2);
+        await activate(editor.getByRole("button", { name: "장면 다시 실행" }));
+        await expect(left).toContainText("작약 꽃다발", { timeout: PREPARE });
+
+        await expect(frame("얼굴")).toBeEnabled({ timeout: PREPARE });
+        const zoom = tools.getByRole("button", { name: "확대 바로 가기" });
+        await activate(zoom);
+        await expect(editor.getByRole("region", { name: "자세 살펴보기" })).toBeFocused();
+        await expect(view).toBeInViewport({ ratio: 0.98 });
+        await page.keyboard.press("Escape");
+        await expect(zoom).toBeFocused();
+        const start = await frameSample(canvas);
+        await activate(frame("얼굴"));
+        await expect(back).toBeVisible();
+        await expect.poll(async () => changedArea(start, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.12);
+        const face = await frameSample(canvas);
+        await page.screenshot({ path: info.outputPath("face.png") });
+        await activate(frame("왼손"));
+        await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.12);
+        await page.screenshot({ path: info.outputPath("flowers.png") });
+        await checkStageAssistantLayout(page, info, "close-up");
+        await activate(back);
+        await expect(back).toHaveCount(0);
+        await expect.poll(async () => changedArea(start, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);
+        await expect(left).toContainText("작약 꽃다발");
+        await expect(picker).toHaveValue(id);
+        await page.screenshot({ path: info.outputPath("restored-framing.png") });
         assertClean();
       } finally {
         await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });

@@ -31,17 +31,17 @@ export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, 
         : bt(`${label} 추가 · ${caption}`, `Add ${label} · ${caption}`)}
       className={cn(
         "group relative flex min-h-11 overflow-hidden rounded-xl border border-line bg-card text-left",
-        compact ? "min-w-11 touch-manipulation items-center gap-1.5 p-1" : "min-w-0 flex-col",
+        compact ? "min-w-11 touch-manipulation flex-col items-center gap-1 p-1 text-center" : "min-w-0 flex-col",
         previewing && "ring-2 ring-inset ring-accent",
         "transition-colors hover:border-accent hover:bg-accent-soft/30 focus-visible:border-accent disabled:opacity-50",
         "[overflow-wrap:anywhere] [word-break:keep-all]", STUDIO_FOCUS_RING,
       )}
       onClick={onAdd}>
       {thumbnail && <StudioStageIllustration source={thumbnail} layers={layers} compact={compact} />}
-      <span className={cn("flex flex-1 items-center justify-between gap-1", compact ? "min-w-0" : "w-full px-2.5 py-2")}>
+      <span className={cn("flex flex-1 items-center justify-between gap-1", compact ? "min-w-0 items-start justify-center" : "w-full px-2.5 py-2")}>
         <span className="grid min-w-0 gap-0.5">
           <strong className={cn("font-semibold text-fg", compact ? "text-xs" : "text-sm leading-snug")}>{label}</strong>
-          <span className={cn("text-xs text-fg-2", !compact && "leading-normal")}>{caption}</span>
+          <span className={compact ? "sr-only" : "text-xs leading-normal text-fg-2"}>{caption}</span>
         </span>
         {!compact && <span className="shrink-0 rounded-full bg-accent-soft p-1 text-accent group-hover:bg-accent group-hover:text-on-accent">
           {replaceTarget ? <Replace size={14} aria-hidden /> : <Plus size={14} aria-hidden />}

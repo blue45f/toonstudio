@@ -28,6 +28,12 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   Omit<StageCameraHost, "sceneBaseDocument" | "sharedCharacters"> {
   readonly open: boolean;
   readonly operation?: "insert" | "update";
+  readonly sharedStageSessionScopeKey?: string;
+  readonly cutWorkId?: string | null;
+  readonly cutDocumentKey?: string | null;
+  readonly frozenCut?: boolean;
+  readonly selectedIdsRef?: StudioStageSpawnerHostLike["selectedIdsRef"];
+  readonly getSelectedCustomModel?: StudioStageSpawnerHostLike["getSelectedCustomModel"];
   readonly liveSharedSceneSession?: { readonly enteringElementId?: string };
   readonly primitives?: readonly AssistantSceneNode[];
   readonly customModels?: StudioStageSpawnerHostLike["customModels"];
@@ -41,6 +47,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly commitStageFormation?: StudioStageSpawnerHostLike["commitStageFormation"];
   readonly commitStageHandProp?: (request: import("./studio-stage-hand-prop").StageHandPropRequest) => boolean;
   readonly commitStageHighFive?: (request: import("./studio-stage-high-five").StageHighFiveRequest) => boolean;
+  readonly commitStagePairGaze?: import("./studio-stage-pair-gaze").StagePairGazeCommand;
   readonly getCustomModels?: StudioStageSpawnerHostLike["getCustomModels"];
   readonly physicsRuntimeSourceRef?: StudioStageSpawnerHostLike["physicsRuntimeSourceRef"];
   readonly commitSharedCharacterTransform?: StudioStageSpawnerHostLike["commitSharedCharacterTransform"];
@@ -72,7 +79,11 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly captureCurrentFraming?: () => void;
   readonly saveDialogueSequence?: (sequence: StageDialogueSequence) => boolean;
   readonly savedShots?: readonly StudioBg3dShot[];
-  readonly framingPreviews?: Pick<StudioBg3dShotThumbnails, "images" | "remove"> & { readonly request: (shotId: string) => void };
+  readonly framingPreviews?: Pick<StudioBg3dShotThumbnails, "images" | "remove"> & {
+    readonly request: (shotId: string) => void;
+    readonly makePhotos?: (job: import("./studio-stage-framing-photos").StageFramingPhotoRequest) => Promise<number>;
+    readonly isCaptureOwner?: () => boolean;
+  };
   readonly shotThumbnails?: Pick<StudioBg3dShotThumbnails, "images" | "remove">;
   readonly setCameraFrameLocked?: (locked: boolean) => void;
   readonly sceneBaseDocument?: Pick<StudioBg3dSceneDocument, "background" | "lighting"> & StageCameraHost["sceneBaseDocument"];
@@ -134,6 +145,8 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     selectedId ? h.modelLibrary?.find(row => row.id === selectedId)?.contentHash : "",
     selectedId ? h.attachmentByStorageModelIdRef?.current.get(selectedId)?.hash : "",
     h.open ? 1 : 0,
+    h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey,
+    h.frozenCut ? 1 : 0,
     h.isCapturing ? 1 : 0,
     h.renderingThumbnail ? 1 : 0,
     h.isRestoringScene ? 1 : 0,

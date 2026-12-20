@@ -12,7 +12,7 @@ import {
 } from "./studio-bg3d-glb-validation";
 import { fitStudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS } from "./studio-bg3d-meshopt";
-import { STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
+import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { STUDIO_STAGE_VISUAL_REVIEW_HOLDS } from "./studio-stage-catalog-review";
 import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
@@ -101,7 +101,7 @@ describe("웹툰 장면의 배경·인물·소품", () => {
     const ids = [
       ...models,
       ...WEBTOON_STAGE_SCENES.flatMap(scene => [scene.id, scene.id + "-set"]),
-      ...[...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK].map(item => "catalog/" + item.id),
+      ...[...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK].map(item => "catalog/" + item.id),
     ];
     for (const id of ids) {
       const image = read(WEBTOON_STAGE_FOLDER + "/" + id + ".webp");

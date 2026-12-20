@@ -392,8 +392,8 @@ export function StudioBg3dSceneOutliner({
       ) : null}
 
       <div className={cx(
-        "min-h-0 flex-1 overflow-y-auto overscroll-contain",
-        variant === "dock" ? "px-2 pb-3" : "max-h-[24rem]",
+        "flex-1 overflow-y-auto overscroll-contain",
+        variant === "dock" ? "min-h-24 px-2 pb-3" : "min-h-0 max-h-[24rem]",
       )}>
         {controller.items.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line px-3 py-4 text-xs leading-relaxed text-fg-3">

@@ -74,6 +74,62 @@ describe("VRM 작업면 예산 수명주기", () => {
     hook.unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
+  it("휴대폰에서 연속으로 36번 돌려도 마지막 이동 180ms 뒤에 714×500으로 복귀한다", () => {
+    vi.stubGlobal("devicePixelRatio", 1);
+    width = 357; height = 250;
+    const hook = renderHook(() => useStudioVrmViewportBudget(ref, false, true));
+    for (let index = 0; index < 36; index++) {
+      act(() => {
+        if (index) vi.advanceTimersByTime(17);
+        hook.result.current.onCameraChange?.();
+      });
+      expect(hook.result.current.stillDpr).toBeUndefined();
+      expect(hook.result.current.dpr).toBe(1);
+      expect(vi.getTimerCount()).toBe(1);
+    }
+    act(() => { vi.advanceTimersByTime(179); });
+    expect(hook.result.current.stillDpr).toBeUndefined();
+    act(() => { vi.advanceTimersByTime(1); });
+    const scale = hook.result.current.stillDpr ?? 1;
+    expect([width * scale, height * scale]).toEqual([714, 500]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it.each(["편집 모드", "캡처", "탭 숨김", "작업면 숨김"])("%s 전환 시 이전 이동과 예약을 즉시 정리한다", (reason) => {
+    vi.stubGlobal("devicePixelRatio", 1);
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    const hook = renderHook(({ capture, still }) => useStudioVrmViewportBudget(ref, capture, still), {
+      initialProps: { capture: false, still: true },
+    });
+    function suspend(active: boolean) {
+      if (reason === "탭 숨김") {
+        act(() => {
+          visibility.mockReturnValue(active ? "hidden" : "visible");
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+      } else if (reason === "작업면 숨김") {
+        width = active ? 0 : 390;
+        act(() => { observerCallback?.(); vi.advanceTimersByTime(20); });
+      } else hook.rerender({ capture: active && reason === "캡처", still: !(active && reason === "편집 모드") });
+    }
+    const stale = hook.result.current.onCameraChange;
+    act(() => stale?.());
+    expect(vi.getTimerCount()).toBe(1);
+    suspend(true);
+    expect(hook.result.current.onCameraChange).toBeUndefined();
+    expect(hook.result.current.stillDpr).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+    act(() => stale?.());
+    suspend(false);
+    act(() => stale?.());
+    expect(hook.result.current.stillDpr).toBeGreaterThan(1);
+    expect(vi.getTimerCount()).toBe(0);
+    const current = hook.result.current.onCameraChange;
+    act(() => current?.());
+    expect(hook.result.current.stillDpr).toBeUndefined();
+    hook.unmount();
+    act(() => current?.());
+    expect(vi.getTimerCount()).toBe(0);
+  });
   it("터치 환경을 2배 상한으로 유지하고 큰 화면 크기 변경 시 픽셀 예산에 맞춰 다시 계산한다", async () => {
     const hook = renderHook(() => useStudioVrmViewportBudget(ref, false));
     expect(hook.result.current.dpr).toBe(2);

@@ -41,6 +41,13 @@ export function CharacterShaperAxisGizmo({ h }: { readonly h: StudioVrmPoserHost
 
   useEffect(() => {
     if (!ready || typeof window === "undefined") return;
+    const svg = svgRef.current;
+    if (!svg) return;
+    // SVG 안에서 노드를 옮기면 편집기 전체의 스타일을 다시 계산한다. 세 자리를 고정하고
+    // 앞뒤가 바뀌었을 때만 그 자리에 그리는 축의 이름과 색을 함께 바꾼다.
+    const slots = Array.from(svg.querySelectorAll<SVGGElement>("[data-axis]"), group => ({
+      group, line: group.querySelector("line"), label: group.querySelector("text"),
+    }));
     let frame = 0;
     // 회전 부분(열 0·1·2의 x·y·z)만 비교해 카메라가 움직인 프레임에만 계산하고 DOM을 바꾼다.
     const last = new Float64Array(ROTATION_INDICES.length).fill(Number.NaN);
@@ -50,26 +57,28 @@ export function CharacterShaperAxisGizmo({ h }: { readonly h: StudioVrmPoserHost
         const value = Number(elements[elementIndex] ?? 0);
         const previous = last[slot];
         if (previous === undefined || Number.isNaN(previous) || Math.abs(value - previous) > ROTATION_EPSILON) changed = true;
-        last[slot] = value;
       });
+      if (changed) ROTATION_INDICES.forEach((elementIndex, slot) => { last[slot] = Number(elements[elementIndex] ?? 0); });
       return changed;
     };
     const tick = () => {
       frame = window.requestAnimationFrame(tick);
-      const svg = svgRef.current;
       const elements = readViewElements(hostRef.current);
-      if (!svg || !elements || !rotationChanged(elements)) return;
-      for (const item of projectCharacterAxes(elements)) {
-        const group = svg.querySelector<SVGGElement>(`[data-axis="${item.axis}"]`);
-        if (!group) continue;
-        // 깊이 순서대로 다시 붙여 앞쪽 축이 위에 그려지게 한다.
-        svg.appendChild(group);
-        const line = group.querySelector("line");
-        const label = group.querySelector("text");
+      if (!elements || !rotationChanged(elements)) return;
+      for (const [index, item] of projectCharacterAxes(elements).entries()) {
+        const slot = slots[index];
+        if (!slot) continue;
+        const { group, line, label } = slot;
+        if (group.dataset.axis !== item.axis) {
+          group.dataset.axis = item.axis;
+          group.setAttribute("class", `character-axis-gizmo__axis character-axis-gizmo__axis--${item.axis}`);
+          if (label?.firstChild) label.firstChild.nodeValue = item.axis.toUpperCase();
+        }
         const facingAway = item.depth < -0.2;
         line?.setAttribute("x2", item.x.toFixed(2));
         line?.setAttribute("y2", item.y.toFixed(2));
-        group.setAttribute("opacity", facingAway ? "0.45" : "1");
+        const opacity = facingAway ? "0.45" : "1";
+        if (group.getAttribute("opacity") !== opacity) group.setAttribute("opacity", opacity);
         const dx = item.x - CENTER;
         const dy = item.y - CENTER;
         const length = Math.hypot(dx, dy) || 1;

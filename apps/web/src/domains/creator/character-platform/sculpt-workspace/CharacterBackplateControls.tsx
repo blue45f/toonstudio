@@ -46,12 +46,13 @@ function firstImage(list: DataTransferItemList | null | undefined, files: FileLi
   return null;
 }
 
-export function CharacterBackplateControls({ backplate, h, framing, hidden = false }: {
+export function CharacterBackplateControls({ backplate, h, framing, hidden = false, suspendGuides = false }: {
   readonly backplate: CharacterBackplateController;
   readonly h: CharacterBackplateCameraHost;
   /** 배경 레이어와 같은 출력 구도. 투시선이 기대는 배경 사각형을 같은 계산으로 얻는다. */
   readonly framing: CharacterOutputFraming;
   readonly hidden?: boolean;
+  readonly suspendGuides?: boolean;
 }) {
   const bt = useBilingual("CharacterBackplateControls");
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -172,7 +173,7 @@ export function CharacterBackplateControls({ backplate, h, framing, hidden = fal
 
   return (
     <div ref={anchorRef} className="contents" data-character-backplate-controls="true">
-      {surface && anchor && !hidden ? (
+      {surface && anchor && !hidden && !suspendGuides ? (
         <CharacterPerspectiveOverlay surface={surface} anchor={anchor} lines={lines} mode={mode} editing={editing}
           footPick={footPick} solved={open || editing ? solved : null} onMove={moveHandle} onFoot={placeFoot} />
       ) : null}
@@ -180,7 +181,7 @@ export function CharacterBackplateControls({ backplate, h, framing, hidden = fal
         <button ref={toggleRef} type="button" aria-expanded={open} aria-controls={panelId}
           data-character-backplate-toggle="true"
           onClick={() => setOpen(!open)}
-          className={cn(BUTTON, "absolute left-2 top-2 z-[25] bg-panel shadow-sm", (open || editing || (source && visible)) && "border-accent/70 text-accent")}>
+          className={cn(BUTTON, "absolute left-2 top-2 z-[25] bg-panel shadow-sm", !suspendGuides && (open || editing || (source && visible)) && "border-accent/70 text-accent")}>
           <Images size={16} aria-hidden />원고 배경
         </button>
       )}

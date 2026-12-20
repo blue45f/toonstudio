@@ -9,7 +9,6 @@
  */
 
 import {
-  ChevronDown,
   Copy,
   Focus,
   Loader2,
@@ -70,7 +69,7 @@ import {
 } from "./studio-stage-pose-presets";
 import {
   applyUnifiedSceneLayoutAction,
-  bindMeshyPropToCharacterSocket,
+  bindStagePropToCharacterSocket,
   buildUnifiedSceneGraphTree,
   type UnifiedSceneLayoutAction,
   type UnifiedSceneSocketBinding,
@@ -111,7 +110,7 @@ export function StudioUnifiedStageInspector({
   const sceneGraphTree = buildUnifiedSceneGraphTree(h, socketBindings);
   const socketProps = sceneGraphTree.propIds.flatMap(id => {
     const prop = sceneGraphTree.nodes[id];
-    return prop?.meshyAssetId && isStageWearableProp(prop.meshyAssetId) && !prop.locked && prop.visible !== false ? [prop] : [];
+    return prop?.propAssetId && isStageWearableProp(prop.propAssetId) && !prop.locked && prop.visible !== false ? [prop] : [];
   });
   // 소품이 숨겨지거나 잠겨도 배역과의 연결은 유지된다.
   const attachedActorIds = sceneGraphTree.propIds.flatMap(id => {
@@ -286,14 +285,14 @@ export function StudioUnifiedStageInspector({
     setStageNotice(bt(res.summaryKo, res.summaryEn));
   };
 
-  const handleAttachMeshySocket = (propModelId: string) => {
+  const handleAttachProp = (propModelId: string) => {
     const prop = sceneGraphTree.nodes[propModelId];
     const actorId = selectedCustomModel?.id;
-    if (!actorId || !prop?.meshyAssetId) {
+    if (!actorId || !prop?.propAssetId) {
       setStageNotice(bt("인물과 소품을 다시 선택해 주세요.", "Select the character and prop again."));
       return;
     }
-    const res = bindMeshyPropToCharacterSocket(h, prop.meshyAssetId, actorId, undefined, prop.id);
+    const res = bindStagePropToCharacterSocket(h, prop.propAssetId, actorId, undefined, prop.id);
     if (res.ok) setSocketBindings(prev => ({ ...prev, [res.propModelId]: res.binding }));
     setStageNotice(bt(res.summaryKo, res.summaryEn));
   };
@@ -388,7 +387,7 @@ export function StudioUnifiedStageInspector({
 
   if (fullTabsStage === activeStage) {
     return (
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-panel">
+      <div data-stage-inspector-full className="flex min-h-0 min-w-0 flex-1 flex-col bg-panel">
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-raised/60 px-3.5 py-2">
           <span className="text-xs font-semibold text-fg [word-break:keep-all]">
             {bt("전문가 전체 속성 (6탭)", "Full Pro Inspector (6 Tabs)")}
@@ -473,33 +472,51 @@ export function StudioUnifiedStageInspector({
           </span>
         </div>
 
-        <div className="mt-2 grid grid-cols-3 gap-1" role="group" aria-label={bt("3D 변형 도구", "3D transform mode")}>
-          {([
-            { id: "translate", ko: "이동 (W)", en: "Move (W)", icon: Move3d },
-            { id: "rotate", ko: "회전 (E)", en: "Rotate (E)", icon: Rotate3d },
-            { id: "scale", ko: "크기 (R)", en: "Scale (R)", icon: Scaling },
-          ] as const).map((tool) => {
-            const Icon = tool.icon;
-            const active = h.transformMode === tool.id;
-            return (
-              <button
-                key={tool.id}
-                type="button"
-                aria-pressed={active}
-                disabled={busy}
-                onClick={() => h.setTransformMode?.(tool.id)}
-                className={cn(
-                  "inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors [word-break:keep-all]",
-                  active
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                )}
-              >
-                <Icon size={13} aria-hidden />
-                {bt(tool.ko, tool.en)}
-              </button>
-            );
-          })}
+        <div className="mt-2 flex items-stretch gap-1">
+          <div className="grid min-w-0 flex-1 grid-cols-3 gap-1" role="group" aria-label={bt("3D 변형 도구", "3D transform mode")}>
+            {([
+              { id: "translate", ko: "이동 (W)", en: "Move (W)", icon: Move3d },
+              { id: "rotate", ko: "회전 (E)", en: "Rotate (E)", icon: Rotate3d },
+              { id: "scale", ko: "크기 (R)", en: "Scale (R)", icon: Scaling },
+            ] as const).map((tool) => {
+              const Icon = tool.icon;
+              const active = h.transformMode === tool.id;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={busy}
+                  onClick={() => h.setTransformMode?.(tool.id)}
+                  className={cn(
+                    "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-1 text-xs font-semibold transition-colors [word-break:keep-all]",
+                    active
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                  )}
+                >
+                  <Icon size={13} aria-hidden className="stage-transform-icon" />
+                  {bt(tool.ko, tool.en)}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button" data-testid="unified-stage-open-full-pro-tabs"
+            title={bt("세부 전문가 도구 전체 열기 (방 빌더·물리·IK·6패스)", "Open Full Pro Controls (Room Builder, IK, Physics, 6-Pass)")}
+            aria-label={bt("세부 도구 열기", "Open full controls")}
+            onClick={() => {
+              if (activeStage === "build") h.handlePanelTabChange?.("templates");
+              else if (activeStage === "pose") h.handlePanelTabChange?.("shapes");
+              else if (activeStage === "shot") h.handlePanelTabChange?.("view");
+              else h.handlePanelTabChange?.("lt");
+              setFullTabsStage(activeStage);
+            }}
+            className="flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-1 text-xs font-semibold text-fg-2 hover:border-accent hover:text-fg"
+          >
+            <SlidersHorizontal size={14} className="text-accent" aria-hidden />
+            {bt("세부", "Tools")}
+          </button>
         </div>
 
         {hasAnySelection ? (
@@ -509,7 +526,7 @@ export function StudioUnifiedStageInspector({
               disabled={busy || Boolean(h.groundSelectionDisabledReason)}
               title={h.groundSelectionDisabledReason ?? bt("바닥(Y=0)에 즉시 착지 (단축키 X)", "Snap to floor (X)")}
               onClick={() => h.groundSelectedEntity?.()}
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
             >
               <MoveDown size={12} aria-hidden />
               {bt(STUDIO_3D_ACTION_LABELS.groundToFloor, "Ground (X)")}
@@ -520,7 +537,7 @@ export function StudioUnifiedStageInspector({
               disabled={busy || Boolean(h.surfaceSnapDisabledReason)}
               title={h.surfaceSnapDisabledReason ?? bt("책상·의자·계단 표면에 클릭해 올리기", "Snap onto furniture or floor surface")}
               onClick={() => h.toggleSurfaceSnap?.()}
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent disabled:opacity-45 [word-break:keep-all]"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent disabled:opacity-45 [word-break:keep-all]"
             >
               <Magnet size={12} aria-hidden />
               {bt("표면 스냅", "Surface Snap")}
@@ -530,7 +547,7 @@ export function StudioUnifiedStageInspector({
               disabled={busy || Boolean(h.focusSelectionDisabledReason)}
               title={h.focusSelectionDisabledReason ?? bt("선택한 항목으로 카메라 초점 이동", "Focus camera on selection")}
               onClick={() => h.focusSelectedEntity?.()}
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
             >
               <Focus size={12} aria-hidden />
               {bt("초점", "Focus")}
@@ -541,7 +558,7 @@ export function StudioUnifiedStageInspector({
                   type="button"
                   disabled={busy}
                   onClick={() => h.duplicateSelected?.()}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45"
                   aria-label={bt("선택 항목 복제", "Duplicate selected")}
                 >
                   <Copy size={12} aria-hidden />
@@ -550,7 +567,7 @@ export function StudioUnifiedStageInspector({
                   type="button"
                   disabled={busy}
                   onClick={() => h.deleteSelected?.()}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 hover:border-bad/50 hover:text-bad disabled:opacity-45"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 hover:border-bad/50 hover:text-bad disabled:opacity-45"
                   aria-label={bt("선택 항목 삭제", "Delete selected")}
                 >
                   <Trash2 size={12} aria-hidden />
@@ -562,7 +579,7 @@ export function StudioUnifiedStageInspector({
       </div>
 
       {/* 3. 단계별 본문 스크롤 영역 (중첩 카드 없이 1px 헤어라인 섹션으로 정돈) */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div data-stage-inspector-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {stageNotice ? (
           <p
             role="status"
@@ -667,7 +684,7 @@ export function StudioUnifiedStageInspector({
             onSpawnCatalogEntry={(entry) => void handleSpawnCatalogEntry(entry)}
             socketProps={socketProps}
             attachedActorIds={attachedActorIds}
-            onAttachMeshySocket={handleAttachMeshySocket}
+            onAttachProp={handleAttachProp}
             onChooseProps={() => onSelectStage("build")}
             onNotice={(msg) => setStageNotice(msg)}
           />
@@ -707,27 +724,6 @@ export function StudioUnifiedStageInspector({
           />
         ) : null}
 
-        {/* 전문가 전체 탭 전환 버튼 (Progressive Disclosure) */}
-        <div className="border-t border-line px-3.5 py-3">
-          <button
-            type="button"
-            data-testid="unified-stage-open-full-pro-tabs"
-            onClick={() => {
-              if (activeStage === "build") h.handlePanelTabChange?.("templates");
-              else if (activeStage === "pose") h.handlePanelTabChange?.("shapes");
-              else if (activeStage === "shot") h.handlePanelTabChange?.("view");
-              else h.handlePanelTabChange?.("lt");
-              setFullTabsStage(activeStage);
-            }}
-            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:bg-raised hover:text-fg [word-break:keep-all]"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <SlidersHorizontal size={13} className="text-accent" aria-hidden />
-              {bt("세부 전문가 도구 전체 열기 (방 빌더·물리·IK·6패스)", "Open Full Pro Controls (Room Builder, IK, Physics, 6-Pass)")}
-            </span>
-            <ChevronDown size={14} className="-rotate-90 shrink-0 text-fg-3" aria-hidden />
-          </button>
-        </div>
       </div>
 
       {/* 하단 고정 액션 푸터 (투명 배경 토글 + 원고 컷 삽입/업데이트 + WebGL 복구 배너) */}

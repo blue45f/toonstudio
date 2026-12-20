@@ -61,6 +61,15 @@ function exportNotice(status: StageFramingExportOutcome | "pending" | null, coun
         `Requested a ZIP with ${count} shots. The contact sheet could not be created.`);
     case "stale":
       return bt("표시한 구도를 다시 확인해 주세요.", "Check the marked shots again.");
+    case "viewport-changed":
+      return bt("3D 화면이 바뀌어 저장을 중단했어요. 화면이 준비되면 다시 시도해 주세요.",
+        "Export stopped because the 3D view changed. Try again when the view is ready.");
+    case "camera-changed":
+      return bt("카메라 구도가 바뀌어 저장을 중단했어요. 구도를 확인하고 다시 시도해 주세요.",
+        "Export stopped because the camera changed. Check the framing and try again.");
+    case "projection-changed":
+      return bt("화면에 담기는 범위가 바뀌어 저장을 중단했어요. 구도를 확인하고 다시 시도해 주세요.",
+        "Export stopped because the camera projection changed. Check the framing and try again.");
     case "stopped":
       return bt("저장을 마치지 못했어요. 다시 시도해 주세요.", "Export stopped. Please try again.");
     default:
@@ -136,7 +145,7 @@ export function StudioStageFramingExport({ h, ids, blocked }: {
           {bt("컷 모아보기 PNG 포함", "Include PNG contact sheet")}
         </label>
       )}
-      <button ref={trigger} type="button" data-testid="stage-framing-export" aria-describedby={hintId}
+      <button ref={trigger} type="button" data-testid="stage-framing-export" data-export-status={status ?? "idle"} aria-describedby={hintId}
         className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1 text-xs font-semibold text-fg hover:bg-raised disabled:cursor-not-allowed disabled:text-fg-2", STUDIO_FOCUS_RING)}
         disabled={disabled} onClick={() => void download()}>
         <Download size={16} aria-hidden className="shrink-0" />

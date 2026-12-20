@@ -57,6 +57,21 @@ function setup(dialogue?: "ready" | "stale") {
 }
 
 describe("장면 도우미의 구도 저장 미리보기", () => {
+  it("WebGPU 화면에서도 내보내기용 렌더를 추가하지 않고 저장한 구도를 한 번만 복사한다", () => {
+    const f = setup("ready");
+    const { adapter } = f.input.captureRef.current;
+    if (!adapter) throw new Error("웹툰 장면 어댑터가 없습니다.");
+    f.input.captureRef.current.adapter = { ...adapter, backend: "three-webgpu", graphicsApi: "webgpu" };
+    f.save();
+    f.draw();
+    f.draw();
+    f.finish();
+    expect(f.drawImage).toHaveBeenCalledOnce();
+    expect(f.encode).toHaveBeenCalledOnce();
+    expect(f.result.current.images).toMatchObject([{ width: 144, height: 256, url: "blob:framing" }]);
+    expect(f.fixture.captures).toHaveLength(0);
+  });
+
   it("저장 뒤 한 프레임만 비율에 맞게 복사하고 장면·카메라·촬영 상태를 유지한다", () => {
     const f = setup(), view = f.fixture.readView();
     f.draw();
@@ -213,6 +228,54 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     f.save(); f.draw();
     expect(f.drawImage).not.toHaveBeenCalled();
     expect(f.encode).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 2_000])("카메라 정본보다 화면이 %dms 늦게 갱신돼도 같은 구도의 사진을 한 번만 만든다", delay => {
+    vi.useFakeTimers();
+    const f = setup("ready");
+    const document = { ...f.scene.document }, revision = f.scene.revision + 1;
+    f.input.sceneRef.current = { ...f.scene, document, revision };
+    f.save();
+    expect(f.result.current.copyFrame).toBeUndefined();
+    if (delay) act(() => { vi.advanceTimersByTime(delay); });
+    f.rerender({ ...f.input, document, revision });
+    f.draw(); f.draw(); f.finish();
+    expect(f.encode).toHaveBeenCalledOnce();
+    expect(f.result.current.images).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("정본과 화면이 다른 동안에도 최초 프레임의 대기 기한을 새로 시작하지 않는다", () => {
+    vi.useFakeTimers();
+    const f = setup("ready");
+    const document = { ...f.scene.document }, revision = f.scene.revision + 1;
+    f.input.sceneRef.current = { ...f.scene, document, revision };
+    f.save();
+    act(() => { vi.advanceTimersByTime(6_000); });
+    f.rerender({ ...f.input, document, revision });
+    act(() => { vi.advanceTimersByTime(2_100); });
+    f.draw();
+    expect(f.result.current.copyFrame).toBeUndefined();
+    expect(f.encode).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(["다른 문서", "더 최신 화면", "촬영 시작"])("인코딩 중 %s 상태로 바뀌면 이전 사진을 폐기한다", change => {
+    vi.useFakeTimers();
+    const f = setup("ready");
+    f.save(); f.draw();
+    expect(f.encode).toHaveBeenCalledOnce();
+    f.rerender({
+      ...f.input,
+      document: change === "다른 문서" ? { ...f.scene.document } : f.scene.document,
+      revision: f.scene.revision + Number(change === "더 최신 화면"),
+      busy: change === "촬영 시작",
+    });
+    f.finish();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(f.urls.create).not.toHaveBeenCalled();
+    expect(f.result.current.copyFrame).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("대화 컷을 열고 렌즈가 늦게 바뀌면 목표 시점이 그려질 때만 한 번 복사한다", () => {

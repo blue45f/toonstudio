@@ -25,6 +25,8 @@ import { createStudioBg3dMobileViewportControls } from "./studio-bg3d-mobile-vie
 import { StudioBg3dPlacementControls } from "./StudioBg3dPlacementControls";
 import { StudioBg3dSmartPlacementButton } from "./StudioBg3dSmartPlacementButton";
 import { STUDIO_BG3D_COMPOSITION_GUIDE_MODES } from "./studio-bg3d-composition-guide";
+import { stageDisplayDpr } from "./studio-bg3d-stage-display";
+import { StudioBg3dInsertDisplayContext } from "./studio-bg3d-insert-display";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
 import { StudioBg3dViewportReadinessOverlay } from "./StudioBg3dViewportReadinessOverlay";
 import { acceptStudioBg3dViewportRenderer, isStudioBg3dCanvasFactoryPending } from "./studio-bg3d-canvas-renderer-admission";
@@ -100,6 +102,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
   const environmentShots = framingModel && !placementActive && !isCapturing && !immersiveSceneActive
     ? <StudioBg3dEnvironmentCameraButton assetHash={attachmentByStorageModelIdRef.current.get(framingModel.modelId)?.hash} blockedReason={focusSelectionDisabledReason} isCaptureActive={() => captureInFlightRef.current} readView={() => viewportApiRef.current?.readView()} readInstance={() => primitiveObjectsRef.current.get(framingModel.id)} readSource={() => R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, framingModel.modelId, h.engineRuntime?.plan?.backend)?.root} onCommit={commitCameraViewCommand} onError={setError} />
     : null;
+  // 일반 배경은 실패 시 현재 화면을 읽을 수 있다. 별도 타깃이 필수인 인물 합성에만 마지막 화면을 유지한다.
+  const displayHold = isCapturing && !isQuadView && bg3dFrameLoop === "demand" && engineRuntime.plan.backend === "webgl2"
+    && includeSharedCharactersInCapture && h.sharedCharacterCaptureElementIds.length > 0 && !h.framingPreviews?.copyFrame
+    ? h.ltInsertAbortRef.current?.signal ?? null : null;
   const viewportTransparent = transparentInsert || renderedBackgroundSettings.mode === "transparent";
   return (
           <section
@@ -214,7 +220,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                       && "cursor-crosshair",
                     effectiveIsQuadView && "pointer-events-none absolute inset-0 z-10",
                   )}
-                  dpr={isCapturing ? deviceQuality.effectiveDpr * adaptiveDprScale : Math.min(1.5, deviceQuality.effectiveDpr * adaptiveDprScale)}
+                  dpr={stageDisplayDpr(h, simplified)}
                   frameloop={bg3dFrameLoop}
                   shadows={{ enabled: deviceQuality.shadows, type: THREE.PCFShadowMap }}
                   gl={engineRuntime.glFactory ?? { antialias: deviceQuality.antialias, alpha: true }}
@@ -260,6 +266,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                     onScaleChange={setAdaptiveDprScale}
                     onFrameTimeChange={setEngineFrameTimeMs}
                   />
+                  <StudioBg3dInsertDisplayContext.Provider value={displayHold}>
                   <StudioBg3dViewFrameClear />
                   {effectiveIsQuadView ? (
                     <Fragment>
@@ -307,6 +314,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                       </Suspense>
                     ) : null}
                   </View>
+                  </StudioBg3dInsertDisplayContext.Provider>
                   </Canvas>
                   </StudioBg3dCanvasErrorBoundary>
                 )}
@@ -369,9 +377,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                   <StudioBg3dCompositionOverlay mode={compositionGuideMode} viewportSize={viewportBoxSize} captureFrame={ltCaptureSafeFrame} />
                 ) : null}
 
-                {simplified && !h.hidePlacementTools && environmentShots ? (
+                {!h.hidePlacementTools && environmentShots ? (
                   <div data-bg3d-viewport-control="true" data-bg3d-location-shots="true"
-                    className="absolute inset-x-2 bottom-12 z-10 flex flex-wrap items-end justify-center gap-1.5 pointer-events-none [&>button]:pointer-events-auto">
+                    className={cx("absolute inset-x-2 z-10 flex flex-wrap items-end justify-center gap-1.5 pointer-events-none [&>button]:pointer-events-auto",
+                      simplified ? "bottom-12" : "bottom-2 sm:inset-x-16")}>
                     {environmentShots}
                   </div>
                 ) : null}
@@ -540,7 +549,6 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                       법선 정렬
                     </button>
                   </StudioToolHintTarget>
-                  {!simplified && environmentShots}
                   <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.focus} disabled={Boolean(focusSelectionDisabledReason)} unavailableReason={focusSelectionDisabledReason ?? undefined} preferredSide="right">
                     <button type="button" aria-label="선택 객체 화면 맞춤" disabled={Boolean(focusSelectionDisabledReason)} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={focusSelectedEntity}>
                       <ScanLine size={16} aria-hidden />

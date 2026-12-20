@@ -4,6 +4,7 @@ import { Color, OrthographicCamera, PerspectiveCamera, Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  canCopyStudioBg3dView,
   clearStudioBg3dView,
   createStudioBg3dElementRectCache,
   drawStudioBg3dView,
@@ -100,6 +101,72 @@ describe("Studio BG3D View 그리기", () => {
       expect(camera.projectionMatrix.elements[5]).toBeCloseTo(0.5);
     }
   });
+  it.each([1, 1.5, 2])("모바일 원고 복원 중 실제 WebGPU 버퍼와 겹치지 않으면 그리기와 지우기를 보류한다 (DPR %s)", ratio => {
+    const canvas = domRect(8, 16, 339, 569);
+    const track = domRect(8, 16, 339, 255);
+    const { renderer, calls } = createRenderer(canvas);
+    let height = 255;
+    const gpu: StudioBg3dViewRenderer = {
+      ...renderer, isWebGPURenderer: true, getPixelRatio: () => ratio,
+      getDrawingBufferSize: target => target.set(Math.floor(339 * ratio), Math.floor(height * ratio)),
+    };
+    const camera = new PerspectiveCamera();
+    const off = placeStudioBg3dViewOnRenderer(gpu, track);
+    expect(off).toMatchObject({ bottom: 314, isOffscreen: true });
+    drawStudioBg3dView(gpu, camera, new Scene(), off);
+    clearStudioBg3dView(gpu, camera, off);
+    expect(calls).toEqual([]);
+    height = 569;
+    const back = placeStudioBg3dViewOnRenderer(gpu, track);
+    expect(back.isOffscreen).toBe(false);
+    drawStudioBg3dView(gpu, camera, new Scene(), back);
+    expect(gpu.render).toHaveBeenCalledOnce();
+    expect(camera.aspect).toBeCloseTo(339 / 255);
+  });
+
+  it("WebGPU 버퍼 가장자리 한 픽셀은 유지하고 시작점이 옆 칸 밖이면 그리지 않는다", () => {
+    const { renderer } = createRenderer(domRect(0, 0, 680, 255));
+    const gpu: StudioBg3dViewRenderer = {
+      ...renderer, isWebGPURenderer: true, getDrawingBufferSize: target => target.set(339, 255),
+    };
+    const visible = (left: number, width: number) =>
+      !placeStudioBg3dViewOnRenderer(gpu, domRect(left, 0, width, 255)).isOffscreen;
+    expect(visible(338, 341)).toBe(true);
+    expect(visible(339, 341)).toBe(false);
+    expect(visible(-10, 10)).toBe(false);
+    expect(visible(0, 0.5)).toBe(false);
+  });
+
+  it.each([0.875, 1, 1.25, 1.5, 1.75, 2])("주 뷰의 테두리와 한 픽셀 이내의 반올림은 사진에 허용한다 (DPR %s)", ratio => {
+    const canvas = domRect(8, 16, 339.390625, 255.953125);
+    const { renderer } = createRenderer(canvas);
+    const width = Math.floor(canvas.width * ratio), height = Math.floor(canvas.height * ratio);
+    const gpu: StudioBg3dViewRenderer = {
+      ...renderer, isWebGPURenderer: true, getPixelRatio: () => ratio,
+      getDrawingBufferSize: target => target.set(width, height),
+    };
+    const copyable = (track: DOMRect) => canCopyStudioBg3dView(gpu, placeStudioBg3dViewOnRenderer(gpu, track), canvas);
+    expect(copyable(canvas)).toBe(true);
+    expect(copyable(domRect(7, 15, canvas.width + 2, canvas.height + 2))).toBe(true);
+    expect(copyable(domRect(8 + 1 / ratio, 16, canvas.width - 1 / ratio, canvas.height))).toBe(true);
+    expect(copyable(domRect(8 + 1.1 / ratio, 16, canvas.width - 1.1 / ratio, canvas.height))).toBe(false);
+    expect(copyable(domRect(8, 16, (width - 1) / ratio, canvas.height))).toBe(true);
+    expect(copyable(domRect(8, 16, (width - 2) / ratio, canvas.height))).toBe(false);
+    expect(copyable(domRect(8, 16, canvas.width, canvas.height / 2))).toBe(false);
+    expect(copyable(domRect(8, 16, canvas.width * 2, canvas.height))).toBe(false);
+    expect(copyable(domRect(8, 16, canvas.width, canvas.height - 2 / ratio))).toBe(false);
+  });
+
+  it("화면 전체를 덮어도 다른 크기의 렌더 타깃이나 이전 버퍼에서 구도 사진을 읽지 않는다", () => {
+    const canvas = domRect(0, 0, 339, 509);
+    const { renderer } = createRenderer(canvas);
+    const placement = placeStudioBg3dViewOnRenderer(renderer, canvas);
+    expect(canCopyStudioBg3dView({ ...renderer, getRenderTarget: () => ({}) }, placement, canvas)).toBe(false);
+    expect(canCopyStudioBg3dView({ ...renderer, getDrawingBufferSize: target => target.set(339, 255) },
+      placement, canvas)).toBe(false);
+    expect(canCopyStudioBg3dView(renderer, placement, canvas)).toBe(true);
+  });
+
   it("정밀 편집 배치의 트랙을 그린다: 캔버스 상대 viewport·scissor, 카메라 비율, 상태 복구", () => {
     const canvas = domRect(316, 590, 677.109375, 380);
     const track = domRect(315, 589, 679.109375, 382);

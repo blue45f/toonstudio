@@ -10,6 +10,7 @@ import {
   STUDIO_STAGE_CROSS_MCP_QUICK_CARDS,
   STUDIO_STAGE_GENRE_STARTER_BUNDLES,
   STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_VERIFIED_PROP_PACK,
   STUDIO_STAGE_TRIPO_SET_EXTRAS,
   STUDIO_STAGE_TRIPO_SET_PACK,
 } from "./studio-stage-mcp-asset-packs";
@@ -26,10 +27,17 @@ function resolveRepoRoot(): string {
 describe("studio-stage-mcp-asset-packs", () => {
   const repoRoot = resolveRepoRoot();
 
-  it("verifies all 20 Tripo stage sets and 38 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
+  it("배경 20종과 손 소품을 포함한 소품 39종의 원본 크기와 해시, 품질 점수를 확인한다", () => {
     expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(20);
     expect(STUDIO_STAGE_TRIPO_SET_EXTRAS).toHaveLength(14);
     expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(38);
+    expect(STUDIO_STAGE_VERIFIED_PROP_PACK).toHaveLength(39);
+    expect(STUDIO_STAGE_VERIFIED_PROP_PACK.filter(item => item.providerId === "meshy-3d")).toEqual(STUDIO_STAGE_MESHY_PROP_PACK);
+    expect(STUDIO_STAGE_VERIFIED_PROP_PACK.filter(item => item.providerId === "tripo-3d")).toMatchObject([{
+      id: "webtoon-peony-bouquet", furnitureHeightMeters: 0.42,
+      tripoTaskId: expect.stringMatching(/^[0-9a-f-]{36}$/u), tripoModelId: expect.stringMatching(/^[0-9a-f-]{36}$/u),
+      socketBinding: { slot: "rightHand", localOffsetMeters: [0, -0.085, 0] },
+    }]);
 
     const tripoTaskIds = new Set<string>();
     const tripoModelIds = new Set<string>();
@@ -42,7 +50,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     expect(tripoTaskIds.size).toBe(STUDIO_STAGE_TRIPO_SET_EXTRAS.length);
     expect(tripoModelIds.size).toBe(STUDIO_STAGE_TRIPO_SET_EXTRAS.length);
 
-    for (const entry of [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK]) {
+    for (const entry of [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK]) {
       expect(entry.kind).toBe("stage-prop");
       expect(entry.defaultHeightMeters).toBeNull();
       expect(entry.glbforgeScore).toBe(100);
@@ -70,9 +78,11 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
     expect(taskIds.size).toBe(STUDIO_STAGE_MESHY_PROP_PACK.length);
 
-    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(28);
+    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(29);
+    expect(resolveGenreStarterBundleSpawnPlan("graduation-photo", ["meshy-prop-handheld-smartphone"]).map(item => item.id))
+      .toEqual(["tripo-stage-classroom-kit", "webtoon-peony-bouquet"]);
     const bundledIds = new Set(STUDIO_STAGE_GENRE_STARTER_BUNDLES.flatMap((bundle) => bundle.assetIds));
-    for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
+    for (const prop of STUDIO_STAGE_VERIFIED_PROP_PACK) {
       expect(bundledIds.has(prop.id)).toBe(true);
     }
     for (const stage of STUDIO_STAGE_TRIPO_SET_EXTRAS) {

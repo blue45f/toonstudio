@@ -47,6 +47,7 @@ function isCharacterShaperGazeMode(value: string): value is CharacterShaperGazeM
 
 // 부위를 바꿔도 작업 중인 카메라는 고정하고, 해당 부위의 확대 버튼을 첫 칸에 둔다.
 const FACE_VIEWS = ["closeup", "threeQuarter", "front", "bust", "fullBody"] as const;
+const GROOM_VIEWS: readonly string[] = ["hairFront", "hairProfile", "hairBack"];
 const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>> = {
   "face-shape": FACE_VIEWS,
   eyes: FACE_VIEWS,
@@ -55,7 +56,7 @@ const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>>
   mouth: FACE_VIEWS,
   ears: FACE_VIEWS,
   expression: FACE_VIEWS,
-  hair: ["hairFront", "hairProfile", "hairBack", "bust", "fullBody"],
+  hair: [...GROOM_VIEWS, "bust", "fullBody"],
   "hand-pose": ["inspectLeftHand", "inspectRightHand", "threeQuarter", "bust", "fullBody"],
 };
 
@@ -73,9 +74,12 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   const baseCameraId = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
   const activeCameraId = detail?.presetId ?? baseCameraId;
   const cameraLocked = Boolean(h.viewportCameraInteractionLocked || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing);
-  const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.presetId && detail.locked);
-  const slotPresets = slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
-  const faceComparison = Boolean(detail?.presetId && (detail.region === "face" || detail.region === "hair"));
+  const groomPreview = detail?.groomPreview;
+  const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.locked && (detail.presetId || groomPreview));
+  const slotPresets = groomPreview ? GROOM_VIEWS : slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
+  const faceComparison = Boolean(!groomPreview && detail?.presetId && (detail.region === "face" || detail.region === "hair"));
+  const hairFirst = detail?.inspectingStageCharacter && detail.region === "hair";
+  const faceAngles = faceComparison && detail ? <CharacterFaceAngles view={detail} /> : null;
   const row = useRef<HTMLDivElement>(null);
   const quick = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -112,10 +116,12 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
       default: return preset.label;
     }
   };
+  const groomLabel = (id: string) => id === "hairFront" ? bt("정면", "Front")
+    : id === "hairProfile" ? bt("측면", "Side") : bt("후면", "Back");
   const inspectionSelect = (
     <select
       aria-label="부위·방향 확대 검사"
-      title="측면·후면과 착장 접점을 확대해요. 드래그로 자유롭게 회전할 수 있어요."
+      title={bt("부위와 방향을 골라 확대해요. 회전 방법은 카메라 조작 설정에서 확인하세요.", "Choose a detail view. See Camera controls for rotation shortcuts.")}
       disabled={disabled}
       value={inspectionViews.some((view) => view.id === activeCameraId) ? activeCameraId : ""}
       onChange={(event) => pickCamera(event.currentTarget.value)}
@@ -129,6 +135,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
     <div
       ref={row}
       data-character-shaper-camera-pill-bar="true"
+      data-groom-camera={groomPreview || undefined}
       className={cn(
         "pointer-events-auto flex min-h-11 items-center gap-1.5",
         compact
@@ -145,12 +152,13 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
           faceComparison ? "md:flex-1" : "md:flex-initial md:flex-wrap md:overflow-visible",
         )}
       >
-        {faceComparison && detail ? <CharacterFaceAngles view={detail} /> : null}
+        {!hairFirst && faceAngles}
         {presets.map((preset) => (
           <button
             key={preset.id}
             type="button"
             aria-pressed={preset.id === activeCameraId}
+            aria-label={groomPreview ? cameraLabel(preset) : undefined}
             disabled={disabled}
             title={`카메라: ${preset.label}`}
             onClick={() => pickCamera(preset.id)}
@@ -163,9 +171,10 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
               "disabled:cursor-not-allowed",
             )}
           >
-            {cameraLabel(preset)}
+            {groomPreview ? groomLabel(preset.id) : cameraLabel(preset)}
           </button>
         ))}
+        {hairFirst && faceAngles}
       </div>
       {detail ? <CharacterDetailViewButton view={detail} /> : null}
       <button
@@ -185,8 +194,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             : "border-line/70 bg-card text-fg-2 hover:bg-raised hover:text-fg",
         )}
       >
-        <Sun size={13} aria-hidden />
-        <span>정면광</span>
+        <Sun size={groomPreview ? 17 : 13} aria-hidden />
+        {!groomPreview && <span>정면광</span>}
       </button>
       {compact ? (
         <button
@@ -205,9 +214,9 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
               : "border-line/70 bg-card text-fg-2 hover:bg-raised hover:text-fg",
           )}
         >
-          <SlidersHorizontal size={13} aria-hidden />
-          <span className="min-[361px]:hidden">세부</span>
-          <span className="hidden min-[361px]:inline">세부 카메라</span>
+          <SlidersHorizontal size={groomPreview ? 17 : 13} aria-hidden />
+          {!groomPreview && <span className="min-[361px]:hidden">세부</span>}
+          {!groomPreview && <span className="hidden min-[361px]:inline">세부 카메라</span>}
         </button>
       ) : null}
       {!compact ? <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line/70 xl:block" /> : null}
@@ -270,9 +279,12 @@ export function CharacterShaperCameraStyleSelect({
       <span className="sr-only">{bt("카메라 조작", "Camera controls")}</span>
       <select
         aria-label={workbench ? bt("3D 카메라 조작 스타일", "3D camera control style") : bt("카메라 조작 방식", "Camera control style")}
-        title={bt(
-          "기본: 우클릭 또는 Alt+드래그 회전 · 중간 버튼 이동 / Blender: 중간 버튼 회전 / 3ds Max: Alt+중간 버튼 회전",
-          "Default: right-drag or Alt+drag orbit, middle pan / Blender: middle orbit / 3ds Max: Alt+middle orbit",
+        title={settings?.primaryMouseOrbit ? bt(
+          "기본 설정에서는 왼쪽 또는 오른쪽 버튼을 눌러 끌면 회전합니다. Alt+왼쪽도 회전하고 중간 버튼은 이동합니다. Blender는 중간 버튼, 3ds Max는 Alt+중간 버튼으로 회전합니다.",
+          "Drag with the left or right mouse button to orbit. Alt+left also orbits. Middle-drag pans. Use middle-drag in Blender mode or Alt+middle in 3ds Max mode to orbit.",
+        ) : bt(
+          "오른쪽 또는 Alt+왼쪽 드래그로 회전하고 중간 버튼으로 이동합니다. Blender는 중간 버튼, 3ds Max는 Alt+중간 버튼으로 회전합니다.",
+          "Right-drag or Alt+left-drag to orbit and middle-drag to pan. Use middle-drag in Blender mode or Alt+middle in 3ds Max mode to orbit.",
         )}
         data-testid={workbench ? "workbench-camera-style-select" : "shaper-camera-style-select"}
         disabled={disabled || !settings}
@@ -280,7 +292,9 @@ export function CharacterShaperCameraStyleSelect({
         onChange={(event) => settings?.setCameraStyle(event.currentTarget.value as CameraControlStyle)}
         className={compactPill ? cn(COMPACT_PILL_SELECT, "w-full") : SESSION_SELECT}
       >
-        <option value="unity">{bt("기본 · 우클릭/Alt 회전", "Default · right/Alt orbit")}</option>
+        <option value="unity">{settings?.primaryMouseOrbit
+          ? bt("기본 · 좌/우 드래그", "Default · left/right drag")
+          : bt("기본 · 우클릭/Alt 회전", "Default · right/Alt orbit")}</option>
         <option value="blender">{bt("Blender · 중간 버튼 회전", "Blender · middle orbit")}</option>
         <option value="max">{bt("3ds Max · Alt+중간 회전", "3ds Max · Alt+middle")}</option>
       </select>

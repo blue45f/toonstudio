@@ -19,10 +19,11 @@ import type { CameraControlStyle } from "./character-viewport-input-guide";
 import type { ReactNode } from "react";
 
 /** 동일 작업실의 HUD·품질 검수·실제 출력이 한 세션 설정을 읽는다. */
-export function CharacterShaperSessionSettingsProvider({ children, gazeAvailable = false, locked = false }: {
+export function CharacterShaperSessionSettingsProvider({ children, gazeAvailable = false, locked = false, primaryMouseOrbit = true }: {
   readonly children: ReactNode;
   readonly gazeAvailable?: boolean;
   readonly locked?: boolean;
+  readonly primaryMouseOrbit?: boolean;
 }) {
   const [psdOptions, setPsdOptions] = useState<CharacterShaperPsdOptions>({ createHairLayer: true });
   const [exportEdge, setExportEdge] = useState<CharacterExportEdge>(2048);
@@ -41,6 +42,7 @@ export function CharacterShaperSessionSettingsProvider({ children, gazeAvailable
       framing,
       setFraming,
       cameraStyle,
+      primaryMouseOrbit: primaryMouseOrbit && !locked,
       setCameraStyle,
       gazeMode,
       setGazeMode,
@@ -51,7 +53,7 @@ export function CharacterShaperSessionSettingsProvider({ children, gazeAvailable
       lensKeepSubjectSize,
       setLensKeepSubjectSize,
     }),
-    [psdOptions, exportEdge, framing, cameraStyle, gazeMode, gazeOffset, shaperMaterial, lensKeepSubjectSize],
+    [psdOptions, exportEdge, framing, cameraStyle, primaryMouseOrbit, locked, gazeMode, gazeOffset, shaperMaterial, lensKeepSubjectSize],
   );
   useEffect(() => {
     if (locked || !gazeAvailable) return;

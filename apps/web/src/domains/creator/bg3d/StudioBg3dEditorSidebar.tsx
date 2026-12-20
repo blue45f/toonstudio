@@ -162,9 +162,9 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
               id="bg3d-panel-body"
               role="tabpanel"
               aria-labelledby={`bg3d-tab-${activePanelTab}`}
-              inert={physicsInteractionLocked}
               className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5"
             >
+              <div inert={physicsInteractionLocked} className="space-y-5">
               {open ? <StudioBg3dMissingTexturePanel ports={h.missingTextures} /> : null}
               {open && activePanelTab === "models" ? <StudioBg3dSkpInteractionPanel ports={h.skpInteractions} /> : null}
               {open ? <StudioBg3dDesktopWindowOpacity /> : null}
@@ -467,8 +467,10 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
 
             <StudioBg3dEditorSidebarExtras h={h} />
             <StudioBg3dGlbTexturePaintMount h={h} />
+              </div>
+              {/* 배치가 잠겨도 복사한 객체의 배치 취소는 사용할 수 있다. */}
+              {open ? <StudioBg3dSidebarOutputTools outputScope={h.outputScope} clipboard={h.objectClipboard} /> : null}
             </div>
-            {open ? <StudioBg3dSidebarOutputTools outputScope={h.outputScope} clipboard={h.objectClipboard} /> : null}
             <StudioBg3dActionFooter
               webglContextState={webglContextState}
               onChooseSixPass={(enabled) => h.updateSixPassLt(enabled ? DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS : null)}

@@ -66,7 +66,7 @@ THUMBNAIL_DIRECTORY = Path(
 ).resolve()
 
 # Reuse the audited primitive/material helpers without executing Wave 5's main.
-_BASE = Path(__file__).with_name("generate_environment_pack_v5.py")
+_BASE = Path(__file__).with_name("generate_pbr_textured_environments.py")
 _original_argv = list(sys.argv)
 sys.argv = [str(_BASE)]
 try:

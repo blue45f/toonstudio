@@ -56,6 +56,10 @@ async function inspectMarkedCuts(
       await activate(save);
       await expect(page.getByTestId("bg3d-batch-progress")).toBeVisible({ timeout: PREPARE });
       expect(await viewport.boundingBox()).toEqual(before);
+      // 실제로 중단된 경우 다운로드를 기다리는 대신 해당 구도 안내와 사유를 바로 남긴다.
+      await expect(save).not.toHaveAttribute("data-export-status", /^(?:pending|idle)$/u, { timeout: 240_000 });
+      expect(await save.getAttribute("data-export-status"), await save.evaluate(button =>
+        document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent ?? "구도 저장")).toBe("requested-with-overview");
     })(),
   ]);
   await expect.poll(() => viewport.boundingBox()).toEqual(before);
@@ -285,7 +289,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(place).toHaveAccessibleName("3인 새 장면 만들기");
         if (mobile) {
           // 첫 요청을 끊어도 편집기에서 키보드와 터치로 같은 배역을 다시 불러올 수 있다.
-          await page.route("**/vrm/toonstudio-hero-v1/academy-male.vrm", route => route.fulfill({
+          await page.route(url => url.pathname === "/vrm/toonstudio-hero-v1/academy-male.vrm"
+            && /^[a-f0-9]{64}$/u.test(url.searchParams.get("sha256") ?? ""), route => route.fulfill({
             status: 200, contentType: "model/gltf-binary", body: "incomplete",
           }), { times: 1 });
         }

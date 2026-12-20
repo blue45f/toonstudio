@@ -60,6 +60,8 @@ export interface Bg3dCutawayMaterialLike {
   colorWrite: boolean;
   depthWrite: boolean;
   needsUpdate?: boolean;
+  clone?: () => Bg3dCutawayMaterialLike;
+  dispose?: () => void;
 }
 
 /** Three.js Layers의 최소 런타임 표면(실제 THREE.Layers와 구조 호환). */
@@ -143,17 +145,14 @@ export interface Bg3dWallCutawayApplyResult {
   readonly matchedRoles: readonly Bg3dCutawayWallRole[];
 }
 
-interface MaterialOriginalState {
-  readonly colorWrite: boolean;
-  readonly depthWrite: boolean;
-}
+type CutawayMaterial = NonNullable<Bg3dCutawayObjectLike["material"]>;
 
 interface ObjectOriginalState {
   readonly visible: boolean;
   readonly castShadow: boolean | undefined;
   readonly receiveShadow: boolean | undefined;
   readonly layersMask: number | undefined;
-  readonly materials: ReadonlyMap<Bg3dCutawayMaterialLike, MaterialOriginalState>;
+  shadow?: { readonly source: CutawayMaterial; readonly hidden: CutawayMaterial } | undefined;
 }
 
 const VALID_WALL_ROLES: ReadonlySet<string> = new Set<Bg3dCutawayWallRole>([
@@ -169,14 +168,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function readRoleFromUserData(userData: Record<string, unknown> | undefined): Bg3dCutawayWallRole | null {
+type CutawayTag = Bg3dCutawayWallRole | "none";
+function readRoleFromUserData(userData: Record<string, unknown> | undefined): CutawayTag | null {
   if (!userData) return null;
   const direct = userData.toonstudio_wall_id ?? userData.wallId;
+  if (typeof direct === "string" && direct.toLowerCase() === "none") return "none";
   if (typeof direct === "string" && VALID_WALL_ROLES.has(direct.toLowerCase())) {
     return direct.toLowerCase() as Bg3dCutawayWallRole;
   }
   const extras = isRecord(userData.extras) ? userData.extras : null;
-  const extraWall = extras?.toonstudio_wall_id;
+  const extraWall = extras?.toonstudio_wall_id ?? extras?.wallId;
+  if (typeof extraWall === "string" && extraWall.toLowerCase() === "none") return "none";
   if (typeof extraWall === "string" && VALID_WALL_ROLES.has(extraWall.toLowerCase())) {
     return extraWall.toLowerCase() as Bg3dCutawayWallRole;
   }
@@ -191,6 +193,11 @@ function readRoleFromUserData(userData: Record<string, unknown> | undefined): Bg
 export function classifyBg3dCutawayWallRole(
   object: Pick<Bg3dCutawayObjectLike, "name" | "userData">,
 ): Bg3dCutawayWallRole | null {
+  const tag = readCutawayTag(object);
+  return tag === "none" ? null : tag;
+}
+
+function readCutawayTag(object: Pick<Bg3dCutawayObjectLike, "name" | "userData">): CutawayTag | null {
   const fromMeta = readRoleFromUserData(object.userData);
   if (fromMeta) return fromMeta;
 
@@ -236,6 +243,7 @@ export function inferUnlabeledCutawayWallRole(
   object: Pick<Bg3dCutawayObjectLike, "name" | "position" | "userData">,
   room: Bg3dCutawayRoomBounds,
 ): Bg3dCutawayWallRole | null {
+  if (readRoleFromUserData(object.userData) === "none") return null;
   const halfW = Math.max(0.1, room.size[0] / 2);
   const height = Math.max(0.1, room.size[1]);
   const halfD = Math.max(0.1, room.size[2] / 2);
@@ -281,13 +289,14 @@ export function indexBg3dCutawayTargets(
 ): readonly Bg3dCutawayIndexedTarget[] {
   const indexed: Bg3dCutawayIndexedTarget[] = [];
 
-  const visit = (node: Bg3dCutawayObjectLike, inheritedRole: Bg3dCutawayWallRole | null) => {
-    const namedRole = classifyBg3dCutawayWallRole(node);
-    const detectedRole = namedRole === null && options?.includeUnlabeledWalls && options.room && isMeshObject(node)
-      ? inferUnlabeledCutawayWallRole(node, options.room)
-      : null;
-    const role = namedRole ?? detectedRole ?? inheritedRole;
-    if (role !== null && role !== "floor") {
+  const visit = (node: Bg3dCutawayObjectLike, inheritedRole: CutawayTag | null) => {
+    // 가구와 바닥의 자식은 높이가 천장과 비슷해도 숨기지 않는다. 명시된 벽은 우선한다.
+    const role = readCutawayTag(node) ?? inheritedRole ?? (
+      options?.includeUnlabeledWalls && options.room && isMeshObject(node)
+        ? inferUnlabeledCutawayWallRole(node, options.room)
+        : null
+    );
+    if (role !== null && role !== "floor" && role !== "none") {
       indexed.push({ role, object: node });
     }
     const children = node.children;
@@ -393,49 +402,61 @@ export function evaluateCameraWallCutaway(input: {
   };
 }
 
-function listMaterials(
-  material: Bg3dCutawayObjectLike["material"],
-): Bg3dCutawayMaterialLike[] {
-  if (!material) return [];
-  return Array.isArray(material) ? material : [material];
-}
-
 function isMeshObject(node: Bg3dCutawayObjectLike): boolean {
   return node.isMesh === true || node.material !== undefined;
 }
 
 function captureOriginalState(node: Bg3dCutawayObjectLike): ObjectOriginalState {
-  const materials = new Map<Bg3dCutawayMaterialLike, MaterialOriginalState>();
-  for (const mat of listMaterials(node.material)) {
-    materials.set(mat, {
-      colorWrite: mat.colorWrite,
-      depthWrite: mat.depthWrite,
-    });
-  }
   return {
     visible: node.visible,
     castShadow: node.castShadow,
     receiveShadow: node.receiveShadow,
     layersMask: node.layers?.mask,
-    materials,
   };
 }
 
+function createShadowMaterial(material: Bg3dCutawayMaterialLike): Bg3dCutawayMaterialLike {
+  const clone = material.clone?.();
+  if (!clone || clone === material) return { colorWrite: false, depthWrite: false };
+  clone.colorWrite = false;
+  clone.depthWrite = false;
+  return clone;
+}
+
+function restoreVisibleMaterial(node: Bg3dCutawayObjectLike, state: ObjectOriginalState): void {
+  // 사용자가 숨김 중 새로 지정한 재질이라면 교체하지 않는다.
+  const pair = state.shadow;
+  if (pair && node.material === pair.hidden) node.material = pair.source;
+}
+
+function releaseShadowMaterial(state: ObjectOriginalState): void {
+  const pair = state.shadow;
+  if (!pair) return;
+  if (Array.isArray(pair.hidden)) {
+    for (const material of pair.hidden) material.dispose?.();
+  } else {
+    pair.hidden.dispose?.();
+  }
+  state.shadow = undefined;
+}
+
+/** 여러 벽과 바닥이 아틀라스를 공유한다. 숨길 메시만 바꿔 다른 면의 색과 깊이를 유지한다. */
+function applyShadowMaterial(node: Bg3dCutawayObjectLike, state: ObjectOriginalState): void {
+  const source = node.material;
+  if (!source || source === state.shadow?.hidden) return;
+  if (!state.shadow || source !== state.shadow.source) {
+    releaseShadowMaterial(state);
+    state.shadow = { source, hidden: Array.isArray(source) ? source.map(createShadowMaterial) : createShadowMaterial(source) };
+  }
+  node.material = state.shadow.hidden;
+}
+
 function restoreObjectState(node: Bg3dCutawayObjectLike, original: ObjectOriginalState): void {
+  restoreVisibleMaterial(node, original);
   node.visible = original.visible;
   if (original.castShadow !== undefined) node.castShadow = original.castShadow;
   if (original.receiveShadow !== undefined) node.receiveShadow = original.receiveShadow;
-  if (node.layers && original.layersMask !== undefined) {
-    node.layers.mask = original.layersMask;
-  }
-  for (const mat of listMaterials(node.material)) {
-    const saved = original.materials.get(mat);
-    if (!saved) continue;
-    const changed = mat.colorWrite !== saved.colorWrite || mat.depthWrite !== saved.depthWrite;
-    mat.colorWrite = saved.colorWrite;
-    mat.depthWrite = saved.depthWrite;
-    if (changed) mat.needsUpdate = true;
-  }
+  if (node.layers && original.layersMask !== undefined) node.layers.mask = original.layersMask;
 }
 
 function hideObjectWithShadowPolicy(
@@ -452,6 +473,7 @@ function hideObjectWithShadowPolicy(
     return { shadowPreserved: false };
   }
 
+  if (!preserveShadow || renderMode === "shadow-only-layer") restoreVisibleMaterial(node, original);
   if (!preserveShadow) {
     node.visible = false;
     node.castShadow = false;
@@ -475,12 +497,7 @@ function hideObjectWithShadowPolicy(
   node.visible = original.visible;
   node.castShadow = true;
   node.receiveShadow = false;
-  for (const mat of listMaterials(node.material)) {
-    const changed = mat.colorWrite || mat.depthWrite;
-    mat.colorWrite = false;
-    mat.depthWrite = false;
-    if (changed) mat.needsUpdate = true;
-  }
+  applyShadowMaterial(node, original);
   return { shadowPreserved: true };
 }
 
@@ -501,8 +518,8 @@ export interface Bg3dWallCutawayRuntimeController {
  */
 export function createBg3dWallCutawayRuntime(
   root: Bg3dCutawayObjectLike,
+  namedTargets: readonly Bg3dCutawayIndexedTarget[] = indexBg3dCutawayTargets(root),
 ): Bg3dWallCutawayRuntimeController {
-  const namedTargets = indexBg3dCutawayTargets(root);
   const originals = new Map<Bg3dCutawayObjectLike, ObjectOriginalState>();
   const ensureCaptured = (items: readonly Bg3dCutawayIndexedTarget[]) => {
     for (const target of items) {
@@ -519,6 +536,7 @@ export function createBg3dWallCutawayRuntime(
   const restoreAll = () => {
     for (const [node, original] of originals) {
       restoreObjectState(node, original);
+      releaseShadowMaterial(original);
     }
   };
 

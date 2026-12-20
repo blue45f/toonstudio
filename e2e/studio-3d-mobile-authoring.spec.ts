@@ -270,7 +270,27 @@ test("실제 헤어 메시 미리보기·확정·V3 저장·재열기를 끝까�
     const edit = groom.getByRole("button", { name: "헤어 가이드 편집", exact: true });
     const cancel = groom.getByRole("button", { name: "헤어 취소", exact: true });
     for (const control of [apply, edit, cancel]) await assertUsableControl(control);
+    const camera = root.locator('[data-groom-camera="true"]');
+    const front = camera.getByRole("button", { name: "헤어 정면", exact: true });
+    const profile = camera.getByRole("button", { name: "헤어 측면", exact: true });
+    const back = camera.getByRole("button", { name: "헤어 후면", exact: true });
+    const restore = camera.locator('[data-character-detail-view="return"]');
+    await expect(restore).toBeVisible();
+    const controls = [front, profile, back, restore,
+      camera.getByRole("button", { name: "정면 조명 고정", exact: true }),
+      camera.getByRole("button", { name: "세부 카메라 설정 펼치기", exact: true })];
+    for (const control of controls) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      await assertUsableControl(control);
+    }
     await capture(page, info, "모바일-모델과-헤어-미리보기-시트");
+    for (const [angle, label] of [[profile, "측면"], [back, "후면"], [front, "정면"]] as const) {
+      await activate(angle, info);
+      await expect(angle).toHaveAttribute("aria-pressed", "true");
+      await capture(page, info, "가이드-" + label);
+    }
+    await activate(restore, info);
+    await expect(camera.locator('[data-character-detail-view="inspect"]')).toBeVisible();
     await activate(edit, info);
     await expect(groupName).toHaveValue(draftName);
     await previewDraft();

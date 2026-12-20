@@ -594,6 +594,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                   })}
                   {vrm ? <StudioVrmGroundShadow vrm={vrm} groundRef={groundShadowRef} /> : null}
                   <CharacterShaperOrbitControls lookAt={vrm?.lookAt} gazePaused={Boolean(webcamActive)} captureFrozen={Boolean(isCapturing || isSharingPose || isThumbnailCapturing)}
+                    presentation={presentation}
                     makeDefault
                     enabled={
                       !isViewportHandIkDragging
@@ -603,8 +604,6 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       && !broadcastPreviewActive
                     }
                     enableRotate={!texturePaintInteractionEnabled}
-                    enableDamping
-                    dampingFactor={0.08}
                     enablePan={false}
                     autoRotate={
                       turntable

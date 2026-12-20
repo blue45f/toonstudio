@@ -177,7 +177,14 @@ export function buildStudioVrmGarmentFitInputSignature(
   poseBones?: PoseBoneMap | null,
 ): string {
   const metrics = metricsRaw ? sanitizeWardrobeMetrics(metricsRaw) : null;
-  const poseEnvelope = inspectStudioVrmGarmentPoseEnvelope(poseBones);
+  return garmentFitSignature(wardrobe, metrics, inspectStudioVrmGarmentPoseEnvelope(poseBones).signature);
+}
+
+function garmentFitSignature(
+  wardrobe: WardrobeState,
+  metrics: WardrobeMetrics | null,
+  poseSignature: string,
+): string {
   const slots = WARDROBE_SLOTS.flatMap((slot) => {
     const equip = wardrobe[slot];
     return equip
@@ -202,10 +209,10 @@ export function buildStudioVrmGarmentFitInputSignature(
         // 팔다리도 같은 이유다: 뼈 길이가 같아도 둘레 실측이 달라지면 소매·바짓단 여유가 달라지므로,
         // 이전 실측으로 만든 리포트가 체형·모프 재측정 뒤에도 살아남으면 안 된다.
         limbs: limbProfilesSignature(metrics.limbs),
-        pose: poseEnvelope.signature,
+        pose: poseSignature,
         slots,
       }
-    : { source: "unavailable", pose: poseEnvelope.signature, slots };
+    : { source: "unavailable", pose: poseSignature, slots };
   // garfit3 adds the authored pose envelope. A receipt computed for a neutral stance must never be
   // reused after an arm raise, crouch or deep torso bend because the rendered shell now reserves
   // region-specific motion room for the actual pose.
@@ -223,9 +230,52 @@ export function inspectStudioVrmGarmentFit(
   metricsRaw: WardrobeMetrics | null | undefined,
   options: { readonly bones?: PoseBoneMap | null } = {},
 ): StudioVrmGarmentFitReport {
-  const poseEnvelope = inspectStudioVrmGarmentPoseEnvelope(options.bones);
-  const signature = buildStudioVrmGarmentFitInputSignature(wardrobe, metricsRaw, options.bones);
-  if (!metricsRaw) {
+  return evaluateGarmentFit(wardrobe, metricsRaw, options.bones, measuredTorsoClearanceM);
+}
+
+type MeasureClearance = (id: string, metrics: WardrobeMetrics, fit: number) => number | null;
+type MeasuredCuts = Map<string, { fit: number; clearance: number | null }>;
+
+/** 편집기 한 곳의 직전 보고서와 장착 중인 옷의 재단 치수만 보관한다. */
+export function createStudioVrmGarmentFitReader() {
+  let previous: {
+    measurements: string;
+    inputs: string;
+    report: StudioVrmGarmentFitReport;
+    cuts: MeasuredCuts;
+  } | undefined;
+  return (wardrobe: WardrobeState, metrics: WardrobeMetrics | null, bones: PoseBoneMap) => {
+    // 같은 객체 안의 관절·실측 링도 바뀔 수 있다. 영수증용 반올림 지문 대신 전체 수치를 비교한다.
+    const measurements = JSON.stringify(metrics);
+    const inputs = JSON.stringify([bones, WARDROBE_SLOTS.map((slot) => {
+      const equip = wardrobe[slot];
+      return equip && [equip.itemId, equip.fit, equip.fitMode];
+    })]);
+    const sameBody = previous?.measurements === measurements ? previous : undefined;
+    if (sameBody?.inputs === inputs) return sameBody.report;
+    // 자세는 동작 여유와 겹침 판정만 바꾼다. 입고 있는 옷의 실제 재단은 치수·아이템·품에만 의존한다.
+    const cuts: MeasuredCuts = new Map();
+    const report = evaluateGarmentFit(wardrobe, metrics, bones, (id, body, fit) => {
+      const cached = sameBody?.cuts.get(id);
+      const cut = cached?.fit === fit ? cached : { fit, clearance: measuredTorsoClearanceM(id, body, fit) };
+      cuts.set(id, cut);
+      return cut.clearance;
+    });
+    previous = { measurements, inputs, report, cuts };
+    return report;
+  };
+}
+
+function evaluateGarmentFit(
+  wardrobe: WardrobeState,
+  metricsRaw: WardrobeMetrics | null | undefined,
+  bones: PoseBoneMap | null | undefined,
+  measure: MeasureClearance,
+): StudioVrmGarmentFitReport {
+  const poseEnvelope = inspectStudioVrmGarmentPoseEnvelope(bones);
+  const metrics = metricsRaw ? sanitizeWardrobeMetrics(metricsRaw) : null;
+  const signature = garmentFitSignature(wardrobe, metrics, poseEnvelope.signature);
+  if (!metrics) {
     return {
       status: "unavailable",
       metricSource: "unavailable",
@@ -239,7 +289,6 @@ export function inspectStudioVrmGarmentFit(
     };
   }
 
-  const metrics = sanitizeWardrobeMetrics(metricsRaw);
   const candidates = WARDROBE_SLOTS.flatMap((slot) => {
     const equip = wardrobe[slot];
     const item = equip ? wardrobeItemById(equip.itemId) : undefined;
@@ -249,7 +298,7 @@ export function inspectStudioVrmGarmentFit(
     // 그래서 fit 한 칸이 벌어 주는 폭은 반경 배율이 아니라 여유분 배율이다. 공식을 여기서 다시
     // 쓰는 대신 재단이 실제로 남긴 여유를 재서, 두 모델이 다시 어긋나지 않게 한다. 실측 여유는
     // fit에 정비례하므로(여유분 × 아이템 배율 × fit) 한 번 재면 나머지 fit은 나눗셈으로 얻는다.
-    const measured = measuredTorsoClearanceM(equip.itemId, metrics, equip.fit);
+    const measured = measure(equip.itemId, metrics, equip.fit);
     const perFitStepM = measured === null
       ? radius
       : Math.max(EPSILON_M, measured / Math.max(EPSILON_M, equip.fit));

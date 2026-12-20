@@ -24,6 +24,15 @@ export async function openStudioBg3dProfessionalMode(dialog: Locator, timeoutMs 
 export async function selectStudioBg3dTaskTab(dialog: Locator, tabId: string, timeoutMs = 15_000): Promise<void> {
   const groupName = TASK_GROUPS[tabId];
   if (!Object.hasOwn(TASK_GROUPS, tabId) || !groupName) throw new Error(`알 수 없는 3D 작업 탭: ${tabId}`);
+  // 처음 연 정밀 편집에서는 간편 속성만 보인다. 필요한 작업을 고르고 전체 속성으로 전환한다.
+  const expand = dialog.getByTestId("unified-stage-open-full-pro-tabs").filter({ visible: true });
+  if (await expand.count()) {
+    const stage = tabId === "view" ? "shot" : tabId === "lt" ? "ink" : tabId === "shapes" ? "pose" : "build";
+    const task = dialog.getByTestId(`unified-inspector-stage-${stage}`);
+    if (await task.getAttribute("aria-pressed", { timeout: timeoutMs }) !== "true") await task.click({ timeout: timeoutMs });
+    await expand.click({ timeout: timeoutMs });
+    await dialog.getByTestId("unified-stage-return-streamlined-btn").waitFor({ state: "visible", timeout: timeoutMs });
+  }
   const tab = dialog.locator(`#bg3d-tab-${tabId}`).filter({ visible: true });
   if (await tab.count() === 0) {
     const group = dialog.getByRole("group", { name: /^(3D 작업 선택|Choose a 3D task)$/u });
@@ -45,8 +54,15 @@ export async function studioBg3dSceneHistoryControl(
   dialog: Locator, action: "undo" | "redo", timeoutMs = 15_000,
 ): Promise<Locator> {
   const name = action === "undo" ? "실행 취소" : "다시 실행";
-  return visibleStudioControl(dialog.getByTestId("studio-bg3d-viewport")
-    .getByRole("button", { name, exact: true }), `3D 장면 ${name}`, timeoutMs);
+  const viewport = dialog.getByTestId("studio-bg3d-viewport");
+  const mobile = dialog.getByTestId("bg3d-mobile-viewport-toolbar").filter({ visible: true });
+  const compact = await mobile.count() > 0;
+  const more = compact ? mobile.getByTestId("bg3d-mobile-viewport-more-btn") : viewport.getByTestId("bg3d-viewport-more-tools-btn");
+  const control = compact ? mobile.getByTestId(`bg3d-mobile-scene-${action}`) : viewport.getByRole("button", { name, exact: true });
+  if (!await control.filter({ visible: true }).count() && await more.isVisible() && await more.getAttribute("aria-expanded") === "false") {
+    await more.click({ timeout: timeoutMs });
+  }
+  return visibleStudioControl(control, `3D 장면 ${name}`, timeoutMs);
 }
 
 /** 픽셀 검사는 사용자가 접을 수 있는 컷·에셋 패널을 먼저 접고 같은 온전한 캔버스를 측정한다. */

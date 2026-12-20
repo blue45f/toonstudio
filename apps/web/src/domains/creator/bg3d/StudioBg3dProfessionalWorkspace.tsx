@@ -178,7 +178,7 @@ export function StudioBg3dProfessionalWorkspace({
   supportsTemplatePose,
 }: StudioBg3dProfessionalWorkspaceProps) {
   useBilingualI18nRevision();
-  const compactCutPanel = useMediaQuery("(max-width: 1279px), (max-height: 800px)");
+  const compactCutPanel = useMediaQuery("(max-width: 1535px), (max-height: 860px)");
   const canonicalStorageKey = studioBg3dProfessionalWorkspaceStorageKey(scopeKey);
   const [initialLayout] = useState(() => {
     const saved = readStudioBg3dProfessionalWorkspaceLayout(browserStorage(), scopeKey);

@@ -28,6 +28,10 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     expect(laptop.closest("details")?.open).toBe(true);
     expect(laptop.querySelector("img")?.src).toContain("catalog/meshy-prop-open-laptop.webp");
     expect(screen.queryByTestId("unified-tripo-item-tripo-stage-rofan-courtyard")).toBeNull();
+    fireEvent.change(search, { target: { value: "작약" } });
+    expect(screen.getByTestId("unified-tripo-item-webtoon-peony-bouquet").querySelector("img")?.src)
+      .toContain("catalog/webtoon-peony-bouquet.webp");
+    expect(screen.getByTestId("unified-genre-bundle-graduation-photo").textContent).toContain("졸업식 기념사진");
     fireEvent.change(search, { target: { value: "없는-소품" } });
     expect(screen.getByText(/맞는 장면이나 소품을 찾지 못했어요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));

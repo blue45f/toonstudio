@@ -62,34 +62,54 @@ test.describe("Studio 3D V30~V31 장르 확장 · 세부 히어로 소품 · 초
     await page.goto("/studio/3d/dcc/model", { waitUntil: "domcontentloaded" });
     const panel = page.locator('[data-studio-hybrid-dcc-panel="true"]');
     await expect(panel).toBeVisible({ timeout: 150_000 });
-    await panel.getByRole("button", { name: "큐브로 시작", exact: true }).first().click();
+    const viewport = panel.locator('[data-studio-hybrid-dcc-viewport="true"]');
+    const canvas = viewport.locator('canvas[aria-label="편집 메시 3D 렌더"]');
+    await viewport.getByRole("button", { name: "큐브로 시작", exact: true }).click();
 
-    const viewport = panel.locator('[data-studio-hybrid-dcc-viewport="true"] canvas').first();
     const size = panel.getByRole("spinbutton", { name: "크기 Z", exact: true });
+    const height = panel.getByRole("spinbutton", { name: "크기 Y", exact: true });
     const dimensions = panel.locator("[data-studio-hybrid-dcc-selection-metrics]");
     await size.fill("1.6");
+    await expect(size).toBeInViewport({ ratio: 1 });
     await size.press("Enter");
     await expect(dimensions).toContainText("1.00m × 1.00m × 1.60m");
-    await size.focus();
+    await expect(size).toBeFocused();
     await expect(size).toBeInViewport({ ratio: 1 });
-    await expect(viewport).toBeInViewport({ ratio: 0.95 });
+
+    // 이웃 칸으로 이동해 저장해도 포커스와 화면에 보이는 축이 유지된다.
+    await page.keyboard.press("Shift+Tab");
+    await expect(height).toBeFocused();
+    await height.fill("1.2");
+    await page.keyboard.press("Tab");
+    await expect(dimensions).toContainText("1.00m × 1.20m × 1.60m");
+    await expect(size).toBeFocused();
+    await expect(size).toBeInViewport({ ratio: 1 });
+    await height.click();
+    await height.fill("1");
+    await size.click();
+    await expect(dimensions).toContainText("1.00m × 1.00m × 1.60m");
+    await expect(size).toBeFocused();
+    await expect(size).toBeInViewport({ ratio: 1 });
+    await expect(viewport).toBeInViewport({ ratio: 1 });
+    await expect(canvas).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath("desktop-inspector.png"), animations: "disabled" });
 
     await page.setViewportSize({ width: 390, height: 844 });
     await size.fill("1.8");
     await size.press("Enter");
     await expect(dimensions).toContainText("1.00m × 1.00m × 1.80m");
-    await size.focus();
+    await expect(size).toBeFocused();
     await expect(size).toBeInViewport({ ratio: 1 });
-    await size.click({ trial: true });
+    await size.click();
     const fieldBottom = await size.evaluate((node) => node.getBoundingClientRect().bottom);
     const footerTop = await panel.locator(":scope > footer").evaluate((node) => node.getBoundingClientRect().top);
     expect(fieldBottom).toBeLessThanOrEqual(footerTop);
-    expect(await panel.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await panel.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
     await page.screenshot({ path: info.outputPath("mobile-inspector.png"), animations: "disabled" });
 
     await viewport.scrollIntoViewIfNeeded();
-    await expect(viewport).toBeInViewport({ ratio: 0.95 });
+    await expect(viewport).toBeInViewport({ ratio: 1 });
+    await expect(canvas).toBeInViewport({ ratio: 1 });
   });
 
   test("모델링 작업대(/studio/3d/dcc/model) 19개 서랍 초성 검색·V31 실파일 임포트·GLB 손상 차단·반응형·접근성을 통과한다", async ({
@@ -103,26 +123,38 @@ test.describe("Studio 3D V30~V31 장르 확장 · 세부 히어로 소품 · 초
     const panel = page.locator('[data-studio-hybrid-dcc-panel="true"]');
     await expect(panel).toBeVisible({ timeout: 90_000 });
 
-    await page.getByRole("button", { name: "큐브로 시작" }).click();
+    const guide = panel.locator('[data-studio-hybrid-dcc-intro-actions="true"]');
+    await guide.getByRole("button", { name: "큐브로 시작", exact: true }).click();
     const stats = panel.locator('[data-studio-hybrid-dcc-stats="true"]');
     await expect(stats).toHaveAttribute("data-assets", "1");
 
-    const searchInput = page.getByLabel("CC0 소재 서랍 초성·키워드 통합 검색");
+    await expect(panel.locator('[data-studio-hybrid-dcc-viewport="true"]')).toBeInViewport({ ratio: 1 });
+    const drawers = panel.locator("details[data-studio-hybrid-dcc-kit-group]");
+    await expect(drawers).toHaveCount(19);
+    const searchInput = panel.getByLabel("CC0 소재 서랍 초성·키워드 통합 검색");
     await expect(searchInput).toBeVisible();
+    expect((await searchInput.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 
     // 1. V31 학원물 사물함 초성("ㅅㅁㅎ") 검색 및 실제 수밀 GLB 네트워크 로드·임포트 검증
     await searchInput.fill("ㅅㅁㅎ");
-    const lockerBtn = page.locator(
+    const lockerBtn = drawers.locator(
       '[data-studio-hybrid-dcc-kit-item="webtoon-prop-academy-locker-shoebox-bank-v31"]',
     );
     await expect(lockerBtn).toBeVisible();
     const lockerBox = await lockerBtn.boundingBox();
     expect(lockerBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 
-    await lockerBtn.click();
+    const [lockerResponse] = await Promise.all([
+      page.waitForResponse("**/studio-assets/blender-genre-hero-props-v31/webtoon-prop-academy-locker-shoebox-bank-v31.glb"),
+      lockerBtn.click(),
+    ]);
+    expect(lockerResponse.ok()).toBe(true);
     await expect
       .poll(async () => Number(await stats.getAttribute("data-assets")))
       .toBeGreaterThan(1);
+
+    const importedHash = await stats.getAttribute("data-studio-hybrid-dcc-state-hash");
+    expect(importedHash).toBeTruthy();
 
     // 2. 손상된 GLB 헤더 응답 시 뷰포트 진입 전 사전 차단 알림 검증
     await page.route(
@@ -136,7 +168,7 @@ test.describe("Studio 3D V30~V31 장르 확장 · 세부 히어로 소품 · 초
       },
     );
     await searchInput.fill("ㄴㅇㄹ");
-    const noirBtn = page.locator(
+    const noirBtn = drawers.locator(
       '[data-studio-hybrid-dcc-kit-item="webtoon-genre-noir-venetian-detective-v30"]',
     );
     await expect(noirBtn).toBeVisible();
@@ -145,8 +177,10 @@ test.describe("Studio 3D V30~V31 장르 확장 · 세부 히어로 소품 · 초
       panel.getByRole("alert").filter({ hasText: "GLB 2.0 바이너리 무결성 검증 실패" }),
     ).toBeVisible();
 
-    await page.getByTestId("studio-hybrid-dcc-kit-search-clear").click();
+    expect(await stats.getAttribute("data-studio-hybrid-dcc-state-hash")).toBe(importedHash);
+    await panel.getByTestId("studio-hybrid-dcc-kit-search-clear").click();
     await expect(searchInput).toHaveValue("");
+    await expect(drawers).toHaveCount(19);
 
     // 3. WCAG AA 접근성(색상 대비·이름·라벨) 검증
     const a11y = await new AxeBuilder({ page })
@@ -160,7 +194,7 @@ test.describe("Studio 3D V30~V31 장르 확장 · 세부 히어로 소품 · 초
     const overflowPx = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
-    expect(overflowPx).toBeLessThanOrEqual(1);
+    expect(overflowPx).toBe(0);
     expect(fatalErrors).toEqual([]);
   });
 

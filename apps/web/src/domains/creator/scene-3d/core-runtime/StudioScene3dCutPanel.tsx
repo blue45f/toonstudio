@@ -150,33 +150,37 @@ export function StudioScene3dCutPanel({
         </span>
       </summary>
       <div className="max-h-[55dvh] space-y-3 overflow-auto p-3">
-        <p className="text-xs text-fg-2">
-          {t(
-            "컷마다 장면·모델 포즈·카메라 원본을 보존해요. 승인한 다른 컷은 자동으로 변경되지 않아요.",
-            "Each cut preserves its scene, model pose and camera. Other approved cuts stay unchanged."
-          )}
-        </p>
-        {onEditStage && (
-          <button
-            type="button"
-            disabled={busy}
-            data-testid="scene3d-cut-edit-stage"
-            className={`${BUTTON} w-full font-semibold [word-break:keep-all]`}
-            onClick={() => {
-              if (busy) return;
-              onEditStage();
-              setUserExpanded(false);
-              summaryRef.current?.focus({ preventScroll: true });
-            }}
-          >
-            {t("현재 3D 장면에서 인물과 배경 배치", "Arrange characters and backgrounds in this scene")}
-          </button>
-        )}
-        <LensFovFrustumGuide
-          focalLengthMm={selected?.camera.projection === "perspective" ? selected.camera.focalLengthMm : undefined}
-          isOrthographic={selected?.camera.projection === "orthographic"}
-          english={t("ko", "en") === "en"}
-        />
+        <div className="grid gap-3" data-scene-cut-overview>
+          <div className="grid content-center gap-2 [word-break:keep-all]">
+            <p className="text-xs text-fg-2">
+              {t(
+                "컷마다 장면·모델 포즈·카메라 원본을 보존해요. 승인한 다른 컷은 자동으로 변경되지 않아요.",
+                "Each cut preserves its scene, model pose and camera. Other approved cuts stay unchanged."
+              )}
+            </p>
+            {onEditStage && (
+              <button
+                type="button"
+                disabled={busy}
+                data-testid="scene3d-cut-edit-stage"
+                className={`${BUTTON} w-full font-semibold [word-break:keep-all]`}
+                onClick={() => {
+                  if (busy) return;
+                  onEditStage();
+                  setUserExpanded(false);
+                  summaryRef.current?.focus({ preventScroll: true });
+                }}
+              >
+                {t("현재 3D 장면에서 인물과 배경 배치", "Arrange characters and backgrounds in this scene")}
+              </button>
+            )}
+          </div>
+          <LensFovFrustumGuide
+            focalLengthMm={selected?.camera.projection === "perspective" ? selected.camera.focalLengthMm : undefined}
+            isOrthographic={selected?.camera.projection === "orthographic"}
+            english={t("ko", "en") === "en"}
+          />
+        </div>
         <div
           role={state.phase === "error" ? "alert" : "status"}
           aria-live="polite"

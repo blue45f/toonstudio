@@ -29,7 +29,7 @@ export function LensFovFrustumGuide({
           const active = activeId === lens.id;
           return (
             <div key={lens.id} className={`flex flex-col items-center gap-1 rounded-md border px-1.5 py-1 text-[11px] ${active ? "border-accent bg-accent-soft/60 font-bold text-fg" : "border-line bg-panel/60 text-fg-3"}`}>
-              <svg width="64" height="32" viewBox="0 0 64 32" aria-hidden="true">
+              <svg className="h-auto max-w-full" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true">
                 <polygon points={`8,16 58,${16 - lens.spread * 0.55} 58,${16 + lens.spread * 0.55}`} fill={lens.tone} fillOpacity={active ? 0.24 : 0.09} stroke={lens.tone} strokeWidth={active ? 1.4 : 1} />
                 <circle cx="8" cy="16" r="2.5" fill={lens.tone} />
               </svg>

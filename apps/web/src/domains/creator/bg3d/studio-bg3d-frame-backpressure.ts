@@ -12,9 +12,15 @@ export interface StudioBg3dFrameQueueRenderer {
 }
 
 interface FrameQueueOwner {
+  hasLiveRender(): boolean;
   acquire(requestFrame: () => void): () => void;
 }
 const owners = new WeakMap<StudioBg3dFrameQueueRenderer, FrameQueueOwner>();
+
+/** 화면 그리기를 건너뛴 WebGPU 프레임에서는 버퍼를 읽지 않는다. 대기열이 비면 최신 장면을 다시 그린다. */
+export function canCopyStudioBg3dFrame(renderer: StudioBg3dFrameQueueRenderer): boolean {
+  return owners.get(renderer)?.hasLiveRender() ?? true;
+}
 
 /**
  * Bound live WebGPU work to one submitted frame, not one frame per pointer event. R3F's demand
@@ -49,6 +55,7 @@ export function installStudioBg3dFrameBackpressure(
   let batchOpen = false;
   let batchAllowed = false;
   let submitted = false;
+  let liveRender = false;
   let dirty = false;
 
   const fail = (error: unknown) => {
@@ -70,6 +77,7 @@ export function installStudioBg3dFrameBackpressure(
   };
   const finishBatch = () => {
     batchOpen = false;
+    liveRender = false;
     if (disposed || failed || !submitted) return;
     submitted = false;
     inFlight = true;
@@ -101,11 +109,14 @@ export function installStudioBg3dFrameBackpressure(
     if (admit()) originalClear.apply(renderer, args);
   };
   const render: StudioBg3dFrameQueueRenderer["render"] = (scene, camera) => {
-    if (admit()) originalRender.call(renderer, scene, camera);
+    if (!admit()) return;
+    originalRender.call(renderer, scene, camera);
+    if (submitted && renderer.getRenderTarget() === null) liveRender = true;
   };
   renderer.clear = clear;
   renderer.render = render;
   const owner: FrameQueueOwner = {
+    hasLiveRender: () => liveRender && !failed,
     acquire(nextRequestFrame) {
       const lease = { requestFrame: nextRequestFrame };
       leases.add(lease);

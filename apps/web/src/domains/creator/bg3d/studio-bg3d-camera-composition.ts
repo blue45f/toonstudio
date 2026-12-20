@@ -142,7 +142,7 @@ function initialCamera() {
   return camera;
 }
 
-function readComposition(h: Host) {
+export function readStageCameraComposition(h: Host) {
   const framing = h.viewportApiRef?.current?.readFramingState?.();
   if (h.viewportApiRef && !framing) return null;
   const fit = (view: StudioBg3dCameraSettings, bounds: StudioBg3dWorldBounds, padding: number) =>
@@ -165,7 +165,7 @@ interface DialogueFrameShot {
 }
 
 function dialogueComposer(
-  h: Host, subjects: Subjects, setup: NonNullable<ReturnType<typeof readComposition>>,
+  h: Host, subjects: Subjects, setup: NonNullable<ReturnType<typeof readStageCameraComposition>>,
   mode: StageDialogueShot | "handsA" | "handsB" | "sequence",
 ) {
   const { framing, fit, camera } = setup;
@@ -204,7 +204,7 @@ function dialogueComposer(
 
 /** 같은 시점에서 두 사람을 한 번씩만 측정한다. 실제 카메라와 선택은 건드리지 않는다. */
 export function resolveStageDialogueSequence(h: Host, subjects: Subjects) {
-  const setup = readComposition(h);
+  const setup = readStageCameraComposition(h);
   const [first, second] = subjects.slots;
   const result = setup && dialogueComposer(h, subjects, setup, "sequence");
   if (!result || !first || !second) return null;
@@ -225,7 +225,7 @@ export function resolveStageDialogueSequence(h: Host, subjects: Subjects) {
 /** 한 번 측정한 자세로 화면과 이력에 적용할 카메라와 손 위치 확인 결과를 함께 구한다. */
 export function resolveStageCameraShot(h: Host, subjects: Subjects, composition: StageCameraComposition) {
   if (composition === "reset") return shot(initialCamera());
-  const setup = readComposition(h);
+  const setup = readStageCameraComposition(h);
   if (!setup) return null;
   const { framing, fit, camera } = setup;
   if (composition === "headshot" || composition === "waistUp" || composition === "figure" || composition === "hands") {
@@ -261,7 +261,7 @@ export function resolveStageCameraShot(h: Host, subjects: Subjects, composition:
 
 /** 배경 상자나 대화 상대 선택에 관계없이 화면에 표시한 출연진만 담는다. */
 export function fitStageCast(h: Host, actors: readonly Subject[]) {
-  const setup = readComposition(h);
+  const setup = readStageCameraComposition(h);
   if (!setup?.framing || !actors.length || actors.some(actor => actor.status !== "ready")) return null;
   const bounds = readStudioBg3dSelectionBounds(actors, actor => measureSubject(h, actor)?.bounds ?? null);
   if (!bounds) return null;

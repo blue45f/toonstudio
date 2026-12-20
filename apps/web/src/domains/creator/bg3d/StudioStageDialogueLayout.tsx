@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { RotateCw } from "lucide-react";
 
 import { StudioStageHighFive } from "./StudioStageHighFive";
+import { StudioStagePairGaze } from "./StudioStagePairGaze";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { arrangeStageDialogueOnHost, turnStageDialoguePairOnHost } from "./studio-stage-actor-spawner";
 import { planStageDialogueTurn, STAGE_DIALOGUE_LAYOUTS, type StageDialogueLayout } from "./studio-stage-dialogue-layout";
@@ -107,6 +108,7 @@ export function StudioStageDialogueLayout({ h, pair, disabled }: Props) {
       })}
     </div>
     {pair && <StudioStageFaceInPlace pair={pair} disabled={disabled} onClick={turnInPlace} />}
+    {pair && <StudioStagePairGaze h={h} pair={pair} disabled={disabled} />}
     <StudioStageHighFive h={h} pair={pair} disabled={disabled} />
     {result === "failed" && !disabled && <p role="alert" className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
       {bt("정렬하지 못했어요. 두 인물의 위치와 잠금을 확인한 뒤 다시 시도해 주세요.", "Couldn’t align the pair. Check positions and locks, then try again.")}

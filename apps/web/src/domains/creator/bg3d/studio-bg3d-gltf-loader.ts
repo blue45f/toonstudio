@@ -13,13 +13,14 @@ export interface CreateStudioBg3dGltfLoaderOptions extends StudioBg3dMaterialBac
 }
 export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLoaderOptions = {}): Promise<GLTFLoader> {
   const backend = resolveStudioBg3dMaterialBackend(options);
-  const [{ GLTFLoader: Loader }, { LoadingManager }, { MToonMaterialLoaderPlugin }, materialType] = await Promise.all([
+  const [{ GLTFLoader: Loader }, { LoadingManager }, { MToonMaterialLoaderPlugin }, materialType, handSurface] = await Promise.all([
     import("three/examples/jsm/loaders/GLTFLoader.js"),
     import("three"),
     import("@pixiv/three-vrm"),
     backend === "webgpu"
       ? import("./studio-bg3d-three-webgpu-entry").then(({ MToonNodeMaterial }) => MToonNodeMaterial)
       : import("../mesh-materials/studio-mtoon-webgl-runtime").then(({ StudioMToonMaterial }) => StudioMToonMaterial),
+    options.verifiedSha256 ? import("./studio-stage-hand-surface") : null,
   ]);
   if (options.manager !== undefined && !(options.manager instanceof LoadingManager)) throw new Error("3D 로더의 LoadingManager가 올바르지 않아요.");
   const loader = new Loader(options.manager);
@@ -29,7 +30,10 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
     afterRoot(result) {
       for (const scene of result.scenes) restoreStudioBg3dSkpNodeVisibility(scene);
       // 모델 소유권 스냅샷에 보정된 렌더링용 지오메트리까지 포함되도록 파싱 시점에 처리한다.
-      if (options.verifiedSha256) prepareStudioVrmPortraitSurface(result.scene, { contentHash: options.verifiedSha256 });
+      if (options.verifiedSha256) {
+        prepareStudioVrmPortraitSurface(result.scene, { contentHash: options.verifiedSha256 });
+        handSurface?.prepareStageHandSurface(result.scene, options.verifiedSha256);
+      }
       return Promise.resolve();
     },
   }));

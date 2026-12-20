@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { StudioStageHandControls } from "./StudioStageHandControls";
+import { readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document-types";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
@@ -55,7 +56,8 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
         return true;
       },
     };
-    return <StudioStageHandControls key={id} h={h} joints={descriptors} busy={busy} onNotice={onNotice} collapsible={!!heldHands} />;
+    return <StudioStageHandControls key={id} h={h} held={readStageHeldProps(h, id)} joints={descriptors}
+      busy={busy} onNotice={onNotice} collapsible={!!heldHands} />;
   };
   const { rerender } = render(draw("lead", false));
   return {
@@ -104,7 +106,7 @@ describe("장면 손가락 조절", () => {
       selectedCustomModel: actor, customModels: [actor], selectedModelJoints: joints,
       physicsRuntimeSourceRef: source, updateCustomModelPose: vi.fn(),
     };
-    const view = () => <StudioStageHandControls h={h} joints={joints} busy={false} />;
+    const view = () => <StudioStageHandControls h={h} held={readStageHeldProps(h, actor.id)} joints={joints} busy={false} />;
     const { rerender } = render(view());
     fireEvent.click(button("왼손"));
     fireEvent.click(screen.getByText("손가락 미세 조절"));

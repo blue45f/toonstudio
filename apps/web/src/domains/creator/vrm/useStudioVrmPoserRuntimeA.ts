@@ -24,7 +24,6 @@ import {
 } from "./studio-vrm-avatar-forge-face-controller";
 import {
   createStudioVrmGarmentEvaluationReceipt,
-  inspectStudioVrmGarmentFit,
 } from "./studio-vrm-garment-fit";
 import {
   buildStudioVrmPersistentIkSignature,
@@ -135,6 +134,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserAfterNotice) {
     setSharedPoseSelectionAssetId,
     wardrobeState,
     wardrobeMetrics,
+    wardrobeFitReport,
     wardrobeAuthoredIdentity,
     idleAnimation,
     webcamActive,
@@ -702,12 +702,13 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserAfterNotice) {
       modelId: activeModelId,
       poseSignature: currentPersistentIkSignature(),
       generation: garmentEvaluationGenerationRef.current,
-      report: inspectStudioVrmGarmentFit(wardrobeState, wardrobeMetrics, { bones: customBones }),
+      report: wardrobeFitReport,
     });
   }, [
     activeModelId,
     currentPersistentIkSignature,
     wardrobeAuthoredIdentity,
+    wardrobeFitReport,
     wardrobeMetrics,
     wardrobeState,
   ]);

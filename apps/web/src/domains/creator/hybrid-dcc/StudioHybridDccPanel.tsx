@@ -47,6 +47,7 @@ import {
 } from "./studio-hybrid-dcc-workspace";
 import { workspaceAddStarterPrimitive } from "./studio-hybrid-dcc-primitives";
 import { StudioHybridDccPrimitiveBar } from "./StudioHybridDccPrimitiveBar";
+import { StudioHybridDccTransformFields } from "./StudioHybridDccTransformFields";
 import { StudioHybridDccSelectionMetrics } from "./StudioHybridDccSelectionMetrics";
 import { StudioHybridDccModifierInspector } from "./StudioHybridDccModifierInspector";
 import { buildStudioHybridDccModifierStackView } from "./studio-hybrid-dcc-modifier-view";
@@ -533,7 +534,7 @@ export function StudioHybridDccPanel({
   ) => {
     if (!ws.activeAssetId || !activeTransform) return;
     const parsed = Number(displayValue);
-    if (!Number.isFinite(parsed)) {
+    if (displayValue.trim() === "" || !Number.isFinite(parsed)) {
       setLog(frozenStatus3Text("studio.frozenStatus3.hybrid.numberConvertFailed", "숫자 변환 실패: 유효한 숫자를 입력해 주세요."));
       return;
     }
@@ -553,11 +554,16 @@ export function StudioHybridDccPanel({
       fileRef.current?.click();
       return;
     }
+    const showStartedScene = () => {
+      const viewport = sculptScopeRef.current?.querySelector("[data-studio-hybrid-dcc-viewport]");
+      viewport?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      viewport?.querySelector<HTMLCanvasElement>("canvas[tabindex]")?.focus({ preventScroll: true });
+    };
     if (kind === "room") {
-      void run("편집 가능한 교실 세트", () => workspaceLoadEditableRoomPreset(ws, "classroom"));
+      void run("편집 가능한 교실 세트", () => workspaceLoadEditableRoomPreset(ws, "classroom"), undefined, showStartedScene);
       return;
     }
-    void run("큐브 추가", () => workspaceAddUnitCube(ws));
+    void run("큐브 추가", () => workspaceAddUnitCube(ws), undefined, showStartedScene);
   };
   const persistenceCopy = persistenceStatus ? STUDIO_HYBRID_DCC_PERSISTENCE_COPY[persistenceStatus] : null;
   const modeGuide = STUDIO_HYBRID_DCC_MODE_GUIDE[workbenchMode];
@@ -695,7 +701,7 @@ export function StudioHybridDccPanel({
 
         <div
           className={cn(
-            "order-2 grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[clamp(20rem,58dvh,42rem)] lg:grid-cols-1 lg:content-start lg:overflow-y-auto lg:overscroll-contain",
+            "order-2 grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[clamp(20rem,58dvh,42rem)] lg:grid-cols-1 lg:content-start lg:scroll-py-2 lg:overflow-y-auto lg:overscroll-contain",
             introVisible ? "xl:col-start-2" : "xl:col-start-3",
           )}
         >
@@ -804,65 +810,12 @@ export function StudioHybridDccPanel({
                   transform={activeTransform}
                 />
                 {activeTransform && componentSelection.mode === "object" ? (
-                  <fieldset
-                    key={`${activeRecord.assetId}:${ws.session.state.stateHash}`}
-                    className="rounded-xl border border-line p-2.5"
-                    disabled={busy}
-                  >
-                    <legend className="px-1 text-xs font-semibold text-fg-3">
-                      {bt("위치 · 회전 · 크기", "Position · rotation · scale")}
-                    </legend>
-                    <p className="mb-2 text-xs leading-relaxed text-fg-3">
-                      {bt(
-                        "기즈모로 움직이거나 숫자를 입력하세요. Enter나 다른 칸으로 옮기면 되돌리기 한 번으로 저장돼요.",
-                        "Drag the gizmo or type a number. Enter or moving focus saves it as one undo step.",
-                      )}
-                    </p>
-                    {([
-                      { key: "position", label: "위치", unit: "m", step: 0.1 },
-                      { key: "rotationEulerRad", label: "회전", unit: "°", step: 1 },
-                      { key: "scale", label: "크기", unit: "×", step: 0.1 },
-                    ] as const).map((row) => (
-                      <div key={row.key} className="mb-2 last:mb-0">
-                        <div className="mb-1 flex items-center justify-between text-xs text-fg-3">
-                          <span>{row.label}</span><span>{row.unit}</span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-1">
-                          {(["X", "Y", "Z"] as const).map((axisLabel, axis) => {
-                            const stored = activeTransform[row.key][axis]!;
-                            const shown = row.key === "rotationEulerRad"
-                              ? stored * 180 / Math.PI
-                              : stored;
-                            return (
-                              <label key={axisLabel} className="relative">
-                                <span className={cn(
-                                  "absolute left-2 top-1/2 -translate-y-1/2 text-xs font-bold",
-                                  axisLabel === "X" ? "text-bad" : axisLabel === "Y" ? "text-good" : "text-accent",
-                                )}>
-                                  {axisLabel}
-                                </span>
-                                <input
-                                  aria-label={`${row.label} ${axisLabel}`}
-                                  type="number"
-                                  step={row.step}
-                                  defaultValue={Number(shown.toFixed(4))}
-                                  className="min-h-11 w-full rounded-md border border-line bg-canvas pl-6 pr-1 text-right font-mono text-xs tabular-nums text-fg focus:border-accent focus:outline-none"
-                                  onKeyDown={(event) => {
-                                    if (event.key === "Enter") event.currentTarget.blur();
-                                  }}
-                                  onBlur={(event) => commitTransformComponent(
-                                    row.key,
-                                    axis as 0 | 1 | 2,
-                                    event.currentTarget.value,
-                                  )}
-                                />
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </fieldset>
+                  <StudioHybridDccTransformFields
+                    key={activeRecord.assetId}
+                    transform={activeTransform}
+                    busy={busy}
+                    onCommit={commitTransformComponent}
+                  />
                 ) : null}
                 <div className="rounded-lg border border-line p-2 text-xs leading-relaxed text-fg-2">
                   <p>{bt("권리", "Rights")}: {activeRights ? `${activeRights.license} · ${activeRights.creator}` : bt("미확인", "Unverified")}</p>

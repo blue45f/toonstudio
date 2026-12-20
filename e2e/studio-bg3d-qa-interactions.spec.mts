@@ -2,11 +2,47 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
-import { prepareStudioBg3dViewportCapture, studioBg3dSceneHistoryControl } from "../scripts/lib/studio-bg3d-ui-interactions";
+import { prepareStudioBg3dViewportCapture, selectStudioBg3dTaskTab, studioBg3dSceneHistoryControl } from "../scripts/lib/studio-bg3d-ui-interactions";
 
 import { createBg3dCompositorSampler } from "./studio-bg3d-compositor-sampler";
 
 const recoveryCss = readFileSync(new URL("../apps/web/src/domains/creator/bg3d/studio-bg3d-mobile-workspace.css", import.meta.url), "utf8");
+
+test("정밀 편집에서 카메라 작업을 고르고 전체 속성을 연 뒤 장면 레이어로 이동한다", async ({ page }) => {
+  await page.setContent(`<div role="dialog">
+    <nav>
+      <button data-testid="unified-inspector-stage-shot" aria-pressed="false">구도</button>
+      <button data-testid="unified-stage-open-full-pro-tabs">전체 속성</button>
+    </nav>
+    <section hidden>
+      <button data-testid="unified-stage-return-streamlined-btn">간편 속성</button>
+      <div role="group" aria-label="3D 작업 선택"><button>장면 레이어</button></div>
+      <button id="bg3d-tab-view" aria-selected="true">보기</button>
+      <button id="bg3d-tab-layers" hidden aria-selected="false">레이어</button>
+    </section>
+  </div>`);
+  const dialog = page.getByRole("dialog");
+  await dialog.evaluate(root => {
+    const nav = root.querySelector("nav")!;
+    const [shot, expand] = nav.querySelectorAll("button");
+    shot.onclick = () => shot.setAttribute("aria-pressed", "true");
+    expand.onclick = () => {
+      if (shot.getAttribute("aria-pressed") !== "true") return;
+      nav.hidden = true;
+      root.querySelector("section")!.hidden = false;
+    };
+    const layers = root.querySelector<HTMLButtonElement>("#bg3d-tab-layers")!;
+    root.querySelector<HTMLButtonElement>('[role="group"] button')!.onclick = () => {
+      root.querySelector<HTMLButtonElement>("#bg3d-tab-view")!.hidden = true;
+      layers.hidden = false;
+    };
+    layers.onclick = () => layers.setAttribute("aria-selected", "true");
+  });
+  await selectStudioBg3dTaskTab(dialog, "view");
+  await expect(dialog.locator("#bg3d-tab-view")).toBeVisible();
+  await selectStudioBg3dTaskTab(dialog, "layers");
+  await expect(dialog.locator("#bg3d-tab-layers")).toHaveAttribute("aria-selected", "true");
+});
 
 test("3D 장면 Undo/Redo는 컷 프로젝트의 별도 기록을 건드리지 않는다", async ({ page }) => {
   await page.setContent(`<div role="dialog">
@@ -21,6 +57,28 @@ test("3D 장면 Undo/Redo는 컷 프로젝트의 별도 기록을 건드리지 �
   await expect(dialog.locator(":scope > button[data-used]")).toHaveCount(0);
   await expect(dialog.getByTestId("studio-bg3d-viewport").locator("button[data-used]")).toHaveCount(2);
 });
+
+for (const mobile of [false, true]) {
+  test(`${mobile ? "휴대폰" : "PC"}에서 숨은 장면 기록을 실제 더보기 버튼으로 한 번만 연다`, async ({ page }) => {
+    const host = mobile ? "bg3d-mobile-viewport-toolbar" : "studio-bg3d-viewport";
+    const trigger = mobile ? "bg3d-mobile-viewport-more-btn" : "bg3d-viewport-more-tools-btn";
+    await page.setContent(`<div role="dialog">
+      <button>실행 취소</button>
+      <div data-testid="${host}">
+        <button aria-expanded="false" data-testid="${trigger}" onclick="this.ariaExpanded='true';this.nextElementSibling.hidden=false;this.disabled=true">더보기</button>
+        <div hidden>
+          <button data-testid="bg3d-mobile-scene-undo">${mobile ? "장면 " : ""}실행 취소</button>
+          <button data-testid="bg3d-mobile-scene-redo" disabled>${mobile ? "장면 " : ""}다시 실행</button>
+        </div>
+      </div>
+    </div>`);
+    const dialog = page.getByRole("dialog");
+    await (await studioBg3dSceneHistoryControl(dialog, "undo")).click();
+    await expect(dialog.getByTestId(trigger)).toHaveAttribute("aria-expanded", "true");
+    await expect(dialog.getByTestId(host).getByRole("button", { name: /실행 취소$/u })).toBeFocused();
+    await expect(await studioBg3dSceneHistoryControl(dialog, "redo")).toBeDisabled();
+  });
+}
 
 test("장면 기록 조작이 둘이면 첫 버튼을 임의로 선택하지 않는다", async ({ page }) => {
   await page.setContent('<div role="dialog"><div data-testid="studio-bg3d-viewport"><button>실행 취소</button><button>실행 취소</button></div></div>');

@@ -9,6 +9,7 @@ import {
   normalizeStudioGeneric3dSourceFormat,
   parseStudioGeneric3dWorkflowMetadata,
 } from "../workspace/generic-3d-workflow-metadata";
+import { isStageHandProp } from "./studio-stage-grip-shapes";
 import type { Bg3dModelUploadSource } from "./bg3d-model-library";
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
 import { applyStudioBg3dImageCharacterDefaults, readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
@@ -97,7 +98,7 @@ export function snapshotStudioBg3dImportPlacements(
       || !target || (target.hand !== "left" && target.hand !== "right")
       || typeof target.actorId !== "string" || !target.actorId.trim()
       || typeof target.actorModelId !== "string" || !target.actorModelId.trim()
-      || (target.assetId !== "meshy-prop-handheld-smartphone" && target.assetId !== "meshy-prop-iced-coffee-cup")) {
+      || !isStageHandProp(target.assetId)) {
       throw new StudioBg3dModelMetricPolicyError();
     }
     return { ...placement, gripTarget: { ...target } };

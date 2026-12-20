@@ -26,10 +26,11 @@ test("휴대폰 장면 도우미에서 소품 이름으로 배경을 찾아 원�
   await search.fill("물뿌리개");
   const greenhouse = grid.getByRole("button", { name: /햇살 드는 유리온실/ });
   const [response] = await Promise.all([
-    page.waitForResponse(res => res.url().endsWith("/botanical_glasshouse.glb")),
+    page.waitForResponse(res => new URL(res.url()).pathname.endsWith("/botanical_glasshouse.glb")),
     greenhouse.tap(),
   ]);
   expect(response.ok()).toBe(true);
+  expect(new URL(response.url()).searchParams.get("sha256")).toMatch(/^[0-9a-f]{64}$/u);
   const viewport = dialog.getByTestId("studio-bg3d-viewport");
   await expect(dialog.locator('[data-testid="studio-bg3d-scene-assistant"]')).toHaveAttribute("data-step", "arrange");
   await expect(dialog.getByRole("button", { name: "3D 모델 배치 취소" })).toBeVisible({ timeout: 60_000 });

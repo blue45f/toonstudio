@@ -58,12 +58,16 @@ function setActiveAppearance(owner: object, modelId: string | null, signature: s
   publish({ ...state, owner, activeModelId: modelId, activeSignature: signature, activeSource: source, revision: state.revision + 1 });
 }
 
-function appearanceSignature(h: StudioVrmPoserHost, binding: CharacterShaperBinding): string {
+function appearanceSignature(
+  h: StudioVrmPoserHost,
+  binding: CharacterShaperBinding,
+  fullState = typeof h.captureFullState === "function" ? h.captureFullState() : h.avatarForgeState,
+): string {
   // Catalog IDs alone omit custom fit, pose, face and hair values within the same selected card.
   return JSON.stringify({
     recipe: binding.recipe,
     snapshot: binding.snapshot,
-    fullState: typeof h.captureFullState === "function" ? h.captureFullState() : h.avatarForgeState,
+    fullState,
     transparent: Boolean(h.transparentBackground),
     mannequin: Boolean(h.mannequinMode),
     rigJointProfile: h.rigJointProfile,
@@ -135,7 +139,8 @@ export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
   const modelId = typeof h.activeModelId === "string" ? h.activeModelId : null;
   const capture = h.captureRef?.current;
   const source = sourceIdentity(h.vrm ?? capture?.scene);
-  const signature = appearanceSignature(h, binding);
+  // 같은 렌더의 출력 스냅숏만 공유한다. 아래 비동기 완료 검사는 편집 중 바뀐 값까지 다시 읽는다.
+  const signature = appearanceSignature(h, binding, h.captureRenderState);
   const allowed = captureAllowed(h, binding);
   const owner = ownerRef.current;
 

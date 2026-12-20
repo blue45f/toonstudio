@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
+import { StageActorDetailTools } from "./StudioStageActorDetailView";
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
 import { createStudioBg3dSceneKeyboardHandler } from "./studio-bg3d-scene-keyboard";
@@ -38,6 +40,7 @@ function ActorTools({ actor, busy = false }: { actor?: WebtoonStageActor; busy?:
         <Pose />
         <Hands />
         <PropsTool />
+        <StageActorDetailTools detail={{ focus: () => null, disabled: false, restore: null, clear: vi.fn() }} locked={false} />
       </>}
     </div>
   </StudioStageAssistantPanel>;
@@ -68,7 +71,7 @@ describe("선택한 인물의 편집 도구로 이동", () => {
     window.addEventListener("keydown", onKey);
     try {
       const shortcuts = within(bar()).getAllByRole("button");
-      expect(shortcuts).toHaveLength(4);
+      expect(shortcuts).toHaveLength(5);
       for (const button of shortcuts) {
         fireEvent.click(button, { detail: 1 });
         const target = document.getElementById(button.getAttribute("aria-controls") ?? "");
@@ -112,6 +115,59 @@ describe("선택한 인물의 편집 도구로 이동", () => {
     expect(document.activeElement).toBe(shortcut());
     fireEvent.click(shortcut(), { detail: 1 });
     expect(document.activeElement).toBe(toggle);
+  });
+
+  it("원고 모달에서 첫 Escape는 선택 도구로 돌아가고 다음 Escape만 편집기를 닫는다", () => {
+    const dismiss = vi.fn();
+    render(<div role="dialog" aria-modal="true"><ActorTools actor="sian" /></div>);
+    const dialog = screen.getByRole("dialog");
+    const release = activateStudioModalSheet({ dialog, document, root: document.body, onDismiss: dismiss });
+    try {
+      const pose = within(bar()).getByRole("button", { name: "포즈 바로 가기" });
+      fireEvent.click(pose);
+      const section = screen.getByRole("region", { name: "연기" });
+      expect(document.activeElement).toBe(section);
+      fireEvent.keyDown(section, { key: "Escape", isComposing: true });
+      fireEvent.keyDown(section, { key: "Escape" });
+      expect(dismiss).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(pose);
+      const cast = within(bar()).getByRole("button", { name: "배역 바로 가기" });
+      fireEvent.click(cast);
+      const search = screen.getByRole("searchbox");
+      fireEvent.change(search, { target: { value: "도진" } });
+      fireEvent.keyDown(search, { key: "Escape" });
+      expect(search).toHaveProperty("value", "");
+      fireEvent.keyDown(search, { key: "Escape" });
+      expect(screen.queryByRole("searchbox")).toBeNull();
+      fireEvent.keyDown(screen.getByRole("button", { name: "배역 바꾸기" }), { key: "Escape" });
+      expect(document.activeElement).toBe(cast);
+      expect(dismiss).not.toHaveBeenCalled();
+      fireEvent.keyDown(cast, { key: "Escape" });
+      expect(dismiss).toHaveBeenCalledOnce();
+    } finally {
+      release();
+    }
+  });
+
+  it("가로로 돌려 내용과 제목이 함께 움직이면 바깥 패널 안에서만 이동한다", () => {
+    const { container } = render(<Fixture />);
+    const panel = container.querySelector<HTMLElement>(".scene-assistant__panel");
+    const content = container.querySelector<HTMLElement>(".scene-assistant__panel-scroll");
+    if (!panel || !content) throw new Error("배치 패널이 없어요.");
+    panel.style.overflowY = "auto";
+    content.style.overflowY = "visible";
+    const pose = within(bar()).getByRole("button", { name: "포즈 바로 가기" });
+    const target = screen.getByRole("region", { name: "연기" });
+    vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 40, 320, 228));
+    vi.spyOn(target, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 330, 280, 90));
+    fireEvent.click(pose);
+    expect(panel.scrollTop).toBe(288);
+    expect(content.scrollTop).toBe(0);
+    expect(document.activeElement).toBe(target);
+    fireEvent.keyDown(target, { key: "Escape" });
+    expect(panel.scrollTop).toBe(0);
+    expect(document.activeElement).toBe(pose);
+    expect(window.scrollY).toBe(0);
   });
 
   it("패널만 움직이고 같은 바로 가기를 다시 눌러도 접지 않는다", () => {

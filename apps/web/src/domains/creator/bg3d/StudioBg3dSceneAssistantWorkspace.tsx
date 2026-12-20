@@ -12,6 +12,8 @@ import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
+import { StageReturnToView } from "./StudioStageActorDetailView";
+import { useStageActorDetailView } from "./useStageActorDetailView";
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
 import { useStageDialoguePair } from "./useStageDialoguePair";
@@ -361,6 +363,10 @@ export function StudioBg3dSceneAssistantWorkspace({
     || Boolean(h.immersiveSceneActive)
     || Boolean(h.sharedStageUpdateBlockedReason) || Boolean(h.sixPassLtInsertUnavailableReason);
   const framing = useStudioStageFraming(h, cameraControls.busy, setCameraChoice);
+  const actorDetail = useStageActorDetailView(h, cameraControls.busy, () => {
+    if (narrow && sheetState === "full") setSheetState("half");
+    cameraControls.onApplied();
+  });
 
   useEffect(() => {
     if (!modalOpen) {
@@ -410,6 +416,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     }
     const created = h.addSceneTemplate(preset.templateId);
     if (!created) return;
+    actorDetail.clear();
     framing.frameScene(preset.cameraPreset);
     setStep("arrange");
     setSheetState("half");
@@ -529,7 +536,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   } else if (step === "arrange") {
     stepContent = (
       <SceneAssistantArrangeStep
-        h={h} dialoguePair={dialoguePair}
+        h={h} dialoguePair={dialoguePair} detail={actorDetail}
         selectedCount={selectedCount}
         objectCount={objectCount}
         placementActive={placementActive}
@@ -632,7 +639,7 @@ export function StudioBg3dSceneAssistantWorkspace({
             {bt("미리보기 열기", "Open preview")}
           </button>
         )}
-        {!preview && (h.doUndo || h.doRedo) && (hasScene || h.canUndo || h.canRedo) && !h.isCapturing && !h.immersiveSceneActive && (
+        {!preview && (h.doUndo || h.doRedo || actorDetail.restore) && (hasScene || h.canUndo || h.canRedo) && !h.isCapturing && !h.immersiveSceneActive && (
           <div role="group" aria-label={bt("장면 편집 기록", "Scene history")}
             className="scene-assistant__history z-40 flex gap-0.5 rounded-xl border border-line bg-panel p-0.5 shadow-sm">
             <button type="button" aria-label={bt("장면 실행 취소", "Undo scene edit")}
@@ -660,6 +667,7 @@ export function StudioBg3dSceneAssistantWorkspace({
                 <span className="hidden whitespace-nowrap sm:inline">{h.cameraFrameLocked ? bt("고정 중", "Locked") : bt("구도 고정", "Lock framing")}</span>
               </button>
             )}
+            <StageReturnToView detail={actorDetail} />
           </div>
         )}
         <div hidden={Boolean(preview)} className={placementActive ? "sr-only" : "scene-assistant__viewport-status"} aria-live="polite">

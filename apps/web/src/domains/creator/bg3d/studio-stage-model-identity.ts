@@ -1,6 +1,7 @@
+import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import { isStudioStageCastModel, STUDIO_STAGE_ALL_ACTOR_ENTRIES, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
-import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { STUDIO_STAGE_INSPECTED_SETS } from "./studio-stage-set-review-receipts";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -11,7 +12,7 @@ type ModelKind = "character" | "environment" | "prop";
 interface CatalogIdentity {
   readonly id: string;
   readonly kind: ModelKind;
-  readonly meshyAssetId?: string;
+  readonly propAssetId?: string;
 }
 
 const characters = new Map<string, WebtoonStageActor>(WEBTOON_STAGE_CAST.flatMap(name =>
@@ -41,8 +42,8 @@ function register(index: Map<string, CatalogIdentity | null>, key: string, ident
   index.set(key, previous === undefined || previous?.id === identity.id ? identity : null);
 }
 
-function indexEntry(entry: StudioStageActorCatalogEntry, kind: ModelKind, meshyAssetId?: string) {
-  const identity = { id: entry.id, kind, meshyAssetId };
+function indexEntry(entry: StudioStageActorCatalogEntry, kind: ModelKind, propAssetId?: string) {
+  const identity = { id: entry.id, kind, propAssetId };
   register(byHash, entry.sha256.toLowerCase(), identity);
   for (const name of [entry.id, entry.labelKo, entry.labelEn, entry.essentialCatalogId, entry.assetUrl.split("/").pop()]) {
     register(byName, canonicalName(name), identity);
@@ -51,10 +52,16 @@ function indexEntry(entry: StudioStageActorCatalogEntry, kind: ModelKind, meshyA
 
 for (const entry of STUDIO_STAGE_ALL_ACTOR_ENTRIES) indexEntry(entry, entry.kind === "stage-prop" ? "prop" : "character");
 for (const entry of STUDIO_STAGE_TRIPO_SET_PACK) indexEntry(entry, "environment");
-for (const entry of STUDIO_STAGE_MESHY_PROP_PACK) indexEntry(entry, "prop", entry.id);
+for (const entry of STUDIO_STAGE_VERIFIED_PROP_PACK) indexEntry(entry, "prop", entry.id);
 // 원고 속 원본은 이름을 바꿔도 같은 배경으로 취급한다. 새로 추가할 파일은 카탈로그가 결정한다.
 for (const { model, sourceSha256 } of STUDIO_STAGE_INSPECTED_SETS) {
   register(byHash, sourceSha256, { id: `webtoon-${model}`, kind: "environment" });
+}
+for (const { model, sha256 } of STUDIO_STAGE_ATTACHED_MODELS) {
+  const entry = webtoonStageModel(model, "desktop");
+  const actor = WEBTOON_STAGE_CAST.find(name => name === model);
+  if (actor) characters.set("sha256:" + sha256, actor);
+  register(byHash, sha256, { id: entry.id, kind: actor ? "character" : "environment" });
 }
 for (const profile of ["desktop", "mobile"] as const) {
   for (const model of WEBTOON_STAGE_CAST) indexEntry(webtoonStageModel(model, profile), "character");
@@ -90,7 +97,7 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
       : isCast || identity?.kind === "character" && host.genericModelClassifications?.get(key) !== "prop"
         ? "character"
         : !identity && namedEnvironment ? "environment" : "prop";
-    const invalidProp = identity?.meshyAssetId && (
+    const invalidProp = identity?.propAssetId && (
       conflict || kind !== "prop" || !!hash && !verified || matches.includes(null)
     );
     const locked = !key || row === null || row?.canUse === false || model.locked === true || model.visible === false
@@ -105,6 +112,6 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     // 분류가 비어 있는 외부 파일과 등록 소품은 모두 prop으로 보일 수 있다.
     const registeredProp = identity?.kind === "prop"
       || (contentHash != null && byHash.get(contentHash.slice("sha256:".length))?.kind === "prop");
-    return { kind, locked: locked || Boolean(actor && sourceConflict), contentHash, registeredProp, meshyAssetId: invalidProp || row === null ? undefined : identity?.meshyAssetId };
+    return { kind, locked: locked || Boolean(actor && sourceConflict), contentHash, registeredProp, propAssetId: invalidProp || row === null ? undefined : identity?.propAssetId };
   };
 }

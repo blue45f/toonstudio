@@ -353,15 +353,20 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
     && activePageShared3dStage !== undefined
     && !sharedStageCollection;
   const documentScope = JSON.stringify([studioAuthUserId, cutDocumentKey, cutWorkScope?.workId, cutWorkScope?.actorId, activePageId, currentPageId, masterEditMode]);
+  const [shared3dSessionModules, setShared3dSessionModules] = useState<StudioShared3dSceneSessionModules | null>(null);
+  const canEditSource = !cutWorkScope || cutWorkScope.authorized;
   const stage = useStudioCharacterStageEntry({
     scope: documentScope, page: activePage, currentPageId, enabled: !masterEditMode && !sharedStageCollectionInvalid,
     editedId: poserInitialElementId, shaperOpen: characterShaperOpen, backgroundOpen: bg3dOpen,
     initialScene: bg3dInitialScene, targetBundleId: bg3dTargetBundleId, operation: bg3dOperation, insert: insertVrmResult,
+    modules: canEditSource ? shared3dSessionModules : null,
+    editSource: (id, src) => {
+      setPoserInitialElementId(id); setPoserInitialDataUrl(src);
+      setBg3dOpen(false); setCharacterShaperOpen(true);
+    },
     open: target => {
-      setBg3dInitialElementId(target?.id);
-      setBg3dInitialScene(target?.scene);
-      setBg3dInitialDataUrl(undefined);
-      setBg3dOpen(true);
+      setBg3dInitialElementId(target?.id); setBg3dInitialScene(target?.scene);
+      setBg3dInitialDataUrl(undefined); setBg3dOpen(true);
     },
   });
   const { enteringElementId, transferring } = stage;
@@ -411,7 +416,6 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
     sharedStageCollection,
     sharedStageCollectionInvalid,
   ]);
-  const [shared3dSessionModules, setShared3dSessionModules] = useState<StudioShared3dSceneSessionModules | null>(null);
   const [bg3dBridgeActivated, setBg3dBridgeActivated] = useState(bg3dOpen);
   const [stageLoadFailed, setStageLoadFailed] = useState(false);
   useEffect(() => {
@@ -502,12 +506,11 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
       onSeedObjectInsertConsumed={onSeedObjectInsertConsumed}
       {...(onOpenPrecisionModeler ? { onOpenPrecisionModeler } : {})}
       cutTeamDocument={cutTeamDocument} cutWorkId={cutWorkScope?.authorized ? cutWorkScope.workId : undefined} cutDocumentKey={cutWorkScope && activePageId ? studioTeamCutVrmDocumentScope(cutWorkScope.workId, activePageId) : studioCutVrmDocumentScope(cutDocumentKey, activePageId)}
+      onEditStageCharacter={canEditSource ? stage.editOriginal : undefined}
       sharedSceneSession={shared3dSceneSession}
       sharedStageResolution={masterEditMode ? undefined : shared3dStageResolution}
       sharedStageSessionScopeKey={sharedStageSessionScopeKey}
-      sharedCharactersLinkedToOtherBackgroundCount={
-        sharedCharactersLinkedToOtherBackgroundCount
-      }
+      sharedCharactersLinkedToOtherBackgroundCount={sharedCharactersLinkedToOtherBackgroundCount}
       operation={bg3dOperation}
       sixPassLtUnavailableReason={bg3dSixPassLtUnavailableReason}
       recoveryScope={bg3dBatchRecoveryScope}
@@ -568,29 +571,26 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
         {characterShaperOpen ? (
           <StudioCharacterShaper
             key={poserInitialElementId}
-            stageDestinations={stage.destinations}
-            onOpenBackground={stage.onOpenBackground}
-            onInsertLtLayers={insertCharacterLtLayers && (async (layers, signal) => {
+            stageDestinations={stage.destinations} onOpenBackground={stage.onOpenBackground}
+            stageReturn={stage.returning}
+            onInsertLtLayers={stage.returning ? undefined : insertCharacterLtLayers && (async (layers, signal) => {
               if (!stage.isCurrent() || signal.aborted) return false;
               if (!await insertCharacterLtLayers(layers, signal) || signal.aborted || !stage.isCurrent()) return false;
               setCharacterShaperOpen(false);
-              setPoserInitialElementId(undefined);
-              setPoserInitialDataUrl(undefined);
+              setPoserInitialElementId(undefined); setPoserInitialDataUrl(undefined);
               return true;
             })}
             open
             initialDataUrl={poserInitialDataUrl}
-            initialScene={poserInitialScene}
+            initialScene={stage.editingScene ?? poserInitialScene}
             seedPropId={poserSeedPropId}
             onSeedObjectInsertConsumed={onSeedObjectInsertConsumed}
             onClose={() => {
               if (!stage.isCurrent()) return;
+              stage.finishEdit();
               setCharacterShaperOpen(false);
-              setPoserInitialDataUrl(undefined);
-              setPoserInitialElementId(undefined);
-              if (typeof onSeedObjectInsertConsumed === "function") {
-                onSeedObjectInsertConsumed();
-              }
+              setPoserInitialDataUrl(undefined); setPoserInitialElementId(undefined);
+              if (typeof onSeedObjectInsertConsumed === "function") onSeedObjectInsertConsumed();
             }}
             onInsert={stage.onInsert}
           />

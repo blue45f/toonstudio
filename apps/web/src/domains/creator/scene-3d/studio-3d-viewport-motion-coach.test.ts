@@ -129,8 +129,15 @@ describe("Studio 3D viewport Motion Coach integration", () => {
       "const canGroundSelection = selectedEntities.some((entity) => !isBgObjectTransformBlocked(entity));"
     );
     expect(backgroundSource).toContain("const groundSelectionDisabledReason =");
-    expect(backgroundSource).toContain("disabled={Boolean(groundSelectionDisabledReason)}");
-    expect(backgroundSource).toContain("unavailableReason={groundSelectionDisabledReason}");
+    const ground = sliceBetween(
+      readBackgroundToolbars(),
+      "<StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.ground}",
+      "</StudioToolHintTarget>"
+    );
+    // 안내 영역과 실제 버튼이 동일한 잠금 상태를 사용해야 한다.
+    expect(ground.split("disabled={Boolean(groundSelectionDisabledReason)}")).toHaveLength(3);
+    expect(ground).toContain("unavailableReason={groundSelectionDisabledReason ?? undefined}");
+    expect(ground).toContain("onClick={groundSelectedEntity}");
   });
 
   it("preserves the live snap interval, angle, and axis summary in the coach", () => {

@@ -11,6 +11,13 @@ import { disposeStudioOcctWorker } from "../workspace/occt-worker-client";
 
 import { StudioHybridDccPanel } from "./StudioHybridDccPanel";
 import * as fileIo from "./studio-hybrid-dcc-file-io";
+import { createStudioHybridDccIdentityTransform } from "./studio-hybrid-dcc-object-transform";
+import {
+  createStudioHybridDccWorkspace,
+  workspaceAddUnitCube,
+  workspaceCommitObjectTransform,
+  type StudioHybridDccWorkspace,
+} from "./studio-hybrid-dcc-workspace";
 import { decodeStudioHybridDccWorkfile, encodeStudioHybridDccWorkfile, STUDIO_HYBRID_DCC_WORKFILE_MIME } from "./studio-hybrid-dcc-workfile";
 import { unpackWorkfileWorkspace, type WorkfileRequest, type WorkfileResponse } from "./studio-hybrid-dcc-workfile-transport";
 
@@ -207,6 +214,45 @@ describe("StudioHybridDccPanel industrial wiring", () => {
     );
     expect(screen.getByRole("radio", { name: "스네이크 훅" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /복셀 리메시/u })).toBeTruthy();
+  });
+
+  it("입력한 축만 한 번 저장하고 포커스 이동이나 빈 입력으로 원래 정밀도를 잃지 않는다", async () => {
+    const initial = workspaceCommitObjectTransform(
+      workspaceAddUnitCube(createStudioHybridDccWorkspace(), "cube"),
+      "cube",
+      { ...createStudioHybridDccIdentityTransform(), position: [1.234567, 0, 0] },
+    );
+    const notify = vi.fn<(workspace: StudioHybridDccWorkspace) => void>();
+    render(<StudioHybridDccPanel initialWorkspace={initial} onWorkspaceChange={notify} />);
+
+    const x = screen.getByLabelText("위치 X");
+    const z = screen.getByLabelText("크기 Z");
+    expect(x).toHaveProperty("value", "1.2346");
+    fireEvent.focus(x);
+    fireEvent.blur(x);
+    fireEvent.change(x, { target: { value: "" } });
+    fireEvent.blur(x);
+    expect(x).toHaveProperty("value", "1.2346");
+    expect(document.querySelector("[data-studio-hybrid-dcc-log]")?.textContent).toContain("유효한 숫자");
+    expect(notify).not.toHaveBeenCalled();
+
+    z.focus();
+    fireEvent.change(z, { target: { value: "1.6" } });
+    fireEvent.keyDown(z, { key: "Enter" });
+    await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
+    expect(document.activeElement).toBe(z);
+    const committed = notify.mock.calls[0]?.[0];
+    expect(committed?.session.state.objectTransforms.cube).toMatchObject({
+      position: [1.234567, 0, 0],
+      scale: [1, 1, 1.6],
+    });
+    expect(committed?.session.undoStack).toHaveLength(initial.session.undoStack.length + 1);
+    fireEvent.blur(z);
+    expect(notify).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "마지막 3D 편집 되돌리기" }));
+    await waitFor(() => expect(z).toHaveProperty("value", "1"));
+    expect(screen.getByLabelText("크기 Z")).toBe(z);
   });
 
   it("requires an explicit face in component mode while keeping object-mode quick start", async () => {

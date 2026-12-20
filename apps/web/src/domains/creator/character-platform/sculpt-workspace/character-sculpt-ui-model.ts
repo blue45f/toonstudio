@@ -77,6 +77,7 @@ import type { LucideIcon } from "lucide-react";
 /** 일반 포인터 기준 작업 공간 배치 폭. 터치 기기는 방향과 가용 높이도 함께 고려한다. */
 export const CHARACTER_SHAPER_BREAKPOINTS = Object.freeze({ desktop: 1280, tablet: 768 });
 
+export const CHARACTER_GROOM_PREVIEW_PREFIX = "groom-preview/";
 export const CHARACTER_SHAPER_DESKTOP_QUERY = `(min-width: ${CHARACTER_SHAPER_BREAKPOINTS.desktop}px)`;
 export const CHARACTER_SHAPER_TABLET_QUERY = `(min-width: ${CHARACTER_SHAPER_BREAKPOINTS.tablet}px)`;
 /** 짧은 터치 가로 화면에서는 폭과 관계없이 모델 중심 모바일 작업면을 쓴다. */

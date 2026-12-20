@@ -6,10 +6,13 @@
 // 포인터 이벤트를 보내 어느 도형이 선택되는지 본다(WebGL 은 쓰지 않고 렌더러만 가짜로 둔다).
 
 import { createRoot, events, extend } from "@react-three/fiber";
+import type { ComponentProps } from "react";
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { BgPrimitiveMesh } from "./StudioBg3dSceneNodes";
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { BgCustomModelMesh, BgPrimitiveMesh } from "./StudioBg3dSceneNodes";
+import { loadStageActor } from "./studio-stage-actor.test-fixture";
 
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
@@ -40,8 +43,8 @@ function fakeRenderer(canvas: HTMLCanvasElement): never {
   } as never;
 }
 
-function pointerEvent(type: string, x: number, y: number): Event {
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+function pointerEvent(type: string, x: number, y: number, buttons = 0): Event {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, buttons });
   Object.defineProperty(event, "offsetX", { value: x });
   Object.defineProperty(event, "offsetY", { value: y });
   Object.defineProperty(event, "pointerId", { value: 1 });
@@ -72,6 +75,9 @@ const desk = {
   color: "#d9c9a3",
 } as BgPrimitive;
 
+type SurfaceTools = Pick<ComponentProps<typeof BgPrimitiveMesh>, "onSurfacePreview" | "onPaintPointer">;
+type Model = Pick<ComponentProps<typeof BgCustomModelMesh>, "instance" | "cachedRoot">;
+
 async function mountScene() {
   const canvas = document.createElement("canvas");
   document.body.appendChild(canvas);
@@ -89,27 +95,42 @@ async function mountScene() {
   const selected: string[] = [];
   const groups = new Map<string, THREE.Object3D>();
 
-  async function render(prims: readonly BgPrimitive[]) {
+  const registerRef = (id: string, group: THREE.Group | null) => {
+    if (group) groups.set(id, group);
+    else groups.delete(id);
+  };
+  const onSelect = (id: string) => selected.push(id);
+  const onSurfacePick = () => false;
+  async function render(prims: readonly BgPrimitive[], tools: SurfaceTools = {}, model?: Model) {
     root.render(
       <>
+        {model && (
+          <BgCustomModelMesh
+            {...model} {...tools} animations={[]} selected={false} capturing={false} targetFps={30} lodBias={1}
+            onSelect={onSelect} onSurfacePick={onSurfacePick} registerRef={registerRef}
+            registerAnimationTime={noop} registerRigBake={noop} onAnimationComplete={noop} onCloneStatus={noop}
+          />
+        )}
         {prims.map((prim) => (
           <BgPrimitiveMesh
+            {...tools}
             key={prim.id}
             prim={prim}
             geometryPool={pool as never}
             lineArt={false}
             showEdges={false}
             selected={false}
-            onSelect={(id: string) => selected.push(id)}
-            onSurfacePick={() => false}
-            registerRef={(id: string, group: THREE.Object3D | null) => {
-              if (group) groups.set(id, group);
-            }}
+            onSelect={onSelect}
+            onSurfacePick={onSurfacePick}
+            registerRef={registerRef}
           />
         ))}
       </>,
     );
     await settle();
+    if (model) await vi.waitFor(() => {
+      expect(groups.get(model.instance.id)?.getObjectByProperty("isSkinnedMesh", true)).toBeDefined();
+    }, { timeout: 5_000 });
     // 렌더 루프를 돌리지 않으므로 월드 행렬을 직접 갱신해야 광선이 도형의 실제 위치에 닿는다.
     for (const group of groups.values()) {
       let top: THREE.Object3D = group;
@@ -130,6 +151,8 @@ async function mountScene() {
   return {
     render,
     clickCenter,
+    groups,
+    pointer: (name: string, buttons = 0, x = 50) => canvas.dispatchEvent(pointerEvent(name, x, 50, buttons)),
     dispose: () => {
       root.unmount();
       canvas.remove();
@@ -181,4 +204,60 @@ describe("숨긴 도형은 클릭을 가로채지 않는다", () => {
       scene.dispose();
     }
   });
+});
+
+describe("카메라 회전과 표면 편집의 포인터 검사", () => {
+  it.each(["도형", "시안"] as const)("%s에서 측정·페인트 중에만 포인터 이동으로 삼각형을 검사한다", async subject => {
+    const actor = subject === "시안" ? await loadStageActor("sian", "mobile") : null;
+    const model = actor && { instance: createBgCustomModelInstance(actor.entry.id, 0), cachedRoot: actor.root };
+    // 화면 중앙에 시안의 상체를 둔다.
+    if (model) model.instance.position = [-0.02, -1.18, 0];
+    const scene = await mountScene();
+    const id = model?.instance.id ?? desk.id;
+    const render = (tools?: SurfaceTools) => scene.render(model ? [] : [desk], tools, model ?? undefined);
+    try {
+      await render();
+      const mesh = scene.groups.get(id)?.getObjectByProperty("isMesh", true);
+      if (!(mesh instanceof THREE.Mesh)) throw new Error("광선으로 검사할 메시가 없습니다.");
+      // 먼저 클릭해 경계 계산을 마친 뒤 Three가 삼각형 하나당 읽는 정점 세 개를 센다.
+      expect(await scene.clickCenter()).toEqual([id]);
+      const read = mesh.getVertexPosition.bind(mesh);
+      let vertices = 0;
+      mesh.getVertexPosition = (index, target) => {
+        vertices++;
+        return read(index, target);
+      };
+      const drag = () => {
+        vertices = 0;
+        for (const x of [49, 50, 51]) scene.pointer("pointermove", 1, x);
+        return vertices / 3;
+      };
+      expect(drag()).toBe(0);
+      const onSurfacePreview = vi.fn();
+      await render({ onSurfacePreview });
+      scene.pointer("pointermove");
+      expect(onSurfacePreview).toHaveBeenCalledWith(expect.objectContaining({ object: mesh }));
+      const triangles = (mesh.geometry.index?.count ?? mesh.geometry.getAttribute("position").count) / 3;
+      expect(drag()).toBe(3 * triangles);
+      const phases: string[] = [];
+      const onPaintPointer: SurfaceTools["onPaintPointer"] = (target, _event, phase) => phases.push(target + "/" + phase);
+      onSurfacePreview.mockClear();
+      await render({ onPaintPointer });
+      scene.pointer("pointermove");
+      scene.pointer("pointerdown", 1);
+      scene.pointer("pointermove", 1);
+      scene.pointer("pointerup");
+      expect(phases).toEqual([id + "/down", id + "/move", id + "/up"]);
+      expect(onSurfacePreview).not.toHaveBeenCalled();
+      await render({ onSurfacePreview, onPaintPointer });
+      scene.pointer("pointermove", 1);
+      expect(onSurfacePreview).toHaveBeenCalledOnce();
+      expect(phases.at(-1)).toBe(id + "/move");
+      await render();
+      expect(drag()).toBe(0);
+      expect(await scene.clickCenter()).toEqual([id]);
+    } finally {
+      scene.dispose();
+    }
+  }, 20_000);
 });

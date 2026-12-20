@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterDetailView } from "./useCharacterDetailView";
 import { CharacterShaperCameraControls } from "./CharacterSculptCameraControls";
+import { CharacterShaperCategoryRail } from "./CharacterSculptCategoryRail";
 
 import type { CharacterSlotKind } from "./character-sculpt-contract";
 import type { StudioVrmFaceAngle } from "../../vrm/studio-vrm-camera-fit";
@@ -12,7 +13,7 @@ import type { StudioVrmDetailPreset } from "../../vrm/studio-vrm-detail-camera";
 
 afterEach(cleanup);
 
-function setup(initial: CharacterSlotKind = "hair") {
+function setup(initial: CharacterSlotKind = "hair", returningToStage?: boolean) {
   let onReturn: (() => void) | undefined;
   const inspect = vi.fn((_id: StudioVrmDetailPreset, returned: () => void, _angle?: StudioVrmFaceAngle) => {
     onReturn ??= returned;
@@ -29,7 +30,7 @@ function setup(initial: CharacterSlotKind = "hair") {
   const captureOperationRef: { current: string | null } = { current: null };
   const h = {
     vrm: {}, status: "ready", activeCameraId: "custom", viewportApiRef: { current: { detailView } },
-    captureOperationRef, setActiveCameraId: vi.fn(), handleViewReset: vi.fn(),
+    returningToStage, captureOperationRef, setActiveCameraId: vi.fn(), handleViewReset: vi.fn(),
   };
   const onError = vi.fn();
   const binding: Parameters<typeof useCharacterDetailView>[1] = {
@@ -38,7 +39,15 @@ function setup(initial: CharacterSlotKind = "hair") {
   function Camera({ slot, suspended }: { slot: CharacterSlotKind; suspended: boolean }) {
     const host = vrmPoserHostFixture(h);
     const detail = useCharacterDetailView(host, binding, slot, suspended, onError);
-    return <CharacterShaperCameraControls h={host} detail={detail} slot={slot} compact />;
+    const select = (next: CharacterSlotKind) => {
+      detail.openForSlot(next);
+      panel.rerender(view(next, suspended));
+    };
+    return <>
+      <CharacterShaperCategoryRail activeSlot={slot} onSelectSlot={select} mobile />
+      {slot === "pose" && <button type="button" onClick={() => select("hand-pose")}>손 포즈</button>}
+      <CharacterShaperCameraControls h={host} detail={detail} slot={slot} compact />
+    </>;
   }
   const view = (slot = initial, suspended = false) => <Camera slot={slot} suspended={suspended} />;
   const panel = render(view());
@@ -55,6 +64,150 @@ const button = (name: string) => screen.getByRole("button", { name });
 const back = () => button("원래 구도로 돌아가기");
 
 describe("캐릭터 작업실의 부위 임시 확대", () => {
+  it("가이드 미리보기만 임시로 확대하며 세 방향과 원래 구도를 한 줄에서 고를 수 있다", () => {
+    const { inspect, restore, refresh, h } = setup("face-shape");
+    refresh("face-shape", { previewEntryId: "groom-preview/panel/1", busyReason: "헤어를 만드는 중" });
+    expect(inspect).not.toHaveBeenCalled();
+    expect(button("헤어 후면")).toHaveProperty("disabled", true);
+    refresh("face-shape", { busyReason: null });
+    expect(inspect).toHaveBeenCalledWith("hairFront", expect.any(Function), undefined, "if-wider");
+    const angles = screen.getByRole("group", { name: "카메라 프리셋" });
+    expect(within(angles).getAllByRole("button").map(entry => entry.getAttribute("aria-label")))
+      .toEqual(["헤어 정면", "헤어 측면", "헤어 후면"]);
+    expect(button("정면 조명 고정").textContent).toBe("");
+    expect(button("세부 카메라 설정 펼치기").textContent).toBe("");
+    fireEvent.click(button("헤어 측면"));
+    expect(button("헤어 측면").getAttribute("aria-pressed")).toBe("true");
+    refresh("face-shape", { previewEntryId: "groom-preview/panel/2" });
+    expect(inspect.mock.calls.map(([id]) => id)).toEqual(["hairFront", "hairProfile"]);
+    expect(restore).not.toHaveBeenCalled();
+    refresh("face-shape", { previewEntryId: null });
+    expect(restore).toHaveBeenCalledOnce();
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    expect(button("얼굴 잠깐 확대")).toBeTruthy();
+  });
+
+  it("직접 고른 헤어 방향으로 확대하고 다른 구도를 선택하면 그 선택을 유지한다", () => {
+    const { inspect, restore, refresh, h } = setup();
+    h.activeCameraId = "hairBack";
+    refresh("hair", { previewEntryId: "groom-preview/panel/1" });
+    expect(inspect).toHaveBeenCalledWith("hairBack", expect.any(Function), undefined, "if-wider");
+    fireEvent.click(button("세부 카메라 설정 펼치기"));
+    fireEvent.change(screen.getByLabelText("부위·방향 확대 검사"), { target: { value: "fullBody" } });
+    expect(restore).toHaveBeenCalledOnce();
+    expect(h.setActiveCameraId).toHaveBeenCalledExactlyOnceWith("fullBody");
+    h.activeCameraId = "fullBody";
+    refresh("hair", { previewEntryId: "groom-preview/panel/2" });
+    refresh("hair", { previewEntryId: null });
+    expect(inspect).toHaveBeenCalledOnce();
+    expect(restore).toHaveBeenCalledOnce();
+    expect(button("전신").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("미리보기 전에 직접 고른 확대는 유지하고, 사용자가 복귀한 뒤에는 다시 확대하지 않는다", () => {
+    const { inspect, restore, refresh } = setup();
+    fireEvent.click(button("헤어 잠깐 확대"));
+    fireEvent.click(button("헤어 후면"));
+    refresh("hair", { previewEntryId: "groom-preview/panel/1" });
+    expect(button("헤어 후면").getAttribute("aria-pressed")).toBe("true");
+    refresh("hair", { previewEntryId: null });
+    expect(restore).not.toHaveBeenCalled();
+    fireEvent.click(back());
+    refresh("hair", { previewEntryId: "groom-preview/panel/2" });
+    fireEvent.click(back());
+    refresh("hair", { previewEntryId: "groom-preview/panel/3" });
+    expect(inspect.mock.calls.map(([id]) => id)).toEqual(["hairFront", "hairBack", "hairFront"]);
+    expect(button("헤어 잠깐 확대")).toBeTruthy();
+    refresh("hair", { previewEntryId: null });
+    expect(restore).toHaveBeenCalledTimes(2);
+  });
+
+  it("이미 가까운 구도에서는 자동 확대를 건너뛰고 직접 고른 방향만 임시로 적용한다", () => {
+    const { inspect, restore, refresh, h, onError } = setup("pose");
+    inspect.mockReturnValueOnce(false);
+    refresh("pose", { previewEntryId: "groom-preview/compact/1" });
+    expect(inspect).toHaveBeenCalledOnce();
+    expect(onError).not.toHaveBeenCalled();
+    fireEvent.click(button("헤어 후면"));
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    expect(button("헤어 후면").getAttribute("aria-pressed")).toBe("true");
+    refresh("pose", { previewEntryId: null });
+    expect(restore).toHaveBeenCalledOnce();
+  });
+
+  it.each([undefined, false])("일반 작업실에서는 헤어·얼굴을 직접 선택해도 구도가 그대로다 (%s)", (returningToStage) => {
+    const { inspect } = setup("face-shape", returningToStage);
+    fireEvent.click(button("헤어"));
+    fireEvent.click(button("얼굴"));
+    expect(inspect).not.toHaveBeenCalled();
+  });
+
+  it("장면 원본 편집에서 처음 직접 고른 헤어만 확대하고 원래 구도로 복귀한 뒤에는 다시 개입하지 않는다", () => {
+    const { inspect, restore, refresh, h } = setup("face-shape", true);
+    refresh("eyes");
+    fireEvent.click(button("체형"));
+    expect(inspect).not.toHaveBeenCalled();
+    fireEvent.click(button("헤어"));
+    expect(button("헤어 정면").getAttribute("aria-pressed")).toBe("true");
+    const cameras = screen.getByRole("group", { name: "카메라 프리셋" });
+    expect(within(cameras).getAllByRole("button").slice(0, 3).map(item => item.textContent))
+      .toEqual(["헤어 정면", "헤어 측면", "헤어 후면"]);
+    expect(within(cameras).getByRole("group", { name: "얼굴 방향 비교" })).toBeTruthy();
+    fireEvent.click(button("헤어 후면"));
+    fireEvent.click(button("얼굴"));
+    fireEvent.click(button("헤어"));
+    expect(button("헤어 후면").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(back());
+    fireEvent.click(button("체형"));
+    fireEvent.click(button("헤어"));
+    expect(inspect.mock.calls.map(([id]) => id)).toEqual(["hairFront", "hairBack"]);
+    expect(restore).toHaveBeenCalledOnce();
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    expect(h.handleViewReset).not.toHaveBeenCalled();
+    fireEvent.click(button("헤어 잠깐 확대"));
+    expect(inspect).toHaveBeenCalledTimes(3);
+  });
+
+  it("첫 얼굴 탭은 이미 선택됐어도 확대하며 배경 도구를 연 뒤에는 원래 구도를 유지한다", () => {
+    const { inspect, restore, refresh } = setup("face-shape", true);
+    fireEvent.click(button("얼굴"));
+    expect(inspect).toHaveBeenCalledWith("closeup", expect.any(Function), "front");
+    refresh("face-shape", {}, true);
+    expect(restore).toHaveBeenCalledOnce();
+    refresh();
+    fireEvent.click(button("헤어"));
+    expect(inspect).toHaveBeenCalledOnce();
+  });
+
+  it("포즈 탭에서는 기다렸다가 손 포즈를 고른 시점의 편집 손만 확대하고 저장 후 재진입하지 않는다", () => {
+    const { inspect, restore, refresh, h } = setup("face-shape", true);
+    fireEvent.click(button("포즈"));
+    refresh("pose", { handSide: "right" });
+    expect(inspect).not.toHaveBeenCalled();
+    fireEvent.click(button("손 포즈"));
+    expect(inspect.mock.calls.map(([id]) => id)).toEqual(["inspectRightHand"]);
+    h.captureOperationRef.current = "insert";
+    act(() => { restore(); });
+    h.captureOperationRef.current = null;
+    fireEvent.click(button("헤어"));
+    expect(button("헤어 잠깐 확대")).toBeTruthy();
+    expect(inspect).toHaveBeenCalledOnce();
+  });
+
+  it("캡처·미리보기 동안 누른 탭은 확대를 예약하지 않으며 수동 전신 명령을 존중한다", () => {
+    const { inspect, refresh, h } = setup("body", true);
+    h.captureOperationRef.current = "export";
+    fireEvent.click(button("헤어"));
+    h.captureOperationRef.current = null;
+    refresh("hair", { previewEntryId: "hair:bob" });
+    fireEvent.click(button("얼굴"));
+    refresh("face-shape", { previewEntryId: null });
+    fireEvent.click(button("전신"));
+    fireEvent.click(button("헤어"));
+    expect(h.setActiveCameraId).toHaveBeenCalledWith("fullBody");
+    expect(inspect).not.toHaveBeenCalled();
+  });
+
   it("일반 프리셋 다섯 개를 유지하고 임시 보기에서만 세 방향을 원고 변경 없이 확인한다", () => {
     const { inspect, restore, h, refresh } = setup();
     refresh("eyes");

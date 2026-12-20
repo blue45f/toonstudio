@@ -96,9 +96,35 @@ function restore(canvas: HTMLCanvasElement): void {
 }
 
 describe("CaptureBridge의 해상도 보존형 WebGL 복구", () => {
+  it("구도용 카메라도 같은 렌더러·장면의 환경 권한을 확인하고 화면 종료 뒤에는 빌릴 수 없다", async () => {
+    const f = fixture();
+    await waitFor(() => expect(f.update).toHaveBeenCalledOnce());
+    const create = f.update.mock.calls[0][0].createFramingAdapter;
+    if (!create) throw new Error("구도 카메라를 연결하지 못했어요.");
+    const view = new PerspectiveCamera(), dispose = vi.fn();
+    ports.createAdapter.mockReturnValueOnce({ ...f.adapter, dispose });
+    const borrowed = create(view);
+    expect(ports.createAdapter).toHaveBeenLastCalledWith({ camera: view, scene: f.scene, renderer: f.renderer });
+    expect(borrowed).not.toBe(f.adapter);
+    const request = { width: 2, height: 2, background: { color: "#000000", alpha: 0 }, includeDepth: false };
+    await expect(captureStudioBg3dRaster(borrowed, request)).rejects.toThrow();
+    const publication = publishStudioBg3dCaptureEnvironment(f.scene, f.renderer,
+      { fingerprint: "current", ready: Promise.resolve(true), isApplied: () => true });
+    try {
+      const raster = await captureStudioBg3dRaster(borrowed, request, { expectedEnvironmentFingerprint: "current" });
+      expect(() => assertStudioBg3dCaptureEnvironmentCurrent(raster, "current")).not.toThrow();
+      borrowed.dispose?.();
+      expect(dispose).toHaveBeenCalledOnce();
+      expect(f.adapterDispose).not.toHaveBeenCalled();
+      f.view.unmount();
+      expect(() => create(view)).toThrow();
+      expect(f.adapterDispose).toHaveBeenCalledOnce();
+    } finally { publication.dispose(); }
+  });
+
   it("실제 adapter identity에 환경 권위를 필수 결박하고 bridge 해제 뒤 stale 캡처를 막는다", async () => {
     const f = fixture();
-    await waitFor(() => expect(f.update).toHaveBeenCalledWith({ adapter: f.adapter, camera: f.camera }));
+    await waitFor(() => expect(f.update).toHaveBeenCalledWith({ adapter: f.adapter, camera: f.camera, createFramingAdapter: expect.any(Function) }));
     const request = { width: 2, height: 2, background: { color: "#000000", alpha: 0 }, includeDepth: false };
     await expect(captureStudioBg3dRaster(f.adapter, request)).rejects.toThrow();
     expect(f.adapter.capture).not.toHaveBeenCalled();
@@ -116,7 +142,7 @@ describe("CaptureBridge의 해상도 보존형 WebGL 복구", () => {
 
   it("3회 loss에서도 DPR을 바꾸지 않고 진단·renderer reset·두 복구 frame을 유지한다", async () => {
     const f = fixture();
-    await waitFor(() => expect(f.update).toHaveBeenCalledWith({ adapter: f.adapter, camera: f.camera }));
+    await waitFor(() => expect(f.update).toHaveBeenCalledWith({ adapter: f.adapter, camera: f.camera, createFramingAdapter: expect.any(Function) }));
     for (let lossCount = 1; lossCount <= 3; lossCount += 1) {
       expect(lose(f.canvas).defaultPrevented).toBe(true);
       expect(lastNotice(f.notices)).toMatchObject({ owner: f.canvas, snapshot: {
@@ -144,7 +170,7 @@ describe("CaptureBridge의 해상도 보존형 WebGL 복구", () => {
 
   it("실패한 복구의 명시 retry도 선택 DPR을 보존하고 성공 frame과 owner 정리를 유지한다", async () => {
     const f = fixture();
-    await waitFor(() => expect(f.update).toHaveBeenCalledWith({ adapter: f.adapter, camera: f.camera }));
+    await waitFor(() => expect(f.update).toHaveBeenCalledWith({ adapter: f.adapter, camera: f.camera, createFramingAdapter: expect.any(Function) }));
     f.renderListsDispose.mockImplementationOnce(() => { throw Error("renderer 캐시 복구 실패"); });
     lose(f.canvas); restore(f.canvas);
     const failed = lastNotice(f.notices);
@@ -162,10 +188,10 @@ describe("CaptureBridge의 해상도 보존형 WebGL 복구", () => {
 
   it("같은 canvas의 이전 bridge cleanup이 새 owner의 lost 알림과 retry 권위를 지우지 않는다", async () => {
     const first = fixture();
-    await waitFor(() => expect(first.update).toHaveBeenCalledWith({ adapter: first.adapter, camera: first.camera }));
+    await waitFor(() => expect(first.update).toHaveBeenCalledWith({ adapter: first.adapter, camera: first.camera, createFramingAdapter: expect.any(Function) }));
     expect(lose(first.canvas).defaultPrevented).toBe(true);
     const second = fixture(first.canvas);
-    await waitFor(() => expect(second.update).toHaveBeenCalledWith({ adapter: second.adapter, camera: second.camera }));
+    await waitFor(() => expect(second.update).toHaveBeenCalledWith({ adapter: second.adapter, camera: second.camera, createFramingAdapter: expect.any(Function) }));
     const lost = lastNotice(second.notices), noticeCount = second.notices.length;
     expect(lost).toMatchObject({ owner: second.canvas, snapshot: { phase: "lost", lossCount: 1 } });
     expect(getStudioBg3dWebglRecoverySnapshot(second.canvas)).toBe(lost.snapshot);
@@ -190,7 +216,7 @@ describe("CaptureBridge의 해상도 보존형 WebGL 복구", () => {
 
   it("새 owner가 없어도 미복구 tombstone이 남으면 cleanup clear 알림을 발행하지 않는다", async () => {
     const f = fixture();
-    await waitFor(() => expect(f.update).toHaveBeenCalledWith({ adapter: f.adapter, camera: f.camera }));
+    await waitFor(() => expect(f.update).toHaveBeenCalledWith({ adapter: f.adapter, camera: f.camera, createFramingAdapter: expect.any(Function) }));
     lose(f.canvas);
     const lost = lastNotice(f.notices), noticeCount = f.notices.length;
     f.view.unmount();

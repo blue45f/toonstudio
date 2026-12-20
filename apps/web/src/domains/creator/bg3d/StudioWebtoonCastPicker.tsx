@@ -158,6 +158,7 @@ export function StudioWebtoonCastPicker({ cast, profile, busy, onChange }: Props
         <ChevronDown size={16} aria-hidden className={cn("shrink-0", expanded && "rotate-180")} />
       </button>
       <div hidden={!expanded} id={controls} role="group" aria-label={title} data-studio-shortcut-boundary="true"
+        data-studio-escape-scope="true"
         className="space-y-1.5 border-t border-line p-1.5"
         onKeyDownCapture={event => {
           if (event.key !== "Escape") return;

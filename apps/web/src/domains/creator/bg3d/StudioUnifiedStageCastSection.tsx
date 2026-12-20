@@ -5,6 +5,7 @@ import { StudioStageActingPoses } from "./StudioStageActingPoses";
 import { useStageActingPoses } from "./useStageActingPoses";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import { StudioStageFaceInPlace } from "./StudioStageDialogueLayout";
+import { StudioStagePairGaze } from "./StudioStagePairGaze";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
@@ -23,13 +24,15 @@ import {
 import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
 import { StudioStageHandControls } from "./StudioStageHandControls";
 import { canEditStageHands, isStagePoseTarget, readStageHeldProps, stageArmSide, stageFreeArmPreset } from "./studio-stage-grip-occupancy";
-import { gripStageHandProp, isStageHandProp, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
+import { isStageHandProp } from "./studio-stage-grip-shapes";
+import { gripStageHandProp, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { StudioStageHandProp } from "./StudioStageHandProp";
 import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLink";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import { StudioStageCharacterEdit } from "./StudioStageCharacterEdit";
 import { StudioBg3dSharedCharacterPlacementPanel } from "./StudioBg3dSharedCharacterPlacementPanel";
 import {
   STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
@@ -80,7 +83,7 @@ interface StudioUnifiedStageCastSectionProps {
   readonly onSpawnCatalogEntry: (entry: StudioStageActorCatalogEntry) => void;
   readonly socketProps?: readonly UnifiedSceneGraphNode[];
   readonly attachedActorIds: readonly string[];
-  readonly onAttachMeshySocket?: (propModelId: string) => void;
+  readonly onAttachProp?: (propModelId: string) => void;
   readonly onChooseProps?: () => void;
   readonly onNotice?: (message: string) => void;
 }
@@ -119,7 +122,7 @@ export function StudioUnifiedStageCastSection({
   onSpawnCatalogEntry,
   socketProps = [],
   attachedActorIds,
-  onAttachMeshySocket,
+  onAttachProp,
   onChooseProps,
   onNotice,
 }: StudioUnifiedStageCastSectionProps) {
@@ -220,6 +223,7 @@ export function StudioUnifiedStageCastSection({
           </button>
         </div>
         <StudioStageFaceInPlace pair={dialoguePair} disabled={moving || !alignable} onClick={() => onFaceEachOther("inPlace")} />
+        <StudioStagePairGaze h={h} pair={dialoguePair} disabled={moving || !alignable || Boolean(h.placementActive || h.immersiveSceneActive)} />
 
         {totalCastCount > 0 ? (
           <div className="mt-2.5 flex flex-wrap gap-1.5" role="list" aria-label={bt("배치된 캐릭터 선택", "Select placed character")}>
@@ -286,6 +290,7 @@ export function StudioUnifiedStageCastSection({
             }}
             onCommit={h.commitSharedCharacterTransform}
           />
+          <StudioStageCharacterEdit key={selectedSharedCharacter.runtimeKey} actor={selectedSharedCharacter} busy={moving} />
         </div>
       ) : null}
 
@@ -382,6 +387,7 @@ export function StudioUnifiedStageCastSection({
               {canPoseHands ? (
                 <StudioStageHandControls
                   key={selectedCustomModel.id}
+                  held={held}
                   h={h} joints={selectedModelJoints} busy={moving} onNotice={onNotice}
                 />
               ) : null}
@@ -402,7 +408,7 @@ export function StudioUnifiedStageCastSection({
                         {occupied.map(side => {
                           const item = held[side];
                           const prop = availableProps.find(node => node.id === item?.id && node.gripSide === side);
-                          const asset = prop?.meshyAssetId;
+                          const asset = prop?.propAssetId;
                           if (!item || !asset || !isStageHandProp(asset)) return (
                             <span key={side}>{side === "left"
                               ? bt("왼손 소품의 잠금과 표시 상태를 확인하세요.", "Check the left prop’s lock and visibility.")
@@ -528,21 +534,21 @@ export function StudioUnifiedStageCastSection({
                   </span>
                 </summary>
                 <div className="px-2.5 pb-2.5">
-                  {onAttachMeshySocket ? (
+                  {onAttachProp ? (
                     <div className="space-y-2 border-t border-line pt-2">
                       <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                         {availableProps.length
-                          ? canGrip && availableProps.some(prop => isStageHandProp(prop.meshyAssetId))
-                            ? bt("손을 고르면 휴대폰이나 컵을 쥐어요. 몸 포즈를 바꿔도 소품은 손을 따라가요.",
-                              "Choose a hand to hold the phone or cup. It stays in hand when you change the body pose.")
+                          ? canGrip && availableProps.some(prop => isStageHandProp(prop.propAssetId))
+                            ? bt("손을 골라 소품을 쥐여 주세요. 자세를 바꿔도 소품은 손을 따라가요.",
+                              "Choose a hand for the prop. It follows the hand when you change the pose.")
                             : bt("소품의 위치는 저장되고 연결은 지금 편집하는 동안 유지돼요.",
                               "The position is saved. The link lasts for this editing session.")
                           : bt("배경에서 휴대폰이나 가방을 추가하면 여기에 표시돼요.", "Add a phone or bag in the scene to see it here.")}
                       </p>
                       {availableProps.map(prop => {
-                        if (canGrip && prop.meshyAssetId && isStageHandProp(prop.meshyAssetId)) return (
+                        if (canGrip && prop.propAssetId && isStageHandProp(prop.propAssetId)) return (
                           <StudioStageHandProp key={selectedCustomModel.id + ":" + prop.id} h={h}
-                            actorId={selectedCustomModel.id} propId={prop.id} assetId={prop.meshyAssetId}
+                            actorId={selectedCustomModel.id} propId={prop.id} assetId={prop.propAssetId}
                             label={prop.label} busy={busy} gripSide={prop.gripSide} />
                         );
                         const linked = prop.socketBinding?.actorId === selectedCustomModel.id;
@@ -551,8 +557,8 @@ export function StudioUnifiedStageCastSection({
                             key={prop.id}
                             type="button"
                             disabled={busy}
-                            data-testid="unified-bind-meshy-socket-btn"
-                            onClick={() => onAttachMeshySocket(prop.id)}
+                            data-testid="unified-bind-prop-socket-btn"
+                            onClick={() => onAttachProp(prop.id)}
                             className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-left text-xs font-semibold text-fg hover:border-accent disabled:opacity-50"
                           >
                             <span className="min-w-0 [overflow-wrap:anywhere]">{prop.label}</span>

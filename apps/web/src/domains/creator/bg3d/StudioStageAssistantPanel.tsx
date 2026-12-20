@@ -1,5 +1,5 @@
-import { CircleUserRound, Compass, Hand, PersonStanding, ShoppingBag, SlidersHorizontal } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { CircleUserRound, Compass, Hand, PersonStanding, ShoppingBag, SlidersHorizontal, ZoomIn } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StageToolAnchors, type StageToolName } from "./useStageToolAnchor";
@@ -10,6 +10,7 @@ const tools = [
   ["pose", PersonStanding, "포즈", "Pose"],
   ["hands", Hand, "손", "Hands"],
   ["props", ShoppingBag, "소품", "Props"],
+  ["detail", ZoomIn, "확대", "Zoom"],
 ] as const;
 type Targets = Partial<Record<StageToolName, HTMLElement | null>>;
 
@@ -28,44 +29,45 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, arr
   const register = useCallback((tool: StageToolName, node: HTMLElement | null) => {
     setTargets(previous => previous[tool] === node ? previous : { ...previous, [tool]: node });
   }, []);
-  const origin = useRef<StageToolName | null>(null);
   const available = tools.filter(([tool]) => targets[tool]);
   const showTools = arrange && available.length > 1;
 
   const aside = useRef<HTMLElement>(null);
+  const anchors = useMemo(() => arrange ? { register, showTools } : null, [arrange, register, showTools]);
+
   useEffect(() => {
     const panel = aside.current;
-    if (!panel || !arrange) return;
-    // 배역 검색에서 검색어를 지우거나 후보를 접는 동작을 먼저 처리한다.
+    if (!panel || !showTools) return;
+    // 검색어 삭제와 목록 닫기를 마친 뒤에는 그 도구를 연 바로 가기로 복귀한다.
     function returnToBar(event: KeyboardEvent) {
-      const tool = origin.current;
-      if (event.defaultPrevented || event.key !== "Escape" || event.isComposing || event.keyCode === 229
-        || !tool || !(event.target instanceof Node)) return;
-      // 배역 교체로 도구가 잠시 사라졌다가 다시 붙어도 현재 버튼과 연결된 영역으로 돌아간다.
+      const node = event.target;
+      if (event.defaultPrevented || event.key !== "Escape" || event.isComposing
+        || event.keyCode === 229 || !(node instanceof Node) || node instanceof HTMLSelectElement) return;
+      const tool = tools.find(([name]) => targets[name]?.contains(node))?.[0];
+      if (!tool) return;
       const button = panel?.querySelector<HTMLButtonElement>(`[data-stage-shortcut="${tool}"]`);
-      const id = button?.getAttribute("aria-controls");
-      if (!button || !id || !button.ownerDocument.getElementById(id)?.contains(event.target)) return;
+      if (!button) return;
       event.preventDefault();
       event.stopPropagation();
-      origin.current = null;
+      if (panel && panel.scrollTop > 0) panel.scrollTop = 0;
       button.focus({ preventScroll: true });
     }
     panel.addEventListener("keydown", returnToBar);
-    return () => {
-      panel.removeEventListener("keydown", returnToBar);
-      origin.current = null;
-    };
-  }, [arrange]);
+    return () => panel.removeEventListener("keydown", returnToBar);
+  }, [showTools, targets]);
 
   function jump(tool: StageToolName, keyboard: boolean) {
     const target = targets[tool];
-    const panel = target?.closest<HTMLElement>(".scene-assistant__panel-scroll");
-    if (!target?.isConnected || !panel) return;
+    const content = target?.closest<HTMLElement>(".scene-assistant__panel-scroll");
+    if (!target?.isConnected || !content) return;
+    // 가로로 돌린 휴대폰에서는 제목까지 포함한 바깥 패널이 스크롤을 맡는다.
+    const outer = aside.current;
+    const panel = outer && getComputedStyle(content).overflowY === "visible"
+      && ["auto", "scroll"].includes(getComputedStyle(outer).overflowY) ? outer : content;
     const toggle = target.querySelector<HTMLButtonElement>("[data-stage-disclosure]");
     if (toggle?.disabled) return;
     if (keyboard) toggle?.focus({ preventScroll: true });
     if (toggle?.getAttribute("aria-expanded") === "false") toggle.click();
-    origin.current = tool;
     // 시트 높이, 캔버스와 페이지 위치는 그대로 두고 해당 스크롤 영역만 움직인다.
     const top = target.getBoundingClientRect().top - panel.getBoundingClientRect().top;
     panel.scrollTop += top - 2;
@@ -73,14 +75,14 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, arr
     (search ?? toggle ?? target).focus({ preventScroll: true });
   }
 
-  return <StageToolAnchors.Provider value={arrange ? register : null}>
+  return <StageToolAnchors.Provider value={anchors}>
     <aside ref={aside} className="scene-assistant__panel" aria-label={bt("장면 도우미", "Scene assistant")}>
       {handle}
-      <div className="scene-assistant__panel-head">
+      <div className="scene-assistant__panel-head" data-stage-shortcuts={showTools ? available.length : undefined}>
         {showTools ? <>
           <h3 className="sr-only">{title}</h3>
           <div role="group" data-studio-shortcut-boundary="true" aria-label={bt("선택 인물 바로 가기", "Selected character shortcuts")}
-            className="flex min-w-0 flex-1 gap-px rounded-xl bg-card sm:gap-1">
+            className="flex min-w-0 flex-1 flex-wrap gap-px rounded-xl bg-card sm:gap-1">
             {available.map(([tool, Icon, ko, en]) => {
               const name = bt(ko, en);
               return <button key={tool} type="button" aria-label={bt(ko + " 바로 가기", "Go to " + en)}

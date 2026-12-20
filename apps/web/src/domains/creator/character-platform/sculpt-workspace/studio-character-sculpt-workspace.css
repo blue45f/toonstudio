@@ -147,8 +147,9 @@ body:has(> [data-character-shaper="true"]:not([hidden])) :is(
   height: 100%;
   min-height: 0;
 }
-/* 세로 도구 시트의 백분율 높이를 작업실 본체에 맞춰 계산한다. */
-[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]) [data-character-shaper-mobile-body][data-tools-open="true"] > [data-character-shaper-mobile-tools] {
+/* 세로 본체가 접힌 시트와 카테고리를 같은 행에 두고, 펼친 시트의 높이도 직접 계산한다.
+   낮은 우선순위로 두어 헤어 미리보기에서는 도구 묶음 전체를 숨길 수 있게 한다. */
+:where([data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape])) [data-character-shaper-mobile-tools]:not([hidden]) {
   display: contents;
 }
 [data-character-shaper-sheet] {
@@ -772,6 +773,12 @@ body:has(> [data-character-shaper="true"]:not([hidden])) :is(
   }
 }
 @media (orientation: portrait) and (max-height: 719px) and (max-width: 360px) {
+  /* 320px 폭에도 카테고리 여섯 개와 펼치기 모두 44px 이상을 확보한다. */
+  [data-character-shaper-layout="mobile"] [data-character-shaper-sheet="collapsed"] [data-character-shaper-sheet-header] > button[aria-expanded] {
+    width: 44px;
+    padding-inline: 0;
+    word-break: keep-all;
+  }
   [data-character-shaper-layout="mobile"]:has([data-character-phone-presets]) [data-character-shaper-dock="compact"] {
     gap: 1px;
     padding-inline: 1px;

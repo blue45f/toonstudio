@@ -399,6 +399,42 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(editor.getByRole("button", { name: "구도 고정", exact: true })).toHaveAttribute("aria-pressed", "false");
           await expect(editor.getByTestId("bg3d-composition-overlay")).toHaveCount(0);
           await reopened.screenshot({ path: info.outputPath("restored.png") });
+          await test.step("다시 연 구도 사진을 현재 배경에서 만들고 작업 중인 화면은 유지", async () => {
+            await activate(editor.locator(".scene-assistant__primary"));
+            await expect(editor).toHaveAttribute("data-step", "frame");
+            const frames = editor.getByTestId("stage-saved-framing");
+            const make = frames.getByRole("button", { name: "구도 사진 만들기", exact: true });
+            const card = frames.getByRole("button", { name: /구도 불러오기/u });
+            const viewport = editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+            await expect(make).toBeEnabled({ timeout: PREPARE });
+            await expect(card).toHaveCount(1);
+            await expect(card.locator("img")).toHaveCount(0);
+            // 저장한 구도와 다른 카메라로 옮겨 두고, 촬영 뒤에 이 시점을 다시 확인한다.
+            const wide = await frameSample(viewport);
+            await activate(editor.getByTestId("stage-dialogue-shots").getByRole("button").first());
+            await expect.poll(async () => changedArea(wide, await frameSample(viewport)), { timeout: 25_000 }).toBeGreaterThan(0.12);
+            await make.scrollIntoViewIfNeeded();
+            await checkStageAssistantLayout(reopened, info, "framing-missing");
+            const close = await frameSample(viewport);
+            await activate(make);
+            const image = card.locator('img[src^="blob:"]');
+            await expect(image).toBeVisible({ timeout: 30_000 });
+            await expect(frames.getByTestId("stage-framing-photos")).toHaveCount(0);
+            const size = await image.evaluate(async (photo: HTMLImageElement) => {
+              await photo.decode();
+              return Math.max(photo.naturalWidth, photo.naturalHeight);
+            });
+            expect(size).toBeGreaterThan(0);
+            expect(size).toBeLessThanOrEqual(256);
+            await expect.poll(async () => changedArea(close, await frameSample(viewport)), { timeout: 25_000 }).toBeLessThan(0.04);
+            await card.scrollIntoViewIfNeeded();
+            await reopened.screenshot({ path: info.outputPath("framing-ready.png") });
+            await checkStageAssistantLayout(reopened, info, "framing-ready");
+            await activate(editor.getByRole("button", { name: "장면 실행 취소" }));
+            await expect.poll(async () => changedArea(wide, await frameSample(viewport)), { timeout: 25_000 }).toBeLessThan(0.04);
+            await activate(editor.getByRole("button", { name: "배치로 돌아가기" }));
+            await expect(editor).toHaveAttribute("data-step", "arrange");
+          });
           await test.step("지목한 정류장만 카페로 교체하고 기존 두 인물과 자판기, 조명, 구도는 보존", async () => {
             await replaceSet(editor, restored, info, activate, "station");
           });

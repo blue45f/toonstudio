@@ -4,14 +4,28 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { collectStageHandEdges, crossesStagePhoneFace, fitStagePhoneContact } from "./studio-stage-phone-contact";
 
-type Kind = "phone" | "cup";
+type Kind = "phone" | "cup" | "bouquet";
 type Side = "left" | "right";
 type Axes = { forward: Vector3; across: Vector3; normal: Vector3 };
 type PoseChange = StudioBg3dPoseLayer["joints"][number];
 const digits = ["Thumb", "Index", "Middle", "Ring", "Pinky"] as const;
 const front = new Vector3(0, 0, 1);
 const up = new Vector3(0, 1, 0);
+
+// 소품 원점에서 쥐는 지점까지의 높이와 손바닥에 닿는 두께는 원본 미터 단위다.
+const bouquetRadius = 0.03;
+const grips = {
+  phone: { height: 0.058, depth: 0.0065, reach: 1.02, bottom: 0, top: 0.155 },
+  cup: { height: 0.078, depth: 0.0425, reach: 0.96, bottom: 0, top: 0.135 },
+  bouquet: { height: 0.085, depth: bouquetRadius + 0.004, reach: 0.92, bottom: 0.035, top: 0.14 },
+} as const;
+
+/** 작약 포장지는 바닥에서 35~140mm 사이에 반경 28~32mm로 넓어진다. */
+function handleRadius(height: number) {
+  return MathUtils.clamp(bouquetRadius + (height - grips.bouquet.height) * 0.036, 0.028, 0.032);
+}
 
 function basis(forward: Vector3, normal: Vector3) {
   const x = forward.clone().normalize();
@@ -74,6 +88,7 @@ function readCharacter(root: Object3D) {
     const length = origin.distanceTo(fingers[2][0].position);
     const keys = new Set([shoulder, elbow, wrist, ...fingers.flat()].map(j => j.key));
     const palm: number[] = [];
+    let canTiltWrist = true;
     const vertices: Array<{ vertex: number; digit: number }> = [];
     const v = new Vector3();
     const parts = bones.map(bone => bone.name.includes(hand) ? digits.findIndex(digit => bone.name.includes(hand + digit)) : -2);
@@ -90,15 +105,25 @@ function readCharacter(root: Object3D) {
       }
       if (weight < 0.5) continue;
       vertices.push({ vertex: i, digit });
-      if (base < 0.6) continue;
+      if (base < 0.6 && (!canTiltWrist || weight > 0.999)) continue;
       skin.getVertexPosition(i, v).applyMatrix4(skin.matrixWorld).sub(origin);
       const p = project(v, axes);
-      if (p.x > length * 0.45 && p.x < length * 0.95 && Math.abs(p.y) < 0.026) palm.push(p.z);
+      // 손목에서 손바닥 길이의 20%를 지나서도 팔뚝이 피부를 끌면 손 전체를 한 덩어리로 돌릴 수 없다.
+      // 최대 회전 3.64도에서 손 외부 관절의 영향으로 0.64mm 이상 어긋날 수 있는 손은 제외한다.
+      if (p.x > length * 0.2 && p.length() * (1 - weight) > 0.01) canTiltWrist = false;
+      if (base >= 0.6 && p.x > length * 0.45 && p.x < length * 0.95 && Math.abs(p.y) < 0.026) palm.push(p.z);
     }
     if (palm.length < 5) throw new Error("손바닥 두께를 확인할 수 없어요.");
     palm.sort((a, b) => a - b);
     const pad = MathUtils.clamp(palm[Math.floor(palm.length * 0.94)], 0.014, 0.029);
-    return { shoulder, elbow, wrist, fingers, length, sign, keys, vertices, axes, pad };
+    // 손목에서 중지 뿌리까지의 길이와 손바닥 두께를 같은 손의 기준점으로 함께 보관한다.
+    const palmAnchor = new Vector3(length, 0, pad);
+    let edges: Uint32Array | undefined;
+    const phoneEdges = () => {
+      edges ??= collectStageHandEdges(skin.geometry, vertices);
+      return edges;
+    };
+    return { shoulder, elbow, wrist, fingers, sign, keys, vertices, axes, palmAnchor, canTiltWrist, phoneEdges };
   }
   return { left: arm("left"), right: arm("right"), copy, skin, controller };
 }
@@ -120,13 +145,17 @@ function setJoint(changes: PoseChange[], joint: Joint, delta: Quaternion) {
 function targetArm(changes: PoseChange[], arm: Arm, kind: Kind) {
   const { shoulder, elbow, wrist, sign } = arm;
   const phone = kind === "phone";
+  // 꽃은 상대에게 살짝 내밀되 얼굴 앞을 가리지 않게 양손을 바깥쪽으로 벌린다.
   const axes = phone
     ? handAxes(new Vector3(-sign * 0.71, 0, 0.7), new Vector3(sign * 0.34, 0.88, 0.35), sign)
-    : handAxes(new Vector3(-sign * 0.13, 0, 1), up, sign);
+    : kind === "bouquet"
+      ? handAxes(new Vector3(-sign * 0.12, -0.21, 1), new Vector3(sign * 0.17, 1, 0.23), sign)
+      : handAxes(new Vector3(-sign * 0.13, 0, 1), up, sign);
   const upper = elbow.position.clone().sub(shoulder.position), lower = wrist.position.clone().sub(elbow.position);
   // 팔꿈치를 몸통 옆에 두고 전완은 앞쪽으로 뻗어 양손 소품이 가슴 중앙에서 포개지지 않게 한다.
-  const upperGoal = new Vector3(sign * 0.34, -0.95, phone ? 0.32 : 0.23);
-  const lowerGoal = phone ? new Vector3(-sign * 0.085, 0.54, 0.8) : new Vector3(sign * 0.07, 0.3, 0.94);
+  const upperGoal = new Vector3(sign * (kind === "bouquet" ? 0.44 : 0.34), -0.95, phone ? 0.32 : 0.23);
+  const lowerGoal = phone ? new Vector3(-sign * 0.085, 0.54, 0.8)
+    : kind === "bouquet" ? new Vector3(sign * 0.4, 0.22, 0.97) : new Vector3(sign * 0.07, 0.3, 0.94);
   const shoulderTurn = basis(upperGoal, lowerGoal).multiply(basis(upper, front).invert());
   const hand = basis(axes.forward, axes.normal).multiply(basis(arm.axes.forward, arm.axes.normal).invert());
   const forearm = aim(shoulderTurn, lower, lowerGoal).slerp(aim(hand, lower, lowerGoal), 0.7);
@@ -136,9 +165,10 @@ function targetArm(changes: PoseChange[], arm: Arm, kind: Kind) {
   return { hand, axes };
 }
 
-/** 손바닥의 길이·두께와 각 마디 길이에 맞춰 컵 둘레를 감싼다. 엄지와 나머지 손가락의 진행 방향은 반대다. */
-function cupBend(start: Vector3, span: number, thumb: boolean, scale: number, clearance: number) {
-  const radius = MathUtils.clamp(0.0375 * scale + start.y * 0.09, 0.03 * scale, 0.043 * scale);
+/** 컵이나 꽃다발 손잡이를 감쌀 때 엄지와 나머지 손가락은 반대 방향으로 굽힌다. */
+function roundGripBend(start: Vector3, span: number, thumb: boolean, kind: "cup" | "bouquet", scale: number, clearance: number) {
+  const radius = kind === "bouquet" ? handleRadius(grips.bouquet.height + start.y / scale) * scale
+    : MathUtils.clamp(0.0375 * scale + start.y * 0.09, 0.03 * scale, 0.043 * scale);
   const tangent = radius + clearance;
   const d = Math.hypot(start.x, start.z);
   const cos = (d * d + span * span - tangent * tangent - span * span * 0.25) / (2 * d * span);
@@ -175,13 +205,12 @@ function grip(changes: PoseChange[], arm: Arm, hand: Quaternion, axes: Axes, cen
     const start = project(chain[0].position.clone().sub(arm.wrist.position), arm.axes).sub(center);
     for (let j = 0; j < 3; j++) {
       const source = chain[j + 1].position.clone().sub(chain[j].position);
-      // 손끝이 첫마디만큼 굵지는 않아 컵 둘레를 따라 더 가깝게 붙일 수 있다.
-      const direction = kind === "cup"
-        ? cupBend(start, source.length(), i === 0, scale, j === 2 ? Math.min(widths[i], 0.013) : widths[i])
-        : phoneBend(start, source.length(), i === 0, scale, widths[i]);
+      const direction = kind === "phone"
+        ? phoneBend(start, source.length(), i === 0, scale, widths[i])
+        : roundGripBend(start, source.length(), i === 0, kind, scale, j === 2 ? Math.min(widths[i], 0.013) : widths[i]);
       direction.normalize();
-      if (i > 0) direction.y = (2 - i) * 0.04;
-      else direction.y = j === 0 ? 0.18 : kind === "cup" ? -0.04 : -0.18;
+      if (i > 0) direction.y = kind === "bouquet" ? 0.02 : (2 - i) * 0.04;
+      else direction.y = j === 0 ? 0.18 : kind === "phone" ? -0.18 : -0.04;
       direction.normalize();
       const delta = aim(parent, source, expand(direction, axes));
       setJoint(changes, chain[j], delta);
@@ -191,22 +220,229 @@ function grip(changes: PoseChange[], arm: Arm, hand: Quaternion, axes: Axes, cen
   });
 }
 
-/** 컵의 실제 홀더는 높이 4~10cm 구간에서 반지름이 35~40mm로 넓어진다. */
-function measureContact(rig: Rig, arm: Arm, axes: Axes, center: Vector3, scale: number, phone: boolean) {
+/** 기울인 꽃다발은 손잡이 축에서, 똑바로 든 컵은 수직축에서 손 표면까지의 거리를 잰다. */
+function measureContact(
+  rig: Rig, arm: Arm, axes: Axes, center: Vector3, scale: number, kind: Kind,
+  surface?: number[], points?: Float64Array,
+) {
   const wrist = arm.wrist.bone.getWorldPosition(new Vector3());
   const origin = wrist.add(expand(center, axes));
   const limits = new Array<number>(digits.length + 1).fill(Infinity);
+  const shape = grips[kind];
   const v = new Vector3();
+  let offset = 0;
   for (const { vertex, digit } of arm.vertices) {
     rig.skin.getVertexPosition(vertex, v).applyMatrix4(rig.skin.matrixWorld).sub(origin);
-    const height = v.dot(axes.across) / scale + (phone ? 0.058 : 0.078);
-    if (height < 0 || height > (phone ? 0.155 : 0.135)) continue;
-    const gap = phone
+    if (points) {
+      points[offset++] = v.dot(axes.forward) + center.x;
+      points[offset++] = v.dot(axes.across) + center.y;
+      points[offset++] = v.dot(axes.normal) + center.z;
+    }
+    const height = v.dot(axes.across) / scale + shape.height;
+    if (height < shape.bottom || height > shape.top) continue;
+    const gap = kind === "phone"
       ? Math.max(Math.abs(v.dot(axes.forward)) - 0.036 * scale, Math.abs(v.dot(axes.normal)) - 0.0036 * scale)
-      : Math.hypot(v.x, v.z) - scale * (height < 0.04 ? 0.03 + 0.084 * height : 0.031 + 0.098 * height);
+      : kind === "bouquet"
+        ? Math.hypot(v.dot(axes.forward), v.dot(axes.normal)) - scale * handleRadius(height)
+        : Math.hypot(v.x, v.z) - scale * (height < 0.04 ? 0.03 + 0.084 * height : 0.031 + 0.098 * height);
     limits[digit + 1] = Math.min(limits[digit + 1], gap);
+    if (surface) {
+      // 원본 단면에서 휴대폰 앞유리와 뒷면의 깊이가 다르고, 컵 뚜껑의 턱은 131mm부터 튀어나온다.
+      const z = v.dot(axes.normal);
+      const measured = kind === "phone"
+        ? phoneSurface(v.dot(axes.forward), z, scale)
+        : height < 0.131 ? gap
+          : Math.hypot(v.x, v.z) - scale * (height < 0.1318 ? 0.0494 : 0.0481 - (height - 0.132) * 0.46);
+      surface[digit + 1] = Math.min(surface[digit + 1], measured);
+    }
   }
   return limits;
+}
+
+function phoneSurface(x: number, z: number, scale: number) {
+  return Math.max(Math.abs(x) - 0.03618 * scale, z - 0.00378 * scale, -z - 0.00302 * scale);
+}
+
+const fingerGap = (gaps: number[]) => Math.max(...gaps.slice(1));
+const keepsGrip = (prior: number[], next: number[]) => next.every((gap, i) =>
+  gap >= Math.min(prior[i] - 0.0001, -0.00185) && gap <= Math.max(prior[i] + 0.00001, 0.0035));
+
+/** 손바닥과 엄지·검지가 함께 움직이는 부분은 손목을 조금 돌려 기기 가장자리에서 빼낸다. */
+function placeWrist(
+  arm: Arm, axes: Axes, center: Vector3, scale: number, joints: PoseChange[],
+  contact: { surface: number[]; base: number[]; points: Float64Array | undefined },
+) {
+  const { surface, base, points } = contact;
+  if (!points || !surface.every(Number.isFinite) || Math.min(...surface) >= -0.002 || Math.min(...base) >= -0.0018) return joints;
+  const v = new Vector3();
+  // 한 번 변형한 피부를 손목 기준으로 돌려 비교한다. 기기의 위치와 화면 방향은 그대로다.
+  for (let spread = 3; spread >= 1; spread--) for (const pitch of [0, -0.5]) {
+    const axis = new Vector3(-2, pitch, spread);
+    const radians = MathUtils.degToRad(axis.length());
+    const turn = new Quaternion().setFromAxisAngle(axis.normalize(), radians);
+    const measured = new Array<number>(surface.length).fill(Infinity);
+    const gaps = new Array<number>(base.length).fill(Infinity);
+    for (let i = 0; i < arm.vertices.length; i++) {
+      v.fromArray(points, i * 3).applyQuaternion(turn).sub(center);
+      const height = v.y / scale + grips.phone.height;
+      if (height < 0 || height > grips.phone.top) continue;
+      const index = arm.vertices[i].digit + 1;
+      const gap = Math.max(Math.abs(v.x) - 0.036 * scale, Math.abs(v.z) - 0.0036 * scale);
+      gaps[index] = Math.min(gaps[index], gap);
+      measured[index] = Math.min(measured[index], phoneSurface(v.x, v.z, scale));
+    }
+    if (!keepsGrip(surface, measured) || !keepsGrip(base, gaps)
+      || Math.min(...measured) < Math.min(...surface) + 0.00025 || Math.min(...gaps) < Math.min(...base) + 0.00025
+      || fingerGap(measured) > fingerGap(surface) - 0.00015 || fingerGap(gaps) > fingerGap(base) + 0.00001) continue;
+    const { wrist } = arm;
+    const localAxis = expand(axis, axes).multiplyScalar(arm.sign)
+      .applyQuaternion(wrist.bone.getWorldQuaternion(new Quaternion()).invert());
+    const offset = wrist.local.clone().invert().multiply(wrist.bone.quaternion)
+      .multiply(turn.setFromAxisAngle(localAxis, radians)).normalize();
+    return joints.map<PoseChange>(change => change.jointKey === wrist.key ? { ...change, rotationOffset: offset.toArray() } : change);
+  }
+  return joints;
+}
+
+/** 엄지와 검지가 서로 다른 모서리에서 눌릴 때만 양쪽을 벌린다. 같은 편은 두 손가락 사이의 피부다. */
+function pinchesPhoneEdges(arm: Arm, points: Float64Array, surface: number[], center: Vector3, scale: number) {
+  return [0, 1].every(digit => arm.vertices.some((part, i) => {
+    if (part.digit !== digit) return false;
+    const height = (points[3 * i + 1] - center.y) / scale + grips.phone.height;
+    if (height < 0 || height > grips.phone.top) return false;
+    const x = points[3 * i] - center.x, z = points[3 * i + 2] - center.z;
+    return (digit === 0 ? -x : x) > 0.018 * scale && phoneSurface(x, z, scale) <= surface[digit + 1] + 1e-8;
+  }));
+}
+
+type GripAdjustment = {
+  readonly turns: ReadonlyArray<readonly [Joint, number]>;
+  readonly tilt: readonly [number, number, number];
+  readonly gap: number;
+};
+
+/** 한쪽이 눌리고 다른 쪽이 뜨면 두 마디를 반대 방향으로 움직여 기기를 받친다. */
+function phoneAdjustment(arm: Arm, surface: number[], spread: boolean): GripAdjustment | null {
+  const [thumb, index, middle, ring] = arm.fingers;
+  if (spread) return {
+    turns: [[thumb[0], -7], [index[0], 3], [index[2], 4]], tilt: [0, -6, 0], gap: 0.0004,
+  };
+  const [, , fore, mid, fourth, little] = surface;
+  if (fore < -0.002 && mid > 0.0015) return {
+    turns: [[index[1], 7], [middle[1], -7]], tilt: [0, -2, 0], gap: 0.002,
+  };
+  if (mid < -0.002 && fore > 0.0015) return {
+    turns: [[index[1], -7], [middle[1], 7]], tilt: [0, -4, 8], gap: 0.002,
+  };
+  // 검지·중지가 함께 눌리면서 바깥 두 손가락이 뜨면 중지 양옆의 검지를 펴고 약지를 감싼다.
+  if (mid < -0.002 && fore < -0.001 && fourth > 0 && little > 0) return {
+    turns: [[index[0], 4], [ring[0], -3]], tilt: [-1, -4, 2], gap: 0.00125,
+  };
+  return null;
+}
+
+function adjustPhoneGrip(axes: Axes, sign: number, pose: PoseChange[], turns: GripAdjustment["turns"]) {
+  const rotations = new Map<string, PoseChange["rotationOffset"]>();
+  for (const [joint, degrees] of turns) {
+    const parent = joint.bone.parent;
+    if (!parent) throw new Error("손가락 관절이 연결되어 있지 않아요.");
+    const axis = axes.across.clone().applyQuaternion(parent.getWorldQuaternion(new Quaternion()).invert());
+    const delta = new Quaternion().setFromAxisAngle(axis, MathUtils.degToRad(sign * degrees));
+    joint.bone.quaternion.premultiply(delta).normalize();
+    rotations.set(joint.key, joint.local.clone().invert().multiply(joint.bone.quaternion).normalize().toArray());
+  }
+  return pose.map<PoseChange>(change => {
+    const rotationOffset = rotations.get(change.jointKey);
+    return rotationOffset ? { ...change, rotationOffset } : change;
+  });
+}
+
+/** 깊이 파고든 손가락의 첫 마디를 손바닥 평면에서 미세 조정한다. */
+function refineContact(
+  rig: Rig, arm: Arm, axes: Axes, center: Vector3, scale: number, kind: "cup" | "phone", joints: PoseChange[], screen: Quaternion,
+) {
+  const sample = () => {
+    const surface = new Array<number>(digits.length + 1).fill(Infinity);
+    const points = kind === "phone" ? new Float64Array(arm.vertices.length * 3) : undefined;
+    const base = measureContact(rig, arm, axes, center, scale, kind, surface, points);
+    return { surface, base, points };
+  };
+  const before = sample();
+  const phone = kind === "phone";
+  const finish = (pose: PoseChange[], measured: typeof before, canSpread = false) => {
+    if (!phone) return pose;
+    let contact = measured;
+    let result = arm.canTiltWrist ? placeWrist(arm, axes, center, scale, pose, contact) : pose;
+    // 손목을 실제로 돌리면 일부 정점은 팔뚝의 영향도 받으므로 최종 자세에서 다시 잰다.
+    if (result !== pose) {
+      rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
+      rig.copy.updateMatrixWorld(true);
+      contact = sample();
+    }
+    // 측면 정점이 얕아도 두께 기준을 넘으면 그 사이의 면이 몸체 안쪽을 지날 수 있다.
+    const depth = Math.min(...contact.surface), nominal = Math.min(...contact.base);
+    if (contact.points && depth < -0.00065 && nominal < -0.00085) {
+      const request = { vertices: arm.vertices, sign: arm.sign, edges: arm.phoneEdges(), points: contact.points, center, scale };
+      const pressed = depth < -0.002 && nominal < -0.0018 || nominal < -0.002 && depth < -0.0015;
+      // 모서리에서 멀어진 손가락이 있으면 얕은 접촉만으로 기기를 옮기지 않는다.
+      if (!pressed && (fingerGap(contact.base) > 0.006 && depth > -0.0015 || !crossesStagePhoneFace(request))) return result;
+      let fit = fitStagePhoneContact({ ...request, surfaceOnly: !pressed });
+      if (!fit && pressed) {
+        const spread = canSpread && result === joints && pinchesPhoneEdges(arm, contact.points, contact.surface, center, scale);
+        const move = phoneAdjustment(arm, contact.surface, spread);
+        if (!move) return result;
+        rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
+        const trial = adjustPhoneGrip(axes, arm.sign, result, move.turns);
+        rig.copy.updateMatrixWorld(true);
+        const adjusted = sample();
+        const regrip = { surface: contact.surface, base: contact.base, tilt: move.tilt, gap: move.gap };
+        if (adjusted.points) fit = fitStagePhoneContact({ ...request, points: adjusted.points, regrip });
+        if (fit) result = trial;
+        else rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
+      }
+      if (fit) {
+        center.add(fit.shift);
+        screen.copy(fit.rotation);
+      }
+    }
+    return result;
+  };
+  // 이미 한 손가락이 모서리에서 6mm 넘게 떨어진 자세는 다른 마디를 더 펼칠 여유가 없다.
+  if (Math.min(...before.surface) >= -0.002 || phone && Math.min(...before.base) >= -0.0018) return finish(joints, before);
+  if (fingerGap(before.surface) > 0.006) return finish(joints, before);
+  const turns = arm.fingers.flatMap(([joint], i) => {
+    const gap = before.surface[i + 1];
+    if (gap >= -0.00155 || phone && before.base[i + 1] >= -0.0016) return [];
+    // 휴대폰 모서리는 첫 마디 근처에서, 뚜껑은 손가락 끝에서 닿는다. 회전은 약 7.5도로 제한한다.
+    const angle = Math.min(0.132, phone ? (0.0005 - gap) / 0.03 : -gap / 0.08);
+    return [{ joint, start: joint.bone.quaternion.clone(), turn: angle * (i === 0 ? -1 : 1) * arm.sign }];
+  });
+  if (!turns.length) return finish(joints, before);
+  const axis = axes.across.clone().applyQuaternion(arm.wrist.bone.getWorldQuaternion(new Quaternion()).invert());
+  // 모서리를 이미 넘어선 마디는 반대 방향으로 조금 접어야 한다. 매번 원래 각도에서 시도한다.
+  for (const fraction of [1, 0.5, -0.45]) {
+    for (const { joint, start, turn } of turns) {
+      joint.bone.quaternion.setFromAxisAngle(axis, turn * fraction).multiply(start).normalize();
+    }
+    rig.copy.updateMatrixWorld(true);
+    const after = sample();
+    if (!keepsGrip(before.surface, after.surface) || !keepsGrip(before.base, after.base)
+      || Math.min(...after.surface) <= Math.min(...before.surface) + 0.00035
+      || fingerGap(after.surface) > Math.max(0.003, fingerGap(before.surface))
+      || phone && Math.min(...after.base) <= Math.min(...before.base) + 0.00025) continue;
+    const adjusted = joints.map<PoseChange>(change => {
+      const joint = turns.find(item => item.joint.key === change.jointKey)?.joint;
+      return joint ? {
+        jointKey: joint.key, rotationOffset: joint.local.clone().invert().multiply(joint.bone.quaternion).normalize().toArray(),
+      } : change;
+    });
+    return finish(adjusted, after);
+  }
+  for (const { joint, start } of turns) joint.bone.quaternion.copy(start);
+  // 손바닥과 나머지 세 손가락이 안정적으로 닿고 엄지·검지만 눌렸을 때 한 번 더 맞춰 본다.
+  const canSpread = phone && turns.length === 2 && turns[0].joint === arm.fingers[0][0] && turns[1].joint === arm.fingers[1][0]
+    && before.surface.every((gap, i) => i === 1 || i === 2 || Math.abs(gap) <= 0.00155);
+  return finish(joints, before, canSpread);
 }
 
 /** 다른 손으로 옮길 때 빈 팔만 되돌린다. 외부 원고도 이 손의 관절 밖을 수정할 수 없다. */
@@ -245,8 +481,11 @@ export function planStageHandPropPose(
     rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: kept });
     const { hand, axes } = targetArm(changes, arm, kind);
     const phone = kind === "phone";
-    const center = new Vector3(arm.length * (phone ? 1.02 : 0.96), 0, arm.pad + scale * (phone ? 0.0065 : 0.0425));
-    const widths = [0.015, 0.01, 0.009, 0.009, 0.008];
+    const shape = grips[kind];
+    const center = arm.palmAnchor.clone();
+    center.x *= shape.reach;
+    center.z += scale * shape.depth;
+    const widths = [0.015, 0.01, 0.009, 0.009, kind === "bouquet" ? 0.006 : 0.008];
     const fingers: PoseChange[] = [];
     const pose = { enabled: true, weight: 1, joints: [...kept, ...changes] };
     // 실제로 변형된 손과 소품 표면의 간격으로 손가락마다 감싸는 반경을 보정한다.
@@ -257,7 +496,7 @@ export function planStageHandPropPose(
       rig.controller.applyFromRestPose(pose);
       rig.copy.updateMatrixWorld(true);
       if (pass === 3) break;
-      const gaps = measureContact(rig, arm, axes, center, scale, phone);
+      const gaps = measureContact(rig, arm, axes, center, scale, kind);
       if (gaps.every(d => d > -0.0015 && d < 0.004)) break;
       const minGap = Math.min(...gaps);
       // 컵이 엄지와 검지의 뿌리에 파고들 때는 손바닥에서 최대 8mm까지 떨어질 수 있다.
@@ -267,13 +506,20 @@ export function planStageHandPropPose(
         widths[i] = MathUtils.clamp(width - MathUtils.clamp(gaps[i + 1], -0.005, 0.003) * 0.8, 0.005, 0.022);
       });
     }
+    const phoneTurn = new Quaternion();
+    if (kind !== "bouquet") pose.joints = refineContact(rig, arm, axes, center, scale, kind, pose.joints, phoneTurn);
     const wrist = arm.wrist.bone.getWorldPosition(new Vector3());
     const yaw = new Quaternion().setFromAxisAngle(up, actor.rotation[1]);
-    const screen = new Matrix4().makeBasis(axes.forward.clone().multiplyScalar(arm.sign), axes.across, axes.normal);
-    const tilt = phone ? yaw.clone().multiply(new Quaternion().setFromRotationMatrix(screen)) : yaw;
+    const tilt = yaw.clone();
+    if (phone) {
+      const screen = new Matrix4().makeBasis(axes.forward.clone().multiplyScalar(arm.sign), axes.across, axes.normal);
+      tilt.multiply(new Quaternion().setFromRotationMatrix(screen)).multiply(phoneTurn);
+    } else if (kind === "bouquet") {
+      tilt.multiply(new Quaternion().setFromUnitVectors(up, axes.across));
+    }
     const angles = new Euler().setFromQuaternion(tilt);
     const position = wrist.add(expand(center, axes)).multiplyScalar(actorScale).applyQuaternion(yaw)
-      .add(new Vector3(...actor.position)).addScaledVector(up.clone().applyQuaternion(tilt), -propScale * (phone ? 0.058 : 0.078));
+      .add(new Vector3(...actor.position)).addScaledVector(up.clone().applyQuaternion(tilt), -propScale * shape.height);
     const before = actor.pose?.joints.filter(j => arm.keys.has(j.jointKey)) ?? [];
     const next = {
       ...prop, position: position.toArray(), rotation: [angles.x, angles.y, angles.z], handGrip: { side, before },

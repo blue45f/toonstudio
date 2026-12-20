@@ -156,6 +156,24 @@ describe("runtime character thumbnail lifecycle", () => {
     expect(capture.read).toHaveBeenCalledTimes(2);
   });
 
+  it("렌더에서 만든 스냅숏을 공유하되 캡처 직전에는 같은 객체에서 바뀐 옷의 품도 확인한다", async () => {
+    const wardrobe = { top: { itemId: "shirt", fit: 1 } };
+    const captureFullState = vi.fn(() => ({ wardrobe: structuredClone(wardrobe) }));
+    const h = { ...host({ captureFullState }), captureRenderState: captureFullState() };
+    const view = render(fixture(h));
+    for (let index = 0; index < 10; index++) view.rerender(fixture({ ...h }));
+    expect(captureFullState).toHaveBeenCalledTimes(1);
+    wardrobe.top.fit = 1.2;
+    await settleCapture();
+    expect(captureFullState).toHaveBeenCalledTimes(2);
+    expect(capture.read).not.toHaveBeenCalled();
+    h.captureRenderState = captureFullState();
+    view.rerender(fixture({ ...h }));
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledOnce();
+    expect(screen.getByRole("status").textContent).toBe("blob:thumbnail");
+  });
+
   it("rejects an encode superseded by a new appearance before creating an object URL", async () => {
     const pending = Promise.withResolvers<Blob>();
     capture.encode.mockReturnValueOnce(pending.promise);

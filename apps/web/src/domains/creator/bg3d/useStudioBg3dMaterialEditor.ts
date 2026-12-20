@@ -1,6 +1,7 @@
 "use no memo";
 // 정본 ref와 캐시 ref의 동일성은 현재 revision을 뜻하지 않는다. 콜백은 항상 최신 authority를 읽는다.
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
 import type { StudioBg3dMaterialDefinition } from "../contracts/studio-bg3d-material-editing";
 import { collectStudioBg3dMaterialSelection, studioBg3dMaterialTargetKey, type StudioBg3dMaterialAction,
   type StudioBg3dMaterialRow, type StudioBg3dMaterialTarget, type StudioBg3dMaterialSources } from "./studio-bg3d-material-editing-plan";
@@ -38,6 +39,38 @@ const EMPTY_SOURCES: StudioBg3dMaterialSources = new Map();
 const EMPTY_HASHES: ReadonlyMap<string, string> = new Map();
 function message(error: unknown): string { return error instanceof Error ? error.message : "재질 변경을 적용하지 못했어요."; }
 
+function sameEntries<T>(a: ReadonlyMap<string, T>, b: ReadonlyMap<string, T>) {
+  if (a === b) return true;
+  if (a.size !== b.size) return false;
+  for (const [key, value] of a) if (b.get(key) !== value) return false;
+  return true;
+}
+
+type MaterialInputs = Pick<StudioBg3dMaterialRendering, "editing" | "sources" | "attachmentHashes">
+  & Pick<StudioBg3dMaterialEditorContext, "sessionKey" | "materialBackend">;
+
+function useEditorRendering({ editing, sources, attachmentHashes, sessionKey, materialBackend }: MaterialInputs) {
+  const committed = useRef<MaterialInputs | null>(null);
+  const inputs = useMemo(() => {
+    // 카메라 저장도 문서와 두 Map을 다시 만든다. 원본은 해시와 실제 객체를 모두 비교한다.
+    const last = committed.current;
+    const previous = last?.sessionKey === sessionKey && last.materialBackend === materialBackend ? last : null;
+    const sameEditing = previous && jsonStructuresEqual(previous.editing, editing);
+    const sameSources = previous && sameEntries(previous.sources, sources);
+    const sameHashes = previous && sameEntries(previous.attachmentHashes, attachmentHashes);
+    if (previous && sameEditing && sameSources && sameHashes) return previous;
+    return {
+      sessionKey, materialBackend,
+      // 실행 취소로 같은 문서 객체가 돌아와도 이미 해제한 이미지의 소유자를 다시 쓰지 않는다.
+      editing: previous && sameEditing ? previous.editing : editing && { ...editing },
+      sources: previous && sameSources ? previous.sources : sources,
+      attachmentHashes: previous && sameHashes ? previous.attachmentHashes : attachmentHashes,
+    };
+  }, [editing, sources, attachmentHashes, sessionKey, materialBackend]);
+  useLayoutEffect(() => { committed.current = inputs; }, [inputs]);
+  return useStudioBg3dMaterialRendering(inputs.editing, inputs.sources, inputs.attachmentHashes);
+}
+
 export function useStudioBg3dMaterialEditor(context: StudioBg3dMaterialEditorContext, libraryRuntime?: StudioBg3dMaterialLibraryRuntime): StudioBg3dMaterialEditor {
   const current = useRef(context); current.current = context;
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -48,16 +81,16 @@ export function useStudioBg3dMaterialEditor(context: StudioBg3dMaterialEditorCon
   const [busy, setBusy] = useState(false), busyRef = useRef(false);
   const [error, setError] = useState<string | null>(null), [receipt, setReceipt] = useState<string | null>(null);
   const live = context.live.current;
-  const { cache, attachments, materialBackend, cacheRevision } = context;
+  const { cache, attachments, materialBackend, cacheRevision, sessionKey } = context;
   const inspected = useMemo(() => {
     // Map 자체가 같아도 원본 준비 revision이 바뀌면 캐시 내용을 다시 읽는다.
-    void cacheRevision;
+    void cacheRevision; void sessionKey;
     try { return { scene: readStudioBg3dMaterialEditorScene({ live: { current: live }, cache, attachments, materialBackend }), error: null }; }
     catch (cause) { return { scene: null, error: message(cause) }; }
-  }, [live, cache, attachments, materialBackend, cacheRevision]);
+  }, [live, cache, attachments, materialBackend, cacheRevision, sessionKey]);
   const scene = inspected.scene;
-  const rendering = useStudioBg3dMaterialRendering(live.document.materialEditing,
-    scene?.sources ?? EMPTY_SOURCES, scene?.attachmentHashes ?? EMPTY_HASHES);
+  const rendering = useEditorRendering({ editing: live.document.materialEditing, sessionKey, materialBackend,
+    sources: scene?.sources ?? EMPTY_SOURCES, attachmentHashes: scene?.attachmentHashes ?? EMPTY_HASHES });
   const selection = scene ? collectStudioBg3dMaterialSelection(scene.document, context.selectedIds) : context.selectedIds;
   const rows = scene?.rows.filter((row) => selection.has(row.nodeId)) ?? [];
   const selected = rows.find((row) => row.key === selectedKey) ?? rows[0] ?? null;

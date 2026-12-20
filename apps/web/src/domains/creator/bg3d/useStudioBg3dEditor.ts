@@ -415,7 +415,19 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     setCapturing: h.setIsCapturing, setLineArtPreview: h.setLineArtPreview, setCaptureBackground: h.setCaptureBackgroundSnapshot,
   };
   h.shotThumbnails = useStudioBg3dShotThumbnails(thumbnailInput);
-  h.framingPreviews = useStudioStageFramingPreviews(thumbnailInput);
+  h.framingPreviews = useStudioStageFramingPreviews({
+    ...thumbnailInput,
+    photos: {
+      ...thumbnailInput,
+      readTrack: () => h.mainViewTrackRef.current?.getBoundingClientRect() ?? null,
+      ready: () => !h.insertBlocked && !h.isRestoringScene && !h.lineArtPreview && !h.isTransforming && !h.placementActive
+        && !h.isUploadingModel && !h.cameraLensGestureBeforeViewRef.current && !h.ltGradeDocumentGestureRef?.current
+        && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current && !h.destructiveMutationGuardRef.current.blocksClose
+        && !h.cameraNavigation?.state.restoring && h.placementSessionRef.current.phase !== "preview" && !h.missingTextures.isWorking()
+        && !h.sectionAuthoring.active && !glbTexturePaint.paintActive && !primitiveTexturePaint.paintActive
+        && h.materialEditor.mode === "none" && h.isMaterialBackendCurrent(),
+    },
+  });
   h.outputPreview = useStudioBg3dOutputPreview({
     sceneReady: !h.insertBlocked,
     recoveryCeiling: h.recoveryQuality?.active === true,
