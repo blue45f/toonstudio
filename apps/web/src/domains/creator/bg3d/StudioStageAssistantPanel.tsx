@@ -1,4 +1,4 @@
-import { CircleUserRound, Compass, Hand, PersonStanding, ShoppingBag, SlidersHorizontal } from "lucide-react";
+import { CircleUserRound, Compass, Hand, PersonStanding, ShoppingBag, SlidersHorizontal, ZoomIn } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -10,6 +10,7 @@ const tools = [
   ["pose", PersonStanding, "포즈", "Pose"],
   ["hands", Hand, "손", "Hands"],
   ["props", ShoppingBag, "소품", "Props"],
+  ["detail", ZoomIn, "확대", "Zoom"],
 ] as const;
 type Targets = Partial<Record<StageToolName, HTMLElement | null>>;
 
@@ -56,8 +57,12 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, arr
 
   function jump(tool: StageToolName, keyboard: boolean) {
     const target = targets[tool];
-    const panel = target?.closest<HTMLElement>(".scene-assistant__panel-scroll");
-    if (!target?.isConnected || !panel) return;
+    const content = target?.closest<HTMLElement>(".scene-assistant__panel-scroll");
+    if (!target?.isConnected || !content) return;
+    // 가로로 돌린 휴대폰에서는 제목까지 포함한 바깥 패널이 스크롤을 맡는다.
+    const outer = aside.current;
+    const panel = outer && getComputedStyle(content).overflowY === "visible"
+      && ["auto", "scroll"].includes(getComputedStyle(outer).overflowY) ? outer : content;
     const toggle = target.querySelector<HTMLButtonElement>("[data-stage-disclosure]");
     if (toggle?.disabled) return;
     if (keyboard) toggle?.focus({ preventScroll: true });
@@ -72,11 +77,11 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, arr
   return <StageToolAnchors.Provider value={anchors}>
     <aside ref={aside} className="scene-assistant__panel" aria-label={bt("장면 도우미", "Scene assistant")}>
       {handle}
-      <div className="scene-assistant__panel-head">
+      <div className="scene-assistant__panel-head" data-stage-shortcuts={showTools ? available.length : undefined}>
         {showTools ? <>
           <h3 className="sr-only">{title}</h3>
           <div role="group" data-studio-shortcut-boundary="true" aria-label={bt("선택 인물 바로 가기", "Selected character shortcuts")}
-            className="flex min-w-0 flex-1 gap-px rounded-xl bg-card sm:gap-1">
+            className="flex min-w-0 flex-1 flex-wrap gap-px rounded-xl bg-card sm:gap-1">
             {available.map(([tool, Icon, ko, en]) => {
               const name = bt(ko, en);
               return <button key={tool} type="button" aria-label={bt(ko + " 바로 가기", "Go to " + en)}

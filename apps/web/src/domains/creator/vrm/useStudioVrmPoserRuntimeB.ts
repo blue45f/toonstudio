@@ -219,8 +219,9 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
       }),
     [activeModelId, activePoseId, activeExpressionId, customBones, customYOffset, poseTranslations, ikConstraints, bodyRotation, expressionWeights, costumeState, wardrobeState, wardrobeAutoHide, vrmPropItems, activeProps, propAttachments, vrmPhysics, bodyScale, lighting, lightingTone, envVariant, fingerEdits, customColors, materialFx, avatarForgeState]
   );
+  const captureRenderState = captureFullState();
   const captureVisualAuthorityIdentity = JSON.stringify({
-    fullState: captureFullState(),
+    fullState: captureRenderState,
     lightingTone,
     mannequinMode,
     rigJointProfile,
@@ -231,11 +232,8 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     insertBackgroundColor,
   });
   useLayoutEffect(() => {
-    captureVisualAuthorityRef.current = Object.freeze({
-      identity: captureVisualAuthorityIdentity,
-      fullState: captureFullState(),
-    });
-  }, [captureFullState, captureVisualAuthorityIdentity]);
+    captureVisualAuthorityRef.current = Object.freeze({ identity: captureVisualAuthorityIdentity, fullState: captureRenderState });
+  }, [captureRenderState, captureVisualAuthorityIdentity, captureVisualAuthorityRef]);
 
   // A pointer transaction owns the exact React-side pose/config it started from. Any preset,
   // restore, root/body edit, pin toggle, or lock change invalidates that ownership before a late
@@ -788,6 +786,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
 
   return Object.assign(h, {
     captureFullState,
+    captureRenderState,
     captureVisualAuthorityIdentity,
     resetFullStateHistory,
     texturePaintModeSelected,
