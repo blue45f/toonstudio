@@ -1,13 +1,14 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from "three";
 
 import type { StudioStageLandscape } from "./studio-stage-surroundings";
+import { isStudioStageWaterfront, STUDIO_STAGE_DECK_RADIUS } from "./studio-stage-waterfront";
 
 // 한 변 4 m인 사방연속 무늬. 같은 장면을 다시 열어도 줄눈부터 목재 이음새까지 위치가 고정된다.
 export function createStudioStagePaving(kind: StudioStageLandscape) {
   const size = 256;
   const pixels = new Uint8Array(size * size * 4);
-  const wood = kind === "room";
-  const flagstone = kind === "mountains";
+  const wood = kind === "room" || kind === "river";
+  const flagstone = kind === "mountains" || kind === "coast";
   const width = wood || flagstone ? 128 : kind === "park" ? 32 : 64;
   const height = wood ? 16 : flagstone || kind === "skyline" ? 64 : 32;
   for (let y = 0; y < size; y++) {
@@ -36,7 +37,8 @@ export function createStudioStagePaving(kind: StudioStageLandscape) {
   }
   const texture = new DataTexture(pixels, size, size);
   texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.repeat.set(66 / 4, 66 / 4);
+  const diameter = isStudioStageWaterfront(kind) ? STUDIO_STAGE_DECK_RADIUS * 2 : 66;
+  texture.repeat.set(diameter / 4, diameter / 4);
   texture.offset.set(0.23, 0.41);
   texture.colorSpace = SRGBColorSpace;
   texture.magFilter = LinearFilter;

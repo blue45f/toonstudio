@@ -95,6 +95,7 @@ for (const shot of shots) {
     const lens = await openLens(dialog);
     const suggested = viewport.getByRole("button", { name: "선택한 공간의 추천 구도 적용", exact: true });
     await expect(suggested).toBeInViewport({ ratio: 1, timeout: 30_000 });
+    await expect(lens).toHaveText(angle(shot.wide));
     await page.screenshot({ path: info.outputPath("wide.png") });
     await suggested.click();
     await expect(lens).toHaveText(angle(shot.wide));

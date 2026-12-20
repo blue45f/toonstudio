@@ -7,6 +7,8 @@ import { StudioBg3dObjectClipboardPreview } from "./StudioBg3dObjectClipboardPre
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import { StudioStageModelContacts } from "./StudioStageModelContacts";
 import { StudioStageSurroundings } from "./StudioStageSurroundings";
+import { studioStageMountainScale } from "./studio-stage-surroundings";
+import { getStudioBg3dBundledAssetKind, getStudioBg3dEnvironmentAssetByHash } from "./studio-bg3d-environment-catalog";
 import { isStudioStageSky, studioStageFloor } from "./studio-stage-sky";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { StudioBg3dSmartPlacementPreview } from "./StudioBg3dSmartPlacementPreview";
@@ -174,6 +176,19 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     clearViewportTransparent || lineArtPreview
       || (renderedEnvironmentSettings.source === "hdri" && renderedEnvironmentSettings.useAsBackground));
   const scenery = renderedBackgroundSettings.stageScenery;
+  let backdropScale = 1;
+  if (stageFloor && scenery === "mountains" && !sceneBaseDocument.output.objectScope) {
+    for (const model of customModels) {
+      if (model.visible === false || h.effectivelyVisibleLayerIds?.has(model.id) === false) continue;
+      const hash = h.attachmentByStorageModelIdRef.current.get(model.modelId)?.hash;
+      const asset = hash && getStudioBg3dEnvironmentAssetByHash(hash);
+      if (!asset || getStudioBg3dBundledAssetKind(asset.id) !== "environment") continue;
+      const cached = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, model.modelId, h.engineRuntime?.plan?.backend);
+      if (!cached) continue;
+      backdropScale = Math.max(backdropScale,
+        studioStageMountainScale(asset.bounds, model, cached.normalizationScale ?? cached.root.scale.x));
+    }
+  }
   const sceneContent = (
     <Fragment>
       {h.objectClipboard?.preview ? <StudioBg3dObjectClipboardPreview key={h.objectClipboard.preview.id} preview={h.objectClipboard.preview} geometryPool={primitiveGeometryPool} /> : null}
@@ -227,7 +242,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
           classes={h.genericModelClassifications} softOnly={!deviceQuality.shadows || deviceQuality.profile === "mobile"} />
       )}
       {stageFloor && scenery && scenery !== "plain" && !sceneBaseDocument.output.objectScope && isStudioStageSky(renderedSkyPresetId) ? (
-        <StudioStageSurroundings kind={scenery} sky={renderedSkyPresetId} floor={stageFloor} rotation={renderedPanoramaRotation} />
+        <StudioStageSurroundings backdropScale={backdropScale} kind={scenery} sky={renderedSkyPresetId} floor={stageFloor} rotation={renderedPanoramaRotation} />
       ) : stageFloor ? (
         <mesh
           receiveShadow rotation-x={-Math.PI / 2} position={[0, -0.003, 0]}

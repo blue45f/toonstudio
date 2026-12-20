@@ -1,3 +1,4 @@
+import { Object3D } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
@@ -8,10 +9,13 @@ import {
   stepStudioBg3dCommandHistory,
   type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { STAGE_SKIES, studioStageFloor } from "./studio-stage-sky";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import {
   canDressIncomingStageCast,
+  firstStudioLocationLight,
+  frameFirstStudioLocation,
   commitStudioBg3dModelImport,
   fitStudioStageInitialCamera,
   readUneditedStudioStageView,
@@ -38,6 +42,84 @@ function makeIncomingCast(count: number) {
   };
   return { host, scene };
 }
+
+describe("첫 장소의 주변 풍경", () => {
+  const fresh = { operation: "insert" as const };
+  function locationHash(name: string) {
+    const asset = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(item => item.fileName === name);
+    if (!asset) throw new Error("검수한 장소가 목록에 없습니다. " + name);
+    return asset.sha256;
+  }
+  it.each([
+    ["hangang_riverside_pavilion.glb", "apricot", "river"],
+    ["coastal_signal_station.glb", "mist", "coast"],
+    ["harbor_boat_repair_shed.glb", "apricot", "coast"],
+    ["kr_school_rooftop_hero.glb", "apricot", "skyline"],
+    ["botanical_glasshouse.glb", "sage", "park"],
+    ["kr_seoul_alley_street_hero.glb", "apricot", "street"],
+    ["rofan_imperial_palace_hall_balcony.glb", "apricot", "mountains"],
+  ])("%s에 어울리는 배경을 저장한 원고에서 그대로 읽는다", (name, sky, scenery) => {
+    const light = firstStudioLocationLight(fresh, empty, locationHash(name));
+    const fog = scenery === "mountains" ? { fogNear: 14, fogFar: 58 }
+      : scenery === "coast" ? { fogNear: 14, fogFar: 55 } : { fogNear: 9.5, fogFar: 29 };
+    expect(light?.background).toMatchObject({ skyPresetId: sky, stageScenery: scenery, ...fog });
+    const next = { ...document, ...light };
+    const encoded = serializeStudioBg3dSceneDocument(next);
+    if (encoded === null) throw new Error("원경을 포함한 장면을 저장하지 못했습니다.");
+    expect(parseStudioBg3dSceneDocument(encoded)).toEqual(next);
+  });
+
+  it("장소를 처음 놓을 때만 모델의 이동·회전을 반영한 추천 구도를 만든다", () => {
+    const { ctx, viewport } = makeHost();
+    const asset = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(entry => entry.fileName === "coastal_signal_station.glb");
+    if (!asset) throw new Error("등대 배경을 찾지 못했습니다.");
+    const model: ReturnType<typeof createBgCustomModelInstance> = {
+      ...createBgCustomModelInstance("lighthouse", 0),
+      scale: [1, 1, 1], position: [5, 0, -2], rotation: [0, Math.PI / 2, 0],
+    };
+    const source = new Object3D();
+    const view = () => frameFirstStudioLocation(fresh, empty, ctx.stageCamera, model, source, asset.sha256);
+    const proposed = view();
+    expect(proposed?.before).toBe(document.camera);
+    expect(proposed?.after.position[0]).toBeCloseTo(5 + asset.camera.position[2]);
+    expect(proposed?.after.position[2]).toBeCloseTo(-2 - asset.camera.position[0]);
+    expect(proposed?.after.fovDegrees).toBe(asset.camera.fovDegrees);
+    for (const interaction of [
+      { operation: "update" as const }, { initialScene: document }, { canUndo: true }, { canRedo: true },
+      { sharedCharacters: [{ elementId: "lead" }] }, { cameraFrameLocked: true },
+    ]) {
+      expect(frameFirstStudioLocation({ ...fresh, ...interaction }, empty, ctx.stageCamera, model, source, asset.sha256)).toBeNull();
+    }
+    expect(frameFirstStudioLocation(fresh, empty, ctx.stageCamera, model, source, locationHash("reading-lamp-desktop.glb"))).toBeNull();
+    ctx.stageCamera.pendingInitialCameraRef.current = { ...document.camera, zoom: 1.25 };
+    expect(view()).toBeNull();
+    ctx.stageCamera.pendingInitialCameraRef.current = null;
+    viewport.readFramingState.mockReturnValue({ view: { ...document.camera, zoom: 1.8 }, viewportAspect: 1 });
+    expect(view()).toBeNull();
+    expect(viewport.applyView).not.toHaveBeenCalled();
+  });
+
+  it("커스텀 배경, 이전 장면, 투명 출력, 실행 취소, 장소 아닌 소품에는 적용하지 않는다", () => {
+    const hash = locationHash("hangang_riverside_pavilion.glb");
+    for (const blocked of [
+      { operation: "update" as const }, { initialScene: document }, { initialDataUrl: "original" },
+      { canUndo: true }, { canRedo: true }, { transparentInsert: true },
+    ]) expect(firstStudioLocationLight({ ...fresh, ...blocked }, empty, hash)).toBeNull();
+    const edited = { ...document, background: { ...document.background, color: "#214d80" } };
+    expect(firstStudioLocationLight(fresh, { ...empty, document: edited }, hash)).toBeNull();
+    expect(firstStudioLocationLight(fresh, { ...empty, customModels: actors }, hash)).toBeNull();
+    expect(firstStudioLocationLight(fresh, empty, "private")).toBeNull();
+    expect(firstStudioLocationLight(fresh, empty, locationHash("reading-lamp-desktop.glb"))).toBeNull();
+  });
+
+  it("기존 인물과 구도를 그대로 두고 함께 들어온 두 배역 뒤에 강변을 붙인다", () => {
+    const { host, scene } = makeIncomingCast(1);
+    const light = firstStudioLocationLight({ ...host, canUndo: true }, scene, locationHash("hangang_riverside_pavilion.glb"));
+    expect(light?.background.stageScenery).toBe("river");
+    expect(light).not.toHaveProperty("camera");
+    expect(scene.document.camera.zoom).toBe(1.2);
+  });
+});
 
 function makeHost() {
   const viewport = {

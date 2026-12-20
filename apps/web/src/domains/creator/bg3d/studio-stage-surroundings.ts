@@ -2,8 +2,22 @@ import { Color } from "three";
 
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
 import { STAGE_SKY_BY_ID, type StudioStageSkyId } from "./studio-stage-sky";
+import { drawStudioStageWaterfront, isStudioStageWaterfront } from "./studio-stage-waterfront";
 
 export type StudioStageLandscape = Exclude<StudioStageScenery, "plain">;
+
+/** 가장 가까운 산기슭이 6.16m에 있다. 배치 중심과 회전 방향이 달라도 세트 바깥에 80cm를 남긴다. */
+export function studioStageMountainScale(
+  bounds: readonly [number, number, number],
+  model: { readonly position: readonly number[]; readonly scale: readonly number[] },
+  normalization: number,
+): number {
+  if (!Number.isFinite(normalization) || normalization <= 0) return 1;
+  const offset = Math.hypot(model.position[0], model.position[2]);
+  const reach = Math.hypot(bounds[0] * model.scale[0], bounds[2] * model.scale[2]) * normalization / 2;
+  const factor = (offset + reach + 0.8) / 6.16;
+  return Number.isFinite(factor) ? Math.max(1, Math.min(4, factor)) : 1;
+}
 type Point = readonly [x: number, y: number, z: number];
 type Tint = Color | string;
 const TAU = Math.PI * 2;
@@ -13,7 +27,7 @@ const TAU = Math.PI * 2;
  * 카메라가 건물 바깥으로 빠져도 가까운 외벽이 인물을 가리지 않게 한다.
  * 꼭짓점과 색을 하나의 버퍼 쌍으로 모아 풍경 하나에 그리기 호출 한 번만 쓴다.
  */
-class Scenery {
+export class Scenery {
   readonly positions: number[] = [];
   readonly colors: number[] = [];
   readonly indices: number[] = [];
@@ -64,15 +78,15 @@ class Scenery {
   }
 
   // 각 세로 단면을 다음 단면과 연결한다. 마지막 단면에서 첫 정점을 재사용해 회전 이음매를 닫는다.
-  contour(radius: number, count: number, section: (angle: number) => readonly [number, Tint][]) {
+  contour(radius: number, count: number, section: (angle: number) => readonly [height: number, tint: Tint, radius?: number][]) {
     const start = this.positions.length / 3;
     for (let i = 0; i < count; i++) {
       const angle = TAU * i / count;
       const profile = section(angle);
-      const x = radius * Math.sin(angle);
-      const z = -radius * Math.cos(angle);
-      for (const [j, [height, tint]] of profile.entries()) {
-        const a = this.point([x, height, z], this.ink(tint));
+      const x = Math.sin(angle);
+      const z = -Math.cos(angle);
+      for (const [j, [height, tint, r = radius]] of profile.entries()) {
+        const a = this.point([x * r, height, z * r], this.ink(tint));
         if (j + 1 === profile.length) continue;
         const b = i + 1 === count ? start + j : a + profile.length;
         this.indices.push(a, b, b + 1, b + 1, a + 1, a);
@@ -446,7 +460,9 @@ function mountains(p: Scenery, sky: StudioStageSkyId) {
 
 export function createStudioStageScenery(kind: StudioStageLandscape, sky: StudioStageSkyId) {
   const p = new Scenery(sky);
-  if (kind === "mountains") {
+  if (isStudioStageWaterfront(kind)) {
+    drawStudioStageWaterfront(p, kind, sky);
+  } else if (kind === "mountains") {
     mountains(p, sky);
   } else {
     skyline(p, kind);

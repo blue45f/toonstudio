@@ -32,6 +32,7 @@ type Scenery = StudioWebtoonScene["scenery"];
 const SCENERY_NAMES = {
   street: ["거리", "Street"], park: ["공원", "Park"], room: ["실내", "Room"],
   skyline: ["도심", "City"], mountains: ["산수", "Mountains"], plain: ["기본", "Plain"],
+  river: ["강변", "River"], coast: ["해안", "Coast"],
 } as const satisfies Record<Scenery, readonly [string, string]>;
 const spaces = [...new Set(WEBTOON_STAGE_SCENES.map(scene => scene.scenery))];
 const FEATURED_COUNT = 4;

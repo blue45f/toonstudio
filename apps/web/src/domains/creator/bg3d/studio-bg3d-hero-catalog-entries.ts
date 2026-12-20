@@ -282,7 +282,7 @@ export const STUDIO_BG3D_HERO_V1_ORIGINAL_ENTRIES: readonly StudioBg3dHeroV1Scen
     cutawayEnabledWalls: ["north", "south", "west", "east", "ceiling"],
     cameraPresets: [
       { id: "establishing", labelKo: "교실·복도 3/4 전경", camera: { position: [-8.4, 5.35, 8.5], target: [0.25, 1.08, -0.05], fovDegrees: 55 } },
-      { id: "dialogue-ots", labelKo: "교실 정면 칠판 시점", camera: { position: [0.0, 2.1, 10.8], target: [0.0, 1.25, 1.0], fovDegrees: 58 } },
+      { id: "dialogue-ots", labelKo: "교실 정면 칠판 시점", camera: { position: [-3.26, 1.52, -0.76], target: [4.57, 1.32, -0.77], fovDegrees: 58 } },
       { id: "dramatic-low", labelKo: "창가 줄 측면 24mm", camera: { position: [-3.88, 1.72, -1.05], target: [4.55, 1.38, -0.92], fovDegrees: 73 } },
     ],
   }),

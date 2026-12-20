@@ -1,11 +1,11 @@
-import { Building2, Check, GalleryHorizontal, Minus, Mountain, Store, Trees } from "lucide-react";
+import { Building2, Check, GalleryHorizontal, Minus, Mountain, Sailboat, Store, Trees, Waves } from "lucide-react";
 import { useId } from "react";
 
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dBackgroundSettings, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
-import { STAGE_SKIES, studioStageBackdrop, type StudioStageSkyId } from "./studio-stage-sky";
+import { STAGE_SKIES, studioStageBackdrop, studioStageFog, type StudioStageSkyId } from "./studio-stage-sky";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -24,6 +24,8 @@ const SURROUNDINGS = [
   { id: "room", icon: GalleryHorizontal, ko: "창가", en: "Room", light: "linen" },
   { id: "skyline", icon: Building2, ko: "도심", en: "City", light: "mist" },
   { id: "mountains", icon: Mountain, ko: "산수", en: "Hills", light: "mist" },
+  { id: "river", icon: Waves, ko: "강변", en: "River", light: "apricot" },
+  { id: "coast", icon: Sailboat, ko: "해안", en: "Coast", light: "mist" },
 ] as const satisfies readonly {
   id: StudioStageScenery; icon: typeof Check; ko: string; en: string; light: StudioStageSkyId;
 }[];
@@ -70,7 +72,7 @@ export function StudioStageBackdropPicker({ scene, transparent, lineArt, busy, o
             return (
               <button key={sky.id} type="button" aria-pressed={selected} data-sky={sky.id}
                 title={bt(sky.description, en)} disabled={busy}
-                onClick={() => onApply(studioStageBackdrop(sky.id))}
+                onClick={() => onApply(studioStageBackdrop(sky.id, scenery))}
                 className={cn("grid min-h-11 min-w-0 gap-1 rounded-lg border p-1 text-xs font-semibold",
                   STUDIO_FOCUS_RING, selected ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised")}>
                 <span aria-hidden className="grid h-8 place-items-center rounded-md" style={{
@@ -85,12 +87,19 @@ export function StudioStageBackdropPicker({ scene, transparent, lineArt, busy, o
         </div>
       )}
       {!message && (
-        <div role="group" aria-label={bt("주변 풍경", "Surroundings")} className="grid grid-cols-3 gap-1 @[304px]:grid-cols-6">
+        <div role="group" aria-label={bt("주변 풍경", "Surroundings")} className="grid grid-cols-4 gap-1 @[396px]:grid-cols-8">
           {SURROUNDINGS.map(({ id, icon: Icon, ko, en, light }) => (
             <button key={id} type="button" aria-pressed={scenery === id} data-scenery={id} disabled={busy}
               onClick={() => {
                 if (scenery === id) return;
-                onApply({ ...(!withFloor && studioStageBackdrop(light)), stageScenery: id });
+                const from = studioStageFog(scenery);
+                const fitVisibility = (id === "coast" || scenery === "coast")
+                  && background.fogNear === from.fogNear && background.fogFar === from.fogFar;
+                onApply({
+                  ...(!withFloor && studioStageBackdrop(light, id)),
+                  ...(fitVisibility && studioStageFog(id)),
+                  stageScenery: id,
+                });
               }}
               className={cn("grid min-h-11 min-w-0 content-center justify-items-center gap-1 rounded-lg border py-1 text-xs font-semibold [word-break:keep-all]",
                 STUDIO_FOCUS_RING, scenery === id ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised")}>

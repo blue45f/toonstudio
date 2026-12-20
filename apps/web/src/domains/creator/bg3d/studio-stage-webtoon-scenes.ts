@@ -277,7 +277,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "cherry-river", labelKo: "한강에서 다시", labelEn: "Back by the river",
-    atmosphere: "mist", scenery: "park",
+    atmosphere: "mist", scenery: "river",
     withCast: { position: [-0.05, 1.55, 6.6], target: [-0.035, 1.28, 0.1], fovDegrees: 30.5, castGuide: [-0.9672, 1.0211, 1.3514, -1.2807, 0.1885, -0.8914] },
     setOnly: { position: [0.55, 2.08, 7.37], target: [-0.03, 1.57, -0.98], fovDegrees: 29.5 },
     members: [
