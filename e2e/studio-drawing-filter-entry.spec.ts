@@ -2,11 +2,14 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { buffer } from "node:stream/consumers";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { decodePng } from "image-js";
+
 
 import { STUDIO_FILTER_DIALOG_CATALOG } from "../apps/web/src/domains/creator/filter/studio-filter-catalog";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu, showStudioProjectWindowTools } from "../scripts/lib/studio-shell-interactions";
+
+import { test } from "./fixtures/studio-durable-test";
 
 const singleFilters = STUDIO_FILTER_DIALOG_CATALOG.map(({ kind }) => kind);
 
@@ -104,7 +107,7 @@ for (const width of [1440, 390]) {
   const mobile = width === 390;
   test(`${width}px 원고의 첫 필터 목록에서 선택을 바꾸고 적용·취소한다`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: mobile ? 844 : 960 });
-    await page.goto("/studio/draft/drawing-filter-entry?uiMode=full", { waitUntil: "domcontentloaded" });
+    await page.goto(`/studio/draft/drawing-filter-entry-${randomUUID()}?uiMode=full`, { waitUntil: "domcontentloaded" });
     await drawTestStroke(page, mobile);
 
     async function openMosaic() {
@@ -148,7 +151,10 @@ for (const width of [1440, 390]) {
 
 test("가로 태블릿에서 브러시 초점을 복원하고 작업 메뉴의 엠보스를 적용·되돌린다", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("/studio/draft/tablet-image-tools", { waitUntil: "domcontentloaded" });
+  await page.goto(`/studio/draft/tablet-image-tools-${randomUUID()}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("[data-studio-canvas-viewport]").first())
+    .toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
+  await expect(page.locator('[data-studio-clarity-menu-trigger="true"]').filter({ visible: true })).toBeVisible();
   const layers = await openStudioMainMenu(page, "layer");
   const filePicker = page.waitForEvent("filechooser");
   await layers.getByRole("menuitem", { name: /^이미지…/u }).click();
@@ -231,7 +237,7 @@ test("가로 태블릿에서 브러시 초점을 복원하고 작업 메뉴의 �
 
 test("여러 줄인 프로젝트 메뉴에서 포인터를 옮겨 필터를 열 수 있다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/studio/draft/project-filter", { waitUntil: "domcontentloaded" });
+  await page.goto(`/studio/draft/project-filter-${randomUUID()}`, { waitUntil: "domcontentloaded" });
   await drawTestStroke(page, true);
   await showStudioProjectWindowTools(page);
   const menus = page.getByRole("menubar", { name: "프로젝트 메뉴" });
