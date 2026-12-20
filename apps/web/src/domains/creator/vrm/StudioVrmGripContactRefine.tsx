@@ -57,8 +57,9 @@ export function createStudioVrmGripContactPasses(
   const passes: StudioVrmGripContactPass[] = [];
   for (const item of resolveStudioVrmHeldPropContacts(items, metrics)) {
     const def = propDefById(item.propId);
-    const flat = (item.propId === "book" || item.propId === "smartphone") && usesDefaultFittedThumbGrip(item, metrics);
-    if (!item.rig?.autoFingerPose || !def?.grip || (!flat && !["cylinder", "handle"].includes(def.grip.kind))) continue;
+    const fitSkin = (item.propId === "book" || item.propId === "smartphone" || item.propId === "mic")
+      && usesDefaultFittedThumbGrip(item, metrics);
+    if (!item.rig?.autoFingerPose || !def?.grip || (!fitSkin && !["cylinder", "handle"].includes(def.grip.kind))) continue;
     let resolved: ResolvedPropAttachment;
     try { resolved = resolvePropAttachment(def, item, metrics); } catch { continue; }
     if (!resolved.usesSmartRig) continue;
@@ -80,7 +81,8 @@ export function createStudioVrmGripContactPasses(
       const handSize = side === "left" ? metrics.leftHand : metrics.rightHand;
       if (![radius, handSize].every((value) => Number.isFinite(value) && value > 0)) continue;
 
-      if (flat) {
+      // 마이크는 손잡이 위아래 굵기가 다르다. 자동 장착은 각 손가락의 실제 피부와 손잡이 간격을 쓴다.
+      if (fitSkin) {
         for (const digit of DIGITS) {
           const pass = createFittedDigitContactPass(vrm, side, resolved, handSize, locked, digit.name, item.propId);
           if (pass) passes.push(pass);

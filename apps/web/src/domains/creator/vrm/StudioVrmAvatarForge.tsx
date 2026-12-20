@@ -35,6 +35,7 @@ import { measureStudioVrmHeadFit } from "./studio-vrm-head-measure";
 import { publishStudioVrmHairPreviewHair, publishStudioVrmHairPreviewHead } from "./studio-vrm-hair-preview-source";
 import { isStudioVrmLinkedForgeApplied } from "./studio-vrm-linked-appearance-check";
 import { applyStudioVrmSemanticFaceMorphs } from "./studio-vrm-semantic-face-morph";
+import { fitStudioVrmTiara } from "./studio-vrm-tiara-contact";
 
 import type { StudioVrmAvatarForgeFaceController } from "./studio-vrm-avatar-forge-face-controller";
 import type { StudioVrmHeadFit } from "./studio-vrm-head-fit";
@@ -340,6 +341,7 @@ function createHairSurface(fit: StudioVrmHeadFit) {
   let currentParts: readonly AvatarForgeHairPart[] | undefined;
   return {
     hairObject,
+    get geometry() { return meshes?.mesh.geometry; },
     update(hair: AvatarForgeHairParams, parts: readonly AvatarForgeHairPart[], materials: StudioVrmHairMaterialBundle) {
       if (!meshes) {
         meshes = addAvatarForgeHairParts(hairObject, hair, fit, undefined, materials, { parts, layers });
@@ -470,6 +472,7 @@ export function StudioVrmAvatarForge({
   useLayoutEffect(() => {
     if (hairMaterials) hairSurface?.update(stableHair, hairParts, hairMaterials);
   }, [hairSurface, stableHair, hairParts, hairMaterials]);
+  useLayoutEffect(() => fitStudioVrmTiara(vrm.scene, hairSurface?.geometry), [vrm, hairSurface]);
   useLayoutEffect(() => () => hairSurface?.release(), [hairSurface]);
   useLayoutEffect(() => {
     if (!hairMaterials) return;
