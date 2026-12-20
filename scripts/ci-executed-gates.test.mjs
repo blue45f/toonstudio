@@ -1131,8 +1131,12 @@ test("reference-project certification executes the real entrypoint and emits its
 test("focused session checkout retains every non-brand route-purpose image", () => {
   const focused = suiteSource("toonstudio-session-goals");
   const profiles = readFileSync(new URL("../apps/web/src/shared/lib/site-route-visual.ts", import.meta.url), "utf8");
-  const images = [...new Set([...profiles.matchAll(/image:\s*"(\/assets\/[^"\n]+)"/gu)].map((match) => match[1]))];
+  // ba385cf04부터 경로 배경은 /brand/route-ambient 세로 그림이다. /brand는 assets 제외 규칙 밖이라
+  // 기본 "/*" 체크아웃에 들어가고, /assets 그림만 개별 경로로 고정해야 한다.
+  const images = [...new Set([...profiles.matchAll(/image:\s*"(\/(?:assets|brand)\/[^"\n]+)"/gu)].map((match) => match[1]))];
   assert.ok(images.length >= 2, "route-purpose fixture must include both spatial and review artwork");
+  assert.match(focused, /^\s*\/\*$/mu, "focused checkout must keep the default root pattern that carries /brand artwork");
+  assert.doesNotMatch(focused, /^\s*!\/apps\/web\/public\/brand\//mu, "focused checkout must not exclude /brand artwork");
   for (const image of images) {
     const trackedPath = join("apps/web/public", image.slice(1));
     const tracked = spawnSync("git", ["ls-files", "--error-unmatch", "--", trackedPath], {
@@ -1145,6 +1149,7 @@ test("focused session checkout retains every non-brand route-purpose image", () 
       `route-purpose artwork is missing from the repository: ${image}
 ${tracked.stderr}`,
     );
+    if (!image.startsWith("/assets/")) continue;
     assert.ok(
       focused.includes(`/apps/web/public${image}`),
       `focused checkout omits actual route-purpose artwork: ${image}`,
