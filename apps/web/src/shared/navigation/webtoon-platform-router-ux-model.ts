@@ -439,7 +439,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
     enTitle: "Promo Video & Cuts Hub",
     accentToken: "oklch(0.72 0.17 154)",
     items: [
-      { id: "promo-library", href: "/promo-library", koLabel: "홍보 영상 자료실 (204편)", enLabel: "Promo Video Library (204)", badge: "SHORT-VOD", exact: true },
+      { id: "promo-library", href: "/promo-library", koLabel: "홍보 영상 자료실 (219편)", enLabel: "Promo Video Library (219)", badge: "SHORT-VOD", exact: true },
       { id: "showcase-promo", href: "/showcase/promo", koLabel: "홍보 영상 스튜디오", enLabel: "Promo Video Studio", badge: "AI STUDIO" },
       { id: "community-promote", href: "/community/promote", koLabel: "신작·작가 홍보 게시판", enLabel: "Creator Promo Board", badge: "UP" },
       { id: "cuts-feed", href: "/cuts", koLabel: "숏폼 컷츠 피드", enLabel: "Short-form Cuts", badge: "NEW", exact: true },

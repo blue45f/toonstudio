@@ -564,3 +564,82 @@ export const BRAND_SQUARE_GEODE_CLIP: BrandClip = {
   width: 768,
   height: 768,
 };
+
+/** 공식 아틀리에 팀 연작 6편(16:9) + 중앙 안전영역 통과 세로본 3편(9:16) — Google Flow Omni 1.2 Flash 8초 생성형 개념 영상. */
+export const ATELIER_TEAM_DRAWING_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-team-01-drawing.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_TEAM_DRAWING_VERTICAL_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-team-01-drawing-vertical.mp4",
+  width: 720,
+  height: 1280,
+};
+export const ATELIER_TEAM_REVIEW_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-team-02-review.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_TEAM_REVIEW_VERTICAL_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-team-02-review-vertical.mp4",
+  width: 720,
+  height: 1280,
+};
+export const ATELIER_TEAM_HANDOFF_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-team-03-handoff.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_TEAM_BACKGROUND_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-team-04-background.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_TEAM_AUDIOTOON_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-team-05-audiotoon.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_TEAM_MOBILE_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-team-06-mobile.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_TEAM_MOBILE_VERTICAL_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-team-06-mobile-vertical.mp4",
+  width: 720,
+  height: 1280,
+};
+
+/** 도메인 공방 시그니처 15초 브랜드 클립 6편 — Google Flow Omni 1.2 Flash 생성형 개념 영상. */
+export const ATELIER_CRAFT_INK_NIB_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-craft-01-ink-nib.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_CRAFT_STORY_CORKBOARD_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-craft-02-story-corkboard.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_CRAFT_HANOK_DIORAMA_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-craft-03-hanok-diorama.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_CRAFT_CHARACTER_MAQUETTE_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-craft-04-character-maquette.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_CRAFT_COLOR_SWATCHES_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-craft-05-color-swatches.mp4",
+  width: 1280,
+  height: 720,
+};
+export const ATELIER_CRAFT_MANUSCRIPT_ARCHIVE_CLIP: BrandClip = {
+  src: "/brand/brand-clips/atelier-craft-06-manuscript-archive.mp4",
+  width: 1280,
+  height: 720,
+};

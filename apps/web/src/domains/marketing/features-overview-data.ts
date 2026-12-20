@@ -497,7 +497,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       },
       {
         name: { ko: "홍보 영상 자료실", en: "Promo video library" },
-        description: { ko: "생성형 AI 홍보 영상·쇼츠 204편을 카테고리별로 미리 보고 원본 내려받기", en: "Preview and download 204 AI-generated promo clips and shorts by category" },
+        description: { ko: "생성형 AI 홍보 영상·쇼츠 219편을 카테고리별로 미리 보고 원본 내려받기", en: "Preview and download 219 AI-generated promo clips and shorts by category" },
         href: "/promo-library",
       },
       {

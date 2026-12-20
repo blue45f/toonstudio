@@ -570,7 +570,7 @@ function CollaborationResults({
         </div>
       ) : <ActionableEmptyState
         icon={UsersRound}
-        art="search"
+        art="team"
         title={bt("조건에 맞는 공고가 아직 없어요.", "No posts match these filters yet.")}
         description={bt("조건을 바꾸거나 작성 예시로 첫 공고를 올려 보세요.", "Change the filters, or start your first post from an example.")}
         primary={{ href: "/collaborate/new", label: bt("첫 공고 작성하기", "Post your first gig") }}

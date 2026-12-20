@@ -390,7 +390,7 @@ export function BrandFilmPage() {
               {copy.promo}
             </Link>
             <Link href="/promo-library" className="mk-button min-h-11">
-              {bi("홍보 영상 자료실 204편", "Promo video library (204 clips)")}
+              {bi("홍보 영상 자료실 219편", "Promo video library (219 clips)")}
             </Link>
             <Link href="/community/promote" className="mk-button min-h-11">
               {bi("신작·작가 홍보 게시판", "Creator promotion board")}
