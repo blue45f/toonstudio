@@ -1,4 +1,4 @@
-"""Studio 환경 배포 스크립트(refine_studio_environments_v6.py)의 순수 Python 계약.
+"""Studio 환경 생성기와 배포 스크립트의 순수 Python 계약.
 
 Blender 없이 실행한다. bpy·mathutils 를 임시 스텁으로 바꿔 스크립트를 불러와 배포 manifest
 병합 동작을 검증하고, Blender 5.0 에서 제거된 컴포지터 API 가 다시 들어오지 않는지 소스를 점검한다.
@@ -15,34 +15,41 @@ import tempfile
 import types
 from types import ModuleType
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "scripts" / "blender" / "refine_studio_environments_v6.py"
+BLENDER = ROOT / "scripts" / "blender"
+SCRIPT = BLENDER / "refine_studio_environments.py"
 REBUILT_SCENE = "korean_convenience_store_night"
 REBUILT_DIGEST = "sha256:" + "ab" * 32
 
 
-def load_release_script() -> ModuleType:
+def load_environment_script(script: Path) -> ModuleType:
     """bpy 없이 스크립트를 불러온다. 스텁은 불러오는 동안에만 sys.modules 에 둔다."""
     stubs = {"bpy": types.ModuleType("bpy"), "mathutils": types.ModuleType("mathutils")}
+    setattr(stubs["bpy"], "path", types.SimpleNamespace(abspath=str))
     setattr(stubs["mathutils"], "Matrix", object)
     setattr(stubs["mathutils"], "Vector", object)
-    previous = {name: sys.modules.get(name) for name in stubs}
-    sys.modules.update(stubs)
-    try:
-        spec = importlib.util.spec_from_file_location("refine_studio_environments_v6_under_test", SCRIPT)
+    with patch.dict(sys.modules, stubs):
+        spec = importlib.util.spec_from_file_location(script.stem, script)
         if spec is None or spec.loader is None:
-            raise RuntimeError("cannot load " + str(SCRIPT))
+            raise RuntimeError("cannot load " + str(script))
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module
-    finally:
-        for name, original in previous.items():
-            if original is None:
-                sys.modules.pop(name, None)
-            else:
-                sys.modules[name] = original
+
+
+class WebtoonEnvironmentTests(unittest.TestCase):
+    def test_webtoon_generator_loads_the_selected_pbr_profile(self) -> None:
+        script = BLENDER / "generate_reconstructed_pbr_environments.py"
+        for profile, dimension in (("mobile", 1024), ("desktop", 2048)):
+            args = [str(script), "--", "--texture-profile", profile]
+            with self.subTest(profile=profile), patch.object(sys, "argv", args):
+                generator = load_environment_script(script)
+                self.assertEqual(generator._wave5.TEXTURE_PROFILE, profile)
+                self.assertEqual(generator._wave5.TEXTURE_DIMENSION, dimension)
+                self.assertEqual(sys.argv, args)
 
 
 def released_record(name: str, index: int) -> dict:
@@ -83,7 +90,7 @@ def rebuilt_report(name: str) -> dict:
 
 class DeliveryManifestTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.module = load_release_script()
+        self.module = load_environment_script(SCRIPT)
         self.workspace = tempfile.TemporaryDirectory()
         self.addCleanup(self.workspace.cleanup)
         base = Path(self.workspace.name)
