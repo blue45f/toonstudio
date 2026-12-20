@@ -13,7 +13,7 @@ import { rejectStageRecast, type StudioStageReplacement } from "./studio-bg3d-se
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { planStagePoseWithProps } from "./studio-stage-hand-prop";
 import { recastStageActor } from "./studio-stage-recast-anchor";
-import { fitsStageRecastSeat } from "./studio-stage-recast-seat";
+import { fitStageRecastSeat, restoreStageSeatPose } from "./studio-stage-recast-seat";
 import { readStageRecastNames } from "./studio-stage-recast-target";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
@@ -75,9 +75,10 @@ export function planStageRecast(
   }, instanceId, models => {
     const original = models.find(model => model.id === instanceId && model.modelId === modelId);
     if (!original) return null;
-    const next = recastStageActor(original, incoming, from, to,
+    const castModel = recastStageActor(restoreStageSeatPose(original, from), incoming, from, to,
       webtoonStageModel(names.before, "desktop").labelKo, webtoonStageModel(names.after, "desktop").labelKo);
-    if (!next || !fitsStageRecastSeat(original, next, from, to, stools)) return null;
+    const next = castModel && fitStageRecastSeat(original, castModel, from, to, stools);
+    if (!next) return null;
     return {
       customModels: models.map(model => model === original ? next : model),
       command: { commandId: "studio.bg3d.model.recast", label: "배역 바꾸기", source: "menu" as const },
