@@ -112,6 +112,7 @@ function phoneBend(start: Vector3, span: number, thumb: boolean, scale: number, 
 }
 
 function grip(changes: PoseChange[], arm: Arm, hand: Quaternion, axes: Axes, center: Vector3, kind: Kind, scale: number, widths: readonly number[]) {
+  let indexTurn = 0;
   arm.fingers.forEach((chain, i) => {
     let parent = hand;
     const start = project(chain[0].position.clone().sub(arm.wrist.position), arm.axes).sub(center);
@@ -120,6 +121,14 @@ function grip(changes: PoseChange[], arm: Arm, hand: Quaternion, axes: Axes, cen
       const direction = kind === "phone"
         ? phoneBend(start, source.length(), i === 0, scale, widths[i])
         : roundGripBend(start, source.length(), i === 0, kind, scale, j === 2 ? Math.min(widths[i], 0.013) : widths[i]);
+      if (kind === "phone" && i === 1 && j === 1) {
+        // phoneBend가 모서리를 향하던 검지를 뒷면으로 펴기 시작하는 지점의 각도 차이를 완화한다.
+        const reach = 0.036 * scale - start.x;
+        if (reach > 0.012 && reach < 0.014) {
+          const extra = MathUtils.radToDeg(Math.atan2(direction.x, direction.z)) - 45;
+          indexTurn = MathUtils.clamp(extra * 0.5, 0, 14) * (1 - MathUtils.smoothstep(reach, 0.012, 0.014));
+        }
+      }
       direction.normalize();
       if (i > 0) direction.y = kind === "bouquet" ? 0.02 : (2 - i) * 0.04;
       else direction.y = j === 0 ? 0.18 : kind === "phone" ? -0.18 : -0.04;
@@ -130,6 +139,7 @@ function grip(changes: PoseChange[], arm: Arm, hand: Quaternion, axes: Axes, cen
       start.addScaledVector(direction, source.length());
     }
   });
+  return indexTurn;
 }
 
 /** 기울인 꽃다발은 손잡이 축에서, 똑바로 든 컵은 수직축에서 손 표면까지의 거리를 잰다. */
@@ -340,6 +350,7 @@ function adjustPhoneGrip(axes: Axes, sign: number, pose: PoseChange[], turns: Gr
 /** 깊이 파고든 손가락의 첫 마디를 손바닥 평면에서 미세 조정한다. */
 function refineContact(
   rig: Rig, arm: Arm, axes: Axes, center: Vector3, scale: number, kind: "cup" | "phone", joints: PoseChange[], screen: Quaternion,
+  indexTurn: number,
 ) {
   const sample = () => {
     const surface = new Array<number>(digits.length + 1).fill(Infinity);
@@ -439,6 +450,19 @@ function refineContact(
     const result = easeRim(pose, contact);
     const { points, surface } = contact;
     if (!points || !arm.thumbPad.length) return result;
+    // 검지 뿌리가 닿고 다른 손가락도 안정적일 때만, 기존 접점을 바꾸지 않는 범위로 끝을 감싼다.
+    if (indexTurn > 0 && result === pose && surface[2] < 0 && fingerGap(surface) < 0.004
+      && Math.min(...surface, ...contact.base) > -0.002) {
+      const [, bend, tip] = arm.fingers[1];
+      const turn = indexTurn * MathUtils.smoothstep(-surface[2], 0, 0.0005);
+      rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: pose });
+      const trial = adjustPhoneGrip(axes, arm.sign, pose, [[tip, turn / 3], [bend, -turn]]);
+      rig.copy.updateMatrixWorld(true);
+      const after = new Array<number>(surface.length).fill(Infinity);
+      const base = measureContact(rig, arm, axes, center, scale, kind, after);
+      return surface.every((gap, i) => Math.abs(gap - after[i]) < 1e-8
+        && Math.abs(contact.base[i] - base[i]) < 1e-8) ? trial : pose;
+    }
     // 검지 뿌리만 눌렸을 때는 끝이 1cm 이상 뜬 엄지를 함께 내릴 여유가 있다.
     const indexPressed = result === pose && surface[2] < -0.0024 && surface[1] > -0.002 && surface[1] < 0;
     const pinched = indexPressed && surface[1] > -0.0015
@@ -672,11 +696,12 @@ export function planStageHandPropPose(
     center.z += scale * shape.depth;
     const widths = [0.015, 0.01, 0.009, 0.009, kind === "bouquet" ? 0.006 : 0.008];
     const fingers: PoseChange[] = [];
+    let indexTurn = 0;
     const pose = { enabled: true, weight: 1, joints: [...kept, ...changes] };
     // 실제로 변형된 손과 소품 표면의 간격으로 손가락마다 감싸는 반경을 보정한다.
     for (let pass = 0; pass < 4; pass++) {
       fingers.length = 0;
-      grip(fingers, arm, hand, axes, center, kind, scale, widths);
+      indexTurn = grip(fingers, arm, hand, axes, center, kind, scale, widths);
       pose.joints = [...kept, ...changes, ...fingers];
       rig.controller.applyFromRestPose(pose);
       rig.copy.updateMatrixWorld(true);
@@ -692,7 +717,7 @@ export function planStageHandPropPose(
       });
     }
     const phoneTurn = new Quaternion();
-    if (kind !== "bouquet") pose.joints = refineContact(rig, arm, axes, center, scale, kind, pose.joints, phoneTurn);
+    if (kind !== "bouquet") pose.joints = refineContact(rig, arm, axes, center, scale, kind, pose.joints, phoneTurn, indexTurn);
     if (phone) pose.joints = lowerRaisedThumb(rig, arm, axes, center, scale, phoneTurn, pose.joints);
     const wrist = arm.wrist.bone.getWorldPosition(new Vector3());
     const yaw = new Quaternion().setFromAxisAngle(up, actor.rotation[1]);

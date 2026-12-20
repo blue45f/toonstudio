@@ -218,7 +218,17 @@ const phoneWebContacts = [
   ["right", 0.838], ["right", 0.84], ...rightScreenTaps.map(scale => ["right", scale] as const),
 ] as const;
 
+// 크기만 바꾸는 연속 표본은 직전 배역의 원본 GLB를 다시 쓴다. 포즈는 매번 새 복제본에 적용한다.
+function actorForSizes(profile: "desktop" | "mobile") {
+  let recent: { name: string; root: Object3D } | undefined;
+  return async (name: Parameters<typeof loadStageActor>[0]) => {
+    if (!recent || recent.name !== name) recent = { name, root: (await loadStageActor(name, profile)).root };
+    return recent.root;
+  };
+}
+
 it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피 뚜껑에 손이 파고들지 않고 다섯 손가락이 닿는다", async profile => {
+  const readActor = actorForSizes(profile);
   const surfaces = { phone: await readDeviceSurface("phone"), cup: await readDeviceSurface("cup") };
   for (const [name, kind, side, scale] of [
     ["taeoh", "phone", "right", 0.8], ["dohun", "phone", "right", 1],
@@ -240,6 +250,7 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     ["kyohan-ink", "phone", "left", 1], ["kyohan-ink", "phone", "left", 1.1],
     ["harim", "phone", "left", 0.945], ["harim", "phone", "left", 0.965], ["harim", "phone", "left", 0.993],
     ["harim", "phone", "left", 1.001], ["harim", "phone", "left", 1.015],
+    ["harim", "phone", "left", 1.021], ["harim", "phone", "left", 1.025],
     ["harim", "phone", "left", 0.9], ["harim", "phone", "left", 1], ["minjun", "phone", "left", 1.1],
     ["taeoh", "phone", "right", 0.9], ["dohun", "phone", "right", 1.1], ["harim", "phone", "right", 1.1],
     ["minjun", "phone", "left", 1], ["miryeo", "phone", "right", 1], ["dojin", "phone", "left", 1.1],
@@ -247,7 +258,7 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     ["hajun", "cup", "left", 0.8],
     ["hajun", "cup", "right", 0.72], ["harim", "cup", "right", 0.72],
   ] as const) {
-    const { root } = await loadStageActor(name, profile);
+    const root = await readActor(name);
     const prop = createBgCustomModelInstance(kind, 1, [scale, scale, scale]);
     const pair = planStageHandPropPose(root, createBgCustomModelInstance(name, 0), prop, kind, side);
     if (!pair) throw new Error(name + " 손 소품 배치 실패");
@@ -264,6 +275,7 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     const parts = mesh.skeleton.bones.map(bone => bone.name.split(prefix)[1]?.replace(/\d/u, ""));
     const indices = mesh.geometry.getAttribute("skinIndex"), weights = mesh.geometry.getAttribute("skinWeight");
     const thumbTip = mesh.skeleton.bones.findIndex(bone => bone.name.endsWith(prefix + "Thumb3"));
+    const indexTip = mesh.skeleton.bones.findIndex(bone => bone.name.endsWith(prefix + "Index3"));
     const v = new Vector3(), gaps = new Map<string, number>();
     for (let i = 0; i < indices.count; i++) {
       let strongest = 0;
@@ -275,9 +287,14 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
       const gap = scale * surfaces[kind](v);
       gaps.set(digit, Math.min(gaps.get(digit) ?? Infinity, gap));
       if (bone === thumbTip) gaps.set("Thumb3", Math.min(gaps.get("Thumb3") ?? Infinity, gap));
+      if (bone === indexTip) gaps.set("Index3", Math.min(gaps.get("Index3") ?? Infinity, gap));
     }
     const description = JSON.stringify([name, side, scale, Object.fromEntries(gaps)]);
     expect(Math.min(...gaps.values()), description).toBeGreaterThan(-0.002);
+    // 검지 뿌리만 붙고 끝마디가 모서리에서 갑자기 뜨지 않는지도 확인한다.
+    if (name === "harim" && side === "left" && (scale === 1.021 || scale === 1.025)) {
+      expect(gaps.get("Index3") ?? Infinity, description).toBeLessThan(0.002);
+    }
     // 화면을 누르는 자세는 엄지 뿌리만 옆면에 닿고 끝마디가 화면에서 뜨는 경우도 확인한다.
     if (name === "minjun" && scale >= 1 && scale <= 1.05) {
       expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.003);
@@ -413,6 +430,7 @@ it("양손 길이가 다른 인물을 다시 불러와도 각 손의 중지 뿌�
 });
 
 it.each(["desktop", "mobile"] as const)("%s 화면 방향을 유지하고 손의 삼각형이 휴대폰 안쪽 2mm 경계를 넘지 않는다", async profile => {
+  const readActor = actorForSizes(profile);
   // 손가락 끝이 아래 모서리에 닿는 경우와 엄지·검지 사이의 피부가 기기 옆면을 가로지르는 경우다.
   for (const [name, side, size] of [
     ["minjun", "left", 0.845], ["dohun", "right", 1.3], ["taeoh", "left", 1.2],
@@ -424,7 +442,7 @@ it.each(["desktop", "mobile"] as const)("%s 화면 방향을 유지하고 손의
     ["minjun", "left", 1], ["miryeo", "right", 1], ["dojin", "left", 1.1],
     ...phoneWebContacts.map(([side, size]) => ["dohun", side, size] as const),
   ] as const) {
-    const { root } = await loadStageActor(name, profile);
+    const root = await readActor(name);
     const person = createBgCustomModelInstance(name, 0), prop = createBgCustomModelInstance("phone", 1, [size, size, size]);
     person.rotation = [0, side === "left" ? 0.83 : -1.24, 0];
     const pair = planStageHandPropPose(root, person, prop, "phone", side);
