@@ -168,7 +168,7 @@ async function handleDaemonCmd(entryScript, sub, restArgs, routeInternal) {
 const MCP_TOOLS = [
   {
     name: 'skill_router_route',
-    description: 'Route a task query across 1,700+ local skills and 23 Gemini user:* skills using SKR4 Binary CSR + Trigram Fuzzy + Negation Gate + Submodular MMR.',
+    description: 'Route a task query across 1,700+ local skills and 23 Gemini user:* skills using SKR4+ O(1) Hash CSR + 2-Beolsik IME + Hangul Jamo-Fuzzy + Negation Gate + Phase-DAG MMR.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -178,6 +178,22 @@ const MCP_TOOLS = [
         files: { type: 'string', description: 'Comma-separated active file paths (e.g. src/brush.wgsl,crates/lib.rs)' },
         gemini: { type: 'boolean', description: 'Include Gemini cloud-DB virtual user:* skills' },
         capsule: { type: 'boolean', description: 'Include section-aware workflow/gate capsules' },
+        plan: { type: 'boolean', description: 'Include 4-phase Execution DAG & collective facet coverage' },
+      },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'skill_router_plan',
+    description: 'Synthesize a deterministic 4-phase Execution DAG (01 Architecture/Schema -> 02 Core Engine -> 03 UX/Prose Polish -> 04 Verification/Audit) and collective coverage across orthogonal skills.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Multi-step task or feature request' },
+        topK: { type: 'number', description: 'Max orthogonal skills to sequence (default 4)' },
+        cwd: { type: 'string' },
+        files: { type: 'string' },
+        gemini: { type: 'boolean' },
       },
       required: ['query'],
     },
@@ -209,7 +225,7 @@ function handleMcpRequest(req, { idx, routeInternal }) {
       id,
       result: {
         protocolVersion: '2024-11-05',
-        serverInfo: { name: 'auto-skill-router', version: '4.1.0' },
+        serverInfo: { name: 'auto-skill-router', version: '4.4.0' },
         capabilities: { tools: {} },
       },
     };
@@ -218,16 +234,18 @@ function handleMcpRequest(req, { idx, routeInternal }) {
   if (method === 'tools/call') {
     const name = req?.params?.name;
     const args = req?.params?.arguments ?? {};
-    if (name !== 'skill_router_route' && name !== 'skill_router_explain') {
+    if (name !== 'skill_router_route' && name !== 'skill_router_plan' && name !== 'skill_router_explain') {
       return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Unknown tool: ' + String(name) } };
     }
+    const defaultTopK = name === 'skill_router_plan' ? 4 : 3;
     const t0 = process.hrtime.bigint();
     const out = routeInternal(String(args.query || ''), {
-      topK: Math.max(1, Math.min(10, Number(args.topK) || 3)),
+      topK: Math.max(1, Math.min(10, Number(args.topK) || defaultTopK)),
       cwd: args.cwd ? String(args.cwd) : null,
       files: args.files ? String(args.files) : null,
       gemini: Boolean(args.gemini),
       capsule: Boolean(args.capsule),
+      plan: name === 'skill_router_plan' || Boolean(args.plan),
       explain: name === 'skill_router_explain',
     });
     const routeUs = Number((Number(process.hrtime.bigint() - t0) / 1000).toFixed(1));

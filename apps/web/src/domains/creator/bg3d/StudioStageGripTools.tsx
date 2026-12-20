@@ -1,7 +1,7 @@
 "use no memo";
 // 파일을 읽는 중에는 선택된 인물과 양손이 계속 바뀔 수 있다.
 import { useLayoutEffect, useRef, useState } from "react";
-import { Hand, Unlink2 } from "lucide-react";
+import { Check, Hand, Unlink2 } from "lucide-react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioStageAddCard } from "./StudioStageAddCard";
@@ -9,6 +9,7 @@ import type { AddStageFurniture } from "./StudioStageSeatTools";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
+import { useStageToolAnchor } from "./useStageToolAnchor";
 import { stageSelectionIssue } from "./studio-stage-selection";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-webtoon-scenes";
 import { gripStageHandProp, isStageHandProp } from "./studio-unified-scene-graph-controller";
@@ -66,6 +67,7 @@ function inspectGrip(h: Host, actorId: string) {
 
 export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
   const bt = useBilingual("StudioStageGripTools");
+  const anchor = useStageToolAnchor("props");
   const [hand, choose] = useState<Side>("right");
   const [error, setError] = useState(false);
   const current = useRef<Host | null>(null);
@@ -100,9 +102,10 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
     });
   };
   const title = bt("손에 소품 들기", "Hold a prop");
-  const button = "min-h-11 min-w-11 rounded-lg border border-line bg-panel px-2 py-1.5 text-xs font-semibold text-fg hover:border-accent disabled:opacity-55 " + STUDIO_FOCUS_RING;
+  const button = "min-h-11 min-w-11 touch-manipulation rounded-lg border border-line bg-panel px-1 py-1 text-xs font-semibold text-fg hover:border-accent disabled:opacity-55 " + STUDIO_FOCUS_RING;
   return (
-    <section className="grid min-w-0 gap-2 [word-break:keep-all]" aria-label={title} data-testid="stage-grip-tools">
+    <section className="grid min-w-0 gap-1 text-fg [word-break:keep-all] [overflow-wrap:anywhere] sm:gap-2"
+      {...anchor} tabIndex={-1} aria-label={title} data-testid="stage-grip-tools" data-stage-target="props">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg"><Hand aria-hidden size={15} />{title}</h4>
         <span className="text-xs text-fg-2">{bt("인물 기준", "Character’s side")}</span>
@@ -113,6 +116,7 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
           return <button key={side} type="button" disabled={busy} aria-pressed={hand === side}
             className={button + " aria-pressed:border-accent aria-pressed:bg-accent-soft"}
             onClick={() => { choose(side); setError(false); }}>
+            {hand === side && <Check size={14} aria-hidden className="me-1 inline-block align-middle" />}
             {label(side)}{item && <span className="block font-normal">{name(item.entry.id)}</span>}
           </button>;
         })}
@@ -124,28 +128,28 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
               {held.locked ? bt("소품의 잠금과 표시 상태를 확인하세요.", "Check the item’s lock and visibility.")
                 : bt("인물과 함께 움직여요. 분리하면 소품은 제자리에 남아요.", "Moves with the character. Detach to leave it in place.")}
             </p>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-[0.9fr_1.2fr_1fr] gap-1.5">
               <button type="button" className={button} disabled={disabled || held.locked}
                 onClick={() => move(held, hand)}>{bt("다시 맞추기", "Refit")}</button>
               <button type="button" className={button} disabled={disabled || !canSwitch || held.locked}
                 onClick={() => move(held, other)}>
                 {other === "left" ? bt("왼손으로 옮기기", "Move to left") : bt("오른손으로 옮기기", "Move to right")}
               </button>
-              <button type="button" className={button + " col-span-2 flex items-center justify-center gap-1.5"}
+              <button type="button" className={button + " flex items-center justify-center gap-1"}
                 disabled={Boolean(busy || blocked || held.locked)} onClick={() => move(held, hand, true)}>
-                <Unlink2 size={14} aria-hidden />{bt("손에서 분리", "Detach from hand")}
+                <Unlink2 size={14} aria-hidden className="hidden shrink-0 sm:block" />{bt("손에서 분리", "Detach from hand")}
               </button>
             </div>
           </>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2">
-              {options.map(entry => <StudioStageAddCard key={entry.id} testId={"stage-grip-" + entry.id}
+            <div className="grid grid-cols-2 gap-1.5">
+              {options.map(entry => <StudioStageAddCard compact key={entry.id} testId={"stage-grip-" + entry.id}
                 label={name(entry.id)} caption={hand === "left" ? bt("왼손에 들기", "Hold in left hand") : bt("오른손에 들기", "Hold in right hand")}
                 thumbnail={WEBTOON_STAGE_FOLDER + "/catalog/" + entry.id + ".webp"}
                 disabled={disabled || !h.importMarketplaceModelFiles} onAdd={() => add(entry)} />)}
             </div>
-            {loose.length > 0 && <details className="rounded-lg border border-line bg-card px-2 pb-1">
+            {loose.length > 0 && <details className="min-w-0 rounded-lg border border-line bg-card px-2 open:pb-1">
               <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-fg">{bt("장면에 있는 소품 들기", "Use an item in this scene")}</summary>
               {loose.map(prop => <button key={prop.model.id} type="button" className={button + " mb-1 w-full [overflow-wrap:anywhere]"}
                 disabled={disabled} onClick={() => move(prop, hand)}>{prop.model.name || name(prop.entry.id)}</button>)}

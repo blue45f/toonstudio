@@ -1,0 +1,218 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
+import { isStudioBg3dReservedKeyEvent } from "./studio-bg3d-scene-keyboard";
+import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
+import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
+import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { WEBTOON_STAGE_CAST, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { useI18n } from "@/shared/lib/i18n";
+
+afterEach(() => {
+  cleanup();
+  useI18n.getState().setLang("ko");
+});
+
+function target() {
+  return {
+    currentHash: "sha256:" + webtoonStageModel("seoyun", "desktop").sha256,
+    instanceId: "lead-17", disabled: false,
+    onSpawn: vi.fn<(actors: readonly StageSpawnSpec[]) => void>(),
+  };
+}
+
+function openPicker() {
+  const toggle = screen.getByRole("button", { name: "배역 바꾸기" });
+  fireEvent.click(toggle);
+  return {
+    toggle,
+    search: screen.getByRole<HTMLInputElement>("searchbox", { name: "새 배역 검색" }),
+    grid: screen.getByRole("toolbar", { name: "새 배역 후보" }),
+  };
+}
+
+describe("장면에서 선택한 인물의 배역 교체", () => {
+  it.each(["mobile", "desktop"] as const)("다른 기기에서 저장한 현 배역을 제외하고 %s용 반입 항목과 선택한 개체만 보낸다", profile => {
+    const props = target();
+    const actor = webtoonStageModel("seoyun", profile === "desktop" ? "mobile" : "desktop");
+    const { container } = render(<StudioStageRecastPicker {...props} profile={profile} currentHash={"sha256:" + actor.sha256} />);
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    const { toggle, search, grid } = openPicker();
+    expect(toggle.textContent).toContain("현재 · 서윤");
+    expect(toggle.querySelector("img")?.getAttribute("src")).toBe(actor.thumbnailUrl);
+    const candidates = WEBTOON_STAGE_CAST.filter(id => id !== "seoyun")
+      .map(id => webtoonStageModel(id, profile)).filter(canSelectStudioStageCatalogEntry);
+    const cards = within(grid).getAllByRole("button");
+    expect(cards.map(card => card.querySelector("img")?.getAttribute("src"))).toEqual(candidates.map(entry => entry.thumbnailUrl));
+    expect(within(grid).queryByRole("button", { name: /서윤/u })).toBeNull();
+    fireEvent.change(search, { target: { value: "HÁJUN 184cm 제복" } });
+    expect(within(grid).getAllByRole("button")).toHaveLength(1);
+    const pick = within(grid).getByRole("button", { name: /배역 교체 하준 184 cm/u });
+    fireEvent.keyDown(search, { key: "Enter", isComposing: true });
+    expect(document.activeElement).not.toBe(pick);
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(document.activeElement).toBe(pick);
+    expect(props.onSpawn).not.toHaveBeenCalled();
+    fireEvent.click(pick);
+    expect(props.onSpawn).toHaveBeenCalledTimes(1);
+    expect(props.onSpawn).toHaveBeenCalledWith([{ entry: webtoonStageModel("hajun", profile), replaceActorId: "lead-17" }]);
+  });
+
+  it("현재 배역만 검색하면 다른 인물을 임의로 고르지 않고 검색을 지우거나 닫을 수 있다", () => {
+    const props = target();
+    render(<StudioStageRecastPicker {...props} />);
+    const { search, toggle } = openPicker();
+    fireEvent.change(search, { target: { value: "서 윤 cardigan" } });
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("다른 배역을 찾지 못했어요");
+    fireEvent.keyDown(search, { key: "Enter" });
+    fireEvent.keyDown(search, { key: "Escape", isComposing: true });
+    expect(search.value).toBe("서 윤 cardigan");
+    fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
+    expect(document.activeElement).toBe(search);
+    expect(search.value).toBe("");
+    fireEvent.change(search, { target: { value: "모르는 이름" } });
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(search.value).toBe("");
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle);
+    expect(props.onSpawn).not.toHaveBeenCalled();
+  });
+
+  it("카드 사이 키보드 이동과 삭제 키가 장면을 바꾸지 않는다", () => {
+    const props = target();
+    render(<StudioStageRecastPicker {...props} />);
+    const { grid, search } = openPicker();
+    const cards = within(grid).getAllByRole("button");
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(cards[0]);
+    fireEvent.keyDown(grid, { key: "End" });
+    expect(document.activeElement).toBe(cards.at(-1));
+    fireEvent.keyDown(grid, { key: "Home" });
+    fireEvent.keyDown(grid, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(cards[1]);
+    expect(cards.filter(card => card.tabIndex === 0)).toEqual([cards[1]]);
+    const key = new KeyboardEvent("keydown", { key: "Delete", bubbles: true });
+    fireEvent(cards[1], key);
+    expect(isStudioBg3dReservedKeyEvent(key)).toBe(true);
+    fireEvent.keyDown(grid, { key: "ArrowLeft" });
+    fireEvent.keyDown(grid, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(search);
+    expect(props.onSpawn).not.toHaveBeenCalled();
+  });
+
+  it("키보드로 열면 검색을 시작하고 한글 입력과 조합 키를 마친 뒤에만 후보로 이동한다", () => {
+    const props = target();
+    render(<StudioStageRecastPicker {...props} />);
+    const toggle = screen.getByRole("button", { name: "배역 바꾸기" });
+    toggle.focus();
+    fireEvent.click(toggle, { detail: 0 });
+    const search = screen.getByRole("searchbox", { description: /아래쪽 화살표/u });
+    const cards = within(screen.getByRole("toolbar")).getAllByRole("button");
+    expect(document.activeElement).toBe(search);
+    fireEvent.keyDown(search, { key: "Enter", keyCode: 229 });
+    fireEvent.keyDown(search, { key: "ArrowDown", isComposing: true });
+    fireEvent.keyDown(search, { key: "ArrowUp", shiftKey: true });
+    expect(document.activeElement).toBe(search);
+    fireEvent.keyDown(search, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(cards.at(-1));
+    fireEvent.keyDown(screen.getByRole("toolbar"), { key: "Home", ctrlKey: true });
+    expect(document.activeElement).toBe(cards.at(-1));
+    fireEvent.keyDown(screen.getByRole("toolbar"), { key: "Home" });
+    fireEvent.keyDown(cards[0], { key: "ArrowUp" });
+    expect(document.activeElement).toBe(search);
+    expect(props.onSpawn).not.toHaveBeenCalled();
+  });
+
+  it("교체에 실패하면 검색어를 유지하고 다시 고를 수 있도록 선택한 후보에 포커스를 돌려준다", () => {
+    const props = target();
+    const { rerender } = render(<StudioStageRecastPicker {...props} />);
+    const { search, grid } = openPicker();
+    fireEvent.change(search, { target: { value: "도진" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    const card = within(grid).getByRole("button");
+    fireEvent.click(card);
+    card.blur();
+    rerender(<StudioStageRecastPicker {...props} disabled />);
+    expect(document.activeElement).toBe(document.body);
+    rerender(<StudioStageRecastPicker {...props} />);
+    expect(search.value).toBe("도진");
+    expect(document.activeElement).toBe(card);
+    expect(props.onSpawn).toHaveBeenCalledOnce();
+  });
+
+  it.each(["터치", "다른 인물", "다른 도구"])("%s 선택 후에는 교체가 끝나도 포커스를 가져오지 않는다", action => {
+    const props = target();
+    const picker = (instanceId: string, currentHash: string, disabled = false) => <aside>
+      <button type="button">구도</button>
+      <StudioStageRecastPicker {...props} instanceId={instanceId} currentHash={currentHash} disabled={disabled} />
+    </aside>;
+    const { rerender } = render(picker(props.instanceId, props.currentHash));
+    const { search, grid } = openPicker();
+    fireEvent.change(search, { target: { value: "도진" } });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    fireEvent.click(within(grid).getByRole("button"), { detail: action === "터치" ? 1 : 0 });
+    rerender(picker(props.instanceId, props.currentHash, true));
+    const camera = screen.getByRole("button", { name: "구도" });
+    if (action === "다른 도구") camera.focus();
+    rerender(picker(action === "다른 인물" ? "other" : props.instanceId, "sha256:" + webtoonStageModel("dojin", "mobile").sha256));
+    expect(document.activeElement).toBe(action === "다른 도구" ? camera : document.body);
+  });
+
+  it("작업 중에는 교체를 막고 같은 배역의 복제본이나 새 배역으로 이동하면 후보와 검색을 초기화한다", () => {
+    const props = target();
+    const { rerender } = render(<StudioStageRecastPicker {...props} />);
+    const { search, grid } = openPicker();
+    fireEvent.change(search, { target: { value: "도진" } });
+    const pick = within(grid).getByRole("button", { name: /도진/u });
+    rerender(<StudioStageRecastPicker {...props} disabled />);
+    for (const control of [...screen.getAllByRole("button"), search]) {
+      expect(control.hasAttribute("disabled")).toBe(true);
+    }
+    fireEvent.click(pick);
+    expect(props.onSpawn).not.toHaveBeenCalled();
+    rerender(<StudioStageRecastPicker {...props} instanceId="lead-18" />);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(openPicker().search.value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: /배역 교체 도진/u }));
+    const entry = webtoonStageModel("dojin", chooseStageAssetProfile({}));
+    expect(props.onSpawn).toHaveBeenCalledWith([{ entry, replaceActorId: "lead-18" }]);
+    rerender(<StudioStageRecastPicker {...props} instanceId="lead-18" currentHash={"sha256:" + entry.sha256} />);
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(openPicker().toggle.textContent).toContain("현재 · 도진");
+    expect(screen.queryByRole("button", { name: /배역 교체 도진/u })).toBeNull();
+  });
+
+  it("영어 화면에서 한글로 찾고 사진 실패 후에도 이름과 키로 고른다", () => {
+    useI18n.getState().setLang("en");
+    const props = target();
+    render(<StudioStageRecastPicker {...props} profile="desktop" />);
+    fireEvent.click(screen.getByRole("button", { name: "Change character" }));
+    const search = screen.getByRole("searchbox", { name: "Search replacement characters", description: /Press Down/u });
+    fireEvent.change(search, { target: { value: "미려 승마복" } });
+    expect(screen.getByRole("status").textContent).toContain("Miryeo");
+    const card = screen.getByRole("button", { name: /Replace with Miryeo 169 cm/u });
+    const image = card.querySelector("img");
+    if (!image) throw new Error("배역 사진이 필요합니다.");
+    fireEvent.error(image);
+    expect(card.querySelector("img")).toBeNull();
+    expect(card.textContent).toContain("Miryeo");
+    fireEvent.click(card);
+    expect(props.onSpawn).toHaveBeenCalledWith([{ entry: webtoonStageModel("miryeo", "desktop"), replaceActorId: props.instanceId }]);
+  });
+
+  it("이름이 같아도 출처를 알 수 없는 파일, 배경, 대상 개체가 없는 경우에는 교체를 열지 않는다", () => {
+    const props = target();
+    const { container, rerender } = render(<StudioStageRecastPicker {...props} currentHash="seoyun" />);
+    expect(container.childElementCount).toBe(0);
+    rerender(<StudioStageRecastPicker {...props} currentHash={"sha256:" + webtoonStageModel("station", "mobile").sha256} />);
+    expect(container.childElementCount).toBe(0);
+    rerender(<StudioStageRecastPicker {...props} instanceId=" " />);
+    expect(container.childElementCount).toBe(0);
+    expect(props.onSpawn).not.toHaveBeenCalled();
+  });
+});

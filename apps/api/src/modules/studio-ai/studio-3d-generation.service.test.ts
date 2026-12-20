@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, HttpException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Studio3dGenerationController } from "./studio-3d-generation.controller";
@@ -321,6 +321,27 @@ describe("Studio3dGenerationService Meshy integration", () => {
     const submitted = await creating;
     expect(submitted.state).toBe("generating-geometry");
     expect((await service.advance("pending-owner", submitted.id, key)).state).toBe("ready");
+  });
+
+  it("제출된 작업의 식별자가 없으면 소유자를 먼저 확인하고 503으로 작업을 보존한다", async () => {
+    const { service, fetchImpl } = meshStatusFixture(() => Response.json({
+      id: "svc-meshy-status-1", status: "PENDING", progress: 0, output: null, task_error: null,
+    }));
+    const key = `meshy:${statusTestKey}`;
+    const created = await service.create("cancel-owner", "missing-identity-request", statusTestInput, key);
+    const readIdentity = vi.spyOn(InMemoryStudio3dGenerationProviderIdentityStore.prototype, "get").mockResolvedValue(undefined);
+    const deleteIdentity = vi.spyOn(InMemoryStudio3dGenerationProviderIdentityStore.prototype, "delete");
+
+    await expect(service.cancel("other-user", created.id, key)).rejects.toThrow("3D generation job does not belong to the user.");
+    expect(readIdentity).not.toHaveBeenCalled();
+    await expect(service.cancel("cancel-owner", created.id, key)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(service.cancel("cancel-owner", created.id, key)).rejects.toMatchObject({
+      message: "3D 공급자 작업 식별자가 없어 취소를 확인할 수 없습니다.",
+    });
+    expect(await service.get("cancel-owner", created.id)).toEqual(created);
+    expect(deleteIdentity).not.toHaveBeenCalled();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(await service.create("cancel-owner", "missing-identity-request", statusTestInput, key)).toEqual(created);
   });
 
   it.each(["conflict", "network"] as const)("원격 취소 %s 오류 후 같은 유료 작업의 GLB를 회수할 수 있다", async (failure) => {

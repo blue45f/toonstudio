@@ -16,6 +16,18 @@ const expectedIntentHrefs = [
   "/production",
   "/studio/publish",
 ];
+async function openCreatorIntent(page) {
+  const intent = page.locator("#creator-start .cf-intent");
+  // Exercise the real disclosure rather than forcing its open attribute.
+  const section = page.locator("details").filter({ has: intent });
+  const summary = section.getByText("연습·도움", { exact: true });
+  await expect(summary).toBeVisible();
+  await expect(intent).toBeHidden();
+  await summary.click();
+  await expect(intent).toBeVisible();
+  return intent;
+}
+
 mkdirSync(output, { recursive: true });
 
 for (let attempt = 0; attempt < 60; attempt += 1) {
@@ -51,7 +63,7 @@ try {
     await context.addInitScript(({ key, now }) => {
       localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
       // Keep the creator-home assertions in the deterministic task view. The install prompt
-      // is verified later on a public route because immersive workspace chrome does not own it.
+      // is verified later on its dedicated route rather than in the workspace chrome.
       localStorage.setItem(
         "toonstudio-creator-experience-mode-v1",
         JSON.stringify({ mode: "classic" }),
@@ -78,8 +90,7 @@ try {
     page.on("pageerror", (error) => errors.push(String(error)));
 
     await page.goto(`${origin}/about/studio?tab=start`, { waitUntil: "domcontentloaded", timeout: 60_000 });
-    const intent = page.locator(".cf-intent");
-    await intent.waitFor({ state: "visible", timeout: 60_000 });
+    const intent = await openCreatorIntent(page);
     const intentLinks = intent.locator("nav a");
     await expect(intentLinks).toHaveCount(expectedIntentHrefs.length);
     assert.deepEqual(
@@ -104,8 +115,7 @@ try {
     assert.equal(normalizedBeforeReload.includes("secret"), false);
 
     await page.reload({ waitUntil: "domcontentloaded" });
-    const reloadedIntent = page.locator(".cf-intent");
-    await reloadedIntent.waitFor({ state: "visible" });
+    const reloadedIntent = await openCreatorIntent(page);
     await expect(reloadedIntent.locator(".cf-recent-card")).toHaveAttribute(
       "href",
       "/home",
@@ -117,7 +127,9 @@ try {
     await expect(page.locator(".cf-intent")).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
 
-    await page.goto(`${origin}/`, { waitUntil: "domcontentloaded", timeout: 60_000 });
+    await page.goto(`${origin}/install`, { waitUntil: "domcontentloaded", timeout: 60_000 });
+    const install = page.getByRole("button", { name: "앱 설치", exact: true });
+    await expect(install).toBeVisible();
     await page.evaluate(() => {
       const event = new Event("beforeinstallprompt", { cancelable: true });
       Object.defineProperties(event, {
@@ -126,13 +138,11 @@ try {
       });
       window.dispatchEvent(event);
     });
-    const nudge = page.getByRole("status", { name: "툰스튜디오를 앱처럼 열어보세요" });
-    await expect(nudge).toBeVisible();
-    await nudge.getByRole("button", { name: "설치", exact: true }).click();
-    await expect(nudge).toHaveCount(0);
+    await install.click();
+    await expect(page.getByRole("button", { name: "설치 완료", exact: true })).toBeDisabled();
 
     await page.goto(`${origin}/about/studio?tab=start`, { waitUntil: "domcontentloaded", timeout: 60_000 });
-    await expect(page.locator(".cf-intent")).toBeVisible();
+    await openCreatorIntent(page);
 
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),

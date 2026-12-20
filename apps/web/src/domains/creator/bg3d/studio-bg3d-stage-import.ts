@@ -1,5 +1,6 @@
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
+import type { planStageRecast } from "./studio-stage-recast";
 import { planStageHandProp } from "./studio-stage-hand-prop";
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
 import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
@@ -15,7 +16,34 @@ import {
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import { hasStudioBg3dTemplateContent } from "./studio-bg3d-measurement-template";
-import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
+
+type ImportBindings = Pick<StudioBg3dModelImportActionsContext,
+  "attachmentByStorageModelIdRef" | "storageModelIdByAttachmentIdRef">;
+
+/** 실행 취소가 참조하는 두 맵의 객체는 유지하고, 기록에 실패하면 양쪽 연결을 함께 돌린다. */
+export function commitWithStageModelBindings(
+  ctx: ImportBindings,
+  attachments: ReadonlyMap<string, StudioBg3dModelAttachment>,
+  storageIds: ReadonlyMap<string, string>,
+  commit: () => void,
+) {
+  const previous = new Map(ctx.attachmentByStorageModelIdRef.current);
+  const previousIds = new Map(ctx.storageModelIdByAttachmentIdRef.current);
+  function apply(next: ReadonlyMap<string, StudioBg3dModelAttachment>, ids: ReadonlyMap<string, string>) {
+    ctx.attachmentByStorageModelIdRef.current.clear();
+    ctx.storageModelIdByAttachmentIdRef.current.clear();
+    for (const [key, item] of next) ctx.attachmentByStorageModelIdRef.current.set(key, item);
+    for (const [key, id] of ids) ctx.storageModelIdByAttachmentIdRef.current.set(key, id);
+  }
+  try {
+    apply(attachments, storageIds);
+    commit();
+  } catch (error) {
+    apply(previous, previousIds);
+    throw error;
+  }
+}
 
 export type StudioStageInitialCamera = Pick<StudioBg3dCameraSettings, "position" | "target" | "fovDegrees"> & {
   readonly atmosphere?: StudioStageSkyId;
@@ -227,7 +255,16 @@ export function commitStudioBg3dModelImport(
   initialCamera?: StudioStageInitialCamera,
   beforeReplacement?: ImportScene,
   grip?: ReturnType<typeof planImportedStageGrip>,
+  recast?: ReturnType<typeof planStageRecast>,
 ): void {
+  if (recast) {
+    const { before, customModels, command, document, instanceId } = recast;
+    ctx.commitImmediateHistoryTransition(before.primitives, customModels, document, before, command);
+    ctx.replaceCanonicalDocumentState({ customModels, document });
+    ctx.setSelectedIds(new Set([instanceId]));
+    ctx.setRefTick(n => n + 1);
+    return;
+  }
   const selected = grip?.[0] ?? placements[placements.length - 1];
   if (!selected) return;
   const customModels = grip

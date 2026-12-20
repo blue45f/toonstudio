@@ -180,7 +180,16 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     const nameInput = screen.getByLabelText("기록 이름 (선택)") as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: "   " } });
     fireEvent.click(screen.getByRole("button", { name: /지금 상태 저장/u }));
+    expect(props.onCreate).not.toHaveBeenCalled();
+    const warning = screen.getByRole("status");
+    expect(warning.textContent).toContain(`가장 오래된 기록 ‘작업 지점 ${STUDIO_CHECKPOINT_LIMIT - 1}’`);
+    expect(warning.textContent).toContain("영구 삭제돼요.");
+
+    fireEvent.click(screen.getByRole("button", { name: "가장 오래된 기록 삭제하고 저장" }));
+    expect(props.onCreate).toHaveBeenCalledOnce();
     expect(props.onCreate).toHaveBeenCalledWith("이름 없는 저장 기록");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("button", { name: "지금 상태 저장" })).toBeTruthy();
   });
 
   it("서버 연결 상태에서 기준 revision, 단계 차이, 읽기 전용 비교 안내를 보여 주고 탭 키보드 순환과 포커스 복귀를 유지한다", () => {

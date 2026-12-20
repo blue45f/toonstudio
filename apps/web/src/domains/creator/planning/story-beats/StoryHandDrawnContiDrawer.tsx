@@ -1,9 +1,15 @@
 /**
- * 다중 손그림 콘티 이미지 + 캐릭터 시트 + 동반 대본 통합 분석 드로어.
+ * 다중 손그림 콘티 이미지 + 라돈 기울어짐 수평 보정 + Sauvola 조명 그림자 보정 + 캐릭터 시트 + 동반 대본 통합 분석 드로어.
  */
-import { ArrowDown, ArrowUp, CheckCircle2, FileImage, Merge, Scissors, Trash2, UserPlus } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, Compass, FileImage, Merge, Scissors, SunMedium, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { detectSketchCuts } from "../studio-sketch-storyboard";
 import { StoryContiBoundaryPreview, StoryContiCropThumbnail } from "./StoryContiBoundaryPreview";
+import { STORY_DOCUMENT_MAX_CHARS } from "./story-beat-device-store";
+import type { PlotrDocumentState } from "./story-beat-types";
+import { rectifyTiltedContiSketchGrid } from "./story-conti-deskew-rectifier";
+import { normalizeContiSketchGridSauvola } from "./story-conti-lighting-normalizer";
+import { rectifyKeystoneContiSketchGrid } from "./story-conti-perspective-homography";
 import {
   editContiPageCut,
   synthesizeHandDrawnContiToStory,
@@ -16,8 +22,6 @@ import { adjustContiPageCutRect } from "./story-hand-drawn-conti-geometry";
 import { decodeContiPageToDraft, prepareContiPanelImages } from "./story-hand-drawn-conti-raster";
 import { storyImageText as t } from "./story-image-copy";
 import { readStoryImageFileDetails } from "./story-image-raster";
-import { STORY_DOCUMENT_MAX_CHARS } from "./story-beat-device-store";
-import type { PlotrDocumentState } from "./story-beat-types";
 
 export interface StoryHandDrawnContiDrawerProps {
   readonly document: PlotrDocumentState;
@@ -73,28 +77,77 @@ export function StoryHandDrawnContiDrawer({
   const selectedBoundary = activePage?.cuts.find((cut) => cut.id === selectedCutId) ?? activePage?.cuts[0];
 
   const editCut = (page: HandDrawnContiPageDraft, cutId: string, operation: Parameters<typeof editContiPageCut>[2]) => {
-    setPages((prev) => prev.map((item) => item.pageId === page.pageId ? editContiPageCut(item, cutId, operation) : item));
-    setEditedPageIds((prev) => prev.includes(page.pageId) ? prev : [...prev, page.pageId]);
+    setPages((prev) => prev.map((item) => (item.pageId === page.pageId ? editContiPageCut(item, cutId, operation) : item)));
+    setEditedPageIds((prev) => (prev.includes(page.pageId) ? prev : [...prev, page.pageId]));
   };
   const nudgeBoundary = (axis: "width" | "height", delta: number) => {
     if (!activePage || !selectedBoundary || disabled || busy || applying) return;
-    setPages((prev) => prev.map((page) => {
-      if (page.pageId !== activePage.pageId) return page;
-      const current = page.cuts.find(({ id }) => id === selectedBoundary.id);
-      if (!current) return page;
-      const edge = axis === "width" ? "x" : "y";
-      return adjustContiPageCutRect(page, current.id, {
-        [edge]: current.rect[edge] - delta / 2,
-        [axis]: current.rect[axis] + delta,
-      });
-    }));
-    setEditedPageIds((prev) => prev.includes(activePage.pageId) ? prev : [...prev, activePage.pageId]);
+    setPages((prev) =>
+      prev.map((page) => {
+        if (page.pageId !== activePage.pageId) return page;
+        const current = page.cuts.find(({ id }) => id === selectedBoundary.id);
+        if (!current) return page;
+        const edge = axis === "width" ? "x" : "y";
+        return adjustContiPageCutRect(page, current.id, {
+          [edge]: current.rect[edge] - delta / 2,
+          [axis]: current.rect[axis] + delta,
+        });
+      }),
+    );
+    setEditedPageIds((prev) => (prev.includes(activePage.pageId) ? prev : [...prev, activePage.pageId]));
   };
   const redetectPage = (page: HandDrawnContiPageDraft, sensitivity: number) => {
-    setPages((prev) => prev.map((item) => item.pageId === page.pageId ? updateContiPageSensitivity(item, sensitivity) : item));
+    setPages((prev) => prev.map((item) => (item.pageId === page.pageId ? updateContiPageSensitivity(item, sensitivity) : item)));
     setEditedPageIds((prev) => prev.filter((id) => id !== page.pageId));
     setSelectedCutId(null);
     setStatusMessage(t("선택한 페이지의 컷 경계를 다시 감지했어요.", "Detected panel boundaries again for the selected page."));
+  };
+
+  const handleNormalizePageLighting = (page: HandDrawnContiPageDraft) => {
+    if (disabled || busy || applying) return;
+    const normalizedGrid = normalizeContiSketchGridSauvola(page.grid);
+    const detected = detectSketchCuts(normalizedGrid, { sensitivity: page.sensitivity });
+    const nextCuts = detected.cuts.length > 0 ? detected.cuts : page.cuts;
+    setPages((prev) =>
+      prev.map((item) => (item.pageId === page.pageId ? { ...item, grid: normalizedGrid, cuts: nextCuts } : item)),
+    );
+    setEditedPageIds((prev) => prev.filter((id) => id !== page.pageId));
+    setSelectedCutId(null);
+    setStatusMessage(`조명 그림자를 평탄화해 컷 경계 ${nextCuts.length}개를 선명하게 다시 감지했어요.`);
+  };
+
+  const handleDeskewPage = (page: HandDrawnContiPageDraft) => {
+    if (disabled || busy || applying) return;
+    const rectified = rectifyTiltedContiSketchGrid(page.grid);
+    const detected = detectSketchCuts(rectified.grid, { sensitivity: page.sensitivity });
+    const nextCuts = detected.cuts.length > 0 ? detected.cuts : page.cuts;
+    setPages((prev) =>
+      prev.map((item) => (item.pageId === page.pageId ? { ...item, grid: rectified.grid, cuts: nextCuts } : item)),
+    );
+    setEditedPageIds((prev) => prev.filter((id) => id !== page.pageId));
+    setSelectedCutId(null);
+    setStatusMessage(
+      rectified.applied
+        ? `페이지 기울어짐(${rectified.estimatedSkewDeg}°)을 수평 보정해 컷 경계 ${nextCuts.length}개를 다시 감지했어요.`
+        : `이미 수평이 잘 맞아 있어요 (컷 경계 ${nextCuts.length}개 확인).`,
+    );
+  };
+
+  const handleKeystonePage = (page: HandDrawnContiPageDraft) => {
+    if (disabled || busy || applying) return;
+    const rectified = rectifyKeystoneContiSketchGrid(page.grid);
+    const detected = detectSketchCuts(rectified.grid, { sensitivity: page.sensitivity });
+    const nextCuts = detected.cuts.length > 0 ? detected.cuts : page.cuts;
+    setPages((prev) =>
+      prev.map((item) => (item.pageId === page.pageId ? { ...item, grid: rectified.grid, cuts: nextCuts } : item)),
+    );
+    setEditedPageIds((prev) => prev.filter((id) => id !== page.pageId));
+    setSelectedCutId(null);
+    setStatusMessage(
+      rectified.applied
+        ? `사다리꼴 원근 왜곡(비대칭 ${Math.round(rectified.keystoneAsymmetryRatio * 100)}%)을 호모그래피로 평탄화해 컷 경계 ${nextCuts.length}개를 다시 감지했어요.`
+        : `원근 사다리꼴 왜곡이 크지 않아요 (컷 경계 ${nextCuts.length}개 확인).`,
+    );
   };
 
   const handleUploadPages = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -204,8 +257,7 @@ export function StoryHandDrawnContiDrawer({
       setStatusMessage(null);
       onApplySynthesizedConti(result);
     } catch (error) {
-      if (!controller.signal.aborted) setStatusMessage(error instanceof Error ? error.message :
-        t("콘티 컷을 준비하지 못했어요.", "Could not prepare the storyboard panels."));
+      if (!controller.signal.aborted) setStatusMessage(error instanceof Error ? error.message : t("콘티 컷을 준비하지 못했어요.", "Could not prepare the storyboard panels."));
     } finally {
       if (applyControllerRef.current === controller) {
         applyControllerRef.current = null;
@@ -225,12 +277,10 @@ export function StoryHandDrawnContiDrawer({
         <div>
           <h4 className="text-sm font-bold text-fg">손그림 콘티 · 대본 통합 분석</h4>
           <p className="mt-0.5 text-xs text-fg-2">
-            종이·태블릿 러프 콘티(다중 페이지)에서 컷을 자동 감지하고, 대본·캐릭터 시트와 묶어 장면별 프롬프트까지 한 번에 만듭니다.
+            종이·태블릿 러프 콘티(다중 페이지)의 기울어짐과 조명 그림자를 보정하고 컷을 감지해 대본·캐릭터 시트와 묶습니다.
           </p>
         </div>
-        <button type="button" onClick={() => { applyControllerRef.current?.abort(); onClose(); }} className={`${BTN} border-line bg-card text-fg-2 hover:bg-raised hover:text-fg`}>
-          닫기
-        </button>
+        <button type="button" onClick={() => { applyControllerRef.current?.abort(); onClose(); }} className={`${BTN} border-line bg-card text-fg-2 hover:bg-raised hover:text-fg`}>닫기</button>
       </header>
 
       <fieldset disabled={applying || disabled} className="min-w-0 space-y-3 border-0 p-0">
@@ -259,31 +309,55 @@ export function StoryHandDrawnContiDrawer({
               <div className="flex flex-wrap items-center gap-1.5">
                 {pages.map((p, idx) => (
                   <div key={p.pageId} className="inline-flex items-center gap-1">
-                    <button
-                      type="button"
-                      aria-pressed={p.pageId === activePage.pageId}
-                      onClick={() => { setActivePageId(p.pageId); setSelectedCutId(null); }}
-                      className={`${BTN} ${p.pageId === activePage.pageId ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2"}`}
-                    >
+                    <button type="button" aria-pressed={p.pageId === activePage.pageId} onClick={() => { setActivePageId(p.pageId); setSelectedCutId(null); }} className={`${BTN} ${p.pageId === activePage.pageId ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2"}`}>
                       <span>콘티 {idx + 1}쪽 ({p.cuts.length}컷)</span>
                     </button>
                     {pages.length > 1 ? (
                       <>
-                        <button type="button" aria-label={`콘티 ${idx + 1}쪽 앞으로`} disabled={idx === 0} onClick={() => movePage(p.pageId, -1)} className="min-h-11 rounded border border-line bg-panel px-1.5 text-fg-2 disabled:opacity-40">
-                          <ArrowUp className="size-3" aria-hidden="true" />
-                        </button>
-                        <button type="button" aria-label={`콘티 ${idx + 1}쪽 뒤로`} disabled={idx === pages.length - 1} onClick={() => movePage(p.pageId, 1)} className="min-h-11 rounded border border-line bg-panel px-1.5 text-fg-2 disabled:opacity-40">
-                          <ArrowDown className="size-3" aria-hidden="true" />
-                        </button>
+                        <button type="button" aria-label={`콘티 ${idx + 1}쪽 앞으로`} disabled={idx === 0} onClick={() => movePage(p.pageId, -1)} className="min-h-11 rounded border border-line bg-panel px-1.5 text-fg-2 disabled:opacity-40"><ArrowUp className="size-3" aria-hidden="true" /></button>
+                        <button type="button" aria-label={`콘티 ${idx + 1}쪽 뒤로`} disabled={idx === pages.length - 1} onClick={() => movePage(p.pageId, 1)} className="min-h-11 rounded border border-line bg-panel px-1.5 text-fg-2 disabled:opacity-40"><ArrowDown className="size-3" aria-hidden="true" /></button>
                       </>
                     ) : null}
                   </div>
                 ))}
               </div>
-
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="conti-drawer-keystone-btn"
+                  disabled={disabled || busy}
+                  onClick={() => handleKeystonePage(activePage)}
+                  className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+                >
+                  <Compass className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>투시 사다리꼴 보정</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="conti-drawer-deskew-btn"
+                  disabled={disabled || busy}
+                  onClick={() => handleDeskewPage(activePage)}
+                  className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+                >
+                  <Compass className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>기울어짐 수평 보정</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="conti-drawer-sauvola-normalize-btn"
+                  disabled={disabled || busy}
+                  onClick={() => handleNormalizePageLighting(activePage)}
+                  className={`${BTN} border-accent/45 bg-accent-soft text-accent`}
+                >
+                  <SunMedium className="size-3.5" aria-hidden="true" />
+                  <span>조명 얼룩 자동 보정</span>
+                </button>
+              </div>
             </div>
 
-            <StoryContiBoundaryPreview key={activePage.pageId} page={activePage}
+            <StoryContiBoundaryPreview
+              key={activePage.pageId}
+              page={activePage}
               selectedCutId={selectedBoundary?.id ?? null}
               manuallyEdited={editedPageIds.includes(activePage.pageId)}
               disabled={disabled || busy}
@@ -296,29 +370,17 @@ export function StoryHandDrawnContiDrawer({
               {activePage.cuts.map((cut, idx) => (
                 <li key={cut.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel p-2.5">
                   <div>
-                    <button type="button" aria-pressed={selectedBoundary?.id === cut.id}
-                      onClick={() => setSelectedCutId(cut.id)}
-                      className="inline-flex min-h-11 items-center gap-2 rounded px-1.5 font-semibold text-fg tabular-nums aria-pressed:bg-accent-soft focus-visible:outline focus-visible:outline-accent">
+                    <button type="button" aria-pressed={selectedBoundary?.id === cut.id} onClick={() => setSelectedCutId(cut.id)} className="inline-flex min-h-11 items-center gap-2 rounded px-1.5 font-semibold text-fg tabular-nums aria-pressed:bg-accent-soft focus-visible:outline focus-visible:outline-accent">
                       <StoryContiCropThumbnail page={activePage} rect={cut.rect} />
                       {t(`컷 ${idx + 1} 경계 보기`, `View panel ${idx + 1} boundary`)}
                     </button>
-                    <span className="ml-1.5 text-fg-2 tabular-nums">
-                      {Math.round(cut.rect.width * 100)}×{Math.round(cut.rect.height * 100)}%
-                    </span>
+                    <span className="ml-1.5 text-fg-2 tabular-nums">{Math.round(cut.rect.width * 100)}×{Math.round(cut.rect.height * 100)}%</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
-                    <button type="button" title="위아래로 나누기" onClick={() => editCut(activePage, cut.id, "split-h")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised">
-                      <Scissors className="inline size-3" aria-hidden="true" /> 상하
-                    </button>
-                    <button type="button" title="좌우로 나누기" onClick={() => editCut(activePage, cut.id, "split-v")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised">
-                      좌우
-                    </button>
-                    <button type="button" disabled={idx >= activePage.cuts.length - 1} title="다음 컷과 합치기" onClick={() => editCut(activePage, cut.id, "merge-next")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised disabled:opacity-40">
-                      <Merge className="inline size-3" aria-hidden="true" /> 합치기
-                    </button>
-                    <button type="button" aria-label={`손그림 컷 ${idx + 1} 제외`} onClick={() => editCut(activePage, cut.id, "delete")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg-2 hover:text-fg">
-                      <Trash2 className="inline size-3" aria-hidden="true" />
-                    </button>
+                    <button type="button" title="위아래로 나누기" onClick={() => editCut(activePage, cut.id, "split-h")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised"><Scissors className="inline size-3" aria-hidden="true" /> 상하</button>
+                    <button type="button" title="좌우로 나누기" onClick={() => editCut(activePage, cut.id, "split-v")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised">좌우</button>
+                    <button type="button" disabled={idx >= activePage.cuts.length - 1} title="다음 컷과 합치기" onClick={() => editCut(activePage, cut.id, "merge-next")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised disabled:opacity-40"><Merge className="inline size-3" aria-hidden="true" /> 합치기</button>
+                    <button type="button" aria-label={`손그림 컷 ${idx + 1} 제외`} onClick={() => editCut(activePage, cut.id, "delete")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg-2 hover:text-fg"><Trash2 className="inline size-3" aria-hidden="true" /></button>
                   </div>
                 </li>
               ))}
@@ -328,14 +390,7 @@ export function StoryHandDrawnContiDrawer({
 
         <label className="grid gap-1 text-xs font-semibold text-fg-2">
           <span>동반 스토리 대본 (선택 — 넣으면 컷 순서대로 대사·화자·감정 비트를 자동 매칭해요)</span>
-          <textarea
-            rows={3}
-            data-testid="conti-drawer-companion-script"
-            value={companionScript}
-            onChange={(e) => setCompanionScript(e.target.value)}
-            placeholder="[컷 1] 지문과 화자: 대사를 적어 두면 감지된 손그림 컷과 순서대로 결합됩니다."
-            className="w-full rounded-lg border border-line bg-card p-2.5 text-xs font-normal text-fg"
-          />
+          <textarea rows={3} data-testid="conti-drawer-companion-script" value={companionScript} onChange={(e) => setCompanionScript(e.target.value)} placeholder="[컷 1] 지문과 화자: 대사를 적어 두면 감지된 손그림 컷과 순서대로 결합됩니다." className="w-full rounded-lg border border-line bg-card p-2.5 text-xs font-normal text-fg" />
         </label>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">

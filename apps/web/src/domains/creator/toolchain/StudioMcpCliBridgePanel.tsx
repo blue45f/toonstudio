@@ -1,7 +1,10 @@
 import { Activity, ArrowUpRight, Check, Copy, Play, Terminal } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { studioEcosystemClient } from "@/platform/studio-ecosystem-client";
+import {
+  studioEcosystemClient,
+  type StudioSkillRouteResultView,
+} from "@/platform/studio-ecosystem-client";
 import { useStudioEcosystemStream } from "@/platform/use-studio-ecosystem-stream";
 import Link from "@/shared/navigation/router-link";
 
@@ -17,6 +20,56 @@ interface McpToolCatalogEntry {
   readonly descriptionKo: string;
   readonly sampleArgsJson: string;
 }
+
+interface SkillRouterPresetEntry {
+  readonly id: string;
+  readonly labelKo: string;
+  readonly argsJson: string;
+}
+
+const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.freeze([
+  {
+    id: "ime-jamo",
+    labelKo: "한영·자모 복합 오타",
+    argsJson:
+      '{"query":"웹툰 ㅈ듀헤ㅕ 브러쉬 컴퓨트 쉐이더 최적화하고 플래이라이트 접근성 검증","topK":3,"files":"apps/web/src/brush.wgsl","includePlan":true}',
+  },
+  {
+    id: "choseong-shorthand",
+    labelKo: "초성·창업 약어",
+    argsJson:
+      '{"query":"ㅇㅊㅍ 사계서 재무모델 작성하고 ㅍㄹㅌㄷㄷ 타이포그래피 다듬기","topK":3,"includePlan":true}',
+  },
+  {
+    id: "glued-negation",
+    labelKo: "무공백 부정 교열",
+    argsJson: '{"query":"한국어원고 윤문말고맞춤법오탈자점검해줘","topK":3,"includePlan":true}',
+  },
+  {
+    id: "fullstack-dag",
+    labelKo: "4단계 풀스택 DAG",
+    argsJson:
+      '{"query":"수파배이스드리쥴스키마 설계하고 클튜 브러시 필압 구현하고 ㅂㅇㅂㅋㄷ 슬롭 정돈하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증","topK":4,"includePlan":true}',
+  },
+  {
+    id: "contrastive-wave",
+    labelKo: "방향성 전환·이중 오타",
+    argsJson:
+      '{"query":"Prisma 대신 Drizzle 스키마 설계하고 ㅈ듀혀 브러시와 오프라인 OPFS 동기화 구현하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증","topK":4,"includePlan":true}',
+  },
+  {
+    id: "stacktrace-multineg",
+    labelKo: "스택트레이스·다중 제외",
+    argsJson:
+      '{"query":"PostgresError: 42P01 에러 해결하고 drop Prisma and Firebase in favor of Drizzle이랑 PostgreSQL로 스키마 설계 뒤 Playwright으로 접근성 검증","topK":3,"includePlan":true}',
+  },
+  {
+    id: "slash-inline-scopedneg",
+    labelKo: "슬래시·인라인 경로·범위 부정",
+    argsJson:
+      '{"query":"/unslop 대시보드 간격 다듬고 3D 블렌더 모델링 말고 crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화","topK":3,"includePlan":true}',
+  },
+]);
 
 const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
   {
@@ -85,6 +138,13 @@ const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
     descriptionKo: "문의 문장을 자동 분류하고 즉시 자가진단·상담원 연결 여부를 판정해요.",
     sampleArgsJson: '{"message":"OPFS 원고 저장 복구 방법을 알려주세요"}',
   },
+  {
+    name: "studio.skills.route",
+    groupKo: "스킬 라우터 · DAG",
+    descriptionKo:
+      "초성·두벌식 한영 오타·한글 자모 오타·무공백 복합어·제외 조건과 파일 헤더 심볼을 분석해 직교 전문 스킬과 4단계 실행 DAG를 서브밀리초로 합성해요.",
+    sampleArgsJson: SKILL_ROUTER_PRESETS[0].argsJson,
+  },
 ]);
 
 const MCP_CLIENT_CONFIG = JSON.stringify(
@@ -106,8 +166,9 @@ const MCP_CLIENT_CONFIG = JSON.stringify(
 export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliBridgePanelProps = {}) {
   const [selectedName, setSelectedName] = useState<string>(MCP_TOOL_CATALOG[0].name);
   const [argsText, setArgsText] = useState<string>(MCP_TOOL_CATALOG[0].sampleArgsJson);
-  const [copiedTarget, setCopiedTarget] = useState<"cli" | "mcp" | null>(null);
+  const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
   const [runOutput, setRunOutput] = useState<string | null>(null);
+  const [skillRoutePreview, setSkillRoutePreview] = useState<StudioSkillRouteResultView | null>(null);
   const [running, setRunning] = useState(false);
   const stream = useStudioEcosystemStream(true);
 
@@ -116,6 +177,20 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
     [selectedName],
   );
 
+  const recoveredTokens = useMemo(() => {
+    if (!skillRoutePreview) return [];
+    const seen = new Set<string>();
+    for (const pn of skillRoutePreview.pinnedSkills ?? []) seen.add(`핀 /${pn}`);
+    for (const fp of skillRoutePreview.inlineFilesDetected ?? []) seen.add(`경로 ${fp}`);
+    for (const dg of skillRoutePreview.diagnosticsDetected ?? []) seen.add(`진단 ${dg}`);
+    for (const ng of skillRoutePreview.negatedTargets ?? []) seen.add(`제외됨 ${ng}`);
+    for (const sk of skillRoutePreview.skills) {
+      for (const im of sk.imeRecovered ?? []) seen.add(`초성·한영 ${im}`);
+      for (const fz of sk.fuzzyRecovered ?? []) seen.add(`자모·오타 ${fz}`);
+    }
+    return Array.from(seen);
+  }, [skillRoutePreview]);
+
   const cliCommand = `pnpm run studio:cli -- call ${selectedTool.name} --state-file .cache/toonstudio-mcp-state.json --json '${argsText}'`;
 
   const handleSelectTool = (tool: McpToolCatalogEntry) => {
@@ -123,6 +198,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
     setArgsText(tool.sampleArgsJson);
     setCopiedTarget(null);
     setRunOutput(null);
+    setSkillRoutePreview(null);
   };
 
   const handleRunTest = async () => {
@@ -130,6 +206,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
     try {
       parsed = JSON.parse(argsText) as Record<string, unknown>;
     } catch {
+      setSkillRoutePreview(null);
       setRunOutput(JSON.stringify({ ok: false, error: "유효한 JSON 인자가 아니에요." }, null, 2));
       return;
     }
@@ -137,6 +214,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
     try {
       let result: unknown;
       if (selectedTool.name === "studio.modeler.compile_cut") {
+        setSkillRoutePreview(null);
         result = await studioEcosystemClient.compileModelerCut({
           artStyle: String(parsed.artStyle ?? "hunter-action"),
           cameraShot: String(parsed.cameraShot ?? "low-angle-hero"),
@@ -144,12 +222,14 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
           backgroundPrompt: String(parsed.background ?? parsed.backgroundPrompt ?? "노을 지는 옥상"),
         });
       } else if (selectedTool.name === "studio.ip.evaluate_readiness") {
+        setSkillRoutePreview(null);
         result = await studioEcosystemClient.evaluateIpReadiness({
           workTitle: String(parsed.workTitle ?? "서울 게이트 브레이커"),
           publishedEpisodes: Number(parsed.publishedEpisodes ?? 48),
           hasCleanRightsBom: Boolean(parsed.hasCleanRightsBom ?? true),
         });
       } else if (selectedTool.name === "studio.plaza.create_party") {
+        setSkillRoutePreview(null);
         result = await studioEcosystemClient.createPlazaParty({
           title: String(parsed.title ?? "긴급 선화 대타 모집"),
           studioName: String(parsed.studioName ?? "MCP 자동화 스튜디오"),
@@ -158,8 +238,21 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
           budgetPerCutKrw: Number(parsed.budgetPerCutKrw ?? 18000),
         });
       } else if (selectedTool.name === "studio.support.triage") {
+        setSkillRoutePreview(null);
         result = await studioEcosystemClient.triageSupport(String(parsed.message ?? ""));
+      } else if (selectedTool.name === "studio.skills.route") {
+        const routed = await studioEcosystemClient.routeSkills({
+          query: String(parsed.query ?? ""),
+          ...(parsed.topK !== undefined ? { topK: Number(parsed.topK) } : {}),
+          ...(parsed.files !== undefined ? { files: String(parsed.files) } : {}),
+          ...(parsed.includeVirtual !== undefined ? { includeVirtual: Boolean(parsed.includeVirtual) } : {}),
+          ...(parsed.includePlan !== undefined ? { includePlan: Boolean(parsed.includePlan) } : {}),
+          ...(parsed.capsule !== undefined ? { capsule: Boolean(parsed.capsule) } : {}),
+        });
+        setSkillRoutePreview(routed);
+        result = routed;
       } else {
+        setSkillRoutePreview(null);
         result = {
           mode: "local-dry-run",
           tool: selectedTool.name,
@@ -169,6 +262,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
       }
       setRunOutput(JSON.stringify({ ok: true, tool: selectedTool.name, result }, null, 2));
     } catch (error) {
+      setSkillRoutePreview(null);
       const reason =
         error instanceof Error && error.message.trim().length > 0
           ? error.message.trim()
@@ -192,7 +286,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
     }
   };
 
-  const handleCopy = async (target: "cli" | "mcp", text: string) => {
+  const handleCopy = async (target: string, text: string) => {
     try {
       await navigator.clipboard?.writeText(text);
     } catch {
@@ -232,7 +326,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
       </header>
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-        {/* 모바일에서는 11개 툴 목록을 가로 스냅 레일로 배치해 세로 스크롤을 줄인다. */}
+        {/* 모바일에서는 12개 툴 목록을 가로 스냅 레일로 배치해 세로 스크롤을 줄인다. */}
         <div
           className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:pb-0"
           role="listbox"
@@ -247,7 +341,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                 role="option"
                 aria-selected={active}
                 onClick={() => handleSelectTool(tool)}
-                className={`min-h-12 w-56 shrink-0 snap-start rounded-lg px-3 py-2 text-left text-xs transition-colors duration-150 lg:min-h-10 lg:w-auto ${
+                className={`min-h-12 w-56 shrink-0 snap-start rounded-lg px-3 py-2 text-left text-xs transition-colors duration-150 lg:min-h-11 lg:w-auto ${
                   active
                     ? "bg-accent-soft/75 font-medium text-fg ring-1 ring-inset ring-accent"
                     : "bg-raised/65 text-fg-2 hover:bg-raised hover:text-fg"
@@ -265,6 +359,35 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
             <p className="truncate font-mono text-xs font-medium text-fg">{selectedTool.name}</p>
             <p className="mt-1 leading-[1.55] text-fg-2">{selectedTool.descriptionKo}</p>
           </div>
+
+          {selectedTool.name === "studio.skills.route" && (
+            <div
+              data-testid="skill-router-presets"
+              className="flex flex-wrap items-center gap-1.5"
+              aria-label="스킬 라우터 시나리오 프리셋"
+            >
+              {SKILL_ROUTER_PRESETS.map((preset) => {
+                const isSelected = argsText === preset.argsJson;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setArgsText(preset.argsJson);
+                      setCopiedTarget(null);
+                    }}
+                    className={`inline-flex min-h-11 items-center rounded-lg px-2.5 py-1 text-xs transition-colors duration-150 ${
+                      isSelected
+                        ? "bg-accent-soft/80 font-medium text-fg ring-1 ring-inset ring-accent"
+                        : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg"
+                    }`}
+                  >
+                    {preset.labelKo}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <label className="flex flex-col gap-1 text-fg-2">
             <span>인자 JSON</span>
@@ -289,6 +412,146 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
               <Play className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
               {running ? "실행 중…" : "브라우저 즉시 실행 테스트"}
             </button>
+
+            {selectedTool.name === "studio.skills.route" && skillRoutePreview && (
+              <div
+                data-testid="skill-router-dag-preview"
+                className="flex flex-col gap-2.5 rounded-lg border border-line bg-panel/90 p-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-fg">{skillRoutePreview.engine}</span>
+                  <div className="flex flex-wrap items-center gap-1.5 tabular-nums text-fg-2">
+                    <span className="rounded bg-raised/80 px-2 py-0.5 font-mono">
+                      {skillRoutePreview.routeUs} µs
+                    </span>
+                    <span className="rounded bg-raised/80 px-2 py-0.5">
+                      팀 커버리지{" "}
+                      {skillRoutePreview.collectiveCoveragePct ??
+                        skillRoutePreview.skills[0]?.facetCoveragePct ??
+                        0}
+                      %
+                    </span>
+                    {skillRoutePreview.activationBundle && (
+                      <span className="rounded bg-raised/80 px-2 py-0.5">
+                        {skillRoutePreview.activationBundle.parallelWaves}웨이브 · 동시{" "}
+                        {skillRoutePreview.activationBundle.maxConcurrency}
+                      </span>
+                    )}
+                    <span className="rounded bg-raised/80 px-2 py-0.5">
+                      {skillRoutePreview.totalMatched}개 직교 스킬
+                    </span>
+                    {skillRoutePreview.activationBundle?.batchDirective && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleCopy(
+                            "bundle",
+                            skillRoutePreview.activationBundle?.batchDirective ?? "",
+                          );
+                        }}
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent-soft/80 px-2.5 py-1 text-xs font-medium text-fg transition-colors duration-150 hover:bg-accent-soft"
+                      >
+                        {copiedTarget === "bundle" ? "번들 복사됨" : "번들 일괄 복사"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {(recoveredTokens.length > 0 ||
+                  (skillRoutePreview.uncoveredFacets && skillRoutePreview.uncoveredFacets.length > 0)) && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {recoveredTokens.map((chip) => (
+                      <span
+                        key={chip}
+                        className="rounded bg-accent-soft/70 px-2 py-0.5 font-mono text-xs text-fg"
+                      >
+                        {chip}
+                      </span>
+                    ))}
+                    {skillRoutePreview.uncoveredFacets && skillRoutePreview.uncoveredFacets.length > 0 && (
+                      <span className="rounded bg-raised px-2 py-0.5 text-xs text-fg-3">
+                        미커버 패싯: {skillRoutePreview.uncoveredFacets.join(" · ")}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {skillRoutePreview.executionPlan && skillRoutePreview.executionPlan.length > 0 ? (
+                  <ol className="grid gap-1.5 sm:grid-cols-2">
+                    {skillRoutePreview.executionPlan.map((step) => {
+                      const copyKey = `step-${step.step}`;
+                      const laneTag = step.laneId
+                        ? `${step.laneId}${step.executionMode === "parallel" ? " · 병렬" : ""}`
+                        : null;
+                      const depTag =
+                        step.dependsOnSteps && step.dependsOnSteps.length > 0
+                          ? `선행 ${step.dependsOnSteps.map((d) => `#${d}`).join(", ")}`
+                          : null;
+                      return (
+                        <li
+                          key={`${step.step}-${step.skill}`}
+                          className="flex min-w-0 flex-col gap-1 rounded-md bg-raised/60 px-2.5 py-2"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 tabular-nums">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="text-xs font-medium text-accent">{step.phaseKo}</span>
+                              {laneTag && (
+                                <span className="rounded bg-panel/85 px-1.5 py-0.5 font-mono text-xs text-fg-2">
+                                  {laneTag}
+                                </span>
+                              )}
+                              {depTag && (
+                                <span className="font-mono text-xs text-fg-3">{depTag}</span>
+                              )}
+                            </div>
+                            <span className="font-mono text-xs text-fg-3">신뢰도 {step.confidence}%</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-mono text-xs font-medium text-fg">
+                              {step.skill}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void handleCopy(copyKey, step.activation);
+                              }}
+                              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-panel/80 px-2.5 text-xs text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg"
+                            >
+                              {copiedTarget === copyKey ? "지시문 복사됨" : "활성 복사"}
+                            </button>
+                          </div>
+                          {step.targetFacets.length > 0 && (
+                            <div className="truncate text-xs text-fg-2">
+                              패싯: {step.targetFacets.join(" · ")}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                ) : (
+                  <ul className="grid gap-1.5 sm:grid-cols-2">
+                    {skillRoutePreview.skills.map((sk) => (
+                      <li
+                        key={sk.folder}
+                        className="flex min-w-0 flex-col gap-0.5 rounded-md bg-raised/60 px-2.5 py-2"
+                      >
+                        <div className="flex items-center justify-between gap-2 tabular-nums">
+                          <span className="truncate font-mono text-xs font-medium text-fg">
+                            {sk.name}
+                          </span>
+                          <span className="font-mono text-xs text-fg-3">{sk.confidence}%</span>
+                        </div>
+                        <div className="truncate text-xs text-fg-2">
+                          패싯: {sk.matchedFacets.join(" · ")}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
             {runOutput && (
               <pre
                 role="status"

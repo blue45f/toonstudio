@@ -451,6 +451,7 @@ jobs:
               studio-brushes|pnpm run verify:studio-brushes
               studio-brush-media|pnpm run verify:studio-brush-media
               studio-brush-latency|pnpm run verify:studio-brush-latency
+              studio-cumulative-drawing-kernel|pnpm exec vitest run apps/web/src/domains/creator/live/studio-cumulative-drawing-stress.bench.test.ts --maxWorkers=1
               studio-long-stroke|TOONSPECTRUM_LONG_STROKE_SPAWN_PREVIEW=1 pnpm run verify:studio-long-stroke
               brush-planner-quality|pnpm run verify:studio-brush-planner-quality
               brush-engine-selection|pnpm run verify:studio-brush-engine-selection

@@ -55,4 +55,24 @@ describe("임파스토 높이 상한 가지치기", () => {
       expect(actual).toEqual(expected);
     }
   });
+
+  it("도포 경계가 칸 중심을 스칠 때 양쪽 끝과 양옆의 낮은 마루도 보존한다", () => {
+    const grid = { cell: 0.75, originX: -999_999, originY: 999_990, gridWidth: 9, gridHeight: 9 };
+    const { cell } = grid;
+    const x = grid.originX + 4.5 * cell;
+    const y = grid.originY + 4.5 * cell;
+    for (const reach of [cell - 1e-9, cell, cell + 1e-9]) {
+      const segments: Segment[] = [
+        [x + 2 * cell, y, x - 2 * cell, y, 0.98, 0.23, reach, 0.55],
+        [x, y - 2 * cell, x, y + 2 * cell, 0.87, 0.64, reach, 0.55],
+      ];
+      const expected = new Float32Array(grid.gridWidth * grid.gridHeight);
+      const actual = expected.slice();
+      for (const segment of segments) {
+        reference(expected, grid, segment);
+        stampStudioImpastoRidgeSegment(actual, grid, ...segment);
+        expect(actual).toEqual(expected);
+      }
+    }
+  });
 });

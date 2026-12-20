@@ -109,3 +109,6 @@ pub use simulation_and_media::*;
 
 mod simd_spatial_codec;
 pub use simd_spatial_codec::*;
+
+mod drawing_hotpath;
+pub use drawing_hotpath::*;

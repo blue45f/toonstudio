@@ -1,4 +1,4 @@
-import { Building2, ChevronDown, Plus } from "lucide-react";
+import { Building2, ChevronDown, Download, Plus } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 
@@ -18,15 +18,19 @@ export interface StudioBg3dArchitecturalModelingPanelProps {
   readonly onInsertScenePrimitives?: StudioBg3dInsertScenePrimitives;
 }
 
-const COMPONENT_OPTIONS: readonly { readonly id: SketchUpArchitecturalComponentKind; readonly labelKo: string }[] = [
+const COMPONENT_OPTIONS: readonly {
+  readonly id: SketchUpArchitecturalComponentKind;
+  readonly labelKo: string;
+  readonly exampleFile?: string;
+}[] = [
   { id: "staircase-straight", labelKo: "직선형 계단" },
-  { id: "staircase-l-landing", labelKo: "L자형 참 계단" },
+  { id: "staircase-l-landing", labelKo: "L자형 참 계단", exampleFile: "landing-stair.glb" },
   { id: "staircase-spiral", labelKo: "나선형 계단" },
   { id: "roof-gable", labelKo: "박공 지붕" },
   { id: "roof-hip", labelKo: "모임 지붕" },
   { id: "roof-hanok", labelKo: "한옥 팔작 지붕" },
-  { id: "window-bay", labelKo: "돌출 베이 윈도우" },
-  { id: "door-arch", labelKo: "아치형 정문" },
+  { id: "window-bay", labelKo: "돌출 베이 윈도우", exampleFile: "bay-window.glb" },
+  { id: "door-arch", labelKo: "아치형 정문", exampleFile: "stone-portal.glb" },
   { id: "street-colonnade", labelKo: "열주 회랑" },
   { id: "storefront-awning", labelKo: "상가 쇼윈도·어닝" },
   { id: "rooftop-mechanical", labelKo: "옥상 물탱크·실외기" },
@@ -135,6 +139,7 @@ export function StudioBg3dArchitecturalModelingPanel({
   const t = useT();
   const inputId = useId();
   const [kind, setKind] = useState<SketchUpArchitecturalComponentKind>("staircase-straight");
+  const selectedOption = COMPONENT_OPTIONS.find((option) => option.id === kind);
   const [count, setCount] = useState(8);
   const [stonePairs, setStonePairs] = useState(8);
   const [panes, setPanes] = useState(3);
@@ -187,7 +192,7 @@ export function StudioBg3dArchitecturalModelingPanel({
     }
     updateStatus(inserted
       ? t("studio.bg3d.architecture.inserted", {
-        label: t(`studio.bg3d.architecture.kind.${kind}`, COMPONENT_OPTIONS.find((option) => option.id === kind)?.labelKo ?? result.labelKo),
+        label: t(`studio.bg3d.architecture.kind.${kind}`, selectedOption?.labelKo ?? result.labelKo),
         count: primitives.length,
       }, "{label} {count}개 요소를 현재 3D 장면에 배치했어요.")
       : t("studio.bg3d.architecture.insertRejected", "건축 요소를 배치하지 못했어요. 장면의 편집 잠금과 도형 한도를 확인하세요."));
@@ -233,6 +238,21 @@ export function StudioBg3dArchitecturalModelingPanel({
           </button>
         ))}
       </div>
+      {selectedOption?.exampleFile ? (
+        <div className="rounded-lg border border-line bg-panel px-2 pb-2 text-xs [word-break:keep-all] [overflow-wrap:anywhere]">
+          <a href={`/assets/3d/studio-presets/${selectedOption.exampleFile}`} download
+            aria-describedby={`${inputId}-example-scope`}
+            className="flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg px-1 font-semibold text-fg underline underline-offset-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <Download className="size-4 shrink-0" aria-hidden />
+            {t("studio.bg3d.architecture.downloadExample", {
+              label: t(`studio.bg3d.architecture.kind.${kind}`, selectedOption.labelKo),
+            }, "{label} 예제 GLB 다운로드")}
+          </a>
+          <p id={`${inputId}-example-scope`} className="px-1 text-fg-2">
+            {t("studio.bg3d.architecture.downloadScope", "고정된 상세 예제 파일이에요. 현재 편집한 값은 반영되지 않아요.")}
+          </p>
+        </div>
+      ) : null}
       <div className="grid grid-cols-3 gap-2">
         {INPUT_FIELDS.map(({ key, labelKo, min, max }) => (
           <label key={key} htmlFor={`${inputId}-${key}`} className="space-y-1 text-xs text-fg-2">

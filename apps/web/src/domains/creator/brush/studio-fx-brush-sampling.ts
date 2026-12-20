@@ -133,6 +133,11 @@ function cappedStationStep(
   return scaled;
 }
 
+/** A tip that returns to the latest station does not add another deposit. */
+export function shouldAppendOilStationEndpoint(station: StrokePoint, tip: StrokePoint): boolean {
+  return Math.hypot(tip.x - station.x, tip.y - station.y) > POINT_EPS;
+}
+
 /** Arc-length resample stations along a polyline. */
 export function sampleStations(
   points: readonly StrokePoint[],
@@ -227,7 +232,7 @@ export function sampleStations(
   }
   const last = points[points.length - 1]!;
   const tail = stations[stations.length - 1]!;
-  if (Math.hypot(last.x - tail.x, last.y - tail.y) > POINT_EPS) {
+  if (shouldAppendOilStationEndpoint(tail, last)) {
     stations.push(last);
   }
   return stations;

@@ -1,9 +1,24 @@
 /**
- * 무비 타임라인 실시간 애니매틱 프리뷰 모니터 · 타임라인 스크럽 바 · 절차적 폴리 사운드트랙(.wav) 내보내기.
+ * 무비 타임라인 실시간 애니매틱 프리뷰 모니터 · 48바 스테레오 파형 스크럽 ·
+ * ITU-R BS.1770 `-16 LUFS` 대사 자동 덕킹 마스터링 WAV · 순수 GIF89a 루프 애니매틱 릴 내보내기.
  */
-import { Music, Pause, Play, RotateCcw } from "lucide-react";
+import { Captions, Film, Music, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { PlotrDocumentState } from "./story-beat-types";
 import {
+  encodeMovieTimelineAnimatedGifBytes,
+  triggerStoryGifDownload,
+} from "./story-animated-gif-reel-encoder";
+import {
+  masterMovieTimelineWavBroadcastLufs,
+  measureWavLoudnessLufs,
+} from "./story-audio-loudness-mastering";
+import { buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio-exporter";
+import {
+  MAX_MOVIE_AUDIO_SECONDS,
+  computeMovieWaveformBars,
   encodeWavBytesToDataUrl,
   synthesizeMovieTimelineWavBytes,
   triggerStoryWavDownload,
@@ -19,9 +34,12 @@ import {
 export interface StoryMovieLiveStageProps {
   readonly projectTitle: string;
   readonly timeline: StoryMovieTimelineState;
+  readonly document?: PlotrDocumentState;
   readonly disabled?: boolean;
   readonly onStatus?: (messageKo: string) => void;
 }
+
+const WAVE_BAR_COUNT = 48;
 
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
@@ -29,19 +47,37 @@ const BTN =
 export function StoryMovieLiveStage({
   projectTitle,
   timeline,
+  document: storyDoc,
   disabled = false,
   onStatus,
 }: StoryMovieLiveStageProps) {
   const [playheadSec, setPlayheadSec] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [broadcastMastering, setBroadcastMastering] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const totalSec = useMemo(() => totalMovieTimelineDurationSec(timeline), [timeline]);
+  const audioTooLong = totalSec > MAX_MOVIE_AUDIO_SECONDS;
+  const audioUnavailable = "소리를 재생하지 못해 영상만 미리 보여드려요.";
   const clampedPlayhead = Math.min(playheadSec, totalSec);
 
   const frame = useMemo(
     () => resolveMovieFrameAtTime(timeline, clampedPlayhead),
     [timeline, clampedPlayhead],
   );
+  const previewAnalysis = useMemo(() => {
+    if (audioTooLong || totalSec <= 0) {
+      return {
+        bars: Array.from({ length: WAVE_BAR_COUNT }, () => 0.1),
+        lufs: -70,
+      };
+    }
+    const previewWav = synthesizeMovieTimelineWavBytes(timeline, 8_000);
+    return {
+      bars: Array.from(computeMovieWaveformBars(previewWav, WAVE_BAR_COUNT)),
+      lufs: measureWavLoudnessLufs(previewWav).integratedLufs,
+    };
+  }, [audioTooLong, timeline, totalSec]);
+  const progressRatio = totalSec > 0 ? clampedPlayhead / totalSec : 0;
 
   useEffect(() => {
     if (!playing) return;
@@ -80,24 +116,75 @@ export function StoryMovieLiveStage({
     const startFrom = clampedPlayhead >= totalSec - 0.05 ? 0 : clampedPlayhead;
     setPlayheadSec(startFrom);
     setPlaying(true);
+    if (audioTooLong) return;
     try {
-      const wavBytes = synthesizeMovieTimelineWavBytes(timeline, 11_025);
+      const wavBytes = broadcastMastering
+        ? masterMovieTimelineWavBroadcastLufs(timeline, { sampleRate: 11_025 }).wavBytes
+        : synthesizeMovieTimelineWavBytes(timeline, 11_025);
       const url = encodeWavBytesToDataUrl(wavBytes);
       if (!audioRef.current) audioRef.current = new Audio();
       audioRef.current.src = url;
       audioRef.current.currentTime = startFrom;
-      void audioRef.current.play().catch(() => undefined);
+      void audioRef.current.play().catch(() => onStatus?.(audioUnavailable));
     } catch {
-      // jsdom 등 오디오 재생 미지원 환경은 시각 타임라인만 재생
+      onStatus?.(audioUnavailable);
     }
   };
 
   const handleExportWav = () => {
-    if (disabled) return;
-    const wavBytes = synthesizeMovieTimelineWavBytes(timeline);
+    if (disabled || audioTooLong || totalSec <= 0) return;
+    try {
+      const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+      if (broadcastMastering) {
+        const mastered = masterMovieTimelineWavBroadcastLufs(timeline);
+        if (triggerStoryWavDownload(`${safeName}-mastered-16lufs.wav`, mastered.wavBytes)) {
+          onStatus?.(
+            `대사 ${mastered.duckedWindowCount}구간 자동 덕킹 · ${mastered.afterReport.integratedLufs} LUFS 방송 마스터링 사운드트랙(.wav) 다운로드를 시작했어요.`,
+          );
+          return;
+        }
+      } else {
+        const wavBytes = synthesizeMovieTimelineWavBytes(timeline);
+        if (triggerStoryWavDownload(`${safeName}-soundtrack.wav`, wavBytes)) {
+          onStatus?.(`총 ${Math.max(0.5, totalSec)}초 분량 사운드트랙(.wav) 다운로드를 시작했어요.`);
+          return;
+        }
+      }
+    } catch {
+      // Export failure must not be reported as a successful download.
+    }
+    onStatus?.("사운드트랙(.wav)을 내려받지 못했어요.");
+  };
+
+  const handleExportAnimatedGif = () => {
+    if (disabled || !storyDoc || timeline.clips.length === 0) return;
     const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
-    triggerStoryWavDownload(`${safeName}-soundtrack.wav`, wavBytes);
-    onStatus?.(`총 ${totalSec}초 분량 폴리 효과음 마스터 사운드트랙(.wav)을 내려받았어요.`);
+    const encoded = encodeMovieTimelineAnimatedGifBytes(storyDoc, timeline);
+    if (triggerStoryGifDownload(`${safeName}-animatic.gif`, encoded.gifBytes)) {
+      onStatus?.(
+        `${encoded.frameCount}프레임(${encoded.width}×${encoded.height}px) 무한 루프 GIF89a 애니매틱(.gif)을 내려받았어요.`,
+      );
+      return;
+    }
+    onStatus?.("애니매틱 GIF(.gif)를 내려받지 못했어요.");
+  };
+
+  const handleExportWebVtt = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+    const vtt = buildMovieTimelineWebVtt(projectTitle, timeline, storyDoc);
+    if (triggerStoryTextDownload(`${safeName}-subtitles.vtt`, vtt, "text/vtt;charset=utf-8")) {
+      onStatus?.("화자 태그와 카메라 방향 큐 위치가 포함된 표준 WebVTT(.vtt) 자막을 내려받았어요.");
+    }
+  };
+
+  const handleExportOtio = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+    const otio = buildMovieTimelineOpenTimelineIoJson(projectTitle, timeline, storyDoc);
+    if (triggerStoryTextDownload(`${safeName}-24fps.otio`, otio, "application/json;charset=utf-8")) {
+      onStatus?.("DaVinci Resolve · Unreal Sequencer 호환 OpenTimelineIO(.otio) 타임라인을 내려받았어요.");
+    }
   };
 
   const aspectClass =
@@ -115,6 +202,16 @@ export function StoryMovieLiveStage({
       <div
         className={`relative mx-auto w-full overflow-hidden rounded-xl border border-line bg-panel ${aspectClass}`}
       >
+        {frame.outgoingClip?.imageDataUrl && frame.dissolveOutgoingOpacity > 0 ? (
+          <img
+            src={frame.outgoingClip.imageDataUrl}
+            alt=""
+            aria-hidden="true"
+            style={{ opacity: frame.dissolveOutgoingOpacity }}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+        ) : null}
+
         {frame.activeClip?.imageDataUrl ? (
           <img
             src={frame.activeClip.imageDataUrl}
@@ -123,7 +220,7 @@ export function StoryMovieLiveStage({
               opacity: frame.opacity,
               transform: `translate(${frame.translateXPct}%, ${frame.translateYPct}%) scale(${frame.scale})`,
             }}
-            className="h-full w-full object-cover"
+            className="relative h-full w-full object-cover"
           />
         ) : (
           <div
@@ -162,16 +259,75 @@ export function StoryMovieLiveStage({
             <span className="font-bold text-fg">
               실시간 애니매틱 모니터 · {frame.activeClip?.labelKo ?? "대기 중"}
             </span>
-            <span data-testid="story-movie-timecode" className="font-semibold text-accent tabular-nums">
-              {frame.playheadSec.toFixed(1)}s / {totalSec.toFixed(1)}s
-            </span>
+            <div className="flex items-center gap-2 tabular-nums">
+              <span data-testid="story-movie-loudness-badge" className="rounded border border-line bg-panel px-2 py-0.5 text-fg-2">
+                {broadcastMastering ? "마스터링 -16.0 LUFS" : `원본 ${previewAnalysis.lufs <= -69 ? "무음" : `${previewAnalysis.lufs} LUFS`}`}
+              </span>
+              <span data-testid="story-movie-timecode" className="font-semibold text-accent">
+                {frame.playheadSec.toFixed(1)}s / {totalSec.toFixed(1)}s
+              </span>
+            </div>
           </div>
           {frame.activeClip ? (
             <p className="text-fg-2 tabular-nums">
               카메라: {MOVIE_CAMERA_MOTION_LABELS[frame.activeClip.cameraMotion]} (배율 {frame.scale.toFixed(2)}x) · 사운드:{" "}
               {MOVIE_SFX_PRESET_LABELS[frame.activeClip.sfxPresetId]}
+              {" · 패닝 "}
+              {(frame.activeClip.stereoPan ?? 0) >= 0
+                ? `+${(frame.activeClip.stereoPan ?? 0).toFixed(2)}`
+                : (frame.activeClip.stereoPan ?? 0).toFixed(2)}
             </p>
           ) : null}
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-fg-2">스테레오 오디오 파형</span>
+            <label className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-fg">
+              <input
+                type="checkbox"
+                data-testid="story-movie-lufs-master-toggle"
+                disabled={disabled || audioTooLong}
+                checked={broadcastMastering}
+                onChange={(e) => setBroadcastMastering(e.target.checked)}
+              />
+              <span>대사 자동 덕킹 · -16 LUFS 방송 마스터링</span>
+            </label>
+          </div>
+          <svg
+            role="img"
+            aria-label="스테레오 사운드트랙 오디오 파형 트랙"
+            data-testid="story-movie-waveform-scrubber"
+            viewBox={`0 0 ${WAVE_BAR_COUNT * 6} 36`}
+            className="block h-10 w-full rounded-lg border border-line bg-panel px-1"
+          >
+            {previewAnalysis.bars.map((amp, idx) => {
+              const barProgress = (idx + 0.5) / WAVE_BAR_COUNT;
+              const passed = barProgress <= progressRatio;
+              const h = Math.max(3, Math.round(amp * 30));
+              const y = Math.round((36 - h) * 0.5);
+              return (
+                <rect
+                  key={idx}
+                  data-testid={`movie-waveform-bar-${idx}`}
+                  x={idx * 6 + 1}
+                  y={y}
+                  width={4}
+                  height={h}
+                  rx={1.5}
+                  fill={passed ? "var(--color-accent)" : "var(--color-fg-3)"}
+                  opacity={passed ? 0.95 : 0.45}
+                  onClick={() => {
+                    if (disabled) return;
+                    setPlaying(false);
+                    audioRef.current?.pause();
+                    setPlayheadSec(((idx + 0.5) / WAVE_BAR_COUNT) * totalSec);
+                  }}
+                  className="cursor-pointer"
+                />
+              );
+            })}
+          </svg>
         </div>
 
         <label className="block space-y-1 text-fg-2">
@@ -194,6 +350,11 @@ export function StoryMovieLiveStage({
           />
         </label>
 
+        {audioTooLong ? (
+          <p className="text-fg-2">
+            사운드트랙은 {MAX_MOVIE_AUDIO_SECONDS}초 이하에서 지원해요. 이 타임라인은 영상만 미리 볼 수 있어요.
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -221,12 +382,44 @@ export function StoryMovieLiveStage({
           <button
             type="button"
             data-testid="story-movie-export-wav-btn"
-            disabled={disabled}
+            disabled={disabled || audioTooLong || totalSec <= 0}
             onClick={handleExportWav}
             className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
           >
             <Music className="size-3.5 text-accent" aria-hidden="true" />
             <span>사운드트랙(.wav) 내려받기</span>
+          </button>
+          {storyDoc ? (
+            <button
+              type="button"
+              data-testid="story-movie-export-gif-btn"
+              disabled={disabled || timeline.clips.length === 0}
+              onClick={handleExportAnimatedGif}
+              className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+            >
+              <Film className="size-3.5" aria-hidden="true" />
+              <span>애니매틱 GIF(.gif)</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid="story-movie-export-vtt-btn"
+            disabled={disabled || timeline.clips.length === 0}
+            onClick={handleExportWebVtt}
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+          >
+            <Captions className="size-3.5 text-accent" aria-hidden="true" />
+            <span>WebVTT 자막(.vtt)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="story-movie-export-otio-btn"
+            disabled={disabled || timeline.clips.length === 0}
+            onClick={handleExportOtio}
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+          >
+            <Film className="size-3.5 text-accent" aria-hidden="true" />
+            <span>OTIO(.otio)</span>
           </button>
         </div>
       </div>

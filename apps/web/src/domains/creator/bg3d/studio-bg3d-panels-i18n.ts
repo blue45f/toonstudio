@@ -114,6 +114,8 @@ registerI18nLocaleEntries("ko", {
   // 배경 건축 도구 (StudioBg3dArchitecturalModelingPanel) · 종류·입력 칸은 COMPONENT_OPTIONS·INPUT_FIELDS 항목마다
   "studio.bg3d.architecture.title": "배경 건축 도구",
   "studio.bg3d.architecture.preview": "배치 전 미리보기",
+  "studio.bg3d.architecture.downloadExample": "{label} 예제 GLB 다운로드",
+  "studio.bg3d.architecture.downloadScope": "고정된 상세 예제 파일이에요. 현재 편집한 값은 반영되지 않아요.",
   "studio.bg3d.architecture.unavailable": "미리보기를 열 수 없어요. 치수 입력과 배치는 계속할 수 있어요.",
   "studio.bg3d.architecture.angle": "시점 회전",
   "studio.bg3d.architecture.top": "평면 보기",
@@ -303,6 +305,8 @@ registerI18nLocaleEntries("en", {
   // 배경 건축 도구 (StudioBg3dArchitecturalModelingPanel) · 종류·입력 칸은 COMPONENT_OPTIONS·INPUT_FIELDS 항목마다
   "studio.bg3d.architecture.title": "Background architecture tools",
   "studio.bg3d.architecture.preview": "Placement preview",
+  "studio.bg3d.architecture.downloadExample": "Download {label} sample (GLB)",
+  "studio.bg3d.architecture.downloadScope": "This is a fixed, detailed sample file. It does not include your edits.",
   "studio.bg3d.architecture.unavailable": "Preview unavailable. You can still edit dimensions and place the model.",
   "studio.bg3d.architecture.angle": "Rotate view",
   "studio.bg3d.architecture.top": "Plan view",

@@ -3,7 +3,7 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { ArrowRight, Info, LayoutGrid, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
 
 import {
@@ -529,7 +529,10 @@ export function MobileHeaderNavigation({
                 <span className="min-w-0 max-w-full truncate text-xs leading-tight">{label}</span>
               </>;
               const pressTab = () => {
-                if (item.id !== "all-menu" && !active) setPressedTab({ id: item.id, from: pathname });
+                // pointerdown에서 바로 다시 그리면 이어지는 click이 스튜디오 문서 이동을 건너뛴다.
+                if (item.id !== "all-menu" && !active) {
+                  startTransition(() => setPressedTab({ id: item.id, from: pathname }));
+                }
               };
               const retapToTop = (event: { preventDefault: () => void }) => {
                 if (!active || item.id === "all-menu") return;
