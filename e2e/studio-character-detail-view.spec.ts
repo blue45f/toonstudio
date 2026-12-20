@@ -31,6 +31,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         } else {
           await activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="' + slot + '"]'));
         }
+        if (slot === "hand-pose") {
+          await expect(close).toHaveAccessibleName("원래 구도로 돌아가기", { timeout: PREPARE });
+          await expect(close).toBeInViewport({ ratio: 0.97 });
+          return;
+        }
         await expect(open).toHaveAccessibleName(label + " 잠깐 확대");
         await expect(open).toBeEnabled({ timeout: PREPARE });
         await expect(open).toBeInViewport({ ratio: 0.97 });
@@ -93,11 +98,28 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await checkStageAssistantLayout(page, info, "detail-hair", "character");
         await restore(beforeHair);
         await show("pose", "hand-pose", "손");
+        const detailBar = editor.locator("[data-character-shaper-camera-pill-bar][data-detail-camera]");
+        await expect(detailBar).toBeVisible();
+        const handControls = detailBar.getByRole("button").filter({ visible: true });
+        await expect.poll(() => handControls.count()).toBeGreaterThanOrEqual(5);
+        for (const control of await handControls.all()) {
+          await expect(control).toBeInViewport({ ratio: 0.97 });
+          const rect = await control.boundingBox();
+          expect(rect?.width).toBeGreaterThanOrEqual(44);
+          expect(rect?.height).toBeGreaterThanOrEqual(44);
+        }
         const sides = editor.getByRole("group", { name: "적용할 손" });
         await activate(sides.getByRole("button", { name: "왼손" }));
         const peace = editor.locator('[data-character-slot-card="hand-pose:peace"]');
         await activate(peace);
         await expect(peace).toHaveAttribute("aria-pressed", "true");
+        await expect(camera("왼손 확대")).toHaveAttribute("aria-pressed", "true");
+        const automatic = await frameSample(canvas);
+        await page.screenshot({ path: info.outputPath("auto-hand.png") });
+        await activate(close);
+        await expect(open).toHaveAccessibleName("손 잠깐 확대");
+        await expect(camera("전신")).toHaveAttribute("aria-pressed", "true");
+        await expect.poll(async () => changedArea(automatic, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.08);
         const beforeHand = await inspect("왼손 확대", "peace");
         const left = await frameSample(canvas);
         await activate(sides.getByRole("button", { name: "오른손" }));

@@ -247,6 +247,42 @@ function connectDetail(id = "custom", faceSign = 0) {
 }
 
 describe("원고 구도를 보존하는 캐릭터 부위 확인", () => {
+  it.each([0, Math.PI / 2, Math.PI])("손목 회전 %s에서 손바닥이나 손등을 정면으로 담고 손가락을 구별한다", (rotation) => {
+    const { camera, controls, detail, hand, attached, frame } = connectDetail("front");
+    hand.rotation.y = rotation;
+    camera.aspect = 390 / 138;
+    camera.updateProjectionMatrix();
+    const before = frame();
+    const stored = attached.readCamera();
+    expect(detail.inspect("inspectRightHand", vi.fn(), undefined, "if-wider")).toBe(true);
+    camera.updateMatrixWorld();
+    const normal = new Vector3(1, 0, 0).applyQuaternion(hand.quaternion);
+    const view = camera.position.clone().sub(controls.target).normalize();
+    expect(Math.abs(normal.dot(view))).toBeGreaterThan(0.98);
+    const screen = (y: number, z: number) => hand.localToWorld(new Vector3(0, y, z)).project(camera);
+    const wrist = screen(0, 0);
+    const index = screen(-0.15, 0.045);
+    const middle = screen(-0.15, -0.025);
+    expect(Math.abs(index.x - middle.x) * 390 / 2).toBeGreaterThan(20);
+    expect(Math.abs(index.y - wrist.y) * 138 / 2).toBeGreaterThan(48);
+    for (const point of [wrist, index, middle]) expect(Math.abs(point.y)).toBeLessThan(0.9);
+    expect(attached.readCamera()).toEqual(stored);
+    expect(detail.restore()).toBe(true);
+    expect(frame()).toEqual(before);
+  });
+
+  it("핀치로 손을 가깝게 맞춘 상태에선 자동 확대하지 않는다", () => {
+    const { camera, controls, detail, frame, hand } = connectDetail("front");
+    controls.minDistance = 0.1;
+    controls.target.copy(hand.position);
+    camera.position.copy(controls.target).add(new Vector3(-0.32, 0, 0));
+    controls.update();
+    const manual = frame();
+    expect(detail.inspect("inspectRightHand", vi.fn(), undefined, "if-wider")).toBe(false);
+    expect(detail.active).toBe(false);
+    expect(frame()).toEqual(manual);
+  });
+
   it("헤어 자동 확대는 실제 시야가 넓을 때만 열고, 원고와 수동 확대를 그대로 보존한다", () => {
     const { controls, camera, detail, frame, attached, cut } = connectDetail();
     const original = frame();

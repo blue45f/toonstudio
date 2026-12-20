@@ -20,20 +20,20 @@
   }
 }
 
-/* 가이드 미리보기는 320px 화면에서도 복귀·세 방향·정면광·세부 설정을 한 줄에 둔다. */
-[data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar][data-groom-camera] {
+/* 손 포즈와 헤어 미리보기는 320px 화면에서도 복귀·세 시점·정면광·세부 설정을 한 줄에 둔다. */
+[data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar][data-detail-camera] {
   display: grid;
   grid-template-columns: 44px minmax(140px, 1fr) 44px 44px;
   gap: 4px;
 }
-[data-character-shaper-layout="mobile"] [data-groom-camera] > [data-character-detail-view] {
+[data-character-shaper-layout="mobile"] [data-detail-camera] > [data-character-detail-view] {
   order: -1;
 }
-[data-character-shaper-layout="mobile"] [data-groom-camera] > [role="group"] {
+[data-character-shaper-layout="mobile"] [data-detail-camera] > [role="group"] {
   display: grid;
   grid-template-columns: repeat(3, minmax(44px, 1fr));
   gap: 4px;
 }
-[data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar][data-groom-camera] > [role="group"] button {
+[data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar][data-detail-camera] > [role="group"] button {
   padding-inline: 2px;
 }

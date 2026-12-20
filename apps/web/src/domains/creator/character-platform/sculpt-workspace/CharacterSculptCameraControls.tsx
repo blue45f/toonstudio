@@ -57,7 +57,7 @@ const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>>
   ears: FACE_VIEWS,
   expression: FACE_VIEWS,
   hair: [...GROOM_VIEWS, "bust", "fullBody"],
-  "hand-pose": ["inspectLeftHand", "inspectRightHand", "threeQuarter", "bust", "fullBody"],
+  "hand-pose": ["inspectLeftHand", "inspectRightHand", "fullBody"],
 };
 
 /** 단일 44px 컴팩트 카메라 필 바 — 모바일에서는 프리셋·정면광·세부 카메라 1줄로 3D 뷰포트를 지키고, 보조 4종은 1탭으로 펼친다. */
@@ -75,7 +75,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   const activeCameraId = detail?.presetId ?? baseCameraId;
   const cameraLocked = Boolean(h.viewportCameraInteractionLocked || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing);
   const groomPreview = detail?.groomPreview;
-  const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.locked && (detail.presetId || groomPreview));
+  const compactDetail = detail?.compactDetail;
+  const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.locked && (detail.presetId || compactDetail));
   const slotPresets = groomPreview ? GROOM_VIEWS : slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
   const faceComparison = Boolean(!groomPreview && detail?.presetId && (detail.region === "face" || detail.region === "hair"));
   const hairFirst = detail?.inspectingStageCharacter && detail.region === "hair";
@@ -116,8 +117,16 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
       default: return preset.label;
     }
   };
-  const groomLabel = (id: string) => id === "hairFront" ? bt("정면", "Front")
-    : id === "hairProfile" ? bt("측면", "Side") : bt("후면", "Back");
+  const compactLabel = (id: string) => {
+    switch (id) {
+      case "inspectLeftHand": return bt("왼손", "Left");
+      case "inspectRightHand": return bt("오른손", "Right");
+      case "hairFront": return bt("정면", "Front");
+      case "hairProfile": return bt("측면", "Side");
+      case "hairBack": return bt("후면", "Back");
+      default: return bt("전신", "Full");
+    }
+  };
   const inspectionSelect = (
     <select
       aria-label="부위·방향 확대 검사"
@@ -136,6 +145,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
       ref={row}
       data-character-shaper-camera-pill-bar="true"
       data-groom-camera={groomPreview || undefined}
+      data-detail-camera={compactDetail || undefined}
       className={cn(
         "pointer-events-auto flex min-h-11 items-center gap-1.5",
         compact
@@ -158,7 +168,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             key={preset.id}
             type="button"
             aria-pressed={preset.id === activeCameraId}
-            aria-label={groomPreview ? cameraLabel(preset) : undefined}
+            aria-label={compactDetail && preset.id !== "fullBody" ? cameraLabel(preset) : undefined}
             disabled={disabled}
             title={`카메라: ${preset.label}`}
             onClick={() => pickCamera(preset.id)}
@@ -171,7 +181,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
               "disabled:cursor-not-allowed",
             )}
           >
-            {groomPreview ? groomLabel(preset.id) : cameraLabel(preset)}
+            {compactDetail ? compactLabel(preset.id) : cameraLabel(preset)}
           </button>
         ))}
         {hairFirst && faceAngles}
@@ -186,7 +196,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
         disabled={disabled}
         onClick={handleToggleFrontLight}
         className={cn(
-          "inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2.5 text-xs font-semibold [word-break:keep-all]",
+          "inline-flex min-h-11 min-w-11 justify-center shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2.5 text-xs font-semibold [word-break:keep-all]",
           "transition-[border-color,background-color,color] duration-150 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
           STUDIO_FOCUS_RING,
           frontLightLocked
@@ -194,8 +204,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             : "border-line/70 bg-card text-fg-2 hover:bg-raised hover:text-fg",
         )}
       >
-        <Sun size={groomPreview ? 17 : 13} aria-hidden />
-        {!groomPreview && <span>정면광</span>}
+        <Sun size={compactDetail ? 17 : 13} aria-hidden />
+        {!compactDetail && <span>정면광</span>}
       </button>
       {compact ? (
         <button
@@ -206,7 +216,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
           aria-label={compactExtrasOpen ? "세부 카메라 설정 접기" : "세부 카메라 설정 펼치기"}
           onClick={() => setCompactExtrasOpen((open) => !open)}
           className={cn(
-            "inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2.5 text-xs font-semibold [word-break:keep-all] md:hidden",
+            "inline-flex min-h-11 min-w-11 justify-center shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2.5 text-xs font-semibold [word-break:keep-all] md:hidden",
             "transition-[border-color,background-color,color] duration-150 motion-reduce:transition-none",
             STUDIO_FOCUS_RING,
             compactExtrasOpen
@@ -214,9 +224,9 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
               : "border-line/70 bg-card text-fg-2 hover:bg-raised hover:text-fg",
           )}
         >
-          <SlidersHorizontal size={groomPreview ? 17 : 13} aria-hidden />
-          {!groomPreview && <span className="min-[361px]:hidden">세부</span>}
-          {!groomPreview && <span className="hidden min-[361px]:inline">세부 카메라</span>}
+          <SlidersHorizontal size={compactDetail ? 17 : 13} aria-hidden />
+          {!compactDetail && <span className="min-[361px]:hidden">세부</span>}
+          {!compactDetail && <span className="hidden min-[361px]:inline">세부 카메라</span>}
         </button>
       ) : null}
       {!compact ? <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line/70 xl:block" /> : null}

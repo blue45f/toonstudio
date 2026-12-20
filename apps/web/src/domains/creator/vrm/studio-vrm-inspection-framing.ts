@@ -98,9 +98,15 @@ export function resolveStudioVrmInspectionBounds(
       const hand = landmarks[`${side}Hand`];
       if (!valid(hand)) return null;
       points.push(hand);
-      for (const joint of STUDIO_VRM_FINGER_BASES) {
-        const base = landmarks[`${side}${joint}`];
-        if (valid(base) && distance(hand, base) < size * 0.12) points.push(base);
+      const bases = STUDIO_VRM_FINGER_BASES
+        .map((joint) => landmarks[`${side}${joint}`])
+        .filter((point): point is Vec3 => valid(point) && distance(hand, point) < size * 0.12);
+      points.push(...bases);
+      // 쥔 손에서 시작해도 펼친 손끝이 보이도록 손목에서 손허리 관절 중심까지의 길이를 한 번 더 확보한다.
+      if (bases.length >= 2) {
+        const reach = (axis: number) => 2 * bases.reduce((sum, base) => sum + base[axis], 0) / bases.length - hand[axis];
+        const open: Vec3 = [reach(0), reach(1), reach(2)];
+        if (distance(hand, open) < size * 0.14) points.push(open);
       }
       const tips = STUDIO_VRM_FINGER_DISTALS
         .map((joint) => landmarks[`${side}${joint}`])

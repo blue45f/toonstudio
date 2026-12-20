@@ -66,7 +66,7 @@ export function useCharacterDetailView(
   function inspect(target: Region, presetId: StudioVrmDetailPreset,
     angle: StudioVrmFaceAngle | undefined = presetId === "closeup" ? "front" : undefined, automatic = false) {
     if (blocked()) return;
-    if (returningToStage && !automatic) stageDetailUsed.current = true;
+    if (returningToStage && (!automatic || target === "hand")) stageDetailUsed.current = true;
     const camera: StudioVrmDetailCamera | undefined = h.viewportApiRef?.current?.detailView;
     const returned = () => setSession(current => current?.camera === camera ? null : current);
     const opened = automatic
@@ -106,23 +106,29 @@ export function useCharacterDetailView(
   });
 
   return {
-    region, groomPreview, locked: !region || locked, presetId: session?.presetId, angle: session?.angle,
+    region, groomPreview, compactDetail: groomPreview || region === "hand",
+    locked: !region || locked, presetId: session?.presetId, angle: session?.angle,
     inspectingStageCharacter: returningToStage && Boolean(session),
     compareFace: (angle: StudioVrmFaceAngle) => {
       if (session && (region === "face" || region === "hair")) inspect(region, "closeup", angle);
     },
     open: () => { if (region) inspect(region, partPreset(region, binding.handSide, h.activeCameraId)); },
-    // 원본 편집에서 직접 고른 첫 부위만 확대한다. 초기 얼굴 탭과 복귀·캡처 이후의 탭 전환은 구도를 바꾸지 않는다.
+    // 손 포즈 탭을 직접 열 때만 넓은 구도를 맞춘다. 캡처·조작 잠금이 풀리거나 다시 렌더돼도 예약하지 않는다.
     openForSlot: (nextSlot: CharacterSlotKind) => {
-      if (!returningToStage || stageDetailUsed.current || session) return;
+      if (session || groomPreview || (returningToStage && stageDetailUsed.current)) return;
       const target = detailRegion(nextSlot);
-      if (target) inspect(target, partPreset(target, binding.handSide, h.activeCameraId));
+      if (!target) return;
+      const next = partPreset(target, binding.handSide, h.activeCameraId);
+      if (target === "hand") {
+        if (nextSlot !== slot) inspect(target, next, undefined, true);
+      } else if (returningToStage) inspect(target, next);
     },
     restore: () => !blocked() && Boolean(session?.camera.restore()),
     // 부위 안에서는 각도만 바꾸고 전신 등 일반 시점은 원래의 카메라 명령으로 넘긴다.
     handlePreset: (id: string) => {
       if (returningToStage) stageDetailUsed.current = true;
-      if (!session && !groomPreview) return false;
+      const handView = region === "hand" && belongsToRegion(id, region) && h.viewportApiRef?.current?.detailView;
+      if (!session && !groomPreview && !handView) return false;
       if (blocked()) return true;
       if (region && belongsToRegion(id, region)) { inspect(region, id); return true; }
       session?.camera.restore();
