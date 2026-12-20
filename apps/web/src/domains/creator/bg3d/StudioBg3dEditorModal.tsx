@@ -22,6 +22,7 @@ import type { StudioWebXrSessionState } from "../studio-webxr-session";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
+import { useStageActorDetailMemory } from "./useStageActorDetailView";
 import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
 import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
@@ -83,7 +84,7 @@ interface StudioBg3dShotBatchProgress {
   readonly total: number;
 }
 
-export interface StudioBg3dEditorModalHost {
+export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistantHost, "isRestoringScene" | "operation" | "cutWorkId" | "cutDocumentKey"> {
   readonly open: boolean;
   readonly webXrRendererLifetimeRetained: boolean;
   readonly modalDialogRef: RefObject<HTMLDivElement | null>;
@@ -219,6 +220,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     const candidate = h.activeCutIndex;
     return typeof candidate === "number" && Number.isInteger(candidate) && candidate >= 0 ? candidate : 0;
   }, [h.activeCutIndex]);
+  const detailMemory = useStageActorDetailMemory(h, JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex]));
   const [lastBakedLayer, setLastBakedLayer] = useState<BakedManuscriptCutLayer | null>(() =>
     getBakedManuscriptCutLayerForCut(resolvedTargetDocumentId, resolvedTargetCutIndex),
   );
@@ -681,6 +683,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
           <StageDialoguePairBoundary shots={sceneDoc.shots} key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
+              detailMemory={detailMemory}
               h={h as unknown as StudioBg3dSceneAssistantHost}
               viewport={viewportSlot}
               onHostChange={refreshViewport}

@@ -13,7 +13,7 @@ import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StageReturnToView } from "./StudioStageActorDetailView";
-import { useStageActorDetailView } from "./useStageActorDetailView";
+import { useStageActorDetailView, type StageActorDetailMemory } from "./useStageActorDetailView";
 import { useStageAssistantSheet } from "./useStageAssistantSheet";
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
@@ -73,6 +73,7 @@ export type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./studio
 const LazyStudio3dWebtoonProPanel = lazy(() => import("../scene-3d/dcc-rig-interop/Studio3dWebtoonPanel"));
 
 interface StudioBg3dSceneAssistantWorkspaceProps {
+  readonly detailMemory?: StageActorDetailMemory;
   readonly h: StudioBg3dSceneAssistantHost;
   readonly onOpenProfessional: (tab: StudioBg3dDetailTab) => void;
   readonly viewport?: ReactNode;
@@ -292,7 +293,7 @@ function ChooseStep({
   );
 }
 export function StudioBg3dSceneAssistantWorkspace({
-  h, onOpenProfessional, viewport, onHostChange,
+  h, onOpenProfessional, viewport, onHostChange, detailMemory,
 }: StudioBg3dSceneAssistantWorkspaceProps) {
   const bt = useBilingual("StudioBg3dSceneAssistantWorkspace");
   const editor = h as unknown as StudioBg3dEditorHostBag;
@@ -378,7 +379,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const actorDetail = useStageActorDetailView(h, cameraControls.busy, () => {
     if (narrow && sheetState === "full") setSheetState("half");
     cameraControls.onApplied();
-  });
+  }, detailMemory);
 
   useEffect(() => {
     if (!modalOpen) {

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
@@ -351,6 +352,12 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.12);
         await page.screenshot({ path: info.outputPath("flowers.png") });
         await checkStageAssistantLayout(page, info, "close-up");
+        await openStudioBg3dProfessionalMode(dialog, PREPARE);
+        await expect(editor).toHaveCount(0);
+        await activate(dialog.getByRole("button", { name: mobile ? "간편" : "장면 도우미", exact: true }));
+        await waitForStageAssistant(dialog, activate);
+        await expect(back).toBeEnabled();
+        await expect(picker).toHaveValue(id);
         await activate(back);
         await expect(back).toHaveCount(0);
         await expect.poll(async () => changedArea(start, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);
