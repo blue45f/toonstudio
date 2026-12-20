@@ -7,6 +7,7 @@ import { prepareStudioVrmLipContour } from "./studio-vrm-lip-contour";
 import { prepareStudioVrmTiara } from "./studio-vrm-tiara-contact";
 import { repairStudioVrmBlazerSurface } from "./studio-vrm-blazer-surface";
 import { prepareStudioVrmShoulderSurface } from "./studio-vrm-shoulder-surface";
+import { prepareStudioVrmCoatHem } from "./studio-vrm-coat-hem";
 
 import type { BufferAttribute, Mesh, Object3D, SkinnedMesh } from "three";
 
@@ -115,6 +116,7 @@ export function prepareStudioVrmPortraitSurface(
   source: Parameters<typeof repairStudioVrmBlazerSurface>[1],
 ): void {
   prepareStudioVrmWristSurface(root, source);
+  prepareStudioVrmCoatHem(root, source);
   prepareStudioVrmFringe(root, source);
   prepareStudioVrmInnerLids(root, source);
   prepareStudioVrmLipContour(root, source);
