@@ -305,6 +305,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(zip).toBeEnabled({ timeout: PREPARE });
         await shots.first().evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
         await page.screenshot({ path: info.outputPath("two-crops.png") });
+        await checkStageAssistantLayout(page, info, "two-crops");
         const [archive] = await Promise.all([
           page.waitForEvent("download", { timeout: 240_000 }),
           (async () => {
@@ -391,7 +392,28 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
         const actor = await selectActor(assistant, 2);
         const right = actor.getByRole("button", { name: "가로 +10 cm" });
-        for (let i = 0; i < 28; i++) await activate(right);
+        const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        const undo = assistant.getByRole("button", { name: "장면 실행 취소", exact: true });
+        const redo = assistant.getByRole("button", { name: "장면 다시 실행", exact: true });
+        const frame = assistant.getByRole("button", { name: "3. 구도 잡기" });
+        const figure = assistant.getByTestId("stage-portrait-shots").getByRole("button", { name: /전신 담기$/u });
+        const align = assistant.getByRole("button", { name: "발밑에 장소 다시 맞추기" });
+        for (let i = 0; i < 20; i++) await activate(right);
+        await expect(actor.locator("strong").first()).toHaveText("200 cm");
+        await activate(frame);
+        await activate(figure);
+        const adjusted = assistant.getByText("인물이 잘 보이도록 카메라 각도를 조정했어요.");
+        await expect(adjusted).toBeVisible({ timeout: PREPARE });
+        await expect(align).toHaveCount(0);
+        await renderedStageSample(canvas);
+        await adjusted.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: info.outputPath("angle-clear.png") });
+        await activate(undo);
+        await expect(adjusted).toHaveCount(0);
+        await activate(assistant.getByRole("button", { name: /^2\. /u }));
+        await selectActor(assistant, 2);
+        await expect(actor.locator("strong").first()).toHaveText("200 cm");
+        for (let i = 0; i < 8; i++) await activate(right);
         await expect(actor.locator("strong").first()).toHaveText("280 cm");
         await finish(assistant);
         const insert = assistant.locator(".scene-assistant__primary");
@@ -407,9 +429,21 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         expect(warning).toMatch(/원고 밖 인물.*루미/u);
         await expect(insert).toBeEnabled({ timeout: PREPARE });
         await activate(assistant.getByRole("button", { name: "3. 구도 잡기" }));
-        const shots = assistant.getByTestId("stage-portrait-shots");
-        await activate(shots.getByRole("button", { name: /전신 담기$/u }));
-        await expect(shots.getByRole("status")).toHaveCount(0);
+        await activate(figure);
+        await expect(assistant.getByText("인물과 배경 물체가 겹쳐요.")).toBeVisible({ timeout: PREPARE });
+        await expect(align).toBeEnabled();
+        await align.scrollIntoViewIfNeeded();
+        const overlapped = await renderedStageSample(canvas);
+        await page.screenshot({ path: info.outputPath("desk-overlap.png") });
+        await checkStageAssistantLayout(page, info, "desk-overlap");
+        await activate(align);
+        await expect(assistant.getByText("인물과 구도를 유지하고 장소만 옮겼어요.")).toBeVisible();
+        const clear = await renderedStageSample(canvas, overlapped);
+        await page.screenshot({ path: info.outputPath("desk-clear.png") });
+        await activate(undo);
+        await expect.poll(async () => changedArea(overlapped, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
+        await activate(redo);
+        await expect.poll(async () => changedArea(clear, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
         await finish(assistant);
         await activate(chooseLines(assistant));
         await expect(chooseLines(assistant)).toHaveAttribute("aria-pressed", "true");
