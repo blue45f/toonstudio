@@ -200,8 +200,11 @@ async function readDeviceSurface(kind: "phone" | "cup") {
 }
 
 // 도훈은 검지 뿌리의 피부가 엄지 두 번째 마디와 함께 움직인다. 양손의 쥐는 폭도 다르다.
+const rightScreenTaps = [
+  0.804, 0.868, 0.87, 1.008, 1.074, 1.079, 1.085, 1.095, 1.099, 1.145, 1.155, 1.16, 1.165, 1.18, 1.195,
+];
 const phoneWebContacts = [
-  ["left", 0.72], ["left", 0.75], ["left", 0.751], ["left", 0.794], ["left", 0.8],
+  ["left", 0.72], ["left", 0.721], ["left", 0.75], ["left", 0.751], ["left", 0.794], ["left", 0.8],
   ["left", 0.82], ["left", 0.862], ["left", 0.9], ["left", 0.905], ["left", 0.94],
   ["left", 0.995], ["left", 1], ["left", 1.004], ["left", 1.005], ["left", 1.03],
   ["left", 1.031], ["left", 1.058], ["left", 1.059], ["left", 1.063], ["left", 1.07],
@@ -210,14 +213,20 @@ const phoneWebContacts = [
   ["left", 1.171], ["left", 1.19], ["left", 1.2], ["left", 1.25], ["left", 1.275],
   ["left", 1.3], ["left", 1.31], ["left", 1.341], ["left", 1.35],
   ["right", 0.75], ["right", 0.78], ["right", 0.795], ["right", 0.8], ["right", 0.82],
-  ["right", 0.838], ["right", 0.84], ["right", 1.165], ["right", 1.18], ["right", 1.195],
+  ["right", 0.838], ["right", 0.84], ...rightScreenTaps.map(scale => ["right", scale] as const),
 ] as const;
 
 it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피 뚜껑에 손이 파고들지 않고 다섯 손가락이 닿는다", async profile => {
   const surfaces = { phone: await readDeviceSurface("phone"), cup: await readDeviceSurface("cup") };
   for (const [name, kind, side, scale] of [
     ["taeoh", "phone", "right", 0.8], ["dohun", "phone", "right", 1],
+    ["minjun", "phone", "left", 1.025], ["minjun", "phone", "left", 1.035], ["minjun", "phone", "left", 1.05],
+    ["minjun", "phone", "right", 1.03], ["minjun", "phone", "right", 1.04],
+    ["minjun", "phone", "left", 1.104], ["minjun", "phone", "left", 1.112],
+    ["minjun", "phone", "right", 1.133], ["minjun", "phone", "right", 1.147],
+    ["harim", "phone", "left", 0.815], ["hyeon", "phone", "left", 1.145], ["chaeon-ink", "phone", "right", 0.95],
     ["minjun", "phone", "left", 1.35], ["minjun", "phone", "right", 1.2],
+    ["harim", "phone", "right", 1.065], ["harim", "phone", "right", 1.07],
     ["dohun", "phone", "right", 1.2], ["dohun", "phone", "right", 1.3],
     ["taeoh", "phone", "left", 1.2], ["taeoh", "phone", "left", 1.25],
     ["minjun", "phone", "left", 0.845], ["minjun", "phone", "right", 1],
@@ -263,8 +272,12 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     const description = JSON.stringify([name, side, scale, Object.fromEntries(gaps)]);
     expect(Math.min(...gaps.values()), description).toBeGreaterThan(-0.002);
     // 화면을 누르는 자세는 엄지 뿌리만 옆면에 닿고 끝마디가 화면에서 뜨는 경우도 확인한다.
-    if (name === "dohun" && side === "left" && scale >= 1.29) {
+    if (name === "minjun" && scale >= 1 && scale <= 1.05) {
+      expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.003);
+    } else if (name === "dohun" && side === "left" && scale >= 1.29) {
       expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.002);
+    } else if (name === "dohun" && side === "right" && rightScreenTaps.includes(scale)) {
+      expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.003);
     } else if (name === "dohun" && scale <= (side === "left" ? 1.19 : 0.84)) {
       expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.005);
     }
@@ -274,18 +287,34 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
   }
 }, 60_000);
 
+async function leftPhoneTurn(name: Parameters<typeof loadStageActor>[0], part: "LeftHand" | "LeftHandThumb2") {
+  const { root } = await loadStageActor(name, "desktop");
+  const target = createStudioBg3dThreePoseController(clone(root)).joints.find(joint => joint.name.endsWith(part));
+  if (!target) throw new Error(name + " 왼손 관절 누락");
+  return (size: number) => {
+    const prop = createBgCustomModelInstance("phone", 1, [size, size, size]);
+    const pair = planStageHandPropPose(root, createBgCustomModelInstance(name, 0), prop, "phone", "left");
+    const joint = pair?.[0].pose?.joints.find(item => item.jointKey === target.canonicalKey);
+    if (!joint) throw new Error(name + " 왼손 자세 누락");
+    return new Quaternion(...joint.rotationOffset);
+  };
+}
+
+it("휴대폰 크기를 조금 바꿀 때 엄지 둘째 마디가 갑자기 접히지 않는다", async () => {
+  for (const [name, sizes] of [
+    ["eunha", [0.734, 0.745]], ["kyohan-ink", [0.821, 0.824]], ["minjun", [0.854, 1.016, 1.135]],
+  ] as const) {
+    const angleAt = await leftPhoneTurn(name, "LeftHandThumb2");
+    for (const size of sizes) {
+      const change = angleAt(size - 0.001).angleTo(angleAt(size));
+      expect(change, name + " " + size).toBeLessThan(15 * Math.PI / 180);
+    }
+  }
+});
+
 it("손가락과 팔뚝이 함께 당겨지는 손은 손목을 유지하고, 회전이 가능해도 4도를 넘지 않는다", async () => {
   for (const [name, scale, canTilt] of [["taeoh", 1.25, false], ["minjun", 1.35, true]] as const) {
-    const { root } = await loadStageActor(name, "desktop");
-    const wrist = createStudioBg3dThreePoseController(clone(root)).joints.find(joint => joint.name.endsWith("LeftHand"));
-    if (!wrist) throw new Error(name + " 왼손 관절 누락");
-    const angleAt = (size: number) => {
-      const prop = createBgCustomModelInstance("phone", 1, [size, size, size]);
-      const pair = planStageHandPropPose(root, createBgCustomModelInstance(name, 0), prop, "phone", "left");
-      const joint = pair?.[0].pose?.joints.find(item => item.jointKey === wrist.canonicalKey);
-      if (!joint) throw new Error(name + " 왼손 자세 누락");
-      return new Quaternion(...joint.rotationOffset);
-    };
+    const angleAt = await leftPhoneTurn(name, "LeftHand");
     const change = angleAt(0.8).angleTo(angleAt(scale));
     expect(change).toBeLessThan(4 * Math.PI / 180);
     if (canTilt) expect(change).toBeGreaterThan(0.01);
@@ -295,10 +324,17 @@ it("손가락과 팔뚝이 함께 당겨지는 손은 손목을 유지하고, �
 
 it.each([
   ["harim", "left", 1, ["LeftHandThumb1", "LeftHandIndex1", "LeftHandIndex3"]],
+  ["minjun", "right", 1.143, ["RightHandThumb2", "RightHandThumb3", "RightHandIndex2", "RightHandIndex3"]],
+  ["minjun", "left", 1.035, ["LeftHandThumb1", "LeftHandThumb2", "LeftHandThumb3"]],
   ["dohun", "right", 1.1, ["RightHandIndex2", "RightHandMiddle2"]],
   ["dohun", "right", 0.75, ["RightHandThumb1", "RightHandThumb2", "RightHandIndex1"]],
   ["dohun", "right", 0.82, ["RightHandThumb1", "RightHandThumb2", "RightHandIndex1", "RightHandMiddle1", "RightHandRing1"]],
-  ["dohun", "right", 1.18, ["RightHandThumb1", "RightHandThumb2", "RightHandThumb3", "RightHandMiddle1", "RightHandPinky1"]],
+  ["dohun", "right", 1.085, [
+    "RightHandThumb3", "RightHandIndex2", "RightHandIndex1", "RightHandMiddle1", "RightHandRing1",
+  ]],
+  ["dohun", "right", 1.18, [
+    "RightHandThumb1", "RightHandThumb2", "RightHandThumb3", "RightHandIndex1", "RightHandMiddle1", "RightHandRing1", "RightHandPinky1",
+  ]],
   ["dohun", "left", 0.94, ["LeftHandThumb3", "LeftHandMiddle3", "LeftHandRing3", "LeftHandRing1"]],
   ["dohun", "left", 1.031, ["LeftHandThumb3", "LeftHandMiddle1", "LeftHandMiddle3", "LeftHandRing3"]],
   ["dohun", "left", 1.07, ["LeftHandThumb3", "LeftHandIndex1", "LeftHandMiddle3", "LeftHandRing1", "LeftHandPinky1"]],
@@ -367,6 +403,8 @@ it.each(["desktop", "mobile"] as const)("%s 화면 방향을 유지하고 손의
     ["eunha", "left", 1.2], ["kyohan-ink", "left", 1.1],
     ["harim", "left", 0.9], ["harim", "left", 1], ["minjun", "left", 1.1],
     ["dohun", "right", 1.1], ["harim", "right", 1.1],
+    ["hyeon", "left", 1.145], ["harim", "left", 0.815], ["minjun", "right", 1.133],
+    ["minjun", "left", 1.025], ["minjun", "left", 1.035], ["minjun", "left", 1.05],
     ["minjun", "left", 1], ["miryeo", "right", 1], ["dojin", "left", 1.1],
     ...phoneWebContacts.map(([side, size]) => ["dohun", side, size] as const),
   ] as const) {
