@@ -325,7 +325,7 @@ type GripAdjustment = {
 };
 
 /** 검지 뿌리가 엄지 쪽에서 눌리면 두 마디에 걸친 피부를 위아래로 풀고 기기 모서리를 다시 받친다. */
-function webAdjustments(arm: Arm, surface: number[]) {
+function webAdjustments(arm: Arm, surface: number[], first: GripAdjustment | null) {
   const [thumb, index, middle, ring] = arm.fingers;
   // 손바닥 축으로 정한 회전이 중복되지 않도록 끝에 가까운 관절부터 움직인다.
   const bend = (
@@ -334,6 +334,14 @@ function webAdjustments(arm: Arm, surface: number[]) {
     turns: [...support, [thumb[1], curl], [thumb[0], base], [index[0], fore]],
     tilt, gap: 0.003,
   });
+  // 새끼손가락은 떠 있고 약지에 여유가 있으면 중지 끝의 굽힘을 나누고 엄지 끝으로 화면을 받친다.
+  const reach: GripAdjustment[] = [];
+  if (surface[1] < -0.001 && surface[4] > -0.0005 && surface[5] > 0.0005) {
+    const curl = surface[1] < -0.0015 && surface[3] > -0.0005 ? -5.5 : 0;
+    reach.push(bend([-4, 1, 9], [-22, 4, -0.5], [-16.5, 20, 7.5], [2.5, -10.5, -2],
+      [thumb[2], [0, 0, -21.5]], [middle[2], 18], [middle[1], 6], [middle[0], curl], [ring[0], -1]));
+  }
+  if (first) return [first, ...reach];
   // 엄지와 약지가 함께 눌리고 새끼손가락이 들리면 엄지를 아래로 내리고 중지와 약지로 뒤를 받친다.
   const cradle = surface[1] < 0 && surface[4] < 0 && surface[5] > 0
     ? [bend([-6, -1.5, 6], [14.5, -0.5, 1], [8, -5, 4.5], [-3, -0.5, 2], [middle[0], -1], [ring[0], -0.5])]
@@ -343,7 +351,7 @@ function webAdjustments(arm: Arm, surface: number[]) {
     bend([-4, -1, 7], [-19, -6, 19], [-11, 16, 10], [6, -9, 5]),
     bend([-5, -1, 5], [-20, -8, 13], [-16, -1, 16], [8, -10, -2]),
     bend([-2, -2, 2], [-14, 7, 21], [-4, 9, 13], [-1, -9, 0]),
-    ...cradle,
+    ...cradle, ...reach,
   ];
   // 약지까지 파고들면 기기를 대각선으로 기울인다.
   if (surface[4] < -0.002) return [bend([-4, -4, 5], [-19, 1, 12], [-11, 10, 12], [0, -2, -3])];
@@ -357,7 +365,7 @@ function webAdjustments(arm: Arm, surface: number[]) {
       ? bend([-4, -5, 7.5], [-23.5, 3.5, 12], [-5.5, 15, -2], [-4, 1, 1],
         [thumb[2], [2, 0, -28]], [middle[2], 5], [ring[2], 20], [ring[0], 1])
       : bend([-5, -1, 8.5], [-15, 4, 7], [-6.5, 8, -5], [-9.5, -3, -1.5]),
-    ...cradle,
+    ...cradle, ...reach,
   ];
 }
 
@@ -435,7 +443,8 @@ function refineContact(
           touchesPhoneSide(arm, points, surface, center, scale, digit, direction, inset);
         const spread = canSpread && result === joints && onSide(0, -1) && onSide(1, 1);
         const move = phoneAdjustment(arm, surface, spread);
-        const options = move ? [move] : surface[2] < -0.002 && onSide(1, -1, 0) ? webAdjustments(arm, surface) : [];
+        const pinched = surface[2] < -0.002 && onSide(1, -1, 0);
+        const options = pinched ? webAdjustments(arm, surface, move) : move ? [move] : [];
         // 엄지와 중지가 함께 파고들고 새끼손가락이 들리면, 끝마디에 몰린 굽힘을 나누고 아래쪽 모서리를 받친다.
         if (surface[1] < -0.003 && surface[3] < -0.003 && surface[5] > 0.003) {
           const [thumb, , middle, , pinky] = arm.fingers;

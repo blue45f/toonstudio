@@ -203,8 +203,9 @@ async function readDeviceSurface(kind: "phone" | "cup") {
 const phoneWebContacts = [
   ["left", 0.72], ["left", 0.75], ["left", 0.751], ["left", 0.794], ["left", 0.8],
   ["left", 0.82], ["left", 0.862], ["left", 0.9], ["left", 0.905], ["left", 0.94],
-  ["left", 0.995], ["left", 1],
-  ["left", 1.1], ["left", 1.2], ["left", 1.25], ["left", 1.3], ["left", 1.35],
+  ["left", 0.995], ["left", 1], ["left", 1.1], ["left", 1.104], ["left", 1.165],
+  ["left", 1.171], ["left", 1.19], ["left", 1.2], ["left", 1.25], ["left", 1.275],
+  ["left", 1.3], ["left", 1.35],
   ["right", 0.75], ["right", 0.78], ["right", 0.795], ["right", 0.8], ["right", 0.82],
   ["right", 0.838], ["right", 0.84], ["right", 1.165], ["right", 1.18], ["right", 1.195],
 ] as const;
@@ -258,8 +259,8 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     }
     const description = JSON.stringify([name, side, scale, Object.fromEntries(gaps)]);
     expect(Math.min(...gaps.values()), description).toBeGreaterThan(-0.002);
-    // 작은 기기는 엄지 뿌리만 옆면에 닿고 끝마디가 화면에서 뜨는 경우도 확인한다.
-    if (name === "dohun" && scale >= 0.75 && scale <= (side === "left" ? 1 : 0.84)) {
+    // 화면을 누르는 자세는 엄지 뿌리만 옆면에 닿고 끝마디가 화면에서 뜨는 경우도 확인한다.
+    if (name === "dohun" && scale <= (side === "left" ? 1.19 : 0.84)) {
       expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.005);
     }
     for (const digit of ["Thumb", "Index", "Middle", "Ring", "Pinky"]) {
@@ -294,6 +295,7 @@ it.each([
   ["dohun", "right", 0.82, ["RightHandThumb1", "RightHandThumb2", "RightHandIndex1", "RightHandMiddle1", "RightHandRing1"]],
   ["dohun", "right", 1.18, ["RightHandThumb1", "RightHandThumb2", "RightHandThumb3", "RightHandMiddle1", "RightHandPinky1"]],
   ["dohun", "left", 0.94, ["LeftHandThumb3", "LeftHandMiddle3", "LeftHandRing3", "LeftHandRing1"]],
+  ["dohun", "left", 1.171, ["LeftHandThumb3", "LeftHandMiddle1", "LeftHandMiddle2", "LeftHandMiddle3", "LeftHandRing1"]],
   ["dohun", "left", 1.1, ["LeftHandThumb1", "LeftHandThumb2", "LeftHandIndex1", "LeftHandMiddle1", "LeftHandRing1"]],
   ["taeoh", "right", 0.9, ["RightHandIndex1", "RightHandRing1"]],
 ] as const)("%s 인물이 %s 손의 %s배 휴대폰을 놓으면 직접 편집했던 손가락 자세가 돌아온다", async (name, side, scale, names) => {
