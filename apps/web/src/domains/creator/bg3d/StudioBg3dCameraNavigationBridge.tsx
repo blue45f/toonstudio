@@ -15,6 +15,7 @@ const _momentumNoOp = () => true;
 interface OrbitNavigationSignals {
   readonly object: Camera;
   readonly target: Vector3;
+  enabled: boolean;
   enableDamping: boolean;
   autoRotate: boolean;
   update(): void;
@@ -24,6 +25,7 @@ interface OrbitNavigationSignals {
 function isOrbitNavigationSignals(value: unknown): value is OrbitNavigationSignals {
   return value !== null && typeof value === "object" && "object" in value && value.object instanceof Camera
     && "target" in value && value.target instanceof Vector3
+    && "enabled" in value && typeof value.enabled === "boolean"
     && "enableDamping" in value && typeof value.enableDamping === "boolean" && "autoRotate" in value && typeof value.autoRotate === "boolean"
     && "update" in value && typeof value.update === "function"
     && "addEventListener" in value && typeof value.addEventListener === "function"
@@ -31,8 +33,9 @@ function isOrbitNavigationSignals(value: unknown): value is OrbitNavigationSigna
 }
 
 /** 주 뷰의 실제 카메라에서 Drei OrbitControls의 우선순위 -1 갱신 뒤 실행한다. */
-export function StudioBg3dCameraNavigationBridge({ navigation, frameLocked = false, simplified = false }: {
+export function StudioBg3dCameraNavigationBridge({ navigation, captureInFlightRef, frameLocked = false, simplified = false }: {
   readonly navigation: StudioBg3dCameraNavigation;
+  readonly captureInFlightRef?: React.RefObject<boolean>;
   readonly frameLocked?: boolean;
   readonly simplified?: boolean;
 }) {
@@ -75,8 +78,20 @@ export function StudioBg3dCameraNavigationBridge({ navigation, frameLocked = fal
     return () => { connected.current = false; disconnect(); unsubscribe();
       controls.removeEventListener("start", start); controls.removeEventListener("end", end); controls.removeEventListener("change", invalidate); };
   }, [camera, controls, controller, invalidate, owner]);
+  // DOM에서 출력을 잠근 뒤 R3F가 enabled를 반영하기 전 한 프레임도 구도를 바꾸면 안 된다.
+  // 입력이 없어도 OrbitControls(-1)는 구면 좌표를 왕복하며 마지막 자릿수를 바꿀 수 있다.
+  const pausedOrbit = useRef<OrbitNavigationSignals | null>(null);
   useFrame(() => {
-    if (!connected.current || blocked()) return;
+    if (!captureInFlightRef?.current || !isOrbitNavigationSignals(controls) || controls.object !== camera || !controls.enabled) return;
+    pausedOrbit.current = controls;
+    controls.enabled = false;
+  }, -2);
+  useFrame(() => {
+    if (pausedOrbit.current) {
+      pausedOrbit.current.enabled = true;
+      pausedOrbit.current = null;
+    }
+    if (captureInFlightRef?.current || !connected.current || blocked()) return;
     const now = performance.now();
     const view = readViewFor(camera);
     if (!view) {
