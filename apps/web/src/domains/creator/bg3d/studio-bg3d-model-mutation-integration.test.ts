@@ -213,6 +213,8 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
         "models: current.customModels",
         "candidateAttachments",
         "maximumCumulativeBytes: current.document.budgets.complexity.maxModelBytes",
+        "const recast = planStageRecast(ctx,",
+        "const grip = planImportedStageGrip(ctx,",
         "attachmentByStorageModelIdRef.current.clear()",
         "commitStudioBg3dModelImport(ctx, current, placements,",
       ]);

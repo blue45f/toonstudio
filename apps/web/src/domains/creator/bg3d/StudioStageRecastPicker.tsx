@@ -1,0 +1,179 @@
+import { ChevronDown, Search, X } from "lucide-react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+import { useStageToolAnchor } from "./useStageToolAnchor";
+import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
+import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
+import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { WEBTOON_STAGE_CAST, webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+
+interface Props {
+  readonly currentHash: string;
+  readonly instanceId: string;
+  readonly disabled: boolean;
+  readonly profile?: ReturnType<typeof chooseStageAssetProfile>;
+  readonly onSpawn: (actors: readonly StageSpawnSpec[]) => void;
+}
+
+function words(value: string) {
+  return value.normalize("NFKD").replace(/\p{M}+/gu, "").normalize("NFC").toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+function Portrait({ src, name, small }: { src?: string; name: string; small?: boolean }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  return (
+    <span aria-hidden className={cn("relative grid shrink-0 place-items-center overflow-hidden bg-raised font-bold text-fg-2",
+      small ? "size-8 rounded-full" : "aspect-square w-full max-w-[3.25rem] rounded-lg")}>
+      {src && src !== failed ? (
+        <img src={src} alt="" width={52} height={52} loading="lazy" decoding="async" draggable={false}
+          className="absolute inset-x-0 top-0 h-[134%] w-full object-cover" onError={() => setFailed(src)} />
+      ) : name.slice(0, 1)}
+    </span>
+  );
+}
+
+export function StudioStageRecastPicker(props: Props) {
+  const current = stageWebtoonActorForHash(props.currentHash);
+  if (!current || !props.instanceId.trim()) return null;
+  // 같은 배역의 복제본으로 이동해도 이전 검색이나 열린 교체 목록을 이어받지 않는다.
+  return <RecastChoices key={props.instanceId + ":" + props.currentHash} {...props} current={current} />;
+}
+
+function RecastChoices({ current, instanceId, disabled, profile = chooseStageAssetProfile({}), onSpawn }:
+  Props & { readonly current: WebtoonStageActor }) {
+  const bt = useBilingual("StudioStageRecastPicker");
+  const anchor = useStageToolAnchor("cast");
+  const controls = useId();
+  const summary = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [query, setQuery] = useState("");
+  const [cursor, setCursor] = useState(0);
+  const title = bt("배역 바꾸기", "Change character");
+  const action = bt("배역 교체", "Replace with");
+  const actor = webtoonStageModel(current, profile);
+  const name = bt(actor.labelKo, actor.labelEn);
+  // 반입 파일은 현재 기기 설정으로 정하되, 다른 기기에서 저장한 같은 인물도 후보에서 뺀다.
+  const roster = useMemo(() => expanded ? WEBTOON_STAGE_CAST.flatMap(id => {
+    if (id === current) return [];
+    const entry = webtoonStageModel(id, profile);
+    if (!canSelectStudioStageCatalogEntry(entry)) return [];
+    const label = bt(entry.labelKo, entry.labelEn);
+    const outfit = bt(entry.summaryKo, entry.summaryEn);
+    const height = entry.defaultHeightMeters ? Math.round(entry.defaultHeightMeters * 100) + " cm" : "";
+    const text = [label, outfit, height, entry.labelKo, entry.labelEn, entry.summaryKo, entry.summaryEn]
+      .map(field => words(field).join("")).join(" ");
+    return [{ entry, label, outfit, height, text }];
+  }) : [], [bt, current, expanded, profile]);
+  const terms = words(query);
+  const results = roster.filter(item => terms.every(term => item.text.includes(term)));
+  const active = Math.min(cursor, results.length - 1);
+
+  // 시트 끝에서 펼쳐도 키보드를 띄우지 않고 첫 줄을 보여 준다.
+  useLayoutEffect(() => {
+    if (expanded) grid.current?.firstElementChild?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [expanded]);
+
+  function filter(value: string) {
+    setQuery(value);
+    setCursor(0);
+    if (grid.current) grid.current.scrollTop = 0;
+  }
+
+  return (
+    <div className="min-w-0 rounded-xl border border-line bg-panel text-xs text-fg [word-break:keep-all] [overflow-wrap:anywhere]"
+      {...anchor} data-studio-shortcut-boundary="true"
+      onKeyDownCapture={event => {
+        if (!expanded || event.key !== "Escape") return;
+        event.stopPropagation();
+        if (disabled || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        if (query) { filter(""); search.current?.focus(); }
+        else { setExpanded(false); toggle.current?.focus(); }
+      }}>
+      <button ref={toggle} data-stage-disclosure type="button" aria-label={title} aria-describedby={summary} disabled={disabled}
+        aria-expanded={expanded} aria-controls={controls}
+        className={cn("flex min-h-11 w-full touch-manipulation items-center gap-2 rounded-xl px-2 py-1 text-left font-semibold hover:bg-raised disabled:opacity-50",
+          STUDIO_FOCUS_RING)}
+        onClick={() => { filter(""); setExpanded(open => !open); }}>
+        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1">
+          <span>{title}</span>
+          <span id={summary} className="inline-flex min-w-0 items-center gap-1.5 text-fg-2">
+            <Portrait src={actor.thumbnailUrl} name={name} small />
+            <span>{bt("현재", "Current")} · {name}</span>
+          </span>
+        </span>
+        <ChevronDown size={16} aria-hidden className={cn("shrink-0", expanded && "rotate-180")} />
+      </button>
+      <div id={controls} hidden={!expanded} className="space-y-1.5 border-t border-line p-1.5">
+        {expanded && <>
+          <div className="relative min-w-0">
+            <Search size={16} aria-hidden className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-fg-2" />
+            <input ref={search} type="search" value={query} disabled={disabled} maxLength={64} autoComplete="off"
+              enterKeyHint="search" spellCheck={false} aria-label={bt("새 배역 검색", "Search replacement characters")}
+              placeholder={bt("이름·옷차림·키", "Name, outfit or cm")}
+              className={cn("min-h-11 w-full min-w-0 rounded-lg border border-line bg-field pl-8 pr-11 text-base text-fg [&::-webkit-search-cancel-button]:appearance-none",
+                STUDIO_FOCUS_RING)}
+              onChange={event => filter(event.currentTarget.value)}
+              onKeyDown={event => {
+                if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "ArrowDown")) return;
+                event.preventDefault();
+                event.stopPropagation();
+                grid.current?.querySelector("button")?.focus();
+              }} />
+            {query && <button type="button" disabled={disabled} aria-label={bt("검색어 지우기", "Clear search")}
+              className={cn("absolute inset-y-0 right-0 grid size-11 place-items-center rounded-lg text-fg-2 hover:bg-raised", STUDIO_FOCUS_RING)}
+              onClick={() => { filter(""); search.current?.focus(); }}><X size={16} aria-hidden /></button>}
+          </div>
+          <div role="status" aria-atomic="true" className="flex min-w-0 items-center justify-between gap-2 px-1 leading-relaxed text-fg-2">
+            {results.length ? <>
+              <span>{bt("사진을 눌러 이 자리의 배역을 바꾸세요.", "Pick a new character for this spot.")}</span>
+              <span className="shrink-0 font-semibold tabular-nums">{bt(results.length + "명", results.length + " found")}</span>
+            </> : bt("다른 배역을 찾지 못했어요. 이름이나 옷차림, 키를 바꿔 검색해 보세요.",
+              "No other characters match. Try a different name, outfit or height.")}
+          </div>
+          {results.length > 0 && <div ref={grid} role="toolbar" aria-label={bt("새 배역 후보", "Replacement characters")}
+            className="relative grid max-h-[clamp(7rem,26dvh,13rem)] min-w-0 gap-1 overflow-y-auto p-1"
+            style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 4rem), 1fr))" }}
+            onKeyDown={event => {
+              if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
+              const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+              const cards = event.currentTarget.querySelectorAll("button");
+              const first = cards[0];
+              if (!first) return;
+              const nextRow = vertical ? Array.from(cards).findIndex(item => item.offsetTop > first.offsetTop) : -1;
+              const columns = nextRow < 0 ? cards.length : nextRow;
+              const next = { ArrowLeft: active - 1, ArrowRight: active + 1, ArrowUp: active - columns,
+                ArrowDown: active + columns, Home: 0, End: cards.length - 1 }[event.key];
+              if (next === undefined) return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (next < 0 && event.key === "ArrowUp") search.current?.focus();
+              else cards[Math.min(cards.length - 1, Math.max(0, next))]?.focus();
+            }}>
+            {results.map(({ entry, label, height, outfit }, index) => (
+              <button type="button" key={entry.id} disabled={disabled} tabIndex={index === active ? 0 : -1}
+                aria-label={[action, label, height, outfit].join(" ")}
+                title={outfit} onFocus={() => setCursor(index)}
+                className={cn("flex min-h-11 min-w-11 touch-manipulation flex-col items-center gap-0.5 rounded-lg border border-line bg-card py-1 font-semibold hover:border-accent hover:bg-raised disabled:opacity-50",
+                  STUDIO_FOCUS_RING)}
+                onClick={() => { if (!disabled) onSpawn([{ entry, replaceActorId: instanceId }]); }}>
+                <Portrait src={entry.thumbnailUrl} name={label} />
+                <span className="max-w-full">{label}</span>
+                <span className="font-normal tabular-nums text-fg-2">{height}</span>
+              </button>
+            ))}
+          </div>}
+        </>}
+      </div>
+    </div>
+  );
+}

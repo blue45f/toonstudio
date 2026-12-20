@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
+import { useStageToolAnchor } from "./useStageToolAnchor";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -57,6 +58,7 @@ function samePose(hand: HandState, values: StageHandValues) {
 export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible = false }: Props) {
   const bt = useBilingual("StudioStageHandControls");
   const uid = useId();
+  const handAnchor = useStageToolAnchor("hands");
   const [preference, select] = useState<Side>("both");
   const [opened, setOpened] = useState(false);
   const actor = h.selectedCustomModel;
@@ -76,7 +78,7 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
     : bt("양손·손가락", "Hands and fingers");
   const toggle = collapsible && (
     <button type="button" className={cn(button, "flex w-full items-center justify-between gap-2 px-2.5")}
-      aria-label={title + " " + scope} aria-expanded={expanded} onClick={() => setOpened(value => !value)}>
+      data-stage-disclosure aria-label={title + " " + scope} aria-expanded={expanded} onClick={() => setOpened(value => !value)}>
       <span className="flex items-center gap-1.5"><Hand aria-hidden size={15} />{title}</span>
       <span className="flex min-w-0 items-center gap-1 text-xs font-normal">
         {scope}
@@ -85,7 +87,7 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
     </button>
   );
   const first = hands[0];
-  if (!first) return toggle ? <div>{toggle}</div> : null;
+  if (!first) return toggle ? <div {...handAnchor}>{toggle}</div> : null;
 
   const side = hands.length === 2 ? preference : first.side;
   const targets = hands.filter(hand => side === "both" || side === hand.side);
@@ -252,5 +254,5 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
       )}
     </fieldset>
   );
-  return collapsible ? <div>{toggle}{controls}</div> : controls;
+  return collapsible ? <div {...handAnchor}>{toggle}{controls}</div> : controls;
 }

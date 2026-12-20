@@ -222,6 +222,10 @@ export function StudioUnifiedStageInspector({
         setStageNotice(bt("장면을 불러오지 못했어요. 연결 상태와 저장 공간을 확인해 주세요.", "Check your connection and storage, then try again."));
         return;
       }
+      if (models[0]?.replaceActorId) {
+        setStageNotice(bt("위치와 포즈를 유지하고 배역을 바꿨어요.", "Character changed. Placement and pose kept."));
+        return;
+      }
       if (models[0]?.replaceInstanceId) {
         setStageNotice(bt(`선택한 항목을 ‘${label}’ 배경으로 바꿨어요.`, `Replaced the selected item with “${label}”.`));
         return;
@@ -653,11 +657,10 @@ export function StudioUnifiedStageInspector({
             onApplyHeightCm={handleApplyHeightCm}
             onApplyActingPose={handleApplyActingPose}
             onResetPose={handleResetPose}
-            selectedBoneSlot={selectedBoneSlot}
-            onSelectBoneSlot={handleSelectBoneSlot}
+            selectedBoneSlot={selectedBoneSlot} onSelectBoneSlot={handleSelectBoneSlot}
             onChangeJointAngle={handleChangeSelectedJointAngle}
-            castTab={castTab}
-            onCastTabChange={setCastTab}
+            castTab={castTab} onCastTabChange={setCastTab}
+            onRecast={models => void handleAddModels(bt("새 배역", "New character"), models)}
             onSpawnDuo={() => void handleSpawnDuo()}
             onFaceEachOther={handleFaceEachOther}
             onOpenFilePicker={() => fileInputRef.current?.click()}

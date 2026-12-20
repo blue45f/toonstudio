@@ -1,5 +1,6 @@
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
+import type { planStageRecast } from "./studio-stage-recast";
 import { planStageHandProp } from "./studio-stage-hand-prop";
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
 import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
@@ -227,7 +228,16 @@ export function commitStudioBg3dModelImport(
   initialCamera?: StudioStageInitialCamera,
   beforeReplacement?: ImportScene,
   grip?: ReturnType<typeof planImportedStageGrip>,
+  recast?: ReturnType<typeof planStageRecast>,
 ): void {
+  if (recast) {
+    const { before, customModels, command, document, instanceId } = recast;
+    ctx.commitImmediateHistoryTransition(before.primitives, customModels, document, before, command);
+    ctx.replaceCanonicalDocumentState({ customModels, document });
+    ctx.setSelectedIds(new Set([instanceId]));
+    ctx.setRefTick(n => n + 1);
+    return;
+  }
   const selected = grip?.[0] ?? placements[placements.length - 1];
   if (!selected) return;
   const customModels = grip

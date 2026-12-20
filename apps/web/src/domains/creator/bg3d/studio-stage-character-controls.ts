@@ -97,6 +97,12 @@ export function mirrorStageBodyPose(
   });
 }
 
+/** 양손에 소품을 들었더라도 소품을 잠시 푼 상태의 관절만 반전한다. */
+export function stageMirrorPosePatch(joints: readonly StageJointDescriptorLike[]) {
+  return (current: { readonly joints: readonly StudioBg3dJointPoseOverride[] }) =>
+    ({ joints: mirrorStageBodyPose(joints, current.joints) });
+}
+
 const faceControls = [
   { field: "leftEyebrow", ko: "왼쪽 눈썹", en: "Left brow" },
   { field: "rightEyebrow", ko: "오른쪽 눈썹", en: "Right brow" },

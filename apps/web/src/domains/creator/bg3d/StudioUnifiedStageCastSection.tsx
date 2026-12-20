@@ -6,7 +6,9 @@ import { useStageActingPoses } from "./useStageActingPoses";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import { StudioStageFaceInPlace } from "./StudioStageDialogueLayout";
 import type { StageDialoguePair } from "./useStageDialoguePair";
-import { canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
+import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
+import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
+import { canArrangeStudioStageCharacters, type StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { planStageCastSeparation } from "./studio-stage-cast-separation";
 import { commitStageFormationOnHost } from "./studio-stage-formation";
 import { StudioUnifiedStageCastArrangePanel } from "./StudioUnifiedStageCastArrangePanel";
@@ -14,7 +16,7 @@ import { StudioUnifiedStageCastArrangePanel } from "./StudioUnifiedStageCastArra
 import { StudioStageFaceControls } from "./StudioStageFaceControls";
 import {
   applyStagePose,
-  mirrorStageBodyPose,
+  stageMirrorPosePatch,
   resolveStageFaceSupport,
   resolveStageHandSupport,
 } from "./studio-stage-character-controls";
@@ -70,6 +72,7 @@ interface StudioUnifiedStageCastSectionProps {
   readonly onChangeJointAngle: (axis: 0 | 1 | 2, nextDeg: number) => void;
   readonly castTab: "vrm" | "mannequin";
   readonly onCastTabChange: (tab: "vrm" | "mannequin") => void;
+  readonly onRecast?: (models: readonly StageSpawnSpec[]) => void;
   readonly onSpawnDuo: () => void;
   readonly onFaceEachOther: (mode: "align" | "inPlace") => void;
   readonly onOpenFilePicker: () => void;
@@ -108,6 +111,7 @@ export function StudioUnifiedStageCastSection({
   onChangeJointAngle,
   castTab,
   onCastTabChange,
+  onRecast,
   onSpawnDuo,
   onFaceEachOther,
   onOpenFilePicker,
@@ -163,8 +167,7 @@ export function StudioUnifiedStageCastSection({
   const handleMirrorSelectedPose = () => {
     const pose = selectedCustomModel?.pose;
     if (busy || !selectedCustomModel || !pose?.joints.length) return;
-    const joints = mirrorStageBodyPose(selectedModelJoints, pose.joints);
-    if (!applyStagePose(h, selectedCustomModel.id, () => ({ joints }))) return unchanged();
+    if (!applyStagePose(h, selectedCustomModel.id, stageMirrorPosePatch(selectedModelJoints))) return unchanged();
     onNotice?.(bt("선택한 인물의 몸 포즈를 좌우로 반전했어요.", "Mirrored this character’s body pose."));
   };
 
@@ -304,6 +307,14 @@ export function StudioUnifiedStageCastSection({
             </div>
           </div>
 
+          {onRecast && hash && selectedIds.size === 1 && (
+            <div className="mb-3">
+              <StudioStageRecastPicker currentHash={hash} instanceId={selectedCustomModel.id}
+                profile={chooseStageAssetProfile(h)} disabled={Boolean(moving || h.frozenCut || h.placementActive
+                  || h.immersiveSceneActive || h.physicsInteractionLocked || h.isTransforming
+                  || h.canRecastStageFamily?.([selectedCustomModel.id]) === false)} onSpawn={onRecast} />
+            </div>
+          )}
           {characterSubMode === "arrange" && dialoguePair.cast.actors.length > 2 ? (
             <p className="mb-2 text-xs text-fg-2 [word-break:keep-all]">
               {bt("겹침 자동 띄우기는 위에서 고른 대화 인물 두 명에게만 적용돼요.", "Separate Overlaps only moves the dialogue pair selected above.")}
