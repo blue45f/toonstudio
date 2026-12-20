@@ -163,7 +163,7 @@ it.each([
   { target: "dahye", mirror: false },
   { target: "eunha", mirror: true },
   { target: "dahye", mirror: true },
-] as const)("$target에게 편집한 팔꿈치와 손을 옮기되 착석할 수 없으면 거절한다 · 반전 $mirror", async ({ target, mirror }) => {
+] as const)("$target에게 편집한 팔꿈치와 손을 옮기고 같은 의자에 앉힌다 · 반전 $mirror", async ({ target, mirror }) => {
   const [a, b, chair] = await Promise.all([
     seated("seoyun", "mobile"), seated(target, "desktop"), stool("mobile"),
   ]);
@@ -180,11 +180,7 @@ it.each([
   if (!seat) throw new Error("반전한 자세의 접점을 찾지 못했습니다.");
   const raw = recast(a, b, model);
   const next = fitStageRecastSeat(model, raw, a.source.root, b.source.root, [chair(seat)]);
-  // 로컬 축이 서로 다른 양다리를 반전하면 무릎이 발끝 반대쪽으로 굽을 수 있다.
-  if (mirror && target === "dahye" && !measure(raw, b.source.root).seat) {
-    expect(next).toBeNull();
-    return;
-  }
+  expect(measure(raw, b.source.root).seat).not.toBeNull();
   if (!next) throw new Error("앉은 배역의 교체를 거절했습니다.");
   checkContact({ ...a, model, seat }, b, raw, next);
 });

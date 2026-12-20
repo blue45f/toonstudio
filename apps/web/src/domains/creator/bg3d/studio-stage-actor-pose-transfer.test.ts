@@ -68,9 +68,12 @@ describe("시안과 은하의 서로 다른 기본 자세 사이에서 배역 �
     const build = catalog.buildStagePoseJointOverrides;
     const preset = STUDIO_STAGE_ACTING_POSE_PRESETS[0];
     const head = findBone(sian, "Head");
-    // 한쪽 리그에서만 양팔이 완전히 대칭인 경우를 만든다. 고개까지 대칭이면 완전 일치가 둘이다.
-    const symmetric = build(collectStudioBg3dThreeJoints(sian.root), preset)
-      .map(turn => ({ ...turn, rotation: stageEulerDegreesToQuaternion(5, 0, 0) }));
+    // 로컬 X축은 관절마다 다르다. 팔다리는 기본 자세에 두고 모델 기준 X축으로만 상체를 숙인다.
+    const spine = findBone(sian, "Spine");
+    const bend = spine.basis.clone().invert().multiply(new Quaternion(...stageEulerDegreesToQuaternion(5, 0, 0)))
+      .multiply(spine.basis).normalize().toArray();
+    const symmetric: Turns = build(collectStudioBg3dThreeJoints(sian.root), preset)
+      .map(turn => ({ ...turn, rotation: turn.jointKey === spine.key ? bend : [0, 0, 0, 1] }));
     const neutral = layer(symmetric);
     let acting = symmetric;
     const spy = vi.spyOn(catalog, "buildStagePoseJointOverrides").mockImplementation((joints, item, size) =>

@@ -318,7 +318,12 @@ describe("한 손으로 소품 들기", () => {
     const after = current.customModels[1].pose?.joints;
     expect(after).toHaveLength(1);
     expect(after?.[0].jointKey).toBe(lean.jointKey);
-    expect(after?.[0].rotationOffset[1]).toBeCloseTo(-lean.rotationOffset[1], 6);
+    if (!spine.restWorldRotation || !after?.[0]) throw new Error("상체의 기준축과 반전한 자세가 필요합니다.");
+    const basis = new Quaternion(...spine.restWorldRotation);
+    const world = (offset: readonly [number, number, number, number]) =>
+      basis.clone().multiply(new Quaternion(...offset)).multiply(basis.clone().invert()).normalize();
+    const { x, y, z, w } = world(lean.rotationOffset);
+    expect(world(after[0].rotationOffset).angleTo(new Quaternion(x, -y, -z, w))).toBeLessThan(1e-6);
   });
 
   it("몸을 기울이고 다른 물체를 연결해도 손을 펴고 자세 가중치와 소품의 위치를 유지한다", async () => {
