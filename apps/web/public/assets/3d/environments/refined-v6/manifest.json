@@ -258,8 +258,8 @@
     },
     {
       "fileName": "fantasy_ruin_courtyard.glb",
-      "byteSize": 8141508,
-      "sha256": "sha256:84e4a901c9567e46a1d8a56ba4075791aaaa24c8f0fcf6be2d1617ca136c0114",
+      "byteSize": 6178412,
+      "sha256": "sha256:1082c35fdc83a79fa58ff7a4b99f662b91bbd9daf2517b63992d0fb51c7e085d",
       "url": "/assets/3d/environments/refined-v6/fantasy_ruin_courtyard.glb",
       "thumbnailUrl": "/assets/3d/environments/refined-v6/thumbnails/fantasy_ruin_courtyard.png",
       "bounds": [
@@ -273,19 +273,16 @@
       ],
       "sourceByteSize": 2081960,
       "metrics": {
-        "bytes": 8141508,
-        "nodes": 9,
-        "triangles": 74352,
-        "drawCalls": 9,
-        "materials": 9,
-        "textures": 9,
-        "images": 6
+        "bytes": 6178412,
+        "nodes": 3,
+        "triangles": 76272,
+        "drawCalls": 3,
+        "materials": 3,
+        "textures": 8,
+        "images": 8
       },
       "replacedGroups": 0,
       "refinedSurfaces": 3,
-      "reviewLevel": "single-view-blender-preview",
-      "allAnglesArtisticallyApproved": false,
-      "studioRuntimeVerified": false,
       "renderPasses": {
         "engine": "CYCLES",
         "directory": "passes/fantasy_ruin_courtyard",
@@ -314,7 +311,10 @@
           750
         ],
         "samples": 24
-      }
+      },
+      "reviewLevel": "single-view-blender-preview",
+      "allAnglesArtisticallyApproved": false,
+      "studioRuntimeVerified": false
     },
     {
       "fileName": "scifi_command_corridor.glb",
