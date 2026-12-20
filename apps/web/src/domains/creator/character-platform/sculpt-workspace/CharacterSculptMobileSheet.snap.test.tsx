@@ -5,12 +5,17 @@
  * 기존 `CharacterShaperMobileSheet.test.tsx`가 역할·ARIA 슬라이더 계약을,
  * 이 파일은 새로 생긴 시각 상태 표시만 담당한다.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CharacterShaperMobileSheet } from "./CharacterSculptMobileSheet";
 
 import type { CharacterShaperMobileSheetProps } from "./character-sculpt-ui-contract";
+
+const workspaceCss = readFileSync(join(import.meta.dirname, "studio-character-sculpt-workspace.css"), "utf8");
 
 afterEach(cleanup);
 
@@ -37,6 +42,30 @@ describe("모바일 시트 스냅 상태 표시", () => {
     const snaps = document.querySelectorAll("[data-character-shaper-sheet-snap]");
     expect(snaps).toHaveLength(3);
     expect(document.querySelectorAll('[data-character-shaper-sheet-snap="on"]')).toHaveLength(litCount);
+  });
+
+  it.each(["collapsed", "half", "full"] as const)("%s 시트는 세로 본체의 배치를 따르고 헤어 미리보기 동안만 자리를 비운다", (state) => {
+    const workspace = (preview: boolean) => (
+      <div data-character-shaper-layout="mobile">
+        <style>{workspaceCss}</style>
+        <div data-character-shaper-mobile-body="true" data-tools-open={state === "collapsed" ? undefined : "true"}>
+          <div data-character-shaper-mobile-tools="true">
+            <CharacterShaperMobileSheet state={state} onStateChange={vi.fn()} title="프리셋">
+              <p>내용</p>
+            </CharacterShaperMobileSheet>
+          </div>
+        </div>
+        {preview && <div data-character-authoring-workbench="true" data-groom-preview="true" />}
+      </div>
+    );
+    const { container, rerender } = render(workspace(false));
+    const tools = container.querySelector("[data-character-shaper-mobile-tools]");
+    if (!tools) throw new Error("모바일 도구 시트가 없습니다.");
+    expect(getComputedStyle(tools).display).toBe("contents");
+    rerender(workspace(true));
+    expect(getComputedStyle(tools).display).toBe("none");
+    rerender(workspace(false));
+    expect(getComputedStyle(tools).display).toBe("contents");
   });
 
   it("스냅 눈금은 장식이라 스크린리더에 중복 노출하지 않는다", () => {
