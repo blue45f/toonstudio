@@ -281,7 +281,7 @@ describe("production view continuity", () => {
     fireEvent.click(screen.getByRole("button", { name: "표시 조건 초기화" }));
     expect(input).toHaveProperty("value", "아직 저장하지 않은 선화 수정");
     fireEvent.click(screen.getByRole("button", { name: "회차·공정 표" }));
-    const matrix = screen.getByRole("region", { name: "회차별 제작 단계" });
+    const matrix = screen.getByRole("region", { name: "회차 컷 공정 보드" });
     fireEvent.click(within(matrix).getByRole("button", { name: /^선화 /u }));
     expect(input).toHaveProperty("value", "아직 저장하지 않은 선화 수정");
     expect(details.open).toBe(true);
