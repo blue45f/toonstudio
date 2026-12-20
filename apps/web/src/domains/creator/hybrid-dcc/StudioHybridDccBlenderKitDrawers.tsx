@@ -353,7 +353,7 @@ export function StudioHybridDccBlenderKitDrawers({
             "Search CC0 kit drawers",
           )}
           data-testid="studio-hybrid-dcc-kit-search-input"
-          className="min-w-0 flex-1 bg-transparent font-mono text-xs text-fg placeholder:text-fg-3 focus:outline-none"
+          className="min-h-11 min-w-0 flex-1 rounded-md bg-transparent font-mono text-xs text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         />
         {hasActiveQuery ? (
           <>
@@ -394,7 +394,7 @@ export function StudioHybridDccBlenderKitDrawers({
               aria-pressed={selected}
               onClick={() => setActiveCategory(cat.id)}
               className={cn(
-                "inline-flex min-h-11 items-center justify-center rounded-lg border px-2.5 text-xs font-medium [word-break:keep-all]",
+                "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-2.5 text-xs font-medium [word-break:keep-all]",
                 selected
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -424,6 +424,7 @@ export function StudioHybridDccBlenderKitDrawers({
         return (
           <details
             key={group.key}
+            data-studio-hybrid-dcc-kit-group={group.key}
             open={hasActiveQuery ? true : undefined}
             className="group rounded-xl border border-line bg-canvas/35"
           >
