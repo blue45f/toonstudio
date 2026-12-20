@@ -25,6 +25,7 @@ import { createStudioBg3dMobileViewportControls } from "./studio-bg3d-mobile-vie
 import { StudioBg3dPlacementControls } from "./StudioBg3dPlacementControls";
 import { StudioBg3dSmartPlacementButton } from "./StudioBg3dSmartPlacementButton";
 import { STUDIO_BG3D_COMPOSITION_GUIDE_MODES } from "./studio-bg3d-composition-guide";
+import { stageDisplayDpr } from "./studio-bg3d-stage-display";
 import { StudioBg3dInsertDisplayContext } from "./studio-bg3d-insert-display";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
 import { StudioBg3dViewportReadinessOverlay } from "./StudioBg3dViewportReadinessOverlay";
@@ -219,7 +220,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                       && "cursor-crosshair",
                     effectiveIsQuadView && "pointer-events-none absolute inset-0 z-10",
                   )}
-                  dpr={isCapturing ? deviceQuality.effectiveDpr * adaptiveDprScale : Math.min(1.5, deviceQuality.effectiveDpr * adaptiveDprScale)}
+                  dpr={stageDisplayDpr(h, simplified)}
                   frameloop={bg3dFrameLoop}
                   shadows={{ enabled: deviceQuality.shadows, type: THREE.PCFShadowMap }}
                   gl={engineRuntime.glFactory ?? { antialias: deviceQuality.antialias, alpha: true }}
