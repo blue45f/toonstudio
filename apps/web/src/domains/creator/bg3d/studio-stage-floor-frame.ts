@@ -4,6 +4,7 @@ import { Euler, Quaternion, type Camera } from "three";
 import type { StudioBg3dSceneAssistantHost as Host } from "./studio-bg3d-assistant-host";
 import { stageSubjectObject } from "./studio-bg3d-camera-composition";
 import { commitStageFormationOnHost } from "./studio-stage-formation";
+import { createStageBodyClearance } from "./studio-stage-body-clearance";
 import { resolveStageCameraSubjects } from "./studio-stage-dialogue-pair";
 import { stageFloorStep, type StagePlanShift } from "./studio-stage-floor-axis";
 import { seatedShift, stageFootHeight, stageSeatedCompanion } from "./studio-stage-floor-contact";
@@ -60,9 +61,10 @@ export function readStageFloorFrame(h: Host, viewport: StageFloorViewport, scope
   const ground = readStageFloorSurface(h, origin);
   const body = group ?? (actor.linked && stageSubjectObject(h, actor));
   const companion = body ? stageSeatedCompanion(h, body) : null;
+  const clearance = createStageBodyClearance(body, origin, ground);
   const rect = track.getBoundingClientRect();
   if (!(rect.width > 0 && rect.height > 0)) return null;
-  return { camera, track, rect, scope, origin, ground, companion, values: cameraValues(camera) };
+  return { camera, track, rect, scope, origin, ground, companion, clearance, values: cameraValues(camera) };
 }
 
 /** 원고 인물과 장면 소품을 하나의 배치 이력으로 기록한다. 의자나 원고만 따로 옮기지 않는다. */
@@ -103,15 +105,17 @@ export function sameStageFloorFrame(start: StageFloorFrame, end: StageFloorFrame
     && start.values.every((v, i) => Math.abs(v - end.values[i]) < 1e-7));
 }
 
-function withCompanion(frame: StageFloorFrame, shift: StagePlanShift, rise: number) {
+function withCompanion(frame: StageFloorFrame, shift: StagePlanShift, rise: number): StagePlanShift | "seat" | "body" | null {
   const move = seatedShift(frame.companion, rise ? { ...shift, rise } : shift);
   const { companion, ground } = frame;
-  if (!move || !ground || !companion || companion === "blocked") return move;
+  if (!move) return "seat";
   const step = stageFloorStep(move, 1);
   if (!step) return null;
+  if (frame.clearance && !frame.clearance(step)) return "body";
+  if (!ground || !companion || companion === "blocked") return move;
   const [x, , z] = companion.seat.center;
   const seatRise = stageSurfaceRise(ground, x + step.x, z + step.z);
-  if (seatRise === null || Math.abs(ground.level + seatRise - companion.seat.floorY - rise) > 0.01) return null;
+  if (seatRise === null || Math.abs(ground.level + seatRise - companion.seat.floorY - rise) > 0.01) return "seat";
   return move;
 }
 
@@ -131,6 +135,7 @@ export function stageFloorPointer(frame: StageFloorFrame, surface: HTMLElement, 
   const target = resolveStageFloorSurfaceTarget(camera, origin, (x - rect.left) / rect.width, (y - rect.top) / rect.height, frame.ground);
   if (!target) return null;
   const shift = target.shift && withCompanion(frame, target.shift, target.rise);
+  if (typeof shift === "string") return shift;
   if (target.shift && !shift) return null;
   const overlay = surface.getBoundingClientRect();
   return { left: rect.left + target.u * rect.width - overlay.left, top: rect.top + target.v * rect.height - overlay.top, shift };

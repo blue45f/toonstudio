@@ -30,6 +30,17 @@ async function exerciseFloorPlacement(page: Page, info: TestInfo, mobile: boolea
     if (touch) {
       await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
       await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [end] });
+      const blocked = assistant.getByRole("status").filter({ hasText: "몸이 벽이나 가구에 걸려요" });
+      await expect(blocked).toBeVisible();
+      await expect(assistant.locator("[data-stage-foot-point]")).toHaveCount(0);
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await expect(view).toBeFocused();
+      await expect(values).toHaveText(original);
+      await expect(blocked).toBeVisible();
+      await page.screenshot({ path: info.outputPath("floor-blocked.png") });
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [end] });
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...end, x: box.x + box.width * 0.4 }] });
+      await expect(blocked).toHaveCount(0);
     } else {
       await page.mouse.move(x, y);
       await page.mouse.down();

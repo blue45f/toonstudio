@@ -9,6 +9,7 @@ import type { StudioBg3dSceneAssistantHost as Host } from "./studio-bg3d-assista
 import { createHost } from "./studio-bg3d-assistant-test-host";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults } from "./studio-bg3d-scene-document";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
+import * as clearance from "./studio-stage-body-clearance";
 import { rememberStageModelFootprint } from "./studio-stage-model-contact";
 import { StudioStageFloorPlacement } from "./StudioStageFloorPlacement";
 
@@ -133,11 +134,44 @@ describe("촬영 화면에 인물 배치", () => {
     }
   });
 
+  it("일단 놓은 자리가 막혀 있으면 이유를 알리고 같은 화면에서 다시 지정한다", () => {
+    const probe = vi.spyOn(clearance, "createStageBodyClearance").mockReturnValue(step => step.x < 0);
+    try {
+      const f = stage();
+      const { node } = f.open();
+      fireEvent.pointerDown(node, at());
+      fireEvent.pointerUp(node, at());
+      fireEvent.pointerOut(node, at());
+      expect(screen.getByText("몸이 벽이나 가구에 걸려요")).toBeTruthy();
+      expect(document.querySelector("[data-stage-foot-point]")).toBeNull();
+      fireEvent.keyDown(node, { key: "ArrowRight" });
+      expect(f.nudge).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(node);
+      fireEvent.keyDown(node, { key: "ArrowLeft" });
+      expect(f.nudge).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ across: -1, depth: 0 }), 1);
+    } finally {
+      probe.mockRestore();
+    }
+  });
+
+  it("마우스로 바닥을 훑다가 화면을 벗어나면 발 표시와 이동 거리를 지운다", () => {
+    const f = stage();
+    const { node } = f.open();
+    const pointer = { ...at(), pointerType: "mouse" };
+    fireEvent.pointerMove(node, pointer);
+    expect(document.querySelector("[data-stage-foot-point]")).toBeTruthy();
+    fireEvent.pointerOut(node, pointer);
+    expect(document.querySelector("[data-stage-foot-point]")).toBeNull();
+    expect(screen.getByText("발을 놓을 바닥을 짚으세요")).toBeTruthy();
+    expect(f.nudge).not.toHaveBeenCalled();
+  });
+
   it("하늘을 누르면 안내하고 현재 발점을 다시 누르면 빈 이력을 남기지 않는다", () => {
     const f = stage();
     const { node } = f.open();
     fireEvent.pointerDown(node, at(220, 50));
     fireEvent.pointerUp(node, at(220, 50));
+    fireEvent.pointerOut(node, at(220, 50));
     expect(screen.getByText("가까운 바닥을 짚어 주세요")).toBeTruthy();
     fireEvent.pointerDown(node, at(220));
     fireEvent.pointerUp(node, at(220));
