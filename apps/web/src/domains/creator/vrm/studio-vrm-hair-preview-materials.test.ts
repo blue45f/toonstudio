@@ -94,6 +94,27 @@ describe("헤어 미리보기 재질 수명", () => {
     clone.dispose();
   });
 
+  it("복제한 인물의 재질 효과를 끌 때 머리 색·외곽선·림라이트가 온전히 복원된다", () => {
+    const preview = createStudioVrmHairPreviewMaterials(createAuthoringPoseVrm(), DEFAULT_STUDIO_VRM_MTOON_PROFILE);
+    const source = preview.update(hair).main;
+    const guest = createAuthoringPoseVrm();
+    const copy = source.clone();
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), copy);
+    guest.scene.add(mesh);
+    applyVrmMaterialFx(guest, {
+      ...DEFAULT_VRM_MATERIAL_FX, shadeColor: "#e28573", rimColor: "#ecab84", outlineColor: "#622517",
+    });
+    expect(copy.shadeColorFactor.getHexString()).toBe("e28573");
+    expect(copy.shadeColorFactor.equals(source.shadeColorFactor)).toBe(false);
+    applyVrmMaterialFx(guest, DEFAULT_VRM_MATERIAL_FX);
+    expect(copy.shadeColorFactor.equals(source.shadeColorFactor)).toBe(true);
+    expect(copy.parametricRimColorFactor.equals(source.parametricRimColorFactor)).toBe(true);
+    expect(copy.outlineColorFactor.equals(source.outlineColorFactor)).toBe(true);
+    mesh.geometry.dispose();
+    copy.dispose();
+    preview.dispose();
+  });
+
   it("효과와 선화 설정을 끌 때 최근 염색한 색과 광택으로 돌아간다", () => {
     const vrm = createAuthoringPoseVrm();
     const preview = createStudioVrmHairPreviewMaterials(vrm, DEFAULT_STUDIO_VRM_MTOON_PROFILE);

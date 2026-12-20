@@ -436,7 +436,10 @@ function rememberHairPaint(material: MToonMaterial) {
     rimColor: material.parametricRimColorFactor.clone(), rimIntensity: material.rimLightingMixFactor,
     emissiveColor: material.emissive.clone(), emissiveIntensity: material.emissiveIntensity,
   };
-  material.userData.__vrmMaterialFxOriginal = original;
+  // Material.clone()은 userData를 JSON으로 복제한다. Color가 정수로 변한 기준값을 다른 인물에게 넘기지 않는다.
+  Object.defineProperty(material.userData, "__vrmMaterialFxOriginal", {
+    value: original, configurable: true, writable: true, enumerable: false,
+  });
   return () => {
     if (resetStudioVrmMtoonControls(material)) delete material.userData[STUDIO_VRM_MTOON_ORIGINAL_KEY];
     material.parametricRimColorFactor.copy(original.rimColor);
