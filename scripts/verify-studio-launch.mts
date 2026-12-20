@@ -5,7 +5,6 @@
  * 실패는 non-zero로 종료하며 stageInfo·consoleErrors·PNG를 SCRATCH에 남긴다.
  * 실행: pnpm exec tsx scripts/verify-studio-launch.mts (프로덕션 dist 필요)
  */
-import { type ChildProcess } from "node:child_process";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,6 +22,7 @@ import {
   cleanScratchDir,
   findFreePort,
   spawnVitePreview,
+  stopChildProcess,
   waitForServer,
 } from "./lib/studio-verify-preview-harness.mjs";
 
@@ -1561,7 +1561,7 @@ async function main() {
   // /studio is the project home; canvas/history/workspace gates belong to the editor route.
   const url = `http://127.0.0.1:${port}/studio/canvas`;
 
-  const server: ChildProcess = spawnVitePreview({ port, runner: "pnpm-exec" });
+  const server = spawnVitePreview({ port, runner: "node-vite-bin", logPath: join(SCRATCH, "studio-launch-preview.log") });
 
   let browser: Browser | null = null;
   try {
@@ -1630,7 +1630,7 @@ async function main() {
     throw cause;
   } finally {
     if (browser) await browser.close().catch(() => undefined);
-    try { server.kill("SIGKILL"); } catch {}
+    await stopChildProcess(server);
   }
 }
 

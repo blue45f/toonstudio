@@ -72,6 +72,24 @@ test("현재 그리기 셸과 기존 상세 셸 각각의 실제 준비 신호�
   await waitForStudioShellHydration(page, 500);
 });
 
+test("데스크톱 메뉴 단추와 넓은 화면의 인라인 파일 메뉴가 각각 준비 신호다", async ({ page }) => {
+  for (const menu of [
+    '<button data-studio-clarity-menu-trigger="true">메뉴</button>',
+    '<nav data-studio-standard-seven-menu="true"><button data-studio-main-menu-trigger="file">파일</button></nav>',
+  ]) {
+    await page.setContent(`<div data-studio-editor="true" data-studio-drawing-clarity="true">
+      <button hidden data-studio-clarity-more-trigger="true">더보기</button>${menu}</div>`);
+    await waitForStudioShellHydration(page, 500);
+  }
+});
+
+test("같은 셸의 중복 조작 진입점은 준비 성공이 아니다", async ({ page }) => {
+  await page.setContent(`<div data-studio-editor="true" data-studio-drawing-clarity="true">
+    <button data-studio-clarity-menu-trigger="true">메뉴</button>
+    <button data-studio-clarity-menu-trigger="true">메뉴</button></div>`);
+  await expect(waitForStudioShellHydration(page, 500)).rejects.toThrow();
+});
+
 test("로딩 표지나 이전 숨은 셸만 있으면 준비 성공으로 판단하지 않는다", async ({ page }) => {
   await page.setContent('<div hidden data-studio-editor="true"><button data-studio-command-bar-settings-trigger="true">이전</button></div><div data-studio-editor="true" data-studio-drawing-clarity="true"><span data-studio-menubar-loading="true">로딩</span></div>');
   await expect(waitForStudioShellHydration(page, 150)).rejects.toThrow();
