@@ -12,10 +12,11 @@ import type { StudioBg3dViewPlacement, StudioBg3dViewRect } from "./studio-bg3d-
 /** View 가 쓰는 렌더러 면. WebGL·WebGPU 렌더러가 함께 갖는 메서드만 요구한다. */
 export interface StudioBg3dViewRenderer {
   autoClear: boolean;
-  readonly domElement: Pick<HTMLCanvasElement, "getBoundingClientRect">;
+  readonly domElement: Pick<HTMLCanvasElement, "getBoundingClientRect"> & Partial<Pick<HTMLCanvasElement, "width" | "height">>;
   readonly isWebGPURenderer?: boolean;
   getDrawingBufferSize?(target: Vector2): Vector2;
   getPixelRatio?(): number;
+  getRenderTarget?(): unknown;
   setViewport(x: number, y: number, width: number, height: number): void;
   setScissor(x: number, y: number, width: number, height: number): void;
   setScissorTest(enabled: boolean): void;
@@ -175,6 +176,29 @@ export function placeStudioBg3dViewOnRenderer(
     return { ...placement, isOffscreen: true };
   }
   return placement;
+}
+
+/** 화면은 한 줄만 겹쳐도 그리지만 구도 사진은 주 뷰가 캔버스 전체를 채운 경우에만 복사한다. */
+export function canCopyStudioBg3dView(
+  renderer: StudioBg3dViewRenderer,
+  placement: StudioBg3dViewPlacement,
+  canvas: StudioBg3dViewRect,
+): boolean {
+  if (placement.isOffscreen || renderer.getRenderTarget?.() != null) return false;
+  const ratio = renderer.getPixelRatio?.() ?? 1;
+  if (!Number.isFinite(ratio) || ratio <= 0) return false;
+  const size = renderer.getDrawingBufferSize?.(bufferSize);
+  // 주 뷰의 테두리(바깥쪽 CSS 1px)와 확대 배율에 따른 버퍼 반올림(물리 1px)을 구분한다.
+  const covers = (start: number, length: number, css: number, source?: number, pixels = source ?? css * ratio) => {
+    const tolerance = 1 + 1e-6; // CSS 좌표를 뺀 뒤 배율을 곱하면 1px 경계에 부동소수점 오차가 남는다.
+    const first = start * ratio, last = (start + length) * ratio;
+    return css > 0 && length > 0 && pixels > 0 && Math.abs(css * ratio - pixels) <= tolerance
+      && (source === undefined || (source > 0 && Math.abs(source - pixels) <= 1))
+      && first >= -ratio - tolerance && first <= tolerance
+      && last >= pixels - tolerance && last <= pixels + ratio + tolerance;
+  };
+  return covers(placement.left, placement.width, canvas.width, renderer.domElement.width, size?.x)
+    && covers(placement.bottom, placement.height, canvas.height, renderer.domElement.height, size?.y);
 }
 
 const displayCameras = new WeakMap<object, Camera>();
