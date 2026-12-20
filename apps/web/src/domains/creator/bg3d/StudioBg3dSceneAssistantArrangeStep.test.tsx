@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { BoxGeometry, Mesh } from "three";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n-core";
 import { createStudioShared3dSceneSession, type StudioShared3dCharacterTransformCommitHandler } from "../workspace/shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
@@ -351,6 +352,34 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     view.rerender(arrangeStep({ ...h, isTransforming: true }));
     expect(screen.getByRole("button", { name: "깊이 +10 cm" })).toHaveProperty("disabled", true);
     expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+  });
+
+  it("손에 든 소품은 수치 이동과 회전을 막고 한영 분리 방법을 안내한다", () => {
+    const move = vi.fn();
+    const cup = { id: "cup", name: "컵", modelId: "cup-file" };
+    const held = { ...cup, parentId: actor.id, handGrip: { side: "left" as const, before: [] } };
+    const h = arrangeHost({ nudgeSceneSelection: move, selectedIds: new Set([cup.id]),
+      customModels: [actor, held], selectedCustomModel: held });
+    const view = render(arrangeStep(h));
+    fireEvent.click(screen.getByText(/조금씩 이동/u));
+    expect(screen.getByText(/손에서 분리/u)).toBeTruthy();
+    for (const name of ["가로 +10 cm", "깊이 -10 cm", "회전 +15°"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveProperty("disabled", true);
+      fireEvent.click(button);
+    }
+    expect(move).not.toHaveBeenCalled();
+    const { lang, setLang } = useI18n.getState();
+    try {
+      act(() => setLang("en"));
+      expect(screen.getByText(/Detach from hand/u)).toBeTruthy();
+    } finally {
+      act(() => setLang(lang));
+    }
+    view.rerender(arrangeStep({ ...h, customModels: [actor, cup], selectedCustomModel: cup }));
+    expect(screen.queryByText(/손에서 분리/u)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "가로 +10 cm" }));
+    expect(move).toHaveBeenCalledExactlyOnceWith("x", 1);
   });
 
   it("가구를 선택했거나 인물이 한 명이면 인물용 동작을 제안하지 않는다", () => {

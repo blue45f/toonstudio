@@ -50,6 +50,19 @@ function selectionHost() {
 }
 
 describe("장면 도형과 소품을 함께 선택한 편집 이력", () => {
+  it("버튼을 그린 뒤 손에 쥔 소품이 생기면 일부만 움직이거나 빈 이력을 남기지 않는다", () => {
+    const { host, live, initial, replace, timeline } = selectionHost();
+    const [owner, prop] = initial.customModels;
+    live.current = { ...initial, customModels: [owner, { ...prop, parentId: owner.id, handGrip: { side: "left", before: [] } }] };
+    host.nudgeSceneSelection({ x: 0.6, z: 0.8 }, -1);
+    host.nudgeSceneSelection("turn", 1);
+    expect(host.setError).toHaveBeenLastCalledWith(expect.stringContaining("손에서 분리"));
+    expect(replace).not.toHaveBeenCalled();
+    expect(host.setSelectedIds).not.toHaveBeenCalled();
+    expect(timeline.canUndo).toBe(false);
+    expect(timeline.canRedo).toBe(false);
+  });
+
   it("한 번 누른 동작마다 두 물체의 위치를 함께 되돌리고 다시 실행한다", () => {
     const { host, initial, live, timeline } = selectionHost();
     host.nudgeSceneSelection("x", 1);

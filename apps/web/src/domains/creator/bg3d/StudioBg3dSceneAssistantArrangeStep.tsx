@@ -14,7 +14,7 @@ import { StudioStageGripTools } from "./StudioStageGripTools";
 import { readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageNudgeControls } from "./StudioStageNudgeControls";
-import { stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
+import { stageHeldPropNudgeIssue, stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
 import { canArrangeStudioStageCharacters, type StageSpawnSpec } from "./studio-stage-actor-spawner";
@@ -73,6 +73,7 @@ export function SceneAssistantArrangeStep({
   const movementLocked = busy || Boolean(h.physicsInteractionLocked || h.immersiveSceneActive || h.isTransforming);
   const nodes = [...(h.customModels ?? []), ...(h.primitives ?? [])];
   const issue = stageSelectionIssue(nodes, h.selectedIds, h.effectivelyVisibleLayerIds);
+  const nudgeIssue = stageHeldPropNudgeIssue(h.customModels, h.selectedIds);
   const editBlocked = movementLocked || placementActive || Boolean(issue || h.frozenCut);
   const subject = selectedCount === 1 ? nodes.find(node => h.selectedIds?.has(node.id)) : null;
   const placement = subject?.position && subject.rotation && !subject.parentId
@@ -145,7 +146,10 @@ export function SceneAssistantArrangeStep({
               <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-fg focus-visible:outline-accent [word-break:keep-all]">
                 {bt("조금씩 이동 · 10 cm / 15°", "Fine placement · 10 cm / 15°")}
               </summary>
-              <StudioStageNudgeControls placement={placement} disabled={editBlocked} onNudge={h.nudgeSceneSelection} />
+              {nudgeIssue && <p role="status" className="pb-2 text-xs leading-relaxed text-fg [word-break:keep-all]">
+                {stageSelectionNotice(nudgeIssue)}
+              </p>}
+              <StudioStageNudgeControls placement={placement} disabled={editBlocked || Boolean(nudgeIssue)} onNudge={h.nudgeSceneSelection} />
             </details>
           )}
         </section>

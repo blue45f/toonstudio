@@ -4,9 +4,10 @@ import { composeStudioBg3dDriverWorldMatrix } from "./studio-bg3d-multi-transfor
 import type { StudioBg3dLiveSceneSnapshot } from "./studio-bg3d-scene-removal";
 import { hasStudioBg3dSelectedAncestor } from "./studio-bg3d-template-instance";
 import { calculateStudioBg3dThreeWorldDeltaTransform } from "./studio-bg3d-three-hierarchy";
-import { stageLiveSelectionIssue } from "./studio-stage-selection";
+import { stageFloorStep, type StageGroundAxis } from "./studio-stage-floor-axis";
+import { stageHeldPropNudgeIssue, stageLiveSelectionIssue } from "./studio-stage-selection";
 
-export type StageNudgeAxis = "x" | "z" | "turn";
+export type StageNudgeAxis = "x" | "z" | "turn" | StageGroundAxis;
 type Entity = StudioBg3dLiveSceneSnapshot["primitives"][number] | StudioBg3dLiveSceneSnapshot["customModels"][number];
 type Transform = Pick<Entity, "position" | "rotation">;
 
@@ -17,8 +18,10 @@ export function planStudioBg3dSelectionNudge(
   axis: StageNudgeAxis,
   direction: -1 | 1,
 ) {
-  if (!ids.size || stageLiveSelectionIssue(live, ids) || (direction !== 1 && direction !== -1)
-    || (axis !== "x" && axis !== "z" && axis !== "turn")) return null;
+  if (!ids.size || stageLiveSelectionIssue(live, ids) || stageHeldPropNudgeIssue(live.customModels, ids)
+    || (direction !== 1 && direction !== -1)) return null;
+  const step = axis === "turn" ? null : stageFloorStep(axis, direction);
+  if (axis !== "turn" && !step) return null;
   const entities = [...live.primitives, ...live.customModels];
   const byId = new Map(entities.map(entity => [entity.id, entity]));
   const roots = entities.filter(node => ids.has(node.id)
@@ -44,10 +47,10 @@ export function planStudioBg3dSelectionNudge(
   }
   center.divideScalar(roots.length);
   const yaw = direction * Math.PI / 12;
-  const delta = axis === "turn"
-    ? new Matrix4().makeTranslation(center.x, 0, center.z).multiply(new Matrix4().makeRotationY(yaw))
-      .multiply(new Matrix4().makeTranslation(-center.x, 0, -center.z))
-    : new Matrix4().makeTranslation(axis === "x" ? direction * 0.1 : 0, 0, axis === "z" ? direction * 0.1 : 0);
+  const delta = step
+    ? new Matrix4().makeTranslation(step.x, 0, step.z)
+    : new Matrix4().makeTranslation(center.x, 0, center.z).multiply(new Matrix4().makeRotationY(yaw))
+      .multiply(new Matrix4().makeTranslation(-center.x, 0, -center.z));
   const identity = new Matrix4();
   const updates = new Map<string, Transform>();
   for (const node of roots) {

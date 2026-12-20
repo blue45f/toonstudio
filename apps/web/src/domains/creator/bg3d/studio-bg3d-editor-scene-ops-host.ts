@@ -13,7 +13,7 @@ import { applyStudio3dCommand } from "./studio-bg3d-grade-plates";
 import { captureStudio3dPlatesFromAdapter } from "./studio-bg3d-grade-plates-production";
 import { assignUniqueNamesToDuplicatedBatch, nameNewStudioBg3dPrimitive } from "./studio-bg3d-instance-naming";
 import { planStudioBg3dSelectionNudge, type StageNudgeAxis } from "./studio-bg3d-selection-nudge";
-import { stageLiveSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
+import { stageHeldPropNudgeIssue, stageLiveSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { releaseStageArm } from "./studio-stage-hand-prop-pose";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
@@ -522,7 +522,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
     const live = physicsRuntimeSourceRef.current;
     const next = planStudioBg3dSelectionNudge(live, selectedIds, axis, direction);
     if (!next) {
-      setError(stageSelectionNotice("transform"));
+      setError(stageSelectionNotice(stageHeldPropNudgeIssue(live.customModels, selectedIds) ?? "transform"));
       return;
     }
     commitImmediateHistoryTransition(next.primitives, next.customModels, live.document, createStudioBg3dHistorySnapshot(live), {
