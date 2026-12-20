@@ -182,12 +182,15 @@ describe("데생 인형 손가락 고정과 쥐기", () => {
     await waitFor(() => expect(button("3D 데생 인형 닫기")).toHaveProperty("disabled", false));
     const input = document.querySelector<HTMLInputElement>('input[accept=".mannequin,.json"]');
     if (!input) throw new Error("인형 파일 가져오기를 찾지 못했어요.");
+    const beforeImport = sceneMocks.setPartner.mock.calls.length;
     fireEvent.change(input, { target: { files: [file] } });
-    await screen.findByRole("button", { name: "서로 바라보기" });
+    // 파일을 읽는 동안 모든 버튼의 접근 가능한 이름을 반복 계산하면 읽기 이벤트가 지연된다.
     await waitFor(() => {
+      expect(sceneMocks.setPartner.mock.calls.length).toBeGreaterThan(beforeImport);
       expect(poses()).toEqual(changed);
       expect([leadHands(), partnerHands()]).toEqual(hands);
     });
+    expect(screen.getByRole("button", { name: "서로 바라보기" })).toHaveProperty("disabled", false);
   });
 
   it("서로 등진 구도는 시선을 강제로 돌리거나 취소 이력을 만들지 않는다", async () => {
