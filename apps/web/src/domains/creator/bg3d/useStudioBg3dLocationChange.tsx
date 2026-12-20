@@ -5,6 +5,7 @@ export interface StudioBg3dLocationChange {
   readonly key: string;
   readonly name: string;
   readonly actorCount: number;
+  readonly keepLinkedActor?: boolean;
   readonly cameraLocked: boolean;
   readonly accepts: (modelId: string) => boolean;
   readonly replace: (modelId: string, signal: AbortSignal) => Promise<boolean>;
@@ -57,10 +58,12 @@ export function useStudioBg3dLocationChange(
     }
   }
 
-  const movement = current?.actorCount === 2
+  const movement = current?.keepLinkedActor
+    ? bt("원고 인물과 카메라는 그대로 두고 새 장소를 발밑에 맞춰요.", "Keep the page character and camera in place and fit the set to their feet.")
+    : current?.actorCount === 2
     ? bt("두 인물을 새 장소의 대화 위치로 옮겨요.", "Both actors will move to conversation marks in the new location.")
     : current?.actorCount === 1 ? bt("인물을 새 장소의 촬영 위치로 옮겨요.", "The actor will move to the new location’s mark.") : "";
-  const camera = current?.cameraLocked
+  const camera = current?.keepLinkedActor ? "" : current?.cameraLocked
     ? bt("잠긴 카메라는 그대로 둬요.", "The locked camera will stay in place.")
     : bt("카메라는 추천 구도로 바뀌어요.", "The camera will use the suggested framing.");
   const controls = (offer || active) && (
@@ -75,7 +78,9 @@ export function useStudioBg3dLocationChange(
           : loading ? bt(`${loading} 불러오는 중…`, `Loading ${loading}…`)
             : [bt(`${current.name} 대신 쓸 장소를 골라 주세요.`, `Pick a replacement for ${current.name}.`), movement, camera].filter(Boolean).join(" ")}
       </p>}
-      {failed && <p role="alert">{bt("장소를 바꾸지 못했어요. 다시 시도하거나 취소한 뒤 일반 추가를 이용하세요.", "Could not change the location. Retry or cancel to add normally.")}</p>}
+      {failed && <p role="alert">{current?.keepLinkedActor
+        ? bt("원래 장면을 유지했어요. 인물의 연결과 발 위치를 확인하거나 다른 장소를 골라 주세요.", "The scene is unchanged. Check the character link and footing, or choose another location.")
+        : bt("장소를 바꾸지 못했어요. 다시 시도하거나 취소한 뒤 일반 추가를 이용하세요.", "Could not change the location. Retry or cancel to add normally.")}</p>}
     </div>
   );
   return { active, controls, select, cancel, pending: !!loading, disabled: (id: string) => active && (busy || !!loading || !current?.accepts(id)) };

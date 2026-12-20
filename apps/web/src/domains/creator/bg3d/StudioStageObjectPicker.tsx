@@ -1,11 +1,12 @@
 "use no memo";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ListChecks, LockKeyhole, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { createStageSelectionCheck } from "./studio-stage-selection";
+import { stageCharacterIssue } from "./studio-stage-character-readiness";
 
 interface Props {
   readonly h: StudioBg3dSceneAssistantHost;
@@ -38,6 +39,7 @@ function distinguishNames<T extends { readonly name: string }>(items: readonly T
 export function StudioStageObjectPicker({ h, busy }: Props) {
   const bt = useBilingual("StudioStageObjectPicker");
   const [expanded, setExpanded] = useState(false);
+  const picker = useRef<HTMLSelectElement>(null);
   const listId = useId();
   const choose = h.selectSceneEntity;
   const chooseCharacter = h.setSelectedSharedCharacterElementId;
@@ -58,19 +60,20 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
   });
   const cast = chooseCharacter && clearObjects ? h.sharedCharacters ?? [] : [];
   const objectCount = h.selectedIds?.size ?? 0;
+  const linked = distinguishNames(cast.map(actor => {
+    let id = "linked:" + actor.elementId;
+    while (objects.some(node => node.id === id)) id = ":" + id;
+    return { id, name: actor.label + bt(" · 원고 인물", " · Linked character"), locked: actor.locked,
+      active: !objectCount && h.effectiveSelectedSharedCharacterElementId === actor.elementId,
+      choose: () => {
+        clearObjects?.(new Set());
+        chooseCharacter?.(actor.elementId);
+      } };
+  }));
   const nodes = [
     ...(choose ? visible.map(node => ({ id: node.id, name: node.name, locked: node.locked,
       active: objectCount === 1 && h.selectedIds?.has(node.id), choose: () => choose(node.id, false) })) : []),
-    ...distinguishNames(cast.map(actor => {
-      let id = "linked:" + actor.elementId;
-      while (objects.some(node => node.id === id)) id = ":" + id;
-      return { id, name: actor.label + bt(" · 원고 인물", " · Linked character"), locked: actor.locked,
-        active: !objectCount && h.effectiveSelectedSharedCharacterElementId === actor.elementId,
-        choose: () => {
-          clearObjects?.(new Set());
-          chooseCharacter?.(actor.elementId);
-        } };
-    })),
+    ...linked,
   ];
   const active = nodes.findIndex(node => node.active);
   const count = objectCount || (active >= 0 ? 1 : 0);
@@ -83,6 +86,12 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
     if (next) pick(next.id);
   };
   const multiple = Boolean(choose && visible.length > 1);
+  const actor = cast.length === 1 && objectCount === 1 && !(multiple && expanded) ? cast[0] : null;
+  const shortcut = actor && !actor.locked && !h.frozenCut && h.commitSharedCharacterTransform
+    && h.includeSharedCharactersInCapture !== false && h.sharedCharacterCaptureElementIds?.length === 1
+    && h.sharedCharacterCaptureElementIds[0] === actor.elementId
+    && h.sharedCharacterStatuses?.[actor.runtimeKey] === "ready" && !stageCharacterIssue(actor, h.sharedCharacterStatuses, bt)
+    ? linked[0] : null;
   const selected = bt(count + "개 선택", count + " selected");
   const lockedLabel = bt(" · 잠김", " · Locked");
   const navClass = "grid size-11 shrink-0 place-items-center rounded-lg bg-panel text-fg-2 hover:bg-raised disabled:opacity-50 " + STUDIO_FOCUS_RING;
@@ -92,7 +101,7 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
         {nodes.length > 1 && <button type="button" aria-label={bt("이전 물체 선택", "Previous object")}
           className={navClass} disabled={busy} onClick={() => cycle(-1)}><ChevronLeft size={17} aria-hidden /></button>}
         <div className="relative min-w-0 flex-1">
-          <select aria-label={bt("장면에서 편집할 물체", "Object to edit")} disabled={busy}
+          <select ref={picker} aria-label={bt("장면에서 편집할 물체", "Object to edit")} disabled={busy}
             value={nodes[active]?.id ?? ""} onChange={event => pick(event.currentTarget.value)}
             className={"min-h-11 w-full min-w-0 appearance-none truncate rounded-lg border border-line bg-panel pl-2 pr-7 text-sm font-semibold text-fg " + STUDIO_FOCUS_RING}>
             <option value="" disabled>{count > 1 ? selected : bt("물체 선택", "Choose an object")}</option>
@@ -106,6 +115,12 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
           className={navClass} disabled={busy} onClick={() => cycle(1)}><ChevronRight size={17} aria-hidden /></button>}
       </div>}
       {(multiple || (count > 0 && clearObjects)) && <div className="flex min-w-0 flex-wrap items-center gap-1 text-xs font-semibold">
+        {shortcut && <button type="button" disabled={busy}
+          className={"inline-flex min-h-11 min-w-11 items-center rounded-lg bg-accent-soft px-2 text-fg hover:bg-raised disabled:opacity-50 " + STUDIO_FOCUS_RING}
+          onClick={() => {
+            pick(shortcut.id);
+            picker.current?.focus({ preventScroll: true });
+          }}>{bt("내 인물 조정", "Adjust my character")}</button>}
         {multiple && <button type="button" disabled={busy} aria-controls={listId} aria-expanded={expanded}
           className={"inline-flex min-h-11 min-w-11 items-center gap-1 rounded-lg px-1.5 text-fg hover:bg-raised aria-expanded:bg-accent-soft " + STUDIO_FOCUS_RING}
           onClick={() => setExpanded(open => !open)}>

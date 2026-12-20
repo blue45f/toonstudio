@@ -48,10 +48,12 @@ export function StudioBg3dSharedCharacterSceneContent({
       >
         {(contactShadows === "all" || (contactShadows === "background"
           && onBackground(groundingResults[source.runtimeKey]))) && (
-          <LazyStudioBg3dSharedCharacterContactShadow
-            source={source}
-            grounding={groundingResults[source.runtimeKey]}
-          />
+          <Suspense fallback={null}>
+            <LazyStudioBg3dSharedCharacterContactShadow
+              source={source}
+              grounding={groundingResults[source.runtimeKey]}
+            />
+          </Suspense>
         )}
         <LazyStudioBg3dSharedVrmCharacter
           source={source}

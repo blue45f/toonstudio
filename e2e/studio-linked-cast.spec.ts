@@ -17,7 +17,7 @@ async function selectActor(assistant: Locator) {
   await expect(actor).toContainText("원고 인물");
   const key = await actor.getAttribute("value");
   if (!key) throw new Error("원고 인물 식별자가 없습니다.");
-  await picker.selectOption(key);
+  if (await picker.inputValue() !== key) await picker.selectOption(key);
   const position = assistant.getByTestId("linked-cast-position");
   await expect(position.getByRole("button", { name: "가로 +10 cm" })).toBeEnabled({ timeout: PREPARE });
   return position;
@@ -79,7 +79,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await test.step("얼굴과 인사 포즈를 선택하고 배경 작업으로 넘긴다", async () => {
           await openTool(page, "vrm3d");
           const shaper = page.locator('[data-character-shaper="true"]');
-          const place = shaper.locator('[data-character-dock-action="place-bg3d"]');
+          const dock = shaper.locator('[data-character-dock-action="place-bg3d"]');
+          const top = shaper.getByRole("button", { name: "장면에 배치", exact: true });
+          const place = mobile ? dock : top;
+          await expect(shaper.locator('a[href="/studio/bg3d"]')).toHaveCount(0);
+          await expect(top).toHaveCount(mobile ? 0 : 1);
           await expect(shaper.locator("[data-character-shaper-stage] canvas").first()).toBeVisible({ timeout: PREPARE });
           await expect(place).toBeEnabled({ timeout: PREPARE });
           for (const [category, slot, preset] of [["face", "face-shape", "oval"], ["pose", "pose", GREETING_POSE]]) {
@@ -100,7 +104,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await test.step("원고 인물은 그대로 두고 정류장과 자판기만 추가한다", async () => {
           await expect(assistant).toHaveAttribute("data-step", "choose");
           const library = assistant.getByTestId("webtoon-stage-library");
-          await expect(library.getByRole("button", { name: "배경만", exact: true })).toHaveAttribute("aria-pressed", "true");
+          await expect(library.getByRole("button", { name: "원고 인물 유지", exact: true })).toHaveAttribute("aria-pressed", "true");
           await expect(library.getByText(/작업실에서 만든 인물/)).toBeVisible({ timeout: PREPARE });
           const add = library.getByTestId("webtoon-stage-add-last-bus");
           await add.scrollIntoViewIfNeeded();
@@ -111,6 +115,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(primary).toBeEnabled({ timeout: PREPARE });
         });
         await test.step("가로·깊이·방향을 조절한 뒤 방향만 되돌리고 다시 적용한다", async () => {
+          await activate(assistant.getByRole("button", { name: "내 인물 조정", exact: true }));
+          const selection = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
+          await expect(selection).toHaveValue(/^linked:/u);
+          await expect(selection).toBeFocused();
           const position = await selectActor(assistant);
           const turn = position.locator("strong").last();
           for (const name of ["가로 +10 cm", "깊이 -10 cm", "회전 +15°"]) {

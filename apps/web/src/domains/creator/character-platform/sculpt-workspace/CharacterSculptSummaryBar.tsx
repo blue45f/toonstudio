@@ -103,6 +103,7 @@ export function CharacterShaperSummaryBar({
   onClose,
   titleId,
   descriptionId,
+  onStageActionRoot,
 }: CharacterShaperSummaryBarProps) {
   const locale = useI18n((state) => state.lang);
   const t = useT();
@@ -501,15 +502,8 @@ export function CharacterShaperSummaryBar({
               <SlidersHorizontal size={14} aria-hidden />
               고급 편집
             </button>
+            {onStageActionRoot && <div ref={onStageActionRoot} className="shrink-0 empty:hidden" />}
             {/* 캐릭터 저작 도구(워크벤치) 실행 버튼 자리. 떠 있는 버튼이 편집 패널을 가리지 않게 한다. */}
-            <a
-              href="/studio/bg3d"
-              data-testid="character-shaper-open-unified-stage"
-              className={TEXT_BUTTON}
-              title="캐릭터·소품·배경을 한 공간에서 배치하는 통합 3D 스테이지로 이동해요"
-            >
-              통합 3D 스테이지
-            </a>
             <div data-character-quality-launcher="true" className="shrink-0" />
           </>
         )}

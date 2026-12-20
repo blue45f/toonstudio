@@ -29,7 +29,7 @@ import { StudioBg3dAssistantFrameStep } from "./StudioBg3dAssistantFrameStep";
 import { StudioBg3dAssistantHostReadinessBanner } from "./StudioBg3dAssistantReadinessBanner";
 import { StudioBg3dAssistantScenePicker } from "./StudioBg3dAssistantScenePicker";
 import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
-import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
+import { Bg3dCharacterEditorLink, Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLink";
 import { getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
 import { useStudioBg3dLocationChange } from "./useStudioBg3dLocationChange";
@@ -96,14 +96,6 @@ function classifyAssistantAsset(
   return "props";
 }
 
-function studioAssistantSurfaceHref(surface: "poser" | "character"): string {
-  if (typeof window === "undefined") return `/studio/${surface}`;
-  const nextPathname = /\/bg3d$/u.test(window.location.pathname)
-    ? window.location.pathname.replace(/\/bg3d$/u, `/${surface}`)
-    : `/studio/${surface}`;
-  return `${nextPathname}${window.location.search}`;
-}
-
 function stepActionLabel(step: StudioBg3dAssistantStep): string {
   if (step === "choose") return "다음: 배치하기";
   if (step === "arrange") return "다음: 구도 잡기";
@@ -119,7 +111,7 @@ function ChooseStep({
   selectedSceneId,
   assets,
   busy,
-  hasScene,
+  replacesScene,
   canSpawnStageCatalog,
   onGoalChange,
   onSceneSelect,
@@ -137,7 +129,7 @@ function ChooseStep({
   readonly selectedSceneId: string | null;
   readonly assets: readonly AssistantAsset[];
   readonly busy: boolean;
-  readonly hasScene: boolean;
+  readonly replacesScene: boolean;
   readonly canSpawnStageCatalog: boolean;
   readonly onGoalChange: (goal: StudioBg3dAssistantGoal) => void;
   readonly onSceneSelect: (preset: StudioBg3dSceneChoice) => void;
@@ -175,7 +167,7 @@ function ChooseStep({
         <StudioBg3dAssistantScenePicker
           selectedTemplateId={selectedSceneId}
           busy={busy || change.pending}
-          hasScene={hasScene}
+          hasScene={replacesScene}
           onSelect={onSceneSelect}
         />
       ) : null}
@@ -244,17 +236,19 @@ function ChooseStep({
             </div>
           ) : null}
           {goal === "character" ? (
-            <div className="scene-assistant__tool-links" aria-label="인물 제작 도구">
-              <StudioSafeRouterLink to={studioAssistantSurfaceHref("poser")}>
+            <div className="scene-assistant__tool-links" role="group" aria-label={bt("인물 제작 도구", "Character tools")}>
+              <Bg3dCharacterEditorLink surface="poser">
                 <CircleUserRound size={18} aria-hidden />
-                <span><strong>포즈 편집기</strong><small>프로젝트 캐릭터의 표정, 포즈, 의상 조정</small></span>
+                <span><strong>{bt("포즈 편집기", "Pose editor")}</strong>
+                  <small>{bt("원고 인물의 표정, 포즈, 의상 조정", "Adjust the expression, pose and outfit of a page character")}</small></span>
                 <ArrowRight size={15} aria-hidden />
-              </StudioSafeRouterLink>
-              <StudioSafeRouterLink to={studioAssistantSurfaceHref("character")}>
+              </Bg3dCharacterEditorLink>
+              <Bg3dCharacterEditorLink>
                 <UserPlus size={18} aria-hidden />
-                <span><strong>새 캐릭터 만들기</strong><small>외형을 만들고 프로젝트 소재로 재사용</small></span>
+                <span><strong>{bt("새 캐릭터 만들기", "Create a character")}</strong>
+                  <small>{bt("외형을 만들고 프로젝트 소재로 재사용", "Design a character to reuse in this project")}</small></span>
                 <ArrowRight size={15} aria-hidden />
-              </StudioSafeRouterLink>
+              </Bg3dCharacterEditorLink>
             </div>
           ) : null}
           {assets.length > 0 ? (
@@ -293,7 +287,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   // 원고에서 넘어온 인물은 복원 직후 촬영 대상에 등록된다. 그 사이에 빈 장면용 전체 목록을 펼치지 않는다.
   const waitingForCast = h.operation === "insert" && Boolean(h.liveSharedSceneSession?.enteringElementId);
   const hasScene = Boolean(h.primitives?.length || h.customModels?.length || h.sharedCharacterCaptureElementIds?.length);
-  const [step, setStep] = useState<StudioBg3dAssistantStep>(hasScene && !startWithCast ? "arrange" : "choose");
+  const replacesScene = hasScene && !startWithCast;
+  const [step, setStep] = useState<StudioBg3dAssistantStep>(replacesScene ? "arrange" : "choose");
   const setAssistantStep = h.setAssistantStep;
   useLayoutEffect(() => {
     setAssistantStep?.(step);
@@ -404,12 +399,13 @@ export function StudioBg3dSceneAssistantWorkspace({
 
   const replaceWithScene = (preset: StudioBg3dSceneChoice) => {
     if (busy) return;
-    if (hasScene) {
+    if (replacesScene) {
       let accepted: boolean;
       try {
-        accepted = window.confirm(
+        accepted = window.confirm(bt(
           `현재 배경을 “${preset.title}” 장면으로 바꿀까요? 배치한 인물과 소품은 유지돼요.`,
-        );
+          `Switch to “${preset.title}”? Placed characters and props will stay in the scene.`,
+        ));
       } catch {
         accepted = true;
       }
@@ -522,7 +518,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         selectedSceneId={studioBg3dAssistantLocationId(h.primitives ?? [])}
         assets={goal === "background" ? assistantAssets : assistantAssets.slice(0, 8)}
         busy={busy}
-        hasScene={hasScene}
+        replacesScene={replacesScene}
         canSpawnStageCatalog={canSpawnStageCatalog}
         onGoalChange={setGoal}
         onSceneSelect={replaceWithScene}

@@ -492,7 +492,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
-    expect(screen.getByRole("link", { name: /포즈 편집기/ }).getAttribute("href")).toBe("/studio/poser");
+    expect(screen.getByRole("link", { name: /포즈 편집기/ }).getAttribute("href")).toBe("/studio/canvas/poser");
     expect(screen.getByRole("link", { name: /새 캐릭터 만들기/ }).getAttribute("href")).toBe("/studio/character");
     fireEvent.click(screen.getByRole("button", { name: /주인공 캐릭터/ }));
 
