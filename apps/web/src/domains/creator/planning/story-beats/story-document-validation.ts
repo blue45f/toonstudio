@@ -1,5 +1,6 @@
 import "./story-production-i18n";
 import { z } from "zod";
+import { spatialStoryBoardSchema } from "../studio-spatial-board-schema";
 import { storyNativeStageReferenceSchema } from "./story-native-stage-reference";
 import { translateNow } from "@/shared/lib/i18n";
 import { STORY_LONG_IMAGE_LIMITS } from "./story-long-image-plan";
@@ -92,16 +93,6 @@ const timeline = z.object({
     activeFromOrder: number, activeUntilOrder: number.nullable(), linkedBg3dSceneId: id.optional(), linkedEventIds: ids,
   })).max(2_000),
 });
-const board = z.object({
-  rootBoardId: id,
-  boards: z.record(id, z.object({ id, parentBoardId: id.nullable(), titleKo: text, summaryKo: text })),
-  nodes: z.array(z.object({ id, boardId: id, kind: z.enum(["scene-card", "character-note", "reference-image", "sub-board", "sticky"]),
-    titleKo: text, bodyKo: text, x: number, y: number, width: number, height: number, tags: z.array(text).max(200), targetSubBoardId: id.optional(),
-    imageDataUrl: image.optional(), assetCategory: z.enum(["character", "location", "prop"]).optional(), lensTag: text.optional(),
-  })).max(10_000),
-  arrows: z.array(z.object({ id, boardId: id, fromNodeId: id, toNodeId: id, labelKo: text.optional(), curveOffsetPx: number.optional() })).max(20_000),
-});
-
 export const storyDocumentSchema = z.object({
   schemaVersion: z.literal(1), projectId: id, title: text, templateId: z.enum(["rofan", "regression-hunter", "campus-romance", "thriller"]).nullable(),
   format: z.enum(["webtoon", "cuttoon", "print-manga", "video-storyboard", "promo-shorts", "ai-drama"]),
@@ -114,7 +105,7 @@ export const storyDocumentSchema = z.object({
   codexEntries: z.array(z.object({ id, kind: z.enum(["character", "location", "lore", "item"]), canonical: text, aliases: z.array(text).max(200),
     status: z.enum(["confirmed", "speculative", "deprecated", "quarantined"]), summary: text, voiceTone: text.optional(), paletteOklch: z.array(text).max(200).optional(), lastSeenEpisode: text.optional(),
   })).max(2_000),
-  subwayTimeline: timeline, spatialBoard: board, updatedAtIso: timestamp,
+  subwayTimeline: timeline, spatialBoard: spatialStoryBoardSchema, updatedAtIso: timestamp,
 }).superRefine((doc, ctx) => {
   for (const [name, values] of [["cuts", doc.cuts], ["assets", doc.assets]] as const) {
     if (new Set(values.map((value) => value.id)).size !== values.length) ctx.addIssue({ code: "custom", path: [name], message: "중복된 문서 항목 ID예요." });

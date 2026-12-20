@@ -50,6 +50,7 @@ describe("studio WebGPU dab-plan ownership boundary", () => {
     );
     expect(captureDependencies).toEqual([
       "../render/studio-webgpu-dab-planner",
+      "../render/studio-webgpu-media-dab-wgsl",
       "../render/studio-webgpu-dab-plan-contract",
       "../render/studio-webgpu-stroke",
     ]);

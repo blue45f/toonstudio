@@ -136,6 +136,60 @@ export interface AcademyClassroomView {
   }[];
 }
 
+export interface StudioSkillExecutionStepView {
+  readonly step: number;
+  readonly wave?: number;
+  readonly laneId?: string;
+  readonly executionMode?: "parallel" | "sequential";
+  readonly dependsOnSteps?: readonly number[];
+  readonly phaseOrder: number;
+  readonly phaseId: string;
+  readonly phaseKo: string;
+  readonly skill: string;
+  readonly folder: string;
+  readonly confidence: number;
+  readonly activation: string;
+  readonly targetFacets: readonly string[];
+}
+
+export interface StudioSkillActivationBundleView {
+  readonly parallelWaves: number;
+  readonly maxConcurrency: number;
+  readonly geminiSkills: readonly string[];
+  readonly localPaths: readonly string[];
+  readonly batchDirective: string;
+}
+
+export interface StudioSkillRouteResultView {
+  readonly engine: string;
+  readonly routeUs: number;
+  readonly inputRedacted: boolean;
+  readonly totalMatched: number;
+  readonly collectiveCoveragePct?: number;
+  readonly uncoveredFacets?: readonly string[];
+  readonly diagnosticsDetected?: readonly string[];
+  readonly negatedTargets?: readonly string[];
+  readonly pinnedSkills?: readonly string[];
+  readonly inlineFilesDetected?: readonly string[];
+  readonly skills: readonly {
+    readonly name: string;
+    readonly folder: string;
+    readonly score: number;
+    readonly mmrScore: number;
+    readonly confidence: number;
+    readonly facetCoveragePct: number;
+    readonly activation: string;
+    readonly description: string;
+    readonly matchedFacets: readonly string[];
+    readonly imeRecovered?: readonly string[];
+    readonly fuzzyRecovered?: readonly string[];
+    readonly capsule?: string;
+    readonly virtual?: boolean;
+  }[];
+  readonly executionPlan?: readonly StudioSkillExecutionStepView[];
+  readonly activationBundle?: StudioSkillActivationBundleView;
+}
+
 export const studioEcosystemClient = {
   evaluatePermission(payload: {
     /** 평가 대상. 생략하면 본인이며, 타인은 rbac 관리 권한자만 평가할 수 있다. */
@@ -367,6 +421,17 @@ export const studioEcosystemClient = {
       suggestHumanEscalation: boolean;
       estimatedQueueMinutes: number;
     }>("/studio-ecosystem/support/triage", { message });
+  },
+
+  routeSkills(payload: {
+    readonly query: string;
+    readonly topK?: number;
+    readonly files?: string;
+    readonly includeVirtual?: boolean;
+    readonly includePlan?: boolean;
+    readonly capsule?: boolean;
+  }) {
+    return api.post<StudioSkillRouteResultView>("/studio-ecosystem/skills/route", payload);
   },
 
   issueDeliveryRightsCertificate(payload: {

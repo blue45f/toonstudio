@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { Boxes, Check, ClipboardCheck, Cpu, Download, FileText, FolderKanban, LayoutGrid, Link2, Network, Palette, PanelsTopLeft, Presentation, Save, Search, type LucideIcon } from "lucide-react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -8,6 +8,7 @@ import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import type { WebtoonStageId } from "@/shared/navigation/webtoon-stages";
 import { AboutJourneyPager, IntroStepStrip, type IntroStep } from "@/domains/marketing/public/intro-primitives";
 import { INTRO_PAGE } from "@/domains/marketing/public/intro-tokens";
 import { StageCutBuilder } from "@/domains/marketing/public/stage-cut-builder";
@@ -39,8 +40,10 @@ export function WebtoonWorkflowPage() {
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
+  const { pathname, hash } = useLocation();
   const [query, setQuery] = useState(() => parseWorkflowQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedStage, setCopiedStage] = useState<WebtoonStageId | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   useDocumentTitle(bi("웹툰 제작 과정 · 기획부터 저장과 연재까지", "Webtoon production workflow · From planning to release"));
 
@@ -53,20 +56,22 @@ export function WebtoonWorkflowPage() {
     setSearchParams(next, { replace: true });
   };
 
-  const handleCopyLink = async () => {
+  const handleCopyLink = async (stage: WebtoonStageId) => {
     if (typeof window === "undefined") return;
-    const next = new URLSearchParams(searchParams);
-    if (query.trim()) next.set("q", query.trim());
-    else next.delete("q");
-    const qs = next.toString();
-    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    const shareUrl = new URL(window.location.origin);
+    shareUrl.pathname = pathname;
+    shareUrl.search = searchParams.toString();
+    shareUrl.searchParams.set("stage", stage);
+    if (query.trim()) shareUrl.searchParams.set("q", query.trim());
+    else shareUrl.searchParams.delete("q");
+    if (!(hash in WORKFLOW_STAGE_ANCHORS)) shareUrl.hash = hash;
+    setCopyFailed(false);
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
+      await navigator.clipboard.writeText(shareUrl.href);
+      setCopiedStage(stage);
     } catch {
-      setCopiedLink(false);
+      setCopiedStage(null);
+      setCopyFailed(true);
     }
   };
 
@@ -90,11 +95,11 @@ export function WebtoonWorkflowPage() {
       return { id: role.id, icon: HANDOFF_ICONS[role.id], title: copy.title, detail: copy.detail };
     });
 
-  const more: MoreItem[] = [
+  const more = (stage: WebtoonStageId): MoreItem[] => [
     {
-      label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("제작 과정 주소 복사", "Copy workflow link"),
-      icon: copiedLink ? Check : Link2,
-      onSelect: () => void handleCopyLink(),
+      label: copiedStage === stage ? bi("주소 복사됨", "Link copied") : bi("제작 과정 주소 복사", "Copy workflow link"),
+      icon: copiedStage === stage ? Check : Link2,
+      onSelect: () => void handleCopyLink(stage),
     },
     { label: bi("제작 단계 표 받기 (CSV)", "Export 5-stage CSV"), icon: Download, onSelect: handleExportCsv },
     { label: bi("내 작업으로 이동", "Go to My work"), to: "/studio", icon: FolderKanban },
@@ -117,6 +122,10 @@ export function WebtoonWorkflowPage() {
               </span>
             )}
           />
+          <p aria-live="polite" className={copyFailed ? "mt-2 text-sm text-fg-2" : "sr-only"}>
+            {copyFailed ? bi("주소를 복사하지 못했어요. 클립보드 권한을 확인하고 다시 시도해 주세요.", "Could not copy the link. Check clipboard permissions and try again.")
+              : copiedStage ? bi("제작 과정 주소를 복사했어요.", "Workflow link copied.") : ""}
+          </p>
         </div>
 
         {/* 역할별 인수인계는 한 번 눌러 펼친다. 검색어가 주소에 있으면 펼친 채로 연다. */}

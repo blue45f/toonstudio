@@ -192,9 +192,9 @@ describe("Studio BG3D Blender 5.2 Wave 4 environment pack", () => {
       expect(root?.extras).toMatchObject({
         asset_id: asset.id,
         asset_type: "studio-bg3d-environment",
-        // 불변 GLB의 생성 당시 출처는 서비스 표시명 변경과 별개다.
+        // GLB에는 제작 당시 저자와 생성기 경로가 기록돼 있다. 현재 경로는 카탈로그에서 확인한다.
         asset_author: "ToonSpectrum",
-        asset_generator: "scripts/blender/generate_interior_cc0_environments.py",
+        asset_generator: "scripts/blender/generate_environment_pack_v4.py",
         asset_generator_version: "4.0.0-blender-5.2",
         asset_license: "CC0-1.0",
         units: "metres",
@@ -241,7 +241,7 @@ describe("Studio BG3D Blender 5.2 Wave 4 environment pack", () => {
       }));
       const loaded = await loadStudioBg3dBundledEnvironmentSource(asset.id, { fetcher });
       expect(fetcher).toHaveBeenCalledOnce();
-      expect(fetcher).toHaveBeenCalledWith(asset.url, {
+      expect(fetcher).toHaveBeenCalledWith(`${asset.url}?sha256=${asset.sha256.replace(/^sha256:/u, "")}`, {
         cache: "force-cache",
         credentials: "same-origin",
       });

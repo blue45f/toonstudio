@@ -60,7 +60,7 @@ export function createStoryWritingMcpTools({ localTextHost = null, dryRun = fals
   const tools = [
     {
       name: "studio.story.list_presets",
-      description: "웹 집필 화면과 동일한 65개 도구·입력 항목·17개 출력 언어를 조회합니다. AI를 실행하지 않습니다.",
+      description: "웹 집필 화면과 동일한 75개 도구·입력 항목·17개 출력 언어를 조회합니다. AI를 실행하지 않습니다.",
       annotations: readOnly,
       inputSchema: { type: "object", additionalProperties: false, properties: {
         category: { type: "string", ...(contracts ? { enum: contracts.STORY_TOOL_CATEGORIES.map((category) => category.id) } : {}) },

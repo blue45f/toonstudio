@@ -1,10 +1,12 @@
 import { useLayoutEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import {
   STUDIO_EDITOR_OPENING_COVER_GIVE_UP_MS,
   STUDIO_EDITOR_OPENING_COVER_LIFT_EASING,
   STUDIO_EDITOR_OPENING_COVER_LIFT_MS,
   STUDIO_EDITOR_OPENING_PHONE_QUERY,
+  STUDIO_EDITOR_OPENING_SLOW_NOTICE_MS,
   readStudioEditorEntryWasKeyboard,
   readStudioEditorOpeningState,
   studioEditorOpeningLiftMotionAllowed,
@@ -50,7 +52,9 @@ function OpeningDockSkeleton() {
  * 한계 시간이 지나도 독이 없으면 독 자리 뼈대만 남겨(비활성 표시) 늦게 붙어도 자리가 튀지 않게 한다.
  * 편집기 상태는 읽기만 한다(문서·입력·저장 경로에 끼어들지 않는다).
  */
-export function StudioEditorOpeningCover() {
+export function StudioEditorOpeningCover({ projectOverviewHref }: {
+  readonly projectOverviewHref?: string;
+} = {}) {
   const bt = useBilingual("studio.editorOpening");
   const [phone] = useState(() => (
     typeof window !== "undefined"
@@ -58,6 +62,7 @@ export function StudioEditorOpeningCover() {
     && window.matchMedia(STUDIO_EDITOR_OPENING_PHONE_QUERY).matches
   ));
   const [phase, setPhase] = useState<OpeningPhase>("cover");
+  const [slow, setSlow] = useState(false);
 
   useLayoutEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -68,9 +73,14 @@ export function StudioEditorOpeningCover() {
     let liftTimer = 0;
     let frame = 0;
     let settled = false;
+    let poll = 0;
+    const slowTimer = window.setTimeout(() => setSlow(true), STUDIO_EDITOR_OPENING_SLOW_NOTICE_MS);
     const finish = (dockMissing: boolean) => {
       if (settled) return;
       settled = true;
+      window.clearTimeout(slowTimer);
+      window.removeEventListener("keydown", onKey, { capture: true });
+      if (!dockMissing) window.clearInterval(poll);
       const next: OpeningPhase = dockMissing ? "dock-only" : "done";
       if (keyboard || !studioEditorOpeningLiftMotionAllowed()) {
         setPhase(next);
@@ -79,10 +89,14 @@ export function StudioEditorOpeningCover() {
       setPhase("lift");
       liftTimer = window.setTimeout(() => setPhase(next), STUDIO_EDITOR_OPENING_COVER_LIFT_MS);
     };
-    const poll = window.setInterval(() => {
+    poll = window.setInterval(() => {
       const state = readStudioEditorOpeningState(document, phone);
       if (settled) {
-        if (state.dock) setPhase((current) => (current === "dock-only" ? "done" : current));
+        if (state.dock) {
+          window.clearInterval(poll);
+          window.clearTimeout(liftTimer);
+          setPhase("done");
+        }
         return;
       }
       if (state.mounted && !mountedAt) mountedAt = performance.now();
@@ -95,6 +109,7 @@ export function StudioEditorOpeningCover() {
     }, 120);
     return () => {
       window.clearInterval(poll);
+      window.clearTimeout(slowTimer);
       window.clearTimeout(liftTimer);
       window.cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKey, { capture: true });
@@ -154,9 +169,23 @@ export function StudioEditorOpeningCover() {
         <div className="aspect-[4/5] max-h-[75%] w-full max-w-sm rounded-2xl border border-line-strong bg-panel shadow-sm" />
       </div>
       {/* 바로 그리기 잉크의 한 줄과 같은 자리·같은 크기(잉크가 걷혀도 글이 움직이지 않게). */}
-      <p role="status" className="absolute inset-x-0 top-1/2 m-0 px-6 text-center text-[0.9375rem] leading-normal text-fg [word-break:keep-all]">
-        {bt("원고를 여는 중", "Opening your draft")}
-      </p>
+      <div className="absolute inset-x-0 top-1/2 px-6 text-center text-[0.9375rem] leading-normal text-fg [word-break:keep-all]">
+        <p role="status" className="m-0">
+          {slow
+            ? bt("원고를 여는 데 시간이 걸리고 있어요.", "Opening your draft is taking longer than expected.")
+            : bt("원고를 여는 중", "Opening your draft")}
+        </p>
+        {slow && phase === "cover" ? (
+          <Link
+            to={projectOverviewHref ?? "/studio"}
+            className="mt-3 inline-flex min-h-11 items-center rounded-md border border-line-strong px-4 focus-visible:outline-2"
+          >
+            {projectOverviewHref
+              ? bt("프로젝트로 돌아가기", "Back to project")
+              : bt("내 작업으로 돌아가기", "Back to my work")}
+          </Link>
+        ) : null}
+      </div>
       {phone ? <OpeningDockSkeleton /> : null}
     </div>
   );

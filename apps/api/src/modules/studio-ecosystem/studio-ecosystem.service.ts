@@ -11,6 +11,11 @@ import {
 
 import { boundedInteger, boundedText, requireStudioEcosystemActor } from "./studio-ecosystem-actor";
 import { StudioEcosystemEventsService } from "./studio-ecosystem-events.service";
+import {
+  executeStudioSkillRoute,
+  type StudioSkillRouteInput,
+  type StudioSkillRouteOutput,
+} from "./studio-ecosystem-skill-router";
 import { classifyStudioEcosystemSupport } from "./studio-ecosystem-support";
 import {
   ALLOWED_IMAGE_MIMES, AVAILABILITIES, FACINGS, MAX_ASSIGNMENTS, MAX_AUDIT_LOGS,
@@ -541,5 +546,13 @@ export class StudioEcosystemService {
     requireStudioEcosystemActor(actorUserId);
     const normalized = optionalText(message, "문의 내용", 2_000).toLowerCase();
     return classifyStudioEcosystemSupport(normalized);
+  }
+
+  routeStudioSkills(
+    input: StudioSkillRouteInput,
+    actorUserId: string | undefined,
+  ): StudioSkillRouteOutput {
+    requireStudioEcosystemActor(actorUserId);
+    return executeStudioSkillRoute(input);
   }
 }

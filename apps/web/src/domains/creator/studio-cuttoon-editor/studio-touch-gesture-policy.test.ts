@@ -58,6 +58,33 @@ describe("Studio 터치 제스처 설정과 안내", () => {
     expect(resolveStudioTouchTapAction(2, { twoFinger: "undo-redo", twoFingerTap: "none", threeFinger: "none" })).toBeNull();
   });
 
+  it("지원하지 않는 제스처 설정은 현재 기본값을 따른다", () => {
+    const { touch } = normalizeStudioAppSettings({
+      schemaVersion: 2,
+      touch: { twoFinger: "unsupported-drag", twoFingerTap: "unsupported-tap", threeFinger: "unsupported-tap" },
+    });
+    expect(touch).toMatchObject({ twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "redo" });
+    expect(resolveStudioTouchTapAction(2, touch)).toBe("undo");
+    expect(resolveStudioTouchTapAction(3, touch)).toBe("redo");
+    expect(studioTouchGestureHint(touch)).toBe(studioTouchGestureHint(defaultStudioAppSettings().touch));
+  });
+
+  it("현재 지원하는 끌기와 톡 설정은 서로 독립적으로 유지된다", () => {
+    const configured: StudioTouchTapPreferences[] = [
+      { twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "undo" },
+      { twoFinger: "pan-zoom", twoFingerTap: "none", threeFinger: "undo" },
+      { twoFinger: "none", twoFingerTap: "undo", threeFinger: "toggle-ui" },
+      { twoFinger: "none", twoFingerTap: "none", threeFinger: "none" },
+    ];
+    for (const preferences of configured) {
+      const { touch } = normalizeStudioAppSettings({ schemaVersion: 2, touch: preferences });
+      expect(touch).toMatchObject(preferences);
+      expect(resolveStudioTouchTapAction(2, touch)).toBe(preferences.twoFingerTap === "undo" ? "undo" : null);
+      expect(resolveStudioTouchTapAction(3, touch)).toBe(preferences.threeFinger === "none" ? null : preferences.threeFinger);
+      expect(studioTouchGestureHint(touch)).toBe(studioTouchGestureHint(preferences));
+    }
+  });
+
   it.each(CASES)("실행과 안내가 같은 설정을 읽는다: %j", (preferences) => {
     const hint = studioTouchGestureHint(preferences);
     expect(resolveStudioTouchTapAction(2, preferences)).toBe(preferences.twoFingerTap === "undo" ? "undo" : null);

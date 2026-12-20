@@ -28,6 +28,20 @@ describe("explicit blocked-viewport engine recovery", () => {
     fireEvent.click(webgl);
     expect(change).toHaveBeenCalledExactlyOnceWith("webgl2");
   });
+  it("offers 2D instead of recommending a second renderer that failed its probe", () => {
+    const change = vi.fn();
+    const returnTo2d = vi.fn();
+    render(<StudioBg3dEngineRecoveryActions preference="webgpu" webgl2Supported={false}
+      onPreferenceChange={change} onReturnTo2d={returnTo2d} />);
+    expect(screen.queryByTestId("studio-bg3d-recovery-webgl2")).toBeNull();
+    const resume = screen.getByRole("button", { name: "2D 원고로 복귀" });
+    expect(screen.getAllByRole("button")[0]).toBe(resume);
+    expect(resume.getAttribute("data-studio-bg3d-recovery-recommended")).toBe("true");
+    expect(change).not.toHaveBeenCalled();
+    fireEvent.click(resume);
+    expect(returnTo2d).toHaveBeenCalledOnce();
+    expect(change).not.toHaveBeenCalled();
+  });
   it.each(["webgpu", "webgl2"] as const)("retries the chosen %s without changing engines", (preference) => {
     const change = vi.fn();
     render(<StudioBg3dEngineRecoveryActions preference={preference} onPreferenceChange={change} />);

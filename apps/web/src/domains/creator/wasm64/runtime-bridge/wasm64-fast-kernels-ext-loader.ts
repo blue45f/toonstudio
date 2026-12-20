@@ -123,6 +123,7 @@ export interface FastKernelsExtRuntime extends StudioDenoiseAtrousRgbaAccelerato
   readonly halftoneRotScreenU8: (srcRgba: Uint8Array | Uint8ClampedArray, dstRgba: Uint8Array | Uint8ClampedArray, width: number, height: number, dotSize: number, angleDeg: number, strengthPct: number, modeAndFlags: number) => number;
   readonly compositeRgbaFixedSimd?: (dstRgba: Uint8Array | Uint8ClampedArray, srcRgba: Uint8Array | Uint8ClampedArray, blendMode: number, opacityU8: number) => number;
   readonly getLinearMemoryBytes: () => number;
+  readonly getRawExports?: () => Record<string, unknown> | null;
   readonly dispose: () => void;
 }
 
@@ -210,6 +211,7 @@ export function createFastKernelsExtJsFallbackRuntime(
     rgbaToCmykGcrU8: () => { throw new Error("JS fallback runtime은 rgbaToCmykGcrU8을 직접 제공하지 않아요."); },
     halftoneRotScreenU8: () => { throw new Error("JS fallback runtime은 halftoneRotScreenU8을 직접 제공하지 않아요."); },
     getLinearMemoryBytes: () => 0,
+    getRawExports: () => null,
     dispose: () => {
       if (getStudioDenoiseWasm64Accelerator() === runtime) {
         registerStudioDenoiseWasm64Accelerator(null);
@@ -503,6 +505,7 @@ function buildWasmExtRuntime(
     },
 
     getLinearMemoryBytes: () => (disposed ? 0 : exportsObj.memory.buffer.byteLength),
+    getRawExports: () => (disposed ? null : rawExports),
 
     dispose() {
       if (disposed) return;

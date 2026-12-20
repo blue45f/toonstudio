@@ -1,7 +1,7 @@
 # ToonStudio 문서 안내
 
 - 상태: **현재 문서 체계**
-- 최종 갱신: **2026-12-08**
+- 최종 갱신: **2026-12-19**
 - 저장소 탐색 카탈로그: [`docs/engineering/repo-scripts-and-configs-guide.md`](engineering/repo-scripts-and-configs-guide.md) · [`config/README.md`](../config/README.md) ([`config-catalog.json`](../config/config-catalog.json)) · [`scripts/README.md`](../scripts/README.md) ([`script-catalog.json`](../scripts/script-catalog.json))
 
 ## 문서 권위 순서
@@ -40,6 +40,7 @@
 | `docs/asset-provenance/` | UI 폰트·3D/2D 에셋 출처·라이선스 원장([`asset-inventory.md`](asset-provenance/asset-inventory.md) 포함) | 출처·권리 원장으로 관리(정책 개정 대기 항목은 본문 명시) |
 | `docs/studio/` | Studio 설계·제작 계약 (Blender 웹 모델링·UV·재질 계약 등) | 개별 문서 상단 상태 표기 우선, 현재 표시 문서만 권위 있음 |
 | `docs/design/` | UX·디자인 기반과 분석 (2026-09 기반 문서와 2026-10/11 분석 포함) | 혼합 — 분석 시점의 기록, 현재 표시 문서만 권위 있음 |
+| `docs/qa/` | 반복 검증 절차와 시점별 QA 기록. 테스트 구현은 실제 소스 옆과 `e2e/`에서 확인 | 현행 절차와 날짜가 붙은 증거를 구분 |
 | `docs/archive/` | 완료된 백로그·과거 운영 사고/QA·시효 만료 계획서 아카이브([`archive/README.md`](archive/README.md)) | **역사 자료** — 현재 사실을 주장하지 않음 |
 | `docs/reports/`, `docs/evidence/` | 특정 commit·실험·라이선스 감사의 증거 | 해당 시점의 증거이며 현재 구조 문서가 아님 |
 | `docs/candidates/`, `docs/benchmarks/`, `tests/benchmarks/` | 엔진 후보 비교 방법과 측정 결과 | 측정 조건 안에서만 유효(역사 자료) |
@@ -58,6 +59,17 @@
 | `studio-*.md` | 123 | Studio 엔진·브러시·3D·협업·벤치마크 및 통합 기록(신규 정본은 `docs/studio/` 또는 `docs/architecture/`에 작성) |
 | `creator-*.md` · `webtoon-*.md` | 15 | 크리에이터 허브·워크스페이스·웹툰 제작 워크플로 설계 및 벤치마크 기록 |
 | 기타 주제 문서 (`ranking-architecture.md`, `competitor-analysis.md`, `supporter-center.md` 등) | 51 | 도메인별 기능 설계·검토·참고 문서(신규 문서는 성격에 맞는 `docs/<카테고리>/` 하위에 생성) |
+
+## 로컬 검증 경로 선택
+
+비슷한 이름의 풀스택 도구 둘은 서로의 별칭이 아니다. 둘 다 **운영 검증과 분리**한다.
+
+| 확인할 것 | 시작할 정본 | 테스트 코드 |
+| --- | --- | --- |
+| API·웹·DB·오브젝트 스토리지 왕복, 6인 스튜디오 시드 | [로컬 개발 스택·격리 스모크](operations/local-full-stack-testing.md). 개발용 `local:test`는 로컬 DB를 재사용하고, `local:test:smoke`는 자체 임시 스택을 정리한다. | [스택 계약](../scripts/local-test-stack.test.mjs) · [격리 스모크 계약](../scripts/verify-local-full-stack.test.mjs) |
+| 이메일 인증·세션 폐기·브라우저 로그인·누출 검사 | [로컬 인증·Playwright 하네스](operations/local-fullstack-verification.md). `scripts/local-fullstack/cli.mjs`의 별도 스택을 사용한다. | [인증 하네스 CLI 계약](../scripts/local-fullstack/cli.test.mjs) · [스모크 계약](../scripts/local-fullstack/smoke.test.mjs) |
+
+기능별 단위·통합 검증은 [Vitest 수집 기준](../vitest.config.ts), 브라우저 시나리오는 [Playwright 설정](../playwright.config.ts)의 `e2e/`를 먼저 확인한다. 기록된 실행 결과는 당시 SHA와 조건에서만 유효하다. 창작 AI의 현재 사용법은 [AI 보조 기능](features/ai-assist.md), 과거 증거는 [11월 27일 합성 원고 검증](qa/ai-assist-verification-2026-11-27.md), [11월 28일 QA 프로젝트 검증](qa/ai-assist-verification-2026-11-28.md), [대체 텍스트 회귀 기록](qa/managed-alt-text-loopback-2026-11-23.md)을 참고한다.
 
 ## 현재 구조를 읽는 순서
 

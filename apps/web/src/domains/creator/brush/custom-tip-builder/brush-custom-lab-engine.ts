@@ -8,7 +8,7 @@
  */
 
 import {
-  REAL_MEDIA_TIP_IDS, RealMediaTipAtlasCache, mixPigmentsKubelkaMunkDetailed, mixPigmentsKubelkaMunkFast,
+  REAL_MEDIA_TIP_IDS, RealMediaTipAtlasCache, mixPigmentsKubelkaMunkDetailed, mixPigmentsKubelkaMunkFastBatch,
   selectTipMipLevel, type KubelkaMunkMixResult, type RealMediaTipId, type RgbColor, type TipMaskStats,
 } from "../baked-tile-cache/real-media-tip-atlas";
 import {
@@ -523,7 +523,9 @@ export function renderCustomBrushStrokePreview(
   });
   let dryoutEnd = dryoutStart;
   let lastTipMask = atlas.get(recipe.tipId, { pressure: 0.78, seed: recipe.seed });
-  const kmScratch: [number, number, number] = [0, 0, 0];
+  let kmInputs = new Float64Array(0);
+  let kmOutputs = new Float64Array(0);
+  let kmMeta = new Float64Array(0);
   let cumulativeArcPx = 0; let prevX = xStart; let prevY = yMid; let dabCount = 0;
 
   for (let s = 0; s <= steps; s += 1) {
@@ -594,6 +596,7 @@ export function renderCustomBrushStrokePreview(
 
   // 3) 단일 패스 광학 합성(16파장 Kubelka-Munk vs sRGB 보간) 및 교차 혼색 영역 실측
   let activePixels = 0; let oR = 0; let oG = 0; let oB = 0; let oCount = 0;
+  let kmCount = 0;
   for (let y = 0; y < height; y += 1) {
     const row = y * width;
     for (let x = 0; x < width; x += 1) {
@@ -606,14 +609,49 @@ export function renderCustomBrushStrokePreview(
       const srgbG = dstG + (recipe.primaryColor.g - dstG) * effAlpha;
       const srgbB = dstB + (recipe.primaryColor.b - dstB) * effAlpha;
       if (recipe.kmMixStrength01 > 0.01) {
-        mixPigmentsKubelkaMunkFast(dstR, dstG, dstB, recipe.primaryColor.r, recipe.primaryColor.g, recipe.primaryColor.b, effAlpha, kmScratch);
-        const k = recipe.kmMixStrength01;
-        rgba[off] = clampByte(srgbR + (kmScratch[0] - srgbR) * k);
-        rgba[off + 1] = clampByte(srgbG + (kmScratch[1] - srgbG) * k);
-        rgba[off + 2] = clampByte(srgbB + (kmScratch[2] - srgbB) * k);
+        if (kmInputs.length < (kmCount + 1) * 7) {
+          const next = Math.max(16, (kmCount + 1) * 2);
+          const grownInputs = new Float64Array(next * 7);
+          const grownOutputs = new Float64Array(next * 3);
+          const grownMeta = new Float64Array(next * 5);
+          grownInputs.set(kmInputs);
+          grownOutputs.set(kmOutputs);
+          grownMeta.set(kmMeta);
+          kmInputs = grownInputs;
+          kmOutputs = grownOutputs;
+          kmMeta = grownMeta;
+        }
+        const inOff = kmCount * 7;
+        kmInputs[inOff] = dstR; kmInputs[inOff + 1] = dstG; kmInputs[inOff + 2] = dstB;
+        kmInputs[inOff + 3] = recipe.primaryColor.r; kmInputs[inOff + 4] = recipe.primaryColor.g; kmInputs[inOff + 5] = recipe.primaryColor.b;
+        kmInputs[inOff + 6] = effAlpha;
+        const meta = kmCount * 5;
+        kmMeta[meta] = off; kmMeta[meta + 1] = srgbR; kmMeta[meta + 2] = srgbG; kmMeta[meta + 3] = srgbB; kmMeta[meta + 4] = effAlpha;
+        kmCount += 1;
       } else {
         rgba[off] = clampByte(srgbR); rgba[off + 1] = clampByte(srgbG); rgba[off + 2] = clampByte(srgbB);
       }
+    }
+  }
+  if (kmCount > 0) {
+    mixPigmentsKubelkaMunkFastBatch(kmInputs.subarray(0, kmCount * 7), kmOutputs.subarray(0, kmCount * 3));
+    const k = recipe.kmMixStrength01;
+    for (let i = 0; i < kmCount; i += 1) {
+      const meta = i * 5;
+      const off = kmMeta[meta] ?? 0;
+      const mixed = i * 3;
+      rgba[off] = clampByte((kmMeta[meta + 1] ?? 0) + ((kmOutputs[mixed] ?? 0) - (kmMeta[meta + 1] ?? 0)) * k);
+      rgba[off + 1] = clampByte((kmMeta[meta + 2] ?? 0) + ((kmOutputs[mixed + 1] ?? 0) - (kmMeta[meta + 2] ?? 0)) * k);
+      rgba[off + 2] = clampByte((kmMeta[meta + 3] ?? 0) + ((kmOutputs[mixed + 2] ?? 0) - (kmMeta[meta + 3] ?? 0)) * k);
+    }
+  }
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width;
+    for (let x = 0; x < width; x += 1) {
+      const idx = row + x;
+      const effAlpha = clamp01((strokeAlphaMap[idx] ?? 0) * recipe.opacity01);
+      if (effAlpha <= 0.004) continue;
+      const off = idx * 4;
       if (effAlpha > 0.05) {
         activePixels += 1;
         if (x >= bandX0 + 6 && x <= bandX1 - 6 && y >= bandY0 + 6 && y <= bandY1 - 6 && effAlpha >= 0.2) {

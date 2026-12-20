@@ -402,6 +402,7 @@ export function ProductionReviewClarificationCards({
   pending,
   canEdit,
   canCompose,
+  composeUnavailableText,
   retryAvailable,
   clarifications,
   emptyOpenQuestionsText,
@@ -416,6 +417,7 @@ export function ProductionReviewClarificationCards({
   readonly pending: boolean;
   readonly canEdit: boolean;
   readonly canCompose: boolean;
+  readonly composeUnavailableText?: string | null;
   readonly retryAvailable: boolean;
   readonly clarifications: readonly ClarificationThread[];
   readonly emptyOpenQuestionsText: string;
@@ -436,7 +438,7 @@ export function ProductionReviewClarificationCards({
           <h3 className="text-xs font-semibold text-fg">{hubText("컷 위치 질문")}</h3>
         </div>
         <p className="mt-1 text-xs leading-5 text-fg-3">
-          {selectedCut ? formatI18nTemplate(hubText("{v0}에 고정돼요."), { v0: selectedCut.cutId }) : hubText("먼저 컷을 선택하세요.")}
+          {composeUnavailableText ?? (selectedCut ? formatI18nTemplate(hubText("{v0}에 고정돼요."), { v0: selectedCut.cutId }) : hubText("먼저 컷을 선택하세요."))}
         </p>
         <textarea
           aria-label={hubText("검수 질문")}

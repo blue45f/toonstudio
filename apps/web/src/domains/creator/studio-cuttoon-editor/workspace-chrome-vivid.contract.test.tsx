@@ -33,8 +33,10 @@ describe("에디터 44px 상단 크롬 및 프로덕션 허브 비비드 계약"
     expect(css).toContain(
       "@media(min-width:1280px){.studio-drawing-workflow-switcher{display:inline-flex}}",
     );
+    const inlineMenuWidths = "(min-width:1240px) and (max-width:1279px),(min-width:2000px)";
+    expect(css).toContain(`@media${inlineMenuWidths}{.studio-drawing-classic-menubar{display:inline-flex}}`);
     expect(css).toContain(
-      "@media(min-width:1180px) and (max-width:1279px),(min-width:1600px){.studio-drawing-classic-menubar{display:inline-flex}}",
+      `@media ${inlineMenuWidths}{.studio-drawing-clarity-header [data-studio-menu-narrow-only="true"]{display:none}}`,
     );
     expect(css).toContain("height:44px;min-height:44px;max-height:44px");
     expect(css).toContain(
@@ -47,10 +49,10 @@ describe("에디터 44px 상단 크롬 및 프로덕션 허브 비비드 계약"
       ".studio-drawing-workflow-step[data-studio-workflow-stage=draw]{--stage-ink:var(--spectrum-pigment-draw,var(--color-accent))}",
     );
     expect(css).toContain(
-      ".studio-drawing-workflow-step[data-studio-workflow-stage=lettering]{--stage-ink:var(--spectrum-pigment-market,var(--color-good))}",
+      ".studio-drawing-workflow-step[data-studio-workflow-stage=review]{--stage-ink:var(--spectrum-pigment-collab,var(--color-warn))}",
     );
     expect(css).toContain(
-      ".studio-drawing-workflow-step[data-studio-workflow-stage=export]{--stage-ink:var(--spectrum-pigment-collab,var(--color-warn))}",
+      ".studio-drawing-workflow-step[data-studio-workflow-stage=export]{--stage-ink:var(--spectrum-pigment-market,var(--color-good))}",
     );
     expect(css).toContain("inset 0 -2px 0 var(--stage-ink)");
   });

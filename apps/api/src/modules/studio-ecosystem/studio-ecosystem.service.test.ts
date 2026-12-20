@@ -152,6 +152,9 @@ describe("StudioEcosystemService", () => {
     expect(() => service.triageSupportMessage("환불", undefined)).toThrow(
       UnauthorizedException,
     );
+    expect(() =>
+      service.routeStudioSkills({ query: "웹툰 브러시 셰이더" }, undefined),
+    ).toThrow(UnauthorizedException);
   });
 
   it("프로비저닝된 배정으로만 역할 부여·타인 평가·감사 로그 조회가 된다", () => {
@@ -434,6 +437,138 @@ describe("StudioEcosystemService", () => {
       ).status,
     ).toBe("ready");
     expect(service.triageSupportMessage("환불 문의합니다", actor).suggestHumanEscalation).toBe(true);
+
+    const fakeSecret = ["sk", "proj", "NeverLeakApiRouterSecret99999"].join("-");
+    const routed = service.routeStudioSkills(
+      {
+        query: `웹툰 ㅈ듀헤ㅕ qmfjtl 컴퓨트 셰이더 최적화 ${fakeSecret}`,
+        files: "src/gpu/brush.wgsl",
+        topK: 3,
+      },
+      actor,
+    );
+    expect(routed.engine).toContain("SKR4+");
+    expect(routed.inputRedacted).toBe(true);
+    expect(routed.totalMatched).toBeGreaterThan(0);
+    expect(routed.collectiveCoveragePct).toBeGreaterThan(0);
+    expect(routed.skills[0]?.imeRecovered).toContain("ㅈ듀헤ㅕ->webgpu");
+    expect(routed.executionPlan?.length).toBeGreaterThan(0);
+    expect(JSON.stringify(routed).includes(fakeSecret)).toBe(false);
+    expect(JSON.stringify(routed).includes("/Users/")).toBe(false);
+
+    const jamoDag = service.routeStudioSkills(
+      {
+        query: "수파배이스 드리쥴 스키마 설계하고 웹툰 브러쉬 쉐이더 구현하고 플래이라이트 접근성 검증",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(jamoDag.collectiveCoveragePct).toBeGreaterThanOrEqual(60);
+    expect(jamoDag.skills[0]?.fuzzyRecovered).toContain("브러쉬->브러시");
+    expect(jamoDag.skills[0]?.fuzzyRecovered).toContain("쉐이더->셰이더");
+    const phaseOrders = (jamoDag.executionPlan ?? []).map((s) => s.phaseOrder);
+    expect(phaseOrders.length).toBeGreaterThanOrEqual(2);
+    expect(phaseOrders).toEqual([...phaseOrders].sort((a, b) => a - b));
+
+    const choseongNeg = service.routeStudioSkills(
+      {
+        query: "수파배이스드리쥴스키마 설계하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(choseongNeg.skills.some((s) => s.name === "playwright-ux-verification")).toBe(true);
+    expect(choseongNeg.skills[0]?.imeRecovered).toContain("ㅍㄹㅇㄹㅇㅌ->플레이라이트");
+    expect(choseongNeg.skills[0]?.fuzzyRecovered).toContain("수파배이스->수파베이스");
+
+    const migrationWave = service.routeStudioSkills(
+      {
+        query:
+          "Prisma 대신 Drizzle 스키마 설계하고 ㅈ듀혀 브러시와 오프라인 OPFS 구현하고 tkdjqrpghlrtj 재무모델과 ㅍㄹㅇㄹㅇㅌ 접근성 검증",
+        topK: 4,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(migrationWave.skills.some((s) => s.name === "prisma-cli")).toBe(false);
+    expect(
+      migrationWave.skills.some((s) => s.imeRecovered?.includes("ㅈ듀혀->webgpu")),
+    ).toBe(true);
+    expect(migrationWave.activationBundle?.parallelWaves).toBeGreaterThanOrEqual(2);
+    expect(migrationWave.activationBundle?.batchDirective.length).toBeGreaterThan(0);
+    expect(
+      (migrationWave.executionPlan ?? []).every(
+        (step) => typeof step.wave === "number" && step.laneId.startsWith("W"),
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(migrationWave).includes("/Users/")).toBe(false);
+
+    const stackDiag = service.routeStudioSkills(
+      {
+        query:
+          "PostgresError: 42P01 relation does not exist 해결하고 drop Prisma and Firebase in favor of Drizzle이랑 PostgreSQL로 스키마 설계",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(stackDiag.diagnosticsDetected).toContain("postgres-drizzle-sqlstate");
+    expect(stackDiag.negatedTargets).toContain("prisma");
+    expect(stackDiag.negatedTargets).toContain("firebase");
+    expect(
+      stackDiag.skills.some((s) => s.name === "prisma-cli" || s.name.includes("firebase")),
+    ).toBe(false);
+
+    const slashInlineScoped = service.routeStudioSkills(
+      {
+        query:
+          "/unslop 대시보드 간격 다듬고 3D 블렌더 모델링 말고 crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(slashInlineScoped.pinnedSkills).toContain("unslop");
+    expect(slashInlineScoped.inlineFilesDetected).toContain("crates/brush-engine/src/lib.rs");
+    expect(slashInlineScoped.negatedTargets).toContain("블렌더");
+    expect(slashInlineScoped.skills.some((s) => s.name === "unslop")).toBe(true);
+    expect(
+      slashInlineScoped.skills.some(
+        (s) => s.name.includes("blender") || s.name === "3d-spatial",
+      ),
+    ).toBe(false);
+
+    const tsDiag = service.routeStudioSkills(
+      {
+        query:
+          "error TS2322: Type 'string | undefined' is not assignable to type 'string' in React 타스 상태 스토어 수정",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(tsDiag.diagnosticsDetected).toContain("typescript-type-check");
+    expect(tsDiag.skills.some((s) => s.name === "string-database")).toBe(false);
+
+    const emailRedacted = service.routeStudioSkills(
+      {
+        query: "웹툰 브러시 셰이더 문의 creator.lead@example.co.kr",
+        files: "../../../../etc/passwd.ts",
+        topK: 3,
+      },
+      actor,
+    );
+    expect(emailRedacted.inputRedacted).toBe(true);
+    expect(JSON.stringify(emailRedacted).includes("creator.lead@example.co.kr")).toBe(false);
+
+    expect(() =>
+      service.routeStudioSkills({ query: " ", topK: 3 }, actor),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      service.routeStudioSkills({ query: "웹툰 브러시", topK: 99 }, actor),
+    ).toThrow(BadRequestException);
   });
 
   it("파티 생성·카페 작성·RBAC 변경 시 실시간 이벤트를 발행한다", () => {

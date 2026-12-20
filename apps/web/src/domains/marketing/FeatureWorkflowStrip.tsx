@@ -14,6 +14,29 @@ const STAGE_GLYPHS: Record<WorkflowStageId, string> = {
   save: "personal", review: "community", release: "production",
 };
 
+const PRODUCT_PREVIEWS: Partial<Record<WorkflowStageId, {
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
+  readonly ko: string;
+  readonly en: string;
+}>> = {
+  world: {
+    src: "/brand/feature-captures/character-workbench-720.webp",
+    width: 720,
+    height: 450,
+    ko: "샘플 캐릭터 작업실: 3D 캐릭터와 외형·포즈 조절 도구",
+    en: "Sample character workbench: 3D character with appearance and pose controls",
+  },
+  review: {
+    src: "/brand/feature-captures/storyboard-compare.webp",
+    width: 480,
+    height: 646,
+    ko: "샘플 검수 화면: 선화·명암과 콘티를 나란히 비교",
+    en: "Sample review screen: line art and storyboard shown side by side",
+  },
+};
+
 /** 기능 이름을 모르면 한 화를 그리는 순서로 찾는다. 선택한 장면만 불러온다. */
 export function FeatureWorkflowStrip() {
   const bi = useBilingualLocalizer("domains.marketing.FeatureWorkflowStrip");
@@ -21,6 +44,8 @@ export function FeatureWorkflowStrip() {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const stage = WORKFLOW_STAGES[index] ?? WORKFLOW_STAGES[0];
   const copy = bi(stage.ko, stage.en);
+  const preview = PRODUCT_PREVIEWS[stage.id];
+  const [unavailable, setUnavailable] = useState<Partial<Record<WorkflowStageId, true>>>({});
   const count = WORKFLOW_STAGES.length;
 
   function step(event: KeyboardEvent<HTMLButtonElement>, from: number) {
@@ -70,7 +95,25 @@ export function FeatureWorkflowStrip() {
       <div id="features-workflow-current" data-testid={`features-workflow-stage-${stage.id}`}
         className="mt-3 grid min-w-0 items-center gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-7 sm:p-7">
         <div className="mx-auto w-full max-w-[16rem] sm:max-w-[22rem]">
-          <WorkflowIllustration key={stage.art} kind={stage.art} decorative sizes="(max-width: 639px) 16rem, 22rem" />
+          {preview && !unavailable[stage.id] ? (
+            <figure key={stage.id} data-visual-purpose={stage.art} data-product-preview={stage.id} className="m-0">
+              <img
+                src={preview.src}
+                width={preview.width}
+                height={preview.height}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="mx-auto block max-h-60 w-auto max-w-full rounded-xl border border-line object-contain"
+                onError={() => setUnavailable((current) => ({ ...current, [stage.id]: true }))}
+              />
+              <figcaption className="mt-2 text-center text-xs leading-5 text-fg-2">
+                {bi(preview.ko, preview.en)}
+              </figcaption>
+            </figure>
+          ) : (
+            <WorkflowIllustration key={stage.art} kind={stage.art} decorative sizes="(max-width: 639px) 16rem, 22rem" />
+          )}
         </div>
         <div className="min-w-0">
           <div aria-live="polite" aria-atomic="true">

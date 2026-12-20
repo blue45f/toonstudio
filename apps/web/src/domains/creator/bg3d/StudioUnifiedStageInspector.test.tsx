@@ -5,6 +5,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StageFormation } from "./studio-stage-formation";
+import type { StudioStageModel } from "./studio-stage-dialogue-pair";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { useI18n } from "@/shared/lib/i18n";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
 import {
   buildCharacterShaperHandoffPayload,
@@ -15,7 +18,10 @@ vi.mock("./StudioBg3dEditorSidebar", () => ({
   StudioBg3dEditorSidebar: () => <div data-testid="mock-pro-full-sidebar">전체 전문가 탭</div>,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useI18n.getState().setLang("ko");
+});
 
 function createMockHost(overrides: Record<string, unknown> = {}) {
   return {
@@ -432,6 +438,107 @@ describe("선택한 모델의 관절과 얼굴에 맞는 캐릭터 조작", () =
     "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase",
     "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase",
   ].map((name, index) => ({ key: `skin-0:joint-${index}`, name }));
+
+  function gripEditor() {
+    const actor = { id: "lead", modelId: "actor", name: "서윤", pose: {
+      enabled: true, weight: 1, joints: [{ jointKey: body[14].key, rotationOffset: [0, 0, 0.6, 0.8] as const }],
+    } };
+    const cup = { id: "coffee", modelId: "meshy-prop-iced-coffee-cup", parentId: actor.id,
+      handGrip: { side: "right" as const, before: [] } };
+    const phone = { id: "phone", modelId: "meshy-prop-handheld-smartphone", parentId: actor.id,
+      handGrip: { side: "left" as const, before: [] } };
+    const live: StudioStageModel[] = [actor];
+    const selection = { current: new Set([actor.id]) };
+    const selected = { current: actor };
+    const h = {
+      ...createMockHost(), customModels: live, selectedCustomModel: actor, selectedModelJoints: body,
+      selectedIds: new Set([actor.id]), selectedIdsRef: selection,
+      getCustomModels: () => live, getSelectedCustomModel: () => selected.current,
+      setPoseJointSelection: vi.fn(), commitStageHandProp: vi.fn(() => true),
+      genericModelClassifications: new Map([[actor.modelId, "character"]]),
+      modelLibrary: [{ id: actor.modelId, contentHash: "sha256:" + webtoonStageModel("seoyun", "desktop").sha256 }],
+    };
+    const view = () => <StudioUnifiedStageInspector h={h} activeStage="pose" onSelectStage={vi.fn()} />;
+    return { h, actor, cup, phone, live, selection, selected, view };
+  }
+
+  it("쥔 팔의 세 관절만 고정하고 타이핑은 빈 팔에만 적용한다", () => {
+    const { h, live, actor, cup, view } = gripEditor();
+    live.push(cup);
+    const { rerender } = render(view());
+    const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+    for (const label of ["오른팔 (어깨)", "오른팔꿈치", "오른손목", "오른손 검·스태프 파지"]) {
+      expect(button(label).disabled).toBe(true);
+      expect(document.getElementById(button(label).getAttribute("aria-describedby") ?? "")?.textContent).toContain("오른손 소품");
+    }
+    fireEvent.click(button("왼손 타이핑"));
+    const patch = h.updateCustomModelPose.mock.calls[0][1];
+    expect(patch({ joints: [] }).joints.map((joint: { jointKey: string }) => joint.jointKey))
+      .toEqual(body.slice(9, 12).map(joint => joint.key));
+    fireEvent.click(button("왼팔 방패 전면 가드"));
+    for (const label of ["왼팔꿈치", "머리 (시선)", "오른무릎"]) {
+      fireEvent.click(button(label));
+      fireEvent.change(screen.getByRole("slider", { name: /앞뒤 굽힘/u }), { target: { value: "22" } });
+    }
+    expect(h.updateCustomModelPose).toHaveBeenCalledTimes(5);
+    fireEvent.click(button("오른손 소품 분리"));
+    expect(h.commitStageHandProp).toHaveBeenCalledWith(expect.objectContaining({
+      actorId: actor.id, propId: cup.id, hand: "right", release: true,
+    }));
+    live.pop();
+    rerender(view());
+    expect(button("오른팔꿈치").disabled).toBe(false);
+    expect(button("양손 책상·노트북 타이핑").disabled).toBe(false);
+    expect(screen.queryByRole("button", { name: "오른손 소품 분리" })).toBeNull();
+  });
+
+  it("두 손을 쥐어도 전신 연기·반전·초기화와 몸통 편집을 유지하고 잠긴 소품은 풀지 않는다", () => {
+    const { h, live, cup, phone, view } = gripEditor();
+    useI18n.getState().setLang("en");
+    live.push({ ...cup, locked: true }, phone);
+    render(view());
+    expect(screen.getByText("Detach a prop to adjust that arm and wrist.")).toBeTruthy();
+    expect(screen.getByText("Check the right prop’s lock and visibility.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Detach from right hand" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Both Hands Laptop Typing" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Left Elbow" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Spine" }));
+    fireEvent.change(screen.getByRole("slider", { name: /Bend/u }), { target: { value: "30" } });
+    fireEvent.click(screen.getByTestId("unified-pose-preset-dialogue-explain"));
+    const mirror = screen.getByTestId("unified-cast-mirror-pose-btn");
+    const poseActions = mirror.parentElement;
+    if (!poseActions) throw new Error("연기 포즈 도구를 찾지 못했어요.");
+    fireEvent.click(mirror);
+    fireEvent.click(within(poseActions).getByRole("button", { name: "Reset" }));
+    expect(h.updateCustomModelPose).toHaveBeenCalledTimes(4);
+    fireEvent.click(screen.getByRole("button", { name: "Detach from left hand" }));
+    expect(h.commitStageHandProp).toHaveBeenCalledWith(expect.objectContaining({ propId: phone.id, hand: "left", release: true }));
+  });
+
+  it("선택·배역·쥔 손이 바뀌면 기존 미세 조절과 소품 분리 이벤트를 거절한다", () => {
+    const { h, actor, live, cup, view, selection, selected } = gripEditor();
+    const { rerender } = render(view());
+    fireEvent.click(screen.getByRole("button", { name: "오른팔꿈치" }));
+    h.setPoseJointSelection.mockClear();
+    const slider = screen.getByRole<HTMLInputElement>("slider", { name: /앞뒤 굽힘/u });
+    const change = (value: string) => fireEvent.change(slider, { target: { value } });
+    selection.current.clear();
+    change("14");
+    selection.current.add(actor.id);
+    selected.current = { ...actor, modelId: "other" };
+    change("21");
+    selected.current = actor;
+    live.push(cup);
+    change("30");
+    fireEvent.click(screen.getByRole("button", { name: "오른손 검·스태프 파지" }));
+    expect(h.updateCustomModelPose).not.toHaveBeenCalled();
+    expect(h.setPoseJointSelection).not.toHaveBeenCalled();
+    rerender(view());
+    expect(slider.disabled).toBe(true);
+    live[1] = { ...cup, handGrip: { side: "left" } };
+    fireEvent.click(screen.getByRole("button", { name: "오른손 소품 분리" }));
+    expect(h.commitStageHandProp).not.toHaveBeenCalled();
+  });
 
   it("손가락과 얼굴 모프가 없는 24관절 모델에서는 몸·손목·소품만 조작할 수 있다", () => {
     const selected = { id: "lead", modelId: "webtoon-seoyun", name: "서윤 1" };

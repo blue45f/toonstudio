@@ -22,7 +22,12 @@ import {
   planStudioOilBristleLoadDynamics,
   type StudioOilBristleLoadDynamicsPlan,
 } from "./studio-oil-bristle-load-dynamics";
-import { planFixedAnchorBristleLanesFast } from "./studio-oil-ribbon-fixed-anchor";
+import { StudioFixedAnchorBristleLanePlanner } from "./studio-oil-ribbon-fixed-anchor";
+import {
+  BRISTLE_BAND_HYSTERESIS,
+  createOilRibbonBristleHelpers,
+  type PlannedBristleRun,
+} from "./studio-oil-ribbon-carrier-bristle-helpers";
 import {
   STUDIO_OIL_PHYSICS_REST_RADIUS_ANCHOR_STATIONS,
   STUDIO_OIL_RIBBON_CARRIER_VERSION,
@@ -59,6 +64,7 @@ import {
 } from "./studio-oil-ribbon-paint";
 import { applyStudioOilWetIntoWetStroke } from "./studio-oil-wet-into-wet";
 
+import { FX_OIL_DAB_VERIFIED_PREFIX_MAP } from "./studio-fx-brush-oil-incremental";
 import type { FxOilDab } from "../workspace/fx-brush";
 
 export * from "./studio-oil-ribbon-carrier-types";
@@ -161,7 +167,14 @@ function quantize(value: number): number {
 }
 
 function quantizedPoints(points: readonly number[]): readonly number[] {
-  return Object.freeze(points.map(quantize));
+  const len = points.length;
+  const out = new Array<number>(len);
+  for (let i = 0; i < len; i += 1) {
+    out[i] = Math.round(
+      clamp(finite(points[i], 0), -COORDINATE_LIMIT, COORDINATE_LIMIT) * GEOMETRY_QUANTIZATION,
+    ) / GEOMETRY_QUANTIZATION;
+  }
+  return Object.freeze(out);
 }
 
 function accumulatedOpacity(opacity: number, overlapCount: number): number {
@@ -170,12 +183,19 @@ function accumulatedOpacity(opacity: number, overlapCount: number): number {
 }
 
 function normalizedDabs(dabs: readonly FxOilDab[]): readonly FxOilDab[] {
-  const accepted: FxOilDab[] = [];
-  for (const dab of dabs) {
-    if (!Number.isFinite(dab.x) || !Number.isFinite(dab.y)) continue;
-    accepted.push(dab);
+  const len = dabs.length;
+  for (let i = 0; i < len; i += 1) {
+    const dab = dabs[i]!;
+    if (!Number.isFinite(dab.x) || !Number.isFinite(dab.y)) {
+      const accepted: FxOilDab[] = dabs.slice(0, i);
+      for (let j = i + 1; j < len; j += 1) {
+        const d = dabs[j]!;
+        if (Number.isFinite(d.x) && Number.isFinite(d.y)) accepted.push(d);
+      }
+      return accepted;
+    }
   }
-  return accepted;
+  return dabs;
 }
 
 function weightedMovingAverage(
@@ -227,26 +247,46 @@ function smoothGeometry(dabs: readonly FxOilDab[]): readonly SmoothedOilCarrierG
  * it would on a full rebuild. The raw channel arrays are refilled whole — four typed-array writes
  * per dab, against thirteen multiply-adds per channel in the window walk this skips.
  */
+let smoothScratchCap = 0;
+let smoothXs = new Float64Array(0);
+let smoothYs = new Float64Array(0);
+let smoothRadiusXs = new Float64Array(0);
+let smoothRadiusYs = new Float64Array(0);
+
 function smoothGeometryFrom(
   dabs: readonly FxOilDab[],
   cached: readonly SmoothedOilCarrierGeometry[],
   settled: number,
-): readonly SmoothedOilCarrierGeometry[] {
+): SmoothedOilCarrierGeometry[] {
   const len = dabs.length;
-  const xs = new Float64Array(len);
-  const ys = new Float64Array(len);
-  const radiusXs = new Float64Array(len);
-  const radiusYs = new Float64Array(len);
-  for (let i = 0; i < len; i += 1) {
+  if (len > smoothScratchCap) {
+    smoothScratchCap = Math.max(len, smoothScratchCap * 2, 512);
+    smoothXs = new Float64Array(smoothScratchCap);
+    smoothYs = new Float64Array(smoothScratchCap);
+    smoothRadiusXs = new Float64Array(smoothScratchCap);
+    smoothRadiusYs = new Float64Array(smoothScratchCap);
+  }
+  const from = Math.max(0, Math.min(settled, len, cached.length));
+  const fillStart = Math.max(0, from - OIL_GEOMETRY_SMOOTHING_RADIUS);
+  const xs = smoothXs.subarray(0, len);
+  const ys = smoothYs.subarray(0, len);
+  const radiusXs = smoothRadiusXs.subarray(0, len);
+  const radiusYs = smoothRadiusYs.subarray(0, len);
+  for (let i = fillStart; i < len; i += 1) {
     const dab = dabs[i]!;
     xs[i] = dab.x;
     ys[i] = dab.y;
     radiusXs[i] = dab.radiusX;
     radiusYs[i] = dab.radiusY;
   }
-  const from = Math.max(0, Math.min(settled, len, cached.length));
-  const result: SmoothedOilCarrierGeometry[] = new Array(len);
-  for (let index = 0; index < from; index += 1) result[index] = cached[index]!;
+  const result: SmoothedOilCarrierGeometry[] = Array.isArray(cached) && !Object.isFrozen(cached)
+    ? (cached as SmoothedOilCarrierGeometry[])
+    : new Array(len);
+  if (result === cached) {
+    result.length = len;
+  } else {
+    for (let index = 0; index < from; index += 1) result[index] = cached[index]!;
+  }
   for (let index = from; index < len; index += 1) {
     const dab = dabs[index]!;
     result[index] = Object.freeze({
@@ -264,7 +304,7 @@ function smoothGeometryFrom(
       radiusY: weightedMovingAverage(radiusYs, index, 6),
     });
   }
-  return Object.freeze(result);
+  return result;
 }
 
 function tangentAt(
@@ -303,13 +343,22 @@ function collectStationsFrom(
   geometry: readonly SmoothedOilCarrierGeometry[],
   cached: readonly OilCarrierStation[],
   settled: number,
-): readonly OilCarrierStation[] {
-  const from = Math.max(0, Math.min(settled, dabs.length, cached.length));
-  return Object.freeze(dabs.map((source, index) => {
-    if (index < from) return cached[index]!;
+): OilCarrierStation[] {
+  const len = dabs.length;
+  const from = Math.max(0, Math.min(settled, len, cached.length));
+  const out: OilCarrierStation[] = Array.isArray(cached) && !Object.isFrozen(cached)
+    ? (cached as OilCarrierStation[])
+    : new Array<OilCarrierStation>(len);
+  if (out === cached) {
+    out.length = len;
+  } else {
+    for (let i = 0; i < from; i += 1) out[i] = cached[i]!;
+  }
+  for (let index = from; index < len; index += 1) {
+    const source = dabs[index]!;
     const planned = geometry[index]!;
     const [tangentX, tangentY] = tangentAt(geometry, index, source.angleRad);
-    return Object.freeze({
+    out[index] = Object.freeze({
       x: quantize(planned.x),
       y: quantize(planned.y),
       tangentX,
@@ -321,7 +370,8 @@ function collectStationsFrom(
       opacity: clamp(finite(source.opacity, 0), 0, 1),
       source,
     });
-  }));
+  }
+  return out;
 }
 
 function directionalTap(station: OilCarrierStation): StudioOilRibbonPath {
@@ -540,246 +590,6 @@ export const STUDIO_OIL_BRISTLE_WIDTH_GAUGES = 2;
  */
 const BRISTLE_SHELL_VISIBLE_DEPOSIT = 1 / 255;
 
-interface PlannedBristleRun {
-  readonly points: readonly number[];
-  readonly load: number;
-  readonly width: number;
-  /** Which hair this run belongs to, and where in that hair's travel it sits. */
-  readonly bristleIndex: number;
-  readonly runIndex: number;
-}
-
-interface BristleWidthGauge {
-  readonly runs: readonly PlannedBristleRun[];
-  readonly lineWidth: number;
-}
-
-/**
- * Welds a hair's consecutive runs that landed in the same band back into one polyline.
- *
- * A run carries ONE load, so a run boundary is a hard tonal step — and at 4x that step is exactly
- * the "dash" the oil bed was reported as: short dark bars with square ends floating on a flat
- * slab, never a furrow dragged the length of the stroke. Neighbouring runs of one hair very often
- * land in the SAME band (the load is smoothstepped along travel, so it changes slowly), and when
- * they do the step between them is not a step at all — it is a seam this planner invented by
- * cutting the hair up. Welding them removes the seam without changing one deposited value.
- *
- * It is also the change that pays for the wider bed: the run count falls by roughly the mean weld
- * length, so a bed with five times the hairs does not emit five times the geometry.
- *
- * Runs share their boundary station by construction, so the joint point is dropped exactly once.
- */
-function weldRuns(runs: readonly PlannedBristleRun[]): readonly PlannedBristleRun[] {
-  return weldByTrack(
-    runs,
-    (run) => run.bristleIndex,
-    (run) => run.runIndex,
-    (points, first, last) => ({
-      points,
-      // The welded furrow keeps the band's identity; load and width are only ever read as the band
-      // mean and the gauge mean, and both members already belong to the same band and gauge.
-      load: (first.load + last.load) / 2,
-      width: (first.width + last.width) / 2,
-      bristleIndex: last.bristleIndex,
-      runIndex: last.runIndex,
-    }),
-  );
-}
-
-/**
- * Joins consecutive runs of one track into a single polyline, in linear time.
- *
- * Linear matters: the obvious `[...previous.points, ...run.points]` accumulator rebuilds the whole
- * array at every join, so a stripe that welds n runs copies O(n²) coordinates — measured, that
- * alone took a 2000-station impasto plan from 25ms to 74ms and blew the planner's budget. Appending
- * into one buffer and freezing it once at the end is the same output for linear work.
- *
- * Runs share their boundary station by construction, so the joint point is dropped exactly once.
- */
-function weldByTrack<TRun extends { readonly points: readonly number[] }>(
-  runs: readonly TRun[],
-  trackOf: (run: TRun) => number,
-  orderOf: (run: TRun) => number,
-  build: (points: readonly number[], first: TRun, last: TRun, members: number) => TRun,
-): readonly TRun[] {
-  const ordered = [...runs].sort((left, right) =>
-    trackOf(left) - trackOf(right) || orderOf(left) - orderOf(right));
-  const welded: TRun[] = [];
-  let buffer: number[] | null = null;
-  let first: TRun | null = null;
-  let previous: TRun | null = null;
-  let members = 0;
-  const flush = (): void => {
-    if (!buffer || !first || !previous) return;
-    welded.push(members === 1 ? previous : build(buffer, first, previous, members));
-    buffer = null;
-    first = null;
-    previous = null;
-    members = 0;
-  };
-  for (const run of ordered) {
-    if (
-      previous
-      && trackOf(previous) === trackOf(run)
-      && orderOf(previous) === orderOf(run) - 1
-    ) {
-      for (let index = 2; index < run.points.length; index += 1) buffer!.push(run.points[index]!);
-      previous = run;
-      members += 1;
-      continue;
-    }
-    flush();
-    buffer = [...run.points];
-    first = run;
-    previous = run;
-    members = 1;
-  }
-  flush();
-  return welded;
-}
-
-/**
- * Equal-count width quantiles over the HAIRS, so each gauge is a real population rather than an
- * empty bucket — and so a hair is never split between two of them.
- *
- * This used to quantile the runs. A run's width is `radiusY · f(hair)` and radiusY tracks
- * pressure, so one hair's runs spanned a 2x width range down a pressure-tapered stroke and landed
- * on both sides of the gauge boundary. That put the two halves of one furrow into two different
- * lanes, which the weld can never rejoin — measured, it was holding the median welded furrow at
- * seven stations while the load signal was already carrying it for seventy. Grouping by hair costs
- * the ridge its pressure-widening (the lane can only carry one lineWidth either way) and buys back
- * every furrow's continuity; the bed still fans under pressure because the hairs' OFFSETS scale
- * with radiusY.
- */
-function widthGauges(
-  runsByHair: readonly (readonly PlannedBristleRun[])[],
-): readonly BristleWidthGauge[] {
-  // Taken as it is built rather than regrouped from a flat array. Both this and the band walk
-  // below used to rebuild the same `Map<bristleIndex, runs>` from ~27k runs on every move, while
-  // the planner was already holding exactly that grouping. A hair that emitted nothing is skipped,
-  // as an absent map key was: it carries no width, and it must not count toward the group size.
-  const hairs = runsByHair
-    .filter((runs) => runs.length > 0)
-    .map((runs) => ({ runs, width: meanBy(runs, (run) => run.width) }))
-    .sort((left, right) => left.width - right.width);
-  const gauges: BristleWidthGauge[] = [];
-  const size = Math.ceil(hairs.length / STUDIO_OIL_BRISTLE_WIDTH_GAUGES);
-  for (let start = 0; start < hairs.length; start += size) {
-    const group = hairs.slice(start, start + size);
-    if (group.length === 0) continue;
-    const runs: readonly PlannedBristleRun[] = group
-      .flatMap<PlannedBristleRun>(({ runs: hairRuns }) => hairRuns as PlannedBristleRun[]);
-    gauges.push({ runs, lineWidth: meanBy(runs, (run) => run.width) });
-  }
-  return gauges;
-}
-
-/**
- * Band width a hair's load must overshoot before the hair is allowed to change band.
- *
- * Quantising each run independently is what cut the furrows into dashes. A hair's load wanders
- * slowly, so it spends much of its travel sitting ON a band boundary — and there the raw
- * `floor(load · bands)` flickers between two bands from one run to the next. Every flicker is a
- * seam the weld cannot close, and a row of seams three stations apart is exactly the bar-code the
- * oil bed was reported as. The flicker is not tone: the load either side of it differs by a
- * millionth, while the rendered step is a full band.
- *
- * A Schmitt trigger removes it. The band follows the load only once the load has committed past
- * the boundary by this margin, so genuine ramps still move band by band while boundary noise does
- * not. Nothing is smoothed and no load is altered — only the *choice of quantiser* changes, and it
- * changes toward the one whose output is stable under an input that barely moves.
- */
-const BRISTLE_BAND_HYSTERESIS = 0.4;
-
-/**
- * Assigns every run its load band, walking each hair along its own travel so the trigger has a
- * history. Runs below the dry-liftoff cut get no band at all and are simply never emitted.
- *
- * A hair that runs out of paint lifts off the paper. Without that cut every hair painted the full
- * length of the stroke at SOME opacity — the virtual-overlap fold guarantees it, since
- * `1 - (1-a)^6` turns even a 0.015 load into 0.087 — so the bed rendered as unbroken parallel
- * ribbons, which is the grain of plywood rather than the mark of a brush. Skipping the driest runs
- * is what breaks those ribbons into the interrupted, skipping stroke that reads as bristle.
- */
-function bandRunsAlongEachHair(
-  runsByHair: readonly (readonly PlannedBristleRun[])[],
-  minimumLoad: number,
-  span: number,
-): ReadonlyMap<PlannedBristleRun, number> {
-  const bandByRun = new Map<PlannedBristleRun, number>();
-  // `buildBristleRunsForHair` walks one hair's run origins in order and appends, so each hair
-  // arrives sorted by `runIndex` — which is what the trigger below needs and what the regrouped
-  // copy used to re-establish with a sort per hair on every move.
-  for (const hair of runsByHair) {
-    let held = -1;
-    for (const run of hair) {
-      const normalized = span > POINT_EPSILON ? (run.load - minimumLoad) / span : 0;
-      if (normalized < BRISTLE_DRY_LIFTOFF) {
-        // Lifting off ends the hair's history: when it touches down again it re-enters on whatever
-        // band its load says, with no memory of the band it carried before the gap.
-        held = -1;
-        continue;
-      }
-      const scaled = normalized * BRISTLE_LOAD_BANDS;
-      const raw = Math.min(BRISTLE_LOAD_BANDS - 1, Math.floor(scaled));
-      const band = held < 0
-        || (raw > held && scaled >= held + 1 + BRISTLE_BAND_HYSTERESIS)
-        || (raw < held && scaled <= held - BRISTLE_BAND_HYSTERESIS)
-        ? raw
-        : held;
-      held = band;
-      bandByRun.set(run, band);
-    }
-  }
-  return bandByRun;
-}
-
-/**
- * One frozen, quantised path per run, memoised so the shells above it can share it.
- *
- * The memo is a module-level `WeakMap` rather than a per-call `Map` so it also spans pointer
- * frames: a run object the incremental planner reused keeps the path it was already quantised
- * into, and a run that is dropped takes its entry with it. `PlannedBristleRun` is immutable once
- * emitted — the weld hands its buffer over and never writes to it again — so a hit is exact.
- */
-const QUANTIZED_RUN_PATHS = new WeakMap<PlannedBristleRun, StudioOilRibbonPath>();
-
-function quantizedRun(run: PlannedBristleRun): StudioOilRibbonPath {
-  const cached = QUANTIZED_RUN_PATHS.get(run);
-  if (cached) return cached;
-  const frozen = Object.freeze({ points: quantizedPoints(run.points) });
-  QUANTIZED_RUN_PATHS.set(run, frozen);
-  return frozen;
-}
-
-/**
- * Fixed width bucket for the v2 fixed-anchor lanes, in document units.
- *
- * v1 groups hairs into equal-count quantiles and strokes each gauge at the observed mean — both
- * values move when the stroke grows. The v2 lane's width must be a pure function of its members'
- * shared key, so runs are binned by their own sample width on an absolute ruler. 4 units keeps
- * the within-bucket stroke-width error under half a typical hair diameter; 8 buckets span the
- * practical radiusY·2.425 range many times over.
- */
-function bandAnchorDeposit(band: number): number {
-  return accumulatedOpacity(
-    (band + 0.5) / BRISTLE_LOAD_BANDS,
-    BRISTLE_VIRTUAL_OVERLAPS,
-  );
-}
-
-function planFixedAnchorBristleLanes(
-  runsByHair: readonly (readonly PlannedBristleRun[])[],
-): readonly StudioOilRibbonBristleLane[] {
-  return planFixedAnchorBristleLanesFast(runsByHair, {
-    loadBands: BRISTLE_LOAD_BANDS,
-    dryLiftoff: BRISTLE_DRY_LIFTOFF,
-    hysteresis: BRISTLE_BAND_HYSTERESIS,
-    quantize,
-    quantizedPathOf: quantizedRun,
-    bandDepositOpacity: bandAnchorDeposit,
-  });
-}
 
 /**
  * Hairs the bed can carry — the shortest bristle list any station offers.
@@ -788,6 +598,24 @@ function planFixedAnchorBristleLanes(
  * one argument per station onto the call stack, which a 4096-station bed paid on every pointer
  * move. Same value, same order of comparison.
  */
+const {
+  widthGauges,
+  weldOrderedHairRuns,
+  bandArraysAlongEachHair,
+  quantizedRun,
+  bandAnchorDeposit,
+  planFixedAnchorBristleLanes,
+} = createOilRibbonBristleHelpers({
+  pointEpsilon: POINT_EPSILON,
+  widthGauges: STUDIO_OIL_BRISTLE_WIDTH_GAUGES,
+  loadBands: BRISTLE_LOAD_BANDS,
+  dryLiftoff: BRISTLE_DRY_LIFTOFF,
+  virtualOverlaps: BRISTLE_VIRTUAL_OVERLAPS,
+  quantize,
+  quantizedPoints,
+  accumulatedOpacity,
+});
+
 function resolveBristleCount(stations: readonly OilCarrierStation[]): number {
   let count = Number.POSITIVE_INFINITY;
   for (const station of stations) {
@@ -811,12 +639,21 @@ function buildBristleRunsForHair(
   bristleIndex: number,
   dynamics: StudioOilBristleLoadDynamicsPlan | undefined,
   physics: StudioBristlePhysicsOilPlan | undefined,
-  cached: readonly PlannedBristleRun[] = [],
+  cached: PlannedBristleRun[] = [],
   reusable = 0,
+  mutateCachedInPlace = false,
 ): PlannedBristleRun[] {
-  const emitted: PlannedBristleRun[] = reusable > 0
-    ? cached.slice(0, reusable)
-    : [];
+  let emitted: PlannedBristleRun[];
+  if (reusable > 0) {
+    if (mutateCachedInPlace) {
+      cached.length = reusable;
+      emitted = cached;
+    } else {
+      emitted = cached.slice(0, reusable);
+    }
+  } else {
+    emitted = [];
+  }
   let produced = 0;
   {
     // Each hair cuts its runs on a different phase. A run carries ONE load, so a run boundary is a
@@ -935,19 +772,24 @@ function planBristleLanesFromRuns(
   }
   if (count === 0) return [];
   const span = maximumLoad - minimumLoad;
-  const bandByRun = bandRunsAlongEachHair(runsByHair, minimumLoad, span);
+  const bandsByHair = bandArraysAlongEachHair(runsByHair, minimumLoad, span);
   const lanes: StudioOilRibbonBristleLane[] = [];
   for (const gauge of widthGauges(runsByHair)) {
-    const bands: PlannedBristleRun[][] = Array.from(
-      { length: BRISTLE_LOAD_BANDS },
-      () => [],
-    );
-    for (const run of gauge.runs) {
-      const band = bandByRun.get(run);
-      if (band === undefined) continue;
-      bands[band]!.push(run);
+    const bands: PlannedBristleRun[][] = new Array(BRISTLE_LOAD_BANDS);
+    for (let b = 0; b < BRISTLE_LOAD_BANDS; b += 1) bands[b] = [];
+    for (let hi = 0; hi < gauge.hairIndices.length; hi += 1) {
+      const h = gauge.hairIndices[hi]!;
+      const hairRuns = runsByHair[h]!;
+      const hairBands = bandsByHair[h]!;
+      for (let r = 0; r < hairRuns.length; r += 1) {
+        const band = hairBands[r]!;
+        if (band < 0) continue;
+        bands[band]!.push(hairRuns[r]!);
+      }
     }
-    for (const [band, runs] of bands.entries()) bands[band] = [...weldRuns(runs)];
+    for (let band = 0; band < BRISTLE_LOAD_BANDS; band += 1) {
+      bands[band] = weldOrderedHairRuns(bands[band]!);
+    }
 
     // Target deposit per band, monotone in load. Flat overlap count, deliberately: the bands are
     // ALREADY ordered by load, so scaling the overlap count by the band index applied that
@@ -1272,13 +1114,20 @@ export function planStudioOilRibbonCarrier(
 export class StudioOilRibbonCarrierPlanner {
   private optionsKey: string | null = null;
   private dabs: readonly FxOilDab[] = [];
-  private geometry: readonly SmoothedOilCarrierGeometry[] = [];
-  private stations: readonly OilCarrierStation[] = [];
+  private lastTagPlanner: object | null = null;
+  private lastTagGeneration = -1;
+  private geometry: SmoothedOilCarrierGeometry[] = [];
+  private stations: OilCarrierStation[] = [];
   private runsByHair: PlannedBristleRun[][] = [];
   private lastReusedRuns = 0;
   private lastSettledStations = 0;
   /** Hair count the retained runs were built for; -1 until the first plan. */
   private lastBristleCount = -1;
+  private cachedOpacityPrefixLen = 0;
+  private cachedOpacityPrefixSum = 0;
+  private cachedBodySettledLen = 0;
+  private cachedBodyLeftPoints: number[] = [];
+  private cachedBodyRightPoints: number[] = [];
   /**
    * Retained load-dynamics march. The program is strictly causal in the station index, so unlike
    * the bristle-physics program (whose `baseRadiusPx` is a stroke-global mean) its settled prefix
@@ -1296,6 +1145,7 @@ export class StudioOilRibbonCarrierPlanner {
    * the settled prefix is baked, so it resumes on the same boundary the bristle runs do.
    */
   private readonly impastoRelief = new StudioImpastoReliefPlanner();
+  private readonly fixedAnchorLanes = new StudioFixedAnchorBristleLanePlanner<PlannedBristleRun>();
 
   /** Runs reused from the previous call. Diagnostics and identity tests only. */
   get reusedRuns(): number {
@@ -1320,22 +1170,35 @@ export class StudioOilRibbonCarrierPlanner {
   reset(): void {
     this.optionsKey = null;
     this.dabs = [];
+    this.lastTagPlanner = null;
+    this.lastTagGeneration = -1;
     this.geometry = [];
     this.stations = [];
     this.runsByHair = [];
     this.lastReusedRuns = 0;
     this.lastSettledStations = 0;
     this.lastBristleCount = -1;
+    this.cachedOpacityPrefixLen = 0;
+    this.cachedOpacityPrefixSum = 0;
+    this.cachedBodySettledLen = 0;
+    this.cachedBodyLeftPoints.length = 0;
+    this.cachedBodyRightPoints.length = 0;
     this.loadDynamics.reset();
     this.bristlePhysics.reset();
     this.impastoRelief.reset();
+    this.fixedAnchorLanes.reset();
   }
 
   plan(
     inputDabs: readonly FxOilDab[],
     options?: StudioOilRibbonCarrierOptions,
   ): StudioOilRibbonCarrierPlan {
-    const dabs = normalizedDabs(Array.isArray(inputDabs) ? inputDabs : []);
+    const tag = Array.isArray(inputDabs)
+      ? FX_OIL_DAB_VERIFIED_PREFIX_MAP.get(inputDabs)
+      : undefined;
+    const dabs = tag !== undefined
+      ? inputDabs
+      : normalizedDabs(Array.isArray(inputDabs) ? inputDabs : []);
     // Any option that reaches the plan invalidates the retained bed when it moves. Cheap: the
     // options object is a handful of flags and scalars, never per-sample data of stroke length.
     const optionsKey = JSON.stringify(options ?? null);
@@ -1347,7 +1210,19 @@ export class StudioOilRibbonCarrierPlanner {
     const previous = this.dabs;
     const shared = Math.min(previous.length, dabs.length);
     let identical = 0;
-    while (identical < shared && previous[identical] === dabs[identical]) identical += 1;
+    if (
+      tag !== undefined
+      && tag.planner === this.lastTagPlanner
+      && tag.generation === this.lastTagGeneration
+      && tag.reusedCount <= shared
+    ) {
+      identical = tag.reusedCount;
+      while (identical < shared && previous[identical] === dabs[identical]) identical += 1;
+    } else {
+      while (identical < shared && previous[identical] === dabs[identical]) identical += 1;
+    }
+    this.lastTagPlanner = tag?.planner ?? null;
+    this.lastTagGeneration = tag?.generation ?? -1;
     if (identical === 0) {
       // Nothing survives — the lattice refit at the dab cap, a new stroke, an undo. Drop the
       // retained bed BEFORE building the replacement rather than holding two full generations
@@ -1358,10 +1233,16 @@ export class StudioOilRibbonCarrierPlanner {
       this.geometry = [];
       this.stations = [];
       this.runsByHair = [];
+      this.cachedOpacityPrefixLen = 0;
+      this.cachedOpacityPrefixSum = 0;
+      this.cachedBodySettledLen = 0;
+      this.cachedBodyLeftPoints.length = 0;
+      this.cachedBodyRightPoints.length = 0;
       // Same reason: the retained march holds stationCount x laneCount doubles.
       this.loadDynamics.reset();
       this.bristlePhysics.reset();
       this.impastoRelief.reset();
+    this.fixedAnchorLanes.reset();
     }
 
     const settledGeometry = Math.max(0, identical - OIL_GEOMETRY_SMOOTHING_RADIUS);
@@ -1426,6 +1307,7 @@ export class StudioOilRibbonCarrierPlanner {
       const reusableStations = programsSettled ? settledStations : 0;
       this.lastBristleCount = bristleCount;
       const runsByHair: PlannedBristleRun[][] = new Array(bristleCount);
+      const reusableByHair: number[] = new Array(bristleCount);
       for (let bristleIndex = 0; bristleIndex < bristleCount; bristleIndex += 1) {
         const cached = this.runsByHair[bristleIndex] ?? [];
         const reusable = reusableRunCountForHair(
@@ -1434,6 +1316,7 @@ export class StudioOilRibbonCarrierPlanner {
           reusableStations,
           cached.length,
         );
+        reusableByHair[bristleIndex] = reusable;
         reusedRuns += reusable;
         const runs = buildBristleRunsForHair(
           stations,
@@ -1442,14 +1325,24 @@ export class StudioOilRibbonCarrierPlanner {
           physics,
           cached,
           reusable,
+          true,
         );
         runsByHair[bristleIndex] = runs;
       }
       this.runsByHair = runsByHair;
-      bristleLanes = planBristleLanesFromRuns(
-        runsByHair,
-        options?.bristleBanding ?? "observed-span-v1",
-      );
+      const banding = options?.bristleBanding ?? "observed-span-v1";
+      bristleLanes = banding === "fixed-anchor-v2"
+        ? (runsByHair.some((runs) => runs.length > 0)
+            ? this.fixedAnchorLanes.plan(runsByHair, reusableByHair, {
+                loadBands: BRISTLE_LOAD_BANDS,
+                dryLiftoff: BRISTLE_DRY_LIFTOFF,
+                hysteresis: BRISTLE_BAND_HYSTERESIS,
+                quantize,
+                quantizedPathOf: quantizedRun,
+                bandDepositOpacity: bandAnchorDeposit,
+              })
+            : Object.freeze([]))
+        : planBristleLanesFromRuns(runsByHair, banding);
     } else {
       this.runsByHair = [];
     }
@@ -1460,15 +1353,90 @@ export class StudioOilRibbonCarrierPlanner {
     this.lastReusedRuns = reusedRuns;
     this.lastSettledStations = settledStations;
 
+    // Incremental station opacity sum on settled prefix (bit-identical left-to-right addition!)
+    if (settledStations < this.cachedOpacityPrefixLen) {
+      this.cachedOpacityPrefixLen = 0;
+      this.cachedOpacityPrefixSum = 0;
+    }
+    for (let i = this.cachedOpacityPrefixLen; i < settledStations; i += 1) {
+      this.cachedOpacityPrefixSum += stations[i]!.opacity;
+    }
+    this.cachedOpacityPrefixLen = settledStations;
+    let totalOpacity = this.cachedOpacityPrefixSum;
+    for (let i = settledStations; i < stations.length; i += 1) {
+      totalOpacity += stations[i]!.opacity;
+    }
+    const meanOp = stations.length === 0 ? 0 : totalOpacity / stations.length;
+
+    // Incremental quantized body outline coordinates on settled prefix
+    let bodyPath: StudioOilRibbonPath | null = null;
+    if (stations.length === 1) {
+      bodyPath = directionalTap(stations[0]!);
+    } else if (stations.length >= 2) {
+      if (settledStations < this.cachedBodySettledLen || settledStations < 1) {
+        this.cachedBodySettledLen = 0;
+        this.cachedBodyLeftPoints.length = 0;
+        this.cachedBodyRightPoints.length = 0;
+      }
+      for (let i = this.cachedBodySettledLen; i < settledStations; i += 1) {
+        const st = stations[i]!;
+        this.cachedBodyLeftPoints.push(
+          quantize(st.x + st.normalX * st.radiusY),
+          quantize(st.y + st.normalY * st.radiusY),
+        );
+        this.cachedBodyRightPoints.push(
+          quantize(st.x - st.normalX * st.radiusY),
+          quantize(st.y - st.normalY * st.radiusY),
+        );
+      }
+      this.cachedBodySettledLen = settledStations;
+
+      const sLen = stations.length;
+      const first = stations[0]!;
+      const last = stations[sLen - 1]!;
+      const firstCap = bodyCapLength(first);
+      const lastCap = bodyCapLength(last);
+      const lastShoulder = lastCap * OIL_BODY_CAP_SHOULDER;
+      const lastShoulderWidth = last.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH;
+      const bodyPts = new Array<number>(12 + sLen * 4);
+      let bc = 0;
+      bodyPts[bc++] = quantize(first.x - first.tangentX * firstCap);
+      bodyPts[bc++] = quantize(first.y - first.tangentY * firstCap);
+      bodyPts[bc++] = quantize(first.x - first.tangentX * firstCap * OIL_BODY_CAP_SHOULDER + first.normalX * first.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH);
+      bodyPts[bc++] = quantize(first.y - first.tangentY * firstCap * OIL_BODY_CAP_SHOULDER + first.normalY * first.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH);
+      for (let i = 0; i < this.cachedBodyLeftPoints.length; i += 1) {
+        bodyPts[bc++] = this.cachedBodyLeftPoints[i]!;
+      }
+      for (let i = settledStations; i < sLen; i += 1) {
+        const st = stations[i]!;
+        bodyPts[bc++] = quantize(st.x + st.normalX * st.radiusY);
+        bodyPts[bc++] = quantize(st.y + st.normalY * st.radiusY);
+      }
+      bodyPts[bc++] = quantize(last.x + last.tangentX * lastShoulder + last.normalX * lastShoulderWidth);
+      bodyPts[bc++] = quantize(last.y + last.tangentY * lastShoulder + last.normalY * lastShoulderWidth);
+      bodyPts[bc++] = quantize(last.x + last.tangentX * lastCap);
+      bodyPts[bc++] = quantize(last.y + last.tangentY * lastCap);
+      bodyPts[bc++] = quantize(last.x + last.tangentX * lastShoulder - last.normalX * lastShoulderWidth);
+      bodyPts[bc++] = quantize(last.y + last.tangentY * lastShoulder - last.normalY * lastShoulderWidth);
+      for (let i = sLen - 1; i >= settledStations; i -= 1) {
+        const st = stations[i]!;
+        bodyPts[bc++] = quantize(st.x - st.normalX * st.radiusY);
+        bodyPts[bc++] = quantize(st.y - st.normalY * st.radiusY);
+      }
+      for (let i = this.cachedBodyRightPoints.length - 2; i >= 0; i -= 2) {
+        bodyPts[bc++] = this.cachedBodyRightPoints[i]!;
+        bodyPts[bc++] = this.cachedBodyRightPoints[i + 1]!;
+      }
+      bodyPts[bc++] = quantize(first.x - first.tangentX * firstCap * OIL_BODY_CAP_SHOULDER - first.normalX * first.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH);
+      bodyPts[bc] = quantize(first.y - first.tangentY * firstCap * OIL_BODY_CAP_SHOULDER - first.normalY * first.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH);
+      bodyPath = { points: bodyPts };
+    }
+
     return Object.freeze({
       version: STUDIO_OIL_RIBBON_CARRIER_VERSION,
       sourceStationCount: stations.length,
-      body: stations.length === 0
-        ? null
-        : stations.length === 1
-          ? directionalTap(stations[0]!)
-          : variableWidthBody(stations),
-      bodyOpacity: quantize(accumulatedOpacity(meanStationOpacity(stations), 1)),
+      body: bodyPath,
+      bodyOpacity: quantize(accumulatedOpacity(meanOp, 1)),
       bristleLanes,
       repeatedBodyStampCount: 0,
       ...(impastoReliefLanes ? { impastoReliefLanes } : {}),

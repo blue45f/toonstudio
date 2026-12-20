@@ -11,12 +11,12 @@ import {
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
 
-async function selectActor(editor: Locator, count: number) {
+async function selectActor(editor: Locator, count: number, name = "시안") {
   const picker = editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
   await expect(picker.locator("option:enabled")).toHaveCount(count, { timeout: PREPARE });
-  const actor = picker.locator("option").filter({ hasText: "시안" });
+  const actor = picker.locator("option").filter({ hasText: name });
   const id = await actor.getAttribute("value");
-  if (!id) throw new Error("아침 창가에서 인물을 찾지 못했습니다.");
+  if (!id) throw new Error(name + " 배역을 찾지 못했습니다.");
   if (await picker.inputValue() !== id) await picker.selectOption(id);
   await expect(picker).toHaveValue(id);
   const panel = editor.getByTestId("stage-grip-tools");
@@ -32,7 +32,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
     });
 
-    test("장면에서 양손에 소품을 들고 포즈를 바꾼 뒤 원고를 다시 열어 한 손만 분리한다", async ({ page, context, baseURL }, info) => {
+    test("양손에 소품을 든 채 포즈와 배역을 바꾸고 원고를 다시 열어 한 손만 분리한다", async ({ page, context, baseURL }, info) => {
       test.setTimeout(600_000);
       const { prepare, openTool, saveDraft, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
       const open = async (current: Page) => {
@@ -53,6 +53,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(library.getByTestId("webtoon-stage-add-window-call"));
         await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
         const { id, panel, picker } = await selectActor(editor, 2);
+        const tools = editor.getByRole("group", { name: "선택 인물 바로 가기" });
+        const shortcut = (tool: string) => tools.getByRole("button", { name: tool + " 바로 가기", exact: true });
         const poses = editor.getByRole("region", { name: "선택 캐릭터 빠른 연기 포즈" });
         const talk = poses.getByRole("button", { name: "자연스러운 대화", exact: true });
         await test.step("선택한 배역의 전신 연기 여덟 가지를 같은 화면에서 확인", async () => {
@@ -62,7 +64,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect.poll(() => frames.evaluateAll(pictures => pictures.every(element =>
             element instanceof HTMLImageElement && element.complete && element.naturalWidth === 960 && element.naturalHeight === 162,
           ))).toBe(true);
-          await poses.evaluate(element => element.scrollIntoView({ block: "center" }));
+          await expect(tools.getByRole("button")).toHaveCount(4);
+          await activate(shortcut("포즈"));
+          await expect(poses).toBeFocused();
+          await page.keyboard.press("Escape");
+          await expect(shortcut("포즈")).toBeFocused();
           await expect(poses.getByRole("button").first()).toBeInViewport({ ratio: 0.98 });
           await expect(poses.getByRole("button").last()).toBeInViewport({ ratio: 0.98 });
           await expect(editor.getByTestId("studio-bg3d-viewport")).toHaveCSS("touch-action", "none");
@@ -73,7 +79,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const left = hand(panel, "왼손");
         await test.step("왼손 프리셋을 따로 바꾸고 취소와 재실행으로 손 모양을 확인", async () => {
           const toggle = editor.getByRole("button", { name: "손 모양 양손·손가락" });
-          await activate(toggle);
+          await activate(shortcut("손"));
+          await expect(toggle).toHaveAttribute("aria-expanded", "true");
+          await activate(shortcut("손"));
+          await expect(toggle).toHaveAttribute("aria-expanded", "true");
           const fingers = editor.getByTestId("unified-independent-hand-pose-panel");
           await activate(fingers.getByRole("button", { name: "왼손", exact: true }));
           const point = fingers.getByRole("button", { name: "가리키기" });
@@ -91,7 +100,20 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(right).toHaveAttribute("aria-pressed", "true");
           const phone = panel.getByTestId("stage-grip-meshy-prop-handheld-smartphone");
           await expect(phone).toBeEnabled({ timeout: PREPARE });
-          await phone.scrollIntoViewIfNeeded();
+          const seeBoth = async () => {
+            await activate(shortcut("소품"));
+            for (const control of [left, right, phone, panel.getByTestId("stage-grip-meshy-prop-iced-coffee-cup")]) {
+              await expect(control).toBeInViewport({ ratio: 0.98 });
+            }
+          };
+          if (mobile) {
+            await page.setViewportSize({ width: 320, height });
+            await seeBoth();
+            await checkStageAssistantLayout(page, info, "compact");
+            await page.screenshot({ path: info.outputPath("compact.png") });
+            await page.setViewportSize({ width, height });
+          }
+          await seeBoth();
           await page.screenshot({ path: info.outputPath("pick.png") });
           await checkStageAssistantLayout(page, info, "pick");
           await activate(phone);
@@ -122,9 +144,46 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(talk).toHaveAttribute("aria-pressed", "true");
           await expect(editor.getByTestId("studio-bg3d-viewport")).toHaveCSS("touch-action", "none");
           await expect(poses.getByRole("status")).toHaveCount(0);
-          await panel.scrollIntoViewIfNeeded();
+          await expect(shortcut("손")).toHaveCount(0);
+          await activate(shortcut("소품"));
+          await expect(left).toBeInViewport({ ratio: 0.98 });
+          await expect(panel.getByRole("button", { name: "손에서 분리" })).toBeInViewport({ ratio: 0.98 });
           await checkStageAssistantLayout(page, info, "held");
           await page.screenshot({ path: info.outputPath("held.png") });
+        });
+        const replacement = mobile ? "은하" : "서윤";
+        await test.step("배역만 교체하고 한 번에 되돌린 뒤 같은 자리와 양손 소품으로 다시 적용한다", async () => {
+          const change = editor.getByRole("button", { name: "배역 바꾸기", exact: true });
+          const choices = editor.getByRole("toolbar", { name: "새 배역 후보" });
+          const expectCast = async (name: string) => {
+            await expect(change).toContainText(name, { timeout: PREPARE });
+            await expect(change).toBeEnabled({ timeout: PREPARE });
+            await expect(picker).toHaveValue(id);
+            await expect(picker.locator("option:checked")).toContainText(name);
+            await expect(picker.locator("option:enabled")).toHaveCount(4);
+            await expect(talk).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
+            await expect(left).toContainText("휴대폰");
+            await expect(right).toContainText("아이스 커피");
+          };
+          await expectCast("시안");
+          await activate(shortcut("배역"));
+          await expect(change).toHaveAttribute("aria-expanded", "true");
+          await expect(choices.getByRole("button")).toHaveCount(21);
+          await expect(choices.getByRole("button", { name: /^배역 교체 시안 /u })).toHaveCount(0);
+          await expect(choices.getByRole("button").first()).toBeInViewport({ ratio: 0.98 });
+          await checkStageAssistantLayout(page, info, "recast");
+          await page.screenshot({ path: info.outputPath("recast-choices.png") });
+          await editor.getByRole("searchbox", { name: "새 배역 검색" }).fill(replacement);
+          await expect(choices.getByRole("button")).toHaveCount(1);
+          await activate(choices.getByRole("button", { name: new RegExp("^배역 교체 " + replacement, "u") }));
+          await expectCast(replacement);
+          await undo(editor);
+          await expectCast("시안");
+          await redo(editor);
+          await expectCast(replacement);
+          await change.evaluate(element => element.scrollIntoView({ block: "center" }));
+          await checkStageAssistantLayout(page, info, "recast-result");
+          await page.screenshot({ path: info.outputPath("recast-result.png") });
         });
         const primary = editor.locator(".scene-assistant__primary");
         await activate(primary);
@@ -152,8 +211,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         expect(Math.abs(png.width - png.height * 4 / 5)).toBeLessThanOrEqual(1);
         expect(saved.scene.attachments).toHaveLength(4);
         expect(saved.scene.nodes).toHaveLength(4);
-        const actor = saved.scene.nodes.find(node => node.name.startsWith("시안"));
+        const actor = saved.scene.nodes.find(node => node.name.startsWith(replacement));
         expect(actor?.id).toBe(id);
+        expect(saved.scene.nodes.some(node => node.name.startsWith("시안"))).toBe(false);
         expect(actor?.pose?.enabled).toBe(true);
         expect(actor?.pose?.joints.length).toBeGreaterThanOrEqual(36);
         const items = saved.scene.nodes.filter(node => node.handGrip);
@@ -176,7 +236,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const restored = await readStage(fresh, info, "restored-grips");
           expect(restored.scene).toEqual(saved.scene);
           const reopened = await open(fresh);
-          const { panel: grips } = await selectActor(reopened, 4);
+          const { panel: grips } = await selectActor(reopened, 4, replacement);
+          await expect(reopened.getByRole("button", { name: "배역 바꾸기" })).toContainText(replacement);
           await activate(hand(grips, "왼손"));
           await activate(grips.getByRole("button", { name: "손에서 분리" }));
           await expect(hand(grips, "왼손")).not.toContainText("휴대폰");

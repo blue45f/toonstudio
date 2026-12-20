@@ -6,13 +6,15 @@ import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 import { STUDIO_BG3D_SHOT_THUMBNAIL_SIZE, StudioBg3dShotThumbnailCache } from "./studio-bg3d-shot-thumbnail-cache";
 import type { StudioBg3dShotThumbnailsInput } from "./useStudioBg3dShotThumbnails";
 
-export type StudioStageFrameCopy = (source: HTMLCanvasElement, renderedCamera: Camera) => void;
+export type StudioStageFrameCopy = (source: HTMLCanvasElement, renderedCamera: Camera) => "retry" | void;
 
 type Input = Pick<StudioBg3dShotThumbnailsInput, "open" | "sessionKey" | "sessionRef" | "isSessionCurrent" | "busy"
-  | "immersive" | "quadView" | "sceneRef" | "document" | "revision" | "viewportRef" | "captureRef" | "captureInFlightRef">;
+  | "immersive" | "quadView" | "sceneRef" | "document" | "revision" | "viewportRef" | "captureRef" | "captureInFlightRef" | "pendingCameraRef">;
 
 interface PendingFrame {
   readonly copy: StudioStageFrameCopy;
+  readonly session: Input["sessionRef"]["current"];
+  readonly sessionKey: string;
   readonly revision: number;
   readonly hasFrame: () => boolean;
   readonly cancel: () => void;
@@ -28,9 +30,9 @@ function previewAspect(shot: StudioBg3dShot, pageAspect?: number | null) {
   return saved === undefined ? pageAspect ?? null : saved;
 }
 
-// 인물·조명 편집에는 사진을 유지하고 같은 ID의 카메라나 출력 비율이 바뀌면 폐기한다.
+// 연기와 조명을 편집하는 동안은 원래 사진을 유지한다. 대화 상대·카메라·비율을 바꾸면 다시 찍는다.
 export function stageFramingPreviewKey(shot: StudioBg3dShot, pageAspect?: number | null) {
-  return JSON.stringify([shot.id, shot.camera, previewAspect(shot, pageAspect)]);
+  return JSON.stringify([shot.id, shot.camera, previewAspect(shot, pageAspect), shot.dialogue?.actorKeys]);
 }
 
 /** 주 뷰가 그린 버퍼 한 장만 복사한다. 정밀 편집의 수동 재촬영과 캐시 소유권을 공유하지 않는다. */
@@ -41,7 +43,7 @@ export function useStudioStageFramingPreviews(input: Input) {
   const session = input.sessionRef.current;
   const pageAspect = input.document.output.exportAspectRatio;
   const enabled = input.open && !input.busy && !input.immersive && !input.quadView;
-  const ready = enabled && pending?.revision === input.revision;
+  const ready = enabled && pending !== null && pending.revision === input.revision && pending.session === session && pending.sessionKey === input.sessionKey;
   useLayoutEffect(() => () => cache.clear(), [cache, input.open, input.sessionKey, session]);
   useLayoutEffect(() => {
     // 여러 컷을 촬영하는 동안 임시로 적용하는 비율로 작업 중인 사진을 지우지 않는다.
@@ -68,10 +70,11 @@ export function useStudioStageFramingPreviews(input: Input) {
   }, [pending, ready, session, input.sessionKey]);
 
   const request = (id: string) => {
-    const viewport = input.viewportRef.current, { camera, adapter } = input.captureRef.current;
     const { document: scene, revision } = input.sceneRef.current;
     const shot = scene.shots?.find(item => item.id === id);
-    if (!enabled || document.hidden || !session || !viewport || !camera || adapter?.backend !== "three-webgl" || !shot?.camera) return;
+    if (!enabled || document.hidden || !session || !input.isSessionCurrent(session) || input.captureInFlightRef.current || !shot?.camera) return;
+    const backend = input.captureRef.current.adapter?.backend;
+    if (backend && backend !== "three-webgl") return;
     // 비율 변경 후 구도를 다시 열 때도 전환 전의 카메라로 사진을 남기지 않는다.
     if (!sameStudioBg3dNavigationView({ ...scene.camera, ...shot.camera }, scene.camera)) return;
     const aspectRatio = previewAspect(shot, scene.output.exportAspectRatio);
@@ -80,20 +83,29 @@ export function useStudioStageFramingPreviews(input: Input) {
     let active = true, copied = false;
     let encodeTimer: ReturnType<typeof setTimeout> | undefined;
     const current = () => active && !document.hidden && input.sessionRef.current === session && input.isSessionCurrent(session)
-      && input.sceneRef.current.revision === revision && !input.captureInFlightRef.current
-      && input.captureRef.current.camera === camera && input.captureRef.current.adapter === adapter
-      && input.viewportRef.current === viewport && sameStudioBg3dNavigationView(viewport.readView(), scene.camera);
+      && input.sceneRef.current.revision === revision && input.sceneRef.current.document === scene && !input.captureInFlightRef.current;
     const frame: PendingFrame = {
-      revision,
+      revision, session, sessionKey: input.sessionKey,
       hasFrame: () => copied,
       cancel() { active = false; clearTimeout(encodeTimer); cache.discard(token); },
       copy(source, renderedCamera) {
         if (!active || copied) return;
-        copied = true;
-        const finish = () => setPending(previous => previous === frame ? null : previous);
+        const finish = () => {
+          frame.cancel();
+          setPending(previous => previous === frame ? null : previous);
+        };
         let canvas: HTMLCanvasElement | undefined;
         try {
-          if (camera !== renderedCamera || !current() || !source.width || !source.height) return finish();
+          if (!current() || !source.width || !source.height) return finish();
+          // 투영을 바꾸면 카메라와 뷰포트가 교체된다. 저장한 시점을 그린 프레임에서만 소유자를 확정한다.
+          const viewport = input.viewportRef.current, { camera, adapter } = input.captureRef.current;
+          if (adapter && adapter.backend !== "three-webgl") return finish();
+          if (input.pendingCameraRef.current || !viewport || !adapter || camera !== renderedCamera) return "retry";
+          const view = viewport.readView();
+          // 평행 카메라는 화각을 쓰지 않아 뷰포트가 저장된 렌즈 대신 고정값을 돌려준다.
+          const target = scene.camera.projection === "orthographic" ? { ...scene.camera, fovDegrees: view.fovDegrees } : scene.camera;
+          if (!sameStudioBg3dNavigationView(view, target)) return "retry";
+          copied = true;
           const crop = resolveStudioBg3dCaptureFrame({
             viewportWidth: source.width, viewportHeight: source.height, aspectRatio,
           });
@@ -113,7 +125,9 @@ export function useStudioStageFramingPreviews(input: Input) {
           canvas.toBlob(blob => {
             if (!active) return;
             try {
-              if (!blob || !current()) return;
+              if (!blob || !current() || input.pendingCameraRef.current
+                || input.captureRef.current.camera !== camera || input.captureRef.current.adapter !== adapter
+                || input.viewportRef.current !== viewport || !sameStudioBg3dNavigationView(viewport.readView(), target)) return;
               cache.stage(token, { shotId: key, width, height, blob });
               cache.commit(token, 0);
             } catch {
