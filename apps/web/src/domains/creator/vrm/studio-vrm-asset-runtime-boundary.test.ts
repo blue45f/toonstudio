@@ -74,9 +74,11 @@ function expectInOrder(source: string, tokens: readonly string[]): void {
 describe("Studio VRM asset runtime ownership boundary", () => {
   it("표면 보정은 포즈 편집기와 렌더러를 별도로 불러오지 않는다", () => {
     const fixtures = [
-      ["portrait-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-wrist-surface", "./studio-vrm-inner-lids", "./studio-vrm-blazer-surface"]],
+      ["portrait-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-wrist-surface", "./studio-vrm-inner-lids", "./studio-vrm-lip-contour", "./studio-vrm-blazer-surface"]],
+      ["portrait-source", []],
+      ["lip-contour", ["../studio-sha256", "./studio-vrm-mtoon-brand", "./studio-vrm-portrait-source", "./studio-vrm-vertex-color"]],
       ["inner-lids", ["../studio-sha256", "./studio-vrm-authoring-positions"]],
-      ["wrist-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-fist-rig", "./studio-vrm-wrist-points.json"]],
+      ["wrist-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-fist-rig", "./studio-vrm-portrait-source", "./studio-vrm-wrist-points.json"]],
       ["expression-contours", ["three", "./studio-vrm-authoring-positions", "./studio-vrm-portrait-shading"]],
     ] as const;
     for (const [name, allowed] of fixtures) {

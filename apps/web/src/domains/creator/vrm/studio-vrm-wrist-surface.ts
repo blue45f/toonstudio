@@ -1,11 +1,12 @@
 import { createSha256Portable, sha256HexPortable } from "../studio-sha256";
 import { rememberStudioVrmAuthoringPositions } from "./studio-vrm-authoring-positions";
 import { rememberStudioVrmFistRig } from "./studio-vrm-fist-rig";
+import { LUMI_PORTRAIT_SOURCE, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 import layouts from "./studio-vrm-wrist-points.json";
 
 import type { Object3D, SkinnedMesh } from "three";
 
-const samples = layouts.flatMap(layout => layout.sources);
+const samples = [...layouts.flatMap(layout => layout.sources), LUMI_PORTRAIT_SOURCE];
 
 /** 첨부 파일의 이름이나 원고 메타데이터를 신뢰하지 않고 디코딩할 원본 바이트를 대조한다. */
 export async function identifyStudioVrmAttachment(data: ArrayBuffer): Promise<string | undefined> {
@@ -24,7 +25,7 @@ function skinned(object: Object3D | undefined): object is SkinnedMesh {
 /** 원본 바디의 손목과 소맷단 사이에서 UV 이음선을 따라 벌어진 정점만 같은 단면에 맞춘다. */
 export function prepareStudioVrmWristSurface(
   root: Object3D,
-  source: { readonly bundledUrl: string } | { readonly contentHash: string },
+  source: StudioVrmPortraitSource,
 ): void {
   const layout = layouts.find(item => item.sources.some(asset => "bundledUrl" in source
     ? source.bundledUrl === "/vrm/toonstudio-hero-v1/" + asset.file
