@@ -621,16 +621,19 @@ describe("5. StudioShapr3dCadPanel UI 인터랙션 및 2단 시맨틱 SVG 검증
 describe("6. 엄격 품질·하네스 계약 및 Calm Atelier 자가 검증", () => {
   it("소유 파일 6종 존재, 줄 수 상한(engine<=750, panel<=680, all<=800) 및 금지 패턴 0건을 준수한다", () => {
     const dir = path.resolve(import.meta.dirname);
+    const engineFile = "parametric-cad-engine.ts";
+    const panelFile = "StudioParametricCadPanel.tsx";
+    const testFile = "parametric-cad.test.tsx";
     const required = [
-      "shapr3d-cad-engine.ts",
+      engineFile,
       "parametric-cad-glb.ts",
       "cad-preview-input.ts",
-      "StudioShapr3dCadPanel.tsx",
+      panelFile,
       "index.ts",
-      "shapr3d-cad.test.tsx",
+      testFile,
     ];
     for (const file of required) {
-      expect(existsSync(path.join(dir, file))).toBe(true);
+      expect(existsSync(path.join(dir, file)), file).toBe(true);
     }
 
     const allFiles = readdirSync(dir).filter((f) => /\.(?:ts|tsx)$/u.test(f));
@@ -640,10 +643,10 @@ describe("6. 엄격 품질·하네스 계약 및 Calm Atelier 자가 검증", ()
       const src = readFileSync(path.join(dir, file), "utf8");
       const lines = src.split(/\r?\n/).length;
       expect(lines).toBeLessThanOrEqual(800);
-      if (file === "shapr3d-cad-engine.ts") expect(lines).toBeLessThanOrEqual(750);
-      if (file === "StudioShapr3dCadPanel.tsx") expect(lines).toBeLessThanOrEqual(680);
+      if (file === engineFile) expect(lines).toBeLessThanOrEqual(750);
+      if (file === panelFile) expect(lines).toBeLessThanOrEqual(680);
 
-      if (file !== "shapr3d-cad.test.tsx") {
+      if (file !== testFile) {
         expect(src).not.toMatch(/\blocalStorage\b/u);
         expect(src).not.toMatch(/\bsessionStorage\b/u);
         expect(src).not.toMatch(/0x[0-9a-fA-F]+n\b/u);
@@ -657,7 +660,7 @@ describe("6. 엄격 품질·하네스 계약 및 Calm Atelier 자가 검증", ()
         expect(src).not.toContain("원활한 워크플로우를 보장");
       }
 
-      if (file === "StudioShapr3dCadPanel.tsx") {
+      if (file === panelFile) {
         expect(src).not.toContain("transition-all");
         expect(src).not.toContain("Sparkles");
         expect(src).not.toMatch(/Props\s*=\s*\{\}/u);
