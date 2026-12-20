@@ -78,7 +78,7 @@ describe("선택한 가구의 소품 도구", () => {
       h.primitiveObjectsRef.current.set(other.id, object);
     }
     expect(guard()).toBe(false);
-    expect(() => stageImportScene(ctx, undefined, [], guard)).toThrow(/가구/);
+    expect(() => stageImportScene(ctx, undefined, [], guard)).toThrow(/장면이 바뀌었어요/);
     expect(h.importMarketplaceModelFiles).not.toHaveBeenCalled();
   });
 
