@@ -168,6 +168,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isFinitePoint(value: unknown): value is Bg3dVec3 {
+  return Array.isArray(value) && value.length === 3 &&
+    Number.isFinite(value[0]) && Number.isFinite(value[1]) && Number.isFinite(value[2]);
+}
+
+interface CutawayBox {
+  readonly min: Bg3dVec3;
+  readonly max: Bg3dVec3;
+}
+
+function isCutawayBox(value: unknown): value is CutawayBox {
+  return isRecord(value) && isFinitePoint(value.min) && isFinitePoint(value.max);
+}
+
 type CutawayTag = Bg3dCutawayWallRole | "none";
 function readRoleFromUserData(userData: Record<string, unknown> | undefined): CutawayTag | null {
   if (!userData) return null;
@@ -242,36 +256,37 @@ function readCutawayTag(object: Pick<Bg3dCutawayObjectLike, "name" | "userData">
 export function inferUnlabeledCutawayWallRole(
   object: Pick<Bg3dCutawayObjectLike, "name" | "position" | "userData">,
   room: Bg3dCutawayRoomBounds,
+  measured?: CutawayBox,
 ): Bg3dCutawayWallRole | null {
   if (readRoleFromUserData(object.userData) === "none") return null;
   const halfW = Math.max(0.1, room.size[0] / 2);
   const height = Math.max(0.1, room.size[1]);
   const halfD = Math.max(0.1, room.size[2] / 2);
-  const rawBounds = object.userData?.boundingBox as
-    | { readonly min?: readonly [number, number, number]; readonly max?: readonly [number, number, number] }
-    | undefined;
-  const cx = rawBounds?.min && rawBounds?.max
-    ? (rawBounds.min[0] + rawBounds.max[0]) / 2
-    : object.position?.x;
-  const cy = rawBounds?.min && rawBounds?.max
-    ? (rawBounds.min[1] + rawBounds.max[1]) / 2
-    : object.position?.y;
-  const cz = rawBounds?.min && rawBounds?.max
-    ? (rawBounds.min[2] + rawBounds.max[2]) / 2
-    : object.position?.z;
+  const rawBounds = measured ?? object.userData?.boundingBox;
+  if (rawBounds !== undefined && !isCutawayBox(rawBounds)) return null;
+  const cx = rawBounds ? (rawBounds.min[0] + rawBounds.max[0]) / 2 : object.position?.x;
+  const cy = rawBounds ? (rawBounds.min[1] + rawBounds.max[1]) / 2 : object.position?.y;
+  const cz = rawBounds ? (rawBounds.min[2] + rawBounds.max[2]) / 2 : object.position?.z;
   if (typeof cx !== "number" || typeof cy !== "number" || typeof cz !== "number") return null;
 
   const dx = cx - room.center[0];
   const dy = cy - (room.center[1] - height / 2);
   const dz = cz - room.center[2];
-  if (rawBounds?.min && rawBounds?.max) {
-    const spanX = Math.abs(rawBounds.max[0] - rawBounds.min[0]);
-    const spanY = Math.abs(rawBounds.max[1] - rawBounds.min[1]);
-    const spanZ = Math.abs(rawBounds.max[2] - rawBounds.min[2]);
-    // 얇은 슬래브형 지붕/천장판 또는 외곽 수직 벽면만 분류
-    if (spanY < height * 0.25 && dy >= height * 0.82 && Math.max(spanX, spanZ) > 0.4) return "ceiling";
-    if (spanZ < halfD * 0.35 && Math.abs(dz) >= halfD * 0.78 && spanY >= height * 0.45) return dz < 0 ? "north" : "south";
-    if (spanX < halfW * 0.35 && Math.abs(dx) >= halfW * 0.78 && spanY >= height * 0.45) return dx < 0 ? "west" : "east";
+  if (rawBounds) {
+    const spanX = rawBounds.max[0] - rawBounds.min[0];
+    const spanY = rawBounds.max[1] - rawBounds.min[1];
+    const spanZ = rawBounds.max[2] - rawBounds.min[2];
+    if (Math.min(spanX, spanY, spanZ) < 0) return null;
+    // 원점은 합쳐진 메시의 한쪽 끝에 있을 수 있다. 판넬 검사에서 탈락한 물체를 위치만으로 다시 숨기지 않는다.
+    if (spanY <= height * 0.15 && Math.abs(dy - height) <= height * 0.15 &&
+        Math.abs(dx) <= halfW && Math.abs(dz) <= halfD &&
+        spanX >= halfW && spanZ >= halfD) return "ceiling";
+    if (dy < height * 0.25 || dy > height * 0.75 || spanY < height * 0.55) return null;
+    if (spanZ <= halfD * 0.15 && Math.abs(Math.abs(dz) - halfD) <= halfD * 0.22 &&
+        Math.abs(dx) <= halfW && spanX >= halfW) return dz < 0 ? "north" : "south";
+    if (spanX <= halfW * 0.15 && Math.abs(Math.abs(dx) - halfW) <= halfW * 0.22 &&
+        Math.abs(dz) <= halfD && spanZ >= halfD) return dx < 0 ? "west" : "east";
+    return null;
   }
   if (dy >= height * 0.88) return "ceiling";
   if (Math.abs(dz) >= halfD * 0.88 && Math.abs(dz) / halfD >= Math.abs(dx) / halfW) return dz < 0 ? "north" : "south";
@@ -285,16 +300,20 @@ export function inferUnlabeledCutawayWallRole(
  */
 export function indexBg3dCutawayTargets(
   root: Bg3dCutawayObjectLike,
-  options?: { readonly room?: Bg3dCutawayRoomBounds; readonly includeUnlabeledWalls?: boolean },
+  options?: {
+    readonly room?: Bg3dCutawayRoomBounds;
+    readonly includeUnlabeledWalls?: boolean;
+    readonly resolveUnlabeledMesh?: (node: Bg3dCutawayObjectLike) => Bg3dCutawayWallRole | null;
+  },
 ): readonly Bg3dCutawayIndexedTarget[] {
   const indexed: Bg3dCutawayIndexedTarget[] = [];
 
   const visit = (node: Bg3dCutawayObjectLike, inheritedRole: CutawayTag | null) => {
     // 가구와 바닥의 자식은 높이가 천장과 비슷해도 숨기지 않는다. 명시된 벽은 우선한다.
     const role = readCutawayTag(node) ?? inheritedRole ?? (
-      options?.includeUnlabeledWalls && options.room && isMeshObject(node)
-        ? inferUnlabeledCutawayWallRole(node, options.room)
-        : null
+      !isMeshObject(node) ? null : options?.resolveUnlabeledMesh
+        ? options.resolveUnlabeledMesh(node)
+        : options?.includeUnlabeledWalls && options.room ? inferUnlabeledCutawayWallRole(node, options.room) : null
     );
     if (role !== null && role !== "floor" && role !== "none") {
       indexed.push({ role, object: node });

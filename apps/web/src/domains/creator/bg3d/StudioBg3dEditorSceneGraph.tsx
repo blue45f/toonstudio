@@ -260,6 +260,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
       ) : null}
       {!immersiveSceneActive ? (
         <StudioBg3dWallCutawayController
+          attachments={h.attachmentByStorageModelIdRef.current}
           readyCloneIds={h.readyCloneIds}
           models={customModels}
           cutawayConfig={h.wallCutawayConfig ?? DEFAULT_BG3D_WALL_CUTAWAY_CONFIG}

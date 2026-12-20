@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { DEFAULT_BG3D_WALL_CUTAWAY_CONFIG, type Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
+import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { StudioBg3dWallCutawayController } from "./StudioBg3dWallCutawayController";
 
 const fiber = vi.hoisted(() => ({
@@ -52,15 +53,70 @@ function runtime() {
   const target: [number, number, number] = [0, 1.5, 0];
   fiber.state = { scene, camera };
   function view(models: BgCustomModelInstance[], readyCloneIds: ReadonlySet<string>,
-    config?: Partial<Bg3dWallCutawayConfig>) {
+    config?: Partial<Bg3dWallCutawayConfig>, attachments?: ReadonlyMap<string, { hash: string }>) {
     const cutawayConfig = config ? { ...DEFAULT_BG3D_WALL_CUTAWAY_CONFIG, ...config } : DEFAULT_BG3D_WALL_CUTAWAY_CONFIG;
     return <StudioBg3dWallCutawayController target={target} models={models}
-      readyCloneIds={readyCloneIds} cutawayConfig={cutawayConfig} />;
+      readyCloneIds={readyCloneIds} cutawayConfig={cutawayConfig} {...(attachments ? { attachments } : {})} />;
   }
   return { scene, camera, target, view };
 }
 
 describe("실내 장면의 가림 벽", () => {
+  it("재질별로 합친 유적의 기둥·금테와 배경 장식을 태그 없는 천장으로 오인하지 않는다", () => {
+    const { scene, camera, view } = runtime();
+    const group = new THREE.Group();
+    group.userData = { studioBg3dEntityKind: "model", studioBg3dEntityId: "courtyard" };
+    const column = new THREE.Mesh(new THREE.BoxGeometry(10.24, 5.47, 10.23), new THREE.MeshStandardMaterial());
+    column.position.set(4.65, 3, 1.35);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(10.61, 4.33, 10.61), new THREE.MeshStandardMaterial());
+    trim.position.set(4.41, 3.95, -1.12);
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(5, 0.1, 5), new THREE.MeshStandardMaterial());
+    canopy.position.y = 3;
+    group.add(column, trim, canopy);
+    scene.add(group);
+    camera.position.set(14.7, 11.2, 16.5);
+    const ready = new Set(["courtyard"]);
+    const ui = render(view([instance("courtyard", "ts-bg3d-fantasy_ruin_courtyard-v6")], ready));
+    fiber.frame();
+    expect([column, trim, canopy].map(mesh => mesh.material.colorWrite)).toEqual([true, true, true]);
+    const asset = getStudioBg3dEnvironmentAsset("ts-bg3d-fantasy_ruin_courtyard-v6");
+    if (!asset) throw new Error("유적 배경을 찾지 못했습니다.");
+    ui.rerender(view([instance("courtyard", "stored")], ready, {}, new Map([["stored", { hash: asset.sha256 }]])));
+    fiber.frame();
+    expect([column, trim, canopy].map(mesh => mesh.material.colorWrite)).toEqual([true, true, true]);
+    // 같은 인스턴스를 외부 GLB로 교체하면 실제 판넬만 추론한다.
+    ui.rerender(view([instance("courtyard", "custom")], ready));
+    fiber.frame();
+    expect([column, trim, canopy].map(mesh => mesh.material.colorWrite)).toEqual([true, true, false]);
+    ui.unmount();
+    expect(canopy.material.colorWrite).toBe(true);
+  });
+
+  it("다른 방에 벽 태그가 있어도 외부 모델의 부모 축과 중심에서 떨어진 패널을 방 좌표로 판별한다", () => {
+    const { scene, camera, target, view } = runtime();
+    const other = room("tagged");
+    const group = new THREE.Group();
+    group.userData = { studioBg3dEntityKind: "model", studioBg3dEntityId: "import" };
+    group.position.set(12, 5, 3);
+    group.rotation.y = Math.PI * 0.33;
+    group.scale.setScalar(1.6);
+    const frame = new THREE.Group();
+    frame.rotation.y = Math.PI / 2;
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 0.12).translate(0, 1.5, 3), new THREE.MeshStandardMaterial());
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3, 0.15), new THREE.MeshStandardMaterial());
+    post.position.set(0, 1.5, 3);
+    frame.add(panel, post);
+    group.add(frame);
+    scene.add(other.root, group);
+    camera.position.copy(group.localToWorld(new THREE.Vector3(5, 1.5, 0)));
+    group.localToWorld(new THREE.Vector3(0, 1.5, 0)).toArray(target);
+    render(view([instance("import"), instance("tagged")], new Set(["import", "tagged"])));
+    fiber.frame();
+    expect(panel.material.colorWrite).toBe(false);
+    expect(post.material.colorWrite).toBe(true);
+    expect(panel.castShadow).toBe(true);
+  });
+
   it("빈 장면에 늦게 추가한 방과 같은 ID로 교체한 방의 폭을 다시 측정하고 제거한 방은 복구한다", () => {
     const { scene, camera, view } = runtime();
     const ready = new Set(["room"]);
