@@ -341,6 +341,7 @@ export function avatarForgeHairInstance(part: AvatarForgeHairPart, fit: StudioVr
   }
   const layout = layoutAvatarForgeHairPart(part, fit, pixie);
   const matrix = new THREE.Matrix4().compose(layout.position, layout.quaternion, layout.scale);
+  if (part.role === "cap" && fit.openNape) return { part, matrix, openNape: true };
   if (part.role === "ahoge") return { part, matrix, spine: fitStudioVrmCrownCurl(part, fit) };
   if (part.id === "twin-left" || part.id === "twin-right") {
     return { part, matrix, spine: fitStudioVrmTwinTailSpine(part, fit), rootGirthScale: 0.44 };

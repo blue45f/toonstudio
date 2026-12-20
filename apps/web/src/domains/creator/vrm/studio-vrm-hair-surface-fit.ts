@@ -1,3 +1,5 @@
+import { shortHairCapAngle } from "./studio-vrm-short-hair-fit";
+import type { ShortHairStyle } from "./studio-vrm-short-hair";
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 import type { StudioVrmHeadFit, StudioVrmHeadVec3 } from "./studio-vrm-head-fit";
 
@@ -10,6 +12,25 @@ function smoothstep(x: number, start: number, end: number): number {
   if (x >= end) return 1;
   const t = (x - start) / (end - start);
   return t * t * (3 - 2 * t);
+}
+
+export type HairCapContour = Readonly<{ airy: boolean; openNape: boolean }>;
+
+const CAP_THETA_FRONT = Math.acos(0.14);
+const CAP_THETA_SIDE = Math.PI * 0.62;
+const CAP_THETA_BACK = Math.PI * 0.72;
+
+/** 캡 메시와 모근 색·법선 보간에서 같은 방위별 극각(정수리 0)을 쓴다. */
+export function hairCapAngle(facing: number, pixie: boolean | ShortHairStyle, contour?: HairCapContour): number {
+  // 픽시는 눈썹과 귀 위를, 시스루는 이마 중앙만 드러낸다.
+  const crop = pixie ? 0.36 - 0.13 * Math.abs(facing) : contour?.airy ? 0.226 * Math.max(0, facing) ** 2 : 0;
+  const angle = typeof pixie === "string" ? shortHairCapAngle(pixie, facing) : CAP_THETA_SIDE
+    + (CAP_THETA_FRONT - CAP_THETA_SIDE) * Math.pow(Math.max(0, facing), 1.15)
+    + (CAP_THETA_BACK - CAP_THETA_SIDE) * Math.pow(Math.max(0, -facing), 1.2) - crop;
+  if (!contour?.openNape || !pixie || pixie === "comma") return angle;
+  // 뒤통수가 열린 숏컷은 얼굴 안쪽이 보이지 않게 목덜미까지 잇는다. 귀 윗선은 건드리지 않는다.
+  const hem = 2.36 - 0.28 * (1 + facing);
+  return lerp(angle, Math.max(angle, hem), smoothstep(-facing, 0.18, 0.77));
 }
 
 /** 조형 머리와 내보낸 VRM에서 같은 길이 지점의 갈래 폭을 맞춘다. */

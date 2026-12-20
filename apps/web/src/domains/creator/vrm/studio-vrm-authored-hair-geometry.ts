@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { blendStudioVrmHairRoots, createStudioVrmHairRootBlend } from "./studio-vrm-hair-lock-spine";
-import { taperedHairWidth, tuckedEarCurve } from "./studio-vrm-hair-surface-fit";
+import { hairCapAngle, taperedHairWidth, tuckedEarCurve, type HairCapContour } from "./studio-vrm-hair-surface-fit";
 import { createStudioVrmHairDrape } from "./studio-vrm-hair-drape";
 import { avatarForgeHairTipMix } from "./studio-vrm-avatar-forge-hair-color";
 import { smoothStudioVrmCoincidentNormals } from "./studio-vrm-custom-part-material";
@@ -12,7 +12,7 @@ import {
   type StudioVrmHairScalpFitOptions,
 } from "./studio-vrm-hair-hand-equip-refiner";
 
-import { shortHairCapAngle, shortHairCapStyle, shortHairCrown } from "./studio-vrm-short-hair-fit";
+import { shortHairCapStyle, shortHairCrown } from "./studio-vrm-short-hair-fit";
 import type { ShortHairStyle } from "./studio-vrm-short-hair";
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 
@@ -38,6 +38,7 @@ export type StudioVrmAuthoredHairInstance = Readonly<{
   /** 매듭에 묶인 뿌리의 폭·두께 배율. 가닥 아래쪽은 작가가 정한 굵기를 유지한다. */
   rootGirthScale?: number;
   drapeLength?: number;
+  openNape?: boolean;
   /** 있으면 `matrix` 대신 이 중심선을 따라 가닥을 굽혀 깐다(가닥 프리미티브 전용). */
   spine?: StudioVrmAuthoredHairSpine;
 }>;
@@ -462,30 +463,7 @@ function shapeCapToScalp(
   smoothStudioVrmCoincidentNormals(geometry, { creaseAngleDeg: 180 });
 }
 
-/** 캡이 덮는 극각(정수리 0 기준): 이마 자연 헤어라인(y≈0.14)·옆(귀 위)·뒤(목덜미). */
-const CAP_THETA_FRONT = Math.acos(0.14);
-const CAP_THETA_SIDE = Math.PI * 0.62;
-const CAP_THETA_BACK = Math.PI * 0.72;
-const CAP_FRONT_ARCH_POWER = 1.15;
-
-/**
- * 방위각마다 덮는 극각이 다른 캡 — 헤어라인이 매끄러운 아치 곡선이다.
- *
- * 예전에는 이마 가운데가 y≈0.28 에서 일찍 끊겨 이마 상단이 넓게 비어 보였다. 이제 자연스러운
- * 헤어라인(y≈0.14)까지 캡이 내려와 정수리~이마 상단을 매끄럽게 덮고, 관자놀이에서 귀 위·목덜미로
- * 부드럽게 이어진다. 정점 배치·감기 순서는 `THREE.SphereGeometry(…, phiStart=π/2)` 와 같다.
- */
-function capThetaAt(facing: number, pixie: boolean | ShortHairStyle = false, airy = false): number {
-  if (typeof pixie === "string") return shortHairCapAngle(pixie, facing);
-  // 픽시는 눈썹 위의 사선 앞머리와 귀 위를 드러낸다. 같은 캡을 쓰면 짧은 가닥이 캡 안에 묻힌다.
-  // 시스루는 이마 중앙만 걷어 뿌리 아래에 여백을 두고, 관자놀이와 뒤통수는 그대로 덮는다.
-  const crop = pixie ? 0.36 - 0.13 * Math.abs(facing) : airy ? 0.226 * Math.max(0, facing) ** 2 : 0;
-  return CAP_THETA_SIDE
-    + (CAP_THETA_FRONT - CAP_THETA_SIDE) * Math.pow(Math.max(0, facing), CAP_FRONT_ARCH_POWER)
-    + (CAP_THETA_BACK - CAP_THETA_SIDE) * Math.pow(Math.max(0, -facing), 1.2) - crop;
-}
-
-function createCapGeometry(pixie: boolean | ShortHairStyle, airy: boolean): THREE.BufferGeometry {
+function createCapGeometry(pixie: boolean | ShortHairStyle, contour?: HairCapContour): THREE.BufferGeometry {
   const columns = RADIAL_SEGMENTS;
   const rows = CAP_HEIGHT_SEGMENTS;
   const positions: number[] = [];
@@ -498,7 +476,7 @@ function createCapGeometry(pixie: boolean | ShortHairStyle, airy: boolean): THRE
       const phi = Math.PI / 2 + u * Math.PI * 2;
       // 정면(+z) 가중치와 후면 가중치. 옆(귀 쪽)은 둘 다 0 이다.
       const facing = Math.sin(phi);
-      const thetaMax = capThetaAt(facing, pixie, airy);
+      const thetaMax = hairCapAngle(facing, pixie, contour);
       const theta = v * thetaMax;
       positions.push(-Math.cos(phi) * Math.sin(theta), Math.cos(theta), Math.sin(phi) * Math.sin(theta));
       // v=0(정수리 뿌리)→v=1(헤어라인), 둘레 4회 반복으로 가닥과 동일한 모발결 밀도 유지
@@ -565,10 +543,10 @@ function shapeBackShellToDrape(geometry: THREE.BufferGeometry, part: AvatarForge
 function createShellGeometry(
   part: AvatarForgeHairPart,
   options?: StudioVrmHairScalpFitOptions,
-  airy = false,
+  contour?: HairCapContour,
 ): THREE.BufferGeometry {
   const cut = shortHairCapStyle(part.id);
-  const geometry = part.role === "cap" ? createCapGeometry(cut ?? (part.id === "cap-pixie"), airy) : new THREE.SphereGeometry(1, 28, 20);
+  const geometry = part.role === "cap" ? createCapGeometry(cut ?? (part.id === "cap-pixie"), contour) : new THREE.SphereGeometry(1, 28, 20);
   if (part.role === "cap") shapeCapToScalp(geometry, cut, options);
   else if (part.role === "back") shapeBackShellToDrape(geometry, part);
   else smoothStudioVrmCoincidentNormals(geometry, { creaseAngleDeg: 180 });
@@ -649,7 +627,7 @@ export function bendStudioVrmAuthoredHairAlongSpine(
 export function studioVrmAuthoredCapHairlineHeight(lateral: number, pixie: boolean | ShortHairStyle = false): number {
   const target = Math.min(0.98, Math.abs(Number.isFinite(lateral) ? lateral : 0));
   const edge = (phi: number) => {
-    const theta = capThetaAt(Math.sin(phi), pixie);
+    const theta = hairCapAngle(Math.sin(phi), pixie);
     return { x: -Math.cos(phi) * Math.sin(theta), y: Math.cos(theta) };
   };
   // φ ∈ [π/2, π] 에서 가로 위치가 0 → sin θ 로 늘어난다(좌우 대칭이라 한쪽만 찾는다).
@@ -729,12 +707,17 @@ export function mergeStudioVrmAuthoredHairGeometry(
   layers?: StudioVrmHairColorLayer[],
 ): THREE.BufferGeometry | null {
   if (layers) layers.length = 0;
-  const airy = instances.some(({ part }) => part.sectionCut === "airy-fringe");
+  const capIndex = instances.findIndex(({ part }) => part.role === "cap");
+  const cap = instances[capIndex];
+  const contour = {
+    airy: instances.some(({ part }) => part.sectionCut === "airy-fringe"),
+    openNape: Boolean(cap?.openNape),
+  };
   const geometries = instances.map(({ part, matrix, spine, rootGirthScale, drapeLength, colorSourceIndex }, index) => {
     const layer: StudioVrmHairColorLayer | undefined = layers && { source: colorSourceIndex ?? index, offset: 0 };
     if (layer) layers?.push(layer);
     if (drapeLength !== undefined || part.primitive !== "tapered-capsule") {
-      const shell = drapeLength !== undefined ? createStudioVrmHairDrape(drapeLength, part.wave ?? 0) : createShellGeometry(part, options, airy);
+      const shell = drapeLength !== undefined ? createStudioVrmHairDrape(drapeLength, part.wave ?? 0) : createShellGeometry(part, options, contour);
       if (drapeLength !== undefined) setShellColors(shell, part);
       // 모발 결·가르마·이너 컬러는 머리 본 변환과 옷깃 보정 전의 국소 좌표에서 계산한다.
       if (layer && shell.boundingBox) layer.shell = {
@@ -759,12 +742,10 @@ export function mergeStudioVrmAuthoredHairGeometry(
     layer.offset = offset;
     offset += geometries[index].getAttribute("position").count;
   });
-  const capIndex = instances.findIndex(({ part }) => part.role === "cap");
-  const cap = instances[capIndex];
   const capGeometry = geometries[capIndex];
   if (cap && capGeometry) {
     const profile = shortHairCapStyle(cap.part.id) ?? (cap.part.id === "cap-pixie");
-    const thetaAt = (facing: number) => capThetaAt(facing, profile, airy);
+    const thetaAt = (facing: number) => hairCapAngle(facing, profile, contour);
     instances.forEach(({ part, spine, drapeLength }, index) => {
       if (!spine && drapeLength === undefined) return;
       const geometry = geometries[index];
