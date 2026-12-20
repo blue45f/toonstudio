@@ -34,8 +34,17 @@ interface LocationLight {
   readonly backdrop?: { readonly color: string; readonly fog?: readonly [near: number, far: number] };
 }
 
+const softInterior: LocationLight = {
+  ambient: ["#e7e8fa", 1.52],
+  key: ["#ffe4be", 2.82, [0.77, 0.85, 0.55]],
+  fill: ["#d4e7ff", 1.58, [-0.75, 0.3, 0.93]],
+  backdrop: { color: "#ecdac8" },
+};
+
 // 빛은 검수한 세트의 열린 면에서 들어온다. 같은 파일명의 다른 모델에는 적용하지 않는다.
 const LOCATION_LIGHTS = new Map<string, LocationLight>([
+  ["ts-bg3d-webtoon_one_room_furniture_cluster-authored-v1", softInterior],
+  ["ts-bg3d-webtoon_apartment_lobby_module-authored-v1", softInterior],
   ["ts-bg3d-fashion_boutique-expansion-v2", {
     ambient: ["#fff3ec", 1.35],
     key: ["#ffe3b4", 2.59, [0.48, 0.73, 1]],

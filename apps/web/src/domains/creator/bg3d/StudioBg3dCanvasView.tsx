@@ -85,20 +85,22 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
     insertion.addEventListener("abort", resume);
     return () => insertion.removeEventListener("abort", resume);
   }, [insertion]);
-  const observeCanvas = isStudioBg3dWebGLDisplay(rootState.gl) || Boolean(copyFrame);
+  // 모바일 패널을 펼치면 CSS 트랙과 WebGPU 표시 버퍼가 서로 다른 프레임에 줄어들 수 있다.
+  const refreshOnResize = Boolean(copyFrame || (rootState.gl as unknown as StudioBg3dViewRenderer).isWebGPURenderer);
+  const observeCanvas = isStudioBg3dWebGLDisplay(rootState.gl) || refreshOnResize;
   const resetPresentation = useEffectEvent((resized: boolean) => {
     presented.current = null;
-    if (copyFrame && resized) {
+    if (refreshOnResize && resized) {
       trackRectCache.invalidate();
       canvasRectCache.invalidate();
     }
-    if ((insertion && !insertion.aborted) || (copyFrame && resized)) rootState.invalidate();
+    if ((insertion && !insertion.aborted) || (refreshOnResize && resized)) rootState.invalidate();
   });
   useLayoutEffect(() => {
     if (!observeCanvas) return;
     const canvas = rootState.gl.domElement;
     let { width, height } = canvas;
-    // 같은 크기를 다시 지정해도 WebGL 화면은 비워진다. 복사 요청은 실제 크기가 바뀔 때만 다시 깨운다.
+    // 같은 크기를 다시 지정해도 WebGL 화면은 비워진다. 표시와 복사는 실제 크기 변화에만 반응한다.
     const reset = () => resetPresentation(true);
     const sizeChanges = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => {
       const resized = width !== canvas.width || height !== canvas.height;

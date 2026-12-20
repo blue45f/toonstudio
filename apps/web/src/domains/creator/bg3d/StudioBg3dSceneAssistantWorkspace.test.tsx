@@ -3,10 +3,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BoxGeometry, Mesh } from "three";
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
 import * as stageSpawner from "./studio-stage-actor-spawner";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { allocateStudioBg3dTemplateInstanceNodeIds } from "./studio-bg3d-template-instance";
 import { studioBg3dAssistantLocationId } from "./studio-bg3d-assistant-location";
 import { copyStudioBg3dBundledEnvironmentLibraryEntries } from "./studio-bg3d-bundled-environment-library";
@@ -147,6 +150,23 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(status.classList.contains("scene-assistant__viewport-status")).toBe(true);
   });
 
+  it("소재 저장은 편집 가능한 배치가 있고 로딩과 물리 잠금이 풀릴 때만 실행한다", () => {
+    const ready = createHost({ primitives: [{ id: "bench" }] });
+    const { rerender } = render(<StudioBg3dSceneAssistantWorkspace h={ready} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "4. 작화 적용" }));
+    const save = () => screen.getByRole("button", { name: /장면을 소재로도 저장/ });
+    fireEvent.click(save());
+    expect(ready.handleSaveToLibrary).toHaveBeenCalledOnce();
+    for (const state of [{ insertBlocked: true }, { physicsInteractionLocked: true }, { primitives: [] }]) {
+      const locked = createHost({ primitives: [{ id: "bench" }], sharedCharacterCaptureElementIds: ["linked"], ...state });
+      rerender(<StudioBg3dSceneAssistantWorkspace h={locked} onOpenProfessional={vi.fn()} />);
+      expect(save()).toHaveProperty("disabled", true);
+      expect(screen.getByText(/원고에서 연결한 인물은 소재 이미지에만/)).toBeTruthy();
+      fireEvent.click(save());
+      expect(locked.handleSaveToLibrary).not.toHaveBeenCalled();
+    }
+  });
+
   it("미확정 배치에서는 작화 단계 진입과 출력을 막고 배치 화면으로 돌아갈 수 있다", () => {
     const committed = [{ id: "existing-scene" }];
     const ready = createHost({ primitives: committed });
@@ -281,6 +301,86 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     await waitFor(() => expect(host.updateCameraLens).toHaveBeenCalledOnce());
     expect(host.applyCameraPreset).not.toHaveBeenCalled();
     expect(screen.getByText(/개 항목으로 장면 구성됨/)).toBeDefined();
+  });
+
+  it("선택한 빈 장소에만 두 사람을 바로 추가하고 불러오는 동안 중복 입력을 막는다", async () => {
+    const location = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(entry => entry.fileName === "botanical_glasshouse.glb");
+    if (!location) throw new Error("검수한 온실을 찾을 수 없습니다.");
+    const model = createBgCustomModelInstance(location.id, 0);
+    const host = Object.assign(createHost({
+      ...geometryPort(model.id), doUndo: vi.fn(), selectedIds: new Set([model.id]),
+      customModels: [model], readyCloneIds: new Set([model.id]),
+      genericModelClassifications: new Map([[location.id, "environment"]]), importMarketplaceModelFiles: vi.fn(),
+      attachmentByStorageModelIdRef: { current: new Map([[location.id, { hash: location.sha256 }]]) },
+    }), { customModelById: new Map([[model.id, model]]), captureInFlightRef: { current: false }, sceneBaseDocument: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT });
+    let finish!: (placed: boolean) => void;
+    const spawn = vi.spyOn(stageSpawner, "spawnDialogueDuoOnHost").mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    const label = "이 장소에 두 사람 추가";
+    mockNarrowScreen();
+    try {
+      const view = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+      const add = await screen.findByRole("button", { name: label });
+      expect(screen.getByRole("button", { name: "세부 구도 적용 · 모종 작업대" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "도구 패널 펼치기" }));
+      fireEvent.click(screen.getByRole("button", { name: "도구 패널 접기" }));
+      const assistant = screen.getByTestId("studio-bg3d-scene-assistant");
+      expect(assistant.dataset.sheetState).toBe("peek");
+      fireEvent.click(add);
+      expect(add).toHaveProperty("disabled", true);
+      fireEvent.click(add);
+      expect(spawn).toHaveBeenCalledExactlyOnceWith(host);
+      const feedback = () => assistant.querySelector(".scene-assistant__viewport-status[data-placement-feedback]");
+      expect(feedback()?.textContent).toContain("배치 준비 중");
+      await act(async () => finish(false));
+      expect(feedback()?.textContent).toContain("배치하지 못했어요");
+      expect(feedback()?.getAttribute("aria-live")).toBe("assertive");
+      expect(assistant.dataset.sheetState).toBe("peek");
+      fireEvent.click(add);
+      expect(feedback()?.textContent).toContain("배치 준비 중");
+      await act(async () => finish(true));
+      expect(feedback()).toBeNull();
+      expect(host.applyCameraPreset).not.toHaveBeenCalled();
+      const actor = createBgCustomModelInstance("actor", 1);
+      view.rerender(<StudioBg3dSceneAssistantWorkspace h={{ ...host, customModels: [model, actor] }} onOpenProfessional={vi.fn()} />);
+      expect(screen.queryByRole("button", { name: label })).toBeNull();
+    } finally {
+      spawn.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("모바일에서 한 사람에게 배경 맞춤을 거절하면 화면과 선택을 지켜 다른 장소를 고를 수 있다", async () => {
+    mockNarrowScreen();
+    const items = [webtoonStageModel("station", "mobile"), webtoonStageModel("seoyun", "mobile")];
+    const customModels = items.map((entry, i) => ({
+      id: String(i), modelId: entry.id, name: entry.labelKo, position: [0, 0, 0] as const,
+      rotation: [0, 0, 0] as const, scale: [1, 1, 1] as const,
+    }));
+    const host = createHost({
+      ...geometryPort("0", "1"), customModels, beginStageImport: vi.fn(), importMarketplaceModelFiles: vi.fn(),
+      readyCloneIds: new Set(["0", "1"]),
+      genericModelClassifications: new Map([[items[0].id, "prop"], [items[1].id, "character"]]),
+      physicsRuntimeSourceRef: { current: { customModels, primitives: [], document: { nodes: [], shots: [] } } },
+      attachmentByStorageModelIdRef: { current: new Map(items.map(entry => [entry.id, { hash: "sha256:" + entry.sha256 }])) },
+    });
+    const importer = vi.spyOn(stageSpawner, "importStageActors").mockResolvedValueOnce(false);
+    try {
+      render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+      fireEvent.click(screen.getByRole("button", { name: /배경 바꾸기/ }));
+      fireEvent.click(screen.getByRole("button", { name: "장소 교체" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: /정류장/ }));
+      fireEvent.click(screen.getByRole("button", { name: "인물에 배경 맞춤" }));
+      fireEvent.change(screen.getByRole("searchbox", { name: "장면 검색" }), { target: { value: "오후의 커피" } });
+      fireEvent.click(screen.getByTestId("webtoon-stage-add-coffee-break"));
+      expect((await screen.findByRole("alert")).textContent).toContain("발판과 인물 가림");
+      expect(importer.mock.calls[0][1][0].fitSetting).toBe("coffee-break");
+      expect(screen.getByRole("checkbox", { name: /정류장/ }).getAttribute("aria-checked")).toBe("true");
+      expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.step).toBe("choose");
+      expect(host.updateCameraLens).not.toHaveBeenCalled();
+    } finally {
+      importer.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it.each([true, false])("처음 놓은 웹툰 장면에 자동 초점을 한 번 더 적용하지 않는다 (인물 포함 %s)", async (withCast) => {
@@ -499,6 +599,35 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(host.handleInsert).toHaveBeenCalledOnce();
   });
 
+  it("검색 아래에서 선택 후 바로 접힌 패널은 배치 도구를 처음 펼칠 때 맨 위로 돌아간다", async () => {
+    mockNarrowScreen();
+    try {
+      const host = createHost({
+        modelLibrary: [{ id: "room", name: "테스트 공간", thumbnail: null, canUse: true }],
+        addCustomModelToScene: vi.fn().mockResolvedValue(true),
+      });
+      const { container } = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+      const assistant = screen.getByTestId("studio-bg3d-scene-assistant");
+      const panel = container.querySelector(".scene-assistant__panel-scroll");
+      if (!(panel instanceof HTMLElement)) throw new Error("장면 도구 목록이 필요합니다.");
+      let offset = 998;
+      // 모바일에서 접힌 목록은 display:none이라 스크롤을 바꿀 수 없다.
+      Object.defineProperty(panel, "scrollTop", {
+        configurable: true,
+        get: () => assistant.dataset.sheetState === "peek" ? 0 : offset,
+        set: (value: number) => { if (assistant.dataset.sheetState !== "peek") offset = value; },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /테스트 공간/ }));
+      await waitFor(() => expect(assistant.dataset.sheetState).toBe("peek"));
+      expect(assistant.dataset.step).toBe("arrange");
+      fireEvent.click(screen.getByRole("button", { name: "도구 패널 펼치기" }));
+      expect(panel.scrollTop).toBe(0);
+      expect(offset).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("새 단계에서는 첫 도구부터 보여주고 같은 단계의 시트 크기만 바꾸면 스크롤 위치를 유지한다", () => {
     const host = createHost({ primitives: [{ id: "scene" }] });
     const { container } = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
@@ -512,6 +641,32 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     panel.scrollTop = 180;
     fireEvent.click(screen.getByRole("button", { name: "도구 패널 펼치기" }));
     expect(panel.scrollTop).toBe(180);
+  });
+
+  it("가로 휴대폰에서는 한 번에 도구를 접고 단계 전환 시 제목이 있는 바깥 패널을 처음부터 보여준다", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(max-width: 1023px)" || query.includes("(orientation: landscape)"),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+    try {
+      const host = createHost({ primitives: [{ id: "scene" }] });
+      const { container } = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+      const inner = container.querySelector<HTMLElement>(".scene-assistant__panel-scroll");
+      const outer = inner?.closest<HTMLElement>(".scene-assistant__panel");
+      if (!inner || !outer) throw new Error("장면 도구 목록과 패널이 필요합니다.");
+      inner.style.overflowY = "visible";
+      outer.style.overflowY = "auto";
+      const steps = within(screen.getByRole("navigation", { name: "장면 제작 단계" }));
+      outer.scrollTop = 506;
+      fireEvent.click(steps.getByRole("button", { name: "4. 작화 적용" }));
+      expect(outer.scrollTop).toBe(0);
+      const assistant = screen.getByTestId("studio-bg3d-scene-assistant");
+      expect(assistant.dataset.sheetState).toBe("half");
+      fireEvent.click(screen.getByRole("button", { name: "도구 패널 접기" }));
+      expect(assistant.dataset.sheetState).toBe("peek");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it.each(["half", "full"] as const)("views the crop and restores %s insert settings, focus, and scroll", (sheet) => {
@@ -620,7 +775,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     fireEvent.change(search, { target: { value: "존재하지 않는 배경" } });
     expect(screen.getByText("검색한 배경이 없어요.")).toBeTruthy();
     fireEvent.change(search, { target: { value: "가구 클러스터" } });
-    expect(grid.getByRole("button", { name: /원룸 가구 클러스터/u, description: "구도용 모형" })).toBeTruthy();
+    expect(grid.getByRole("button", { name: /원룸 가구 클러스터/u, description: "소형 세트 · 침대 옆 러그" })).toBeTruthy();
     fireEvent.change(search, { target: { value: "HARBOR 선체" } });
     const shipyard = modelLibrary.find(item => item.name === "항구 목선 수리소");
     expect(shipyard).toBeDefined();

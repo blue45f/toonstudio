@@ -15,6 +15,14 @@ export function frameStudioBg3dEnvironmentCamera(
   instance.updateWorldMatrix(true, false);
   if (sourceRoot.matrixAutoUpdate) sourceRoot.updateMatrix();
   const sourceToWorld = new Matrix4().multiplyMatrices(instance.matrixWorld, sourceRoot.matrix);
+  return frameStudioBg3dEnvironmentTransform(camera, before, sourceToWorld);
+}
+
+export function frameStudioBg3dEnvironmentTransform(
+  camera: EnvironmentCamera,
+  before: StudioBg3dCameraSettings,
+  sourceToWorld: Matrix4,
+): StudioBg3dCameraSettings | null {
   if (!sourceToWorld.elements.every(Number.isFinite) || Math.abs(sourceToWorld.determinant()) < 1e-14) return null;
   const position = new Vector3(...camera.position).applyMatrix4(sourceToWorld);
   const target = new Vector3(...camera.target).applyMatrix4(sourceToWorld);

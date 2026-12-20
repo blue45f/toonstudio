@@ -30,19 +30,19 @@
       "allAnglesArtisticallyApproved": false,
       "visualReviewLevel": "single-perspective-render-reviewed",
       "metrics": {
-        "bytes": 1027792,
-        "nodes": 18,
-        "meshes": 17,
+        "bytes": 1550280,
+        "nodes": 5,
+        "meshes": 4,
         "triangles": 31532,
-        "drawCalls": 17,
-        "materials": 10,
+        "drawCalls": 4,
+        "materials": 3,
         "textures": 2,
         "images": 2,
         "animations": 0,
         "skins": 0
       },
-      "byteSize": 1027792,
-      "sha256": "sha256:250e8f788aeedc9d182fc650432ac0b915ad18e2c2e9841d8b2af5890230122e",
+      "byteSize": 1550280,
+      "sha256": "sha256:2e328ce0189480af5f1c37b2e3b4332bf7417e46f28389de0a25dbf76923c16a",
       "bounds": [
         6.0,
         4.32,
@@ -100,12 +100,53 @@
         "reference_workflow": "free-generator-preview-reviewed, original-procedural-rebuild"
       },
       "previewReview": {
-        "renderer": "Blender 5.2 / Eevee / AgX Medium High Contrast / 960x720",
+        "renderer": "Blender 5.2.6 LTS / Cycles CPU / 48 samples / OpenImageDenoise / AgX Medium High Contrast / 960x720",
         "scope": "One authored oblique scene overview, not a multi-angle approval",
-        "reviewedModelSha256": "sha256:250e8f788aeedc9d182fc650432ac0b915ad18e2c2e9841d8b2af5890230122e",
-        "reviewedImageSha256": "sha256:4a44c145e607dab78f0444b8a2caf67c89d9bd1701ae5999b3932a243ef0b3b9",
-        "observations": "Water tank, braced frame, access ladder, two fan-front condenser units, cabinet, pipe runs and safety rails are individually legible in the reviewed overview.",
+        "reviewedModelSha256": "sha256:2e328ce0189480af5f1c37b2e3b4332bf7417e46f28389de0a25dbf76923c16a",
+        "reviewedImageSha256": "sha256:9408558d4cbbfaac3d3c3095ac1dc3b2c7fa8277f30bcfc82e46c3524db81176",
+        "observations": "콘크리트 바닥 위에서 사다리와 물탱크 지지대의 그림자, 배관과 두 실외기의 윤곽이 구별됩니다.",
         "visibleStructuralBlocker": false
+      },
+      "groundTextures": {
+        "generator": "scripts/blender/studio_environment_ground.py",
+        "source": "original-procedural",
+        "license": "CC0-1.0",
+        "optimizer": "scripts/blender/combine_environment_structures.py",
+        "sourceSha256": "sha256:6f800d48ec62074a95486037ee183baf84cc65c02194b627a7b826f6cbe1af28",
+        "pbrPalette": [
+          [
+            126,
+            54
+          ],
+          [
+            81,
+            234
+          ],
+          [
+            186,
+            0
+          ],
+          [
+            117,
+            105
+          ],
+          [
+            111,
+            84
+          ],
+          [
+            99,
+            174
+          ],
+          [
+            90,
+            216
+          ],
+          [
+            96,
+            246
+          ]
+        ]
       }
     },
     {
@@ -247,19 +288,19 @@
       "allAnglesArtisticallyApproved": false,
       "visualReviewLevel": "single-perspective-render-reviewed",
       "metrics": {
-        "bytes": 912368,
-        "nodes": 21,
-        "meshes": 20,
+        "bytes": 1403012,
+        "nodes": 4,
+        "meshes": 3,
         "triangles": 28100,
-        "drawCalls": 20,
-        "materials": 11,
+        "drawCalls": 3,
+        "materials": 3,
         "textures": 2,
         "images": 2,
         "animations": 0,
         "skins": 0
       },
-      "byteSize": 912368,
-      "sha256": "sha256:fd5c15ace15c6db1a5942120e2c4f45e71ce21e4fa2b2ed40a64764b7aee3c69",
+      "byteSize": 1403012,
+      "sha256": "sha256:ed6b78cc90c93c23e833539fb365cbe4242f54f30675d52109ddd536b2432476",
       "bounds": [
         7.4,
         4.47,
@@ -320,12 +361,57 @@
         "reference_workflow": "free-generator-preview-reviewed, original-procedural-rebuild"
       },
       "previewReview": {
-        "renderer": "Blender 5.2 / Eevee / AgX Medium High Contrast / 960x720",
+        "renderer": "Blender 5.2.6 LTS / Cycles CPU / 48 samples / OpenImageDenoise / AgX Medium High Contrast / 960x720",
         "scope": "One authored oblique scene overview, not a multi-angle approval",
-        "reviewedModelSha256": "sha256:fd5c15ace15c6db1a5942120e2c4f45e71ce21e4fa2b2ed40a64764b7aee3c69",
-        "reviewedImageSha256": "sha256:b2995487afe734b3c510e67ad8cc76e652f14ea2d46beae14b8b9177022d1016",
-        "observations": "Transformer pole, cable runs, lamp, bench, bins, striped barrier, hydrant, sign and planter are separately recognizable and can be isolated after import.",
+        "reviewedModelSha256": "sha256:ed6b78cc90c93c23e833539fb365cbe4242f54f30675d52109ddd536b2432476",
+        "reviewedImageSha256": "sha256:b4e8e57c7d517c0d043c2af431b8327313b9e88d3fc0b5d463ab9a94134b5660",
+        "observations": "아스팔트의 골재 무늬가 약하게 보이고 전봇대, 가로등, 벤치, 분리수거함과 소화기의 밑면이 구별됩니다.",
         "visibleStructuralBlocker": false
+      },
+      "groundTextures": {
+        "generator": "scripts/blender/studio_environment_ground.py",
+        "source": "original-procedural",
+        "license": "CC0-1.0",
+        "optimizer": "scripts/blender/combine_environment_structures.py",
+        "sourceSha256": "sha256:91ac6f9a6f0b51a10ee1095d6d76f6afc003256a2872e805e2697a98bb79b86a",
+        "pbrPalette": [
+          [
+            126,
+            0
+          ],
+          [
+            192,
+            0
+          ],
+          [
+            105,
+            234
+          ],
+          [
+            120,
+            105
+          ],
+          [
+            234,
+            0
+          ],
+          [
+            87,
+            246
+          ],
+          [
+            198,
+            0
+          ],
+          [
+            234,
+            0
+          ],
+          [
+            204,
+            0
+          ]
+        ]
       }
     }
   ]

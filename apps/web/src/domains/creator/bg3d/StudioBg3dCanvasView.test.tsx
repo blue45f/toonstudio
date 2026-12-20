@@ -193,6 +193,41 @@ describe("Studio BG3D CanvasView", () => {
     expect(copy).toHaveBeenCalledExactlyOnceWith(v.renderer.domElement, v.camera);
   });
 
+  it("모바일 도구 패널을 펼친 뒤 WebGPU 표시 버퍼가 늦게 줄면 사진 요청 없이도 새 크기로 다시 그린다", async () => {
+    const full = new DOMRect(0, 0, 339, 523);
+    const half = new DOMRect(0, 0, 339, 256);
+    const v = mount(full, full);
+    const source = Object.assign(v.renderer.domElement, { width: 508, height: 784 });
+    Object.assign(v.renderer, {
+      isWebGPURenderer: true,
+      getPixelRatio: () => 2,
+      getDrawingBufferSize: (size: Vector2) => size.set(source.width, source.height),
+    });
+    v.rerender(<StudioBg3dCanvasView track={v.track}><mesh /></StudioBg3dCanvasView>);
+    v.frame();
+    expect(v.renderer.render).toHaveBeenCalledOnce();
+    v.setTrackRect(half);
+    v.renderer.setCanvasRect(half);
+    // 트랙만 먼저 갱신되면 이전 캔버스에서 계산한 시작점은 534px로 새 버퍼 높이 511px를 벗어난다.
+    act(() => { resizeCallbacks[0](); });
+    v.invalidate.mockClear();
+    await act(async () => {
+      source.width = 678;
+      source.height = 511;
+      v.frame();
+      expect(v.renderer.render).toHaveBeenCalledOnce();
+    });
+    expect(v.invalidate).toHaveBeenCalledOnce();
+    v.frame();
+    expect(v.renderer.render).toHaveBeenCalledTimes(2);
+    expect(v.renderer.setScissor).toHaveBeenLastCalledWith(0, 0, 339, 256);
+    await act(async () => { source.width = 678; source.height = 511; });
+    expect(v.invalidate).toHaveBeenCalledOnce();
+    v.unmount();
+    await act(async () => { source.height = 784; });
+    expect(v.invalidate).toHaveBeenCalledOnce();
+  });
+
   it("직접 재시도가 끝나도 복사할 캔버스의 물리 크기가 뒤늦게 맞으면 한 번 더 그린다", async () => {
     const rect = new DOMRect(0, 0, 339, 255);
     const v = mount(rect, rect), copy = vi.fn();

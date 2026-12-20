@@ -109,6 +109,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly error?: string | null; readonly sixPassLtInsertUnavailableReason?: string | null;
   readonly librarySaveNotice?: string | null;
   readonly addSceneTemplate: (templateId: string) => boolean;
+  locationChange?: import("./useStudioBg3dLocationChange").StudioBg3dLocationChange;
   readonly addCustomModelToScene: (modelId: string) => Promise<boolean>;
   readonly addPrimitive: (kind: "box" | "cylinder" | "plane" | "sphere") => void;
   readonly applyCameraPreset: (presetId: string) => void;

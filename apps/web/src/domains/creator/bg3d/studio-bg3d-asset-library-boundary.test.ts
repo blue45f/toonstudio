@@ -62,6 +62,7 @@ describe("Studio BG3D asset-library ownership boundary", () => {
       "./studio-bg3d-asset-rights-copy",
       "./studio-bg3d-asset-rights-view",
       "./studio-bg3d-environment-catalog",
+      "./useStudioBg3dLocationChange",
       "./studio-bg3d-environment-display",
       "./studio-bg3d-skp-import-copy",
     ]);

@@ -12,9 +12,8 @@ import {
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
-import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
-import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
-import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
 import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
@@ -105,20 +104,6 @@ function setup(a: Subject, b: Subject, extra: BgCustomModelInstance[] = []) {
   const subject = ({ model, contentHash }: Subject) => ({ id: model.id, modelId: model.modelId, contentHash });
   const request: StagePairGazeRequest = { actors: [subject(a), subject(b)] };
   return { host, request, original, refs, commit, live: physicsRuntimeSourceRef };
-}
-
-async function dialogueActor(name: string, index: 0 | 1) {
-  const entry = findStudioStageActorCatalogEntry("ts-vrm-hero-v1-" + name);
-  if (!entry?.defaultHeightMeters) throw new Error(name);
-  const { root } = await loadStageMesh(entry.assetUrl);
-  const joints = createStudioBg3dThreePoseController(root).joints;
-  const model = placeStudioBg3dImportedModel(
-    createBgCustomModelInstance(entry.id, index), { root, joints }, undefined, {
-      classification: "character", position: [index ? 0.65 : -0.65, 0, 0], heightMeters: entry.defaultHeightMeters,
-      rotationYRadians: (index ? -1 : 1) * Math.PI / 2, relaxedPose: true,
-    },
-  );
-  return { root, joints, model, contentHash: `sha256:${entry.sha256}` as const };
 }
 
 describe("대화 역할을 함께 바꾸는 명령", () => {

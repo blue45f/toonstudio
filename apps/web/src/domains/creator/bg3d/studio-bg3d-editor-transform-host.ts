@@ -4,6 +4,7 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { updateStudioBg3dModelMaterial, type StudioBg3dModelMaterialUpdate } from "./studio-bg3d-model-material-edit";
+import { planStageDialogueFrame } from "./studio-stage-dialogue-frame";
 import { commitStageHighFive, type StageHighFiveRequest } from "./studio-stage-high-five";
 import { findStageSupportY, isStageSupportModel } from "./studio-stage-support-surface";
 import type { StudioBg3dGroundResult } from "./studio-bg3d-ground-command";
@@ -574,16 +575,19 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   function commitCameraViewCommand(
     beforeView: StudioBg3dCameraSettings,
     nextView: StudioBg3dCameraSettings,
+    dialogue?: NonNullable<ReturnType<typeof planStageDialogueFrame>>,
   ): boolean {
     const viewport = viewportApiRef.current;
-    const beforeDocument = canonicalSceneDocument({ ...sceneBaseDocument, camera: beforeView });
-    const nextDocument = canonicalSceneDocument({ ...sceneBaseDocument, camera: nextView });
+    const source = dialogue?.live.document ?? sceneBaseDocument;
+    const beforeDocument = canonicalSceneDocument({ ...source, camera: beforeView });
+    const nextDocument = canonicalSceneDocument({ ...source, camera: nextView });
     if (!viewport || !beforeDocument || !nextDocument) {
       viewport?.applyView(beforeView);
       setError(frozenStatus6Text("studio.frozenStatus6.transform.cameraViewUnsafe", "카메라 구도를 안전한 장면 상태로 만들지 못해 명령을 취소했어요."));
       return false;
     }
-    if (JSON.stringify(beforeDocument.camera) === JSON.stringify(nextDocument.camera)) {
+    const moving = dialogue && dialogue.models !== dialogue.live.customModels;
+    if (!moving && JSON.stringify(beforeDocument.camera) === JSON.stringify(nextDocument.camera)) {
       setError(null);
       return true;
     }
@@ -612,23 +616,30 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     h.gradeHistoryRef.current = graded;
     // Keep the production camera write (lens/up/near) but share the offered command path + plates.
     void captureStudio3dPlatesFromAdapter(graded.scene, 48, 27, captureRef?.current?.adapter ?? null);
+    const prior = dialogue?.live ?? { primitives, customModels };
+    const nextModels = dialogue?.models ?? prior.customModels;
     commitImmediateHistoryTransition(
-      primitives,
-      customModels,
+      prior.primitives,
+      nextModels,
       nextDocument,
-      createStudioBg3dHistorySnapshot({
-        primitives,
-        customModels,
-        document: beforeDocument,
-      }),
-      { preserveBeforeCamera: true },
+      createStudioBg3dHistorySnapshot({ ...prior, document: beforeDocument }),
+      dialogue
+        ? { preserveBeforeCamera: true, commandId: "studio.bg3d.pair.frame", label: "두 사람 대화 구도" }
+        : { preserveBeforeCamera: true },
     );
-    setSceneBaseDocument(nextDocument);
+    if (moving) replaceCanonicalDocumentState({ customModels: [...nextModels], document: nextDocument });
+    else setSceneBaseDocument(nextDocument);
     setViewportHinted(true);
     setError(null);
     return true;
   }
   h.commitCameraViewCommand = commitCameraViewCommand;
+  h.commitStageDialogueFrame = request => {
+    if (!canEditRig() || stageTransformBlocked() || h.cameraFrameLocked || h.sharedCharacters?.length) return false;
+    const frame = viewportApiRef.current?.readFramingState();
+    const plan = frame && planStageDialogueFrame(h, request, frame, h.engineRuntime?.plan?.backend);
+    return Boolean(frame && plan && commitCameraViewCommand(frame.view, plan.view, plan));
+  };
   function zoomCameraBy(distanceFactor: number): void {
     if (
       isCapturing || isBatchRenderingShots || isRestoringScene ||
