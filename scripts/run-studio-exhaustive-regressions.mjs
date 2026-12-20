@@ -9,7 +9,7 @@ import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const REPOSITORY_ROOT = fileURLToPath(new URL("../", import.meta.url));
-export const EXPECTED_HELPER_TESTS = 57;
+export const EXPECTED_HELPER_TESTS = 60;
 export const MAX_LOG_JSON_BYTES = 4 * 1024 * 1024;
 export const MAX_STEP_SUMMARY_BYTES = 512 * 1024;
 export const SOURCE_GATE_IDS = Object.freeze([
