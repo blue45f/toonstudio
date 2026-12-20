@@ -11,6 +11,52 @@ import { GREETING_POSE, readLinkedScene, readStageSnapshot } from "./helpers/stu
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
 import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
+/** 지면에 손가락을 댄 동안은 발점만 미리 보이고, 놓으면 하나의 이력이 생긴다. */
+async function exerciseFloorPlacement(page: Page, info: TestInfo, mobile: boolean, assistant: Locator, actor: Locator,
+  activate: (target: Locator) => Promise<void>) {
+  const original = ["0 cm", "0 cm", "0°"];
+  const values = actor.locator("strong");
+  const view = assistant.getByRole("button", { name: "발 위치 지정", exact: true });
+  const touch = mobile && page.context().browser()?.browserType().name() === "chromium"
+    ? await page.context().newCDPSession(page) : null;
+  try {
+    await activate(assistant.getByRole("button", { name: "화면에서 발 위치 찍기", exact: true }));
+    await expect(view).toBeFocused();
+    await expect(view).toHaveCSS("touch-action", "none");
+    const box = await view.boundingBox();
+    if (!box) throw new Error("발 위치를 짚을 화면이 없습니다.");
+    const x = box.x + box.width * 0.52, y = box.y + box.height * 0.8;
+    const end = { x: box.x + box.width * 0.63, y: box.y + box.height * 0.86, id: 1 };
+    if (touch) {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [end] });
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(end.x, end.y, { steps: 6 });
+    }
+    await expect(assistant.locator("[data-stage-foot-point]")).toBeVisible();
+    await expect(values).toHaveText(original);
+    await page.screenshot({ path: info.outputPath("floor-preview.png") });
+    if (touch) await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    else await page.mouse.up();
+    await expect(view).toHaveCount(0);
+    await expect(values).not.toHaveText(original);
+    const moved = await values.allTextContents();
+    expect(moved[2]).toBe("0°");
+    await page.screenshot({ path: info.outputPath("floor-moved.png") });
+    const undo = assistant.getByRole("button", { name: "장면 실행 취소", exact: true });
+    await activate(undo);
+    await expect(values).toHaveText(original);
+    await activate(assistant.getByRole("button", { name: "장면 다시 실행", exact: true }));
+    await expect(values).toHaveText(moved);
+    await activate(undo);
+    await expect(values).toHaveText(original);
+  } finally {
+    await touch?.detach();
+  }
+}
+
 /** 마우스와 터치가 똑같이 놓을 때만 배치를 확정하는지 원고 좌표로 확인한다. */
 async function exercisePlanDrag(page: Page, info: TestInfo, mobile: boolean, actor: Locator, plan: Locator, dot: Locator) {
   const original = ["0 cm", "0 cm", "0°"];
@@ -233,6 +279,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect.poll(async () => changedArea(beforeMove, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.025);
         await activate(planToggle);
         await expect(plan).toHaveCount(0);
+        await exerciseFloorPlacement(page, info, mobile, assistant, actor, activate);
         // 휴대폰에서는 평면도를 접어 동일한 화면 비율로 돌아온 뒤 원래 컷과도 비교한다.
         await expect.poll(async () => changedArea(after, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
         for (const step of ["frame", "finish"]) {

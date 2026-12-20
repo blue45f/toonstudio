@@ -32,6 +32,14 @@
   margin-inline: auto;
 }
 
+.scene-assistant__viewport:has([data-stage-floor-placement]) :is(
+  .scene-assistant__history,
+  .scene-assistant__viewport-status,
+  [data-bg3d-viewport-control]
+) {
+  visibility: hidden;
+}
+
 .scene-assistant__viewport [data-bg3d-simplified] {
   width: 100%;
   height: 100%;

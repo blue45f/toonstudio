@@ -96,6 +96,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly placementActive?: boolean;
   readonly placementSession?: { readonly phase?: string };
   readonly isCapturing?: boolean;
+  readonly captureInFlightRef?: { readonly current: boolean };
   readonly renderingThumbnail?: boolean;
   readonly isRestoringScene?: boolean;
   readonly isUploadingModel?: boolean;

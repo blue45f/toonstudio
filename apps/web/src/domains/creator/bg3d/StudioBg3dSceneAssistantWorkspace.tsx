@@ -549,6 +549,10 @@ export function StudioBg3dSceneAssistantWorkspace({
     stepContent = (
       <SceneAssistantArrangeStep
         h={h} dialoguePair={dialoguePair} detail={actorDetail}
+        floor={previewTarget && !editor.effectiveIsQuadView && editor.mainViewTrackRef ? {
+          target: previewTarget, track: editor.mainViewTrackRef,
+          onOpen: () => { if (narrow && sheetState === "full") setSheetState("half"); },
+        } : undefined}
         selectedCount={selectedCount}
         objectCount={objectCount}
         placementActive={placementActive}

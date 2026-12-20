@@ -7,6 +7,8 @@ import type { StageDialoguePair } from "./useStageDialoguePair";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStageDialogueLayout } from "./StudioStageDialogueLayout";
 import { StudioStageCharacterEdit } from "./StudioStageCharacterEdit";
+import { StudioStageFloorPlacement } from "./StudioStageFloorPlacement";
+import type { StageFloorViewport } from "./studio-stage-floor-frame";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
 import { StudioStageHandControls } from "./StudioStageHandControls";
@@ -40,6 +42,7 @@ interface SceneAssistantArrangeStepProps {
   readonly h: StudioBg3dSceneAssistantHost;
   readonly dialoguePair?: StageDialoguePair;
   readonly detail?: StageActorDetailView;
+  readonly floor?: StageFloorViewport;
   readonly selectedCount: number;
   readonly objectCount: number;
   readonly placementActive: boolean;
@@ -54,6 +57,7 @@ export function SceneAssistantArrangeStep({
   h,
   dialoguePair,
   detail,
+  floor,
   selectedCount,
   objectCount,
   placementActive,
@@ -109,6 +113,7 @@ export function SceneAssistantArrangeStep({
         </div>
       </section>
 
+      {floor && !placementActive && <StudioStageFloorPlacement h={h} busy={movementLocked} viewport={floor} />}
       {actor && h.commitSharedCharacterTransform && (
         <StudioStageLinkedPlacement key={actor.elementId} h={h} actor={actor} busy={movementLocked} />
       )}
