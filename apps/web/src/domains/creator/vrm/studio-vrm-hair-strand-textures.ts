@@ -14,6 +14,17 @@ const TWO_PI = Math.PI * 2;
 const ALBEDO_PIXEL_CACHE = new Map<number, Uint8Array>();
 const MATCAP_PIXEL_CACHE = new Map<number, Uint8Array>();
 let cachedNormalPixels: Uint8Array | null = null;
+let strandHeights: Float64Array | undefined;
+let ringBrightness: Float64Array | undefined;
+
+// 드래그 한 번으로 101단계를 전부 거쳐도 완성된 픽셀은 각 8단계(총 2.5MiB)만 둔다.
+function keepPixels(cache: Map<number, Uint8Array>, key: number, pixels: Uint8Array) {
+  if (cache.size >= 8) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
+  }
+  cache.set(key, pixels);
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
@@ -58,6 +69,23 @@ export function sampleStudioVrmHairStrandHeight(u: number, v: number): number {
   return clamp01(Math.pow(clamp01(combined), 0.86));
 }
 
+export function hairShineLevel(shine: number): number {
+  return Math.round(clamp01(shine) * 100);
+}
+
+// 윤기와 무관한 가닥의 높이를 한 번만 측정한다. 색은 배정밀도, 법선은 기존 단정밀도를 유지한다.
+function hairStrandHeights(): Float64Array {
+  if (strandHeights) return strandHeights;
+  const size = STUDIO_VRM_HAIR_STRAND_TEXTURE_SIZE;
+  const heights = new Float64Array(size * size);
+  for (let y = 0; y < size; y += 1) {
+    const v = y / (size - 1);
+    for (let x = 0; x < size; x += 1) heights[y * size + x] = sampleStudioVrmHairStrandHeight(x / size, v);
+  }
+  strandHeights = heights;
+  return heights;
+}
+
 /**
  * 256×256 sRGB 절차적 애니메 모발결 알베도 텍스처(`RepeatWrapping`).
  *
@@ -67,13 +95,13 @@ export function sampleStudioVrmHairStrandHeight(u: number, v: number): number {
  */
 export function createStudioVrmHairStrandAlbedoTexture(shine: number): THREE.DataTexture {
   const size = STUDIO_VRM_HAIR_STRAND_TEXTURE_SIZE;
-  const strength = clamp01(shine);
-  const cacheKey = Math.round(strength * 100);
+  const cacheKey = hairShineLevel(shine);
   let template = ALBEDO_PIXEL_CACHE.get(cacheKey);
   if (!template) {
     const quantizedStrength = cacheKey / 100;
     const pixelCount = size * size;
     const rawRgb = new Float32Array(pixelCount * 3);
+    const heights = hairStrandHeights();
 
     const strandContrast = 0.16 + quantizedStrength * 0.08;
     const midBoost = 0.02 + quantizedStrength * 0.045;
@@ -86,8 +114,7 @@ export function createStudioVrmHairStrandAlbedoTexture(shine: number): THREE.Dat
       const tipWarmth = smoothstep(0.62, 1, v);
 
       for (let x = 0; x < size; x += 1) {
-        const u = x / size;
-        const height = sampleStudioVrmHairStrandHeight(u, v);
+        const height = heights[y * size + x]!;
         const fiber = 1 - strandContrast * (1 - height);
         const sheen = 1 + midBoost * midBand * (0.4 + 0.6 * height);
         const base = fiber * rootShadow * sheen;
@@ -118,7 +145,7 @@ export function createStudioVrmHairStrandAlbedoTexture(shine: number): THREE.Dat
       template[dst + 2] = Math.round(clamp(rawRgb[src + 2]! * gain, 0.64, 1) * 255);
       template[dst + 3] = 255;
     }
-    ALBEDO_PIXEL_CACHE.set(cacheKey, template);
+    keepPixels(ALBEDO_PIXEL_CACHE, cacheKey, template);
   }
 
   const data = template.slice();
@@ -141,14 +168,7 @@ export function createStudioVrmHairStrandAlbedoTexture(shine: number): THREE.Dat
 export function createStudioVrmHairStrandNormalTexture(): THREE.DataTexture {
   const size = STUDIO_VRM_HAIR_STRAND_TEXTURE_SIZE;
   if (!cachedNormalPixels) {
-    const heights = new Float32Array(size * size);
-    for (let y = 0; y < size; y += 1) {
-      const v = y / (size - 1);
-      for (let x = 0; x < size; x += 1) {
-        heights[y * size + x] = sampleStudioVrmHairStrandHeight(x / size, v);
-      }
-    }
-
+    const heights = new Float32Array(hairStrandHeights());
     const baked = new Uint8Array(size * size * 4);
     // 골마다 반사가 끊겨 흰 점선이 되지 않도록 가로 기울기를 완만하게 한다.
     const slopeX = 2.05;
@@ -185,6 +205,43 @@ export function createStudioVrmHairStrandNormalTexture(): THREE.DataTexture {
   return texture;
 }
 
+// 하이라이트의 모양은 머리색과 윤기가 달라도 같다.
+function hairRingBrightness(): Float64Array {
+  if (ringBrightness) return ringBrightness;
+  const size = STUDIO_VRM_HAIR_MATCAP_TEXTURE_SIZE;
+  const field = new Float64Array(size * size);
+  for (let y = 0; y < size; y += 1) {
+    const ny = (y / (size - 1)) * 2 - 1;
+    for (let x = 0; x < size; x += 1) {
+      const nx = (x / (size - 1)) * 2 - 1;
+      const r2 = nx * nx + ny * ny;
+      if (r2 > 1.02) continue;
+
+      const arch = 0.3 - nx * nx * 0.24;
+      const sideEnvelope = Math.pow(Math.max(0, Math.cos(clamp(nx, -1, 1) * Math.PI * 0.56)), 1.35);
+      // VRoid/웹툰 엔젤링의 결 끊김 리듬(단조로운 고리 대신 톱니·깃털형 하이라이트)
+      const strandNotch = 0.78 + 0.22 * Math.cos(nx * Math.PI * 7.5 + ny * 2.2) * Math.cos(nx * Math.PI * 13 - 0.6);
+
+      const primaryRaw = Math.exp(-Math.pow((ny - arch) / 0.056, 2));
+      const primary = smoothstep(0.14, 0.92, primaryRaw) * sideEnvelope * strandNotch;
+
+      const secondaryRaw = Math.exp(-Math.pow((ny - (arch - 0.175)) / 0.032, 2));
+      const secondary = smoothstep(0.22, 0.95, secondaryRaw)
+        * sideEnvelope
+        * 0.42
+        * (0.82 + 0.18 * Math.sin(nx * Math.PI * 9));
+
+      // 가장자리 실루엣 극소 림(내부 미드톤 안개 0)
+      const r = Math.sqrt(r2);
+      const grazingRim = Math.pow(clamp01((r - 0.86) / 0.14), 3) * smoothstep(-0.18, 0.45, ny) * 0.14;
+
+      field[y * size + x] = primary * 0.96 + secondary + grazingRim;
+    }
+  }
+  ringBrightness = field;
+  return field;
+}
+
 /**
  * VRoid/웹툰 스타일 고대비 이중 초승달 엔젤링 매트캡 텍스처(128×128).
  *
@@ -193,54 +250,23 @@ export function createStudioVrmHairStrandNormalTexture(): THREE.DataTexture {
  */
 export function createStudioVrmHairAngelRingMatcapTexture(shine: number): THREE.DataTexture {
   const size = STUDIO_VRM_HAIR_MATCAP_TEXTURE_SIZE;
-  const strength = clamp01(shine);
-  const cacheKey = Math.round(strength * 100);
+  const cacheKey = hairShineLevel(shine);
   let template = MATCAP_PIXEL_CACHE.get(cacheKey);
   if (!template) {
     const quantizedStrength = cacheKey / 100;
     const intensity = 0.34 + quantizedStrength * 0.66;
     template = new Uint8Array(size * size * 4);
 
-    for (let y = 0; y < size; y += 1) {
-      const ny = (y / (size - 1)) * 2 - 1;
-      for (let x = 0; x < size; x += 1) {
-        const nx = (x / (size - 1)) * 2 - 1;
-        const r2 = nx * nx + ny * ny;
-        const offset = (y * size + x) * 4;
-        if (r2 > 1.02) {
-          template[offset] = 0;
-          template[offset + 1] = 0;
-          template[offset + 2] = 0;
-          template[offset + 3] = 255;
-          continue;
-        }
-
-        const arch = 0.3 - nx * nx * 0.24;
-        const sideEnvelope = Math.pow(Math.max(0, Math.cos(clamp(nx, -1, 1) * Math.PI * 0.56)), 1.35);
-        // VRoid/웹툰 엔젤링의 결 끊김 리듬(단조로운 고리 대신 톱니·깃털형 하이라이트)
-        const strandNotch = 0.78 + 0.22 * Math.cos(nx * Math.PI * 7.5 + ny * 2.2) * Math.cos(nx * Math.PI * 13 - 0.6);
-
-        const primaryRaw = Math.exp(-Math.pow((ny - arch) / 0.056, 2));
-        const primary = smoothstep(0.14, 0.92, primaryRaw) * sideEnvelope * strandNotch;
-
-        const secondaryRaw = Math.exp(-Math.pow((ny - (arch - 0.175)) / 0.032, 2));
-        const secondary = smoothstep(0.22, 0.95, secondaryRaw)
-          * sideEnvelope
-          * 0.42
-          * (0.82 + 0.18 * Math.sin(nx * Math.PI * 9));
-
-        // 가장자리 실루엣 극소 림(내부 미드톤 안개 0)
-        const r = Math.sqrt(r2);
-        const grazingRim = Math.pow(clamp01((r - 0.86) / 0.14), 3) * smoothstep(-0.18, 0.45, ny) * 0.14;
-
-        const val = clamp01((primary * 0.96 + secondary + grazingRim) * intensity);
-        template[offset] = Math.round(val * 255);
-        template[offset + 1] = Math.round(val * 0.985 * 255);
-        template[offset + 2] = Math.round(val * 0.955 * 255);
-        template[offset + 3] = 255;
-      }
+    const field = hairRingBrightness();
+    for (let index = 0; index < field.length; index++) {
+      const val = clamp01(field[index]! * intensity);
+      const offset = index * 4;
+      template[offset] = Math.round(val * 255);
+      template[offset + 1] = Math.round(val * 0.985 * 255);
+      template[offset + 2] = Math.round(val * 0.955 * 255);
+      template[offset + 3] = 255;
     }
-    MATCAP_PIXEL_CACHE.set(cacheKey, template);
+    keepPixels(MATCAP_PIXEL_CACHE, cacheKey, template);
   }
 
   const data = template.slice();
