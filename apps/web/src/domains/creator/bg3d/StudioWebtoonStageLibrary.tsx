@@ -101,6 +101,11 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const background = goal === "background";
   const character = goal === "character";
   const incoming = startsWithLinkedCast(h);
+  function castChoiceLabel(addActors: boolean) {
+    if (!incoming) return addActors ? bt("인물과 함께", "With cast") : bt("배경만", "Set only");
+    if (!addActors) return bt("원고 인물 유지", "Keep linked cast");
+    return cast ? bt("선택한 인물 추가", "Add selected cast") : bt("예시 인물 추가", "Add sample cast");
+  }
   const hasActors = Boolean(incoming || h.sharedCharacters?.length
     || h.customModels?.some(model => isStudioStageCastModel(model, h.genericModelClassifications)));
   const replaceTarget = replaceSelected ? target : null;
@@ -230,7 +235,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
                 className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold disabled:opacity-50",
                   STUDIO_FOCUS_RING, !replaceTarget && withCast === value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
                 {!replaceTarget && withCast === value && <Check size={14} aria-hidden />}
-                {value ? bt("인물과 함께", "With cast") : bt("배경만", "Set only")}
+                {castChoiceLabel(value)}
               </button>
             ))}
             {target && (

@@ -83,7 +83,9 @@ describe("배경과 인물의 출력 상태", () => {
     expect(screen.getByRole("listitem").textContent).toContain("해준 · 모델을 불러올 수 없음");
     expect(screen.queryByText(/수현/)).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "배경만 출력하기" }));
+    const exclude = screen.getByRole("button", { name: "원고 인물을 출력에서 제외" });
+    expect(exclude.hasAttribute("aria-pressed")).toBe(false);
+    fireEvent.click(exclude);
     expect(select).toHaveBeenCalledWith("background-only");
     view.rerender(<StudioStageCharacterCapture h={{ ...scene, includeSharedCharactersInCapture: false,
       sharedCharacterCaptureElementIds: [] }} busy={false} />);

@@ -86,12 +86,23 @@ describe("웹툰 장면 선택", () => {
       expect(canFrameIncomingCast({ ...h, ...state })).toBe(false);
     }
     render(<StudioWebtoonStageLibrary h={h} goal="background" busy={false} onAdd={onAdd} />);
-    expect(screen.getByRole("button", { name: "배경만" }).getAttribute("aria-pressed")).toBe("true");
+    const keep = screen.getByRole("button", { name: "원고 인물 유지" });
+    const sample = screen.getByRole("button", { name: "예시 인물 추가" });
+    expect(keep.getAttribute("aria-pressed")).toBe("true");
+    expect(sample.getAttribute("aria-pressed")).toBe("false");
     const scene = WEBTOON_STAGE_SCENES[0];
     fireEvent.click(screen.getByTestId("webtoon-stage-add-" + scene.id));
     const items = onAdd.mock.calls[0][1];
     expect(items.every(item => item.entry.kind === "stage-prop")).toBe(true);
     expect(items[0].initialCamera).toMatchObject(scene.withCast);
+    fireEvent.click(sample);
+    expect(keep.getAttribute("aria-pressed")).toBe("false");
+    expect(sample.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByTestId("webtoon-stage-add-" + scene.id));
+    expect(onAdd).toHaveBeenLastCalledWith(scene.labelKo, planWebtoonStageScene(scene, "mobile", true));
+    fireEvent.click(keep);
+    fireEvent.click(screen.getByTestId("webtoon-stage-add-" + scene.id));
+    expect(onAdd).toHaveBeenLastCalledWith(scene.labelKo, items);
   });
 
   it("같은 편집기에서 모델을 늦게 불러와도 인물 구도로 첫 장소를 연다", () => {
