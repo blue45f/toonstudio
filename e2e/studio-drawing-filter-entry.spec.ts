@@ -149,6 +149,9 @@ for (const width of [1440, 390]) {
 test("가로 태블릿에서 브러시 초점을 복원하고 작업 메뉴의 엠보스를 적용·되돌린다", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/studio/draft/tablet-image-tools", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("[data-studio-canvas-viewport]").first())
+    .toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
+  await expect(page.locator('[data-studio-clarity-menu-trigger="true"]').filter({ visible: true })).toBeVisible();
   const layers = await openStudioMainMenu(page, "layer");
   const filePicker = page.waitForEvent("filechooser");
   await layers.getByRole("menuitem", { name: /^이미지…/u }).click();
