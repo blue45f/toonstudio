@@ -58,6 +58,7 @@ import {
   type StageSpawnSpec,
 } from "./studio-stage-actor-spawner";
 import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
+import { canEditStageHands, stageArmSide } from "./studio-stage-grip-occupancy";
 import { quaternionToEulerDegrees } from "./studio-bg3d-editor-derivations";
 import {
   buildStagePoseJointOverrides,
@@ -346,11 +347,11 @@ export function StudioUnifiedStageInspector({
   };
 
   const handleSelectBoneSlot = (slot: StageHumanoidBoneSlot) => {
+    const side = stageArmSide(slot);
+    if (!selectedCustomModel || !canEditStageHands(h, selectedCustomModel, side ? [side] : [])) return;
     setSelectedBoneSlot(slot);
     const matched = humanoidSlotMap.get(slot);
-    if (matched && selectedCustomModel && typeof h.setPoseJointSelection === "function") {
-      h.setPoseJointSelection({ modelId: selectedCustomModel.id, key: matched.key });
-    }
+    if (matched) h.setPoseJointSelection?.({ modelId: selectedCustomModel.id, key: matched.key });
   };
 
   const selectedKey = humanoidSlotMap.get(selectedBoneSlot)?.key;
@@ -358,7 +359,8 @@ export function StudioUnifiedStageInspector({
   const activeJointEuler: readonly [number, number, number] = rotation ? quaternionToEulerDegrees(rotation) : [0, 0, 0];
 
   const handleChangeSelectedJointAngle = (axis: 0 | 1 | 2, nextDeg: number) => {
-    if (!selectedCustomModel) return;
+    const side = stageArmSide(selectedBoneSlot);
+    if (busy || !selectedCustomModel || !canEditStageHands(h, selectedCustomModel, side ? [side] : [])) return;
     const matched = humanoidSlotMap.get(selectedBoneSlot);
     if (!matched) return;
     const nextEuler: [number, number, number] = [
@@ -367,13 +369,11 @@ export function StudioUnifiedStageInspector({
       axis === 2 ? nextDeg : Math.round(activeJointEuler[2]),
     ];
     const quat = stageEulerDegreesToQuaternion(nextEuler[0], nextEuler[1], nextEuler[2]);
-    if (typeof h.setPoseJointSelection === "function") {
-      h.setPoseJointSelection({ modelId: selectedCustomModel.id, key: matched.key });
-    }
-    if (busy || !applyStagePose(h, selectedCustomModel.id, current => ({
+    if (!applyStagePose(h, selectedCustomModel.id, current => ({
       ...current,
       joints: [...current.joints.filter(item => item.jointKey !== matched.key), { jointKey: matched.key, rotation: quat }],
     }))) setStageNotice(bt("이 관절의 각도가 바뀌지 않았어요.", "This joint angle was not changed."));
+    else h.setPoseJointSelection?.({ modelId: selectedCustomModel.id, key: matched.key });
   };
 
   const handleApplyHeightCm = (cm: number) => {

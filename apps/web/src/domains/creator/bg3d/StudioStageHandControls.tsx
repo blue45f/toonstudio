@@ -10,6 +10,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { HAND_QUICK_GRIP_PRESETS, applyMultiHandSyncToStageHost } from "./studio-head-guide-and-hand-sync";
 import { applyStagePose, type StageCharacterPoseHost } from "./studio-stage-character-controls";
+import { canEditStageHands, readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { readStageHand, stageHandRig, type StageHandValues } from "./studio-stage-hand-values";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
@@ -62,9 +63,9 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
   const [preference, select] = useState<Side>("both");
   const [opened, setOpened] = useState(false);
   const actor = h.selectedCustomModel;
-  const held = (h.customModels ?? []).filter(item => item.parentId === actor?.id && item.handGrip);
-  const leftHeld = held.some(item => item.handGrip?.side === "left");
-  const rightHeld = held.some(item => item.handGrip?.side === "right");
+  const held = readStageHeldProps(h, actor?.id);
+  const leftHeld = Boolean(held.left);
+  const rightHeld = Boolean(held.right);
   const expanded = !collapsible || opened;
   const offsets = actor?.pose?.joints;
   const rigs = useMemo(() =>
@@ -110,7 +111,8 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
     change: ((hand: HandState) => StageHandValues | null) | null,
     continuous = false,
   ) => {
-    if (busy) return;
+    // 복사는 원본 손과 대상 손이 모두 비어 있을 때만 시작한다.
+    if (busy || !canEditStageHands(h, actor, hands.map(hand => hand.side))) return;
     const keys = new Set(selected.flatMap(hand => hand.keys));
     const patch: Array<ReturnType<HandState["pose"]>[number]> = [];
     if (change) {
@@ -181,7 +183,7 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
               type="button" key={grip.id} className={tile} aria-pressed={pressed(grip)}
               data-testid={`unified-hand-pose-chip-${grip.id}`}
               onClick={() => {
-                if (busy) return;
+                if (busy || !canEditStageHands(h, actor, targets.map(hand => hand.side))) return;
                 const synced = applyMultiHandSyncToStageHost(h, grip.id, side);
                 if (!synced.syncedActorCount) onNotice?.(bt(synced.summaryKo, synced.summaryEn));
               }}
