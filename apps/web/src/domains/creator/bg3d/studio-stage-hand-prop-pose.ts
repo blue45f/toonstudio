@@ -4,7 +4,7 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
-import { collectStageHandEdges, fitStagePhoneContact } from "./studio-stage-phone-contact";
+import { collectStageHandEdges, crossesStagePhoneFace, fitStagePhoneContact } from "./studio-stage-phone-contact";
 
 type Kind = "phone" | "cup" | "bouquet";
 type Side = "left" | "right";
@@ -370,7 +370,7 @@ function refineContact(
   const before = sample();
   const phone = kind === "phone";
   const finish = (pose: PoseChange[], measured: typeof before, canSpread = false) => {
-    if (!phone || Math.min(...measured.surface) >= -0.0015 || Math.min(...measured.base) >= -0.0018) return pose;
+    if (!phone) return pose;
     let contact = measured;
     let result = arm.canTiltWrist ? placeWrist(arm, axes, center, scale, pose, contact) : pose;
     // 손목을 실제로 돌리면 일부 정점은 팔뚝의 영향도 받으므로 최종 자세에서 다시 잰다.
@@ -381,10 +381,13 @@ function refineContact(
     }
     // 측면 정점이 얕아도 두께 기준을 넘으면 그 사이의 면이 몸체 안쪽을 지날 수 있다.
     const depth = Math.min(...contact.surface), nominal = Math.min(...contact.base);
-    if (contact.points && (depth < -0.002 && nominal < -0.0018 || nominal < -0.002 && depth < -0.0015)) {
+    if (contact.points && depth < -0.00065 && nominal < -0.00085) {
       const request = { vertices: arm.vertices, sign: arm.sign, edges: arm.phoneEdges(), points: contact.points, center, scale };
-      let fit = fitStagePhoneContact(request);
-      if (!fit) {
+      const pressed = depth < -0.002 && nominal < -0.0018 || nominal < -0.002 && depth < -0.0015;
+      // 모서리에서 멀어진 손가락이 있으면 얕은 접촉만으로 기기를 옮기지 않는다.
+      if (!pressed && (fingerGap(contact.base) > 0.006 && depth > -0.0015 || !crossesStagePhoneFace(request))) return result;
+      let fit = fitStagePhoneContact({ ...request, surfaceOnly: !pressed });
+      if (!fit && pressed) {
         const spread = canSpread && result === joints && pinchesPhoneEdges(arm, contact.points, contact.surface, center, scale);
         const move = phoneAdjustment(arm, contact.surface, spread);
         if (!move) return result;

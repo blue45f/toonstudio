@@ -212,6 +212,7 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     ["kyohan-ink", "phone", "left", 1], ["kyohan-ink", "phone", "left", 1.1],
     ["harim", "phone", "left", 0.9], ["harim", "phone", "left", 1], ["minjun", "phone", "left", 1.1],
     ["taeoh", "phone", "right", 0.9], ["dohun", "phone", "right", 1.1], ["harim", "phone", "right", 1.1],
+    ["minjun", "phone", "left", 1], ["miryeo", "phone", "right", 1], ["dojin", "phone", "left", 1.1],
     ["hajun", "cup", "left", 0.8],
     ["hajun", "cup", "right", 0.72], ["harim", "cup", "right", 0.72],
   ] as const) {
@@ -308,17 +309,21 @@ it("양손 길이가 다른 인물을 다시 불러와도 각 손의 중지 뿌�
   expect(Math.abs(left - right)).toBeGreaterThan(0.009);
   for (let i = 0; i < 3; i++) {
     const model = clone(root);
-    const reach = (side: "left" | "right") => {
+    const reach = (side: "left" | "right", scale = 1) => {
       const pair = planStageHandPropPose(model, createBgCustomModelInstance("dojin", 0),
-        createBgCustomModelInstance("phone", 1), "phone", side);
+        createBgCustomModelInstance("phone", 1, [scale, scale, scale]), "phone", side);
       if (!pair) throw new Error(side + " 손 소품 배치 실패");
       const [actor, phone] = pair;
       controller.applyFromRestPose(actor.pose);
       const wrist = position(side === "left" ? "LeftHand" : "RightHand");
       const axis = new Vector3(side === "left" ? 1 : -1, 0, 0).applyEuler(new Euler(...phone.rotation));
-      return new Vector3(...phone.position).sub(wrist).dot(axis);
+      const offset = new Vector3(...phone.position).sub(wrist);
+      const hand = position(side === "left" ? "LeftHandMiddle1" : "RightHandMiddle1").sub(wrist).normalize();
+      expect(offset.dot(hand)).toBeCloseTo(offset.dot(axis), 6);
+      return offset.dot(axis);
     };
     expect(reach("left") / left).toBeCloseTo(reach("right") / right, 6);
+    expect(reach("left", 1.1)).toBeCloseTo(reach("left"), 6);
   }
 });
 
@@ -329,6 +334,7 @@ it.each(["desktop", "mobile"] as const)("%s 화면 방향을 유지하고 손의
     ["eunha", "left", 1.2], ["kyohan-ink", "left", 1.1],
     ["harim", "left", 0.9], ["harim", "left", 1], ["minjun", "left", 1.1],
     ["dohun", "right", 1.1], ["harim", "right", 1.1],
+    ["minjun", "left", 1], ["miryeo", "right", 1], ["dojin", "left", 1.1],
   ] as const) {
     const { root } = await loadStageActor(name, profile);
     const person = createBgCustomModelInstance(name, 0), prop = createBgCustomModelInstance("phone", 1, [size, size, size]);

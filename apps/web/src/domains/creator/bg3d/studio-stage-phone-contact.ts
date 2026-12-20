@@ -8,6 +8,7 @@ type PhoneContact = {
   readonly points: Float64Array;
   readonly center: Vector3;
   readonly scale: number;
+  readonly surfaceOnly?: boolean;
   readonly regrip?: {
     readonly surface: number[];
     readonly base: number[];
@@ -78,7 +79,7 @@ function phoneGaps(points: Float64Array, length: number, scale: number, u: numbe
 }
 
 /** 손 모양을 유지하면서 손가락과 손바닥이 모두 닿는 각도만 고른다. 좌우 모두 손목에서 중지 쪽을 +x로 쓴다. */
-export function fitStagePhoneContact({ vertices, sign, edges: indices, points, center, scale, regrip }: PhoneContact) {
+export function fitStagePhoneContact({ vertices, sign, edges: indices, points, center, scale, regrip, surfaceOnly }: PhoneContact) {
   if (!indices.length || points.length !== vertices.length * 3 || !(scale >= 0.72 && scale <= 1.35)) return null;
   const skin = points.slice();
   const projected = new Float64Array(skin.length), near = new Float64Array(vertices.length * 4);
@@ -150,17 +151,34 @@ export function fitStagePhoneContact({ vertices, sign, edges: indices, points, c
   const surfaceGaps = regrip?.surface ?? gaps, baseGaps = regrip?.base ?? base;
   // 손 모양까지 바꾸면 다섯 손가락 모두 더 가깝게 닿아야 한다.
   const limit = Math.min(fingerGap(surfaceGaps) - 0.00016, regrip?.gap ?? 0.00475), nominal = fingerGap(baseGaps);
-  const allowed = Math.max(Math.min(...surfaceGaps) + 0.00035, -depthLimit - 1e-8);
+  // 면만 닿았다면 모서리 근사 오차보다 넉넉하게 0.65mm 이상 개선되어야 기기를 움직인다.
+  const allowed = Math.max(Math.min(...surfaceGaps) + (surfaceOnly ? 0.00065 : 0.00035), -depthLimit - 1e-8);
   const allowedBase = Math.max(Math.min(...baseGaps) + 0.00025, -depthLimit - 1e-8);
   let best = -Infinity;
   const shift = new Vector3(), rotation = new Quaternion();
-  function consider(x: number, y: number, z: number) {
-    const angle = Math.hypot(x, y, z);
-    turn.setFromAxisAngle(p.set(x, y, z).normalize(), MathUtils.degToRad(angle));
+  let bestDepth = 0;
+  function consider(x: number, y: number, z: number, fixedDepth?: number) {
+    // 얕게 걸린 면만 보정할 때는 손목에서 휴대폰까지의 거리를 손과 기기의 두 가로축에서 고정한다.
+    let anchor = 0;
+    for (let pass = 0; ; pass++) {
+      const angle = Math.hypot(x, y, z);
+      if (angle > 10) return;
+      turn.setFromAxisAngle(p.set(x, y, z).normalize(), MathUtils.degToRad(angle));
+      if (!surfaceOnly) break;
+      const m = spin.makeRotationFromQuaternion(turn).elements;
+      // 기기를 돌리며 달라진 가로축 투영량을 상쇄하고, 바닥 중심이 중지 쪽으로 밀린 만큼 기울기를 보정한다.
+      anchor = center.x - p.copy(center).applyQuaternion(turn).x;
+      const height = 0.058 * scale;
+      const error = anchor * m[0] - height * m[1] + (fixedDepth ?? 0) * m[2];
+      if (Math.abs(error) < 1e-9) break;
+      if (pass >= 8) return;
+      z += MathUtils.radToDeg(error / height);
+    }
     const count = projectHand(limit);
     // 한 손가락이라도 닿지 못할 위치는 제외한다. 점수에 쓰는 검사 위치를 새 경계로 옮기지는 않는다.
     const minX = Math.max(...xmin), maxX = Math.min(...xmax), minZ = Math.max(...zmin), maxZ = Math.min(...zmax);
     if (minX > maxX || minZ > maxZ) return;
+    if (surfaceOnly && (anchor < minX || anchor > maxX)) return;
     let size = 0;
     for (let i = 0; i < edges.length; i += 2) {
       const a = edges[i], b = edges[i + 1];
@@ -180,29 +198,46 @@ export function fitStagePhoneContact({ vertices, sign, edges: indices, points, c
     }
     for (let i = -16; i <= 16; i++) {
       const w = i * maxShift / 16;
-      if (w < minZ || w > maxZ) continue;
+      if (w < minZ || w > maxZ || fixedDepth !== undefined && fixedDepth !== w) continue;
       const range = phoneInterval(clipped, size, scale, w);
       if (!range) continue;
       const [left, right] = range;
-      for (const u of [left, right, (left + right) / 2, MathUtils.clamp(0, left, right)]) {
-        if (u < minX || u > maxX) continue;
+      const offsets = surfaceOnly ? [anchor]
+        : [left, right, (left + right) / 2, MathUtils.clamp(0, left, right)];
+      for (const u of offsets) {
+        if (u < left || u > right || u < minX || u > maxX) continue;
         phoneGaps(near, count, scale, u, w, gaps, base);
         if (gaps[0] > 0.0035 || gaps[1] > 0.0035) continue;
         const widest = fingerGap(gaps);
         if (widest > limit || fingerGap(base) > nominal) continue;
         const closest = Math.min(...gaps);
-        if (closest > -0.00006 || closest < allowed || Math.min(...base) < allowedBase
+        if (closest > (surfaceOnly ? -0.0003 : -0.00006) || closest < allowed || Math.min(...base) < allowedBase
           || gaps.slice(1).filter(gap => gap < 0.0015).length < 2) continue;
         const score = 0.8 * closest + 0.4 * Math.min(...base) - 0.36 * widest - 0.06 * gaps[0]
           - 0.04 * Math.hypot(u, w);
         if (score <= best) continue;
         best = score;
+        bestDepth = w;
         const inverse = turn.clone().invert();
         shift.set(u, 0, w).applyQuaternion(inverse);
         // 오른손은 손가락 방향과 휴대폰의 로컬 x축이 반대다.
         rotation.set(inverse.x, inverse.y * sign, inverse.z * sign, inverse.w);
       }
     }
+  }
+  // 먼저 맞는 깊이를 찾고, 그 깊이에서 받치는 지점을 다시 맞춘 뒤 접촉을 확인한다.
+  if (surfaceOnly) {
+    const tilts = [[-3, -1], [-1, -2], [0, -4], [-6, 0], [-5, 1], [0, -1], [0, -3], [-2, -1], [2, -4], [-6, 1]];
+    for (const [x, y] of tilts) {
+      consider(x, y, 0);
+      if (best === -Infinity) continue;
+      if (y !== 0 && bestDepth !== 0) {
+        best = -Infinity;
+        consider(x, y, 0, bestDepth);
+      }
+      if (best > -Infinity) return { shift, rotation };
+    }
+    return null;
   }
   // 손가락을 움직여 다시 쥘 때는 눌린 마디에 맞춰 한 방향만 확인한다.
   if (regrip) {
@@ -225,4 +260,21 @@ export function fitStagePhoneContact({ vertices, sign, edges: indices, points, c
   if (best === -Infinity) consider(-9, 3, 0);
   if (best === -Infinity) consider(-9, 3, 1);
   return best > -Infinity ? { shift, rotation } : null;
+}
+
+/** 손 삼각형의 변이 휴대폰 중앙부 안쪽 2mm를 넘는지 확인한다. */
+export function crossesStagePhoneFace({ edges, points, center, scale }: PhoneContact) {
+  // 0.05mm 여유를 두고 윗면과 아랫면의 둥근 모서리는 제외한다.
+  const inset = 0.00205, half = 0.036 * scale - inset;
+  const back = center.z - 0.003 * scale + inset, front = center.z + 0.00375 * scale - inset;
+  const low = center.y - 0.048 * scale, high = center.y + 0.087 * scale;
+  for (let i = 0; i < edges.length; i += 2) {
+    const a = edges[i], b = edges[i + 1], za = points[a + 2], zb = points[b + 2];
+    if (za <= back && zb <= back || za >= front && zb >= front) continue;
+    const t = za < back ? (back - za) / (zb - za) : za > front ? (front - za) / (zb - za) : 0;
+    const height = points[a + 1] + (points[b + 1] - points[a + 1]) * t;
+    const x = points[a] + (points[b] - points[a]) * t;
+    if (height > low && height < high && Math.abs(x - center.x) < half) return true;
+  }
+  return false;
 }
