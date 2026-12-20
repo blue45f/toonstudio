@@ -1,9 +1,12 @@
 import { readFile } from "node:fs/promises";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { decodePng } from "image-js";
 
 import { openStudioExportPanel } from "../scripts/lib/studio-shell-interactions";
+
+import { test } from "./fixtures/studio-durable-test";
+
 
 const modes = ["standard-eraser", "kneaded-eraser", "precision-eraser", "broad-eraser", "lift-eraser"] as const;
 type Mode = typeof modes[number];
