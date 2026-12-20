@@ -194,7 +194,7 @@ export function rejectStageRecast(): never {
 
 function cannotRecast(item: Candidate) {
   return Boolean(item.locked || item.visible === false || item.parentId || item.linkedSourceId || item.billboard
-    || item.morph || item.constraints || item.animation || item.componentRef || item.materialSlots?.length
+    || item.morph || item.constraints || item.animation || item.materialSlots?.length
     || item.skpInteractions || item.modelTexturePaint || item.materialOverride);
 }
 
@@ -217,15 +217,13 @@ function withoutCastForBudget(ctx: ImportContext, replacement: StudioStageReplac
     || ctx.storageModelIdByAttachmentIdRef.current.get(attachment.id) !== modelId
     || ctx.genericModelClassifications.get(modelId) !== "character"
     || parseStudioGeneric3dWorkflowMetadata(attachment)?.classification !== "character"
-    || nodes.length > 1 || (persisted && (persisted.kind !== "model" || persisted.attachmentId !== attachment.id
-      || cannotRecast(persisted) || persisted.handGrip))) rejectStageRecast();
+    // 저장 노드에서는 원본 연결만 검사한다. 잠금·표시·부모는 마지막 저장 이후 바뀔 수 있다.
+    || nodes.length > 1 || (persisted && (persisted.kind !== "model" || persisted.attachmentId !== attachment.id))) rejectStageRecast();
   const group = new Set([instanceId, ...scene.customModels.filter(item => item.parentId === instanceId).map(item => item.id)]);
   if (stageLiveSelectionIssue(scene, group)) rejectStageRecast();
   if (scene.primitives.some(item => item.id === instanceId || item.parentId === instanceId || item.linkedSourceId === instanceId)
     || scene.customModels.some(item => item.linkedSourceId === instanceId || item.parentId === instanceId
       && (!item.handGrip || item.locked || item.visible === false || item.linkedSourceId))
-    || scene.document.nodes.some(node => node.linkedSourceId === instanceId || node.parentId === instanceId
-      && (node.kind !== "model" || !node.handGrip || !scene.customModels.some(item => item.id === node.id)))
   ) rejectStageRecast();
   return { ...scene, customModels: scene.customModels.filter(item => item !== actor) };
 }

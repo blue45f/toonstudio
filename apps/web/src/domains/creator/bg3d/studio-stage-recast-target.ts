@@ -22,7 +22,7 @@ export function captureStageRecast(host: StudioStageSpawnerHostLike, request: St
   const modelId = original?.modelId;
   if (!scene || !instanceId || !original || !modelId || original.locked || original.visible === false
     || original.parentId || original.linkedSourceId || original.handGrip
-    || host.frozenCut || host.physicsInteractionLocked || host.placementActive || host.isTransforming || host.immersiveSceneActive
+    || host.sceneRecoveryError || host.frozenCut || host.physicsInteractionLocked || host.placementActive || host.isTransforming || host.immersiveSceneActive
     || request.replaceInstanceId !== undefined || request.replaceSetting !== undefined || request.initialCamera
     || request.gripTarget || request.additionalPlacements || request.positionOffset || request.footprintMeters
     || request.poseId !== undefined || request.rotationYRadians !== undefined || entry.kind !== "rigged-character"
@@ -47,7 +47,7 @@ export function captureStageRecast(host: StudioStageSpawnerHostLike, request: St
   const initial = JSON.stringify(family);
   const isCurrent = (snapshot?: object) => {
     const selection = host.selectedIdsRef?.current ?? host.selectedIds;
-    return (snapshot === undefined || snapshot === scene) && host.physicsRuntimeSourceRef?.current === scene
+    return !host.sceneRecoveryError && (snapshot === undefined || snapshot === scene) && host.physicsRuntimeSourceRef?.current === scene
       && selection === initialSelection && selection?.size === 1 && selection.has(instanceId)
       && host.canRecastStageFamily?.(ids) !== false
       && family.every(item => !host.failedCloneIds?.has(item.id) && host.readyCloneIds?.has(item.id) !== false)

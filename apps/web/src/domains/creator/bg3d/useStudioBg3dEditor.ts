@@ -169,7 +169,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   R.useLayoutEffect(() => { recastHost.current = h; });
   h.canRecastStageFamily = (ids: readonly string[]) => {
     const live = recastHost.current;
-    return live.open && !live.isRestoringScene && !live.frozenCut && !live.physicsInteractionLocked
+    return live.open && !live.isRestoringScene && !live.sceneRecoveryError && !live.frozenCut && !live.physicsInteractionLocked
       && !live.isTransforming && !live.immersiveSceneActive && !live.placementActive
       && live.placementSessionRef.current.phase !== "preview" && !live.isCapturing && !live.isBatchRenderingShots
       && !live.applyingTemplateId && !live.deletingModelId && !live.dollyZoom?.isActive()

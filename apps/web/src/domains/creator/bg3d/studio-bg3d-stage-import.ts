@@ -16,7 +16,34 @@ import {
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import { hasStudioBg3dTemplateContent } from "./studio-bg3d-measurement-template";
-import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
+
+type ImportBindings = Pick<StudioBg3dModelImportActionsContext,
+  "attachmentByStorageModelIdRef" | "storageModelIdByAttachmentIdRef">;
+
+/** 실행 취소가 참조하는 두 맵의 객체는 유지하고, 기록에 실패하면 양쪽 연결을 함께 돌린다. */
+export function commitWithStageModelBindings(
+  ctx: ImportBindings,
+  attachments: ReadonlyMap<string, StudioBg3dModelAttachment>,
+  storageIds: ReadonlyMap<string, string>,
+  commit: () => void,
+) {
+  const previous = new Map(ctx.attachmentByStorageModelIdRef.current);
+  const previousIds = new Map(ctx.storageModelIdByAttachmentIdRef.current);
+  function apply(next: ReadonlyMap<string, StudioBg3dModelAttachment>, ids: ReadonlyMap<string, string>) {
+    ctx.attachmentByStorageModelIdRef.current.clear();
+    ctx.storageModelIdByAttachmentIdRef.current.clear();
+    for (const [key, item] of next) ctx.attachmentByStorageModelIdRef.current.set(key, item);
+    for (const [key, id] of ids) ctx.storageModelIdByAttachmentIdRef.current.set(key, id);
+  }
+  try {
+    apply(attachments, storageIds);
+    commit();
+  } catch (error) {
+    apply(previous, previousIds);
+    throw error;
+  }
+}
 
 export type StudioStageInitialCamera = Pick<StudioBg3dCameraSettings, "position" | "target" | "fovDegrees"> & {
   readonly atmosphere?: StudioStageSkyId;

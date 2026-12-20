@@ -22,7 +22,7 @@ import {
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dGlbAttachment, parseStudioBg3dSceneDocument, STUDIO_BG3D_GLB_MIME,
 } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
-import { commitStudioBg3dModelImport, planImportedStageGrip } from "./studio-bg3d-stage-import";
+import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip } from "./studio-bg3d-stage-import";
 import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
 import { commitStageHandProp, planStageHandProp, planStageGripRelease, planStagePoseWithProps, type StageHandPropRequest } from "./studio-stage-hand-prop";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
@@ -456,6 +456,77 @@ describe("웹툰 배역 교체와 손에 든 소품", () => {
     expect(next?.customModels[2]).toBe(current.customModels[2]);
   });
 
+  it("열어 둔 장면에서 잠금과 숨김을 푼 뒤 바로 바꿔도 현재 묶음과 좌표를 유지한다", async () => {
+    const { current, plan, budget, actor, storageIds, incoming, ctx, spec, files } = await recastFixture("mobile", false);
+    const id = actor.model.id;
+    current.document = {
+      ...current.document,
+      nodes: current.document.nodes.map(node => node.id === id
+        ? { ...node, locked: true, visible: false }
+        : { ...node, parentId: id }),
+    };
+    const componentRef = { id: "duet", name: "친구" };
+    current.customModels = current.customModels.map(model => ({ ...model, componentRef }));
+    // 실제 교체는 요청 직전의 선택과 조작 상태를 고정한다.
+    const selection = captureStageRecast(ctx, spec);
+    if (!selection) throw new Error("교체할 인물이 없습니다.");
+    expect(budget).toThrow();
+    const scene = stageImportScene(ctx, selection, [{ classification: "character", poseId: "relaxed-stand" }]);
+    expect(scene.customModels).toHaveLength(2);
+    const next = planStageRecast(ctx, selection, [incoming.model], files, storageIds);
+    if (!next) throw new Error("교체 결과가 없습니다.");
+    const reopened = hydrateStudioBg3dDocumentToRuntime({ document: next.document, storageModelIdByAttachmentId: storageIds });
+    expect(reopened.diagnostics).toEqual([]);
+    expect(reopened.customModels[1]).toMatchObject({ id, modelId: incoming.record.id, componentRef });
+    expect(reopened.customModels[1].locked).toBeFalsy();
+    expect(reopened.customModels[1].visible).not.toBe(false);
+    expect(reopened.customModels.every(model => !model.parentId)).toBe(true);
+    expect(plan).toThrow();
+  });
+
+  it("현재 장면 잠금과 첨부 충돌은 이전 문서가 편집 가능해도 교체 전에 거부한다", async () => {
+    const { current, spec, ctx, actor, budget } = await recastFixture("mobile", false);
+    const id = actor.model.id;
+    const { document, customModels } = current;
+    current.document = {
+      ...document,
+      nodes: document.nodes.map(node => node.id === id && node.kind === "model"
+        ? { ...node, attachmentId: "wrong-file" } : node),
+    };
+    expect(budget).toThrow();
+    current.document = document;
+    expect(captureStageRecast(ctx, spec)).not.toBeNull();
+    for (const flag of [{ locked: true }, { visible: false }]) {
+      current.customModels = customModels.map(model => model.id === id ? { ...model, ...flag } : model);
+      expect(captureStageRecast(ctx, spec)).toBeNull();
+    }
+    expect(ctx.commitImmediateHistoryTransition).not.toHaveBeenCalled();
+  });
+
+  it("이력을 기록하지 못하면 두 첨부 목록과 선택을 원래대로 유지한다", async () => {
+    const { ctx, files, storageIds, plan, current, incoming } = await recastFixture("mobile", true);
+    const recast = plan();
+    if (!recast) throw new Error("교체 계획이 없습니다.");
+    const refs = ctx.attachmentByStorageModelIdRef.current, ids = ctx.storageModelIdByAttachmentIdRef.current;
+    const initial = [...refs], initialIds = [...ids];
+    const apply = vi.fn(), select = vi.fn();
+    const commit = () => commitStudioBg3dModelImport({
+      commitImmediateHistoryTransition: () => {
+        expect(refs.get(incoming.record.id)?.id).toBe(incoming.attachment.id);
+        expect(ids.get(incoming.attachment.id)).toBe(incoming.record.id);
+        throw new Error("이력 기록 실패");
+      },
+      replaceCanonicalDocumentState: apply, setSelectedIds: select, setRefTick: vi.fn(),
+    }, current, [incoming.model], undefined, current, undefined, recast);
+    expect(() => commitWithStageModelBindings(ctx, files, storageIds, commit)).toThrow("이력 기록 실패");
+    expect(ctx.attachmentByStorageModelIdRef.current).toBe(refs);
+    expect(ctx.storageModelIdByAttachmentIdRef.current).toBe(ids);
+    expect([...refs]).toEqual(initial);
+    expect([...ids]).toEqual(initialIds);
+    expect(apply).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+  });
+
   it("인물이 같은 원본을 공유해도 이미 칠한 재질은 교체로 지우지 않는다", async () => {
     const { current, replacement, budget, ctx } = await recastFixture("mobile", false);
     if (!replacement.cast) throw new Error("배역 입력이 없습니다.");
@@ -473,6 +544,7 @@ describe("웹툰 배역 교체와 손에 든 소품", () => {
     const before = createStudioBg3dHistorySnapshot(current);
     const bindings = [...ctx.attachmentByStorageModelIdRef.current];
     const selection = ctx.selectedIdsRef.current;
+    expect(captureStageRecast({ ...ctx, sceneRecoveryError: "복구하지 못한 첨부가 있어요." }, spec)).toBeNull();
     expect(captureStageRecast(ctx, { ...spec, poseId: "relaxed-stand" })).toBeNull();
     expect(captureStageRecast(ctx, { ...spec, entry: webtoonStageModel("hajun", "mobile") })).toBeNull();
     expect(captureStageRecast(ctx, { ...spec, entry: { ...spec.entry, id: "other" } })).toBeNull();

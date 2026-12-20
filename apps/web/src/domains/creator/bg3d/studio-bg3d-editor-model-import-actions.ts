@@ -59,7 +59,7 @@ import {
   deriveStudioBg3dSessionGlbValidationPolicy as deriveStudioBg3dGlbValidationPolicy,
 } from "./studio-bg3d-session-glb-policy";
 import { planStageRecast } from "./studio-stage-recast";
-import { commitStudioBg3dModelImport, planImportedStageGrip, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { forgetStudioModelStorage, sessionUsesStudioModelStorage } from "./studio-bg3d-session-model-storage";
 import type { StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
@@ -541,23 +541,17 @@ export function createStudioBg3dModelImportActions(
           });
           const recast = planStageRecast(ctx, replacement, placements, nextAttachmentByStorageId, nextStorageIdByAttachment);
           const grip = planImportedStageGrip(ctx, plannedPlacements, placements, Boolean(placementIsCurrent && !replacement && !initialCamera));
-          attachmentByStorageModelIdRef.current.clear();
-          storageModelIdByAttachmentIdRef.current.clear();
-          for (const [id, attachment] of nextAttachmentByStorageId) {
-            attachmentByStorageModelIdRef.current.set(id, attachment);
-          }
-          for (const [attachmentId, id] of nextStorageIdByAttachment) {
-            storageModelIdByAttachmentIdRef.current.set(attachmentId, id);
-          }
-          setModelLibrary(libraryEntries);
           const { importedFormats, importedClassifications } = studioBg3dImportedWorkflowMaps(
             records, nextAttachmentByStorageId, plannedSourceFormats,
           );
+          commitWithStageModelBindings(ctx, nextAttachmentByStorageId, nextStorageIdByAttachment, () => {
+            commitStudioBg3dModelImport(ctx, current, placements, initialCamera, replacement ? physicsRuntimeSourceRef.current : undefined, grip, recast);
+          });
+          setModelLibrary(libraryEntries);
           setGenericModelSourceFormats(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedFormats));
           if (importedClassifications.size) {
             setGenericModelClassifications(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedClassifications));
           }
-          commitStudioBg3dModelImport(ctx, current, placements, initialCamera, replacement ? physicsRuntimeSourceRef.current : undefined, grip, recast);
           uploadCommitted = true;
         },
       );

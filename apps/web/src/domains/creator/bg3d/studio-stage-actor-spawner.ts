@@ -52,6 +52,7 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
       readonly output?: Pick<StudioBg3dSceneDocument["output"], "objectScope">;
     };
   } };
+  readonly sceneRecoveryError?: string | null;
   readonly canRecastStageFamily?: (ids: readonly string[]) => boolean;
   readonly selectedIdsRef?: { readonly current: ReadonlySet<string> };
   readonly primitiveObjectsRef?: { readonly current: ReadonlyMap<string, Object3D> };

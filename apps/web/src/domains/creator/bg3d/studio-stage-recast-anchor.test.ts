@@ -10,6 +10,7 @@ import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { nameNewStudioBg3dCustomModel } from "./studio-bg3d-instance-naming";
 import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
+import { editableStageCharacter } from "./studio-stage-character-controls";
 import { recastStageActor } from "./studio-stage-recast-anchor";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 import { WEBTOON_STAGE_CAST, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
@@ -109,6 +110,16 @@ it("창가 시안의 자동 이름은 이미 있는 은하와 겹치지 않게 �
     const named = recast({ ...actor, name, pose: undefined }, from, to, incoming);
     expect(named.name).toBe(name);
     expect(named.pose).toBeUndefined();
+    const [loaded] = reopenStageActors([named], [to.entry]);
+    const host = {
+      selectedCustomModel: loaded, customModels: [loaded],
+      genericModelClassifications: new Map([[loaded.modelId, "character"]]),
+      modelLibrary: [{ id: loaded.modelId, name: to.entry.labelKo, contentHash: "sha256:" + to.entry.sha256 }],
+    };
+    expect(editableStageCharacter(host)).toBe(loaded);
+    // 바꾼 별칭과 달리 원본 보관함의 이름과 해시가 서로 다른 배역을 가리키면 막는다.
+    const conflict = { ...host.modelLibrary[0], name: from.entry.labelKo };
+    expect(editableStageCharacter({ ...host, modelLibrary: [conflict] })).toBeNull();
   }
 });
 
