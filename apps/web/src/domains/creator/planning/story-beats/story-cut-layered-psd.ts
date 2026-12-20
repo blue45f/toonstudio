@@ -6,7 +6,7 @@ import {
   PLOTR_LIGHTING_MOOD_PRESETS,
   inferCutLightingMood,
 } from "./story-beat-visual-cut-renderer";
-import { buildSyntheticCutRgbaBuffer } from "./story-cut-canvas-edit-engine";
+import { buildSyntheticCutRgbaBuffer, storyCutLocalEditSource } from "./story-cut-canvas-edit-engine";
 import { segmentForegroundMaskOklab } from "./story-cut-pixel-kernels";
 import { parseOklchToSrgbBytes } from "./story-local-conti-rasterizer";
 import { decodePngDataUrlToRgba, type KernelRgbaBuffer } from "./story-png-rgba-decoder";
@@ -38,10 +38,13 @@ export function separateCutIntoStudioLayers(
   cut: PlotrCutCard,
   inkThreshold = 96,
 ): SeparatedCutStudioPack {
+  const existing = storyCutLocalEditSource(cut, false);
+  const decodedExisting = existing ? decodePngDataUrlToRgba(existing) : null;
+  if (existing && !decodedExisting) {
+    throw new Error("이 이미지의 형식이나 크기는 로컬 편집에서 지원하지 않아요. 원본은 변경하지 않았어요.");
+  }
   const decoded: KernelRgbaBuffer =
-    decodePngDataUrlToRgba(cut.generatedImage?.dataUrl) ??
-    decodePngDataUrlToRgba(cut.contiSketchDataUrl) ??
-    buildSyntheticCutRgbaBuffer(doc, cut, { lineartOnly: false });
+    decodedExisting ?? buildSyntheticCutRgbaBuffer(doc, cut, { lineartOnly: false });
 
   const { width: w, height: h, pixels } = decoded;
   const count = w * h;

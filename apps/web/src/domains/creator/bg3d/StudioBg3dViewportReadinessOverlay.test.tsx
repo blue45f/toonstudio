@@ -7,7 +7,7 @@ import { selectStudioBg3dEngine } from "./studio-bg3d-engine-selection";
 import { classifyStudioBg3dInAppBrowser } from "./studio-bg3d-inapp-browser";
 import { StudioBg3dViewportReadinessOverlay, type StudioBg3dViewportReadinessOverlayProps } from "./StudioBg3dViewportReadinessOverlay";
 
-function openViewport(backend: "webgpu" | "webgl2", downloading = false) {
+function openViewport(backend: "webgpu" | "webgl2", downloading = false, webgl2Supported = true) {
   const reportRendererFailure = vi.fn();
   const host = document.createElement("div");
   const plan = selectStudioBg3dEngine({
@@ -21,7 +21,9 @@ function openViewport(backend: "webgpu" | "webgl2", downloading = false) {
   const setPreference = vi.fn();
   const props = {
     open: true,
-    engineRuntime: { phase: "ready" as const, plan, canvasKey: backend, glFactory: downloading ? null : vi.fn(), canvasStage: "waiting-for-canvas" as const, setPreference, reportRendererFailure },
+    engineRuntime: { phase: "ready" as const, plan, canvasKey: backend, glFactory: downloading ? null : vi.fn(), canvasStage: "waiting-for-canvas" as const, setPreference, reportRendererFailure,
+      webgl2Probe: webgl2Supported ? { supported: true, reason: "available" as const }
+        : { supported: false, reason: "context-unavailable" as const } },
     onClearModelRenderer: vi.fn(),
     isRestoringScene: false,
     viewportHostRef: { current: host },
@@ -50,6 +52,14 @@ describe("3D 배경 렌더러 초기화 시간", () => {
     expect(gpu.reportRendererFailure).not.toHaveBeenCalled();
     fireEvent.click(gpu.view.getByRole("button", { name: "WebGL2로 계속" }));
     expect(gpu.setPreference).toHaveBeenCalledWith("webgl2");
+  });
+
+  it("WebGL2 컨텍스트 생성이 이미 실패했으면 느린 GPU 초기화 중에도 WebGL2 재시도를 권하지 않는다", () => {
+    vi.useFakeTimers();
+    const gpu = openViewport("webgpu", false, false);
+    act(() => vi.advanceTimersByTime(16_000));
+    expect(gpu.view.queryByRole("button", { name: "WebGL2로 계속" })).toBeNull();
+    expect(gpu.setPreference).not.toHaveBeenCalled();
   });
 
   it("다른 캔버스의 WebGPU 오류로 배경 장면의 초기화를 중단하지 않는다", () => {

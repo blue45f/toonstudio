@@ -2,8 +2,8 @@
  * 출판만화 B5(182×257mm 비례 · 340×482px) 다단 칸 조판 · 사선(다이내믹) 거터 ·
  * 읽기 방향(좌→우 한국 출판만화 / 우→좌 일본 단행본) · SDF 말풍선 페이지 PNG 합성 엔진.
  */
-import { buildSyntheticCutRgbaBuffer } from "./story-cut-canvas-edit-engine";
-import { decodePngDataUrlToRgba, type KernelRgbaBuffer } from "./story-png-rgba-decoder";
+import { loadCutEditSource } from "./story-cut-canvas-edit-engine";
+import type { KernelRgbaBuffer } from "./story-png-rgba-decoder";
 import {
   encodeLargeRgbaToPngDataUrl,
   rasterizeSdfSpeechBalloonOnRgba,
@@ -224,10 +224,7 @@ export function compositePrintMangaPagesPng(
     for (const slot of slots) {
       const cut = cutMap.get(slot.cutId);
       if (!cut) continue;
-      const src =
-        decodePngDataUrlToRgba(cut.generatedImage?.dataUrl) ??
-        decodePngDataUrlToRgba(cut.contiSketchDataUrl) ??
-        buildSyntheticCutRgbaBuffer(doc, cut, { lineartOnly: false });
+      const src = loadCutEditSource(doc, cut, false);
 
       blitMangaPanelSlot(rgba, src, slot, borderPx);
 

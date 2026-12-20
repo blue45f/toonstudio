@@ -6,7 +6,9 @@ import { useStageActingPoses } from "./useStageActingPoses";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import { StudioStageFaceInPlace } from "./StudioStageDialogueLayout";
 import type { StageDialoguePair } from "./useStageDialoguePair";
-import { canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
+import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
+import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
+import { canArrangeStudioStageCharacters, type StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { planStageCastSeparation } from "./studio-stage-cast-separation";
 import { commitStageFormationOnHost } from "./studio-stage-formation";
 import { StudioUnifiedStageCastArrangePanel } from "./StudioUnifiedStageCastArrangePanel";
@@ -14,13 +16,14 @@ import { StudioUnifiedStageCastArrangePanel } from "./StudioUnifiedStageCastArra
 import { StudioStageFaceControls } from "./StudioStageFaceControls";
 import {
   applyStagePose,
-  mirrorStageBodyPose,
+  stageMirrorPosePatch,
   resolveStageFaceSupport,
   resolveStageHandSupport,
 } from "./studio-stage-character-controls";
 import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
 import { StudioStageHandControls } from "./StudioStageHandControls";
-import { isStageHandProp, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
+import { canEditStageHands, isStagePoseTarget, readStageHeldProps, stageArmSide, stageFreeArmPreset } from "./studio-stage-grip-occupancy";
+import { gripStageHandProp, isStageHandProp, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { StudioStageHandProp } from "./StudioStageHandProp";
 import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLink";
@@ -70,6 +73,7 @@ interface StudioUnifiedStageCastSectionProps {
   readonly onChangeJointAngle: (axis: 0 | 1 | 2, nextDeg: number) => void;
   readonly castTab: "vrm" | "mannequin";
   readonly onCastTabChange: (tab: "vrm" | "mannequin") => void;
+  readonly onRecast?: (models: readonly StageSpawnSpec[]) => void;
   readonly onSpawnDuo: () => void;
   readonly onFaceEachOther: (mode: "align" | "inPlace") => void;
   readonly onOpenFilePicker: () => void;
@@ -108,6 +112,7 @@ export function StudioUnifiedStageCastSection({
   onChangeJointAngle,
   castTab,
   onCastTabChange,
+  onRecast,
   onSpawnDuo,
   onFaceEachOther,
   onOpenFilePicker,
@@ -128,6 +133,13 @@ export function StudioUnifiedStageCastSection({
   const hash = selectedCustomModel ? createStageModelResolver(h)(selectedCustomModel).contentHash : null;
   const canGrip = !!h.commitStageHandProp && supportsStageHandGrip(hash);
   const availableProps = socketProps.filter(prop => !prop.gripSide || canGrip && prop.parentId === selectedCustomModel?.id);
+  const held = readStageHeldProps(h, selectedCustomModel?.id);
+  const occupied = (["left", "right"] as const).filter(side => held[side]);
+  const gripHint = controlIdPrefix + "-grip-hint";
+  const armLocked = (slot: StageHumanoidBoneSlot) => {
+    const side = stageArmSide(slot);
+    return Boolean(side && held[side]);
+  };
   const actingPresets = useStageActingPoses(selectedModelJoints, canPose);
   const unchanged = () => onNotice?.(bt("포즈가 바뀌지 않았어요. 현재 값과 잠금을 확인해 주세요.",
     "Pose unchanged. Check its current value and lock."));
@@ -163,8 +175,7 @@ export function StudioUnifiedStageCastSection({
   const handleMirrorSelectedPose = () => {
     const pose = selectedCustomModel?.pose;
     if (busy || !selectedCustomModel || !pose?.joints.length) return;
-    const joints = mirrorStageBodyPose(selectedModelJoints, pose.joints);
-    if (!applyStagePose(h, selectedCustomModel.id, () => ({ joints }))) return unchanged();
+    if (!applyStagePose(h, selectedCustomModel.id, stageMirrorPosePatch(selectedModelJoints))) return unchanged();
     onNotice?.(bt("선택한 인물의 몸 포즈를 좌우로 반전했어요.", "Mirrored this character’s body pose."));
   };
 
@@ -304,6 +315,14 @@ export function StudioUnifiedStageCastSection({
             </div>
           </div>
 
+          {onRecast && hash && selectedIds.size === 1 && (
+            <div className="mb-3">
+              <StudioStageRecastPicker currentHash={hash} instanceId={selectedCustomModel.id}
+                profile={chooseStageAssetProfile(h)} disabled={Boolean(moving || h.frozenCut || h.placementActive
+                  || h.immersiveSceneActive || h.physicsInteractionLocked || h.isTransforming
+                  || h.canRecastStageFamily?.([selectedCustomModel.id]) === false)} onSpawn={onRecast} />
+            </div>
+          )}
           {characterSubMode === "arrange" && dialoguePair.cast.actors.length > 2 ? (
             <p className="mb-2 text-xs text-fg-2 [word-break:keep-all]">
               {bt("겹침 자동 띄우기는 위에서 고른 대화 인물 두 명에게만 적용돼요.", "Separate Overlaps only moves the dialogue pair selected above.")}
@@ -370,24 +389,65 @@ export function StudioUnifiedStageCastSection({
               {canPose ? (
                 <div className="space-y-2 border-t border-line pt-3">
                   <h4 className="text-xs font-semibold text-fg-2">{bt("팔과 손목 동작", "Arm and wrist poses")}</h4>
+                  {occupied.length > 0 && (
+                    <div className="space-y-1.5 rounded-lg bg-raised p-2 text-xs text-fg [word-break:keep-all]">
+                      <p id={gripHint} className="leading-relaxed" role="status">
+                        {occupied.length === 2
+                          ? bt("소품을 분리한 쪽의 팔과 손목을 조절할 수 있어요.", "Detach a prop to adjust that arm and wrist.")
+                          : held.left
+                            ? bt("왼손 소품을 분리하면 왼팔과 손목을 조절할 수 있어요.", "Detach the prop to adjust the left arm and wrist.")
+                            : bt("오른손 소품을 분리하면 오른팔과 손목을 조절할 수 있어요.", "Detach the prop to adjust the right arm and wrist.")}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {occupied.map(side => {
+                          const item = held[side];
+                          const prop = availableProps.find(node => node.id === item?.id && node.gripSide === side);
+                          const asset = prop?.meshyAssetId;
+                          if (!item || !asset || !isStageHandProp(asset)) return (
+                            <span key={side}>{side === "left"
+                              ? bt("왼손 소품의 잠금과 표시 상태를 확인하세요.", "Check the left prop’s lock and visibility.")
+                              : bt("오른손 소품의 잠금과 표시 상태를 확인하세요.", "Check the right prop’s lock and visibility.")}</span>
+                          );
+                          return (
+                            <button key={side} type="button" disabled={moving || h.frozenCut} aria-describedby={gripHint}
+                              className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 font-semibold hover:bg-panel focus-visible:outline-accent disabled:opacity-50"
+                              onClick={() => {
+                                const live = readStageHeldProps(h, selectedCustomModel.id)[side];
+                                if (moving || !isStagePoseTarget(h, selectedCustomModel) || live?.id !== item.id
+                                  || live.modelId !== item.modelId || !gripStageHandProp(h, selectedCustomModel.id, item.id, asset, side, true)) {
+                                  onNotice?.(bt("소품을 분리하지 못했어요. 인물과 소품을 확인하세요.", "Could not detach the prop. Check the character and prop."));
+                                }
+                              }}>
+                              {side === "left" ? bt("왼손 소품 분리", "Detach from left hand") : bt("오른손 소품 분리", "Detach from right hand")}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-1.5">
                     {STUDIO_STAGE_PROP_GRIP_PRESETS.map((preset) => {
-                      const joints = buildStagePropGripJointOverrides(selectedModelJoints, preset);
+                      const { free, preset: available } = stageFreeArmPreset(preset, held);
+                      const joints = buildStagePropGripJointOverrides(selectedModelJoints, available);
                       const keys = new Set(joints.map((joint) => joint.jointKey));
+                      const partial = available !== preset && free.length > 0;
                       return (
                         <button
                           key={preset.id}
                           type="button"
-                          disabled={busy || joints.length === 0}
+                          disabled={moving || !joints.length}
+                          aria-describedby={available !== preset ? gripHint : undefined}
                           className="min-h-11 rounded-md border border-line bg-card px-2 text-xs text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
                           onClick={() => {
-                            if (joints.length === 0) return;
+                            if (moving || !joints.length || !canEditStageHands(h, selectedCustomModel, free)) return;
                             if (!applyStagePose(h, selectedCustomModel.id, (current) => ({
                               joints: [...current.joints.filter((joint) => !keys.has(joint.jointKey)), ...joints],
                             }))) unchanged();
                           }}
                         >
-                          {bt(preset.labelKo, preset.labelEn)}
+                          {partial && preset.id === "grip-both-desk-laptop"
+                            ? free[0] === "left" ? bt("왼손 타이핑", "Type with left hand") : bt("오른손 타이핑", "Type with right hand")
+                            : bt(preset.labelKo, preset.labelEn)}
                         </button>
                       );
                     })}
@@ -405,9 +465,11 @@ export function StudioUnifiedStageCastSection({
                       key={part.slot}
                       type="button"
                       aria-pressed={selectedBoneSlot === part.slot}
+                      disabled={armLocked(part.slot)}
+                      aria-describedby={armLocked(part.slot) ? gripHint : undefined}
                       onClick={() => onSelectBoneSlot(part.slot)}
                       className={cn(
-                        "min-h-11 rounded-md border px-2 text-xs font-medium transition-colors [word-break:keep-all]",
+                        "min-h-11 min-w-11 rounded-md border px-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 [word-break:keep-all]",
                         selectedBoneSlot === part.slot
                           ? "border-accent bg-accent-soft text-accent font-semibold"
                           : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -436,6 +498,8 @@ export function StudioUnifiedStageCastSection({
                           <input
                             id={sliderId}
                             type="range"
+                            disabled={moving || armLocked(selectedBoneSlot)}
+                            aria-describedby={armLocked(selectedBoneSlot) ? gripHint : undefined}
                             min={-110}
                             max={110}
                             step={1}

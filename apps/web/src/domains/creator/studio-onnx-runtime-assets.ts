@@ -7,7 +7,7 @@
  *
  * - the `onnxruntime-web/webgpu` module itself (dynamically imported, so the
  *   runtime stays out of the Studio startup graph),
- * - the JSEP WASM/glue pair it fetches at session creation, pinned through
+ * - the matching Asyncify WASM/glue pair it fetches at session creation, pinned through
  *   `env.wasm.wasmPaths`. Without the pin, ONNX Runtime would resolve those
  *   files relative to the bundled chunk URL and 404 in production, and
  * - the U-2-Netp model file, fetched as bytes and handed to the provider,
@@ -20,6 +20,7 @@ import comicOcrDetectorUrl from "./assets/comic-text-bubble-detector-v4s-int8.on
 import comicOcrDictionaryUrl from "./assets/korean-ppocrv5-mobile-rec-dict.json?url";
 import comicOcrRecognizerUrl from "./assets/korean-ppocrv5-mobile-rec.onnx?url";
 import type { StudioOnnxRuntime } from "./studio-onnx-inference-provider";
+import { loadStudioOnnxWebgpuRuntime } from "./toon-silicon-runtime/studio-onnx-webgpu-runtime";
 import {
   STUDIO_COMIC_OCR_DETECTOR_BYTE_LENGTH,
   STUDIO_COMIC_OCR_DICTIONARY_BYTE_LENGTH,
@@ -52,23 +53,8 @@ import { sha256HexPortable } from "./studio-sha256";
 let runtimePromise: Promise<StudioOnnxRuntime> | null = null;
 let modelBytesPromise: Promise<Uint8Array> | null = null;
 
-async function loadRuntimeUncached(): Promise<StudioOnnxRuntime> {
-  const [ort, jsepWasm, jsepMjs] = await Promise.all([
-    import("onnxruntime-web/webgpu"),
-    import("onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url"),
-    import("onnxruntime-web/ort-wasm-simd-threaded.jsep.mjs?url"),
-  ]);
-  // The webgpu entry is the JSEP build: both the WebGPU and WASM execution
-  // providers run on the jsep binary, so one wasm/mjs pair covers both.
-  ort.env.wasm.wasmPaths = {
-    wasm: jsepWasm.default,
-    mjs: jsepMjs.default,
-  };
-  return ort;
-}
-
 export function loadStudioOnnxForegroundRuntime(): Promise<StudioOnnxRuntime> {
-  runtimePromise ??= loadRuntimeUncached().catch((cause: unknown) => {
+  runtimePromise ??= loadStudioOnnxWebgpuRuntime().catch((cause: unknown) => {
     runtimePromise = null;
     throw cause;
   });

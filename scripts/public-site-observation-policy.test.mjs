@@ -231,3 +231,13 @@ test('운영 관측만 직렬화·중복 억제하며 후보 회귀와 전체 �
   assert.match(script, /result\.searchRequestFailures/u);
   assert.match(script, /tracker\.finish\(request, \{ failed: true \}\)/u);
 });
+
+test('후보 빌드와 편집기 연동 검사 전에 실물 WASM을 준비한다', () => {
+  const steps = parse(suiteSource("public-site-experience")).jobs['candidate-regression'].steps;
+  const install = steps.findIndex(({ run }) => run?.startsWith('pnpm install '));
+  const materialize = steps.findIndex(({ run }) => run === 'node scripts/materialize-studio-wasm.mjs');
+  const build = steps.findIndex(({ name }) => name === 'Build the exact candidate production bundle');
+  const editor = steps.findIndex(({ run }) => run?.includes('StudioIntuitiveWorkflowBar.test.tsx'));
+  assert.ok(install >= 0 && materialize > install && build > materialize && editor > materialize);
+  assert.equal(steps[materialize].if, undefined);
+});

@@ -10,7 +10,7 @@ import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useStudioBg3dSkpInteractionRuntime } from "./useStudioBg3dSkpInteractionRuntime";
 import { forgetStageModelFootprint, rememberStageModelFootprint } from "./studio-stage-model-contact";
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 import {
@@ -85,9 +85,16 @@ function studioBg3dMatricesDiffer(
 }
 
 export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
-  // Geometry/textures stay cache-owned, while each render instance owns cloned materials so its
-  // adjustments cannot leak into sibling placements or the verified source cache.
-  const [editableClone, setEditableClone] = useState<StudioBg3dEditableThreeClone | null>(null);
+  // 소품을 포함한 배치 그룹은 유지한다. 배역을 바꾸거나 되돌릴 때 이전 복제본이
+  // 새 배역의 재질·포즈에 한 프레임이라도 연결되지 않도록 렌더 시점에 구분한다.
+  const source = useMemo(() => ({ id: instance.id, modelId: instance.modelId, root: cachedRoot }),
+    [instance.id, instance.modelId, cachedRoot]);
+  const [result, setResult] = useState<{
+    readonly source: typeof source;
+    readonly clone: StudioBg3dEditableThreeClone | null;
+  } | null>(null);
+  const current = result?.source === source ? result : null;
+  const editableClone = current?.clone ?? null;
   const scene = useThree(state => state.scene);
   const renderer = useThree(state => state.gl);
   const invalidate = useThree(state => state.invalidate);
@@ -122,41 +129,40 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
   const constraintsRef = useRef(instance.constraints);
   constraintsRef.current = instance.constraints;
   const onCloneStatusRef = useRef(onCloneStatus);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onCloneStatusRef.current = onCloneStatus;
-  });
+  }, [onCloneStatus]);
+  useLayoutEffect(() => {
+    onCloneStatusRef.current([source.id], "pending");
+    return () => onCloneStatusRef.current([source.id], "pending");
+  }, [source]);
   useEffect(() => {
+    setResult(null);
+    if (!source.root) return;
     let active = true;
-    setEditableClone(null);
-    onCloneStatusRef.current([instance.id], "pending");
-    if (!cachedRoot) {
-      return () => {
-        active = false;
-      };
-    }
-    void createStudioBg3dEditableThreeClone(cachedRoot)
-      .then((next) => {
-        if (!active) {
-          next.dispose();
-          return;
-        }
-        setEditableClone(next);
-      })
-      .catch(() => {
-        if (!active) return;
-        onCloneStatusRef.current([instance.id], "failed");
-      });
+    let owned: StudioBg3dEditableThreeClone | undefined;
+    void createStudioBg3dEditableThreeClone(source.root).then((clone) => {
+      if (!active) {
+        clone.dispose();
+        return;
+      }
+      owned = clone;
+      setResult({ source, clone });
+    }, () => {
+      if (active) setResult({ source, clone: null });
+    });
     return () => {
       active = false;
-      onCloneStatusRef.current([instance.id], "pending");
+      // React가 결과를 화면에 붙이기 직전에 교체된 복제본의 재질도 회수한다.
+      owned?.dispose();
     };
-  }, [cachedRoot, instance.id]);
+  }, [source]);
 
   const materialStatus = useStudioBg3dModelSurfaceMaterials({ clone: editableClone, sourceRoot: cachedRoot, instance,
     rendering: materialRendering, missingTextures: missingTextureState, lineArt, renderer });
   const interaction = useStudioBg3dSkpInteractionRuntime(editableClone?.root, instance.skpInteractions, capturing,
     Boolean(instance.animation || instance.pose || instance.constraints?.enabled));
-  const cloneStatus = materialStatus === "failed" || interaction.status === "failed" ? "failed"
+  const cloneStatus = current?.clone === null || materialStatus === "failed" || interaction.status === "failed" ? "failed"
     : materialStatus === "pending" || interaction.status === "pending" ? "pending" : "ready";
   const visible = isBgObjectVisible(instance);
   const showSelection = visible && selected && !capturing && !lineArt;
@@ -171,7 +177,6 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
       invalidate();
     };
   }, [editableClone, instance.id, invalidate, scene, showSelection]);
-  useEffect(() => () => editableClone?.dispose(), [editableClone]);
   useEffect(() => {
     lastConstraintWorldMatrixRef.current = null;
     previousProjectedLodReasonRef.current = null;

@@ -118,14 +118,14 @@ describe("스토리 아틀리에 스튜디오 마스터리 고도화 (C1 텐션�
     expect(episode.slices.length).toBeGreaterThanOrEqual(2);
 
     // 4096px 확장 동기 PNG 디코더로 통합 세로 원고와 모든 분할 슬라이스가 무손실 디코딩된다.
-    const fullDecoded = decodePngDataUrlToRgba(episode.compositePngDataUrl);
+    const fullDecoded = decodePngDataUrlToRgba(episode.compositePngDataUrl, 4096);
     expect(fullDecoded).not.toBeNull();
     expect(fullDecoded!.width).toBe(episode.widthPx);
     expect(fullDecoded!.height).toBe(episode.heightPx);
 
     let sumSliceHeight = 0;
     for (const sl of episode.slices) {
-      const decSlice = decodePngDataUrlToRgba(sl.dataUrl);
+      const decSlice = decodePngDataUrlToRgba(sl.dataUrl, 4096);
       expect(decSlice).not.toBeNull();
       expect(decSlice!.width).toBe(episode.widthPx);
       expect(decSlice!.height).toBe(sl.heightPx);
@@ -213,7 +213,7 @@ describe("스토리 아틀리에 스튜디오 마스터리 고도화 (C1 텐션�
 
     const contactPng = renderStoryboardContactSheetPng(withImageAndFlashback, { columns: 2 });
     expect(contactPng.cutCount).toBe(withImageAndFlashback.cuts.length);
-    const decodedContact = decodePngDataUrlToRgba(contactPng.dataUrl);
+    const decodedContact = decodePngDataUrlToRgba(contactPng.dataUrl, 4096);
     expect(decodedContact).not.toBeNull();
     expect(decodedContact!.width).toBe(contactPng.widthPx);
     expect(decodedContact!.height).toBe(contactPng.heightPx);

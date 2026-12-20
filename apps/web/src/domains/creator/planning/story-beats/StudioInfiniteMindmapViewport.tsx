@@ -1,4 +1,4 @@
-import { Maximize2, Minus, Plus, RotateCcw, Sparkles } from "lucide-react";
+import { Maximize2, Minus, Plus, RotateCcw, GitBranch } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactElement, type ReactNode, type WheelEvent } from "react";
 import type { SpatialBoardNode } from "../studio-spatial-story-board-canvas";
 import {
@@ -199,7 +199,7 @@ export function StudioInfiniteMindmapViewport({
           onClick={onCompileToConti}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent transition-transform enabled:active:scale-[0.98] disabled:opacity-45"
         >
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <GitBranch className="size-3.5" aria-hidden="true" />
           {selectedNodeTitle
             ? `“${selectedNodeTitle}”에서 콘티 만들기`
             : "선택한 아이디어로 콘티 만들기"}

@@ -50,7 +50,7 @@ function setup(shots: StudioBg3dShot[] = [first], dialoguePair?: StageDialoguePa
   return { h, live, apply, onApplied, refresh: (busy = false) => rerender(view(busy)) };
 }
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("장면 도우미의 저장 구도", () => {
   it("정밀 편집에서 컷 전체를 적용할 때는 저장 시 풍경이 없었던 상태까지 기억한다", () => {
@@ -193,6 +193,109 @@ const cards = () => within(screen.getByTestId("stage-framing-list")).getAllByRol
 const marks = () => screen.getByTestId("stage-framing-mark");
 const next = () => screen.getByRole("button", { name: "다음 구도" });
 const previous = () => screen.getByRole("button", { name: "이전 구도" });
+
+describe("대화 구도를 연 뒤 인물 미리보기 준비", () => {
+  function waitingPair() {
+    vi.useFakeTimers();
+    const models = ["a", "b"].map(id => ({ id, modelId: "actor" }));
+    const castHost = {
+      customModels: models, genericModelClassifications: new Map([["actor", "character"]]),
+      readyCloneIds: new Set(["a"]), failedCloneIds: new Set<string>(),
+    };
+    const cast = resolveStageCast(castHost);
+    const actorKeys = [cast.actors[0].key, cast.actors[1].key] as const;
+    const choose = vi.fn(), request = vi.fn();
+    const camera = { ...defaults.camera, fovDegrees: 30 };
+    const shot: StudioBg3dShot = { ...second, camera, dialogue: { actorKeys, subject: "first", firstOnLeft: true } };
+    const view = { ...camera };
+    const pair = { cast, choose, selection: actorKeys, keys: actorKeys, remember: vi.fn() };
+    const f = setup([first, shot], pair);
+    const h = Object.assign(f.h, castHost, {
+      physicsRuntimeSourceRef: { current: { customModels: models } },
+      viewportApiRef: { current: { readFramingState: () => ({ view, viewportAspect: 1 }) } },
+      framingPreviews: { images: [], request, remove: vi.fn() },
+    });
+    const recall = () => fireEvent.click(cards()[1]);
+    const ready = () => { castHost.readyCloneIds.add("b"); f.refresh(); };
+    return { ...f, h, view, shot, actorKeys, pair, choose, request, recall, ready };
+  }
+
+  it("한 번 불러온 화자 구도에서 두 인물이 준비되면 카메라를 다시 움직이지 않고 사진만 한 번 요청한다", () => {
+    const f = waitingPair();
+    f.recall();
+    f.refresh();
+    expect(f.request).not.toHaveBeenCalled();
+    expect(cards()[1].getAttribute("aria-current")).toBe("true");
+    act(() => { vi.advanceTimersByTime(4_000); });
+    f.ready();
+    f.refresh();
+    expect(f.request).toHaveBeenCalledExactlyOnceWith(f.shot.id);
+    expect(f.h.updateCameraLens).toHaveBeenCalledOnce();
+    expect(f.choose).toHaveBeenCalledExactlyOnceWith(f.actorKeys);
+    expect(f.onApplied).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(["장면", "시점", "배역", "선택", "구도", "실패", "작업 중", "컷", "직접 조작", "표시 편집", "사진 도착"] as const)(
+    "인물을 기다리다 %s 변경 시 늦게 준비된 화면을 요청하지 않는다", change => {
+      const f = waitingPair();
+      f.recall();
+      if (change === "장면") f.h.physicsRuntimeSourceRef.current = { customModels: f.h.customModels };
+      if (change === "시점") f.view.fovDegrees += 1;
+      if (change === "배역") f.h.savedShots[1] = { ...f.shot, dialogue: {
+        actorKeys: [f.actorKeys[1], f.actorKeys[0]], subject: "first", firstOnLeft: true,
+      } };
+      if (change === "선택") f.pair.selection = [f.actorKeys[1], f.actorKeys[0]];
+      if (change === "구도") f.h.savedShots[1] = { ...f.shot, output: { exportAspectRatio: 1 } };
+      if (change === "실패") f.h.failedCloneIds.add("b");
+      if (change === "컷") f.h.cutDocumentKey = "other";
+      if (change === "직접 조작") fireEvent.wheel(window);
+      if (change === "표시 편집") fireEvent.click(marks());
+      if (change === "사진 도착") Object.assign(f.h.framingPreviews, {
+        images: [{ shotId: stageFramingPreviewKey(f.shot), url: "blob:ready" }],
+      });
+      f.refresh(change === "작업 중");
+      f.h.failedCloneIds.clear();
+      f.ready();
+      expect(f.request).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it.each(["미지원", "인물 실패", "카메라 거절", "촬영 완료"] as const)(
+    "%s 상태로 구도를 열면 인물 대기를 시작하지 않는다", state => {
+      const f = waitingPair();
+      if (state === "미지원") Object.assign(f.h, { framingPreviews: undefined });
+      if (state === "인물 실패") f.h.failedCloneIds.add("b");
+      if (state === "카메라 거절") f.h.updateCameraLens.mockReturnValueOnce(false);
+      if (state === "촬영 완료") Object.assign(f.h, { shotThumbnails: {
+        images: [{ shotId: f.shot.id, url: "blob:manual", stale: false }], remove: vi.fn(),
+      } });
+      f.recall();
+      expect(vi.getTimerCount()).toBe(0);
+      f.h.failedCloneIds.clear();
+      f.ready();
+      expect(f.request).not.toHaveBeenCalled();
+    },
+  );
+
+  it("새 구도와 재시도가 이전 대기를 취소하며 준비 기한 뒤에는 다시 눌러야 요청한다", () => {
+    const f = waitingPair();
+    f.recall();
+    fireEvent.click(previous());
+    expect(f.request).toHaveBeenCalledExactlyOnceWith(first.id);
+    expect(vi.getTimerCount()).toBe(0);
+    f.recall(); f.recall();
+    expect(vi.getTimerCount()).toBe(1);
+    act(() => { vi.advanceTimersByTime(8_100); });
+    f.ready();
+    expect(f.request).toHaveBeenCalledOnce();
+    f.recall();
+    expect(f.request).toHaveBeenLastCalledWith(f.shot.id);
+    expect(f.request).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
 
 describe("표시한 구도 PNG 저장", () => {
   const exportButton = () => screen.getByTestId("stage-framing-export");

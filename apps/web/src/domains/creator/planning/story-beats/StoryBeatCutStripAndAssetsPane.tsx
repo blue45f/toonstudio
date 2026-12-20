@@ -1,6 +1,6 @@
 /**
  * 컷 스트립 · 장면별 시각 프롬프트 일괄 생성 · AI/로컬 이미지 생성 · 1클릭 선화 채색 ·
- * 375px 모바일 웹툰 프리플라이트 · 무비 타임라인 · 선택 개수 반응형 프롬프트 바 · 말풍선/효과선 · 텐션 곡선 · 그림체 패널.
+ * 무비 타임라인 · 선택 개수 반응형 프롬프트 바 · 말풍선/효과선 · 텐션 곡선 · 그림체 패널.
  *
  * - 아직 나뉜 컷이 0개인 초기 상태에서는 후반 편집·출력 패널을 자동 은닉해 첫 화면 인지 부하를 낮춘다.
  */
@@ -10,7 +10,7 @@ import {
   MessageSquare,
   Paintbrush,
   Play,
-  Sparkles,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveContextPromptMode } from "./story-beat-consistency-and-batch";
@@ -50,6 +50,8 @@ import { StoryNativeStageCutControl } from "./StoryNativeStageCutControl";
 import { StoryProductionControls } from "./StoryProductionControls";
 import { StoryMovieTimelinePanel } from "./StoryMovieTimelinePanel";
 import { StoryWebtoonMobilePreflightCard } from "./StoryWebtoonMobilePreflightCard";
+import { applyPreparedStoryCutEdit } from "./story-cut-local-raster-preparation";
+import { useLocalStoryCutEdit } from "./use-local-story-cut-edit";
 import { colorizeCutLineartOnDevice } from "./story-cut-canvas-edit-engine";
 import { harmonizeSceneCutColorContinuity } from "./story-npr-effect-and-continuity";
 import { createStoryPromptCut, storyPromptReferences } from "./story-prompt-cut";
@@ -118,6 +120,7 @@ function ProjectCutStripAndAssetsPane({
     readCurrent,
   });
   const generateCut = images.generateCut;
+  const batchColor = useLocalStoryCutEdit(document.projectId, readOnly || images.busy);
   const [pendingCut, setPendingCut] = useState<{ id: string; options: StoryCutImageOptions } | null>(null);
   useEffect(() => {
     if (!pendingCut || !document.cuts.some((cut) => cut.id === pendingCut.id)) return;
@@ -285,14 +288,17 @@ function ProjectCutStripAndAssetsPane({
   };
 
   const handleBatchAutoColorAllCuts = () => {
-    if (readOnly || images.busy || document.cuts.length === 0) return;
-    onUpdateDocument((prev) => {
-      let current = populateDocumentScenePrompts(prev, { overwriteEdited: false });
-      for (const cut of current.cuts) {
-        current = colorizeCutLineartOnDevice(current, cut.id);
-      }
-      return current;
-    }, `전체 ${document.cuts.length}컷에 스펙트럼 팔레트·조명 무드 셀 채색을 일괄 반영했어요.`);
+    if (!document.cuts.length) return;
+    batchColor.run(signal => applyPreparedStoryCutEdit({
+      snapshot: document, targetIds: document.cuts.map(cut => cut.id), lineartOnly: true, requireSameCutList: true,
+      commit: onUpdateDocument, notice: `전체 ${document.cuts.length}컷에 인물 팔레트·조명 무드 셀 채색을 일괄 반영했어요.`,
+      signal,
+      edit: (prev, sources) => {
+        let current = populateDocumentScenePrompts(prev, { overwriteEdited: false });
+        for (const cut of current.cuts) current = colorizeCutLineartOnDevice(current, cut.id, { sourceBuffer: sources.get(cut.id) });
+        return current;
+      },
+    }));
   };
 
   const handleBatchHarmonizeContinuity = () => {
@@ -385,7 +391,7 @@ function ProjectCutStripAndAssetsPane({
             </div>
 
             <button type="button" data-testid="story-batch-scene-prompts-btn" onClick={handleBatchGenerateScenePrompts} disabled={readOnly || images.busy} className={`${BTN} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}>
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
               <span className="tabular-nums">장면별 프롬프트 일괄 생성 ({document.cuts.length}컷)</span>
             </button>
 
@@ -399,13 +405,13 @@ function ProjectCutStripAndAssetsPane({
               <span className="tabular-nums">빈 컷 로컬 콘티 렌더링 ({emptyCutCount}컷)</span>
             </button>
 
-            <button type="button" data-testid="story-batch-autocolor-btn" onClick={handleBatchAutoColorAllCuts} disabled={readOnly || images.busy} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
+            <button type="button" data-testid="story-batch-autocolor-btn" onClick={handleBatchAutoColorAllCuts} disabled={readOnly || images.busy || batchColor.busy} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
               <Paintbrush className="size-3.5 text-accent" aria-hidden="true" />
               <span className="tabular-nums">전체 컷 선화 셀 채색</span>
             </button>
 
             <button type="button" data-testid="story-batch-continuity-harmonize-btn" onClick={handleBatchHarmonizeContinuity} disabled={readOnly || images.busy || document.cuts.length < 2} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
-              <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+              <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
               <span>동일 장소 색감 연속성 보정</span>
             </button>
 
@@ -457,8 +463,20 @@ function ProjectCutStripAndAssetsPane({
         <div role="alert" data-testid="story-ai-prompt-error" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-bad/45 bg-bad/10 px-3 py-2.5 text-xs text-fg">
           <span>{aiPromptError.messageKo}</span>
           <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => { void handleAiRewriteCutPrompt(aiPromptError.cutId); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>다시 시도</button>
-            <button type="button" onClick={() => setAiPromptError(null)} className={`${BTN} border-line bg-panel text-fg-2 hover:text-fg`}>닫기</button>
+            <button
+              type="button"
+              onClick={() => { void handleAiRewriteCutPrompt(aiPromptError.cutId); }}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              다시 시도
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiPromptError(null)}
+              className={`${BTN} border-line bg-panel text-fg-2 hover:text-fg`}
+            >
+              닫기
+            </button>
           </div>
         </div>
       ) : null}

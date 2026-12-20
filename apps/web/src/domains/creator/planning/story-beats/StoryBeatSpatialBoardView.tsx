@@ -1,6 +1,6 @@
 /**
  * 자유 공간 스토리보드 · 마인드맵 가지 확장(빠른 2분기 / 심층 5각도) ·
- * Sugiyama 자동 계층 정렬 · 실시간 검색·서사 진단·미니맵 레이더 · Undo/Redo · 카드 복제 · 양방향 대본/콘티 동기화 뷰.
+ * Sugiyama 자동 계층 정렬 · Undo/Redo · 카드 복제 · 시각 이미지 노드 · 일관성 소재 승격 · 양방향 대본/콘티 동기화 뷰.
  */
 import { ArrowRight, FolderPlus, Link2, Move, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
@@ -8,7 +8,7 @@ import {
   countNodesInSubtree,
   createNestedSubBoard,
   getBoardBreadcrumbPath,
-  resolveQuickArrowGeometry,
+  resolveQuickArrowGeometryWithLookup,
   snapCardWithElasticGuides,
   type ElasticSnapGuideLine,
   type SpatialBoardNode,
@@ -104,12 +104,27 @@ export function PlotrSpatialBoardView({
     readonly originX: number;
     readonly originY: number;
     readonly zoom: number;
-    readonly snapshotBeforeDrag: SpatialStoryBoardDocument;
-    moved: boolean;
+    readonly source: SpatialStoryBoardDocument;
+    position: { x: number; y: number } | null;
+  } | null>(null);
+  const [dragPreview, setDragPreview] = useState<{
+    nodeId: string;
+    source: SpatialStoryBoardDocument;
+    x: number;
+    y: number;
   } | null>(null);
 
   const idCounterRef = useRef(1);
-  const nextLocalId = (prefix: string) => `${prefix}-${idCounterRef.current++}`;
+  const nextLocalId = (prefix: string) => {
+    const used = new Set([
+      ...latestDocRef.current.nodes.map((node) => node.id),
+      ...latestDocRef.current.arrows.map((arrow) => arrow.id),
+      ...Object.keys(latestDocRef.current.boards),
+    ]);
+    let id = `${prefix}-${idCounterRef.current++}`;
+    while (used.has(id)) id = `${prefix}-${idCounterRef.current++}`;
+    return id;
+  };
 
   const commitWithUndo = (nextDoc: SpatialStoryBoardDocument, recordHistory = true) => {
     if (recordHistory) {
@@ -141,23 +156,26 @@ export function PlotrSpatialBoardView({
   const breadcrumbs = useMemo(() => getBoardBreadcrumbPath(document, safeBoardId), [document, safeBoardId]);
   const boardNodes = useMemo(() => document.nodes.filter((n) => n.boardId === safeBoardId), [document.nodes, safeBoardId]);
   const boardArrows = useMemo(() => document.arrows.filter((a) => a.boardId === safeBoardId), [document.arrows, safeBoardId]);
-  const resolvedArrows = useMemo(
-    () => boardArrows.map((arrow) => ({ arrow, geom: resolveQuickArrowGeometry(arrow, boardNodes) })).filter((entry) => entry.geom !== null),
-    [boardArrows, boardNodes],
-  );
+  const displayedNodes = useMemo(() => {
+    if (dragPreview?.source !== document) return boardNodes;
+    return boardNodes.map((node) => node.id === dragPreview.nodeId
+      ? { ...node, x: dragPreview.x, y: dragPreview.y }
+      : node);
+  }, [boardNodes, document, dragPreview]);
+  const resolvedArrows = useMemo(() => {
+    const byId = new Map(displayedNodes.map((node) => [node.id, node]));
+    return boardArrows.flatMap((arrow) => {
+      const geom = resolveQuickArrowGeometryWithLookup(arrow, (id) => byId.get(id));
+      return geom ? [{ arrow, geom }] : [];
+    });
+  }, [boardArrows, displayedNodes]);
   const subtreeCount = useMemo(() => countNodesInSubtree(document, safeBoardId), [document, safeBoardId]);
   const selectedNode = boardNodes.find((n) => n.id === selectedNodeId) ?? boardNodes[0] ?? null;
-
   const matchedNodeIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return new Set<string>();
-    return new Set(
-      boardNodes
-        .filter((n) => `${n.titleKo} ${n.bodyKo} ${n.lensTag ?? ""} ${n.tags.join(" ")}`.toLowerCase().includes(q))
-        .map((n) => n.id),
-    );
+    return new Set(boardNodes.filter((n) => `${n.titleKo} ${n.bodyKo} ${n.lensTag ?? ""} ${n.tags.join(" ")}`.toLowerCase().includes(q)).map((n) => n.id));
   }, [boardNodes, searchQuery]);
-
   const handleUpdateArrowLabel = (arrowId: string, labelKo: string) => {
     commitWithUndo({
       ...latestDocRef.current,
@@ -324,7 +342,13 @@ export function PlotrSpatialBoardView({
     setStatusNote(compiled.summaryKo);
   };
 
-  const handleNodePointerDown = (event: PointerEvent<HTMLDivElement>, node: SpatialBoardNode, zoom: number) => {
+  const handleNodePointerDown = (
+    event: PointerEvent<HTMLDivElement>,
+    node: SpatialBoardNode,
+    zoom: number,
+  ) => {
+    if (!event.isPrimary || event.button !== 0 || dragNodeRef.current) return;
+    if (event.pointerType === "touch" && !(event.target instanceof Element && event.target.closest("[data-spatial-drag-handle]"))) return;
     dragNodeRef.current = {
       pointerId: event.pointerId,
       nodeId: node.id,
@@ -333,22 +357,24 @@ export function PlotrSpatialBoardView({
       originX: node.x,
       originY: node.y,
       zoom,
-      snapshotBeforeDrag: latestDocRef.current,
-      moved: false,
+      source: document,
+      position: null,
     };
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // jsdom 폴백
-    }
   };
 
   const handleNodePointerMove = (event: PointerEvent<HTMLDivElement>, node: SpatialBoardNode) => {
     const drag = dragNodeRef.current;
-    if (!drag || drag.pointerId !== event.pointerId || drag.nodeId !== node.id) return;
+    if (!drag || drag.pointerId !== event.pointerId || drag.nodeId !== node.id || drag.source !== document) return;
     const dx = (event.clientX - drag.startClientX) / Math.max(0.25, drag.zoom);
     const dy = (event.clientY - drag.startClientY) / Math.max(0.25, drag.zoom);
-    if (Math.hypot(dx, dy) > 3) drag.moved = true;
+    if (!drag.position) {
+      if (Math.hypot(dx, dy) <= 3) return;
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Capture may be unavailable during synthetic input or cancellation.
+      }
+    }
     const snapped = snapCardWithElasticGuides(
       node,
       Math.max(12, Math.round(drag.originX + dx)),
@@ -356,31 +382,32 @@ export function PlotrSpatialBoardView({
       boardNodes.filter((n) => n.id !== node.id),
       { snapThresholdPx: 14, preferredGapPx: 24 },
     );
+    drag.position = { x: snapped.x, y: snapped.y };
     setActiveGuides(snapped.guides);
-    onChange({
-      ...document,
-      nodes: document.nodes.map((item) => (item.id === node.id ? { ...item, x: snapped.x, y: snapped.y } : item)),
-    });
+    setDragPreview({ nodeId: node.id, source: document, x: snapped.x, y: snapped.y });
   };
 
-  const handleNodePointerUp = (event: PointerEvent<HTMLDivElement>, node: SpatialBoardNode) => {
+  const endNodeDrag = (event: PointerEvent<HTMLDivElement>, node: SpatialBoardNode, apply: boolean) => {
     const drag = dragNodeRef.current;
     if (!drag || drag.pointerId !== event.pointerId || drag.nodeId !== node.id) return;
     dragNodeRef.current = null;
-    if (drag.moved) {
-      setUndoStack((prev) => [...prev.slice(-29), drag.snapshotBeforeDrag]);
-      setRedoStack([]);
-      setStatusNote(`"${node.titleKo}" 노드를 새 위치로 옮겼어요.`);
-    }
-    try {
+    setDragPreview(null);
+    setActiveGuides([]);
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch {
-      // noop
     }
+    const position = drag.position;
+    if (!apply || drag.source !== document || !position || (position.x === drag.originX && position.y === drag.originY)) return;
+    commitWithUndo({
+      ...document,
+      nodes: document.nodes.map((item) => item.id === node.id ? { ...item, ...position } : item),
+    });
+    setSelectedNodeId(node.id);
+    setStatusNote(`"${node.titleKo}" 노드를 새 위치로 옮겼어요.`);
   };
 
-  const stageWidth = Math.max(760, ...boardNodes.map((n) => n.x + n.width + 80));
-  const stageHeight = Math.max(400, ...boardNodes.map((n) => n.y + n.height + 80));
+  const stageWidth = Math.max(760, ...displayedNodes.map((n) => n.x + n.width + 80));
+  const stageHeight = Math.max(400, ...displayedNodes.map((n) => n.y + n.height + 80));
 
   const boardSectionRef = useRef<HTMLElement>(null);
   const keyActionRef = useRef<(event: KeyboardEvent) => void>(() => {});
@@ -452,8 +479,14 @@ export function PlotrSpatialBoardView({
                 {idx > 0 ? <ArrowRight className="size-3 text-fg-3" aria-hidden="true" /> : null}
                 <button
                   type="button"
-                  onClick={() => { setActiveBoardId(crumb.id); setSelectedNodeId(null); setConnectFromId(null); }}
-                  className={`min-h-11 rounded-lg px-2 text-xs font-semibold ${crumb.id === safeBoardId ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg"}`}
+                  onClick={() => {
+                    setActiveBoardId(crumb.id);
+                    setSelectedNodeId(null);
+                    setConnectFromId(null);
+                  }}
+                  className={`min-h-11 rounded-lg px-2 text-xs font-semibold ${
+                    crumb.id === safeBoardId ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg"
+                  }`}
                 >
                   {crumb.titleKo}
                 </button>
@@ -485,17 +518,56 @@ export function PlotrSpatialBoardView({
       </header>
 
       <div className="grid gap-2 rounded-xl border border-line bg-card p-3 sm:grid-cols-[9rem_1fr_1fr_auto]">
-        <select aria-label="공간 카드 종류" value={newKind} onChange={(e) => setNewKind(e.target.value as Exclude<SpatialBoardNodeKind, "sub-board">)} className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg">
+        <select
+          aria-label="공간 카드 종류"
+          value={newKind}
+          onChange={(e) => setNewKind(e.target.value as Exclude<SpatialBoardNodeKind, "sub-board">)}
+          className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg"
+        >
           <option value="scene-card">장면 카드</option>
           <option value="character-note">인물 메모</option>
           <option value="reference-image">참고 자료</option>
           <option value="sticky">메모지</option>
         </select>
-        <input type="text" value={newTitle} onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === "Enter" && newTitle.trim()) handleAddCard(); }} onChange={(e) => setNewTitle(e.target.value)} placeholder="카드 제목 (예: 옥상 대치 구도)" aria-label="공간 카드 제목" className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg" />
-        <input type="text" value={newBody} onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === "Enter" && newTitle.trim()) handleAddCard(); }} onChange={(e) => setNewBody(e.target.value)} placeholder="한 줄 메모 (선택)" aria-label="공간 카드 내용" className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg" />
+        <input
+          type="text"
+          value={newTitle}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter" && newTitle.trim()) handleAddCard();
+          }}
+          onChange={(e) => setNewTitle(e.target.value)}
+          placeholder="카드 제목 (예: 옥상 대치 구도)"
+          aria-label="공간 카드 제목"
+          className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
+        />
+        <input
+          type="text"
+          value={newBody}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter" && newTitle.trim()) handleAddCard();
+          }}
+          onChange={(e) => setNewBody(e.target.value)}
+          placeholder="한 줄 메모 (선택)"
+          aria-label="공간 카드 내용"
+          className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
+        />
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={handleAddCard} disabled={!newTitle.trim()} title={!newTitle.trim() ? "카드 제목을 먼저 입력해 주세요" : undefined} className={`${BTN_BASE} border-accent bg-accent text-on-accent disabled:opacity-40`}><Plus className="size-3.5" aria-hidden="true" /><span>카드 놓기</span></button>
-          <button type="button" onClick={handleAddSubBoard} className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised`}><FolderPlus className="size-3.5" aria-hidden="true" /><span>하위 보드</span></button>
+          <button
+            type="button"
+            onClick={handleAddCard}
+            disabled={!newTitle.trim()}
+            title={!newTitle.trim() ? "카드 제목을 먼저 입력해 주세요" : undefined}
+            className={`${BTN_BASE} border-accent bg-accent text-on-accent disabled:opacity-40`}
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+            <span>카드 놓기</span>
+          </button>
+          <button type="button" onClick={handleAddSubBoard} className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised`}>
+            <FolderPlus className="size-3.5" aria-hidden="true" />
+            <span>하위 보드</span>
+          </button>
         </div>
       </div>
 
@@ -508,12 +580,36 @@ export function PlotrSpatialBoardView({
         onUndo={handleUndo}
         onRedo={handleRedo}
         onDuplicateNode={handleDuplicateNode}
-        onSyncFromStory={onSyncFromStory ? () => { setUndoStack((prev) => [...prev.slice(-29), latestDocRef.current]); setRedoStack([]); onSyncFromStory(safeBoardId); setStatusNote("현재 대본·컷·소재 구조로 마인드맵을 자동 배치했어요."); } : undefined}
+        onSyncFromStory={
+          onSyncFromStory
+            ? () => {
+                setUndoStack((prev) => [...prev.slice(-29), latestDocRef.current]);
+                setRedoStack([]);
+                onSyncFromStory(safeBoardId);
+                setStatusNote("현재 대본·컷·소재 구조로 마인드맵을 자동 배치했어요.");
+              }
+            : undefined
+        }
         onUpdateNode={(nodeId, patch) => commitWithUndo(updateSpatialMindmapNode(latestDocRef.current, nodeId, patch))}
-        onDeleteNode={(nodeId) => { commitWithUndo(deleteSpatialMindmapNode(latestDocRef.current, nodeId)); setSelectedNodeId(null); setStatusNote("선택한 마인드맵 카드와 연결 화살표를 지웠어요."); }}
+        onDeleteNode={(nodeId) => {
+          commitWithUndo(deleteSpatialMindmapNode(latestDocRef.current, nodeId));
+          setSelectedNodeId(null);
+          setStatusNote("선택한 마인드맵 카드와 연결 화살표를 지웠어요.");
+        }}
         onExpandBranch={(nodeId, dir, depth, useAi) => { void handleExpandBranch(nodeId, dir, depth, useAi); }}
-        onRenderLocalImage={(node) => { const url = renderLocalMindmapNodeImageDataUrl({ titleKo: node.titleKo, bodyKo: node.bodyKo }); commitWithUndo(updateSpatialMindmapNode(latestDocRef.current, node.id, { imageDataUrl: url })); setStatusNote(`'${node.titleKo}' 카드에 로컬 비주얼 썸네일을 생성했어요.`); }}
-        onPromoteToAsset={onPromoteNodeToAsset ? (node, category) => { onPromoteNodeToAsset(node, category); setStatusNote(`'${node.titleKo}' 카드를 일관성 소재 줄에 등록했어요.`); } : undefined}
+        onRenderLocalImage={(node) => {
+          const url = renderLocalMindmapNodeImageDataUrl({ titleKo: node.titleKo, bodyKo: node.bodyKo });
+          commitWithUndo(updateSpatialMindmapNode(latestDocRef.current, node.id, { imageDataUrl: url }));
+          setStatusNote(`'${node.titleKo}' 카드에 로컬 비주얼 썸네일을 생성했어요.`);
+        }}
+        onPromoteToAsset={
+          onPromoteNodeToAsset
+            ? (node, category) => {
+                onPromoteNodeToAsset(node, category);
+                setStatusNote(`'${node.titleKo}' 카드를 일관성 소재 줄에 등록했어요.`);
+              }
+            : undefined
+        }
       />
 
       <StoryMindmapMinimapAndSearch
@@ -533,7 +629,10 @@ export function PlotrSpatialBoardView({
 
       {selectedNode ? (
         <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs">
-          <span className="inline-flex items-center gap-1 font-semibold text-fg"><Move className="size-3.5 text-accent" aria-hidden="true" /><span>선택: {selectedNode.titleKo}</span></span>
+          <span className="inline-flex items-center gap-1 font-semibold text-fg">
+            <Move className="size-3.5 text-accent" aria-hidden="true" />
+            <span>선택: {selectedNode.titleKo}</span>
+          </span>
           <span className="tabular-nums text-fg-3">({Math.round(selectedNode.x)}, {Math.round(selectedNode.y)})</span>
           <div className="ml-auto flex flex-wrap gap-1">
             {([["왼쪽 이동", -32, 0], ["오른쪽 이동", 32, 0], ["위로 이동", 0, -28], ["아래 이동", 0, 28]] as const).map(([lbl, dx, dy]) => (
@@ -580,7 +679,7 @@ export function PlotrSpatialBoardView({
               })}
             </svg>
 
-            {boardNodes.map((node) => {
+            {displayedNodes.map((node) => {
               const isSelected = selectedNode?.id === node.id;
               const isConnectSource = connectFromId === node.id;
               const isSearchMatch = matchedNodeIds.has(node.id);
@@ -588,11 +687,15 @@ export function PlotrSpatialBoardView({
                 <div
                   key={node.id}
                   data-testid={`spatial-node-${node.id}`}
-                  data-search-match={isSearchMatch ? "true" : "false"}
                   data-mindmap-interactive="true"
                   onPointerDown={(e) => handleNodePointerDown(e, node, viewport.zoom)}
                   onPointerMove={(e) => handleNodePointerMove(e, node)}
-                  onPointerUp={(e) => handleNodePointerUp(e, node)}
+                  onPointerUp={(e) => endNodeDrag(e, node, true)}
+                  onPointerCancel={(e) => endNodeDrag(e, node, false)}
+                  onPointerLeave={(e) => {
+                    if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) endNodeDrag(e, node, false);
+                  }}
+                  onLostPointerCapture={(e) => { if (e.target === e.currentTarget) endNodeDrag(e, node, false); }}
                   style={{ left: `${node.x}px`, top: `${node.y}px`, width: `${node.width}px`, minHeight: `${node.height}px` }}
                   className={`absolute flex cursor-move flex-col justify-between rounded-xl border p-2.5 text-left ${
                     isConnectSource
@@ -600,21 +703,43 @@ export function PlotrSpatialBoardView({
                       : isSelected
                         ? "border-accent bg-raised shadow-[inset_3px_0_0_var(--color-accent)]"
                         : isSearchMatch
-                          ? "border-accent bg-accent-soft/25 ring-2 ring-accent"
+                          ? "border-accent/70 bg-accent-soft"
                           : "border-line bg-card"
                   }`}
                 >
-                  <button type="button" aria-pressed={isSelected} onClick={() => handleClickNode(node)} className="min-h-11 w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleClickNode(node)}
+                    className="min-h-11 w-full pr-11 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-xs font-semibold text-accent">{NODE_KIND_LABELS[node.kind]}</span>
                       {node.lensTag ? <span className="truncate text-xs text-fg-3">{node.lensTag}</span> : null}
                     </div>
-                    {node.imageDataUrl ? <img src={node.imageDataUrl} alt={`${node.titleKo} 노드 이미지`} className="mt-1.5 h-20 w-full rounded-lg border border-line object-cover" /> : null}
+                    {node.imageDataUrl ? (
+                      <img src={node.imageDataUrl} alt={`${node.titleKo} 노드 이미지`} className="mt-1.5 h-20 w-full rounded-lg border border-line object-cover" />
+                    ) : null}
                     <h4 className="mt-1 text-xs font-bold text-fg">{node.titleKo}</h4>
                     <p className="mt-1 line-clamp-2 text-xs text-fg-2">{node.bodyKo}</p>
                   </button>
+                  <span
+                    aria-hidden="true"
+                    data-spatial-drag-handle="true"
+                    className="absolute right-0.5 top-0.5 grid size-11 touch-none cursor-grab place-items-center text-fg-2 active:cursor-grabbing"
+                  >
+                    <Move size={16} />
+                  </span>
                   {node.kind === "sub-board" && node.targetSubBoardId ? (
-                    <button type="button" data-testid={`open-subboard-${node.targetSubBoardId}`} onClick={() => { setActiveBoardId(node.targetSubBoardId!); setSelectedNodeId(null); }} className={`${BTN_BASE} mt-2 w-full border-accent/40 bg-accent-soft text-accent`}>
+                    <button
+                      type="button"
+                      data-testid={`open-subboard-${node.targetSubBoardId}`}
+                      onClick={() => {
+                        setActiveBoardId(node.targetSubBoardId!);
+                        setSelectedNodeId(null);
+                      }}
+                      className={`${BTN_BASE} mt-2 w-full border-accent/40 bg-accent-soft text-accent`}
+                    >
                       하위 보드 열기
                     </button>
                   ) : null}
@@ -632,7 +757,9 @@ export function PlotrSpatialBoardView({
               대본 미리보기 · {preview.result.cutCount}컷
               {preview.result.extractedAssets.length > 0 ? ` · 소재 ${preview.result.extractedAssets.length}건` : ""}
             </span>
-            <button type="button" onClick={() => setPreview(null)} className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs text-fg-2">미리보기 접기</button>
+            <button type="button" onClick={() => setPreview(null)} className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs text-fg-2">
+              미리보기 접기
+            </button>
           </div>
           <pre className="whitespace-pre-wrap break-words rounded-lg border border-line bg-panel p-2 text-xs text-fg-2">{preview.result.compiledScript}</pre>
           {onCompileBranchToConti && preview.result.cutCount > 0 ? (
@@ -641,7 +768,14 @@ export function PlotrSpatialBoardView({
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-fg-2">이 초안을 적용하면 작업실의 대본과 컷 구성이 바뀝니다.</p>
-                <button type="button" className={`${BTN_BASE} border-accent bg-accent text-on-accent`} onClick={() => { setPreview(null); onCompileBranchToConti(preview.result); }}>
+                <button
+                  type="button"
+                  className={`${BTN_BASE} border-accent bg-accent text-on-accent`}
+                  onClick={() => {
+                    setPreview(null);
+                    onCompileBranchToConti(preview.result);
+                  }}
+                >
                   이 초안을 대본·콘티에 적용
                 </button>
               </div>

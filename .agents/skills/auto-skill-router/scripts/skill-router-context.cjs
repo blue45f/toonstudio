@@ -184,7 +184,26 @@ function probeCwdCached(cwd) {
   cwdSignalCache.set(cwd, entry);
   return entry;
 }
-function detectWorkspaceSignals(cwd, filesOpt) {
+function resolveContainedWorkspaceFile(cwd, filePath) {
+  if (!cwd || typeof filePath !== 'string' || filePath.includes('\0')) return null;
+  let root;
+  try {
+    root = fs.realpathSync(path.resolve(cwd));
+  } catch {
+    return null;
+  }
+  const candidate = path.isAbsolute(filePath) ? path.resolve(filePath) : path.resolve(root, filePath);
+  const rootPrefix = root.endsWith(path.sep) ? root : root + path.sep;
+  if (!candidate.startsWith(rootPrefix)) return null;
+  try {
+    const parentReal = fs.realpathSync(path.dirname(candidate));
+    if (parentReal !== root && !parentReal.startsWith(rootPrefix)) return null;
+    return path.join(parentReal, path.basename(candidate));
+  } catch {
+    return null;
+  }
+}
+function detectWorkspaceSignals(cwd, filesOpt, opts = {}) {
   if (!cwd && !filesOpt) return { brandMask: 0, stackMask: 0, contextTokens: null };
   const base = probeCwdCached(cwd);
   let stackMask = base.stackMask;
@@ -199,6 +218,7 @@ function detectWorkspaceSignals(cwd, filesOpt) {
       if ((contextTokenMap.get(tok) || 0) < w) contextTokenMap.set(tok, w);
     }
   }
+  const allowHeaderProbe = opts.probeFileHeaders !== false;
   if (filesOpt) {
     const fileList = Array.isArray(filesOpt) ? filesOpt : String(filesOpt).split(',').map((s) => s.trim()).filter(Boolean);
     for (let i = 0; i < Math.min(8, fileList.length); i += 1) {
@@ -211,8 +231,8 @@ function detectWorkspaceSignals(cwd, filesOpt) {
           for (let k = 0; k < STACK_RULES.length; k += 1) if (STACK_RULES[k][2].test(joined)) stackMask |= STACK_RULES[k][1];
         }
       }
-      if (/\.[cm]?[jt]sx?$/i.test(f)) {
-        const absPath = path.isAbsolute(f) ? f : (cwd ? path.resolve(cwd, f) : null);
+      if (allowHeaderProbe && /\.[cm]?[jt]sx?$/i.test(f)) {
+        const absPath = resolveContainedWorkspaceFile(cwd, f);
         if (absPath) {
           const probed = probeActiveFileHeader(absPath);
           if (probed && probed.sigs.length > 0) {
@@ -280,7 +300,7 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     };
   };
   console.log(JSON.stringify({
-    engine: 'skill-router SKR4+ (Zero-Heap-Alloc Bitset Arena + Chained IME/Jamo/Choseong + Contrastive Pivot Gate + Parallel-Wave DAG)',
+    engine: 'skill-router SKR4+ v4.4.0 (Top-48 Min-Heap + First-Char Trie + 9-Domain Diagnostics + Inline Path/Slash Pin + Scoped Negation + Wave-DAG)',
     indexedSkills: idx.N,
     virtualGeminiSkills: idx.virtualCatalog ? idx.virtualCatalog.length : 0,
     indexedTerms: idx.T,

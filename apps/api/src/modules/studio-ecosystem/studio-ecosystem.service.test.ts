@@ -442,7 +442,7 @@ describe("StudioEcosystemService", () => {
     const routed = service.routeStudioSkills(
       {
         query: `웹툰 ㅈ듀헤ㅕ qmfjtl 컴퓨트 셰이더 최적화 ${fakeSecret}`,
-        files: "apps/web/src/brush.wgsl",
+        files: "src/gpu/brush.wgsl",
         topK: 3,
       },
       actor,
@@ -504,6 +504,64 @@ describe("StudioEcosystemService", () => {
       ),
     ).toBe(true);
     expect(JSON.stringify(migrationWave).includes("/Users/")).toBe(false);
+
+    const stackDiag = service.routeStudioSkills(
+      {
+        query:
+          "PostgresError: 42P01 relation does not exist 해결하고 drop Prisma and Firebase in favor of Drizzle이랑 PostgreSQL로 스키마 설계",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(stackDiag.diagnosticsDetected).toContain("postgres-drizzle-sqlstate");
+    expect(stackDiag.negatedTargets).toContain("prisma");
+    expect(stackDiag.negatedTargets).toContain("firebase");
+    expect(
+      stackDiag.skills.some((s) => s.name === "prisma-cli" || s.name.includes("firebase")),
+    ).toBe(false);
+
+    const slashInlineScoped = service.routeStudioSkills(
+      {
+        query:
+          "/unslop 대시보드 간격 다듬고 3D 블렌더 모델링 말고 crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(slashInlineScoped.pinnedSkills).toContain("unslop");
+    expect(slashInlineScoped.inlineFilesDetected).toContain("crates/brush-engine/src/lib.rs");
+    expect(slashInlineScoped.negatedTargets).toContain("블렌더");
+    expect(slashInlineScoped.skills.some((s) => s.name === "unslop")).toBe(true);
+    expect(
+      slashInlineScoped.skills.some(
+        (s) => s.name.includes("blender") || s.name === "3d-spatial",
+      ),
+    ).toBe(false);
+
+    const tsDiag = service.routeStudioSkills(
+      {
+        query:
+          "error TS2322: Type 'string | undefined' is not assignable to type 'string' in React 타스 상태 스토어 수정",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(tsDiag.diagnosticsDetected).toContain("typescript-type-check");
+    expect(tsDiag.skills.some((s) => s.name === "string-database")).toBe(false);
+
+    const emailRedacted = service.routeStudioSkills(
+      {
+        query: "웹툰 브러시 셰이더 문의 creator.lead@example.co.kr",
+        files: "../../../../etc/passwd.ts",
+        topK: 3,
+      },
+      actor,
+    );
+    expect(emailRedacted.inputRedacted).toBe(true);
+    expect(JSON.stringify(emailRedacted).includes("creator.lead@example.co.kr")).toBe(false);
 
     expect(() =>
       service.routeStudioSkills({ query: " ", topK: 3 }, actor),

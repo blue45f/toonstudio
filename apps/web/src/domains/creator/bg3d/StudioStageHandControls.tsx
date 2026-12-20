@@ -4,11 +4,13 @@ import {
 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
+import { useStageToolAnchor } from "./useStageToolAnchor";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { HAND_QUICK_GRIP_PRESETS, applyMultiHandSyncToStageHost } from "./studio-head-guide-and-hand-sync";
 import { applyStagePose, type StageCharacterPoseHost } from "./studio-stage-character-controls";
+import { canEditStageHands, readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { readStageHand, stageHandRig, type StageHandValues } from "./studio-stage-hand-values";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
@@ -57,12 +59,13 @@ function samePose(hand: HandState, values: StageHandValues) {
 export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible = false }: Props) {
   const bt = useBilingual("StudioStageHandControls");
   const uid = useId();
+  const handAnchor = useStageToolAnchor("hands");
   const [preference, select] = useState<Side>("both");
   const [opened, setOpened] = useState(false);
   const actor = h.selectedCustomModel;
-  const held = (h.customModels ?? []).filter(item => item.parentId === actor?.id && item.handGrip);
-  const leftHeld = held.some(item => item.handGrip?.side === "left");
-  const rightHeld = held.some(item => item.handGrip?.side === "right");
+  const held = readStageHeldProps(h, actor?.id);
+  const leftHeld = Boolean(held.left);
+  const rightHeld = Boolean(held.right);
   const expanded = !collapsible || opened;
   const offsets = actor?.pose?.joints;
   const rigs = useMemo(() =>
@@ -76,7 +79,7 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
     : bt("양손·손가락", "Hands and fingers");
   const toggle = collapsible && (
     <button type="button" className={cn(button, "flex w-full items-center justify-between gap-2 px-2.5")}
-      aria-label={title + " " + scope} aria-expanded={expanded} onClick={() => setOpened(value => !value)}>
+      data-stage-disclosure aria-label={title + " " + scope} aria-expanded={expanded} onClick={() => setOpened(value => !value)}>
       <span className="flex items-center gap-1.5"><Hand aria-hidden size={15} />{title}</span>
       <span className="flex min-w-0 items-center gap-1 text-xs font-normal">
         {scope}
@@ -85,7 +88,7 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
     </button>
   );
   const first = hands[0];
-  if (!first) return toggle ? <div>{toggle}</div> : null;
+  if (!first) return toggle ? <div {...handAnchor}>{toggle}</div> : null;
 
   const side = hands.length === 2 ? preference : first.side;
   const targets = hands.filter(hand => side === "both" || side === hand.side);
@@ -108,7 +111,8 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
     change: ((hand: HandState) => StageHandValues | null) | null,
     continuous = false,
   ) => {
-    if (busy) return;
+    // 복사는 원본 손과 대상 손이 모두 비어 있을 때만 시작한다.
+    if (busy || !canEditStageHands(h, actor, hands.map(hand => hand.side))) return;
     const keys = new Set(selected.flatMap(hand => hand.keys));
     const patch: Array<ReturnType<HandState["pose"]>[number]> = [];
     if (change) {
@@ -179,7 +183,7 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
               type="button" key={grip.id} className={tile} aria-pressed={pressed(grip)}
               data-testid={`unified-hand-pose-chip-${grip.id}`}
               onClick={() => {
-                if (busy) return;
+                if (busy || !canEditStageHands(h, actor, targets.map(hand => hand.side))) return;
                 const synced = applyMultiHandSyncToStageHost(h, grip.id, side);
                 if (!synced.syncedActorCount) onNotice?.(bt(synced.summaryKo, synced.summaryEn));
               }}
@@ -252,5 +256,5 @@ export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible
       )}
     </fieldset>
   );
-  return collapsible ? <div>{toggle}{controls}</div> : controls;
+  return collapsible ? <div {...handAnchor}>{toggle}{controls}</div> : controls;
 }

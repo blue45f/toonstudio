@@ -2,7 +2,7 @@
  * 대본 입력창 하단 실시간 드라마투르기 게이지(초반 훅 몰입도 · 대사:지문 황금비 · 권장 컷 수) 및
  * 1클릭 Show-Don't-Tell 시각 연출 `[컷 N]` 구조화 카드.
  */
-import { Clapperboard, Sparkles } from "lucide-react";
+import { Clapperboard, Activity } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrOutputFormat } from "./story-beat-types";
 import {
@@ -88,7 +88,7 @@ export function StoryScriptDramaturgyCard({
           onClick={handleTransform}
           className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
         >
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <Activity className="size-3.5" aria-hidden="true" />
           <span>
             {report.explicitCutMarkerCount === 0
               ? "소설·평문 → [컷 N] 시각 대본 변환"

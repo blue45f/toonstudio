@@ -1182,7 +1182,7 @@ export function StudioCompanionReferenceDisplay({
             className={cn(
               "size-1.5 rounded-full",
               connectionStatus === "connected" && "bg-good",
-              connectionStatus === "reconnecting" && "bg-warn motion-safe:animate-pulse",
+              connectionStatus === "reconnecting" && "bg-warn",
               connectionStatus === "disconnected" && "bg-fg-3"
             )}
           />

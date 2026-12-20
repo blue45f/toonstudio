@@ -62,6 +62,7 @@ describe("/about/studio 소개 서사", () => {
     const more = document.querySelector("details.stage-cut-more");
     expect(more?.querySelector("summary")?.textContent).toBe("연습·도움");
     expect(more?.querySelector("#creator-start")).not.toBeNull();
+    expect(more?.hasAttribute("open")).toBe(false);
   });
 
   it("서사 섹션이 순서대로 모두 있다: 시작 → 흐름 → 브리지 → 둘러보기 → 지원 → 마감", async () => {
@@ -164,12 +165,17 @@ describe("/about/studio 소개 서사", () => {
     expect(hrefs(section)).toEqual([...STUDIO_SUPPORT_TILES.map((tile) => tile.href), ...STUDIO_DEPTH_LINKS.map((link) => link.href)]);
   });
 
-  it("예전 섹션 앵커가 가리키는 섹션이 탭 뒤에 숨지 않고 실제로 존재한다", async () => {
-    await renderAt("/about/studio#creator-support");
-    for (const id of ["creator-start", "creator-bridge", "creator-bridge-title", "creator-flow", "creator-process-title", "creator-support", "creator-support-title"]) {
-      expect(document.getElementById(id)).not.toBeNull();
-    }
-  });
+  it.each(["creator-start", "creator-toolkit-title", "creator-desk-title", "creator-support", "creator-faq-title"])(
+    "소개 딥링크 #%s는 접힌 연습·도움을 자동으로 펼친다",
+    async (target) => {
+      await renderAt(`/about/studio#${target}`);
+      const details = document.querySelector<HTMLDetailsElement>("details.stage-cut-more");
+      expect(details?.open).toBe(true);
+      for (const id of ["creator-start", "creator-toolkit-title", "creator-bridge", "creator-process-title", "creator-support-title"]) {
+        expect(details?.querySelector(`#${id}`)).not.toBeNull();
+      }
+    },
+  );
 
   it("끝에서 정본 순서의 이전·다음 소개로 이어진다", async () => {
     await renderAt("/about/studio");

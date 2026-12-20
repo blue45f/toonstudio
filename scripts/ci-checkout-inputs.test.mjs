@@ -271,7 +271,10 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
       ...[...STUDIO_STAGE_ALL_ACTOR_ENTRIES, ...packs, ...models].flatMap(({ assetUrl, thumbnailUrl }) =>
         [assetUrl, thumbnailUrl].filter(Boolean)),
       folder + "webtoon-scene-manifest.json",
-      ...WEBTOON_STAGE_SCENES.flatMap(({ id }) => [folder + id + ".webp", folder + id + "-set.webp"]),
+      ...WEBTOON_STAGE_CAST.map((actor) => folder + "poses/" + actor + ".webp"),
+      ...WEBTOON_STAGE_SCENES.flatMap(({ id }) => ["", "-set"].flatMap((suffix) => [
+        folder + id + suffix + ".webp", folder + "previews/" + id + suffix + ".webp",
+      ])),
       ...packs.map(({ id }) => folder + "catalog/" + id + ".webp"),
     ])]));
   `], { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }));
@@ -279,6 +282,8 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   assert(urls.includes("/assets/3d/webtoon-scenes/mint-mobile.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/riverside-promenade-desktop.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/dahye-mobile.glb"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/poses/seoyun.webp"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/previews/window-call-set.webp"));
   const files = urls.map((url) => `apps/web/public${url}`);
   assertTrackedDocumentInputs([manifest, ...files].map((file) => `/${file}`), { cwd: root });
   const unrelated = [
@@ -286,6 +291,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
     "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
+    "apps/web/public/assets/3d/webtoon-scenes/poses/unrelated.glb",
   ];
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "studio-stage-checkout-"));
   const git = (...args) => execFileSync("git", args, {

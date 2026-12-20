@@ -35,20 +35,25 @@ export function useCommerceConfig() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    let subscribed = true;
+    const onFailure = () => {
+      if (subscribed) setFailed(true);
+    };
     const onValue = (value: CommerceConfigResponse) => {
       setConfig(value);
       setFailed(false);
     };
     listeners.add(onValue);
     if (!snapshot || Date.now() - lastLoadedAt > MAX_AGE_MS) {
-      void refreshCommerceConfig().catch(() => setFailed(true));
+      void refreshCommerceConfig().catch(onFailure);
     }
     const onChanged = () => {
       lastLoadedAt = 0;
-      void refreshCommerceConfig().catch(() => setFailed(true));
+      void refreshCommerceConfig().catch(onFailure);
     };
     window.addEventListener("toonspectrum:commerce-config-changed", onChanged);
     return () => {
+      subscribed = false;
       listeners.delete(onValue);
       window.removeEventListener("toonspectrum:commerce-config-changed", onChanged);
     };

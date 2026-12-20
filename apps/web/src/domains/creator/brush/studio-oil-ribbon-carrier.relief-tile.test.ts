@@ -28,7 +28,9 @@ import {
 } from "../workspace/fx-brush";
 
 import {
+  StudioImpastoReliefPlanner,
   StudioOilRibbonCarrierPlanner,
+  planImpastoReliefOverlayLanes,
   planStudioOilRibbonCarrier,
   studioOilRibbonProgramsForBrush,
 } from "./studio-oil-ribbon-carrier";
@@ -101,6 +103,43 @@ const SHAPES: Record<string, { shape: Shape; samples: number }> = {
 };
 
 describe("StudioOilRibbonCarrierPlanner — retained relief tile under a moving box", () => {
+  it("희미한 구간에서 명암 단계를 끊고, 그 구간에 획이 겹치면 그림자를 먼저 그린다", () => {
+    // 양쪽 가장자리에 같은 명암을 준다. 가운데 공백을 건너뛰면 다음 반사광이
+    // 앞 구간의 단계에 묶여 두 선이 하나의 불투명도로 합쳐진다.
+    const row = [1.032, 1.032, 1.032, 1, 1, 1, 1, 1.048, 1.048, 1.048];
+    const shading = new Float32Array(Array.from({ length: 6 }, () => row).flat());
+    class RimShadingPlanner extends StudioImpastoReliefPlanner {
+      override build() {
+        return {
+          cell: 1, originX: 0, originY: 0, gridWidth: row.length, gridHeight: 6,
+          hairStride: 1, hairOffset: 0, shading,
+          writtenShading: [{ x: 4, y: 0, width: 2, height: 6 }],
+        };
+      }
+    }
+    const planner = new RimShadingPlanner();
+    const stations = row.map((_, index) => {
+      const dab = { x: index + 0.5, y: 2.5, radiusX: 2, radiusY: 1.8, opacity: 1 };
+      return {
+        ...dab, tangentX: 1, tangentY: 0, normalX: 0, normalY: 1,
+        source: { ...dab, angleRad: 0, bristles: [] },
+      };
+    });
+    const paint = () => planImpastoReliefOverlayLanes(stations, { planner, settled: stations.length });
+    const before = paint();
+    expect(before.map(({ kind, opacity }) => [kind, opacity])).toEqual([
+      ["highlight", 0.0624], ["highlight", 0.0936],
+    ]);
+    for (let y = 0; y < 6; y++) shading.fill(0.92, y * row.length + 4, y * row.length + 6);
+    const after = paint();
+    expect(after.slice(1)).toEqual(before);
+    expect(after[0]?.kind).toBe("shadow");
+    expect(after[0]?.runs.map(({ points }) => points)).toEqual([
+      [3.5, 3.76, 4.5, 3.76, 5.5, 3.76, 6.5, 3.76],
+      [3.5, 1.24, 4.5, 1.24, 5.5, 1.24, 6.5, 1.24],
+    ]);
+  });
+
   for (const [name, { shape, samples }] of Object.entries(SHAPES)) {
     it(`stays batch-identical at every append — ${name}`, () => {
       const options = studioOilRibbonProgramsForBrush(BRUSH, SEED);

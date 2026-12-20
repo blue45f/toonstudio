@@ -1,4 +1,5 @@
 import { planStudioGpuDabs } from "../render/studio-webgpu-dab-planner";
+import { applyStudioWebGpuMediaDabs } from "../render/studio-webgpu-media-dab-wgsl";
 
 import type { StudioGpuDab } from "../render/studio-webgpu-dab-plan-contract";
 import type { StudioGpuStroke } from "../render/studio-webgpu-stroke";
@@ -81,7 +82,7 @@ export function planStudioRasterStrokeCapture(input: {
   if (!positiveSafeInteger(input.documentWidth) || !positiveSafeInteger(input.documentHeight)) {
     fail("invalid-document", "래스터 획 문서 크기가 올바르지 않아요.");
   }
-  const planned = planStudioGpuDabs([input.stroke]);
+  const planned = applyStudioWebGpuMediaDabs(planStudioGpuDabs([input.stroke]), [input.stroke]);
   if (!planned.complete || planned.dabs.some((dab) => !finiteDab(dab))) {
     fail("invalid-stroke", "래스터 획이 WebGPU 브러시 안전 한도를 벗어났어요.");
   }

@@ -124,6 +124,32 @@ describe("FxOilDabPlanner", () => {
     }
   });
 
+  it.each(["oil", "acrylic"] as const)("recomputes the %s corner after an exactly aligned endpoint", (paintBody) => {
+    const planner = new FxOilDabPlanner();
+    const points = [0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 4, 1, 4, 2, 5, 2];
+    const pressures = [0.2, 0.25, 0.35, 0.5, 0.65, 0.8, 0.65, 0.4];
+    for (let n = 4; n <= pressures.length; n += 1) {
+      const input = {
+        ...planInputFor(n, { points, pressures }), paintBody, baseWidth: 8, stationSpacingRatio: 0.125,
+      };
+      expectByteEqualDabs(planner.plan(input), planOilBrushDabs(input));
+      if (n === 6) expect(planner.reusedDabs).toBe(4);
+    }
+  });
+
+  it.each([false, true])("does not add a dab when the tip returns to the latest station (warm=%s)", (warm) => {
+    const planner = new FxOilDabPlanner();
+    const points = [0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 4.0002, 0, 4.00001, 0];
+    const pressures = [0.2, 0.25, 0.35, 0.5, 0.65, 0.8, 0.65];
+    const forPrefix = (n: number) => ({
+      ...planInputFor(n, { points, pressures }), baseWidth: 8, stationSpacingRatio: 0.125,
+    });
+    if (warm) planner.plan(forPrefix(5));
+    const input = forPrefix(7);
+    expect(planOilBrushDabs(input)).toHaveLength(5);
+    expectByteEqualDabs(planner.plan(input), planOilBrushDabs(input));
+  });
+
   it("matches a full replan while growing to n=50/400/3200", () => {
     const stroke = makeStroke(3200);
     const planner = new FxOilDabPlanner();

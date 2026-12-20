@@ -1,6 +1,6 @@
 /**
  * 다중 컷 무비 · 애니매틱 타임라인 편집기
- * (실시간 모니터 · 자르기/붙이기 · 전역 자막 · 스테레오 WAV · 24fps 한글 립싱크 X-Sheet · FCPXML/EDL NLE 타임라인 출력).
+ * (실시간 애니매틱 모니터 · 4초/8초 일괄 길이 · 자르기/붙이기 · 속도·역방향·페이드 · 전역 자막 · 효과음 WAV · SRT/패키지 출력).
  */
 import { ArrowDown, ArrowUp, Clapperboard, Download, FileCode2, FileSpreadsheet, Film, LayoutGrid, Merge, Plus, Scissors, Subtitles, Trash2, Volume2 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -212,6 +212,7 @@ export function StoryMovieTimelinePanel({
       <StoryMovieLiveStage
         projectTitle={document.title}
         timeline={timeline}
+        document={document}
         disabled={disabled}
         onStatus={setStatusKo}
       />
@@ -329,8 +330,8 @@ export function StoryMovieTimelinePanel({
                 <span>붙이기</span>
               </button>
 
-              <button type="button" aria-label={`${clip.labelKo} 앞으로 이동`} disabled={disabled || idx === 0} onClick={() => setTimeline((prev) => moveMovieClip(prev, clip.id, -1))} className={`${BTN} border-line bg-panel text-fg-2`}><ArrowUp className="size-3.5" aria-hidden="true" /></button>
-              <button type="button" aria-label={`${clip.labelKo} 뒤로 이동`} disabled={disabled || idx >= timeline.clips.length - 1} onClick={() => setTimeline((prev) => moveMovieClip(prev, clip.id, 1))} className={`${BTN} border-line bg-panel text-fg-2`}><ArrowDown className="size-3.5" aria-hidden="true" /></button>
+              <button type="button" aria-label={`${clip.labelKo} 앞으로 이동`} disabled={disabled || idx === 0} onClick={() => setTimeline((prev) => moveMovieClip(prev, clip.id, -1))} className={`${BTN} min-w-11 border-line bg-panel text-fg-2`}><ArrowUp className="size-3.5" aria-hidden="true" /></button>
+              <button type="button" aria-label={`${clip.labelKo} 뒤로 이동`} disabled={disabled || idx >= timeline.clips.length - 1} onClick={() => setTimeline((prev) => moveMovieClip(prev, clip.id, 1))} className={`${BTN} min-w-11 border-line bg-panel text-fg-2`}><ArrowDown className="size-3.5" aria-hidden="true" /></button>
             </div>
           </li>
         ))}

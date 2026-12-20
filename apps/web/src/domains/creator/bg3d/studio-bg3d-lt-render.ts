@@ -35,7 +35,7 @@ import {
 
 import { STUDIO_BG3D_LT_DEPTH_EDGE_MAX_PIXELS } from "./studio-bg3d-lt-depth-edges";
 import { renderStudioBg3dLtLineResponses } from "./studio-bg3d-lt-line-response";
-import { byteAt, clamp01 } from "./studio-bg3d-lt-raster-math";
+import { byteAt, clamp01, hasLtTransparency } from "./studio-bg3d-lt-raster-math";
 import { assembleStudioBg3dSixPassLtLayers, assertStudioBg3dSixPassLtInput } from "./studio-bg3d-six-pass-lt-render";
 import type { StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-types";
 
@@ -524,7 +524,11 @@ export function renderStudioBg3dLtLayers(
 
   if (settings.line.enabled && settings.line.strength > 0) {
     const color = parseColor(settings.line.color);
-    if (settings.useWasmAcceleratedPasses && !settings.line.distanceWidth && !settings.line.widthReferenceHeight && input.depth && input.normalRgba) {
+    const masked = hasLtTransparency(input.rgba);
+    // The fixed WASM line kernels receive neither coverage nor projection metadata.
+    const useFastLines = settings.useWasmAcceleratedPasses && !settings.line.distanceWidth
+      && !settings.line.widthReferenceHeight && !masked && input.depthProjection?.kind !== "orthographic";
+    if (useFastLines && input.depth && input.normalRgba) {
       const normXyz = new Float32Array(input.pixelCount * 3);
       for (let i = 0; i < input.pixelCount; i += 1) {
         normXyz[i * 3] = (input.normalRgba[i * 4]! / 255) * 2 - 1;
@@ -537,13 +541,13 @@ export function renderStudioBg3dLtLayers(
       }
     }
     if (!mainLayer) {
-      const responses = renderStudioBg3dLtLineResponses(input, luminance, settings.line);
+      const responses = renderStudioBg3dLtLineResponses(input, luminance, settings.line, masked);
       mainLayer = inkLayerFromResponse("main-line", responses.main, input, color);
       if (responses.texture) {
         textureLayer = inkLayerFromResponse("texture-line", responses.texture, input, color);
       }
     }
-    if (settings.useWasmAcceleratedPasses && !settings.line.distanceWidth && !settings.line.widthReferenceHeight && settings.line.textureLineEnabled && !textureLayer) {
+    if (useFastLines && settings.line.textureLineEnabled && !textureLayer) {
       const gray = new Uint8Array(input.pixelCount);
       for (let i = 0; i < input.pixelCount; i += 1) gray[i] = Math.round(luminance[i]! * 255);
       const hair = tryWasmHairlineDarkRidgeBinarizeU8(gray, input.width, input.height, 140, 14);

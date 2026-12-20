@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
 import { creatorStoryDraftStorageKey } from "@/shared/lib/creator-workspace-persistence";
 import type { StoryDraft } from "@/shared/lib/creator-workspace-persistence";
 import { STORY_FIELDS } from "@/shared/lib/creator-resources";
@@ -35,11 +36,11 @@ const workspaceMock = vi.hoisted(() => {
     error: null, ready: true, saving: false, writable: true, ownerKey: "guest",
   };
 });
-const viewportMock = vi.hoisted(() => ({ desktop: false }));
+const viewportMock = vi.hoisted(() => ({ width: 375 }));
 
 vi.mock("@/shared/hooks/use-media-query", async (original) => ({
   ...await original<typeof import("@/shared/hooks/use-media-query")>(),
-  useMediaQuery: () => viewportMock.desktop,
+  useMediaQuery: (query: string) => query === SCENE_NARROW ? viewportMock.width < 768 : viewportMock.width >= 1024,
 }));
 
 vi.mock("./workspace", () => ({
@@ -48,7 +49,7 @@ vi.mock("./workspace", () => ({
 }));
 
 beforeEach(() => {
-  viewportMock.desktop = false;
+  viewportMock.width = 375;
   nativeNavigationType("navigate");
   useI18n.setState({ lang: "ko" });
   workspaceMock.workspace.story = {};
@@ -390,63 +391,81 @@ describe("기획의 native Back 복귀 초점", () => {
 });
 
 describe("다른 제작 도구의 반응형 접기", () => {
-  it("모바일에서는 같은 메뉴 DOM과 목적지를 접고 Escape 뒤 summary로 복귀한다", async () => {
-    const { container } = render(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
-    const summary = screen.getByText("다른 제작 도구로 이동", { selector: "summary" });
-    const details = summary.closest("details");
-    if (!details) throw new Error("제작 도구 접기 누락");
-    const nav = details.querySelector("nav[data-contextual-subnav]");
-    const before = Array.from(nav?.querySelectorAll("a") ?? [], link => [link.getAttribute("href"), link.getAttribute("aria-current")]);
-    expect(details.open).toBe(false);
-    await act(async () => { fireEvent.click(summary); await new Promise(resolve => setTimeout(resolve, 0)); });
-    expect(details.open).toBe(true);
-    expect(container.querySelectorAll("nav[data-contextual-subnav]")).toHaveLength(1);
-    expect(Array.from(nav?.querySelectorAll("a") ?? [], link => [link.getAttribute("href"), link.getAttribute("aria-current")])).toEqual(before);
-    const link = nav?.querySelector("a");
-    if (!link) throw new Error("도구 링크 누락");
-    link.focus(); fireEvent.keyDown(link, { key: "Escape" });
-    expect(details.open).toBe(false);
-    expect(document.activeElement).toBe(summary);
-  });
-
-  it("더 보기에서 Escape는 먼저 내부 메뉴만 닫고 이후 바깥 접기를 닫는다", async () => {
+  async function openTools() {
     render(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
     const summary = screen.getByText("다른 제작 도구로 이동", { selector: "summary" });
     const details = summary.closest("details");
     if (!details) throw new Error("제작 도구 접기 누락");
+    const nav = details.querySelector("nav");
+    expect(details.open).toBe(false);
     await act(async () => { fireEvent.click(summary); await new Promise(resolve => setTimeout(resolve, 0)); });
-    const more = details.querySelector<HTMLDetailsElement>("details.site-contextual-subnav__more");
-    const moreSummary = more?.querySelector<HTMLElement>("summary");
-    if (!more || !moreSummary) throw new Error("더 보기 누락");
-    await act(async () => { fireEvent.click(moreSummary); await new Promise(resolve => setTimeout(resolve, 0)); });
-    expect(more.open).toBe(true);
-    const nestedTarget = more.querySelector<HTMLElement>("a") ?? moreSummary;
-    nestedTarget.focus(); fireEvent.keyDown(nestedTarget, { key: "Escape" });
-    expect(more.open).toBe(false); expect(details.open).toBe(true); expect(document.activeElement).toBe(moreSummary);
-    fireEvent.keyDown(moreSummary, { key: "Escape" });
-    expect(details.open).toBe(false); expect(document.activeElement).toBe(summary);
+    expect(details.open).toBe(true);
+    expect(screen.getByRole("navigation", { name: "창작 스튜디오" })).toBe(nav);
+    const trigger = within(details).getByRole("button", { name: "창작 스튜디오" });
+    return { details, summary, trigger };
+  }
+
+  it("모바일에서는 같은 메뉴를 접고 Escape 뒤 summary로 복귀한다", async () => {
+    const { details, summary, trigger } = await openTools();
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    expect(details.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+    expect(details.contains(trigger)).toBe(true);
+  });
+
+  it.each([
+    { width: 375, popup: "dialog", itemRole: "link" },
+    { width: 900, popup: "menu", itemRole: "menuitem" },
+  ] as const)("$width px에서 제작 도구 목적지를 유지하고 Escape로 내부 메뉴와 바깥 접기를 차례로 닫는다", async ({ width, popup, itemRole }) => {
+    viewportMock.width = width;
+    const { details, summary, trigger } = await openTools();
+    expect(trigger.getAttribute("aria-haspopup")).toBe(popup);
+    trigger.focus();
+    if (popup === "dialog") fireEvent.click(trigger);
+    else fireEvent.keyDown(trigger, { key: "Enter" });
+    const menu = await screen.findByRole(popup, { name: "창작 스튜디오" });
+    const items = within(menu).getAllByRole(itemRole);
+    expect(items.map(item => item.getAttribute("href"))).toEqual([
+      "/create", "/studio", "/studio/new", "/studio/comic", "/studio/assets/characters/new",
+      "/studio/import", "/showcase/promo", "/studio/publish", "/publish",
+    ]);
+    expect(items.filter(item => item.hasAttribute("aria-current"))).toHaveLength(0);
+    const editor = within(menu).getByRole(itemRole, { name: "원고 에디터" });
+    editor.focus();
+    fireEvent.keyDown(editor, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(screen.queryByRole(popup, { name: "창작 스튜디오" })).toBeNull();
+    expect(details.open).toBe(true);
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    expect(details.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
   });
 
   it.each([false, true])("PC 메뉴의 초점은 폭 전환·브라우저 blur(%s) 뒤에도 보이는 영역으로 이동한다", (browserBlur) => {
-    viewportMock.desktop = true;
+    viewportMock.width = 1440;
     const { rerender } = render(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
     const summary = screen.getByText("다른 제작 도구로 이동", { selector: "summary" });
-    const details = summary.closest("details"), body = document.getElementById("story-related-tools"), link = body?.querySelector("a");
-    if (!details || !body || !link) throw new Error("반응형 도구 영역 누락");
-    expect(details.open).toBe(true); link.focus();
-    if (browserBlur) link.blur();
-    viewportMock.desktop = false; rerender(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
+    const details = summary.closest("details");
+    const body = screen.getByRole("region", { name: "다른 제작 도구" });
+    const trigger = within(body).getByRole("button", { name: "창작 스튜디오" });
+    if (!details) throw new Error("반응형 도구 영역 누락");
+    expect(details.open).toBe(true);
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+    trigger.focus();
+    if (browserBlur) trigger.blur();
+    viewportMock.width = 375; rerender(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
     expect(details.open).toBe(false); expect(document.activeElement).toBe(summary);
-    viewportMock.desktop = true; rerender(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
+    viewportMock.width = 1440; rerender(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
     expect(details.open).toBe(true); expect(document.activeElement).toBe(body);
   });
 
   it("폭 전환이 도구 밖의 실제 입력 초점을 가로채지 않는다", () => {
-    viewportMock.desktop = true;
+    viewportMock.width = 1440;
     const { rerender } = render(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
     const title = document.querySelector<HTMLTextAreaElement>("#story-title");
     if (!title) throw new Error("가제 입력 누락");
-    title.focus(); viewportMock.desktop = false;
+    title.focus(); viewportMock.width = 375;
     rerender(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
     expect(document.activeElement).toBe(title);
   });

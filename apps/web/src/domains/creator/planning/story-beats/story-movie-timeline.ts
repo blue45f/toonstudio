@@ -1,6 +1,6 @@
 /**
  * 다중 컷 AI 무비 · 애니매틱 타임라인 엔진
- * (실시간 프레임 리졸버 · 인접 클립 크로스 디졸브 · 스테레오 패닝 · 자르기/붙이기 · 전역 자막 · SRT/번들 출력).
+ * (실시간 프레임 리졸버 · 클립 자르기/붙이기 · 속도·역방향·페이드 · 전역 자막 · 효과음 · SRT/번들 출력).
  */
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 
@@ -12,7 +12,7 @@ export const MOVIE_SFX_PRESET_LABELS: Readonly<Record<MovieSfxPresetId, string>>
   none: "효과음 없음",
   rain: "빗소리 앰비언스",
   footstep: "발걸음 폴리",
-  impact: "클라이맥스 강조음",
+  impact: "클라이맥스 타격",
   clock: "시계 초침",
   wind: "바람 · 공간음",
 });
@@ -21,7 +21,7 @@ export const MOVIE_CAMERA_MOTION_LABELS: Readonly<Record<MovieCameraMotionId, st
   static: "고정 샷",
   "zoom-in": "줌인 강조",
   "pan-down": "세로 패닝",
-  shake: "역동 흔들림",
+  shake: "충격 흔들림",
 });
 
 export interface StoryMovieClip {
@@ -81,8 +81,8 @@ export function totalMovieTimelineDurationSec(timeline: StoryMovieTimelineState)
 }
 
 /**
- * 임의 재생 시각(`playheadSec`)에서 활성 클립, 직전 클립 크로스 디졸브 잔상, 카메라 변환,
- * 페이드 불투명도, 컷 대사 자막 및 겹치는 전역 자막을 결정론적으로 계산한다.
+ * 임의 재생 시각(`playheadSec`)에서 활성 클립, 카메라 변환(줌·패닝·흔들림), 페이드 불투명도,
+ * 컷 대사 자막 및 겹치는 전역 자막을 결정론적으로 계산한다.
  */
 export function resolveMovieFrameAtTime(
   timeline: StoryMovieTimelineState,
@@ -133,7 +133,6 @@ export function resolveMovieFrameAtTime(
   const rawProgress = localElapsed / clipDur;
   const localProgress = clip.reversed ? 1 - rawProgress : rawProgress;
 
-  // 인접 클립 진입 첫 0.32초 구간 크로스 디졸브 잔상 계산
   const dissolveWindow = Math.min(0.32, clipDur * 0.22);
   const prevClip = chosenIdx > 0 ? timeline.clips[chosenIdx - 1] ?? null : null;
   const dissolveOutgoingOpacity =
@@ -186,7 +185,7 @@ export function resolveMovieFrameAtTime(
 function inferDefaultSfx(cut: PlotrCutCard): MovieSfxPresetId {
   const joined = `${cut.sfxText} ${cut.actionSummary} ${cut.locationName}`;
   if (/비|우산|빗물/u.test(joined)) return "rain";
-  if (/쾅|콰앙|번쩍/u.test(joined)) return "impact";
+  if (/쾅|콰앙|충격|번쩍/u.test(joined)) return "impact";
   if (/시계|초침/u.test(joined)) return "clock";
   if (/발걸음|걸어/u.test(joined)) return "footstep";
   if (/바람|휘이잉|옥상/u.test(joined)) return "wind";
@@ -218,7 +217,6 @@ export function buildMovieTimelineFromDocument(
         ? dlg.text
         : `${dlg.speaker ? `${dlg.speaker}: ` : ""}${dlg.text}`
       : "";
-    const stereoPan = cut.cameraSide === "left" ? -0.45 : cut.cameraSide === "right" ? 0.45 : 0;
     return Object.freeze({
       id: `mclip-${cut.id}`,
       sourceCutId: cut.id,
@@ -231,7 +229,7 @@ export function buildMovieTimelineFromDocument(
       fadeOut: idx === doc.cuts.length - 1,
       cameraMotion: inferDefaultMotion(cut),
       sfxPresetId: inferDefaultSfx(cut),
-      stereoPan,
+      stereoPan: cut.cameraSide === "left" ? -0.45 : cut.cameraSide === "right" ? 0.45 : 0,
       cutSubtitleKo: sub,
     });
   });
@@ -383,12 +381,11 @@ export function serializeMovieTimelinePackageJson(
 ): string {
   return JSON.stringify(
     {
-      schemaVersion: 2,
+      schemaVersion: 1,
       kind: "toonstudio-movie-animatic-timeline",
       title: projectTitle.trim() || "story-movie",
       totalDurationSec: totalMovieTimelineDurationSec(timeline),
       aspectRatio: timeline.aspectRatio,
-      audioFormat: "stereo-16bit-pcm-wav",
       clipCount: timeline.clips.length,
       globalSubtitleCount: timeline.globalSubtitles.length,
       clips: timeline.clips,

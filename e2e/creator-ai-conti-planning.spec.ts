@@ -88,6 +88,8 @@ test.describe("AI 기획·아이디어·콘티 고도화 워크플로우 (Deskto
       await planningPage.setViewportSize({ width: viewport.width, height: viewport.height });
       await mockGuestApi(planningPage);
       await planningPage.goto(episodePlanning.href);
+      await expect(planningPage.getByRole("heading", { level: 2, name: "이야기 짜기" })).toBeVisible();
+      await expect(planningPage.getByRole("heading", { level: 1 })).toHaveCount(1);
       await planningPage.getByRole("button", { name: "대본·컷 아틀리에 열기" }).click({ timeout: 15_000 });
       await planningPage.getByTestId("story-open-hand-drawn-conti-btn").click({ timeout: 15_000 });
       const drawer = planningPage.getByTestId("story-hand-drawn-conti-drawer");

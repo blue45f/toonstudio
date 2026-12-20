@@ -11,6 +11,8 @@ pub const MAX_RETAINED_SCRATCH_BYTES: usize = 4 * 1024 * 1024;
 pub struct WorkflowScratchPool {
     pub queue_u32: Vec<u32>,
     pub rect_sort: Vec<(f32, usize)>,
+    pub stroke_f64: Vec<f64>,
+    pub corner_flags: Vec<u8>,
 }
 
 impl WorkflowScratchPool {
@@ -18,6 +20,8 @@ impl WorkflowScratchPool {
         Self {
             queue_u32: Vec::new(),
             rect_sort: Vec::new(),
+            stroke_f64: Vec::new(),
+            corner_flags: Vec::new(),
         }
     }
 
@@ -32,6 +36,17 @@ impl WorkflowScratchPool {
             > MAX_RETAINED_SCRATCH_BYTES
         {
             self.rect_sort = Vec::new();
+        }
+        if self
+            .stroke_f64
+            .capacity()
+            .saturating_mul(mem::size_of::<f64>())
+            > MAX_RETAINED_SCRATCH_BYTES
+        {
+            self.stroke_f64 = Vec::new();
+        }
+        if self.corner_flags.capacity() > MAX_RETAINED_SCRATCH_BYTES {
+            self.corner_flags = Vec::new();
         }
     }
 }

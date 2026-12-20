@@ -22,7 +22,7 @@
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "cli": "pnpm run build && node dist/cli.js",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "node ../../scripts/run-native-standalone-typecheck.mjs tsconfig.json",
     "test": "vitest run --config vitest.config.ts"
   },
   "bin": {

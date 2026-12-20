@@ -175,13 +175,20 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                       {engineRuntime.deviceLostMessage ?? engineRuntime.plan.notice}
                     </p>
                     <p className={cx("max-w-md text-xs leading-relaxed text-fg-2 [word-break:keep-all]", simplified && "sr-only")}>
-                      {engineRuntime.preference === "webgpu"
-                        ? "WebGL2로 계속하면 같은 장면을 바로 편집할 수 있어요. "
-                        : ""}
-                      자동으로 다른 엔진을 실행하지 않아요. 보기 탭의 3D 렌더 엔진에서
-                      WebGPU 또는 WebGL2를 직접 선택해 주세요.
+                      {engineRuntime.preference === "webgpu" && (
+                        engineRuntime.webgl2Probe?.supported === false
+                          ? "이 브라우저에서 WebGL2도 열리지 않았어요. 2D 원고로 돌아가 계속 작업할 수 있어요. "
+                          : "WebGL2를 직접 선택해 같은 장면에서 계속 작업할 수 있어요. "
+                      )}
+                      자동으로 다른 엔진을 실행하지 않아요.
                     </p>
-                    <StudioBg3dEngineRecoveryActions preference={engineRuntime.preference} onPreferenceChange={engineRuntime.setPreference} onReopenLowQuality={h.resourceRecovery?.reopenLowQuality} onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose} />
+                    <StudioBg3dEngineRecoveryActions
+                      preference={engineRuntime.preference}
+                      webgl2Supported={engineRuntime.webgl2Probe?.supported ?? true}
+                      onPreferenceChange={engineRuntime.setPreference}
+                      onReopenLowQuality={h.resourceRecovery?.reopenLowQuality}
+                      onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose}
+                    />
                   </div>
                 ) : (
                   <StudioBg3dCanvasErrorBoundary

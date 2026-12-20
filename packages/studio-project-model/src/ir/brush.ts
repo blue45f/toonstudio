@@ -30,7 +30,7 @@ export const dynamicMappingIRSchema = z.object({
 export type DynamicMappingIR = z.infer<typeof dynamicMappingIRSchema>;
 
 export const stabilizerGraphIRSchema = z.object({
-  kind: z.enum(["none", "ema", "spring"]).default("ema"),
+  kind: z.enum(["none", "ema", "spring", "one-euro"]).default("ema"),
   /** 0 = passthrough, 1 = maximum smoothing/inertia. */
   strength: z.number().min(0).max(1).default(0.35),
   predictionMs: z.number().min(0).max(50).default(0),

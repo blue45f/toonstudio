@@ -73,6 +73,10 @@ export function createSkillRouterMcpTools() {
           virtualHints,
           collectiveCoveragePct,
           uncoveredFacets,
+          diagnosticsDetected,
+          negatedTargets,
+          pinnedSkills,
+          inlineFilesDetected,
           executionPlan,
           activationBundle,
         } = router.routeInternal(cleanQuery, {
@@ -128,12 +132,16 @@ export function createSkillRouterMcpTools() {
           : undefined;
         return {
           ok: true,
-          engine: "SKR4+ Zero-Heap-Alloc Bitset CSR + Wave-DAG",
+          engine: "SKR4+ Top-48 Min-Heap Bitset CSR + Wave-DAG",
           routeUs,
           inputRedacted,
           totalMatched: sanitizedResults.length,
           collectiveCoveragePct: collectiveCoveragePct ?? 0,
           uncoveredFacets: (uncoveredFacets || []).map((f) => redactSensitiveText(f)),
+          diagnosticsDetected: (diagnosticsDetected || []).map((d) => redactSensitiveText(d)),
+          negatedTargets: (negatedTargets || []).map((n) => redactSensitiveText(n)),
+          pinnedSkills: (pinnedSkills || []).map((p) => redactSensitiveText(p)),
+          inlineFilesDetected: (inlineFilesDetected || []).map((f) => sanitizeHomePath(f)),
           skills: sanitizedResults,
           ...(sanitizedPlan !== undefined ? { executionPlan: sanitizedPlan } : {}),
           ...(sanitizedBundle !== undefined ? { activationBundle: sanitizedBundle } : {}),

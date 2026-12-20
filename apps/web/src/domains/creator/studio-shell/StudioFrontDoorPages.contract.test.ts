@@ -63,13 +63,17 @@ describe("Studio front door UX contract", () => {
     expect(projectStartPanel).toContain("/production/projects/sample-project/overview");
   });
 
-  it("shows the complete project flow and save-trust language", () => {
+  it("shows the complete project flow and separates autosave capability from completed saves", () => {
     expect(projectStartPanel).toContain("<StudioTaskFlow");
     expect(projectStartPanel).toContain("2D·3D 제작");
     expect(projectStartPanel).toContain("협업");
     expect(projectStartPanel).toContain("검토");
     expect(projectStartPanel).toContain("연재");
-    expect(projectStartPanel).toContain("<WorkflowTrustBadge state=\"device-saved\"");
+    // The start panel has no selected document or save receipt. Describe the capability
+    // without claiming this device or the server has already saved anything.
+    expect(projectStartPanel).toContain("기기 자동 저장을 지원해요. 서버 저장과는 별개예요.");
+    expect(projectStartPanel).toContain("On-device autosave is supported, separate from server saving.");
+    expect(projectStartPanel).not.toMatch(/<WorkflowTrustBadge\b|state="(?:device-saved|server-saved)"/u);
   });
 
   it("does not silently flatten unsupported imported objects", () => {

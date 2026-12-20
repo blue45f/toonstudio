@@ -1,6 +1,6 @@
 /**
- * 컷 스트립 직결 1클릭 실픽셀 선화 자동 채색(Trapped-Ball + Kubelka-Munk 영역 분할) 및
- * 영역 마스킹 부분 편집(사각 마퀴 · 1-Euro 구심 스플라인 올가미 푸아송 인페인팅 · OKLab 전경/배경 분리 · 클로즈업 · 좌우 반전 · 복원) 엔진.
+ * 컷 스트립 직결 1클릭 실픽셀 선화 자동 채색(Trapped-Ball 영역 분할) 및
+ * 영역 마스킹 부분 편집(사각 마퀴 · 자유 올가미 인페인팅 · OKLab 전경/배경 분리 · 클로즈업 확대 · 좌우 반전 · 이전 원본 복원) 엔진.
  *
  * - 컷에 이미 실제 PNG(`contiSketchDataUrl` 또는 `generatedImage.dataUrl`)가 있으면
  *   동기 PNG 디코더로 실제 RGBA 픽셀을 복원해 그 위에서 직접 채색·편집하고, 이미지가 없을 때만 기본 구도 버퍼를 합성한다.
@@ -186,6 +186,23 @@ export function restorePreviousCutImage(doc: PlotrDocumentState, cutId: string):
   };
 }
 
+export function storyCutLocalEditSource(target: PlotrCutCard, lineartOnly: boolean): string | undefined {
+  const sketch = target.contiSketchDataUrl;
+  const generated = target.generatedImage?.dataUrl;
+  return lineartOnly ? sketch ?? generated : generated ?? sketch;
+}
+
+/** Existing source pixels must never be replaced by an approximation on decode failure. */
+export function loadCutEditSource(doc: PlotrDocumentState, target: PlotrCutCard, lineartOnly: boolean): RawRgbaBuffer {
+  const source = storyCutLocalEditSource(target, lineartOnly);
+  if (source == null) return buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly });
+  const decoded = decodePngDataUrlToRgba(source);
+  if (!decoded) {
+    throw new Error("이 이미지의 형식이나 크기는 로컬 편집에서 지원하지 않아요. 원본은 변경하지 않았어요.");
+  }
+  return decoded;
+}
+
 /**
  * 선택 컷의 실제 손그림(`contiSketchDataUrl`) 또는 현재 PNG를 디코딩해
  * 모폴로지 틈새 닫기 + Trapped-Ball 연결 영역 분할 기반으로 인물 팔레트·조명 셀 채색을 입힌다.
@@ -193,15 +210,12 @@ export function restorePreviousCutImage(doc: PlotrDocumentState, cutId: string):
 export function colorizeCutLineartOnDevice(
   doc: PlotrDocumentState,
   cutId: string,
-  options?: { readonly inkThreshold?: number },
+  options?: { readonly inkThreshold?: number; readonly sourceBuffer?: RawRgbaBuffer },
 ): PlotrDocumentState {
   const target = doc.cuts.find((c) => c.id === cutId);
   if (!target) return doc;
   const inkThreshold = Math.max(24, Math.min(220, Math.round(options?.inkThreshold ?? 96)));
-  const decoded =
-    decodePngDataUrlToRgba(target.contiSketchDataUrl) ??
-    decodePngDataUrlToRgba(target.generatedImage?.dataUrl);
-  const source = decoded ?? buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: true });
+  const source = options?.sourceBuffer ?? loadCutEditSource(doc, target, true);
 
   const moodId = inferCutLightingMood(target, doc.helper.worldSettingNote, doc.helper.mood);
   const mood = PLOTR_LIGHTING_MOOD_PRESETS[moodId];
@@ -263,7 +277,7 @@ export function colorizeCutLineartOnDevice(
 }
 
 /**
- * 사각 마퀴·구심 스플라인 올가미 푸아송 인페인팅, OKLab 전경/배경 분리, 선택 영역 클로즈업 확대, 좌우 반전을 수행한다.
+ * 사각 마퀴·자유 올가미 영역 인페인팅, OKLab 전경/배경 분리, 선택 영역 클로즈업 확대, 좌우 반전을 수행한다.
  * `inpaint-region`은 선택 마스크 바깥 픽셀을 100% 보존한다.
  */
 export function applyCutCanvasRegionEdit(options: {
@@ -289,11 +303,7 @@ export function applyCutCanvasRegionEdit(options: {
     };
   }
 
-  const decoded =
-    options.sourceBuffer ??
-    decodePngDataUrlToRgba(target.generatedImage?.dataUrl) ??
-    decodePngDataUrlToRgba(target.contiSketchDataUrl) ??
-    buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: false });
+  const decoded = options.sourceBuffer ?? loadCutEditSource(doc, target, false);
 
   const { width: w, height: h } = decoded;
   let out = new Uint8Array(decoded.pixels);
@@ -327,7 +337,6 @@ export function applyCutCanvasRegionEdit(options: {
     const directive = (options.instructionKo ?? "").trim();
     const warmBoost = /빛|불꽃|노을|금빛|강조|밝/u.test(directive) ? 26 : /어둠|그림자|밤/u.test(directive) ? -18 : 14;
     const coolBoost = /비|푸른|얼음|새벽|네온/u.test(directive) ? 22 : 0;
-
     out = new Uint8Array(
       solveHarmonicRegionInpaintRgba({
         source: decoded,

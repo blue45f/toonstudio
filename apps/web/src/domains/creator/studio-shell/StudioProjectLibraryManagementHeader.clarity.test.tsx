@@ -40,16 +40,19 @@ afterEach(() => {
 });
 
 describe("작업 홈의 첫 행동과 상태 안내", () => {
-  it("첫 작업 장면은 '예시' 이름표를 단 그림이고, 그리기와 파일 열기를 함께 둔다", () => {
+  it("빈 작업 목록은 시작 일러스트와 그리기·파일 열기·샘플 경로를 제공한다", () => {
     showHeader("/studio", true);
     const first = screen.getByRole("region", { name: "첫 원고" });
-    // 장면은 화면 읽기에서 건너뛰는 그림이다. 개인 원고로 읽히지 않도록 '예시' 이름표를 붙인다.
-    const scene = first.querySelector(".scene-panel__frame");
-    if (!scene) throw new Error("빈 작업실 장면이 없어요.");
-    expect(scene.getAttribute("aria-hidden")).toBe("true");
-    expect(within(first).getByText("예시")).toBeTruthy();
+    const visual = first.querySelector("img");
+    expect(visual?.getAttribute("src")).toBe("/brand/page-guides/studio-library-start.webp");
+    expect(visual?.getAttribute("alt")).toBe("");
     expect(within(first).getByRole("link", { name: "그리기" }).getAttribute("href")).toBe("/create");
     expect(within(first).getByRole("link", { name: "파일 열기" }).getAttribute("href")).toBe("/studio/import");
+    const more = within(first).getByRole("button", { name: "다른 시작" });
+    fireEvent.keyDown(more, { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "샘플 제작 흐름 보기" }).getAttribute("href")).toBe(
+      "/production/projects/sample-project/overview",
+    );
     expect(screen.queryByRole("navigation", { name: /작품 단계/u })).toBeNull();
   });
 
@@ -111,7 +114,7 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(container.textContent).not.toMatch(/OPFS|SQLite|1초|오른쪽 규격/u);
   });
 
-  it("빈 작업실은 예시 장면과 그리기 하나를 보여 주고 다른 시작은 ⋯에 접어 둔다", () => {
+  it("빈 작업실은 시작 그림과 그리기 하나를 보여 주고 다른 시작은 ⋯에 접어 둔다", () => {
     const { container } = showHeader("/studio", true);
     expect(container.querySelector('[data-studio-bento-resume="true"]')).toBeNull();
     // 새 기기에서는 장면을 보여 주고, 그리기 링크는 JS 없이도 /create로 이동한다.
@@ -119,7 +122,6 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     const firstWork = screen.getByRole("region", { name: "첫 원고" });
     expect(within(firstWork).getByRole("link", { name: "그리기" }).getAttribute("href")).toBe("/create");
     expect(within(firstWork).getByRole("link", { name: "파일 열기" }).getAttribute("href")).toBe("/studio/import");
-    expect(within(firstWork).getByText("예시")).toBeTruthy();
     expect(firstWork.querySelector(".studio-vivid-eyebrow")).toBeNull();
     expect(within(firstWork).getAllByRole("heading")).toHaveLength(1);
     fireEvent.keyDown(within(firstWork).getByRole("button", { name: "다른 시작" }), { key: "Enter" });

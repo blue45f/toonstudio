@@ -6,7 +6,7 @@ import {
   PLOTR_LIGHTING_MOOD_PRESETS,
   inferCutLightingMood,
 } from "./story-beat-visual-cut-renderer";
-import { buildSyntheticCutRgbaBuffer } from "./story-cut-canvas-edit-engine";
+import { loadCutEditSource } from "./story-cut-canvas-edit-engine";
 import { parseOklchToSrgbBytes } from "./story-local-conti-rasterizer";
 import {
   MOVIE_CAMERA_MOTION_LABELS,
@@ -14,7 +14,7 @@ import {
   effectiveClipDurationSec,
   type StoryMovieTimelineState,
 } from "./story-movie-timeline";
-import { decodePngDataUrlToRgba, type KernelRgbaBuffer } from "./story-png-rgba-decoder";
+import type { KernelRgbaBuffer } from "./story-png-rgba-decoder";
 import { encodeLargeRgbaToPngDataUrl } from "./story-vertical-webtoon-strip-compositor";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 
@@ -320,10 +320,7 @@ export function renderStoryboardContactSheetPng(
     // 셀 카드 프레임
     fillRectRgba(rgba, widthPx, heightPx, cx, cy, cellW, cellH, 38, 44, 58);
 
-    const src: KernelRgbaBuffer =
-      decodePngDataUrlToRgba(cut.generatedImage?.dataUrl) ??
-      decodePngDataUrlToRgba(cut.contiSketchDataUrl) ??
-      buildSyntheticCutRgbaBuffer(doc, cut, { lineartOnly: false });
+    const src: KernelRgbaBuffer = loadCutEditSource(doc, cut, false);
 
     const innerX = cx + 3;
     const innerY = cy + 3;

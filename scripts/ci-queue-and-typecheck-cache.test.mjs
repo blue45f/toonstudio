@@ -183,15 +183,15 @@ test("main과 같은 저장소 PR의 타입 검사 시간 초과는 검증된 �
   assert.doesNotMatch(typecheck, /continue-on-error:/u);
 });
 
-test("CI build·수동 하네스·보조 빌드 워크플로는 동일 키로 typecheck-shards 체크포인트를 읽기 전용 복원한다", () => {
-  const ci = workflows["ci.yml"];
-  const build = jobBlock(ci, "build");
-  const buildKeyIndex = build.indexOf("node scripts/typecheck-shards.mjs --print-cache-key");
-  const buildRestoreIndex = build.indexOf("id: typecheck-shards-cache\n        uses: actions/cache/restore@");
-  const buildRunIndex = build.indexOf("Build API and web without repeating the required web typecheck");
-  assert.ok(buildKeyIndex >= 0 && buildRestoreIndex > buildKeyIndex && buildRestoreIndex < buildRunIndex);
+test("Core production build는 사용하지 않는 웹 타입 체크포인트를 복원하지 않는다", () => {
+  const build = jobBlock(workflows["ci.yml"], "build");
+  assert.doesNotMatch(build, /typecheck-shards(?:-key|-cache|\.mjs|\/report\.json)/u);
   assert.doesNotMatch(build, /uses: actions\/cache\/save@|uses: actions\/cache@/u);
+  assert.match(build, /pnpm --filter @webtoon-nest\/api build && test -s apps\/api\/dist\/apps\/api\/src\/main\.js && node --check apps\/api\/dist\/apps\/api\/src\/main\.js && pnpm run build:bundle && pnpm run check:studio-bundle && pnpm run check:product-tour-remotion-chunks && test -s dist\/\.vite\/manifest\.json/u);
+});
 
+test("웹 타입 검사 샤드·수동 하네스·보조 빌드의 체크포인트는 읽기 전용으로 복원한다", () => {
+  const ci = workflows["ci.yml"];
   const webShard = jobBlock(ci, "typecheck-web-shard");
   const webShardKeyIndex = webShard.indexOf("node scripts/typecheck-shards.mjs --print-cache-key");
   const webShardRestoreIndex = webShard.indexOf("id: typecheck-shards-cache\n        uses: actions/cache/restore@");

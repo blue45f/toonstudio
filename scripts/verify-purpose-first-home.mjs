@@ -75,12 +75,22 @@ try {
       const hrefs = await introduction.locator("a[href]:visible").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
       for (const href of hrefs) exposedHrefs.add(href);
     };
-    await page.locator("#creator-toolkit-title").waitFor({ timeout: 60_000 });
-    await collectHrefs();
+    const purposeTitle = introduction.locator("#creator-toolkit-title");
+    const summary = introduction.locator("summary").filter({ hasText: /^(연습·도움|Practice & help)$/u });
+    await expect(summary).toBeVisible();
+    await expect(purposeTitle).toHaveCount(1);
+    await expect(purposeTitle).toBeHidden();
 
-    const purposeTitle = page.locator("#creator-toolkit-title");
-    assert.equal(await purposeTitle.count(), 1, `Purpose title must be unique: ${name}`);
-    assert(await purposeTitle.isVisible(), `Purpose title must be visible: ${name}`);
+    // The page keeps the initial narrative short. Open the real disclosure by keyboard,
+    // then verify that a public legacy hash also opens it and focuses the same heading.
+    await summary.press("Enter");
+    await expect(purposeTitle).toBeVisible();
+    await summary.press("Enter");
+    await expect(purposeTitle).toBeHidden();
+    await page.goto(`${origin}/about/studio#creator-desk-title`);
+    await expect(purposeTitle).toBeVisible();
+    await expect(purposeTitle).toBeFocused();
+    await collectHrefs();
     assert.equal(await page.locator("video").count(), 0, `Video must stay lazy before gesture: ${name}`);
 
     const tour = introduction.locator("#creator-tour");

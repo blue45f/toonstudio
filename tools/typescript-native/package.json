@@ -1,0 +1,9 @@
+{
+  "name": "@toonstudio/typescript-native",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pinned native compiler for standalone no-emit type checks. Isolated to avoid shadowing the TypeScript Compiler API and tsc builds.",
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}

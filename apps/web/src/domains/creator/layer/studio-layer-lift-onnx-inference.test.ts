@@ -27,7 +27,7 @@ function fakeSegmenter(): StudioU2netpSegmenter {
       executionProvider: "wasm" as const,
       receipt: Object.freeze({
         providerId: "onnxruntime-web",
-        runtimeVersion: "1.27.0" as const,
+        runtimeVersion: "9.8.7-test.1" as const,
         model: Object.freeze({
           id: "u2netp",
           version: "1",
@@ -77,16 +77,30 @@ describe("createStudioLayerLiftOnnxInferenceLoader", () => {
   it("declares the ONNX model identity with the route policy label", async () => {
     const loader = createStudioLayerLiftOnnxInferenceLoader({
       segmenter: fakeSegmenter(),
+      segmenterRuntimeVersion: "9.8.7-test.1",
       rasterizeToModelInput: () => new Uint8ClampedArray(MODEL_PIXELS * 4),
     });
     const engine = await loader(new AbortController().signal);
     expect(engine.model).toEqual({
       providerId: "onnxruntime-web",
-      providerVersion: "1.27.0",
+      providerVersion: "9.8.7-test.1",
       modelId: "u2netp",
       modelVersion: "1",
       executionRoute: STUDIO_LAYER_LIFT_ONNX_EXECUTION_ROUTE,
     });
+  });
+
+  it("does not attribute a version to an injected adapter without metadata", async () => {
+    const loader = createStudioLayerLiftOnnxInferenceLoader({ segmenter: fakeSegmenter() });
+    expect((await loader(new AbortController().signal)).model.providerVersion).toBe("unknown");
+  });
+
+  it("binds the version reported by the real lazy foreground runtime", async () => {
+    const loader = createStudioLayerLiftOnnxInferenceLoader();
+    const engine = await loader(new AbortController().signal);
+    const { env } = await import("onnxruntime-web/webgpu");
+    expect(env.versions.web).toMatch(/^\d+\.\d+\.\d+/u);
+    expect(engine.model.providerVersion).toBe(env.versions.web);
   });
 
   it("drives the general provider to a trusted foreground success", async () => {

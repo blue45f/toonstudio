@@ -168,11 +168,11 @@ function cloneWhenUnowned(current: BatchDraft, ownedPoints: number[] | null): Ba
   const ownsBatchArrays = current.points === ownedPoints;
   const reuseOrCloneBatch = <T,>(values: T[] | undefined): T[] | undefined => {
     if (!values) return values;
-    return ownsBatchArrays ? values : [...values];
+    return ownsBatchArrays ? values : values.slice();
   };
   return {
     ...current,
-    points: ownsBatchArrays ? current.points : [...current.points],
+    points: ownsBatchArrays ? current.points : current.points.slice(),
     pressures: reuseOrCloneBatch(current.pressures),
     tiltXs: reuseOrCloneBatch(current.tiltXs),
     tiltYs: reuseOrCloneBatch(current.tiltYs),
@@ -248,7 +248,7 @@ describe("coalesced batch draft — 소유권 토큰이 출력을 바꾸지 않�
     const first = cloneWhenUnowned(seedDraft(400), null);
     const second = cloneWhenUnowned(first, first.points);
     expect(second.points).toBe(first.points);
-    expect(second.pressures).toBe(first.pressures);
+    for (const channel of BATCH_CHANNELS) expect(second[channel]).toBe(first[channel]);
     // 바깥 DrawEl 객체는 매 전달 새로 만들어져야 한다(참조 기반 변경 감지 유지).
     expect(second).not.toBe(first);
   });
@@ -275,8 +275,9 @@ describe("coalesced batch draft — 소유권 토큰이 출력을 바꾸지 않�
       "const ownsBatchArrays = current.points === drawingFixedRateOwnedPointsRef.current;",
     );
     expect(POINTER_SOURCE).toContain(
-      "points: ownsBatchArrays ? current.points : [...current.points],",
+      "points: ownsBatchArrays ? current.points : current.points.slice(),",
     );
+    expect(POINTER_SOURCE).toContain("return ownsBatchArrays ? values : values.slice();");
     expect(POINTER_SOURCE).toContain("drawingFixedRateOwnedPointsRef.current = batchDraft.points;");
     for (const channel of BATCH_CHANNELS) {
       expect(POINTER_SOURCE).toContain(`${channel}: reuseOrCloneBatch(current.${channel}),`);
@@ -292,8 +293,9 @@ function appendStylusValueBefore(
   values: number[] | undefined,
   value: number,
   previousPointCount: number,
+  fallback = 0,
 ): number[] {
-  const aligned = Array.from({ length: previousPointCount }, (_, index) => values?.[index] ?? 0);
+  const aligned = Array.from({ length: previousPointCount }, (_, index) => values?.[index] ?? fallback);
   return [...aligned, value];
 }
 
@@ -301,12 +303,11 @@ function appendStylusValueAfter(
   values: number[] | undefined,
   value: number,
   previousPointCount: number,
+  fallback = 0,
 ): number[] {
-  const aligned: number[] = [];
-  for (let index = 0; index < previousPointCount; index += 1) {
-    aligned.push(values?.[index] ?? 0);
-  }
-  aligned.push(value);
+  const aligned = new Array<number>(previousPointCount + 1);
+  for (let index = 0; index < previousPointCount; index += 1) aligned[index] = values?.[index] ?? fallback;
+  aligned[previousPointCount] = value;
   return aligned;
 }
 
@@ -334,6 +335,16 @@ describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () =>
     });
   }
 
+  it("채널 길이가 충분해도 비어 있는 필압만 기본값으로 채우고 실제 0은 보존한다", () => {
+    const values = new Array<number>(4);
+    values[0] = 0;
+    values[2] = 0.75;
+    const aligned = appendStylusValueAfter(values, 0.25, 4, 0.5);
+    expect(aligned).toStrictEqual([0, 0.5, 0.75, 0.5, 0.25]);
+    expect(aligned).toStrictEqual(appendStylusValueBefore(values, 0.25, 4, 0.5));
+    expect(1 in values).toBe(false);
+  });
+
   it("배포 코드가 이 모델과 같은 단일 순회를 쓴다", () => {
     expect(POINTER_SOURCE).toContain(
       "const appendDraftChannel = (\n"
@@ -342,9 +353,9 @@ describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () =>
         + "      fallback = 0,\n"
         + "    ): number[] => {\n"
         + "      if (ownsDraftArrays && values) return appendMutableStylusValue(values, value, fallback);\n"
-        + "      const aligned: number[] = [];\n"
-        + "      for (let index = 0; index < previousPointCount; index += 1) aligned.push(values?.[index] ?? fallback);\n"
-        + "      aligned.push(value);\n"
+        + "      const aligned = new Array<number>(previousPointCount + 1);\n"
+        + "      for (let index = 0; index < previousPointCount; index += 1) aligned[index] = values?.[index] ?? fallback;\n"
+        + "      aligned[previousPointCount] = value;\n"
         + "      return aligned;\n"
         + "    };",
     );

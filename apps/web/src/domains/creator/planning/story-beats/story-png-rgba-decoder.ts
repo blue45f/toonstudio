@@ -5,6 +5,8 @@
  *   동기 `Uint8Array` RGBA 버퍼로 즉시 복원해 실제 픽셀 위에서 채색·인페인팅·배경 분리를 수행한다.
  */
 
+import { STORY_LOCAL_PNG_MAX_DIMENSION } from "./story-local-conti-png-limits";
+
 export interface KernelRgbaBuffer {
   readonly width: number;
   readonly height: number;
@@ -12,8 +14,6 @@ export interface KernelRgbaBuffer {
 }
 
 const PNG_SIG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-const MAX_DECODE_DIM = 4096;
-const MAX_DECODE_PIXELS = 6_291_456;
 const CL_ORDER = new Uint8Array([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
 const LEN_BASE = new Uint16Array([
   3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
@@ -204,7 +204,10 @@ function paethPredictor(a: number, b: number, c: number): number {
 /**
  * 표준 8비트 PNG DataURL(`data:image/png;base64,...`)을 동기 RGBA 버퍼로 디코딩한다.
  */
-export function decodePngDataUrlToRgba(dataUrl: string | undefined | null): KernelRgbaBuffer | null {
+export function decodePngDataUrlToRgba(
+  dataUrl: string | undefined | null,
+  maxDimension = STORY_LOCAL_PNG_MAX_DIMENSION,
+): KernelRgbaBuffer | null {
   if (!dataUrl || !dataUrl.startsWith("data:image/png;base64,")) return null;
   let bytes: Uint8Array;
   try {
@@ -245,6 +248,9 @@ export function decodePngDataUrlToRgba(dataUrl: string | undefined | null): Kern
       bitDepth = bytes[offset + 16] ?? 0;
       colorType = bytes[offset + 17] ?? 0;
       interlace = bytes[offset + 20] ?? 0;
+    } else if (type === "tRNS") {
+      // This decoder does not implement keyed transparency. Do not flatten it to opaque.
+      return null;
     } else if (type === "IDAT") {
       idatParts.push(bytes.subarray(offset + 8, offset + 8 + len));
       idatTotal += len;
@@ -257,9 +263,9 @@ export function decodePngDataUrlToRgba(dataUrl: string | undefined | null): Kern
   if (
     width < 1 ||
     height < 1 ||
-    width > MAX_DECODE_DIM ||
-    height > MAX_DECODE_DIM ||
-    width * height > MAX_DECODE_PIXELS ||
+    width > maxDimension ||
+    height > maxDimension ||
+    width * height > maxDimension * maxDimension ||
     bitDepth !== 8 ||
     interlace !== 0 ||
     idatTotal === 0

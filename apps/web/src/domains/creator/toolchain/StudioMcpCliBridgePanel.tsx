@@ -57,6 +57,18 @@ const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.freeze([
     argsJson:
       '{"query":"Prisma 대신 Drizzle 스키마 설계하고 ㅈ듀혀 브러시와 오프라인 OPFS 동기화 구현하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증","topK":4,"includePlan":true}',
   },
+  {
+    id: "stacktrace-multineg",
+    labelKo: "스택트레이스·다중 제외",
+    argsJson:
+      '{"query":"PostgresError: 42P01 에러 해결하고 drop Prisma and Firebase in favor of Drizzle이랑 PostgreSQL로 스키마 설계 뒤 Playwright으로 접근성 검증","topK":3,"includePlan":true}',
+  },
+  {
+    id: "slash-inline-scopedneg",
+    labelKo: "슬래시·인라인 경로·범위 부정",
+    argsJson:
+      '{"query":"/unslop 대시보드 간격 다듬고 3D 블렌더 모델링 말고 crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화","topK":3,"includePlan":true}',
+  },
 ]);
 
 const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
@@ -168,6 +180,10 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
   const recoveredTokens = useMemo(() => {
     if (!skillRoutePreview) return [];
     const seen = new Set<string>();
+    for (const pn of skillRoutePreview.pinnedSkills ?? []) seen.add(`핀 /${pn}`);
+    for (const fp of skillRoutePreview.inlineFilesDetected ?? []) seen.add(`경로 ${fp}`);
+    for (const dg of skillRoutePreview.diagnosticsDetected ?? []) seen.add(`진단 ${dg}`);
+    for (const ng of skillRoutePreview.negatedTargets ?? []) seen.add(`제외됨 ${ng}`);
     for (const sk of skillRoutePreview.skills) {
       for (const im of sk.imeRecovered ?? []) seen.add(`초성·한영 ${im}`);
       for (const fz of sk.fuzzyRecovered ?? []) seen.add(`자모·오타 ${fz}`);
@@ -325,7 +341,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                 role="option"
                 aria-selected={active}
                 onClick={() => handleSelectTool(tool)}
-                className={`min-h-12 w-56 shrink-0 snap-start rounded-lg px-3 py-2 text-left text-xs transition-colors duration-150 lg:min-h-10 lg:w-auto ${
+                className={`min-h-12 w-56 shrink-0 snap-start rounded-lg px-3 py-2 text-left text-xs transition-colors duration-150 lg:min-h-11 lg:w-auto ${
                   active
                     ? "bg-accent-soft/75 font-medium text-fg ring-1 ring-inset ring-accent"
                     : "bg-raised/65 text-fg-2 hover:bg-raised hover:text-fg"
@@ -360,7 +376,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                       setArgsText(preset.argsJson);
                       setCopiedTarget(null);
                     }}
-                    className={`inline-flex min-h-9 items-center rounded-lg px-2.5 py-1 text-xs transition-colors duration-150 ${
+                    className={`inline-flex min-h-11 items-center rounded-lg px-2.5 py-1 text-xs transition-colors duration-150 ${
                       isSelected
                         ? "bg-accent-soft/80 font-medium text-fg ring-1 ring-inset ring-accent"
                         : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg"
@@ -433,7 +449,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                             skillRoutePreview.activationBundle?.batchDirective ?? "",
                           );
                         }}
-                        className="inline-flex min-h-7 items-center gap-1 rounded bg-accent-soft/80 px-2 py-0.5 text-xs font-medium text-fg transition-colors duration-150 hover:bg-accent-soft"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent-soft/80 px-2.5 py-1 text-xs font-medium text-fg transition-colors duration-150 hover:bg-accent-soft"
                       >
                         {copiedTarget === "bundle" ? "번들 복사됨" : "번들 일괄 복사"}
                       </button>
@@ -499,7 +515,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                               onClick={() => {
                                 void handleCopy(copyKey, step.activation);
                               }}
-                              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded bg-panel/80 px-2 text-xs text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg"
+                              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-panel/80 px-2.5 text-xs text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg"
                             >
                               {copiedTarget === copyKey ? "지시문 복사됨" : "활성 복사"}
                             </button>

@@ -3,7 +3,7 @@
  * 동일 장소 연속 컷 간 OKLab(Reinhard 색전달) 밝기·색감 연속성 자동 보정 엔진.
  */
 import { PLOTR_LIGHTING_MOOD_PRESETS, inferCutLightingMood } from "./story-beat-visual-cut-renderer";
-import { buildSyntheticCutRgbaBuffer } from "./story-cut-canvas-edit-engine";
+import { buildSyntheticCutRgbaBuffer, storyCutLocalEditSource, type RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import { storyImageFingerprint } from "./story-image-generation";
 import { encodeRgbaPixelsToPngDataUrl, parseOklchToSrgbBytes } from "./story-local-conti-rasterizer";
 import { decodePngDataUrlToRgba, type KernelRgbaBuffer } from "./story-png-rgba-decoder";
@@ -147,16 +147,19 @@ export function bakeCutNprEffectLinesOnDevice(
   doc: PlotrDocumentState,
   cutId: string,
   effectOverride?: Exclude<PlotrEffectLineKind, "none">,
+  sourceBuffer?: RawRgbaBuffer,
 ): PlotrDocumentState {
   const target = doc.cuts.find((c) => c.id === cutId);
   if (!target) return doc;
   const chosenEffect: Exclude<PlotrEffectLineKind, "none"> =
     effectOverride ?? (target.effectLine !== "none" ? target.effectLine : "focus");
 
-  const source =
-    decodePngDataUrlToRgba(target.generatedImage?.dataUrl) ??
-    decodePngDataUrlToRgba(target.contiSketchDataUrl) ??
-    buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: false });
+  const existing = storyCutLocalEditSource(target, false);
+  const decoded = sourceBuffer ?? (existing ? decodePngDataUrlToRgba(existing) : null);
+  if (existing && !decoded) {
+    throw new Error("이 이미지의 형식이나 크기는 로컬 편집에서 지원하지 않아요. 원본은 변경하지 않았어요.");
+  }
+  const source = decoded ?? buildSyntheticCutRgbaBuffer(doc, target, { lineartOnly: false });
 
   const moodId = inferCutLightingMood(target, doc.helper.worldSettingNote, doc.helper.mood);
   const rim = parseOklchToSrgbBytes(PLOTR_LIGHTING_MOOD_PRESETS[moodId].rimLightOklch);

@@ -211,6 +211,9 @@ test("호스팅 full 검사와 Market의 SDK 정리는 실제 shell과 가짜 �
     assert.ok(body.includes('workspace=$(cd "$GITHUB_WORKSPACE" && pwd -P)'));
     assert.ok(body.includes('"$workspace" == "$target/"*'));
     assert.ok(body.includes('"$target" == "$workspace/"*'));
+    assert.doesNotMatch(body, /\bdu\b/u, "SDK 트리를 재귀 순회하지 않고 파일시스템 가용 블록·inode로 진단합니다.");
+    assert.match(body, /df -P -B1 "\$workspace"/u);
+    assert.match(body, /df -Pi "\$workspace"/u);
     assert.match(body, /available_bytes < 21474836480/u);
     bodies.push(body);
   }
@@ -232,10 +235,9 @@ test("호스팅 full 검사와 Market의 SDK 정리는 실제 shell과 가짜 �
   mkdirSync(bin);
   mkdirSync(workspace);
   const writeExecutable = (name, body) => writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
-  // PATH에는 이 네 가짜 실행기만 둔다. sudo는 인자를 기록한 뒤 종료하며 명령을 실행하지 않는다.
+  // PATH에는 이 세 가짜 실행기만 둔다. sudo는 인자를 기록한 뒤 종료하며 명령을 실행하지 않는다.
   writeExecutable("sudo", 'printf "%s\\0" "$@" >> "$FAKE_SUDO_LOG"\nprintf "\\n" >> "$FAKE_SUDO_LOG"\nexit "${FAKE_SUDO_EXIT:-0}"');
   writeExecutable("uname", 'printf "%s\\n" "${FAKE_KERNEL:-Linux}"');
-  writeExecutable("du", 'printf "0\\t%s\\n" "${4:-fixture}"');
   writeExecutable("df", 'if [ "$2" = "-B1" ]; then\n  if [ "${FAKE_DF_HEADER:-1}" = 1 ]; then printf "Filesystem 1-blocks Used Available Capacity Mounted\\n"; fi\n  printf "fixture 999999999999 0 %s 0%% /\\n" "$FAKE_AVAILABLE"\nelse\n  printf "Filesystem Inodes IUsed IFree IUse%% Mounted\\nfixture 100 1 99 1%% /\\n"\nfi');
   const sentinels = [".git/preserved", "apps/web/public/preserved.bin", "node_modules/preserved"];
   for (const file of sentinels) {

@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { StudioSculptPosePreview } from "./StudioSculptPosePreview";
 import { StudioSliderRow } from "../studio-panel-ui";
 
 import {
@@ -85,6 +86,9 @@ import { cn } from "@/shared/lib/utils";
 export interface StudioShaperPanelProps {
   readonly selection?: Partial<ShaperPresetSelection>;
   readonly supportedCategories?: readonly ShaperPresetCategory[];
+  readonly initialBodyParams?: StudioMannequinBodyParams;
+  /** 전체 선택 상태와 별도로 이번 클릭에서 명시한 범주만 전달한다. */
+  readonly onPresetApply?: (patch: Partial<ShaperPresetSelection>) => void;
   readonly onSelectionChange?: (selection: ShaperPresetSelection) => void;
   /** 체형 슬라이더/프리셋 값을 인형 체형 파라미터로 실시간 전달합니다. */
   readonly onBodyParamsChange?: (params: Partial<StudioMannequinBodyParams>) => void;
@@ -110,52 +114,34 @@ const SECTION_TABS: readonly {
   readonly icon: LucideIcon;
 }[] = [
   {
-    id: "face",
-    labelKo: "얼굴 레시피",
-    labelEn: "Face",
+    id: "face", icon: Smile, labelKo: "얼굴 레시피", labelEn: "Face",
     descriptionKo: "얼굴형과 눈, 코를 인형에 바로 적용해요",
     descriptionEn: "Face shape, eyes, nose — applied to the mannequin instantly",
-    icon: Smile,
   },
   {
-    id: "outfit",
-    labelKo: "외형 코디",
-    labelEn: "Outfit",
+    id: "outfit", icon: Shirt, labelKo: "외형 코디", labelEn: "Outfit",
     descriptionKo: "헤어와 액세서리, 의상을 미리 보고 저장해요",
     descriptionEn: "Hair, accessories, clothing — preview and save",
-    icon: Shirt,
   },
   {
-    id: "body",
-    labelKo: "체형",
-    labelEn: "Body",
+    id: "body", icon: PersonStanding, labelKo: "체형", labelEn: "Body",
     descriptionKo: "슬라이더와 프리셋을 인형에 바로 반영해요",
     descriptionEn: "Sliders and presets — reflected on the mannequin live",
-    icon: PersonStanding,
   },
   {
-    id: "expression",
-    labelKo: "표정",
-    labelEn: "Expression",
+    id: "expression", icon: Laugh, labelKo: "표정", labelEn: "Expression",
     descriptionKo: "감정 5종과 강도를 골라요. VRM을 연결하면 적용돼요",
     descriptionEn: "5 emotions with intensity — applied when VRM is connected",
-    icon: Laugh,
   },
   {
-    id: "assist",
-    labelKo: "추천·포즈",
-    labelEn: "Assist",
+    id: "assist", icon: Compass, labelKo: "추천·포즈", labelEn: "Assist",
     descriptionKo: "장르 레시피와 포즈를 검수해요. 지원하는 범주에만 적용돼요",
     descriptionEn: "Genre recipes and pose review — supported categories only",
-    icon: Compass,
   },
   {
-    id: "output",
-    labelKo: "출력",
-    labelEn: "Export",
+    id: "output", icon: Layers, labelKo: "출력", labelEn: "Export",
     descriptionKo: "캔버스 추가·PSD 내보내기",
     descriptionEn: "Add to canvas, export layered PSD",
-    icon: Layers,
   },
 ];
 
@@ -218,7 +204,7 @@ function visualToken(category: ShaperPresetCategory, presetId: string): string {
   return "";
 }
 
-/** 얼굴·눈·코·체형·포즈 썸네일 (CSS 도형 기반). */
+/** 얼굴·눈·코·체형·포즈 썸네일. */
 function PresetPreview({
   category,
   presetId,
@@ -266,18 +252,7 @@ function PresetPreview({
     );
   }
   if (category === "bodypose" || category === "handpose") {
-    return (
-      <span className="relative block h-16 w-16">
-        <span className="absolute left-1/2 top-0 size-4 -translate-x-1/2 rounded-full border-2 border-current" />
-        <span className={cn(
-          "absolute left-1/2 top-4 h-8 w-0.5 -translate-x-1/2 bg-current",
-          presetId.includes("run") || presetId.includes("sword") ? "rotate-12" : "",
-        )} />
-        <span className="absolute left-2 top-7 h-0.5 w-12 rotate-[-12deg] bg-current" />
-        <span className="absolute bottom-0 left-4 h-0.5 w-8 rotate-[55deg] bg-current" />
-        <span className="absolute bottom-0 right-4 h-0.5 w-8 rotate-[-55deg] bg-current" />
-      </span>
-    );
+    return <StudioSculptPosePreview category={category} presetId={presetId} />;
   }
   return <span className="grid size-14 place-items-center rounded-2xl border border-dashed border-line text-xs text-fg-3">VRM</span>;
 }
@@ -862,7 +837,7 @@ function GuideBanner({ ko, onClose }: { readonly ko: boolean; readonly onClose: 
 export function StudioShaperPanel({
   selection = DEFAULT_SHAPER_SELECTION,
   supportedCategories = SHAPER_MANNEQUIN_SUPPORTED_CATEGORIES,
-  onSelectionChange,
+  onSelectionChange, onPresetApply, initialBodyParams,
   onBodyParamsChange,
   onExpressionChange,
   onAppearanceChange,
@@ -878,16 +853,15 @@ export function StudioShaperPanel({
   const [activeTab, setActiveTab] = useState<ShaperSectionTab>("face");
   const [faceCategory, setFaceCategory] = useState<ShaperPresetCategory>("face");
   const [outfitCategory, setOutfitCategory] = useState<ShaperAppearanceCategory>("hair");
-  const [currentSelection, setCurrentSelection] = useState<ShaperPresetSelection>({
-    ...DEFAULT_SHAPER_SELECTION,
-    ...selection,
-  });
+  const [currentSelection, setCurrentSelection] = useState<ShaperPresetSelection>({ ...DEFAULT_SHAPER_SELECTION, ...selection });
   const [appearance, setAppearance] = useState<ShaperAppearanceState>({
     selection: { ...DEFAULT_SHAPER_APPEARANCE_STATE.selection },
     colors: { ...DEFAULT_SHAPER_APPEARANCE_STATE.colors },
   });
-  const [bodySliders, setBodySliders] = useState<ShaperBodySliderValues>({
-    ...DEFAULT_SHAPER_BODY_SLIDERS,
+  const [bodySliders, setBodySliders] = useState<ShaperBodySliderValues>(() => {
+    if (!initialBodyParams) return { ...DEFAULT_SHAPER_BODY_SLIDERS };
+    const { heightCm, headCount, build, shoulderWidth, pelvisWidth: hipWidth } = initialBodyParams;
+    return { heightCm, headCount, build, shoulderWidth, hipWidth };
   });
   const [bodyCustom, setBodyCustom] = useState(false);
   const [expression, setExpression] = useState<StudioShaperExpressionSelection>({
@@ -930,22 +904,29 @@ export function StudioShaperPanel({
     }
   };
 
-  const commitSelection = (next: ShaperPresetSelection) => {
+  const emitBodyParams = (values: ShaperBodySliderValues) => onBodyParamsChange?.(shaperBodySlidersToMannequinParams(values));
+  const commitSelection = (patch: Partial<ShaperPresetSelection>) => {
+    const next = { ...currentSelection, ...patch };
     setCurrentSelection(next);
     onSelectionChange?.(next);
+    if (patch.body) {
+      const sliders = SHAPER_BODY_PRESET_SLIDERS[patch.body] ?? DEFAULT_SHAPER_BODY_SLIDERS;
+      setBodySliders({ ...sliders });
+      setBodyCustom(false);
+      emitBodyParams(sliders);
+    }
+    onPresetApply?.(patch);
   };
-
   const selectPreset = (category: ShaperPresetCategory, presetId: string) => {
     if (disabled || !supported.has(category)) return;
-    commitSelection({ ...currentSelection, [category]: presetId });
+    commitSelection({ [category]: presetId });
   };
-
   const applyArchetype = (archetypeId: ShaperAiArchetype) => {
     if (disabled) return;
     const recommended = recommendShaperPreset(archetypeId);
-    const next = { ...currentSelection };
-    for (const category of supportedCategories) next[category] = recommended[category];
-    commitSelection(next);
+    const patch: Partial<ShaperPresetSelection> = {};
+    for (const category of supportedCategories) patch[category] = recommended[category];
+    commitSelection(patch);
   };
 
   // ── 외형 코디 ──
@@ -1058,17 +1039,6 @@ export function StudioShaperPanel({
   };
 
   // ── 체형 ──
-  const emitBodyParams = (values: ShaperBodySliderValues) => {
-    onBodyParamsChange?.(shaperBodySlidersToMannequinParams(values));
-  };
-  const applyBodyPreset = (presetId: string) => {
-    if (disabled) return;
-    const sliders = SHAPER_BODY_PRESET_SLIDERS[presetId] ?? DEFAULT_SHAPER_BODY_SLIDERS;
-    setBodySliders({ ...sliders });
-    setBodyCustom(false);
-    commitSelection({ ...currentSelection, body: presetId });
-    emitBodyParams(sliders);
-  };
   const updateBodySlider = (key: keyof ShaperBodySliderValues, value: number) => {
     if (disabled) return;
     const next = { ...bodySliders, [key]: value };
@@ -1538,7 +1508,7 @@ export function StudioShaperPanel({
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-2 motion-safe:hover:-translate-y-0.5 hover:bg-raised",
                     )}
-                    onClick={() => applyBodyPreset(preset.id)}
+                    onClick={() => selectPreset("body", preset.id)}
                   >
                     <span className="grid h-[5.5rem] place-items-center border-b border-line/60 bg-panel/65">
                       <PresetPreview category="body" presetId={preset.id} />
@@ -1706,6 +1676,24 @@ export function StudioShaperPanel({
                   </button>
                 );
               })}
+            </div>
+            <div className="rounded-lg border border-line bg-panel px-2 pt-2 text-xs [word-break:keep-all] [overflow-wrap:anywhere]">
+              <p className="px-1 text-fg-2">
+                {ko ? "고정된 상세 예제 GLB 파일이에요. 현재 편집한 값은 반영되지 않아요."
+                  : "These are fixed, detailed GLB samples. They do not include your edits."}
+              </p>
+              <div className="flex flex-wrap gap-x-2">
+                {[
+                  { file: "mannequin-run.glb", label: ko ? "달리기" : "Running" },
+                  { file: "mannequin-contrapposto.glb", label: ko ? "콘트라포스토" : "Contrapposto" },
+                ].map(({ file, label }) => (
+                  <a key={file} href={`/assets/3d/studio-presets/${file}`} download
+                    className="flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg px-1 font-semibold text-fg underline underline-offset-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                    <Download size={14} className="shrink-0" aria-hidden />
+                    {ko ? `${label} 예제 GLB 다운로드` : `Download ${label} sample (GLB)`}
+                  </a>
+                ))}
+              </div>
             </div>
             {posePresets.length > 0 ? (
               <div className="space-y-1.5">

@@ -1,9 +1,9 @@
 /**
- * 무비 타임라인 온디바이스 절차적 폴리(Foley) 2채널 스테레오(Constant-Power Panning + 클립 이퀄파워 크로스페이드)
- * 16비트 PCM RIFF WAV 인코더 및 48바 RMS 파형 엔벨로프 추출기.
+ * 무비 타임라인 온디바이스 절차적 폴리(Foley) 2채널 스테레오 효과음 합성 및 16비트 PCM RIFF WAV 인코더.
  *
- * - 외부 음원 파일 의존 없이 상업 이용이 100% 자유로운 자체 물리 모델 파형(빗소리·발걸음·효과음·시계·바람)을
- *   사전 할당된 Float32Array 스테레오 버퍼에서 합성해 표준 2채널 `.wav` 바이너리와 실시간 파형 막대를 생성한다.
+ * - 외부 음원 파일 의존 없이 상업 이용이 자유로운 자체 물리 모델 파형(빗소리·발걸음·타격·시계·바람)을
+ *   사전 할당된 Float32Array 스테레오 버퍼에서 합성해 표준 `.wav` 바이너리와 DataURL을 즉시 생성한다.
+ * - 미리보기 샘플레이트가 달라도 초침 음높이와 사건 시각이 같도록 합성 시각은 실제 샘플레이트를 따른다.
  */
 import {
   effectiveClipDurationSec,
@@ -14,14 +14,14 @@ import {
 
 export const MOVIE_AUDIO_SAMPLE_RATE = 22_050;
 export const MOVIE_AUDIO_CHANNELS = 2;
-const MAX_SYNTH_SECONDS = 120;
+export const MAX_MOVIE_AUDIO_SECONDS = 120;
 
 function nextLcg(seed: number): number {
   return (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
 }
 
 function lcgSigned(seed: number): number {
-  return seed / 2_147_483_648 - 1;
+  return (seed / 2_147_483_648) - 1;
 }
 
 function renderClipSfxIntoStereoMix(options: {
@@ -29,6 +29,7 @@ function renderClipSfxIntoStereoMix(options: {
   readonly mixR: Float32Array;
   readonly startSample: number;
   readonly sampleCount: number;
+  readonly sampleRate: number;
   readonly preset: MovieSfxPresetId;
   readonly stereoPan: number;
   readonly cameraSweepPan: number;
@@ -37,21 +38,21 @@ function renderClipSfxIntoStereoMix(options: {
   readonly reversed: boolean;
   readonly seedBase: number;
 }): void {
-  const { mixL, mixR, startSample, sampleCount, preset, fadeIn, fadeOut, reversed } = options;
-  if (sampleCount <= 0) return;
+  const { mixL, mixR, startSample, sampleCount, sampleRate, preset, fadeIn, fadeOut, reversed } = options;
+  if (sampleCount <= 0 || preset === "none") return;
 
   let rng = (options.seedBase ^ 0x9e3779b9) >>> 0;
   let lpState = 0;
   let bpState = 0;
-  const fadeSamples = Math.min(Math.floor(sampleCount * 0.25), Math.floor(MOVIE_AUDIO_SAMPLE_RATE * 0.35));
-  const xfadeEdge = Math.min(Math.floor(sampleCount * 0.12), Math.floor(MOVIE_AUDIO_SAMPLE_RATE * 0.16));
+  const fadeSamples = Math.min(Math.floor(sampleCount * 0.25), Math.floor(sampleRate * 0.35));
+  const xfadeEdge = Math.min(Math.floor(sampleCount * 0.12), Math.floor(sampleRate * 0.16));
 
   for (let i = 0; i < sampleCount; i += 1) {
     const dstIdx = startSample + i;
     if (dstIdx < 0 || dstIdx >= mixL.length) break;
 
     const localIdx = reversed ? sampleCount - 1 - i : i;
-    const tSec = localIdx / MOVIE_AUDIO_SAMPLE_RATE;
+    const tSec = localIdx / sampleRate;
     const progress = i / Math.max(1, sampleCount - 1);
     rng = nextLcg(rng);
     const white = lcgSigned(rng);
@@ -70,45 +71,39 @@ function renderClipSfxIntoStereoMix(options: {
     } else if (preset === "impact") {
       const env = tSec < 0.85 ? Math.exp(-tSec * 6.2) : 0;
       const sweepHz = 42 + 135 * Math.exp(-tSec * 14);
-      const transient = tSec < 0.045 ? white * Math.exp(-tSec * 70) * 0.5 : 0;
-      sample = env * Math.sin(2 * Math.PI * sweepHz * tSec) * 0.72 + transient;
+      const crack = tSec < 0.045 ? white * Math.exp(-tSec * 70) * 0.5 : 0;
+      sample = env * Math.sin(2 * Math.PI * sweepHz * tSec) * 0.72 + crack;
     } else if (preset === "clock") {
       const beat = tSec % 0.5;
       const isTick = Math.floor(tSec * 2) % 2 === 0;
       const freq = isTick ? 2_150 : 1_680;
       const env = beat < 0.03 ? Math.exp(-beat * 145) : 0;
       sample = env * Math.sin(2 * Math.PI * freq * beat) * 0.52;
-    } else if (preset === "wind") {
+    } else {
       const lfo = 0.5 + 0.5 * Math.sin(2 * Math.PI * 0.42 * tSec);
       lpState = lpState * (0.93 - lfo * 0.06) + white * 0.09;
       bpState = bpState * 0.88 + (lpState - bpState) * 0.18;
       sample = bpState * (0.45 + 0.35 * lfo);
-    } else {
-      sample = tSec < 0.03 ? Math.sin(2 * Math.PI * 440 * tSec) * Math.exp(-tSec * 120) * 0.04 : 0;
     }
 
     let gain = 1;
     if (fadeIn && fadeSamples > 0 && i < fadeSamples) {
-      gain *= Math.sin((0.5 * Math.PI * i) / fadeSamples);
+      gain *= 0.5 * (1 - Math.cos((Math.PI * i) / fadeSamples));
     } else if (xfadeEdge > 0 && i < xfadeEdge) {
       gain *= Math.sin((0.5 * Math.PI * i) / xfadeEdge);
     }
     if (fadeOut && fadeSamples > 0 && i > sampleCount - fadeSamples) {
       const rem = sampleCount - i;
-      gain *= Math.sin((0.5 * Math.PI * rem) / fadeSamples);
+      gain *= 0.5 * (1 - Math.cos((Math.PI * rem) / fadeSamples));
     } else if (xfadeEdge > 0 && i > sampleCount - xfadeEdge) {
       const rem = sampleCount - i;
       gain *= Math.sin((0.5 * Math.PI * rem) / xfadeEdge);
     }
 
-    // 등전력(Constant-Power) 스테레오 패닝: pan in [-1..1] -> theta in [0..PI/2]
     const dynamicPan = Math.max(-1, Math.min(1, options.stereoPan + options.cameraSweepPan * (progress - 0.5)));
     const panAngle = (dynamicPan + 1) * 0.25 * Math.PI;
-    const gainL = Math.cos(panAngle);
-    const gainR = Math.sin(panAngle);
-
-    mixL[dstIdx] = (mixL[dstIdx] ?? 0) + sample * gain * gainL;
-    mixR[dstIdx] = (mixR[dstIdx] ?? 0) + sample * gain * gainR;
+    mixL[dstIdx] = (mixL[dstIdx] ?? 0) + sample * gain * Math.cos(panAngle);
+    mixR[dstIdx] = (mixR[dstIdx] ?? 0) + sample * gain * Math.sin(panAngle);
   }
 }
 
@@ -119,15 +114,21 @@ function writeAscii(target: Uint8Array, offset: number, text: string): void {
 }
 
 /**
- * 무비 타임라인의 전체 클립 효과음·스테레오 패닝·이퀄파워 크로스페이드·배속을 합성해
+ * 무비 타임라인의 전체 클립 효과음·스테레오 패닝·페이드·역방향·배속을 합성해
  * 표준 2채널 스테레오 16비트 PCM `.wav` 바이트를 생성한다.
  */
 export function synthesizeMovieTimelineWavBytes(
   timeline: StoryMovieTimelineState,
   sampleRate = MOVIE_AUDIO_SAMPLE_RATE,
 ): Uint8Array {
-  const safeRate = Math.max(8_000, Math.min(44_100, Math.round(sampleRate)));
-  const totalSec = Math.max(0.5, Math.min(MAX_SYNTH_SECONDS, totalMovieTimelineDurationSec(timeline)));
+  const safeRate = Number.isFinite(sampleRate)
+    ? Math.max(8_000, Math.min(44_100, Math.round(sampleRate)))
+    : MOVIE_AUDIO_SAMPLE_RATE;
+  const durationSec = totalMovieTimelineDurationSec(timeline);
+  if (!Number.isFinite(durationSec) || durationSec > MAX_MOVIE_AUDIO_SECONDS) {
+    throw new RangeError("Movie soundtrack exceeds supported duration");
+  }
+  const totalSec = Math.max(0.5, durationSec);
   const totalFrames = Math.max(1, Math.round(totalSec * safeRate));
   const mixL = new Float32Array(totalFrames);
   const mixR = new Float32Array(totalFrames);
@@ -146,6 +147,7 @@ export function synthesizeMovieTimelineWavBytes(
       mixR,
       startSample,
       sampleCount: renderFrames,
+      sampleRate: safeRate,
       preset: clip.sfxPresetId,
       stereoPan: clip.stereoPan ?? 0,
       cameraSweepPan: sweep,
@@ -167,8 +169,8 @@ export function synthesizeMovieTimelineWavBytes(
   writeAscii(wav, 8, "WAVE");
   writeAscii(wav, 12, "fmt ");
   view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, MOVIE_AUDIO_CHANNELS, true); // 2채널 스테레오
+  view.setUint16(20, 1, true);
+  view.setUint16(22, MOVIE_AUDIO_CHANNELS, true);
   view.setUint32(24, safeRate, true);
   view.setUint32(28, safeRate * blockAlign, true);
   view.setUint16(32, blockAlign, true);
@@ -187,7 +189,7 @@ export function synthesizeMovieTimelineWavBytes(
 }
 
 /**
- * 합성된 RIFF WAV PCM 바이트에서 지정된 막대 개수(`barCount`)만큼 정규화된 RMS 음압 엔벨로프(0.08~1.0)를 추출한다.
+ * 합성된 RIFF WAV PCM 바이트에서 지정된 막대 개수만큼 정규화된 RMS 음압 엔벨로프(0.08~1.0)를 추출한다.
  */
 export function computeMovieWaveformBars(wavBytes: Uint8Array, barCount = 48): Float32Array {
   const safeBars = Math.max(8, Math.min(128, Math.round(barCount)));

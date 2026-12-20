@@ -65,7 +65,7 @@ describe("탐색 허브 작품 우선 배치", () => {
     ["loading", null, true, null, "loading"],
     ["error", null, false, "offline", "empty"],
     ["empty", empty, false, null, "empty"],
-    ["success", { ...empty, spotlight: { id: "qa-lead", slug: "qa-lead", title: "대표작", genres: [] } }, false, null, "reel"],
+    ["success", { ...empty, spotlight: { id: "qa-lead", slug: "qa-lead", title: "대표작", type: "webtoon", genres: [] } }, false, null, "reel"],
   ])("%s 상태의 표지 자리와 읽기 순서를 보존한다", async (_label, data, loading, error, reelState) => {
     resource.read.mockReturnValue({ data, loading, error, reload: resource.reload });
     useApp.setState({ recentlyViewed: ["qa-recent"] });

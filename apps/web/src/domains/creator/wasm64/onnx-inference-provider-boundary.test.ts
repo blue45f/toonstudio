@@ -7,6 +7,7 @@ function source(fileName: string): string {
 }
 
 const provider = source("../studio-onnx-inference-provider.ts");
+const runtime = source("../toon-silicon-runtime/studio-onnx-webgpu-runtime.ts");
 const registry = source("./onnx-model-registry.ts");
 const tests = source("../studio-onnx-inference-provider.test.ts");
 
@@ -25,9 +26,9 @@ describe("Studio ONNX inference provider source boundary", () => {
   });
 
   it("uses only a lazy WebGPU-capable runtime import and has no Konva/UI dependency", () => {
-    expect(provider).toContain(
-      'return await import("onnxruntime-web/webgpu")',
-    );
+    expect(provider).toContain("options.loadRuntime ?? loadStudioOnnxWebgpuRuntime");
+    expect(runtime).toContain('import("onnxruntime-web/webgpu")');
+    expect(runtime).not.toMatch(/\.onnx\?url|from "\.\/studio-onnx-runtime-assets"/u);
     expect(provider).toMatch(
       /^import type \{ InferenceSession, Tensor \} from "onnxruntime-web";/mu,
     );

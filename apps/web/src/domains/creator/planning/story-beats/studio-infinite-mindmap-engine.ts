@@ -141,63 +141,6 @@ export function buildCubicBezierEdgePath(
 }
 
 /**
- * 마인드맵 서사 그래프 건강도(최장 서사 척추 깊이 · 고립 카드 · 인과 관계 라벨 밀도)를 진단한다.
- */
-export function analyzeMindmapNarrativeHealth(
-  nodes: readonly SpatialBoardNode[],
-  arrows: readonly SpatialQuickArrow[],
-): MindmapNarrativeHealthReport {
-  const nodeIds = new Set(nodes.map((n) => n.id));
-  const validArrows = arrows.filter((a) => nodeIds.has(a.fromNodeId) && nodeIds.has(a.toNodeId) && a.fromNodeId !== a.toNodeId);
-  const degree = new Map<string, number>();
-  const outgoing = new Map<string, string[]>();
-  for (const n of nodes) {
-    degree.set(n.id, 0);
-    outgoing.set(n.id, []);
-  }
-  for (const a of validArrows) {
-    degree.set(a.fromNodeId, (degree.get(a.fromNodeId) ?? 0) + 1);
-    degree.set(a.toNodeId, (degree.get(a.toNodeId) ?? 0) + 1);
-    outgoing.get(a.fromNodeId)!.push(a.toNodeId);
-  }
-
-  const orphanNodeIds = nodes.length >= 2 ? nodes.filter((n) => (degree.get(n.id) ?? 0) === 0).map((n) => n.id) : [];
-
-  // 사이클 안전 DFS 메모이제이션으로 최장 서사 단계 깊이 계산
-  const memo = new Map<string, number>();
-  const visiting = new Set<string>();
-  const dfsDepth = (id: string): number => {
-    if (memo.has(id)) return memo.get(id)!;
-    if (visiting.has(id)) return 0;
-    visiting.add(id);
-    let best = 1;
-    for (const next of outgoing.get(id) ?? []) {
-      best = Math.max(best, 1 + dfsDepth(next));
-    }
-    visiting.delete(id);
-    memo.set(id, best);
-    return best;
-  };
-  let spineDepth = 0;
-  for (const n of nodes) spineDepth = Math.max(spineDepth, dfsDepth(n.id));
-
-  const causalArrowCount = validArrows.filter((a) => Boolean(a.labelKo?.trim()) && a.labelKo?.trim() !== "연결").length;
-  const summaryKo =
-    nodes.length === 0
-      ? "카드를 추가해 서사 흐름을 시작해 보세요."
-      : `서사 깊이 ${spineDepth}단계 · 인과 연결 ${causalArrowCount}건 · 고립 카드 ${orphanNodeIds.length}장`;
-
-  return {
-    totalNodes: nodes.length,
-    totalArrows: validArrows.length,
-    spineDepth,
-    orphanNodeIds,
-    causalArrowCount,
-    summaryKo,
-  };
-}
-
-/**
  * 사이클 안전 Sugiyama 계층형 DAG 자동 정렬:
  * 진입 차수·최장 경로 랭크(열) 배정 + 부모 무게중심(Barycenter) 교차 최소화 정렬로 카드 겹침 0px를 보장한다.
  */
@@ -300,7 +243,9 @@ export function autoLayoutSpatialMindmapBoard(
   };
 }
 
-/** 사이클 안전 위상 순서(동일 깊이에서는 화면 Y→X 순서 우선)로 연결된 마인드맵 가지를 수집한다. */
+/**
+ * 사이클 안전 위상 순서(동일 깊이에서는 화면 Y→X 순서 우선)로 연결된 마인드맵 가지를 수집한다.
+ */
 export function collectConnectedMindmapBranch(
   nodes: readonly SpatialBoardNode[],
   arrows: readonly SpatialQuickArrow[],
@@ -365,9 +310,47 @@ export function collectConnectedMindmapBranch(
   return ordered;
 }
 
+/** 마인드맵 서사 그래프 건강도(최장 서사 척추 깊이 · 고립 카드 · 인과 관계 라벨 밀도)를 진단한다. */
+export function analyzeMindmapNarrativeHealth(
+  nodes: readonly SpatialBoardNode[],
+  arrows: readonly SpatialQuickArrow[],
+): MindmapNarrativeHealthReport {
+  const nodeIds = new Set(nodes.map((n) => n.id));
+  const validArrows = arrows.filter((a) => nodeIds.has(a.fromNodeId) && nodeIds.has(a.toNodeId) && a.fromNodeId !== a.toNodeId);
+  const degree = new Map<string, number>(nodes.map((n) => [n.id, 0]));
+  const outgoing = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
+  for (const a of validArrows) {
+    degree.set(a.fromNodeId, (degree.get(a.fromNodeId) ?? 0) + 1);
+    degree.set(a.toNodeId, (degree.get(a.toNodeId) ?? 0) + 1);
+    outgoing.get(a.fromNodeId)!.push(a.toNodeId);
+  }
+  const orphanNodeIds = nodes.length >= 2 ? nodes.filter((n) => (degree.get(n.id) ?? 0) === 0).map((n) => n.id) : [];
+  const memo = new Map<string, number>();
+  const visiting = new Set<string>();
+  const dfsDepth = (id: string): number => {
+    if (memo.has(id)) return memo.get(id)!;
+    if (visiting.has(id)) return 0;
+    visiting.add(id);
+    let best = 1;
+    for (const next of outgoing.get(id) ?? []) best = Math.max(best, 1 + dfsDepth(next));
+    visiting.delete(id);
+    memo.set(id, best);
+    return best;
+  };
+  const spineDepth = nodes.reduce((best, n) => Math.max(best, dfsDepth(n.id)), 0);
+  const causalArrowCount = validArrows.filter((a) => Boolean(a.labelKo?.trim()) && a.labelKo?.trim() !== "연결").length;
+  const summaryKo = nodes.length === 0
+    ? "카드를 추가해 서사 흐름을 시작해 보세요."
+    : `서사 깊이 ${spineDepth}단계 · 인과 연결 ${causalArrowCount}건 · 고립 카드 ${orphanNodeIds.length}장`;
+  return { totalNodes: nodes.length, totalArrows: validArrows.length, spineDepth, orphanNodeIds, causalArrowCount, summaryKo };
+}
+
 function formatCutBlockFromCard(index: number, titleKo: string, rawBody: string, incomingRelationKo?: string): string {
   const relationPrefix = incomingRelationKo ? `(${incomingRelationKo}) ` : "";
-  const lines = rawBody.split(/\r?\n/u).map((l) => l.trim()).filter(Boolean);
+  const lines = rawBody
+    .split(/\r?\n/u)
+    .map((l) => l.trim())
+    .filter(Boolean);
   if (lines.length === 0) return `[컷 ${index + 1}] ${relationPrefix}${titleKo}`;
   const dialogueLines: string[] = [];
   const actionParts: string[] = [];
@@ -387,9 +370,20 @@ export function compileSpatialMindmapBranchToConti(options: {
   readonly arrows: readonly SpatialQuickArrow[];
   readonly selectedNodeId: string | null;
 }): CompiledMindmapBranchResult {
-  const ordered = collectConnectedMindmapBranch(options.nodes, options.arrows, options.selectedNodeId);
-  const assetNodes = ordered.filter((node) => node.kind === "character-note" || node.kind === "reference-image");
-  const sceneNodes = ordered.filter((node) => node.kind !== "sub-board" && node.kind !== "character-note" && node.kind !== "reference-image");
+  const ordered = collectConnectedMindmapBranch(
+    options.nodes,
+    options.arrows,
+    options.selectedNodeId,
+  );
+  const assetNodes = ordered.filter(
+    (node) => node.kind === "character-note" || node.kind === "reference-image",
+  );
+  const sceneNodes = ordered.filter(
+    (node) =>
+      node.kind !== "sub-board" &&
+      node.kind !== "character-note" &&
+      node.kind !== "reference-image",
+  );
   const cutSourceNodes = sceneNodes.length > 0 ? sceneNodes : ordered.filter((n) => n.kind !== "sub-board");
 
   const incomingLabelByNode = new Map<string, string>();
@@ -404,7 +398,8 @@ export function compileSpatialMindmapBranchToConti(options: {
 
   const extractedAssets: CompiledMindmapAssetDraft[] = assetNodes.map((node) => ({
     nodeId: node.id,
-    category: node.assetCategory ?? (node.kind === "character-note" ? "character" : "prop"),
+    category:
+      node.assetCategory ?? (node.kind === "character-note" ? "character" : "prop"),
     name: node.titleKo.trim() || "마인드맵 소재",
     visualNote: node.bodyKo.trim() || node.titleKo.trim(),
     ...(node.imageDataUrl ? { imageDataUrl: node.imageDataUrl } : {}),
@@ -426,7 +421,10 @@ export function compileSpatialMindmapBranchToConti(options: {
     .map((draft, idx) => formatCutBlockFromCard(idx, draft.titleKo, draft.narrationOrDialogue, draft.incomingRelationKo))
     .join("\n");
 
-  const summaryKo = cutDrafts.length > 0 ? `장면 카드 ${cutDrafts.length}개로 대본과 콘티 초안을 만들었어요.` : "먼저 장면 카드를 추가해 주세요.";
+  const summaryKo =
+    cutDrafts.length > 0
+      ? `장면 카드 ${cutDrafts.length}개로 대본과 콘티 초안을 만들었어요.`
+      : "먼저 장면 카드를 추가해 주세요.";
 
   return {
     rootNodeId: options.selectedNodeId,

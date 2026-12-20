@@ -12,7 +12,7 @@ import {
   Image as ImageIcon,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Sun,
   Wand2,
 } from "lucide-react";
@@ -106,7 +106,7 @@ export function StorySceneVisualPromptCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1.5 font-bold text-fg">
-          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
           <span>장면 프롬프트</span>
           {cut.contiSketchDataUrl ? (
             <span className="rounded-md border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
@@ -207,7 +207,7 @@ export function StorySceneVisualPromptCard({
           onClick={() => onEnhancePrompt(cut.id)}
           className={`${BTN_SM} border-line bg-card text-fg hover:bg-raised`}
         >
-          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
           <span>시각 묘사 강화</span>
         </button>
 
@@ -327,7 +327,7 @@ export function StoryContiPerspectivesReviewCard({
               onClick={handleAutoOptimizeCinematography}
               className={`${BTN_SM} border-accent/50 bg-accent-soft text-accent`}
             >
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
               <span>카메라 변주·시선 동선 자동 보정</span>
             </button>
           ) : null}

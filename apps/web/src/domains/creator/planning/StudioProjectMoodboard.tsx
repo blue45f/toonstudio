@@ -6,6 +6,7 @@ import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { loadDeviceMoodboard, writeDeviceMoodboard, MoodboardChanged, type DeviceBoard } from "./studio-moodboard-device-store";
 import { StudioMoodboardCheckpointPanel } from "./StudioMoodboardCheckpointPanel";
 import { StudioMoodboardPanel } from "./StudioMoodboardPanel";
+import { SPATIAL_BOARD_TEXT_LIMIT } from "./studio-spatial-board-schema";
 import {
   STUDIO_MOODBOARD_UPDATED_EVENT,
   createDefaultStudioProjectMoodboard,
@@ -24,31 +25,36 @@ const LazyPlotrSpatialBoardView = lazy(() =>
 );
 
 function seedSpatialFromMoodboard(board: Moodboard): SpatialStoryBoardDocument {
-  const base = createSpatialStoryBoardDocument(board.title || "작품 공간 스토리보드");
+  const base = createSpatialStoryBoardDocument(board.title.slice(0, SPATIAL_BOARD_TEXT_LIMIT) || "작품 공간 스토리보드");
   const cards = Object.values(board.cards);
+  const ids = new Map(cards.map((card, idx) => [card.id, `mb-${idx + 1}`]));
   const nodes = cards.map((card, idx) => ({
-    id: `mb-${card.id}`,
+    id: `mb-${idx + 1}`,
     boardId: base.rootBoardId,
     kind:
       card.kind === "image" || card.kind === "sketch"
         ? ("reference-image" as const)
         : ("sticky" as const),
     titleKo: (card.text || card.kind).slice(0, 28) || `카드 ${idx + 1}`,
-    bodyKo: card.text || "무드보드에서 가져온 카드",
+    bodyKo: card.text?.slice(0, SPATIAL_BOARD_TEXT_LIMIT) || "무드보드에서 가져온 카드",
     x: 36 + (idx % 3) * 252,
     y: 44 + Math.floor(idx / 3) * 140,
     width: 220,
     height: 110,
     tags: [card.kind],
   }));
-  const arrows = (board.connections ?? []).map((conn, idx) => ({
-    id: `mbarr-${idx}`,
-    boardId: base.rootBoardId,
-    fromNodeId: `mb-${conn.from}`,
-    toNodeId: `mb-${conn.to}`,
-    labelKo: "연결",
-    curveOffsetPx: -14,
-  }));
+  const arrows = (board.connections ?? []).flatMap((conn, idx) => {
+    const fromNodeId = ids.get(conn.from);
+    const toNodeId = ids.get(conn.to);
+    return fromNodeId && toNodeId ? [{
+      id: `mbarr-${idx}`,
+      boardId: base.rootBoardId,
+      fromNodeId,
+      toNodeId,
+      labelKo: "연결",
+      curveOffsetPx: -14,
+    }] : [];
+  });
   return { ...base, nodes, arrows };
 }
 
@@ -72,10 +78,9 @@ function ProjectBoardSession({ projectId, imageCatalog }: StudioProjectMoodboard
   const [saveError, setSaveError] = useState<"unavailable" | "changed" | null>(null);
   const [saving, setSaving] = useState(false);
   const [boardSurfaceMode, setBoardSurfaceMode] = useState<"columns" | "spatial">("columns");
-  const [customSpatialDoc, setCustomSpatialDoc] = useState<SpatialStoryBoardDocument | null>(null);
   const readyBoard = state.kind === "ready" ? state.board : null;
   const seededSpatialDoc = useMemo(
-    () => (readyBoard ? seedSpatialFromMoodboard(readyBoard) : null),
+    () => (readyBoard && !readyBoard.spatialBoard ? seedSpatialFromMoodboard(readyBoard) : null),
     [readyBoard],
   );
   const lastSaved = useRef("");
@@ -167,7 +172,7 @@ function ProjectBoardSession({ projectId, imageCatalog }: StudioProjectMoodboard
   }
 
   const board = state.board;
-  const spatialDoc = customSpatialDoc ?? seededSpatialDoc ?? seedSpatialFromMoodboard(board);
+  const spatialDoc = board.spatialBoard ?? seededSpatialDoc ?? seedSpatialFromMoodboard(board);
   const previous = history.past.at(-1);
   const following = history.future.at(-1);
   const tools = <>
@@ -197,6 +202,10 @@ function ProjectBoardSession({ projectId, imageCatalog }: StudioProjectMoodboard
     {boardSurfaceMode === "spatial" ? (
       <div className="space-y-3">
         {tools}
+        <p className="px-1 text-xs text-fg-2">{t(
+          "자유 공간은 열 보드를 바탕으로 시작하며, 이후 각 보드의 편집은 따로 저장돼요.",
+          "The spatial board starts from the columns. After that each board saves its edits separately.",
+        )}</p>
         <Suspense
           fallback={
             <p role="status" className="p-3">
@@ -204,7 +213,9 @@ function ProjectBoardSession({ projectId, imageCatalog }: StudioProjectMoodboard
             </p>
           }
         >
-          <LazyPlotrSpatialBoardView document={spatialDoc} onChange={setCustomSpatialDoc} />
+          <LazyPlotrSpatialBoardView document={spatialDoc} onChange={next => {
+            if (next !== spatialDoc) void change({ ...board, spatialBoard: next }, [...history.past, board], []);
+          }} />
         </Suspense>
       </div>
     ) : (

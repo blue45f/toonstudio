@@ -518,6 +518,7 @@ export function buildStudioGpuLiveStrokePlan({
     paintModel: el.paintModel,
     opacity: el.opacity ?? 1,
     composite: el.mode === "eraser" ? "erase" : "normal",
+    ...(typeof el.brush === "string" && el.brush ? { brushId: el.brush } : {}),
     orderKey: gpuLiveOperationOrderKeyRef.current ?? el.id,
     symmetry: el.symmetry,
     destination: "transparent-overlay",
