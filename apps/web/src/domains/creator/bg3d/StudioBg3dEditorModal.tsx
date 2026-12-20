@@ -397,8 +397,8 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
       style={{
         paddingTop: "max(0.5rem, env(safe-area-inset-top))",
         paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))",
-        paddingLeft: "max(0.5rem, env(safe-area-inset-left))",
-        paddingRight: "max(0.5rem, env(safe-area-inset-right))",
+        paddingLeft: "max(var(--bg3d-side-gutter, 0.5rem), env(safe-area-inset-left))",
+        paddingRight: "max(var(--bg3d-side-gutter, 0.5rem), env(safe-area-inset-right))",
       }}
     >
       {children}

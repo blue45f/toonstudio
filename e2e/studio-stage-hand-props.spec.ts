@@ -111,6 +111,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           if (mobile) {
             await page.setViewportSize({ width: 320, height });
             await seeBoth();
+            const rows = await tools.getByRole("button").evaluateAll(buttons =>
+              new Set(buttons.map(button => Math.round(button.getBoundingClientRect().top))).size,
+            );
+            expect(rows).toBe(1);
             await checkStageAssistantLayout(page, info, "compact");
             await page.screenshot({ path: info.outputPath("compact.png") });
             await page.setViewportSize({ width, height });
@@ -126,13 +130,16 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await undo(editor);
           await selectActor(editor, 2);
           await expect(right).not.toContainText("휴대폰");
+          await expect(editor.getByRole("button", { name: "손 모양 양손·손가락" })).toBeVisible();
           await redo(editor);
           await selectActor(editor, 3);
           await expect(right).toContainText("휴대폰");
+          await expect(editor.getByRole("button", { name: "손 모양 왼손" })).toBeVisible();
         });
         await test.step("왼손으로 바꾸고 오른손에는 컵을 든 채 연기 포즈 적용", async () => {
           await activate(panel.getByRole("button", { name: "왼손으로 옮기기" }));
           await expect(left).toContainText("휴대폰");
+          await expect(editor.getByRole("button", { name: "손 모양 오른손" })).toBeVisible();
           await expect(right).not.toContainText("휴대폰");
           await activate(right);
           await activate(panel.getByTestId("stage-grip-meshy-prop-iced-coffee-cup"));
