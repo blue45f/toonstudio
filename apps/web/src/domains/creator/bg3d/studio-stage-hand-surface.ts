@@ -2,9 +2,14 @@ import { BufferAttribute, Vector3, type BufferGeometry, type Object3D, type Skin
 
 import { rememberStudioBg3dShadedSurface } from "./studio-bg3d-material-compatibility";
 import { illustrated } from "./studio-stage-illustrated-models";
+import { rememberStageWaistContact } from "./studio-stage-waist-contact";
 
-const castHashes = new Set(Object.values(illustrated).flatMap(entry => entry.kind === "rigged-character"
-  ? ["sha256:" + entry.desktop.sha256, "sha256:" + entry.mobile.sha256] : []));
+const verifiedActors = new Map<string, (typeof illustrated)[keyof typeof illustrated]>();
+for (const entry of Object.values(illustrated)) {
+  if (entry.kind !== "rigged-character") continue;
+  verifiedActors.set("sha256:" + entry.desktop.sha256, entry);
+  verifiedActors.set("sha256:" + entry.mobile.sha256, entry);
+}
 const prepared = new WeakSet<BufferGeometry>();
 
 function ramp(x: number) {
@@ -82,7 +87,7 @@ function shadeHands(mesh: SkinnedMesh) {
     || color && (color.count !== position.count || color.itemSize !== 4 || !color.normalized
       || "isInterleavedBufferAttribute" in color || !(color.array instanceof Uint8Array))) return;
 
-  const joints: (HandJoint | undefined)[] = new Array(skeleton.bones.length).fill(undefined);
+  const joints: (HandJoint | undefined)[] = Array.from({ length: skeleton.bones.length });
   const left = handFrame(mesh, "Left", joints), right = handFrame(mesh, "Right", joints);
   if (!left || !right) return;
   const point = new Vector3(), offset = new Vector3(), face = new Vector3();
@@ -165,8 +170,14 @@ function isSkin(object: Object3D): object is SkinnedMesh {
 
 /** 검증된 배역의 단일 메시를 복제·업로드하기 전에 한 번만 처리한다. */
 export function prepareStageHandSurface(root: Object3D, verifiedHash: string): void {
-  if (!castHashes.has(verifiedHash)) return;
+  const actor = verifiedActors.get(verifiedHash);
+  if (!actor) return;
   const meshes: Object3D[] = [];
   root.traverse(object => { if ("isMesh" in object && object.isMesh === true) meshes.push(object); });
-  if (meshes.length === 1 && isSkin(meshes[0])) shadeHands(meshes[0]);
+  const mesh = meshes[0];
+  if (meshes.length !== 1 || !mesh || !isSkin(mesh)) return;
+  shadeHands(mesh);
+  if (prepared.has(mesh.geometry) && "waistContact" in actor && typeof actor.waistContact === "number") {
+    rememberStageWaistContact(mesh.geometry, actor.waistContact);
+  }
 }

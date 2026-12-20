@@ -109,19 +109,24 @@ function seatedArm(
   // 의상 두께, 손등 높이, 무릎의 비탈은 양손이 서로 다르다.
   const [rise, pitch, roll] = slots.get(`${side}Hand`)?.lapContact ?? [0.265, -6, 0];
   const hand = lap.addScaledVector(new Vector3(sign * 0.095, rise, 0.38), length);
+  const reach = reachArm(shoulder, hand, a, b, new Vector3(sign * 0.56, -0.48, -1));
+  return reach ? [...reach, [-sign * 0.16, Math.tan(MathUtils.degToRad(pitch)), 1],
+    [sign * Math.tan(MathUtils.degToRad(roll)), -1, 0]] : null;
+}
+
+function reachArm(
+  shoulder: Vector3, hand: Vector3, a: number, b: number, axis: Vector3,
+): readonly [Point, Point] | null {
   const reach = hand.clone().sub(shoulder);
   const d = MathUtils.clamp(reach.length(), Math.abs(a - b) + 1e-5, (a + b) * 0.985);
   if (!(d > 0)) return null;
   reach.normalize();
-  const axis = new Vector3(sign * 0.56, -0.48, -1);
   axis.addScaledVector(reach, -axis.dot(reach)).normalize();
   const along = (a * a - b * b + d * d) / (2 * d);
   const forearm = reach.clone().multiplyScalar(along)
     .addScaledVector(axis, Math.sqrt(Math.max(0, a * a - along * along)));
   const toWrist = reach.multiplyScalar(d).sub(forearm);
-  return [forearm.toArray(), toWrist.toArray(),
-    [-sign * 0.16, Math.tan(MathUtils.degToRad(pitch)), 1],
-    [sign * Math.tan(MathUtils.degToRad(roll)), -1, 0]];
+  return [forearm.toArray(), toWrist.toArray()];
 }
 
 function armPose(
@@ -133,8 +138,14 @@ function armPose(
   const wrist = frame(slots.get(`${side}Hand`));
   const basis = stagePalmBasis(named, side);
   if (!arm || !elbow || !wrist || !basis) return false;
-  const [upperGoal, lowerGoal, fingers, palm] = seated
-    ? seatedArm(slots, side, hips, waist, chest, arm, elbow, wrist) ?? goals : goals;
+  const target = seated ? seatedArm(slots, side, hips, waist, chest, arm, elbow, wrist) ?? goals : goals;
+  return aimArm(changes, arm, elbow, wrist, chest, basis, target);
+}
+
+function aimArm(
+  changes: Offset[], arm: Frame, elbow: Frame, wrist: Frame, chest: Quaternion,
+  basis: { forward: Vector3; palm: Vector3 }, [upperGoal, lowerGoal, fingers, palm]: Arm,
+) {
   const upper = elbow.origin.clone().sub(arm.origin);
   const lower = wrist.origin.clone().sub(elbow.origin);
   if (Math.min(upper.lengthSq(), lower.lengthSq()) < 1e-10) return false;
@@ -150,6 +161,59 @@ function armPose(
   add(changes, elbow, shoulder, elbowRotation);
   add(changes, wrist, elbowRotation, hand);
   return true;
+}
+
+type Turn = { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] };
+
+/** 새 배역의 겉옷과 손 길이에 맞게 오른팔 세 마디만 푼다. 손가락과 반대편 소품은 별도로 편집한다. */
+export function restHandAtWaist(
+  joints: readonly StageJointDescriptorLike[], slots: Slots, turns: readonly Turn[],
+): readonly Turn[] {
+  const distance = slots.get("rightHand")?.waistContact;
+  if (!distance || !Number.isFinite(distance) || distance < 0.25 || distance > 0.85) return turns;
+  const hip = frame(slots.get("hips"));
+  const waist = frame(slots.get("spine"));
+  const torso = frame(slots.get("chest"));
+  const arm = frame(slots.get("rightUpperArm"));
+  const elbow = frame(slots.get("rightLowerArm"));
+  const wrist = frame(slots.get("rightHand"));
+  const finger = (name: string) => frame(joints.find(joint =>
+    joint.name.replace(/^mixamorig:?/u, "") === "RightHand" + name + "1"));
+  const index = finger("Index"), middle = finger("Middle"), little = finger("Pinky");
+  if (!hip || !waist || !torso || !arm || !elbow || !wrist || !index || !middle || !little) return turns;
+
+  // 두 리그의 로컬 축이 다르다. 몸통에 실제로 적용하는 회전을 따라 어깨 위치를 찾는다.
+  const chest = new Quaternion();
+  const shoulder = new Vector3();
+  for (const [bone, child] of [[hip, waist], [waist, torso], [torso, arm]] as const) {
+    const turn = turns.find(item => item.jointKey === bone.key);
+    if (turn) {
+      chest.multiply(bone.rotation).multiply(new Quaternion(...turn.rotation)).multiply(bone.rotation.clone().invert()).normalize();
+    }
+    shoulder.add(child.origin.clone().sub(bone.origin).applyQuaternion(chest));
+  }
+  const forward = middle.origin.clone().sub(wrist.origin);
+  const length = forward.length();
+  const a = arm.origin.distanceTo(elbow.origin), b = elbow.origin.distanceTo(wrist.origin);
+  if (Math.min(a, b, length) < 1e-5) return turns;
+  const palm = forward.clone().cross(index.origin.clone().sub(little.origin)).normalize().negate();
+
+  // 허리 앞쪽 경사에 손등을 맞춘다. 팔이 짧은 인물도 팔꿈치를 같은 방향으로 접는다.
+  const angle = MathUtils.degToRad(48);
+  const outward = new Vector3(-Math.sin(angle), 0, Math.cos(angle));
+  const across = new Vector3(Math.cos(angle), 0, Math.sin(angle));
+  const hand = across.clone().multiplyScalar(-0.8 * length).addScaledVector(outward, distance * (a + b));
+  hand.y = MathUtils.clamp(arm.origin.y - hip.origin.y - (a + b) * 0.54, length * 0.9, length * 1.5);
+  const reach = reachArm(shoulder, hand, a, b, new Vector3(-0.83, -0.24, -0.51));
+  if (!reach) return turns;
+  const slant = MathUtils.degToRad(42), pitch = MathUtils.degToRad(6);
+  const tip = across.multiplyScalar(Math.sin(slant)).setY(-Math.cos(slant))
+    .multiplyScalar(Math.cos(pitch)).addScaledVector(outward, -Math.sin(pitch));
+  const normal = outward.negate().applyAxisAngle(tip, MathUtils.degToRad(1));
+  const changes: Offset[] = [];
+  if (!aimArm(changes, arm, elbow, wrist, chest, { forward: forward.normalize(), palm },
+    [...reach, tip.toArray(), normal.toArray()])) return turns;
+  return turns.map(turn => changes.find(change => change.jointKey === turn.jointKey) ?? turn);
 }
 
 function legPose(changes: Offset[], slots: Slots, side: Side, hips: Quaternion, goals?: Leg) {

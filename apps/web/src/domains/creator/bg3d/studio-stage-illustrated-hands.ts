@@ -19,6 +19,9 @@ const digits = [
   { name: "thumb", spread: 1, flex: 0 },
 ] as const;
 const fistDegrees = [82, 168, 213] as const;
+// 허리에 얹는 손은 손끝을 완만한 부채꼴로 모으고 엄지를 검지 쪽으로 내린다.
+const gatheredFlex = [0, 5, 9] as const;
+const gatheredThumb = [[34, 12], [18, 10], [11, 9]] as const;
 // 엄지 기저부는 손바닥에서 띄우고, 끝이 검지·중지의 바깥쪽을 비스듬히 덮도록 한다.
 const thumbTargets = [[0.42, 0.65, 0.62], [0.46, 0.04, 0.93], [0.61, -0.78, 0.38]] as const;
 
@@ -70,21 +73,35 @@ function fingerTarget(
   spec: StageHandFingerPoseSpec, digit: typeof digits[number], part: number,
   basis: Palm, source: Vector3, az: number, pitch: number,
 ) {
+  // 음수 벌림의 끝 구간에서만 원본 모델의 벌어진 손끝을 정렬한다. 주먹·파지 기준각은 유지한다.
+  const gather = MathUtils.clamp((-spec.spread01 - 0.15) / 0.15, 0, 1);
   if (digit.name === "thumb") {
     const target = thumbTargets[part];
     if (!target) return null;
     const direction = basis.forward.clone().multiplyScalar(target[0])
       .addScaledVector(basis.across, target[1]).addScaledVector(basis.palm, target[2]).normalize();
     const goal = angles(source.lerp(direction, spec.thumbOpposition01 / 0.88), basis);
-    return turn(basis, goal.az + MathUtils.degToRad(spec.spread01 * 11), goal.pitch);
+    const close = gatheredThumb[part];
+    if (!close) return null;
+    const relax = gather * Math.max(0, 1 - spec.thumbOpposition01 / 0.72);
+    return turn(basis,
+      MathUtils.lerp(goal.az + MathUtils.degToRad(spec.spread01 * 11), MathUtils.degToRad(close[0]), relax),
+      MathUtils.lerp(goal.pitch, MathUtils.degToRad(close[1]), relax));
   }
   // 주먹을 쥘수록 네 손가락은 모인다. 지목할 때의 검지는 기준 자세에 남은 굽힘도 편다.
   const point = spec.keepIndexExtended && digit.name === "index";
   const flex = point ? 3 + part * 2 : (fistDegrees[part] ?? 0) + digit.flex;
   const amount = spec.curl01;
   const spread = spec.spread01 * 14 * digit.spread * (1 - amount * 0.82);
-  return turn(basis, az * (1 - amount) + MathUtils.degToRad(spread),
-    MathUtils.lerp(pitch, MathUtils.degToRad(flex), amount));
+  const relax = gather * (1 - amount);
+  const close = MathUtils.degToRad((gatheredFlex[part] ?? 0) + digit.flex);
+  return turn(basis,
+    MathUtils.lerp(az * (1 - amount) + MathUtils.degToRad(spread), MathUtils.degToRad(digit.spread * 4.5), relax),
+    MathUtils.lerp(MathUtils.lerp(pitch, close, relax), MathUtils.degToRad(flex), amount));
+}
+
+export function hasIllustratedHands(joints: readonly StageJointDescriptorLike[]): boolean {
+  return joints.some(joint => /^ts_(?:head|portrait)crown$/iu.test(joint.name));
 }
 
 /**
@@ -94,7 +111,7 @@ function fingerTarget(
 export function illustratedFingerTurns(
   joints: readonly StageJointDescriptorLike[], spec: StageHandFingerPoseSpec,
 ): FingerTurn[] | null {
-  if (!joints.some(joint => /^ts_(?:head|portrait)crown$/iu.test(joint.name))) return null;
+  if (!hasIllustratedHands(joints)) return null;
   const named = new Map(joints.map(joint =>
     [joint.name.trim().toLowerCase().replace(/^mixamorig[:_.-]+/u, "mixamorig"), joint] as const));
   const result: FingerTurn[] = [];
