@@ -1,8 +1,11 @@
-import { expect, test, type Download, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Download, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { z } from "zod";
+
 
 import { easyComicHandoffSchema, savedEasyComicProjectSchema } from "../apps/web/src/domains/creator/easy-comic/easy-comic-project-model";
 import { LAYERED_TEST_STATUS } from "../tests/fixtures/layered-stage";
+
+import { test } from "./fixtures/studio-durable-test";
 
 // 서버 상태와 인증만 fixture로 대체한다. 작품 생성, SVG/PNG, 브러시, SQLite·OPFS와 인계 저장소, 저장과 복귀는 실제 제품 코드다.
 const ACTOR = { id: "comic-artwork-artist", name: "원고 인계 검증 작가", email: "comic-artwork@example.test", image: null, role: "creator" };
