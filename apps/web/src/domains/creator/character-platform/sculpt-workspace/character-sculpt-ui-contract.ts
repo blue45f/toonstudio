@@ -100,6 +100,8 @@ export type CharacterShaperPrecisionStep = CharacterApplyStep | CharacterExpress
   | { readonly kind: "pose-intensity"; readonly percent: number }
   | { readonly kind: "pose-turn"; readonly degrees: number };
 
+export type CharacterHeadMixStep = Extract<CharacterApplyStep, { kind: "forge-face" | "semantic-morph" }>;
+
 export interface CharacterShaperPrecisionGesture<T = CharacterShaperPrecisionStep> {
   readonly id: string;
   valid(): boolean;
@@ -181,6 +183,8 @@ export interface CharacterShaperBinding {
   startBodyGesture?(): CharacterShaperPrecisionGesture<import("../../vrm/studio-vrm-avatar-forge").AvatarForgeState> | null;
   commitBodyShape?(forge: import("../../vrm/studio-vrm-avatar-forge").AvatarForgeState, label: string): void;
   commitFaceParams(face: Partial<CharacterHostSnapshot["forgeFace"]>, label: string): void;
+  /** 두상 비율과 이목구비를 같은 문서에 한 단계로 적용한다. */
+  commitHeadMix?(steps: readonly CharacterHeadMixStep[], label: string): boolean;
   commitSemanticMorphs(morphs: CharacterHostSnapshot["semanticMorphs"], label: string): void;
   commitHairParams(hair: Record<string, unknown>, label: string): void;
   /** 바뀐 채널을 한 번에 적용한다. null이면 표정 전체를 초기화한다. */

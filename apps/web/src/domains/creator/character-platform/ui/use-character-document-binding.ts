@@ -150,9 +150,10 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     } catch (error) { return { ok: false, plan, reason: error instanceof Error ? error.message : "캐릭터 명령을 계산하지 못했어요." }; }
   };
   const precision = (steps: readonly CharacterApplyStep[], label: string, colors: Partial<CharacterRecipe["colors"]> = {}) => {
-    if (busyReason || authoring.authority.getSnapshot().previewDocument) return;
-    const current = authoring.authority.getSnapshot().document;
-    dispatchTarget(planSteps(current, steps, colors), label);
+    const current = authoring.authority.getSnapshot();
+    if (busyReason || current.previewDocument) return false;
+    const receipt = dispatchTarget(planSteps(current.document, steps, colors), label);
+    return receipt.status === "applied" || receipt.status === "noop";
   };
   const cancelPreview = useCallback(() => { authoring.authority.cancelPreview(); }, [authoring.authority]);
   return {
@@ -253,6 +254,8 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       dispatchTarget(writeCharacterBody(authoring.authority.getSnapshot().document, forge), label);
     },
     commitFaceParams: (face, label) => precision([{ kind: "forge-face", face }], label),
+    commitHeadMix: (steps, label) => steps.length > 0 && authoring.authority.getSnapshot().document === document
+      && precision(steps, label),
     commitSemanticMorphs: (morphs, label) => precision([{ kind: "semantic-morph", morphs }], label),
     commitHairParams: (hair, label) => precision([{ kind: "forge-hair", hair }], label),
     commitExpression: (edit, label) => {

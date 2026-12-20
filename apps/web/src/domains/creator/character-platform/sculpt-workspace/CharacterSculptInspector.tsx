@@ -55,16 +55,10 @@ import { CharacterFingerSpreadControl } from "./CharacterFingerSpreadControl";
 import { CharacterShaperPoseSection } from "./CharacterSculptPoseSection";
 import { CharacterShaperSkinSection } from "./CharacterSculptSkinSection";
 import { CharacterShaperStcSection } from "./CharacterSculptStcSection";
-import { Studio3dHeadMixerPanel } from "./Studio3dHeadMixerPanel";
+import { CharacterHeadMixerPanel } from "./CharacterHeadMixerPanel";
 import { useCharacterBodyPreview } from "./useCharacterBodyPreview";
 import { StudioBodyRatioMatrixPad } from "./StudioBodyRatioMatrixPad";
 import { StudioVroidShaperProPanel } from "./StudioVroidSculptPanel";
-import {
-  createDefaultHeadMixerState,
-  resolveHeadMixerMorphTargets,
-  toAvatarForgeSemanticFaceMorphs,
-  type Studio3dHeadMixerState,
-} from "./studio-3d-head-mixer";
 import {
   WEBTOON_BODY_GIRTH_RIG_UNAVAILABLE_REASON,
   WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON,
@@ -124,9 +118,6 @@ const MORPH_HINTS: Readonly<Record<AvatarForgeSemanticFaceMorphId, string>> = {
 export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onClose, onOpenCast }: CharacterShaperInspectorProps) {
   const bt = useBilingual("CharacterShaperInspector");
   const headingId = useId();
-  const [headMixerState, setHeadMixerState] = useState<Studio3dHeadMixerState>(() =>
-    createDefaultHeadMixerState("modern-drama"),
-  );
   const [showAllExpressions, setShowAllExpressions] = useState(false);
   const [accessoryError, setAccessoryError] = useState<string | null>(null);
   const meta = binding.catalog.slots.find((item) => item.id === slot) ?? characterSlotMeta(slot);
@@ -173,26 +164,6 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     if (applied && feedbackLabel) setLastInspectorChange(feedbackLabel);
   };
 
-  const handleHeadMixerChange = (next: Studio3dHeadMixerState) => {
-    setHeadMixerState(next);
-    const resolved = resolveHeadMixerMorphTargets(next);
-    const c = resolved.centerParts;
-    binding.commitFaceParams(
-      {
-        headWidth: Number((1 + c.headWidth * 0.14).toFixed(3)),
-        headHeight: Number((1 + c.headHeight * 0.12).toFixed(3)),
-        headDepth: Number((1 + c.headDepth * 0.12).toFixed(3)),
-        cheekVolume: Number(Math.min(1, Math.max(0, 0.35 + c.cheekFullness * 0.45)).toFixed(3)),
-        chinLength: Number((1 + c.chinLength * 0.12).toFixed(3)),
-      },
-      "3D 두상 믹서: 비율",
-    );
-    const semantic = toAvatarForgeSemanticFaceMorphs(resolved);
-    if (Object.keys(semantic).length > 0) {
-      binding.commitSemanticMorphs(semantic, "3D 두상 믹서: 이목구비");
-    }
-  };
-
   const matrixEdit = (next: StudioWebtoonBodyAndHairState) => applyBodyMatrixEdit(
     effectiveForgeState,
     girthLockReason ? syncBodyAndHairStateToBodyShape(next, forgeState?.proportions.bodyShape) : next,
@@ -229,12 +200,12 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         })}
       </Section>
       <Section
-        title="3D 두상 모델 믹서 (9스타일 · 34부위 · 루미스 가이드)"
-        hint="9종 웹툰 기본 두상을 비율 혼합하고 좌우 비대칭·루미스 3D 가이드를 실시간 적용해요."
+        title={bt("3D 두상 모델 믹서", "3D head mixer")}
+        hint={bt("스타일을 골라 섞고 바뀌는 값만 확인한 뒤 적용하세요.", "Mix styles, review the changes, then apply.")}
         collapsible
         defaultOpen={false}
       >
-        <Studio3dHeadMixerPanel state={headMixerState} disabled={locked} onChange={handleHeadMixerChange} />
+        <CharacterHeadMixerPanel key={binding.profile.modelId} binding={binding} disabled={locked} />
       </Section>
       <CharacterShaperStcSection binding={binding} locked={locked} />
     </>
@@ -264,8 +235,8 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             label={CHARACTER_SEMANTIC_MORPH_LABELS[id]}
             hint={MORPH_HINTS[id]}
             value={morphs[id] ?? 0}
-            min={-1}
-            max={1}
+            min={binding.profile.semanticMorphLimits?.[id]?.minimum ?? -1}
+            max={binding.profile.semanticMorphLimits?.[id]?.maximum ?? 1}
             step={0.01}
             defaultValue={0}
             disabled={locked}
