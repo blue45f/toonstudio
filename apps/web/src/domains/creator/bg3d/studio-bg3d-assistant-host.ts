@@ -47,6 +47,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly commitStageFormation?: StudioStageSpawnerHostLike["commitStageFormation"];
   readonly commitStageHandProp?: (request: import("./studio-stage-hand-prop").StageHandPropRequest) => boolean;
   readonly commitStageHighFive?: (request: import("./studio-stage-high-five").StageHighFiveRequest) => boolean;
+  readonly commitStagePairGaze?: import("./studio-stage-pair-gaze").StagePairGazeCommand;
   readonly getCustomModels?: StudioStageSpawnerHostLike["getCustomModels"];
   readonly physicsRuntimeSourceRef?: StudioStageSpawnerHostLike["physicsRuntimeSourceRef"];
   readonly commitSharedCharacterTransform?: StudioStageSpawnerHostLike["commitSharedCharacterTransform"];

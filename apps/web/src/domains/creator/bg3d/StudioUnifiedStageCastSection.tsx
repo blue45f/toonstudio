@@ -5,6 +5,7 @@ import { StudioStageActingPoses } from "./StudioStageActingPoses";
 import { useStageActingPoses } from "./useStageActingPoses";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import { StudioStageFaceInPlace } from "./StudioStageDialogueLayout";
+import { StudioStagePairGaze } from "./StudioStagePairGaze";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
@@ -221,6 +222,7 @@ export function StudioUnifiedStageCastSection({
           </button>
         </div>
         <StudioStageFaceInPlace pair={dialoguePair} disabled={moving || !alignable} onClick={() => onFaceEachOther("inPlace")} />
+        <StudioStagePairGaze h={h} pair={dialoguePair} disabled={moving || !alignable || Boolean(h.placementActive || h.immersiveSceneActive)} />
 
         {totalCastCount > 0 ? (
           <div className="mt-2.5 flex flex-wrap gap-1.5" role="list" aria-label={bt("배치된 캐릭터 선택", "Select placed character")}>
