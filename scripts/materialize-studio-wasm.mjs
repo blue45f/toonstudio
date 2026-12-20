@@ -38,6 +38,7 @@ export const STUDIO_WASM_ARTIFACTS = Object.freeze([
 ].map(([path, assetName, maxBytes]) => Object.freeze({ path, assetName, maxBytes })));
 const ADDITIONAL_SOURCE_ROOTS = Object.freeze([
   "crates/Cargo.toml", "crates/Cargo.lock",
+  "crates/studio-wasm-ffi-core/Cargo.toml", "crates/studio-wasm-ffi-core/src",
   "crates/studio-wasm64-drawing-core/Cargo.toml", "crates/studio-wasm64-drawing-core/src",
   "crates/studio-wasm64-fast-kernels/Cargo.toml", "crates/studio-wasm64-fast-kernels/src",
   "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
