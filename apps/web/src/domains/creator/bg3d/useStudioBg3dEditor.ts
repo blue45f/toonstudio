@@ -42,6 +42,7 @@ import { useStudioBg3dCatalogModelSeed } from "./useStudioBg3dCatalogModelSeed";
 import { useStudioBg3dPendingCanvasDrop } from "./useStudioBg3dPendingCanvasDrop";
 import { useStudioBg3dEditorEffects } from "./useStudioBg3dEditorEffects";
 import { useStudioBg3dEditorRestoreEffects } from "./useStudioBg3dEditorRestoreEffects";
+import { useStudioBg3dOpeningCamera } from "./useStudioBg3dOpeningCamera";
 import { useStudioBg3dViewportHostObservers } from "./useStudioBg3dViewportHost";
 import { createStudioBg3dSceneOutlinerController } from "./studio-bg3d-scene-outliner-controller";
 import {
@@ -157,10 +158,11 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     excludedNodeIds: smartPlacement.controller.excludedNodeIds };
   const stageCamera: StudioStageImportCameraContext = {
     readHistoryCamera: () => h.historyCommandTimelineRef.current?.readState().document.camera,
+    readOpeningCamera: () => h.readOpeningCamera?.(),
     viewportApiRef: h.viewportApiRef,
     pendingInitialCameraRef: h.pendingInitialCameraRef,
     canDressIncomingCast: scene => canDressIncomingStageCast(h, scene),
-    isFresh: () => h.operation === "insert" && !h.initialScene && !h.initialDataUrl
+    isFresh: () => h.operation === "insert" && !h.initialScene && !h.initialDataUrl && !h.cameraFrameLocked
       && !h.canUndo && !h.canRedo && canFrameIncomingCast(h),
   };
   // 일반 가져오기가 시작되기 전의 다운로드도 원고 교체·닫기·새 요청과 함께 취소한다.
@@ -597,6 +599,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     : undefined;
   useStudioBg3dEditorEffects(h);
   useStudioBg3dEditorRestoreEffects(h);
+  useStudioBg3dOpeningCamera(h, props.marketplaceModelId ? null : currentDraftOpenKey, stageDownloadRef);
   useStudioBg3dCatalogModelSeed({
     sourceId: props.seedModelSourceId,
     ready: Boolean(h.open && h.modelRenderer && !h.isRestoringScene),

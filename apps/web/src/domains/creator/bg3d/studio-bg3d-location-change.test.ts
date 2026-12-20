@@ -3,11 +3,16 @@ import { VRMLoaderPlugin, VRM } from "@pixiv/three-vrm";
 import { BoxGeometry, Euler, Group, Mesh, PerspectiveCamera, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { bakeStudioVrmRuntimePose } from "../vrm/studio-vrm-pose-bake";
+import { buildStudioVrmSpawnPose, findPoseById } from "../vrm/studio-vrm-poser-helpers";
+import { applyPoseToVrm } from "../vrm/studio-vrm-poser-utils";
 import { createStudioVrmSceneDocument, normalizeStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dModelAttachment, prepareVerifiedBg3dModelRecord } from "./bg3d-model-library";
 import { copyStudioBg3dBundledEnvironmentLibraryEntries } from "./studio-bg3d-bundled-environment-library";
+import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
+import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
 import { StudioBg3dDestructiveMutationGuard } from "./studio-bg3d-destructive-mutation-guard";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
@@ -15,7 +20,9 @@ import {
   commitStudioBg3dHistoryTransition, readStudioBg3dSharedPlacementStep, resetStudioBg3dCommandHistory,
   stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
-import { offerStudioBg3dLocationChange, type StudioBg3dLocationHost } from "./studio-bg3d-location-offer";
+import {
+  offerStudioBg3dInitialLocation, offerStudioBg3dLocationChange, type StudioBg3dLocationHost,
+} from "./studio-bg3d-location-offer";
 import * as layout from "./studio-bg3d-location-layout";
 import { studioBg3dModalOperationCoordinator as coordinator } from "./studio-bg3d-modal-operation-coordinator";
 import { createStudioBg3dCacheTestEntry } from "./studio-bg3d-model-cache.test-fixture";
@@ -32,12 +39,14 @@ import { measureStudioBg3dVrmSoles } from "./studio-bg3d-vrm-sole";
 import { getStageLocationMarks } from "./studio-stage-actor-marks";
 import { createDefaultStudioBg3dSceneDocument, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import { hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
+import { readUneditedStudioStageView } from "./studio-bg3d-stage-import";
 import { createStudioBg3dTrackedViewportApi } from "./studio-bg3d-viewport-mutation";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { normalizeVrmBytesToStageGlb } from "./studio-stage-actor-spawner";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
 import { createStudioBg3dViewportHostRef } from "./useStudioBg3dViewportHost";
+import { frameStudioBg3dOpeningActor } from "./useStudioBg3dOpeningCamera";
 import { studioBg3dCaptureCharacterAuthorityDraft } from "./useStudioBg3dCutVrmSession";
 
 async function loadRoom(fileName: string) {
@@ -89,7 +98,8 @@ function scenario(count = 0, previous = from, destination = to) {
   resetStudioBg3dCommandHistory(history, createStudioBg3dHistorySnapshot(source.current));
   const viewport = {
     readView: vi.fn(() => document.camera), applyView: vi.fn((_view: StudioBg3dCameraSettings) => true),
-    zoomBy: vi.fn(() => true), applyPreset: vi.fn(() => true), readFramingState: () => null, focusOn: vi.fn(),
+    zoomBy: vi.fn(() => true), applyPreset: vi.fn(() => true), focusOn: vi.fn(),
+    readFramingState: vi.fn<() => { view: StudioBg3dCameraSettings; viewportAspect: number } | null>(() => null),
   };
   const bindings = new Map([[room.modelId, createStudioBg3dModelAttachment(previous.record)]]);
   const originalCache = { ...createStudioBg3dCacheTestEntry(previous.record), root: previous.root, normalizationScale: 1 };
@@ -135,7 +145,7 @@ function scenario(count = 0, previous = from, destination = to) {
     commitImmediateHistoryTransition: commit,
     replaceCanonicalDocumentState: patch => source.current = {
       ...source.current, revision: source.current.revision + 1, document: patch.document ?? document,
-      customModels: [...(patch.customModels ?? models)],
+      customModels: [...(patch.customModels ?? source.current.customModels)],
     },
     setSelectedIds: vi.fn(), setRefTick: vi.fn(), setError: vi.fn(), setGenericModelSourceFormats: vi.fn(),
   };
@@ -144,7 +154,7 @@ function scenario(count = 0, previous = from, destination = to) {
 }
 
 /** 본 이름을 추측하지 않고 실제 원고 VRM의 스킨·골격을 로드한다. 재질 이미지만 메모리에서 제외한다. */
-async function linkedScene(previous = from, destination = to) {
+async function linkedScene(previous = from, destination = to, startingPose?: "spawn" | "xp_wave_greeting") {
   const test = scenario(0, previous, destination);
   const { host, history, room } = test;
   const bytes = readFileSync(new URL("../../../../public/vrm/toonstudio-hero-v1/romance-female.vrm", import.meta.url));
@@ -160,12 +170,22 @@ async function linkedScene(previous = from, destination = to) {
   const vrm: unknown = gltf.userData.vrm;
   if (!(vrm instanceof VRM)) throw new Error("VRM 골격을 읽을 수 없습니다.");
   const base = createStudioVrmSceneDocument({ source: "bundled", id: "ts-vrm-hero-v1-romance-female", name: "주인공" });
+  if (startingPose) {
+    if (base.model.source !== "bundled") throw new Error("기본 인물 등록 누락");
+    const preset = startingPose === "spawn" ? buildStudioVrmSpawnPose(vrm, base.model.id) : findPoseById(startingPose);
+    if (!preset || !applyPoseToVrm(vrm, preset.bones, preset.yOffset ?? 0)) throw new Error("첫 인물의 자세 적용 실패");
+    vrm.update(0);
+  }
+  const baked = startingPose && bakeStudioVrmRuntimePose(vrm);
+  if (startingPose && !baked) throw new Error("원고 자세 저장 실패");
   const scene = normalizeStudioVrmSceneDocument({
-    ...base, pose: { ...base.pose, fingerOverrides: { leftIndexDistal: [0.4, 0.5, 0.6] } },
-    appearance: { ...base.appearance, bodyScale: { ...base.appearance.bodyScale, width: 0.93, height: 1.12 } },
+    ...base, pose: { ...base.pose, ...baked, fingerOverrides: { leftIndexDistal: [0.4, 0.5, 0.6] } },
+    appearance: startingPose ? base.appearance
+      : { ...base.appearance, bodyScale: { ...base.appearance.bodyScale, width: 0.93, height: 1.12 } },
   });
   const session = createStudioShared3dSceneSession([{
-    elementId: "page-hero", scene, stageTransform: { position: [1.2, 0.4, -0.7], rotationY: 0.12 },
+    elementId: "page-hero", scene, stageTransform: startingPose
+      ? { position: [0, 0, 0], rotationY: 0 } : { position: [1.2, 0.4, -0.7], rotationY: 0.12 },
   }]);
   const actor = session.characters[0];
   if (!actor) throw new Error("연결할 원고 인물이 없습니다.");
@@ -175,7 +195,7 @@ async function linkedScene(previous = from, destination = to) {
   group.add(vrm.scene);
   vrm.scene.position.set(...position);
   vrm.scene.rotation.y = rotationY;
-  vrm.scene.scale.set(0.93, 1.12, 0.93);
+  if (!startingPose) vrm.scene.scale.set(0.93, 1.12, 0.93);
   vrm.scene.userData.studioShared3dCharacterElementId = actor.elementId;
   rememberStagePortraitRig(vrm.scene, vrm.humanoid);
   const remove = registerStudioSixPassActor(group, actor);
@@ -206,6 +226,266 @@ async function linkedScene(previous = from, destination = to) {
   }));
   return { ...test, actor, vrm, authority, remove, cameraView, placement };
 }
+
+async function incomingActor(pose: "spawn" | "xp_wave_greeting" = "spawn") {
+  const glasshouse = await loadRoom("botanical_glasshouse.glb");
+  const test = await linkedScene(from, glasshouse, pose);
+  const { host, history, source, actor, bindings, cache } = test;
+  source.current = { ...source.current, customModels: [] };
+  host.selectedIds.clear();
+  host.readyCloneIds = new Set();
+  host.effectiveSelectedSharedCharacterElementId = actor.elementId;
+  host.canAdmitSceneNodes = vi.fn(() => true);
+  bindings.clear();
+  host.storageModelIdByAttachmentIdRef.current.clear();
+  cache.clear();
+  test.viewport.readView.mockReturnValue(source.current.document.camera);
+  resetStudioBg3dCommandHistory(history, createStudioBg3dHistorySnapshot(source.current));
+  return { ...test, glasshouse };
+}
+
+describe("빈 공간에 있는 원고 인물에게 첫 장소 맞춤", () => {
+  it.each([1440 / 900, 375 / 812])("첫 무대에서만 전신을 담고 첫 장소까지 한 번에 취소한다 (화면 %f)", async viewportAspect => {
+    const test = await incomingActor("xp_wave_greeting");
+    const host: Parameters<typeof frameStudioBg3dOpeningActor>[0] = Object.assign(test.host, test.history, {
+      unappliedDraftEligible: true, openedUnappliedDraft: null,
+    });
+    const f = createCameraNavigationFixture();
+    f.camera.aspect = viewportAspect;
+    f.controller.connect(f.owner);
+    const apply = (view: StudioBg3dCameraSettings) => applyStudioBg3dViewToThreeCamera(f.camera, f.controls, view);
+    const before = test.source.current.document.camera;
+    expect(apply(before)).toBe(true);
+    test.viewport.readView.mockImplementation(f.read);
+    test.viewport.applyView.mockImplementation(apply);
+    test.viewport.readFramingState.mockImplementation(() => ({ view: f.read(), viewportAspect }));
+    const start = () => frameStudioBg3dOpeningActor(host, f.controller);
+    expect(start()).toBe(false);
+    f.frames();
+    test.host.cameraFrameLocked = true;
+    expect(start()).toBe(false);
+    test.host.cameraFrameLocked = false;
+    test.host.initialScene = test.source.current.document;
+    expect(start()).toBe(false);
+    test.host.initialScene = undefined;
+    const untouched = test.source.current;
+    const { document } = untouched;
+    test.source.current = { ...untouched,
+      document: { ...document, render: { ...document.render, exposure: 0.76 } } };
+    expect(start()).toBe(false);
+    test.source.current = untouched;
+    const manual = { ...f.read(), zoom: 1 + 1e-12 };
+    test.viewport.readView.mockReturnValue(manual);
+    test.viewport.readFramingState.mockReturnValue({ view: manual, viewportAspect });
+    expect(start()).toBe(false);
+    test.viewport.readView.mockImplementation(f.read);
+    test.viewport.readFramingState.mockImplementation(() => ({ view: f.read(), viewportAspect }));
+    expect(f.controller.beginGesture()).toBe(true);
+    expect(start()).toBe(false);
+    f.controller.endGesture();
+    f.frames(70, 5);
+    expect(test.viewport.applyView).not.toHaveBeenCalled();
+    expect(start()).toBe(true);
+    f.frames(180, 10);
+    const view = f.read();
+    expect(view.fovDegrees).toBe(40);
+    expect(f.controller.getSnapshot()).toMatchObject({ count: 1, canBack: false });
+    expect(host.historyRef.current).toHaveLength(1);
+    expect(host.historyCommandTimelineRef.current?.canUndo).toBe(false);
+    expect(test.source.current.customModels).toEqual([]);
+    expect(test.viewport.applyView).toHaveBeenCalledOnce();
+    expect(test.get).not.toHaveBeenCalled();
+    expect(test.host.setSelectedIds).not.toHaveBeenCalled();
+    expect(start()).toBe(false);
+    const opening = readUneditedStudioStageView({ ...host, isFresh: () => true }, test.source.current);
+    expect(opening?.view).toEqual(view);
+    const { bounds } = measureStudioBg3dVrmSoles(test.vrm, false);
+    const top = bounds.max.clone().project(f.camera).y, bottom = bounds.min.clone().project(f.camera).y;
+    expect(top - bottom).toBeGreaterThan(1);
+    expect(Math.max(Math.abs(top), Math.abs(bottom))).toBeLessThan(0.92);
+    expect(await offerStudioBg3dInitialLocation(host)?.place(test.glasshouse.record.id, new AbortController().signal)).toBe(true);
+    expect(test.viewport.applyView).toHaveBeenCalledOnce();
+    expect(host.historyRef.current).toHaveLength(2);
+    expect(host.readOpeningCamera?.()).toBeUndefined();
+    const undo = stepStudioBg3dCommandHistory(host, "undo");
+    expect(undo?.state.customModels).toEqual([]);
+    expect(undo?.state.document.camera.fovDegrees).toBe(view.fovDegrees);
+    expect(stepStudioBg3dCommandHistory(host, "redo")?.state.customModels).toHaveLength(1);
+    f.dispose();
+  });
+  it.each([
+    ["spawn", 1440 / 900], ["xp_wave_greeting", 375 / 812],
+  ] as const)("%s 자세로 온실에 전신을 담고 등대로 바꿔도 원고·구도·선택을 보존한다", async (pose, viewportAspect) => {
+    const { host, actor, source, get, admit, commit, cache, viewport, glasshouse, history, vrm } = await incomingActor(pose);
+    const before = JSON.stringify(actor);
+    const selection = host.selectedIds;
+    const view = source.current.document.camera;
+    viewport.readFramingState.mockReturnValue({ view, viewportAspect });
+    const sole = measureStudioBg3dVrmSoles(vrm, false);
+    const mark = getStageLocationMarks("botanical_glasshouse.glb")?.wide.solo;
+    if (!sole.left || !sole.right || !mark) throw new Error("실제 발 위치 또는 보행면 누락");
+    const offer = offerStudioBg3dInitialLocation(host);
+    expect(offer?.accepts(glasshouse.record.id)).toBe(true);
+    expect(offer?.accepts("imported")).toBe(false);
+    expect(offer?.accepts(actors[0].record.id)).toBe(false);
+    expect(get).not.toHaveBeenCalled();
+    expect(admit).not.toHaveBeenCalled();
+    expect(host.canAdmitSceneNodes).not.toHaveBeenCalled();
+    expect(await offer?.place(glasshouse.record.id, new AbortController().signal)).toBe(true);
+    expect(offerStudioBg3dInitialLocation(host)).toBeUndefined();
+    expect(commit).toHaveBeenCalledOnce();
+    const [room] = source.current.customModels;
+    expect(source.current.customModels).toMatchObject([{ modelId: glasshouse.record.id, scale: [1, 1, 1] }]);
+    const contact = new Vector3(...mark).applyEuler(new Euler(...room.rotation)).add(new Vector3(...room.position));
+    const center = sole.left.point.clone().lerp(sole.right.point, 0.5);
+    expect(contact.x).toBeCloseTo(center.x, 5);
+    expect(contact.z).toBeCloseTo(center.z, 5);
+    expect(Math.abs(contact.y - center.y)).toBeLessThan(0.045);
+    expect(host.selectedIdsRef.current).toBe(selection);
+    expect(host.effectiveSelectedSharedCharacterElementId).toBe(actor.elementId);
+    const portrait = source.current.document.camera;
+    expect(portrait.fovDegrees).toBe(40);
+    expect(viewport.applyView).toHaveBeenCalledExactlyOnceWith(portrait);
+    const preview = new PerspectiveCamera(portrait.fovDegrees, viewportAspect);
+    preview.position.set(...portrait.position);
+    preview.lookAt(...portrait.target);
+    preview.updateMatrixWorld(true);
+    for (const x of [sole.bounds.min.x, sole.bounds.max.x]) {
+      for (const y of [sole.bounds.min.y, sole.bounds.max.y]) {
+        for (const z of [sole.bounds.min.z, sole.bounds.max.z]) {
+          const projected = new Vector3(x, y, z).project(preview);
+          expect(Math.max(Math.abs(projected.x), Math.abs(projected.y))).toBeLessThan(0.91);
+        }
+      }
+    }
+    expect(source.current.document.attachments).toHaveLength(1);
+    expect(readStudioBg3dSharedPlacementStep(history, "undo")).toBeNull();
+    expect(stepStudioBg3dCommandHistory(history, "undo")?.state).toMatchObject({ customModels: [], document: { camera: view } });
+    expect(stepStudioBg3dCommandHistory(history, "redo")?.state).toMatchObject({ customModels: [room], document: { camera: portrait } });
+
+    const coast = await loadRoom("coastal_signal_station.glb");
+    const next = { ...createStudioBg3dCacheTestEntry(coast.record), root: coast.root, normalizationScale: 1 };
+    get.mockResolvedValueOnce(coast.record);
+    admit.mockImplementationOnce(async args => {
+      cache.set(cacheKey(coast.record.id), next);
+      args.onCacheEntryCreated?.(coast.record.id, next);
+      return next;
+    });
+    viewport.readView.mockReturnValue(portrait);
+    viewport.readFramingState.mockReturnValue({ view: portrait, viewportAspect });
+    host.selectedIds = new Set([room.id]);
+    host.selectedIdsRef.current = host.selectedIds;
+    host.effectiveSelectedSharedCharacterElementId = null;
+    host.readyCloneIds = new Set([room.id]);
+    expect(await offerStudioBg3dLocationChange(host)?.replace(coast.record.id, new AbortController().signal)).toBe(true);
+    expect(source.current.customModels).toMatchObject([{ modelId: coast.record.id, id: room.id, rotation: room.rotation }]);
+    expect(source.current.document.camera).toEqual(portrait);
+    expect(host.setSelectedIds).not.toHaveBeenCalled();
+    expect(viewport.applyView).toHaveBeenCalledOnce();
+    expect(JSON.stringify(actor)).toBe(before);
+    expect(host.sharedCharacters).toHaveLength(1);
+    expect(host.sharedCharacters[0].scene).toBe(actor.scene);
+    expect(history.historyRef.current).toHaveLength(3);
+    expect(stepStudioBg3dCommandHistory(history, "undo")?.state.customModels).toEqual([room]);
+  });
+
+  it.each(["잠금", "사용자 렌즈", "이력", "뷰포트 미확정"])("%s 상태에서는 첫 장소도 사용자 구도를 바꾸지 않는다", async reason => {
+    const { host, source, viewport, glasshouse, next } = await incomingActor();
+    const initial = source.current.document.camera;
+    const view = reason === "사용자 렌즈" ? { ...initial, fovDegrees: initial.fovDegrees + 1e-12 } : initial;
+    viewport.readView.mockReturnValue(view);
+    if (reason !== "뷰포트 미확정") viewport.readFramingState.mockReturnValue({ view, viewportAspect: 375 / 812 });
+    host.cameraFrameLocked = reason === "잠금";
+    host.canUndo = reason === "이력";
+    host.effectiveSelectedSharedCharacterElementId = null;
+    next.root.scale.setScalar(0.5);
+    next.root.position.set(0.22, -0.82, 0.18);
+    next.normalizationScale = 0.5;
+    expect(await offerStudioBg3dInitialLocation(host)?.place(glasshouse.record.id, new AbortController().signal)).toBe(true);
+    expect(source.current.customModels).toMatchObject([{ modelId: glasshouse.record.id, scale: [2, 2, 2] }]);
+    expect(source.current.document.camera).toEqual(view);
+    expect(viewport.applyView).not.toHaveBeenCalled();
+    expect(host.setSelectedIds).not.toHaveBeenCalled();
+  });
+
+  it("일반 소품·잠긴 인물·기존 노드·참고용 원고·남은 첨부는 자동 맞춤을 제안하지 않는다", async () => {
+    const { host, source, glasshouse, room, get } = await incomingActor();
+    const offer = () => offerStudioBg3dInitialLocation(host);
+    const prop = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(asset => asset.kind === "prop");
+    if (!prop) throw new Error("내장 소품 누락");
+    expect(offer()?.accepts(prop.id)).toBe(false);
+    const lead = host.sharedCharacters[0];
+    host.sharedCharacters = [{ ...lead, locked: true }];
+    expect(offer()).toBeUndefined();
+    host.sharedCharacters = [lead];
+    host.includeSharedCharactersInCapture = false;
+    expect(offer()).toBeUndefined();
+    host.includeSharedCharactersInCapture = true;
+    const live = source.current;
+    source.current = { ...live, customModels: [room] };
+    expect(offer()).toBeUndefined();
+    source.current = { ...live, document: {
+      ...live.document, attachments: [createStudioBg3dModelAttachment(glasshouse.record)],
+    } };
+    expect(offer()).toBeUndefined();
+    source.current = live;
+    host.modelLibrary = host.modelLibrary.map(card => card.id === glasshouse.record.id ? { ...card, canUse: false } : card);
+    expect(offer()?.accepts(glasshouse.record.id)).toBe(false);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("추가 예산이 없거나 원본 권리가 다르면 첫 장소를 가져오지 않는다", async () => {
+    const { host, glasshouse, get, admit, commit } = await incomingActor();
+    const { record } = glasshouse;
+    const place = () => offerStudioBg3dInitialLocation(host)?.place(record.id, new AbortController().signal);
+    host.canAdmitSceneNodes = () => false;
+    expect(await place()).toBe(false);
+    expect(get).not.toHaveBeenCalled();
+    host.canAdmitSceneNodes = () => true;
+    get.mockResolvedValueOnce({ ...record, rights: { ...record.rights, commercialUse: false } });
+    expect(await place()).toBe(false);
+    expect(admit).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it.each(["인물 선택", "화면 비율", "추가 예산", "취소", "발판 누락"])("배치 직전 %s 변경 시 중복 호출·첨부·카메라 이력을 남기지 않는다", async reason => {
+    const { host, glasshouse, viewport, next, source, commit, cache, bindings, history, get } = await incomingActor();
+    const before = source.current;
+    const view = before.document.camera;
+    viewport.readFramingState.mockReturnValue({ view, viewportAspect: 375 / 812 });
+    const controller = new AbortController();
+    const offer = offerStudioBg3dInitialLocation(host);
+    const place = () => offer?.place(glasshouse.record.id, controller.signal);
+    if (reason === "발판 누락") {
+      // 크기를 잴 메시만 남긴다. 전신 구도와 기존 구도 모두 양발 아래가 비어 있다.
+      const wall = new Mesh(new BoxGeometry(0.1, 2, 2));
+      wall.position.set(3, 1, 0);
+      next.root.clear().add(wall);
+    }
+    const fit = layout.fitLocationToLinkedActor;
+    const checked = vi.spyOn(layout, "fitLocationToLinkedActor").mockImplementationOnce((...args) => {
+      const result = fit(...args);
+      if (reason === "인물 선택") host.effectiveSelectedSharedCharacterElementId = null;
+      if (reason === "화면 비율") viewport.readFramingState.mockReturnValue({ view, viewportAspect: 1440 / 900 });
+      if (reason === "추가 예산") host.canAdmitSceneNodes = () => false;
+      if (reason === "취소") controller.abort();
+      return result;
+    });
+    const pending = place();
+    expect(await place()).toBe(false);
+    expect(await pending).toBe(false);
+    expect(checked).toHaveBeenCalled();
+    if (reason === "발판 누락") expect(checked).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenCalledOnce();
+    expect(viewport.applyView).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
+    expect(history.historyRef.current).toHaveLength(1);
+    expect(source.current).toBe(before);
+    expect(bindings.size).toBe(0);
+    expect(cache.size).toBe(0);
+    expect(next.dispose).toHaveBeenCalledOnce();
+  });
+});
 
 describe("원고 인물의 위치에 장소 맞춤", () => {
   it.each([

@@ -234,19 +234,21 @@ export function ScenePresetCard({
 }
 
 export function AssetCard({
-  asset, replacing,
+  asset, replacing, fitting,
   disabled,
   onAdd,
 }: {
   readonly asset: StudioBg3dAssistantAssetItem;
   readonly replacing?: boolean;
+  readonly fitting?: boolean;
   readonly disabled: boolean;
   readonly onAdd: (asset: StudioBg3dAssistantAssetItem) => void;
 }) {
   const bt = useBilingual("StudioBg3dEnvironmentUse");
   const purposeId = useId();
   const purpose = describeStudioBg3dEnvironmentUse(asset, bt);
-  const action = replacing ? bt("이 장소로 바꾸기", "Use this location") : bt("장면에 놓고 위치를 정해요", "Place in the scene and adjust the position");
+  const action = fitting ? bt("인물에 맞춰 배치", "Fit to character")
+    : replacing ? bt("이 장소로 바꾸기", "Use this location") : bt("장면에 놓고 위치를 정해요", "Place in the scene and adjust the position");
   const delivery = resolveHeroBg3dDeliveryAsset(asset.id, readBrowserHeroBg3dDeliveryContext());
   const deliveredAsset = delivery.asset;
   const resolvedItem = delivery.isHeroV1 && deliveredAsset && deliveredAsset.id !== asset.id
@@ -260,7 +262,7 @@ export function AssetCard({
     <button
       type="button"
       className="scene-assistant__asset-card"
-      aria-label={purpose ? [asset.name, action, savings].filter(Boolean).join(" ") : undefined}
+      aria-label={purpose || fitting ? [asset.name, action, savings].filter(Boolean).join(" ") : undefined}
       aria-describedby={purpose ? purposeId : undefined}
       data-bg3d-delivery-tier={delivery.isHeroV1 ? delivery.tier : undefined}
       data-bg3d-delivery-url={delivery.isHeroV1 ? deliveredAsset?.url : undefined}

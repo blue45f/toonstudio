@@ -115,7 +115,7 @@ function ChooseStep({
   canSpawnStageCatalog,
   onGoalChange,
   onSceneSelect,
-  onAssetAdd, onLocationChanged,
+  onAssetAdd, onLocationChanged, onBrowsePlaces,
   onStageCatalogSpawn,
   onSpawnDialogueDuo,
   onOpenProfessional,
@@ -133,7 +133,8 @@ function ChooseStep({
   readonly canSpawnStageCatalog: boolean;
   readonly onGoalChange: (goal: StudioBg3dAssistantGoal) => void;
   readonly onSceneSelect: (preset: StudioBg3dSceneChoice) => void;
-  readonly onLocationChanged: () => void;
+  readonly onLocationChanged: (first: boolean) => void;
+  readonly onBrowsePlaces: () => void;
   readonly onAssetAdd: (asset: AssistantAsset) => void;
   readonly onStageCatalogSpawn: (entry: StudioStageActorCatalogEntry) => void;
   readonly onSpawnDialogueDuo: () => void;
@@ -142,9 +143,11 @@ function ChooseStep({
   const bt = useBilingual("StudioBg3dSceneAssistantIllustration");
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(8);
-  const change = useStudioBg3dLocationChange(h.locationChange, busy, onLocationChanged);
+  const places = useRef<HTMLElement>(null);
+  const change = useStudioBg3dLocationChange(h.locationChange, busy, onLocationChanged, h.initialLocation);
+  const available = change.fitting && goal === "background" ? assets.filter(asset => change.fits(asset.id)) : assets;
   const terms = query.trim().normalize("NFKC").toLowerCase().split(/\s+/u).filter(Boolean);
-  const matches = goal === "background" && terms.length ? assets.filter(asset => {
+  const matches = goal === "background" && terms.length ? available.filter(asset => {
     const entry = getStudioBg3dEnvironmentAsset(asset.id);
     const text = [
       asset.name, entry?.description, describeStudioBg3dEnvironmentUse(asset, bt),
@@ -152,12 +155,21 @@ function ChooseStep({
     ]
       .join(" ").normalize("NFKC").toLowerCase();
     return terms.every(term => text.includes(term));
-  }) : assets;
+  }) : available;
   return (
     <div className="scene-assistant__step-body" data-step="choose">
       <div className="scene-assistant__section-title compact">
         <h3>3D 장면 구성</h3>
-        <span>{bt("배경, 인물, 소품 선택", "Select stage, cast, or props")}</span>
+        {goal === "background" && assets.length && (h.initialLocation || h.locationChange?.keepLinkedActor)
+          ? <button type="button" data-stage-location-browser="" className="flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg hover:bg-raised"
+              onClick={() => {
+                onBrowsePlaces();
+                places.current?.focus({ preventScroll: true });
+                places.current?.scrollIntoView?.({ block: "start" });
+              }}>
+              {bt("장소 찾기", "Find a location")}<ArrowRight size={14} aria-hidden />
+            </button>
+          : <span>{bt("배경, 인물, 소품 선택", "Select stage, cast, or props")}</span>}
       </div>
 
       <GoalPicker goal={goal} onChange={next => { if (next !== goal) change.cancel(); onGoalChange(next); }} />
@@ -172,7 +184,7 @@ function ChooseStep({
         />
       ) : null}
       {goal === "background" && assets.length > 0 ? (
-        <section aria-labelledby="scene-assistant-env-assets-title">
+        <section ref={places} tabIndex={-1} aria-labelledby="scene-assistant-env-assets-title">
           <div className="scene-assistant__section-title">
             <h4 id="scene-assistant-env-assets-title">준비된 3D 환경 모델</h4>
           </div>
@@ -183,11 +195,14 @@ function ChooseStep({
             onChange={event => { setQuery(event.target.value); setVisibleCount(8); }} />
           <div className="scene-assistant__asset-grid" data-testid="scene-assistant-env-asset-grid">
             {orderStudioBg3dEnvironmentCards(matches).slice(0, visibleCount).map((asset) => (
-              <AssetCard key={asset.id} asset={asset} replacing={change.active} disabled={busy || change.disabled(asset.id)}
-                onAdd={change.active ? item => { void change.select(item.id, item.name); } : onAssetAdd} />
+              <AssetCard key={asset.id} asset={asset} replacing={change.active} fitting={change.fitting}
+                disabled={busy || change.disabled(asset.id)}
+                onAdd={change.active || change.fitting ? item => { void change.select(item.id, item.name); } : onAssetAdd} />
             ))}
           </div>
-          {matches.length === 0 && <p role="status">{bt("검색한 배경이 없어요.", "No matching environments.")}</p>}
+          {matches.length === 0 && <p role="status">{change.fitting
+            ? bt("맞는 장소가 없어요. 다른 검색어나 ‘직접 놓기’를 이용해 주세요.", "No matches. Try another term or Place manually.")
+            : bt("검색한 배경이 없어요.", "No matching environments.")}</p>}
           {matches.length > visibleCount && <button type="button"
             className="mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
             onClick={() => setVisibleCount(count => count + 8)}>
@@ -522,7 +537,8 @@ export function StudioBg3dSceneAssistantWorkspace({
         canSpawnStageCatalog={canSpawnStageCatalog}
         onGoalChange={setGoal}
         onSceneSelect={replaceWithScene}
-        onAssetAdd={addAsset} onLocationChanged={() => { setStep("arrange"); setSheetState("peek"); }}
+        onBrowsePlaces={() => setSheetState("full")} onAssetAdd={addAsset}
+        onLocationChanged={first => { setStep("arrange"); setSheetState(first ? "half" : "peek"); }}
         onStageCatalogSpawn={(entry) => {
           void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry));
         }}

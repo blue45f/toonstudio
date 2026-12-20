@@ -113,6 +113,22 @@ describe("원고 인물과 장면을 함께 복구하는 미적용 초안", () =
       .toEqual(moved[0]?.stageTransform);
   });
 
+  it("첫 전신 구도는 빈 원고 초안을 만들지 않지만 같은 렌즈를 직접 고르거나 미세하게 조절하면 보존한다", () => {
+    const { host, session, scopeKey } = castDraft();
+    const camera = { ...host.sceneBaseDocument.camera, fovDegrees: 40 };
+    const scene = {
+      ...host, sharedCharacters: session.characters, sceneBaseDocument: { ...host.sceneBaseDocument, camera },
+      readOpeningCamera: () => camera,
+    };
+    expect(persistStudioBg3dUnappliedDraftFromHost(scene)).toBe("saved");
+    expect(readStudioBg3dUnappliedDraft(scopeKey)).toBeNull();
+    const edited = { ...camera, fovDegrees: camera.fovDegrees + 1e-12 };
+    persistStudioBg3dUnappliedDraftFromHost({ ...scene, viewportApiRef: { current: { readView: () => edited } } });
+    expect(readStudioBg3dUnappliedDraft(scopeKey)?.document.camera.fovDegrees).toEqual(edited.fovDegrees);
+    persistStudioBg3dUnappliedDraftFromHost({ ...scene, readOpeningCamera: () => undefined });
+    expect(readStudioBg3dUnappliedDraft(scopeKey)?.document.camera.fovDegrees).toBe(40);
+  });
+
   it("빈 장면에서 주연만 옮겨도 남기며, 원래 위치이고 카메라도 그대로이면 초안을 만들지 않는다", () => {
     const { host, session, props, scopeKey } = castDraft();
     const untouched = { ...host, sharedCharacters: session.characters };

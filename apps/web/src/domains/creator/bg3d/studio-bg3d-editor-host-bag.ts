@@ -362,6 +362,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   unbatchableModelIds: Set<string>; setUnbatchableModelIds: StateSetter<Set<string>>;
   captureRef: MutableRefObject<CaptureState>; modalDialogRef: RefObject<HTMLDivElement | null>; modalRootRef: RefObject<HTMLElement | null>;
   viewportApiRef: MutableRefObject<BgViewportApi | null>; pendingInitialCameraRef: MutableRefObject<StudioBg3dCameraSettings | null>;
+  readOpeningCamera?: () => StudioBg3dCameraSettings | undefined;
   cameraLensGestureBeforeViewRef: MutableRefObject<StudioBg3dCameraSettings | null>;
   cameraLensGestureLatestViewRef: MutableRefObject<StudioBg3dCameraSettings | null>;
   cameraLensGestureTimerRef: MutableRefObject<ReturnType<typeof setTimeout> | null>;
@@ -559,6 +560,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   ) => Promise<Bg3dVerifiedStoredRecord | null>;
   publishPlacementSession: (next: StudioBg3dPlacementSessionState) => void;
   locationChange?: import("./useStudioBg3dLocationChange").StudioBg3dLocationChange;
+  initialLocation?: import("./studio-bg3d-location-offer").StudioBg3dInitialLocation;
   addCustomModelToScene: (modelId: string) => Promise<boolean>; applyUserTemplate: (entry: Bg3dTemplateLibraryEntry, mode?: "verified-scene") => Promise<boolean>;
   moveCustomModelPlacement: ReturnType<typeof createStudioBg3dAssetPlacementActions>["move"];
   commitCustomModelPlacement: ReturnType<typeof createStudioBg3dAssetPlacementActions>["commit"];
