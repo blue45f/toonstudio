@@ -1,16 +1,91 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { materialFixture } from "./studio-bg3d-material-editing.test-fixture";
 import { resolveStudioBg3dMaterialMesh } from "./studio-bg3d-material-slots";
 import { useStudioBg3dModelSurfaceMaterials } from "./useStudioBg3dModelSurfaceMaterials";
 import type { StudioBg3dMaterialRendering } from "./useStudioBg3dMaterialRendering";
+import * as alphaShadows from "./studio-bg3d-alpha-shadows";
+import * as texturePaint from "./studio-bg3d-glb-texture-paint-three";
+import type { StudioBg3dModelTexturePaint } from "./studio-bg3d-scene-document-types";
 
 const disposals: (() => void)[] = [];
-afterEach(() => { cleanup(); for (const dispose of disposals.splice(0).reverse()) dispose(); });
+afterEach(() => { cleanup(); for (const dispose of disposals.splice(0).reverse()) dispose(); vi.restoreAllMocks(); });
 describe("뷰포트 재질 준비·복원", () => {
+  it("다른 모델의 연결 변경은 건너뛰고 내 해시·복제본·선화가 바뀔 때 현재 그림자만 정리한다", async () => {
+    const f = materialFixture(); disposals.push(f.dispose);
+    f.a.shared.transparent = true;
+    const instance = f.models[0]; if (!instance) throw new Error("모델 없음");
+    const clone = await createStudioBg3dEditableThreeClone(f.a.root); disposals.push(clone.dispose);
+    const other = await createStudioBg3dEditableThreeClone(f.a.root); disposals.push(other.dispose);
+    const target = resolveStudioBg3dMaterialMesh(clone.root, [1]), replacement = resolveStudioBg3dMaterialMesh(other.root, [1]);
+    if (!target || !replacement) throw new Error("모델 표면 없음");
+    const apply = vi.spyOn(clone, "applyMaterialOverride");
+    const rendering: StudioBg3dMaterialRendering = { editing: undefined, sources: f.sources,
+      attachmentHashes: new Map([[instance.modelId, f.attachmentA.hash]]), images: new Map(), status: "ready" };
+    const input: Parameters<typeof useStudioBg3dModelSurfaceMaterials>[0] = { clone, sourceRoot: f.a.root, instance, rendering };
+    const view = renderHook((props: Parameters<typeof useStudioBg3dModelSurfaceMaterials>[0]) =>
+      useStudioBg3dModelSurfaceMaterials(props), { initialProps: input });
+    const first = target.customDepthMaterial;
+    if (!first) throw new Error("투명 재질 그림자가 없습니다.");
+    const released = vi.spyOn(first, "dispose");
+    const hashes = new Map(rendering.attachmentHashes); hashes.set("other-model", f.attachmentB.hash);
+    view.rerender({ ...input, rendering: { ...rendering, sources: new Map(f.sources), attachmentHashes: hashes, images: new Map() } });
+    expect(apply).toHaveBeenCalledOnce();
+    expect(target.customDepthMaterial).toBe(first);
+    const changed = { ...rendering, attachmentHashes: new Map([[instance.modelId, f.attachmentB.hash]]) };
+    view.rerender({ ...input, rendering: changed });
+    expect(apply).toHaveBeenCalledTimes(2);
+    expect(released).toHaveBeenCalledOnce();
+    expect(target.customDepthMaterial).not.toBe(first);
+    view.rerender({ ...input, rendering: changed, clone: other });
+    expect(target.customDepthMaterial).toBeUndefined();
+    const current = replacement.customDepthMaterial;
+    if (!current) throw new Error("새 모델의 그림자가 없습니다.");
+    const dispose = vi.spyOn(current, "dispose");
+    view.rerender({ ...input, rendering: changed, clone: other, lineArt: true });
+    expect(dispose).toHaveBeenCalledOnce();
+    view.rerender({ ...input, rendering: changed, clone: other, lineArt: false });
+    expect(replacement.customDepthMaterial).toBeDefined();
+    view.unmount();
+    expect(replacement.customDepthMaterial).toBeUndefined();
+    expect(released).toHaveBeenCalledOnce();
+  });
+
+  it("표면 획 추가는 기존 페인트를 갱신하고 제거할 때만 밑재질과 그림자를 다시 만든다", async () => {
+    const f = materialFixture(); disposals.push(f.dispose);
+    const instance = f.models[0]; if (!instance) throw new Error("모델 없음");
+    const clone = await createStudioBg3dEditableThreeClone(f.a.root); disposals.push(clone.dispose);
+    const apply = vi.spyOn(clone, "applyMaterialOverride");
+    const shadows = vi.spyOn(alphaShadows, "installStudioBg3dAlphaShadows");
+    const stroke = (x: number): StudioBg3dModelTexturePaint => ({ version: 1, targets: [{ targetKey: "mesh-0",
+      paint: { version: 1, strokes: [{ color: "#ff0000", size: 0.04, opacity: 1, points: [[x, 0.5]] }] } }] });
+    const dispose = vi.fn(), update = vi.fn((paint: StudioBg3dModelTexturePaint | null | undefined) => Boolean(paint));
+    const paint = vi.spyOn(texturePaint, "applyStudioBg3dGlbTexturePaint").mockReturnValue({
+      appliedTargetKeys: ["mesh-0"], resolutionCapped: false, seamBleedTargetCount: 0, dispose, update,
+    });
+    const view = renderHook<string, { layer?: StudioBg3dModelTexturePaint }>(({ layer }) =>
+      useStudioBg3dModelSurfaceMaterials({ clone, sourceRoot: f.a.root, instance: { ...instance, modelTexturePaint: layer } }),
+    { initialProps: { layer: stroke(0.4) } });
+    const next = stroke(0.5);
+    view.rerender({ layer: next });
+    expect(view.result.current).toBe("ready");
+    expect(update).toHaveBeenCalledWith(next);
+    expect(dispose).not.toHaveBeenCalled();
+    expect(apply).toHaveBeenCalledOnce();
+    expect(shadows).toHaveBeenCalledOnce();
+    view.rerender({});
+    expect(view.result.current).toBe("ready");
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(apply).toHaveBeenCalledTimes(2);
+    expect(shadows).toHaveBeenCalledTimes(2);
+    expect(paint).toHaveBeenCalledOnce();
+    view.unmount();
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
   it("이미지 준비 전 ready를 내지 않고 실제 표면에 적용한 뒤 ready, 실패·unmount 시 원래 재질로 복원한다", async () => {
     const f = materialFixture(); disposals.push(f.dispose);
     const clone = await createStudioBg3dEditableThreeClone(f.a.root); disposals.push(clone.dispose);
@@ -27,10 +102,18 @@ describe("뷰포트 재질 준비·복원", () => {
     const material: THREE.Material | undefined = Array.isArray(target.material) ? target.material[0] : target.material;
     if (!(material instanceof THREE.MeshStandardMaterial)) throw new Error("실제 적용한 PBR 재질 없음");
     expect(material.color.getHexString()).toBe("123456");
+    const release = vi.spyOn(material, "dispose");
+    view.rerender({ rendering: { ...ready, attachmentHashes: new Map(ready.attachmentHashes) } });
+    expect(release).not.toHaveBeenCalled();
+    view.rerender({ rendering: { ...ready, attachmentHashes: new Map() } });
+    expect(view.result.current).toBe("failed"); expect(target.material).toBe(before);
+    expect(release).toHaveBeenCalledOnce();
+    view.rerender({ rendering: ready }); expect(view.result.current).toBe("ready");
     view.rerender({ rendering: { ...ready, status: "failed" } });
     expect(view.result.current).toBe("failed"); expect(target.material).toBe(before);
     view.rerender({ rendering: ready }); expect(view.result.current).toBe("ready");
     view.unmount(); expect(target.material).toBe(before);
+    expect(release).toHaveBeenCalledOnce();
     expect(f.a.shared.color.getHexString()).toBe("884422");
   });
 });

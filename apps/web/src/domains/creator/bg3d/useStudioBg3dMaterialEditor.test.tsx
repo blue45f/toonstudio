@@ -12,6 +12,8 @@ import { normalizeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import type { StudioBg3dMaterialEditorContext } from "./studio-bg3d-material-editor-controller";
 import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 import { useStudioBg3dMaterialEditor } from "./useStudioBg3dMaterialEditor";
+import { useStudioBg3dModelSurfaceMaterials } from "./useStudioBg3dModelSurfaceMaterials";
+import * as alphaShadows from "./studio-bg3d-alpha-shadows";
 import * as images from "./studio-bg3d-material-images";
 import { MATERIAL_TEST_PNG } from "./studio-bg3d-material-editing.test-fixture";
 
@@ -38,9 +40,113 @@ async function fixture() {
   const meshes: THREE.Mesh[] = []; clone.root.traverse((object) => { if (object instanceof THREE.Mesh) meshes.push(object); });
   const surface = meshes[0]; if (!surface) throw new Error("클릭 표면 없음");
   const view = renderHook(({ value }: { value: StudioBg3dMaterialEditorContext }) => useStudioBg3dMaterialEditor(value), { initialProps: { value: context } });
-  return { ...f, live, context, commit, surface, second, ...view };
+  return { ...f, live, context, commit, surface, second, clone, sourceRoot: f.entry.root, ...view };
 }
 describe("실제 재질 편집 호스트", () => {
+  it("카메라만 연속 저장해도 모든 모델의 재질·그림자와 준비 상태를 유지한다", async () => {
+    const f = await fixture();
+    const first = f.live.current.customModels[0];
+    if (!first) throw new Error("첫째 모델 없음");
+    const secondClone = await createStudioBg3dEditableThreeClone(f.sourceRoot); disposals.push(secondClone.dispose);
+    const firstApply = vi.spyOn(f.clone, "applyMaterialOverride"), secondApply = vi.spyOn(secondClone, "applyMaterialOverride");
+    const shadows = vi.spyOn(alphaShadows, "installStudioBg3dAlphaShadows");
+    const statuses: string[] = [];
+    const initial = f.result.current.rendering;
+    const view = renderHook(({ rendering }) => {
+      const one = useStudioBg3dModelSurfaceMaterials({ clone: f.clone, sourceRoot: f.sourceRoot, instance: first, rendering });
+      const two = useStudioBg3dModelSurfaceMaterials({ clone: secondClone, sourceRoot: f.sourceRoot, instance: f.second, rendering });
+      statuses.push(one, two);
+      return [one, two];
+    }, { initialProps: { rendering: initial } });
+    expect(view.result.current).toEqual(["ready", "ready"]);
+    statuses.length = 0; firstApply.mockClear(); secondApply.mockClear(); shadows.mockClear();
+    for (let i = 0; i < 10; i++) {
+      const document = f.live.current.document;
+      f.context.replace({ document: { ...document, camera: { ...document.camera, fovDegrees: 35 + i } } });
+      f.rerender({ value: f.context });
+      view.rerender({ rendering: f.result.current.rendering });
+    }
+    expect(f.result.current.revision).toBe(11);
+    expect({ material: firstApply.mock.calls.length + secondApply.mock.calls.length,
+      shadows: shadows.mock.calls.length, pending: statuses.filter(s => s === "pending").length,
+    }).toEqual({ material: 0, shadows: 0, pending: 0 });
+    expect(f.result.current.rendering).toBe(initial);
+  });
+  it("같은 원본과 설정은 재사용하되 해시가 같아도 캐시 객체가 바뀌면 즉시 교체한다", async () => {
+    const f = await fixture();
+    const initial = f.result.current.rendering;
+    const pair = [...f.cache][0]; if (!pair) throw new Error("원본 캐시 없음");
+    f.rerender({ value: { ...f.context, cacheRevision: 1 } });
+    expect(f.result.current.rendering).toBe(initial);
+    const root = f.sourceRoot.clone();
+    f.cache.set(pair[0], { ...pair[1], root });
+    f.rerender({ value: { ...f.context, cacheRevision: 2 } });
+    const next = f.result.current.rendering;
+    expect(next.sources).not.toBe(initial.sources);
+    expect(next.sources.get(pair[1].record.contentHash)).toBe(root);
+    expect(next.attachmentHashes).toBe(initial.attachmentHashes);
+    f.cache.set(pair[0], pair[1]);
+  });
+
+  it("재질 이미지는 카메라 저장 중 유지하고 즉시 실행 취소하거나 다시 열 때 해제된 이미지를 쓰지 않는다", async () => {
+    const f = await fixture();
+    const definition = f.result.current.selected?.definition;
+    if (!definition) throw new Error("재질이 없습니다.");
+    const initial = f.live.current;
+    const requests: Array<(value: images.StudioBg3dMaterialImageResources) => void> = [];
+    const loader = vi.spyOn(images, "loadStudioBg3dMaterialImages").mockImplementation(
+      () => new Promise<images.StudioBg3dMaterialImageResources>(resolve => { requests.push(resolve); }),
+    );
+    const finish = async (index: number) => {
+      const resolve = requests[index]; if (!resolve) throw new Error("재질 이미지 요청이 없습니다.");
+      const texture = new THREE.Texture(), dispose = vi.fn(() => texture.dispose());
+      await act(async () => { resolve({ textures: new Map([[MATERIAL_TEST_PNG.dataUrl, texture]]), dispose }); });
+      return { texture, dispose };
+    };
+    const image = { ...definition, image: MATERIAL_TEST_PNG };
+    const open = (offsetX: number) => {
+      f.context.replace({ document: { ...initial.document,
+        materialEditing: { version: 1, definitions: [{ ...image, uv: { ...image.uv, offsetX } }] } } });
+      f.rerender({ value: f.context });
+    };
+    open(0);
+    const pending = f.result.current.rendering;
+    expect(pending.status).toBe("pending");
+    const document = f.live.current.document;
+    f.context.replace({ document: { ...document, camera: { ...document.camera, fovDegrees: 59 } } });
+    f.rerender({ value: f.context });
+    expect(f.result.current.rendering).toBe(pending);
+    const first = await finish(0);
+    const ready = f.result.current.rendering;
+    expect(ready.status).toBe("ready");
+    f.context.replace({ document: { ...document, camera: { ...document.camera, fovDegrees: 51 } } });
+    f.rerender({ value: f.context });
+    expect(f.result.current.rendering).toBe(ready);
+    expect(loader).toHaveBeenCalledOnce();
+    expect(first.dispose).not.toHaveBeenCalled();
+    const undo = f.live.current;
+    open(0.5);
+    expect(first.dispose).toHaveBeenCalledOnce();
+    f.live.current = { ...undo, revision: f.live.current.revision + 1 };
+    f.rerender({ value: f.context });
+    expect(f.result.current.rendering.status).toBe("pending");
+    expect(f.result.current.rendering.images.size).toBe(0);
+    const stale = await finish(1);
+    expect(stale.dispose).toHaveBeenCalledOnce();
+    const restored = await finish(2);
+    expect(f.result.current.rendering.images.get(MATERIAL_TEST_PNG.dataUrl)).toBe(restored.texture);
+    const reopened = { ...f.context, sessionKey: "session-2" };
+    f.rerender({ value: reopened });
+    expect(restored.dispose).toHaveBeenCalledOnce();
+    expect(f.result.current.rendering.status).toBe("pending");
+    const current = await finish(3);
+    f.live.current = { ...initial, revision: f.live.current.revision + 1 };
+    f.rerender({ value: reopened });
+    expect(current.dispose).toHaveBeenCalledOnce();
+    expect(f.result.current.rendering.editing).toBeUndefined();
+    expect(f.result.current.rendering.status).toBe("ready");
+    expect(f.result.current.rendering.images.size).toBe(0);
+  });
   it("추출 후 전체 선택 적용은 모든 실제 모델 슬롯을 한 번의 history 명령으로 연결한다", async () => {
     const f = await fixture();
     act(() => f.result.current.makeUnique()); act(() => f.result.current.extractSelected());

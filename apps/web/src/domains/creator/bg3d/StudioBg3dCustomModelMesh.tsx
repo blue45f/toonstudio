@@ -442,10 +442,11 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
           if (onComponentInteract?.(instance.id, e.object)) return;
           onSelect(instance.id, e.shiftKey || e.metaKey || e.ctrlKey);
         },
-        onPointerMove: (event: ThreeEvent<PointerEvent>) => {
+        // R3F는 이동 핸들러가 있으면 카메라 회전 중에도 스킨의 삼각형을 전부 검사한다.
+        onPointerMove: handlePaintPointer ? (event: ThreeEvent<PointerEvent>) => {
           onSurfacePreview?.(event);
-          if (event.buttons > 0) handlePaintPointer?.("move")(event);
-        },
+          if (event.buttons > 0) handlePaintPointer("move")(event);
+        } : onSurfacePreview,
         ...(handlePaintPointer ? { onPointerDown: handlePaintPointer("down"), onPointerUp: handlePaintPointer("up") } : {}),
       } : {})}
     >
