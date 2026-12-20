@@ -156,6 +156,66 @@ describe("BG3D modal compositor boundary", () => {
     expect(screen.getByText("콘티 카메라를 적용했어요.")).toBeDefined();
   });
 
+  it("3D 구도 인계 링크는 허용되지 않은 공간 프리셋과 특수 컷 제목을 안전하게 정규화·인코딩한다", () => {
+    render(
+      <StoryThreeDBlockingStrip
+        activeCut={{
+          id: "cut-xss-guard",
+          orderIndex: 0,
+          sceneTitle: "1컷&evil=<script>alert(1)</script>",
+          actionSummary: "테스트 장면",
+          cameraShot: "바스트",
+          cameraSide: "left",
+          framingPreset: "bust",
+          locationName: "복도",
+          emotionBeat: "긴장",
+          tensionScore: 50,
+          effectLine: "none",
+          sfxText: "",
+          dialogues: [],
+          referencedAssetIds: [],
+          bubblesApplied: false,
+          panelBorderEnabled: true,
+          panelBorderWidthPx: 2,
+          renderReady: false,
+          compositionBrief: "테스트 구도",
+          blocking3d: {
+            actors: [
+              { id: "actor-a", labelKo: "주인공", x: 118, z: 74 },
+              { id: "actor-b", labelKo: "친구", x: 242, z: 74 },
+            ],
+            cameraAzimuthDeg: 999,
+            cameraElevationDeg: Number.NaN,
+            focalLengthMm: -10,
+            roomPreset: "corridor&evil=javascript:alert(1)" as never,
+            hiddenSurfaces: [],
+          },
+        }}
+        actorALabel="주인공"
+        actorBLabel="친구"
+        onApplyBlocking={vi.fn()}
+      />,
+    );
+
+    const bg3dHref = screen.getByTestId("story-handoff-bg3d-link").getAttribute("href");
+    expect(bg3dHref).toBe("/studio/bg3d?focalMm=24&azimuth=160&elevation=-30&room=none");
+
+    fireEvent.change(screen.getByTestId("story-3d-room-preset"), {
+      target: { value: "javascript:alert(1)" },
+    });
+    expect(screen.getByTestId("story-handoff-bg3d-link").getAttribute("href")).toBe(
+      "/studio/bg3d?focalMm=24&azimuth=160&elevation=-30&room=none",
+    );
+
+    const poserHref = screen.getByTestId("story-handoff-poser-link").getAttribute("href") ?? "";
+    expect(poserHref.startsWith("/studio/poser?")).toBe(true);
+    expect(poserHref).not.toContain("<script>");
+    const poserUrl = new URL(poserHref, window.location.origin);
+    expect(poserUrl.pathname).toBe("/studio/poser");
+    expect(poserUrl.searchParams.get("evil")).toBeNull();
+    expect(poserUrl.searchParams.get("cut")).toBe("1컷&evil=<script>alert(1)</script>");
+  });
+
   it("uses a dense readable scrim rather than sampling the underlying full-screen GPU canvas", () => {
     renderModal(host());
     const dialog = screen.getByRole("dialog", { name: "장면 도우미" });

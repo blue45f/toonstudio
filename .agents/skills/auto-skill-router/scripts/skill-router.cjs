@@ -303,13 +303,14 @@ function routeInternal(query, opts = {}) {
   const topK = opts.topK || 3, minScoreOpt = opts.minScore, useMmr = opts.useMmr !== false;
   const includeCapsule = Boolean(opts.capsule), wantExplain = Boolean(opts.explain);
   const includeGeminiVirtual = Boolean(opts.gemini), wantPlan = Boolean(opts.plan), noCache = Boolean(opts.noCache);
+  const probeFileHeaders = opts.probeFileHeaders !== false;
   const emptyBundle = { parallelWaves: 0, maxConcurrency: 0, geminiSkills: [], localPaths: [], batchDirective: '' };
   if (!query || !query.trim()) {
     return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: [], negatedTargets: [], pinnedSkills: [], inlineFilesDetected: [], executionPlan: [], activationBundle: emptyBundle };
   }
   const idx = loadBinaryIndex();
   const cacheKey = !noCache
-    ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${opts.cwd || ''}|${opts.files || ''}|${query}`
+    ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${probeFileHeaders ? 1 : 0}|${opts.cwd || ''}|${opts.files || ''}|${query}`
     : null;
   if (cacheKey) {
     for (let c = 0; c < 64; c += 1) if (queryRingKeys[c] === cacheKey) return queryRingVals[c];
@@ -318,7 +319,7 @@ function routeInternal(query, opts = {}) {
   const pinnedSkills = inlineSig.slashPins ? Array.from(inlineSig.slashPins) : [];
   const inlineFilesDetected = Array.isArray(inlineSig.inlineFiles) ? inlineSig.inlineFiles : [];
   const effectiveFiles = opts.files || inlineSig.inlineFiles || null;
-  const ws = detectWorkspaceSignals(opts.cwd, effectiveFiles);
+  const ws = detectWorkspaceSignals(opts.cwd, effectiveFiles, { probeFileHeaders });
   let mergedContextTokens = ws.contextTokens;
   if (inlineSig.pkgTokens) {
     const cMap = new Map(mergedContextTokens || []);
@@ -348,6 +349,7 @@ function routeInternal(query, opts = {}) {
   const gen = currentArenaGen;
   let touchedTermsCount = 0;
   const facetMaxIdf = new Float32Array(F);
+  const facetCorrectionRecorded = new Uint8Array(F);
   const fuzzyCorrections = fuzzyNegRecovered.length > 0 ? fuzzyNegRecovered.slice() : [];
   const imeCorrections = imeNegRecovered.length > 0 ? imeNegRecovered.slice() : [];
   const registerResolvedTerm = (termIdx, f, effWeight) => {
@@ -373,6 +375,7 @@ function routeInternal(query, opts = {}) {
       if (termIdx >= 0) { facetExactMatched = true; registerResolvedTerm(termIdx, f, qWeight); }
     }
     if (facetExactMatched) {
+      facetCorrectionRecorded[f] = 1;
       if (facets[f].imeFrom) imeCorrections.push([facets[f].imeFrom, facets[f].rawWord]);
       if (facets[f].jamoFrom) fuzzyCorrections.push([facets[f].jamoFrom, facets[f].rawWord]);
     }
@@ -390,7 +393,9 @@ function routeInternal(query, opts = {}) {
             }
           }
           if (anyHit) {
-            imeHandled = true; facets[f].label = imeRec.decoded;
+            imeHandled = true;
+            facetCorrectionRecorded[f] = 1;
+            facets[f].label = imeRec.decoded;
             imeCorrections.push([facets[f].rawWord, imeRec.decoded]);
             if (imeRec.chainedVia) fuzzyCorrections.push([imeRec.chainedVia, imeRec.decoded]);
           }
@@ -402,6 +407,7 @@ function routeInternal(query, opts = {}) {
         if (recov) {
           const effW = primaryW * recov.discount;
           registerResolvedTerm(recov.termIdx, f, effW);
+          facetCorrectionRecorded[f] = 1;
           if (facets[f].imeFrom) imeCorrections.push([facets[f].imeFrom, recov.word]);
           else fuzzyCorrections.push([facets[f].jamoFrom || primaryTok, recov.word]);
           facets[f].tokens.push([recov.word, effW]);
@@ -499,6 +505,11 @@ function routeInternal(query, opts = {}) {
         const [tokStr, qWeight] = fToks[t];
         const postArr = vPostMap ? vPostMap.get(tokStr) : null;
         if (!postArr) continue;
+        if (!facetCorrectionRecorded[f]) {
+          facetCorrectionRecorded[f] = 1;
+          if (facets[f].imeFrom) imeCorrections.push([facets[f].imeFrom, facets[f].rawWord]);
+          if (facets[f].jamoFrom) fuzzyCorrections.push([facets[f].jamoFrom, facets[f].rawWord]);
+        }
         const idf = Math.max(facetMaxIdf[f], 5.2);
         if (idf > facetMaxIdf[f]) facetMaxIdf[f] = idf;
         const idfProd = idf * qWeight;

@@ -129,6 +129,7 @@ interface RawRouterModule {
       readonly wantVirtualHints: boolean;
       readonly plan: boolean;
       readonly capsule: boolean;
+      readonly probeFileHeaders?: boolean;
     },
   ): {
     readonly results: readonly RawRouterItem[];
@@ -154,9 +155,12 @@ const SECRET_PATTERNS: readonly RegExp[] = [
   /\bghp_[A-Za-z0-9]{20,}\b/gu,
   /\bgithub_pat_[A-Za-z0-9_]{20,}\b/gu,
   /\bAIza[A-Za-z0-9_-]{24,}\b/gu,
-  /\bBearer\s+[A-Za-z0-9._-]{16,}\b/gu,
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/gu,
+  /\bBearer[ \t]+[A-Za-z0-9._-]{16,}\b/gu,
+  /-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----/gu,
 ];
+
+const EMAIL_REDACTION_PATTERN =
+  /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}(?![A-Za-z0-9-])/gu;
 
 function redactText(raw: string): string {
   let out = raw;
@@ -164,7 +168,7 @@ function redactText(raw: string): string {
     out = out.replace(pattern, "[비밀값 마스킹됨]");
   }
   return out
-    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/gu, "[이메일 비공개]")
+    .replace(EMAIL_REDACTION_PATTERN, "[이메일 비공개]")
     .replace(/\/Users\/[^/"\s]+\/\.agents\/skills\//gu, "~/.agents/skills/")
     .replace(/\/home\/[^/"\s]+\/\.agents\/skills\//gu, "~/.agents/skills/");
 }
@@ -227,6 +231,7 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     wantVirtualHints: !includeVirtual,
     plan: includePlan,
     capsule,
+    probeFileHeaders: false,
   });
   const routeUs = Number((Number(process.hrtime.bigint() - t0) / 1000).toFixed(1));
 

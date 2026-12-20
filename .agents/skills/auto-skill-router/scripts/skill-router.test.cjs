@@ -227,6 +227,12 @@ test('decodes Hangul Choseong, Jamo-corrupted compounds, mixed-script negations,
   const symlinkIgnored = f.routeJson('pipeline optimization', '--cwd', workDir, '--files', 'symlink-drizzle.ts');
   assert.equal(symlinkIgnored.some((r) => r.folder === 'drizzle-pg-engine'), false);
 
+  const traversalIgnored = f.routeJson('pipeline optimization', '--cwd', workDir, '--files', '../outside-drizzle.ts');
+  assert.equal(traversalIgnored.some((r) => r.folder === 'drizzle-pg-engine'), false);
+
+  const absoluteOutsideIgnored = f.routeJson('pipeline optimization', '--cwd', workDir, '--files', outsideTs);
+  assert.equal(absoluteOutsideIgnored.some((r) => r.folder === 'drizzle-pg-engine'), false);
+
   const gluedNeg = f.routeJson('Prisma말고Drizzle스키마마이그레이션해줘');
   assert.equal(gluedNeg[0]?.folder, 'drizzle-pg-engine');
   assert.equal(gluedNeg.some((r) => r.folder === 'prisma-orm-legacy'), false);

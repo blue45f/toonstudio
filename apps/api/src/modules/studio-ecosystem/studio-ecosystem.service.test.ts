@@ -552,6 +552,17 @@ describe("StudioEcosystemService", () => {
     expect(tsDiag.diagnosticsDetected).toContain("typescript-type-check");
     expect(tsDiag.skills.some((s) => s.name === "string-database")).toBe(false);
 
+    const emailRedacted = service.routeStudioSkills(
+      {
+        query: "웹툰 브러시 셰이더 문의 creator.lead@example.co.kr",
+        files: "../../../../etc/passwd.ts",
+        topK: 3,
+      },
+      actor,
+    );
+    expect(emailRedacted.inputRedacted).toBe(true);
+    expect(JSON.stringify(emailRedacted).includes("creator.lead@example.co.kr")).toBe(false);
+
     expect(() =>
       service.routeStudioSkills({ query: " ", topK: 3 }, actor),
     ).toThrow(BadRequestException);
