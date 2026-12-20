@@ -85,16 +85,16 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
     insertion.addEventListener("abort", resume);
     return () => insertion.removeEventListener("abort", resume);
   }, [insertion]);
-  // 모바일 패널을 펼치면 CSS 트랙과 WebGPU 표시 버퍼가 서로 다른 프레임에 줄어들 수 있다.
-  const refreshOnResize = Boolean(copyFrame || (rootState.gl as unknown as StudioBg3dViewRenderer).isWebGPURenderer);
-  const observeCanvas = isStudioBg3dWebGLDisplay(rootState.gl) || refreshOnResize;
+  // 모바일 패널을 펼치면 CSS 트랙과 표시 버퍼가 서로 다른 프레임에 줄어들 수 있다.
+  const observeCanvas = Boolean(copyFrame || isStudioBg3dWebGLDisplay(rootState.gl)
+    || (rootState.gl as unknown as StudioBg3dViewRenderer).isWebGPURenderer);
   const resetPresentation = useEffectEvent((resized: boolean) => {
     presented.current = null;
-    if (refreshOnResize && resized) {
+    if (resized) {
       trackRectCache.invalidate();
       canvasRectCache.invalidate();
     }
-    if ((insertion && !insertion.aborted) || (refreshOnResize && resized)) rootState.invalidate();
+    if (resized || (insertion && !insertion.aborted)) rootState.invalidate();
   });
   useLayoutEffect(() => {
     if (!observeCanvas) return;
@@ -137,7 +137,8 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
     rect.current = nextTrackRect;
     if (!visible || !nextTrackRect) return;
     const renderer = state.gl as unknown as StudioBg3dViewRenderer;
-    canvasRectCache.observe(renderer.domElement);
+    // 표시 버퍼와 CSS 크기 중 늦게 도착하는 쪽에서도 마지막 그리기를 요청한다.
+    canvasRectCache.observe(renderer.domElement, observeCanvas ? state.invalidate : undefined);
     const nextCanvasRect = canvasRectCache.read();
     if (!nextCanvasRect) return;
     lastCanvasRect.current = nextCanvasRect;

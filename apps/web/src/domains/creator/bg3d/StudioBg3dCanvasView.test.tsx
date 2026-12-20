@@ -193,6 +193,55 @@ describe("Studio BG3D CanvasView", () => {
     expect(copy).toHaveBeenCalledExactlyOnceWith(v.renderer.domElement, v.camera);
   });
 
+  it("WebGL로 장소를 바꾼 뒤 패널을 펼쳐 표시 버퍼가 줄면 마지막 화면을 복구한다", async () => {
+    const full = new DOMRect(0, 0, 339, 523);
+    const half = new DOMRect(0, 0, 339, 256);
+    const v = mount(full, full);
+    const source = Object.assign(v.renderer.domElement, { width: 508, height: 784 });
+    Object.assign(v.renderer, { isWebGLRenderer: true, getRenderTarget: () => null, getPixelRatio: () => 2 });
+    v.rerender(<StudioBg3dCanvasView track={v.track}><mesh /></StudioBg3dCanvasView>);
+    v.frame();
+    v.setTrackRect(half);
+    v.renderer.setCanvasRect(half);
+    act(() => { resizeCallbacks[0](); });
+    v.invalidate.mockClear();
+    await act(async () => {
+      source.width = 678;
+      source.height = 511;
+      v.frame();
+    });
+    expect(v.invalidate).toHaveBeenCalledOnce();
+    v.frame();
+    expect(v.renderer.setScissor).toHaveBeenLastCalledWith(0, 0, 339, 256);
+    await act(async () => { source.width = 678; source.height = 511; });
+    expect(v.invalidate).toHaveBeenCalledOnce();
+    v.unmount();
+    await act(async () => { source.width = 508; });
+    expect(v.invalidate).toHaveBeenCalledOnce();
+  });
+
+  it("표시 버퍼보다 CSS 크기가 늦게 바뀌어도 마지막 WebGL 프레임을 새 영역에 채운다", async () => {
+    const full = new DOMRect(0, 0, 339, 523);
+    const half = new DOMRect(0, 0, 339, 256);
+    const v = mount(full, full);
+    const source = Object.assign(v.renderer.domElement, { width: 508, height: 784 });
+    Object.assign(v.renderer, { isWebGLRenderer: true, getRenderTarget: () => null, getPixelRatio: () => 2 });
+    v.rerender(<StudioBg3dCanvasView track={v.track}><mesh /></StudioBg3dCanvasView>);
+    v.frame();
+    v.setTrackRect(half);
+    act(() => { resizeCallbacks[0](); });
+    await act(async () => { source.width = 678; source.height = 511; });
+    v.frame();
+    v.invalidate.mockClear();
+    // 마지막 프레임 이후 캔버스가 트랙 높이에 맞춰진다. 터치나 창 크기 변경에 의존하지 않는다.
+    v.renderer.setCanvasRect(half);
+    act(() => { resizeCallbacks[1](); });
+    expect(v.invalidate).toHaveBeenCalledOnce();
+    v.frame();
+    expect(v.renderer.setScissor).toHaveBeenLastCalledWith(0, 0, 339, 256);
+    expect(resizeCallbacks).toHaveLength(2);
+  });
+
   it("모바일 도구 패널을 펼친 뒤 WebGPU 표시 버퍼가 늦게 줄면 사진 요청 없이도 새 크기로 다시 그린다", async () => {
     const full = new DOMRect(0, 0, 339, 523);
     const half = new DOMRect(0, 0, 339, 256);
