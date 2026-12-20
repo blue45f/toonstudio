@@ -17,6 +17,7 @@ import { StudioStageAddCard } from "./StudioStageAddCard";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
 import { isStudioStageCastModel } from "./studio-stage-actor-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { canFitStageSetting } from "./studio-stage-setting-fit";
 import { readStudioStageReplacementTarget, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import {
   inWebtoonScreenOrder, isWebtoonStageCast, planWebtoonStageScene, WEBTOON_STAGE_CAST, webtoonStageIllustration,
@@ -90,7 +91,12 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const grid = useRef<HTMLDivElement>(null);
   const focusAfterExpand = useRef<number | null>(null);
   const [replaceSelected, setReplaceSelected] = useState(false);
-  const [setting, setSetting] = useState<readonly StudioStageSettingItem[] | null>(null);
+  const [setting, updateSetting] = useState<readonly StudioStageSettingItem[] | null>(null);
+  const [fitting, setFitting] = useState(false);
+  function setSetting(next: Parameters<typeof updateSetting>[0]) {
+    setFitting(false);
+    updateSetting(next);
+  }
   const profile = chooseStageAssetProfile(h);
   const background = goal === "background";
   const character = goal === "character";
@@ -105,7 +111,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const linked = setOnly && setting === null && incoming;
   const anchor = setting?.[0];
   const stale = setting !== null && (!choices.length || (anchor !== undefined && !isStudioStageSettingCurrent(h, setting)));
-  const disabled = busy || (setting !== null && (!anchor || stale));
+  const canFit = Boolean(setting && !stale && canFitStageSetting(h, setting));
+  const disabled = busy || (setting !== null && (!anchor || stale || (fitting && !canFit)));
   const checkedIds = new Set(setting?.map(item => item.instanceId));
   const summary = setting?.map(item => `${item.ordinal}. ${item.name}`).join(" · ");
   const replacing = setting ? bt(`${setting.length}개`, `${setting.length} selected`) : replaceTarget ? targetName : null;
@@ -115,7 +122,10 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     ? WEBTOON_STAGE_SCENES.map(scene => {
         const models = planWebtoonStageScene(scene, profile, withCast, cast).map((item, index) => {
           if (index !== 0) return item;
-          if (setting && anchor) return { ...item, replaceInstanceId: anchor.instanceId, replaceSetting: setting };
+          if (setting && anchor) return {
+            ...item, replaceInstanceId: anchor.instanceId, replaceSetting: setting,
+            ...(fitting && { fitSetting: scene.id }),
+          };
           if (replaceId) return { ...item, replaceInstanceId: replaceId };
           if (linked && item.initialCamera) return { ...item, initialCamera: { ...item.initialCamera, ...scene.withCast } };
           return item;
@@ -136,7 +146,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           models, thumbnail: entry.thumbnailUrl, layers: undefined, scenery: undefined, text: searchText(models),
         };
       })).filter(({ models }) => models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))),
-    [anchor, background, bt, cast, character, linked, profile, replaceId, setting, withCast]);
+    [anchor, background, bt, cast, character, fitting, linked, profile, replaceId, setting, withCast]);
   const terms = searchTerms(query);
   const filtered = terms.length > 0 || Boolean(space);
   const cards = filtered ? catalog.filter(item =>
@@ -250,8 +260,13 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
               {!stale && (
                 <fieldset disabled={busy} className="min-w-0">
                   <legend className="px-1 leading-relaxed text-fg-2">
-                    {bt("처음 고른 물체가 새 배경의 기준이에요. 함께 바꿀 소품도 체크하세요.",
-                      "Pick the anchor first. Check any other props to replace.")}
+                    {fitting ? bt("고른 배경과 소품을 함께 교체하고 인물은 그대로 둬요.", "Swap the selected set and props. Keep the cast in place.")
+                      : bt("처음 고른 물체가 새 배경의 기준이에요. 함께 바꿀 소품도 체크하세요.",
+                        "Pick the anchor first. Check any other props to replace.")}
+                    {!canFit && canFitStageSetting(h, choices) && (
+                      <span className="block">{bt("모두 선택하면 새 배경을 인물 위치에 맞출 수 있어요.",
+                        "Select all to fit the new set to the cast.")}</span>
+                    )}
                   </legend>
                   <div className="mt-1 grid max-h-44 min-w-0 gap-1 overflow-y-auto overscroll-contain p-1">
                     {choices.map(item => {
@@ -278,13 +293,26 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
                   </div>
                 </fieldset>
               )}
+              {!stale && (canFit || fitting) && (
+                <button type="button" aria-pressed={fitting} disabled={busy}
+                  onClick={() => setFitting(!fitting)}
+                  className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line px-2 font-semibold",
+                    STUDIO_FOCUS_RING, fitting ? "bg-accent text-on-accent" : "bg-card hover:bg-raised")}>
+                  {fitting && <Check size={15} aria-hidden />}
+                  {bt("인물에 배경 맞춤", "Fit set to cast")}
+                </button>
+              )}
               <div role="status" className="grid min-w-0 gap-1 px-1 pb-1 leading-relaxed [overflow-wrap:anywhere]">
                 {stale ? bt("장면이 바뀌었어요. 교체를 취소하고 대상을 다시 골라 주세요.",
                   "The scene changed. Cancel and choose the props again.") : anchor ? (
                   <>
                     <strong>{bt(`교체할 물체 ${setting.length}개`, `Objects to replace (${setting.length})`)} · {summary}</strong>
-                    {bt(`아래에서 새 배경을 고르면 ‘${anchor.name}’ 자리에 놓아요. 인물과 나머지 소품, 조명과 구도는 유지해요.`,
-                      `Pick a set below to place it at “${anchor.name}”. Keep the cast, other props, lighting and framing.`)}
+                    {fitting ? canFit
+                      ? bt("인물과 구도는 그대로 두고 바닥과 기본 원경을 맞춰요. 몸이 가리면 교체를 멈춰요.",
+                        "Keep the cast and camera still. Match the ground and preset scenery. Stop if the cast is obscured.")
+                      : bt("인물 상태를 확인하거나 인물 맞춤을 꺼 주세요.", "Check the cast or turn off fitting.")
+                      : bt(`아래에서 새 배경을 고르면 ‘${anchor.name}’ 자리에 놓아요. 인물과 나머지 소품, 조명과 구도는 유지해요.`,
+                        `Pick a set below to place it at “${anchor.name}”. Keep the cast, other props, lighting and framing.`)}
                   </>
                 ) : bt("잠금이나 연결이 없는 배경과 소품만 고를 수 있어요.", "Choose from unlocked, independent sets and props.")}
               </div>

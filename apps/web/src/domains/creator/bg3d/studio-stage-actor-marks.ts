@@ -315,7 +315,7 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
     wide: {
       solo: [0.312, 0.18, 0.362],
       duo: [[-0.168, 0.18, 0.458], [0.852, 0.18, 0.458]],
-      extra: [[1.5509, 0.18, 0.4933], [-0.744, 0.18, 0.362]],
+      extra: [[1.5509, 0.18, 0.4933], [-1.12, 0.18, 0.437]],
     },
     detail: {
       solo: [0.135, 0.18, 0.392],

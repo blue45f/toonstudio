@@ -42,6 +42,7 @@ import {
   hasActiveStudioBg3dAssetRightsFilter,
 } from "./studio-bg3d-asset-rights-view";
 import { getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
+import { useStudioBg3dLocationChange, type StudioBg3dLocationChange } from "./useStudioBg3dLocationChange";
 import { describeStudioBg3dEnvironmentUse, orderStudioBg3dEnvironmentCards } from "./studio-bg3d-environment-display";
 import { STUDIO_BG3D_SKP_WAREHOUSE_NOTICE } from "./studio-bg3d-skp-import-copy";
 
@@ -120,6 +121,7 @@ type StudioBg3dAssetLibraryPanelProps = {
   deviceProfileLabel: "모바일" | "데스크톱";
   onFileChange: (event: ChangeEvent<HTMLInputElement>, rights: StudioBg3dImportRightsWithAiUse) => void;
   onCancelImport: () => void;
+  locationChange?: StudioBg3dLocationChange;
   onAdd: (id: string) => void;
   onDelete: (id: string) => void;
   /** 카드의 권리 보기. 없으면 목록 항목만으로 계산해 권리를 모두 미확인으로 보인다. */
@@ -137,21 +139,18 @@ export function StudioBg3dAssetLibraryPanel({
   renderLocalImport, entries,
   classificationByModelId,
   libraryStatus,
-  deletingModelId,
-  isUploading,
-  importProgress,
+  deletingModelId, isUploading, importProgress,
   isRestoringScene,
   deviceProfileLabel,
   onFileChange,
   onCancelImport,
-  onAdd,
-  onDelete,
-  rightsViews,
+  locationChange, onAdd, onDelete, rightsViews,
   rightsLoadState = "ready",
   onPlaceWithRecipe,
 }: StudioBg3dAssetLibraryPanelProps) {
   const t = useT();
   const bt = useBilingual("StudioBg3dEnvironmentUse");
+  const change = useStudioBg3dLocationChange(locationChange, isUploading || isRestoringScene || !!deletingModelId);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AssetFilter>("all");
   const [classificationFilter, setClassificationFilter] =
@@ -528,6 +527,7 @@ export function StudioBg3dAssetLibraryPanel({
         </p>
       ) : null}
 
+      {change.controls}
       <div className="relative mt-3">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
         <input
@@ -667,12 +667,12 @@ export function StudioBg3dAssetLibraryPanel({
             >
               <button
                 type="button"
-                aria-label={`${entry.name} 장면에 추가`}
+                aria-label={change.active ? bt(`${entry.name} 이 장소로 바꾸기`, `Use ${entry.name} as the new location`) : `${entry.name} 장면에 추가`}
                 title={bundledEnvironment?.description}
                 aria-describedby={`${purpose ? `bg3d-model-use-${entry.id} ` : ""}bg3d-model-status-${entry.id} bg3d-model-rights-summary-${entry.id}`}
                 className="grid min-h-[7.75rem] w-full grid-rows-[auto_auto] gap-2 px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55"
-                disabled={!entry.canUse || isDeleting || isExporting || isUploading || isRestoringScene}
-                onClick={() => onAdd(entry.id)}
+                disabled={cardBusy || change.disabled(entry.id)}
+                onClick={() => change.active ? void change.select(entry.id, entry.name) : onAdd(entry.id)}
               >
                 <span className="grid aspect-square w-full place-items-center overflow-hidden rounded-lg border border-line/80 bg-panel">
                   {entry.thumbnail ? (
@@ -713,7 +713,7 @@ export function StudioBg3dAssetLibraryPanel({
                 entryId={entry.id}
                 entryName={entry.name}
                 view={view}
-                recipes={recipes}
+                recipes={change.active ? [] : recipes}
                 expanded={expandedPanel}
                 busy={cardBusy}
                 onToggle={(event, panel) => toggleCard(event, entry.id, panel)}

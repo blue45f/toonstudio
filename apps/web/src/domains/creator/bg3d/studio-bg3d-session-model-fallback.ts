@@ -247,6 +247,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         maximumAttachments: STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
         maximumCumulativeBytes: current.document.budgets.complexity.maxModelBytes,
       });
+      params.replacement?.assertSettingFit?.(ctx, placements);
       const recast = planStageRecast(ctx, params.replacement, placements, nextAttachmentByStorageId, nextStorageIdByAttachment);
       const grip = planImportedStageGrip(ctx, plannedPlacements, placements,
         Boolean(params.placementIsCurrent && !params.replacement && !params.initialCamera));

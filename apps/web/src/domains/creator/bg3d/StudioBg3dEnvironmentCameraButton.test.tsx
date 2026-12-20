@@ -87,6 +87,16 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     expect(screen.getAllByRole("button")).toEqual([button()]);
   });
 
+  it("좁은 화면에서도 장소와 대화 버튼을 함께 둘 때 추천·세부 구도 이름을 유지한다", () => {
+    const p = controls();
+    render(<StudioBg3dEnvironmentCameraButton {...p} compact shortLabels />);
+    expect(button().textContent).toBe("전체");
+    const detail = screen.getByRole("button", { name: `세부 구도 적용 · ${coast.detailCamera!.subject.ko}` });
+    expect(detail.textContent).toBe("세부");
+    fireEvent.click(detail);
+    expect(p.onCommit).toHaveBeenCalledOnce();
+  });
+
   it("편집 가능한 장소 33곳에 세부 구도를 제공하고 소품 세 점은 전체 맞춤만 표시한다", () => {
     const existing = STUDIO_BG3D_ENVIRONMENT_ASSETS.filter(asset => !asset.detailCamera);
     // 새 원고에 배치 가능한 장소와 소품을 모두 대조한다. 이전 첨부와 자체 제작 대체 모델은 아래에서 따로 검증한다.
@@ -119,10 +129,10 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
       ["urban_neon_alley.glb", "벽돌 골목", 44, 44.6],
       ["webtoon_alley_food_cart.glb", "포장마차 앞", 56, 37.5],
       ["webtoon_apartment_lobby_module.glb", "현관문 앞", 50, 37.4],
-      ["webtoon_convenience_store_fixture_cluster.glb", "매대 사이 통로", 50, 39.7],
+      ["webtoon_convenience_store_fixture_cluster.glb", "매대 사이 통로", 57, 39.7],
       ["webtoon_hanok_courtyard_gate.glb", "처마 아래", 50, 39],
       ["webtoon_neighborhood_bus_stop.glb", "정류장 벤치 앞", 50, 31.4],
-      ["webtoon_neighborhood_police_box.glb", "지구대 앞", 50, 39.6],
+      ["webtoon_neighborhood_police_box.glb", "지구대 앞", 47.5, 39.6],
       ["webtoon_one_room_furniture_cluster.glb", "침대 옆 러그", 50, 37.8],
       ["webtoon_rooftop_stairwell_entry.glb", "옥상 출입문 앞", 50, 49],
       ["webtoon_rooftop_utility_platform.glb", "옥상 물탱크 아래", 52, 38.6],
