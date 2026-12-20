@@ -49,6 +49,7 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, arr
       if (!button) return;
       event.preventDefault();
       event.stopPropagation();
+      if (panel && panel.scrollTop > 0) panel.scrollTop = 0;
       button.focus({ preventScroll: true });
     }
     panel.addEventListener("keydown", returnToBar);

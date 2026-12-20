@@ -164,6 +164,9 @@ describe("선택한 인물의 편집 도구로 이동", () => {
     expect(panel.scrollTop).toBe(288);
     expect(content.scrollTop).toBe(0);
     expect(document.activeElement).toBe(target);
+    fireEvent.keyDown(target, { key: "Escape" });
+    expect(panel.scrollTop).toBe(0);
+    expect(document.activeElement).toBe(pose);
     expect(window.scrollY).toBe(0);
   });
 

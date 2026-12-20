@@ -28,6 +28,12 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   Omit<StageCameraHost, "sceneBaseDocument" | "sharedCharacters"> {
   readonly open: boolean;
   readonly operation?: "insert" | "update";
+  readonly sharedStageSessionScopeKey?: string;
+  readonly cutWorkId?: string | null;
+  readonly cutDocumentKey?: string | null;
+  readonly frozenCut?: boolean;
+  readonly selectedIdsRef?: StudioStageSpawnerHostLike["selectedIdsRef"];
+  readonly getSelectedCustomModel?: StudioStageSpawnerHostLike["getSelectedCustomModel"];
   readonly liveSharedSceneSession?: { readonly enteringElementId?: string };
   readonly primitives?: readonly AssistantSceneNode[];
   readonly customModels?: StudioStageSpawnerHostLike["customModels"];
@@ -134,6 +140,8 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     selectedId ? h.modelLibrary?.find(row => row.id === selectedId)?.contentHash : "",
     selectedId ? h.attachmentByStorageModelIdRef?.current.get(selectedId)?.hash : "",
     h.open ? 1 : 0,
+    h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey,
+    h.frozenCut ? 1 : 0,
     h.isCapturing ? 1 : 0,
     h.renderingThumbnail ? 1 : 0,
     h.isRestoringScene ? 1 : 0,

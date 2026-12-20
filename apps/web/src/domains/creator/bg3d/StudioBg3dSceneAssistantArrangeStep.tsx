@@ -17,7 +17,9 @@ import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
 import { canArrangeStudioStageCharacters, type StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS, type StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
-import { createStageModelResolver } from "./studio-stage-model-identity";
+import { StageActorDetailTools } from "./StudioStageActorDetailView";
+import { type StageActorDetailView } from "./useStageActorDetailView";
+import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
@@ -35,6 +37,7 @@ const TRANSFORM_ACTIONS = Object.freeze([
 interface SceneAssistantArrangeStepProps {
   readonly h: StudioBg3dSceneAssistantHost;
   readonly dialoguePair?: StageDialoguePair;
+  readonly detail?: StageActorDetailView;
   readonly selectedCount: number;
   readonly objectCount: number;
   readonly placementActive: boolean;
@@ -48,6 +51,7 @@ interface SceneAssistantArrangeStepProps {
 export function SceneAssistantArrangeStep({
   h,
   dialoguePair,
+  detail,
   selectedCount,
   objectCount,
   placementActive,
@@ -73,7 +77,12 @@ export function SceneAssistantArrangeStep({
     ? { position: subject.position, rotationY: subject.rotation[1] } : undefined;
   const alignable = canArrangeStudioStageCharacters(h, dialoguePair?.cast);
   const model = selectedCount === 1 ? editableStageCharacter(h) : null;
-  const hash = model && createStageModelResolver(h)(model).contentHash;
+  // 물체 잠금은 자세와 배치 변경에만 적용한다. 카메라로 살펴볼 때는 보이는 배역을 유지한다.
+  const framed = model ?? (issue === "locked" && subject && h.selectedCustomModel?.id === subject.id
+    && !h.selectedPrimitive && subject.visible !== false ? h.selectedCustomModel : null);
+  const hash = framed && createStageModelResolver(h)(framed).contentHash;
+  const canFrameActor = !placementActive && issue !== "hidden" && issue !== "stale"
+    && h.updateCameraLens && h.viewportApiRef && stageWebtoonActorForHash(hash);
   const poses = useStageActingPoses(joints, !!model && !!h.updateCustomModelPose);
   return (
     <div className="scene-assistant__step-body" data-step="arrange">
@@ -103,6 +112,9 @@ export function SceneAssistantArrangeStep({
       {onRecast && model && hash && !placementActive && (
         <StudioStageRecastPicker currentHash={hash} instanceId={model.id} disabled={editBlocked}
           profile={chooseStageAssetProfile(h)} onSpawn={onRecast} />
+      )}
+      {detail && canFrameActor && framed && (
+        <StageActorDetailTools key={framed.id + ":" + hash} detail={detail} locked={Boolean(h.cameraFrameLocked)} />
       )}
       {selectedCount > 0 ? (
         <section aria-labelledby="scene-assistant-transform-title">
@@ -142,7 +154,7 @@ export function SceneAssistantArrangeStep({
               <Maximize2 size={15} aria-hidden /> 바닥에 놓기
             </button>
           ) : null}
-          {!h.focusSelectionDisabledReason ? (
+          {!(detail && canFrameActor) && !h.focusSelectionDisabledReason ? (
             <button type="button" disabled={movementLocked || placementActive} onClick={h.focusSelectedEntity}>
               <Focus size={15} aria-hidden /> 선택 항목 보기
             </button>

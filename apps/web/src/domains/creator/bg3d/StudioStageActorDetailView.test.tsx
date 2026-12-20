@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { StageActorDetailTools, StageReturnToView } from "./StudioStageActorDetailView";
+import { useStageActorDetailView } from "./useStageActorDetailView";
+import * as detailResolver from "./studio-bg3d-actor-detail";
+import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+import type { StageCameraLensState } from "./studio-unified-stage-inspector-types";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const original: StudioBg3dCameraSettings = {
+  position: [-3, 1.6, 4], target: [0.4, 1, 0.5], fovDegrees: 42, zoom: 1.1, projection: "orthographic",
+  lensShift: [0.1, -0.05], twoPointLocked: true, nearClip: 0.08, up: [0, 1, 0],
+};
+const face: StudioBg3dCameraSettings = { ...original, position: [0, 1.6, 1], target: [0, 1.6, 0], orthographicHeight: 0.42 };
+const hand: StudioBg3dCameraSettings = { ...face, position: [0.4, 1, 1], target: [0.4, 1, 0], orthographicHeight: 0.28 };
+type Host = Parameters<typeof useStageActorDetailView>[0];
+
+function setup() {
+  let view: StageCameraLensState = { ...original };
+  const updateCameraLens = vi.fn<NonNullable<Host["updateCameraLens"]>>(patch => {
+    view = { ...view, ...patch(view) };
+    return true;
+  });
+  const h: Host = { open: true, sharedStageSessionScopeKey: "project", cutDocumentKey: "panel", updateCameraLens };
+  const applied = vi.fn();
+  const resolve = vi.spyOn(detailResolver, "resolveStageActorDetail");
+  return { h, applied, updateCameraLens, resolve, current: () => view };
+}
+
+describe("장면에서 인물의 세부 구도를 살펴보기", () => {
+  it("얼굴과 손을 연달아 확대해도 첫 구도의 렌즈와 이동 상태만 되돌린다", () => {
+    const { h, resolve, current, applied, updateCameraLens } = setup();
+    resolve.mockReturnValueOnce({ ok: true, original, camera: face })
+      .mockReturnValueOnce({ ok: true, original: face, camera: hand });
+    const { result } = renderHook(() => useStageActorDetailView(h, false, applied));
+    expect(result.current.restore).toBeNull();
+    act(() => {
+      expect(result.current.focus("headshot")).toBeNull();
+      expect(result.current.focus("rightHand")).toBeNull();
+    });
+    expect(current()).toEqual(hand);
+    act(() => { expect(result.current.restore?.()).toBe(true); });
+    expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
+    expect(result.current.restore).toBeNull();
+    expect(applied).toHaveBeenCalledTimes(3);
+    expect(updateCameraLens).toHaveBeenCalledTimes(3);
+  });
+
+  it.each<Partial<Host>>([
+    { open: false }, { isRestoringScene: true }, { operation: "update" }, { cutWorkId: "work" },
+    { cutDocumentKey: "other" }, { sharedStageSessionScopeKey: "other" },
+  ])("다른 장면으로 전환하면 확대 직전 위치를 지운다 (%j)", change => {
+    const { h, resolve, applied } = setup();
+    resolve.mockReturnValue({ ok: true, original, camera: face });
+    const { result, rerender } = renderHook((host: Host) => useStageActorDetailView(host, false, applied), { initialProps: h });
+    act(() => { result.current.focus("figure"); });
+    expect(result.current.restore).not.toBeNull();
+    rerender({ ...h, ...change });
+    expect(result.current.restore).toBeNull();
+    rerender(h);
+    expect(result.current.restore).toBeNull();
+  });
+
+  it.each<Partial<Host>>([
+    { cameraFrameLocked: true }, { frozenCut: true }, { isTransforming: true }, { open: false }, { isRestoringScene: true },
+    { operation: "update" }, { cutWorkId: "work" }, { cutDocumentKey: "other" }, { sharedStageSessionScopeKey: "other" },
+  ])("같은 호스트가 화면보다 먼저 바뀌면 이전 버튼으로 확대하거나 복귀하지 않는다 (%j)", change => {
+    const { h, resolve, applied, updateCameraLens, current } = setup();
+    resolve.mockReturnValue({ ok: true, original, camera: face });
+    const { result } = renderHook(() => useStageActorDetailView(h, false, applied));
+    act(() => { result.current.focus("headshot"); });
+    const buttons = result.current;
+    Object.assign(h, change);
+    act(() => {
+      expect(buttons.focus("leftHand")).toBe("unavailable");
+      expect(buttons.restore?.()).toBe(false);
+    });
+    expect(current()).toEqual(face);
+    expect(resolve).toHaveBeenCalledOnce();
+    expect(updateCameraLens).toHaveBeenCalledOnce();
+    expect(applied).toHaveBeenCalledOnce();
+  });
+
+  it("동작 중이거나 구도가 잠겼을 때는 정점을 읽지 않고 돌아가기 위치도 보존한다", () => {
+    const { h, applied, resolve, updateCameraLens } = setup();
+    resolve.mockReturnValue({ ok: true, original, camera: hand });
+    const { result, rerender } = renderHook(
+      ({ host, busy }) => useStageActorDetailView(host, busy, applied), { initialProps: { host: h, busy: false } },
+    );
+    act(() => { result.current.focus("leftHand"); });
+    for (const host of [{ ...h, cameraFrameLocked: true }, { ...h, isTransforming: true }, { ...h, frozenCut: true }, h]) {
+      rerender({ host, busy: host === h });
+      expect(result.current.disabled).toBe(true);
+      expect(result.current.focus("rightHand")).toBe("unavailable");
+      expect(result.current.restore?.()).toBe(false);
+    }
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(updateCameraLens).toHaveBeenCalledTimes(1);
+    rerender({ host: h, busy: false });
+    act(() => { expect(result.current.restore?.()).toBe(true); });
+  });
+
+  it("로딩과 렌즈 거부를 알리고 실제로 이동한 뒤에만 복귀 버튼을 제공한다", () => {
+    const { h, applied, resolve, updateCameraLens, current } = setup();
+    resolve.mockReturnValueOnce({ ok: false, reason: "loading" }).mockReturnValue({ ok: true, original, camera: hand });
+    function Controls() {
+      const detail = useStageActorDetailView(h, false, applied);
+      return <>
+        <StageActorDetailTools detail={detail} locked={false} />
+        <div><button type="button" aria-pressed="false">구도 고정</button><StageReturnToView detail={detail} /></div>
+      </>;
+    }
+    render(<Controls />);
+    const frame = screen.getByRole("button", { name: "오른손 크게 보기" });
+    const reset = () => screen.queryByRole("button", { name: "확대 전 구도로 돌아가기" });
+    fireEvent.click(frame);
+    expect(screen.getByRole("status").textContent).toContain("인물과 소품");
+    expect(reset()).toBeNull();
+    updateCameraLens.mockReturnValueOnce(false);
+    fireEvent.click(frame);
+    expect(screen.getByRole("status").textContent).toContain("화면이 준비되면");
+    expect(reset()).toBeNull();
+    fireEvent.click(frame);
+    expect(resolve).toHaveBeenLastCalledWith(h, "rightHand");
+    expect(current()).toEqual(hand);
+    updateCameraLens.mockReturnValueOnce(false);
+    fireEvent.click(reset()!);
+    expect(reset()?.textContent).toContain("다시 시도");
+    fireEvent.click(reset()!);
+    expect(current()).toEqual(original);
+    expect(reset()).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "구도 고정" }));
+    expect(applied).toHaveBeenCalledTimes(2);
+  });
+});

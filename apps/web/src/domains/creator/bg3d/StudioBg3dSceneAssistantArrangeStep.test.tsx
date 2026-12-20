@@ -102,12 +102,52 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     expect(gesture().textContent).toBe("자연스러운 대화");
     view.rerender(arrangeStep({ ...h, modelLibrary: library() }));
     expect(cards().querySelector("img")).toBeNull();
-    view.rerender(arrangeStep({ ...h, modelLibrary: [{ id: model.modelId, name: "내 배역", canUse: true, thumbnail: null }], attachmentByStorageModelIdRef: {
+    const attached = {
       current: new Map([[model.modelId, { hash: "sha256:" + webtoonStageModel("eunha", "mobile").sha256 }]]),
-    } }));
+    };
+    view.rerender(arrangeStep({ ...h, modelLibrary: [
+      { id: model.modelId, name: "내 배역", canUse: true, thumbnail: null },
+    ], attachmentByStorageModelIdRef: attached }));
     expect(cards().querySelector("img")).toBeNull();
     fireEvent.click(gesture());
     expect(apply).toHaveBeenCalledTimes(2);
+
+    const conflict = { ...h, attachmentByStorageModelIdRef: attached };
+    expect(readAssistantHostSnapshot(conflict)).not.toBe(readAssistantHostSnapshot(h));
+    view.rerender(arrangeStep(conflict));
+    expect(screen.queryByRole("region", { name: "선택 캐릭터 빠른 연기 포즈" })).toBeNull();
+    expect(apply).toHaveBeenCalledTimes(2);
+
+    const matching = { ...h, attachmentByStorageModelIdRef: {
+      current: new Map([[model.modelId, { hash: "sha256:" + webtoonStageModel("sian", "mobile").sha256 }]]),
+    } };
+    expect(readAssistantHostSnapshot(matching)).not.toBe(readAssistantHostSnapshot(conflict));
+    view.rerender(arrangeStep(matching));
+    expect(gesture().querySelector("img")?.getAttribute("src")).toBe(src);
+    fireEvent.click(gesture());
+    expect(apply).toHaveBeenCalledTimes(3);
+  });
+
+  it("배역만 잠그면 카메라로 손을 확인할 수 있지만 연기와 배역은 바꾸지 않는다", () => {
+    const model = { id: "actor", modelId: "storage", locked: true };
+    const h = arrangeHost({
+      selectedIds: new Set([model.id]), selectedCustomModel: model, customModels: [model],
+      modelLibrary: [{ id: model.modelId, name: "내 배역", canUse: true, thumbnail: null,
+        contentHash: "sha256:" + webtoonStageModel("sian", "mobile").sha256 }],
+      viewportApiRef: { current: null }, updateCameraLens: vi.fn(),
+    });
+    const detail = { disabled: false, focus: vi.fn(() => null), restore: null, clear: vi.fn() };
+    const step = (host: StudioBg3dSceneAssistantHost) => (
+      <SceneAssistantArrangeStep h={host} selectedCount={1} objectCount={1} detail={detail}
+        placementActive={false} busy={false} onRecast={vi.fn()} onReturnToChoose={vi.fn()} />
+    );
+    const view = render(step(h));
+    fireEvent.click(screen.getByRole("button", { name: "왼손 크게 보기" }));
+    expect(detail.focus).toHaveBeenCalledWith("leftHand");
+    expect(screen.queryByRole("button", { name: "자연스러운 대화" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /배역 바꾸기/u })).toBeNull();
+    view.rerender(step({ ...h, effectivelyVisibleLayerIds: new Set() }));
+    expect(screen.queryByRole("group", { name: "선택 인물 확대" })).toBeNull();
   });
 
   it("준비 상태와 배치 선택이 바뀌어도 손 모양·소품 패널은 하나씩만 남는다", () => {
