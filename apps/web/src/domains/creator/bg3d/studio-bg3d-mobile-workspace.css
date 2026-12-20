@@ -21,6 +21,85 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
+
+/* 뷰포트가 넓어도 양옆 도구 열은 개별적으로 줄일 수 있다. */
+[data-studio-bg3d-action-footer-root] {
+  container: stage-output / inline-size;
+  min-width: 0;
+}
+[data-studio-bg3d-action-options] {
+  max-height: min(12rem, 24dvh);
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  overflow-wrap: anywhere;
+}
+[data-studio-bg3d-action-footer-root] footer button {
+  min-height: 44px;
+  min-width: 44px;
+  overflow-wrap: anywhere;
+}
+.stage-action-close-icon, .stage-action-save-short {
+  display: none;
+}
+@container stage-output (max-width: 24rem) {
+  .stage-action-close-label, .stage-action-save-label { display: none; }
+  .stage-action-close-icon, .stage-action-save-short { display: inline; }
+}
+@container stage-output (max-width: 18rem) {
+  .stage-action-save-short { display: none; }
+}
+
+/* 컷과 소재장을 함께 펼쳐도 인물 목록과 태그, 오른쪽 적용 도구까지 스크롤할 수 있어야 한다. */
+[data-studio-bg3d-outliner="dock"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-studio-bg3d-outliner="dock"] > [data-studio-bg3d-organization] {
+  display: flex;
+  flex-direction: column;
+  min-height: 4.125rem;
+  max-height: max(45%, 9rem);
+}
+[data-studio-bg3d-outliner="dock"] > [data-studio-bg3d-organization] > button {
+  flex: none;
+}
+@media (min-width: 1024px) {
+  [data-bg3d-professional-inspector] #bg3d-panel-body {
+    min-height: 8rem;
+  }
+  [data-bg3d-professional-inspector] [data-offered-3d-commands],
+  [data-bg3d-professional-inspector] [data-testid="studio-unified-stage-inspector"] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* 위아래 고정 도구가 본문 높이를 소진하는 화면에선 속성 열 전체를 한 번에 스크롤한다. */
+@media (max-width: 1023px) {
+  [data-bg3d-professional-inspector] :is([data-testid="studio-unified-stage-inspector"], [data-stage-inspector-full], [data-offered-3d-commands]) {
+    flex: none;
+    min-height: max-content;
+  }
+  [data-bg3d-professional-inspector] :is([data-stage-inspector-body], [data-offered-3d-commands]) {
+    flex: none;
+    overflow: visible;
+  }
+}
+@media (min-width: 1024px) {
+  [data-bg3d-professional-workspace] [data-scene-cut-overview] {
+    grid-template-columns: minmax(0, 1fr) minmax(21rem, 43%);
+  }
+  [data-bg3d-professional-inspector] [data-stage-inspector-body] {
+    min-height: 8rem;
+  }
+}
+[data-testid="studio-unified-stage-inspector"] {
+  container: stage-inspector / inline-size;
+}
+@container stage-inspector (max-width: 19.5rem) {
+  .stage-transform-icon { display: none; }
+}
+
 /* 컷 목록과 소재장이 길어도 카메라를 가리지 않고 각 패널 안에서 스크롤한다. */
 @media (min-width: 1024px) {
   [data-bg3d-professional-workspace] > [data-testid="scene3d-cut-panel"] > div {
@@ -283,6 +362,31 @@
     align-items: center;
     padding: 0.25rem 0.75rem;
   }
+  /* 가로로 돌리면 상태와 모드를 한 줄에 두고 제목은 보조기기에 남긴다. */
+  [data-studio-bg3d-workspace] [data-bg3d-header-title] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-studio-bg3d-workspace] [data-bg3d-header-status-row] {
+    order: 1;
+    width: auto;
+    flex: 1;
+    margin: 0;
+    justify-content: flex-start;
+    gap: 0.25rem;
+  }
+  [data-studio-bg3d-workspace] [data-bg3d-header-actions] {
+    min-height: 44px;
+    gap: 0.25rem;
+  }
+  [data-studio-bg3d-workspace] [data-bg3d-header-actions] :is(a, button) {
+    padding-inline: 0.5rem;
+  }
+  [data-studio-bg3d-workspace] [data-bg3d-header-actions] :is(a, button) > .hidden { display: none; }
+  [data-studio-bg3d-workspace] [data-bg3d-header-actions] :is(a, button) > span:not(.hidden) { display: inline; }
   [data-studio-bg3d-workspace] [data-bg3d-workspace-header] .eyebrow,
   [data-studio-bg3d-workspace] #studio-bg3d-dialog-description {
     position: absolute;

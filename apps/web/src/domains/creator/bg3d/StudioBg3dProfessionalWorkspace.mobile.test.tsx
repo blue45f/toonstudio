@@ -19,7 +19,7 @@ class MobileQuery extends EventTarget implements MediaQueryList {
   onchange: MediaQueryList["onchange"] = null;
   constructor(query: string) { super(); this.media = query; }
   get matches(): boolean {
-    return this.media === "(max-width: 1279px), (max-height: 800px)" && (width <= 1279 || height <= 800);
+    return this.media === "(max-width: 1535px), (max-height: 860px)" && (width <= 1535 || height <= 860);
   }
   addListener(): void { /* 실제 hook은 표준 addEventListener만 사용한다. */ }
   removeListener(): void { /* 실제 hook은 표준 removeEventListener만 사용한다. */ }
@@ -52,7 +52,7 @@ describe("3D 배경 작업 화면 크기별 컷 패널 권장 상태", () => {
     width = 1600; render(<Workspace />);
     expect(observed.preferences[0]).toBe(true); expect(screen.getByTestId("cut-preference").textContent).toBe("true");
   });
-  it.each([[1200, 900], [1600, 800]])("작업 화면이 %i×%i이면 첫 렌더부터 컷 패널을 접는다", (viewportWidth, viewportHeight) => {
+  it.each([[1200, 900], [1440, 900], [1600, 800], [1600, 860]])("작업 화면이 %i×%i이면 첫 렌더부터 컷 패널을 접는다", (viewportWidth, viewportHeight) => {
     width = viewportWidth;
     height = viewportHeight;
     render(<Workspace />);
