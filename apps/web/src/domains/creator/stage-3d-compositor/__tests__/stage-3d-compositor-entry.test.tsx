@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { StudioScene3dCutPanel } from "../../scene-3d/core-runtime/StudioScene3dCutPanel";
@@ -52,9 +52,10 @@ it("접힌 패널은 모듈을 불러오지 않고 다시 열었을 때 같은 �
     entry.open = true;
     fireEvent(entry, new Event("toggle"));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("studio-3d-bg-char-compositor-panel")).toBeDefined();
-    });
+    // 첫 렌더에서 시작한 모듈 요청과 Suspense의 화면 교체까지 함께 기다린다.
+    await act(async () => { await vi.dynamicImportSettled(); });
+    const panel = await screen.findByTestId("studio-3d-bg-char-compositor-panel", undefined, { timeout: 5_000 });
+    expect(entry.contains(panel)).toBe(true);
     expect(screen.queryByRole("button", { name: /컷 굽기|레이어 구성 전달/u })).toBeNull();
     expect(loading.count).toBe(1);
     const before = session.read();
