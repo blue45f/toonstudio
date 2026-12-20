@@ -20,6 +20,7 @@ const sourcePaths = [
   ...["wgpu-toon", "vello-hybrid", "velato", "vello-svg"].map((name) => `crates/vendor/${name}/src/lib.rs`),
   "crates/Cargo.toml", "crates/Cargo.lock",
   "crates/studio-wasm64-drawing-core/Cargo.toml", "crates/studio-wasm64-drawing-core/src/lib.rs",
+  "crates/studio-wasm-ffi-core/Cargo.toml", "crates/studio-wasm-ffi-core/src/lib.rs",
   "crates/studio-wasm64-fast-kernels/Cargo.toml", "crates/studio-wasm64-fast-kernels/src/lib.rs",
   "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
   "scripts/build-wasm64-memory64.mjs", "scripts/lib/wasm64-extended-suite-smoke.mjs",

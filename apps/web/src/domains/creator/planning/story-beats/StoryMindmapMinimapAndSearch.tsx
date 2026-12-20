@@ -1,9 +1,11 @@
 /**
- * 마인드맵 한국어 실시간 카드 검색 · 서사 그래프 건강도 진단 · 화살표 인과 관계 프리셋 편집기 · 미니맵 레이더.
+ * 마인드맵 한국어 실시간 카드 검색 · 서사 그래프 건강도 · Tarjan SCC 순환/최장 스파인 위상 진단 ·
+ * 화살표 인과 관계 프리셋 편집기 · 임계 경로 하이라이트 미니맵 레이더.
  */
-import { Activity, GitCommitHorizontal, Search } from "lucide-react";
+import { Activity, Compass, GitCommitHorizontal, Search } from "lucide-react";
 import { useMemo } from "react";
 import type { SpatialBoardNode, SpatialQuickArrow } from "../studio-spatial-story-board-canvas";
+import { analyzeMindmapCausalTopology } from "./story-mindmap-causal-topology";
 import {
   MINDMAP_ARROW_RELATION_PRESETS,
   analyzeMindmapNarrativeHealth,
@@ -35,6 +37,11 @@ export function StoryMindmapMinimapAndSearch({
   onUpdateArrowLabel,
 }: StoryMindmapMinimapAndSearchProps) {
   const health = useMemo(() => analyzeMindmapNarrativeHealth(nodes, arrows), [nodes, arrows]);
+  const topology = useMemo(() => analyzeMindmapCausalTopology(nodes, arrows), [nodes, arrows]);
+  const spineSet = useMemo(
+    () => new Set(topology.criticalPathNodeIds),
+    [topology.criticalPathNodeIds],
+  );
   const nodeTitleById = useMemo(() => new Map(nodes.map((n) => [n.id, n.titleKo])), [nodes]);
 
   const activeNodeOutgoingArrows = useMemo(
@@ -46,6 +53,8 @@ export function StoryMindmapMinimapAndSearch({
     const firstMatchId = nodes.find((n) => matchedNodeIds.has(n.id))?.id;
     if (firstMatchId) onSelectNode(firstMatchId);
   };
+
+  const spineRootId = topology.criticalPathNodeIds[0] ?? topology.hubNodeId;
 
   return (
     <div
@@ -87,6 +96,29 @@ export function StoryMindmapMinimapAndSearch({
             <Activity className="size-3.5 text-accent" aria-hidden="true" />
             <span>{health.summaryKo}</span>
           </span>
+
+          <span
+            data-testid="mindmap-topology-spine-badge"
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 font-semibold tabular-nums ${
+              topology.cycleCount > 0
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-line bg-panel text-fg-2"
+            }`}
+          >
+            <span>{topology.summaryKo}</span>
+          </span>
+
+          {spineRootId ? (
+            <button
+              type="button"
+              data-testid="mindmap-focus-spine-root-btn"
+              onClick={() => onSelectNode(spineRootId)}
+              className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 font-semibold text-fg hover:bg-raised"
+            >
+              <Compass className="size-3.5 text-accent" aria-hidden="true" />
+              <span>스파인 기점 이동</span>
+            </button>
+          ) : null}
         </div>
 
         {activeNodeOutgoingArrows.length > 0 ? (
@@ -119,7 +151,7 @@ export function StoryMindmapMinimapAndSearch({
         ) : null}
       </div>
 
-      {/* 미니맵 레이더 (클릭 시 해당 카드 즉시 선택) */}
+      {/* 미니맵 레이더 (임계 경로 스파인 하이라이트 + 클릭 시 즉시 선택) */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-fg-3 tabular-nums">
           <span>미니맵 레이더</span>
@@ -136,6 +168,7 @@ export function StoryMindmapMinimapAndSearch({
             const from = nodes.find((n) => n.id === arrow.fromNodeId);
             const to = nodes.find((n) => n.id === arrow.toNodeId);
             if (!from || !to) return null;
+            const onSpine = spineSet.has(from.id) && spineSet.has(to.id);
             return (
               <line
                 key={arrow.id}
@@ -143,15 +176,16 @@ export function StoryMindmapMinimapAndSearch({
                 y1={from.y + from.height * 0.5}
                 x2={to.x + to.width * 0.5}
                 y2={to.y + to.height * 0.5}
-                stroke="var(--color-fg-3)"
-                strokeWidth={8}
-                opacity={0.45}
+                stroke={onSpine ? "var(--color-accent)" : "var(--color-fg-3)"}
+                strokeWidth={onSpine ? 12 : 8}
+                opacity={onSpine ? 0.85 : 0.45}
               />
             );
           })}
           {nodes.map((node) => {
             const isSel = node.id === selectedNodeId;
             const isMatch = matchedNodeIds.has(node.id);
+            const onSpine = spineSet.has(node.id);
             return (
               <rect
                 key={node.id}
@@ -163,7 +197,9 @@ export function StoryMindmapMinimapAndSearch({
                 rx={16}
                 onClick={() => onSelectNode(node.id)}
                 fill={isSel || isMatch ? "var(--color-accent)" : "var(--color-fg-2)"}
-                fillOpacity={isSel ? 0.95 : isMatch ? 0.8 : 0.35}
+                fillOpacity={isSel ? 0.95 : isMatch ? 0.8 : onSpine ? 0.55 : 0.32}
+                stroke={onSpine ? "var(--color-accent)" : "none"}
+                strokeWidth={onSpine ? 10 : 0}
                 className="cursor-pointer"
               />
             );

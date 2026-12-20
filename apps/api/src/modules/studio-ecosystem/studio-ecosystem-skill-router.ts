@@ -34,6 +34,10 @@ export interface StudioRoutedSkillItem {
 
 export interface StudioSkillExecutionStep {
   readonly step: number;
+  readonly wave: number;
+  readonly laneId: string;
+  readonly executionMode: "parallel" | "sequential";
+  readonly dependsOnSteps: readonly number[];
   readonly phaseOrder: number;
   readonly phaseId: string;
   readonly phaseKo: string;
@@ -44,6 +48,14 @@ export interface StudioSkillExecutionStep {
   readonly targetFacets: readonly string[];
 }
 
+export interface StudioSkillActivationBundle {
+  readonly parallelWaves: number;
+  readonly maxConcurrency: number;
+  readonly geminiSkills: readonly string[];
+  readonly localPaths: readonly string[];
+  readonly batchDirective: string;
+}
+
 export interface StudioSkillRouteOutput {
   readonly engine: string;
   readonly routeUs: number;
@@ -51,8 +63,13 @@ export interface StudioSkillRouteOutput {
   readonly totalMatched: number;
   readonly collectiveCoveragePct: number;
   readonly uncoveredFacets: readonly string[];
+  readonly diagnosticsDetected: readonly string[];
+  readonly negatedTargets: readonly string[];
+  readonly pinnedSkills: readonly string[];
+  readonly inlineFilesDetected: readonly string[];
   readonly skills: readonly StudioRoutedSkillItem[];
   readonly executionPlan?: readonly StudioSkillExecutionStep[];
+  readonly activationBundle?: StudioSkillActivationBundle;
   readonly virtualHints?: readonly {
     readonly name: string;
     readonly score: number;
@@ -79,6 +96,10 @@ interface RawRouterItem {
 
 interface RawExecutionStep {
   readonly step: number;
+  readonly wave?: number;
+  readonly laneId?: string;
+  readonly executionMode?: "parallel" | "sequential";
+  readonly dependsOnSteps?: readonly number[];
   readonly phaseOrder: number;
   readonly phaseId: string;
   readonly phaseKo: string;
@@ -87,6 +108,14 @@ interface RawExecutionStep {
   readonly confidence: number;
   readonly activation: string;
   readonly targetFacets: readonly string[];
+}
+
+interface RawActivationBundle {
+  readonly parallelWaves: number;
+  readonly maxConcurrency: number;
+  readonly geminiSkills: readonly string[];
+  readonly localPaths: readonly string[];
+  readonly batchDirective: string;
 }
 
 interface RawRouterModule {
@@ -106,7 +135,12 @@ interface RawRouterModule {
     readonly results: readonly RawRouterItem[];
     readonly collectiveCoveragePct?: number;
     readonly uncoveredFacets?: readonly string[];
+    readonly diagnosticsDetected?: readonly string[];
+    readonly negatedTargets?: readonly string[];
+    readonly pinnedSkills?: readonly string[];
+    readonly inlineFilesDetected?: readonly string[];
     readonly executionPlan?: readonly RawExecutionStep[];
+    readonly activationBundle?: RawActivationBundle;
     readonly virtualHints: readonly {
       readonly name: string;
       readonly score: number;
@@ -183,7 +217,12 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     virtualHints,
     collectiveCoveragePct,
     uncoveredFacets,
+    diagnosticsDetected,
+    negatedTargets,
+    pinnedSkills,
+    inlineFilesDetected,
     executionPlan,
+    activationBundle,
   } = mod.routeInternal(cleanQuery, {
     topK,
     cwd: repoRoot,
@@ -215,6 +254,10 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
   const sanitizedPlan: StudioSkillExecutionStep[] | undefined = includePlan
     ? (executionPlan ?? []).map((step) => ({
         step: step.step,
+        wave: step.wave ?? step.step,
+        laneId: step.laneId ?? `W${step.step}`,
+        executionMode: step.executionMode ?? "sequential",
+        dependsOnSteps: step.dependsOnSteps ?? [],
         phaseOrder: step.phaseOrder,
         phaseId: step.phaseId,
         phaseKo: step.phaseKo,
@@ -226,15 +269,31 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
       }))
     : undefined;
 
+  const sanitizedBundle: StudioSkillActivationBundle | undefined =
+    includePlan && activationBundle
+      ? {
+          parallelWaves: activationBundle.parallelWaves,
+          maxConcurrency: activationBundle.maxConcurrency,
+          geminiSkills: activationBundle.geminiSkills.map((g) => redactText(g)),
+          localPaths: activationBundle.localPaths.map((p) => redactText(p)),
+          batchDirective: redactText(activationBundle.batchDirective),
+        }
+      : undefined;
+
   return {
-    engine: "SKR4+ O(1) Hash CSR + Phase-DAG",
+    engine: "SKR4+ Top-48 Min-Heap Bitset CSR + Wave-DAG",
     routeUs,
     inputRedacted,
     totalMatched: skills.length,
     collectiveCoveragePct: collectiveCoveragePct ?? 0,
     uncoveredFacets: (uncoveredFacets ?? []).map((f) => redactText(f)),
+    diagnosticsDetected: (diagnosticsDetected ?? []).map((d) => redactText(d)),
+    negatedTargets: (negatedTargets ?? []).map((n) => redactText(n)),
+    pinnedSkills: (pinnedSkills ?? []).map((p) => redactText(p)),
+    inlineFilesDetected: (inlineFilesDetected ?? []).map((f) => redactText(f)),
     skills,
     ...(sanitizedPlan !== undefined ? { executionPlan: sanitizedPlan } : {}),
+    ...(sanitizedBundle !== undefined ? { activationBundle: sanitizedBundle } : {}),
     ...(virtualHints.length > 0 ? { virtualHints } : {}),
   };
 }

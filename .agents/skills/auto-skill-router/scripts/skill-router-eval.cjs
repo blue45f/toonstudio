@@ -1,13 +1,11 @@
 'use strict';
 /**
- * skill-router-eval.cjs: 108-Case Deterministic Adversarial & Chaos Evaluation Suite for SKR4+.
- * Covers Golden-24 + 6 Severe ASCII Typos + 8 Bidirectional 2-Beolsik IME Mistypes + 6 Korean Phonetic Loanwords +
- * 6 Zero-Space Unspaced Korean Compounds + 6 Explicit Query Negations + 8 Virtual/File/Brand Guards +
- * 8 Acronym/Chaos Guards + 10 Sub-Syllable Korean Atomic Jamo Typos + 8 Multi-Phase Execution DAG & Triple-Chaos +
- * 6 Hangul Choseong & Creator/Startup Shorthand + 6 Jamo-Corrupted Compounds & Glued Mixed-Script Negations +
- * 6 Active-File 2KiB Symbol Disambiguation & Choseong-Chatter Abstention Guards.
+ * skill-router-eval.cjs: 162-Case Deterministic Adversarial & Chaos Evaluation Suite for SKR4+ v4.4.0.
+ * Covers 22 adversarial categories including Inline File-Path/Scoped-Package/Slash-Command Pinning,
+ * Bounded Multi-Token Korean Noun-Phrase Scoped Negation, 9-Domain Runtime & TypeScript Diagnostics,
+ * Chained Two-Stage IME/Jamo/Choseong Transduction, and Parallel-Wave Execution DAGs.
  */
-const ADVERSARIAL_108 = [
+const ADVERSARIAL_162 = [
   // 1..24: Golden-24 Cross-Lingual, Multi-Facet MMR, Brand Isolation & Noise Abstention
   { id: 'G01', cat: 'ko-graphics', q: '브러시를 웹어셈블리랑 WebGPU 컴퓨트 셰이더로 극한까지 고도화해줘', expectAny: ['webgpu-wgsl-compute-shaders', 'toonstudio-2d-brush-canvas-engine'] },
   { id: 'G02', cat: 'ko-durability', q: '툰스튜디오 OPFS SQLite 영속성 내구성이랑 멀티클라우드 백업 복구 설계', expectAny: ['toonstudio-opfs-sqlite-durability', 'offline-pwa-firebase-sync'] },
@@ -129,10 +127,73 @@ const ADVERSARIAL_108 = [
   { id: 'S106', cat: 'active-file-ts-vrm-symbol', q: '캐릭터 포즈 변환 및 렌더링 병목 최적화', opts: { cwd: '/Users/hjunkim/WebstormProjects/toonstudio', files: 'apps/web/src/domains/creator/vrm/studio-vrm-poser-utils.ts', gemini: true }, expectAny: ['blender-3d-vrm-modeling', 'vrm-avatar-authoring', 'canvas-webgpu-3d-guard', 'toonstudio-domain-suite'] },
   { id: 'S107', cat: 'choseong-chatter-abstain-1', q: 'ㅋㅋㅋ ㅎㅎㅎ ㄱㄱㄱ ㄷㄷㄷ ㅇㅁ 오늘 저녁에 치킨 시켜 먹을까', expectEmpty: true },
   { id: 'S108', cat: 'choseong-chatter-abstain-2', q: 'ㅠㅠㅠ ㅜㅜㅜ ㅎㅎ 점심 먹고 졸린데 낮잠 잘까 커피 마실까', opts: { cwd: '/Users/hjunkim/WebstormProjects/toonstudio' }, expectEmpty: true },
+  // 109..114: Contrastive Replacement ("A 대신 B", "instead of A") & Directional Migration-Off ("A에서 B로 전환", "migrate from A to B")
+  { id: 'R109', cat: 'contrast-ko-daeshin-orm', q: 'Prisma 대신 Drizzle ORM으로 스키마 설계해줘', opts: { gemini: true }, expectAny: ['drizzle-orm-patterns', 'postgres-drizzle-migrations'], forbidAnyInTop3: ['prisma-cli', 'prisma-client-api'] },
+  { id: 'R110', cat: 'contrast-ko-migration-db', q: '파이어베이스에서 수파베이스 포스트그레스로 마이그레이션해줘', opts: { gemini: true }, expectAny: ['supabase-postgres-best-practices', 'postgres-drizzle-migrations'], forbidAnyInTop3: ['firebase-firestore', 'firestore-rules-creation', 'offline-pwa-firebase-sync'] },
+  { id: 'R111', cat: 'contrast-en-replace-motion', q: 'replace Framer Motion with pure CSS view transitions in React', expectAny: ['vercel-react-view-transitions', 'css-native'], forbidAnyInTop3: ['framer-motion', 'framer-motion-animator', 'motion-micro-interactions'] },
+  { id: 'R112', cat: 'contrast-en-migrate-orm', q: 'migrate from Prisma to Drizzle ORM on PostgreSQL', opts: { gemini: true }, expectAny: ['drizzle-orm-patterns', 'postgres-drizzle-migrations'], forbidAnyInTop3: ['prisma-cli', 'prisma-client-api'] },
+  { id: 'R113', cat: 'contrast-en-instead-of-3d', q: 'build Canvas2D chart instead of Three.js visualization', expectAny: ['canvas2d-data-visualization', 'data-visualization'], forbidAnyInTop3: ['threejs-data-visualization', 'threejs-react-three-fiber'] },
+  { id: 'R114', cat: 'contrast-ime-daeshin-ko', q: '한국어 사계서 akwcnaqjq 대신 자연스럽게 dbsans 해줘', opts: { gemini: true }, expectAny: ['humanize-korean', 'humanizer-ko', 'humanize'], forbidAnyInTop3: ['korean-grammar-checker', 'ko-text-lint', 'korean-spell-check'] },
+  // 115..120: Two-Stage Chained Transduction (QWERTY -> Hangul -> Atomic Jamo Fuzzy & Hangul -> QWERTY -> KeyDrop Trigram Fuzzy)
+  { id: 'X115', cat: 'chain-en2ko-shift-miss-psst', q: 'tkdjqrpghlrtj 재무모델 고도화해줘', opts: { gemini: true }, expectAny: ['business-plan-advancement', 'business-plan-psst', 'startup-financial-modeler'] },
+  { id: 'X116', cat: 'chain-ko2en-keydrop-webgpu', q: 'ㅈ듀혀 컴퓨트 셰이더 렌더링 파이프라인', expectAny: ['webgpu-wgsl-compute-shaders', 'webgpu-core-pipeline-architecture'], forbidAnyInTop3: ['webgl-shader-hero-backgrounds'] },
+  { id: 'X117', cat: 'chain-ko2en-typo-playwright', q: 'ㅔㅣ묮샤홋 모바일 뷰포트 접근성 테스트', expectAny: ['playwright-ux-verification'] },
+  { id: 'X118', cat: 'chain-ko2en-keydrop-blender', q: 'ㅠㅣ둥ㄷ VRM 캐릭터 리깅 머티리얼 최적화', expectAny: ['vrm-avatar-authoring', 'blender-modeler', 'blender-materials', 'blender-modeling'] },
+  { id: 'X119', cat: 'chain-ko2en-typo-drizzle', q: '수파베이스 ㅇ갘킫 스키마 마이그레이션', opts: { gemini: true }, expectAny: ['postgres-drizzle-migrations', 'drizzle-orm-patterns', 'supabase-postgres-best-practices'] },
+  { id: 'X120', cat: 'chain-triple-contrastive', q: '한국어 tkdjqrpghlrtj 마춤법 대신 자연스럽게 dbsans 다듬기', opts: { gemini: true }, expectAny: ['humanize-korean', 'humanizer-ko', 'business-plan-advancement'], forbidAnyInTop3: ['korean-grammar-checker', 'ko-text-lint', 'korean-spell-check'] },
+  // 121..126: Parallel-Wave Execution DAG Topology, Batch Activation Bundle & Leaf-Directory Auto-Symbol Probe
+  { id: 'W121', cat: 'wave-dag-parallel-lanes', q: 'PostgreSQL Drizzle 스키마 설계하고 웹툰 WebGPU 브러시 엔진과 오프라인 OPFS 동기화 구현하고 Playwright 접근성 검증해줘', opts: { topK: 4, gemini: true, plan: true }, expectPlanMinSteps: 3, expectMonotonicPhases: true, expectParallelWave: true, expectValidBundle: true },
+  { id: 'W122', cat: 'wave-dag-migration-audit', q: '파이어베이스에서 수파배이스드리쥴로 마이그레이션하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증해줘', opts: { topK: 3, gemini: true, plan: true }, expectAny: ['postgres-drizzle-migrations', 'supabase-postgres-best-practices', 'playwright-ux-verification'], forbidAnyInTop3: ['firebase-firestore', 'offline-pwa-firebase-sync'], expectMonotonicPhases: true, expectValidBundle: true },
+  { id: 'W123', cat: 'leaf-cwd-auto-vrm-symbol', q: '캐릭터 포즈 변환 및 관절 렌더링 최적화', opts: { cwd: '/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/vrm', gemini: true }, expectAny: ['blender-3d-vrm-modeling', 'vrm-avatar-authoring', 'canvas-webgpu-3d-guard', 'toonstudio-domain-suite'] },
+  { id: 'W124', cat: 'leaf-cwd-noise-abstain', q: '오늘 밤 야식으로 족발 먹을까 보쌈 먹을까 고민된다', opts: { cwd: '/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/vrm', gemini: true, plan: true }, expectEmpty: true },
+  { id: 'W125', cat: 'legacy-non-negated-guard', q: '기존 레거시에서 클린 아키텍처로 전환 및 리팩토링 설계', opts: { gemini: true }, expectAny: ['clean-architecture', 'refactoring-patterns', 'codebase-advancement-hardening', 'system-architecture-planning'] },
+  { id: 'W126', cat: 'wave-dag-psst-typo-lint', q: '예창패 tkdjqrpghlrtj 작성하고 ㅍㄹㅌㄷㄷ 타이포그레피 다듬고 국립국어원 마춤법 최종 교열', opts: { topK: 3, gemini: true, plan: true }, expectAllInTop3: [['business-plan-psst', 'business-plan-advancement'], ['korean-typography'], ['korean-grammar-checker', 'ko-text-lint']], expectMonotonicPhases: true, expectValidBundle: true },
+  // 127..132: Runtime Stacktraces, Compiler Error Codes & Diagnostic Telemetry Without Noise Leakage
+  { id: 'D127', cat: 'diag-eaddrinuse-port', q: 'Error: listen EADDRINUSE: address already in use :::3000 포트 충돌 해결해줘', opts: { gemini: true }, expectAny: ['desktop-commander-terminal', 'desktop-commander'], expectDiag: 'terminal-port-fs' },
+  { id: 'D128', cat: 'diag-webgpu-wgsl-tint', q: 'GPUValidationError: WGSL Tint shader module compilation failed: workgroup uniformity violation', opts: { gemini: true }, expectAny: ['webgpu-wgsl-uniformity', 'webgpu-errors-debugging'], forbidAnyInTop3: ['expo-module'], expectDiag: 'wgsl-webgpu-validation' },
+  { id: 'D129', cat: 'diag-postgres-42p01', q: 'PostgresError: 42P01 relation "studio_episodes" does not exist during drizzle-kit push', opts: { gemini: true }, expectAny: ['postgres-drizzle-migrations', 'drizzle-orm-patterns'], forbidAnyInTop3: ['identify-assumptions-existing'], expectDiag: 'postgres-drizzle-sqlstate' },
+  { id: 'D130', cat: 'diag-playwright-axe', q: 'TimeoutError: locator.click: Target closed & axe-core Serious violation color-contrast WCAG 2.1 AA', opts: { gemini: true }, expectAny: ['playwright-ux-verification', 'accessibility-review'], forbidAnyInTop3: ['closed-surface-uv-coverage'], expectDiag: 'playwright-axe-a11y' },
+  { id: 'D131', cat: 'diag-react-hydration', q: 'Uncaught Error: Hydration failed because the server rendered HTML didnt match the client in Next.js', opts: { gemini: true }, expectAny: ['react-ts-architecture', 'nextjs', 'frontend-testing-debugging'], forbidAnyInTop3: ['react-and-nextjs-data-visualization', 'call-review'], expectDiag: 'react-hydration-hooks' },
+  { id: 'D132', cat: 'diag-rust-borrow-e0502', q: 'error[E0502]: cannot borrow `tile_arena` as mutable because it is also borrowed as immutable in WASM crate', opts: { gemini: true }, expectAny: ['rust-review', 'wasm-agent', 'extreme-performance-quality-swarm'], expectDiag: 'rust-borrow-wasm' },
+  // 133..138: Mixed-Script Korean Postposition De-Gluing & Multi-Source Contrastive Exclusions
+  { id: 'Q133', cat: 'particle-en-ko-clean', q: 'WebGPU로 브러시 렌더링 파이프라인 고도화하고 Playwright으로 E2E 검증해줘', opts: { gemini: true }, expectAllInTop3: [['playwright-ux-verification'], ['webgpu-core-pipeline-architecture', 'toonstudio-2d-brush-canvas-engine', 'toonstudio-domain-suite']], expectZeroUncovered: true },
+  { id: 'Q134', cat: 'colloquial-neg-ppaejwo', q: 'Drizzle이랑 PostgreSQL로 스키마 짜고 Prisma는 빼줘', opts: { gemini: true }, expectAny: ['postgres-drizzle-migrations', 'drizzle-orm-patterns'], forbidAnyInTop3: ['prisma-cli', 'prisma-client-api'], expectNegated: 'prisma' },
+  { id: 'Q135', cat: 'multi-neg-drop-in-favor', q: 'drop Prisma and Firebase in favor of Drizzle PostgreSQL schema', opts: { gemini: true }, expectAny: ['postgres-drizzle-migrations', 'drizzle-orm-patterns'], forbidAnyInTop3: ['prisma-cli', 'prisma-client-api', 'offline-pwa-firebase-sync', 'firebase-firestore'], expectNegated: 'firebase' },
+  { id: 'Q136', cat: 'multi-neg-rather-than-or', q: 'use CSS View Transitions rather than Framer Motion or GSAP', expectAny: ['vercel-react-view-transitions', 'css-native'], forbidAnyInTop3: ['framer-motion', 'framer-motion-animator', 'gsap-core', 'gsap-greensock'], expectNegated: 'gsap' },
+  { id: 'Q137', cat: 'ko-boda-preference-pivot', q: 'Three.js보다 Canvas2D 차트 데이터 시각화로 가볍게 구현해줘', expectAny: ['canvas2d-data-visualization', 'data-visualization'], forbidAnyInTop3: ['threejs-react-three-fiber', 'threejs-data-visualization'], expectZeroUncovered: true },
+  { id: 'Q138', cat: 'ko-eopsi-colloquial-neg', q: 'Framer없이 순수 CSS 뷰 트랜지션 페이지 전환 구현', expectAny: ['vercel-react-view-transitions', 'page-transitions', 'css-native'], forbidAnyInTop3: ['framer-motion', 'framer-motion-animator'], expectNegated: 'framer' },
+  // 139..144: Phonetic Tech Acronyms, Modifier De-Slopping & Combined Diag+Migration Wave DAG
+  { id: 'Z139', cat: 'acronym-wgpu-choseong', q: '웹툰 wgpu 브러쉬 필압이랑 ㅅㅍㅂㅇㅅ 스키마 설계', opts: { gemini: true }, expectAllInTop3: [['toonstudio-2d-brush-canvas-engine', 'toonstudio-domain-suite'], ['supabase-postgres-best-practices', 'postgres-drizzle-migrations']], expectZeroUncovered: true },
+  { id: 'Z140', cat: 'modifier-dadeumgi-no-prose-leak', q: '리액트 컴포넌트 리펙토링하고 테일윈드 디자인 다듬기', opts: { gemini: true }, expectAny: ['tailwind-design-system', 'react-best-practices', 'react-ts-architecture'], forbidAnyInTop3: ['humanizer-ko', 'humanize-korean'] },
+  { id: 'Z141', cat: 'phonetic-vello-skia-opfs', q: '벨로 스키아 브러시 엔진이랑 오피에프에스 저장소 내구성 검증', opts: { gemini: true }, expectAllInTop3: [['toonstudio-domain-suite', 'toonstudio-2d-brush-canvas-engine'], ['toonstudio-opfs-sqlite-durability', 'toonstudio-domain-suite']], expectZeroUncovered: true },
+  { id: 'Z142', cat: 'diag-plus-migration-wave', q: 'PostgresError 42P01 에러 해결하고 Prisma 대신 Drizzle 스키마 설계 뒤 ㅍㄹㅇㄹㅇㅌ 접근성 검증', opts: { topK: 3, gemini: true, plan: true }, expectAny: ['postgres-drizzle-migrations', 'playwright-ux-verification'], forbidAnyInTop3: ['prisma-cli'], expectDiag: 'postgres-drizzle-sqlstate', expectNegated: 'prisma', expectMonotonicPhases: true, expectValidBundle: true },
+  { id: 'Z143', cat: 'ko-multi-comma-neg', q: '파이어베이스, 프레이머 쓰지 말고 수파베이스 스키마랑 순수 CSS 트랜지션 구성', opts: { gemini: true }, expectAny: ['supabase-postgres-best-practices', 'postgres-drizzle-migrations', 'vercel-react-view-transitions'], forbidAnyInTop3: ['firebase-firestore', 'offline-pwa-firebase-sync', 'framer-motion'] },
+  { id: 'Z144', cat: 'stacktrace-like-noise-guard', q: '오늘 점심 메뉴 고르기 실패 배고파서 큰일인데 치킨 먹을까 국밥 먹을까', expectEmpty: true },
+  // 145..150: Inline Prompt File-Paths, Scoped Packages & Explicit Slash-Command Pinning (Without --files Flag)
+  { id: 'E145', cat: 'inline-path-wgsl', q: 'apps/web/src/gpu/brush_kernel.wgsl 바인딩 그룹 병목 잡아줘', opts: { gemini: true }, expectAny: ['webgpu-wgsl-fragment-shaders', 'webgpu-impl-performance', 'webgpu-wgsl-compute-shaders'], expectZeroUncovered: true },
+  { id: 'E146', cat: 'inline-path-rust-crate', q: 'crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화', opts: { gemini: true }, expectAny: ['rust-review', 'webgpu-wgsl-memory-layout', 'extreme-performance-quality-swarm'], forbidAnyInTop3: ['speech-engine'], expectZeroUncovered: true },
+  { id: 'E147', cat: 'inline-pkg-three-vrm', q: '@pixiv/three-vrm 이랑 @react-three/fiber 본 리타겟팅 깨짐 수정', opts: { gemini: true }, expectAny: ['blender-3d-vrm-modeling', 'vrm-avatar-authoring', 'humanoid-motion-retarget'], expectZeroUncovered: true },
+  { id: 'E148', cat: 'inline-pkg-loro-sqlite', q: 'loro-crdt 랑 wa-sqlite 멀티탭 충돌 해결', opts: { gemini: true }, expectAny: ['toonstudio-opfs-sqlite-durability', 'toonstudio-yjs-crdt-collab', 'toonstudio-domain-suite'], expectZeroUncovered: true },
+  { id: 'E149', cat: 'slash-pin-unslop', q: '/unslop 이 대시보드 간격이랑 색감 정리해줘', opts: { gemini: true }, expectTop1: 'unslop', forbidAnyInTop3: ['match-my-writing-style'] },
+  { id: 'E150', cat: 'slash-alias-critique', q: '/critique 스튜디오 툴바 인스펙터 화면 UX 휴리스틱 검수', opts: { gemini: true }, expectAny: ['impeccable-ui-critique', 'editor-chrome-design'] },
+  // 151..156: Bounded Multi-Token Korean Noun-Phrase Scoped Negations & Topic-Container Preservation
+  { id: 'B151', cat: 'scoped-neg-3d-blender-to-2d', q: '3D 블렌더 모델링 말고 2D 웹툰 브러시 스트로크 엔진만 고도화해줘', opts: { gemini: true }, expectAny: ['toonstudio-2d-brush-canvas-engine', 'toonstudio-domain-suite'], forbidAnyInTop3: ['3d-spatial', 'blender-3d-vrm-modeling', 'blender-modeling'], expectNegated: '블렌더' },
+  { id: 'B152', cat: 'scoped-neg-db-dont-touch', q: 'DB 스키마 마이그레이션은 건드리지 말고 바이브코딩 UI 슬롭만 정돈해줘', opts: { gemini: true }, expectAny: ['unslop', 'hallmark-taste-anti-slop', 'ui-ux-simplifier'], forbidAnyInTop3: ['postgres-drizzle-migrations', 'drizzle-orm-patterns'], expectNegated: '스키마' },
+  { id: 'B153', cat: 'scoped-neg-animation-dont-put', q: '리액트 컴포넌트 리팩토링하고 프레이머 모션 애니메이션은 넣지 말고 깔끔하게 정리', opts: { gemini: true }, expectAny: ['react-ts-architecture', 'react-best-practices', 'refactoring-patterns'], forbidAnyInTop3: ['framer-motion', 'motion-micro-interactions'], expectNegated: '프레이머' },
+  { id: 'B154', cat: 'scoped-neg-preserve-topic-psst', q: '예창패 사업계획서 맞춤법 교열은 하지 말고 재무모델만 고도화해줘', opts: { gemini: true }, expectAny: ['business-plan-advancement', 'business-plan-psst', 'startup-financial-modeler'], forbidAnyInTop3: ['korean-grammar-checker', 'ko-text-lint'], expectNegated: '맞춤법' },
+  { id: 'B155', cat: 'scoped-neg-dont-modify-backend', q: '파이어베이스 백엔드 인증은 수정하지 말고 한글 프리텐다드 타이포그래피만 다듬어줘', opts: { gemini: true }, expectAny: ['korean-typography'], forbidAnyInTop3: ['firebase-auth-basics', 'offline-pwa-firebase-sync'], expectNegated: '파이어베이스' },
+  { id: 'B156', cat: 'scoped-neg-unspaced-topic-guard', q: '사계서초안 마춤법말고 자연스럽게 윤문해줘', opts: { gemini: true }, expectAny: ['humanize-korean', 'humanizer-ko', 'business-plan-advancement'], forbidAnyInTop3: ['korean-grammar-checker', 'ko-text-lint'] },
+  // 157..162: Extended 9-Domain Diagnostics (TS2322, SQLITE_BUSY/QuotaExceeded, V8 OOM) & Dev Abbreviations
+  { id: 'Y157', cat: 'diag-sqlite-opfs-quota', q: 'DOMException: QuotaExceededError & SQLITE_BUSY database is locked in OPFS worker', opts: { gemini: true }, expectAny: ['toonstudio-opfs-sqlite-durability', 'toonstudio-domain-suite', 'offline-pwa-firebase-sync'], expectDiag: 'sqlite-opfs-storage' },
+  { id: 'Y158', cat: 'diag-ts2322-no-protein-db', q: 'error TS2322: Type string | undefined is not assignable to type string in React props', opts: { gemini: true }, expectAny: ['react-ts-architecture', 'codebase-advancement-hardening'], forbidAnyInTop3: ['string-database'], expectDiag: 'typescript-type-check' },
+  { id: 'Y159', cat: 'diag-v8-heap-oom', q: 'FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory during bundle build', opts: { gemini: true }, expectAny: ['memory-leak-debugging', 'codebase-advancement-hardening'], expectDiag: 'v8-oom-memory-leak' },
+  { id: 'Y160', cat: 'abbr-taseu-react-refactor', q: '타스 리액트 컴퍼넌트 상태관리 리팩터링', opts: { gemini: true }, expectAny: ['react-ts-architecture', 'react-best-practices'], expectZeroUncovered: true },
+  { id: 'Y161', cat: 'vowel-syupabeiseu-tuning', q: '슈파베이스 스키마 마이그래이션이랑 쿼리 튜닝', opts: { gemini: true }, expectAny: ['postgres-drizzle-migrations', 'supabase-postgres-best-practices'], expectZeroUncovered: true },
+  { id: 'Y162', cat: 'slash-like-unix-dir-noise-guard', q: '/tmp 폴더 비우고 오늘 저녁에 라멘 먹을까 우동 먹을까 고민중', expectEmpty: true },
 ];
 function evaluateCase(tc, routeInternalFn, routeFn) {
   const opts = { topK: 3, ...(tc.opts || {}), noCache: true };
-  const full = routeInternalFn ? routeInternalFn(tc.q, opts) : { results: routeFn(tc.q, opts), collectiveCoveragePct: 100, executionPlan: [] };
+  const full = routeInternalFn ? routeInternalFn(tc.q, opts) : { results: routeFn(tc.q, opts), collectiveCoveragePct: 100, uncoveredFacets: [], diagnosticsDetected: [], negatedTargets: [], executionPlan: [], activationBundle: null };
   const res = full.results;
   const names = res.map((r) => r.folder || r.name);
   if (tc.expectEmpty) {
@@ -140,17 +201,35 @@ function evaluateCase(tc, routeInternalFn, routeFn) {
     return { pass: emptyOk, names, reason: emptyOk ? 'clean_abstain' : `unexpected_hit:${names.join(',')}` };
   }
   if (res.length === 0) return { pass: false, names, reason: 'empty_results' };
+  if (tc.expectTop1 && names[0] !== tc.expectTop1) return { pass: false, names, reason: `expected_top1:${tc.expectTop1}:got:${names[0]}` };
   if (tc.forbidTop1 && tc.forbidTop1.includes(names[0])) return { pass: false, names, reason: `forbidden_top1:${names[0]}` };
   if (tc.forbidAnyInTop3 && names.some((n) => tc.forbidAnyInTop3.includes(n))) return { pass: false, names, reason: `forbidden_in_top3:${names.join(',')}` };
+  if (tc.expectDiag && !(full.diagnosticsDetected || []).includes(tc.expectDiag)) {
+    return { pass: false, names, reason: `missing_diag:${tc.expectDiag}` };
+  }
+  if (tc.expectNegated && !(full.negatedTargets || []).includes(tc.expectNegated)) {
+    return { pass: false, names, reason: `missing_negated:${tc.expectNegated}` };
+  }
+  if (tc.expectZeroUncovered && (full.uncoveredFacets || []).length > 0) {
+    return { pass: false, names, reason: `unexpected_uncovered:${full.uncoveredFacets.join(',')}` };
+  }
   if (tc.expectPlanMinSteps && (!full.executionPlan || full.executionPlan.length < tc.expectPlanMinSteps)) {
     return { pass: false, names, reason: `plan_steps_short:${(full.executionPlan || []).length}` };
   }
   if (tc.expectMonotonicPhases && full.executionPlan) {
     for (let i = 1; i < full.executionPlan.length; i += 1) {
-      if (full.executionPlan[i].phaseOrder < full.executionPlan[i - 1].phaseOrder) {
-        return { pass: false, names, reason: 'non_monotonic_dag_phases' };
+      if (full.executionPlan[i].phaseOrder < full.executionPlan[i - 1].phaseOrder) return { pass: false, names, reason: 'non_monotonic_dag_phases' };
+      if (full.executionPlan[i].wave < full.executionPlan[i - 1].wave) return { pass: false, names, reason: 'non_monotonic_dag_waves' };
+      for (const dep of full.executionPlan[i].dependsOnSteps || []) {
+        if (dep >= full.executionPlan[i].step) return { pass: false, names, reason: 'invalid_dag_dep_edge' };
       }
     }
+  }
+  if (tc.expectParallelWave && (!full.activationBundle || full.activationBundle.maxConcurrency < 2)) {
+    return { pass: false, names, reason: `expected_parallel_wave:${full.activationBundle?.maxConcurrency}` };
+  }
+  if (tc.expectValidBundle && (!full.activationBundle || !full.activationBundle.batchDirective)) {
+    return { pass: false, names, reason: 'missing_activation_bundle' };
   }
   if (tc.expectMinCollectiveCov && (full.collectiveCoveragePct || 0) < tc.expectMinCollectiveCov) {
     return { pass: false, names, reason: `low_collective_cov:${full.collectiveCoveragePct}` };
@@ -173,8 +252,8 @@ function runEvalSuite({ route, routeInternal }, asJson = false) {
   let passed = 0;
   const failures = [];
   const byCat = {};
-  for (let i = 0; i < ADVERSARIAL_108.length; i += 1) {
-    const tc = ADVERSARIAL_108[i];
+  for (let i = 0; i < ADVERSARIAL_162.length; i += 1) {
+    const tc = ADVERSARIAL_162[i];
     const outcome = evaluateCase(tc, routeInternal, route);
     const p = tc.id[0];
     byCat[p] = byCat[p] || { total: 0, passed: 0 };
@@ -184,12 +263,12 @@ function runEvalSuite({ route, routeInternal }, asJson = false) {
   }
   const elapsedMs = Number((Number(process.hrtime.bigint() - t0) / 1e6).toFixed(2));
   const summary = {
-    suite: 'SKR4+ Adversarial-108',
+    suite: 'SKR4+ Adversarial-162',
     passed,
-    total: ADVERSARIAL_108.length,
-    accuracyPct: Number(((passed / ADVERSARIAL_108.length) * 100).toFixed(1)),
+    total: ADVERSARIAL_162.length,
+    accuracyPct: Number(((passed / ADVERSARIAL_162.length) * 100).toFixed(1)),
     totalEvalTimeMs: elapsedMs,
-    avgQueryMs: Number((elapsedMs / ADVERSARIAL_108.length).toFixed(3)),
+    avgQueryMs: Number((elapsedMs / ADVERSARIAL_162.length).toFixed(3)),
     breakdown: {
       golden24: `${byCat.G.passed}/${byCat.G.total}`,
       severeTypos: `${byCat.T.passed}/${byCat.T.total}`,
@@ -204,16 +283,31 @@ function runEvalSuite({ route, routeInternal }, asJson = false) {
       choseongAndShorthand: `${byCat.H.passed}/${byCat.H.total}`,
       compoundJamoAndMixedGlue: `${byCat.M.passed}/${byCat.M.total}`,
       fileSymbolAndChatterGuards: `${byCat.S.passed}/${byCat.S.total}`,
+      contrastivePivotAndMigration: `${byCat.R.passed}/${byCat.R.total}`,
+      chainedTwoStageTransduction: `${byCat.X.passed}/${byCat.X.total}`,
+      parallelWaveDagAndLeafCwd: `${byCat.W.passed}/${byCat.W.total}`,
+      stacktraceDiagnostics: `${byCat.D.passed}/${byCat.D.total}`,
+      mixedParticleAndMultiNeg: `${byCat.Q.passed}/${byCat.Q.total}`,
+      phoneticAcronymAndTelemetry: `${byCat.Z.passed}/${byCat.Z.total}`,
+      inlinePathAndSlashPins: `${byCat.E.passed}/${byCat.E.total}`,
+      scopedNounPhraseNegation: `${byCat.B.passed}/${byCat.B.total}`,
+      extendedDiagAndAbbrev: `${byCat.Y.passed}/${byCat.Y.total}`,
     },
     failures,
   };
   if (asJson) console.log(JSON.stringify(summary, null, 2));
   else {
-    console.log(`[SKR4+ Adversarial-108] ${summary.passed}/${summary.total} (${summary.accuracyPct}%) in ${summary.totalEvalTimeMs} ms (${summary.avgQueryMs} ms/query)`);
-    console.log(`  Golden-24: ${summary.breakdown.golden24} | Typos: ${summary.breakdown.severeTypos} | IME: ${summary.breakdown.imeMistypes} | Loanwords: ${summary.breakdown.koreanLoanwords} | Compounds: ${summary.breakdown.unspacedCompounds} | Negations: ${summary.breakdown.queryNegations} | Virtual+File: ${summary.breakdown.virtualAndFileGuards} | Acronym: ${summary.breakdown.acronymAndChaosGuards} | Jamo-Fuzzy: ${summary.breakdown.koreanJamoTypos} | PhaseDAG: ${summary.breakdown.phaseDagAndTripleChaos} | Choseong: ${summary.breakdown.choseongAndShorthand} | Mixed+CompJamo: ${summary.breakdown.compoundJamoAndMixedGlue} | FileSym+Guards: ${summary.breakdown.fileSymbolAndChatterGuards}`);
+    console.log(`[SKR4+ Adversarial-162] ${summary.passed}/${summary.total} (${summary.accuracyPct}%) in ${summary.totalEvalTimeMs} ms (${summary.avgQueryMs} ms/query)`);
+    console.log(`  Golden-24: ${summary.breakdown.golden24} | Typos: ${summary.breakdown.severeTypos} | IME: ${summary.breakdown.imeMistypes} | Loanwords: ${summary.breakdown.koreanLoanwords} | Compounds: ${summary.breakdown.unspacedCompounds} | Negations: ${summary.breakdown.queryNegations} | Virtual+File: ${summary.breakdown.virtualAndFileGuards} | Acronym: ${summary.breakdown.acronymAndChaosGuards}`);
+    console.log(`  Jamo-Fuzzy: ${summary.breakdown.koreanJamoTypos} | PhaseDAG: ${summary.breakdown.phaseDagAndTripleChaos} | Choseong: ${summary.breakdown.choseongAndShorthand} | Mixed+CompJamo: ${summary.breakdown.compoundJamoAndMixedGlue} | FileSym: ${summary.breakdown.fileSymbolAndChatterGuards} | ContrastivePivot: ${summary.breakdown.contrastivePivotAndMigration} | Chained2Stage: ${summary.breakdown.chainedTwoStageTransduction} | WaveDAG+LeafCwd: ${summary.breakdown.parallelWaveDagAndLeafCwd}`);
+    console.log(`  StacktraceDiag: ${summary.breakdown.stacktraceDiagnostics} | MixedParticle+MultiNeg: ${summary.breakdown.mixedParticleAndMultiNeg} | PhoneticAcronym: ${summary.breakdown.phoneticAcronymAndTelemetry} | InlinePath+Slash: ${summary.breakdown.inlinePathAndSlashPins} | ScopedPhraseNeg: ${summary.breakdown.scopedNounPhraseNegation} | ExtDiag+Abbr: ${summary.breakdown.extendedDiagAndAbbrev}`);
     for (const f of failures) console.log(`  FAIL ${f.id} (${f.cat}): got=[${f.got.join(', ')}] reason=${f.reason}`);
   }
   if (failures.length > 0) process.exitCode = 1;
   return summary;
 }
-module.exports = { ADVERSARIAL_56: ADVERSARIAL_108, ADVERSARIAL_72: ADVERSARIAL_108, ADVERSARIAL_90: ADVERSARIAL_108, ADVERSARIAL_108, runEvalSuite };
+module.exports = {
+  ADVERSARIAL_56: ADVERSARIAL_162, ADVERSARIAL_72: ADVERSARIAL_162,
+  ADVERSARIAL_90: ADVERSARIAL_162, ADVERSARIAL_108: ADVERSARIAL_162,
+  ADVERSARIAL_126: ADVERSARIAL_162, ADVERSARIAL_144: ADVERSARIAL_162, ADVERSARIAL_162, runEvalSuite,
+};

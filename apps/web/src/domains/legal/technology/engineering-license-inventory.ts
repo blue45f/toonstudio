@@ -436,7 +436,7 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
   },
   {
     name: "onnxruntime-web",
-    version: "1.27.0",
+    version: "1.31.1",
     license: "MIT",
     url: "https://github.com/Microsoft/onnxruntime",
     surface: "web",

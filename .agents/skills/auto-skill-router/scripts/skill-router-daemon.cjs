@@ -225,7 +225,7 @@ function handleMcpRequest(req, { idx, routeInternal }) {
       id,
       result: {
         protocolVersion: '2024-11-05',
-        serverInfo: { name: 'auto-skill-router', version: '4.2.0' },
+        serverInfo: { name: 'auto-skill-router', version: '4.4.0' },
         capabilities: { tools: {} },
       },
     };

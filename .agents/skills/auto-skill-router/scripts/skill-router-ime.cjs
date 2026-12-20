@@ -181,37 +181,53 @@ function jamoOsaBounded(a, b, maxDist) {
   }
   return jamoDp1[lb];
 }
-function jamoBigramSet(jamo) {
+function packSortedBigrams(jamo) {
   const padded = `^${jamo}$`;
-  const s = new Set();
-  for (let i = 0; i + 1 < padded.length; i += 1) s.add((padded.charCodeAt(i) << 16) | padded.charCodeAt(i + 1));
-  return s;
+  const tmp = [];
+  for (let i = 0; i + 1 < padded.length; i += 1) {
+    tmp.push(((padded.charCodeAt(i) << 16) | padded.charCodeAt(i + 1)) >>> 0);
+  }
+  tmp.sort((a, b) => a - b);
+  const uniq = [tmp[0]];
+  for (let i = 1; i < tmp.length; i += 1) if (tmp[i] !== tmp[i - 1]) uniq.push(tmp[i]);
+  return Uint32Array.from(uniq);
+}
+function countSortedIntersection(a, b) {
+  let i = 0, j = 0, shared = 0;
+  while (i < a.length && j < b.length) {
+    const va = a[i], vb = b[j];
+    if (va === vb) { shared += 1; i += 1; j += 1; }
+    else if (va < vb) i += 1;
+    else j += 1;
+  }
+  return shared;
 }
 function createKoreanJamoMatcher(koAnchors) {
-  const entries = [];
+  const buckets = Array.from({ length: 12 }, () => []);
   for (let i = 0; i < koAnchors.length; i += 1) {
     const ko = koAnchors[i];
     if (ko.length < 2 || !/^[가-힣]+$/.test(ko)) continue;
     const jamo = decomposeHangulToJamo(ko);
     if (!jamo || jamo.length < 5 || jamo.length > 44) continue;
-    entries.push({ ko, sylLen: ko.length, jamo, choGroup: CHO_GROUP[jamo[0]] || 0, bigrams: jamoBigramSet(jamo) });
+    const choGroup = CHO_GROUP[jamo[0]] || 0;
+    buckets[choGroup].push({ ko, sylLen: ko.length, jamo, bigrams: packSortedBigrams(jamo) });
   }
   return function matchKoreanJamoFuzzy(koWord) {
     if (!koWord || koWord.length < 2 || koWord.length > 14 || !/^[가-힣]+$/.test(koWord)) return null;
     const qJamo = decomposeHangulToJamo(koWord);
     if (!qJamo || qJamo.length < 5 || qJamo.length > 44) return null;
-    const qGroup = CHO_GROUP[qJamo[0]] || 0;
-    const qBi = jamoBigramSet(qJamo);
+    const groupEntries = buckets[CHO_GROUP[qJamo[0]] || 0];
+    if (!groupEntries || groupEntries.length === 0) return null;
+    const qBi = packSortedBigrams(qJamo);
     let bestKo = null, bestRank = -1, bestDist = 99;
-    for (let i = 0; i < entries.length; i += 1) {
-      const e = entries[i];
-      if (e.choGroup !== qGroup || Math.abs(e.sylLen - koWord.length) > 1) continue;
+    for (let i = 0; i < groupEntries.length; i += 1) {
+      const e = groupEntries[i];
+      if (Math.abs(e.sylLen - koWord.length) > 1) continue;
       const maxJamo = Math.max(qJamo.length, e.jamo.length);
       const maxDist = maxJamo <= 6 ? 1 : 2;
       if (Math.abs(e.jamo.length - qJamo.length) > maxDist) continue;
-      let shared = 0;
-      for (const b of qBi) if (e.bigrams.has(b)) shared += 1;
-      const dice = (2 * shared) / (qBi.size + e.bigrams.size);
+      const shared = countSortedIntersection(qBi, e.bigrams);
+      const dice = (2 * shared) / (qBi.length + e.bigrams.length);
       if (dice < 0.52) continue;
       const dist = jamoOsaBounded(qJamo, e.jamo, maxDist);
       if (dist === 0 || dist > maxDist) continue;

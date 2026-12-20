@@ -24,12 +24,16 @@ describe("StudioMcpCliBridgePanel", () => {
 
   it("studio.skills.route 선택 시 시나리오 프리셋 전환·4단계 실행 DAG·단계별 활성 복사 및 JSON 결과를 표시한다", async () => {
     const routeSpy = vi.spyOn(studioEcosystemClient, "routeSkills").mockResolvedValueOnce({
-      engine: "SKR4+ O(1) Hash CSR + Phase-DAG",
+      engine: "SKR4+ Top-48 Min-Heap Bitset CSR + Wave-DAG",
       routeUs: 41.3,
       inputRedacted: false,
       totalMatched: 2,
       collectiveCoveragePct: 100,
       uncoveredFacets: [],
+      diagnosticsDetected: ["wgsl-webgpu-validation"],
+      negatedTargets: ["prisma"],
+      pinnedSkills: ["unslop"],
+      inlineFilesDetected: ["crates/brush-engine/src/lib.rs"],
       skills: [
         {
           name: "toonstudio-domain-suite",
@@ -61,6 +65,10 @@ describe("StudioMcpCliBridgePanel", () => {
       executionPlan: [
         {
           step: 1,
+          wave: 1,
+          laneId: "W1-A",
+          executionMode: "parallel",
+          dependsOnSteps: [],
           phaseOrder: 2,
           phaseId: "core-implementation",
           phaseKo: "02 코어 엔진 · 기능 구현",
@@ -72,6 +80,10 @@ describe("StudioMcpCliBridgePanel", () => {
         },
         {
           step: 2,
+          wave: 2,
+          laneId: "W2",
+          executionMode: "sequential",
+          dependsOnSteps: [1],
           phaseOrder: 4,
           phaseId: "verification-audit",
           phaseKo: "04 테스트 · 보안 · 적대적 검증",
@@ -82,12 +94,28 @@ describe("StudioMcpCliBridgePanel", () => {
           targetFacets: ["플레이라이트", "접근성"],
         },
       ],
+      activationBundle: {
+        parallelWaves: 2,
+        maxConcurrency: 2,
+        geminiSkills: ["user:toonstudio-domain-suite", "user:playwright-ux-verification"],
+        localPaths: [],
+        batchDirective: 'lookup_skills(["user:toonstudio-domain-suite","user:playwright-ux-verification"])',
+      },
     });
 
     render(<StudioMcpCliBridgePanel />);
 
     fireEvent.click(screen.getByRole("option", { name: /studio\.skills\.route/u }));
     expect(screen.getByTestId("skill-router-presets")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "슬래시·인라인 경로·범위 부정" }));
+    expect(screen.getAllByText(/crates\/brush-engine\/src\/lib\.rs/u).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "스택트레이스·다중 제외" }));
+    expect(screen.getAllByText(/PostgresError: 42P01/u).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "방향성 전환·이중 오타" }));
+    expect(screen.getAllByText(/Prisma 대신 Drizzle/u).length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: "초성·창업 약어" }));
     expect(screen.getAllByText(/ㅇㅊㅍ 사계서 재무모델/u).length).toBeGreaterThanOrEqual(2);
@@ -100,10 +128,22 @@ describe("StudioMcpCliBridgePanel", () => {
       const preview = screen.getByTestId("skill-router-dag-preview");
       expect(preview.textContent).toContain("41.3 µs");
       expect(preview.textContent).toContain("팀 커버리지 100%");
+      expect(preview.textContent).toContain("2웨이브 · 동시 2");
+      expect(preview.textContent).toContain("W1-A · 병렬");
+      expect(preview.textContent).toContain("선행 #1");
+      expect(preview.textContent).toContain("핀 /unslop");
+      expect(preview.textContent).toContain("경로 crates/brush-engine/src/lib.rs");
+      expect(preview.textContent).toContain("진단 wgsl-webgpu-validation");
+      expect(preview.textContent).toContain("제외됨 prisma");
       expect(preview.textContent).toContain("초성·한영 ㅈ듀헤ㅕ->webgpu");
       expect(preview.textContent).toContain("자모·오타 브러쉬->브러시");
       expect(preview.textContent).toContain("02 코어 엔진 · 기능 구현");
       expect(preview.textContent).toContain("04 테스트 · 보안 · 적대적 검증");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "번들 일괄 복사" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "번들 복사됨" })).toBeTruthy();
     });
 
     const copyButtons = screen.getAllByRole("button", { name: "활성 복사" });

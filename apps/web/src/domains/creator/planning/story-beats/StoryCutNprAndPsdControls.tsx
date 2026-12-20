@@ -1,7 +1,8 @@
 /**
- * 선택 컷의 4레이어 PSD 내보내기와 실픽셀 NPR 효과선 베이킹 조작.
+ * 선택 컷의 4레이어 PSD 내보내기 · 실픽셀 NPR 효과선 · 45° 만화 스크린톤 & 2.5D 역광 림라이트 ·
+ * Trapped-Ball 선화 틈새 봉합 밑색 플래팅 · 한글 SFX 조형 스탬프 · Reinhard-OKLab 장면 톤 정합 조작.
  */
-import { Layers, Sparkles } from "lucide-react";
+import { Grid, Layers, Palette, SlidersHorizontal, Volume2 } from "lucide-react";
 import { useState } from "react";
 import {
   PLOTR_EFFECT_LINE_LABELS,
@@ -11,7 +12,15 @@ import {
 } from "./story-beat-types";
 import type { RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import { exportCutSeparatedPsdBytes, triggerStoryPsdDownload } from "./story-cut-layered-psd";
+import { bakeCutKoreanSfxStampOnDevice } from "./story-korean-sfx-lettering-raster";
+import {
+  STORY_MANGA_TONE_LABELS,
+  bakeCutMangaToneOrRimOnDevice,
+  type StoryMangaTonePresetId,
+} from "./story-manga-screentone-and-rimlight";
 import { bakeCutNprEffectLinesOnDevice } from "./story-npr-effect-and-continuity";
+import { bakeCutSceneOklabColorMatchOnDevice } from "./story-oklab-episode-color-harmonizer";
+import { bakeCutTrappedBallFlattingOnDevice } from "./story-trapped-ball-color-flatter";
 
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
@@ -69,35 +78,122 @@ export function StoryCutNprBakeControls({
   const [nprEffect, setNprEffect] = useState<Exclude<PlotrEffectLineKind, "none">>(
     cut.effectLine !== "none" ? cut.effectLine : "focus",
   );
+  const [mangaTone, setMangaTone] = useState<StoryMangaTonePresetId>("dot-60lpi");
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
-      <select
-        aria-label={`${cut.sceneTitle} 실픽셀 만화 효과선 종류`}
-        data-testid={`story-cut-npr-effect-select-${cut.id}`}
-        disabled={disabled}
-        value={nprEffect}
-        onChange={(e) => setNprEffect(e.target.value as Exclude<PlotrEffectLineKind, "none">)}
-        className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
-      >
-        {(["focus", "speed", "fall", "flash"] as const).map((kind) => (
-          <option key={kind} value={kind}>{PLOTR_EFFECT_LINE_LABELS[kind]}</option>
-        ))}
-      </select>
-      <button
-        type="button"
-        data-testid={`story-cut-bake-effect-btn-${cut.id}`}
-        disabled={disabled}
-        onClick={() =>
-          onBake(
-            (prev, sourceBuffer) => bakeCutNprEffectLinesOnDevice(prev, cut.id, nprEffect, sourceBuffer),
-            `${cut.sceneTitle} 이미지 위에 '${PLOTR_EFFECT_LINE_LABELS[nprEffect]}' 실픽셀 효과선을 합성했어요.`,
-          )
-        }
-        className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-      >
-        <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
-        <span>실픽셀 효과선 베이킹</span>
-      </button>
+    <div className="space-y-2 border-t border-line pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <select
+          aria-label={`${cut.sceneTitle} 실픽셀 만화 효과선 종류`}
+          data-testid={`story-cut-npr-effect-select-${cut.id}`}
+          disabled={disabled}
+          value={nprEffect}
+          onChange={(e) => setNprEffect(e.target.value as Exclude<PlotrEffectLineKind, "none">)}
+          className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+        >
+          {(["focus", "speed", "fall", "flash"] as const).map((kind) => (
+            <option key={kind} value={kind}>{PLOTR_EFFECT_LINE_LABELS[kind]}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          data-testid={`story-cut-bake-effect-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) => bakeCutNprEffectLinesOnDevice(prev, cut.id, nprEffect, sourceBuffer),
+              `${cut.sceneTitle} 이미지 위에 '${PLOTR_EFFECT_LINE_LABELS[nprEffect]}' 실픽셀 효과선을 합성했어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
+          <span>실픽셀 효과선 베이킹</span>
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <select
+          aria-label={`${cut.sceneTitle} 만화 스크린톤 및 역광 림라이트 종류`}
+          data-testid={`story-cut-manga-tone-select-${cut.id}`}
+          disabled={disabled}
+          value={mangaTone}
+          onChange={(e) => setMangaTone(e.target.value as StoryMangaTonePresetId)}
+          className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+        >
+          {(Object.keys(STORY_MANGA_TONE_LABELS) as StoryMangaTonePresetId[]).map((tid) => (
+            <option key={tid} value={tid}>{STORY_MANGA_TONE_LABELS[tid]}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          data-testid={`story-cut-bake-tone-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) => bakeCutMangaToneOrRimOnDevice(prev, cut.id, mangaTone, sourceBuffer),
+              `${cut.sceneTitle}에 '${STORY_MANGA_TONE_LABELS[mangaTone]}' 실픽셀 톤을 입혔어요(선화·얼굴 하이라이트 보존).`,
+            )
+          }
+          className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+        >
+          <Grid className="size-3.5" aria-hidden="true" />
+          <span>스크린톤·림라이트 베이크</span>
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-testid={`story-cut-bake-flatting-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) =>
+                bakeCutTrappedBallFlattingOnDevice(prev, cut.id, 2.6, sourceBuffer),
+              `${cut.sceneTitle}의 열린 선화 틈새를 봉합하고 캐릭터 바이블 팔레트로 누수 없이 밑색을 채웠어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Layers className="size-3.5 text-accent" aria-hidden="true" />
+          <span>선화 틈새 봉합 · 밑색 자동 채색</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid={`story-cut-bake-sfx-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) =>
+                bakeCutKoreanSfxStampOnDevice(prev, cut.id, cut.sfxText || "쾅!", sourceBuffer),
+              `${cut.sceneTitle}에 한글 만화 효과음('${cut.sfxText.trim() || "쾅!"}') 조형 타이포를 합성했어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Volume2 className="size-3.5 text-accent" aria-hidden="true" />
+          <span>한글 효과음(SFX) 스탬프</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid={`story-cut-harmonize-grade-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) =>
+                bakeCutSceneOklabColorMatchOnDevice(prev, cut.id, sourceBuffer),
+              `${cut.sceneTitle}의 노출·화이트밸런스를 동일 장면 기준 OKLab 톤으로 정합했어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Palette className="size-3.5 text-accent" aria-hidden="true" />
+          <span>OKLab 장면 톤·노출 정합</span>
+        </button>
+      </div>
     </div>
   );
 }

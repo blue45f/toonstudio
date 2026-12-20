@@ -1,7 +1,7 @@
 'use strict';
 /**
  * skill-router-context.cjs: Inverted Mini-CSR Virtual Gemini Catalog Compiler,
- * Mtime-Cached 2KiB Active-File Content Import Probe, and Honest Uncached + Cached Microsecond Benchmark.
+ * Leaf-Directory + Mtime-Cached 2KiB Active-File Content Import Probe, and Honest Uncached + Cached Microsecond Benchmark.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -55,8 +55,9 @@ function compileVirtualCatalog(idx, decodeFolderTupleFast, lookupTermFast) {
     const comb = (name + ' ' + posDesc).toLowerCase();
     for (let s = 0; s < STACK_RULES.length; s += 1) if (STACK_RULES[s][2].test(comb)) flags |= STACK_RULES[s][1];
     const vIdx = vList.length;
+    const fSpace = fLow.includes('-') ? fLow.replace(/-/g, ' ') : null;
     vList.push({
-      name, fLow, cPref: fLow.split('-')[0], description: posDesc.slice(0, 150),
+      name, fLow, fSpace, cPref: fLow.split('-')[0], description: posDesc.slice(0, 150),
       weights, flags: flags >>> 0, sigLo: sLo >>> 0, sigHi: sHi >>> 0,
     });
     for (const [tok, w] of weights.entries()) {
@@ -68,57 +69,6 @@ function compileVirtualCatalog(idx, decodeFolderTupleFast, lookupTermFast) {
   vList.termPostings = termPostings;
   idx.virtualCatalog = vList;
   return vList;
-}
-const cwdSignalCache = new Map();
-function probeCwdCached(cwd) {
-  if (!cwd) return { brandMask: 0, stackMask: 0, branchTokens: [] };
-  const now = Date.now();
-  const hit = cwdSignalCache.get(cwd);
-  if (hit && now - hit.ts < 3000) return hit;
-  let brandMask = 0, stackMask = 0;
-  const branchTokens = [];
-  const cwdLow = cwd.toLowerCase();
-  for (let i = 0; i < BRAND_NAMESPACES.length; i += 1) {
-    const [, bit, triggers] = BRAND_NAMESPACES[i];
-    if (triggers.some((t) => cwdLow.includes(t))) brandMask |= bit;
-  }
-  const segs = cwdLow.split('/');
-  if (segs.some((s) => s === 'crates' || s === 'rust' || s === 'src-tauri')) stackMask |= (1 << 10);
-  if (segs.some((s) => s === 'shaders' || s === 'wgsl' || s === 'gpu')) stackMask |= (1 << 11);
-  if (segs.some((s) => s === 'e2e' || s === 'playwright')) stackMask |= (1 << 14);
-  if (segs.some((s) => s === 'drizzle' || s === 'migrations')) stackMask |= (1 << 13);
-  let dir = cwd, readGitHead = false;
-  for (let depth = 0; depth < 4 && dir && dir !== '/'; depth += 1) {
-    try {
-      if (canReadFile(path.join(dir, 'Cargo.toml'))) stackMask |= (1 << 10);
-      if (canReadFile(path.join(dir, 'pyproject.toml')) || canReadFile(path.join(dir, 'requirements.txt'))) stackMask |= (1 << 16);
-      if (canReadFile(path.join(dir, 'playwright.config.ts')) || canReadFile(path.join(dir, 'playwright.config.js'))) stackMask |= (1 << 14);
-      if (canReadFile(path.join(dir, 'drizzle.config.ts')) || canReadFile(path.join(dir, 'drizzle.config.js'))) stackMask |= (1 << 13);
-      const pkgPath = path.join(dir, 'package.json');
-      if (canReadFile(pkgPath)) {
-        const pkg = fs.readFileSync(pkgPath, 'utf8').slice(0, 4096).toLowerCase();
-        if (pkg.includes('"react"')) stackMask |= (1 << 12);
-        if (pkg.includes('three') || pkg.includes('webgpu') || pkg.includes('pixi') || pkg.includes('konva')) stackMask |= (1 << 11);
-        if (pkg.includes('drizzle') || pkg.includes('pg') || pkg.includes('supabase') || pkg.includes('sqlite')) stackMask |= (1 << 13);
-        if (pkg.includes('@playwright/test') || pkg.includes('vitest')) stackMask |= (1 << 14);
-      }
-      if (!readGitHead && canReadFile(path.join(dir, '.git', 'HEAD'))) {
-        readGitHead = true;
-        const headRaw = fs.readFileSync(path.join(dir, '.git', 'HEAD'), 'utf8').trim().toLowerCase();
-        if (headRaw.startsWith('ref: refs/heads/')) {
-          const branchName = headRaw.slice(16);
-          const bParts = branchName.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP_WORDS.has(w) && !['main', 'master', 'feat', 'fix', 'perf', 'chore', 'refactor', 'extreme'].includes(w));
-          for (let b = 0; b < bParts.length && branchTokens.length < 6; b += 1) branchTokens.push([bParts[b], 0.30]);
-        }
-      }
-    } catch {}
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  const entry = { ts: now, brandMask, stackMask, branchTokens };
-  cwdSignalCache.set(cwd, entry);
-  return entry;
 }
 const filePeekBuf = Buffer.allocUnsafe(2048);
 const fileSignalCache = new Map();
@@ -152,6 +102,88 @@ function probeActiveFileHeader(absPath) {
     return null;
   }
 }
+const cwdSignalCache = new Map();
+function probeCwdCached(cwd) {
+  if (!cwd) return { brandMask: 0, stackMask: 0, branchTokens: [], leafTokens: [] };
+  const now = Date.now();
+  const hit = cwdSignalCache.get(cwd);
+  if (hit && now - hit.ts < 3000) return hit;
+  let brandMask = 0, stackMask = 0;
+  const branchTokens = [];
+  const leafTokenSet = new Set();
+  const cwdLow = cwd.toLowerCase();
+  for (let i = 0; i < BRAND_NAMESPACES.length; i += 1) {
+    const [, bit, triggers] = BRAND_NAMESPACES[i];
+    if (triggers.some((t) => cwdLow.includes(t))) brandMask |= bit;
+  }
+  const segs = cwdLow.split('/');
+  if (segs.some((s) => s === 'crates' || s === 'rust' || s === 'src-tauri')) stackMask |= (1 << 10);
+  if (segs.some((s) => s === 'shaders' || s === 'wgsl' || s === 'gpu')) stackMask |= (1 << 11);
+  if (segs.some((s) => s === 'e2e' || s === 'playwright')) stackMask |= (1 << 14);
+  if (segs.some((s) => s === 'drizzle' || s === 'migrations')) stackMask |= (1 << 13);
+  if (segs.some((s) => s === 'vrm' || s === 'blender' || s === 'scene-3d')) stackMask |= (1 << 15);
+  const isRepoOrMonorepoRoot = canReadFile(path.join(cwd, '.git', 'HEAD'))
+    || canReadFile(path.join(cwd, 'pnpm-workspace.yaml'))
+    || canReadFile(path.join(cwd, 'turbo.json'));
+  if (!isRepoOrMonorepoRoot) {
+    try {
+      const dirents = fs.readdirSync(cwd, { withFileTypes: true });
+      let probedCount = 0;
+      for (let i = 0; i < dirents.length && probedCount < 4; i += 1) {
+        const d = dirents[i];
+        if (!d.isFile() || d.isSymbolicLink() || /\.(?:test|spec)\./i.test(d.name)) continue;
+        if (/\.(?:wgsl|rs|sql)$/i.test(d.name)) {
+          for (let r = 0; r < FILE_EXT_SIGNALS.length; r += 1) {
+            if (FILE_EXT_SIGNALS[r][0].test(d.name)) {
+              for (const sig of FILE_EXT_SIGNALS[r][1]) leafTokenSet.add(sig);
+            }
+          }
+          probedCount += 1;
+        } else if (/\.[cm]?[jt]sx?$/i.test(d.name)) {
+          const p = probeActiveFileHeader(path.join(cwd, d.name));
+          if (p && p.sigs.length > 0) {
+            stackMask |= p.stackMask;
+            for (let s = 0; s < p.sigs.length; s += 1) leafTokenSet.add(p.sigs[s]);
+          }
+          probedCount += 1;
+        }
+      }
+    } catch {}
+  }
+  let dir = cwd, readGitHead = false;
+  for (let depth = 0; depth < 5 && dir && dir !== '/'; depth += 1) {
+    try {
+      if (canReadFile(path.join(dir, 'Cargo.toml'))) stackMask |= (1 << 10);
+      if (canReadFile(path.join(dir, 'pyproject.toml')) || canReadFile(path.join(dir, 'requirements.txt'))) stackMask |= (1 << 16);
+      if (canReadFile(path.join(dir, 'playwright.config.ts')) || canReadFile(path.join(dir, 'playwright.config.js'))) stackMask |= (1 << 14);
+      if (canReadFile(path.join(dir, 'drizzle.config.ts')) || canReadFile(path.join(dir, 'drizzle.config.js'))) stackMask |= (1 << 13);
+      const pkgPath = path.join(dir, 'package.json');
+      if (canReadFile(pkgPath)) {
+        const pkg = fs.readFileSync(pkgPath, 'utf8').slice(0, 4096).toLowerCase();
+        if (pkg.includes('"react"')) stackMask |= (1 << 12);
+        if (pkg.includes('three') || pkg.includes('webgpu') || pkg.includes('pixi') || pkg.includes('konva')) stackMask |= (1 << 11);
+        if (pkg.includes('drizzle') || pkg.includes('pg') || pkg.includes('supabase') || pkg.includes('sqlite')) stackMask |= (1 << 13);
+        if (pkg.includes('@playwright/test') || pkg.includes('vitest')) stackMask |= (1 << 14);
+      }
+      if (!readGitHead && canReadFile(path.join(dir, '.git', 'HEAD'))) {
+        readGitHead = true;
+        const headRaw = fs.readFileSync(path.join(dir, '.git', 'HEAD'), 'utf8').trim().toLowerCase();
+        if (headRaw.startsWith('ref: refs/heads/')) {
+          const branchName = headRaw.slice(16);
+          const bParts = branchName.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP_WORDS.has(w) && !['main', 'master', 'feat', 'fix', 'perf', 'chore', 'refactor', 'extreme'].includes(w));
+          for (let b = 0; b < bParts.length && branchTokens.length < 6; b += 1) branchTokens.push([bParts[b], 0.30]);
+        }
+      }
+    } catch {}
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  const leafTokens = Array.from(leafTokenSet).slice(0, 8).map((t) => [t, 0.44]);
+  const entry = { ts: now, brandMask, stackMask, branchTokens, leafTokens };
+  cwdSignalCache.set(cwd, entry);
+  return entry;
+}
 function resolveContainedWorkspaceFile(cwd, filePath) {
   if (!cwd || typeof filePath !== 'string' || filePath.includes('\0')) return null;
   let root;
@@ -175,9 +207,17 @@ function detectWorkspaceSignals(cwd, filesOpt, opts = {}) {
   if (!cwd && !filesOpt) return { brandMask: 0, stackMask: 0, contextTokens: null };
   const base = probeCwdCached(cwd);
   let stackMask = base.stackMask;
-  if (!filesOpt && base.branchTokens.length === 0) return { brandMask: base.brandMask, stackMask, contextTokens: null };
+  if (!filesOpt && base.branchTokens.length === 0 && base.leafTokens.length === 0) {
+    return { brandMask: base.brandMask, stackMask, contextTokens: null };
+  }
   const contextTokenMap = new Map();
   for (let i = 0; i < base.branchTokens.length; i += 1) contextTokenMap.set(base.branchTokens[i][0], base.branchTokens[i][1]);
+  if (!filesOpt) {
+    for (let i = 0; i < base.leafTokens.length; i += 1) {
+      const [tok, w] = base.leafTokens[i];
+      if ((contextTokenMap.get(tok) || 0) < w) contextTokenMap.set(tok, w);
+    }
+  }
   const allowHeaderProbe = opts.probeFileHeaders !== false;
   if (filesOpt) {
     const fileList = Array.isArray(filesOpt) ? filesOpt : String(filesOpt).split(',').map((s) => s.trim()).filter(Boolean);
@@ -235,12 +275,12 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
   const imeQueries = [
     'ㅈ듀헤ㅕ 컴퓨트 셰이더 렌더링 최적화',
     'ㅔㅣ묮갸홋 모바일 뷰포트 접근성 테스트',
-    '예비창업패키지 tkdjqrPghlrtj PSST 고도화',
+    '예비창업패키지 tkdjqrpghlrtj PSST 고도화',
   ];
   const jamoAndChoseongQueries = [
     'ㅇㅊㅍ 사엽계획서 PSST 재무모델 고도화',
     'ㅍㄹㅇㄹㅇㅌ 접근성 E2E 테스트',
-    '수파배이스드리쥴스키마마이그레이션',
+    '파이어베이스에서 수파배이스드리쥴로 마이그레이션',
   ];
   for (const q of [...exactQueries, ...fuzzyQueries, ...imeQueries, ...jamoAndChoseongQueries]) route(q, { topK: 3, noCache: true });
   const measure = (queries, iters, noCache) => {
@@ -260,7 +300,7 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     };
   };
   console.log(JSON.stringify({
-    engine: 'skill-router SKR4+ (O(1) Hash CSR + 31-Bit Sparse Bitset Arena + Choseong/2-Beolsik/Jamo-Fuzzy + Phase-DAG MMR)',
+    engine: 'skill-router SKR4+ v4.4.0 (Top-48 Min-Heap + First-Char Trie + 9-Domain Diagnostics + Inline Path/Slash Pin + Scoped Negation + Wave-DAG)',
     indexedSkills: idx.N,
     virtualGeminiSkills: idx.virtualCatalog ? idx.virtualCatalog.length : 0,
     indexedTerms: idx.T,

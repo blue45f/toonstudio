@@ -212,6 +212,7 @@ export function StoryMovieTimelinePanel({
       <StoryMovieLiveStage
         projectTitle={document.title}
         timeline={timeline}
+        document={document}
         disabled={disabled}
         onStatus={setStatusKo}
       />

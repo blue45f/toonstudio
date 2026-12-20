@@ -2,10 +2,11 @@
  * 375px 모바일 웹툰 출고 프리플라이트 · 스마트 여백 분할 ·
  * SDF 말풍선 세로 원고 PNG & 3레이어 회차 PSD(8BPS) · B5 출판만화 조판 · 플랫폼별 마스터 ZIP 출고 카드.
  */
-import { Archive, BookOpen, CheckCircle2, Download, Layers, Scissors, ShieldCheck, Smartphone } from "lucide-react";
+import { Archive, BookOpen, CheckCircle2, Download, Globe, Image, Layers, Scissors, ShieldCheck, Smartphone } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import { triggerStoryPsdDownload } from "./story-cut-layered-psd";
+import { buildGlobalLetteringLocalizationTsv } from "./story-localization-vtt-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
   WEBTOON_SUBMISSION_PLATFORMS,
@@ -13,6 +14,10 @@ import {
   triggerStoryZipDownload,
   type WebtoonSubmissionPlatformId,
 } from "./story-platform-submission-zip";
+import {
+  compositeEpisodePlatformThumbnails,
+  type EpisodePlatformThumbnailPack,
+} from "./story-platform-thumbnail-compositor";
 import {
   compositePrintMangaPagesPng,
   type MangaReadingDirection,
@@ -63,6 +68,7 @@ export function StoryWebtoonMobilePreflightCard({
   const [readingDir, setReadingDir] = useState<MangaReadingDirection>("ltr");
   const [platformId, setPlatformId] = useState<WebtoonSubmissionPlatformId>("naver-690");
   const [mangaPages, setMangaPages] = useState<readonly RenderedPrintMangaPagePng[] | null>(null);
+  const [thumbPack, setThumbPack] = useState<EpisodePlatformThumbnailPack | null>(null);
   const [psdBusy, setPsdBusy] = useState(false);
   const [localStatusKo, setLocalStatusKo] = useState<string | null>(null);
 
@@ -96,6 +102,15 @@ export function StoryWebtoonMobilePreflightCard({
     setMangaPages(pages);
     setLocalStatusKo(
       `B5 출판만화 페이지 ${pages.length}쪽(${readingDir === "ltr" ? "좌→우 한국 만화" : "우→좌 일본 단행본"} 읽기 순서)을 조판했어요.`,
+    );
+  };
+
+  const handleComposePlatformThumbnails = () => {
+    if (disabled) return;
+    const pack = compositeEpisodePlatformThumbnails(storyDoc);
+    setThumbPack(pack);
+    setLocalStatusKo(
+      `하이라이트 #${pack.heroCutNumber} 컷(${pack.heroSceneTitle}) 초점 크롭으로 플랫폼 대표 썸네일 3종(1:1·16:10·3:4)을 합성했어요.`,
     );
   };
 
@@ -147,6 +162,17 @@ export function StoryWebtoonMobilePreflightCard({
       2,
     );
     triggerStoryTextDownload(`${safeBaseName}-mobile-preflight-slices.json`, payload);
+  };
+
+  const handleExportLocalizationTsv = () => {
+    if (disabled) return;
+    const tsv = buildGlobalLetteringLocalizationTsv(storyDoc);
+    triggerStoryTextDownload(
+      `${safeBaseName}-global-lettering-sheet.tsv`,
+      tsv,
+      "text/tab-separated-values;charset=utf-8",
+    );
+    setLocalStatusKo("한·영·일 식자 줄바꿈 예산과 의성어·의태어 대역이 담긴 글로벌 번역표(.tsv)를 내려받았어요.");
   };
 
   return (
@@ -227,6 +253,27 @@ export function StoryWebtoonMobilePreflightCard({
         </div>
       ) : null}
 
+      {thumbPack ? (
+        <div data-testid="story-platform-thumbnails-preview" className="space-y-2 rounded-xl border border-line bg-card p-2.5">
+          <span className="block font-semibold text-fg tabular-nums">
+            플랫폼 출고 대표 썸네일 3종 (히어로 #{thumbPack.heroCutNumber} {thumbPack.heroSceneTitle} · {thumbPack.episodeBadgeText})
+          </span>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {thumbPack.thumbnails.map((th) => (
+              <figure key={th.formatId} className="space-y-1 rounded-lg border border-line bg-panel p-2">
+                <img src={th.dataUrl} alt={th.labelKo} className="max-h-36 w-full rounded border border-line object-contain" />
+                <figcaption className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
+                  <span>{th.labelKo}</span>
+                  <button type="button" onClick={() => triggerPngDataUrlDownload(`${safeBaseName}-${th.formatId}.png`, th.dataUrl)} className="min-h-11 px-2 font-semibold text-accent hover:underline">
+                    PNG 저장
+                  </button>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {mangaPages && mangaPages.length > 0 ? (
         <div data-testid="story-print-manga-preview" className="space-y-2 rounded-xl border border-line bg-card p-2.5">
           <span className="block font-semibold text-fg tabular-nums">
@@ -261,6 +308,10 @@ export function StoryWebtoonMobilePreflightCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-testid="story-compose-thumbnails-btn" disabled={disabled} onClick={handleComposePlatformThumbnails} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+            <Image className="size-3.5 text-accent" aria-hidden="true" />
+            <span>대표 썸네일 3종 합성</span>
+          </button>
           <button type="button" data-testid="story-compose-vertical-strip-btn" disabled={disabled} onClick={handleComposeVerticalStrip} className={`${BTN} border-accent/50 bg-accent-soft text-accent`}>
             <Smartphone className="size-3.5" aria-hidden="true" />
             <span>세로 원고 · 분할 PNG 합성</span>
@@ -299,6 +350,10 @@ export function StoryWebtoonMobilePreflightCard({
           <button type="button" data-testid="story-compose-print-manga-btn" disabled={disabled} onClick={handleComposePrintMangaPages} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <BookOpen className="size-3.5" aria-hidden="true" />
             <span>B5 출판 페이지 조판</span>
+          </button>
+          <button type="button" data-testid="story-export-localization-tsv-btn" disabled={disabled} onClick={handleExportLocalizationTsv} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+            <Globe className="size-3.5 text-accent" aria-hidden="true" />
+            <span>글로벌 식자 번역표(.tsv)</span>
           </button>
           <button type="button" data-testid="story-preflight-export-manifest-btn" disabled={disabled} onClick={handleExportSliceManifest} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <Download className="size-3.5 text-accent" aria-hidden="true" />

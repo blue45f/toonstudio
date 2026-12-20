@@ -2,7 +2,7 @@
  * 개별 인물 일관성 바이블 카드 (OKLCH 3색 팔레트 · 4종 표정 락 · 시그니처 소품/실루엣 ·
  * 온디바이스 3각도 턴어라운드 & 4표정 모델 시트 PNG 생성·참조 잠금).
  */
-import { Download, Pipette, Sparkles } from "lucide-react";
+import { Download, Pipette, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import {
   PLOTR_CHARACTER_PALETTE_PRESETS,
@@ -193,7 +193,7 @@ export function StoryCharacterBibleCardItem({
             }}
             className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-3 text-xs font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <Sparkles className="size-3.5" aria-hidden="true" />
+            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
             <span>3각도 턴어라운드·4표정 시트 생성 &amp; 참조 잠금</span>
           </button>
           {onExtractPaletteFromImage ? (

@@ -1,7 +1,8 @@
 /**
- * 회차 C1 스플라인 텐션 디렉터 · 서사 페이싱 프리셋 · 컬러 스크립트 조명 그레이딩 · 작품 공통 화풍 패널.
+ * 회차 C1 스플라인 텐션 디렉터 · 서사 페이싱 프리셋 · 컬러 스크립트 조명 그레이딩 ·
+ * 모바일 스크롤 여백/인지 피로도 시뮬레이터 · 작품 공통 화풍 패널.
  */
-import { Palette, Sparkles, TrendingUp } from "lucide-react";
+import { Palette, Smartphone, SlidersHorizontal, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PLOTR_ART_STYLE_PRESETS } from "./story-beat-consistency-and-batch";
 import type { PlotrArtStyleDna, PlotrDocumentState } from "./story-beat-types";
@@ -14,6 +15,12 @@ import {
   updateCutTensionScoreWithStaging,
   type StoryPacingRhythmPresetId,
 } from "./story-color-script-and-pacing";
+import {
+  analyzeEpisodeScrollTempo,
+  equalizeEpisodeScrollTempo,
+} from "./story-scroll-tempo-equalizer";
+import { StoryContinuityAuditCard } from "./StoryContinuityAuditCard";
+import { StoryProductionScheduleCard } from "./StoryProductionScheduleCard";
 import { ArtStyleVisualCards } from "./StoryVisualControlCards";
 
 export interface PlotrTensionAndStylePanelProps {
@@ -38,6 +45,7 @@ export function PlotrTensionAndStylePanel({
 
   const chart = useMemo(() => buildSmoothTensionChartGeometry(document.cuts), [document.cuts]);
   const colorScript = useMemo(() => analyzeEpisodeColorScript(document), [document]);
+  const scrollTempo = useMemo(() => analyzeEpisodeScrollTempo(document), [document]);
   const clampedIndex =
     document.cuts.length > 0 ? Math.min(activeCutIndex, document.cuts.length - 1) : 0;
   const activeCut = document.cuts[clampedIndex] ?? null;
@@ -61,6 +69,13 @@ export function PlotrTensionAndStylePanel({
     onUpdateDocument(
       (prev) => applyColorScriptMoodArc(prev),
       "회차 감정 곡선에 맞춰 컷별 컬러 스크립트 조명 톤을 입체적으로 배분했어요.",
+    );
+  };
+
+  const handleEqualizeScrollTempo = () => {
+    onUpdateDocument(
+      (prev) => equalizeEpisodeScrollTempo(prev).nextDocument,
+      "모바일 엄지 스크롤 호흡에 맞춰 과밀 대사·여백 리듬·엔딩 임팩트를 자동 조율했어요.",
     );
   };
 
@@ -93,9 +108,9 @@ export function PlotrTensionAndStylePanel({
       className="rounded-xl border border-line bg-panel p-3 [word-break:keep-all]"
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-bold text-fg">
-        <span>텐션 곡선 · 컬러 스크립트 · 프로젝트 그림체 ({document.artStyle.labelKo})</span>
+        <span>텐션 곡선 · 컬러 스크립트 · 스크롤 호흡 · 프로젝트 그림체 ({document.artStyle.labelKo})</span>
         <span className="text-fg-3 tabular-nums">
-          평균 {chart.averageTension}점 · 조명 {colorScript.distinctMoodCount}톤
+          평균 {chart.averageTension}점 · 조명 {colorScript.distinctMoodCount}톤 · 리듬 {scrollTempo.tempoHealthScore}점
         </span>
       </summary>
 
@@ -240,11 +255,54 @@ export function PlotrTensionAndStylePanel({
                 onClick={handleApplyColorScriptArc}
                 className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
               >
-                <Sparkles className="size-3.5" aria-hidden="true" />
+                <SlidersHorizontal className="size-3.5" aria-hidden="true" />
                 <span>감정 조명 자동 배분</span>
               </button>
             </div>
           </div>
+
+          <div
+            data-testid="story-scroll-tempo-card"
+            className="space-y-2 rounded-lg border border-line bg-card p-2.5 text-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="inline-flex items-center gap-1 font-bold text-fg">
+                <Smartphone className="size-3.5 text-accent" aria-hidden="true" />
+                <span>모바일 스크롤 여백 · 체류 호흡 시뮬레이터</span>
+              </span>
+              <span
+                data-testid="story-scroll-tempo-score-badge"
+                className={`font-semibold tabular-nums ${
+                  scrollTempo.fatigueHotspots.length > 0 ? "text-warn" : "text-good"
+                }`}
+              >
+                리듬 {scrollTempo.tempoHealthScore}점 · 엔딩 {scrollTempo.cliffhangerPayoffScore}점
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-fg-2 tabular-nums">{scrollTempo.summaryKo}</p>
+              <button
+                type="button"
+                data-testid="story-equalize-scroll-tempo-btn"
+                disabled={document.cuts.length === 0}
+                onClick={handleEqualizeScrollTempo}
+                className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+              >
+                <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
+                <span>스크롤 호흡·여백 자동 조율</span>
+              </button>
+            </div>
+          </div>
+
+          <StoryContinuityAuditCard
+            document={document}
+            onUpdateDocument={onUpdateDocument}
+          />
+
+          <StoryProductionScheduleCard
+            document={document}
+            onUpdateDocument={onUpdateDocument}
+          />
         </div>
 
         <div className="space-y-2.5 rounded-xl border border-line bg-card p-3">

@@ -26,6 +26,10 @@ import {
   type RenderedCharacterTurnaroundSheet,
 } from "./story-character-turnaround-sheet";
 import {
+  auditCastCvdAccessibility,
+  harmonizeCastPaletteForColorBlindness,
+} from "./story-cvd-accessibility-proofer";
+import {
   auditCastColorSeparation,
   extractCharacterPaletteFromPngDataUrl,
   harmonizeCastColorSeparation,
@@ -122,6 +126,7 @@ export function PlotrCharacterConsistencySheet({
   const hasIssues = audit.issues.length > 0;
   const assetById = new Map(document.assets.map((a) => [a.id, a]));
   const castColorReport = auditCastColorSeparation(document.assets);
+  const cvdReport = auditCastCvdAccessibility(document.assets);
 
   const handleExtractPaletteFromImage = (assetId: string) => {
     const asset = assetById.get(assetId);
@@ -154,6 +159,16 @@ export function PlotrCharacterConsistencySheet({
     setSheetNoticeKo(notice);
   };
 
+  const handleHarmonizeCvdSafe = () => {
+    const res = harmonizeCastPaletteForColorBlindness(document);
+    const notice =
+      res.adjustedCount > 0
+        ? `적색맹·녹색맹·청황색맹 독자도 헷갈리지 않도록 Okabe-Ito 안전 색상 축으로 보정했어요 (최소 ΔE_OK ${res.afterReport.worstOverallDeltaE.toFixed(2)}).`
+        : `이미 모든 시야에서 인물·배경 색상이 명확히 구분돼요 (최소 ΔE_OK ${res.afterReport.worstOverallDeltaE.toFixed(2)}).`;
+    if (res.adjustedCount > 0) onUpdateDocument(() => res.nextDocument, notice);
+    setSheetNoticeKo(notice);
+  };
+
   return (
     <section
       aria-label="캐릭터 일관성 바이블 시트"
@@ -181,6 +196,18 @@ export function PlotrCharacterConsistencySheet({
                 <CheckCircle2 className="size-3" aria-hidden="true" />
               )}
               <span>일관성 {audit.consistencyScore}%</span>
+            </span>
+            <span
+              data-testid="plotr-cvd-safety-badge"
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
+                cvdReport.isUniversalSafe
+                  ? "border-good/45 bg-good/10 text-good"
+                  : "border-warn/45 bg-warn/10 text-warn"
+              }`}
+            >
+              {cvdReport.isUniversalSafe
+                ? `색각 안전 ΔE ${cvdReport.worstOverallDeltaE.toFixed(2)}`
+                : `색각 주의 ${cvdReport.collisions.length}쌍`}
             </span>
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">{audit.summaryKo}</p>
@@ -226,6 +253,17 @@ export function PlotrCharacterConsistencySheet({
                 ? ` (${castColorReport.collisionCount}쌍 겹침)`
                 : ""}
             </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="plotr-harmonize-cvd-safe-btn"
+            disabled={document.assets.length < 2}
+            onClick={handleHarmonizeCvdSafe}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Palette className="size-3.5 text-accent" aria-hidden="true" />
+            <span>색각 이상 안전 보정</span>
           </button>
 
           <button

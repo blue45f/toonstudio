@@ -10,7 +10,7 @@ import {
   FileImage,
   Layers,
   Send,
-  Sparkles,
+  SlidersHorizontal,
   Wand2,
 } from "lucide-react";
 import { useState } from "react";
@@ -306,7 +306,7 @@ export function StoryScriptInputSection({
                 onClick={onRunScriptAnalyze}
                 className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
               >
-                <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+                <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
                 <span>원고 AI 분석</span>
               </button>
 

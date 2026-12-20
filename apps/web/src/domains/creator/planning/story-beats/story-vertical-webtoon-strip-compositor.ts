@@ -1,10 +1,15 @@
 /**
- * 세로 스크롤 웹툰 통합 원고 PNG · 컷 관통 0건 스마트 여백 분할 PNG · 비파괴 3레이어 회차 PSD(8BPS) 합성 엔진.
+ * 세로 스크롤 웹툰 통합 원고 PNG · 컷 관통 0건 스마트 여백 분할 PNG · 비파괴 4레이어(배경·컷원화·말풍선·효과음) 회차 PSD(8BPS) 합성 엔진.
  *
- * - 브라우저 `<canvas>` 없이 순수 TypedArray 위에서 동작하며, 말풍선 레이어를 원화 레이어와
- *   독립 분리해 포토샵·클립스튜디오에서 식자·말풍선만 별도 편집할 수 있다.
+ * - 브라우저 `<canvas>` 없이 순수 TypedArray 위에서 동작하며, SDF 말풍선 레이어와 한글 SFX 효과음 레이어를
+ *   원화 레이어와 각각 독립 분리해 포토샵·클립스튜디오에서 식자·효과음을 비파괴로 편집할 수 있다.
  */
 import { loadCutEditSource } from "./story-cut-canvas-edit-engine";
+import { solveCutBalloonPlacements } from "./story-korean-balloon-typesetter";
+import {
+  rasterizeKoreanSfxOnRgba,
+  resolveCutSfxAnchor,
+} from "./story-korean-sfx-lettering-raster";
 import type { KernelRgbaBuffer } from "./story-png-rgba-decoder";
 import {
   MAX_LARGE_PNG_DIM,
@@ -18,7 +23,7 @@ import {
   type WebtoonSmartSliceChunk,
   type WebtoonStripPanelSpan,
 } from "./story-webtoon-mobile-preflight";
-import type { PlotrCameraSide, PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
+import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 
 export {
   encodeLargeRgbaToPngDataUrl,
@@ -82,13 +87,14 @@ export interface CompositedVerticalWebtoonEpisode {
   readonly backgroundLayerRgba: Uint8ClampedArray;
   readonly panelsLayerRgba: Uint8ClampedArray;
   readonly balloonsLayerRgba: Uint8ClampedArray;
+  readonly sfxLayerRgba: Uint8ClampedArray;
   readonly panelSpans: readonly WebtoonStripPanelSpan[];
   readonly slices: readonly CompositedWebtoonSlicePng[];
 }
 
 /**
- * 전체 컷을 세로 스크롤 웹툰 규격으로 배치하고, SDF 말풍선+꼬리 합성본과
- * 컷 관통 0건 스마트 여백 슬라이스 PNG 묶음 및 3개 분리 레이어(배경여백·컷원화·말풍선)를 동기 생성한다.
+ * 전체 컷을 세로 스크롤 웹툰 규격으로 배치하고, SDF 말풍선+꼬리 및 한글 SFX 타이포 합성본과
+ * 컷 관통 0건 스마트 여백 슬라이스 PNG 묶음 및 4개 분리 레이어(배경여백·컷원화·말풍선·효과음)를 동기 생성한다.
  */
 export function compositeVerticalWebtoonEpisodeStrip(
   doc: PlotrDocumentState,
@@ -109,6 +115,7 @@ export function compositeVerticalWebtoonEpisodeStrip(
       backgroundLayerRgba: new Uint8ClampedArray(empty),
       panelsLayerRgba: new Uint8ClampedArray(16 * 16 * 4),
       balloonsLayerRgba: new Uint8ClampedArray(16 * 16 * 4),
+      sfxLayerRgba: new Uint8ClampedArray(16 * 16 * 4),
       panelSpans: [],
       slices: [],
     };
@@ -133,6 +140,7 @@ export function compositeVerticalWebtoonEpisodeStrip(
   }
   const panelsBuf = new Uint8Array(stripW * stripH * 4);
   const balloonsLayer = new Uint8ClampedArray(stripW * stripH * 4);
+  const sfxLayer = new Uint8ClampedArray(stripW * stripH * 4);
 
   const scaledSpans: WebtoonStripPanelSpan[] = basePlan.panelSpans.map((sp) => {
     const topY = Math.max(0, Math.min(stripH - 16, Math.round(sp.topY * effScale)));
@@ -152,32 +160,35 @@ export function compositeVerticalWebtoonEpisodeStrip(
         : 0;
     blitScaledPanelIntoStrip(src, panelsBuf, stripW, padX, span.topY, panelW, span.heightPx, borderPx);
 
-    if (cut.bubblesApplied && cut.dialogues.length > 0) {
-      cut.dialogues.slice(0, 2).forEach((dlg, bIdx) => {
-        const halfW = Math.max(28, Math.min(Math.round(panelW * 0.38), 22 + dlg.text.length * 2));
-        const halfH = Math.max(14, Math.min(26, Math.round(span.heightPx * 0.11)));
-        const side: PlotrCameraSide =
-          bIdx === 0 ? cut.cameraSide : cut.cameraSide === "left" ? "right" : "left";
-        const cx =
-          side === "left"
-            ? padX + Math.round(panelW * 0.34)
-            : side === "right"
-              ? padX + Math.round(panelW * 0.66)
-              : padX + Math.round(panelW * 0.5);
-        const cy =
-          bIdx === 0
-            ? span.topY + halfH + Math.max(8, Math.round(span.heightPx * 0.06))
-            : span.bottomY - halfH - Math.max(14, Math.round(span.heightPx * 0.1));
-        rasterizeSdfSpeechBalloonOnRgba(balloonsLayer, stripW, stripH, {
-          centerX: cx,
-          centerY: cy,
-          halfW,
-          halfH,
-          kind: dlg.kind,
-          tailDirection: side,
-          charCount: dlg.text.trim().length,
-        });
+    if (cut.sfxText.trim().length > 0) {
+      const sfxAnchor = resolveCutSfxAnchor(padX, span.topY, panelW, span.heightPx, cut.cameraSide);
+      rasterizeKoreanSfxOnRgba(sfxLayer, stripW, stripH, {
+        ...sfxAnchor,
+        sfxText: cut.sfxText,
       });
+    }
+
+    if (cut.bubblesApplied && cut.dialogues.length > 0) {
+      const solved = solveCutBalloonPlacements({
+        panelLeftX: padX,
+        panelTopY: span.topY,
+        panelWidth: panelW,
+        panelHeight: span.heightPx,
+        cameraSide: cut.cameraSide,
+        dialogues: cut.dialogues,
+      });
+      for (const pl of solved.placements) {
+        rasterizeSdfSpeechBalloonOnRgba(balloonsLayer, stripW, stripH, {
+          centerX: pl.centerX,
+          centerY: pl.centerY,
+          halfW: pl.halfW,
+          halfH: pl.halfH,
+          kind: pl.kind,
+          tailDirection: pl.tailDirection,
+          charCount: pl.charCount,
+          lineCount: pl.lines.length,
+        });
+      }
     }
   }
 
@@ -188,6 +199,13 @@ export function compositeVerticalWebtoonEpisodeStrip(
       compositeRgba[p] = panelsBuf[p] ?? 0;
       compositeRgba[p + 1] = panelsBuf[p + 1] ?? 0;
       compositeRgba[p + 2] = panelsBuf[p + 2] ?? 0;
+      compositeRgba[p + 3] = 255;
+    }
+    const sa = (sfxLayer[p + 3] ?? 0) / 255;
+    if (sa > 0) {
+      compositeRgba[p] = Math.round((sfxLayer[p] ?? 0) * sa + (compositeRgba[p] ?? 0) * (1 - sa));
+      compositeRgba[p + 1] = Math.round((sfxLayer[p + 1] ?? 0) * sa + (compositeRgba[p + 1] ?? 0) * (1 - sa));
+      compositeRgba[p + 2] = Math.round((sfxLayer[p + 2] ?? 0) * sa + (compositeRgba[p + 2] ?? 0) * (1 - sa));
       compositeRgba[p + 3] = 255;
     }
     const ba = (balloonsLayer[p + 3] ?? 0) / 255;
@@ -237,13 +255,14 @@ export function compositeVerticalWebtoonEpisodeStrip(
     backgroundLayerRgba: bgLayer,
     panelsLayerRgba: new Uint8ClampedArray(panelsBuf),
     balloonsLayerRgba: balloonsLayer,
+    sfxLayerRgba: sfxLayer,
     panelSpans: scaledSpans,
     slices: scaledSlices,
   };
 }
 
 /**
- * 세로 스크롤 웹툰 통합 원고를 배경여백 · 컷패널 원화 · SDF 말풍선 3개 독립 레이어 `.psd`(8BPS)로 직렬화한다.
+ * 세로 스크롤 웹툰 통합 원고를 배경여백 · 컷패널 원화 · SDF 말풍선 · 한글 SFX 타이포 4개 독립 레이어 `.psd`(8BPS)로 직렬화한다.
  */
 export async function exportVerticalWebtoonEpisodePsdBytes(
   doc: PlotrDocumentState,
@@ -288,6 +307,16 @@ export async function exportVerticalWebtoonEpisodePsdBytes(
           right: width,
           bottom: height,
           imageData: { width, height, data: episode.balloonsLayerRgba },
+        },
+        {
+          name: "04_효과음_타이포레이어",
+          blendMode: "normal",
+          opacity: 1,
+          left: 0,
+          top: 0,
+          right: width,
+          bottom: height,
+          imageData: { width, height, data: episode.sfxLayerRgba },
         },
       ],
     },

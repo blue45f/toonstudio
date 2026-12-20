@@ -237,3 +237,125 @@ test('decodes Hangul Choseong, Jamo-corrupted compounds, mixed-script negations,
   assert.equal(gluedNeg[0]?.folder, 'drizzle-pg-engine');
   assert.equal(gluedNeg.some((r) => r.folder === 'prisma-orm-legacy'), false);
 });
+
+test('handles contrastive migration negations, 2-stage chained IME+Jamo/keydrop typos, leaf-dir symbols, and parallel-wave DAGs', (t) => {
+  const f = fixture(t);
+  f.add('drizzle-pg-engine', skill('drizzle-pg-engine', 'drizzle postgres schema migration sql'));
+  f.add('prisma-orm-legacy', skill('prisma-orm-legacy', 'prisma schema client migration'));
+  f.add('webgpu-compute-core', skill('webgpu-compute-core', 'webgpu wgsl compute shader pipeline'));
+  f.add('offline-opfs-engine', skill('offline-opfs-engine', 'offline opfs sqlite sync durability'));
+  f.add('playwright-a11y-audit', skill('playwright-a11y-audit', 'playwright accessibility verification audit'));
+  f.add('psst-grant-planner', skill('psst-grant-planner', 'business_plan psst financial startup grant'));
+  for (let i = 0; i < 10; i++) f.add(`filler-wave-${i}`, skill(`filler-wave-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 16);
+
+  const migKo = f.routeJson('Prisma 대신 Drizzle 스키마 설계');
+  assert.equal(migKo[0]?.folder, 'drizzle-pg-engine');
+  assert.equal(migKo.some((r) => r.folder === 'prisma-orm-legacy'), false);
+
+  const migEn = f.routeJson('migrate from Prisma to Drizzle postgres schema');
+  assert.equal(migEn[0]?.folder, 'drizzle-pg-engine');
+  assert.equal(migEn.some((r) => r.folder === 'prisma-orm-legacy'), false);
+
+  const chained = f.routeJson('tkdjqrpghlrtj 재무모델');
+  assert.equal(chained[0]?.folder, 'psst-grant-planner');
+  assert.ok(chained[0]?.imeRecovered?.includes('tkdjqrpghlrtj->사업계획서'));
+
+  const keydrop = f.routeJson('ㅈ듀혀 컴퓨트 셰이더');
+  assert.equal(keydrop[0]?.folder, 'webgpu-compute-core');
+  assert.ok(keydrop[0]?.imeRecovered?.includes('ㅈ듀혀->webgpu'));
+
+  const leafDir = path.join(f.home, 'leaf-gpu-pkg');
+  fs.mkdirSync(leafDir, { recursive: true });
+  fs.writeFileSync(path.join(leafDir, 'renderer.ts'), 'export const dev = navigator.gpu;\n');
+  const leafHit = f.routeJson('pipeline optimization', '--cwd', leafDir);
+  assert.equal(leafHit[0]?.folder, 'webgpu-compute-core');
+
+  const waveOut = f.command(
+    'plan',
+    'Drizzle 스키마 설계하고 WebGPU 컴퓨트 셰이더와 오프라인 OPFS 동기화 구현하고 Playwright 접근성 감사',
+    '--top',
+    '4',
+    '--json',
+  );
+  assert.equal(waveOut.status, 0, waveOut.stderr);
+  const parsed = JSON.parse(waveOut.stdout);
+  assert.equal(parsed.activationBundle.maxConcurrency, 2);
+  assert.equal(parsed.activationBundle.parallelWaves, 3);
+  const parallelSteps = parsed.executionPlan.filter((s) => s.executionMode === 'parallel');
+  assert.equal(parallelSteps.length, 2);
+  assert.deepEqual(parallelSteps[0]?.dependsOnSteps, [1]);
+  assert.deepEqual(parsed.executionPlan[3]?.dependsOnSteps, [2, 3]);
+});
+
+test('decodes stacktrace error signatures, strips glued mixed-script particles, and handles multi-source exclusions', (t) => {
+  const f = fixture(t);
+  f.add('drizzle-pg-engine', skill('drizzle-pg-engine', 'drizzle postgres schema migration sql'));
+  f.add('prisma-orm-legacy', skill('prisma-orm-legacy', 'prisma schema client migration'));
+  f.add('firebase-legacy-sync', skill('firebase-legacy-sync', 'firebase firestore auth sync'));
+  f.add('terminal-port-doctor', skill('terminal-port-doctor', 'terminal eaddrinuse process ports diagnostics'));
+  f.add('wgsl-uniformity-guard', skill('wgsl-uniformity-guard', 'webgpu wgsl shader uniformity validation'));
+  f.add('expo-native-module', skill('expo-native-module', 'expo module native bridge'));
+  f.add('playwright-a11y-audit', skill('playwright-a11y-audit', 'playwright accessibility wcag axe verification'));
+  f.add('closed-surface-mesh', skill('closed-surface-mesh', 'closed surface uv mesh target'));
+  for (let i = 0; i < 10; i++) f.add(`filler-diag-${i}`, skill(`filler-diag-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 18);
+
+  const portErr = f.command('plan', 'Error: listen EADDRINUSE: address already in use :::3000 포트 충돌 해결해줘', '--json');
+  assert.equal(portErr.status, 0, portErr.stderr);
+  const portParsed = JSON.parse(portErr.stdout);
+  assert.equal(portParsed.results[0]?.folder, 'terminal-port-doctor');
+  assert.deepEqual(portParsed.diagnosticsDetected, ['terminal-port-fs']);
+
+  const wgslErr = f.routeJson('GPUValidationError: WGSL Tint shader module compilation failed: workgroup uniformity violation');
+  assert.equal(wgslErr[0]?.folder, 'wgsl-uniformity-guard');
+  assert.equal(wgslErr.some((r) => r.folder === 'expo-native-module'), false);
+
+  const axeErr = f.routeJson('TimeoutError: locator.click: Target closed & axe-core Serious violation color-contrast WCAG 2.1 AA');
+  assert.equal(axeErr[0]?.folder, 'playwright-a11y-audit');
+  assert.equal(axeErr.some((r) => r.folder === 'closed-surface-mesh'), false);
+
+  const multiNeg = f.command('plan', 'drop Prisma and Firebase in favor of Drizzle이랑 PostgreSQL로 스키마 설계', '--json');
+  assert.equal(multiNeg.status, 0, multiNeg.stderr);
+  const multiParsed = JSON.parse(multiNeg.stdout);
+  assert.equal(multiParsed.results[0]?.folder, 'drizzle-pg-engine');
+  assert.equal(multiParsed.results.some((r) => r.folder === 'prisma-orm-legacy' || r.folder === 'firebase-legacy-sync'), false);
+  assert.deepEqual(multiParsed.negatedTargets, ['prisma', 'firebase']);
+  assert.deepEqual(multiParsed.uncoveredFacets, []);
+});
+
+test('extracts inline prompt paths/packages, pins explicit slash commands, and bounds multi-token Korean phrase negations', (t) => {
+  const f = fixture(t);
+  f.add('rust-memory-engine', skill('rust-memory-engine', 'rust cargo memory layout optimization'));
+  f.add('speech-audio-engine', skill('speech-audio-engine', 'speech engine audio synthesis'));
+  f.add('blender-3d-rig', skill('blender-3d-rig', 'blender 3d modeling rigging mesh'));
+  f.add('brush-2d-stroke', skill('brush-2d-stroke', '2d_brush brush stroke webtoon inking'));
+  f.add('unslop-ui-clean', skill('unslop-ui-clean', 'unslop ui layout spacing color'));
+  f.add('ts-react-arch', skill('ts-react-arch', 'typescript typecheck react component props'));
+  f.add('string-bio-db', skill('string-bio-db', 'string protein database interaction'));
+  for (let i = 0; i < 10; i++) f.add(`filler-pin-${i}`, skill(`filler-pin-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 17);
+
+  const inlineRs = f.routeJson('crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화');
+  assert.equal(inlineRs[0]?.folder, 'rust-memory-engine');
+  assert.equal(inlineRs.some((r) => r.folder === 'speech-audio-engine'), false);
+
+  const slashPin = f.routeJson('/unslop-ui-clean 화면 정리');
+  assert.equal(slashPin[0]?.folder, 'unslop-ui-clean');
+
+  const scopedNeg = f.command('plan', '3D 블렌더 모델링 말고 2D 웹툰 브러시 스트로크 엔진만 고도화해줘', '--json');
+  assert.equal(scopedNeg.status, 0, scopedNeg.stderr);
+  const scopedParsed = JSON.parse(scopedNeg.stdout);
+  assert.equal(scopedParsed.results[0]?.folder, 'brush-2d-stroke');
+  assert.equal(scopedParsed.results.some((r) => r.folder === 'blender-3d-rig'), false);
+  assert.ok(scopedParsed.negatedTargets.includes('블렌더'));
+  assert.ok(scopedParsed.negatedTargets.includes('3d'));
+
+  const tsDiag = f.command('plan', 'error TS2322: Type string | undefined is not assignable to type string in React props', '--json');
+  const tsParsed = JSON.parse(tsDiag.stdout);
+  assert.equal(tsParsed.results[0]?.folder, 'ts-react-arch');
+  assert.equal(tsParsed.results.some((r) => r.folder === 'string-bio-db'), false);
+  assert.deepEqual(tsParsed.diagnosticsDetected, ['typescript-type-check']);
+});
+
+
