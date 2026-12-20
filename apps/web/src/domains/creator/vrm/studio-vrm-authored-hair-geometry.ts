@@ -72,14 +72,19 @@ function resolvedHighlight(part: AvatarForgeHairPart): THREE.Color {
   );
 }
 
-// 문자열 색 해석과 HSL 변환은 파츠당 한 번만 수행한다. 결과 색은 정점 배열에 복사 후 재사용한다.
+// 검은 모근과 밝은 끝 색을 선형 광량으로 섞으면 밝은 색이 정수리까지 번진다.
+// 색상표를 감마 2 공간에 한 번 옮겨 혼합한 뒤 정점에 기록할 때만 선형으로 돌린다.
+function strandTone(linear: THREE.Color) {
+  return linear.setRGB(Math.sqrt(linear.r), Math.sqrt(linear.g), Math.sqrt(linear.b));
+}
+
 function hairPalette(part: AvatarForgeHairPart) {
   return {
-    base: new THREE.Color(part.baseColor),
-    tip: new THREE.Color(part.tipColor),
-    accent: part.accentColor ? new THREE.Color(part.accentColor) : null,
-    shadow: resolvedShadow(part),
-    highlight: resolvedHighlight(part),
+    base: strandTone(new THREE.Color(part.baseColor)),
+    tip: strandTone(new THREE.Color(part.tipColor)),
+    accent: part.accentColor ? strandTone(new THREE.Color(part.accentColor)) : null,
+    shadow: strandTone(resolvedShadow(part)),
+    highlight: strandTone(resolvedHighlight(part)),
     current: new THREE.Color(),
   };
 }
@@ -262,7 +267,7 @@ function paintClump(colors: HairAttribute, offset: number, part: AvatarForgeHair
           const ringLift = ringBand * (0.64 + 0.36 * (1 - Math.abs(cross))) * (0.04 + clamp01(part.shine) * 0.24);
           if (ringLift > 0) color.lerp(palette.highlight, clamp01(ringLift));
         }
-        colors.setXYZ(offset++, color.r, color.g, color.b);
+        colors.setXYZ(offset++, color.r * color.r, color.g * color.g, color.b * color.b);
       }
     }
   }
@@ -413,7 +418,7 @@ function paintShell(colors: HairAttribute, offset: number, part: AvatarForgeHair
       const ringLift = Math.min(0.24, evaluateStudioVrmHairHighlightRing(py, part.shine, cross * 0.55) * 1.05);
       if (ringLift > 0) color.lerp(highlight, clamp01(ringLift));
     }
-    colors.setXYZ(offset + index, color.r, color.g, color.b);
+    colors.setXYZ(offset + index, color.r * color.r, color.g * color.g, color.b * color.b);
   }
 }
 
@@ -671,6 +676,12 @@ export function studioVrmHairShapeKey(parts: readonly AvatarForgeHairPart[]): st
   return JSON.stringify(parts.map(p => [p.id, p.role, p.primitive, p.position, p.rotation, p.scale, p.taper, p.curl, p.wave, p.waveFrequency, p.shortLock, p.sectionCut]));
 }
 
+// 부분 염색은 뿌리에서 정수리색에 이어지게 한다. 브릿지와 이너 컬러의 선명한 경계는 보존한다.
+function rootColorWeight(part: AvatarForgeHairPart, cap: AvatarForgeHairPart): number {
+  if (part.accentMode) return 0;
+  return part.baseColor === cap.baseColor ? 1 : 0.8;
+}
+
 export function repaintStudioVrmHair(
   geometry: THREE.BufferGeometry, outline: THREE.BufferGeometry,
   parts: readonly AvatarForgeHairPart[], layers: readonly StudioVrmHairColorLayer[],
@@ -699,8 +710,10 @@ export function repaintStudioVrmHair(
     const blend = createStudioVrmHairRootBlend(colors, colors, RADIAL_SEGMENTS, CAP_HEIGHT_SEGMENTS, cap.offset);
     for (const { source, roots, offset } of layers) {
       const part = parts[source];
-      if (!roots || part.accentMode || part.baseColor !== parts[cap.source].baseColor) continue;
-      for (let i = 0; i < roots.length; i += 4) blend(offset + roots[i], roots[i + 1], roots[i + 2], roots[i + 3]);
+      if (!roots) continue;
+      const weight = rootColorWeight(part, parts[cap.source]);
+      if (!weight) continue;
+      for (let i = 0; i < roots.length; i += 4) blend(offset + roots[i], roots[i + 1], roots[i + 2], roots[i + 3] * weight);
     }
   }
   colors.needsUpdate = true;
@@ -757,7 +770,7 @@ export function mergeStudioVrmAuthoredHairGeometry(
       const geometry = geometries[index];
       const samples: number[] | undefined = layers && [];
       if (geometry) blendStudioVrmHairRoots(geometry, capGeometry, cap.matrix, RADIAL_SEGMENTS, CAP_HEIGHT_SEGMENTS,
-        thetaAt, cap.part.baseColor === part.baseColor && !part.accentMode, samples);
+        thetaAt, rootColorWeight(part, cap.part), samples);
       if (layers && samples?.length) layers[index].roots = new Float64Array(samples);
     });
   }

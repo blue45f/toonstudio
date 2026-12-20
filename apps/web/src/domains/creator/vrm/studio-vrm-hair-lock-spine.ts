@@ -95,13 +95,13 @@ export function blendStudioVrmHairRoots(
   columns: number,
   rows: number,
   thetaAt: (facing: number) => number,
-  matchColor: boolean,
+  colorWeight: number,
   samples?: number[],
 ): void {
   const inverse = capMatrix.clone().invert();
   const position = locks.getAttribute("position");
   const normal = createStudioVrmHairRootBlend(locks.getAttribute("normal"), cap.getAttribute("normal"), columns, rows, 0, true);
-  const color = matchColor ? createStudioVrmHairRootBlend(locks.getAttribute("color"), cap.getAttribute("color"), columns, rows) : null;
+  const color = colorWeight ? createStudioVrmHairRootBlend(locks.getAttribute("color"), cap.getAttribute("color"), columns, rows) : null;
   const p = new THREE.Vector3();
   for (let i = 0; i < position.count; i++) {
     p.fromBufferAttribute(position, i).applyMatrix4(inverse);
@@ -116,7 +116,7 @@ export function blendStudioVrmHairRoots(
     const col = columns * phi / (2 * Math.PI);
     const row = Math.min(rows, rows * theta / edge);
     normal(i, col, row, blend);
-    color?.(i, col, row, blend);
+    color?.(i, col, row, blend * colorWeight);
     // 다른 색으로 갈라진 가닥도 염색을 지우면 두피색에 다시 녹아야 한다.
     samples?.push(i, col, row, blend);
   }
