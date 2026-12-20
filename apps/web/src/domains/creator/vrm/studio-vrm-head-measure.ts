@@ -63,6 +63,7 @@ interface BodySamples {
 function clothingDepth(body: BodySamples, fit: StudioVrmHeadFit) {
   const front: number[] = [], support: number[] = [], back: number[] = [], collar: number[] = [], collarDrops: number[] = [];
   const blades: number[] = [], lower: number[] = [];
+  let hem = 0, hemSamples = 0;
   // 보조 본이 당기는 앞판을 별도로 재서 목깃과 등판의 표본 분포는 그대로 둔다.
   for (const samples of [body.points, body.frontSupport]) {
     const primary = samples === body.points;
@@ -73,6 +74,10 @@ function clothingDepth(body: BodySamples, fit: StudioVrmHeadFit) {
       if (x > 1.1 || h < 0.72 || h > 4.0 || Math.abs(depth) >= 2.5) continue;
       if (primary && depth < 0 && h > 1.62) (h <= 2.74 ? blades : lower).push(-depth);
       if (h > 3.66) continue;
+      if (primary && h >= 3.2 && x <= 0.78 && depth > 0) {
+        hem = Math.max(hem, depth);
+        hemSamples++;
+      }
       if (depth > 0 && x >= 0.38 && h >= 1.12 && h <= 3.45) (primary ? front : support).push(depth);
       if (!primary || depth >= 0) continue;
       (h <= 1.62 ? collar : back).push(-depth);
@@ -85,7 +90,12 @@ function clothingDepth(body: BodySamples, fit: StudioVrmHeadFit) {
   const chest = extent(front);
   const chestSupport = extent(support);
   const shoulder = extent(collar);
+  // 옆머리가 안으로 말리는 끝은 가슴 옆선보다 중앙의 앞판에 걸릴 수 있다.
+  const outer = Math.max(chest, chestSupport);
+  const chestHem = hemSamples >= 2 && outer ? Math.min(hem, 1) : 0;
   const upperBack = extent(blades), lowerBack = extent(lower);
+  // 목 표본이 드물어도 두꺼운 옷깃이 없고 등 위·아래가 모두 측정됐다면 등 윗선과 잇는다.
+  const neckline = shoulder || (collar.length >= 4 && !collarDrops.length ? upperBack : 0);
   const collarClearance = THREE.MathUtils.clamp(shoulder - 0.8, 0, 0.94);
   // 단추·장식 하나가 목덜미 전체를 밀어내지 않도록 윗선의 높은 표본 2%는 제외한다.
   const collarTop = collarDrops.sort((a, b) => a - b)[Math.floor(collarDrops.length * 0.02)];
@@ -93,9 +103,10 @@ function clothingDepth(body: BodySamples, fit: StudioVrmHeadFit) {
   return {
     ...(chest ? { chestDepth: THREE.MathUtils.clamp(chest, 0.5, 1.65) } : {}),
     ...(chestSupport > chest ? { chestSupport: Math.min(1.65, chestSupport) } : {}),
+    ...(chestHem > outer ? { chestHem } : {}),
     ...(clearance ? { backClearance: clearance } : {}),
-    ...(shoulder && upperBack && lowerBack
-      ? { backProfile: { shoulder, blades: upperBack, lower: lowerBack } }
+    ...(neckline && upperBack && lowerBack
+      ? { backProfile: { shoulder: neckline, blades: upperBack, lower: lowerBack } }
       : {}),
     ...(collarClearance ? { collarClearance, collarTop } : {}),
   };

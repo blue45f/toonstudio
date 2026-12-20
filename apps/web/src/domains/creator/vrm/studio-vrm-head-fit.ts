@@ -60,6 +60,8 @@ export interface StudioVrmHeadFit {
   readonly chestDepth?: number;
   /** 가슴 본과 보조 본이 함께 당기는 상의 앞면의 실측 깊이. */
   readonly chestSupport?: number;
+  /** 안쪽으로 감기는 긴 옆가닥 바로 아래의 상의 앞판 깊이. */
+  readonly chestHem?: number;
   /** 두상 너비보다 양쪽 귀가 함께 튀어나온 정도. 머리 가로 반경 단위다. */
   readonly earClearance?: number;
   /** 망토처럼 기본 등판보다 두꺼운 의상에만 적용하는 뒤쪽 여유 거리. */

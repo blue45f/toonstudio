@@ -36,9 +36,17 @@ export function fitStudioVrmHairLockSpine(
   const sample = createStudioVrmScalpLockSampler(part, fit, [position.x, position.y, position.z], tip.y);
   const points: THREE.Vector3[] = [];
   const normals: THREE.Vector3[] = [];
-  // 기존 가슴 여유 0.105 중 0.03은 가닥 두께로 남기고, 옷이 더 두꺼운 만큼만 앞으로 보낸다.
+  // 쇄골로 더 깊이 감기는 반묶음은 끝이 겹치므로 가닥 두께를 더 남긴다.
+  const margin = part.id.startsWith("halfup-side-") ? 0.055 : 0.075;
   const relief = part.role === "side" && part.position[2] > 0 && fit.chestSupport
-    ? THREE.MathUtils.clamp(fit.chestSupport - (fit.chestDepth ?? 1.11) - 0.075, 0, 0.32)
+    ? THREE.MathUtils.clamp(fit.chestSupport - (fit.chestDepth ?? 1.11) - margin, 0, 0.32)
+    : 0;
+  const hem = part.id.startsWith("wavy-side-") && fit.chestHem
+    ? THREE.MathUtils.clamp(fit.chestHem - Math.max(fit.chestDepth ?? 1.11, fit.chestSupport ?? 0), 0, 0.1)
+    : 0;
+  // 볼을 감싼 잔머리만 옷깃 높이에 맞춰 쇄골 앞쪽으로 보내고, 귀 뒤로 넘긴 가닥은 고정한다.
+  const collar = part.id.startsWith("cheek-wisp-") && part.position[2] > 0 && fit.chestDepth
+    ? 0.012 + 0.1 * (1 - THREE.MathUtils.smoothstep(fit.collarTop ?? 1.3, 1.1, 1.3))
     : 0;
   const ear = part.id.startsWith("side-layer-") ? fit.earClearance : 0;
   for (let index = 0; index <= 20; index += 1) {
@@ -49,6 +57,8 @@ export function fitStudioVrmHairLockSpine(
       const arc = THREE.MathUtils.smoothstep(drop, -0.08, 0.24) * (1 - THREE.MathUtils.smoothstep(drop, 0.27, 0.65));
       center.x += Math.sign(center.x - fit.center[0]) * fit.radiusX * ear * arc;
     }
+    if (collar) center.z += fit.frontSign * fit.radiusZ * collar * THREE.MathUtils.smoothstep(drop, 0.76, 1.12);
+    if (hem) center.z += fit.frontSign * fit.radiusZ * hem * THREE.MathUtils.smoothstep(drop, 2.35, 3.31);
     if (relief) {
       const lift = THREE.MathUtils.smoothstep(drop, 0.94, 2.05);
       const settle = 1 - 0.52 * THREE.MathUtils.smoothstep(drop, 2.32, 3.38);

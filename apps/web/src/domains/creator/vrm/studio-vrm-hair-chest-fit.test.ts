@@ -37,7 +37,7 @@ function bodySurface(vrm: VRM, head: THREE.Object3D) {
   const vertices: number[] = [], triangles: number[] = [];
   const p = new THREE.Vector3();
   vrm.scene.traverse(node => {
-    if (!(node instanceof THREE.SkinnedMesh) || !/^(Body|Face|TS_Body|TS_HeroGar_)/.test(node.name) || node.name.includes("tiara")) return;
+    if (!(node instanceof THREE.SkinnedMesh) || !/^(body|cloth|face|TS_Body|TS_HeroGar_)/i.test(node.name) || node.name.includes("tiara")) return;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     if (materials.some(material => /_HAIR/.test(material.name))) return;
     const index = node.geometry.getIndex()!;
@@ -88,6 +88,7 @@ it.each(["sample.vrm", "Sendagaya_Shibu.vrm"])("%s에서 커튼 웨이브가 귀
   const vrm = await loadCharacter(file);
   const head = vrm.humanoid.getNormalizedBoneNode("head")!;
   const { fit } = measureStudioVrmHeadFit(vrm, head);
+  expect(fit.backProfile).toBeDefined();
   const { center, radiusY, frontSign } = fit;
   const hair = hairCombinationPlan(HAIR_COMBINATIONS.find(item => item.id === "wave")!).preview;
   const parts = buildAvatarForgeHairParts(hair, expandAvatarForgeHairPartsForRender);
@@ -193,5 +194,32 @@ it("등판에 닿지 않는 짧은 머리에는 긴 머리의 어깨 곡선을 �
     expected.dispose();
     geometry.dispose();
   }
+  VRMUtils.deepDispose(vrm.scene);
+});
+
+it.each([
+  ["toonstudio-hero-v1/action-hunter.vrm", ["wave", "wolf"]],
+  ["AliciaSolid.vrm", ["wave"]],
+  ["Vivi.vrm", ["wave"]],
+  ["sample.vrm", ["pony", "wolf"]],
+  ["Sendagaya_Shibu.vrm", ["wolf"]],
+] as const)("%s에서 턱 아래 잔가닥과 안으로 감기는 옆머리가 옷깃·앞판과 교차하지 않는다", async (file, cuts) => {
+  const vrm = await loadCharacter(file);
+  const head = vrm.humanoid.getNormalizedBoneNode("head")!;
+  const { fit } = measureStudioVrmHeadFit(vrm, head);
+  const surface = bodySurface(vrm, head);
+  const line = new THREE.Line3();
+  const belowChin = fit.center[1] - 0.93 * fit.radiusY;
+  for (const cut of cuts) {
+    const hair = hairCombinationPlan(HAIR_COMBINATIONS.find(item => item.id === cut)!).preview;
+    const parts = buildAvatarForgeHairParts(hair, expandAvatarForgeHairPartsForRender);
+    const front = fitAvatarForgeHairParts(parts, fit).filter(({ part }) => part.role === "side" && part.position[2] > 0);
+    const strands = new MeshBVH(mergeStudioVrmAuthoredHairGeometry(front)!);
+    expect(strands.bvhcast(surface, new THREE.Matrix4(), {
+      intersectsTriangles: (a, b) => a.intersectsTriangle(b, line, true) && Math.min(line.start.y, line.end.y) < belowChin,
+    }), cut).toBe(false);
+    strands.geometry.dispose();
+  }
+  surface.geometry.dispose();
   VRMUtils.deepDispose(vrm.scene);
 });
