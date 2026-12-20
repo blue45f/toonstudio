@@ -28,43 +28,49 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, arr
   const register = useCallback((tool: StageToolName, node: HTMLElement | null) => {
     setTargets(previous => previous[tool] === node ? previous : { ...previous, [tool]: node });
   }, []);
-  const origin = useRef<{ button: HTMLButtonElement; target: HTMLElement } | null>(null);
+  const origin = useRef<StageToolName | null>(null);
   const available = tools.filter(([tool]) => targets[tool]);
   const showTools = arrange && available.length > 1;
 
   const aside = useRef<HTMLElement>(null);
   useEffect(() => {
     const panel = aside.current;
-    if (!panel || !showTools) return;
+    if (!panel || !arrange) return;
     // 배역 검색에서 검색어를 지우거나 후보를 접는 동작을 먼저 처리한다.
     function returnToBar(event: KeyboardEvent) {
-      const from = origin.current;
-      if (event.defaultPrevented || event.key !== "Escape" || event.isComposing
-        || !from?.button.isConnected || !(event.target instanceof Node) || !from.target.contains(event.target)) return;
+      const tool = origin.current;
+      if (event.defaultPrevented || event.key !== "Escape" || event.isComposing || event.keyCode === 229
+        || !tool || !(event.target instanceof Node)) return;
+      // 배역 교체로 도구가 잠시 사라졌다가 다시 붙어도 현재 버튼과 연결된 영역으로 돌아간다.
+      const button = panel?.querySelector<HTMLButtonElement>(`[data-stage-shortcut="${tool}"]`);
+      const id = button?.getAttribute("aria-controls");
+      if (!button || !id || !button.ownerDocument.getElementById(id)?.contains(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
       origin.current = null;
-      from.button.focus({ preventScroll: true });
+      button.focus({ preventScroll: true });
     }
     panel.addEventListener("keydown", returnToBar);
     return () => {
       panel.removeEventListener("keydown", returnToBar);
       origin.current = null;
     };
-  }, [showTools]);
+  }, [arrange]);
 
-  function jump(tool: StageToolName, button: HTMLButtonElement) {
+  function jump(tool: StageToolName, keyboard: boolean) {
     const target = targets[tool];
     const panel = target?.closest<HTMLElement>(".scene-assistant__panel-scroll");
     if (!target?.isConnected || !panel) return;
     const toggle = target.querySelector<HTMLButtonElement>("[data-stage-disclosure]");
     if (toggle?.disabled) return;
+    if (keyboard) toggle?.focus({ preventScroll: true });
     if (toggle?.getAttribute("aria-expanded") === "false") toggle.click();
-    origin.current = { button, target };
+    origin.current = tool;
     // 시트 높이, 캔버스와 페이지 위치는 그대로 두고 해당 스크롤 영역만 움직인다.
     const top = target.getBoundingClientRect().top - panel.getBoundingClientRect().top;
     panel.scrollTop += top - 2;
-    (toggle ?? target).focus({ preventScroll: true });
+    const search = keyboard && tool === "cast" ? target.querySelector<HTMLInputElement>('input[type="search"]') : null;
+    (search ?? toggle ?? target).focus({ preventScroll: true });
   }
 
   return <StageToolAnchors.Provider value={arrange ? register : null}>
@@ -73,14 +79,14 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, arr
       <div className="scene-assistant__panel-head">
         {showTools ? <>
           <h3 className="sr-only">{title}</h3>
-          <div role="group" aria-label={bt("선택 인물 바로 가기", "Selected character shortcuts")}
+          <div role="group" data-studio-shortcut-boundary="true" aria-label={bt("선택 인물 바로 가기", "Selected character shortcuts")}
             className="flex min-w-0 flex-1 gap-px rounded-xl bg-card sm:gap-1">
             {available.map(([tool, Icon, ko, en]) => {
               const name = bt(ko, en);
               return <button key={tool} type="button" aria-label={bt(ko + " 바로 가기", "Go to " + en)}
-                aria-controls={targets[tool]?.id} title={name}
+                data-stage-shortcut={tool} aria-controls={targets[tool]?.id} title={name}
                 className={"flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold leading-tight text-fg hover:bg-raised active:bg-accent-soft focus-visible:bg-accent-soft [word-break:keep-all] " + STUDIO_FOCUS_RING}
-                onClick={event => jump(tool, event.currentTarget)}>
+                onClick={event => jump(tool, event.detail === 0)}>
                 <Icon size={16} aria-hidden className="text-accent" />{name}
               </button>;
             })}

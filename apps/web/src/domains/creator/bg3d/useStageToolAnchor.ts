@@ -8,5 +8,6 @@ export function useStageToolAnchor(tool: StageToolName) {
   const register = useContext(StageToolAnchors);
   const id = useId();
   const ref = useCallback((node: HTMLElement | null) => register?.(tool, node), [tool, register]);
-  return register ? { id, ref } : {};
+  // 도구 안에 포커스가 있는 동안 Delete와 Backspace가 장면의 선택 인물로 전달되지 않게 한다.
+  return { "data-studio-shortcut-boundary": "true", ...(register ? { id, ref } : {}) };
 }

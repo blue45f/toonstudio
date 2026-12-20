@@ -5,6 +5,9 @@ import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
+import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
+import { createStudioBg3dSceneKeyboardHandler } from "./studio-bg3d-scene-keyboard";
+import { webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 
 afterEach(cleanup);
@@ -22,6 +25,24 @@ function Pose() {
   return <section {...useStageToolAnchor("pose")} tabIndex={-1} aria-label="연기">대화</section>;
 }
 
+function PropsTool() {
+  return <section {...useStageToolAnchor("props")} tabIndex={-1} aria-label="소품 편집">컵</section>;
+}
+
+function ActorTools({ actor, busy = false }: { actor?: WebtoonStageActor; busy?: boolean }) {
+  return <StudioStageAssistantPanel arrange handle={null} detail="정밀 편집" onDetail={vi.fn()}>
+    <div className="scene-assistant__panel-scroll">
+      {actor && <>
+        <StudioStageRecastPicker instanceId="lead" currentHash={"sha256:" + webtoonStageModel(actor, "mobile").sha256}
+          profile="mobile" disabled={busy} onSpawn={vi.fn()} />
+        <Pose />
+        <Hands />
+        <PropsTool />
+      </>}
+    </div>
+  </StudioStageAssistantPanel>;
+}
+
 function Fixture({ ready = true, arrange = true, onDetail = vi.fn() }) {
   return <StrictMode>
     <StudioStageAssistantPanel arrange={arrange} title="배치·포즈" handle={null} detail="장면 템플릿" onDetail={onDetail}>
@@ -35,6 +56,64 @@ function Fixture({ ready = true, arrange = true, onDetail = vi.fn() }) {
 
 const bar = () => screen.getByRole("group", { name: "선택 인물 바로 가기" });
 describe("선택한 인물의 편집 도구로 이동", () => {
+  it("바로 가기와 도구에서 누른 삭제 키는 장면의 인물을 지우지 않는다", () => {
+    render(<ActorTools actor="seoyun" />);
+    const deleteSelected = vi.fn();
+    const onKey = createStudioBg3dSceneKeyboardHandler({
+      selectedIdsRef: { current: new Set(["lead"]) }, captureInFlightRef: { current: false },
+      physicsPhaseRef: { current: "idle" }, webXrSessionStateRef: { current: { status: "idle" } },
+      measurementActiveRef: { current: false }, deleteSelected,
+      undo: vi.fn(), redo: vi.fn(), cancelMeasurement: vi.fn(), setTransformMode: vi.fn(),
+    });
+    window.addEventListener("keydown", onKey);
+    try {
+      const shortcuts = within(bar()).getAllByRole("button");
+      expect(shortcuts).toHaveLength(4);
+      for (const button of shortcuts) {
+        fireEvent.click(button, { detail: 1 });
+        const target = document.getElementById(button.getAttribute("aria-controls") ?? "");
+        const focused = document.activeElement;
+        if (!target || !focused) throw new Error("도구가 연결되지 않았습니다.");
+        expect(target.contains(focused)).toBe(true);
+        for (const key of ["Delete", "Backspace"]) {
+          fireEvent.keyDown(button, { key });
+          fireEvent.keyDown(target, { key });
+          fireEvent.keyDown(focused, { key });
+        }
+      }
+      expect(deleteSelected).not.toHaveBeenCalled();
+      fireEvent.keyDown(document.body, { key: "Delete" });
+      expect(deleteSelected).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener("keydown", onKey);
+    }
+  });
+
+  it("키보드로 교체하면 새 모델을 준비한 뒤 같은 자리의 배역 버튼과 바로 가기로 돌아간다", () => {
+    const { rerender } = render(<ActorTools actor="seoyun" />);
+    const shortcut = () => within(bar()).getByRole("button", { name: "배역 바로 가기" });
+    fireEvent.click(shortcut(), { detail: 0 });
+    const search = screen.getByRole("searchbox");
+    expect(document.activeElement).toBe(search);
+    fireEvent.change(search, { target: { value: "도진" } });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    const card = screen.getByRole("button", { name: /배역 교체 도진/u });
+    expect(document.activeElement).toBe(card);
+    fireEvent.click(card);
+    rerender(<ActorTools actor="seoyun" busy />);
+    rerender(<ActorTools />);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    rerender(<ActorTools actor="dojin" busy />);
+    expect(document.activeElement).toBe(document.body);
+    rerender(<ActorTools actor="dojin" />);
+    const toggle = screen.getByRole("button", { name: "배역 바꾸기", description: /현재 · 도진/u });
+    expect(document.activeElement).toBe(toggle);
+    fireEvent.keyDown(toggle, { key: "Escape" });
+    expect(document.activeElement).toBe(shortcut());
+    fireEvent.click(shortcut(), { detail: 1 });
+    expect(document.activeElement).toBe(toggle);
+  });
+
   it("패널만 움직이고 같은 바로 가기를 다시 눌러도 접지 않는다", () => {
     const { container } = render(<Fixture />);
     const scroll = container.querySelector<HTMLElement>(".scene-assistant__panel-scroll");

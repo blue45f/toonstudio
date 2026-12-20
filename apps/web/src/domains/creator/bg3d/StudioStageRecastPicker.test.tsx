@@ -105,6 +105,64 @@ describe("장면에서 선택한 인물의 배역 교체", () => {
     expect(props.onSpawn).not.toHaveBeenCalled();
   });
 
+  it("키보드로 열면 검색을 시작하고 한글 입력과 조합 키를 마친 뒤에만 후보로 이동한다", () => {
+    const props = target();
+    render(<StudioStageRecastPicker {...props} />);
+    const toggle = screen.getByRole("button", { name: "배역 바꾸기" });
+    toggle.focus();
+    fireEvent.click(toggle, { detail: 0 });
+    const search = screen.getByRole("searchbox", { description: /아래쪽 화살표/u });
+    const cards = within(screen.getByRole("toolbar")).getAllByRole("button");
+    expect(document.activeElement).toBe(search);
+    fireEvent.keyDown(search, { key: "Enter", keyCode: 229 });
+    fireEvent.keyDown(search, { key: "ArrowDown", isComposing: true });
+    fireEvent.keyDown(search, { key: "ArrowUp", shiftKey: true });
+    expect(document.activeElement).toBe(search);
+    fireEvent.keyDown(search, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(cards.at(-1));
+    fireEvent.keyDown(screen.getByRole("toolbar"), { key: "Home", ctrlKey: true });
+    expect(document.activeElement).toBe(cards.at(-1));
+    fireEvent.keyDown(screen.getByRole("toolbar"), { key: "Home" });
+    fireEvent.keyDown(cards[0], { key: "ArrowUp" });
+    expect(document.activeElement).toBe(search);
+    expect(props.onSpawn).not.toHaveBeenCalled();
+  });
+
+  it("교체에 실패하면 검색어를 유지하고 다시 고를 수 있도록 선택한 후보에 포커스를 돌려준다", () => {
+    const props = target();
+    const { rerender } = render(<StudioStageRecastPicker {...props} />);
+    const { search, grid } = openPicker();
+    fireEvent.change(search, { target: { value: "도진" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    const card = within(grid).getByRole("button");
+    fireEvent.click(card);
+    card.blur();
+    rerender(<StudioStageRecastPicker {...props} disabled />);
+    expect(document.activeElement).toBe(document.body);
+    rerender(<StudioStageRecastPicker {...props} />);
+    expect(search.value).toBe("도진");
+    expect(document.activeElement).toBe(card);
+    expect(props.onSpawn).toHaveBeenCalledOnce();
+  });
+
+  it.each(["터치", "다른 인물", "다른 도구"])("%s 선택 후에는 교체가 끝나도 포커스를 가져오지 않는다", action => {
+    const props = target();
+    const picker = (instanceId: string, currentHash: string, disabled = false) => <aside>
+      <button type="button">구도</button>
+      <StudioStageRecastPicker {...props} instanceId={instanceId} currentHash={currentHash} disabled={disabled} />
+    </aside>;
+    const { rerender } = render(picker(props.instanceId, props.currentHash));
+    const { search, grid } = openPicker();
+    fireEvent.change(search, { target: { value: "도진" } });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    fireEvent.click(within(grid).getByRole("button"), { detail: action === "터치" ? 1 : 0 });
+    rerender(picker(props.instanceId, props.currentHash, true));
+    const camera = screen.getByRole("button", { name: "구도" });
+    if (action === "다른 도구") camera.focus();
+    rerender(picker(action === "다른 인물" ? "other" : props.instanceId, "sha256:" + webtoonStageModel("dojin", "mobile").sha256));
+    expect(document.activeElement).toBe(action === "다른 도구" ? camera : document.body);
+  });
+
   it("작업 중에는 교체를 막고 같은 배역의 복제본이나 새 배역으로 이동하면 후보와 검색을 초기화한다", () => {
     const props = target();
     const { rerender } = render(<StudioStageRecastPicker {...props} />);
@@ -134,7 +192,9 @@ describe("장면에서 선택한 인물의 배역 교체", () => {
     const props = target();
     render(<StudioStageRecastPicker {...props} profile="desktop" />);
     fireEvent.click(screen.getByRole("button", { name: "Change character" }));
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search replacement characters" }), { target: { value: "미려 승마복" } });
+    const search = screen.getByRole("searchbox", { name: "Search replacement characters", description: /Press Down/u });
+    fireEvent.change(search, { target: { value: "미려 승마복" } });
+    expect(screen.getByRole("status").textContent).toContain("Miryeo");
     const card = screen.getByRole("button", { name: /Replace with Miryeo 169 cm/u });
     const image = card.querySelector("img");
     if (!image) throw new Error("배역 사진이 필요합니다.");

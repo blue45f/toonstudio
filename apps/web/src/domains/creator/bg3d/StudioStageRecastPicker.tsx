@@ -20,6 +20,17 @@ interface Props {
   readonly onSpawn: (actors: readonly StageSpawnSpec[]) => void;
 }
 
+// 새 모델을 화면에 붙이는 동안 두 편집기 모두 선택기를 잠시 내린다. 패널별로 선택 의도만 남긴다.
+const keyboardSelection = new WeakMap<HTMLElement, {
+  instanceId: string;
+  from: WebtoonStageActor;
+  to: WebtoonStageActor;
+}>();
+
+function focusScope(button: HTMLButtonElement) {
+  return button.closest("aside") ?? button.closest('[data-studio-shortcut-boundary="true"]')?.parentElement;
+}
+
 function words(value: string) {
   return value.normalize("NFKD").replace(/\p{M}+/gu, "").normalize("NFC").toLowerCase()
     .split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -51,8 +62,10 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
   const anchor = useStageToolAnchor("cast");
   const controls = useId();
   const summary = useId();
+  const hint = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const focusSearch = useRef(false);
   const grid = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
@@ -71,16 +84,35 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
     const height = entry.defaultHeightMeters ? Math.round(entry.defaultHeightMeters * 100) + " cm" : "";
     const text = [label, outfit, height, entry.labelKo, entry.labelEn, entry.summaryKo, entry.summaryEn]
       .map(field => words(field).join("")).join(" ");
-    return [{ entry, label, outfit, height, text }];
+    return [{ id, entry, label, outfit, height, text }];
   }) : [], [bt, current, expanded, profile]);
   const terms = words(query);
   const results = roster.filter(item => terms.every(term => item.text.includes(term)));
   const active = Math.min(cursor, results.length - 1);
 
-  // 시트 끝에서 펼쳐도 키보드를 띄우지 않고 첫 줄을 보여 준다.
+  // 키보드로 열면 곧바로 검색한다. 터치로 열 때는 가상 키보드 대신 첫 줄을 보여 준다.
   useLayoutEffect(() => {
-    if (expanded) grid.current?.firstElementChild?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    if (!expanded) return;
+    if (focusSearch.current) search.current?.focus();
+    else grid.current?.firstElementChild?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    focusSearch.current = false;
   }, [expanded]);
+
+  useLayoutEffect(() => {
+    const button = toggle.current;
+    const panel = button && focusScope(button);
+    if (!panel || !button) return;
+    const pending = keyboardSelection.get(panel);
+    if (!pending) return;
+    const sameActor = pending.instanceId === instanceId && (pending.from === current || pending.to === current);
+    if (sameActor && disabled) return;
+    keyboardSelection.delete(panel);
+    // 기다리는 동안 사용자가 다른 곳으로 옮긴 포커스는 그대로 둔다.
+    const doc = button.ownerDocument;
+    if (!sameActor || doc.activeElement !== doc.body) return;
+    const retry = pending.from === current && grid.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]');
+    (retry || button).focus();
+  }, [current, disabled, instanceId]);
 
   function filter(value: string) {
     setQuery(value);
@@ -90,11 +122,11 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
 
   return (
     <div className="min-w-0 rounded-xl border border-line bg-panel text-xs text-fg [word-break:keep-all] [overflow-wrap:anywhere]"
-      {...anchor} data-studio-shortcut-boundary="true"
+      {...anchor}
       onKeyDownCapture={event => {
         if (!expanded || event.key !== "Escape") return;
         event.stopPropagation();
-        if (disabled || event.nativeEvent.isComposing) return;
+        if (disabled || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
         event.preventDefault();
         if (query) { filter(""); search.current?.focus(); }
         else { setExpanded(false); toggle.current?.focus(); }
@@ -103,7 +135,11 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
         aria-expanded={expanded} aria-controls={controls}
         className={cn("flex min-h-11 w-full touch-manipulation items-center gap-2 rounded-xl px-2 py-1 text-left font-semibold hover:bg-raised disabled:opacity-50",
           STUDIO_FOCUS_RING)}
-        onClick={() => { filter(""); setExpanded(open => !open); }}>
+        onClick={event => {
+          focusSearch.current = event.detail === 0 && event.currentTarget === event.currentTarget.ownerDocument.activeElement;
+          filter("");
+          setExpanded(open => !open);
+        }}>
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1">
           <span>{title}</span>
           <span id={summary} className="inline-flex min-w-0 items-center gap-1.5 text-fg-2">
@@ -117,17 +153,23 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
         {expanded && <>
           <div className="relative min-w-0">
             <Search size={16} aria-hidden className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-fg-2" />
-            <input ref={search} type="search" value={query} disabled={disabled} maxLength={64} autoComplete="off"
+            <span id={hint} className="sr-only">{bt(
+              "아래쪽 화살표를 누르면 첫 후보로, 위쪽 화살표를 누르면 마지막 후보로 이동합니다. 원하는 후보에서 Enter를 누르면 배역이 바뀝니다.",
+              "Press Down Arrow for the first result or Up Arrow for the last. Press Enter on a result to change the character.",
+            )}</span>
+            <input ref={search} type="search" value={query} disabled={disabled} maxLength={64} autoComplete="off" aria-describedby={hint}
               enterKeyHint="search" spellCheck={false} aria-label={bt("새 배역 검색", "Search replacement characters")}
               placeholder={bt("이름·옷차림·키", "Name, outfit or cm")}
               className={cn("min-h-11 w-full min-w-0 rounded-lg border border-line bg-field pl-8 pr-11 text-base text-fg [&::-webkit-search-cancel-button]:appearance-none",
                 STUDIO_FOCUS_RING)}
               onChange={event => filter(event.currentTarget.value)}
               onKeyDown={event => {
-                if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "ArrowDown")) return;
+                if (disabled || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+                  || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229
+                  || !["Enter", "ArrowDown", "ArrowUp"].includes(event.key)) return;
                 event.preventDefault();
                 event.stopPropagation();
-                grid.current?.querySelector("button")?.focus();
+                grid.current?.querySelector<HTMLButtonElement>(event.key === "ArrowUp" ? "button:last-child" : "button:first-child")?.focus();
               }} />
             {query && <button type="button" disabled={disabled} aria-label={bt("검색어 지우기", "Clear search")}
               className={cn("absolute inset-y-0 right-0 grid size-11 place-items-center rounded-lg text-fg-2 hover:bg-raised", STUDIO_FOCUS_RING)}
@@ -137,6 +179,7 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
             {results.length ? <>
               <span>{bt("사진을 눌러 이 자리의 배역을 바꾸세요.", "Pick a new character for this spot.")}</span>
               <span className="shrink-0 font-semibold tabular-nums">{bt(results.length + "명", results.length + " found")}</span>
+              {results.length === 1 && <span className="sr-only">{results[0].label}</span>}
             </> : bt("다른 배역을 찾지 못했어요. 이름이나 옷차림, 키를 바꿔 검색해 보세요.",
               "No other characters match. Try a different name, outfit or height.")}
           </div>
@@ -144,7 +187,8 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
             className="relative grid max-h-[clamp(7rem,26dvh,13rem)] min-w-0 gap-1 overflow-y-auto p-1"
             style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 4rem), 1fr))" }}
             onKeyDown={event => {
-              if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
+              if (disabled || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+                || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
               const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
               const cards = event.currentTarget.querySelectorAll("button");
               const first = cards[0];
@@ -159,13 +203,21 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
               if (next < 0 && event.key === "ArrowUp") search.current?.focus();
               else cards[Math.min(cards.length - 1, Math.max(0, next))]?.focus();
             }}>
-            {results.map(({ entry, label, height, outfit }, index) => (
+            {results.map(({ id, entry, label, height, outfit }, index) => (
               <button type="button" key={entry.id} disabled={disabled} tabIndex={index === active ? 0 : -1}
                 aria-label={[action, label, height, outfit].join(" ")}
                 title={outfit} onFocus={() => setCursor(index)}
                 className={cn("flex min-h-11 min-w-11 touch-manipulation flex-col items-center gap-0.5 rounded-lg border border-line bg-card py-1 font-semibold hover:border-accent hover:bg-raised disabled:opacity-50",
                   STUDIO_FOCUS_RING)}
-                onClick={() => { if (!disabled) onSpawn([{ entry, replaceActorId: instanceId }]); }}>
+                onClick={event => {
+                  if (disabled) return;
+                  const button = event.currentTarget;
+                  const panel = focusScope(button);
+                  if (panel && event.detail === 0 && button.ownerDocument.activeElement === button) {
+                    keyboardSelection.set(panel, { instanceId, from: current, to: id });
+                  } else if (panel) keyboardSelection.delete(panel);
+                  onSpawn([{ entry, replaceActorId: instanceId }]);
+                }}>
                 <Portrait src={entry.thumbnailUrl} name={label} />
                 <span className="max-w-full">{label}</span>
                 <span className="font-normal tabular-nums text-fg-2">{height}</span>
