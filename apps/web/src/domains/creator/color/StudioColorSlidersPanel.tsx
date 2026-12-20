@@ -79,7 +79,7 @@ export function StudioColorSlidersPanel({
       <div
         role="tablist"
         aria-label="색상 공간 선택"
-        className="flex flex-wrap rounded-xl border border-line/70 bg-raised/50 p-1 backdrop-blur-sm"
+        className="flex flex-wrap rounded-xl border border-line/70 bg-raised/50 p-1"
       >
         {(["rgb", "hsv", "hsl", "cmyk", "lab"] as const).map((space, index, spaces) => {
           const isActive = colorSpace === space;

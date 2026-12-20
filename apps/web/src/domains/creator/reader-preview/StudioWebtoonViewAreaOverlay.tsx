@@ -289,7 +289,7 @@ export function StudioWebtoonViewAreaOverlay({
       <div
         role="toolbar"
         aria-label="웹툰 스마트폰 시야 마스크 제어"
-        className="pointer-events-auto sticky top-2 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-line bg-panel/95 p-1.5 text-fg shadow-lg backdrop-blur-md"
+        className="pointer-events-auto sticky top-2 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-line bg-panel/95 p-1.5 text-fg shadow-lg"
       >
         <button
           type="button"

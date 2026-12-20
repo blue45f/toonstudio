@@ -95,7 +95,7 @@ export function ArchitectureSectionStrip({ items, bodyId }: { readonly items: re
   return (
     <nav
       aria-label={bi("구간 이동", "Move between sections")}
-      className="sticky top-[calc(var(--site-header-height,4rem)+0.5rem)] z-30 rounded-2xl border border-line/70 bg-panel/95 shadow-sm backdrop-blur-xl print:hidden"
+      className="sticky top-[calc(var(--site-header-height,4rem)+0.5rem)] z-30 rounded-2xl border border-line/70 bg-panel/95 shadow-sm print:hidden"
     >
       <div className="flex items-center gap-2 p-1.5">
         {items.length > 0 ? (

@@ -21,7 +21,7 @@ export function StudioProductionCocreatorBridgePanel({
     <section className="rounded-2xl border border-accent/30 bg-accent-soft p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">
             {bi("함께 제작하기", "Create together")}
           </p>
           <h2 className="mt-2 text-lg font-bold tracking-tight text-fg">

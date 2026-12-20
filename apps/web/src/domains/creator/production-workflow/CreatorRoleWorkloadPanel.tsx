@@ -30,7 +30,7 @@ export function CreatorRoleWorkloadPanel({
         <div>
           <div className="flex items-center gap-2 text-accent">
             <Gauge size={16} aria-hidden="true" />
-            <p className="text-xs font-bold uppercase tracking-[0.14em]">WORKLOAD</p>
+            <p className="text-xs font-bold uppercase tracking-wide">WORKLOAD</p>
           </div>
           <h2 id="role-workload-title" className="mt-1 text-sm font-bold text-fg">
             작업량과 병목

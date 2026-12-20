@@ -266,7 +266,7 @@ export function StudioInterchangeLossPreviewDialog({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         onClick={dismiss}
-        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.82)] backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.82)]"
       />
       <section
         ref={dialogRef}
@@ -454,7 +454,7 @@ export function StudioInterchangeLossPreviewDialog({
           </ol>
         </div>
 
-        <footer className="shrink-0 border-t border-line bg-panel/95 px-3 py-3 backdrop-blur sm:px-4">
+        <footer className="shrink-0 border-t border-line bg-panel/95 px-3 py-3 sm:px-4">
           {busy ? (
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-accent" role="status" aria-live="polite">
               <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden />

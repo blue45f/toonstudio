@@ -141,7 +141,7 @@ export function CharacterShaperPaintHud({ h, onExit, compact = false }: Characte
       aria-label="표면 드로잉 도구"
       data-character-shaper-paint-hud="true"
       data-compact={compact ? "true" : undefined}
-      className="flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-line/70 bg-panel/95 p-1.5 shadow-[0_12px_36px_oklch(0.05_0.01_70/0.4)] backdrop-blur"
+      className="flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-line/70 bg-panel/95 p-1.5 shadow-[0_12px_36px_oklch(0.05_0.01_70/0.4)]"
     >
       {compact ? (
         <button type="button" aria-expanded={optionsOpen} aria-controls={optionsId}

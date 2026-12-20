@@ -230,7 +230,7 @@ export function StudioProjectLibraryModal({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-scrim/55 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-scrim/55"
       />
       <section
         ref={dialogRef}

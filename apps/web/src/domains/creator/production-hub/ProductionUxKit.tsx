@@ -213,7 +213,7 @@ export function ProductionSpotlightTour({
     >
       <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-line bg-card p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-xs font-bold tracking-widest text-accent">
+          <p className="text-xs font-bold tracking-wide text-accent">
             {formatI18nTemplate(hubText("처음이신가요 · {v0}/{v1}"), { v0: index + 1, v1: PRODUCTION_HUB_TOUR_STEPS.length })}
           </p>
           <button

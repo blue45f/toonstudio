@@ -20,7 +20,7 @@ export function AdultOverlay({ compact = false, hasCover = true }: { compact?: b
     // 호출 가능한 동작이 없는 마우스 전용 가드라 role/keydown은 의미가 없다(키보드는 전파시킬 클릭 자체가 없음).
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
     <div
-      className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1.5 rounded-[inherit] border border-[oklch(0.95_0.01_85/0.12)] bg-[oklch(0.14_0.012_70/0.86)] text-center backdrop-blur-xl"
+      className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1.5 rounded-[inherit] border border-[oklch(0.95_0.01_85/0.12)] bg-[oklch(0.14_0.012_70/0.86)] text-center"
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();

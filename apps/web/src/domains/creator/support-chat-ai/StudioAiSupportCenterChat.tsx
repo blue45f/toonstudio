@@ -327,7 +327,7 @@ export function StudioAiSupportCenterChat({
       <div className="border-b border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
               <Headphones size={14} aria-hidden="true" />
               AI SUPPORT CENTER · ₩0
             </p>
@@ -603,7 +603,7 @@ export function StudioAiSupportCenterChat({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">
                 HUMAN ESCALATION · 1 REQUIRED FIELD
               </p>
               <h3 id="ai-support-handoff-title" className="mt-1 text-lg font-bold text-fg">

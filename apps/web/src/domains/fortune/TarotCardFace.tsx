@@ -75,10 +75,10 @@ export function TarotCardFace({ card, className }: TarotCardFaceProps) {
         className="relative z-10 border-b pb-2"
         style={{ borderColor: `color-mix(in oklch, ${accent} 25%, transparent)`, background: showArt ? "rgba(0,0,0,0.38)" : undefined }}
       >
-        <span className="font-display text-sm font-extrabold tracking-widest" style={{ color: accent }}>
+        <span className="font-display text-sm font-extrabold tracking-wide" style={{ color: accent }}>
           {visual.roman}
         </span>
-        <span className="mt-0.5 block font-display text-xs font-bold uppercase tracking-[0.2em] text-on-scrim/70">
+        <span className="mt-0.5 block font-display text-xs font-bold uppercase tracking-wide text-on-scrim/70">
           {card.nameEn}
         </span>
       </div>

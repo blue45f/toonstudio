@@ -74,7 +74,7 @@ function RevisionIdentity({
     accent: "border-accent/25 bg-accent-soft/20",
   } as const;
   return <div className={cn("min-w-0 rounded-2xl border p-3", tones[tone])}>
-    <p className="text-xs font-bold uppercase tracking-[0.14em] text-fg-3">{label}</p>
+    <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{label}</p>
     {revision ? <>
       <p className="mt-1 truncate text-sm font-bold text-fg">
         {productionManuscriptRevisionLabel(revision.kind)}

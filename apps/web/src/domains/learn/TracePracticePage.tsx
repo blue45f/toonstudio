@@ -188,7 +188,7 @@ export function TracePracticePage() {
               <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
               <MotionIllustration name={illustration} size="md" animated={false} />
             </div>
-            <p className="mt-4 text-xs font-bold tracking-[0.14em] text-fg-3">STEP {index + 1}</p>
+            <p className="mt-4 text-xs font-bold tracking-wide text-fg-3">STEP {index + 1}</p>
             <h2 className="mt-2 text-lg font-bold text-fg">{title}</h2>
             <p className="mt-2 text-sm leading-7 text-fg-2">{t(body, bodyEn)}</p>
           </article>)}

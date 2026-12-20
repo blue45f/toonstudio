@@ -83,7 +83,7 @@ const OFFLINE_DECK_STYLE = `
 body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1200px;margin:auto;padding:clamp(20px,4vw,56px)}
 article[hidden]{display:none}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--accent2);font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--accent2);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .badge{padding:2px 10px;border:1px solid currentColor;border-radius:999px;font-size:12px;letter-spacing:.02em;text-transform:none}
 .badge[data-status="live"]{color:var(--good)}.badge[data-status="configured"]{color:var(--accent)}.badge[data-status="experimental"]{color:var(--warn)}
 h1{margin:14px 0 0;font-size:clamp(28px,4.4vw,54px);line-height:1.18;word-break:keep-all}

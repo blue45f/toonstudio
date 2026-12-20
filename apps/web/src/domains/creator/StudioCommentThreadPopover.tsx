@@ -652,7 +652,7 @@ export function StudioCommentThreadPopover({
         onFocusCapture={() => {
           suppressDeferredFocusRef.current = false;
         }}
-        className={`fixed z-[94] flex overflow-hidden border border-line-strong bg-panel/98 text-fg backdrop-blur-xl motion-reduce:transition-none ${
+        className={`fixed z-[94] flex overflow-hidden border border-line-strong bg-panel/98 text-fg motion-reduce:transition-none ${
           bottomSheet
             ? "rounded-t-2xl border-b-0 shadow-[0_-18px_58px_oklch(0.06_0.02_70/0.5)] motion-safe:animate-fade-up"
             : "rounded-2xl shadow-[0_24px_74px_oklch(0.06_0.02_70/0.62)] motion-safe:animate-hud-in [transform-origin:var(--studio-comment-popover-origin)]"

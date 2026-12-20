@@ -263,7 +263,7 @@ export function CreatorMultiFormatAndRightsPanel({
       {/* 상단 요약 + 샘플 전환 + SNS 비율 토글 */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div>
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-accent">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
             <Layers size={14} aria-hidden />
             {bt("1원고 4포맷 동시 분할 · Rights BOM X-Ray", "4-Format Simultaneous Split · Rights BOM X-Ray")}
           </p>

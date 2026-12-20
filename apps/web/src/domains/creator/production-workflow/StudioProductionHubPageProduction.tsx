@@ -818,7 +818,7 @@ function StudioProductionHubWorkspace({
       data-workspace-mode={mode}
       data-collaboration-level={collaborationLevel}
     >
-      <header className="creator-workflow-topbar sticky top-0 z-40 border-b border-line bg-bg/92 backdrop-blur-xl">
+      <header className="creator-workflow-topbar sticky top-0 z-40 border-b border-line bg-bg/92">
         <div className="mx-auto flex max-w-[1920px] flex-wrap items-center gap-3 px-3 py-2 sm:px-5">
           <button
             type="button"

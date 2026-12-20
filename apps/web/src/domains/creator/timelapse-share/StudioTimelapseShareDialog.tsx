@@ -153,7 +153,7 @@ export function StudioTimelapseShareDialog({
       aria-modal="true"
       role="dialog"
       aria-label={b("타임랩스 공유하기", "Share timelapse")}
-      className="fixed inset-0 z-[90] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-[90] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg sm:p-4"
     >
       <div className="mx-auto flex h-full max-h-full max-w-[560px] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.05_0.01_70/0.55)]">
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">

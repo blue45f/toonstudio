@@ -254,22 +254,22 @@ export function ProductionStudioRevisionBridgePanel({
 
           <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{hubText("Studio 산출물")}</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{hubText("Studio 산출물")}</p>
               <p className="mt-2 text-2xl font-bold text-fg">{state.kind === "ready" ? state.data.project.artifacts.length : 0}</p>
               <p className="mt-1 text-xs text-fg-2">{hubText("ProjectGraph v3 정본")}</p>
             </div>
             <div className="rounded-xl border border-good/30 bg-good/10 p-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{hubText("고정 완료")}</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{hubText("고정 완료")}</p>
               <p className="mt-2 text-2xl font-bold text-fg">{audit.boundTaskCount}</p>
               <p className="mt-1 text-xs text-fg-2">{hubText("실제 digest 일치")}</p>
             </div>
             <div className="rounded-xl border border-warn/30 bg-warn/10 p-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{hubText("연결 가능")}</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{hubText("연결 가능")}</p>
               <p className="mt-2 text-2xl font-bold text-fg">{audit.recommendableTaskCount}</p>
               <p className="mt-1 text-xs text-fg-2">{hubText("승인본 우선 추천")}</p>
             </div>
             <div className="rounded-xl border border-bad/30 bg-bad/10 p-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{hubText("불일치")}</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{hubText("불일치")}</p>
               <p className="mt-2 text-2xl font-bold text-fg">{audit.staleTaskCount + submissionIssues.length}</p>
               <p className="mt-1 text-xs text-fg-2">{hubText("검수 전 해결 필요")}</p>
             </div>

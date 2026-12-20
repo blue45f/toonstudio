@@ -126,7 +126,7 @@ export function QuickAccessPalette({
       // StudioWorkspaceArrangementControls(우하단, z-69)와 겹치지 않게 하단에서 띄운다.
       className="pointer-events-auto fixed bottom-20 right-3 z-[68] hidden w-60 lg:block"
     >
-      <div className="overflow-hidden rounded-xl border border-line-strong bg-panel/95 shadow-xl backdrop-blur">
+      <div className="overflow-hidden rounded-xl border border-line-strong bg-panel/95 shadow-xl">
         <div className="flex items-center gap-1 border-b border-line/60 px-2.5 py-1.5">
           <ChevronsUpDown size={14} aria-hidden className="shrink-0 text-fg-3" />
           <h2 className="min-w-0 flex-1 truncate text-xs font-semibold text-fg-2">

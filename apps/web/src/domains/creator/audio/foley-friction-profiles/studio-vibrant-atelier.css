@@ -255,7 +255,6 @@
     color-mix(in oklch, var(--ts-sprite-accent, var(--ts-vibrant-ring)) 14%, transparent) 58%,
     transparent 78%
   );
-  animation: ts-ink-bloom-pulse 1.9s var(--ts-vibrant-ease-out) infinite;
 }
 
 @keyframes ts-ink-bloom-pulse {

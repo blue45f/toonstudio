@@ -300,7 +300,7 @@ export function StudioSelectionContextPromptBar({
       data-selection-prompt-mode={mode}
       data-selection-count={selectedItems.length}
       className={cn(
-        "flex w-full max-w-4xl flex-col gap-2 rounded-2xl border border-line bg-panel/95 p-2 text-fg shadow-lg backdrop-blur-md [word-break:keep-all]",
+        "flex w-full max-w-4xl flex-col gap-2 rounded-2xl border border-line bg-panel/95 p-2 text-fg shadow-lg [word-break:keep-all]",
         className,
       )}
     >

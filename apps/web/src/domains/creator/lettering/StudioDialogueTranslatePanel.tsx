@@ -454,7 +454,7 @@ export function StudioDialogueTranslatePanel({
   return (
     <section
       aria-label={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "대사 번역")}
-      className="absolute right-3 top-3 z-40 flex max-h-[calc(100%-5rem)] w-[min(22rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-panel/95 shadow-xl backdrop-blur"
+      className="absolute right-3 top-3 z-40 flex max-h-[calc(100%-5rem)] w-[min(22rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-panel/95 shadow-xl"
     >
       {/* 머리: 제목(길면 말줄임)과 닫기, 그 아래 줄에 화면 전환 토글 — 좁은 패널에서도 글자가 음절마다 꺾이지 않는다. */}
       <div className="space-y-1.5 border-b border-line/60 px-3 py-2">
@@ -739,7 +739,7 @@ export function StudioDialogueTranslatePanel({
         </>
       )}
       {memoryEntry && draft ? (
-        <div className="absolute inset-0 z-50 overflow-y-auto overscroll-contain bg-panel/98 p-2 backdrop-blur">
+        <div className="absolute inset-0 z-50 overflow-y-auto overscroll-contain bg-panel/98 p-2">
           <Suspense
             fallback={
               <div

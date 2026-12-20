@@ -98,7 +98,7 @@ export function MusicProviderToolkit({
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-accent">
             <PlugZap size={16} aria-hidden /> FREE MUSIC PROVIDER TOOLKIT
           </p>
           <h2 className="mt-2 text-xl font-bold [word-break:keep-all]">무료 크레딧·외부 도구로 제작 이어가기</h2>

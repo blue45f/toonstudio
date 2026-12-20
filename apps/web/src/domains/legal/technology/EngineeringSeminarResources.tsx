@@ -78,7 +78,7 @@ export function EngineeringSeminarResources({ query = "" }: { readonly query?: s
   const normalized = query.normalize("NFKC").trim().toLocaleLowerCase();
   const resources = SEMINAR_RESOURCES.filter((item) => item.join(" ").toLocaleLowerCase().includes(normalized));
   return <section className="mt-8 rounded-3xl border border-line/70 bg-panel/60 p-5 sm:p-7" aria-labelledby="seminar-resource-title" id="seminar-resources">
-    <p className="text-xs font-bold tracking-widest text-accent">{bi("발표 후 더 알아보기", "GO DEEPER AFTER THE TALK")}</p>
+    <p className="text-xs font-bold tracking-wide text-accent">{bi("발표 후 더 알아보기", "GO DEEPER AFTER THE TALK")}</p>
     <h2 id="seminar-resource-title" className="mt-3 text-2xl font-bold text-fg">{bi("기술 공구함과 참고 자료", "Technology toolbox and references")}</h2>
     <p className="mt-3 text-sm leading-7 text-fg-2">{bi("공식 문서는 역할과 한계를 이해하는 자료입니다. 외부 참고 사이트는 내장 연동·사용 권리·오프라인 동작을 보장하지 않습니다. 현재 적용 상태는 각 슬라이드의 코드 근거와 기술 스토리에서 확인하십시오.", "Official documentation explains roles and limitations. External references do not guarantee embedded integration, usage rights or offline availability. Inspect each slide's source evidence and engineering story for implementation status.")}</p>
     <details className="mt-5 rounded-2xl border border-line bg-card p-4" open={normalized ? true : undefined}>

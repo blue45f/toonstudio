@@ -137,7 +137,7 @@ function RhythmSummaryCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-fg-4">
+          <p className="text-xs font-bold uppercase tracking-wide text-fg-4">
             Scroll direction
           </p>
           <h3 className="mt-0.5 text-sm font-bold text-fg">연출 리듬 진단</h3>
@@ -376,7 +376,7 @@ export function StudioScrollPreviewPanel({
       role="dialog"
       aria-modal="true"
       aria-label="세로 스크롤 미리보기"
-      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg sm:p-4"
     >
       {/* 스크림 클릭으로 닫기 — 실제 <button>(고유하게 키보드 접근 가능한 요소)로 구현해 div에
           onClick을 다는 jsx-a11y 비접근성 패턴을 피한다. aria-hidden + tabIndex=-1로 스크린리더/탭
@@ -563,7 +563,7 @@ export function StudioScrollPreviewPanel({
                       {showRhythmAnalysis && rhythmMetric && (
                         <span
                           aria-label={`${displayName} 리듬 ${rhythmMetric.score}점, 화면당 밀도 ${rhythmMetric.densityPerScreen}`}
-                          className="pointer-events-none absolute right-1.5 top-1.5 z-20 rounded border border-on-scrim/20 bg-scrim/65 px-1.5 py-0.5 text-xs font-semibold leading-4 text-on-scrim backdrop-blur-sm"
+                          className="pointer-events-none absolute right-1.5 top-1.5 z-20 rounded border border-on-scrim/20 bg-scrim/65 px-1.5 py-0.5 text-xs font-semibold leading-4 text-on-scrim"
                         >
                           {rhythmMetric.score} · 밀도 {rhythmMetric.densityPerScreen}
                         </span>

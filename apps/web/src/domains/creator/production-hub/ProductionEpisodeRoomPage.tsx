@@ -548,7 +548,7 @@ export function ProductionEpisodeRoomPage() {
             {plan ? (
               <div className="space-y-2">
                 <div className="rounded-xl border border-accent/30 bg-accent-soft p-3">
-                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">{bt("한 줄 요약", "Logline")}</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-accent">{bt("한 줄 요약", "Logline")}</p>
                   <p className="mt-1.5 text-sm font-semibold leading-6 text-fg">{plan.logline}</p>
                 </div>
                 <dl className="space-y-2 text-xs">

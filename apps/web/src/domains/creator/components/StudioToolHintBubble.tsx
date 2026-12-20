@@ -260,7 +260,7 @@ export function StudioToolHintBubble({
       className={cn(
         pointerEventsNone ? "pointer-events-none" : "pointer-events-auto",
         "fixed z-[200] max-h-[calc(100dvh-1.25rem)] overflow-visible rounded-lg border border-line/80",
-        "bg-panel/98 text-left shadow-[0_20px_56px_oklch(0.06_0.01_70/0.66)] backdrop-blur-xl",
+        "bg-panel/98 text-left shadow-[0_20px_56px_oklch(0.06_0.01_70/0.66)]",
         reducedMotion
           ? "transition-none"
           : "transition-[width] duration-150 ease-out motion-reduce:transition-none",

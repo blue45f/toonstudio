@@ -272,7 +272,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <FileSpreadsheet className="size-4" aria-hidden="true" />
             Google Workspace · Sheets Deadline Checklist &amp; Drive Continuous Sync
           </div>

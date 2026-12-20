@@ -488,7 +488,7 @@ export function StudioShortcutsHelp({
   const content = (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[110] flex items-end justify-center bg-canvas/75 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-[110] flex items-end justify-center bg-canvas/75 p-0 sm:items-center sm:p-6"
     >
       <button
         type="button"

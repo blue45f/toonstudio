@@ -1457,7 +1457,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                 desktop={!isMobile}
                 onClose={() => setProjectActionsOpen(false)}
               >
-                <div className="sticky top-0 z-20 col-span-full -mx-2.5 -mt-2.5 border-b border-line/70 bg-panel/95 px-3 pb-3 pt-2.5 backdrop-blur-xl">
+                <div className="sticky top-0 z-20 col-span-full -mx-2.5 -mt-2.5 border-b border-line/70 bg-panel/95 px-3 pb-3 pt-2.5">
                   <div className={cn("flex items-start justify-between gap-3", !isMobile && "hidden")}>
                     <span className="min-w-0">
                       <span className="block text-sm font-bold tracking-tight text-fg">프로젝트 센터</span>

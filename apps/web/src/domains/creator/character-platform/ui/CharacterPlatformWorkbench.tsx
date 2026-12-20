@@ -694,7 +694,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   ) : null;
 
   const launcher = (
-      <button ref={triggerRef} type="button" data-character-quality-trigger="true" aria-label="캐릭터 저작 도구" aria-haspopup="dialog" aria-expanded={open} title="캐릭터 품질 워크벤치" onClick={() => setOpen(true)} className={cn("inline-flex min-h-11 items-center justify-center gap-2 border border-accent/55 bg-panel/95 text-xs font-bold text-accent hover:bg-accent-soft", launcherRoot ? "size-11 rounded-xl" : "fixed bottom-20 right-4 z-[90] rounded-full px-4 shadow-lg backdrop-blur", STUDIO_FOCUS_RING)}>
+      <button ref={triggerRef} type="button" data-character-quality-trigger="true" aria-label="캐릭터 저작 도구" aria-haspopup="dialog" aria-expanded={open} title="캐릭터 품질 워크벤치" onClick={() => setOpen(true)} className={cn("inline-flex min-h-11 items-center justify-center gap-2 border border-accent/55 bg-panel/95 text-xs font-bold text-accent hover:bg-accent-soft", launcherRoot ? "size-11 rounded-xl" : "fixed bottom-20 right-4 z-[90] rounded-full px-4 shadow-lg", STUDIO_FOCUS_RING)}>
         <Gauge size={16} aria-hidden />
         <span className={launcherRoot ? "sr-only" : undefined}>저작 도구</span>
       </button>

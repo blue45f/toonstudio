@@ -141,7 +141,7 @@ function SectionHeading({ icon: Icon, eyebrow, title, description }: {
 }) {
   return <header className="mb-4 flex items-start gap-3">
     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden /></span>
-    <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{eyebrow}</p><h2 className="mt-1 text-xl font-bold text-fg">{title}</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{description}</p></div>
+    <div><p className="text-xs font-bold uppercase tracking-wide text-accent">{eyebrow}</p><h2 className="mt-1 text-xl font-bold text-fg">{title}</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{description}</p></div>
   </header>;
 }
 

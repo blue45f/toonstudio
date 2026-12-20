@@ -139,7 +139,7 @@ export function WikimediaInterestDashboard({
 /** 기본 주제 대시보드를 기다리는 동안의 자리 — 실제 바 자리와 같은 높이로 둔다. */
 export function WikimediaDashboardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-panel p-5 sm:p-6 motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true">
+    <div className="overflow-hidden rounded-2xl border border-line bg-panel p-5 sm:p-6 motion-reduce:animate-none" aria-hidden="true">
       <div className="h-6 w-1/2 rounded bg-raised" />
       <div className="mt-5 flex h-36 items-end gap-[3px] sm:h-44">
         {Array.from({ length: 15 }, (_, index) => (

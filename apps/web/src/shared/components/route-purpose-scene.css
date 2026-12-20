@@ -179,7 +179,7 @@
   font-family: var(--font-display);
   font-size: 0.75rem;
   font-weight: 760;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.08em;
   line-height: 1.4;
   text-transform: uppercase;
 }
@@ -460,8 +460,6 @@
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   cursor: pointer;
 }
 .route-purpose-scene__motion-toggle:hover { border-color: var(--route-scene-accent); color: var(--route-scene-accent); }
@@ -470,9 +468,7 @@
 .route-purpose-scene[data-route-visual-running="true"] .route-purpose-scene__media {
   animation: route-purpose-media-float 8s ease-in-out infinite alternate;
 }
-.route-purpose-scene[data-route-visual-running="true"] .route-purpose-scene__focus-ring {
-  animation: route-purpose-focus-pulse 3.8s ease-in-out infinite alternate;
-}
+.route-purpose-scene[data-route-visual-running="true"] .route-purpose-scene__focus-ring {}
 .route-purpose-scene[data-route-visual-running="true"] .route-purpose-scene__cards {
   animation: route-purpose-card-drift 6.5s ease-in-out infinite alternate;
 }

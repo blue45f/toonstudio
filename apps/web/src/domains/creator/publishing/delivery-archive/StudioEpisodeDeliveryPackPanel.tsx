@@ -330,7 +330,7 @@ export function StudioEpisodeDeliveryPackPanel({
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-accent">
             <Scissors size={14} aria-hidden="true" />
             {bt("화수 일괄 납품 패키지 · RIGHTS BOM", "EPISODE DELIVERY PACK · RIGHTS BOM")}
           </p>

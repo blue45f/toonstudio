@@ -38,7 +38,7 @@ export function StudioVirtualSpaceRouteConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim/45 px-4 py-6 backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim/45 px-4 py-6"
       role="presentation"
       data-testid="virtual-space-route-confirm-backdrop"
       data-space-interactive="true"

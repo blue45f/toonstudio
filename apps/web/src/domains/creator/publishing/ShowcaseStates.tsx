@@ -162,7 +162,7 @@ export function ShowcaseStepStrip({
             <Icon size={18} />
           </span>
           <span className="min-w-0">
-            <span className="numeral block font-display text-xs font-semibold tracking-[0.12em] text-accent">
+            <span className="numeral block font-display text-xs font-semibold tracking-wide text-accent">
               {String(index + 1).padStart(2, "0")}
             </span>
             <span className="mt-0.5 block text-base font-semibold text-fg sm:text-sm">{title}</span>

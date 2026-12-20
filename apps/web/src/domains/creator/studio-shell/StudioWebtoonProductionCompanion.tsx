@@ -92,7 +92,7 @@ export function StudioWebtoonProductionCompanion({
             <Factory size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">WEBTOON PRODUCTION COMPANION</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-accent">WEBTOON PRODUCTION COMPANION</p>
             <h2 id="webtoon-production-companion-title" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
               {bt("현재 화면과 연결된 실제 제작 단계", "Production stages connected to this workspace")}
             </h2>
@@ -117,7 +117,7 @@ export function StudioWebtoonProductionCompanion({
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-sm font-bold text-on-accent">{stage.order}</span>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-fg-3">EPISODE PIPELINE</p>
+                    <p className="text-xs font-bold uppercase tracking-wide text-fg-3">EPISODE PIPELINE</p>
                     <h3 className="mt-1 text-lg font-bold text-fg">{localizedStageTitle(stage, l)}</h3>
                   </div>
                 </div>

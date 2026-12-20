@@ -66,7 +66,7 @@ export function StudioFeatureOperationsPanel({
           <Archive size={18} aria-hidden="true" />
         </span>
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">
             CAPABILITY OPERATIONS
           </p>
           <h2

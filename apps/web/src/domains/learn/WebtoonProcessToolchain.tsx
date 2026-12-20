@@ -60,7 +60,7 @@ export function WebtoonProcessToolchain() {
   return (
     <section aria-labelledby="process-toolchain-title" className="scroll-mt-28 space-y-4" data-own-control-size="" id="process-toolchain">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Process toolchain</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-accent">Process toolchain</p>
         <h2 className="mt-2 text-2xl font-bold leading-tight text-ink md:text-3xl" id="process-toolchain-title">
           {bt("공정별로 쓰이는 도구들", "The tools used at each stage")}
         </h2>

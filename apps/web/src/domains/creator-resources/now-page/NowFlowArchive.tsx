@@ -50,7 +50,7 @@ export function NowFlowArchive({
     <section id="spark-archive" className="scroll-mt-28 space-y-4" aria-labelledby="spark-archive-title">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold tracking-wide text-accent">
             {archive.length}-DAY EDITORIAL ARCHIVE
           </p>
           <h2 id="spark-archive-title" className="mt-1 text-2xl font-bold text-fg">

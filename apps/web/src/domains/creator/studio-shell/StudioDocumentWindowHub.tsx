@@ -312,7 +312,7 @@ export function StudioDocumentWindowHub({
         data-studio-document-window-hub-bar="true"
         className={chromeTarget ? "studio-document-chrome-bar" : "pointer-events-none fixed left-1/2 top-[3.25rem] z-[60] w-[min(96vw,72rem)] -translate-x-1/2 print:hidden"}
       >
-        <div className="pointer-events-auto flex min-h-11 flex-wrap items-center gap-1 rounded-2xl border border-line bg-card/95 px-1.5 py-1 shadow-lg backdrop-blur-xl xl:flex-nowrap">
+        <div className="pointer-events-auto flex min-h-11 flex-wrap items-center gap-1 rounded-2xl border border-line bg-card/95 px-1.5 py-1 shadow-lg xl:flex-nowrap">
           <div className="order-1 flex min-w-0 flex-1 items-center gap-1 xl:flex-initial">
             <Link
               href="/studio"

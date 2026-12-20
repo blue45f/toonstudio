@@ -120,7 +120,7 @@ function MetricCard({
   return (
     <div className={cn("rounded-2xl border p-4", productionToneClass(tone))}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em]">{label}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide">{label}</p>
         <Icon className="size-4" aria-hidden="true" />
       </div>
       <p className="mt-2 text-2xl font-semibold text-fg">{value}</p>

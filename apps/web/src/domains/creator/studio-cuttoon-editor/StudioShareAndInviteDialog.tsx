@@ -72,7 +72,7 @@ export default function StudioShareAndInviteDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-canvas/75 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-canvas/75 p-3 sm:p-6"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) finishClose();
       }}

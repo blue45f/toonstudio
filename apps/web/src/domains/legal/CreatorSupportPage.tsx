@@ -68,7 +68,7 @@ function CreatorSupportProjectSkeleton() {
   return (
     <div className="grid gap-4 lg:grid-cols-2" role="status" aria-label={t("creatorSupport.projects.loading")}>
       {[0, 1, 2, 3].map((key) => (
-        <div key={key} className="animate-pulse rounded-3xl border border-line bg-card p-6" aria-hidden="true">
+        <div key={key} className="rounded-3xl border border-line bg-card p-6" aria-hidden="true">
           <div className="flex items-start justify-between gap-3">
             <div className="size-11 rounded-xl bg-panel" />
             <div className="h-6 w-20 rounded-full bg-panel" />

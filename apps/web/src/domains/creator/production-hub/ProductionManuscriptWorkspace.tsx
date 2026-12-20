@@ -739,7 +739,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
                 : "border-line bg-panel",
         )} role="status">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-fg-3">{hubText("지금 확인할 항목")}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{hubText("지금 확인할 항목")}</p>
             <p className="mt-1 truncate text-sm font-semibold text-fg">{priorityProcess.artifact.title}</p>
             <p className="mt-1 text-xs leading-5 text-fg-2">
               {priorityAttention.kind === "required-feedback"
@@ -775,7 +775,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
         </div> : null}
       </div>
 
-      <div className="sticky top-0 z-20 flex min-w-0 max-w-full flex-col gap-3 border-t border-line bg-card/95 p-3 backdrop-blur sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="sticky top-0 z-20 flex min-w-0 max-w-full flex-col gap-3 border-t border-line bg-card/95 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
         <div
           className="grid w-full min-w-0 max-w-full grid-cols-3 gap-1 overflow-hidden sm:flex sm:overflow-x-auto sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden lg:flex-1"
           role="tablist"
@@ -1015,7 +1015,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
               <h3 className="font-semibold text-fg">{t("productionHub.manuscript.pinnedReviewNotFound", "요청한 고정 검수본을 찾을 수 없어요")}</h3>
               <p className="mt-1 text-sm leading-6 text-fg-2">{hubText("다른 검수본이나 최신 HEAD로 자동 대체하지 않았어요. 왼쪽 검수 이력에서 확인할 검수본을 직접 선택하세요.")}</p>
             </div> : selectedReviewCandidate ? <div className="rounded-2xl border border-accent/30 bg-accent-soft/15 p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">SELECTED REVIEW</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-accent">SELECTED REVIEW</p>
               <h3 className="mt-2 text-lg font-semibold text-fg">{selectedReviewCandidate.review.title}</h3>
               <p className="mt-1 text-sm leading-6 text-fg-2">{selectedReviewCandidate.episodeLabel} · {selectedReviewCandidate.processLabel} · {selectedReviewCandidate.subject.revisionId}</p>
               <p className="mt-3 text-xs text-fg-3">{hubText("아래 통합 작업대에서 고정 원고 의견, 수정, 승인과 빠른 출력을 이어가요.")}</p>

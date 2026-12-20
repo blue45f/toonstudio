@@ -65,4 +65,4 @@ export const BC_KIND_BADGE: Readonly<Record<"start" | "scene" | "ending", string
   ending: "border-good/50 bg-good/10 text-fg",
 });
 
-export const BC_SKELETON = "rounded-lg bg-raised motion-safe:animate-pulse";
+export const BC_SKELETON = "rounded-lg bg-raised";

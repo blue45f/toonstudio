@@ -1480,7 +1480,7 @@ export function StudioMannequinPoserPanel({
       data-studio-3d-reference="tooncraft"
       className={presentation === "page"
         ? "relative isolate flex w-full flex-col text-fg md:min-h-0 md:flex-1 md:overflow-hidden"
-        : "fixed inset-0 z-[80] isolate flex flex-col overflow-hidden overscroll-none bg-canvas/85 p-2 text-fg backdrop-blur-sm sm:p-4"}
+        : "fixed inset-0 z-[80] isolate flex flex-col overflow-hidden overscroll-none bg-canvas/85 p-2 text-fg sm:p-4"}
       style={presentation === "page" ? undefined : { paddingTop: "max(0.5rem, env(safe-area-inset-top))", paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
       <input ref={fileInputRef} type="file" accept=".mannequin,.json" className="hidden" onChange={handleImportJson} />

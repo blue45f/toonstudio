@@ -420,7 +420,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
       <header className="border-b border-line bg-gradient-to-br from-raised via-card to-card p-5 sm:p-7">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
           <div className="max-w-3xl">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-accent">
               Creator publishing workshop
             </p>
             <h2

@@ -187,7 +187,7 @@ export function CharacterBackplateControls({ backplate, h, framing, hidden = fal
       )}
       {open && !hidden ? (
         <section id={panelId} aria-label="원고 배경 맞춤" data-character-backplate-panel="true"
-          className="absolute left-2 top-16 z-[25] flex max-h-[calc(100%-4.5rem)] w-[min(22rem,calc(100%-1rem))] flex-col gap-2 overflow-y-auto rounded-2xl border border-line bg-panel/95 p-3 text-xs text-fg-2 shadow-lg backdrop-blur">
+          className="absolute left-2 top-16 z-[25] flex max-h-[calc(100%-4.5rem)] w-[min(22rem,calc(100%-1rem))] flex-col gap-2 overflow-y-auto rounded-2xl border border-line bg-panel/95 p-3 text-xs text-fg-2 shadow-lg">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-fg">원고 배경 맞춤</h3>
             <button type="button" aria-label="원고 배경 패널 닫기" className={cn(BUTTON, "px-2")}

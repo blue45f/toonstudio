@@ -362,7 +362,7 @@ export function StudioShadingLightBallOverlay({
       className={cn(
         "flex flex-col gap-2.5 rounded-2xl border border-line bg-panel/95 p-3 text-xs text-fg [word-break:keep-all]",
         isOverlay
-          ? "fixed z-40 w-64 shadow-xl backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]"
+          ? "fixed z-40 w-64 shadow-xl"
           : "w-full bg-card/75",
         className,
       )}

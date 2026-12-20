@@ -129,8 +129,6 @@
   color: var(--mk-on-media);
   font-size: 12px;
   font-weight: 750;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .product-tour__visual-badge > svg { flex: none; }

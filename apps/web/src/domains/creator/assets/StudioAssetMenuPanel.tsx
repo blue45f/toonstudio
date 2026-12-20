@@ -151,7 +151,7 @@ function StudioAssetMarketplaceLoading() {
           <div
             key={labelWidth}
             data-studio-asset-marketplace-skeleton-row={index + 1}
-            className="flex h-11 items-center gap-2.5 rounded-md border border-line/70 bg-canvas/45 px-2.5 motion-safe:animate-pulse motion-reduce:animate-none"
+            className="flex h-11 items-center gap-2.5 rounded-md border border-line/70 bg-canvas/45 px-2.5 motion-reduce:animate-none"
           >
             <span className="size-7 shrink-0 rounded-md bg-raised" />
             <span
@@ -1407,7 +1407,7 @@ function SharedAssetGrid({
                   <Compass size={7} aria-hidden /> AI
                 </span>
               )}
-              <span className="pointer-events-none absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-md border border-line/40 bg-panel/90 px-1.5 py-0.5 text-xs font-semibold text-fg shadow-sm backdrop-blur-sm">
+              <span className="pointer-events-none absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-md border border-line/40 bg-panel/90 px-1.5 py-0.5 text-xs font-semibold text-fg shadow-sm">
                 <Plus size={10} aria-hidden /> {localizeText(t, "추가", "studio.assetMenu.cardAction.add")}
               </span>
             </button>

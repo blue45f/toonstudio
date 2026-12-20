@@ -31,7 +31,7 @@ export function StudioBrushDeleteUndoNotice({
   return pendingBrushDelete ? (
     <div
       ref={brushUndoToastRef}
-      className="fixed left-1/2 z-[90] flex w-[min(calc(100vw-1.5rem),28rem)] -translate-x-1/2 items-center gap-2 rounded-2xl border border-warn/40 bg-panel/95 p-2 pl-3 text-xs text-fg shadow-2xl backdrop-blur"
+      className="fixed left-1/2 z-[90] flex w-[min(calc(100vw-1.5rem),28rem)] -translate-x-1/2 items-center gap-2 rounded-2xl border border-warn/40 bg-panel/95 p-2 pl-3 text-xs text-fg shadow-2xl"
       style={{
         bottom: isMobile
           ? `calc(7.5rem + env(safe-area-inset-bottom) + ${mobileKeyboardInset}px)`

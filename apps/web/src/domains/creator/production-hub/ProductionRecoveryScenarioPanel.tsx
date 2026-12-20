@@ -252,7 +252,7 @@ export function ProductionRecoveryScenarioPanel({
           <div className="max-w-3xl">
             <div className="flex items-center gap-2 text-accent">
               <FlaskConical className="size-4" aria-hidden="true" />
-              <p className="text-xs font-bold uppercase tracking-[0.12em]">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "en", "Recovery Plan Lab")}</p>
+              <p className="text-xs font-bold uppercase tracking-wide">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "en", "Recovery Plan Lab")}</p>
             </div>
             <h2 id="production-recovery-scenarios-heading" className="mt-2 text-lg font-bold text-fg">
               {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "복구 계획 비교")}</h2>

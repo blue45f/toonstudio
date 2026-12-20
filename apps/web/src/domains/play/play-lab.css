@@ -24,7 +24,7 @@
 .play-hero-art { align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: center; }
 .play-artwork { display: block; width: 100%; height: auto; }
 .play-hero-art > .play-artwork { width: calc(100% + 26px); max-width: 610px; }
-.play-art-label { position: absolute; right: 10px; top: 5px; color: var(--color-fg-2); font-size: 12px; letter-spacing: .12em; font-family: var(--font-display), sans-serif; }
+.play-art-label { position: absolute; right: 10px; top: 5px; color: var(--color-fg-2); font-size: 12px; letter-spacing: 0.08em; font-family: var(--font-display), sans-serif; }
 .play-art-caption { font-size: 12px; color: var(--color-fg-2); text-align: center; letter-spacing: .015em; }
 .play-daily-row { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; margin-top: 22px; }
 .play-daily { border: 1px solid var(--color-line); border-radius: 16px; padding: 23px 26px; background: var(--color-panel); }

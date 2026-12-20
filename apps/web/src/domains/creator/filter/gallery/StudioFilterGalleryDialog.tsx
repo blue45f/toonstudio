@@ -482,7 +482,7 @@ export function StudioFilterGalleryDialog({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         onClick={onClose}
-        className={cn("absolute inset-0 cursor-default", previewEnabled ? "bg-[oklch(0.08_0.01_70/0.28)]" : "bg-[oklch(0.08_0.01_70/0.78)] backdrop-blur-sm")}
+        className={cn("absolute inset-0 cursor-default", previewEnabled ? "bg-[oklch(0.08_0.01_70/0.28)]" : "bg-[oklch(0.08_0.01_70/0.78)]")}
       />
       <section
         ref={dialogRef}

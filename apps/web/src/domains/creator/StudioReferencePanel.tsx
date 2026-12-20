@@ -1398,7 +1398,7 @@ export function StudioReferencePanel({
             <strong className="block truncate text-xs">레퍼런스 캔버스</strong>
             <span className="block truncate text-xs font-medium text-fg-3">자유 배치 · 겹침 비교 · 색상 추출</span>
           </span>
-          <span className="rounded-full border border-line bg-panel/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3 backdrop-blur-sm">
+          <span className="rounded-full border border-line bg-panel/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
             {document.items.length}/{STUDIO_REFERENCE_BOARD_MAX_ITEMS}
           </span>
         </span>
@@ -1847,7 +1847,7 @@ export function StudioReferencePanel({
               {libraryStatus === "loading" ? (
                 <div className="space-y-1.5" aria-label={frozenStatusText("studio.frozenStatus.reference.loadingAssets", "소재 목록 불러오는 중")}>
                   {Array.from({ length: 6 }, (_, index) => (
-                    <div key={index} className="h-14 animate-pulse rounded-lg border border-line bg-card" />
+                    <div key={index} className="h-14 rounded-lg border border-line bg-card" />
                   ))}
                 </div>
               ) : libraryStatus === "error" ? (

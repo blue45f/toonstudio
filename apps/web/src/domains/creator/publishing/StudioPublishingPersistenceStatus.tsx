@@ -27,7 +27,7 @@ function toneTextClass(tone: StudioPublishingPersistenceStatusSnapshot["tone"]):
 
 function StatusLeadingGlyph({ status }: { readonly status: StudioPublishingPersistenceStatusSnapshot }) {
   if (status.kind === "saving" || status.kind === "preparing") {
-    return <span className="inline-block h-2 w-3.5 shrink-0 rounded-full bg-accent/70 motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden />;
+    return <span className="inline-block h-2 w-3.5 shrink-0 rounded-full bg-accent/70 motion-reduce:animate-none" aria-hidden />;
   }
   if (status.kind === "saved") {
     return <Check size={13} className="shrink-0" aria-hidden />;

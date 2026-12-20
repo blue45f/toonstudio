@@ -95,7 +95,7 @@ export function StudioFirstPublishSuggestion({
       data-studio-first-publish-suggestion="true"
       data-studio-shortcut-boundary="true"
       aria-label={bi("게시 준비 제안", "Publish readiness suggestion")}
-      className="pointer-events-auto w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-accent/35 bg-panel/95 p-2 shadow-lg backdrop-blur-md"
+      className="pointer-events-auto w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-accent/35 bg-panel/95 p-2 shadow-lg"
     >
       <div className="flex items-center gap-1">
         <button

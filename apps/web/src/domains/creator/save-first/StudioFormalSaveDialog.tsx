@@ -60,7 +60,7 @@ export function StudioFormalSaveDialog({
 
   const content = (
     <div
-      className="fixed inset-0 z-[170] grid place-items-center bg-scrim/55 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[170] grid place-items-center bg-scrim/55 p-4"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) dismiss();

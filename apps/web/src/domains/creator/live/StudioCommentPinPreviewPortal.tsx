@@ -111,7 +111,7 @@ export function StudioCommentPinPreviewPortal({
       aria-hidden
       data-studio-comment-pin-preview="true"
       data-placement={position?.placement}
-      className="pointer-events-none fixed z-[89] max-h-28 overflow-hidden rounded-xl border border-line-strong bg-panel/98 p-2.5 text-left normal-case tracking-normal text-fg shadow-[0_14px_40px_oklch(0.06_0.02_70/0.52)] backdrop-blur-xl"
+      className="pointer-events-none fixed z-[89] max-h-28 overflow-hidden rounded-xl border border-line-strong bg-panel/98 p-2.5 text-left normal-case tracking-normal text-fg shadow-[0_14px_40px_oklch(0.06_0.02_70/0.52)]"
       style={{
         left: position?.left ?? 0,
         top: position?.top ?? 0,

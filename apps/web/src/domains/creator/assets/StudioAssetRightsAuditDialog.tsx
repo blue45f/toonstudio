@@ -139,7 +139,7 @@ export function StudioAssetRightsAuditDialog({
       role="dialog"
       aria-modal="true"
       aria-label="소재 권리·납품 감사"
-      className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto overscroll-contain bg-[oklch(0.08_0.01_70/0.82)] p-2 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto overscroll-contain bg-[oklch(0.08_0.01_70/0.82)] p-2 sm:p-4"
     >
       <div className="flex w-full max-w-6xl flex-col gap-3">
         <StudioAssetRightsManifestPanel

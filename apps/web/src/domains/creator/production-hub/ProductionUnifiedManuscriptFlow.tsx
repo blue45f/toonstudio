@@ -68,7 +68,7 @@ export function ProductionUnifiedManuscriptFlow({
       </div>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{bt("다음 추천 작업", "Next action")}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">{bt("다음 추천 작업", "Next action")}</p>
           <h2 id="next-safe-action-title" className="mt-2 text-xl font-bold text-fg">{hubLabelText(bt, action.title)}</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{hubLabelText(bt, action.detail)}</p>
         </div>
@@ -143,7 +143,7 @@ export function ProductionUnifiedManuscriptFlow({
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="review-workflow-title">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{hubText("검수 진행")}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">{hubText("검수 진행")}</p>
           <h2 id="review-workflow-title" className="mt-2 text-xl font-bold text-fg">{hubText("고정 검수본에서 의견, 수정, 승인을 처리해요")}</h2>
           <p className="mt-1 text-sm leading-6 text-fg-2">{hubText("댓글 초안, 묶음 발행, 담당자·기한, 해결·재열기와 승인 결정을 같은 검수 제출본에 남겨요.")}</p>
         </div>

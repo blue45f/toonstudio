@@ -120,7 +120,7 @@ export function ProductionSurfaceHeader({
         <span
           className={
             scene
-              ? "grid size-10 shrink-0 place-items-center rounded-xl border border-accent/40 bg-panel/60 text-accent backdrop-blur-sm"
+              ? "grid size-10 shrink-0 place-items-center rounded-xl border border-accent/40 bg-panel/60 text-accent"
               : "grid size-10 shrink-0 place-items-center rounded-xl border border-accent/30 bg-accent-soft text-accent"
           }
         >

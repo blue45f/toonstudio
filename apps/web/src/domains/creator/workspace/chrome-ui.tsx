@@ -119,7 +119,7 @@ export function StudioToolbarDivider({
         )}
       >
         <span aria-hidden className="h-5 w-px bg-line-strong/70" />
-        <span className="select-none text-xs font-bold uppercase tracking-[0.12em] text-fg-3">
+        <span className="select-none text-xs font-bold uppercase tracking-wide text-fg-3">
           {label}
         </span>
         <span aria-hidden className="h-5 w-px bg-line-strong/70" />
@@ -212,7 +212,7 @@ export function StudioToolBelt({
         "border-b border-line bg-panel/95 px-2 py-1.5",
         // backdrop-filter 는 fixed 자손의 containing block 이 되어 데스크톱 파킹 시
         // 팝오버를 -100vw 쪽으로 끌고 감 → 블러는 모바일만, 팝오버는 포털 사용.
-        "shadow-[0_1px_0_oklch(0.2_0.01_70/0.08)] max-lg:backdrop-blur-md",
+        "shadow-[0_1px_0_oklch(0.2_0.01_70/0.08)]",
         "[-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         "lg:gap-2 lg:px-2.5 lg:py-1.5",
         className
@@ -547,7 +547,7 @@ export function StudioEdgeRailButton({
           className={studioChromeIconClass({ tone: "muted", disabled: false })}
         />
       ) : null}
-      <span className="text-xs font-semibold tracking-[0.14em] text-fg-3 [writing-mode:vertical-rl] group-hover:text-fg-2">
+      <span className="text-xs font-semibold tracking-wide text-fg-3 [writing-mode:vertical-rl] group-hover:text-fg-2">
         {label}
       </span>
     </button>
@@ -959,7 +959,7 @@ export function StudioHudPill({ children, className, title, accent, hidden }: {
       hidden={hidden}
       className={cn(
         // 라이트·다크 테마 모두 배경 위에서 >= 4.5:1 대비를 유지한다.
-        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap [word-break:keep-all] [overflow-wrap:normal] rounded-lg border border-line-strong bg-card/95 px-2 py-0.5 backdrop-blur-md backdrop-saturate-150 shadow-[0_1px_3px_oklch(0.12_0.01_70/0.14)] text-xs font-semibold tabular-nums tracking-tight text-fg",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap [word-break:keep-all] [overflow-wrap:normal] rounded-lg border border-line-strong bg-card/95 px-2 py-0.5 backdrop-saturate-150 shadow-[0_1px_3px_oklch(0.12_0.01_70/0.14)] text-xs font-semibold tabular-nums tracking-tight text-fg",
         accent && "border-accent/50 bg-accent-soft text-accent",
         className,
         hidden && "hidden"

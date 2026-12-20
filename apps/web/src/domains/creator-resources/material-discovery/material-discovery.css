@@ -13,7 +13,7 @@
 }
 .md-advantage-head, .md-advantage-jump-section, .md-spotlight-copy, .md-spotlight-aside { min-width: 0; }
 .md-advantage-kicker-row, .md-spotlight-kicker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem 0.75rem; }
-.md-advantage-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; color: var(--color-accent); }
+.md-advantage-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; color: var(--color-accent); }
 .md-license-badge {
   display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.65rem; border-radius: 999px;
   border: 1px solid color-mix(in oklch, var(--ts-spectrum-support, var(--color-good)) 44%, var(--color-line));
@@ -151,7 +151,7 @@
     var(--color-panel);
   padding: clamp(1.75rem, 4vw, 3rem);
 }
-.md-spotlight-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; color: var(--color-accent); }
+.md-spotlight-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; color: var(--color-accent); }
 .md-spotlight h2 { margin-top: 0.7rem; font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 800; line-height: 1.35; letter-spacing: -0.01em; }
 .md-spotlight-body { margin-top: 0.9rem; max-width: 39rem; font-size: 0.92rem; line-height: 1.8; color: var(--color-fg-2); }
 .md-spotlight-categories { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.15rem; }

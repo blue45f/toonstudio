@@ -89,7 +89,7 @@ export function StudioDrawingInputDeck(
     <>
       <div
         className={cn(
-          "fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] flex items-center gap-1 rounded-full border border-line-strong bg-card/95 p-1 shadow-[0_10px_30px_oklch(0.08_0.01_70/0.32)] backdrop-blur-xl",
+          "fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] flex items-center gap-1 rounded-full border border-line-strong bg-card/95 p-1 shadow-[0_10px_30px_oklch(0.08_0.01_70/0.32)]",
           // Closed launchers must yield to mobile tool sheets (z53–55).
           props.mobile && !anySurfaceOpen ? "z-[52]" : "z-[72]",
         )}
@@ -148,7 +148,7 @@ export function StudioDrawingInputDeck(
             <div
               role="status"
               data-studio-drawing-input-deck-pending="true"
-              className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] z-[73] w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-card/95 p-4 text-xs font-semibold text-fg-3 shadow-2xl backdrop-blur-xl"
+              className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] z-[73] w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-card/95 p-4 text-xs font-semibold text-fg-3 shadow-2xl"
               style={{ right }}
             >
               {t("studio.brushCanvasStatus.brush.deckLoadingCenter", "펜 입력 센터를 불러오는 중…")}
@@ -163,7 +163,7 @@ export function StudioDrawingInputDeck(
           fallback={
             <div
               role="status"
-              className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] z-[73] w-[min(23rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-card/95 p-4 text-xs font-semibold text-fg-3 shadow-2xl backdrop-blur-xl"
+              className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] z-[73] w-[min(23rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-card/95 p-4 text-xs font-semibold text-fg-3 shadow-2xl"
               style={{ right }}
             >
               {t("studio.brushCanvasStatus.brush.deckLoadingProfiles", "내 입력 프로필을 불러오는 중…")}

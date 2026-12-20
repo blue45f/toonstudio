@@ -593,7 +593,7 @@ export function CharacterShaperReferenceDrawer({
               />
               <p
                 role="status"
-                className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full border border-line/60 bg-panel/85 px-2 py-0.5 text-xs font-semibold text-fg-2 backdrop-blur"
+                className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full border border-line/60 bg-panel/85 px-2 py-0.5 text-xs font-semibold text-fg-2"
               >
                 <span
                   aria-hidden

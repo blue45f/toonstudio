@@ -695,7 +695,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
                       </span>
                     )}
                     {item.mediaType === "video" ? (
-                      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-scrim/70 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">
+                      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-scrim/70 px-2.5 py-1 text-xs font-bold text-on-scrim">
                         <Film size={12} aria-hidden="true" />
                         {locale === "ko" ? "영상 레퍼런스" : "Motion reference"}
                         {item.durationSeconds !== null && item.durationSeconds !== undefined

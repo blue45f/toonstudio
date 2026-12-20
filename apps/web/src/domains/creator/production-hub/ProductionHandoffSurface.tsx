@@ -176,7 +176,7 @@ export function ProductionHandoffSurface({
       >
         <div className="flex items-end justify-between gap-4 rounded-xl border border-line bg-panel p-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bt("준비도", "Readiness")}</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{bt("준비도", "Readiness")}</p>
             <p className="mt-1 text-4xl font-bold text-fg">{readiness.score}<span className="text-base text-fg-3">/100</span></p>
           </div>
           <ProductionPill tone={readiness.ready ? "success" : "danger"}>

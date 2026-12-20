@@ -193,7 +193,7 @@ export function StudioExampleProjectBanner({
   const content = (<>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-widest text-fg-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-fg-3">
             {bt("처음이라면 여기부터", "Start here")}
           </p>
           <h2 id="example-project-banner-title" className="mt-1 text-xl font-bold text-fg">

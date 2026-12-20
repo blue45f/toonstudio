@@ -1032,7 +1032,7 @@ export function StudioProductionBiblePanel({
       aria-modal="true"
       aria-labelledby="studio-production-bible-title"
       tabIndex={-1}
-      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg backdrop-blur-sm focus:outline-none sm:p-4"
+      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg focus:outline-none sm:p-4"
     >
       <StudioProductionBiblePanelSurface
         onClose={onClose}

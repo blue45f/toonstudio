@@ -654,14 +654,14 @@ export function StudioShellFloatingTarget({
         ref={dockGuide}
         aria-hidden="true"
         data-studio-shell-floating-dock-guide={surfaceId}
-        className="pointer-events-none fixed place-items-center rounded-xl border-2 border-dashed border-accent bg-accent-soft/20 px-3 text-xs font-bold text-accent shadow-xl backdrop-blur-sm"
+        className="pointer-events-none fixed place-items-center rounded-xl border-2 border-dashed border-accent bg-accent-soft/20 px-3 text-xs font-bold text-accent shadow-xl"
         style={{ display: "none", zIndex: 119 }}
       />
       <div
         role="toolbar"
         aria-label={`${definition.label} 배치 편집`}
         data-studio-shell-floating-handle={surfaceId}
-        className="pointer-events-auto fixed flex max-w-[min(22rem,calc(100vw-1rem))] items-center gap-1 rounded-lg border border-accent/50 bg-panel/95 p-1 text-fg shadow-2xl backdrop-blur"
+        className="pointer-events-auto fixed flex max-w-[min(22rem,calc(100vw-1rem))] items-center gap-1 rounded-lg border border-accent/50 bg-panel/95 p-1 text-fg shadow-2xl"
         style={toolbarStyle}
       >
         <button

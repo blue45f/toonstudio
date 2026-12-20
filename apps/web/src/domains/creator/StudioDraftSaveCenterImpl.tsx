@@ -110,7 +110,7 @@ export interface StudioDraftSaveCenterProps {
 /** 두 배치가 공유하는 저장 상태 버튼 모양(44px, 보이는 포커스 링). */
 const TRIGGER_CLASS = "flex min-h-11 items-center gap-2 rounded-full border text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 /** 모바일·캔버스 전용 화면의 부유 칩. */
-const FLOATING_TRIGGER_CLASS = "max-w-[min(17rem,calc(100vw-1.5rem))] px-3 py-2 shadow-lg backdrop-blur-xl hover:-translate-y-0.5 hover:shadow-xl motion-reduce:hover:translate-y-0";
+const FLOATING_TRIGGER_CLASS = "max-w-[min(17rem,calc(100vw-1.5rem))] px-3 py-2 shadow-lg hover:-translate-y-0.5 hover:shadow-xl motion-reduce:hover:translate-y-0";
 /**
  * 데스크톱 상단 바 칩. 경고·위험 상태는 xl부터, 정상·진행 상태는 2xl부터 문구를 보이고
  * 그보다 좁으면 아이콘만 남겨 메뉴 레인 폭을 지킨다. 상태 문구는 접근 이름(`저장 상태: …`)·
@@ -123,7 +123,7 @@ const INLINE_COMPACT_CLASS = {
   urgent: { trigger: "max-xl:w-11 max-xl:px-0 xl:w-48", label: "max-xl:sr-only" },
   calm: { trigger: "max-2xl:w-11 max-2xl:px-0 2xl:w-48", label: "max-2xl:sr-only" },
 } as const;
-const DIALOG_CLASS = "w-[min(26rem,calc(100vw-1rem))] max-h-[min(76dvh,46rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel/95 p-4 text-fg shadow-2xl backdrop-blur-xl [scrollbar-gutter:stable]";
+const DIALOG_CLASS = "w-[min(26rem,calc(100vw-1rem))] max-h-[min(76dvh,46rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel/95 p-4 text-fg shadow-2xl [scrollbar-gutter:stable]";
 
 function readOutboxStorage(): StudioDraftSaveOutboxStorage | null {
   if (typeof window === "undefined") return null;

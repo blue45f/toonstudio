@@ -33,7 +33,7 @@ export function CreatorRoleNotificationCenter({
         <div>
           <div className="flex items-center gap-2 text-accent">
             <BellRing size={16} aria-hidden="true" />
-            <p className="text-xs font-bold uppercase tracking-[0.14em]">ROLE ALERTS</p>
+            <p className="text-xs font-bold uppercase tracking-wide">ROLE ALERTS</p>
           </div>
           <h2 id="role-notification-title" className="mt-1 text-sm font-bold text-fg">
             내 직무 알림

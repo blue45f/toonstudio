@@ -183,7 +183,7 @@ export function StudioTaskSummary({
 }) {
   return (
     <div className={cn("min-w-0 rounded-2xl border border-line bg-panel/70 p-4", className)}>
-      <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{eyebrow}</p>
+      <p className="text-xs font-bold uppercase tracking-wide text-accent">{eyebrow}</p>
       <p className="mt-1 break-words text-sm font-bold text-fg">{title}</p>
       <p className="mt-1 break-words text-xs leading-5 text-fg-3">{description}</p>
       {meta ? <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">{meta}</div> : null}

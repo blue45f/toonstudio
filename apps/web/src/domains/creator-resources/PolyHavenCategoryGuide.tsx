@@ -112,13 +112,13 @@ function CategoryTile({ item, category, onRunSearch }: { item: CreatorResource; 
       <span className={`relative block w-full overflow-hidden bg-raised ${category.kind === "hdri" ? "aspect-[2/1]" : "aspect-[4/3]"}`}>
         {showImage ? <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
           : <TypographicCover title={item.title} seed={item.id} className="absolute inset-0" />}
-        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim">
           <CategoryKindGlyph kind={category.kind} />
           <span>{POLYHAVEN_KIND_LABELS[category.kind]}</span>
         </span>
         <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-1.5 bg-gradient-to-t from-scrim/55 via-scrim/25 to-transparent p-3 pt-8">
-          <span className="rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">{RESOURCE_LABELS.polyhaven}</span>
-          <span className="rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-semibold text-on-scrim/90 backdrop-blur-sm">{resourceUsageLabel(item)}</span>
+          <span className="rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim">{RESOURCE_LABELS.polyhaven}</span>
+          <span className="rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-semibold text-on-scrim/90">{resourceUsageLabel(item)}</span>
         </span>
       </span>
       <span className="flex flex-1 flex-col gap-1 p-4">
@@ -133,7 +133,7 @@ function CategoryRowSkeleton({ category }: { category: PolyHavenCategory }) {
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-hidden="true">
       {Array.from({ length: POLYHAVEN_CATEGORY_TILE_COUNT }, (_, index) => (
-        <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel motion-safe:animate-pulse motion-reduce:animate-none">
+        <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel motion-reduce:animate-none">
           <div className={`w-full bg-raised ${category.kind === "hdri" ? "aspect-[2/1]" : "aspect-[4/3]"}`} />
           <div className="space-y-2 p-4">
             <div className="h-4 w-3/4 rounded bg-raised" />

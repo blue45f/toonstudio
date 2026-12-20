@@ -198,7 +198,6 @@ export function renderStudioServiceWorkerUpdatePrompt(onApply: () => Promise<voi
         color: var(--color-fg, #f8fafc); background: var(--color-panel, #0f172a);
         background: color-mix(in oklch, var(--color-panel, #0f172a) 96%, transparent);
         box-shadow: 0 14px 38px rgb(0 0 0 / 42%);
-        backdrop-filter: blur(14px);
       }
       .status-dot {
         width: 10px; height: 10px; border-radius: 999px; background: var(--color-accent, #818cf8);
@@ -225,12 +224,10 @@ export function renderStudioServiceWorkerUpdatePrompt(onApply: () => Promise<voi
         animation: spin .7s linear infinite;
       }
       .card[data-state="applying"] .spinner { display: inline-block; }
-      .card[data-state="applying"] .status-dot { animation: pulse 1s ease-in-out infinite; }
       .card[data-state="error"] .status-dot { background: var(--color-bad, #fb7185); box-shadow: 0 0 0 5px color-mix(in oklch, var(--color-bad, #fb7185) 18%, transparent); }
       .card[data-state="blocked"] .status-dot { background: var(--color-warn, #fbbf24); box-shadow: 0 0 0 5px color-mix(in oklch, var(--color-warn, #fbbf24) 18%, transparent); }
       .card[data-state="blocked"] .apply { cursor: not-allowed; }
       @keyframes spin { to { transform: rotate(360deg); } }
-      @keyframes pulse { 50% { opacity: .45; transform: scale(.82); } }
       @media (prefers-reduced-motion: reduce) {
         button, .status-dot, .spinner { animation: none !important; transition: none !important; }
       }

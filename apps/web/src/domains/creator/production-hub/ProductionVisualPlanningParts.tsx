@@ -128,7 +128,7 @@ export function CutArtwork({
       <div className="absolute inset-x-4 top-4 h-px bg-line-strong/50" />
       <div className="absolute left-[12%] top-[22%] h-1/3 w-1/3 rounded-[50%_45%_40%_55%] border border-line-strong/50 bg-card/50" />
       <div className="absolute bottom-[18%] right-[9%] h-[38%] w-[42%] rounded-t-full border border-line-strong/40 bg-raised/80" />
-      <div className="absolute inset-x-3 bottom-3 rounded-lg border border-line/70 bg-card/88 p-2 backdrop-blur-sm">
+      <div className="absolute inset-x-3 bottom-3 rounded-lg border border-line/70 bg-card/88 p-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-accent">{cut.cutId}</span>
           <span className="text-xs text-fg-3">{formatI18nTemplate(hubText("난도 {v0}"), { v0: cut.complexity })}</span>

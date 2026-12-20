@@ -100,7 +100,7 @@ export function ProductionAdoptionCenter({
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="adoption-title">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent"><GraduationCap className="size-4" aria-hidden="true" /> TWO-MINUTE START</p>
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent"><GraduationCap className="size-4" aria-hidden="true" /> TWO-MINUTE START</p>
           <h2 id="adoption-title" className="mt-2 text-xl font-bold text-fg">{hubText("역할별 대표 과업을 실제 화면에서 완주해요")}</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{hubText("소개 영상 대신 현재 프로젝트의 원고, 검수, 전달 화면으로 이동해요. 샘플이나 데모 데이터는 실제 작업처럼 표시하지 않아요.")}</p>
         </div>

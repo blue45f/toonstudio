@@ -180,7 +180,7 @@ export function NativeChangelog() {
           aria-haspopup="dialog"
           aria-label={unread > 0 ? `새 소식 ${unread}건` : "새 소식"}
           onClick={openDialog}
-          className="fixed bottom-6 right-4 z-[88] inline-flex items-center gap-2 rounded-full border border-line bg-card/95 px-3.5 py-2 text-sm font-medium text-fg-2 shadow-lg backdrop-blur transition-[color,border-color,transform] duration-150 ease-out-expo hover:-translate-y-0.5 hover:border-accent/60 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          className="fixed bottom-6 right-4 z-[88] inline-flex items-center gap-2 rounded-full border border-line bg-card/95 px-3.5 py-2 text-sm font-medium text-fg-2 shadow-lg transition-[color,border-color,transform] duration-150 ease-out-expo hover:-translate-y-0.5 hover:border-accent/60 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas motion-reduce:transition-none motion-reduce:hover:translate-y-0"
         >
           <Compass size={15} aria-hidden="true" />
           새 소식
@@ -195,7 +195,7 @@ export function NativeChangelog() {
       {open && (
         <div
           role="presentation"
-          className="fixed inset-0 z-[95] flex items-end justify-end bg-canvas/70 p-4 backdrop-blur-sm motion-safe:animate-[fade-up_0.16s_var(--ease-out-expo)_both] sm:items-start sm:pt-[12dvh]"
+          className="fixed inset-0 z-[95] flex items-end justify-end bg-canvas/70 p-4 motion-safe:animate-[fade-up_0.16s_var(--ease-out-expo)_both] sm:items-start sm:pt-[12dvh]"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closeDialog();
           }}

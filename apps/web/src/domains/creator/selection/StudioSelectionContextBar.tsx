@@ -273,7 +273,7 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
         transform: "translate3d(-9999px, -9999px, 0)",
         visibility: "hidden",
       }}
-      className="z-[47] flex w-max flex-col gap-1 rounded-xl bg-panel/95 p-1 shadow-[0_0_0_1px_oklch(0.38_0.01_66),0_10px_30px_oklch(0.06_0.02_70/0.45)] backdrop-blur-md"
+      className="z-[47] flex w-max flex-col gap-1 rounded-xl bg-panel/95 p-1 shadow-[0_0_0_1px_oklch(0.38_0.01_66),0_10px_30px_oklch(0.06_0.02_70/0.45)]"
     >
       <div className="flex items-center gap-0.5">
         {PRIMARY_COMMANDS.map((command) => (

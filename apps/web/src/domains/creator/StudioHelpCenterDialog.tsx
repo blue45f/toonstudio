@@ -771,7 +771,7 @@ export function StudioHelpCenterDialog({
 
   return createPortal(
     <div
-      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-scrim/45 px-4 py-[6dvh] backdrop-blur-sm`}
+      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-scrim/45 px-4 py-[6dvh]`}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

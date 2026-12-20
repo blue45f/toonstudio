@@ -541,7 +541,7 @@ function LeaveCafeConfirmDialog({
         type="button"
         aria-label={translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "취소")}
         onClick={onCancel}
-        className="absolute inset-0 cursor-default bg-canvas/80 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-canvas/80"
       />
       <div
         ref={dialogRef}

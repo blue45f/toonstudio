@@ -1112,7 +1112,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                         aria-hidden="true"
                         className={cn(
                           PAGE_PREVIEW_SIZE_CLASS[pagePreviewSize],
-                          "animate-pulse rounded border border-line/60 bg-raised/40",
+                          "rounded border border-line/60 bg-raised/40",
                         )}
                       />
                     )}

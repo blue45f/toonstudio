@@ -9,8 +9,6 @@
   justify-content: center;
   padding: clamp(12px, 3vw, 24px);
   background: oklch(0.1 0.008 70 / 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   animation: pwa-showcase-fade-in 220ms ease-out;
   overflow-y: auto;
 }

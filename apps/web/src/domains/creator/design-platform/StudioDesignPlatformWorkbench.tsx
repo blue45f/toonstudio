@@ -318,7 +318,7 @@ export function StudioDesignPlatformWorkbench({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
             <Compass size={14} aria-hidden="true" /> DESIGN PLATFORM INTERNALIZATION SUITE
           </p>
           <h2

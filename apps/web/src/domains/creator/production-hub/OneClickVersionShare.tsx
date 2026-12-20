@@ -647,7 +647,7 @@ export function OneClickVersionShare({
     {/* 히어로: 원클릭 버튼 */}
     <div className="relative overflow-hidden bg-gradient-to-br from-accent-soft/40 via-card to-card p-5 sm:p-7">
       <Confetti pieces={confettiPieces} />
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">ONE-CLICK SHARE</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-accent">ONE-CLICK SHARE</p>
       <h2 id={headingId} className="mt-2 text-xl font-semibold text-fg sm:text-2xl">
         {bt("클릭 한 번으로 버전 만들고 공유하기", "Version & share in one click")}
       </h2>

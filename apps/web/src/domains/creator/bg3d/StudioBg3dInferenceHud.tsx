@@ -193,7 +193,7 @@ export function StudioBg3dInferenceHud({
           data-tool={session.tool}
           data-bg3d-viewport-control="true"
           className={cx(
-            "grid gap-2.5 rounded-xl border border-accent/50 bg-panel/95 px-3 py-2.5 text-xs text-fg shadow-lg backdrop-blur",
+            "grid gap-2.5 rounded-xl border border-accent/50 bg-panel/95 px-3 py-2.5 text-xs text-fg shadow-lg",
             className,
           )}
         >

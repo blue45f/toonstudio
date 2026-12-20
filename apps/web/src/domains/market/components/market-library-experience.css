@@ -31,7 +31,7 @@
 .market-library-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: 1rem; background: var(--color-card); }
 .market-library-card__cover { display: flex; justify-content: space-between; align-items: center; height: 5.5rem; flex-shrink: 0; padding: 1.25rem; border-bottom: 1px solid var(--color-line); background: linear-gradient(135deg, var(--color-panel), var(--color-accent-soft)); color: var(--color-accent); }
 .market-library-card__cover > svg { width: 2.75rem; height: 2.75rem; }
-.market-library-card__cover > span { font-size: 0.75rem; letter-spacing: .12em; font-weight: 700; }
+.market-library-card__cover > span { font-size: 0.75rem; letter-spacing: 0.08em; font-weight: 700; }
 .market-library-card__body { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 1.1rem; }
 .market-library-card__body h2 { overflow-wrap: anywhere; }
 .market-library-card__body dl { overflow-wrap: anywhere; }

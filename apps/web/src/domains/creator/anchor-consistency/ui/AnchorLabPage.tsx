@@ -77,7 +77,7 @@ export function AnchorLabPage({ deps }: { readonly deps?: AnchorLabDeps } = {}) 
   return (
     <Container size="wide" className="space-y-6 break-keep py-6 sm:space-y-8 sm:py-10 lg:py-12">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">{t("anchorLab.header.eyebrow")}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-accent">{t("anchorLab.header.eyebrow")}</p>
         <h1 className="text-2xl font-bold text-fg sm:text-3xl">{t("anchorLab.header.title")}</h1>
         <p className="max-w-3xl text-sm leading-relaxed text-fg-2 sm:text-base">{t("anchorLab.header.lead")}</p>
       </header>

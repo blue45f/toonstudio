@@ -73,7 +73,7 @@ export function VoiceGuideButton({ scriptId, variant = "inline", className }: Vo
             aria-pressed={speaking}
             title={label}
             className={cn(
-              "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border px-3 shadow-lg backdrop-blur-xl transition-[background-color,border-color,color,transform,opacity]",
+              "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border px-3 shadow-lg transition-[background-color,border-color,color,transform,opacity]",
               fixed && "max-md:px-0",
               speaking
                 ? "border-accent/50 bg-accent text-on-accent shadow-[0_0_24px_var(--color-accent-soft)]"
@@ -93,7 +93,7 @@ export function VoiceGuideButton({ scriptId, variant = "inline", className }: Vo
                 {[0, 1, 2].map((i) => (
                   <span
                     key={i}
-                    className="w-0.5 rounded-full bg-current motion-safe:animate-pulse"
+                    className="w-0.5 rounded-full bg-current"
                     style={{ height: `${10 + (i % 2) * 6}px`, animationDelay: `${i * 0.15}s` }}
                   />
                 ))}
@@ -107,7 +107,7 @@ export function VoiceGuideButton({ scriptId, variant = "inline", className }: Vo
             aria-pressed={showCaption}
             title={captionLabel}
             className={cn(
-              "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl transition-colors",
+              "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border shadow-lg transition-colors",
               // 휴대폰 열에서는 자막 토글을 숨기고 재생할 때 자막을 자동으로 보여 준다.
               fixed && "max-md:hidden",
               showCaption
@@ -123,7 +123,7 @@ export function VoiceGuideButton({ scriptId, variant = "inline", className }: Vo
             role="status"
             aria-live="polite"
             className={cn(
-              "max-w-64 break-keep rounded-xl border border-line bg-panel/95 px-3 py-2 text-xs leading-relaxed text-fg-2 shadow-lg backdrop-blur-xl max-md:max-w-[min(16rem,calc(100vw-5rem))]",
+              "max-w-64 break-keep rounded-xl border border-line bg-panel/95 px-3 py-2 text-xs leading-relaxed text-fg-2 shadow-lg max-md:max-w-[min(16rem,calc(100vw-5rem))]",
               // 휴대폰 열에는 자막 토글이 없으므로 읽는 동안에만 자막을 띄운다.
               fixed && !speaking && "max-md:hidden",
             )}

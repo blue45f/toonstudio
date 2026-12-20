@@ -199,7 +199,7 @@ export function MarketFilterPreview({ filter, className }: MarketFilterPreviewPr
           onChange={(e) => setSliderPosition(Number(e.target.value))}
           aria-label="필터 전후 비교 슬라이더"
           aria-valuetext={`왼쪽 효과 예시 ${sliderPosition}%, 오른쪽 원본 ${100 - sliderPosition}%`}
-          className="absolute inset-x-4 bottom-3 z-20 h-8 w-[calc(100%-2rem)] cursor-ew-resize rounded-full bg-canvas/90 px-2 accent-accent shadow-sm backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas pointer-coarse:h-11"
+          className="absolute inset-x-4 bottom-3 z-20 h-8 w-[calc(100%-2rem)] cursor-ew-resize rounded-full bg-canvas/90 px-2 accent-accent shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas pointer-coarse:h-11"
         />
       </div>
 

@@ -262,7 +262,6 @@
   border-radius: 999px;
   border: 2px solid color-mix(in oklch, var(--watch-ring-good) 55%, transparent);
   pointer-events: none;
-  animation: watch-companion-pulse 2.2s ease-in-out infinite;
 }
 
 .watch-companion-ring-center {

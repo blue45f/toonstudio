@@ -194,7 +194,7 @@ function MetricTile({
   return (
     <div className={cn("rounded-2xl border p-3.5", productionToneClass(tone))}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em]">{label}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide">{label}</p>
         <Icon className="size-4" aria-hidden="true" />
       </div>
       <p className="mt-2 text-2xl font-semibold tracking-tight text-fg">{value}</p>
@@ -313,7 +313,7 @@ export function ProductionCrewCoverage({
         <div>
           <div className="flex items-center gap-2 text-accent">
             <Users className="size-4" aria-hidden="true" />
-            <p className="text-xs font-semibold uppercase tracking-[0.12em]">Crew map</p>
+            <p className="text-xs font-semibold uppercase tracking-wide">Crew map</p>
           </div>
           <h2 className="mt-2 text-lg font-semibold text-fg">{hubText("담당 역할별 팀 커버리지")}</h2>
           <p className="mt-1 max-w-3xl text-xs leading-6 text-fg-2">
@@ -700,7 +700,7 @@ export function ProductionRoleWorkspace({
             <div className="max-w-3xl">
               <div className="flex items-center gap-2 text-accent">
                 <Workflow className="size-4" aria-hidden="true" />
-                <p className="text-xs font-semibold uppercase tracking-[0.14em]">Role-based production</p>
+                <p className="text-xs font-semibold uppercase tracking-wide">Role-based production</p>
               </div>
               <h1 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
                 {hubText("직군별 제작 셀과 인수인계를 한 화면에서")}

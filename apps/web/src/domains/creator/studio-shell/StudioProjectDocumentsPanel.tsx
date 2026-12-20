@@ -277,7 +277,7 @@ export function StudioProjectDocumentsPanel({
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="project-documents-title">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">PROJECT DOCUMENTS</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">PROJECT DOCUMENTS</p>
           <h2 id="project-documents-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {bt("문서와 작업공간", "Documents and workspaces")}
           </h2>

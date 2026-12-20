@@ -238,7 +238,7 @@ export function StudioColorHarmoniesPanel({
       <div
         role="tablist"
         aria-label="색상 조화 규칙"
-        className="grid grid-cols-3 gap-1 rounded-xl border border-line/70 bg-raised/50 p-1 backdrop-blur-sm"
+        className="grid grid-cols-3 gap-1 rounded-xl border border-line/70 bg-raised/50 p-1"
       >
         {harmonies.map((h, index) => {
           const isActive = h.mode === activeMode;

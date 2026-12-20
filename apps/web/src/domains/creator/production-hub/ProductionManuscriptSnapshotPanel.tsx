@@ -145,7 +145,7 @@ function SnapshotDetailCard({
     ["상태", [isHead ? "HEAD · 현재 작업본" : null, isApproved ? "FINAL · 승인 기준" : null].filter(Boolean).join(" · ") || "보관된 스냅샷"],
   ];
   return <div className="min-w-0 rounded-2xl border border-line bg-card p-4">
-    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">{caption}</p>
+    <p className="text-xs font-semibold uppercase tracking-wide text-accent">{caption}</p>
     <div className="mt-3"><SnapshotThumbnail snapshot={snapshot} /></div>
     <dl className="mt-3 space-y-2">
       {rows.map(([term, value]) => <div key={term} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 text-xs">
@@ -331,7 +331,7 @@ export function ProductionManuscriptSnapshotPanel({
   >
     <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">VERSION SNAPSHOTS</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-accent">VERSION SNAPSHOTS</p>
         <h2 id={headingId} className="mt-2 text-xl font-semibold text-fg">{hubText("원클릭 버전 스냅샷")}</h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
           {formatI18nTemplate(hubText("작업 중 언제든 현재 작업본(HEAD)의 참조를 버전으로 저장해요. 스냅샷은 ProjectGraph revision을 덮어쓰지 않으며, 복원은 기존 이력을 보존한 채 새 체크포인트를 만들어요. 스냅샷은 원고당 최대 {v0}개까지 기간 제한 없이 보관되며, 보관 중인 스냅샷은 언제든 복원할 수 있어요."), { v0: PRODUCTION_MANUSCRIPT_SNAPSHOT_RETENTION })}

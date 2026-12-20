@@ -349,8 +349,6 @@
 }
 .eng-dia-zoom::backdrop {
   background: rgb(5 5 16 / 0.72);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
 }
 .eng-dia-zoom__close {
   display: flex;

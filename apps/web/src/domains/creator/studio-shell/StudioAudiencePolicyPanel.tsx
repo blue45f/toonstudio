@@ -101,7 +101,7 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="audience-policy-title">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-3xl">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <ShieldCheck size={15} aria-hidden="true" /> AUDIENCE & AGE POLICY
           </p>
           <h2 id="audience-policy-title" className="mt-2 text-xl font-bold text-fg">

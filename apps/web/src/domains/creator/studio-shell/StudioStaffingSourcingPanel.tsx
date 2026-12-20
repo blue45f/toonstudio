@@ -96,7 +96,7 @@ export function StudioStaffingSourcingPanel({ projectId }: { readonly projectId:
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="staffing-title">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-3xl">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent"><Users size={15} aria-hidden="true" /> CREATOR STAFFING</p>
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent"><Users size={15} aria-hidden="true" /> CREATOR STAFFING</p>
           <h2 id="staffing-title" className="mt-2 text-xl font-bold text-fg">{bt("어시스트·제작 인력 소싱 브리프", "Assistant and production staffing brief")}</h2>
           <p className="mt-2 text-sm leading-6 text-fg-2">{bt("역할·지역·예산·언어·근무 시간·NDA·권리 조건을 먼저 명세하고 후보군과 매칭해요. 동남아 원격 인력도 같은 계약·검증 기준을 사용해요.", "Define role, region, budget, language, overlap, NDA and rights terms before matching. Southeast Asian remote talent uses the same contract and verification gates.")}</p>
         </div>

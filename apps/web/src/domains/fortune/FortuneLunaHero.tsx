@@ -59,7 +59,7 @@ function TodayCardArt({ card, onOpen }: { card: FortuneTodayCard; onOpen: () => 
             </div>
           )}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/90 via-scrim/45 to-transparent p-4 pt-12">
-            <span className="block text-xs font-bold uppercase tracking-[0.22em]" style={{ color: accent }}>
+            <span className="block text-xs font-bold uppercase tracking-wide" style={{ color: accent }}>
               {card.nameEn}
             </span>
             <span className="mt-0.5 block font-serif text-lg font-extrabold text-on-scrim">

@@ -45,7 +45,7 @@ export function MarketCompareToggle({
       className={
         compact
           ? cn(
-              "flex size-11 items-center justify-center rounded-[8px] border border-line/70 bg-canvas/85 text-fg-2 backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)] transition-colors duration-150 hover:border-line-strong hover:text-accent motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:cursor-not-allowed disabled:opacity-40",
+              "flex size-11 items-center justify-center rounded-[8px] border border-line/70 bg-canvas/85 text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-accent motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:cursor-not-allowed disabled:opacity-40",
               selected && "border-accent/55 bg-accent/15 text-accent",
               className,
             )

@@ -154,7 +154,7 @@ export function NativeNotify() {
         aria-expanded={open}
         aria-label={unread > 0 ? `알림 ${unread}건` : "알림"}
         onClick={open ? closePanel : openPanel}
-        className="relative inline-flex size-10 items-center justify-center rounded-full border border-line bg-card/95 text-fg-2 shadow-lg backdrop-blur transition-[color,border-color,transform] duration-150 ease-out-expo hover:-translate-y-0.5 hover:border-accent/60 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        className="relative inline-flex size-10 items-center justify-center rounded-full border border-line bg-card/95 text-fg-2 shadow-lg transition-[color,border-color,transform] duration-150 ease-out-expo hover:-translate-y-0.5 hover:border-accent/60 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       >
         <Bell size={17} aria-hidden="true" />
         {unread > 0 && (

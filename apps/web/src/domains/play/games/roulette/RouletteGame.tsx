@@ -250,12 +250,7 @@ export function RouletteGame({ onExit }: PlayGameProps) {
           오늘의 추천
         </div>
 
-        <div
-          className={cn(
-            "relative aspect-[3/4] w-40 overflow-hidden rounded-xl border border-line shadow-lg transition-transform sm:w-44",
-            spinning && "animate-pulse",
-          )}
-        >
+        <div className="relative aspect-[3/4] w-40 overflow-hidden rounded-xl border border-line shadow-lg transition-transform sm:w-44">
           {shown ? (
             <PlayCover {...coverProps(shown)} aspectClassName="h-full w-full" />
           ) : (

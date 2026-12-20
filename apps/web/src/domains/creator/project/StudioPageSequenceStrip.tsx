@@ -176,7 +176,7 @@ export function StudioPageSequenceStrip({
       className={cn(
         "absolute inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40",
         "hidden min-w-0 items-stretch gap-2 overflow-hidden rounded-2xl border border-line",
-        "bg-panel/95 p-2 text-fg shadow-[0_14px_42px_oklch(0.08_0.01_70/0.48)] backdrop-blur-md",
+        "bg-panel/95 p-2 text-fg shadow-[0_14px_42px_oklch(0.08_0.01_70/0.48)]",
         "lg:flex"
       )}
     >

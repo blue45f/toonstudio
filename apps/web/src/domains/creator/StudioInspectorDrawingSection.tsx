@@ -612,7 +612,7 @@ export function StudioInspectorDrawingSection({
 
                 {drawMode !== "shape" && drawMode !== "pixel" ? (
                   <StudioInspectorSection sectionId="tool.brush-studio" loadingLabel={t("studio.canvas.panelLoading.currentBrushEditor", "현재 브러시 편집을 여는 중...")}>
-                  <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-raised/35 motion-reduce:animate-none" aria-hidden />}>
+                  <Suspense fallback={<div className="h-40 rounded-xl bg-raised/35 motion-reduce:animate-none" aria-hidden />}>
                     <StudioBrushStudio
                       brushId={brush}
                       strokeWidth={strokeWidth}

@@ -549,7 +549,7 @@ export function StudioDialogueTranslationMemoryPanel({
       data-studio-translation-memory-authority={authority.kind}
       aria-busy={hydrating || persistenceBusy}
       className={cx(
-        "flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-xl backdrop-blur",
+        "flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-xl",
         className
       )}
     >

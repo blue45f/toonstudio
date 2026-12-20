@@ -126,7 +126,7 @@ export function CreatorOnboardingPreviewSettings({
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {actions.length > 0 ? (
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
               <Zap size={13} aria-hidden="true" />
               {localized(locale, "빠른 실행 순서", "Quick actions, in order")}
             </p>

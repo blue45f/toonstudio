@@ -271,7 +271,7 @@ export function StudioBg3dPhysicsTransport({
       role="toolbar"
       aria-label="3D 물리 미리보기 재생 도구"
       data-testid="bg3d-physics-transport"
-      className="pointer-events-auto absolute inset-x-2 bottom-3 z-30 mx-auto flex max-w-[min(34rem,calc(100%-1rem))] items-center gap-1.5 rounded-2xl border border-line/90 bg-panel/95 p-1.5 shadow-2xl backdrop-blur-xl sm:gap-2 sm:p-2"
+      className="pointer-events-auto absolute inset-x-2 bottom-3 z-30 mx-auto flex max-w-[min(34rem,calc(100%-1rem))] items-center gap-1.5 rounded-2xl border border-line/90 bg-panel/95 p-1.5 shadow-2xl sm:gap-2 sm:p-2"
     >
       <div
         role="progressbar"

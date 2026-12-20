@@ -76,7 +76,7 @@ export function StudioLessonMissionBar() {
     <section
       aria-label="학습 실습 미션"
       data-studio-lesson-mission-bar={status}
-      className="pointer-events-auto absolute inset-x-2 bottom-[calc(var(--studio-canvas-bottom-inset,7rem)+0.5rem)] z-40 mx-auto flex max-h-[min(42dvh,24rem)] w-auto max-w-[680px] flex-col gap-2 overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel/95 px-3 py-2.5 shadow-xl backdrop-blur lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-3 lg:w-[min(92vw,680px)] lg:-translate-x-1/2"
+      className="pointer-events-auto absolute inset-x-2 bottom-[calc(var(--studio-canvas-bottom-inset,7rem)+0.5rem)] z-40 mx-auto flex max-h-[min(42dvh,24rem)] w-auto max-w-[680px] flex-col gap-2 overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel/95 px-3 py-2.5 shadow-xl lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-3 lg:w-[min(92vw,680px)] lg:-translate-x-1/2"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">

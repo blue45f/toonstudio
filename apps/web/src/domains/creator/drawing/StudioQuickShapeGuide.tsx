@@ -333,7 +333,7 @@ export function StudioQuickShapeGuide(): ReactElement {
       `}</style>
 
       <p
-        className="text-xs font-semibold uppercase tracking-[0.18em]"
+        className="text-xs font-semibold uppercase tracking-wide"
         style={{ color: "var(--color-accent)" }}
       >
         {t(COPY.eyebrow)}

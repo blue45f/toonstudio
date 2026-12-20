@@ -44,7 +44,7 @@
   color: var(--color-accent-2);
   font-size: max(0.75rem, calc(var(--u) * 1.12));
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   /* 머리 높이가 슬라이드마다 달라지지 않게 한 줄로 두고 길면 줄임표로 줄인다(전체 글은 title·스크린리더에 있다). */
   overflow: hidden;
@@ -572,7 +572,7 @@ a.deck-atlas__link:hover { border-color: var(--color-accent); }
 .deck-present__blackout { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: var(--deck-blackout); }
 .deck-present__blackout { border: 0; cursor: pointer; }
 .deck-present__blackout span { color: color-mix(in oklab, var(--color-fg-3) 35%, transparent); font-size: 12px; }
-.deck-present__overlay { position: absolute; inset: 0; z-index: 4; overflow: auto; padding: 24px; background: color-mix(in oklab, var(--color-canvas) 94%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.deck-present__overlay { position: absolute; inset: 0; z-index: 4; overflow: auto; padding: 24px; background: color-mix(in oklab, var(--color-canvas) 94%, transparent); }
 
 @media (max-width: 767px) {
   .deck-present { overflow: auto; grid-template-rows: auto auto; }

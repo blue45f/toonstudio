@@ -438,7 +438,7 @@ function StudioProjectAssistantPanelBody({
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-2xl">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <Feather size={14} aria-hidden="true" />{" "}
             {bt("창작 보조 · 대본·컷 초안", "CREATIVE ASSISTANT")}
           </p>

@@ -119,7 +119,7 @@ export function StudioBrushProductCataloguePanel({
     <section className="rounded-3xl border border-line bg-card/35 p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <Library size={15} aria-hidden="true" /> STARTING BRUSHES
           </p>
           <h2 className="mt-1 text-sm font-bold text-fg">시작 브러시 {BRUSH_QUALITY_CATALOG.length}종</h2>

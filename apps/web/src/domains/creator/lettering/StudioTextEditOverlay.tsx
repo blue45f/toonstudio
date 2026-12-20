@@ -383,7 +383,7 @@ export default function StudioTextEditOverlay({
       aria-label="텍스트 편집 단축키 및 완료 안내"
       data-studio-text-edit-shortcut-guide="true"
       data-studio-shortcut-boundary="true"
-      className="pointer-events-auto absolute left-1/2 top-2.5 z-40 flex max-w-[min(96vw,44rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-accent/35 bg-panel/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur-sm"
+      className="pointer-events-auto absolute left-1/2 top-2.5 z-40 flex max-w-[min(96vw,44rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-accent/35 bg-panel/95 px-3 py-1.5 text-xs shadow-lg"
     >
       <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
         {el.type === "bubble" ? "말풍선 편집 중" : "글자 편집 중"}

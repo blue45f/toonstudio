@@ -545,7 +545,7 @@ export function StudioPublicationOperationsPanel({
 
   const modal = (
     <div className="fixed inset-0 z-[80] p-2 text-fg sm:p-4">
-      <button type="button" aria-hidden="true" tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-scrim/85 backdrop-blur-sm" />
+      <button type="button" aria-hidden="true" tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-scrim/85" />
       <div
         ref={dialogRef}
         role="dialog"

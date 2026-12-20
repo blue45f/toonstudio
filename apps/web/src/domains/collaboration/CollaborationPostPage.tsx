@@ -229,7 +229,7 @@ function PostContent({ id, userId }: { id: string; userId: string | null }) {
         <Link href="/studio" className={`${collabButton} w-full`}>{bt("합의 후 내 작업으로 이동", "Go to my work after agreeing")}</Link>
       </aside>
       {!data.canManage && ((data.application && data.application.status !== "withdrawn") || (post.status === "open" && !post.expired && !post.hidden)) ? (
-        <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[55] rounded-2xl border border-line bg-panel/95 p-2 shadow-2xl backdrop-blur md:hidden">
+        <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[55] rounded-2xl border border-line bg-panel/95 p-2 shadow-2xl md:hidden">
           <a href="#collaboration-application" className={`${collabPrimary} w-full`}>
             {data.application && data.application.status !== "withdrawn" ? bt("내 지원 확인", "Check my application") : userId ? bt("이 공고에 지원하기", "Apply to this post") : bt("로그인 후 지원하기", "Sign in to apply")}
           </a>

@@ -240,7 +240,7 @@ export function StudioStoryDevelopmentPanel({
     <section className="rounded-3xl border border-accent/25 bg-card p-4 shadow-sm sm:p-6" aria-labelledby="story-development-title">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-3xl">
-          {!focused ? <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          {!focused ? <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <BookOpenText size={15} aria-hidden="true" /> STORY / WEB NOVEL LAB
           </p> : null}
           <h2 id="story-development-title" className="mt-2 text-xl font-bold text-fg">

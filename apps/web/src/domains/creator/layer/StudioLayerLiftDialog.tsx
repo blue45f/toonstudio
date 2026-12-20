@@ -519,7 +519,7 @@ export function StudioLayerLiftDialog({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         onClick={onCancel}
-        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.86)] backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.86)]"
       />
       <section
         ref={dialogRef}
@@ -949,7 +949,7 @@ export function StudioLayerLiftDialog({
           </aside>
         </div>
 
-        <footer className="shrink-0 border-t border-line bg-panel/95 px-3 py-3 backdrop-blur sm:px-4">
+        <footer className="shrink-0 border-t border-line bg-panel/95 px-3 py-3 sm:px-4">
           <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-[minmax(7rem,0.7fr)_minmax(10rem,1.3fr)]">
             <button
               type="button"

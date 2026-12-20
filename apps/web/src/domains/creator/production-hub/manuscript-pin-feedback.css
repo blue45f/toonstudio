@@ -182,7 +182,6 @@
   border-radius: 50%;
   border: 2px solid var(--pin-urgent);
   opacity: 0;
-  animation: manuscript-pin-pulse 1.8s ease-out infinite;
   pointer-events: none;
 }
 

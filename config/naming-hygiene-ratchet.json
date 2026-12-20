@@ -1,44 +1,19 @@
 {
   "schema": "toonstudio.naming-hygiene-ratchet/1",
   "note": "scripts/check-naming-hygiene.mjs 의 기능 중심 네이밍 래칫 기준선이다. legacyFiles 와 legacyDirectories 는 기준선 생성 시점의 기존 레거시 목록이며 절대 늘릴 수 없다. 레거시를 기능 중심 이름으로 정리한 뒤 `node scripts/check-naming-hygiene.mjs --tighten` 으로만 낮춘다.",
-  "totalLegacyFiles": 16,
-  "totalLegacyDirectories": 13,
+  "totalLegacyFiles": 4,
+  "totalLegacyDirectories": 1,
   "categoryCounts": {
     "history-version": 5,
-    "competitor-brand": 24
+    "competitor-brand": 0
   },
   "ruleCounts": {
-    "shaper": 24,
     "version-suffix": 5
   },
   "legacyDirectories": [
-    "data/character-studio-assets/characters/shaper-academy-council",
-    "data/character-studio-assets/characters/shaper-apocalypse-sniper",
-    "data/character-studio-assets/characters/shaper-atelier-male-lead",
-    "data/character-studio-assets/characters/shaper-atelier-protagonist",
-    "data/character-studio-assets/characters/shaper-cyber-idol",
-    "data/character-studio-assets/characters/shaper-fantasy-saintess",
-    "data/character-studio-assets/characters/shaper-healing-barista",
-    "data/character-studio-assets/characters/shaper-murim-swordmaster",
-    "data/character-studio-assets/characters/shaper-noir-duke",
-    "data/character-studio-assets/characters/shaper-office-ceo",
-    "data/character-studio-assets/characters/shaper-rofan-empress",
-    "data/character-studio-assets/characters/shaper-thriller-detective",
     "data/character-studio-assets/characters/toonstudio-kit-v2"
   ],
   "legacyFiles": [
-    "data/character-studio-assets/characters/shaper-academy-council/shaper-academy-council.glb",
-    "data/character-studio-assets/characters/shaper-apocalypse-sniper/shaper-apocalypse-sniper.glb",
-    "data/character-studio-assets/characters/shaper-atelier-male-lead/shaper-atelier-male-lead.glb",
-    "data/character-studio-assets/characters/shaper-atelier-protagonist/shaper-atelier-protagonist.glb",
-    "data/character-studio-assets/characters/shaper-cyber-idol/shaper-cyber-idol.glb",
-    "data/character-studio-assets/characters/shaper-fantasy-saintess/shaper-fantasy-saintess.glb",
-    "data/character-studio-assets/characters/shaper-healing-barista/shaper-healing-barista.glb",
-    "data/character-studio-assets/characters/shaper-murim-swordmaster/shaper-murim-swordmaster.glb",
-    "data/character-studio-assets/characters/shaper-noir-duke/shaper-noir-duke.glb",
-    "data/character-studio-assets/characters/shaper-office-ceo/shaper-office-ceo.glb",
-    "data/character-studio-assets/characters/shaper-rofan-empress/shaper-rofan-empress.glb",
-    "data/character-studio-assets/characters/shaper-thriller-detective/shaper-thriller-detective.glb",
     "data/character-studio-assets/characters/toonstudio-kit-v2/bases/bases_v2_index.json",
     "data/character-studio-assets/characters/toonstudio-kit-v2/bases/expressions_v2.json",
     "data/character-studio-assets/characters/toonstudio-kit-v2/parts/garments/garments_v2_registry.json",

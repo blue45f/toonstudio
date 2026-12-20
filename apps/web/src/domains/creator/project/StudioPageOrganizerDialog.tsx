@@ -265,7 +265,7 @@ export function StudioPageOrganizerDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="studio-page-organizer-title"
-      className="fixed inset-0 z-[100] flex bg-[oklch(0.08_0.01_70/0.86)] p-2 text-fg backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-[100] flex bg-[oklch(0.08_0.01_70/0.86)] p-2 text-fg sm:p-4"
       onMouseDown={(event: ReactMouseEvent<HTMLDivElement>) => {
         if (event.target === event.currentTarget) onClose();
       }}

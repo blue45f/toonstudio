@@ -163,7 +163,7 @@ export function StudioTemplateHandoffHost() {
   if (!appliedTitle || dismissed) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-16 z-[70] flex justify-center px-3">
-      <div className="pointer-events-auto flex max-w-xl items-start gap-3 rounded-2xl border border-success/30 bg-card/95 p-3 shadow-xl backdrop-blur">
+      <div className="pointer-events-auto flex max-w-xl items-start gap-3 rounded-2xl border border-success/30 bg-card/95 p-3 shadow-xl">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-success-soft/20 text-success">
           <LayoutTemplate size={17} aria-hidden="true" />
         </span>

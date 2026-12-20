@@ -288,7 +288,7 @@ export function StudioProductionJobWorkspace({
     <section className="space-y-4" aria-labelledby="production-jobs-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent">
+          <p className="font-display text-xs font-bold uppercase tracking-wide text-accent">
             Production jobs
           </p>
           <h2 id="production-jobs-title" className="mt-1 font-display text-xl font-bold text-fg sm:text-2xl">

@@ -374,7 +374,7 @@ export function StudioFeatureTutorialHub({
     <div
       ref={overlayRef}
       role="presentation"
-      className="fixed inset-0 z-[90] flex items-end justify-center bg-[oklch(0.12_0.01_70_/_0.55)] p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-[oklch(0.12_0.01_70_/_0.55)] p-0 sm:items-center sm:p-4"
       onPointerDown={(e) => {
         if (e.target === overlayRef.current) onClose();
       }}
@@ -455,7 +455,7 @@ export function StudioFeatureTutorialHub({
             aria-label={t("studio.hub.listAriaLabel")}
             className="max-h-[min(36dvh,16rem)] shrink-0 overflow-y-auto border-b border-line/45 md:max-h-none md:min-h-0 md:w-[13.5rem] md:border-b-0 md:border-r md:border-line/45"
           >
-            <div className="sticky top-0 z-10 border-b border-line/45 bg-panel/95 p-2.5 backdrop-blur-sm">
+            <div className="sticky top-0 z-10 border-b border-line/45 bg-panel/95 p-2.5">
               <div className="relative">
                 <label htmlFor="studio-tutorial-search" className="sr-only">
                   {searchCopy.label}

@@ -731,7 +731,7 @@ export function StudioProjectCenterSearch(): ReactElement {
       <div
         ref={rootRef}
         data-project-center-search="true"
-        className="col-span-full sticky top-0 z-[2] -mx-1 rounded-2xl border border-transparent bg-card/95 px-1 pb-2 pt-1 backdrop-blur supports-[backdrop-filter]:bg-card/85"
+        className="col-span-full sticky top-0 z-[2] -mx-1 rounded-2xl border border-transparent bg-card/95 px-1 pb-2 pt-1 supports-[backdrop-filter]:bg-card/85"
       >
         <label
           htmlFor={inputId}
@@ -894,7 +894,7 @@ export function StudioProjectCenterSearch(): ReactElement {
           >
             {favoriteActions.length > 0 ? (
               <div className="min-w-0">
-                <p className="px-1 text-xs font-bold uppercase tracking-[0.13em] text-fg-3">
+                <p className="px-1 text-xs font-bold uppercase tracking-wide text-fg-3">
                   즐겨찾기
                 </p>
                 <div className="mt-1 flex gap-1 overflow-x-auto">
@@ -916,7 +916,7 @@ export function StudioProjectCenterSearch(): ReactElement {
             ) : null}
             {recentActions.length > 0 ? (
               <div className="min-w-0">
-                <p className="px-1 text-xs font-bold uppercase tracking-[0.13em] text-fg-3">
+                <p className="px-1 text-xs font-bold uppercase tracking-wide text-fg-3">
                   최근 사용
                 </p>
                 <div className="mt-1 flex gap-1 overflow-x-auto">

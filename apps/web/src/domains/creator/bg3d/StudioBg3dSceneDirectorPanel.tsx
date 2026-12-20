@@ -80,7 +80,7 @@ export function StudioBg3dSceneDirectorPanel({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-accent">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
             <Compass size={12} aria-hidden />
             3D를 배울 필요 없이
           </p>

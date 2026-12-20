@@ -188,7 +188,7 @@ export function NowVariationLab({
       <div className="border-b border-line bg-gradient-to-br from-accent-soft/80 via-panel to-panel p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-3xl">
-            <div className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-accent">
+            <div className="flex items-center gap-2 text-xs font-bold tracking-wide text-accent">
               <Compass size={16} aria-hidden="true" /> EXPLICIT VARIATION LAB
             </div>
             <h2 id="variation-lab-title" className="mt-2 text-2xl font-bold text-fg sm:text-3xl">
@@ -267,7 +267,7 @@ export function NowVariationLab({
                 )}
               >
                 <span className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-bold tracking-[0.13em] text-accent">{candidate.routeLabel}</span>
+                  <span className="text-xs font-bold tracking-wide text-accent">{candidate.routeLabel}</span>
                   <span className="font-display text-3xl font-bold tabular-nums text-fg-3">0{index + 1}</span>
                 </span>
                 <strong className="mt-5 block text-lg text-fg">{candidate.title}</strong>

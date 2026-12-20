@@ -279,8 +279,6 @@ body:has(
 
 [data-studio-beta-notice-overlay="true"] {
   background: color-mix(in oklch, var(--color-canvas) 82%, transparent) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  backdrop-filter: blur(8px) !important;
 }
 
 [data-studio-beta-notice="true"] {

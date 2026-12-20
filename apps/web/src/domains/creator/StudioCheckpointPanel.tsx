@@ -435,7 +435,7 @@ export function StudioCheckpointPanel({
       aria-modal="true"
       aria-labelledby={dialogTitleId}
       aria-describedby={dialogDescriptionId}
-      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))] text-fg backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))] text-fg sm:p-4"
     >
       <div ref={dialogRef} tabIndex={-1} className="mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <header className="flex shrink-0 items-start gap-3 border-b border-line px-4 py-3">

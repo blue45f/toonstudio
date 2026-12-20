@@ -128,7 +128,7 @@ function MessagingSettingsContent({ onClose, visibilityRevision }: { onClose: ()
   }
 
   return (
-    <div className="absolute inset-0 z-20 overflow-y-auto bg-bg/95 p-5 backdrop-blur-sm sm:p-6">
+    <div className="absolute inset-0 z-20 overflow-y-auto bg-bg/95 p-5 sm:p-6">
       <div className="mx-auto max-w-2xl">
         <div className="flex items-center justify-between">
           <div>

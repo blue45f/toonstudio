@@ -163,7 +163,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
         <header className="mb-5 border-b border-line pb-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">External review</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">External review</p>
               <h1 className="mt-1 text-xl font-bold tracking-tight">{snapshot.work.title}</h1>
               {snapshot.work.description ? (
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">{snapshot.work.description}</p>
@@ -259,7 +259,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
                       className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden"
                       aria-hidden="true"
                     >
-                      <span className="-rotate-12 select-none whitespace-nowrap text-2xl font-bold uppercase tracking-[0.3em] text-scrim/15 dark:text-on-scrim/15 sm:text-4xl">
+                      <span className="-rotate-12 select-none whitespace-nowrap text-2xl font-bold uppercase tracking-wide text-scrim/15 dark:text-on-scrim/15 sm:text-4xl">
                         Toon Studio Review
                       </span>
                     </div>

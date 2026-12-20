@@ -171,8 +171,6 @@
   top: 50%;
   z-index: 4;
   transform: translateY(-50%);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .ts-hscroll-btn-overlay[data-direction="prev"] {

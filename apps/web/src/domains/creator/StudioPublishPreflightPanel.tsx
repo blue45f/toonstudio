@@ -223,7 +223,7 @@ export function StudioPublishPreflightPanel({
       tabIndex={isDesktop ? undefined : -1}
       className={isDesktop
         ? "contents"
-        : "fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg backdrop-blur-sm sm:p-4"}
+        : "fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg sm:p-4"}
     >
       <div className={isDesktop
         ? "flex h-full min-h-0 w-full flex-col overflow-hidden"

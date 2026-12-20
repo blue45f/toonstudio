@@ -326,7 +326,7 @@ function PerformanceCard({
 
   return (
     <section
-      className="pointer-events-auto absolute bottom-3 left-3 w-[min(21rem,calc(100%-1.5rem))] rounded-xl border border-line bg-panel/95 p-3 text-xs shadow-xl backdrop-blur"
+      className="pointer-events-auto absolute bottom-3 left-3 w-[min(21rem,calc(100%-1.5rem))] rounded-xl border border-line bg-panel/95 p-3 text-xs shadow-xl"
       aria-label="캔버스 렌더 성능"
       data-studio-view-performance-hud
     >
@@ -459,7 +459,7 @@ export function StudioViewInspectorHud({
     >
       {snapshot.panelOpen ? (
         <section
-          className="pointer-events-auto absolute right-3 top-3 w-[min(24rem,calc(100%-1.5rem))] rounded-xl border border-line bg-panel/95 p-3 shadow-2xl backdrop-blur"
+          className="pointer-events-auto absolute right-3 top-3 w-[min(24rem,calc(100%-1.5rem))] rounded-xl border border-line bg-panel/95 p-3 shadow-2xl"
           aria-labelledby="studio-view-inspector-title"
         >
           <header className="flex items-start justify-between gap-3">
@@ -592,7 +592,7 @@ export function StudioViewInspectorHud({
       {!snapshot.panelOpen && snapshot.pixelPreviewEnabled ? (
         <button
           type="button"
-          className="pointer-events-auto absolute right-3 top-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-accent/50 bg-panel/95 px-3 py-1.5 text-xs font-bold text-accent [word-break:keep-all] shadow-lg backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute right-3 top-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-accent/50 bg-panel/95 px-3 py-1.5 text-xs font-bold text-accent [word-break:keep-all] shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={toggleStudioPixelPreview}
           title="래스터 픽셀 경계 끄기"
         >

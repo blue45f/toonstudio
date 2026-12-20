@@ -97,7 +97,7 @@ export function StudioBrushShareDialog({ brush, trigger, onClose }: {
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[180] bg-[oklch(0.12_0.012_70/0.72)] backdrop-blur-sm" />
+        <Dialog.Overlay className="fixed inset-0 z-[180] bg-[oklch(0.12_0.012_70/0.72)]" />
         <Dialog.Content
           className="fixed bottom-0 left-1/2 z-[181] max-h-[calc(100dvh-1rem)] w-full max-w-md -translate-x-1/2 overflow-y-auto overscroll-contain rounded-t-3xl border border-line-strong bg-panel p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:w-[calc(100%-2rem)] sm:-translate-y-1/2 sm:rounded-3xl sm:p-6"
           onCloseAutoFocus={(event) => { if (trigger.isConnected) { event.preventDefault(); trigger.focus({ preventScroll: true }); } }}

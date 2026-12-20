@@ -375,7 +375,7 @@ export function StudioOfflinePanel() {
       data-studio-shell-force-visible="true"
     >
       <details
-        className="rounded-full border border-line/80 bg-panel/92 px-3 py-0.5 text-xs text-fg shadow-md backdrop-blur-md transition-[border-radius,padding,box-shadow] duration-150 open:rounded-2xl open:p-3 open:shadow-xl motion-reduce:transition-none"
+        className="rounded-full border border-line/80 bg-panel/92 px-3 py-0.5 text-xs text-fg shadow-md transition-[border-radius,padding,box-shadow] duration-150 open:rounded-2xl open:p-3 open:shadow-xl motion-reduce:transition-none"
         data-studio-offline-panel="true"
         data-studio-local-only={connectivity.localOnly ? "true" : "false"}
         onToggle={(event) => {

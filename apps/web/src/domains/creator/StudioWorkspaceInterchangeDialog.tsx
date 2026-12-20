@@ -656,7 +656,7 @@ export function StudioWorkspaceInterchangeDialog({
         tabIndex={-1}
         aria-label="작업공간 가져오기·내보내기 닫기"
         onClick={closeDialog}
-        className="fixed inset-0 z-[109] cursor-default bg-canvas/80 backdrop-blur-[1px]"
+        className="fixed inset-0 z-[109] cursor-default bg-canvas/80"
       />
       <section
         ref={dialogRef}

@@ -666,7 +666,7 @@ export function AccessibleWebtoonGuidePage() {
         className="grid gap-5 rounded-3xl border border-line bg-panel p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
       >
         <div>
-          <p className="text-xs font-bold tracking-[.14em] text-accent">LEARN → MAKE</p>
+          <p className="text-xs font-bold tracking-wide text-accent">LEARN → MAKE</p>
           <h2 className="mt-2 text-2xl font-bold">{t("직접 해 보세요", "Try it yourself")}</h2>
           <p className="mt-2 max-w-3xl leading-7 text-fg-2">
             {t(

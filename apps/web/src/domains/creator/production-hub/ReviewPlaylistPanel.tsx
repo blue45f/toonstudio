@@ -249,7 +249,7 @@ export function ReviewPlaylistPanel({
 
           {current ? (
             <div className="rounded-2xl border border-accent/40 bg-accent-soft p-4">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">
                 {formatI18nTemplate(bt("지금 검수 중 · {v0}/{v1}", "Now reviewing · {v0}/{v1}"), { v0: String(currentIndex + 1), v1: progress.total })}
               </p>
               <p className="mt-1.5 text-sm font-bold text-fg">

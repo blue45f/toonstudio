@@ -692,7 +692,7 @@ export function StudioReferenceOverlay({
         }}
         className={cn(
           "pointer-events-auto absolute flex flex-col overflow-hidden rounded-xl border border-line",
-          "bg-card/95 shadow-xl backdrop-blur-sm",
+          "bg-card/95 shadow-xl",
           !reducedMotion && "transition-[opacity] duration-150",
         )}
         data-testid="reference-overlay-panel"

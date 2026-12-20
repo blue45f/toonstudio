@@ -310,7 +310,7 @@ function OverviewContent({
       <section aria-labelledby="toolchain-areas-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent">Connected workflows</p>
+            <p className="font-display text-xs font-bold uppercase tracking-wide text-accent">Connected workflows</p>
             <h2 id="toolchain-areas-title" className="mt-1 font-display text-xl font-bold text-fg sm:text-2xl">
               {bt("제작 영역별 도구", "Tools by production area")}
             </h2>
@@ -365,7 +365,7 @@ function OverviewContent({
       </section>
 
       <section aria-labelledby="toolchain-flow-title">
-        <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent">In screens</p>
+        <p className="font-display text-xs font-bold uppercase tracking-wide text-accent">In screens</p>
         <h2 id="toolchain-flow-title" className="mt-1 font-display text-xl font-bold text-fg sm:text-2xl">
           {bt("화면으로 보는 제작 흐름", "The flow, in actual screens")}
         </h2>
