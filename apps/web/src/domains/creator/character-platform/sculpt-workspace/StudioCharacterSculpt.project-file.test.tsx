@@ -95,7 +95,9 @@ describe("StudioCharacterShaper — project file lock", () => {
     await waitFor(() => expect(observed.workbench?.controller.authoring.hydrated).toBe(true));
     expect(observed.dialog?.binding.modelSwitchLockReason ?? null).toBeNull();
     expect(observed.workbench?.binding).toBe(observed.workbench?.controller.binding);
-    observed.dialog?.h.loadModelFromLibraryEntry({ id: "other-model", name: "다른 모델", source: "sample", createdAt: 0, updatedAt: 0, thumbnail: null });
-    expect(observed.load.calls).toEqual([{ id: "other-model" }]);
+    const entry = { id: "other-model", name: "다른 모델", source: "sample", createdAt: 0, updatedAt: 0, thumbnail: null } as const;
+    observed.dialog?.h.loadModelFromLibraryEntry(entry);
+    expect(observed.load.calls).toHaveLength(1);
+    expect(observed.load.calls[0]).toBe(entry);
   });
 });
