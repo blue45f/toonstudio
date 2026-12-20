@@ -31,6 +31,18 @@ function professional(locationChange?: StudioBg3dLocationChange) {
 }
 
 describe("선택한 장소 바꾸기", () => {
+  it("원고 인물은 카메라와 배치를 유지하고 교체 실패 시 같은 장소를 중복 추가하지 않는다", async () => {
+    const action = offer();
+    action.replace.mockResolvedValueOnce(false);
+    const add = professional({ ...action, actorCount: 1, keepLinkedActor: true });
+    fireEvent.click(screen.getByRole("button", { name: "선택한 장소 바꾸기" }));
+    expect(screen.getByText(/원고 인물과 카메라는 그대로/)).toBeTruthy();
+    expect(screen.queryByText(/추천 구도로 바뀌어요/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(destination.name + ".*바꾸기") }));
+    expect(await screen.findByText(/원래 장면을 유지했어요/)).toBeTruthy();
+    expect(add).not.toHaveBeenCalled();
+  });
+
   it("선택한 검수 공간이 없으면 추가만 제공한다", () => {
     const add = professional();
     expect(screen.queryByRole("button", { name: "선택한 장소 바꾸기" })).toBeNull();

@@ -30,6 +30,9 @@ export type StudioBg3dLocationHost = Pick<StudioBg3dEditorHostBag,
   | "replaceCanonicalDocumentState" | "setSelectedIds" | "setRefTick" | "setError" | "setGenericModelSourceFormats"
 > & Partial<Pick<StudioBg3dEditorHostBag,
   "smartPlacement" | "objectClipboard" | "materialEditor" | "glbTexturePaint" | "primitiveTexturePaint" | "sectionAuthoring" | "cameraNavigation"
+  | "captureRef" | "sharedCharacterCaptureElementIds" | "sharedCharacterStatuses" | "includeSharedCharactersInCapture"
+  | "sharedStageMutationKind" | "sharedStageResolution" | "sharedStageMaterializationKind" | "sceneRecoveryError"
+  | "acquireSharedCharacterCaptureAuthority" | "verifySharedCharacterCaptureAuthority" | "historyCommandTimelineRef"
 >>;
 type Host = StudioBg3dLocationHost;
 type Location = { readonly asset: StudioBg3dEnvironmentAsset; readonly cardId: string };
@@ -51,13 +54,41 @@ function allowedCard(h: Host, location: Location) {
     && row.contentHash === card.sha256 && row.byteSize === card.byteSize && row.status === "catalog-ready");
 }
 
+/** 원고 인물은 로컬 모델로 바꾸지 않는다. 정확히 한 명을 그대로 담을 수 있는 연결만 받는다. */
+function linkedActor(h: Host) {
+  const session = h.liveSharedSceneSession;
+  const actor = h.sharedCharacters?.[0];
+  const original = session?.characters?.[0];
+  const ids = h.sharedCharacterCaptureElementIds;
+  const stage = h.sharedStageResolution;
+  if (session?.castBlocked || session?.omittedCharacterCount || stage?.missingCharacterElementIds.length
+    || stage?.replacedCharacterElementIds.length) return false;
+  if (!actor) return original || session?.enteringElementId || ids?.length || stage?.linkedCharacterElementIds.length ? false : undefined;
+  if (!original || !session || session.characters.length !== 1 || h.sharedCharacters.length !== 1
+    || session.enteringElementId && session.enteringElementId !== actor.elementId
+    || original.locked || actor.locked || original.elementId !== actor.elementId || original.scene !== actor.scene
+    || original.runtimeKey !== actor.runtimeKey || original.modelRuntimeKey !== actor.modelRuntimeKey
+    || original.sourceHash !== actor.sourceHash || actor.compatibility.previewOmissions.length
+    || !h.includeSharedCharactersInCapture || ids?.length !== 1 || ids[0] !== actor.elementId
+    || h.sharedCharacterStatuses?.[actor.runtimeKey] !== "ready" || h.sceneRecoveryError
+    || h.sharedStageMaterializationKind !== "editable-lt-bundle") return false;
+  if (h.sharedStageMutationKind === "refresh") {
+    if (!stage || (stage.phase !== "ready" && stage.phase !== "live-update")
+      || stage.linkedCharacterElementIds.length !== 1 || stage.linkedCharacterElementIds[0] !== actor.elementId) return false;
+  } else if (h.sharedStageMutationKind !== "connect" || stage?.linkedCharacterElementIds.length
+    || stage && stage.phase !== "unlinked" && stage.phase !== "ready") return false;
+  return actor;
+}
+
 function currentRoom(h: Host, selected: ReadonlySet<string>) {
   if (selected?.size !== 1) return;
   const live = h.physicsRuntimeSourceRef?.current;
   const room = live?.customModels.find(model => selected.has(model.id));
   const location = room && locations.get(room.modelId);
-  if (!location || !room || room.locked || h.frozenCut || h.sharedCharacters?.length || h.liveSharedSceneSession?.enteringElementId
+  if (!location || !room || room.locked || h.frozenCut
     || h.sharedStageUpdateBlockedReason || live.primitives.length || live.customModels.length > 3) return;
+  const linked = linkedActor(h);
+  if (linked === false || linked && live.customModels.length !== 1) return;
   const attachment = h.attachmentByStorageModelIdRef.current.get(room.modelId);
   if (!attachment || attachment.source !== "bundled" || attachment.hash !== location.asset.sha256
     || usesStudioBg3dSurfaceMaterialEditing(live.document.materialEditing, room, attachment.hash)
@@ -77,7 +108,7 @@ function currentRoom(h: Host, selected: ReadonlySet<string>) {
     ids.add(model.id);
   }
   if (stageLiveSelectionIssue(live, ids)) return;
-  return { live, room, location };
+  return { live, room, location, linked };
 }
 
 function ready(h: Host) {
@@ -98,16 +129,19 @@ const changing = new WeakSet<Host["physicsRuntimeSourceRef"]>();
 export function offerStudioBg3dLocationChange(h: Host): StudioBg3dLocationChange | undefined {
   const source = currentRoom(h, h.selectedIds);
   if (!source) return;
-  const { live, room, location } = source;
+  const { live, room, location, linked } = source;
   const cameraLocked = Boolean(h.cameraFrameLocked);
+  const mutation = h.sharedStageMutationKind;
+  const actorKey = linked && [linked.elementId, linked.runtimeKey, linked.placementHash, mutation];
   const accepts = (id: string) => {
     const next = locations.get(id);
     return Boolean(next && next.cardId !== location.cardId && allowedCard(h, next));
   };
   return {
-    key: JSON.stringify([live.revision, room.id, room.modelId, cameraLocked]),
+    key: JSON.stringify([live.revision, room.id, room.modelId, cameraLocked, actorKey]),
     name: room.name || location.asset.name,
-    actorCount: live.customModels.length - 1,
+    actorCount: linked ? 1 : live.customModels.length - 1,
+    keepLinkedActor: Boolean(linked),
     cameraLocked,
     accepts,
     async replace(id, signal) {
@@ -119,7 +153,34 @@ export function offerStudioBg3dLocationChange(h: Host): StudioBg3dLocationChange
       if (signal.aborted || !session || !destination || changing.has(ref) || !accepts(id)
         || !canSelectStudioBg3dBundledAsset(id) || !ready(h)) return false;
       const selection = h.selectedIdsRef.current;
-      const view = copyStudioBg3dNavigationView(viewport?.readView() ?? h.pendingInitialCameraRef.current ?? live.document.camera);
+      const currentView = viewport?.readView();
+      const authority = linked && h.acquireSharedCharacterCaptureAuthority?.();
+      if (linked && (!currentView || !authority?.ok || !h.historyCommandTimelineRef)) return false;
+      const lease = authority?.ok ? authority.lease : undefined;
+      const timeline = h.historyCommandTimelineRef?.current;
+      const revision = timeline?.revision;
+      const pageSession = h.liveSharedSceneSession;
+      const currentLink = () => {
+        const now = currentRoom(h, selection);
+        if (now?.room !== room) return false;
+        if (!linked) return !now.linked;
+        const identity = lease?.snapshot.expectedCharacters[0];
+        return Boolean(lease && now.linked && now.linked.scene === linked.scene && h.liveSharedSceneSession === pageSession
+          && now.linked.runtimeKey === linked.runtimeKey && now.linked.placementHash === linked.placementHash
+          && now.linked.elementId === linked.elementId && h.sharedStageMutationKind === mutation
+          && timeline === h.historyCommandTimelineRef?.current && timeline?.revision === revision
+          && lease.captureElementIds.length === 1 && lease.captureElementIds[0] === linked.elementId
+          && lease.snapshot.expectedCharacters.length === 1 && identity?.elementId === linked.elementId
+          && identity.placementHash === linked.placementHash && identity.modelRuntimeKey === linked.modelRuntimeKey
+          && identity.sourceHash === linked.sourceHash && identity.runtimeKey === linked.runtimeKey
+          && h.verifySharedCharacterCaptureAuthority?.(lease, "receipt")?.ok);
+      };
+      const view = copyStudioBg3dNavigationView(currentView ?? h.pendingInitialCameraRef.current ?? live.document.camera);
+      const sameView = () => {
+        const observed = viewport?.readView();
+        if (linked) return !!observed && sameStudioBg3dNavigationView(view, observed, 0);
+        return sameStudioBg3dNavigationView(view, observed ?? h.pendingInitialCameraRef.current ?? live.document.camera);
+      };
       const backend = h.materialBackend, renderer = h.modelRenderer;
       const snapshot = () => JSON.stringify([h.cutWorkId, h.cutDocumentKey, h.sharedStageSessionScopeKey, h.operation,
         live.revision, live.customModels.map(model => [model.id, model.modelId, model.position, model.rotation, model.scale, model.name])]);
@@ -129,14 +190,14 @@ export function offerStudioBg3dLocationChange(h: Host): StudioBg3dLocationChange
         && h.selectedIdsRef.current === selection && h.modelRenderer === renderer && h.materialBackend === backend
         && Boolean(h.cameraFrameLocked) === cameraLocked && h.viewportApiRef.current === viewport
         && readStudioBg3dViewportMutationRevision(viewport) === cameraRevision
-        && sameStudioBg3dNavigationView(view, viewport?.readView() ?? h.pendingInitialCameraRef.current ?? live.document.camera)
-        && ready(h) && accepts(id) && currentRoom(h, selection)?.room === room;
+        && sameView()
+        && ready(h) && accepts(id) && currentLink();
       if (!isFiniteStudioBg3dNavigationView(view) || !isCurrent()) return false;
       changing.add(ref);
       try {
         const { changeStudioBg3dLocation } = await import("./studio-bg3d-location-change");
         return isCurrent() && await changeStudioBg3dLocation(h, {
-          live, room, destination: destination.asset, view, cameraLocked, session, signal, isCurrent,
+          live, room, destination: destination.asset, view, linked, cameraLocked: cameraLocked || !!linked, session, signal, isCurrent,
         });
       } catch {
         if (isCurrent()) h.setError(translateBilingualPair("StudioBg3dLocationChange",

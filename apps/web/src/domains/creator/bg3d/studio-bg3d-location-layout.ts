@@ -12,6 +12,8 @@ import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import { getStageLocationMarks } from "./studio-stage-actor-marks";
 import { planStageFormationModels, type StageFormation } from "./studio-stage-formation";
 import { stageFloorAt, stageSupportRooms } from "./studio-stage-support-surface";
+import { stageSettingHasClearance } from "./studio-stage-setting-clearance";
+import type { LocationActorContact } from "./studio-bg3d-location-linked-actor";
 
 type Model = BgCustomModelInstance;
 type Source = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale">;
@@ -59,6 +61,30 @@ function destinationRoom(location: Model, root: Object3D) {
   return stageSupportRooms({
     customModels: [location], primitiveObjectsRef: { current: new Map([[location.id, source]]) },
   })[0];
+}
+
+/** 원고 인물의 배치·카메라는 고정하고, 검수한 촬영 지점을 실제 양발 아래로 옮긴다. */
+export function fitLocationToLinkedActor(
+  location: Model, destination: StudioBg3dEnvironmentAsset, root: Object3D,
+  camera: StudioBg3dCameraSettings, actor: LocationActorContact,
+) {
+  if (!upright(location)) return;
+  const room = destinationRoom(location, root);
+  const mark = getStageLocationMarks(destination.fileName)?.wide.solo;
+  if (!room || room.asset.sha256 !== destination.sha256 || !mark) return;
+  const target = new Vector3(...mark).applyMatrix4(room.sourceToWorld);
+  const surface = stageFloorAt(room, target.x, target.z);
+  if (surface === null || Math.abs(surface - target.y) > 0.12) return;
+  const delta = actor.subject.feet.clone().sub(target.setY(surface + actor.clearance));
+  for (const foot of actor.contacts) {
+    const floor = stageFloorAt(room, foot.x - delta.x, foot.z - delta.z);
+    if (floor === null || Math.abs(floor + delta.y + actor.clearance - foot.y) > 0.045) return;
+  }
+  const position = new Vector3(...location.position).add(delta).toArray();
+  if (!position.every(value => Number.isFinite(value) && Math.abs(value) <= 10_000)) return;
+  const model = { ...location, position };
+  if (!stageSettingHasClearance([actor.subject], camera, [{ model, root }])) return;
+  return { camera, customModels: [model] };
 }
 
 export function planChangedStudioLocation(
