@@ -83,6 +83,10 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
       duo: [[-1.8108, 0.18, -1.1314], [-0.989, 0.18, -1.8924]],
       extra: [[-1.9551, 0.18, -0.5072], [-0.1379, 0.18, -1.2086], [-2.9066, 0.18, -2.0794]],
     },
+    detail: {
+      solo: [-1.22, 0.18, -1.24],
+      duo: [[-1.5653, 0.18, -1.3419], [-0.8747, 0.18, -1.1381]],
+    },
   }],
   ["hangang_riverside_pavilion.glb", {
     wide: {
@@ -91,7 +95,7 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
       extra: [[1.355, 0.19, 0.34], [0.0053, 0.19, 1.7141], [2.1453, 0.19, 1.7418]],
     },
     detail: {
-      solo: [0.3678, 0.19, -0.8017],
+      solo: [0.3755, 0.19, -0.7215],
       duo: [[-0.1089, 0.19, -0.4644], [0.9289, 0.19, -0.3956]],
       extra: [[-0.5261, 0.19, -0.7781], [0.8036, 0.19, 0.8636]],
     },
@@ -115,7 +119,7 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
       wideOnly: [[2.0989, 0.194, 1.5051], [-2.4095, 0.194, 0.0917]],
     },
     detail: {
-      solo: [0.9576, 0.194, 0.866],
+      solo: [1.0296, 0.194, 0.8601],
     },
   }],
   ["hospital_emergency_nurse_station.glb", {
@@ -209,6 +213,10 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
       duo: [[0.7897, 0.18, 1.6695], [1.6093, 0.18, 0.9062]],
       extra: [[1.7415, 0.18, 0.2705], [0.1463, 0.18, 1.7563], [-2.1671, 0.18, -0.7422]],
     },
+    detail: {
+      solo: [1.58, 0.18, -0.34],
+      duo: [[1.2342, 0.18, -0.24], [1.9258, 0.18, -0.44]],
+    },
   }],
   ["rofan_imperial_palace_hall_balcony.glb", {
     wide: {
@@ -270,9 +278,13 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
   }],
   ["webtoon_alley_food_cart.glb", {
     wide: {
-      solo: [0.547, 0.06, 0.724],
-      duo: [[-0.11, 0.06, 0.74], [0.5749, 0.06, 0.8241]],
+      solo: [0.4643, 0.06, 0.792],
+      duo: [[0.224, 0.06, 0.805], [1.122, 0.06, 0.781]],
       wideOnly: [[-0.509, 0.06, 0.82], [1.1272, 0.06, -0.884]],
+    },
+    detail: {
+      solo: [0.352, 0.06, 0.78],
+      duo: [[-0.298, 0.06, 0.822], [0.475, 0.06, 0.825]],
     },
   }],
   ["webtoon_apartment_lobby_module.glb", {
@@ -282,13 +294,21 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
       extra: [[0.6635, 0.1, -0.6685], [-1.242, 0.1, -0.3159], [-0.6686, 0.1, 0.5121]],
       wideOnly: [[1.7918, 0.1, 0.1221]],
     },
+    detail: {
+      solo: [0.005, 0.1, 0.01],
+      duo: [[-0.31, 0.1, 0.185], [0.289, 0.1, 0.112]],
+    },
   }],
   ["webtoon_convenience_store_fixture_cluster.glb", {
     wide: {
-      solo: [0.595, 0.08, 0.08],
+      solo: [0.53, 0.08, -0.159],
       duo: [[-0.658, 0.08, -0.127], [0.412, 0.08, -0.127]],
       extra: [[-0.555, 0.08, 0.08]],
       wideOnly: [[-1.59, 0.08, 0.08], [-0.8402, 0.08, 1.223], [1.8454, 0.08, -0.2138]],
+    },
+    detail: {
+      solo: [-0.45, 0.08, 0.08],
+      duo: [[-0.45, 0.08, -0.265], [-0.494, 0.08, 0.441]],
     },
   }],
   ["webtoon_hanok_courtyard_gate.glb", {
@@ -297,6 +317,10 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
       duo: [[-0.168, 0.18, 0.458], [0.852, 0.18, 0.458]],
       extra: [[1.5509, 0.18, 0.4933], [-0.744, 0.18, 0.362]],
     },
+    detail: {
+      solo: [0.135, 0.18, 0.392],
+      duo: [[-0.211, 0.18, 0.458], [0.562, 0.18, 0.458]],
+    },
   }],
   ["webtoon_neighborhood_bus_stop.glb", {
     wide: {
@@ -304,12 +328,20 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
       duo: [[-0.325, 0.12, 0.27], [0.735, 0.12, 0.27]],
       extra: [[1.285, 0.12, 0.27], [-0.785, 0.12, 0.27], [-1.5884, 0.12, 0.0955]],
     },
+    detail: {
+      solo: [0.196, 0.12, 0.225],
+      duo: [[-0.349, 0.12, 0.214], [0.349, 0.12, 0.232]],
+    },
   }],
   ["webtoon_neighborhood_police_box.glb", {
     wide: {
       solo: [0.9394, 0.1, 1.0599],
       duo: [[0.345, 0.1, 1.16], [1.405, 0.1, 1.16]],
       extra: [[-0.3311, 0.22, 0.9833]],
+    },
+    detail: {
+      solo: [0.824, 0.1, 1.082],
+      duo: [[0.446, 0.1, 1.18], [1.241, 0.1, 1.123]],
     },
   }],
   ["webtoon_one_room_furniture_cluster.glb", {
@@ -319,6 +351,10 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
       extra: [[0.0241, 0.08, -1.0054], [-0.4036, 0.115, 0.5095], [0.5318, 0.115, -0.3196]],
       wideOnly: [[-1.4666, 0.08, 0.5163]],
     },
+    detail: {
+      solo: [0.164, 0.115, 0.362],
+      duo: [[-0.14, 0.115, 0.398], [0.525, 0.115, 0.213]],
+    },
   }],
   ["webtoon_rooftop_stairwell_entry.glb", {
     wide: {
@@ -327,6 +363,10 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
       extra: [[-0.6314, 0.12, 0.9159], [1.216, 0.12, 0]],
       wideOnly: [[1.0004, 0.12, -0.7709], [-1.6477, 0.12, 0.8547]],
     },
+    detail: {
+      solo: [-1.3, 0.12, 0.92],
+      duo: [[-1.374, 0.12, 0.5933], [-1.226, 0.12, 1.2467]],
+    },
   }],
   ["webtoon_rooftop_utility_platform.glb", {
     wide: {
@@ -334,12 +374,20 @@ export const STAGE_ACTOR_MARKS: ReadonlyMap<string, StageLocationMarks> = new Ma
       duo: [[-0.9484, 0.2, 1.585], [-0.1017, 0.2, 0.8518]],
       extra: [[-0.4437, 0.2, 1.8623], [-1.2685, 0.2, 0.9098], [1.7596, 0.2, 1.9319], [-2.5381, 0.2, 0.8186]],
     },
+    detail: {
+      solo: [0.36, 0.2, 0.97],
+      duo: [[-0.1786, 0.2, 0.823], [0.4786, 0.2, 1.117]],
+    },
   }],
   ["webtoon_street_prop_pack.glb", {
     wide: {
       solo: [-0.3227, 0.16, -0.4402],
       duo: [[-0.6236, 0.16, 0.0747], [0.2395, 0.16, -0.6391]],
       extra: [[1.811, 0.16, -0.4335], [0.6567, 0.16, 2.1563], [-3.2506, 0.16, -0.6855]],
+    },
+    detail: {
+      solo: [0.58, 0.16, -0.35],
+      duo: [[0.3699, 0.16, -0.0577], [0.7901, 0.16, -0.6423]],
     },
   }],
 ]);

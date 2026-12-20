@@ -12,7 +12,9 @@ import {
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
-import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
+import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
@@ -74,7 +76,9 @@ function measure({ root, joints }: Actor, model: BgCustomModelInstance) {
   return result;
 }
 
-function setup(a: Actor, b: Actor, extra: BgCustomModelInstance[] = []) {
+type Subject = Pick<Actor, "model" | "root" | "contentHash" | "joints">;
+
+function setup(a: Subject, b: Subject, extra: BgCustomModelInstance[] = []) {
   const original = { primitives: [], document: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, customModels: [a.model, ...extra, b.model] };
   const refs: StudioBg3dHistoryCommandRefs = {
     historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
@@ -98,10 +102,59 @@ function setup(a: Actor, b: Actor, extra: BgCustomModelInstance[] = []) {
       physicsRuntimeSourceRef.current = { ...original, customModels };
     }),
   };
-  const subject = ({ model, contentHash }: Actor) => ({ id: model.id, modelId: model.modelId, contentHash });
+  const subject = ({ model, contentHash }: Subject) => ({ id: model.id, modelId: model.modelId, contentHash });
   const request: StagePairGazeRequest = { actors: [subject(a), subject(b)] };
   return { host, request, original, refs, commit, live: physicsRuntimeSourceRef };
 }
+
+async function dialogueActor(name: string, index: 0 | 1) {
+  const entry = findStudioStageActorCatalogEntry("ts-vrm-hero-v1-" + name);
+  if (!entry?.defaultHeightMeters) throw new Error(name);
+  const { root } = await loadStageMesh(entry.assetUrl);
+  const joints = createStudioBg3dThreePoseController(root).joints;
+  const model = placeStudioBg3dImportedModel(
+    createBgCustomModelInstance(entry.id, index), { root, joints }, undefined, {
+      classification: "character", position: [index ? 0.65 : -0.65, 0, 0], heightMeters: entry.defaultHeightMeters,
+      rotationYRadians: (index ? -1 : 1) * Math.PI / 2, relaxedPose: true,
+    },
+  );
+  return { root, joints, model, contentHash: `sha256:${entry.sha256}` as const };
+}
+
+describe("대화 역할을 함께 바꾸는 명령", () => {
+  it("인물 두 명의 팔·손끝·시선을 한 번에 기록하고 배역을 바꿔도 배경과 발 위치를 지킨다", async () => {
+    const a = await dialogueActor("romance-female", 0), b = await dialogueActor("romance-male", 1);
+    const room = createBgCustomModelInstance("room", 2);
+    const { host, request, original, refs, commit, live } = setup(a, b, [room]);
+    const scene = structuredClone(original.customModels);
+    const speak: StagePairGazeRequest = { ...request, mode: "dialogue" };
+    const reply: StagePairGazeRequest = { mode: "dialogue", actors: [request.actors[1], request.actors[0]] };
+    expect(commitStagePairGaze(host, request)).toBe("blocked");
+    expect(commitStagePairGaze({ ...host, failedCloneIds: new Set([a.model.id]) }, speak)).toBe("blocked");
+    expect(commitStagePairGaze(host, { ...speak, actors: [request.actors[0], { ...request.actors[1], contentHash: a.contentHash }] })).toBe("blocked");
+    expect(commit).not.toHaveBeenCalled();
+    expect(commitStagePairGaze(host, speak)).toBe("applied");
+    const first = live.current.customModels;
+    expect(commitStagePairGaze(host, speak)).toBe("unchanged");
+    expect(commitStagePairGaze(host, reply)).toBe("applied");
+    const second = live.current.customModels;
+    expect(commitStagePairGaze(host, reply)).toBe("unchanged");
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect(commit.mock.calls[1][4]?.commandId).toBe("studio.bg3d.pair.dialogue");
+    expect(first[1]).toBe(room);
+    expect(second[1]).toBe(room);
+    for (const i of [0, 2]) {
+      expect(first[i].pose).not.toEqual(scene[i].pose);
+      expect(second[i].pose).not.toEqual(first[i].pose);
+      expect({ ...second[i], pose: scene[i].pose }).toEqual(scene[i]);
+    }
+    expect(original.customModels).toEqual(scene);
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels).toEqual(first);
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels).toEqual(scene);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(first);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(second);
+  });
+});
 
 describe("웹툰 두 배역의 고개 맞추기", () => {
   it.each(["desktop", "mobile"] as const)("키가 다르고 한쪽만 앉은 두 사람의 얼굴을 맞추고 다른 관절과 소품을 보존한다 · %s", async profile => {

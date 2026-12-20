@@ -7,6 +7,7 @@
  */
 
 import { portraitPose, restHandAtWaist } from "./studio-stage-portrait-pose";
+import { STAGE_VRM_DIALOGUE_GESTURE, STAGE_VRM_ROOMY_SLEEVES, seatedOverSkirt, webtoonStanding } from "./studio-stage-vrm-gestures";
 
 export type StageHumanoidBoneSlot =
   | "hips"
@@ -278,28 +279,6 @@ export function stageEulerDegreesToQuaternion(
   return [component(x), component(y), component(z), component(w)];
 }
 
-// 양팔은 옆선보다 약간 앞으로 내려 긴 소매와 손이 겹치지 않게 한다.
-// 발목은 무릎을 굽힌 만큼 되돌려 두 발바닥이 바닥을 향하도록 한다.
-const webtoonStanding: StageJointAngles = {
-  spine: [1, 0, 0], chest: [-1, 0, 0], head: [0, 0, 0],
-  leftUpperArm: [-6, -3, -74], leftLowerArm: [0, -15, -9], leftHand: [1, 2, -5],
-  rightUpperArm: [-5, 3, 74], rightLowerArm: [0, 14, 9], rightHand: [1, -2, 5],
-  leftUpperLeg: [-2, 5, 1], leftLowerLeg: [4, 0, 0], leftFoot: [-2, 0, -1],
-  rightUpperLeg: [-2, -5, -1], rightLowerLeg: [4, 0, 0], rightFoot: [-2, 0, 1],
-};
-
-// 부피가 큰 치마나 두꺼운 외투에는 팔꿈치를 더 굽혀 손끝을 옷 앞으로 보낸다.
-const roomySleeves: StageJointAngles = {
-  leftUpperArm: [-7, -7, -68], leftLowerArm: [0, -32, -10], leftHand: [0, 9, -5],
-  rightUpperArm: [-7, 7, 68], rightLowerArm: [0, 32, 10], rightHand: [0, -9, 5],
-};
-
-// 앞뒤로 크게 부푼 치마 위에는 팔꿈치를 더 굽혀 손등이 가려지지 않게 둔다.
-const seatedOverSkirt: StageJointAngles = {
-  leftUpperArm: [-13, 2, -78], leftLowerArm: [96.7, -38.1, 72.9], leftHand: [19.2, -6, 3],
-  rightUpperArm: [-13, -2, 78], rightLowerArm: [96.7, 38.1, -72.9], rightHand: [19.2, 6, -3],
-};
-
 // 이 24관절 리그의 위팔은 수평에서 약 68°(A자) 또는 13°(T자) 내려와 있다.
 // 팔꿈치와 손목은 로컬 +Y 방향, 정면(+Z)으로 다리를 들 때의 허벅지 회전은 -X다.
 export const STUDIO_STAGE_ACTING_POSE_PRESETS: readonly StudioStageActingPosePreset[] = Object.freeze([
@@ -334,6 +313,11 @@ export const STUDIO_STAGE_ACTING_POSE_PRESETS: readonly StudioStageActingPosePre
   },
   {
     id: "dialogue-explain",
+    webtoonStandingDeg: {
+      ...webtoonStanding, ...STAGE_VRM_DIALOGUE_GESTURE,
+      // 개인 포즈 선택 시 모델 외곽 치수가 없어도 넓은 치마 앞쪽으로 손을 내린다.
+      leftUpperArm: [-10, -7, -71], leftLowerArm: [0, -34, -15], leftHand: [0, 10, -4],
+    },
     labelKo: "자연스러운 대화",
     labelEn: "Dialogue Gesture",
     summaryKo: "한 손을 들어 설명하며 상대 인물을 바라보는 대화 연기",
@@ -726,8 +710,8 @@ export function buildStagePoseJointOverrides(
   const seated = webtoon ? preset.webtoonSeatedDeg : undefined;
   const rotations: StageJointAngles = calibrated
     ? { ...preset.rotationsDeg, ...preset.loweredArmRigDeg, ...extension }
-    : standing && restSize && restSize[2] > restSize[1] * 0.3
-      ? { ...standing, ...roomySleeves }
+    : standing && preset.id !== "dialogue-explain" && restSize && restSize[2] > restSize[1] * 0.3
+      ? { ...standing, ...STAGE_VRM_ROOMY_SLEEVES }
       : seated && restSize && restSize[2] > restSize[1] * 0.4
         ? { ...seated, ...seatedOverSkirt } : standing ?? seated ?? preset.rotationsDeg;
   if (extension) adjustLimbContacts(slots, preset.id, rotations);
@@ -744,6 +728,12 @@ export function buildStagePoseJointOverrides(
       }
     }
   }
+  const overrides = buildStageJointAngleOverrides(slots, rotations);
+  return waist ? restHandAtWaist(joints, slots, overrides) : overrides;
+}
+
+/** 같은 배역의 여러 연기 후보를 비교할 때 관절 이름과 축은 한 번만 찾는다. */
+export function buildStageJointAngleOverrides(slots: ContactSlots, rotations: StageJointAngles) {
   const overrides: { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] }[] = [];
 
   for (const [slot, euler] of Object.entries(rotations) as ReadonlyArray<
@@ -757,7 +747,7 @@ export function buildStagePoseJointOverrides(
       rotation: stageEulerDegreesToQuaternion(euler[0], euler[1], euler[2]),
     });
   }
-  return waist ? restHandAtWaist(joints, slots, overrides) : overrides;
+  return overrides;
 }
 
 export function buildStageExpressionMorphWeights(

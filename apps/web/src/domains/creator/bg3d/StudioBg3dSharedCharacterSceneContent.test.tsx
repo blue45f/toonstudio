@@ -11,6 +11,9 @@ import {
   hideStudioBg3dCaptureExcludedObjects, hideStudioBg3dDepthExcludedObjects, isStudioBg3dCaptureExcludedObject,
   registerStudioBg3dCaptureExcludedObject, registerStudioBg3dDepthExcludedObject, registerStudioBg3dPreviewCharacterGroup,
 } from "./studio-bg3d-capture-exclusion";
+import {
+  resolveStudioBg3dSharedCharacterGrounding, type StudioBg3dSharedCharacterGroundingResult,
+} from "./studio-bg3d-shared-character-grounding";
 
 extend({ Group, Mesh });
 vi.mock("./StudioBg3dSharedVrmCharacter", () => ({ default: () => <mesh name="character" /> }));
@@ -28,9 +31,13 @@ describe("원고 인물의 촬영 제외와 재연결", () => {
     const [actor] = createStudioShared3dSceneSession([
       { elementId: "lead", label: "주연", scene: createStudioVrmSceneDocument() },
     ]).characters;
-    const render = (include: boolean, source: StudioShared3dCharacterSource = actor) => act(async () => {
+    const render = (
+      include: boolean, source: StudioShared3dCharacterSource = actor,
+      contactShadows: "all" | "background" | "off" = "all", grounding?: StudioBg3dSharedCharacterGroundingResult,
+    ) => act(async () => {
       root.render(<StudioBg3dSharedCharacterSceneContent characters={[source]} includeInCapture={include}
-        groundingResults={{}} onGrounding={noop} onSelect={noop} onStatus={noop} selectedElementId={null} surfaceRevision="floor" />);
+        contactShadows={contactShadows} groundingResults={grounding ? { [source.runtimeKey]: grounding } : {}}
+        onGrounding={noop} onSelect={noop} onStatus={noop} selectedElementId={null} surfaceRevision="floor" />);
     });
     try {
       await render(false);
@@ -71,6 +78,31 @@ describe("원고 인물의 촬영 제외와 재연결", () => {
       check(true);
       await render(false);
       check(false);
+      await render(false, actor, "off");
+      expect(scene.getObjectByName("contact")).toBeUndefined();
+      expect(scene.getObjectByName("character")).toBe(model);
+      await render(false, actor, "background");
+      expect(scene.getObjectByName("contact")).toBeUndefined();
+      expect(scene.getObjectByName("character")).toBe(model);
+      const grounding = (source: "stage-plane" | "background-surface") => {
+        const y = source === "stage-plane" ? 0 : 0.28;
+        return resolveStudioBg3dSharedCharacterGrounding({
+          identity: { elementId: actor.elementId, modelRuntimeKey: actor.modelRuntimeKey, placementHash: actor.placementHash },
+          placementY: y, anchors: [{ kind: "left-foot", point: [0, y, 0] }],
+          surfaceHit: { source, point: [0, y, 0], normal: [0, 1, 0],
+            ...(source === "background-surface" ? { targetEntityId: "platform" } : {}) },
+        });
+      };
+      const platform = grounding("background-surface"), plane = grounding("stage-plane");
+      expect(platform.ok && plane.ok).toBe(true);
+      await render(true, actor, "background", platform);
+      expect(scene.getObjectByName("contact")?.parent).toBe(group);
+      await render(true, actor, "background", plane);
+      expect(scene.getObjectByName("contact")).toBeUndefined();
+      await render(true, actor, "off", platform);
+      expect(scene.getObjectByName("contact")).toBeUndefined();
+      expect(scene.getObjectByName("character")).toBe(model);
+      expect(model.morphTargetInfluences).toEqual([0.6]);
       await act(async () => { root.render(null); });
       expect(isStudioBg3dCaptureExcludedObject(group)).toBe(false);
     } finally { await act(async () => { root.unmount(); }); }

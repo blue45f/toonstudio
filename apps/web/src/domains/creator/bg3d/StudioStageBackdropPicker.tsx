@@ -32,6 +32,7 @@ const SURROUNDINGS = [
 
 interface Props {
   readonly scene: Pick<StudioBg3dSceneDocument, "background" | "lighting">;
+  readonly showAlley?: boolean;
   readonly busy: boolean;
   readonly transparent: boolean;
   readonly lineArt: boolean;
@@ -39,13 +40,14 @@ interface Props {
 }
 
 /** 인물·카메라·조명에 손대지 않고, 배경의 하늘·바닥·원경색만 바꾼다. */
-export function StudioStageBackdropPicker({ scene, transparent, lineArt, busy, onApply }: Props) {
+export function StudioStageBackdropPicker({ scene, transparent, lineArt, busy, onApply, showAlley }: Props) {
   const bt = useBilingual("StudioStageBackdropPicker");
   const title = useId();
   const { background, lighting } = scene;
   const environment = lighting.environment;
   const active = background.mode === "sky-preset" ? background.skyPresetId : null;
   const withFloor = STAGE_SKIES.some(sky => active === sky.id);
+  const alleyOn = showAlley && background.stageScenery === "street";
   const scenery = withFloor ? background.stageScenery ?? "plain" : "plain";
   const restricted = background.backplate?.enabled || (environment?.source === "hdri" && environment.useAsBackground);
   const message = restricted
@@ -85,6 +87,15 @@ export function StudioStageBackdropPicker({ scene, transparent, lineArt, busy, o
             );
           })}
         </div>
+      )}
+      {showAlley && !message && (
+        <button type="button" disabled={busy} aria-pressed={alleyOn}
+          onClick={() => onApply({ stageScenery: alleyOn ? "plain" : "street" })}
+          className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold [word-break:keep-all]",
+            STUDIO_FOCUS_RING, alleyOn ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised")}>
+          <Building2 size={18} aria-hidden />{bt("골목 끝 야경", "Night skyline beyond the alley")}
+          {alleyOn && <Check size={16} aria-hidden />}
+        </button>
       )}
       {!message && (
         <div role="group" aria-label={bt("주변 풍경", "Surroundings")} className="grid grid-cols-4 gap-1 @[396px]:grid-cols-8">
