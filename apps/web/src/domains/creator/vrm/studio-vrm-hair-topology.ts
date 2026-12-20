@@ -78,9 +78,10 @@ export function mergeHairSurfaces(surfaces: THREE.BufferGeometry[]): THREE.Buffe
   let count = 0;
   let vertices = 0;
   for (const surface of surfaces) {
-    if (!surface.index) return null;
+    const position = surface.getAttribute("position");
+    if (!surface.index || !position || position.itemSize !== 3) return null;
     count += surface.index.count;
-    vertices += surface.getAttribute("position").count;
+    vertices += position.count;
   }
   const indices = vertices > 65535
     ? new THREE.Uint32BufferAttribute(count, 1)
@@ -88,7 +89,8 @@ export function mergeHairSurfaces(surfaces: THREE.BufferGeometry[]): THREE.Buffe
   let offset = 0;
   let vertex = 0;
   for (const surface of surfaces) {
-    const index = surface.index!;
+    const index = surface.index;
+    if (!index) return null;
     for (let i = 0; i < index.count; i++) indices.array[offset++] = vertex + index.getX(i);
     vertex += surface.getAttribute("position").count;
   }

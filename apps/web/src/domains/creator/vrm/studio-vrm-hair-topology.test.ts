@@ -10,21 +10,39 @@ import { expandAvatarForgeHairPartsForRender, fitAvatarForgeHairParts } from "./
 import { smoothStudioVrmCoincidentNormals } from "./studio-vrm-custom-part-geometry";
 import { mergeHairSurfaces, setHairClumpGrid } from "./studio-vrm-hair-topology";
 
+function trianglesOf(surface: THREE.BufferGeometry) {
+  if (!surface.index) throw new Error("헤어 삼각형 인덱스가 없습니다.");
+  return surface.index.array;
+}
+
+function requireSurface(surface: THREE.BufferGeometry | null) {
+  if (!surface) throw new Error("헤어 병합 결과가 없습니다.");
+  return surface;
+}
+
 describe("헤어 가닥의 격자와 이음매", () => {
+  it("위치가 없거나 3차원이 아닌 가닥은 병합하지 않는다", () => {
+    const surface = new THREE.BufferGeometry().setIndex([0, 1, 2]);
+    expect(mergeHairSurfaces([surface])).toBeNull();
+    surface.setAttribute("position", new THREE.Float32BufferAttribute(6, 2));
+    expect(mergeHairSurfaces([surface])).toBeNull();
+    surface.dispose();
+  });
+
   it("한 가닥의 UV나 삼각형을 수정해도 다른 가닥과 다음 생성본에 남지 않는다", () => {
     const first = new THREE.BufferGeometry(), second = new THREE.BufferGeometry();
     setHairClumpGrid(first);
     setHairClumpGrid(second);
     const uv = first.getAttribute("uv").array.slice();
-    const triangles = first.index!.array.slice();
+    const triangles = trianglesOf(first).slice();
     first.getAttribute("uv").array.fill(0);
-    first.index!.array.fill(0);
+    trianglesOf(first).fill(0);
     first.dispose();
     const next = new THREE.BufferGeometry();
     setHairClumpGrid(next);
     for (const part of [second, next]) {
       expect(part.getAttribute("uv").array.every((v, i) => v === uv[i])).toBe(true);
-      expect(part.index!.array.every((v, i) => v === triangles[i])).toBe(true);
+      expect(trianglesOf(part).every((v, i) => v === triangles[i])).toBe(true);
       part.dispose();
     }
   });
@@ -38,10 +56,10 @@ describe("헤어 가닥의 격자와 이음매", () => {
     };
     for (const size of [65532, 65533]) {
       const inputs = [triangle(size), triangle(3)];
-      const merged = mergeHairSurfaces(inputs)!;
+      const merged = requireSurface(mergeHairSurfaces(inputs));
       const reference = mergeGeometries(inputs);
-      expect(merged.index!.array.constructor).toBe(reference.index!.array.constructor);
-      expect(Array.from(merged.index!.array)).toEqual(Array.from(reference.index!.array));
+      expect(trianglesOf(merged).constructor).toBe(trianglesOf(reference).constructor);
+      expect(Array.from(trianglesOf(merged))).toEqual(Array.from(trianglesOf(reference)));
       for (const item of [...inputs, merged, reference]) item.dispose();
     }
   });
@@ -80,11 +98,12 @@ describe("헤어 가닥의 격자와 이음매", () => {
       }).filter(lock => lock.spine && lock.part.primitive === "tapered-capsule");
       // 캡을 섞기 전 각 가닥의 색과 자리만 비교한다.
       expect(locks.length).toBeGreaterThan(1);
-      const pieces = locks.map(lock => mergeStudioVrmAuthoredHairGeometry([lock])!);
+      const pieces = locks.map(lock => requireSurface(mergeStudioVrmAuthoredHairGeometry([lock])));
       const expected = mergeGeometries(pieces);
-      const actual = mergeStudioVrmAuthoredHairGeometry(locks)!;
-      expect(actual.index!.array.length).toBe(expected.index!.array.length);
-      expect(actual.index!.array.every((v, i) => v === expected.index!.array[i])).toBe(true);
+      const actual = requireSurface(mergeStudioVrmAuthoredHairGeometry(locks));
+      const indices = trianglesOf(actual), reference = trianglesOf(expected);
+      expect(indices.length).toBe(reference.length);
+      expect(indices.every((v, i) => v === reference[i])).toBe(true);
       for (const name of ["position", "normal", "uv", "color"]) {
         const a = actual.getAttribute(name).array;
         const b = expected.getAttribute(name).array;

@@ -257,14 +257,14 @@ export function createStudioVrmHairAngelRingMatcapTexture(shine: number): THREE.
     const intensity = 0.34 + quantizedStrength * 0.66;
     template = new Uint8Array(size * size * 4);
 
-    const field = hairRingBrightness();
-    for (let index = 0; index < field.length; index++) {
-      const val = clamp01(field[index]! * intensity);
-      const offset = index * 4;
+    let offset = 0;
+    for (const brightness of hairRingBrightness()) {
+      const val = clamp01(brightness * intensity);
       template[offset] = Math.round(val * 255);
       template[offset + 1] = Math.round(val * 0.985 * 255);
       template[offset + 2] = Math.round(val * 0.955 * 255);
       template[offset + 3] = 255;
+      offset += 4;
     }
     keepPixels(MATCAP_PIXEL_CACHE, cacheKey, template);
   }
