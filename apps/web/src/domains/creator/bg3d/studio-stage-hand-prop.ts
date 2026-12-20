@@ -10,7 +10,8 @@ import {
 import { resolveStudioBg3dMetricInstanceScale } from "./studio-bg3d-model-metric-policy";
 import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
 import { planStageHandPropPose, releaseStageArm } from "./studio-stage-hand-prop-pose";
-import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { stageGripShape } from "./studio-stage-grip-shapes";
+import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { supportsStageHandGrip } from "./studio-stage-model-identity";
 
@@ -94,10 +95,14 @@ export function planStageGripRelease(h: GripPlanHost, propId: string, request?: 
   return [empty, free] as const;
 }
 
+// 새로 쥐기와 포즈 변경·배역 교체·분리가 같은 원본과 손 모양을 사용한다.
+const handProps = STUDIO_STAGE_VERIFIED_PROP_PACK.flatMap(asset => {
+  const shape = stageGripShape(asset.id);
+  return shape ? [{ ...shape, hash: "sha256:" + asset.sha256 }] : [];
+});
+
 function heldAsset(hash: string | undefined) {
-  return STUDIO_STAGE_MESHY_PROP_PACK.find(asset =>
-    (asset.id === "meshy-prop-handheld-smartphone" || asset.id === "meshy-prop-iced-coffee-cup")
-    && hash === "sha256:" + asset.sha256);
+  return handProps.find(item => item.hash === hash);
 }
 
 /** 팔·손가락과 소품 위치를 모두 계산한 다음에만 적용한다. 새 소품은 아직 장면에 없을 수 있다. */
@@ -106,8 +111,7 @@ export function planStageHandProp(
 ): readonly [actor: BgCustomModelInstance, prop: BgCustomModelInstance] | null {
   const { actorId, actorModelId, propId, propModelId, assetId, hand, release } = request;
   if (release) return incoming ? null : planStageGripRelease(h, propId, request);
-  const kind = assetId === "meshy-prop-handheld-smartphone" ? "phone" : assetId === "meshy-prop-iced-coffee-cup" ? "cup" : null;
-  if (h.blocked || !kind || actorId === propId || (hand !== "left" && hand !== "right") || !h.modelRootCacheRef?.current) return null;
+  if (h.blocked || actorId === propId || (hand !== "left" && hand !== "right") || !h.modelRootCacheRef?.current) return null;
   const live = h.physicsRuntimeSourceRef.current;
   const nodes = [...live.customModels, ...live.primitives];
   if (incoming && (incoming.id !== propId || incoming.handGrip || incoming.parentId
@@ -130,16 +134,15 @@ export function planStageHandProp(
   const free = world ? { ...prop, ...world, parentId: null, handGrip: undefined } : prop;
   const person = editable(h, actor, actorModelId);
   const object = editable(h, free, propModelId);
-  const entry = STUDIO_STAGE_MESHY_PROP_PACK.find(asset => asset.id === assetId);
-  if (!person || !object || !entry || !supportsStageHandGrip(person.record.contentHash)
-    || "sha256:" + entry.sha256 !== object.record.contentHash) return null;
+  const entry = heldAsset(object?.record.contentHash);
+  if (!person || !object || !entry || entry.id !== assetId || !supportsStageHandGrip(person.record.contentHash)) return null;
   const empty = held ? releaseStageArm(person.root, actor, held) : actor;
   if (!empty) return null;
 
   // 단독 반입 시 2m로 자동 확대된 소품만 원래 크기로 되돌린다.
-  const placed = !held && free.scale[0] === 1 && object.root.scale.x > 5
+  const placed = !held && free.scale[0] === 1 && object.root.scale.x > 1.35
     ? { ...free, scale: resolveStudioBg3dMetricInstanceScale("authored-metres", object) } : free;
-  const pair = planStageHandPropPose(person.root, empty, placed, kind, hand, object.root.scale.x);
+  const pair = planStageHandPropPose(person.root, empty, placed, entry.kind, hand, object.root.scale.x);
   if (!pair || !isWithinWorldBounds(pair[1].position) || h.physicsRuntimeSourceRef.current !== live) return null;
   // 장면의 부모 좌표로 보관하면 배치·이동·회전·복원에서 소품이 인물을 따라간다.
   const local = calculateStudioBg3dThreeReparentTransform(pair, propId, actorId);
@@ -188,7 +191,8 @@ export function planStagePoseWithProps<Command>(
 }
 
 export function commitStageHandProp(h: HandPropHost, request: StageHandPropRequest): boolean {
-  if (!h.commitImmediateHistoryTransition || !h.replaceCanonicalDocumentState) return false;
+  const entry = handProps.find(item => item.id === request.assetId);
+  if (!entry || !h.commitImmediateHistoryTransition || !h.replaceCanonicalDocumentState) return false;
   const live = h.physicsRuntimeSourceRef.current;
   const pair = planStageHandProp(h, request);
   if (!pair || h.physicsRuntimeSourceRef.current !== live) return false;
@@ -198,7 +202,7 @@ export function commitStageHandProp(h: HandPropHost, request: StageHandPropReque
   const next = live.customModels.map(model => model.id === actor.id ? actor : model.id === prop.id ? prop : model);
   h.commitImmediateHistoryTransition(live.primitives, next, live.document, createStudioBg3dHistorySnapshot(live), {
     commandId: "studio.bg3d.hand.prop",
-    label: request.release ? "손에서 소품 분리" : request.assetId === "meshy-prop-handheld-smartphone" ? "휴대폰 쥐기" : "아이스 커피 들기",
+    label: request.release ? "손에서 소품 분리" : entry.label,
   });
   h.replaceCanonicalDocumentState({ customModels: next });
   return true;

@@ -201,7 +201,7 @@ export function UnsplashKeyConnectCard() {
             phase === "error" ? "text-bad" : phase === "success" ? "text-good" : "text-fg-2"
           }`}
         >
-          {phase === "testing" ? <span aria-hidden className="mr-1.5 inline-block h-2 w-3.5 rounded-full bg-accent/70 align-middle motion-safe:animate-pulse motion-reduce:animate-none" /> : null}
+          {phase === "testing" ? <span aria-hidden className="mr-1.5 inline-block h-2 w-3.5 rounded-full bg-accent/80 align-middle" /> : null}
           {phase === "success" ? <CheckCircle2 size={14} className="mr-1 inline" aria-hidden /> : null}
           {message}
         </p>
@@ -218,7 +218,7 @@ export function UnsplashKeyConnectCard() {
             className={PRIMARY}
           >
             {phase === "testing" ? (
-              <span aria-hidden className="inline-block h-2 w-4 rounded-full bg-on-accent/80 motion-safe:animate-pulse motion-reduce:animate-none" />
+              <span aria-hidden className="inline-block h-2 w-4 rounded-full bg-on-accent/80" />
             ) : (
               <PlugZap size={16} aria-hidden />
             )}

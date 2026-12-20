@@ -1,13 +1,14 @@
 import { studioBg3dDocumentRequiresSixPassReader } from "../contracts/studio-bg3d-six-pass-settings";
 import type { StudioBg3dSceneDocument, StudioBg3dShot } from "./studio-bg3d-scene-document";
 import type { StudioBg3dShotContactSheetLayoutOptions } from "./studio-bg3d-shot-contact-sheet-contract";
+import type { StudioBg3dShotBatchViewChange } from "./studio-bg3d-shot-batch-scene-owner";
 import type {
   createStudioBg3dShotBatchExportRunner,
   StudioBg3dShotBatchExportRunContext,
 } from "./studio-bg3d-shot-batch-export-run";
 
 export type StageFramingExportOutcome = "requested" | "requested-with-overview" | "overview-omitted" | "overview-too-large"
-  | "stopped" | "stale";
+  | "stopped" | "stale" | StudioBg3dShotBatchViewChange;
 export type StageFramingExportIssue = "six-pass" | "scope";
 type ExportOptions = { readonly includeContactSheet: boolean };
 export interface StageFramingExportPort {
@@ -93,6 +94,9 @@ export function createStageFramingExport(
       shotBatchExportHeight: STAGE_FRAMING_EXPORT_HEIGHT,
       shotBatchIncludeLayeredPsd: false,
       shotBatchIncludeContactSheet: overview,
+      onShotBatchViewChange: reason => {
+        if (outcome === "stopped") outcome = reason;
+      },
       readCurrentCanonicalSceneForShot: () => {
         const current = ctx.readCurrentCanonicalSceneForShot();
         if (!current) return null;

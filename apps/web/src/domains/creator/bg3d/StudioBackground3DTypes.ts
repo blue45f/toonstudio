@@ -43,6 +43,7 @@ export interface StudioBackground3DProps {
   onSeedObjectInsertConsumed?: () => void;
   /** Runtime-only page composition. Character documents remain owned by their source layers. */
   sharedSceneSession?: StudioShared3dSceneSession;
+  onEditStageCharacter?: import("../runtime-leaves/studio-character-stage-edit").EditStageCharacter;
   cutTeamDocument?: boolean;
   cutWorkId?: string;
   cutWorkResources?: import("../scene-3d/core-runtime/studio-team-vrm-cut-assets").StudioTeamVrmCutResources;
@@ -113,6 +114,8 @@ export type LtUserPresetNotice = {
 export type CaptureState = {
   adapter: StudioBg3dCaptureAdapter | null;
   camera: THREE.Camera | null;
+  /** 편집 장면과 렌더러를 빌린다. 구도 전용 어댑터만 호출자가 촬영 정착 후 해제한다. */
+  createFramingAdapter?: (camera: THREE.Camera) => StudioBg3dCaptureAdapter;
 };
 
 export interface StudioBg3dPhysicsSession {

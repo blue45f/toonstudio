@@ -5,7 +5,9 @@ import type { StudioBg3dMaterialSlotBinding } from "../contracts/studio-bg3d-mat
 import { applyStudioBg3dMaterialOverride } from "./studio-bg3d-material-overrides";
 import { collectStudioBg3dMaterialSlots, isStudioBg3dEditableMaterial, resolveStudioBg3dMaterialMesh } from "./studio-bg3d-material-slots";
 import { resolveStudioBg3dSourceMaterial, type StudioBg3dMaterialSources } from "./studio-bg3d-material-editing-plan";
-import { assertStudioBg3dMaterialSurfaceCompatibility, STUDIO_BG3D_MATERIAL_UV_CHANNELS } from "./studio-bg3d-material-compatibility";
+import {
+  assertStudioBg3dMaterialSurfaceCompatibility, STUDIO_BG3D_MATERIAL_UV_CHANNELS, studioBg3dSurfaceVertexColors,
+} from "./studio-bg3d-material-compatibility";
 import { markStudioBg3dEditedSurfaceMaterial } from "./studio-bg3d-material-capture-policy";
 
 export interface StudioBg3dMaterialApplicationInput {
@@ -83,6 +85,7 @@ export function applyStudioBg3dSurfaceMaterials(input: StudioBg3dMaterialApplica
       assertStudioBg3dMaterialSurfaceCompatibility(slot, source, definition);
       const material = source.clone(); mats.add(material);
       applyStudioBg3dMaterialOverride(source, material, definition.settings);
+      material.vertexColors = studioBg3dSurfaceVertexColors(slot, source);
       applyTextures(material, definition, input.images, textures);
       markStudioBg3dEditedSurfaceMaterial(material);
       const change = changes.get(mesh) ?? { original: mesh.material, next: Array.isArray(mesh.material) ? [...mesh.material] : mesh.material };

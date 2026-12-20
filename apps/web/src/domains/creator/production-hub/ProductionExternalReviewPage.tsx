@@ -591,7 +591,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                   aria-hidden="true"
                 >
                   <div className="text-4xl font-semibold tracking-wider text-fg-3">REVIEW</div>
-                  <div className="mt-0.5 font-mono text-xs font-semibold uppercase tracking-widest text-fg-3">
+                  <div className="mt-0.5 font-mono text-xs font-semibold uppercase tracking-wide text-fg-3">
                     {(reviewerName.trim() || view.projectTitle)} · {view.review.id.slice(0, 8)}
                   </div>
                 </div>
@@ -600,7 +600,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span className="flex size-10 items-center justify-center rounded-xl bg-accent-soft text-accent"><FileCheck2 className="size-5" aria-hidden="true" /></span>
-                    <div><p className="text-xs font-semibold uppercase tracking-[0.12em] text-fg-3">{t("extreview.submission.n", { n: index + 1 })}</p><h2 className="mt-1 text-base font-semibold">{submission.deliverable?.type ?? t("extreview.submission.noDeliverable")}</h2></div>
+                    <div><p className="text-xs font-semibold tracking-normal text-fg-3 [word-break:keep-all]">{t("extreview.submission.n", { n: index + 1 })}</p><h2 className="mt-1 text-base font-semibold">{submission.deliverable?.type ?? t("extreview.submission.noDeliverable")}</h2></div>
                   </div>
                   <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${submissionStatusTone(submission.status)}`}>{submissionStatusLabel(t, submission.status)}</span>
                 </div>

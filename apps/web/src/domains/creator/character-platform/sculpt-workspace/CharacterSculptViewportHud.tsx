@@ -399,12 +399,13 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
               tab: paintMode ? "draw" : "camera",
               drawingActive: paintMode,
               cameraStyle: settings?.cameraStyle,
+              primaryMouseOrbit: settings?.primaryMouseOrbit,
             }).map((item) => (
               <span key={item.keycap} className="inline-flex items-center gap-1">
                 <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-line-strong/70 bg-card px-1 font-mono text-xs font-bold text-fg">
                   {item.keycap}
                 </kbd>
-                <span>{item.actionKo}</span>
+                <span>{bt(item.labelKo, item.labelEn)}</span>
               </span>
             ))}
           </div>

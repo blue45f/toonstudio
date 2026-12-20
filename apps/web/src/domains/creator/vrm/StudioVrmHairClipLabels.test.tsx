@@ -38,13 +38,15 @@ describe("머리핀 정밀 편집의 언어 전환", () => {
     fireEvent.click(screen.getByRole("tab", { name: "모양" }));
     expect(screen.getByLabelText(`${clip.label} ${clip.colorLabel}`)).toBeTruthy();
 
+    expect(screen.getByRole("button", { name: "안경 제거" })).toBeTruthy();
     act(() => useI18n.setState({ lang: "en" }));
     expect(screen.getByRole("heading", { name: `Edit ${clip.labelEn}` })).toBeTruthy();
     expect(screen.getByText(clip.hintEn)).toBeTruthy();
     expect(screen.queryByText(clip.hint)).toBeNull();
     expect(screen.getByRole("button", { name: `${clip.labelEn} Right temple` })).toBeTruthy();
     expect(screen.getByRole("button", { name: `Remove ${clip.labelEn}` })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "안경 제거" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove Glasses" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "안경 제거" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: `Inspect placement of ${clip.labelEn}` }));
     expect(onInspect).toHaveBeenCalledExactlyOnceWith(item);
     expect(onUpdate).not.toHaveBeenCalled();

@@ -29,7 +29,7 @@ export function LensFovFrustumGuide({
           const active = activeId === lens.id;
           return (
             <div key={lens.id} className={`flex flex-col items-center gap-1 rounded-md border px-1.5 py-1 text-[11px] ${active ? "border-accent bg-accent-soft/60 font-bold text-fg" : "border-line bg-panel/60 text-fg-3"}`}>
-              <svg width="64" height="32" viewBox="0 0 64 32" aria-hidden="true">
+              <svg className="h-auto max-w-full" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true">
                 <polygon points={`8,16 58,${16 - lens.spread * 0.55} 58,${16 + lens.spread * 0.55}`} fill={lens.tone} fillOpacity={active ? 0.24 : 0.09} stroke={lens.tone} strokeWidth={active ? 1.4 : 1} />
                 <circle cx="8" cy="16" r="2.5" fill={lens.tone} />
               </svg>
@@ -91,7 +91,7 @@ export function MagicPoserIntensityMeter({ intensity }: { readonly intensity: nu
   return (
     <div className="mb-2 flex items-center gap-3 rounded-xl border border-line bg-panel/70 p-2.5 [word-break:keep-all]">
       <img
-        src="/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp"
+        src="/brand/atelier-scenes/icon-studio-3d-pose.webp"
         alt="3D 포즈 강도 단계 배지"
         width={40}
         height={40}
@@ -133,7 +133,7 @@ export function SceneAssemblyStageCard({
   return (
     <div className="flex items-center gap-3 rounded-xl border border-line bg-panel/70 p-2.5 [word-break:keep-all]">
       <img
-        src="/brand/luminous-atelier-20261114/scene-character-lab-shaper-showcase.webp"
+        src="/brand/atelier-scenes/scene-character-sculpt-showcase.webp"
         alt="장면 슬롯 조립 미리보기"
         width={64}
         height={44}

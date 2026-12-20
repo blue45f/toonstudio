@@ -152,7 +152,7 @@ export function CreatorRoleProfileEditor({
         <div>
           <div className="flex items-center gap-2 text-accent">
             <BriefcaseBusiness size={16} aria-hidden="true" />
-            <p className="text-xs font-bold uppercase tracking-[0.14em]">{translateCurrentStaticSourceText("domains.account.CreatorRoleProfileEditor", "en", "Creator role")}</p>
+            <p className="text-xs font-bold uppercase tracking-wide">{translateCurrentStaticSourceText("domains.account.CreatorRoleProfileEditor", "en", "Creator role")}</p>
           </div>
           <h2 id="creator-role-profile-title" className="mt-2 text-base font-bold text-fg">
             {localized(locale, "어떤 직무로 활동하나요?", "What role do you work in?")}
@@ -437,7 +437,7 @@ export function CreatorRoleProfileEditor({
         <aside className="overflow-hidden rounded-2xl border border-accent/30 bg-accent-soft/45 p-4" aria-label={localized(locale, "직무별 작업 화면 미리보기", "Role workspace preview") }>
           <div className="flex items-center gap-2 text-accent">
             <Compass size={15} aria-hidden="true" />
-            <p className="text-xs font-bold uppercase tracking-[0.13em]">
+            <p className="text-xs font-bold tracking-normal [word-break:keep-all]">
               {localized(locale, "작업 화면 미리보기", "Workspace preview")}
             </p>
           </div>

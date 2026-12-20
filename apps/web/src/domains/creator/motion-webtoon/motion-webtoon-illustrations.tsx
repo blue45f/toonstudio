@@ -3,36 +3,11 @@
  *
  * 외부 이미지 없이 인라인 SVG로 그리는 시네마틱 스타일 일러스트.
  * 빈 상태·단계 안내·스플래시에 사용한다. 애니메이션은 CSS 클래스
- * (mw-illus-float / mw-sparkle / mw-ray)로 제어하며 reduced-motion에서 멈춘다.
+ * (mw-illus-float / mw-ray)로 제어하며 reduced-motion에서 멈춘다.
  */
 
 interface IllustrationProps {
   readonly className?: string;
-}
-
-/** 공통 4-point 반짝이. */
-function Sparkle({
-  x,
-  y,
-  scale = 1,
-  delay = 0,
-  color = "var(--color-warn)",
-}: {
-  readonly x: number;
-  readonly y: number;
-  readonly scale?: number;
-  readonly delay?: number;
-  readonly color?: string;
-}) {
-  return (
-    <path
-      className="mw-sparkle"
-      style={{ "--mw-sparkle-delay": `${delay}s` } as React.CSSProperties}
-      d={`M ${x} ${y - 8 * scale} C ${x + 1.5 * scale} ${y - 2 * scale}, ${x + 6 * scale} ${y - 1.5 * scale}, ${x + 8 * scale} ${y} C ${x + 6 * scale} ${y + 1.5 * scale}, ${x + 1.5 * scale} ${y + 2 * scale}, ${x} ${y + 8 * scale} C ${x - 1.5 * scale} ${y + 2 * scale}, ${x - 6 * scale} ${y + 1.5 * scale}, ${x - 8 * scale} ${y} C ${x - 6 * scale} ${y - 1.5 * scale}, ${x - 1.5 * scale} ${y - 2 * scale}, ${x} ${y - 8 * scale} Z`}
-      fill={color}
-      opacity={0.9}
-    />
-  );
 }
 
 /** 1단계: 컷 올리기 — 쌓인 이미지 카드와 + 배지. */
@@ -63,13 +38,11 @@ export function StepCutIllustration({ className }: IllustrationProps) {
           <path d="M0 -8 V8 M-8 0 H8" stroke="var(--color-on-accent)" strokeWidth="4" strokeLinecap="round" />
         </g>
       </g>
-      <Sparkle x={40} y={34} scale={0.9} />
-      <Sparkle x={168} y={52} scale={0.7} delay={0.8} color="var(--color-accent)" />
     </svg>
   );
 }
 
-/** 2단계: AI 자동 연출 — 마법 지팡이와 반짝이. */
+/** 2단계: AI 자동 연출 — 연출 지시봉과 궤적. */
 export function StepDirectIllustration({ className }: IllustrationProps) {
   return (
     <svg viewBox="0 0 200 150" className={className} role="img" aria-hidden="true">
@@ -94,9 +67,6 @@ export function StepDirectIllustration({ className }: IllustrationProps) {
         <path d="M142 62 Q 158 78, 150 100" fill="none" stroke="var(--color-accent)" strokeWidth="3" strokeLinecap="round" strokeDasharray="6 8" opacity={0.7} className="mw-dash-flow" />
         <path d="M124 62 Q 112 80, 118 102" fill="none" stroke="var(--color-cool)" strokeWidth="3" strokeLinecap="round" strokeDasharray="6 8" opacity={0.7} className="mw-dash-flow" />
       </g>
-      <Sparkle x={52} y={42} scale={1} />
-      <Sparkle x={172} y={92} scale={0.8} delay={0.6} color="var(--color-cool)" />
-      <Sparkle x={88} y={24} scale={0.6} delay={1.2} color="var(--color-accent)" />
     </svg>
   );
 }
@@ -127,8 +97,6 @@ export function StepPreviewIllustration({ className }: IllustrationProps) {
         <rect x="150" y="108" width="14" height="16" rx="4" fill="var(--color-cool)" opacity={0.85} transform="rotate(12 157 116)" />
         <path d="M157 108 v-8" stroke="var(--color-cool)" strokeWidth="3" strokeLinecap="round" />
       </g>
-      <Sparkle x={30} y={96} scale={0.7} color="var(--color-cool)" />
-      <Sparkle x={176} y={40} scale={0.9} delay={0.9} />
     </svg>
   );
 }
@@ -177,9 +145,6 @@ export function EditorEmptyIllustration({ className }: IllustrationProps) {
           ))}
         </g>
       </g>
-      <Sparkle x={44} y={52} scale={0.9} />
-      <Sparkle x={204} y={44} scale={0.7} delay={0.7} color="var(--color-accent)" />
-      <Sparkle x={120} y={166} scale={0.6} delay={1.3} color="var(--color-cool)" />
     </svg>
   );
 }
@@ -221,8 +186,6 @@ export function PlayerSplashIllustration({ className }: IllustrationProps) {
           <ellipse cx="0" cy="14" rx="7" ry="5.5" fill="var(--color-cool)" opacity={0.9} transform="rotate(-12)" />
         </g>
       </g>
-      <Sparkle x={70} y={30} scale={0.8} />
-      <Sparkle x={178} y={120} scale={0.9} delay={0.8} color="var(--color-accent)" />
     </svg>
   );
 }
@@ -244,8 +207,6 @@ export function DialogueEmptyIllustration({ className }: IllustrationProps) {
         <circle cx="100" cy="46" r="6" fill="var(--color-cool)" opacity={0.8} className="mw-typing-dot" style={{ animationDelay: "0.25s" }} />
         <circle cx="118" cy="46" r="6" fill="var(--color-cool)" opacity={0.8} className="mw-typing-dot" style={{ animationDelay: "0.5s" }} />
       </g>
-      <Sparkle x={36} y={30} scale={0.6} color="var(--color-cool)" />
-      <Sparkle x={168} y={70} scale={0.7} delay={0.9} />
     </svg>
   );
 }

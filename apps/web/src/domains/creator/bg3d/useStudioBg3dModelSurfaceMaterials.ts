@@ -21,8 +21,14 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
 }): "pending" | "ready" | "failed" {
   const { clone, sourceRoot, rendering, missingTextures, lineArt, renderer } = input;
   const { id, modelId, materialOverride, materialSlots, modelTexturePaint } = input.instance;
-  const materialToken = useMemo(() => ({ clone, sourceRoot, id, modelId, materialOverride, materialSlots, rendering, missingTextures, lineArt, renderer }),
-    [clone, sourceRoot, id, modelId, materialOverride, materialSlots, rendering, missingTextures, lineArt, renderer]);
+  const hash = rendering?.attachmentHashes.get(modelId);
+  const status = rendering?.status, editing = rendering?.editing;
+  // 연결할 표면이 없는 모델은 다른 모델의 원본 목록이나 이미지의 교체에 의존하지 않는다.
+  const sources = editing || materialSlots ? rendering?.sources : undefined;
+  const images = editing || materialSlots ? rendering?.images : undefined;
+  const materialToken = useMemo(() => ({
+    clone, sourceRoot, id, modelId, materialOverride, materialSlots, hash, status, editing, sources, images, missingTextures, lineArt, renderer,
+  }), [clone, sourceRoot, id, modelId, materialOverride, materialSlots, hash, status, editing, sources, images, missingTextures, lineArt, renderer]);
   const token = useMemo(() => ({ materialToken, modelTexturePaint }), [materialToken, modelTexturePaint]);
   const active = useRef<{
     materialToken: object;
@@ -35,7 +41,9 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
   }, [materialToken]);
   const [receipt, setReceipt] = useState<{ token: object; status: "ready" | "failed" } | null>(null);
   useLayoutEffect(() => {
-    if (!clone || !sourceRoot || rendering?.status === "pending") return;
+    const { materialToken, modelTexturePaint } = token;
+    const { clone, sourceRoot, id, materialOverride, materialSlots, hash, status, editing, sources, images, missingTextures, lineArt, renderer } = materialToken;
+    if (!clone || !sourceRoot || status === "pending") return;
     const cleanup: (() => void)[] = [];
     const dispose = () => { for (const release of cleanup.splice(0).reverse()) release(); };
     try {
@@ -48,14 +56,13 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
         current.dispose();
         active.current = null;
       }
-      if (rendering?.status === "failed") throw new Error("재질 이미지 준비 실패");
+      if (status === "failed") throw new Error("재질 이미지 준비 실패");
       clone.applyMaterialOverride(materialOverride);
       applyStudioBg3dMissingTextureOverridesToClone(clone.root, missingTextures);
-      if (rendering?.editing || materialSlots) {
-        const hash = rendering?.attachmentHashes.get(modelId);
-        if (!rendering || !hash) throw new Error("재질 원본 연결 누락");
+      if (editing || materialSlots) {
+        if (!sources || !images || !hash) throw new Error("재질 원본 연결 누락");
         const application = applyStudioBg3dSurfaceMaterials({ root: clone.root, sourceRoot, attachmentHash: hash, instance: { id, materialOverride },
-          bindings: materialSlots, editing: rendering.editing, sources: rendering.sources, images: rendering.images });
+          bindings: materialSlots, editing, sources, images });
         cleanup.push(() => application.dispose());
       }
       cleanup.push(applyStudioBg3dMaterialUvTransform(clone.root, materialOverride?.uvTransform));
@@ -79,6 +86,6 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
       dispose();
       setReceipt({ token, status: "failed" });
     }
-  }, [token, materialToken, renderer, clone, sourceRoot, rendering, missingTextures, lineArt, id, modelId, materialOverride, materialSlots, modelTexturePaint]);
+  }, [token]);
   return receipt?.token === token ? receipt.status : "pending";
 }

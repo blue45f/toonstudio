@@ -338,7 +338,7 @@ export function StudioMultiDeviceEcosystemHub({
 
       <section className="mde-panel-surface" aria-label="실시간 브라우저 하드웨어 신호등">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-fg">브라우저 하드웨어 · 차세대 API 실시간 신호등</h3>
+          <h3 className="text-sm font-bold text-fg [word-break:keep-all]">브라우저 하드웨어 · 최신 API 실시간 신호등</h3>
           <div className="mde-actions-row">
             <span className="mde-badge" data-tone="ready">
               <span className="mde-dot" aria-hidden="true" />

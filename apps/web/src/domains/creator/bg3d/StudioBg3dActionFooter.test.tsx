@@ -104,6 +104,22 @@ describe("StudioBg3dActionFooter mobile UX & WebGL recovery", () => {
     expect(onInsert).toHaveBeenCalledTimes(1);
   });
 
+  it("소재를 보관할 때 원고 적용과 닫기 동작이 함께 실행되지 않는다", () => {
+    const onClose = vi.fn(), onSave = vi.fn(), onInsert = vi.fn();
+    renderFooter({ onClose, onSave, onInsert, operation: "update", mutationKind: "refresh" });
+    const save = screen.getByRole("button", { name: "3D 소재를 라이브러리에 저장(원고 미반영)" });
+    expect(save.getAttribute("title")).toContain("라이브러리");
+    fireEvent.click(save);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onInsert).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "3D 배경 업데이트" }));
+    fireEvent.click(screen.getByRole("button", { name: "3D 배경 편집기 닫기" }));
+    expect(onInsert).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
   it("renders a quick 44px transparent background toggle above the insert footer when connected", () => {
     const onTransparentInsertChange = vi.fn();
     renderFooter({
@@ -117,7 +133,7 @@ describe("StudioBg3dActionFooter mobile UX & WebGL recovery", () => {
     expect(root?.className).toContain("shrink-0");
     expect(root?.className).toContain("bg-panel");
 
-    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByText("하늘·배경색 없이 오브젝트만 투명하게 올려요"));
     expect(onTransparentInsertChange).toHaveBeenCalledWith(true);
   });
 });

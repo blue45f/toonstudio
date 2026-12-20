@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,7 +16,13 @@ import {
   createStudioShared3dStageDocument, resolveStudioShared3dStageBundleIdForElement,
   type StudioShared3dStageResolution,
 } from "../workspace/shared-3d-stage-document";
-import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
+import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { StudioLocalToolImportAuthorityContext } from "../toolchain/studio-local-tool-import-authority";
+import { useStudioMutationAuthorityRuntime } from "../studio-cuttoon-editor/runtime/useStudioMutationAuthorityRuntime";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
+import { planStudioShared3dStageCollectionUpsert } from "../workspace/shared-3d-stage-collection";
+import type { EditStageCharacter } from "../runtime-leaves/studio-character-stage-edit";
+import { normalizeStudioVrmSceneDocument, createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
 import type { StudioCharacterShaperProps } from "../character-platform/sculpt-workspace/StudioCharacterSculpt";
 import type { StudioShared3dSceneSessionModules } from "../runtime-leaves/studio-shared-3d-scene-session-loader";
@@ -24,6 +30,7 @@ import type { ImageEl } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 
 interface BackgroundProps {
+  onEditStageCharacter?: EditStageCharacter;
   sharedSceneSession: StudioShared3dSceneSession;
   sharedStageResolution: StudioShared3dStageResolution;
   sharedStageSessionScopeKey: string;
@@ -105,19 +112,23 @@ interface HarnessProps {
   delayOpen?: boolean;
   forcedClose?: boolean;
   master?: boolean;
+  startOnStage?: boolean;
+  onSaved?: () => void;
 }
 
 function Harness({ initialPage, editedId, documentKey = "draft", inserted = ["guest"],
-  reject, delayOpen, forcedClose, master, authUserId = null }: HarnessProps) {
+  reject, delayOpen, forcedClose, master, authUserId = null, startOnStage, onSaved }: HarnessProps) {
   const [page, setPage] = useState(initialPage);
   const [editing, setEditing] = useState(editedId);
-  const [shaperOpen, setShaperOpen] = useState(true);
-  const [bgOpen, setBgOpen] = useState(false);
-  const [bgId, setBgId] = useState<string>();
-  const [initialScene, setInitialScene] = useState<StudioBg3dSceneDocument>();
+  const [editingSrc, setEditingSrc] = useState(editedId ? png : undefined);
+  const [shaperOpen, setShaperOpen] = useState(!startOnStage);
+  const [bgOpen, setBgOpen] = useState(Boolean(startOnStage));
+  const [bgId, setBgId] = useState<string | undefined>(startOnStage ? scene.id : undefined);
+  const [initialScene, setInitialScene] = useState(startOnStage ? scene.bg3dScene : undefined);
   const handlers: StudioThreeDPreviewPanelStackProps["stableHandlers"] = {
     insertVrmResult: result => {
       if (reject) return false;
+      onSaved?.();
       const next = (id: string): ImageEl => ({ ...actor(id), src: result.pngDataUrl, vrmScene: result.scene });
       setPage(current => ({
         ...current,
@@ -133,6 +144,10 @@ function Harness({ initialPage, editedId, documentKey = "draft", inserted = ["gu
   };
   return (
     <>
+      <button type="button" onClick={() => setPage({ ...page, elements: page.elements.map(el =>
+        el.id === "extra" ? { ...el, locked: true } : el) })}>원본 잠금</button>
+      <button type="button" onClick={() => setPage({ ...page, elements: page.elements.map(el =>
+        el.id === "extra" ? actor("extra") : el) })}>원본 교체</button>
       <button type="button" onClick={() => setEditing("extra")}>편집 전환</button>
       <button type="button" onClick={() => setBgOpen(true)}>배경 열기</button>
       <button type="button" onClick={() => setPage({ ...page, elements: page.elements.filter(el => el.id !== scene.id) })}>배경 삭제</button>
@@ -141,8 +156,8 @@ function Harness({ initialPage, editedId, documentKey = "draft", inserted = ["gu
         studioAuthUserId={authUserId} activePage={page} currentPageId={page.id} pages={[page]} cutDocumentKey={documentKey} masterEditMode={Boolean(master)}
         elementById={new Map(page.elements.map(el => [el.id, el]))} stableHandlers={handlers}
         characterShaperOpen={shaperOpen && !forcedClose} setCharacterShaperOpen={setShaperOpen}
-        poserInitialElementId={editing} setPoserInitialElementId={setEditing} poserInitialDataUrl={undefined}
-        poserSeedPropId={null} setPoserInitialDataUrl={vi.fn()} poserVrmOpen={false} setPoserVrmOpen={vi.fn()}
+        poserInitialElementId={editing} setPoserInitialElementId={setEditing} poserInitialDataUrl={editingSrc}
+        poserSeedPropId={null} setPoserInitialDataUrl={setEditingSrc} poserVrmOpen={false} setPoserVrmOpen={vi.fn()}
         bg3dOpen={bgOpen && !delayOpen} setBg3dOpen={setBgOpen} bg3dInitialScene={initialScene}
         bg3dInitialDataUrl={undefined} setBg3dInitialDataUrl={vi.fn()} setBg3dInitialScene={setInitialScene}
         setBg3dInitialElementId={setBgId} bg3dOperation={bgId ? "update" : "insert"}
@@ -378,5 +393,167 @@ describe("배경과 원고 레이어 대조", () => {
     expect(enteringCharacterId({ ...entry, editedId: guest.id }, "page", [guest])).toBeUndefined();
     expect(enteringCharacterId(entry, "page", [guest, { ...scene, id: guest.id }])).toBeUndefined();
     expect(enteringCharacterId(entry, "page", [actor("lead"), guest])).toBe(guest.id);
+  });
+});
+
+const savedExtra = { ...capture.scene, characterDocumentId: "character:page/extra" };
+const forge = createAvatarForgeState();
+const editedExtra = normalizeStudioVrmSceneDocument({
+  ...savedExtra,
+  pose: { ...savedExtra.pose, bodyRotationY: 1.7, bones: { head: { rotation: [0, 0.2, 0] } },
+    fingerOverrides: { leftIndexProximal: [0, 0, 0.35] } },
+  appearance: { ...savedExtra.appearance, avatarForge: { ...forge, hair: { ...forge.hair, style: "bob" } } },
+});
+const position = { position: [1.2, 0.3, -2.4] as const, rotationY: -0.7 };
+function savedPage(): PageState {
+  const elements = [scene, { ...actor("lead"), hidden: true }, { ...actor("extra"), hidden: true, vrmScene: savedExtra }];
+  const stage = createStudioShared3dStageDocument({
+    elements, backgroundBundleId: "city-bundle", characterElementIds: ["lead", "extra"], hiddenByStageElementIds: ["lead", "extra"],
+  });
+  if (!stage) throw new Error("테스트 장면을 연결하지 못했어요.");
+  const characters = createStudioShared3dSceneSessionFromElements(elements).characters;
+  const result = planStudioShared3dStageCollectionUpsert({
+    value: undefined, stage, elements,
+    placementCaptures: characters.map(actor => ({ elementId: actor.elementId, expectedRuntimeKey: actor.runtimeKey,
+      transform: actor.elementId === "extra" ? position : actor.stageTransform })),
+  });
+  if (!result?.nextState) throw new Error("인물의 자리 저장 실패");
+  return { id: "page", bg: "#fff", bgGrad: null, canvasH: 960, elements, shared3dStage: result.nextState };
+}
+
+async function editExtra(allowed = true, delayEditor = false) {
+  const page = savedPage();
+  const reportError = vi.fn();
+  const { result } = renderHook(() => useStudioMutationAuthorityRuntime({
+    collaborationDocumentLocked: false, reportError, remixId: null, studioAuthUserId: null, workId: null,
+  }));
+  const authority = result.current;
+  // 실원고의 patchEl은 성공 즉시 문서 세대를 올린다. 고정 티켓은 복귀 실패를 검출하지 못한다.
+  const saved = vi.fn(authority.markStudioDocumentChanged);
+  const lease = {
+    locked: false, isCurrent: vi.fn((ticket: StudioEditorMutationTicket) => allowed && authority.canApplyStudioMutation(ticket)),
+    capture: authority.captureStudioMutationTicket,
+  };
+  const provide = (forcedClose: boolean, delayOpen = false, documentKey?: string) => (
+    <StudioLocalToolImportAuthorityContext.Provider value={lease}>
+      <Harness initialPage={page} startOnStage onSaved={saved} forcedClose={forcedClose} delayOpen={delayOpen} documentKey={documentKey} />
+    </StudioLocalToolImportAuthorityContext.Provider>
+  );
+  const view = render(provide(delayEditor));
+  const advance = (delayOpen = false, documentKey?: string) => view.rerender(provide(false, delayOpen, documentKey));
+  await waitFor(() => expect(cast()).toEqual(["lead", "extra"]));
+  const callback = ui.background.mock.lastCall?.[0].onEditStageCharacter;
+  const extra = session().characters[1];
+  if (!callback || !extra) throw new Error("원본 편집 명령이 필요합니다.");
+  act(() => { expect(callback(extra)).toEqual(allowed ? null : "locked"); });
+  return { saved, lease, extra, callback, advance, authority, reportError };
+}
+
+describe("장면에서 고른 원본 캐릭터 편집", () => {
+  it("같은 PNG의 두 번째 인물을 고쳐 손·헤어·고개만 갱신하고 저장한 자리·카메라·선택을 유지한다", async () => {
+    const { saved, callback, extra, authority, reportError } = await editExtra();
+    const previous = authority.captureStudioMutationTicket();
+    const editor = shaper();
+    expect(editor.initialScene).toEqual(savedExtra);
+    expect(editor.initialDataUrl).toBe(png);
+    expect(editor.onOpenBackground).toBeUndefined();
+    expect(editor.onInsertLtLayers).toBeUndefined();
+    expect(editor.stageReturn?.check(editedExtra, savedExtra.characterDocumentId)).toBeNull();
+    expect(callback(extra)).toBe("source");
+    await act(async () => { expect(await editor.onInsert({ ...capture, scene: editedExtra })).toBe(true); });
+    act(() => editor.onClose());
+    const stage = await screen.findByTestId("stage");
+    expect(stage.getAttribute("data-selected")).toBe("extra");
+    expect(stage.getAttribute("data-mutation")).toBe("refresh");
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(authority.captureStudioMutationTicket().documentGeneration).toBe(previous.documentGeneration + 1);
+    expect(reportError).not.toHaveBeenCalled();
+    expect(cast()).toEqual(["lead", "extra"]);
+    expect(session().characters[0]?.scene).toEqual(capture.scene);
+    expect(session().characters[1]?.stageTransform).toEqual(position);
+    expect(session().characters[1]?.scene).toEqual(editedExtra);
+    expect(session().characters[1]?.runtimeKey).not.toBe(extra.runtimeKey);
+    expect(session().characters[1]?.modelRuntimeKey).toBe(extra.modelRuntimeKey);
+    expect(ui.background.mock.lastCall?.[0].initialScene?.camera).toEqual(scene.bg3dScene?.camera);
+    expect(await editor.onInsert({ ...capture, scene: editedExtra })).toBe(false);
+  });
+
+  it("승인한 작업 이후 다른 변경이 있으면 이미 처리한 캡처로 장면을 다시 열지 않는다", async () => {
+    const { saved, authority, reportError } = await editExtra();
+    const editor = shaper();
+    await act(async () => { expect(await editor.onInsert({ ...capture, scene: editedExtra })).toBe(true); });
+    expect(authority.markStudioDocumentChanged()).toBe(true);
+    act(() => editor.onClose());
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("stage")).toBeNull();
+    expect(reportError).toHaveBeenCalledWith(expect.stringContaining("오래된 비동기 결과"));
+  });
+
+  it("작업실을 닫기만 하면 원고를 바꾸지 않고 같은 인물로 돌아간다", async () => {
+    const { saved, extra } = await editExtra();
+    fireEvent.click(screen.getByText("인물 닫기"));
+    expect((await screen.findByTestId("stage")).getAttribute("data-selected")).toBe("extra");
+    expect(session().characters[1]).toEqual(extra);
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it("권한이 없으면 작업실로 전환하지 않는다", async () => {
+    await editExtra(false);
+    expect(ui.shaper).not.toHaveBeenCalled();
+    expect(screen.getByTestId("stage")).toBeTruthy();
+  });
+
+  it("두 화면이 늦게 열려도 원래 인물로 돌아오며 같은 저장을 두 번 처리하지 않는다", async () => {
+    const { advance, saved } = await editExtra(true, true);
+    expect(ui.shaper).not.toHaveBeenCalled();
+    advance(true);
+    const editor = shaper();
+    expect(editor.initialScene).toEqual(savedExtra);
+    expect(editor.stageReturn?.check(editedExtra, savedExtra.characterDocumentId)).toBeNull();
+    act(() => {
+      expect(editor.onInsert({ ...capture, scene: editedExtra })).toBe(true);
+      expect(editor.onInsert({ ...capture, scene: editedExtra })).toBe(false);
+      editor.onClose();
+    });
+    expect(screen.queryByTestId("stage")).toBeNull();
+    advance();
+    expect((await screen.findByTestId("stage")).getAttribute("data-selected")).toBe("extra");
+    expect(session().characters[1]?.stageTransform).toEqual(position);
+    expect(saved).toHaveBeenCalledTimes(1);
+  });
+
+  it("같은 레이어 ID의 다른 원고로 넘어가면 이전 창의 지연 저장도 새 창의 저장도 거절한다", async () => {
+    const { advance, saved } = await editExtra();
+    const previous = shaper();
+    advance(false, "second-draft");
+    for (const editor of [previous, shaper()]) {
+      expect(editor.stageReturn?.check(editedExtra, savedExtra.characterDocumentId)).toBeTruthy();
+      expect(await editor.onInsert({ ...capture, scene: editedExtra })).toBe(false);
+    }
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it.each(["원본 잠금", "원본 교체", "배경 삭제", "권한 만료"])("%s 뒤에는 열린 창의 작업을 반영하지 않는다", async change => {
+    const { saved, lease } = await editExtra();
+    const editor = shaper();
+    if (change === "권한 만료") lease.isCurrent.mockReturnValue(false);
+    else fireEvent.click(screen.getByText(change));
+    expect(shaper().initialScene).toEqual(savedExtra);
+    expect(editor.stageReturn?.check(editedExtra, savedExtra.characterDocumentId)).toBeTruthy();
+    expect(await editor.onInsert({ ...capture, scene: editedExtra })).toBe(false);
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["다른 캐릭터 문서", { ...savedExtra, characterDocumentId: "character:page/lead" }],
+    ["다른 모델", { ...savedExtra, model: { ...savedExtra.model, name: "다른 모델" } }],
+    ["지원하지 않는 물리", { ...savedExtra, physics: { ...savedExtra.physics, windStrength: 0.5 } }],
+  ] as const)("%s 캡처는 저장 전과 원고 반영 직전에 모두 거절한다", async (_, replacement) => {
+    const { saved } = await editExtra();
+    const editor = shaper();
+    expect(editor.stageReturn?.check(replacement, replacement.characterDocumentId)).toBeTruthy();
+    expect(editor.stageReturn?.check(replacement, savedExtra.characterDocumentId)).toBeTruthy();
+    expect(await editor.onInsert({ ...capture, scene: replacement })).toBe(false);
+    expect(saved).not.toHaveBeenCalled();
   });
 });

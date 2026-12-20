@@ -432,7 +432,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
         >
           <span
             aria-hidden
-            className={`size-2.5 rounded-full ${toneDotClassName(tone)} ${tone === "quiet" ? "" : "motion-safe:animate-pulse"}`}
+            className={`size-2.5 rounded-full ${toneDotClassName(tone)}`}
           />
         </button> : null}
       </div>

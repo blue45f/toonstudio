@@ -18,7 +18,7 @@ type SceneLayer = {
   };
   vrmScene?: {
     model: { source: string; id: string };
-    pose: { bones: { rightHand: { rotation: number[] } } };
+    pose: { bones: Record<"rightHand" | "leftEye" | "rightEye", { rotation: number[] }> };
   };
 };
 

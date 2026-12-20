@@ -4,6 +4,7 @@ import {
   Brush,
   CheckCircle2,
   ClipboardCheck,
+  Compass,
   FileOutput,
   FolderKanban,
   History,
@@ -16,9 +17,8 @@ import {
   Palette,
   Presentation,
   Settings,
-  Sparkles,
   Users,
-  WandSparkles,
+  Wand2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -117,7 +117,7 @@ export const SECTION_DEFINITIONS: Readonly<Record<StudioProjectSection, SectionD
       action(Users, "캐릭터 시트·관계", "Character sheets & relations", "말투·배경·바라는 것과 캐릭터 사이 관계를 시트로 정리해요.", "Capture voice, background, motivation and relationships in character sheets.", (id) => projectViewHref(id, "story", "characters")),
       action(Boxes, "세계관 설정 허브", "World lore hub", "장소·세력·종족·규칙·연표를 항목으로 적고 서로 이어요. 이름 표기의 정본도 여기서 정해져요.", "Record places, factions, species, rules and timeline events as linked entries — the canonical spellings live here too.", (id) => projectViewHref(id, "story", "world")),
       action(History, "연표", "Timeline", "세계관 사건을 시간 순서대로 모아 봐요. 허브의 연표와 같은 설정을 봐요.", "See world events in chronological order — the same entries as the lore hub timeline.", (id) => projectViewHref(id, "story", "timeline")),
-      action(Sparkles, "세계관·연속성", "World & continuity", "설정 충돌과 장면 간 불일치를 근거와 함께 확인해요.", "Review continuity and story conflicts with supporting references.", (id) => workHref(id, "storyworld")),
+      action(Compass, "세계관·연속성", "World & continuity", "설정 충돌과 장면 간 불일치를 근거와 함께 확인해요.", "Review continuity and story conflicts with supporting references.", (id) => workHref(id, "storyworld")),
       action(ImagePlus, "참고자료", "References", "출처와 사용 조건을 유지하며 자료를 모아요.", "Collect references while preserving source and usage information.", (id) => queryHref(workHref(id, "storyworld"), { focus: "references" })),
     ],
   },
@@ -150,7 +150,7 @@ export const SECTION_DEFINITIONS: Readonly<Record<StudioProjectSection, SectionD
       action(Boxes, "사용 중인 소재", "Assets in use", "현재 프로젝트에 설치하거나 사용한 소재를 확인해요.", "Review installed and used assets for this project.", (id) => queryHref("/studio/assets", { project: id })),
       action(Brush, "브러시", "Brushes", "전체·내 브러시·팀 브러시를 하나의 라이브러리에서 찾아요.", "Find built-in, personal and team brushes in one library.", () => "/studio/assets/brushes"),
       action(Palette, "작품 스타일", "Project style", "작품 로고·색상·글꼴·말풍선·출력 규칙을 재사용해요.", "Reuse logos, colors, fonts, balloons and export rules.", (id) => queryHref("/studio/assets", { project: id, view: "series-kit" })),
-      action(WandSparkles, "새 소재 찾기", "Find assets", "호환성과 상업 이용 조건을 확인한 뒤 프로젝트에 설치해요.", "Check compatibility and commercial-use terms before installing.", (id) => queryHref("/market", { project: id })),
+      action(Compass, "새 소재 찾기", "Find assets", "호환성과 상업 이용 조건을 확인한 뒤 프로젝트에 설치해요.", "Check compatibility and commercial-use terms before installing.", (id) => queryHref("/market", { project: id })),
     ],
   },
   review: {
@@ -197,7 +197,7 @@ export const SECTION_DEFINITIONS: Readonly<Record<StudioProjectSection, SectionD
     actions: [
       action(Settings, "프로젝트 정보", "Project information", "작품명·설명·대표 이미지와 기본 규격을 관리해요.", "Manage title, description, cover image and default specifications.", (id) => projectViewHref(id, "settings", "general")),
       action(Users, "팀·권한", "Team & permissions", "역할과 편집·검토·게시 권한을 관리해요.", "Manage roles and edit, review and publish permissions.", (id) => queryHref("/studio/share", { scope: `work:${id}` })),
-      action(Sparkles, "자동화", "Automation", "자동 버전·작업 단계·출력 규칙을 설정해요.", "Configure automatic versions, workflow stages and export rules.", (id) => projectViewHref(id, "settings", "automation")),
+      action(Wand2, "자동화", "Automation", "자동 버전·작업 단계·출력 규칙을 설정해요.", "Configure automatic versions, workflow stages and export rules.", (id) => projectViewHref(id, "settings", "automation")),
       action(MoreHorizontal, "보관·삭제", "Archive & delete", "복구 가능한 상태로 보관하거나 휴지통으로 이동해요.", "Archive safely or move the project to trash with recovery available.", (id) => projectViewHref(id, "settings", "archive")),
     ],
   },

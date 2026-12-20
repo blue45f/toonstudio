@@ -2,20 +2,26 @@
 // 가변 R3F 상태·ref 를 프레임 콜백에서 직접 만지는 렌더 루프 컴포넌트라 React Compiler 대상에서 뺀다.
 
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { Scene } from "three";
 
+import { canCopyStudioBg3dFrame } from "./studio-bg3d-frame-backpressure";
+
 import {
+  canCopyStudioBg3dView,
   clearStudioBg3dView,
   createStudioBg3dElementRectCache,
   drawStudioBg3dView,
   placeStudioBg3dViewOnRenderer,
+  syncStudioBg3dViewCamera,
 } from "./studio-bg3d-view-track-render";
 
+import { deferStudioBg3dDisplay, isStudioBg3dWebGLDisplay, StudioBg3dInsertDisplayContext } from "./studio-bg3d-insert-display";
+import { clearStudioBg3dViewFrame } from "./studio-bg3d-view-frame-clear";
 import type { RootState } from "@react-three/fiber";
 import type { ReactNode, RefObject } from "react";
 
-import type { StudioBg3dViewRect } from "./studio-bg3d-view-track-geometry";
+import type { StudioBg3dViewPlacement, StudioBg3dViewRect } from "./studio-bg3d-view-track-geometry";
 import type { StudioBg3dElementRectCache, StudioBg3dViewRenderer } from "./studio-bg3d-view-track-render";
 import type { StudioStageFrameCopy } from "./useStudioStageFramingPreviews";
 
@@ -59,6 +65,11 @@ interface ContainerProps {
 
 function Container({ visible, scene, index, track, trackRectCache, trackBox, children, copyFrame }: ContainerProps) {
   const rootState = useThree();
+  const insertion = useContext(StudioBg3dInsertDisplayContext);
+  const presented = useRef<{
+    renderer: RootState["gl"]; camera: RootState["camera"]; canvas: HTMLCanvasElement;
+    width: number; height: number; placement: StudioBg3dViewPlacement;
+  } | null>(null);
   const [canvasRectCache] = useState(() => createStudioBg3dElementRectCache());
   const rect = useRef<StudioBg3dViewRect | null>(null);
   const lastCanvasRect = useRef<StudioBg3dViewRect | null>(null);
@@ -67,7 +78,54 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
   useEffect(() => () => canvasRectCache.dispose(), [canvasRectCache]);
   useLayoutEffect(() => { retries.current = 0; }, [copyFrame]);
 
+  const requestFrame = useEffectEvent(() => rootState.invalidate());
+  useLayoutEffect(() => {
+    if (!insertion) return;
+    const resume = () => requestFrame();
+    insertion.addEventListener("abort", resume);
+    return () => insertion.removeEventListener("abort", resume);
+  }, [insertion]);
+  const observeCanvas = isStudioBg3dWebGLDisplay(rootState.gl) || Boolean(copyFrame);
+  const resetPresentation = useEffectEvent((resized: boolean) => {
+    presented.current = null;
+    if (copyFrame && resized) {
+      trackRectCache.invalidate();
+      canvasRectCache.invalidate();
+    }
+    if ((insertion && !insertion.aborted) || (copyFrame && resized)) rootState.invalidate();
+  });
+  useLayoutEffect(() => {
+    if (!observeCanvas) return;
+    const canvas = rootState.gl.domElement;
+    let { width, height } = canvas;
+    // 같은 크기를 다시 지정해도 WebGL 화면은 비워진다. 복사 요청은 실제 크기가 바뀔 때만 다시 깨운다.
+    const reset = () => resetPresentation(true);
+    const sizeChanges = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => {
+      const resized = width !== canvas.width || height !== canvas.height;
+      width = canvas.width;
+      height = canvas.height;
+      resetPresentation(resized);
+    });
+    sizeChanges?.observe(canvas, { attributes: true, attributeFilter: ["width", "height"] });
+    canvas.addEventListener("webglcontextrestored", reset);
+    return () => {
+      presented.current = null;
+      sizeChanges?.disconnect();
+      canvas.removeEventListener("webglcontextrestored", reset);
+    };
+  }, [rootState.gl, observeCanvas]);
+
+  // 직접 깨우는 프레임 수는 요청마다 제한한다. 이후에는 실제 크기·카메라 갱신을 기다린다.
+  const retryCopy = (state: RootState) => {
+    if (retries.current >= 3) return;
+    retries.current += 1;
+    trackRectCache.invalidate();
+    canvasRectCache.invalidate();
+    state.invalidate();
+  };
   useFrame((state) => {
+    const previous = presented.current;
+    presented.current = null;
     const trackElement = track.current;
     if (!trackElement) {
       rect.current = null;
@@ -82,25 +140,43 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
     if (!nextCanvasRect) return;
     lastCanvasRect.current = nextCanvasRect;
     const placement = placeStudioBg3dViewOnRenderer(renderer, nextTrackRect, nextCanvasRect);
-    if (placement.isOffscreen) return;
+    if (placement.isOffscreen) {
+      if (copyFrame) retryCopy(state);
+      return;
+    }
+    const canvas = state.gl.domElement;
+    if (deferStudioBg3dDisplay(insertion, state.gl)) {
+      const previousView = previous?.placement;
+      if (!copyFrame && previous && previousView && previous.renderer === state.gl && previous.camera === state.camera
+        && previous.canvas === canvas && previous.width === canvas.width && previous.height === canvas.height
+        && previousView.left === placement.left && previousView.bottom === placement.bottom
+        && previousView.width === placement.width && previousView.height === placement.height) {
+        // R3F 갱신과 투영 보정은 유지한다. 실제 원고는 이 화면과 별도인 타깃에서 그린다.
+        syncStudioBg3dViewCamera(state.camera, placement);
+        presented.current = previous;
+        return;
+      }
+      clearStudioBg3dViewFrame(renderer);
+    }
     // 자식이 있으면 포털 장면(state.scene)을, 없으면 기본 장면을 그린다.
     drawStudioBg3dView(renderer, state.camera, children ? state.scene : scene, placement);
-    // WebGL이 버퍼를 비우기 전에 해당 뷰가 실제로 그려진 프레임을 복사한다.
-    // 전환 직후 몇 프레임만 직접 깨운다. 이후에는 실제 장면 갱신을 기다려 demand 루프가 계속 돌지 않게 한다.
-    if (copyFrame?.(state.gl.domElement, state.camera) === "retry" && retries.current < 3) {
-      retries.current += 1;
-      state.invalidate();
+    if (isStudioBg3dWebGLDisplay(state.gl) && state.gl.getRenderTarget() === null) {
+      presented.current = { renderer: state.gl, camera: state.camera, canvas, width: canvas.width, height: canvas.height, placement };
     }
+    // WebGPU가 제출을 미룬 프레임은 대기열이 비면 다시 그리므로 복사 재시도 횟수를 쓰지 않는다.
+    if (!copyFrame || !canCopyStudioBg3dFrame(state.gl)) return;
+    if (!canCopyStudioBg3dView(renderer, placement, nextCanvasRect)
+      || copyFrame(canvas, state.camera) === "retry") retryCopy(state);
   }, index);
 
   const clearOwnView = useEffectEvent(() => {
+    presented.current = null;
     const trackRect = rect.current ?? trackRectCache.read();
     if (!trackRect) return;
     const renderer = rootState.gl as unknown as StudioBg3dViewRenderer;
     const canvasRect = lastCanvasRect.current ?? canvasRectCache.read() ?? undefined;
     clearStudioBg3dView(renderer, rootState.camera, placeStudioBg3dViewOnRenderer(renderer, trackRect, canvasRect));
   });
-  const requestFrame = useEffectEvent(() => rootState.invalidate());
 
   useLayoutEffect(() => {
     // 보이지 않게 되면 자기 칸을 한 번 지운다.
@@ -109,7 +185,7 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
   useLayoutEffect(() => {
     // demand 루프도 위치만 바뀐 트랙을 새로 그리도록 명시적으로 깨운다.
     if (visible) requestFrame();
-  }, [visible, copyFrame, trackBox]);
+  }, [visible, copyFrame, trackBox, insertion]);
 
   const connectEvents = useEffectEvent((connected: HTMLElement | undefined) => {
     const previous = rootState.get().events.connected;

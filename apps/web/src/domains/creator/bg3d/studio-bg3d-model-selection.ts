@@ -1,6 +1,6 @@
 import {
-  Box3, BoxGeometry, EdgesGeometry, Group, InstancedMesh, LineBasicMaterial, LineSegments,
-  Matrix4, Mesh, SkinnedMesh, Sphere, Vector3, type Object3D, type Scene,
+  Box3, BoxGeometry, BufferGeometry, EdgesGeometry, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments,
+  Matrix4, Mesh, SkinnedMesh, Sphere, Vector3, Vector4, type Camera, type Object3D, type Scene,
 } from "three";
 import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 
@@ -54,15 +54,35 @@ function measureSelection(root: Object3D, playing: boolean): Box3 {
   return box;
 }
 
+/** 관절 인물에는 여덟 모서리만 그린다. 각 선분의 끝은 원래 상자와 같은 로컬 경계이다. */
+function actorCornerMarks() {
+  const positions: number[] = [];
+  for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) {
+    positions.push(
+      x, y, z, x * 0.72, y, z,
+      x, y, z, x, y * 0.84, z,
+      x, y, z, x, y, z * 0.72,
+    );
+  }
+  return new BufferGeometry().setAttribute("position", new Float32BufferAttribute(positions, 3));
+}
+
+function objectEdges() {
+  const cube = new BoxGeometry();
+  const edges = new EdgesGeometry(cube);
+  cube.dispose();
+  return edges;
+}
+
 /** 선택선은 실제 모델의 자식이 아니므로 접지, 카메라 맞춤, 드래그 스냅의 경계에 섞이지 않는다. */
 export function createStudioBg3dModelSelection(scene: Scene, root: Object3D, id: string) {
   const frame = new Group();
   frame.matrixAutoUpdate = false;
   frame.matrixWorldAutoUpdate = false;
   frame.visible = false;
-  const cube = new BoxGeometry();
-  const edges = new EdgesGeometry(cube);
-  cube.dispose();
+  const actor = Boolean(root.getObjectByProperty("isSkinnedMesh", true));
+  const edges = actor ? actorCornerMarks() : objectEdges();
+  const clip = new Matrix4(), top = new Vector4(), bottom = new Vector4();
   const material = new LineBasicMaterial({ color: 0x38bdf8, depthTest: false, depthWrite: false, transparent: true, opacity: 0.92 });
   const line = new LineSegments(edges, material);
   line.raycast = () => undefined;
@@ -74,7 +94,7 @@ export function createStudioBg3dModelSelection(scene: Scene, root: Object3D, id:
   let dirty = true, valid = false;
   return {
     invalidate() { dirty = true; },
-    sync(playing: boolean) {
+    sync(playing: boolean, camera?: Camera) {
       // 캡처 중 숨긴 선은 그대로 둔다. 표시 그룹만 원본의 조상 가시성을 따라간다.
       let ancestor: Object3D | null = root;
       while (ancestor && ancestor !== scene && ancestor.visible) ancestor = ancestor.parent;
@@ -94,6 +114,17 @@ export function createStudioBg3dModelSelection(scene: Scene, root: Object3D, id:
       root.updateWorldMatrix(true, false);
       frame.matrixWorld.copy(root.matrixWorld);
       frame.matrixWorldNeedsUpdate = true;
+      // 얼굴·손 확대 시 위아래가 크게 잘리면 남은 모서리가 머리카락과 손가락에 겹친다.
+      // 선택과 스냅 경계는 유지한 채 표시만 숨긴다. 카메라 이동으로 모델 정점을 다시 읽지 않는다.
+      if (actor && camera) {
+        clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(root.matrixWorld);
+        const { x, y, z } = line.position;
+        const half = line.scale.y * 0.5;
+        top.set(x, y + half, z, 1).applyMatrix4(clip);
+        bottom.set(x, y - half, z, 1).applyMatrix4(clip);
+        // 정규화된 화면의 높이는 2다. 전신 높이가 화면의 125%를 넘어가면 확대 구도로 본다.
+        frame.visible = top.w > 0 && bottom.w > 0 && Math.abs(top.y / top.w - bottom.y / bottom.w) <= 2.5;
+      }
     },
     dispose() {
       frame.removeFromParent();

@@ -39,6 +39,7 @@ import {
 } from "./character-lab-cross-labs-telemetry";
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
+import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
 import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
 import { syncCustomAttachmentQuality } from "./character-sculpt-custom-quality";
@@ -71,6 +72,7 @@ const RETURN_BUTTON_CLASS = cn(
 
 export type StudioCharacterShaperProps = StudioVrmPoserProps & {
   readonly linkedCutCapture?: LinkedCutCaptureRequest;
+  readonly stageReturn?: import("../../runtime-leaves/studio-character-stage-edit").CharacterStageReturn;
   readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
   readonly onOpenBackground?: (src: string, destination?: string, cast?: StudioCharacterStageCast) => void;
   readonly onInsertLtLayers?: import("../../lt-convert/studio-lt-raster-output").StudioLtInsertLayers;
@@ -175,7 +177,7 @@ function CharacterShaperMaterialSyncBridge({ h, interactive = true }: { readonly
   return null;
 }
 
-function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayers, linkedCutCapture, onOpenBackground, stageDestinations, ...props }: Omit<StudioCharacterShaperProps, "recoverFromRenderFailure">) {
+function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayers, linkedCutCapture, onOpenBackground, stageReturn, stageDestinations, ...props }: Omit<StudioCharacterShaperProps, "recoverFromRenderFailure">) {
   const bt = useBilingual("StudioCharacterShaper");
   const { open } = props;
   const [selection, setSelection] = useState<{
@@ -197,7 +199,8 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const [advanced, setAdvanced] = useState(false);
   const runtimeBinding = useCharacterShaperBinding(h, { runtimeOnly: true });
   const controller = useCharacterPlatformWorkbench(h, runtimeBinding, {
-    documentAuthority: true, legacyEditing: advanced, readOnlyCapture: Boolean(linkedCutCapture), documentId,
+    // 장면에서 편집할 때는 원본과 배경을 확인한 뒤 승인된 캡처에서만 문서를 저장한다.
+    documentAuthority: true, legacyEditing: advanced, readOnlyCapture: Boolean(linkedCutCapture || stageReturn), documentId,
     placementScene: placement?.characterDocumentId === documentId ? placement : undefined,
   });
   const linked = useLinkedCutCapture({ request: linkedCutCapture, scene: props.initialScene, src: props.initialDataUrl, documentId, h, controller });
@@ -209,6 +212,8 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       if (!linkedCutCapture) {
         const scene = placement && documentId && placement.characterDocumentId === documentId
           ? preserveUneditedCutPose(placement, result.scene) : result.scene;
+        const issue = stageReturn?.check(scene, documentId);
+        if (issue) throw new Error(issue);
         return assets.insert({ ...result, scene }, deliver);
       }
       if (!await admitOutput() || place.current?.scope !== captureScope) return false;
@@ -216,7 +221,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       return scene ? deliver({ ...result, scene }) : false;
     } };
     return () => { place.current = null; };
-  }, [admitOutput, assets, captureScope, deliver, documentId, linkedCutCapture, placement]);
+  }, [admitOutput, assets, captureScope, deliver, documentId, linkedCutCapture, placement, stageReturn]);
   // 프로젝트 파일 열기는 다른 모델로 바꿀 수 있으므로 캐릭터 자산 선택을 먼저 푼다(모델 바꾸기와 같은 규칙).
   // 열지 못하면(모델을 찾지 못함 등) 풀었던 선택과 컷 연결을 되돌린다.
   const projectFile = useCharacterProjectFile({ h, controller, onBeforeOpen: () => {
@@ -226,7 +231,33 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   } });
   // 열기·저장이 도는 동안에는 라이브러리·에셋·요약 바 모델 선택·편집을 잠근다. 공유 저작 도구도 같은 바인딩을 본다.
   const binding = withCharacterProjectFileLock(controller.binding, projectFile.busyReason);
-  const workbenchController = binding === controller.binding ? controller : { ...controller, binding };
+  // 다른 자산을 여는 일반 경로는 선택 전에 현재 문서를 저장한다. 장면 편집 도중에는 그 경로로 우회하지 않는다.
+  const rejectSourceChange = () => {
+    h.setError(bt("장면에서는 선택한 원본만 편집할 수 있어요. 다른 캐릭터는 작업실에서 따로 열어 주세요.",
+      "Only the selected character can be edited here. Open other characters separately in Character Studio."));
+    return false;
+  };
+  const refuse = () => Promise.resolve(rejectSourceChange());
+  const stageControls = stageReturn ? {
+    onClose: () => {
+      if (h.isCapturing) return;
+      const current = controller.authoring.authority.getSnapshot();
+      if ((current.canUndo || current.previewDocument || h.canUndo) && !window.confirm(bt(
+        "저장하지 않은 변경을 버리고 장면으로 돌아갈까요?",
+        "Discard unsaved changes and return to the scene?"))) return;
+      props.onClose();
+    },
+    loadModelFromLibraryEntry: rejectSourceChange, handleSampleLoad: rejectSourceChange,
+    handleFileChange: async () => { rejectSourceChange(); }, handleGeneratedVrmFile: refuse,
+    handleDeleteEntry: async () => { rejectSourceChange(); },
+  } : undefined;
+  const dialogAssets = stageReturn ? { ...assets, select: refuse, create: refuse } : assets;
+  const workbenchController = stageReturn ? { ...controller, binding, authoring: {
+    ...controller.authoring, importJson: refuse, saveNow: async () => {
+      h.setError(bt("‘저장하고 장면으로 돌아가기’로 원고에 반영해 주세요.", "Use Save and return to scene to update the page."));
+      return false;
+    },
+  } } : binding === controller.binding ? controller : { ...controller, binding };
   const cutFingers = placement && documentId && placement.characterDocumentId === documentId
     ? placement.pose.fingerOverrides : undefined;
   const inputHost = useCharacterAuthoringInputs(h, controller.authoring, !advanced, cutFingers);
@@ -274,6 +305,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       setAdvanced(true);
     },
     castSetup,
+    returningToStage: Boolean(stageReturn),
     stageDestinations: cast ? [] : stageDestinations,
     handlePlaceInBackground: onOpenBackground && outputTarget === "canvas" && !linkedCutCapture
       && typeof h.handleInsertForBackground === "function"
@@ -297,11 +329,14 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     handleLoadFullLocal: async (name: string) => {
       const variant = h.savedFullStates?.[name];
       if (projectFile.busyReason || !variant || !controller.authoring.hydrated || (variant.modelId && variant.modelId !== h.activeModelId)) return false;
-      if (typeof variant.characterDocumentV3 === "string") return controller.authoring.importJson(variant.characterDocumentV3);
+      if (typeof variant.characterDocumentV3 === "string") {
+        return stageReturn ? rejectSourceChange() : controller.authoring.importJson(variant.characterDocumentV3);
+      }
       if (h.handleLoadFullLocal(name) !== true) return false;
       setAdvanced(true);
       return true;
     },
+    ...stageControls,
   };
   const cancelPreview = binding.cancelPreview;
   const [advancedRoot, setAdvancedRoot] = useState<HTMLElement | null>(null);
@@ -340,11 +375,13 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   );
 
   return (
-    <CharacterShaperSessionSettingsProvider gazeAvailable={Boolean(h.vrm?.lookAt) && !h.webcamActive} locked={advanced || Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing)}>
+    <CharacterShaperSessionSettingsProvider gazeAvailable={Boolean(h.vrm?.lookAt) && !h.webcamActive}
+      primaryMouseOrbit={canOrbitCharacterWithLeftMouse(h, controller.surfaceInk?.active)}
+      locked={advanced || Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing)}>
       <CharacterShaperMaterialSyncBridge h={h} />
       {advanced ? (
         <>
-          <StudioVrmPoserDialog h={h} />
+          <StudioVrmPoserDialog h={stageControls ? { ...h, ...stageControls } : h} />
           {advancedRoot
             ? createPortal(
                 <button
@@ -362,8 +399,8 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         </>
       ) : (
         <PerformanceGalleryModel.Provider value={h.status === "ready" ? performanceGalleryModel(activeModel) : null}>
-          <StudioCharacterShaperDialog assets={assets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={projectFile} />
-          <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={controller.authoring.hydrated ? documentId : undefined} />
+          <StudioCharacterShaperDialog assets={dialogAssets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={stageReturn ? undefined : projectFile} />
+          <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={!stageReturn && controller.authoring.hydrated ? documentId : undefined} />
           <CharacterFaceRenderSourceBridge h={h} binding={binding} />
           <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={workbenchController} />
         </PerformanceGalleryModel.Provider>

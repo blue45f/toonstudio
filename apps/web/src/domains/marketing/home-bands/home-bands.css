@@ -112,7 +112,7 @@
   display: grid;
   justify-items: start;
   gap: 1rem;
-  padding: clamp(2.5rem, 8vw, 4.5rem) max(1rem, env(safe-area-inset-right)) clamp(2.5rem, 8vw, 4.5rem) max(1rem, env(safe-area-inset-left));
+  padding: clamp(2.5rem, 8vw, 4.5rem) max(var(--layout-gutter, 1rem), env(safe-area-inset-right)) clamp(2.5rem, 8vw, 4.5rem) max(var(--layout-gutter, 1rem), env(safe-area-inset-left));
   scroll-margin-block-start: calc(var(--site-header-height, 60px) + 0.5rem);
 }
 

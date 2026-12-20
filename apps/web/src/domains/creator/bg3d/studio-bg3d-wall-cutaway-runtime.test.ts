@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { Group, Mesh, MeshStandardMaterial, Texture } from "three";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   applyShadowPreservingWallCutaway,
@@ -7,9 +8,102 @@ import {
   createBg3dWallCutawayRuntime,
   evaluateCameraWallCutaway,
   indexBg3dCutawayTargets,
+  inferUnlabeledCutawayWallRole,
   type Bg3dCutawayMaterialLike,
   type Bg3dCutawayObjectLike,
 } from "./studio-bg3d-wall-cutaway-runtime";
+
+it("천장과 높이가 같은 가구와 하위 장식은 배제하고 내부에 지정한 벽만 찾는다", () => {
+  const room = { center: [0, 1.5, 0] as const, size: [6, 3, 6] as const };
+  const furniture = new Group();
+  furniture.name = "BG_Furniture_Hero";
+  furniture.userData = { extras: { toonstudio_wall_id: "none" } };
+  const ornament = new Mesh();
+  ornament.position.y = 2.91;
+  const canopy = new Mesh();
+  canopy.position.y = 2.91;
+  canopy.name = "BG_Ceiling";
+  canopy.userData = { wallId: "none" };
+  const wall = new Mesh();
+  wall.name = "BG_Wall_North";
+  furniture.add(ornament, canopy, wall);
+  expect(classifyBg3dCutawayWallRole(canopy)).toBeNull();
+  expect(inferUnlabeledCutawayWallRole(canopy, room)).toBeNull();
+  expect(inferUnlabeledCutawayWallRole(ornament, room)).toBe("ceiling");
+  expect(indexBg3dCutawayTargets(furniture, { includeUnlabeledWalls: true, room }))
+    .toEqual([{ role: "north", object: wall }]);
+});
+
+describe("여러 벽과 바닥이 같은 재질을 쓰는 실내", () => {
+  const room = { center: [0, 1.5, 0] as const, size: [9.6, 3, 9.2] as const };
+  const camera = { position: [-3.26, 1.52, -0.76] as const, target: [4.57, 1.32, -0.77] as const };
+  const config = { enabled: false, forcedHiddenWalls: ["west"] as const, preserveExteriorShadows: true };
+
+  it.each([true, false])("서벽 뒤의 칠판과 바닥은 순서에 상관없이 그린다 (서벽 먼저 %s)", westFirst => {
+    const texture = new Texture();
+    const trim = new MeshStandardMaterial({ map: texture });
+    const floor = new Mesh(undefined, trim), east = new Mesh(undefined, trim), west = new Mesh(undefined, trim);
+    [floor.name, east.name, west.name] = ["BG_Floor", "BG_Wall_East", "BG_Wall_West"];
+    const root = new Group();
+    root.add(floor, ...(westFirst ? [west, east] : [east, west]));
+    const runtime = createBg3dWallCutawayRuntime(root);
+    const sharedVersion = trim.version;
+    const disposeOriginal = vi.spyOn(trim, "dispose");
+    const disposeAtlas = vi.spyOn(texture, "dispose");
+    runtime.update(camera, room, config);
+    const shadow = west.material;
+    expect(shadow).not.toBe(trim);
+    expect(shadow.map).toBe(trim.map);
+    expect(shadow.colorWrite).toBe(false);
+    expect(shadow.depthWrite).toBe(false);
+    expect(west.castShadow).toBe(true);
+    const disposeShadow = vi.spyOn(shadow, "dispose");
+    runtime.update(camera, room, config);
+    expect(west.material).toBe(shadow);
+    for (const mesh of [floor, east]) {
+      expect(mesh.material).toBe(trim);
+      expect(mesh.material.colorWrite).toBe(true);
+      expect(mesh.material.depthWrite).toBe(true);
+    }
+    expect(trim.version).toBe(sharedVersion);
+    runtime.update(camera, room, { enabled: false, forcedHiddenWalls: ["east"] });
+    expect(west.material).toBe(trim);
+    expect(east.material.colorWrite).toBe(false);
+    runtime.restoreAll();
+    runtime.restoreAll();
+    expect(east.material).toBe(trim);
+    expect(disposeShadow).toHaveBeenCalledTimes(1);
+    expect(disposeOriginal).not.toHaveBeenCalled();
+    expect(disposeAtlas).not.toHaveBeenCalled();
+    trim.map?.dispose();
+    trim.dispose();
+    for (const node of [floor, east, west]) node.geometry.dispose();
+  });
+
+  it("재질 배열을 원래대로 돌리고 숨김 중 사용자가 새로 지정한 재질을 덮어쓰지 않는다", () => {
+    const atlas = new MeshStandardMaterial();
+    const paint = new MeshStandardMaterial({ depthWrite: false });
+    const source = [atlas, paint];
+    const west = new Mesh(undefined, source);
+    west.name = "BG_Wall_West";
+    const runtime = createBg3dWallCutawayRuntime(west);
+    runtime.update(camera, room, config);
+    expect(west.material).not.toBe(source);
+    expect(west.material.every(material => !material.colorWrite && !material.depthWrite)).toBe(true);
+    expect(atlas.colorWrite).toBe(true);
+    expect(paint.depthWrite).toBe(false);
+    runtime.update(camera, room, { ...config, renderMode: "visibility-only" });
+    expect(west.material).toBe(source);
+    runtime.update(camera, room, config);
+    const custom = [paint, atlas];
+    west.material = custom;
+    runtime.restoreAll();
+    expect(west.material).toBe(custom);
+    west.geometry.dispose();
+    atlas.dispose();
+    paint.dispose();
+  });
+});
 
 function createMockMesh(name: string, userData?: Record<string, unknown>): Bg3dCutawayObjectLike & {
   material: Bg3dCutawayMaterialLike;

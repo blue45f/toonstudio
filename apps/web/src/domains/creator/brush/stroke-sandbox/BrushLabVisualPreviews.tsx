@@ -52,9 +52,9 @@ const WORKFLOW_STEPS = [
 ] as const;
 
 const TASK_ITEMS = [
-  { id: "presets", ko: "브러시 고르기", en: "Choose a brush", domain: "draw" as const, icon: "/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp" },
+  { id: "presets", ko: "브러시 고르기", en: "Choose a brush", domain: "draw" as const, icon: "/brand/atelier-scenes/icon-studio-pen-ink.webp" },
   { id: "edit", ko: "브러시 조절", en: "Adjust brush", domain: "character" as const, icon: "/brand/toonstudio-premium-icons/canvas.webp" },
-  { id: "engine", ko: "입력·엔진", en: "Input and engine", domain: "3d" as const, icon: "/brand/luminous-atelier-20261114/icon-studio-layers-color.webp" },
+  { id: "engine", ko: "입력·엔진", en: "Input and engine", domain: "3d" as const, icon: "/brand/atelier-scenes/icon-studio-layers-color.webp" },
   { id: "texture", ko: "질감·톤", en: "Texture and tone", domain: "market" as const, icon: "/brand/toonstudio-premium-icons/materials.webp" },
 ] as const;
 

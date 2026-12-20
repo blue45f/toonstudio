@@ -71,18 +71,20 @@ describe("install prompt and creator home spacing contracts", () => {
   });
 
   it("전 페이지 거터·푸터 여백·헤더 헤어라인·이중 패딩 방지 계약을 지킨다", () => {
-    // 홈 히어로 아래 밴드는 전 폭 무대 위에서도 좌우 거터와 안전 영역을 유지한다.
+    // 홈 히어로 아래 웹툰 컷 무대는 가로 넘침을 자르고, 그리기 칸에서 좌우 거터와 안전 영역을 유지한다.
     expect(homeRootCss).toContain("var(--layout-gutter, 1rem)");
     expect(homeRootCss).toContain("env(safe-area-inset-left)");
-    expect(homeBandsCss).toContain("inline-size: min(100% - 2 * var(--hb-gutter)");
-    expect(homeBandsCss).toContain("margin-inline: auto");
+    expect(homeBandsCss).toContain("overflow-x: clip");
+    expect(homeBandsCss).toContain("var(--layout-gutter, 1rem)");
+    expect(homeBandsCss).toContain("env(safe-area-inset-left)");
+    expect(homeBandsCss).toContain("env(safe-area-inset-right)");
 
-    // 푸터가 있는 화면은 #main-content 하단 공백을 없애고 푸터 최하단 메타 행에만 여백을 둔다.
+    // 푸터가 있는 화면은 #main-content 하단 공백을 없애고 푸터 최하단 행(.site-footer__more)에만 여백을 둔다.
     expect(sitewideCss).toContain('body:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content');
     expect(sitewideCss).toContain('body:has([data-site-chrome="footer"]) #main-content');
     expect(mobileShellCss).toContain(':root:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content');
-    expect(mobileShellCss).toContain(".site-footer__inner > .site-footer__meta:last-child");
-    expect(footerCss).toContain(".site-footer__inner > .site-footer__meta:last-child");
+    expect(mobileShellCss).toContain(".site-footer__inner > .site-footer__more:last-child");
+    expect(footerCss).toContain(".site-footer__inner > .site-footer__more:last-child");
 
     // 별빛 테마 헤더는 background-color만 지정해 하단 스펙트럼 헤어라인을 지우지 않는다.
     expect(referenceVisualCss).toMatch(/:root\[data-design-theme="starlight"\] \.site-header\s*\{[^}]*background-color:\s*var\(--reference-chrome\);/u);

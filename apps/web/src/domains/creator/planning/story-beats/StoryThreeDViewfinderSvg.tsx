@@ -1,37 +1,74 @@
 /**
  * 3D 블로킹 실시간 핀홀 카메라 뷰파인더 모니터 SVG
- * (3분할 구도선 · 수평선 · 컷어웨이 고스트 벽 · 깊이 정렬 마네킹 · 얇은 렌즈 피사계 심도 보케 & 인물 가림 진단).
+ * (3분할 구도선 · 수평선 · 1/2/3점 건축 소실점 투시 자 보조선 · 컷어웨이 고스트 벽 ·
+ * 깊이 정렬 마네킹 · 얇은 렌즈 피사계 심도 보케 & 인물 가림 진단).
  */
-import { useMemo } from "react";
+import { Compass, Download } from "lucide-react";
+import { useMemo, useState } from "react";
 import type { StoryThreeDBlockingState } from "./story-beat-types";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { projectThreeDBlockingViewfinder } from "./story-three-d-perspective-camera";
 import { auditThreeDViewfinderOptics } from "./story-three-d-shot-composer";
+import {
+  exportThreeDPerspectiveRulerSvg,
+  solveThreeDVanishingPerspective,
+  type PerspectiveAxisId,
+} from "./story-three-d-vanishing-perspective";
 
 export interface StoryThreeDViewfinderSvgProps {
   readonly state: StoryThreeDBlockingState;
 }
 
+const AXIS_RULER_STROKE: Readonly<Record<PerspectiveAxisId, string>> = Object.freeze({
+  x: "oklch(0.62 0.19 22)",
+  z: "oklch(0.58 0.17 254)",
+  y: "oklch(0.62 0.16 152)",
+});
+
+const BTN =
+  "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
 export function StoryThreeDViewfinderSvg({ state }: StoryThreeDViewfinderSvgProps) {
+  const [showPerspectiveRuler, setShowPerspectiveRuler] = useState(true);
   const projected = useMemo(() => projectThreeDBlockingViewfinder(state, 240, 160), [state]);
   const optics = useMemo(() => auditThreeDViewfinderOptics(state, 2.4), [state]);
+  const perspective = useMemo(
+    () => solveThreeDVanishingPerspective(state, 240, 160),
+    [state],
+  );
   const { viewWidth: w, viewHeight: h } = projected;
 
+  const handleExportRulerSvg = () => {
+    const svg = exportThreeDPerspectiveRulerSvg(state, 960, 640);
+    triggerStoryTextDownload(
+      `perspective-ruler-${perspective.mode}.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
+    );
+  };
+
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-fg-2 tabular-nums">
         <span className="font-semibold text-fg">실시간 카메라 뷰파인더</span>
         <span
-          data-testid="story-3d-viewfinder-optics-badge"
-          className={optics.isOccludedWarning ? "font-semibold text-warn" : "text-fg-2"}
+          data-testid="story-3d-perspective-mode-badge"
+          className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-semibold text-accent"
         >
-          화각 {projected.fovHorizontalDeg}° · 삼분할 {optics.thirdsAlignmentScore}점 · 보케{" "}
-          {optics.backgroundBokehRadiusPx}px
-          {optics.isOccludedWarning ? " · 가림 주의" : ""}
+          {perspective.modeLabelKo}
         </span>
+      </div>
+      <div
+        data-testid="story-3d-viewfinder-optics-badge"
+        className={`text-xs tabular-nums ${optics.isOccludedWarning ? "font-semibold text-warn" : "text-fg-2"}`}
+      >
+        화각 {projected.fovHorizontalDeg}° · 삼분할 {optics.thirdsAlignmentScore}점 · 보케{" "}
+        {optics.backgroundBokehRadiusPx}px
+        {optics.isOccludedWarning ? " · 가림 주의" : ""}
       </div>
       <svg
         role="img"
-        aria-label={`카메라 렌즈 원근 뷰파인더: 수평 화각 ${projected.fovHorizontalDeg}도`}
+        aria-label={`카메라 렌즈 원근 뷰파인더: 수평 화각 ${projected.fovHorizontalDeg}도, ${perspective.modeLabelKo}`}
         data-testid="story-3d-camera-viewfinder"
         viewBox={`0 0 ${w} ${h}`}
         className="block aspect-[3/2] w-full overflow-hidden rounded-xl border border-line bg-panel"
@@ -45,6 +82,36 @@ export function StoryThreeDViewfinderSvg({ state }: StoryThreeDViewfinderSvgProp
           stroke="var(--color-line)"
           strokeWidth={1}
         />
+
+        {showPerspectiveRuler ? (
+          <g data-testid="story-3d-perspective-ruler-overlay" opacity={0.62}>
+            {perspective.rulerRays.map((ray, rIdx) => (
+              <line
+                key={`ray-${rIdx}`}
+                x1={ray.x1}
+                y1={ray.y1}
+                x2={ray.x2}
+                y2={ray.y2}
+                stroke={AXIS_RULER_STROKE[ray.axis]}
+                strokeWidth={0.75}
+                strokeDasharray="2.5 2"
+              />
+            ))}
+            {perspective.vanishingPoints.map((vp) =>
+              !vp.isInfinite && vp.x !== null && vp.y !== null && vp.inFrame ? (
+                <circle
+                  key={`vp-${vp.axis}`}
+                  cx={vp.x}
+                  cy={vp.y}
+                  r={3.8}
+                  fill="none"
+                  stroke={AXIS_RULER_STROKE[vp.axis]}
+                  strokeWidth={1.5}
+                />
+              ) : null,
+            )}
+          </g>
+        ) : null}
 
         {projected.lines.map((ln, idx) => (
           <line
@@ -143,6 +210,28 @@ export function StoryThreeDViewfinderSvg({ state }: StoryThreeDViewfinderSvgProp
           <line x1={0} y1={(h * 2) / 3} x2={w} y2={(h * 2) / 3} />
         </g>
       </svg>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-testid="story-3d-toggle-perspective-ruler-btn"
+          aria-pressed={showPerspectiveRuler}
+          onClick={() => setShowPerspectiveRuler((prev) => !prev)}
+          className={`${BTN} ${showPerspectiveRuler ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`}
+        >
+          <Compass className="size-3.5" aria-hidden="true" />
+          <span>소실점 투시 자</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-3d-export-perspective-svg-btn"
+          onClick={handleExportRulerSvg}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Download className="size-3.5 text-accent" aria-hidden="true" />
+          <span>투시 자(.svg)</span>
+        </button>
+      </div>
     </div>
   );
 }

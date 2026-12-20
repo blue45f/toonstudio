@@ -732,7 +732,7 @@ export function StudioCanvasStatusRail({
             {advancedFillBusy ? (
               <span
                 aria-hidden="true"
-                className="block h-2 w-5 rounded-full bg-accent/70 motion-safe:animate-pulse motion-reduce:animate-none"
+                className="block h-2 w-5 rounded-full bg-accent/75"
               />
             ) : (
               <PaintBucket size={16} aria-hidden />

@@ -13,10 +13,28 @@ describe("장면 하늘과 주변 풍경", () => {
     const onApply = vi.fn();
     render(<StudioStageBackdropPicker scene={draft} onApply={onApply} transparent={false} lineArt={false} busy={false} />);
     const group = within(screen.getByRole("group", { name: "주변 풍경" }));
-    expect(group.getAllByRole("button")).toHaveLength(6);
+    expect(group.getAllByRole("button")).toHaveLength(8);
     expect(group.getByRole("button", { name: "기본" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(group.getByRole("button", { name: "거리" }));
     expect(onApply).toHaveBeenCalledExactlyOnceWith({ ...studioStageBackdrop("apricot"), stageScenery: "street" });
+  });
+
+  it("강변과 해안 전환에서 선택한 하늘과 수동 지정 안개는 유지한다", () => {
+    const onApply = vi.fn();
+    const props = { onApply, transparent: false, lineArt: false, busy: false };
+    const { rerender } = render(<StudioStageBackdropPicker scene={draft} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "강변" }));
+    expect(onApply).toHaveBeenCalledWith({ ...studioStageBackdrop("apricot"), stageScenery: "river" });
+    const background = { ...draft.background, ...studioStageBackdrop("apricot"), stageScenery: "river" as const };
+    rerender(<StudioStageBackdropPicker scene={{ ...draft, background }} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "해안" }));
+    expect(onApply).toHaveBeenLastCalledWith({ stageScenery: "coast", fogNear: 14, fogFar: 55 });
+    const coast = { ...background, stageScenery: "coast" as const, fogNear: 11, fogFar: 63 };
+    rerender(<StudioStageBackdropPicker scene={{ ...draft, background: coast }} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "강변" }));
+    expect(onApply).toHaveBeenLastCalledWith({ stageScenery: "river" });
+    fireEvent.click(screen.getByRole("button", { name: "여명" }));
+    expect(onApply).toHaveBeenLastCalledWith({ ...studioStageBackdrop("lilac"), fogNear: 14, fogFar: 55 });
   });
 
   it("산수를 처음 고르면 안개 낀 하늘을 쓰고, 이미 고른 하늘은 바꾸지 않는다", () => {

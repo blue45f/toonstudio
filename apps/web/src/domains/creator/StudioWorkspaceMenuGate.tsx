@@ -148,7 +148,7 @@ function StudioWorkspaceMenuTrigger({
           className="pointer-events-none absolute inset-x-3 bottom-0 h-0.5 overflow-hidden rounded-full bg-line"
           aria-hidden
         >
-          <span className="block h-full w-1/2 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
+          <span className="block h-full w-1/2 rounded-full bg-accent" />
         </span>
       ) : null}
       <span className="sr-only" role="status" aria-live="polite">
@@ -202,7 +202,7 @@ function StudioWorkspaceInterchangeTrigger({
           className="pointer-events-none absolute inset-x-2 bottom-0 h-0.5 overflow-hidden rounded-full bg-line"
           aria-hidden
         >
-          <span className="block h-full w-1/2 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
+          <span className="block h-full w-1/2 rounded-full bg-accent" />
         </span>
       ) : null}
       <span className="sr-only" role="status" aria-live="polite">

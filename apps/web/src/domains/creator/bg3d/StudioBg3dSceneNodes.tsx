@@ -668,10 +668,11 @@ export function BgPrimitiveMesh({ prim, geometryPool, lineArt, showEdges, select
           if (onSurfacePick(prim.id, e)) return;
           onSelect(prim.id, e.shiftKey || e.metaKey || e.ctrlKey);
         },
-        onPointerMove: (event: ThreeEvent<PointerEvent>) => {
+        // 측정과 칠하기를 모두 끄면 카메라 회전에 도형 교차 검사가 필요 없다.
+        onPointerMove: handlePaintPointer ? (event: ThreeEvent<PointerEvent>) => {
           onSurfacePreview?.(event);
-          if (event.buttons > 0) handlePaintPointer?.("move")(event);
-        },
+          if (event.buttons > 0) handlePaintPointer("move")(event);
+        } : onSurfacePreview,
         ...(handlePaintPointer ? { onPointerDown: handlePaintPointer("down"), onPointerUp: handlePaintPointer("up") } : {}),
       } : {})}
     >

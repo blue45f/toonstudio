@@ -10,10 +10,10 @@ import {
   GitMerge,
   Globe2,
   Scan,
-  Sparkles,
   SplitSquareVertical,
   SunMoon,
   Volume2,
+  Wand2,
 } from "lucide-react";
 import type { ReactElement } from "react";
 
@@ -153,7 +153,7 @@ export function StudioStoryEditorBalloonActionBar({
               FOCUS_RING,
             )}
           >
-            <Sparkles size={14} aria-hidden className="text-accent" />
+            <Wand2 size={14} aria-hidden className="text-accent" />
             <span>집중선·스피드선 자동 연출</span>
           </button>
 

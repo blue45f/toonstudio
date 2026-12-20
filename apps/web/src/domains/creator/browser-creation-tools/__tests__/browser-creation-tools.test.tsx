@@ -610,7 +610,7 @@ describe("StudioBrowserCreationToolsHub UI 및 CSS 계약", () => {
     );
 
     expect(screen.getByTestId("browser-creation-tools-hub")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "차세대 성능·도구" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "브라우저 성능·도구" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "30초 컷츠 영상" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "60초 첫 1컷 가이드" })).toBeTruthy();
 

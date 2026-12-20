@@ -1,0 +1,250 @@
+import { Box3, Group, Mesh, OrthographicCamera, PerspectiveCamera, Vector3, type Object3D } from "three";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { describe, expect, it } from "vitest";
+
+import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
+import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { resolveStageActorDetail, type StageActorDetailShot } from "./studio-bg3d-actor-detail";
+import { createStageActorDetailFit } from "./studio-bg3d-actor-detail-fit";
+import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
+import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
+import { applyStudioBg3dCaptureFrameViewOffset } from "./studio-bg3d-capture-frame-view-offset";
+import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
+import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { findStageWebtoonSkin } from "./studio-stage-seat-support";
+
+type Host = Parameters<typeof resolveStageActorDetail>[0];
+const shots = ["figure", "headshot", "leftHand", "rightHand"] as const;
+const view: StudioBg3dCameraSettings = {
+  position: [1.5, 2.3, 4.6], target: [0, 1.1, 0], up: [0.1, Math.sqrt(0.99), 0],
+  fovDegrees: 46, projection: "perspective", zoom: 1.05, nearClip: 0.1, lensShift: [0.04, -0.035],
+};
+
+function framing(camera = view, ratio = 9 / 16, aspect = 16 / 9, height = 5) {
+  const state = { view: camera, viewportAspect: aspect, orthographicFrustumAtZoomOne: { width: height * aspect, height } };
+  return {
+    sceneBaseDocument: { output: { exportAspectRatio: ratio } },
+    viewportApiRef: { current: { readFramingState: () => state } },
+  };
+}
+
+function fit(host: Host, shot: StageActorDetailShot) {
+  const result = resolveStageActorDetail(host, shot);
+  if (!result.ok) throw new Error(shot + " 구도 실패 " + result.reason);
+  return result.camera;
+}
+
+async function mountProp(prop: BgCustomModelInstance) {
+  const entry = STUDIO_STAGE_VERIFIED_PROP_PACK.find(item => item.id === prop.modelId);
+  if (!entry) throw new Error("손 소품을 찾지 못했습니다.");
+  const { root } = await loadStageMesh(entry.assetUrl);
+  const group = new Group().add(root);
+  group.position.set(...prop.position);
+  group.rotation.set(...prop.rotation);
+  group.scale.set(...prop.scale);
+  return group;
+}
+
+async function stage(profile: "desktop" | "mobile") {
+  const { root, entry } = await loadStageActor(profile === "desktop" ? "hajun" : "sian", profile);
+  const initial = createBgCustomModelInstance("selected", 0);
+  const phone = createBgCustomModelInstance("meshy-prop-handheld-smartphone", 0);
+  const cup = createBgCustomModelInstance("meshy-prop-iced-coffee-cup", 0);
+  const a = planStageHandPropPose(root, initial, phone, "phone", "left");
+  const b = a && planStageHandPropPose(root, a[0], cup, "cup", "right");
+  if (!a || !b) throw new Error("두 손에 소품을 배치할 수 없습니다.");
+  const actor = b[0], left = { ...a[1], parentId: actor.id }, right = { ...b[1], parentId: actor.id };
+  const other = createBgCustomModelInstance("selected", 1);
+  const extra = clone(root);
+  extra.position.x = -14;
+  const controller = createStudioBg3dThreePoseController(root);
+  controller.applyFromRestPose(actor.pose);
+  const leftProp = await mountProp(left), rightProp = await mountProp(right);
+  const group = new Group().add(new Group().add(root), leftProp, rightProp, extra);
+  group.position.set(2.1, 0.1, -1.4);
+  group.rotation.y = 0.83;
+  group.scale.setScalar(1.07);
+  new Group().add(group).rotation.y = -0.36;
+  const skin = findStageWebtoonSkin(root);
+  if (!skin) throw new Error("인물 메시를 찾지 못했습니다.");
+  const objects = new Map<string, Object3D>([[actor.id, group], [other.id, extra], [left.id, leftProp], [right.id, rightProp]]);
+  const host = {
+    ...framing(), selectedCustomModel: actor, selectedIds: new Set([actor.id]),
+    customModels: [other, actor, left, right], primitiveObjectsRef: { current: objects },
+    modelLibrary: [{ id: actor.modelId, contentHash: "sha256:" + entry.sha256 }],
+    readyCloneIds: new Set(objects.keys()),
+  } satisfies Host;
+  return { actor, group, host, right, left, leftProp, rightProp, controller, body: skin.body };
+}
+
+type Stage = Awaited<ReturnType<typeof stage>>;
+
+/** 실제 렌더 카메라에 원근·평행 설정과 출력 크롭을 적용한다. */
+function renderCamera(settings: StudioBg3dCameraSettings, ratio: number, aspect: number, height: number) {
+  const width = height * aspect;
+  const camera = settings.projection === "orthographic"
+    ? new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2)
+    : new PerspectiveCamera(settings.fovDegrees, aspect);
+  const viewport = { width: aspect * 1000, height: 1000 };
+  const frame = resolveStudioBg3dCaptureFrame({
+    viewportWidth: viewport.width, viewportHeight: viewport.height, aspectRatio: ratio,
+  });
+  if (!frame || !applyStudioBg3dViewToThreeCamera(camera, null, settings, viewport)
+    || !applyStudioBg3dCaptureFrameViewOffset(camera, frame, viewport)) throw new Error("구도를 적용하지 못했습니다.");
+  return camera;
+}
+
+/** 관절의 자손을 따라 검사할 정점을 찾는다. 순서나 화면상의 좌우를 가정하지 않는다. */
+function subjectVertices({ body, leftProp, rightProp }: Stage) {
+  const regions: Record<StageActorDetailShot, Vector3[]> = { figure: [], headshot: [], leftHand: [], rightHand: [] };
+  const bones = body.skeleton.bones;
+  const weights = body.geometry.getAttribute("skinWeight"), indices = body.geometry.getAttribute("skinIndex");
+  const vertices = regions.figure;
+  for (let i = 0; i < weights.count; i++) {
+    vertices.push(body.getVertexPosition(i, new Vector3()).applyMatrix4(body.matrixWorld));
+  }
+  for (const [shot, name] of [["headshot", "Head"], ["leftHand", "LeftHand"], ["rightHand", "RightHand"]] as const) {
+    const joint = bones.find(bone => bone.name === "mixamorig" + name);
+    if (!joint) throw new Error("관절을 찾지 못했습니다.");
+    const members = new Set<Object3D>();
+    joint.traverse(bone => members.add(bone));
+    for (let i = 0; i < weights.count; i++) {
+      let weight = 0;
+      for (let j = 0; j < 4; j++) {
+        if (members.has(bones[indices.getComponent(i, j)])) weight += weights.getComponent(i, j);
+      }
+      if (weight >= 0.5) regions[shot].push(vertices[i]);
+    }
+    expect(regions[shot].length).toBeGreaterThan(200);
+    if (shot === "headshot") continue;
+    for (const finger of members) if (!finger.children.length) regions[shot].push(new Vector3().setFromMatrixPosition(finger.matrixWorld));
+    const prop = shot === "leftHand" ? leftProp : rightProp;
+    prop.traverseVisible(mesh => {
+      if (!(mesh instanceof Mesh)) return;
+      for (let i = 0; i < mesh.geometry.getAttribute("position").count; i++) {
+        const p = mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld);
+        regions[shot].push(p);
+        regions.figure.push(p);
+      }
+    });
+  }
+  return regions;
+}
+
+const direction = (camera: StudioBg3dCameraSettings) =>
+  new Vector3(...camera.position).sub(new Vector3(...camera.target)).normalize();
+
+describe("선택 인물 구도", () => {
+  it.each(["orthographic", "perspective"] as const)("%s 확대와 복귀에서 평행 투영의 임시 화각만 원고 값으로 대체한다", projection => {
+    const live = { ...view, projection, fovDegrees: 50 };
+    const screen = framing(live);
+    const fit = createStageActorDetailFit({
+      ...screen, sceneBaseDocument: { ...screen.sceneBaseDocument, camera: { projection, fovDegrees: 30 } },
+    }, 1.2);
+    if (!fit) throw new Error("선택 인물의 구도를 계산하지 못했습니다.");
+    fit.include(new Vector3(-0.1, 1.1, -0.1));
+    fit.include(new Vector3(0.1, 1.3, 0.1));
+    const fovDegrees = projection === "orthographic" ? 30 : 50;
+    expect(fit.original).toEqual({ ...live, fovDegrees });
+    expect(fit.camera()).toMatchObject({ projection, fovDegrees });
+    expect(live.fovDegrees).toBe(50);
+  });
+
+  it.each(["desktop", "mobile"] as const)("%s 인물의 머리카락·손끝과 양손의 휴대폰·컵을 실제 출력 프레임 안에 담는다", async profile => {
+    const person = await stage(profile);
+    const { host, group } = person;
+    group.parent?.updateMatrixWorld(true);
+    const points = subjectVertices(person);
+    const v = new Vector3();
+    for (const [ratio, aspect] of [[9 / 16, 16 / 9], [4 / 5, 375 / 812], [16 / 9, 1.5]] as const) {
+      for (const projection of ["perspective", "orthographic"] as const) {
+        const before = { ...view, projection };
+        for (const shot of shots) {
+          const applied = fit({ ...host, ...framing(before, ratio, aspect) }, shot);
+          expect(applied).toMatchObject({ projection, up: view.up, fovDegrees: view.fovDegrees, lensShift: view.lensShift, nearClip: view.nearClip });
+          expect(direction(before).distanceTo(direction(applied))).toBeLessThan(1e-10);
+          const camera = renderCamera(applied, ratio, aspect, 5);
+          const box = new Box3();
+          for (const point of points[shot]) box.expandByPoint(v.copy(point).project(camera));
+          const { min, max } = box;
+          expect(Math.max(Math.abs(min.x), Math.abs(min.y), Math.abs(max.x), Math.abs(max.y))).toBeLessThan(0.91);
+          expect(Math.max(max.x - min.x, max.y - min.y)).toBeGreaterThan(1.1);
+          expect(min.z).toBeGreaterThan(-1);
+          expect(max.z).toBeLessThan(1);
+        }
+      }
+    }
+  }, 20_000);
+
+  it("다른 손의 소품은 제외하고, 같은 손도 현재 자세로 다시 측정한다", async () => {
+    const { host, rightProp, leftProp, right, controller } = await stage("mobile");
+    const before = fit(host, "leftHand");
+    rightProp.position.y += 2;
+    expect(fit(host, "leftHand")).toEqual(before);
+    const unavailable = { ...host, failedCloneIds: new Set([right.id]) };
+    expect(fit(unavailable, "leftHand")).toEqual(before);
+    expect(resolveStageActorDetail(unavailable, "rightHand")).toEqual({ ok: false, reason: "unavailable" });
+    expect(resolveStageActorDetail(unavailable, "figure")).toEqual({ ok: false, reason: "unavailable" });
+    leftProp.position.y += 0.04;
+    expect(fit(host, "leftHand").target).not.toEqual(before.target);
+    const free = { ...host, customModels: [host.selectedCustomModel] };
+    const held = fit(free, "leftHand");
+    controller.restoreRestPose();
+    expect(new Vector3(...fit(free, "leftHand").target).distanceTo(new Vector3(...held.target))).toBeGreaterThan(0.12);
+  }, 10_000);
+
+  it("후면의 수평 잠금과 평행투영을 유지하고 픽셀 절두체에서도 손을 크게 담는다", async () => {
+    const { host, body } = await stage("mobile");
+    const rear: StudioBg3dCameraSettings = {
+      ...view, position: [0, 1.1, -5], up: [0, 1, 0], twoPointLocked: true,
+    };
+    const locked = fit({ ...host, ...framing(rear) }, "headshot");
+    expect(locked.twoPointLocked).toBe(true);
+    expect(direction(locked).z).toBeCloseTo(-1);
+    expect(locked.position[1]).toBeCloseTo(locked.target[1]);
+    const ortho = { ...view, projection: "orthographic" as const, zoom: 72 };
+    const result = fit({ ...host, ...framing(ortho, 9 / 16, 1.6, 900) }, "rightHand");
+    expect(result.zoom).toBeLessThanOrEqual(100);
+    expect(result.orthographicHeight).toBeLessThan(100);
+    const camera = renderCamera(result, 9 / 16, 1.6, 900);
+    const points = body.skeleton.bones.filter(bone => bone.name.includes("RightHand"));
+    const box = new Box3().setFromPoints(points.map(point => new Vector3().setFromMatrixPosition(point.matrixWorld).project(camera)));
+    expect(Math.max(box.max.x - box.min.x, box.max.y - box.min.y)).toBeGreaterThan(0.45);
+    const reframe = fit({ ...host, ...framing(result, 9 / 16, 1.6, result.orthographicHeight) }, "rightHand");
+    expect(new Vector3(...result.position).distanceTo(new Vector3(...reframe.position))).toBeLessThan(1e-9);
+  }, 10_000);
+
+  it("잘못된 선택, 숨김, 교체 중인 모델, 불분명한 손과 지원하지 않는 구도를 구분한다", async () => {
+    const { actor, host, group, body, left, right, leftProp } = await stage("mobile");
+    const fail = (patch: Partial<Host>, reason: string) =>
+      expect(resolveStageActorDetail({ ...host, ...patch }, "leftHand")).toEqual({ ok: false, reason });
+    fail({ selectedCustomModel: null }, "selection");
+    fail({ selectedIds: new Set([actor.id, "other"]) }, "selection");
+    fail({ modelLibrary: [{ id: actor.modelId, contentHash: "sha256:" + "a".repeat(64) }] }, "selection");
+    expect(fit({ ...host, selectedCustomModel: { ...actor, locked: true } }, "headshot").projection).toBe("perspective");
+    fail({ selectedCustomModel: { ...actor, visible: false } }, "hidden");
+    fail({ effectivelyVisibleLayerIds: new Set() }, "hidden");
+    fail({ readyCloneIds: new Set() }, "loading");
+    fail({ getCustomModels: () => [{ ...actor, modelId: "recast" }] }, "loading");
+    fail({ failedCloneIds: new Set([actor.id]) }, "unavailable");
+    fail({ customModels: [actor, left, { ...right, handGrip: left.handGrip }] }, "unavailable");
+    group.userData.studioBg3dEntityId = "other";
+    fail({}, "loading");
+    group.userData.studioBg3dEntityId = actor.id;
+    leftProp.visible = false;
+    fail({}, "hidden");
+    leftProp.visible = true;
+    fail({ viewportApiRef: { current: null } }, "framing");
+    fail(framing({ ...view, position: view.target }), "framing");
+    group.visible = false;
+    fail({}, "hidden");
+    group.visible = true;
+    expect(fit(host, "leftHand").projection).toBe("perspective");
+    const wrist = body.skeleton.bones.find(bone => bone.name.endsWith("LeftHand"));
+    if (!wrist) throw new Error("손목이 없습니다.");
+    wrist.name = "mixamorigRightHand";
+    fail({}, "joint");
+  }, 10_000);
+});

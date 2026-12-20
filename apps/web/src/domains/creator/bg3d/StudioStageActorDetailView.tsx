@@ -1,0 +1,78 @@
+import { CornerUpLeft, Hand, PersonStanding, ScanFace, ZoomIn } from "lucide-react";
+import { useState } from "react";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStageToolAnchor } from "./useStageToolAnchor";
+import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import type { StageActorDetailView, StageDetailFailure } from "./useStageActorDetailView";
+
+const choices = [
+  ["figure", PersonStanding, "전신", "Body"],
+  ["headshot", ScanFace, "얼굴", "Face"],
+  ["leftHand", Hand, "왼손", "Left hand"],
+  ["rightHand", Hand, "오른손", "Right hand"],
+] as const;
+
+export function StageActorDetailTools({ detail, locked }: { detail: StageActorDetailView; locked: boolean }) {
+  const bt = useBilingual("StageActorDetailTools");
+  const anchor = useStageToolAnchor("detail");
+  const [failed, setFailed] = useState<StageDetailFailure | null>(null);
+  const hints = {
+    selection: bt("화면에서 인물 한 명을 선택하세요.", "Select one character on the stage."),
+    hidden: bt("인물과 소품을 보이게 한 뒤 다시 시도하세요.", "Show the character and prop, then retry."),
+    loading: bt("인물과 소품이 모두 보이면 다시 누르세요.", "Retry when the character and props have loaded."),
+    joint: bt("이 모델에서는 관절 위치를 확인할 수 없어요.", "This model has no usable joint positions."),
+    unavailable: bt("인물과 소품을 불러온 뒤 다시 시도하세요.", "Reload the character and props, then retry."),
+    framing: bt("화면이 준비되면 구도를 다시 맞춰 보세요.", "Retry when the view is ready."),
+  } satisfies Record<StageDetailFailure, string>;
+  return <section {...anchor} tabIndex={-1} aria-label={bt("자세 살펴보기", "Inspect pose")}
+    className={"space-y-1.5 rounded-xl [word-break:keep-all] " + STUDIO_FOCUS_RING}>
+    <h4 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
+      <ZoomIn size={15} aria-hidden />{bt("자세 살펴보기", "Inspect pose")}
+    </h4>
+    <div role="group" aria-label={bt("선택 인물 확대", "Frame selected character")}
+      className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-card p-1">
+      {choices.map(([shot, Icon, ko, en]) => (
+        <button type="button" key={shot} disabled={detail.disabled}
+          aria-label={shot === "figure" ? bt("전신 보기", "Frame body") : bt(ko + " 크게 보기", "Frame " + en.toLowerCase())}
+          className={"flex min-h-12 min-w-11 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold leading-tight text-fg hover:bg-raised active:bg-accent-soft disabled:text-fg-3 " + STUDIO_FOCUS_RING}
+          onClick={() => setFailed(detail.focus(shot))}>
+          <Icon size={17} aria-hidden className={shot === "leftHand" ? "-scale-x-100" : undefined} />
+          {bt(ko, en)}
+        </button>
+      ))}
+    </div>
+    {(locked || failed) && <p role="status" className="text-xs leading-relaxed text-fg-2">
+      {locked ? bt("구도 고정을 풀면 확대할 수 있어요.", "Unlock framing to zoom in.")
+        : failed && hints[failed]}
+    </p>}
+  </section>;
+}
+
+export function StageReturnToView({ detail }: { detail: StageActorDetailView }) {
+  const bt = useBilingual("StageReturnToView");
+  const [failed, setFailed] = useState(false);
+  if (!detail.restore) {
+    if (failed) setFailed(false);
+    return null;
+  }
+  return <button type="button" disabled={detail.disabled}
+    aria-label={bt("확대 전 구도로 돌아가기", "Return to framing before zoom")}
+    title={bt("인물과 소품은 그대로 두고 카메라만 되돌립니다.", "Restore only the camera and keep your edits.")}
+    onClick={event => {
+      const group = event.currentTarget.parentElement;
+      if (!detail.restore?.()) {
+        setFailed(true);
+        return;
+      }
+      const next = group?.querySelector<HTMLButtonElement>("button[aria-pressed]:enabled")
+        ?? group?.querySelector<HTMLButtonElement>("button:enabled");
+      next?.focus({ preventScroll: true });
+    }}
+    className={"flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg bg-accent-soft px-2 text-xs font-semibold text-fg hover:bg-raised disabled:text-fg-3 " + STUDIO_FOCUS_RING}>
+    <CornerUpLeft aria-hidden size={16} />
+    <span className="whitespace-nowrap" aria-live="polite">
+      {failed ? bt("다시 시도", "Retry") : bt("원래 구도", "Go back")}
+    </span>
+  </button>;
+}

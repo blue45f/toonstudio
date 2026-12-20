@@ -12,9 +12,9 @@ export function isOptionalStudioOfflineAssetPath(pathname: string): boolean {
 }
 
 export const STUDIO_OFFLINE_TOOL_ICONS: readonly string[] = [
-  "/brand/luminous-atelier-20261114/icon-studio-layers-color.webp",
-  "/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp",
-  "/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp",
+  "/brand/atelier-scenes/icon-studio-layers-color.webp",
+  "/brand/atelier-scenes/icon-studio-3d-pose.webp",
+  "/brand/atelier-scenes/icon-studio-pen-ink.webp",
 ];
 
 export function isStudioOfflineShellFontPath(pathname: string): boolean {

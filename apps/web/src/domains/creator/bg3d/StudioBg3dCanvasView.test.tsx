@@ -5,6 +5,7 @@ import { PerspectiveCamera, Raycaster, Scene, Vector2 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dCanvasView } from "./StudioBg3dCanvasView";
+import { installStudioBg3dFrameBackpressure } from "./studio-bg3d-frame-backpressure";
 import { notifyStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 
 const harness = vi.hoisted(() => ({
@@ -38,7 +39,7 @@ function createElementWithRect(initial: DOMRect, tagName: "div" | "canvas" = "di
 
 interface Mounted {
   readonly renderer: ReturnType<typeof createRenderer>;
-  readonly invalidate: ReturnType<typeof vi.fn>;
+  readonly invalidate: ReturnType<typeof vi.fn<() => void>>;
   readonly setVisible: (visible: boolean) => void;
   readonly camera: PerspectiveCamera;
   readonly portalScene: Scene;
@@ -53,6 +54,7 @@ interface Mounted {
 
 function createRenderer(canvasRect: DOMRect) {
   const { element, setRect } = createElementWithRect(canvasRect, "canvas");
+  Object.assign(element, { width: canvasRect.width, height: canvasRect.height });
   return {
     autoClear: true,
     domElement: element,
@@ -69,7 +71,7 @@ function mount(canvasRect: DOMRect, trackRect: DOMRect, props: { visible?: boole
   const camera = new PerspectiveCamera(50, 1, 0.1, 200);
   const portalScene = new Scene();
   const setEvents = vi.fn();
-  const invalidate = vi.fn();
+  const invalidate = vi.fn<() => void>();
   harness.rootState = {
     scene: rootScene, gl: renderer, camera, events: { connected: "previous-target" },
     get: () => harness.rootState, setEvents, invalidate, pointer: new Vector2(), raycaster: new Raycaster(),
@@ -132,6 +134,83 @@ describe("Studio BG3D CanvasView", () => {
     window.dispatchEvent(new Event("scroll"));
     v.frame();
     expect(copy).toHaveBeenCalledOnce();
+  });
+
+  it("한 줄만 겹친 WebGPU 화면은 그리되 대기열을 비운 뒤 다시 그린 전체 화면만 복사한다", async () => {
+    const track = new DOMRect(8, 16, 339, 255);
+    const v = mount(new DOMRect(8, 16, 339, 509), track);
+    Object.assign(v.renderer.domElement, { height: 255 });
+    const copy = vi.fn(), render = v.renderer.render;
+    let complete: (() => void) | undefined;
+    const queue = { onSubmittedWorkDone: () => new Promise<void>(resolve => { complete = resolve; }) };
+    const gpu = Object.assign(v.renderer, {
+      isWebGPURenderer: true, backend: { isWebGPUBackend: true, device: { queue } },
+      getRenderTarget: () => null, getDrawingBufferSize: (target: Vector2) => target.set(339, 255),
+    });
+    const release = installStudioBg3dFrameBackpressure(gpu, v.invalidate);
+    try {
+      v.rerender(<StudioBg3dCanvasView track={v.track} copyFrame={copy}><mesh /></StudioBg3dCanvasView>);
+      v.invalidate.mockClear();
+      v.frame();
+      expect(render).toHaveBeenCalledOnce();
+      expect(gpu.setScissor).toHaveBeenLastCalledWith(0, 254, 339, 255);
+      expect(copy).not.toHaveBeenCalled();
+      expect(v.invalidate).toHaveBeenCalledOnce();
+      await Promise.resolve();
+      gpu.setCanvasRect(track);
+      v.frame();
+      expect(render).toHaveBeenCalledOnce();
+      expect(copy).not.toHaveBeenCalled();
+      expect(v.invalidate).toHaveBeenCalledOnce();
+      await Promise.resolve();
+      complete?.();
+      await Promise.resolve();
+      expect(v.invalidate).toHaveBeenCalledTimes(2);
+      v.frame();
+      expect(render).toHaveBeenCalledTimes(2);
+      expect(copy).toHaveBeenCalledExactlyOnceWith(gpu.domElement, v.camera);
+    } finally { release(); }
+  });
+
+  it.each([true, false])("여러 칸을 그릴 때는 복사를 세 번만 재시도하고 단일 뷰로 돌아오면 다시 복사한다 (WebGL=%s)", webgl => {
+    const canvas = new DOMRect(1, 1, 339, 255.953125);
+    const v = mount(canvas, new DOMRect(170.5, 1, 169.5, 128));
+    Object.assign(v.renderer.domElement, { width: 508, height: 383 });
+    Object.assign(v.renderer, {
+      isWebGLRenderer: webgl, isWebGPURenderer: !webgl, getRenderTarget: () => null, getPixelRatio: () => 1.5,
+      getDrawingBufferSize: (target: Vector2) => target.set(508, 383),
+    });
+    const copy = vi.fn();
+    v.rerender(<StudioBg3dCanvasView track={v.track} copyFrame={copy}><mesh /></StudioBg3dCanvasView>);
+    v.invalidate.mockClear();
+    for (let i = 0; i < 6; i += 1) v.frame();
+    expect(v.renderer.render).toHaveBeenCalledTimes(6);
+    expect(v.invalidate).toHaveBeenCalledTimes(3);
+    expect(copy).not.toHaveBeenCalled();
+    v.setTrackRect(new DOMRect(0, 0, 341, 257.953125));
+    window.dispatchEvent(new Event("resize"));
+    v.frame();
+    expect(copy).toHaveBeenCalledExactlyOnceWith(v.renderer.domElement, v.camera);
+  });
+
+  it("직접 재시도가 끝나도 복사할 캔버스의 물리 크기가 뒤늦게 맞으면 한 번 더 그린다", async () => {
+    const rect = new DOMRect(0, 0, 339, 255);
+    const v = mount(rect, rect), copy = vi.fn();
+    Object.assign(v.renderer, { isWebGPURenderer: true, getDrawingBufferSize: (size: Vector2) => size.set(339, 255) });
+    const source = Object.assign(v.renderer.domElement, { height: 509 });
+    v.rerender(<StudioBg3dCanvasView track={v.track} copyFrame={copy}><mesh /></StudioBg3dCanvasView>);
+    v.invalidate.mockClear();
+    for (let i = 0; i < 6; i += 1) v.frame();
+    await act(async () => { source.height = 509; });
+    expect(v.invalidate).toHaveBeenCalledTimes(3);
+    expect(copy).not.toHaveBeenCalled();
+    await act(async () => { source.height = 255; });
+    expect(v.invalidate).toHaveBeenCalledTimes(4);
+    v.frame();
+    expect(copy).toHaveBeenCalledExactlyOnceWith(source, v.camera);
+    v.unmount();
+    await act(async () => { source.height = 256; });
+    expect(v.invalidate).toHaveBeenCalledTimes(4);
   });
 
   it("카메라가 늦게 준비돼도 복사 요청마다 세 번까지만 demand 루프를 다시 깨운다", () => {

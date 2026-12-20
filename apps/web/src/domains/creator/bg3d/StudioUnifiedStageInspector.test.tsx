@@ -190,7 +190,7 @@ describe("StudioUnifiedStageInspector", () => {
         activeStage="pose" onSelectStage={vi.fn()} />
     );
     const { rerender } = render(pose());
-    fireEvent.click(screen.getByTestId("unified-bind-meshy-socket-btn"));
+    fireEvent.click(screen.getByTestId("unified-bind-prop-socket-btn"));
     expect(screen.getByText("다시 맞추기")).toBeTruthy();
     h.updateCustomModelTransform.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "신장·배치" }));
@@ -213,10 +213,10 @@ describe("StudioUnifiedStageInspector", () => {
     const pose = () => <StudioUnifiedStageInspector h={h} activeStage="pose" onSelectStage={onSelectStage} />;
     const { rerender } = render(pose());
     fireEvent.click(screen.getByTestId("unified-multi-hand-sync-details").querySelector("summary")!);
-    expect(screen.queryByTestId("unified-bind-meshy-socket-btn")).toBeNull();
+    expect(screen.queryByTestId("unified-bind-prop-socket-btn")).toBeNull();
     h.customModels = [actor, bag, copy];
     rerender(pose());
-    const buttons = screen.getAllByTestId("unified-bind-meshy-socket-btn");
+    const buttons = screen.getAllByTestId("unified-bind-prop-socket-btn");
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[1]!);
     expect(h.updateCustomModelTransform).toHaveBeenCalledTimes(4);
@@ -224,7 +224,7 @@ describe("StudioUnifiedStageInspector", () => {
     expect(buttons[1]!.textContent).toContain("다시 맞추기");
     h.customModels = [actor, bag];
     rerender(pose());
-    expect(screen.getByTestId("unified-bind-meshy-socket-btn").textContent).toContain("교복 가방 1");
+    expect(screen.getByTestId("unified-bind-prop-socket-btn").textContent).toContain("교복 가방 1");
     expect(screen.queryByText("다시 맞추기")).toBeNull();
     fireEvent.click(screen.getByText("배경에서 소품 고르기"));
     expect(onSelectStage).toHaveBeenCalledWith("build");
@@ -556,7 +556,7 @@ describe("선택한 모델의 관절과 얼굴에 맞는 캐릭터 조작", () =
     fireEvent.click(screen.getByRole("button", { name: "오른손목" }));
     fireEvent.change(screen.getByRole("slider", { name: /앞뒤 굽힘/ }), { target: { value: "22" } });
     expect(host.updateCustomModelPose).toHaveBeenCalledTimes(2);
-    fireEvent.click(screen.getByTestId("unified-bind-meshy-socket-btn"));
+    fireEvent.click(screen.getByTestId("unified-bind-prop-socket-btn"));
     expect(host.updateCustomModelTransform).toHaveBeenCalledWith("bag", "position", 1, expect.any(Number));
     expect(host.updateCustomModelMorph).not.toHaveBeenCalled();
   });

@@ -4,10 +4,10 @@ import {
   Cpu,
   Flame,
   LampDesk,
+  Layers,
   Lock,
   Monitor,
   ShieldCheck,
-  Sparkles,
   Users,
 } from "lucide-react";
 
@@ -240,7 +240,7 @@ export function StudioScaleAnd3dFitConsole({
         {(
           [
             ["team-scale", "규모별 적응 모드", Users],
-            ["autofit-3d", "3D 자연 밀착 · 3층 생성", Sparkles],
+            ["autofit-3d", "3D 자연 밀착 · 3층 생성", Layers],
             ["multi-monitor", "멀티 모니터 팝아웃", Monitor],
             ["virtual-workdesk", "가상 화실 · 포모도로", LampDesk],
           ] as const

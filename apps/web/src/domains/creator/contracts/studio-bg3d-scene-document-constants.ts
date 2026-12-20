@@ -65,7 +65,7 @@ export const STUDIO_BG3D_PRIMITIVE_KINDS = [
   "capsule",
 ] as const;
 
-export const STUDIO_STAGE_SCENERY = ["plain", "street", "park", "room", "skyline", "mountains"] as const;
+export const STUDIO_STAGE_SCENERY = ["plain", "street", "park", "room", "skyline", "mountains", "river", "coast"] as const;
 export type StudioStageScenery = (typeof STUDIO_STAGE_SCENERY)[number];
 
 export const STUDIO_BG3D_SKY_PRESET_IDS = [

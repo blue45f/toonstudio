@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { useRef } from "react";
+import { Mesh, type Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resolveCharacterHairCardParams, useCharacterHairThumbnail, type CharacterHairPreviewSpec } from "./character-hair-thumbnail-source";
@@ -10,14 +11,17 @@ import { CharacterSlotCard } from "./CharacterSlotCard";
 import { PerformanceGalleryModel } from "./character-performance-gallery";
 import { renderCharacterHairThumbnail } from "./character-sculpt-hair-thumbnail";
 
-const draw = vi.hoisted(() => vi.fn());
+const { draw, encode } = vi.hoisted(() => ({
+  draw: vi.fn(),
+  encode: vi.fn(async () => "data:image/webp,thumbnail"),
+}));
 vi.mock("./character-sculpt-offscreen-renderer", async (load) => {
   const real = await load<typeof import("./character-sculpt-offscreen-renderer")>();
   return {
     ...real,
     enqueueCharacterShaperOffscreenJob: vi.fn(real.enqueueCharacterShaperOffscreenJob),
     acquireCharacterShaperOffscreenRenderer: () => ({ render: draw, domElement: {} }),
-    encodeCharacterShaperCanvas: async () => "data:image/webp,thumbnail",
+    encodeCharacterShaperCanvas: encode,
   };
 });
 
@@ -123,5 +127,36 @@ describe("헤어 카드의 가시성과 렌더 수명", () => {
     await nextFrame();
     await expect(reopened).resolves.toContain("image/webp");
     expect(draw).toHaveBeenCalledTimes(1);
+  });
+
+  it("인코딩을 시작하면 메시를 정리하고 선택을 바꾸거나 카드를 닫은 뒤에는 이전 결과를 표시하지 않는다", async () => {
+    const bob = Promise.withResolvers<string>();
+    const wavy = Promise.withResolvers<string>();
+    encode.mockReturnValueOnce(bob.promise).mockReturnValueOnce(wavy.promise);
+    const disposed = vi.fn();
+    draw.mockImplementationOnce((scene: Scene) => {
+      scene.traverse((child) => {
+        if (child instanceof Mesh) child.geometry.addEventListener("dispose", disposed);
+      });
+    });
+    const card = render(<Card name="선택" style="bob" />);
+    visibility("선택", true);
+    await nextFrame();
+    expect(encode).toHaveBeenCalledOnce();
+    expect(disposed).toHaveBeenCalled();
+    expect(encode.mock.invocationCallOrder[0]).toBeLessThan(disposed.mock.invocationCallOrder[0]);
+
+    card.rerender(<Card name="선택" style="wavy" />);
+    await act(async () => bob.resolve("data:image/webp,bob"));
+    await nextFrame();
+    expect(encode).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("선택").textContent).toBe("도해");
+    card.unmount();
+    expect(reports.size).toBe(0);
+    await act(async () => wavy.resolve("data:image/webp,wavy"));
+    render(<Card name="다시 열기" style="wavy" />);
+    visibility("다시 열기", true);
+    await waitFor(() => expect(screen.getByTestId("다시 열기").textContent).toBe("data:image/webp,wavy"));
+    expect(draw).toHaveBeenCalledTimes(2);
   });
 });

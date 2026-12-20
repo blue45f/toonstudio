@@ -2,6 +2,7 @@ import { Camera, Object3D } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  canCopyStudioBg3dFrame,
   installStudioBg3dFrameBackpressure,
   type StudioBg3dFrameQueueRenderer,
 } from "./studio-bg3d-frame-backpressure";
@@ -34,8 +35,35 @@ function fixture(webgpu = true) {
 }
 
 describe("BG3D live WebGPU frame backpressure", () => {
+  it("화면을 비우기만 했거나 이전 WebGPU 명령이 남았을 때는 구도 사진을 복사하지 않는다", async () => {
+    const f = fixture();
+    const ready = () => canCopyStudioBg3dFrame(f.renderer);
+    expect(ready()).toBe(false);
+    f.renderer.clear();
+    expect(ready()).toBe(false);
+    f.renderer.render(f.scene, f.camera);
+    expect(ready()).toBe(true);
+    await flush();
+    expect(ready()).toBe(false);
+    f.setTarget({});
+    f.draw();
+    f.setTarget(null);
+    expect(ready()).toBe(false);
+    f.draw();
+    expect(ready()).toBe(false);
+    await flush();
+    f.completions[0]?.resolve();
+    await flush();
+    expect(f.requestFrame).toHaveBeenCalledOnce();
+    expect(ready()).toBe(false);
+    f.draw();
+    expect(ready()).toBe(true);
+    f.release();
+  });
+
   it("leaves WebGL methods and submission behavior untouched", async () => {
     const f = fixture(false);
+    expect(canCopyStudioBg3dFrame(f.renderer)).toBe(true);
     expect(f.renderer.render).toBe(f.render);
     expect(f.renderer.clear).toBe(f.clear);
     f.draw(); f.draw(); await flush();

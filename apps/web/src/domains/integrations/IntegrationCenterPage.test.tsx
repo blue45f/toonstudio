@@ -90,6 +90,27 @@ describe("연동 센터 빈 상태와 로딩", () => {
     expect(screen.getByRole("heading", { name: "안전한 연동 원칙" })).toBeTruthy();
   });
 
+  it("Gemini · Google AI 구독 제작 연결 배너가 구독 혜택 체크리스트와 Google Flow 제작 팩으로 44px 링크를 제공한다", () => {
+    render(
+      <MemoryRouter initialEntries={["/settings/integrations"]}>
+        <IntegrationCenterPage />
+      </MemoryRouter>,
+    );
+
+    const banner = screen.getByTestId("integration-gemini-subscription-banner");
+    expect(banner.textContent).toContain("계정 잔액이나 결제 설정을 조회하지 않아요");
+
+    const playbookLink = screen.getByTestId("integration-credit-playbook-link");
+    expect(playbookLink.getAttribute("href")).toBe("/studio/ai-lab#ai-credit-playbook");
+    expect(playbookLink.textContent).toContain("구독 혜택 활용 체크리스트");
+    expect(playbookLink.className).toContain("min-h-11");
+
+    const flowPackLink = screen.getByTestId("integration-flow-pack-link");
+    expect(flowPackLink.getAttribute("href")).toBe("/showcase/promo");
+    expect(flowPackLink.textContent).toContain("Google Flow 제작 팩");
+    expect(flowPackLink.className).toContain("min-h-11");
+  });
+
   it("연동 로딩은 정적 텍스트가 아니라 상태 역할과 동적 표시를 함께 제공한다", () => {
     const { container } = render(<IntegrationLoading />);
     const status = screen.getByRole("status");

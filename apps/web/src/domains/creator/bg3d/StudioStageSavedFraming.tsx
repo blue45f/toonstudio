@@ -143,6 +143,111 @@ function framingScope(h: Props["h"]) {
   return JSON.stringify([h.sharedStageSessionScopeKey, h.operation ?? "insert", h.cutWorkId, h.cutDocumentKey]);
 }
 
+function linkedCastReady(h: Props["h"]) {
+  const linked = h.sharedCharacters ?? [];
+  if (!linked.length) return !h.targetHasLinkedCharacters || h.sharedStageMutationKind === "unlink";
+  // 화면에서 보는 원고 인물이 빠진 사진은 같은 구도의 참고 자료로 남기지 않는다.
+  const captured = new Set(h.sharedCharacterCaptureElementIds);
+  return h.includeSharedCharactersInCapture && !h.sharedStageUpdateBlockedReason
+    && linked.length === captured.size && linked.every(actor => captured.has(actor.elementId));
+}
+
+function canPhotograph(h: Props["h"], shot: StudioBg3dShot) {
+  if (!shot.dialogue) return true;
+  const { actorKeys } = shot.dialogue;
+  const { pair } = resolveStageCast(h, actorKeys);
+  return pair.length === 2 && pair.every(actor => actorKeys.includes(actor.key) && actor.status === "ready" && !actor.previewOnly);
+}
+
+/** 중단 신호는 패널 수명에 묶고 실제 잠금 해제는 GPU 제출이 끝난 뒤 촬영자가 맡는다. */
+function FramingPhotos({ h, missing, blocked, beforeStart }: {
+  h: Props["h"]; missing: readonly StudioBg3dShot[]; blocked: () => boolean; beforeStart: () => void;
+}) {
+  const bt = useBilingual("StudioStageSavedFraming");
+  const latest = useRef(h);
+  latest.current = h;
+  const active = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState<{ total: number; completed: number; stopping: boolean } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  useLayoutEffect(() => () => {
+    active.current?.abort();
+    active.current = null;
+  }, []);
+  const stop = () => {
+    active.current?.abort();
+    setProgress(value => value && { ...value, stopping: true });
+  };
+  const linked = linkedCastReady(h);
+  const ready = linked ? missing.filter(shot => canPhotograph(h, shot)) : [];
+  const makePhotos = h.framingPreviews?.makePhotos;
+  if (!progress && (!makePhotos || !missing.length)) return null;
+  const start = async () => {
+    if (active.current || !makePhotos || !ready.length || blocked() || document.hidden) return;
+    beforeStart();
+    const controller = new window.AbortController();
+    active.current = controller;
+    const total = ready.length;
+    setProgress({ total, completed: 0, stopping: false });
+    setNotice(null);
+    const onVisibility = () => { if (document.hidden) stop(); };
+    document.addEventListener("visibilitychange", onVisibility, { signal: controller.signal });
+    let completed = 0;
+    try {
+      await makePhotos({
+        controller, ids: ready.map(shot => shot.id),
+        isReady(shot) {
+          const host = latest.current;
+          const live = host.savedShots?.find(item => item.id === shot.id);
+          return active.current === controller && !controller.signal.aborted && Boolean(live && !savedImage(host, live).image
+            && stageFramingPreviewKey(live, host.ltExportAspectRatio) === stageFramingPreviewKey(shot, host.ltExportAspectRatio)
+            && linkedCastReady(host) && canPhotograph(host, live));
+        },
+        onProgress(count) {
+          if (active.current !== controller || controller.signal.aborted) return;
+          completed = count;
+          setProgress({ total, completed, stopping: false });
+        },
+      });
+    } catch {
+      // 모델·렌더러 오류 원문은 노출하지 않고, 덜 만든 사진만 다시 시도할 수 있게 한다.
+      if (active.current === controller && !controller.signal.aborted) {
+        setNotice(bt("사진을 만들지 못했어요. 장면을 확인한 뒤 다시 시도해 주세요.", "Check the scene and retry the missing photos."));
+      }
+    } finally {
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (active.current === controller) {
+        active.current = null;
+        setProgress(null);
+        if (controller.signal.aborted) setNotice(bt("사진 만들기를 중단했어요.", "Photo capture stopped."));
+        else if (completed < total) setNotice(previous => previous ?? bt("장면과 카메라가 준비되면 다시 시도해 주세요.", "Retry when the scene and camera are ready."));
+      }
+    }
+  };
+  return (
+    <div className="grid min-w-0 gap-1" data-bg3d-output-preview-interactive={progress && h.framingPreviews?.isCaptureOwner?.() || undefined}>
+      <button type="button" className={control} disabled={!progress && (blocked() || !ready.length)}
+        aria-disabled={progress?.stopping || undefined} data-testid="stage-framing-photos"
+        onKeyDown={event => {
+          if (progress && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); stop(); }
+        }}
+        onClick={event => {
+          if (event.detail > 1 || progress?.stopping) return;
+          if (progress) stop(); else void start();
+        }}>
+        <Camera size={16} aria-hidden />
+        {progress ? progress.stopping ? bt("중단하는 중…", "Stopping…") : bt("사진 만들기 중단", "Stop taking photos")
+          : bt("구도 사진 만들기", "Make framing photos")}
+      </button>
+      <p role="status" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+        {progress ? bt("구도 사진 ", "Framing photos ") + progress.completed + " / " + progress.total
+          : !linked ? bt("원고 인물을 배경에 연결하고 준비가 끝나면 사진을 만들 수 있어요.", "Link the page characters and wait for them to load before taking photos.")
+          : !ready.length ? bt("대화 컷의 두 인물을 확인해 주세요.", "Check the two characters in the dialogue shots.")
+          : notice ?? bt("현재 장면에서 사진이 없는 구도만 찍어요.", "Only missing photos are taken, using the current scene.")}
+      </p>
+    </div>
+  );
+}
+
 /** 작업 중 표시한 구도와 마지막 위치는 현재 원고의 구도 잡기 화면에서만 유지한다. */
 export function StudioStageSavedFraming(props: Props) {
   const { h } = props;
@@ -347,6 +452,8 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
               );
             })}
           </div>
+          {!nav.editing && <FramingPhotos h={h} blocked={blocked} beforeStart={() => { preview.cancel(); setError(null); }}
+            missing={cards.filter(card => !card.image && hasSavedFraming(card.shot)).map(card => card.shot)} />}
           {canExport && count > 0 && !nav.editing && (
             <StudioStageFramingExport key={JSON.stringify(nav.orderedIds)} h={h} blocked={blocked} ids={nav.orderedIds} />
           )}

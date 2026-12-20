@@ -116,17 +116,31 @@ export function enqueueCharacterShaperOffscreenJob<T>(
   return run;
 }
 
-/** 캔버스를 WebP/PNG 데이터 URL 또는 blob URL 로. 실패하면 null. */
-export async function encodeCharacterShaperCanvas(canvas: HTMLCanvasElement): Promise<string | null> {
+/** 얼굴 카드는 렌더 캐시에서 퇴출된 이미지도 모델별로 다시 쓰므로 데이터 URL을 유지한다. */
+export async function encodeCharacterShaperCanvas(
+  canvas: Partial<Pick<HTMLCanvasElement, "toBlob" | "toDataURL">>,
+): Promise<string | null> {
+  const canReadBlob = typeof FileReader === "function";
+  if (typeof canvas.toBlob === "function" && (canReadBlob || typeof canvas.toDataURL !== "function")) {
+    // 호출 즉시 현재 픽셀을 기록한다. 직렬 큐가 완료를 기다리므로 실패 시에도 같은 캔버스를 읽는다.
+    const toBlob = canvas.toBlob.bind(canvas);
+    const blob = await new Promise<Blob | null>((resolve) => toBlob(resolve, "image/webp", 0.9));
+    if (blob?.size && canReadBlob) {
+      const url = await new Promise<string | null>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : null);
+        reader.readAsDataURL(blob);
+      });
+      if (url) return url;
+    }
+    if (blob?.size && typeof canvas.toDataURL !== "function" && typeof URL !== "undefined"
+      && typeof URL.createObjectURL === "function") return URL.createObjectURL(blob);
+  }
   if (typeof canvas.toDataURL === "function") {
     const webp = canvas.toDataURL("image/webp", 0.9);
     if (webp && webp !== "data:,") return webp;
     const png = canvas.toDataURL("image/png");
     if (png && png !== "data:,") return png;
-  }
-  if (typeof canvas.toBlob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    return blob ? URL.createObjectURL(blob) : null;
   }
   return null;
 }

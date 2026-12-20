@@ -1,3 +1,5 @@
+import { frameStudioBg3dPlacedEnvironmentCamera } from "./studio-bg3d-environment-camera";
+import { getStudioBg3dBundledAssetKind, getStudioBg3dEnvironmentAssetByHash } from "./studio-bg3d-environment-catalog";
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
 import type { planStageRecast } from "./studio-stage-recast";
@@ -211,13 +213,87 @@ export function canDressIncomingStageCast(host: IncomingCastState, scene: Import
     !customModels.some(model => previous.id === model.id && previous.modelId === model.modelId)));
 }
 
+type FirstLocationHost = IncomingCastState & {
+  readonly canUndo?: boolean;
+  readonly transparentInsert?: boolean;
+  readonly cameraFrameLocked?: boolean;
+};
+
+/** 천장이나 벽 안에서 시작하지 않게 한다. 원고나 뷰포트에 남은 수동 구도가 우선이다. */
+export function frameFirstStudioLocation(
+  host: FirstLocationHost,
+  scene: ImportScene,
+  ctx: Pick<StudioStageImportCameraContext, "viewportApiRef" | "pendingInitialCameraRef">,
+  model: BgCustomModelInstance,
+  source: Parameters<typeof frameStudioBg3dPlacedEnvironmentCamera>[3] | undefined,
+  hash: string,
+) {
+  if (!source || host.cameraFrameLocked || host.sharedCharacters?.length
+    || host.liveSharedSceneSession?.enteringElementId) return null;
+  const asset = getStudioBg3dEnvironmentAssetByHash(hash);
+  if (!asset || getStudioBg3dBundledAssetKind(asset.id) !== "environment") return null;
+  const frame = readUneditedStudioStageView({
+    ...ctx,
+    isFresh: () => host.operation === "insert" && !host.initialScene && !host.initialDataUrl && !host.canUndo && !host.canRedo,
+  }, scene);
+  if (!frame) return null;
+  const after = frameStudioBg3dPlacedEnvironmentCamera(asset.camera, frame.view, model, source);
+  return after && isFiniteStudioBg3dNavigationView(after) ? { before: frame.view, after } : null;
+}
+
+type LocationSetting = Pick<StudioStageInitialCamera, "atmosphere" | "scenery">;
+
+// 검수한 장소의 원본과 모바일 파일만 같은 원경으로 연다. 가구나 소품에는 풍경을 붙이지 않는다.
+const LOCATION_BACKDROPS = new Map<string, LocationSetting>([
+  ["hangang_riverside_pavilion", { atmosphere: "apricot", scenery: "river" }],
+  ["coastal_signal_station", { atmosphere: "mist", scenery: "coast" }],
+  ["harbor_boat_repair_shed", { atmosphere: "apricot", scenery: "coast" }],
+  ["botanical_illustration_room", { atmosphere: "sage", scenery: "park" }],
+  ["botanical_glasshouse", { atmosphere: "sage", scenery: "park" }],
+  ["fantasy_ruin_courtyard", { atmosphere: "lilac", scenery: "mountains" }],
+  ["kr_modern_apartment_living", { atmosphere: "apricot", scenery: "skyline" }],
+  ["kr_atelier_cafe_interior", { atmosphere: "linen", scenery: "skyline" }],
+  ["kr_highschool_classroom_corridor", { atmosphere: "mist", scenery: "skyline" }],
+  ["kr_school_rooftop_hero", { atmosphere: "apricot", scenery: "skyline" }],
+  ["kr_seoul_alley_street_hero", { atmosphere: "apricot", scenery: "street" }],
+  ["rofan_imperial_palace_hall_balcony", { atmosphere: "apricot", scenery: "mountains" }],
+  ["webtoon_rooftop_utility_platform", { atmosphere: "mist", scenery: "skyline" }],
+  ["webtoon_rooftop_stairwell_entry", { atmosphere: "apricot", scenery: "skyline" }],
+  ["webtoon_neighborhood_bus_stop", { atmosphere: "apricot", scenery: "street" }],
+  ["webtoon_alley_food_cart", { atmosphere: "lilac", scenery: "street" }],
+  ["webtoon_hanok_courtyard_gate", { atmosphere: "sage", scenery: "mountains" }],
+  ["webtoon_neighborhood_police_box", { atmosphere: "mist", scenery: "street" }],
+]);
+
+/** 첫 장소와 원경을 함께 한 번만 기록한다. 원고를 다시 열거나 이전 편집을 되돌린 뒤에는 개입하지 않는다. */
+export function firstStudioLocationLight(
+  host: FirstLocationHost,
+  scene: ImportScene,
+  hash: string,
+) {
+  if (host.operation !== "insert" || host.initialScene || host.initialDataUrl || host.canRedo || host.transparentInsert
+    || scene.document.shots?.length || !hasDefaultStageLight(scene.document)) return null;
+  const asset = getStudioBg3dEnvironmentAssetByHash(hash);
+  const preset = asset && LOCATION_BACKDROPS.get(asset.fileName.replace(/(?:-mobile)?\.glb$/u, ""));
+  if (!preset) return null;
+  if (host.canUndo || scene.document.nodes.length || hasStudioBg3dTemplateContent(scene)) {
+    if (!canDressIncomingStageCast(host, scene)) return null;
+  }
+  const light = initialStageLight(scene.document, preset);
+  if (light && asset && preset.scenery === "mountains" && Math.hypot(asset.bounds[0], asset.bounds[2]) > 16) {
+    // 대형 실내에서는 창밖으로 물러난 산자락까지 안개가 닿아야 한다.
+    return { ...light, background: { ...light.background, fogNear: 14, fogFar: 58 } };
+  }
+  return light;
+}
+
 /** 사용자가 이미 손본 조명이나 배경은 빈 원고라도 그대로 유지한다. */
-function initialStageLight(document: ImportScene["document"], camera: StudioStageInitialCamera | undefined) {
+function initialStageLight(document: ImportScene["document"], camera: LocationSetting | undefined) {
   const { atmosphere, scenery } = camera ?? {};
   if (!atmosphere || !hasDefaultStageLight(document)) return null;
   const { lighting } = document;
   return {
-    background: { ...document.background, ...studioStageBackdrop(atmosphere), ...(scenery && { stageScenery: scenery }) },
+    background: { ...document.background, ...studioStageBackdrop(atmosphere, scenery), ...(scenery && { stageScenery: scenery }) },
     lighting: normalizeLighting({
       ...lighting,
       ambientColor: "#fff6ee", ambientIntensity: 1.55,

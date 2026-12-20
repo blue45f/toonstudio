@@ -15,8 +15,8 @@ export const illustrated = {
   station: {
     kind: "stage-prop", height: 2.7, labelKo: "노을 정류장", labelEn: "Sunset bus stop",
     summaryKo: "벤치와 지붕", summaryEn: "Sheltered bench",
-    desktop: { byteLength: 1130368, triangles: 27400, sha256: "900377ada26d24c1d713034817d28afb7be8cefc8816470f74c4db85f32a46ef" },
-    mobile: { byteLength: 741492, triangles: 27400, sha256: "98e7882341c8df4a74b94eb3223e723f7d0cd80b0641026194f442bb2ec2fb9e" },
+    desktop: { byteLength: 1130368, triangles: 27400, sha256: "45661e7ab816a08a4984b7cc1778d90d14bd3892400c9196d03b0378e12c59d3" },
+    mobile: { byteLength: 741492, triangles: 27400, sha256: "1312f1ca0723d86615aed8cf5f5df20ff1a491facddd1296d91a72294addfe37" },
   },
   mint: {
     kind: "stage-prop", height: 1.8, labelKo: "달빛 자판기", labelEn: "Moonlit vending machine",
@@ -69,8 +69,8 @@ export const illustrated = {
   coffeehouse: {
     kind: "stage-prop", height: 2.81, labelKo: "창가의 카페", labelEn: "Window café",
     summaryKo: "세이지색 카운터와 나무 선반", summaryEn: "Sage counter and oak shelves",
-    desktop: { byteLength: 1378316, triangles: 24685, sha256: "aeaacb369055c51404c7ab5dd0b5553dbd85f0f182e73a74983e5e33fee00eb0" },
-    mobile: { byteLength: 718480, triangles: 24685, sha256: "d9754a318c5cae6d72fb803221da8d20fbefc118b5a83bb2d95237aa4577a1e9" },
+    desktop: { byteLength: 1378316, triangles: 24685, sha256: "f00c3f854695d82f9260d008f3b10befa6b13f5f91d549218566b34d0648913e" },
+    mobile: { byteLength: 718480, triangles: 24685, sha256: "6ca56a6dbcf6a0b145081bb2ed1e8df92729e85204a295cf4607e7526d0a074f" },
   },
   nightmart: {
     kind: "stage-prop", height: 2.35, labelKo: "심야 마트", labelEn: "Late-night market",
@@ -93,8 +93,8 @@ export const illustrated = {
   rooftop: {
     kind: "stage-prop", height: 3.18, labelKo: "바람 부는 옥상", labelEn: "Breezy rooftop",
     summaryKo: "계단실과 민트색 난간", summaryEn: "Stairwell and railings",
-    desktop: { byteLength: 1095388, triangles: 15455, sha256: "56bfb6b8998a87d67298d3b66e729f91b1863fce376996179490f3979160066e" },
-    mobile: { byteLength: 478208, triangles: 15455, sha256: "b64590cb8499361056e2d9981fd20e83db05e43f6a0af0a8477ac7bed1cf682c" },
+    desktop: { byteLength: 1095408, triangles: 15455, sha256: "4755d220f7911f0c3be0a6ff0d14f908b312c31fdbc1fd64fc174dda40b5bb86" },
+    mobile: { byteLength: 478228, triangles: 15455, sha256: "7112ab7af5396a89d0253be1f11fbce527543e6f7df10363dc9e53371cce0acb" },
   },
   "linden-stool": {
     kind: "stage-prop", height: 0.46, labelKo: "청자빛 스툴", labelEn: "Sage stool",
@@ -111,8 +111,8 @@ export const illustrated = {
   taeoh: {
     kind: "rigged-character", height: 1.83, labelKo: "태오", labelEn: "Taeoh",
     summaryKo: "밤색 정장과 하늘색 셔츠", summaryEn: "Coffee suit and blue shirt",
-    desktop: { byteLength: 2535584, triangles: 77800, sha256: "95f100cdd669285bf5e97fb73cce06511c50a189c0da941b1d2024bfc68de33f" },
-    mobile: { byteLength: 1746424, triangles: 51600, sha256: "22d036a62403c43eb5c7897a3f1dc662f5fa23b145d2fd840341e0afd8081915" },
+    desktop: { byteLength: 2555104, triangles: 79206, sha256: "e31149e4810d88fad37c6b9a7cbaaf3edb0329a01cb6e6633841520a231b79cf" },
+    mobile: { byteLength: 1766092, triangles: 53006, sha256: "2d8b0f8ff4b9f1b0affe0b9e31425f187964fe2a0f37b4931eca61ed705ca893" },
   },
   seoha: {
     kind: "rigged-character", height: 1.62, labelKo: "서하", labelEn: "Seoha",

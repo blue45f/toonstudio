@@ -9,12 +9,14 @@ const scripts = (JSON.parse(read("../package.json")) as {
   scripts: Record<string, string>;
 }).scripts;
 
-describe("BG3D release runtime gate wiring", () => {
+const workflow = read("../.github/workflows/nightly-qa.yml");
+
+describe("배경 편집기의 WebGPU 브라우저 검증", () => {
   it("routes the release alias to the strict production gate, not the skippable dev suite", () => {
     expect(scripts["verify:studio-bg3d-webgpu-rotation"]).toBe(
       "STUDIO_BG3D_WEBGPU_GIZMO=1 playwright test --config=config/playwright/playwright.bg3d-runtime.config.ts",
     );
-    expect(read("../.github/workflows/main-full-qa-studio.yml"))
+    expect(workflow)
       .toContain("pnpm run verify:studio-bg3d-webgpu-rotation");
   });
 
@@ -25,7 +27,6 @@ describe("BG3D release runtime gate wiring", () => {
   });
 
   it("keeps the exhaustive gate read-only and requires a real browser result", () => {
-    const workflow = read("../.github/workflows/main-full-qa-studio.yml");
     expect(workflow).toContain("contents: read");
     expect(workflow).not.toContain("contents: write");
     expect(workflow).not.toContain("continue-on-error: true");
@@ -33,6 +34,7 @@ describe("BG3D release runtime gate wiring", () => {
     expect(workflow).toContain("set -euo pipefail");
     expect(workflow).toContain("local status=${PIPESTATUS[0]}");
     expect(workflow).toContain('if [[ -s "$output_dir/failures.txt" ]]');
-    expect(workflow).toContain("exit 1");
+    expect(workflow).toMatch(/bg3d-webgpu-rotation\|xvfb-run[^\n]* pnpm run verify:studio-bg3d-webgpu-rotation\s*$/mu);
+    expect(workflow).toMatch(/if \[\[ -s "\$output_dir\/failures\.txt" \]\]; then[\s\S]*?exit 1/u);
   });
 });

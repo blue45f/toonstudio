@@ -32,11 +32,16 @@ export function isStudioStageSky(id: StudioBg3dSkyPresetId): id is StudioStageSk
   return Object.hasOwn(STAGE_SKY_BY_ID, id);
 }
 
-export function studioStageBackdrop(id: StudioStageSkyId) {
+export function studioStageFog(scenery: StudioBg3dBackgroundSettings["stageScenery"]) {
+  // 등대 자체 수면과 먼 섬 사이에서 안개가 먼저 흰색으로 닫히지 않도록 한다.
+  return scenery === "coast" ? { fogNear: 14, fogFar: 55 } : { fogNear: 9.5, fogFar: 29 };
+}
+
+export function studioStageBackdrop(id: StudioStageSkyId, scenery?: StudioBg3dBackgroundSettings["stageScenery"]) {
   const color = STAGE_SKY_BY_ID[id].clearColor;
   return {
     mode: "sky-preset" as const, skyPresetId: id, color,
-    fogEnabled: true, fogColor: color, fogNear: 9.5, fogFar: 29,
+    fogEnabled: true, fogColor: color, ...studioStageFog(scenery),
   };
 }
 

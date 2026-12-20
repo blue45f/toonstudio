@@ -8,7 +8,7 @@ import { STUDIO_STAGE_SCENERY } from "../contracts/studio-bg3d-scene-document-co
 import { normalizeBackground, normalizeShotBackgroundOverride } from "../contracts/studio-bg3d-scene-document-sections";
 
 import { createStudioStagePaving } from "./studio-stage-paving";
-import { createStudioStageScenery } from "./studio-stage-surroundings";
+import { createStudioStageScenery, studioStageMountainScale } from "./studio-stage-surroundings";
 
 const places = STUDIO_STAGE_SCENERY.filter(id => id !== "plain");
 
@@ -21,6 +21,23 @@ describe("웹툰 장면의 입체 원경", () => {
       expect(normalizeBackground({ stageScenery }).stageScenery).toBe(accepted);
       expect(normalizeShotBackgroundOverride({ stageScenery })).toEqual({ stageScenery: accepted });
     }
+  });
+
+  it("황궁의 기둥과 뒷마당을 지나서 산이 보이고 작은 장면은 그대로 유지한다", () => {
+    const bounds = [14.002, 8.5, 18.0656] as const;
+    const model = { position: [0, 0, 0], scale: [9, 9, 9] };
+    const factor = studioStageMountainScale(bounds, model, 1 / 9);
+    const { positions } = createStudioStageScenery("mountains", "apricot");
+    let nearest = Infinity;
+    for (let i = 0; i < positions.length; i += 3) {
+      nearest = Math.min(nearest, Math.hypot(positions[i], positions[i + 2]));
+    }
+    expect(nearest * factor).toBeGreaterThan(Math.hypot(bounds[0], bounds[2]) / 2 + 0.75);
+    expect(factor).toBeCloseTo(2, 1);
+    expect(studioStageMountainScale(bounds, { ...model, position: [-3, 0, 2] }, 1 / 9)).toBeGreaterThan(factor);
+    expect(studioStageMountainScale([3, 6, 4], model, 1 / 9)).toBe(1);
+    expect(studioStageMountainScale(bounds, model, Number.NaN)).toBe(1);
+    expect(studioStageMountainScale(bounds, model, 1e5)).toBe(4);
   });
 
   it.each(places)("%s의 안쪽 면을 한 묶음으로 유지하고 캐릭터가 서는 공간은 비워 둔다", kind => {

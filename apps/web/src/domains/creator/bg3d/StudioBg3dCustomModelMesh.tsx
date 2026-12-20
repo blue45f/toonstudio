@@ -304,7 +304,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     const run = animationRunRef.current;
     if (!editableClone) return;
     editableClone.updateMaterials(deltaSeconds);
-    selectionRef.current?.sync(Boolean(run?.playback.playing));
+    selectionRef.current?.sync(Boolean(run?.playback.playing), camera);
     // 정적 배치도 재질 애니메이션은 진행하되 포즈 계산용 월드 행렬은 읽지 않는다.
     if (!run?.playback.playing && !constraintsRef.current?.enabled) return;
     const group = groupRef.current;
@@ -442,10 +442,11 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
           if (onComponentInteract?.(instance.id, e.object)) return;
           onSelect(instance.id, e.shiftKey || e.metaKey || e.ctrlKey);
         },
-        onPointerMove: (event: ThreeEvent<PointerEvent>) => {
+        // R3F는 이동 핸들러가 있으면 카메라 회전 중에도 스킨의 삼각형을 전부 검사한다.
+        onPointerMove: handlePaintPointer ? (event: ThreeEvent<PointerEvent>) => {
           onSurfacePreview?.(event);
-          if (event.buttons > 0) handlePaintPointer?.("move")(event);
-        },
+          if (event.buttons > 0) handlePaintPointer("move")(event);
+        } : onSurfacePreview,
         ...(handlePaintPointer ? { onPointerDown: handlePaintPointer("down"), onPointerUp: handlePaintPointer("up") } : {}),
       } : {})}
     >

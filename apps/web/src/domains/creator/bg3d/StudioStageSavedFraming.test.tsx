@@ -423,6 +423,37 @@ describe("표시한 구도 PNG 저장", () => {
     expect(screen.getByText(/저장을 마치지 못했어요/u)).toBeDefined();
   });
 
+  it.each([
+    ["camera-changed", /카메라 구도가 바뀌어/u],
+    ["viewport-changed", /3D 화면이 바뀌어/u],
+    ["projection-changed", /화면에 담기는 범위가 바뀌어/u],
+  ] as const)("저장 버튼 설명에서 %s 중단 이유를 알려 주고 다시 저장하면 지운다", async (reason, message) => {
+    const exportMarkedFramingAsZip = save().mockResolvedValueOnce(reason);
+    setup([first], undefined, { exportMarkedFramingAsZip });
+    mark(0);
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(screen.getByText(message).id).toBe(exportButton().getAttribute("aria-describedby"));
+    expect(screen.queryByText(/저장을 마치지 못했어요/u)).toBeNull();
+    expect(exportButton().hasAttribute("disabled")).toBe(false);
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(screen.queryByText(message)).toBeNull();
+    expect(screen.getByText(/다운로드를 요청했어요/u)).toBeDefined();
+  });
+
+  it("다른 원고에 같은 구도 ID가 있어도 늦게 끝난 저장의 안내를 옮기지 않는다", async () => {
+    let settle: ((value: StageFramingExportOutcome) => void) | undefined;
+    const exportMarkedFramingAsZip = save().mockImplementationOnce(() => new Promise(resolve => { settle = resolve; }));
+    const { h, refresh } = setup([first], undefined, { exportMarkedFramingAsZip });
+    mark(0);
+    fireEvent.click(exportButton());
+    h.cutDocumentKey = "cut-b";
+    refresh();
+    mark(0);
+    await act(async () => { settle?.("camera-changed"); });
+    expect(screen.queryByText(/카메라 구도가 바뀌어/u)).toBeNull();
+    expect(exportButton().hasAttribute("disabled")).toBe(false);
+  });
+
   it("구도가 한 장일 때도 저장하고 취소 뒤 같은 표시로 다시 요청한다", async () => {
     let settle: ((value: StageFramingExportOutcome) => void) | undefined;
     const exportMarkedFramingAsZip = save().mockImplementationOnce(() => new Promise(resolve => { settle = resolve; }));

@@ -13,7 +13,16 @@ describe("캐릭터·3D 외곽 시안 적용 경계", () => {
       "../../bg3d/StudioBg3dSceneAssistantWorkspace.tsx",
       "../../character-conversion/StudioCharacterConversionPage.tsx",
       "../../onboarding/StudioCharacterOnboardingPage.tsx",
-    ]) expect(read(path)).toMatch(/import "\.\.?\/studio-3d-ui\/studio-3d-illustrated-chrome\.css"/);
+      "../StudioMannequinPoserPanel.tsx",
+      "./Studio3dIllustration.tsx",
+    ]) {
+      const page = new URL(path, import.meta.url);
+      const imports = read(path).split("\n").flatMap(line => {
+        const match = line.match(/^import ["']([^"']*studio-3d-illustrated-chrome\.css)["'];?$/u);
+        return match ? [new URL(match[1], page).href] : [];
+      });
+      expect(imports, path).toEqual([new URL("./studio-3d-illustrated-chrome.css", import.meta.url).href]);
+    }
   });
 
   it("starlight를 포함해 모든 테마가 원시 hex 대신 의미 토큰과 시스템 색상을 사용한다", () => {

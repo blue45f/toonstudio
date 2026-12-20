@@ -223,7 +223,7 @@ export function CreatorRoleOnboarding({
           <div>
             <div className="flex items-center gap-2 text-accent">
               <Compass size={15} aria-hidden="true" />
-              <p className="text-xs font-bold uppercase tracking-[0.15em]">ROLE ONBOARDING</p>
+              <p className="text-xs font-bold uppercase tracking-wide">ROLE ONBOARDING</p>
             </div>
             <h2 id="creator-role-onboarding-title" className="mt-1 text-xl font-bold text-fg">
               {locale === "ko" ? "내 일에 맞는 작업공간 만들기" : "Build a workspace around your role"}
@@ -324,7 +324,7 @@ export function CreatorRoleOnboarding({
                 className="mt-4 rounded-2xl border border-accent/30 bg-accent-soft/25 p-3.5"
                 data-testid="onboarding-role-environment-preview"
               >
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">
+                <p className="text-xs font-bold tracking-normal text-accent [word-break:keep-all]">
                   {locale === "ko" ? "선택한 직무의 추천 환경" : "Suggested workspace for your role"}
                 </p>
                 <p className="mt-1 text-xs font-bold text-fg">
@@ -481,7 +481,7 @@ export function CreatorRoleOnboarding({
             </div>
             {draft.primaryRole ? (
               <div className="mt-4 rounded-2xl border border-accent/25 bg-accent-soft/30 p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">PREVIEW</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-accent">PREVIEW</p>
                 <p className="mt-2 text-sm font-bold text-fg">
                   {creatorText(
                     creatorRoleDefinition(draft.primaryRole)?.label

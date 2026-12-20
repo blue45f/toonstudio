@@ -34,6 +34,7 @@ interface CharacterShaperSessionSettings {
   readonly psdOptions: CharacterShaperPsdOptions;
   readonly setPsdOptions: Dispatch<SetStateAction<CharacterShaperPsdOptions>>;
   readonly cameraStyle: CameraControlStyle;
+  readonly primaryMouseOrbit: boolean;
   readonly setCameraStyle: Dispatch<SetStateAction<CameraControlStyle>>;
   readonly gazeMode: CharacterShaperGazeMode;
   readonly setGazeMode: Dispatch<SetStateAction<CharacterShaperGazeMode>>;

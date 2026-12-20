@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   buildBodySilhouette,
@@ -8,6 +8,7 @@ import {
 import {
   buildStudioVrmGarmentFitInputSignature,
   createStudioVrmGarmentEvaluationReceipt,
+  createStudioVrmGarmentFitReader,
   inspectStudioVrmGarmentFit,
 } from "./studio-vrm-garment-fit";
 import {
@@ -361,6 +362,76 @@ describe("포즈 연동 의상 여유", () => {
     rightUpperArm: { direction: { sideX: 0.3, y: 0.94, z: 0.16 } },
     rightLowerArm: { direction: { sideX: 0.12, y: 0.92, z: 0.38 } },
   };
+
+  it("네 벌의 재단은 첫 측정에만 필요하고 자세·색상·다른 슬롯의 변경과 분리된다", async () => {
+    const wardrobe = {
+      top: equip("shirt", { fit: 0.9, fitMode: "auto" }), outer: equip("blazer"),
+      bottom: equip("jeans"), shoes: equip("sneakers"),
+    };
+    const read = createStudioVrmGarmentFitReader();
+    const expected = inspectStudioVrmGarmentFit(wardrobe, BROAD_METRICS, { bones: raisedArmPose });
+    const measure = vi.spyOn(await import("./studio-vrm-wardrobe"), "measuredTorsoClearanceM");
+    try {
+      const initial = read(wardrobe, BROAD_METRICS, {});
+      for (let index = 0; index < 100; index++) {
+        const top = { ...wardrobe.top, color: index % 2 ? "#FFCCAA" : "#665533" };
+        expect(read({ ...wardrobe, top }, BROAD_METRICS, {})).toBe(initial);
+      }
+      expect(measure).toHaveBeenCalledTimes(4);
+      const raised = read(wardrobe, BROAD_METRICS, raisedArmPose);
+      expect(raised).toStrictEqual(expected);
+      expect(raised.poseSignature).not.toBe(initial.poseSignature);
+      expect(measure).toHaveBeenCalledTimes(4);
+      wardrobe.top = equip("tshirt");
+      read(wardrobe, BROAD_METRICS, raisedArmPose);
+      expect(measure).toHaveBeenCalledTimes(5);
+      expect(measure.mock.lastCall?.[0]).toBe("tshirt");
+      wardrobe.outer.fit += 0.05;
+      read(wardrobe, BROAD_METRICS, raisedArmPose);
+      expect(measure).toHaveBeenCalledTimes(6);
+      expect(measure.mock.lastCall?.[0]).toBe("blazer");
+      read(wardrobe, null, {});
+      read(wardrobe, BROAD_METRICS, {});
+      expect(measure).toHaveBeenCalledTimes(10);
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
+  it("같은 객체의 관절·실측·수동 품 변경과 복원도 매번 직접 계산한 결과와 같다", () => {
+    const read = createStudioVrmGarmentFitReader();
+    const metrics = structuredClone(BROAD_METRICS);
+    const top = equip("shirt", { fit: 0.9, fitMode: "auto" });
+    const wardrobe: WardrobeState = { top };
+    const bones = { rightUpperArm: { direction: { sideX: 0.3, y: -0.94, z: 0.16 } } };
+    const originalBones = structuredClone(bones);
+    const check = () => {
+      const report = read(wardrobe, metrics, bones);
+      expect(report).toStrictEqual(inspectStudioVrmGarmentFit(wardrobe, metrics, { bones }));
+      return report;
+    };
+    const initial = check();
+    bones.rightUpperArm.direction.y = 0.94;
+    const raised = check();
+    expect(raised.posePeakLoad).toBeGreaterThan(initial.posePeakLoad);
+    bones.rightUpperArm.direction.y += 1e-8;
+    expect(check()).not.toBe(raised);
+    const ring = metrics.torso?.rings[8];
+    if (!ring) throw new Error("몸통 실측 링이 필요합니다.");
+    ring.halfDepth += 0.01;
+    expect(check().signature).not.toBe(raised.signature);
+    metrics.lowerArm.left.len += 0.04;
+    check();
+    top.fitMode = "manual";
+    top.fit = 1.2;
+    expect(check().slots.top?.effectiveFit).toBe(1.2);
+    wardrobe.outer = equip("coat");
+    expect(check().slots.outer?.itemId).toBe("coat");
+    delete wardrobe.top;
+    expect(check().slots.top).toBeUndefined();
+    expect(read({ top: equip("shirt", { fit: 0.9, fitMode: "auto" }) }, BROAD_METRICS, originalBones))
+      .toStrictEqual(initial);
+  });
 
   it("같은 의상도 팔을 들면 자동 셸이 더 큰 동작 여유를 확보한다", () => {
     const wardrobe: WardrobeState = {

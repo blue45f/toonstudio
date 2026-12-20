@@ -40,7 +40,7 @@ import {
   type StudioVrmCreativeSqliteRepository,
 } from "./studio-vrm-creative-sqlite-repository";
 import {
-  inspectStudioVrmGarmentFit,
+  createStudioVrmGarmentFitReader,
   type StudioVrmGarmentEvaluationReceipt,
 } from "./studio-vrm-garment-fit";
 import {
@@ -471,10 +471,9 @@ export function useStudioVrmPoserState({
   const [propRigMetrics, setPropRigMetrics] = useState<VrmPropRigMetrics>(DEFAULT_VRM_PROP_RIG_METRICS);
   const effectivePropRigMetrics = useMemo(() => scaleVrmPropRigMetrics(propRigMetrics, bodyScale), [propRigMetrics, bodyScale]);
   const [wardrobeAutoHide, setWardrobeAutoHide] = useState(true);
-  const wardrobeFitReport = inspectStudioVrmGarmentFit(wardrobeState, wardrobeMetrics, { bones: customBones });
-  const wardrobeAuthoredIdentity = JSON.stringify(
-    serializeWardrobe(wardrobeState, { autoHideOriginal: wardrobeAutoHide }) ?? null,
-  );
+  const [readGarmentFit] = useState(createStudioVrmGarmentFitReader);
+  const wardrobeFitReport = readGarmentFit(wardrobeState, wardrobeMetrics, customBones);
+  const wardrobeAuthoredIdentity = JSON.stringify(serializeWardrobe(wardrobeState, { autoHideOriginal: wardrobeAutoHide }) ?? null);
   const wardrobeInteractionLocked = isCapturing || broadcastPreviewActive;
 
   // Wardrobe/prop measurements are committed by the proportion-rig lifecycle while the rebuilt

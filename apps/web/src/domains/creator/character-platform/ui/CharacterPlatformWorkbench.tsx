@@ -19,6 +19,7 @@ import { createCharacterExportPreflight, formatCharacterBytes } from "../export/
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { creatorSub2StatusText } from "../../status-i18n/studio-sub-extended-status-i18n";
 import {
+  CHARACTER_GROOM_PREVIEW_PREFIX,
   CHARACTER_SHAPER_TABLET_QUERY,
   CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY,
   CHARACTER_SHAPER_TOUCH_PORTRAIT_QUERY,
@@ -220,14 +221,16 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     error: t("studio.character.persistence.error", "저장하지 못했어요. 작업 내용은 이 화면에 남아 있으니 다시 저장해 주세요."),
   };
   const drawing = open && workbench.surfaceInk.active;
-  const groomPreviewPrefix = `groom-preview/${tabIds}/`;
-  const compactGroomPreview = open && shellCompact && tab === "groom"
+  const groomPreviewPrefix = `${CHARACTER_GROOM_PREVIEW_PREFIX}${tabIds}/`;
+  const groomPreview = open && tab === "groom"
     && workbench.authoring.snapshot.previewCommandId?.startsWith(groomPreviewPrefix) === true;
-  const viewportOverlay = drawing || compactGroomPreview;
+  const compactGroomPreview = shellCompact && groomPreview;
+  const viewportOverlay = drawing || groomPreview;
   const shaperContextStatusGuide = resolveViewportKeycapStatusGuide({
     tab,
     drawingActive: drawing,
     cameraStyle: settings?.cameraStyle,
+    primaryMouseOrbit: settings?.primaryMouseOrbit,
     inkTool: workbench.surfaceInk.tool,
   });
   const ownerDialogRef = h.dialogRef as RefObject<HTMLElement | null> | undefined;
@@ -292,7 +295,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         event.stopImmediatePropagation();
         if (presetEscapeRef.current?.()) return true;
         if (drawing) workbench.surfaceInk.setActive(false);
-        else if (compactGroomPreview) workbench.authoring.cancelPreview();
+        else if (groomPreview) workbench.authoring.cancelPreview();
         else close();
         return true;
       } else if (event.key === "Tab" && !viewportOverlay) {

@@ -1,0 +1,116 @@
+/**
+ * 24fps 실시간 조음 동화(Co-Articulation) 한국어 비젬(Viseme) 입모양 SVG 모니터 배지 및
+ * Rhubarb/Live2D 립싱크 JSON · 한국어 2-포먼트 가이드 보컬 WAV 내보내기 컨트롤.
+ */
+import { AudioWaveform, Mic } from "lucide-react";
+import type { PlotrDocumentState } from "./story-beat-types";
+import {
+  buildMovieRhubarbLipSyncJson,
+  synthesizeKoreanFormantGuideWavBytes,
+  type LiveMovieVisemeFrameState,
+} from "./story-korean-formant-lipsync";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import { MAX_MOVIE_AUDIO_SECONDS, triggerStoryWavDownload } from "./story-movie-audio-wav";
+import type { StoryMovieTimelineState } from "./story-movie-timeline";
+
+export interface StoryMovieVisemeMonitorProps {
+  readonly viseme: LiveMovieVisemeFrameState;
+}
+
+const BTN =
+  "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
+
+export function StoryMovieVisemeMonitorBadge({ viseme }: StoryMovieVisemeMonitorProps) {
+  const rx = Number((4 + viseme.lipSpreadRatio * 6.5).toFixed(2));
+  const ry = Number((1 + viseme.jawOpenRatio * 5.8).toFixed(2));
+
+  return (
+    <span
+      data-testid="story-movie-live-viseme-badge"
+      data-viseme={viseme.koreanViseme}
+      className="inline-flex items-center gap-1.5 rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg tabular-nums"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 28 18"
+        className="h-4 w-6 shrink-0"
+      >
+        <ellipse
+          cx={14}
+          cy={9}
+          rx={rx}
+          ry={ry}
+          fill={viseme.isSpeaking ? "var(--color-accent-soft)" : "none"}
+          stroke="var(--color-accent)"
+          strokeWidth={1.8}
+        />
+      </svg>
+      <span>
+        입모양 {viseme.koreanViseme}({viseme.rhubarbShape})
+        {viseme.syllable ? ` · '${viseme.syllable}'` : ""}
+      </span>
+    </span>
+  );
+}
+
+export function StoryMovieLipSyncExportButtons({
+  projectTitle,
+  timeline,
+  document: storyDoc,
+  totalSec,
+  disabled = false,
+  onStatus,
+}: {
+  readonly projectTitle: string;
+  readonly timeline: StoryMovieTimelineState;
+  readonly document?: PlotrDocumentState;
+  readonly totalSec: number;
+  readonly disabled?: boolean;
+  readonly onStatus?: (messageKo: string) => void;
+}) {
+  const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+  const audioTooLong = totalSec > MAX_MOVIE_AUDIO_SECONDS;
+
+  const handleExportLipSyncJson = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const json = buildMovieRhubarbLipSyncJson(projectTitle, timeline, storyDoc);
+    if (triggerStoryTextDownload(`${safeName}-lipsync-cues.json`, json, "application/json;charset=utf-8")) {
+      onStatus?.("Live2D · Spine · Blender 호환 24fps 한국어 조음 동화 립싱크(.json)를 내려받았어요.");
+    }
+  };
+
+  const handleExportFormantGuideWav = () => {
+    if (disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0) return;
+    const wavBytes = synthesizeKoreanFormantGuideWavBytes(timeline, 11_025, storyDoc);
+    if (triggerStoryWavDownload(`${safeName}-korean-formant-guide.wav`, wavBytes)) {
+      onStatus?.("한국어 대사 모음 포먼트(F1/F2) 가이드 보이스(.wav)를 내려받았어요.");
+      return;
+    }
+    onStatus?.("포먼트 가이드 보이스(.wav)를 내려받지 못했어요.");
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="story-movie-export-lipsync-json-btn"
+        disabled={disabled || timeline.clips.length === 0}
+        onClick={handleExportLipSyncJson}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <Mic className="size-3.5 text-accent" aria-hidden="true" />
+        <span>립싱크(.json)</span>
+      </button>
+      <button
+        type="button"
+        data-testid="story-movie-export-formant-wav-btn"
+        disabled={disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0}
+        onClick={handleExportFormantGuideWav}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <AudioWaveform className="size-3.5 text-accent" aria-hidden="true" />
+        <span>포먼트 보이스(.wav)</span>
+      </button>
+    </>
+  );
+}
