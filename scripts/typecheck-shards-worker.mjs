@@ -6,6 +6,7 @@ import { totalmem } from "node:os";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
 import { getHeapStatistics } from "node:v8";
 
 import { evaluateWorkerMemoryHeadroom, readHostAvailableMemoryBytes, resolveWorkerRecycleThresholds } from "./lib/typecheck-memory-budget.mjs";
@@ -611,6 +612,7 @@ export function createPersistentWorkerPool(
     recycleThresholds = resolveWorkerRecycleThresholds({ heapMb: options.heapMb }),
     spawnClient = spawnPersistentWorkerClient,
     refreshBudget = null,
+    waitForRelease = delay,
     runSingleShot = null,
   } = {},
 ) {
@@ -619,18 +621,30 @@ export function createPersistentWorkerPool(
   const idleClients = [];
   const liveClients = new Set();
   let refreshAfterClose = false;
-  const createClient = () => {
-    // 이전 워커의 RSS를 가용량에 더하지 않고, 종료 확인 뒤 새 워커를 만들 때 실측한다.
-    if (refreshBudget && refreshAfterClose) {
-      refreshAfterClose = false;
-      const next = refreshBudget();
-      const heapMb = next.coreMemory?.availableMb == null ? Math.min(workerOptions.heapMb, next.heapMb) : next.heapMb;
-      if (heapMb !== workerOptions.heapMb) {
-        onProgress(`워커 종료 후 가용 ${next.coreMemory?.availableMb ?? "?"}MiB, 다음 워커 힙 ${workerOptions.heapMb} → ${heapMb}MiB`);
-        workerOptions.heapMb = heapMb;
-        recycleThresholds = resolveWorkerRecycleThresholds({ heapMb });
-      }
+  const measureAfterClose = async () => {
+    // 워커 종료가 확인된 다음 실제로 다음 작업을 요청할 때만 측정한다.
+    refreshAfterClose = false;
+    let next = refreshBudget();
+    // 큰 워커가 종료된 직후에도 직전 RSS가 잠시 사용량으로 잡힐 수 있다.
+    // 같은 실행기에서 예산이 급락할 때만 짧게 재측정한다. 이전 RSS나 최고값을 더하지 않는다.
+    for (const ms of [100, 400, 1000]) {
+      const before = workerOptions.coreMemory;
+      const after = next.coreMemory;
+      if (before?.capacityMb == null || before.capacityMb !== after?.capacityMb
+        || before.availableMb == null || after.availableMb == null
+        || after.availableMb >= before.availableMb * 0.75) break;
+      await waitForRelease(ms);
+      next = refreshBudget();
     }
+    workerOptions.coreMemory = next.coreMemory;
+    const heapMb = next.coreMemory?.availableMb == null ? Math.min(workerOptions.heapMb, next.heapMb) : next.heapMb;
+    if (heapMb !== workerOptions.heapMb) {
+      onProgress(`워커 종료 후 가용 ${next.coreMemory?.availableMb ?? "?"}MiB, 다음 워커 힙 ${workerOptions.heapMb} → ${heapMb}MiB`);
+      workerOptions.heapMb = heapMb;
+      recycleThresholds = resolveWorkerRecycleThresholds({ heapMb });
+    }
+  };
+  const createClient = () => {
     const created = spawnClient(workerOptions);
     liveClients.add(created);
     return created;
@@ -638,12 +652,14 @@ export function createPersistentWorkerPool(
   const exceedsMemory = (result) => exceedsMemoryThresholds(result?.memoryUsage, recycleThresholds);
   return {
     async run(job) {
+      if (refreshBudget && refreshAfterClose && !idleClients.length) await measureAfterClose();
       const client = idleClients.pop() ?? createClient();
       const wasReused = client.jobsCompleted > 0;
       let result = await client.run({ ...job, recycleThresholds });
       if (result.failed) {
         await client.kill();
         liveClients.delete(client);
+        refreshAfterClose = options.workerConcurrency === 1 && liveClients.size === 0;
         if (wasReused && (job.phase === "semantic" || job.phase === "verify-snapshot")) {
           onProgress(`재사용 워커 중단(${result.signal ?? result.exit ?? "error"})으로 단일 샤드 새 워커 재시도: ${job.files?.length ?? 1}개`);
           return singleShot(job);

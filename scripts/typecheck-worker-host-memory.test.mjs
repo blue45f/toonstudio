@@ -66,6 +66,53 @@ test("Core 분산 워커가 종료되면 최신 가용량과 힙 상한만 반�
   } finally { await pool.closeAll(); }
 });
 
+test("분산 워커 종료 직후 회수되지 않은 메모리는 재측정하고 마지막 실측 상한을 쓴다", async () => {
+  const sample = (availableMb, heapMb, capacityMb = 15983) => ({ heapMb, coreMemory: { capacityMb, availableMb } });
+  const low = sample(1953, 1562);
+  const recovered = sample(14678, 12608);
+  for (const [readings, expected, delays] of [
+    [[low, low, recovered], 12608, [100, 400]],
+    [[low, low, low, sample(1830, 1464)], 1464, [100, 400, 1000]],
+    [[sample(6080, 4864, 8192)], 4864, []],
+    [[sample(null, 12800)], 12672, []],
+    [[sample(14601, 12544)], 12544, []],
+  ]) {
+    const options = { ...sample(14745, 12672), workerConcurrency: 1 };
+    const observed = [];
+    let open = false;
+    const heaps = [];
+    const pool = createPersistentWorkerPool(options, "/fixture", {
+      refreshBudget() {
+        assert.equal(open, false);
+        assert.ok(readings.length);
+        return readings.shift();
+      },
+      async waitForRelease(ms) {
+        assert.equal(open, false);
+        observed.push(ms);
+      },
+      spawnClient({ heapMb }) {
+        assert.equal(open, false);
+        open = true;
+        heaps.push(heapMb);
+        return {
+          jobsCompleted: 0,
+          async run() { return { memoryUsage: { rss: heapMb * MIB, heapUsed: heapMb * MIB } }; },
+          async close() { open = false; },
+        };
+      },
+    });
+    try {
+      await pool.run({ phase: "inventory-preflight" });
+      await pool.run({ phase: "semantic" });
+      assert.deepEqual(heaps, [12672, expected]);
+      assert.deepEqual(observed, delays);
+      assert.equal(readings.length, 0);
+      assert.equal(options.heapMb, 12672);
+    } finally { await pool.closeAll(); }
+  }
+});
+
 test("호스트 가용량은 Darwin의 회수 가능 페이지를 반영하고 raw free보다 작아지지 않는다", () => {
   const options = { platform: "darwin", freememFn: () => RAW_FREE_BYTES, execFileFn: () => DARWIN_VM_STAT };
   assert.equal(readHostAvailableMemoryBytes(options), 3 * GIB);
