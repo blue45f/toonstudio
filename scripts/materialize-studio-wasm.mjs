@@ -26,8 +26,8 @@ const CAS_PATH_PREFIX = "/assets/studio/wasm-cas";
 export const STUDIO_WASM_ARTIFACTS = Object.freeze([
   ["apps/web/public/wasm/studio-wasm64-extended-suite.wasm", "studio-wasm64-extended-suite.wasm", 496 * 1024],
   ["apps/web/public/wasm/studio-wasm64-extended-suite-memory64.wasm", "studio-wasm64-extended-suite-memory64.wasm", 496 * 1024],
-  ["apps/web/public/wasm/studio-wasm64-fast-kernels.wasm", "studio-wasm64-fast-kernels.wasm", 128 * 1024],
-  ["apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm", "studio-wasm64-fast-kernels-memory64.wasm", 128 * 1024],
+  ["apps/web/public/wasm/studio-wasm64-fast-kernels.wasm", "studio-wasm64-fast-kernels.wasm", 160 * 1024],
+  ["apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm", "studio-wasm64-fast-kernels-memory64.wasm", 160 * 1024],
   ["apps/web/public/wasm/studio-wasm64-drawing-core.wasm", "studio-wasm64-drawing-core.wasm", 64 * 1024],
   ["apps/web/public/wasm/studio-wasm64-drawing-core-simd.wasm", "studio-wasm64-drawing-core-simd.wasm", 64 * 1024],
   ["apps/web/public/wasm/studio-wasm64-drawing-core-relaxed-simd.wasm", "studio-wasm64-drawing-core-relaxed-simd.wasm", 64 * 1024],
@@ -38,6 +38,7 @@ export const STUDIO_WASM_ARTIFACTS = Object.freeze([
 ].map(([path, assetName, maxBytes]) => Object.freeze({ path, assetName, maxBytes })));
 const ADDITIONAL_SOURCE_ROOTS = Object.freeze([
   "crates/Cargo.toml", "crates/Cargo.lock",
+  "crates/studio-wasm-ffi-core/Cargo.toml", "crates/studio-wasm-ffi-core/src",
   "crates/studio-wasm64-drawing-core/Cargo.toml", "crates/studio-wasm64-drawing-core/src",
   "crates/studio-wasm64-fast-kernels/Cargo.toml", "crates/studio-wasm64-fast-kernels/src",
   "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",

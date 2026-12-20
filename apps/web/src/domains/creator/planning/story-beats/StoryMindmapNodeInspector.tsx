@@ -9,7 +9,7 @@ import {
   Download,
   ImagePlus,
   Redo2,
-  Sparkles,
+  SlidersHorizontal,
   Trash2,
   Undo2,
   Wand2,
@@ -113,7 +113,7 @@ export function StoryMindmapNodeInspector({
               onClick={onSyncFromStory}
               className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
             >
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
               <span>대본·컷 구조로 마인드맵 자동 배치</span>
             </button>
           ) : null}
@@ -207,7 +207,7 @@ export function StoryMindmapNodeInspector({
               onClick={() => onExpandBranch(selectedNode.id, "right", "deep", false)}
               className={`${BTN} border-accent bg-accent text-on-accent`}
             >
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
               <span>심층 5각도 분기 확장</span>
             </button>
             <button

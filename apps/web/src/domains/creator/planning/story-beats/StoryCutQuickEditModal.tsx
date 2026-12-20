@@ -3,12 +3,16 @@
  */
 import { Eraser, FlipHorizontal2, ImageMinus, Lasso, Paintbrush, RotateCcw, SquareDashed, Wand2, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { applyPreparedStoryCutEdit, type LocalCutEditCommit } from "./story-cut-local-raster-preparation";
+import { useLocalStoryCutEdit } from "./use-local-story-cut-edit";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
+import { StoryCutNprBakeControls, StoryCutPsdExportButton } from "./StoryCutNprAndPsdControls";
 import {
   applyCutCanvasRegionEdit,
   clampRegionRect,
   colorizeCutLineartOnDevice,
   restorePreviousCutImage,
+  type RawRgbaBuffer,
   type NormalizedPoint2D,
   type NormalizedRegionRect,
 } from "./story-cut-canvas-edit-engine";
@@ -17,10 +21,7 @@ export interface StoryCutQuickEditModalProps {
   readonly document: PlotrDocumentState;
   readonly cut: PlotrCutCard;
   readonly disabled?: boolean;
-  readonly onUpdateDocument: (
-    updater: (prev: PlotrDocumentState) => PlotrDocumentState,
-    noticeKo?: string,
-  ) => boolean | void | Promise<boolean | void>;
+  readonly onUpdateDocument: LocalCutEditCommit;
   readonly onClose: () => void;
 }
 
@@ -30,7 +31,7 @@ const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
 
 export function StoryCutQuickEditModal({
-  document: _document,
+  document,
   cut,
   disabled = false,
   onUpdateDocument,
@@ -38,22 +39,28 @@ export function StoryCutQuickEditModal({
 }: StoryCutQuickEditModalProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const previewBoxRef = useRef<HTMLDivElement>(null);
+  const previewImageRef = useRef<HTMLImageElement>(null);
   const [toolMode, setToolMode] = useState<SelectionToolMode>("marquee");
   const [region, setRegion] = useState<NormalizedRegionRect>({ x: 0.24, y: 0.18, width: 0.52, height: 0.46 });
   const [lassoPoints, setLassoPoints] = useState<readonly NormalizedPoint2D[]>([]);
   const [instructionKo, setInstructionKo] = useState("");
   const [inkThreshold, setInkThreshold] = useState(96);
-  const [editBusy, setEditBusy] = useState(false);
   const dragAnchorRef = useRef<{ readonly x: number; readonly y: number } | null>(null);
-  const isLocked = disabled || editBusy;
-
+  const request = useLocalStoryCutEdit(`${document.projectId}:${cut.id}`, disabled);
+  const isLocked = disabled || request.busy;
+  const close = () => { request.cancel(); onClose(); };
   const runEdit = (updater: (prev: PlotrDocumentState) => PlotrDocumentState, noticeKo: string) => {
-    if (isLocked) return;
-    const res = onUpdateDocument(updater, noticeKo);
-    if (res && typeof (res as Promise<unknown>).finally === "function") {
-      setEditBusy(true);
-      void (res as Promise<unknown>).finally(() => setEditBusy(false));
-    }
+    if (!isLocked) request.run(() => onUpdateDocument(updater, noticeKo));
+  };
+  const runRasterEdit = (
+    updater: (prev: PlotrDocumentState, sourceBuffer?: RawRgbaBuffer) => PlotrDocumentState,
+    notice: string,
+    lineartOnly = false,
+  ) => {
+    if (!isLocked) request.run(signal => applyPreparedStoryCutEdit({
+      snapshot: document, targetIds: [cut.id], lineartOnly, commit: onUpdateDocument,
+      notice, signal, edit: (prev, sources) => updater(prev, sources.get(cut.id)),
+    }));
   };
 
   const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -61,7 +68,7 @@ export function StoryCutQuickEditModal({
     if (e.isComposing) return;
     if (e.key === "Escape") {
       e.stopPropagation();
-      onClose();
+      close();
       return;
     }
     const tag = (e.target as HTMLElement | null)?.tagName;
@@ -74,8 +81,8 @@ export function StoryCutQuickEditModal({
       setToolMode("lasso");
     } else if (e.key.toLowerCase() === "f" && !isLocked) {
       e.preventDefault();
-      runEdit(
-        (prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "flip-h" }).nextDocument,
+      runRasterEdit(
+        (prev, sourceBuffer) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, sourceBuffer, operation: "flip-h" }).nextDocument,
         `${cut.sceneTitle}을 좌우 반전했어요.`,
       );
     }
@@ -93,7 +100,9 @@ export function StoryCutQuickEditModal({
   const canRestorePrevious = (cut.sourceImages?.length ?? 0) > 0;
 
   const toNormPoint = (clientX: number, clientY: number): NormalizedPoint2D | null => {
-    const rect = previewBoxRef.current?.getBoundingClientRect();
+    const image = previewImageRef.current;
+    if (previewImageUrl && !image?.naturalWidth) return null;
+    const rect = (image ?? previewBoxRef.current)?.getBoundingClientRect();
     if (!rect || rect.width < 4 || rect.height < 4) return null;
     return {
       x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
@@ -140,11 +149,12 @@ export function StoryCutQuickEditModal({
 
   const handleRunInpaint = () => {
     const useLasso = toolMode === "lasso" && lassoPoints.length >= 3;
-    runEdit(
-      (prev) =>
+    runRasterEdit(
+      (prev, sourceBuffer) =>
         applyCutCanvasRegionEdit({
           doc: prev,
           cutId: cut.id,
+          sourceBuffer,
           operation: "inpaint-region",
           region,
           ...(useLasso ? { lassoPoints } : {}),
@@ -171,6 +181,7 @@ export function StoryCutQuickEditModal({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <StoryCutPsdExportButton document={document} cut={cut} inkThreshold={inkThreshold} disabled={isLocked} />
           {canRestorePrevious ? (
             <button
               type="button"
@@ -183,7 +194,7 @@ export function StoryCutQuickEditModal({
               <span>직전 원본 복원</span>
             </button>
           ) : null}
-          <button type="button" onClick={onClose} className={`${BTN} border-line bg-card text-fg-2 hover:bg-raised hover:text-fg`}>
+          <button type="button" onClick={close} className={`${BTN} border-line bg-card text-fg-2 hover:bg-raised hover:text-fg`}>
             닫기
           </button>
         </div>
@@ -220,12 +231,12 @@ export function StoryCutQuickEditModal({
           onPointerMove={handlePreviewPointerMove}
           onPointerUp={handlePreviewPointerUp}
           onPointerCancel={handlePreviewPointerUp}
-          className="relative aspect-[3/4] w-full cursor-crosshair touch-none overflow-hidden rounded-xl border border-line bg-card select-none"
+          className="relative w-full self-start cursor-crosshair touch-none overflow-hidden rounded-xl bg-card outline outline-line select-none"
         >
           {previewImageUrl ? (
-            <img src={previewImageUrl} alt={`${cut.sceneTitle} 영역 선택 미리보기`} className="pointer-events-none h-full w-full object-cover" />
+            <img ref={previewImageRef} src={previewImageUrl} alt={`${cut.sceneTitle} 영역 선택 미리보기`} draggable={false} className="pointer-events-none block h-auto w-full" />
           ) : (
-            <div className="flex h-full items-center justify-center p-3 text-center text-fg-3">
+            <div className="flex aspect-[3/4] items-center justify-center p-3 text-center text-fg-3">
               손그림·생성 이미지가 없어도 기본 구도 위에 바로 채색·생성해요
             </div>
           )}
@@ -311,8 +322,8 @@ export function StoryCutQuickEditModal({
               data-testid={`story-cut-remove-bg-btn-${cut.id}`}
               disabled={isLocked}
               onClick={() =>
-                runEdit(
-                  (prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "remove-bg" }).nextDocument,
+                runRasterEdit(
+                  (prev, sourceBuffer) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, sourceBuffer, operation: "remove-bg" }).nextDocument,
                   `${cut.sceneTitle}에서 배경을 투명하게 지우고 인물만 남겼어요.`,
                 )
               }
@@ -327,8 +338,8 @@ export function StoryCutQuickEditModal({
               data-testid={`story-cut-keep-bg-btn-${cut.id}`}
               disabled={isLocked}
               onClick={() =>
-                runEdit(
-                  (prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "keep-bg-only" }).nextDocument,
+                runRasterEdit(
+                  (prev, sourceBuffer) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, sourceBuffer, operation: "keep-bg-only" }).nextDocument,
                   `${cut.sceneTitle}에서 인물을 빼고 배경판만 남겼어요.`,
                 )
               }
@@ -343,8 +354,8 @@ export function StoryCutQuickEditModal({
               data-testid={`story-cut-closeup-crop-btn-${cut.id}`}
               disabled={isLocked}
               onClick={() =>
-                runEdit(
-                  (prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "closeup-crop", region }).nextDocument,
+                runRasterEdit(
+                  (prev, sourceBuffer) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, sourceBuffer, operation: "closeup-crop", region }).nextDocument,
                   `${cut.sceneTitle}의 선택 영역을 클로즈업으로 확대했어요.`,
                 )
               }
@@ -359,8 +370,8 @@ export function StoryCutQuickEditModal({
               data-testid={`story-cut-flip-h-btn-${cut.id}`}
               disabled={isLocked}
               onClick={() =>
-                runEdit(
-                  (prev) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, operation: "flip-h" }).nextDocument,
+                runRasterEdit(
+                  (prev, sourceBuffer) => applyCutCanvasRegionEdit({ doc: prev, cutId: cut.id, sourceBuffer, operation: "flip-h" }).nextDocument,
                   `${cut.sceneTitle}을 좌우 반전했어요.`,
                 )
               }
@@ -393,9 +404,9 @@ export function StoryCutQuickEditModal({
               data-testid={`story-modal-autocolor-btn-${cut.id}`}
               disabled={isLocked}
               onClick={() =>
-                runEdit(
-                  (prev) => colorizeCutLineartOnDevice(prev, cut.id, { inkThreshold }),
-                  `${cut.sceneTitle} 선화에 인물 팔레트·조명 셀 채색을 바로 입혔어요.`,
+                runRasterEdit(
+                  (prev, sourceBuffer) => colorizeCutLineartOnDevice(prev, cut.id, { inkThreshold, sourceBuffer }),
+                  `${cut.sceneTitle} 선화에 인물 팔레트·조명 셀 채색을 바로 입혔어요.`, true,
                 )
               }
               className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
@@ -404,6 +415,8 @@ export function StoryCutQuickEditModal({
               <span>이 컷 선화 즉시 채색</span>
             </button>
           </div>
+
+          <StoryCutNprBakeControls cut={cut} disabled={isLocked} onBake={runRasterEdit} />
         </div>
       </div>
     </section>

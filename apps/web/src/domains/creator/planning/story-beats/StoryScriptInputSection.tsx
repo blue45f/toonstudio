@@ -10,7 +10,7 @@ import {
   FileImage,
   Layers,
   Send,
-  Sparkles,
+  SlidersHorizontal,
   Wand2,
 } from "lucide-react";
 import { useState } from "react";
@@ -38,6 +38,7 @@ import { StoryLipSyncControls } from "./StoryLipSyncControls";
 import { StoryDurableImageControls } from "./StoryDurableImageControls";
 import { StoryNativeEditorHandoffControl } from "./StoryNativeEditorHandoffControl";
 import { StoryHandDrawnContiDrawer } from "./StoryHandDrawnContiDrawer";
+import { StoryScriptDramaturgyCard } from "./StoryScriptDramaturgyCard";
 import type { SynthesizedContiResult } from "./story-hand-drawn-conti-analysis";
 
 export interface StoryScriptInputSectionProps {
@@ -271,11 +272,18 @@ export function StoryScriptInputSection({
               data-testid="plotr-script-textarea"
               aria-label="대본 또는 줄거리 원고 입력"
               value={doc.rawScript}
-              onChange={(e) =>
-                onCommitDocument((prev) => ({ ...prev, rawScript: e.target.value }))
-              }
+              onChange={(e) => onCommitDocument((prev) => ({ ...prev, rawScript: e.target.value }))}
               placeholder="[컷 1] 장면 설명과 대사를 적거나 소설 문장을 그대로 붙여 넣으세요."
               className="w-full rounded-xl border border-line bg-panel p-3 text-xs leading-relaxed text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            />
+
+            <StoryScriptDramaturgyCard
+              rawScript={doc.rawScript}
+              format={doc.format}
+              disabled={readOnlyOrBusy}
+              onApplyStructuredScript={(nextScript, noticeKo) => {
+                void onCommitDocument((prev) => ({ ...prev, inputMode: "script", rawScript: nextScript }), noticeKo);
+              }}
             />
 
             <div className="flex flex-wrap items-center gap-2">
@@ -298,7 +306,7 @@ export function StoryScriptInputSection({
                 onClick={onRunScriptAnalyze}
                 className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
               >
-                <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+                <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
                 <span>원고 AI 분석</span>
               </button>
 

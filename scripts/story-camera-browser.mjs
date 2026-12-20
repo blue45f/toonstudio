@@ -86,6 +86,15 @@ async function capture(page, result, state) {
   assert.deepEqual(issues, []);
 }
 
+function assertStoryboardCameraRoute(href, origin, params, hash = "") {
+  assert.ok(href, "Storyboard camera href is missing");
+  const route = new URL(href, origin);
+  assert.equal(route.origin, origin);
+  assert.equal(route.pathname, "/studio/bg3d");
+  assert.deepEqual([...route.searchParams.entries()].sort(), Object.entries(params).sort());
+  assert.equal(route.hash, hash);
+}
+
 async function verify(browser, origin, theme, width, height) {
   const mobile = width === 375;
   const result = { key: (mobile ? "mobile-" : "desktop-") + theme, theme, width, height, states: [], errors: [] };
@@ -109,11 +118,11 @@ async function verify(browser, origin, theme, width, height) {
     await page.getByTestId("story-3d-azimuth-slider").press("End");
     await page.getByTestId("story-3d-elevation-slider").press("End");
     const link = page.getByTestId("story-handoff-bg3d-link");
-    const href = "/studio/bg3d?focalMm=24&azimuth=160&elevation=60";
-    await expect(link).toHaveAttribute("href", href);
+    const guestCamera = { focalMm: "24", azimuth: "160", elevation: "60", room: "none" };
+    assertStoryboardCameraRoute(await link.getAttribute("href"), origin, guestCamera);
     await click(link);
     const receiver = page.locator("#receiver");
-    await expect(receiver).toHaveAttribute("data-url", href + "&stage=shot#camera");
+    assertStoryboardCameraRoute(await receiver.getAttribute("data-url"), origin, { ...guestCamera, stage: "shot" }, "#camera");
     await expect(receiver).toContainText(/24\s*mm.*160°.*60°/);
     const apply = page.getByRole("button", { name: "콘티 카메라 적용", exact: true });
     await capture(page, result, "ready");
@@ -133,8 +142,9 @@ async function verify(browser, origin, theme, width, height) {
     await capture(page, result, "orthographic");
     assert.deepEqual(result.states[2].lens.view, before);
     await click(page.getByRole("button", { name: "콘티 카메라 안내 닫기" }));
-    await expect(receiver).toHaveAttribute("data-url", "/studio/bg3d?stage=shot#camera");
     await expect(receiver.locator("section")).toHaveCount(0);
+    await expect.poll(() => receiver.getAttribute("data-url")).not.toContain("focalMm");
+    assertStoryboardCameraRoute(await receiver.getAttribute("data-url"), origin, { room: "none", stage: "shot" }, "#camera");
     assert.deepEqual(await page.evaluate(() => window.lens), result.states[2].lens);
     result.dismissed = true;
   } catch (error) {

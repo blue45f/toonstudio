@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { alphaWeightedBoxBlur, boxBlur } from "./studio-bg3d-lt-raster-math";
 import { STUDIO_BG3D_LT_LINE_RECEPTIVE_FIELD_PX } from "./studio-bg3d-lt-line-response";
 import { studioBg3dLtStrokeReach } from "./studio-bg3d-lt-line-stroke";
 import {
@@ -178,6 +179,29 @@ describe("선 폭: 슬라이더 값이 곧 픽셀 두께다", () => {
     expect(section(2)).toEqual([0, 128, 255, 128, 0, 0, 0]);
     expect(section(3)).toEqual([0, 255, 255, 255, 0, 0, 0]);
     expect(section(4)).toEqual([128, 255, 255, 255, 128, 0, 0]);
+  });
+
+  it.each([0, 0.5, 1])("투명 RGB는 주선과 재질선을 만들지 않는다 (평활화 %s)", (smoothing) => {
+    const capture = (hidden: number, edgeAlpha: number, detail: boolean): StudioBg3dLtRasterInput => ({
+      width: WIDE, height: TALL,
+      rgba: pixels(WIDE, TALL, (x) => {
+        if (x < 20) return [hidden, hidden, hidden, 0];
+        const gray = detail && x >= 30 ? 0 : 255;
+        return [gray, gray, gray, x === 20 ? edgeAlpha : 255];
+      }),
+    });
+    const line = { smoothing, textureLineEnabled: true, textureLineStrength: 1, depthEnabled: false };
+    for (const hidden of [255, 0]) {
+      expect(renderStudioBg3dLtLayers(capture(hidden, 255, false),
+        settings({ ...line, exteriorOutlineStrength: 0 })).layers).toHaveLength(0);
+      const outline = renderStudioBg3dLtLayers(capture(hidden, 128, false), settings({ ...line, exteriorOutlineStrength: 1 }));
+      expect(layer(outline, "texture-line")).toBeUndefined();
+      expect(thickness(layer(outline, "main-line")!.data, WIDE, 10)).toBeCloseTo(1, 1);
+    }
+    const detailed = (hidden: number) => renderStudioBg3dLtLayers(capture(hidden, 128, true), settings(line));
+    const reference = detailed(255);
+    expect(reference.layers.map(({ role }) => role)).toEqual(["texture-line", "main-line"]);
+    expect(detailed(0)).toEqual(reference);
   });
 
   it("draws an alpha silhouette inward so its visible thickness equals the setting", () => {
@@ -709,6 +733,29 @@ describe("내부선 억제(interiorSuppression)", () => {
       )
     ).toThrow(/interiorSuppressionEnabled/u);
     expect(() => renderStudioBg3dLtLayers(input, settings())).not.toThrow();
+  });
+});
+
+describe("알파 가중 평활화", () => {
+  it.each([1, 2])("반경 %s의 이동 합은 모서리·빈 영역까지 직접 계산과 일치한다", (radius) => {
+    const width = 11;
+    const height = 7;
+    const field = Float32Array.from({ length: width * height }, (_, i) => (i * 31 % 127) / 127);
+    const rgba = pixels(width, height, (x, y) => [0, 0, 0, x < 4 ? 0 : (x * 103 + y * 51) % 256]);
+    const blurred = alphaWeightedBoxBlur(field, rgba, width, height, radius);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      let sum = 0;
+      let weight = 0;
+      for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+        const row = Math.min(height - 1, Math.max(0, y + dy));
+        const index = row * width + Math.min(width - 1, Math.max(0, x + dx));
+        const alpha = rgba[index * 4 + 3]!;
+        sum += field[index]! * alpha;
+        weight += alpha;
+      }
+      expect(blurred[y * width + x]).toBeCloseTo(weight ? sum / weight : 0, 6);
+    }
+    expect(alphaWeightedBoxBlur(field, rgba.fill(255), width, height, radius)).toEqual(boxBlur(field, width, height, radius));
   });
 });
 

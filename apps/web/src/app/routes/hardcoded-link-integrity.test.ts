@@ -17,6 +17,8 @@ import { appRoutes } from "./groups/app-routes";
 
 // 링크가 아니라 public 정적 파일로 직접 서빙되는 목적지 (다운로드·독립 PWA 진입점).
 const STATIC_FILE_TARGETS = new Set(["/creator-essentials/LICENSE.txt", "/offline-draw/"]);
+// 동적 템플릿(`/assets/3d/studio-presets/${file}`)으로 다운로드하는 정적 자산 접두사.
+const STATIC_FILE_PREFIXES = ["/assets/3d/studio-presets/"];
 
 /** 라우트 세그먼트에는 파일 확장자가 없으므로, 마지막 세그먼트에 "."가 있으면 정적 파일이다. */
 function isStaticFileTarget(head: string): boolean {
@@ -128,6 +130,7 @@ function collectLinkViolations(): string[] {
         for (const match of text.matchAll(re)) {
           const literal = toLinkLiteral(match[1]!, template);
           if (STATIC_FILE_TARGETS.has(literal.head)) continue;
+          if (STATIC_FILE_PREFIXES.some((prefix) => literal.head === prefix)) continue;
           if (isStaticFileTarget(literal.head)) continue;
           // /api/ 아래는 클라이언트 라우트가 아니라 서버 API 표면(리다이렉트·다운로드)이다.
           if (literal.head === "/api" || literal.head.startsWith("/api/")) continue;

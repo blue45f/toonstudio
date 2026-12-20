@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDefaultStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import { useLinkedCutCapture } from "./use-linked-cut-capture";
 
+const FRAME_MS = 16;
 const load = vi.hoisted(() => vi.fn());
 vi.mock("../document/character-document-repository", () => ({
   getCharacterDocumentV3Repository: () => ({ load }),
@@ -13,7 +14,7 @@ vi.mock("../document/character-document-repository", () => ({
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => window.setTimeout(() => cb(performance.now()), 16));
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => window.setTimeout(() => cb(performance.now()), FRAME_MS));
   vi.stubGlobal("cancelAnimationFrame", (id: number) => window.clearTimeout(id));
   load.mockReset();
 });
@@ -26,8 +27,8 @@ function fixture() {
   const h = {
     vrm: { scene: root }, status: "ready", error: "",
     captureRef: { current: { gl: {}, camera: {}, scene: { getObjectById: () => root } } },
-    viewportApiRef: { current: { readCamera: () => scene.camera } },
-    pendingCameraRestoreFrameRef: { current: null as number | null }, handleLinkedCutInsert: vi.fn(),
+    viewportApiRef: { current: { readCamera: vi.fn<() => typeof scene.camera | null>(() => scene.camera) } },
+    handleLinkedCutInsert: vi.fn(),
     vrmPropItems: [{ uid: "p1", propId: "glasses" }], wardrobeState: { hair: { itemId: "hair:short" } },
   };
   const controller = {
@@ -47,15 +48,29 @@ function fixture() {
 
 describe("mounted sequential linked-cut capture", () => {
   it("waits for the restored camera and both attachment receipts before dispatching the real capture", async () => {
-    const { view, h, scene, mountAttachments } = fixture();
-    act(() => { vi.advanceTimersByTime(64); });
-    expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
-    h.pendingCameraRestoreFrameRef.current = 8;
-    mountAttachments();
-    act(() => { vi.advanceTimersByTime(64); });
-    expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
-    h.pendingCameraRestoreFrameRef.current = null;
-    act(() => { vi.advanceTimersByTime(32); });
+    const { view, h, scene, request } = fixture();
+    const { readCamera } = h.viewportApiRef.current;
+    function expectWaiting(frames: number) {
+      act(() => { vi.advanceTimersByTime(frames * FRAME_MS); });
+      expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
+      expect(request.onFailure).not.toHaveBeenCalled();
+    }
+
+    expectWaiting(4);
+    view.result.current.onLinkedCutPropStatus("p1", "glasses", "ready");
+    expectWaiting(2);
+    readCamera.mockReturnValue(null);
+    view.result.current.onLinkedCutWardrobeStatus("hair", "hair:short", "ready");
+    expectWaiting(4);
+
+    // 장착이 끝나도 저장 시점과 연속 두 프레임 일치해야 한다. 도중에 화각이 바뀌면 다시 센다.
+    readCamera.mockReturnValue(scene.camera);
+    expectWaiting(1);
+    readCamera.mockReturnValue({ ...scene.camera, fovDegrees: scene.camera.fovDegrees + 1 });
+    expectWaiting(4);
+    readCamera.mockReturnValue(scene.camera);
+    expectWaiting(1);
+    act(() => { vi.advanceTimersByTime(FRAME_MS); });
     expect(h.handleLinkedCutInsert).toHaveBeenCalledTimes(1);
     expect(h.handleLinkedCutInsert).toHaveBeenCalledWith({ source: scene, pixels: { width: 512, height: 256 } });
     expect(await view.result.current.admitOutput()).toBe(true);

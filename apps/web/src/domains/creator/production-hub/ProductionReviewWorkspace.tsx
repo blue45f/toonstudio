@@ -47,6 +47,7 @@ import {
 } from "./production-review-deep-link-model";
 
 import { EpisodeStageHandoffSection } from "./EpisodeStageHandoffSection";
+import { currentEpisodeHandoff } from "./handoff-next-process-model";
 import {
   ProductionReviewClarificationCards,
   ProductionReviewCutCard as ReviewPanel,
@@ -201,7 +202,8 @@ function ProductionReviewWorkspaceForProject({
   const episodePlan = [...aggregate.episodePlans]
     .filter((plan) => plan.episodeId === selectedEpisodeId)
     .sort((left, right) => right.revision - left.revision)[0] ?? null;
-  const handoff = aggregate.handoffs.find((entry) => entry.episodeId === selectedEpisodeId && !["superseded", "cancelled"].includes(entry.status)) ?? null;
+  const selectedEpisode = aggregate.episodes.find((entry) => entry.projectId === aggregate.projectId && entry.episodeId === selectedEpisodeId);
+  const handoff = selectedEpisode ? currentEpisodeHandoff(aggregate, selectedEpisode) : null;
   const clarifications = handoff ? aggregate.clarifications.filter((entry) => entry.handoffId === handoff.id && ["open", "answered"].includes(entry.status)) : [];
   const changeRequests = aggregate.changeRequests.filter((entry) => entry.episodeId === selectedEpisodeId && !["completed", "cancelled", "rejected"].includes(entry.status));
   const deliverableIds = useMemo(
@@ -741,6 +743,7 @@ function ProductionReviewWorkspaceForProject({
               pending={pending}
               canEdit={canEdit}
               canCompose={Boolean(selectedCut && handoff && assignment && answerOwner)}
+              composeUnavailableText={selectedCut && !handoff ? bt("현재 인계를 확인할 수 없어 질문을 추가할 수 없어요. 인계 작업함에서 이 회차의 인계를 확인해 주세요.", "The current handoff could not be identified. Check this episode in the handoff queue before adding a question.") : null}
               retryAvailable={failedCommentDraftKey === draftKey}
               clarifications={clarifications}
               emptyOpenQuestionsText={t("productionHub.review.emptyOpenQuestions", "답을 기다리는 질문이 없어요.")}

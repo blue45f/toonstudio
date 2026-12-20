@@ -3,7 +3,7 @@
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import type { StudioStagePreviewSurface } from "./StudioStageScenePreview";
-import { ArrowLeft, ArrowRight, Box, CircleUserRound, Compass, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, SlidersHorizontal, Undo2, Upload, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Box, CircleUserRound, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, SlidersHorizontal, Undo2, Upload, UserPlus } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 
 import type { ReactNode } from "react";
@@ -12,6 +12,7 @@ import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
+import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioBg3dAssistantCrop } from "./StudioBg3dAssistantCrop";
@@ -479,13 +480,15 @@ export function StudioBg3dSceneAssistantWorkspace({
   };
   let stepContent: ReactNode;
   const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function" || typeof h.addComposite === "function";
-  const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true) => {
+  const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true, recasting = false) => {
     if (busy) return;
     setPlacementError(null);
     setPreparingModel(label);
     try {
       if (!await insert()) {
-        setPlacementError(bt("배치하지 못했어요. 저장 공간과 모델 상태를 확인해 주세요.", "Couldn’t add the model. Check storage and model availability."));
+        setPlacementError(recasting
+          ? bt("배역을 바꾸지 못했어요. 손에 든 소품과 의자 위치, 잠금을 확인해 주세요.", "Character unchanged. Check held props, seating and locks.")
+          : bt("배치하지 못했어요. 저장 공간과 모델 상태를 확인해 주세요.", "Couldn’t add the model. Check storage and model availability."));
         return;
       }
       setStep("arrange");
@@ -531,6 +534,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         objectCount={objectCount}
         placementActive={placementActive}
         busy={busy}
+        onRecast={models => void spawnCast(bt("새 배역", "New character"), () => importStageActors(h, models), false, true)}
         onAddFurniture={(label, models, isCurrent) => void spawnCast(label, () => importStageActors(h, models, undefined, isCurrent), false)}
         onReturnToChoose={returnToChoose}
       />
@@ -669,19 +673,13 @@ export function StudioBg3dSceneAssistantWorkspace({
         </div>
       </div>
 
-      <aside className="scene-assistant__panel" aria-label="장면 도우미">
-        <SheetHandle state={sheetState} onChange={setSheetState} buttonRef={sheetHandleRef} placementActive={placementActive}
-          onOpenInsertSettings={step === "finish" && sheetState === "peek" ? openInsertSettings : undefined} />
-        <div className="scene-assistant__panel-head">
-          <div className="scene-assistant__panel-title">
-            <span><Compass size={15} aria-hidden /></span>
-            <div><h3>{STUDIO_BG3D_ASSISTANT_STEPS[studioBg3dAssistantStepIndex(step)]?.label}</h3></div>
-          </div>
-          <button type="button" className="scene-assistant__precision" onClick={() => openDetail(detailTab)}>
-            <SlidersHorizontal size={14} aria-hidden /> {detailLabel}
-          </button>
-        </div>
-
+      <StudioStageAssistantPanel
+        title={STUDIO_BG3D_ASSISTANT_STEPS[studioBg3dAssistantStepIndex(step)]?.label}
+        arrange={step === "arrange" && !placementActive}
+        detail={detailLabel} onDetail={() => openDetail(detailTab)}
+        handle={<SheetHandle state={sheetState} onChange={setSheetState} buttonRef={sheetHandleRef} placementActive={placementActive}
+          onOpenInsertSettings={step === "finish" && sheetState === "peek" ? openInsertSettings : undefined} />}
+      >
         <AssistantStepper step={step} onStepChange={changeStep} finishDisabled={placementActive} />
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
@@ -763,7 +761,7 @@ export function StudioBg3dSceneAssistantWorkspace({
             {!activeTaskBusy && step !== "finish" ? <ArrowRight size={16} aria-hidden /> : null}
           </button>
         </footer>
-      </aside>
+      </StudioStageAssistantPanel>
     </div>
   );
 }

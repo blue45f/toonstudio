@@ -1,9 +1,10 @@
 "use no memo";
 // 편집기는 같은 호스트에서 컷 목록과 카메라를 교체한다.
 import { BookmarkPlus, Camera, Check, ChevronLeft, ChevronRight, Star } from "lucide-react";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import { matchStudioBg3dCaptureAspectPreset } from "./studio-bg3d-capture-frame-geometry";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS as MAX_SHOTS, type StudioBg3dShot } from "./studio-bg3d-scene-document";
@@ -19,7 +20,7 @@ import { cn } from "@/shared/lib/utils";
 
 type Props = {
   readonly h: StageFramingExportHost & Pick<StudioBg3dSceneAssistantHost, "captureCurrentFraming" | "updateCameraLens"
-    | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails" | "ltExportAspectRatio"> & {
+    | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails" | "ltExportAspectRatio" | "physicsRuntimeSourceRef" | "viewportApiRef"> & {
       readonly open?: boolean;
       readonly operation?: "insert" | "update";
       readonly sharedStageSessionScopeKey?: string;
@@ -57,6 +58,56 @@ function savedImage(h: Props["h"], shot: StudioBg3dShot) {
   const manual = h.shotThumbnails?.images.find(image => image.shotId === shot.id);
   if (manual && !manual.stale) return { previewKey, image: manual, cache: h.shotThumbnails };
   return { previewKey, image: h.framingPreviews?.images.find(image => image.shotId === previewKey), cache: h.framingPreviews };
+}
+
+/** 실행 취소로 모델을 다시 만드는 동안에는 새 프레임을 요구하지 않고, 인물 상태가 바뀔 때만 이어 간다. */
+function useDialoguePreviewWait(h: Props["h"], dialoguePair: Props["dialoguePair"], last: string | undefined, blocked: boolean) {
+  const waiting = useRef<{
+    id: string;
+    previewKey: string;
+    dialogue: string;
+    scene: NonNullable<Props["h"]["physicsRuntimeSourceRef"]>["current"];
+    timer: number;
+    events: AbortController;
+  } | null>(null);
+  const cancel = useCallback(() => {
+    const pending = waiting.current;
+    if (!pending) return;
+    waiting.current = null;
+    window.clearTimeout(pending.timer);
+    pending.events.abort();
+  }, []);
+  useLayoutEffect(() => cancel, [cancel]);
+  useLayoutEffect(() => {
+    const pending = waiting.current;
+    if (!pending) return;
+    const shot = h.savedShots?.find(item => item.id === pending.id);
+    if (blocked || document.hidden || h.isCapturing || h.isTransforming || h.isRestoringScene || h.isBatchRenderingShots || h.error
+      || !h.framingPreviews || last !== pending.id || h.physicsRuntimeSourceRef?.current !== pending.scene
+      || !dialoguePair || !shot?.dialogue || !shot.camera || JSON.stringify(shot.dialogue) !== pending.dialogue) return cancel();
+    const { actorKeys } = shot.dialogue;
+    const { image, previewKey } = savedImage(h, shot);
+    if (image || previewKey !== pending.previewKey || dialoguePair.selection?.some((key, i) => key !== actorKeys[i])) return cancel();
+    const { pair } = resolveStageCast(h, actorKeys);
+    if (pair.length !== 2 || pair.some(actor => actor.status === "unavailable")) return cancel();
+    if (pair.some(actor => actor.status !== "ready")) return;
+    cancel();
+    const view = h.viewportApiRef?.current?.readFramingState?.()?.view;
+    if (h.viewportApiRef && (!view || !sameStudioBg3dNavigationView(view, { ...view, ...shot.camera }))) return;
+    h.framingPreviews.request(pending.id);
+  });
+  const wait = (shot: StudioBg3dShot, previewKey: string) => {
+    if (document.hidden || !shot.dialogue) return;
+    const events = new window.AbortController();
+    const options = { capture: true, passive: true, signal: events.signal };
+    for (const event of ["pointerdown", "wheel", "keydown", "click", "change"]) window.addEventListener(event, cancel, options);
+    document.addEventListener("visibilitychange", cancel, options);
+    waiting.current = {
+      id: shot.id, previewKey, dialogue: JSON.stringify(shot.dialogue), scene: h.physicsRuntimeSourceRef?.current,
+      timer: window.setTimeout(cancel, 8_000), events,
+    };
+  };
+  return { wait, cancel };
 }
 
 function framingDetails(shot: StudioBg3dShot, angle: string) {
@@ -113,6 +164,7 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
   const locked = busy || Boolean(h.immersiveSceneActive);
   const canExport = Boolean(h.exportMarkedFramingAsZip);
   const nav = useStageFramingNavigation(shots, locked, canExport);
+  const preview = useDialoguePreviewWait(h, dialoguePair, nav.last, locked || nav.editing);
   const numbers = new Map(nav.orderedIds.map((id, index) => [id, String(index + 1).padStart(3, "0")]));
   const count = nav.selected.size;
   const names = shots.map((shot, index) => shot.name || bt("컷 " + (index + 1), "Shot " + (index + 1)));
@@ -124,11 +176,13 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
   const full = shots.length >= MAX_SHOTS;
   const blocked = () => locked || h.immersiveSceneActive || h.open === false || framingScope(h) !== scope;
   const save = () => {
+    preview.cancel();
     if (blocked() || nav.editing || (h.savedShots?.length ?? 0) >= MAX_SHOTS) return;
     setError(null);
     h.captureCurrentFraming?.();
   };
   const recall = (id?: string) => {
+    preview.cancel();
     if (!id || blocked() || !h.updateCameraLens) return;
     const shot = h.savedShots?.find(item => item.id === id);
     const camera = shot?.camera;
@@ -158,7 +212,11 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
         return;
       }
       // 교체된 배역이나 로딩 중인 프레임을 저장된 대화 컷의 미리보기로 남기지 않는다.
-      if ((!pair || pair.every(actor => actor.status === "ready")) && !savedImage(h, shot).image) h.framingPreviews?.request(id);
+      const { image, previewKey } = savedImage(h, shot);
+      if (!image && h.framingPreviews) {
+        if (!pair || pair.every(actor => actor.status === "ready")) h.framingPreviews.request(id);
+        else if (pair.every(actor => actor.status !== "unavailable")) preview.wait(shot, previewKey);
+      }
       if (pair) {
         const speakerKey = actorKeys[subject === "first" ? 0 : 1];
         onApplied({

@@ -69,11 +69,15 @@ export function hasStagePlacement(actor: Partial<Pick<LinkedActor, "elementId" |
     && placement.position.every(Number.isFinite) && Number.isFinite(placement.rotationY);
 }
 
+/** 같은 파일로 만든 두 인물을 구분하며, 다른 기기에서도 저장소 ID가 바뀐 원본을 찾는다. */
+export function stageModelContentKey(instanceId: string, hash: string | null) {
+  return JSON.stringify(["model", instanceId, "content", hash]);
+}
+
 function modelSubject(h: StageDialogueHost, model: StudioStageModel, locked = false, contentHash?: string | null): StageDialogueActor {
   return {
     id: `model:${model.id}`,
-    // 원고를 다른 기기에 복구하면 저장소 ID는 달라진다. 같은 원본을 쓴 두 배역은 장면의 노드 ID로 구분한다.
-    key: JSON.stringify(contentHash === undefined ? ["model", model.id, model.modelId] : ["model", model.id, "content", contentHash]),
+    key: contentHash === undefined ? JSON.stringify(["model", model.id, model.modelId]) : stageModelContentKey(model.id, contentHash),
     label: model.name?.trim() || model.id,
     position: model.position ?? [0, 0, 0],
     height: 1.7 * Math.abs(model.scale?.[1] ?? 1),

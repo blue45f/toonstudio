@@ -18,6 +18,7 @@ import type {
   PlazaAvatarFacing,
   PlazaPresenceAvailability,
 } from "./studio-ecosystem-records";
+import type { StudioSkillRouteInput } from "./studio-ecosystem-skill-router";
 import { StudioEcosystemService } from "./studio-ecosystem.service";
 
 /** 프록시·로드밸런서의 유휴 연결 종료보다 짧게 잡은 SSE heartbeat 주기. */
@@ -288,5 +289,13 @@ export class StudioEcosystemController {
     @Body() body: { message: string },
   ) {
     return this.service.triageSupportMessage(body?.message, userId);
+  }
+
+  @Post("skills/route")
+  routeSkills(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() body: StudioSkillRouteInput,
+  ) {
+    return this.service.routeStudioSkills(body, userId);
   }
 }

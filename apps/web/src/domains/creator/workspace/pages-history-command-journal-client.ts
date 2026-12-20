@@ -64,6 +64,19 @@ export interface StudioPagesHistoryCommandJournalClientOptions {
   ) => void;
 }
 
+function importDefaultRuntimeModule() {
+  return import("./pages-history-durable-runtime");
+}
+
+/** Load the editor's recovery code without constructing a runtime or acquiring its writer. */
+export async function prewarmStudioPagesHistoryCommandJournalRuntime(): Promise<void> {
+  try {
+    await importDefaultRuntimeModule();
+  } catch {
+    // Warming is optional. Only a real journal action can report readiness or durability.
+  }
+}
+
 async function loadDefaultRuntime(
   initialTarget: StudioHistoryJournalNavigationTarget | null,
   onError?: (cause: unknown) => void,
@@ -71,8 +84,7 @@ async function loadDefaultRuntime(
     status: StudioPagesHistoryCommandJournalDurabilityStatus
   ) => void
 ): Promise<StudioPagesHistoryCommandJournalRuntime> {
-  const { createDefaultStudioPagesHistoryDurableRuntime } = await import("./pages-history-durable-runtime"
-  );
+  const { createDefaultStudioPagesHistoryDurableRuntime } = await importDefaultRuntimeModule();
   return createDefaultStudioPagesHistoryDurableRuntime({
     initialTarget,
     onError,

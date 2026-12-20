@@ -436,7 +436,7 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
   },
   {
     name: "onnxruntime-web",
-    version: "1.27.0",
+    version: "1.31.1",
     license: "MIT",
     url: "https://github.com/Microsoft/onnxruntime",
     surface: "web",
@@ -598,7 +598,7 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
   },
   {
     name: "rhino3dm",
-    version: "8.32.1",
+    version: "9.2.0",
     license: "MIT",
     url: "https://github.com/mcneel/rhino3dm#readme",
     surface: "web",
