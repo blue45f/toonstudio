@@ -69,6 +69,12 @@ const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.freeze([
     argsJson:
       '{"query":"/unslop 대시보드 간격 다듬고 3D 블렌더 모델링 말고 crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화","topK":3,"includePlan":true}',
   },
+  {
+    id: "code-ast-deferral",
+    labelKo: "코드 AST·시점 보류 게이트",
+    argsJson:
+      '{"query":"배포랑 플레이라이트 테스트는 나중에 하고 export const episodes = pgTable(\'episodes\', { id: uuid(\'id\').defaultRandom().primaryKey() }); 무중단 마이그레이션 점검","topK":3,"includePlan":true}',
+  },
 ]);
 
 const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
@@ -182,6 +188,8 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
     const seen = new Set<string>();
     for (const pn of skillRoutePreview.pinnedSkills ?? []) seen.add(`핀 /${pn}`);
     for (const fp of skillRoutePreview.inlineFilesDetected ?? []) seen.add(`경로 ${fp}`);
+    for (const gf of skillRoutePreview.gitFilesDetected ?? []) seen.add(`Git 변경 ${gf}`);
+    for (const cs of skillRoutePreview.codeSignaturesDetected ?? []) seen.add(`코드 AST ${cs}`);
     for (const dg of skillRoutePreview.diagnosticsDetected ?? []) seen.add(`진단 ${dg}`);
     for (const ng of skillRoutePreview.negatedTargets ?? []) seen.add(`제외됨 ${ng}`);
     for (const sk of skillRoutePreview.skills) {

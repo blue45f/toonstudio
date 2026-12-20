@@ -300,7 +300,7 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     };
   };
   console.log(JSON.stringify({
-    engine: 'skill-router SKR4+ v4.4.0 (Top-48 Min-Heap + First-Char Trie + 9-Domain Diagnostics + Inline Path/Slash Pin + Scoped Negation + Wave-DAG)',
+    engine: 'skill-router SKR4+ v4.5.0 (Top-48 Min-Heap + 10-Domain Code AST + Temporal Deferral Gate + Pure-JS DIRC Git Sensor + Wave-DAG)',
     indexedSkills: idx.N,
     virtualGeminiSkills: idx.virtualCatalog ? idx.virtualCatalog.length : 0,
     indexedTerms: idx.T,
