@@ -63,7 +63,7 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     ["botanical_glasshouse-v1", "모종 작업대", [-0.7, 2.17, 2.34], [-2.19, 1.47, 0.54], 37],
     ["coastal_signal_station-v1", "부두 난간", [3.28, 2.52, 4.28], [1.11, 1.15, 1.36], 40],
     ["botanical_illustration_room-v1", "표본 작업대", [0.23, 1.8, 0.83], [-0.61, 1.054, -0.2], 30],
-    ["harbor_boat_repair_shed-v1", "선체 이음부", [2.57, 1.93, 2.91], [0.62, 0.9, 0.18], 38],
+    ["harbor_boat_repair_shed-v1", "선체 이음부", [2.57, 1.93, 2.91], [0.62, 0.9, 0.18], 45],
     ["fantasy_ruin_courtyard-v6", "룬 분수", [14.7, 11.2, 16.5], [0.215, 2.237, 0.241], 17.6],
     ["korean_school_rooftop-v6", "옥상 급수탱크", [18, 12, 18.5], [7.234, 2.729, 2.081], 18.4],
   ] as const)("%s 세부 구도를 명시적으로 골라야 Blender의 촬영 지점으로 이동한다", (id, subject, position, target, fovDegrees) => {
@@ -87,7 +87,7 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     expect(screen.getAllByRole("button")).toEqual([button()]);
   });
 
-  it("세부 구도가 없으면 장소는 추천 구도, 소품은 전체 맞춤만 제공한다", () => {
+  it("편집 가능한 장소 33곳에 세부 구도를 제공하고 소품 세 점은 전체 맞춤만 표시한다", () => {
     const existing = STUDIO_BG3D_ENVIRONMENT_ASSETS.filter(asset => !asset.detailCamera);
     // 새 원고에 배치 가능한 장소와 소품을 모두 대조한다. 이전 첨부와 자체 제작 대체 모델은 아래에서 따로 검증한다.
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS).toHaveLength(36);
@@ -100,9 +100,10 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
       ["coastal_signal_station.glb", "부두 난간", 39, 40],
       ["fantasy_alchemist_workshop_library.glb", "물약 진열대", 46, 32.7],
       ["fantasy_ruin_courtyard.glb", "룬 분수", 44, 17.6],
+      ["fashion_boutique.glb", "옷걸이 앞", 44, 35.9],
       ["hangang_riverside_pavilion.glb", "쉼터 벤치와 물결 처마", 34, 44],
       ["hanok_market_courtyard.glb", "등불 아래 마당", 46, 43],
-      ["harbor_boat_repair_shed.glb", "선체 이음부", 40, 38],
+      ["harbor_boat_repair_shed.glb", "선체 이음부", 40, 45],
       ["hospital_emergency_nurse_station.glb", "응급실 접수대", 46, 42.6],
       ["korean_convenience_store_night.glb", "음료 냉장고 앞", 43, 38.2],
       ["kr_atelier_cafe_interior.glb", "에스프레소 바 주문 35mm", 74, 54],
@@ -110,13 +111,25 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
       ["kr_modern_apartment_living.glb", "소파 대화 35mm", 65, 54],
       ["kr_school_rooftop_hero.glb", "펜스 옆 투샷 35mm", 73, 54],
       ["kr_seoul_alley_street_hero.glb", "가로등 대치 35mm", 73, 54],
+      ["police_interview_room.glb", "조사실 책상 옆", 44, 34.9],
       ["rofan_imperial_palace_hall_balcony.glb", "발코니 대화 구도", 65, 60],
       ["scifi_command_corridor.glb", "지휘실 중앙 통로", 44, 44.6],
       ["seoul_subway_platform.glb", "승강장 대기석", 38, 37.5],
       ["stylized_cafe_interior.glb", "카페 카운터", 44, 36.6],
       ["urban_neon_alley.glb", "벽돌 골목", 44, 44.6],
+      ["webtoon_alley_food_cart.glb", "포장마차 앞", 56, 37.5],
+      ["webtoon_apartment_lobby_module.glb", "현관문 앞", 50, 37.4],
+      ["webtoon_convenience_store_fixture_cluster.glb", "매대 사이 통로", 50, 39.7],
+      ["webtoon_hanok_courtyard_gate.glb", "처마 아래", 50, 39],
+      ["webtoon_neighborhood_bus_stop.glb", "정류장 벤치 앞", 50, 31.4],
+      ["webtoon_neighborhood_police_box.glb", "지구대 앞", 50, 39.6],
+      ["webtoon_one_room_furniture_cluster.glb", "침대 옆 러그", 50, 37.8],
+      ["webtoon_rooftop_stairwell_entry.glb", "옥상 출입문 앞", 50, 49],
+      ["webtoon_rooftop_utility_platform.glb", "옥상 물탱크 아래", 52, 38.6],
+      ["webtoon_street_prop_pack.glb", "거리 벤치 옆", 52, 37.3],
     ]);
-    expect(existing).toHaveLength(15);
+    expect(existing).toHaveLength(3);
+    expect(existing.every(asset => asset.kind === "prop")).toBe(true);
     const props = controls();
     const { rerender } = render(<StudioBg3dEnvironmentCameraButton {...props} assetHash={existing[0]!.sha256} />);
     for (const asset of existing) {
@@ -129,7 +142,10 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     "이전 원고나 대체 장소 $id는 실제로 첨부된 GLB의 추천 카메라를 연다", (asset) => {
       const props = controls();
       render(<StudioBg3dEnvironmentCameraButton {...props} assetHash={asset.sha256} />);
-      expect(screen.getAllByRole("button")).toEqual([button()]);
+      const detail = asset.detailCamera;
+      const expected = detail
+        ? [button(), screen.getByRole("button", { name: `세부 구도 적용 · ${detail.subject.ko}` })] : [button()];
+      expect(screen.getAllByRole("button")).toEqual(expected);
       fireEvent.click(button());
       expect(props.onCommit).toHaveBeenCalledExactlyOnceWith(camera, expect.objectContaining({
         position: asset.camera.position, target: asset.camera.target, fovDegrees: asset.camera.fovDegrees,
