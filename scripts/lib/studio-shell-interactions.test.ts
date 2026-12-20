@@ -2,7 +2,7 @@
 import { errors, type Locator, type Page } from "playwright";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction } from "./studio-shell-interactions";
+import { openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction, waitForStudioShellHydration } from "./studio-shell-interactions";
 
 function isDomControlVisible(element: HTMLElement): boolean {
   if (element.closest("[hidden]")) return false;
@@ -181,6 +181,36 @@ function standardMenuFixture(mode: "compact" | "inline", duplicate = false) {
 }
 
 afterEach(() => { vi.restoreAllMocks(); document.body.replaceChildren(); document.onkeydown = null; });
+
+describe("Studio 편집기 준비 진입점", () => {
+  const compact = '<button data-studio-clarity-menu-trigger="true">메뉴</button>';
+  const inline = '<nav data-studio-standard-seven-menu="true"><button data-studio-main-menu-trigger="file">파일</button></nav>';
+  const more = '<summary data-studio-clarity-more-trigger="true">더보기</summary>';
+  function header(controls: string) {
+    document.body.innerHTML = `<section data-studio-editor="true" data-studio-drawing-clarity="true">${controls}</section>`;
+    return {
+      locator: (selector: string) => domLocator(
+        () => [...document.querySelectorAll<HTMLElement>(selector.replaceAll(":visible", ":not([hidden])"))], []),
+    } as unknown as Page;
+  }
+
+  it.each([
+    ["좁은 메뉴와 더보기", compact + more],
+    ["가로 파일 메뉴와 더보기", inline + more],
+    ["열린 메뉴 서랍에 있는 파일", compact + inline + more],
+    ["더보기만 있는 편집기", more],
+    ["숨은 메뉴가 있는 편집기", compact.replace("<button", "<button hidden") + inline + more],
+  ])("%s에서 조작 입구를 하나로 결정한다", async (_, controls) => {
+    await expect(waitForStudioShellHydration(header(controls), 200)).resolves.toBeUndefined();
+  });
+
+  it("같은 역할의 조작 입구가 둘이거나 하나도 없으면 중단한다", async () => {
+    for (const controls of [compact + compact + more, inline + inline + more, more + more]) {
+      await expect(waitForStudioShellHydration(header(controls), 200)).rejects.toThrow("정확히 하나");
+    }
+    await expect(waitForStudioShellHydration(header(""), 200)).rejects.toThrow("표시할 대상");
+  });
+});
 
 describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
   it("간단히 화면에서 더보기 없이 현재 헤더의 레이어 버튼을 누른다", async () => {
