@@ -684,4 +684,72 @@ test("21. studio.skills.route가 SKR4+ 무공백 복합어·오탈자·부정 �
   const choseongNames = choseongRes.skills.map((s) => s.name);
   assert.equal(choseongNames.includes("prisma-cli"), false);
   assert.ok(choseongNames.includes("playwright-ux-verification"));
+
+  const migrationWaveRes = callTool(engine, 8, "studio.skills.route", {
+    query: "Prisma 대신 Drizzle 스키마 설계하고 ㅈ듀혀 브러시와 오프라인 OPFS 동기화 구현하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증",
+    topK: 4,
+    includePlan: true,
+  });
+  assert.equal(migrationWaveRes.ok, true);
+  const migNames = migrationWaveRes.skills.map((s) => s.name);
+  assert.equal(migNames.includes("prisma-cli"), false);
+  assert.ok(migrationWaveRes.skills.some((s) => s.imeRecovered?.includes("ㅈ듀혀->webgpu")));
+  assert.ok(migrationWaveRes.activationBundle);
+  assert.ok(migrationWaveRes.activationBundle.parallelWaves >= 2);
+  assert.ok(migrationWaveRes.activationBundle.batchDirective.length > 0);
+  assert.ok(migrationWaveRes.executionPlan.every((step) => typeof step.wave === "number" && typeof step.laneId === "string"));
+  assert.equal(JSON.stringify(migrationWaveRes).includes("/Users/"), false);
+
+  const chainedRes = callTool(engine, 9, "studio.skills.route", {
+    query: "파이어베이스에서 수파베이스로 마이그레이션하고 tkdjqrpghlrtj 재무모델 고도화",
+    topK: 3,
+    includePlan: true,
+  });
+  assert.equal(chainedRes.ok, true);
+  assert.equal(
+    chainedRes.skills.some((s) => s.name.includes("firebase")),
+    false,
+  );
+  assert.ok(chainedRes.skills.some((s) => s.imeRecovered?.includes("tkdjqrpghlrtj->사업계획서")));
+
+  const stackDiagRes = callTool(engine, 10, "studio.skills.route", {
+    query: "PostgresError: 42P01 relation does not exist 해결하고 drop Prisma and Firebase in favor of Drizzle이랑 PostgreSQL로 스키마 설계",
+    topK: 3,
+    includePlan: true,
+  });
+  assert.equal(stackDiagRes.ok, true);
+  assert.ok(stackDiagRes.diagnosticsDetected.includes("postgres-drizzle-sqlstate"));
+  assert.ok(stackDiagRes.negatedTargets.includes("prisma"));
+  assert.ok(stackDiagRes.negatedTargets.includes("firebase"));
+  assert.equal(
+    stackDiagRes.skills.some((s) => s.name === "prisma-cli" || s.name.includes("firebase")),
+    false,
+  );
+
+  const slashInlineRes = callTool(engine, 11, "studio.skills.route", {
+    query: "/unslop 대시보드 간격 다듬고 3D 블렌더 모델링 말고 crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화",
+    topK: 3,
+    includePlan: true,
+  });
+  assert.equal(slashInlineRes.ok, true);
+  assert.ok(slashInlineRes.pinnedSkills.includes("unslop"));
+  assert.ok(slashInlineRes.inlineFilesDetected.includes("crates/brush-engine/src/lib.rs"));
+  assert.ok(slashInlineRes.negatedTargets.includes("블렌더"));
+  assert.ok(slashInlineRes.skills.some((s) => s.name === "unslop"));
+  assert.equal(
+    slashInlineRes.skills.some((s) => s.name.includes("blender") || s.name === "3d-spatial"),
+    false,
+  );
+
+  const tsDiagRes = callTool(engine, 12, "studio.skills.route", {
+    query: "error TS2322: Type 'string | undefined' is not assignable to type 'string' in React 컴포넌트 타스 상태 스토어 수정",
+    topK: 3,
+    includePlan: true,
+  });
+  assert.equal(tsDiagRes.ok, true);
+  assert.ok(tsDiagRes.diagnosticsDetected.includes("typescript-type-check"));
+  assert.equal(
+    tsDiagRes.skills.some((s) => s.name === "string-database"),
+    false,
+  );
 });

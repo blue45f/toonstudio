@@ -9,6 +9,10 @@
 import type { PlotrDocumentState } from "./story-beat-types";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
 import {
+  buildGlobalLetteringLocalizationTsv,
+  buildMovieTimelineWebVtt,
+} from "./story-localization-vtt-exporter";
+import {
   buildMovieTimelineFromDocument,
   buildMovieTimelineSrt,
 } from "./story-movie-timeline";
@@ -16,6 +20,9 @@ import {
   buildMovieTimelineCmx3600Edl,
   buildMovieTimelineFcpxml,
 } from "./story-nle-fcpxml-edl-exporter";
+import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio-exporter";
+import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-compositor";
+import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
 import { compositeVerticalWebtoonEpisodeStrip } from "./story-vertical-webtoon-strip-compositor";
 import { auditWebtoonMobilePreflight } from "./story-webtoon-mobile-preflight";
 import {
@@ -260,6 +267,7 @@ export function buildEpisodeSubmissionMasterZip(
     targetSliceHeightPx: platform.targetSliceHeightPx,
   });
   const preflight = auditWebtoonMobilePreflight(doc);
+  const thumbPack = compositeEpisodePlatformThumbnails(doc);
   const timeline = buildMovieTimelineFromDocument(doc, 4);
   const xsheet = buildAnimationExposureSheet24Fps(doc.title, timeline);
   const encoder = new TextEncoder();
@@ -273,6 +281,10 @@ export function buildEpisodeSubmissionMasterZip(
       path: "01-full-vertical-strip.png",
       bytes: pngDataUrlToBinaryBytes(strip.compositePngDataUrl),
     },
+    ...thumbPack.thumbnails.map((th) => ({
+      path: `thumbnails/thumb-${th.formatId}.png`,
+      bytes: pngDataUrlToBinaryBytes(th.dataUrl),
+    })),
     ...strip.slices.map((sl) => ({
       path: `slices/slice-${String(sl.sliceIndex).padStart(2, "0")}.png`,
       bytes: pngDataUrlToBinaryBytes(sl.dataUrl),
@@ -280,6 +292,10 @@ export function buildEpisodeSubmissionMasterZip(
     {
       path: "nle/episode-24fps.fcpxml",
       bytes: encoder.encode(buildMovieTimelineFcpxml(doc.title, timeline)),
+    },
+    {
+      path: "nle/episode-24fps.otio",
+      bytes: encoder.encode(buildMovieTimelineOpenTimelineIoJson(doc.title, timeline, doc)),
     },
     {
       path: "nle/episode-cmx3600.edl",
@@ -290,8 +306,20 @@ export function buildEpisodeSubmissionMasterZip(
       bytes: encoder.encode(buildMovieTimelineSrt(timeline)),
     },
     {
+      path: "nle/episode.vtt",
+      bytes: encoder.encode(buildMovieTimelineWebVtt(doc.title, timeline, doc)),
+    },
+    {
       path: "nle/episode-24fps-xsheet.txt",
       bytes: encoder.encode(formatExposureSheetTableText(xsheet)),
+    },
+    {
+      path: "localization/lettering-translation-sheet.tsv",
+      bytes: encoder.encode(buildGlobalLetteringLocalizationTsv(doc)),
+    },
+    {
+      path: "manifest/production-workload-schedule.json",
+      bytes: encoder.encode(JSON.stringify(estimateEpisodeProductionWorkload(doc), null, 2)),
     },
     {
       path: "manifest/submission-preflight-bom.json",

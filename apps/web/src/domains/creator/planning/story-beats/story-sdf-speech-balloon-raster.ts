@@ -180,6 +180,7 @@ export interface SpeechBalloonDrawSpec {
   readonly kind: "speech" | "narration";
   readonly tailDirection: PlotrCameraSide;
   readonly charCount: number;
+  readonly lineCount?: number;
 }
 
 /**
@@ -247,11 +248,19 @@ export function rasterizeSdfSpeechBalloonOnRgba(
     }
   }
 
-  const lineCount = charCount > 22 ? 2 : 1;
+  const lineCount = Math.max(1, Math.min(4, spec.lineCount ?? (charCount > 22 ? 2 : 1)));
   const barHalfW = Math.max(8, Math.round(halfW * Math.min(0.68, 0.24 + charCount * 0.014)));
+  const lineStep = Math.max(5, Math.min(8, Math.floor((halfH * 1.25) / Math.max(1, lineCount))));
   for (let ln = 0; ln < lineCount; ln += 1) {
-    const ly = Math.round(centerY + (lineCount === 1 ? 0 : ln === 0 ? -5 : 5));
-    const lw = ln === 1 ? Math.round(barHalfW * 0.72) : barHalfW;
+    const offsetIdx = ln - (lineCount - 1) * 0.5;
+    const ly = Math.round(centerY + offsetIdx * lineStep);
+    const diamondFactor =
+      lineCount >= 3 && (ln === 0 || ln === lineCount - 1)
+        ? 0.78
+        : ln === lineCount - 1 && lineCount === 2
+          ? 0.76
+          : 1;
+    const lw = Math.max(6, Math.round(barHalfW * diamondFactor));
     const x0 = Math.max(0, Math.round(centerX - lw));
     const x1 = Math.min(canvasWidth - 1, Math.round(centerX + lw));
     for (let y = Math.max(0, ly - 1); y <= Math.min(canvasHeight - 1, ly + 1); y += 1) {

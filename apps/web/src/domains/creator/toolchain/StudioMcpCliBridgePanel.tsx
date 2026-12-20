@@ -51,6 +51,24 @@ const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.freeze([
     argsJson:
       '{"query":"수파배이스드리쥴스키마 설계하고 클튜 브러시 필압 구현하고 ㅂㅇㅂㅋㄷ 슬롭 정돈하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증","topK":4,"includePlan":true}',
   },
+  {
+    id: "contrastive-wave",
+    labelKo: "방향성 전환·이중 오타",
+    argsJson:
+      '{"query":"Prisma 대신 Drizzle 스키마 설계하고 ㅈ듀혀 브러시와 오프라인 OPFS 동기화 구현하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증","topK":4,"includePlan":true}',
+  },
+  {
+    id: "stacktrace-multineg",
+    labelKo: "스택트레이스·다중 제외",
+    argsJson:
+      '{"query":"PostgresError: 42P01 에러 해결하고 drop Prisma and Firebase in favor of Drizzle이랑 PostgreSQL로 스키마 설계 뒤 Playwright으로 접근성 검증","topK":3,"includePlan":true}',
+  },
+  {
+    id: "slash-inline-scopedneg",
+    labelKo: "슬래시·인라인 경로·범위 부정",
+    argsJson:
+      '{"query":"/unslop 대시보드 간격 다듬고 3D 블렌더 모델링 말고 crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화","topK":3,"includePlan":true}',
+  },
 ]);
 
 const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
@@ -162,6 +180,10 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
   const recoveredTokens = useMemo(() => {
     if (!skillRoutePreview) return [];
     const seen = new Set<string>();
+    for (const pn of skillRoutePreview.pinnedSkills ?? []) seen.add(`핀 /${pn}`);
+    for (const fp of skillRoutePreview.inlineFilesDetected ?? []) seen.add(`경로 ${fp}`);
+    for (const dg of skillRoutePreview.diagnosticsDetected ?? []) seen.add(`진단 ${dg}`);
+    for (const ng of skillRoutePreview.negatedTargets ?? []) seen.add(`제외됨 ${ng}`);
     for (const sk of skillRoutePreview.skills) {
       for (const im of sk.imeRecovered ?? []) seen.add(`초성·한영 ${im}`);
       for (const fz of sk.fuzzyRecovered ?? []) seen.add(`자모·오타 ${fz}`);
@@ -409,9 +431,29 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                         0}
                       %
                     </span>
+                    {skillRoutePreview.activationBundle && (
+                      <span className="rounded bg-raised/80 px-2 py-0.5">
+                        {skillRoutePreview.activationBundle.parallelWaves}웨이브 · 동시{" "}
+                        {skillRoutePreview.activationBundle.maxConcurrency}
+                      </span>
+                    )}
                     <span className="rounded bg-raised/80 px-2 py-0.5">
                       {skillRoutePreview.totalMatched}개 직교 스킬
                     </span>
+                    {skillRoutePreview.activationBundle?.batchDirective && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleCopy(
+                            "bundle",
+                            skillRoutePreview.activationBundle?.batchDirective ?? "",
+                          );
+                        }}
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent-soft/80 px-2.5 py-1 text-xs font-medium text-fg transition-colors duration-150 hover:bg-accent-soft"
+                      >
+                        {copiedTarget === "bundle" ? "번들 복사됨" : "번들 일괄 복사"}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -438,13 +480,30 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                   <ol className="grid gap-1.5 sm:grid-cols-2">
                     {skillRoutePreview.executionPlan.map((step) => {
                       const copyKey = `step-${step.step}`;
+                      const laneTag = step.laneId
+                        ? `${step.laneId}${step.executionMode === "parallel" ? " · 병렬" : ""}`
+                        : null;
+                      const depTag =
+                        step.dependsOnSteps && step.dependsOnSteps.length > 0
+                          ? `선행 ${step.dependsOnSteps.map((d) => `#${d}`).join(", ")}`
+                          : null;
                       return (
                         <li
                           key={`${step.step}-${step.skill}`}
                           className="flex min-w-0 flex-col gap-1 rounded-md bg-raised/60 px-2.5 py-2"
                         >
-                          <div className="flex items-center justify-between gap-2 tabular-nums">
-                            <span className="text-xs font-medium text-accent">{step.phaseKo}</span>
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 tabular-nums">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="text-xs font-medium text-accent">{step.phaseKo}</span>
+                              {laneTag && (
+                                <span className="rounded bg-panel/85 px-1.5 py-0.5 font-mono text-xs text-fg-2">
+                                  {laneTag}
+                                </span>
+                              )}
+                              {depTag && (
+                                <span className="font-mono text-xs text-fg-3">{depTag}</span>
+                              )}
+                            </div>
                             <span className="font-mono text-xs text-fg-3">신뢰도 {step.confidence}%</span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
@@ -456,7 +515,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                               onClick={() => {
                                 void handleCopy(copyKey, step.activation);
                               }}
-                              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded bg-panel/80 px-2 text-xs text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg"
+                              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-panel/80 px-2.5 text-xs text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg"
                             >
                               {copiedTarget === copyKey ? "지시문 복사됨" : "활성 복사"}
                             </button>

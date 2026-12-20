@@ -1,6 +1,6 @@
 /**
  * 제로 비용 인라인 3D 구도 선행 배치(3D 콘티) 탑다운 무대 + 핀홀 원근 카메라 뷰파인더 +
- * 실내 벽·천장 숨기기(컷어웨이) + 180° 안전 반구 리버스 샷 대칭 전환.
+ * 시네마틱 촬영 문법 5종 프리셋 + 실내 벽·천장 숨기기(컷어웨이) + 180° 안전 반구 리버스 샷 대칭 전환.
  */
 import { ArrowLeftRight, Box, Camera, Check, ExternalLink, EyeOff, Move, PersonStanding } from "lucide-react";
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
@@ -21,6 +21,10 @@ import {
   type DerivedThreeDBlockingSpec,
 } from "./story-atelier-presets-and-blocking";
 import { reflectSafeReverseShotBlocking } from "./story-three-d-perspective-camera";
+import {
+  THREE_D_CANONICAL_SHOT_PRESETS,
+  composeCanonicalThreeDShot,
+} from "./story-three-d-shot-composer";
 import { StoryThreeDViewfinderSvg } from "./StoryThreeDViewfinderSvg";
 
 export interface StoryThreeDBlockingStripProps {
@@ -183,10 +187,10 @@ export function StoryThreeDBlockingStrip({
         <div>
           <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
             <Box className="size-3.5 text-accent" aria-hidden="true" />
-            <span>3D 구도 선행 배치 · 원근 뷰파인더 · 실내 벽 숨기기</span>
+            <span>3D 구도 선행 배치 · 원근 뷰파인더 · 시네마틱 샷 문법</span>
           </h3>
           <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-            탑다운 배치와 렌즈 원근 뷰파인더를 함께 보며 180° 안전 반구 리버스 샷과 벽 숨기기를 즉시 반영해요.
+            탑다운 배치와 얇은 렌즈 원근 뷰파인더를 함께 보며 OTS·망원 압축·벽 숨기기를 즉시 반영해요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -224,6 +228,21 @@ export function StoryThreeDBlockingStrip({
             <ArrowLeftRight className="size-3.5" aria-hidden="true" />
             <span>리버스 샷 대칭 전환</span>
           </button>
+        </div>
+
+        <div role="group" aria-label="3D 시네마틱 촬영 문법 프리셋" className="flex flex-wrap items-center gap-1.5 text-xs">
+          {THREE_D_CANONICAL_SHOT_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              data-testid={`story-3d-shot-preset-${preset.id}`}
+              title={preset.lensHintKo}
+              onClick={() => setState((prev) => composeCanonicalThreeDShot(prev, preset.id, previousBlocking))}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              {preset.labelKo}
+            </button>
+          ))}
         </div>
 
         <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,1fr)]">

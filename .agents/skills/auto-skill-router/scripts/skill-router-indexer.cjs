@@ -493,4 +493,106 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
   }
   return { parseSkillMd, scanSkillsIncremental, buildBinaryAndJsonIndex, cacheIsStale };
 }
-module.exports = { createIndexer, extractTrigrams, computeDirectoryDigest, cacheHeaderIsValid, MAGIC_SKR, SCHEMA_CSR };
+function nextPow2(v) { let p = 1024; while (p < v) p <<= 1; return p; }
+function mountBinaryIndex(rawBuf) {
+  if (!rawBuf || rawBuf.length < 48) return null;
+  const buf = (rawBuf.byteOffset & 3) === 0 ? rawBuf : Buffer.from(rawBuf);
+  if (buf.readUInt32LE(0) !== MAGIC_SKR || buf.readUInt32LE(4) !== SCHEMA_CSR) return null;
+  const N = buf.readUInt32LE(8), T = buf.readUInt32LE(12), P = buf.readUInt32LE(16), A = buf.readUInt32LE(20);
+  const fingerprint = buf.readBigUInt64LE(24);
+  const V = buf.readUInt32LE(32), G = buf.readUInt32LE(36), M = buf.readUInt32LE(40), VA = buf.readUInt32LE(44);
+  const offHashLo = 48, offHashHi = offHashLo + 4 * T, offPostStart = offHashHi + 4 * T, offIdfQ = offPostStart + 4 * (T + 1);
+  const offSkillMeta = align4(offIdfQ + 2 * T), offSkillFlags = offSkillMeta + 4 * (N + 1);
+  const offSigLo = offSkillFlags + 4 * N, offSigHi = offSigLo + 4 * N;
+  const offPostSkill = offSigHi + 4 * N, offPostWeight = offPostSkill + 2 * P;
+  const offVocabTermIdx = align4(offPostWeight + 2 * P), offVocabStrOff = offVocabTermIdx + 4 * V, offVocabTriCnt = offVocabStrOff + 4 * (V + 1);
+  const offTriHash = align4(offVocabTriCnt + V), offTriStart = offTriHash + 4 * G, offTriVocabId = offTriStart + 4 * (G + 1);
+  const offArena = align4(offTriVocabId + 2 * M), offVocabArena = offArena + A;
+  if (offVocabArena + VA > buf.length) return null;
+  const skillMetaOff = new Uint32Array(buf.buffer, buf.byteOffset + offSkillMeta, N + 1);
+  const baseEnd = skillMetaOff[0] > 0 ? skillMetaOff[0] - 1 : 0;
+  const termHashLo = new Uint32Array(buf.buffer, buf.byteOffset + offHashLo, T);
+  const termHashHi = new Uint32Array(buf.buffer, buf.byteOffset + offHashHi, T);
+  const triHash = new Uint32Array(buf.buffer, buf.byteOffset + offTriHash, G);
+  const termCap = nextPow2(Math.max(1024, T * 2 + (T >>> 1)));
+  const termHashMask = termCap - 1;
+  const termHashSlot = new Int32Array(termCap).fill(-1);
+  for (let i = 0; i < T; i += 1) {
+    let s = termHashHi[i] & termHashMask;
+    while (termHashSlot[s] >= 0) s = (s + 1) & termHashMask;
+    termHashSlot[s] = i;
+  }
+  const triCap = nextPow2(Math.max(1024, G * 2 + (G >>> 1)));
+  const triHashMask = triCap - 1;
+  const triHashSlot = new Int32Array(triCap).fill(-1);
+  for (let i = 0; i < G; i += 1) {
+    let s = triHash[i] & triHashMask;
+    while (triHashSlot[s] >= 0) s = (s + 1) & triHashMask;
+    triHashSlot[s] = i;
+  }
+  return {
+    N, T, P, V, G, M, fingerprint, buf, offArena, offVocabArena,
+    baseDir: buf.toString('utf8', offArena, offArena + baseEnd),
+    termHashLo, termHashHi, termHashMask, termHashSlot,
+    termPostStart: new Uint32Array(buf.buffer, buf.byteOffset + offPostStart, T + 1),
+    termIdfQ: new Uint16Array(buf.buffer, buf.byteOffset + offIdfQ, T),
+    skillMetaOff,
+    skillFlags: new Uint32Array(buf.buffer, buf.byteOffset + offSkillFlags, N),
+    sigLo: new Uint32Array(buf.buffer, buf.byteOffset + offSigLo, N),
+    sigHi: new Uint32Array(buf.buffer, buf.byteOffset + offSigHi, N),
+    postSkillId: new Uint16Array(buf.buffer, buf.byteOffset + offPostSkill, P),
+    postWeight: new Int16Array(buf.buffer, buf.byteOffset + offPostWeight, P),
+    vocabTermIdx: new Uint32Array(buf.buffer, buf.byteOffset + offVocabTermIdx, V),
+    vocabStrOff: new Uint32Array(buf.buffer, buf.byteOffset + offVocabStrOff, V + 1),
+    vocabTriCnt: new Uint8Array(buf.buffer, buf.byteOffset + offVocabTriCnt, V),
+    triHash, triHashMask, triHashSlot,
+    triStart: new Uint32Array(buf.buffer, buf.byteOffset + offTriStart, G + 1),
+    triVocabId: new Uint16Array(buf.buffer, buf.byteOffset + offTriVocabId, M),
+    folderTupleCache: new Array(N),
+    folderIdMap: null,
+    virtualCatalog: null,
+  };
+}
+function decodeSkillMeta(idxView, skillId) {
+  const start = idxView.offArena + idxView.skillMetaOff[skillId];
+  const end = idxView.offArena + idxView.skillMetaOff[skillId + 1];
+  const parts = idxView.buf.toString('utf8', start, end).split('\0');
+  const folder = parts[0] || '';
+  return { folder, name: parts[1] || folder, description: parts[2] || '' };
+}
+function decodeFolderTupleFast(idxView, skillId) {
+  const hit = idxView.folderTupleCache[skillId];
+  if (hit !== undefined) return hit;
+  const start = idxView.offArena + idxView.skillMetaOff[skillId];
+  const maxEnd = Math.min(idxView.offArena + idxView.skillMetaOff[skillId + 1], start + 96);
+  let nul = start;
+  while (nul < maxEnd && idxView.buf[nul] !== 0) nul += 1;
+  const folder = idxView.buf.toString('utf8', start, nul);
+  const fLow = folder.toLowerCase();
+  const dash = fLow.indexOf('-');
+  const tuple = [folder, fLow, dash > 0 ? fLow.slice(0, dash) : fLow, dash > 0 ? fLow.replace(/-/g, ' ') : null];
+  idxView.folderTupleCache[skillId] = tuple;
+  return tuple;
+}
+function getFolderIdMap(idxView) {
+  if (idxView.folderIdMap) return idxView.folderIdMap;
+  const m = new Map();
+  for (let i = 0; i < idxView.N; i += 1) m.set(decodeFolderTupleFast(idxView, i)[1], i);
+  idxView.folderIdMap = m;
+  return m;
+}
+function lookupTermO1(idxView, hi, lo) {
+  const { termHashSlot, termHashMask, termHashHi, termHashLo } = idxView;
+  let s = hi & termHashMask;
+  while (true) {
+    const tIdx = termHashSlot[s];
+    if (tIdx < 0) return -1;
+    if (termHashHi[tIdx] === hi && termHashLo[tIdx] === lo) return tIdx;
+    s = (s + 1) & termHashMask;
+  }
+}
+module.exports = {
+  createIndexer, extractTrigrams, computeDirectoryDigest, cacheHeaderIsValid,
+  mountBinaryIndex, decodeSkillMeta, decodeFolderTupleFast, getFolderIdMap, lookupTermO1,
+  MAGIC_SKR, SCHEMA_CSR,
+};
