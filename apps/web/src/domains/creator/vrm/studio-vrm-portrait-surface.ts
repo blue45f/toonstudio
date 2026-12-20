@@ -5,9 +5,11 @@ import { repairStudioVrmBlazerSurface } from "./studio-vrm-blazer-surface";
 
 import type { BufferAttribute, Mesh, Object3D, SkinnedMesh } from "three";
 
-// 원본 지후의 위치·법선·삼각형 바이트를 순서대로 확인한다. 부위 이름과 정점 수만 믿지 않는다.
+// 배포본의 위치·법선·삼각형 바이트를 순서대로 확인한다. 부위 이름과 정점 수만 믿지 않는다.
 const HEAD_DIGEST = "fbfa4e46ed5e6c525be8040d26a161a03144d5181d8e8e1a920cd7cf3200cd5d";
 const TRIM_DIGEST = "55a1a0080468db92cdeca85edd2f7a7093bd4ae36f9a8ad2ac9bb4ea104d76eb";
+const COAT_SHELL_DIGEST = "262ea74d7cc519ab73d3264517fb9a5b737bae689c627b5c1bbafff5e3795040";
+const COAT_TRIM_DIGEST = "ce512613e478d192b101d2aaa6a9072bee0e592c6dd933132ae5a363a26b3fc7";
 
 function skinned(value: Object3D | undefined): value is SkinnedMesh {
   return !!value && "isSkinnedMesh" in value && value.isSkinnedMesh === true;
@@ -41,14 +43,14 @@ function smoothstep(value: number, start: number, end: number) {
   return t * t * (3 - 2 * t);
 }
 
-type Adjust = (x: number, y: number, z: number) => readonly [number, number, number] | undefined;
+type Adjust = (x: number, y: number, z: number, vertex: number) => readonly [number, number, number] | undefined;
 
 // 아직 공유·업로드되지 않은 전용 정점 버퍼만 수정한다. 모프·스키닝·UV·법선과 삼각형 순서는 그대로 둔다.
 function adjust(position: BufferAttribute, start: number, end: number, move: Adjust) {
   const rows: number[] = [];
   for (let i = start; i < end; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-    const result = move(x, y, z);
+    const result = move(x, y, z, i);
     if (!result) continue;
     rows.push(i, x, y, z);
     position.setXYZ(i, ...result);
@@ -78,12 +80,40 @@ const tuckLining: Adjust = (x, y, z) => {
     z - 0.0065 * amount * smoothstep(Math.abs(depth), 0, 0.013) * Math.sign(depth)];
 };
 
+// 도윤의 트렌치코트는 몸판과 소매 사이를 얇은 견장이 가로지른다. 자연 서기에서
+// 두 조각의 높이 차이가 커지므로 윗선을 내리지 않고 아랫단만 옷감 안쪽까지 잇는다.
+function fitCoatEpaulettes(root: Object3D) {
+  const trim = part(root, "TS_HeroGar_trench-coat_trim", 1316, COAT_TRIM_DIGEST);
+  if (!trim || trim.mesh.geometry.morphAttributes.position?.length) return;
+  const shell = part(root, "TS_HeroGar_trench-coat_main", 4228, COAT_SHELL_DIGEST);
+  if (!shell || shell.mesh.geometry.morphAttributes.position?.length) return;
+
+  const corrected = trim.mesh.geometry.clone();
+  const position = corrected.attributes.position;
+  if (!position || "isInterleavedBufferAttribute" in position) return;
+  // 양쪽 각 46개 중 윗면 24개와 깃 아래 고정점 4개는 유지한다. 나머지 네 단면은
+  // 소매 쪽으로 갈수록 넓어지는 앞뒤 원단 안에 봉제선의 중복 정점을 함께 넣는다.
+  adjust(position, 680, 772, (x, _y, z, vertex) => {
+    const distance = Math.abs(x);
+    if ((vertex - 680) % 46 < 24 || distance < 0.09) return;
+    if (distance < 0.115) return [x, 1.51, z > 0 ? 0.045 : -0.055];
+    if (distance < 0.144) return [x, 1.48, z > 0 ? 0.055 : -0.07];
+    if (distance < 0.172) return [x, 1.475, z > 0 ? 0.057 : -0.082];
+    return [x, 1.46, z > 0 ? 0.05 : -0.082];
+  });
+  trim.mesh.geometry = corrected;
+}
+
 /** VRM 작업실과 검증된 일반 GLB 장면이 복제·리소스 수집 전에 같은 원본을 한 번만 보정한다. */
 export function prepareStudioVrmPortraitSurface(
   root: Object3D,
   source: Parameters<typeof repairStudioVrmBlazerSurface>[1],
 ): void {
   prepareStudioVrmWristSurface(root, source);
+  const coat = "contentHash" in source
+    ? source.contentHash === "sha256:da0fda1a3eda886e85cb1e3ef9c4911f36b1e15cbe3242bbd8e6425ea0cb83b7"
+    : source.bundledUrl === "/vrm/toonstudio-hero-v1/romance-male.vrm";
+  if (coat) return fitCoatEpaulettes(root);
   // 몸판 지문과 배포 경로 또는 파일 해시는 여기서 검사한다. 다른 교복은 기존 방향 보정만 적용한다.
   if (!repairStudioVrmBlazerSurface(root, source)) return;
   const jacket = part(root, "TS_HeroGar_school-blazer_main", 3805);
