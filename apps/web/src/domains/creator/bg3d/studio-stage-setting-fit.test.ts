@@ -155,7 +155,7 @@ it.each(["desktop", "mobile"] as const)("%s에서 자동으로 열린 실내 창
   expect(fitStudioStageBackdrop({ ...document, output: { ...document.output, transparentBackground: true } }, ...sky)).toBe(background);
   expect(fitStudioStageBackdrop(original.document, ...sky)).toBe(original.document.background);
   const id = items[0].modelId;
-  h.attachmentByStorageModelIdRef.current.set(id, { hash: "sha256:" + "b".repeat(64) });
+  h.attachmentByStorageModelIdRef.current.set(id, { hash: `sha256:${"b".repeat(64)}` });
   const source = captureStudioStageReplacement(h, items[0].instanceId, items);
   if (!source) throw new Error("소품 묶음을 확인할 수 없습니다.");
   const restored = captureStageSettingFit(h, models, source);
@@ -170,7 +170,7 @@ it("제과점 외벽이 카메라를 가리거나 복제본 위치나 원본 해
   actors[0].group.position.x += 0.05;
   expect(() => check(ctx, shifted(fit.offset))).toThrow();
   actors[0].group.position.x -= 0.05;
-  props[0].cached.record.contentHash = "sha256:" + "a".repeat(64);
+  props[0].cached.record.contentHash = `sha256:${"a".repeat(64)}`;
   expect(() => check(ctx, shifted(fit.offset))).toThrow();
 });
 
