@@ -6,7 +6,7 @@ import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig"
 import { loadStageActor } from "./studio-stage-actor.test-fixture";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
 import { illustratedFingerTurns } from "./studio-stage-illustrated-hands";
-import { STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
+import { STAGE_WAIST_HAND, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
 // 같은 손가락의 접히는 두 마디와 손가락 뿌리의 공유 피부는 검사 대상에서 뺀다.
 function clenchedHand(skin: SkinnedMesh, side: string) {
@@ -62,6 +62,56 @@ function clenchedHand(skin: SkinnedMesh, side: string) {
 }
 
 describe.each(["desktop", "mobile"] as const)("주먹의 접촉 · %s", profile => {
+  it("검지가 지나가는 동안 엄지가 부드럽게 비키고 직접 회전한 원고에서도 조절값을 읽는다", async () => {
+    const { root } = await loadStageActor("taeoh", profile);
+    const control = createStudioBg3dThreePoseController(root);
+    const side = "left";
+    const rig = stageHandRig(control.joints, side);
+    const skin = root.getObjectByProperty("isSkinnedMesh", true);
+    if (!(skin instanceof SkinnedMesh) || !rig) throw new Error("손의 스킨과 관절이 필요합니다.");
+    const tip = skin.skeleton.bones.find(bone => bone.name.endsWith("LeftHandThumb4"));
+    if (!tip) throw new Error("엄지 끝을 찾지 못했습니다.");
+    const penetrates = clenchedHand(skin, side);
+    for (const [spread01, thumbOpposition01, crossing] of [[0, 0.5, 68], [0.12, 0.18, 95]] as const) {
+      let prev: Vector3 | undefined;
+      for (let i = 40; i <= 100; i++) {
+        const values = { curl01: i / 100, spread01, thumbOpposition01 };
+        const pose = rig.pose(values);
+        const joints = pose.map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation }));
+        control.applyFromRestPose({ enabled: true, weight: 1, joints });
+        root.updateMatrixWorld(true);
+        const point = tip.getWorldPosition(new Vector3());
+        if (prev) expect(point.distanceTo(prev)).toBeLessThan(0.0012);
+        prev = point;
+        if (i !== crossing && i !== 97) continue;
+        expect(penetrates()).toBe(false);
+        expect(readStageHand(rig, joints).values).toMatchObject(values);
+        for (const pressure of i > 94 ? [0, (i - 94) / 6] : [0]) {
+          const turns = illustratedFingerTurns(control.joints, { side, ...values }, pressure);
+          if (!turns) throw new Error("직접 회전 기준이 필요합니다.");
+          const saved = turns.map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation }));
+          expect(readStageHand(rig, saved).values).toMatchObject(values);
+        }
+      }
+    }
+  });
+
+  it("서윤의 왼손처럼 굽힘과 벌림이 겹치는 구간도 한 눈금씩 복원한다", async () => {
+    const { root } = await loadStageActor("seoyun", profile);
+    const control = createStudioBg3dThreePoseController(root);
+    const rig = stageHandRig(control.joints, "left");
+    if (!rig) throw new Error("왼손 관절이 필요합니다.");
+    const samples = [
+      ...Array.from({ length: 6 }, (_, i) => ({ ...STAGE_WAIST_HAND, spread01: (i - 21) / 100 })),
+      { curl01: 0.83, spread01: -0.14, thumbOpposition01: 0.5 },
+      { curl01: 0.9, spread01: -0.26, thumbOpposition01: 0 },
+    ];
+    for (const values of samples) {
+      const joints = rig.pose(values).map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation }));
+      expect(readStageHand(rig, joints).values).toMatchObject(values);
+    }
+  });
+
   it.each([["taeoh", "left"], ["chaeon-ink", "right"], ["hyeon", "left"]] as const)(
     "%s의 %s 손을 끝까지 쥐어도 엄지와 손바닥에 깊이 파고들지 않는다", async (actor, side) => {
       const { root } = await loadStageActor(actor, profile);

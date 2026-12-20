@@ -8,6 +8,7 @@ import { transferStageActorPose } from "./studio-stage-actor-pose-transfer";
 import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { mirrorStageBodyPose } from "./studio-stage-character-controls";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
+import { handContactPressure, illustratedFingerTurns } from "./studio-stage-illustrated-hands";
 import {
   buildStagePoseJointOverrides, stageEulerDegreesToQuaternion, STUDIO_STAGE_ACTING_POSE_PRESETS,
 } from "./studio-stage-pose-presets";
@@ -91,6 +92,20 @@ describe("시안과 은하의 서로 다른 기본 자세 사이에서 배역 �
       expect(transferStageActorPose(reflected, sian.root, eunha.root)).toEqual(mirror(eunha, asymmetric));
     } finally {
       spy.mockRestore();
+    }
+  });
+
+  it("엄지를 비키며 쥔 손과 직접 압력을 준 손을 배역 교체 뒤에도 그대로 복원한다", () => {
+    const spec = { side: "left", curl01: 0.97, spread01: 0.12, thumbOpposition01: 0.18 } as const;
+    for (const pressure of [undefined, 0, handContactPressure(spec)]) {
+      const poseFor = (actor: Actor) => {
+        const turns = illustratedFingerTurns(collectStudioBg3dThreeJoints(actor.root), spec, pressure);
+        if (!turns) throw new Error("왼손 관절이 필요합니다.");
+        return layer(turns, false, 0.67);
+      };
+      const before = poseFor(sian), after = poseFor(eunha);
+      expect(transferStageActorPose(before, sian.root, eunha.root)).toEqual(after);
+      expect(transferStageActorPose(after, eunha.root, sian.root)).toEqual(before);
     }
   });
 

@@ -1,4 +1,4 @@
-import { hasIllustratedHands, illustratedFingerTurns } from "./studio-stage-illustrated-hands";
+import { handContactPressure, prepareIllustratedHand } from "./studio-stage-illustrated-hands";
 import {
   STAGE_WAIST_HAND,
   STUDIO_STAGE_HAND_POSE_PRESETS,
@@ -33,7 +33,14 @@ function matches(fingers: Fingers, target: readonly Rotation[]) {
 
 /** 지원 범위는 관절 수가 아니라 실제로 어느 조절값을 바꿨을 때 손이 움직이는지로 판정한다. */
 export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: Hand) {
-  const pose = (values: StageHandValues) => buildStageHandFingerJointOverrides(joints, { ...values, side });
+  const hand = prepareIllustratedHand(joints, side);
+  const inRange = (v: number, min = 0) => Number.isFinite(v) && v >= min && v <= 1;
+  const pose = (values: StageHandValues): Fingers => {
+    if (hand && inRange(values.curl01) && inRange(values.spread01, -0.3) && inRange(values.thumbOpposition01)) {
+      return hand(values);
+    }
+    return buildStageHandFingerJointOverrides(joints, { ...values, side });
+  };
   const sample = { curl01: 0.6, spread01: 0.5, thumbOpposition01: 0.65 };
   const fingers = pose(sample);
   if (!fingers.length) return null;
@@ -44,12 +51,13 @@ export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: 
   const point = supports({ keepIndexExtended: true });
   const presets = STUDIO_STAGE_HAND_POSE_PRESETS.map(({ spec }) => ({ spec, fingers: pose(spec) }));
   const thumbs = new Set<string>();
-  if (hasIllustratedHands(joints) && fingers.length === 15) {
+  if (hand) {
     for (const joint of joints) if (/thumb/iu.test(joint.name)) thumbs.add(joint.key);
     presets.push({ spec: STAGE_WAIST_HAND, fingers: pose(STAGE_WAIST_HAND) });
   }
-  const withoutContact = (values: StageHandValues) => illustratedFingerTurns(joints, { ...values, side }, 0) ?? [];
-  return { side, keys, pose, controls, point, presets, thumbs, withoutContact };
+  const withoutContact = (values: StageHandValues) => hand?.(values, 0) ?? [];
+  const withPressure = (values: StageHandValues) => hand?.(values, handContactPressure(values)) ?? [];
+  return { side, keys, pose, controls, point, presets, thumbs, withoutContact, withPressure };
 }
 
 /**
@@ -57,12 +65,14 @@ export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: 
  * 바꿔 보며 목표 회전에 접근한다. 1% 단위로 재현되지 않는 수동 포즈는 수치로 단정하지 않는다.
  */
 function fitHandValues(
-  rig: StageHandRig, target: readonly Rotation[], keepIndexExtended: boolean, start = neutral, pose = rig.pose,
+  rig: StageHandRig, target: readonly Rotation[], keepIndexExtended: boolean, start: StageHandValues, pose: StageHandRig["pose"],
 ) {
   const values = { ...start, keepIndexExtended };
-  for (let pass = 0; pass < 6; pass++) {
+  // 손끝을 모으면 굽힘과 벌림이 서로 영향을 준다. 1% 눈금에 닿도록 두 번 더 허용한다.
+  const passes = rig.thumbs.size ? 8 : 6;
+  for (let pass = 0; pass < passes; pass++) {
+    let movement = 0;
     for (const key of rig.controls) {
-      // 모은 손에서는 첫 굽힘 오차가 벌림으로 섞이지 않도록 한 번 굽힌 뒤 벌림을 푼다.
       if (pass === 0 && start === STAGE_WAIST_HAND && key === "spread01") continue;
       const from = pose(values);
       const step = values[key] > 0.98 ? -0.01 : 0.01;
@@ -88,16 +98,21 @@ function fitHandValues(
       }
       if (magnitude > 1e-14) {
         const min = key === "spread01" ? -0.3 : 0;
-        values[key] = Math.min(1, Math.max(min, values[key] + step * slope / magnitude));
+        const next = Math.min(1, Math.max(min, values[key] + step * slope / magnitude));
+        movement = Math.max(movement, Math.abs(next - values[key]));
+        values[key] = next;
       }
     }
+    // 벌림의 작은 음수 오차가 중립값과 다른 -0으로 남지 않게 한다.
+    const spreadPercent = Math.round(values.spread01 * 100);
     const rounded = {
       curl01: Math.round(values.curl01 * 100) / 100,
-      spread01: Math.round(values.spread01 * 100) / 100,
+      spread01: spreadPercent === 0 ? 0 : spreadPercent / 100,
       thumbOpposition01: Math.round(values.thumbOpposition01 * 100) / 100,
       keepIndexExtended,
     };
     if (matches(pose(rounded), target)) return rounded;
+    if (pass > 0 && movement < 1e-8) break;
   }
   return null;
 }
@@ -108,17 +123,22 @@ export function readStageHand(rig: StageHandRig, joints: readonly StudioBg3dJoin
   const touched = rig.keys.some(key => byKey.has(key));
   const target = rig.keys.map(key => byKey.get(key) ?? rest);
   let values: StageHandValues | null = neutral;
+  let rotationMode: "pose" | "withPressure" | "withoutContact" = "pose";
   if (touched) {
     const preset = rig.presets.find(candidate => matches(candidate.fingers, target));
     // 손끝을 모으면 각 마디의 운동 범위가 달라진다. 기본 자세에서 풀리지 않을 때만 모은 손에서 다시 맞춘다.
-    const fit = (point: boolean) => fitHandValues(rig, target, point)
-      ?? (rig.thumbs.size ? fitHandValues(rig, target, point, STAGE_WAIST_HAND) : null);
+    const fit = (point: boolean, pose = rig.pose) => fitHandValues(rig, target, point, neutral, pose)
+      ?? (rig.thumbs.size ? fitHandValues(rig, target, point, STAGE_WAIST_HAND, pose) : null);
     values = preset?.spec ?? fit(false) ?? (rig.point ? fit(true) : null);
-    // 손끝에 압력을 주지 않고 직접 회전한 원고도 모든 마디가 일치할 때만 수치를 복원한다.
+    // 엄지의 경로를 따라가지 않고 직접 쥔 원고는 압력을 준 경우와 주지 않은 경우를 모두 대조한다.
     if (!values && rig.thumbs.size) {
-      values = fitHandValues(rig, target, false, neutral, rig.withoutContact)
-        ?? fitHandValues(rig, target, false, STAGE_WAIST_HAND, rig.withoutContact);
+      for (const mode of ["withPressure", "withoutContact"] as const) {
+        values = fit(false, rig[mode]);
+        if (!values) continue;
+        rotationMode = mode;
+        break;
+      }
     }
   }
-  return { ...rig, values, touched };
+  return { ...rig, values, touched, rotationMode };
 }
