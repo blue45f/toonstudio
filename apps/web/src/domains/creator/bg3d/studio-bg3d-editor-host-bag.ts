@@ -412,6 +412,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
     readonly excludedNodeIds: ReadonlySet<string>;
   };
   beginStageImport: () => StudioStageImportSession | null;
+  canRecastStageFamily: (ids: readonly string[]) => boolean;
   handleDeleteModelFromLibrary: StudioBg3dModelImportActions["handleDeleteModelFromLibrary"];
   handleUploadModelFiles: StudioBg3dModelImportActions["handleUploadModelFiles"];
   importMarketplaceModelFiles: StudioBg3dModelImportActions["importModelFiles"];

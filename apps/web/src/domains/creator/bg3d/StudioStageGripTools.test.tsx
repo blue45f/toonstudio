@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStageGripTools } from "./StudioStageGripTools";
@@ -9,8 +9,12 @@ import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import type { StageHandPropRequest } from "./studio-stage-hand-prop";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { useI18n } from "@/shared/lib/i18n";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useI18n.getState().setLang("ko");
+});
 
 function setup() {
   const actor = { id: "person", modelId: "artist" };
@@ -34,6 +38,66 @@ function setup() {
 }
 
 describe("장면 도우미에서 소품을 쥐고 다른 손으로 옮기기", () => {
+  it("한 곳에서 손을 바꾸고 사진을 읽지 못해도 소품 이름과 들 손을 확인한다", () => {
+    const { props, entry } = setup();
+    const { container } = render(<StudioStageGripTools {...props} />);
+    const panel = screen.getByRole("region", { name: "손에 소품 들기" });
+    expect(Array.from(container.querySelectorAll('[data-stage-target="props"]'))).toEqual([panel]);
+    expect(screen.getByTestId("stage-grip-tools")).toBe(panel);
+    const hands = within(panel).getByRole("group", { name: "소품을 들 손" });
+    expect(within(hands).getByRole("button", { name: "오른손" }).getAttribute("aria-pressed")).toBe("true");
+    const phone = screen.getByTestId("stage-grip-" + entry.id);
+    const coffee = screen.getByTestId("stage-grip-meshy-prop-iced-coffee-cup");
+    expect(screen.getByRole("button", { name: "휴대폰 추가 · 오른손에 들기" })).toBe(phone);
+    expect(screen.getByRole("button", { name: "아이스 커피 추가 · 오른손에 들기" })).toBe(coffee);
+    expect(panel.querySelectorAll("img")).toHaveLength(2);
+    const photo = phone.querySelector("img");
+    if (!photo) throw new Error("휴대폰 사진이 빠졌어요.");
+    expect(photo.getAttribute("src")).toBe("/assets/3d/webtoon-scenes/catalog/" + entry.id + ".webp");
+    fireEvent.click(within(hands).getByRole("button", { name: "왼손" }));
+    expect(screen.getByRole("button", { name: "휴대폰 추가 · 왼손에 들기" })).toBe(phone);
+    expect(phone.querySelector("img")).toBe(photo);
+    fireEvent.error(photo);
+    expect(phone.querySelector("img")).toBeNull();
+    expect(phone.textContent).toContain("휴대폰");
+    expect(phone.textContent).toContain("왼손에 들기");
+    expect(coffee.querySelectorAll("img")).toHaveLength(1);
+    fireEvent.click(phone);
+    expect(props.onAdd.mock.calls[0][1]).toMatchObject([{ gripTarget: { hand: "left", assetId: entry.id } }]);
+  });
+
+  it("양손에 든 물건을 영어로 구별하고 선택한 손의 소품만 다시 맞추거나 분리한다", () => {
+    useI18n.getState().setLang("en");
+    const { props, models, h, actor, prop } = setup();
+    const cup = STUDIO_STAGE_MESHY_PROP_PACK.find(item => item.id === "meshy-prop-iced-coffee-cup");
+    if (!cup) throw new Error("아이스 커피 정보가 빠졌어요.");
+    h.modelLibrary.push({ id: "cup-file", contentHash: "sha256:" + cup.sha256 });
+    h.genericModelClassifications.set("cup-file", "prop");
+    models.push(
+      { ...prop, parentId: actor.id, handGrip: { side: "right" } },
+      { id: "cup", modelId: "cup-file", parentId: actor.id, handGrip: { side: "left" } },
+    );
+    const { rerender } = render(<StudioStageGripTools {...props} />);
+    const hands = within(screen.getByRole("group", { name: "Holding hand" }));
+    const left = hands.getByRole("button", { name: /^Left hand/u });
+    expect(left.textContent).toContain("Iced coffee");
+    expect(hands.getByRole("button", { name: /^Right hand/u }).textContent).toContain("Phone");
+    fireEvent.click(left);
+    expect(left.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Move to right" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("button", { name: /^Add /u })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Refit" }));
+    expect(h.commitStageHandProp).toHaveBeenCalledWith(expect.objectContaining({ hand: "left", propId: "cup" }));
+    rerender(<StudioStageGripTools {...props} busy />);
+    for (const control of screen.getAllByRole("button")) expect(control.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Detach from hand" }));
+    expect(h.commitStageHandProp).toHaveBeenCalledOnce();
+    rerender(<StudioStageGripTools {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Detach from hand" }));
+    expect(h.commitStageHandProp).toHaveBeenLastCalledWith(expect.objectContaining({ hand: "left", propId: "cup", release: true }));
+    expect(props.onAdd).not.toHaveBeenCalled();
+  });
+
   it("잠긴 배역이나 이름만 비슷한 외부 모델에는 정밀 쥐기를 제안하지 않는다", () => {
     const { props, h, models } = setup();
     const panel = render(<StudioStageGripTools {...props} />);

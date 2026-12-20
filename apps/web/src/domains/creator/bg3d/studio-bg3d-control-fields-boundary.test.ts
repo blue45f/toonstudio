@@ -76,8 +76,8 @@ describe("Studio BG3D control-field ownership boundary", () => {
     expect(imports.dynamicImports).toEqual([]);
     expect(imports.valueImports).toEqual([
       "react",
-      "../studio-background-3d-sky",
-      "../StudioThreeDToggle",
+      "../workspace/background-3d-sky",
+      "../scene-3d/StudioThreeDToggle",
       "./studio-bg3d-animation-time",
     ]);
     expect(imports.valueImports).not.toContain("three");
@@ -89,8 +89,8 @@ describe("Studio BG3D control-field ownership boundary", () => {
     const _editorSource = moduleSource("./StudioBackground3D.tsx");
     const loaderImports = moduleImports("../workspace/background-3d-loader.ts");
 
-    expect(loaderImports.valueImports).not.toContain("./bg3d/StudioBackground3D");
-    expect(loaderImports.dynamicImports).toEqual(["./bg3d/StudioBackground3D"]);
+    expect(loaderImports.valueImports).not.toContain("../bg3d/StudioBackground3D");
+    expect(loaderImports.dynamicImports).toEqual(["../bg3d/StudioBackground3D"]);
     // 2026-08-21 intentional change: the R3F mesh nodes moved from StudioBackground3D.tsx into
     // StudioBg3dSceneNodes.tsx (editor split); both still sit behind the one lazy editor chunk.
     const sceneNodesSource = moduleSource("./StudioBg3dSceneNodes.tsx");

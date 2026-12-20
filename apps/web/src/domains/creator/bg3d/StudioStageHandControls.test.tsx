@@ -94,6 +94,34 @@ describe("장면 손가락 조절", () => {
     expect(screen.queryByTestId("unified-independent-hand-pose-panel")).toBeNull();
   });
 
+  it("소품을 막 집은 손에는 이전 화면의 프리셋·손가락 조절·복사를 적용하지 않는다", () => {
+    const actor = { id: "lead", modelId: "webtoon-seoyun", pose: { ...initial, joints: pose({
+      side: "left", curl01: 0.9, spread01: 0, thumbOpposition01: 0.72, keepIndexExtended: true,
+    }) } };
+    const held = { id: "cup", parentId: actor.id, handGrip: { side: "right" as const } };
+    const source = { current: { customModels: [actor] as NonNullable<StudioUnifiedStageHostLike["customModels"]> } };
+    const h = {
+      selectedCustomModel: actor, customModels: [actor], selectedModelJoints: joints,
+      physicsRuntimeSourceRef: source, updateCustomModelPose: vi.fn(),
+    };
+    const view = () => <StudioStageHandControls h={h} joints={joints} busy={false} />;
+    const { rerender } = render(view());
+    fireEvent.click(button("왼손"));
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    source.current = { customModels: [actor, held] };
+    fireEvent.click(button("오른손에 복사"));
+    source.current = { customModels: [actor, { ...held, handGrip: { side: "left" } }] };
+    fireEvent.click(button("오른손에 복사"));
+    fireEvent.click(button("주먹"));
+    fireEvent.click(button("커피 컵"));
+    adjust("손가락 쥐기", 44);
+    expect(h.updateCustomModelPose).not.toHaveBeenCalled();
+    rerender(view());
+    expect(screen.queryByRole("button", { name: "왼손" })).toBeNull();
+    fireEvent.click(button("주먹"));
+    expect(h.updateCustomModelPose).toHaveBeenCalledOnce();
+  });
+
   it("왼손을 지목한 다음 벌림을 바꿔도 검지와 엄지를 유지하고 이전 손의 값이 다른 손으로 넘어가지 않는다", () => {
     const controls = mount();
     fireEvent.click(button("왼손"));

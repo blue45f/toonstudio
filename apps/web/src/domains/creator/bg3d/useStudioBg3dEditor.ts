@@ -164,6 +164,18 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
       && !h.canUndo && !h.canRedo && canFrameIncomingCast(h),
   };
   // 일반 가져오기가 시작되기 전의 다운로드도 원고 교체·닫기·새 요청과 함께 취소한다.
+  // 다운로드 도중에도 교체 직전에 보이는 복제본과 현재 조작 상태를 다시 확인한다.
+  const recastHost = R.useRef(h);
+  R.useLayoutEffect(() => { recastHost.current = h; });
+  h.canRecastStageFamily = (ids: readonly string[]) => {
+    const live = recastHost.current;
+    return live.open && !live.isRestoringScene && !live.sceneRecoveryError && !live.frozenCut && !live.physicsInteractionLocked
+      && !live.isTransforming && !live.immersiveSceneActive && !live.placementActive
+      && live.placementSessionRef.current.phase !== "preview" && !live.isCapturing && !live.isBatchRenderingShots
+      && !live.applyingTemplateId && !live.deletingModelId && !live.dollyZoom?.isActive()
+      && ids.every(id => !live.failedCloneIds?.has(id) && live.readyCloneIds?.has(id) !== false
+        && live.effectivelyVisibleLayerIds?.has(id) !== false);
+  };
   const stageDownloadRef = R.useRef<AbortController | null>(null);
   R.useLayoutEffect(() => () => {
     stageDownloadRef.current?.abort();
