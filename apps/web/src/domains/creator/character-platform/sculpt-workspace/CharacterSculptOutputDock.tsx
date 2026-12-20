@@ -194,7 +194,7 @@ export function CharacterShaperOutputDock({
   const modelName = selectedModel?.name ?? "character";
   const exportBusy = running !== null;
   const turnaroundBusy = running === "sheet4" || running === "sheet8";
-  const auditionActive = binding.previewEntryId != null;
+  const auditionActive = binding.previewEntryId != null || binding.compareActive;
   const exportBlocked = capturing || !modelReady || exportBusy || binding.busyReason !== null || auditionActive;
   // Without an open document there is nothing to insert into; the transparent PNG leads instead.
   const fileTarget = outputTarget === "file";
@@ -426,7 +426,7 @@ export function CharacterShaperOutputDock({
   };
   const placementTitle = !selectedModel || !h.vrm?.scene
     ? bt("배경에 놓을 3D 캐릭터를 먼저 선택해 주세요.", "Select a 3D character first.")
-    : auditionActive || binding.compareActive
+    : auditionActive
       ? bt("미리보기나 비교를 마친 뒤 배치해 주세요.", "Finish previewing or comparing before placing.")
       : bt(
         "선택한 캐릭터를 현재 페이지에 저장하고 3D 배경에서 위치를 조절해요.",
@@ -567,7 +567,7 @@ export function CharacterShaperOutputDock({
 
   const statusLine = progress ?? notice?.text ?? (placing
     ? bt("현재 캐릭터를 배경에 배치하고 있어요…", "Placing the character in the background…")
-    : auditionActive
+    : auditionActive && !binding.compareActive
       ? `후보 미리보기 중 · 클릭해 확정하거나 Esc로 취소한 뒤 ${fileTarget ? "저장할" : "원고에 적용할"} 수 있어요.`
       : null);
 
@@ -668,7 +668,8 @@ export function CharacterShaperOutputDock({
             disabled={exportBlocked}
             data-character-dock-action="insert"
             aria-label={insertLabel}
-            title={h.returningToStage ? insertLabel : auditionActive ? "후보를 확정하거나 취소한 뒤 캔버스에 넣을 수 있어요" : "지금 화면 그대로 현재 페이지에 넣어요"}
+            title={binding.compareActive ? bt("비교를 마친 뒤 원고에 적용할 수 있어요.", "Finish comparing before applying to the page.")
+              : h.returningToStage ? insertLabel : auditionActive ? "후보를 확정하거나 취소한 뒤 캔버스에 넣을 수 있어요" : "지금 화면 그대로 현재 페이지에 넣어요"}
             onClick={insert}
             className={compact ? PRIMARY_ICON_BUTTON : PRIMARY_BUTTON}
           >

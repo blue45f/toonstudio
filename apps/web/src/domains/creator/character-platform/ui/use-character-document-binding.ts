@@ -10,6 +10,8 @@ import { deriveCharacterRecipe } from "../sculpt-workspace/character-sculpt-reci
 import { projectCharacterRecipeV1 } from "../document/character-document";
 import { planShaperGradeRecommend, restoreShaperSession, serializeShaperSession, shaperCharacterFromRecipe } from "../sculpt-workspace/character-sculpt-grade-bridge";
 import { createStudioVrmHandPose, STUDIO_VRM_HAND_POSE_TYPES } from "../../vrm/studio-vrm-hand-poses";
+import { createAutoGripFingerOverrides } from "../../vrm/studio-vrm-prop-rig";
+import { HAND_COMPARISON_PREFIX, handComparisonPose } from "../pose-document/character-hand-comparison";
 import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
 import { createCharacterPoseIntensitySession } from "../runtime/character-pose-intensity";
 import { resolveCharacterPosePresetDocument } from "../runtime/character-pose-preset-document";
@@ -74,6 +76,11 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
 
   // 드래그 중인 미리보기와 호스트 갱신은 제외하고 확정된 원고끼리만 대조한다.
   const originalDocument = baseline.current?.owner === authoring.authority ? baseline.current.document : document;
+  const fingerPreview = useMemo(() => {
+    if (document.pose === originalDocument.pose) return null;
+    const grip = h.vrmPropItems?.length ? createAutoGripFingerOverrides(h.vrmPropItems, undefined, h.effectivePropRigMetrics) : {};
+    return handComparisonPose(document.pose, originalDocument.pose, runtime.handSide, [...(lockedBones ?? []), ...Object.keys(grip)]);
+  }, [document.pose, originalDocument.pose, runtime.handSide, lockedBones, h.vrmPropItems, h.effectivePropRigMetrics]);
   const hairSettingsChanged = useMemo(() => {
     const original = originalDocument.recipe.slots.hair;
     const current = document.recipe.slots.hair;
@@ -150,6 +157,13 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
   const cancelPreview = useCallback(() => { authoring.authority.cancelPreview(); }, [authoring.authority]);
   return {
     ...runtime, recipe, snapshot, busyReason, compareActive, previewEntryId,
+    canCompareFingers: Boolean(fingerPreview),
+    setHandSide: (side) => {
+      if (side !== runtime.handSide && authoring.authority.getSnapshot().previewCommandId?.startsWith(HAND_COMPARISON_PREFIX)) {
+        cancelPreview();
+      }
+      runtime.setHandSide(side);
+    },
     baselineRecipe: characterDocumentRecipe(baseline.current?.owner === authoring.authority ? baseline.current.document : document, runtime.handSide),
     history: {
       canUndo: authoring.snapshot.canUndo, canRedo: authoring.snapshot.canRedo,
@@ -175,10 +189,15 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     remove: (slot, entryId) => { const plan = planCharacterSlotRemove(slot, entryId, context()); return plan ? execute(plan) : null; },
     undo: () => { if (!busyReason) { if (authoring.authority.getSnapshot().previewDocument) cancelPreview(); else authoring.undo(); } },
     redo: () => { if (!busyReason) { if (authoring.authority.getSnapshot().previewDocument) cancelPreview(); else authoring.redo(); } },
-    setCompareActive: (active) => {
+    setCompareActive: (active, scope) => {
       const current = authoring.authority.getSnapshot();
       if (!active) { if (current.previewCommandId?.startsWith("shaper.compare/")) cancelPreview(); return; }
       if (busyReason || current.previewDocument || baseline.current?.owner !== authoring.authority) return;
+      if (scope === "hand") {
+        if (!fingerPreview || current.document !== document || h.webcamActive || h.persistentIkReconciling) return;
+        dispatchTarget({ ...document, pose: fingerPreview }, "손가락만 비교", `${HAND_COMPARISON_PREFIX}${++sequence.current}`);
+        return;
+      }
       dispatchTarget(baseline.current.document, "처음 상태 비교", `shaper.compare/${++sequence.current}`);
     },
     resetToBaseline: () => {

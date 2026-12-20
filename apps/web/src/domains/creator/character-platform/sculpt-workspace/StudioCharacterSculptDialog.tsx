@@ -282,7 +282,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     const detail = modifiers?.mirrorPose && entry.apply.kind === "pose" ? bt(" · 좌우 반전", " · Mirrored")
       : modifiers?.preserveColor ? bt(" · 색상 유지", " · Color kept") : "";
     const label = entry.labelEn ? bt(entry.label, entry.labelEn) : entry.label;
-    setCommitNotice({ ok: true, text: `${label} ${bt("적용됨", "applied")}${detail}` });
+    const appliedTo = entry.apply.kind !== "hand-pose" ? "" : binding.handSide === "both" ? bt("양손 · ", "Both hands · ")
+      : binding.handSide === "left" ? bt("왼손 · ", "Left hand · ") : bt("오른손 · ", "Right hand · ");
+    setCommitNotice({ ok: true, text: `${appliedTo}${label} ${bt("적용됨", "applied")}${detail}` });
   };
 
   const setQuery = (query: string) => dispatch({ type: "set-query", query });
@@ -406,6 +408,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     <CharacterShaperSummaryBar
       h={h}
       binding={binding}
+      handDetail={detail.handDetail}
       advanced={ui.advanced}
       onToggleAdvanced={toggleAdvanced}
       onClose={requestClose}
@@ -559,7 +562,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
         <CharacterBackplateLayer backplate={backplate} framing={outputFraming} suspended={suspendCut} />
         <CharacterViewport h={h} presentation="shaper" framingPoseId={activePoseId ?? undefined}
-          stillPreview={!paintActive && !ui.drawer && !binding.previewEntryId && !busyReason} />
+          stillPreview={!paintActive && !ui.drawer && !busyReason && (!binding.previewEntryId || (detail.handDetail && binding.compareActive))} />
         <CharacterShaperCompositionGuide framing={outputFraming} />
         <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} suspendGuides={suspendCut} />
       </div>

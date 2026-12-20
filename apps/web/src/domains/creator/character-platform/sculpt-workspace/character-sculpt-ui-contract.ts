@@ -139,6 +139,8 @@ export interface CharacterShaperBinding {
   readonly modelSwitchLockReason?: string | null;
   readonly handSide: CharacterHandSide;
   readonly compareActive: boolean;
+  /** 현재 적용 대상에서 비교할 수 있는 손가락 회전이 달라졌는지 여부. */
+  readonly canCompareFingers?: boolean;
   /** Candidate currently rendered only as a transient, non-document preview. */
   readonly previewEntryId?: string | null;
   evaluate(entry: CharacterSlotEntry): CharacterSlotAvailability;
@@ -168,7 +170,7 @@ export interface CharacterShaperBinding {
   undo(): void;
   redo(): void;
   /** Hold-to-compare: `true` temporarily shows the baseline, `false` restores the current state. */
-  setCompareActive(active: boolean): void;
+  setCompareActive(active: boolean, scope?: "hand"): void;
   resetToBaseline(): void;
   /** Precision edits from the inspector; each call is one history step. */
   /** 장르의 외형과 화면 음영을 문서 권한자가 한 번에 실행한다. */
@@ -280,6 +282,7 @@ export interface StudioCharacterShaperDialogProps {
 export interface CharacterShaperSummaryBarProps {
   readonly h: StudioVrmPoserHost;
   readonly binding: CharacterShaperBinding;
+  readonly handDetail?: boolean;
   readonly advanced: boolean;
   readonly onToggleAdvanced: () => void;
   readonly onClose: () => void;
@@ -311,6 +314,7 @@ export interface CharacterShaperShelfProps {
 }
 
 export interface CharacterSlotCardProps {
+  readonly temporarilyLocked?: boolean;
   /** 표시용 문구만 언어에 맞춰 바꾸고 선택·저장에는 원본 항목을 전달한다. */
   readonly display?: Pick<CharacterSlotEntry, "label" | "hint">;
   readonly handSide?: CharacterHandSide;

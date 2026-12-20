@@ -55,6 +55,7 @@ export function CharacterSlotCard({
   display = entry,
   availability,
   selected,
+  temporarilyLocked = false,
   previewed = false,
   handSide,
   compact = false,
@@ -83,7 +84,7 @@ export function CharacterSlotCard({
   const kindTitle = kind === "diagram" && faceRender.fallbackReason
     ? `${KIND_BADGE.diagram.title} ${faceRender.fallbackReason}` : KIND_BADGE[kind].title;
   const badge = describeAvailabilityBadge(availability);
-  const unavailable = availability.status === "unavailable";
+  const unavailable = temporarilyLocked || availability.status === "unavailable";
   const showBadge = availability.status !== "available";
   const title = badge.detail ? `${display.label} · ${badge.label} — ${badge.detail}` : `${display.label} · ${display.hint}`;
 

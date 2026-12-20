@@ -46,7 +46,7 @@ interface DetailSession {
 
 export function useCharacterDetailView(
   h: CharacterOutputHost,
-  binding: Pick<CharacterShaperBinding, "handSide" | "busyReason" | "compareActive" | "previewEntryId" | "precisionEditor">,
+  binding: Pick<CharacterShaperBinding, "handSide" | "setHandSide" | "busyReason" | "compareActive" | "previewEntryId" | "precisionEditor">,
   slot: CharacterSlotKind, suspended: boolean, onError: (message: string) => void,
 ) {
   const bt = useBilingual("CharacterDetailView");
@@ -65,7 +65,7 @@ export function useCharacterDetailView(
   const blocked = () => locked || h.captureOperationRef?.current != null;
   function inspect(target: Region, presetId: StudioVrmDetailPreset,
     angle: StudioVrmFaceAngle | undefined = presetId === "closeup" ? "front" : undefined, automatic = false) {
-    if (blocked()) return;
+    if (blocked()) return false;
     if (returningToStage && (!automatic || target === "hand")) stageDetailUsed.current = true;
     const camera: StudioVrmDetailCamera | undefined = h.viewportApiRef?.current?.detailView;
     const returned = () => setSession(current => current?.camera === camera ? null : current);
@@ -73,13 +73,14 @@ export function useCharacterDetailView(
       ? camera?.inspect(presetId, returned, angle, "if-wider")
       : camera?.inspect(presetId, returned, angle);
     if (!camera || !opened) {
-      if (automatic) return;
+      if (automatic) return false;
       session?.camera.restore();
       onError(bt("이 부위의 위치를 확인할 수 없어요.", "This part could not be located."));
-      return;
+      return false;
     }
     setSession({ camera, region: target, presetId, angle, openedForGroom: session?.openedForGroom ?? groomPreview,
       owner: binding.precisionEditor?.owner, scene: h.initialScene, model: h.vrm });
+    return true;
   }
   // 얼굴과 헤어를 번갈아 편집할 때는 수동으로 맞춘 각도까지 보존한다. 손과 다른 편집 영역은 여기서 복귀한다.
   useLayoutEffect(() => {
@@ -107,6 +108,8 @@ export function useCharacterDetailView(
 
   return {
     region, groomPreview, compactDetail: groomPreview || region === "hand",
+    handDetail: region === "hand" && session?.region === "hand",
+    handSide: region === "hand" ? binding.handSide : undefined,
     locked: !region || locked, presetId: session?.presetId, angle: session?.angle,
     inspectingStageCharacter: returningToStage && Boolean(session),
     compareFace: (angle: StudioVrmFaceAngle) => {
@@ -130,7 +133,14 @@ export function useCharacterDetailView(
       const handView = region === "hand" && belongsToRegion(id, region) && h.viewportApiRef?.current?.detailView;
       if (!session && !groomPreview && !handView) return false;
       if (blocked()) return true;
-      if (region && belongsToRegion(id, region)) { inspect(region, id); return true; }
+      if (region && belongsToRegion(id, region)) {
+        // 임시 시점이 열려야 편집 손을 바꿔도 원래 카메라를 건드리지 않는다.
+        if (inspect(region, id) && region === "hand" && binding.handSide !== "both") {
+          const side = id === "inspectLeftHand" ? "left" : "right";
+          if (side !== binding.handSide) binding.setHandSide(side);
+        }
+        return true;
+      }
       session?.camera.restore();
       return false;
     },

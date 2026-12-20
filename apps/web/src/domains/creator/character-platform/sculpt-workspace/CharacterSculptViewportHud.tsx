@@ -60,12 +60,13 @@ function HudLabel({ children }: { readonly children: string }) {
 function statusText(input: {
   readonly status: LoadStatus;
   readonly compareActive: boolean;
+  readonly fingerComparison?: string;
   readonly busyReason: string | null;
   readonly cameraLabel: string;
   readonly transparent: boolean;
   readonly paintMode: boolean;
 }): { readonly text: string; readonly accent: boolean } {
-  if (input.compareActive) return { text: r3c04StatusText("studio.r3c04Status.shaper.viewportHud.comparing", "기준 상태 보는 중"), accent: true };
+  if (input.compareActive) return { text: input.fingerComparison ?? r3c04StatusText("studio.r3c04Status.shaper.viewportHud.comparing", "기준 상태 보는 중"), accent: true };
   if (input.busyReason) return { text: input.busyReason, accent: true };
   if (input.status === "loading") return { text: r3c04StatusText("studio.r3c04Status.shaper.viewportHud.loading", "VRM 불러오는 중"), accent: false };
   if (input.status === "error") return { text: r3c04StatusText("studio.r3c04Status.shaper.viewportHud.loadFailed", "불러오기 실패"), accent: false };
@@ -102,12 +103,20 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
   const entries: readonly VrmLibraryEntry[] = Array.isArray(h.libraryEntries) ? h.libraryEntries : [];
   const activeEntry = entries.find((entry) => entry.id === h.activeModelId) ?? null;
   const modelName = activeEntry ? resolveVrmLibraryEntryDisplayName(activeEntry, locale) : null;
+  const viewingHand = detailId === "inspectLeftHand" || detailId === "inspectRightHand";
+  const handView = binding.handSide === "left" ? bt("왼손 편집", "Edit left hand")
+    : binding.handSide === "right" ? bt("오른손 편집", "Edit right hand")
+    : detailId === "inspectLeftHand" ? bt("양손 적용 · 왼손 보기", "Edit both · View left")
+    : bt("양손 적용 · 오른손 보기", "Edit both · View right");
+  const originalHand = binding.handSide === "both" ? bt("처음 양손 모양", "Original hands")
+    : binding.handSide === "left" ? bt("처음 왼손 모양", "Original left hand") : bt("처음 오른손 모양", "Original right hand");
   const pill = statusText({
     status,
     compareActive: binding.compareActive,
+    fingerComparison: viewingHand ? originalHand : undefined,
     busyReason: binding.busyReason,
-    cameraLabel: activePresetLabel,
-    transparent,
+    cameraLabel: viewingHand ? handView : activePresetLabel,
+    transparent: transparent && !viewingHand,
     paintMode,
   });
   const lightingLabel = characterLightingToneLabel(lightingTone);

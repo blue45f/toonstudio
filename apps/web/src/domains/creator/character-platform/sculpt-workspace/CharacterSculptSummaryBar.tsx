@@ -6,7 +6,7 @@
 import { CharacterEditorSheet } from "./CharacterEditorSheet";
 import { CharacterShaperSavedVariants } from "./CharacterSculptSavedVariants";
 import { ChevronDown, Ellipsis, Eye, Redo2, RotateCcw, Save, SlidersHorizontal, Undo2, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { StudioToolArtwork } from "../../tool-artwork/StudioToolArtwork";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
@@ -69,6 +69,12 @@ const COMPARE_TEXT = defineBilingualMap("CharacterShaperSummaryBar", {
   hold: { ko: "꾹 눌러", en: "Hold" },
   compact: { ko: "비교", en: "A/B" },
   compare: { ko: "비교", en: "Compare" },
+  handCompact: { ko: "손 비교", en: "A/B" },
+  release: { ko: "손을 떼면 편집하던 모습으로 돌아와요.", en: "Release to return to your edits." },
+  handCompare: { ko: "손 비교", en: "Compare fingers" },
+  handLabel: { ko: "손가락만 비교 (누르고 있기)", en: "Hold to compare fingers only" },
+  handHint: { ko: "누르고 있으면 지금 자세에서 처음 손 모양만 보여줘요.", en: "Hold to see the original fingers in the current pose." },
+  handEmpty: { ko: "선택한 손에 비교할 손가락 변화가 없어요.", en: "No finger changes to compare on the selected hand." },
 });
 
 function PaletteSwatches({ colors, compact }: { readonly colors: CharacterRecipeColors; readonly compact: boolean }) {
@@ -98,6 +104,7 @@ function PaletteSwatches({ colors, compact }: { readonly colors: CharacterRecipe
 export function CharacterShaperSummaryBar({
   h,
   binding,
+  handDetail = false,
   advanced,
   onToggleAdvanced,
   onClose,
@@ -112,6 +119,7 @@ export function CharacterShaperSummaryBar({
   const compact = !wide || touchLandscape || touchPortrait;
   const selectId = useId();
   const saveInputId = useId();
+  const compareHintId = useId();
   const resetTitleId = useId();
   const popoverId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -137,9 +145,11 @@ export function CharacterShaperSummaryBar({
   const redoLabel = binding.history.canRedo ? binding.history.redoLabel : null;
   const previewActive = binding.previewEntryId != null;
   // 비교 중 기준 상태가 호스트에 반영되어 변경 수가 0이 돼도 손을 떼는 입력을 받아야 한다.
-  const canCompare = binding.compareActive || (changedCount > 0 && binding.busyReason === null && !previewActive);
-  const compareTitle = canCompare ? t(COMPARE_TEXT.hint) : binding.busyReason ?? (previewActive
+  const hasChanges = handDetail ? binding.canCompareFingers === true : changedCount > 0;
+  const canCompare = binding.compareActive || (hasChanges && binding.busyReason === null && !previewActive);
+  const compareTitle = canCompare ? t(handDetail ? COMPARE_TEXT.handHint : COMPARE_TEXT.hint) : binding.busyReason ?? (previewActive
     ? t(COMPARE_TEXT.candidate)
+    : handDetail ? t(COMPARE_TEXT.handEmpty)
     : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.compareEmpty", "바꾼 슬롯이 없어 비교할 내용이 없어요"));
   const fullStateName: string = typeof h.fullStateName === "string" ? h.fullStateName : "";
 
@@ -184,33 +194,59 @@ export function CharacterShaperSummaryBar({
     setPopover(next);
   };
 
-  const startCompare = () => {
-    if (!canCompare || binding.compareActive) return;
-    binding.setCompareActive(true);
-  };
-  const stopCompare = () => {
-    binding.setCompareActive(false);
+  // 비교를 시작한 원고에만 종료를 전달한다. 창 전환과 선택 변경은 포인터 캡처로 감지할 수 없다.
+  const hold = useRef<{ input: string | number; release: () => void } | null>(null);
+  const stopCompare = useCallback(() => {
+    const current = hold.current;
+    hold.current = null;
+    current?.release();
+  }, []);
+  useLayoutEffect(() => {
+    if (!handDetail) return;
+    const hide = () => { if (document.hidden) stopCompare(); };
+    const releasePointer = (event: PointerEvent) => { if (event.pointerId === hold.current?.input) stopCompare(); };
+    window.addEventListener("blur", stopCompare);
+    window.addEventListener("pointerup", releasePointer);
+    window.addEventListener("pointercancel", releasePointer);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("blur", stopCompare);
+      window.removeEventListener("pointerup", releasePointer);
+      window.removeEventListener("pointercancel", releasePointer);
+      document.removeEventListener("visibilitychange", hide);
+      stopCompare();
+    };
+  }, [handDetail, binding.handSide, binding.precisionEditor?.owner, stopCompare]);
+  const startCompare = (input: string | number) => {
+    if (!canCompare || binding.compareActive || hold.current) return;
+    hold.current = { input, release: () => binding.setCompareActive(false) };
+    if (handDetail) binding.setCompareActive(true, "hand");
+    else binding.setCompareActive(true);
   };
   const handleComparePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || hold.current) return;
     event.preventDefault();
+    if (handDetail) event.currentTarget.focus({ preventScroll: true });
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
       // Pointer capture is optional; a plain press/release still works.
     }
-    startCompare();
+    startCompare(event.pointerId);
+  };
+  const handleComparePointerEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (hold.current?.input === event.pointerId) stopCompare();
   };
   const handleCompareKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    if ((event.key === " " || event.key === "Enter") && !event.repeat) {
+    if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
-      startCompare();
+      if (!event.repeat) startCompare(event.key);
     }
   };
   const handleCompareKeyUp = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
-      stopCompare();
+      if (hold.current?.input === event.key) stopCompare();
     }
   };
 
@@ -356,14 +392,15 @@ export function CharacterShaperSummaryBar({
     <button
       type="button"
       aria-pressed={binding.compareActive}
-      aria-label={t(COMPARE_TEXT.label)}
+      aria-label={t(handDetail ? COMPARE_TEXT.handLabel : COMPARE_TEXT.label)}
       title={compareTitle}
+      aria-describedby={compareHintId}
       disabled={!canCompare}
       data-character-shaper-compare="true"
       onPointerDown={handleComparePointerDown}
-      onPointerUp={stopCompare}
-      onPointerCancel={stopCompare}
-      onLostPointerCapture={stopCompare}
+      onPointerUp={handleComparePointerEnd}
+      onPointerCancel={handleComparePointerEnd}
+      onLostPointerCapture={handleComparePointerEnd}
       onKeyDown={handleCompareKeyDown}
       onKeyUp={handleCompareKeyUp}
       onBlur={stopCompare}
@@ -374,13 +411,14 @@ export function CharacterShaperSummaryBar({
         binding.compareActive && "border-accent/60 bg-accent-soft text-accent",
       )}
     >
+      <span id={compareHintId} hidden>{canCompare ? t(COMPARE_TEXT.release) : compareTitle}</span>
       {compact ? (
         <span className="grid min-w-0 max-w-full text-xs font-semibold leading-tight">
           <span className="truncate">{t(COMPARE_TEXT.hold)}</span>
-          <span className="truncate">{t(COMPARE_TEXT.compact)}</span>
+          <span className="truncate">{t(handDetail ? COMPARE_TEXT.handCompact : COMPARE_TEXT.compact)}</span>
         </span>
       ) : (
-        <><Eye size={16} aria-hidden />{t(COMPARE_TEXT.compare)}</>
+        <><Eye size={16} aria-hidden />{t(handDetail ? COMPARE_TEXT.handCompare : COMPARE_TEXT.compare)}</>
       )}
     </button>
   );
