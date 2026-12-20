@@ -369,13 +369,19 @@ export async function importStageActors(
   const fit = first.fitSetting !== undefined && target ? captureStageSettingFit(host, actors, target) : undefined;
   if (first.fitSetting !== undefined && !fit) return false;
   const replacement = fit?.replacement ?? target;
+  const proposedCamera = replacement ? undefined : first.initialCamera;
+  // 묶음 구도와 사용자가 지정한 좌표는 그대로 두고, 인물만 직접 추가할 때 장소에 맞춘다.
+  const automatic = !replacement && !proposedCamera && !placementIsCurrent && actors.length <= 2
+    && actors.every(item => item.entry.kind !== "stage-prop" && !item.positionOffset);
+  // 다운로드 중 장소를 되돌리거나 옮겼다면 원점에 인물을 추가해 다시 실행 기록을 지우지 않는다.
+  const requestedScene = automatic ? host.physicsRuntimeSourceRef?.current : undefined;
   // 파일을 받기 전의 모달 세션을 고정한다. 같은 호스트가 다른 원고에 재사용될 수 있다.
   const session = host.beginStageImport?.();
   if (host.beginStageImport && !session) return false;
   const files = await Promise.all(actors.map(({ entry }) => fetchStageActorEntryAsFile(entry, fetchImpl, session?.signal)))
     .catch(() => null);
-  if (!files || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())) return false;
-  const proposedCamera = replacement ? undefined : first.initialCamera;
+  if (!files || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())
+    || (automatic && host.physicsRuntimeSourceRef?.current !== requestedScene)) return false;
   const offset = fit ? fit.offset : replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
     : proposedCamera ? resolveStageSceneOffset(host, actors) : [0, 0, 0] as const;
   if (!offset) return false;
@@ -393,9 +399,6 @@ export async function importStageActors(
   const beforeIds = new Set(before.map((item) => item.id));
   const duo = actors.length === 2;
   const furniture = actors[0]?.entry.kind === "stage-prop" && licenseName === "CC0-1.0";
-  // 묶음 구도와 사용자가 지정한 좌표는 그대로 두고, 인물만 직접 추가할 때 장소에 맞춘다.
-  const automatic = !replacement && !proposedCamera && !placementIsCurrent && actors.length <= 2
-    && actors.every(item => item.entry.kind !== "stage-prop" && !item.positionOffset);
   const occupied = onlyProps ? [] : occupiedStagePositions(host);
   const marks = automatic ? placeStageCast(host, occupied, duo) : undefined;
   if (marks && marks.length !== actors.length) return false;
@@ -425,8 +428,7 @@ export async function importStageActors(
       label: entry.kind === "vrm-character" ? resolveBundledVrmDisplayName(entry.id, label, locale) : label,
     };
   });
-  const roomScene = marks && host.physicsRuntimeSourceRef?.current;
-  const current = roomScene ? () => host.physicsRuntimeSourceRef?.current === roomScene : placementIsCurrent;
+  const current = marks && requestedScene ? () => host.physicsRuntimeSourceRef?.current === requestedScene : placementIsCurrent;
   const guards: [replacement?: StudioStageReplacement, placementIsCurrent?: () => boolean] = replacement
     ? [replacement] : current ? [undefined, current] : [];
   const imported = await host.importMarketplaceModelFiles(files, {

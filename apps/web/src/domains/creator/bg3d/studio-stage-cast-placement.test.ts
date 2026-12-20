@@ -231,6 +231,26 @@ describe("장소 안 인물 배치", () => {
     expect(x()).toBeUndefined();
   });
 
+  it("인물을 받는 도중 장소를 실행 취소하면 빈 장면에 인물을 뒤늦게 추가하지 않는다", async () => {
+    const { host } = await scene("botanical_glasshouse.glb");
+    const source = { current: { customModels: host.customModels } };
+    let downloaded = 0;
+    let inserted = false;
+    const result = await importStageActors(
+      { ...host, physicsRuntimeSourceRef: source, importMarketplaceModelFiles: async () => { inserted = true; return true; } },
+      [{ entry: STUDIO_STAGE_POSE_MANNEQUIN_CATALOG[0] }],
+      async input => {
+        const file = readFileSync(new URL("../../../../public" + new URL(String(input), "https://toonstudio.test").pathname, import.meta.url));
+        downloaded += 1;
+        source.current = { customModels: [] };
+        return new Response(Uint8Array.from(file));
+      },
+    );
+    expect(downloaded).toBe(1);
+    expect(result).toBe(false);
+    expect(inserted).toBe(false);
+  });
+
   it("배경을 바꾼 동안 받아온 인물은 이미 계산했던 위치에 커밋하지 않는다", async () => {
     const { host } = await scene("botanical_glasshouse.glb");
     const entry = STUDIO_STAGE_POSE_MANNEQUIN_CATALOG[0];
