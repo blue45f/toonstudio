@@ -2,7 +2,7 @@ import { Color, OrthographicCamera, PerspectiveCamera, Vector2 } from "three";
 
 import { studioBg3dDisplayLensDuringCapture } from "./studio-bg3d-capture-frame-view-offset";
 import { placeStudioBg3dViewTrack } from "./studio-bg3d-view-track-geometry";
-import { resizeStudioBg3dAuthoredOrthographicFrustum } from "./studio-bg3d-orthographic-frustum";
+import { resizeStudioBg3dAuthoredOrthographicFrustum, usesStudioBg3dTrackPixels } from "./studio-bg3d-orthographic-frustum";
 import { subscribeStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 
 import type { Camera, Object3D } from "three";
@@ -223,7 +223,7 @@ export function syncStudioBg3dViewCamera(camera: Camera, { width, height }: Stud
   if (isOrthographic(camera)) {
     if (resizeStudioBg3dAuthoredOrthographicFrustum(camera, { width, height })) {
       // 명시한 월드 높이는 유지하고 현재 트랙의 종횡비만 반영한다.
-    } else if (!camera.manual) {
+    } else if (usesStudioBg3dTrackPixels(camera)) {
       if (camera.left !== width / -2 || camera.right !== width / 2
         || camera.top !== height / 2 || camera.bottom !== height / -2) {
         Object.assign(camera, { left: width / -2, right: width / 2, top: height / 2, bottom: height / -2 });

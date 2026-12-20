@@ -23,6 +23,16 @@ export interface StudioBg3dOrthographicFrustumPlan {
 }
 
 const authoredHeights = new WeakMap<object, number>();
+const trackCameras = new WeakSet<object>();
+
+/** 주 화면의 픽셀 절두체는 포털 대신 실제 트랙을 그리는 쪽에서 갱신한다. */
+export function registerStudioBg3dOrthographicTrackCamera(camera: StudioBg3dOrthographicCameraLike | null): void {
+  if (camera) trackCameras.add(camera);
+}
+
+export function usesStudioBg3dTrackPixels(camera: StudioBg3dOrthographicCameraLike): boolean {
+  return !camera.manual || trackCameras.has(camera);
+}
 
 export function readStudioBg3dCameraOrthographicHeight(camera: object): number | undefined { return authoredHeights.get(camera); }
 
@@ -59,7 +69,7 @@ export function planStudioBg3dOrthographicFrustum(
   }
   if (readStudioBg3dCameraOrthographicHeight(camera) !== undefined) {
     if (!validViewport(viewport)) return null;
-    return { height: undefined, manual: false, planes: { left: -viewport.width / 2, right: viewport.width / 2, top: viewport.height / 2, bottom: -viewport.height / 2 } };
+    return { height: undefined, manual: trackCameras.has(camera), planes: { left: -viewport.width / 2, right: viewport.width / 2, top: viewport.height / 2, bottom: -viewport.height / 2 } };
   }
   return { height: undefined, planes: null, manual: camera.manual };
 }
