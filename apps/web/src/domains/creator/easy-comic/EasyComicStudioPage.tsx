@@ -72,6 +72,7 @@ import {
 } from "./easy-comic-director";
 import { EasyComicInspector } from "./EasyComicInspector";
 import { EasyComicPanelCanvas } from "./EasyComicPanelCanvas";
+import type { EasyComicQaCanvasOverlay } from "./easy-comic-readability-qa";
 import { getEasyComicVfxPreset } from "./easy-comic-vfx";
 
 export function EasyComicStudioPage({ storage }: { readonly storage?: EasyComicLibraryStorage } = {}) {
@@ -145,6 +146,7 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
   const [selectedIndex, setSelectedIndex] = useState(() => Math.max(0, project.panels.findIndex(panel => panel.id === panelId)));
   const [previewMode, setPreviewMode] = useState<"grid" | "vertical">(() => getEasyComicFormat(project.formatId).defaultPreviewMode);
   const [exportingPng, setExportingPng] = useState(false);
+  const [qaOverlay, setQaOverlay] = useState<EasyComicQaCanvasOverlay>({ pins: [], activePinId: null, showCrop9x16Guide: false });
   const [statusMessage, setStatusMessage] = useState(
     "예시 4컷을 바로 눌러 고치거나, 위에 한 줄 이야기를 적어 새 콘티를 만들어 보세요.",
   );
@@ -740,6 +742,10 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
             selectedIndex={safeSelectedIndex}
             onSelectPanel={setSelectedIndex}
             onNudgeBubble={handleNudgeBubble}
+            qaPins={qaOverlay.pins}
+            activeQaPinId={qaOverlay.activePinId}
+            showCrop9x16Guide={qaOverlay.showCrop9x16Guide}
+            onSelectQaPin={(pinId) => setQaOverlay((prev) => ({ ...prev, activePinId: pinId }))}
           />
         </div>
 
@@ -754,6 +760,8 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
           onReadabilityAutoFixNotice={(reasonKo) =>
             setStatusMessage(`${safeSelectedIndex + 1}번 컷 말풍선 위치를 다듬었어요. ${reasonKo}`)
           }
+          activeQaPinId={qaOverlay.activePinId}
+          onQaOverlayChange={setQaOverlay}
           onUpdateCastMember={handleUpdateCastMember}
           onSetCastCount={handleSetCastCount}
           onApplyEmotionDirection={handleApplyEmotionDirection}

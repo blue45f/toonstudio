@@ -16,6 +16,7 @@ import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { copyText } from "@/shared/lib/copy-text";
 import { useSaveData } from "@/shared/lib/use-save-data";
 
+import { GoogleAiUltraEcosystemHub } from "./GoogleAiUltraEcosystemHub";
 import { useIntegrationCopy } from "./integration-center-i18n";
 
 const destinations = {
@@ -192,6 +193,7 @@ export function IntegrationArtistGuide({ status }: { status: ReactNode }) {
           </details>
         </div>
       </div>
+      <GoogleAiUltraEcosystemHub />
     </>
   );
 }

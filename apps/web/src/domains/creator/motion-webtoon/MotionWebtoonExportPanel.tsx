@@ -36,6 +36,7 @@ import {
 } from "./motion-webtoon-export";
 import { MOTION_WEBTOON_UI_LABELS as L } from "./motion-webtoon-labels";
 import type { MotionEpisode } from "./motion-webtoon-model";
+import { useMotionCustomBgm, type MotionCustomBgmPcm } from "./motion-webtoon-flow-music";
 import { useMotionCloudDialogue } from "./use-motion-cloud-dialogue";
 import { MotionCloudDialogueControls } from "./MotionCloudDialogueControls";
 
@@ -45,6 +46,7 @@ export interface MotionWebtoonExportPanelProps {
   readonly captionStyle?: CaptionStyle;
   readonly aspectRatio?: MotionAspectRatioId;
   readonly onAspectRatioChange?: (next: MotionAspectRatioId) => void;
+  readonly customBgmAudio?: MotionCustomBgmPcm | null;
   readonly onCueSheetSessionImport?: (session: {
     readonly aspectRatio: MotionAspectRatioId | null;
     readonly scrollRig: CueSheetAppliedPayload["importedScrollRig"];
@@ -109,9 +111,12 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
   } = props;
   const t = useBilingual("motion-webtoon");
   const dialogue = useMotionCloudDialogue(episode);
-  const exportScope = useRef({ episode, key: dialogue.key, revision: 0, mounted: true });
-  if (exportScope.current.episode !== episode || exportScope.current.key !== dialogue.key) {
-    exportScope.current = { ...exportScope.current, episode, key: dialogue.key, revision: exportScope.current.revision + 1 };
+  const contextCustomBgm = useMotionCustomBgm();
+  const activeCustomBgm = props.customBgmAudio !== undefined ? props.customBgmAudio : contextCustomBgm;
+  const customBgmKey = activeCustomBgm ? `${activeCustomBgm.receipt.sha256Hex}:${activeCustomBgm.gain}` : "";
+  const exportScope = useRef({ episode, key: `${dialogue.key}|${customBgmKey}`, revision: 0, mounted: true });
+  if (exportScope.current.episode !== episode || exportScope.current.key !== `${dialogue.key}|${customBgmKey}`) {
+    exportScope.current = { ...exportScope.current, episode, key: `${dialogue.key}|${customBgmKey}`, revision: exportScope.current.revision + 1 };
   }
   const [format, setFormat] = useState<MotionExportFormat>("mp4");
   const [fps, setFps] = useState(24);
@@ -154,7 +159,7 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
     for (const url of activeUrlsRef.current) URL.revokeObjectURL(url);
     activeUrlsRef.current = [];
     setStatus({ kind: "idle" });
-  }, [episode, dialogue.key]);
+  }, [episode, dialogue.key, customBgmKey]);
 
   const registerBlobUrl = (blob: Blob | null): string | null => {
     if (!blob) return null;
@@ -175,6 +180,7 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         aspectRatio,
         includeAudio,
         dialogueAudio: dialogue.audio,
+        customBgmAudio: activeCustomBgm,
         burnInCaptions,
         includeSubtitles: true,
         includeCueSheetCsv: true,
@@ -348,6 +354,18 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         </button>
 
         <MotionCloudDialogueControls episode={episode} controller={dialogue} disabled={working} />
+
+        {includeAudio && activeCustomBgm && (
+          <p
+            data-testid="mw-export-custom-bgm-badge"
+            className="m-0 rounded-lg border border-accent/40 bg-panel px-2.5 py-1.5 text-xs font-semibold text-accent tabular-nums [word-break:keep-all]"
+          >
+            {t(
+              `Flow Music 커스텀 BGM 연결됨: ${activeCustomBgm.receipt.fileName} (${activeCustomBgm.durationSec.toFixed(1)}초 · 상업 권리 확인 필요)`,
+              `Flow Music custom BGM active: ${activeCustomBgm.receipt.fileName} (${activeCustomBgm.durationSec.toFixed(1)}s · commercial rights check required)`,
+            )}
+          </p>
+        )}
 
         <button
           type="button"

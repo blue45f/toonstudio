@@ -10,6 +10,7 @@ import { EMPTY_AI_CONFIGURATION } from "@/shared/ai/user-ai-types";
 
 import { createStarterEasyComicProject } from "./easy-comic-director";
 import { NO_GEMINI_KEY_NOTICE_KO } from "./easy-comic-readability-qa";
+import { EasyComicPanelCanvas } from "./EasyComicPanelCanvas";
 import { EasyComicReadabilityDrawer } from "./EasyComicReadabilityDrawer";
 
 afterEach(() => {
@@ -127,5 +128,166 @@ describe("EasyComicReadabilityDrawer (컷 가독성 사전 점검 서랍)", () =
         "말풍선 위치가 인물 시선과 자연스럽게 이어져요.",
       );
     });
+  });
+
+  it("9:16 세로 크롭 안전선 토글과 클릭 가능한 리뷰 핀 선택이 캔버스 오버레이와 동기화된다", () => {
+    const project = createStarterEasyComicProject("four-cut-grid");
+    const onQaOverlayChange = vi.fn();
+    const onSelectQaPin = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <EasyComicReadabilityDrawer
+          panel={project.panels[0]!}
+          panelIndex={0}
+          characters={project.characters}
+          formatId="four-cut-grid"
+          onUpdateBubble={vi.fn()}
+          onQaOverlayChange={onQaOverlayChange}
+        />
+      </MemoryRouter>,
+    );
+
+    const cropToggle = screen.getByTestId("easy-comic-readability-crop9x16-toggle");
+    expect(cropToggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(cropToggle);
+    expect(cropToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("easy-comic-readability-pin-local-crop-9x16-bubble")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("easy-comic-readability-pin-local-crop-9x16-bubble"));
+    expect(screen.getByTestId("easy-comic-readability-active-pin-fix").textContent).toContain("중앙 9:16 안전선");
+    expect(onQaOverlayChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ showCrop9x16Guide: true }),
+    );
+
+    cleanup();
+    const samplePin = {
+      id: "local-crop-9x16-bubble",
+      xPct: 24,
+      yPct: 20,
+      category: "crop-9x16" as const,
+      severity: "error" as const,
+      titleKo: "9:16 안전선 밖 말풍선",
+      fixKo: "중앙 안전선 안으로 옮겨 주세요.",
+    };
+    render(
+      <EasyComicPanelCanvas
+        panels={project.panels}
+        characters={project.characters}
+        formatId="four-cut-grid"
+        previewMode="grid"
+        selectedIndex={0}
+        onSelectPanel={vi.fn()}
+        onNudgeBubble={vi.fn()}
+        qaPins={[samplePin]}
+        activeQaPinId={samplePin.id}
+        showCrop9x16Guide
+        onSelectQaPin={onSelectQaPin}
+      />,
+    );
+
+    expect(screen.getByTestId("easy-comic-crop-9x16-overlay")).toBeTruthy();
+    const canvasPin = screen.getByTestId("easy-comic-canvas-pin-local-crop-9x16-bubble");
+    expect(canvasPin.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(canvasPin);
+    expect(onSelectQaPin).toHaveBeenCalledWith("local-crop-9x16-bubble");
+  });
+
+  it("외부 PNG 컷 이미지를 업로드해 미리보기·번호 핀·수정 제안을 인터랙티브하게 확인한다", async () => {
+    setUserAiConfiguration({
+      ...structuredClone(EMPTY_AI_CONFIGURATION),
+      connections: [
+        {
+          id: "quick-gemini",
+          label: "Google Gemini",
+          baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+          apiKey: "AIzaSyDrawerUploadFreeKeyExample000001",
+          textModel: "gemini-2.5-flash",
+          imageModel: "",
+          imageGenerationPath: "/images/generations",
+          imageEditPath: "/images/edits",
+          chatCompletionsPath: "/chat/completions",
+          costPolicy: "provider-free-tier",
+          enabled: true,
+          priority: 100,
+        },
+      ],
+      assignments: { text: "quick-gemini", image: null, inference: null, "three-d": null },
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        summaryKo: "외부 컷 상단 말풍선 오탈자와 대비를 손보면 좋아요.",
+                        eyeFlowScore: 79,
+                        crop9x16Safe: true,
+                        pins: [
+                          {
+                            id: "typo-1",
+                            xPct: 48,
+                            yPct: 22,
+                            category: "typo",
+                            severity: "warn",
+                            titleKo: "문장부호 띄어쓰기",
+                            fixKo: "물음표 앞 공백을 지워 주세요.",
+                          },
+                          {
+                            id: "contrast-2",
+                            xPct: 60,
+                            yPct: 72,
+                            category: "contrast",
+                            severity: "info",
+                            titleKo: "하단 대사 대비 보강",
+                            fixKo: "말풍선 테두리를 조금 더 선명하게 유지해 주세요.",
+                          },
+                        ],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+
+    const project = createStarterEasyComicProject("four-cut-grid");
+    render(
+      <EasyComicReadabilityDrawer
+        panel={project.panels[2]!}
+        panelIndex={2}
+        characters={project.characters}
+        formatId="four-cut-grid"
+        onUpdateBubble={vi.fn()}
+      />,
+    );
+
+    const uploadInput = screen.getByTestId("easy-comic-readability-upload-input") as HTMLInputElement;
+    const pngFile = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "scene-05.png", { type: "image/png" });
+    fireEvent.change(uploadInput, { target: { files: [pngFile] } });
+
+    expect(screen.getByTestId("easy-comic-readability-upload-preview").textContent).toContain("scene-05.png");
+    fireEvent.click(screen.getByTestId("easy-comic-readability-upload-vision-btn"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("easy-comic-readability-upload-result").textContent).toContain(
+        "외부 컷 상단 말풍선 오탈자와 대비를 손보면 좋아요.",
+      );
+    });
+
+    const secondPin = screen.getByTestId("easy-comic-upload-pin-upload-gemini-contrast-2");
+    fireEvent.click(secondPin);
+    expect(secondPin.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("easy-comic-upload-active-pin-fix").textContent).toContain("말풍선 테두리를 조금 더 선명하게");
   });
 });

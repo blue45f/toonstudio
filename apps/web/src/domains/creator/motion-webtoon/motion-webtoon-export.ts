@@ -273,6 +273,8 @@ export function drawMotionFrame(
 export interface MotionExportOptions {
   /** 별도 사용자 클릭으로 생성한 실제 대사 PCM. 내보내기는 유료 합성을 수행하지 않는다. */
   readonly dialogueAudio?: import("./motion-dialogue-wave").MotionDialoguePcm | null;
+  /** 세션 메모리로 임포트한 Flow Music(Lyria 4) 커스텀 BGM PCM. 지정 시 덕킹 커브 아래에 자동 믹스한다. */
+  readonly customBgmAudio?: import("./motion-webtoon-flow-music").MotionCustomBgmPcm | null;
   readonly format: MotionExportFormat;
   readonly fps?: number;
   /** 숏폼 타깃 플랫폼 화면비 프리셋(`9:16`·`3:4`·`1:1`). 생략 시 기본 `3:4`(`720×960`/GIF `480×640`). */
@@ -439,7 +441,12 @@ export async function exportMotionEpisode(
   }
 
   const bouncedAudio = options.includeAudio
-    ? synthesizeMotionEpisodeAudio(episode, { sampleRate: 22050, channels: 1, dialogueAudio: options.dialogueAudio })
+    ? synthesizeMotionEpisodeAudio(episode, {
+        sampleRate: 22050,
+        channels: 1,
+        dialogueAudio: options.dialogueAudio,
+        customBgmAudio: options.customBgmAudio,
+      })
     : null;
   const wavBlob = bouncedAudio
     ? new Blob([bouncedAudio.wavBytes as unknown as BlobPart], { type: "audio/wav" })

@@ -112,7 +112,7 @@ export function resolveSiteBgmExperience(pathname: string): SiteBgmExperience {
   const path = pathname.split("?")[0]?.split("#")[0] || "/";
   const segments = path.split("/").filter(Boolean);
   if (hasPrefix(path, ["/studio/assets/audio", "/music"])) return suspended("음악 제작 화면에서는 미리듣기와 겹치지 않도록 사이트 OST를 잠시 멈춰요.");
-  if (hasPrefix(path, ["/studio/animatic", "/studio/promo", "/studio/spatial", "/studio/live", "/create/promo", "/showcase/promo", "/read/spatial"])) return suspended("오디오가 포함된 제작 도구에서는 사이트 OST를 잠시 멈춰요.");
+  if (hasPrefix(path, ["/studio/animatic", "/studio/motion-webtoon", "/studio/promo", "/studio/spatial", "/studio/live", "/create/promo", "/showcase/promo", "/read/spatial"])) return suspended("오디오가 포함된 제작 도구에서는 사이트 OST를 잠시 멈춰요.");
   if (hasPrefix(path, ["/play", "/messages", "/collaboration"])) return suspended("게임·통화·메시지 소리를 방해하지 않도록 사이트 OST를 잠시 멈춰요.");
   // 가상 스튜디오는 자체 공간 사운드·근접 음성이 있고, 화면 하단을 이동 조작과 HUD가 사용한다.
   if (hasPrefix(path, ["/studio/space", "/home", "/hub", "/team"]) || /^\/studio\/p\/[^/]+\/space(?:\/|$)/u.test(path)) {

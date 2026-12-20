@@ -4,7 +4,10 @@ import { Music2, Play, Compass, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import { buildGeminiLiveSetupMessage, createGeminiLiveBridgeConfig } from "./gemini-live-bridge";
 
 import {
   VoiceCoachEngineSection,
@@ -117,6 +120,7 @@ export function StudioVoiceCoachPanel({
   const [earconEnabled, setEarconEnabled] = useState<boolean>(true);
   const [simulatedDrawing, setSimulatedDrawing] = useState<boolean>(false);
   const [deferredCount, setDeferredCount] = useState<number>(0);
+  const [liveBridgeCopiedKey, setLiveBridgeCopiedKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<AntiNagFeedback>({ kind: "idle" });
   const [captionSession, setCaptionSession] = useState<ActiveCaptionSession>({
     playing: false,
@@ -163,6 +167,8 @@ export function StudioVoiceCoachPanel({
     () => checkNeuralProviderAvailability(neuralConfig),
     [neuralConfig],
   );
+  const geminiLiveBridge = useMemo(() => createGeminiLiveBridgeConfig({ locale }), [locale]);
+  const geminiLiveRecipeJson = useMemo(() => JSON.stringify({ bridge: geminiLiveBridge, initialMessage: buildGeminiLiveSetupMessage({ persona, locale }) }, null, 2), [geminiLiveBridge, persona, locale]);
 
   const activePlan: ExpressiveUtterancePlan = useMemo(() => {
     const script = getVoiceCoachMomentScript(
@@ -712,6 +718,19 @@ export function StudioVoiceCoachPanel({
           onVolumeChange={setVolumePercent}
           onProviderSelect={setProvider}
         />
+
+        <details className="vc-section" data-testid="vc-gemini-live-disclosure">
+          <summary className="vc-btn" data-testid="vc-gemini-live-summary">
+            {bt("Gemini Live 핸즈프리 연출 설정 · 프록시 브리지 (고급)", "Gemini Live Hands-Free Director Setup & Proxy Bridge (Advanced)")}
+          </summary>
+          <p className="vc-section-note">{geminiLiveBridge.securityGuidance} {geminiLiveBridge.cspStatus.summary}</p>
+          <div className="vc-optin-cluster">
+            <button type="button" className="vc-btn" data-testid="vc-gemini-live-copy-btn" onClick={() => void copyText(geminiLiveRecipeJson).then((ok) => setLiveBridgeCopiedKey(ok ? geminiLiveRecipeJson : null))}>
+              {liveBridgeCopiedKey === geminiLiveRecipeJson ? bt("Live 설정 JSON 복사됨", "Copied Live setup JSON") : bt("BidiGenerateContent 설정 JSON 복사", "Copy BidiGenerateContent Setup JSON")}
+            </button>
+          </div>
+          <pre className="vc-caption-text" data-testid="vc-gemini-live-preview">{geminiLiveRecipeJson}</pre>
+        </details>
       </div>
     </section>
   );

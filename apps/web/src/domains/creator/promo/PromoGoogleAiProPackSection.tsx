@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, Coins, Copy, Download, ExternalLink, Layers, Music } from "lucide-react";
+import { Check, Coins, Copy, Download, ExternalLink, Layers, Music, Upload, WalletCards } from "lucide-react";
+import { Link, useInRouterContext } from "react-router-dom";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -22,6 +23,7 @@ export interface PromoGoogleAiProPackSectionProps {
   readonly onAccountChange: (account: FlowAccountBudget) => void;
   readonly disabled?: boolean;
   readonly onNotice?: (message: string) => void;
+  readonly onImportAudioFile?: (file: File) => void | Promise<void>;
 }
 
 const ACTION_BTN_CLASS =
@@ -38,10 +40,12 @@ const FLOW_TEAM_REFERENCE_SCENES = [
 ] as const;
 
 export function PromoGoogleAiProPackSection({
-  project, hookArchetype, applyAtelierArtDirectionLock, account, onAccountChange, disabled = false, onNotice,
+  project, hookArchetype, applyAtelierArtDirectionLock, account, onAccountChange, disabled = false, onNotice, onImportAudioFile,
 }: PromoGoogleAiProPackSectionProps) {
   const bt = useBilingual("PromoGoogleAiProPackSection");
+  const inRouter = useInRouterContext();
   const id = useId();
+  const audioInputRef = useRef<HTMLInputElement | null>(null);
   const [presetId, setPresetId] = useState<FlowBudgetPresetId>("balanced");
   const [safeZoneSelection, setSafeZoneSelection] = useState<{
     readonly ratio: PromoProject["ratio"];
@@ -301,9 +305,67 @@ export function PromoGoogleAiProPackSection({
               onClick={() => void handleCopy(musicPack.clipboardText, "Flow Music 프롬프트를 복사했어요.", "Copied the Flow Music prompt.")}>
               <Copy size={14} aria-hidden="true" />{bt("BGM 프롬프트 복사", "Copy soundtrack prompt")}
             </button>
-            <a href={musicPack.musicUrl} target="_blank" rel="noopener noreferrer" className={`${ACTION_BTN_CLASS} text-accent underline`}>
+            <a href={musicPack.musicUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={`${ACTION_BTN_CLASS} text-accent underline`}>
               {bt("Flow Music 열기", "Open Flow Music")}<ExternalLink size={14} aria-hidden="true" />
             </a>
+            {onImportAudioFile ? (
+              <>
+                <input
+                  ref={audioInputRef}
+                  id={`${id}-flow-music-file`}
+                  data-testid="flow-music-quick-import-input"
+                  type="file"
+                  accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,.mp3,.wav,.ogg,.m4a"
+                  disabled={disabled}
+                  className="sr-only"
+                  aria-label={bt("Flow Music 완성 트랙 바로 불러오기", "Quick import finished Flow Music track")}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    void onImportAudioFile(file);
+                    emitNotice(bt(`Flow Music 음원(${file.name})을 예고편 BGM으로 연결하고 있어요.`, `Connecting Flow Music track (${file.name}) as trailer BGM.`));
+                  }}
+                />
+                <button
+                  type="button"
+                  data-testid="flow-music-quick-import-btn"
+                  disabled={disabled}
+                  className={ACTION_BTN_CLASS}
+                  onClick={() => audioInputRef.current?.click()}
+                >
+                  <Upload size={14} aria-hidden="true" />
+                  <span>{bt("Flow Music 음원 바로 넣기", "Drop in Flow Music audio")}</span>
+                </button>
+              </>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-fg-2 [word-break:keep-all]" data-testid="flow-ultra-hub-bridge">
+            <span>
+              {bt(
+                "6개 Google AI Ultra 분리 지갑(영상·이미지·Lyria 4 음악·API·Colab·NotebookLM)과 16무드 스코어 생성기는 연동 안내 허브에서 확인할 수 있어요.",
+                "Manage all 6 separate Google AI Ultra wallets (Video, Image, Lyria 4 Music, API, Colab, NotebookLM) and 16-mood score prompts in the integration hub.",
+              )}
+            </span>
+            {inRouter ? (
+              <Link
+                to="/settings/integrations?view=guide#google-ultra-hub"
+                data-testid="flow-ultra-hub-link"
+                className={`${ACTION_BTN_CLASS} text-accent underline`}
+              >
+                <WalletCards size={14} aria-hidden="true" />
+                <span>{bt("Ultra 6지갑 생태계 허브", "Ultra 6-wallet hub")}</span>
+              </Link>
+            ) : (
+              <a
+                href="/settings/integrations?view=guide#google-ultra-hub"
+                data-testid="flow-ultra-hub-link"
+                className={`${ACTION_BTN_CLASS} text-accent underline`}
+              >
+                <WalletCards size={14} aria-hidden="true" />
+                <span>{bt("Ultra 6지갑 생태계 허브", "Ultra 6-wallet hub")}</span>
+              </a>
+            )}
           </div>
         </div>
 

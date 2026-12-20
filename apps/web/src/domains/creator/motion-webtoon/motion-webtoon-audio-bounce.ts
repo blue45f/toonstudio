@@ -20,6 +20,12 @@ import {
 } from "./motion-webtoon-model";
 import { buildCutSfxCues } from "./motion-webtoon-sfx-auto";
 import { sampleMotionDialogueAudio, type MotionDialoguePcm } from "./motion-dialogue-wave";
+import {
+  FLOW_MUSIC_DEFAULT_GAIN,
+  FLOW_MUSIC_MAX_DURATION_SEC,
+  sampleMotionCustomBgmAudio,
+  type MotionCustomBgmPcm,
+} from "./motion-webtoon-flow-music";
 
 export interface MotionAudioBounceOptions {
   readonly sampleRate?: 22050 | 44100;
@@ -28,6 +34,8 @@ export interface MotionAudioBounceOptions {
   readonly masterGain?: number;
   /** 이미 생성·복원된 실제 음성. 이 함수는 네트워크 합성을 시작하지 않는다. */
   readonly dialogueAudio?: MotionDialoguePcm | null;
+  /** 세션 메모리로 임포트한 Flow Music 커스텀 BGM PCM. 지정 시 합성 패드 대신 덕킹 커브 아래에 믹스한다. */
+  readonly customBgmAudio?: MotionCustomBgmPcm | null;
 }
 
 export interface MotionPcmAudioPacket {
@@ -119,6 +127,23 @@ export function synthesizeMotionEpisodeAudio(
 ): MotionEpisodeAudioBounceResult {
   if (options.dialogueAudio && (!Number.isFinite(options.dialogueAudio.sampleRate) || options.dialogueAudio.sampleRate < 8000 || options.dialogueAudio.sampleRate > 192000 ||
     options.dialogueAudio.samples.length > options.dialogueAudio.sampleRate * 60 || options.dialogueAudio.samples.some((sample) => !Number.isFinite(sample)))) throw new TypeError("Invalid dialogue PCM");
+  const customBgm = options.customBgmAudio ?? null;
+  if (customBgm) {
+    if (
+      !Number.isFinite(customBgm.sampleRate) ||
+      customBgm.sampleRate < 8000 ||
+      customBgm.sampleRate > 192000 ||
+      customBgm.samples.length === 0 ||
+      customBgm.samples.length > customBgm.sampleRate * (FLOW_MUSIC_MAX_DURATION_SEC + 5) ||
+      !Number.isFinite(customBgm.durationSec) ||
+      customBgm.durationSec <= 0
+    ) {
+      throw new TypeError("Invalid custom BGM PCM");
+    }
+  }
+  const customBgmGain = customBgm
+    ? Math.min(1, Math.max(0.05, Number.isFinite(customBgm.gain) ? customBgm.gain : FLOW_MUSIC_DEFAULT_GAIN))
+    : 0;
   const sampleRate: 22050 | 44100 = options.sampleRate === 44100 ? 44100 : 22050;
   const channels: 1 | 2 = options.channels === 2 ? 2 : 1;
   const chunkDurationMs = Math.max(20, Math.min(500, Math.round(options.chunkDurationMs ?? 100)));
@@ -161,21 +186,31 @@ export function synthesizeMotionEpisodeAudio(
       }
 
       const duckGain = sampleAudioGainAtTime(duckCurve, absSec).gain;
-      const bgmAmp = 0.28 * crossEnv * duckGain;
-      const padL =
-        ((Math.sin(TWO_PI * f1 * absSec) +
-          0.76 * Math.sin(TWO_PI * f2 * absSec) +
-          0.6 * Math.sin(TWO_PI * f3 * absSec)) /
-          2.36) *
-        bgmAmp;
-      const padR =
-        channels === 2
-          ? ((Math.sin(TWO_PI * f1 * absSec + 0.12) +
-              0.76 * Math.sin(TWO_PI * (f2 * 1.0015) * absSec) +
-              0.6 * Math.sin(TWO_PI * f3 * absSec - 0.12)) /
-              2.36) *
-            bgmAmp
-          : padL;
+      let bgmL: number;
+      let bgmR: number;
+      if (customBgm) {
+        const bgmMixGain = customBgmGain * duckGain;
+        bgmL = sampleMotionCustomBgmAudio(customBgm, absSec, durationSec, 0) * bgmMixGain;
+        bgmR = channels === 2
+          ? sampleMotionCustomBgmAudio(customBgm, absSec, durationSec, 1) * bgmMixGain
+          : bgmL;
+      } else {
+        const bgmAmp = 0.28 * crossEnv * duckGain;
+        bgmL =
+          ((Math.sin(TWO_PI * f1 * absSec) +
+            0.76 * Math.sin(TWO_PI * f2 * absSec) +
+            0.6 * Math.sin(TWO_PI * f3 * absSec)) /
+            2.36) *
+          bgmAmp;
+        bgmR =
+          channels === 2
+            ? ((Math.sin(TWO_PI * f1 * absSec + 0.12) +
+                0.76 * Math.sin(TWO_PI * (f2 * 1.0015) * absSec) +
+                0.6 * Math.sin(TWO_PI * f3 * absSec - 0.12)) /
+                2.36) *
+              bgmAmp
+            : bgmL;
+      }
 
       let sfxMix = 0;
       for (const cue of resolvedSfx) {
@@ -185,9 +220,9 @@ export function synthesizeMotionEpisodeAudio(
         }
       }
 
-      left[s] = (left[s] ?? 0) + padL + sfxMix;
+      left[s] = (left[s] ?? 0) + bgmL + sfxMix;
       if (right) {
-        right[s] = (right[s] ?? 0) + padR + sfxMix;
+        right[s] = (right[s] ?? 0) + bgmR + sfxMix;
       }
     }
 

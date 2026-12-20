@@ -16,6 +16,7 @@ import {
   computeSmartBubbleLayout,
   renderComicPanelSvg,
 } from "./easy-comic-director";
+import { CROP_9X16_LEFT_PCT, CROP_9X16_RIGHT_PCT, type EasyComicQaPin } from "./easy-comic-readability-qa";
 import { getEasyComicVfxPreset } from "./easy-comic-vfx";
 
 export interface EasyComicPanelCanvasProps {
@@ -27,6 +28,10 @@ export interface EasyComicPanelCanvasProps {
   readonly selectedIndex: number;
   readonly onSelectPanel: (index: number) => void;
   readonly onNudgeBubble: (panelIndex: number, nextOffsetX: number, nextOffsetY: number) => void;
+  readonly qaPins?: readonly EasyComicQaPin[];
+  readonly activeQaPinId?: string | null;
+  readonly showCrop9x16Guide?: boolean;
+  readonly onSelectQaPin?: (pinId: string) => void;
 }
 
 interface DragState {
@@ -60,6 +65,10 @@ interface EasyComicPanelTileProps {
   ) => void;
   readonly onBubblePointerMove: (event: ReactPointerEvent<SVGRectElement>) => void;
   readonly onBubblePointerUp: (event: ReactPointerEvent<SVGRectElement>) => void;
+  readonly qaPins?: readonly EasyComicQaPin[];
+  readonly activeQaPinId?: string | null;
+  readonly showCrop9x16Guide?: boolean;
+  readonly onSelectQaPin?: (pinId: string) => void;
 }
 
 /** 패널별 SVG 인코딩·말풍선 배치를 메모이즈해 말풍선 드래그 시 비선택 컷의 불필요한 SVG 재렌더를 방지한다. */
@@ -77,6 +86,10 @@ const EasyComicPanelTile = memo(function EasyComicPanelTile({
   onBubblePointerDown,
   onBubblePointerMove,
   onBubblePointerUp,
+  qaPins,
+  activeQaPinId,
+  showCrop9x16Guide,
+  onSelectQaPin,
 }: EasyComicPanelTileProps) {
   const vfxId = panel.vfxId ?? "none";
   const vfxIntensity = panel.vfxIntensity ?? 65;
@@ -147,51 +160,91 @@ const EasyComicPanelTile = memo(function EasyComicPanelTile({
         </button>
 
         {isSelected ? (
-          <svg
-            viewBox={`0 0 ${panelWidth} ${panelHeight}`}
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            aria-hidden="true"
-          >
-            {bubbleLayout.hasTail ? (
-              <g data-testid="easy-comic-magnetic-tail-guide">
-                <line
-                  x1={Math.round(bubbleLayout.centerX)}
-                  y1={bubbleLayout.y + bubbleLayout.height}
-                  x2={bubbleLayout.mouthAnchor.x}
-                  y2={bubbleLayout.mouthAnchor.y}
-                  stroke="var(--color-accent)"
-                  strokeWidth="1.8"
-                  strokeDasharray="4 4"
-                  opacity="0.72"
-                />
-                <circle
-                  cx={bubbleLayout.mouthAnchor.x}
-                  cy={bubbleLayout.mouthAnchor.y}
-                  r="6"
-                  fill="none"
-                  stroke="var(--color-accent)"
-                  strokeWidth="2"
-                />
-              </g>
-            ) : null}
+          <>
+            <svg
+              viewBox={`0 0 ${panelWidth} ${panelHeight}`}
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              aria-hidden="true"
+            >
+              {showCrop9x16Guide ? (
+                <g data-testid="easy-comic-crop-9x16-overlay">
+                  <rect x={0} y={0} width={panelWidth * (CROP_9X16_LEFT_PCT / 100)} height={panelHeight} fill="var(--color-fg)" fillOpacity="0.22" />
+                  <rect x={panelWidth * (CROP_9X16_RIGHT_PCT / 100)} y={0} width={panelWidth * (CROP_9X16_LEFT_PCT / 100)} height={panelHeight} fill="var(--color-fg)" fillOpacity="0.22" />
+                  <line x1={panelWidth * (CROP_9X16_LEFT_PCT / 100)} y1={0} x2={panelWidth * (CROP_9X16_LEFT_PCT / 100)} y2={panelHeight} stroke="var(--color-accent)" strokeWidth="1.8" strokeDasharray="6 4" />
+                  <line x1={panelWidth * (CROP_9X16_RIGHT_PCT / 100)} y1={0} x2={panelWidth * (CROP_9X16_RIGHT_PCT / 100)} y2={panelHeight} stroke="var(--color-accent)" strokeWidth="1.8" strokeDasharray="6 4" />
+                </g>
+              ) : null}
+              {bubbleLayout.hasTail ? (
+                <g data-testid="easy-comic-magnetic-tail-guide">
+                  <line
+                    x1={Math.round(bubbleLayout.centerX)}
+                    y1={bubbleLayout.y + bubbleLayout.height}
+                    x2={bubbleLayout.mouthAnchor.x}
+                    y2={bubbleLayout.mouthAnchor.y}
+                    stroke="var(--color-accent)"
+                    strokeWidth="1.8"
+                    strokeDasharray="4 4"
+                    opacity="0.72"
+                  />
+                  <circle
+                    cx={bubbleLayout.mouthAnchor.x}
+                    cy={bubbleLayout.mouthAnchor.y}
+                    r="6"
+                    fill="none"
+                    stroke="var(--color-accent)"
+                    strokeWidth="2"
+                  />
+                </g>
+              ) : null}
 
-            <rect
-              x={bubbleLayout.x}
-              y={bubbleLayout.y}
-              width={bubbleLayout.width}
-              height={bubbleLayout.height}
-              rx="18"
-              fill="transparent"
-              stroke="var(--color-accent)"
-              strokeWidth={isDragging ? "2.4" : "1.4"}
-              strokeDasharray="5 3"
-              className="pointer-events-auto cursor-grab active:cursor-grabbing"
-              onPointerDown={(event) => onBubblePointerDown(event, index, panel)}
-              onPointerMove={onBubblePointerMove}
-              onPointerUp={onBubblePointerUp}
-              onPointerCancel={onBubblePointerUp}
-            />
-          </svg>
+              <rect
+                x={bubbleLayout.x}
+                y={bubbleLayout.y}
+                width={bubbleLayout.width}
+                height={bubbleLayout.height}
+                rx="18"
+                fill="transparent"
+                stroke="var(--color-accent)"
+                strokeWidth={isDragging ? "2.4" : "1.4"}
+                strokeDasharray="5 3"
+                className="pointer-events-auto cursor-grab active:cursor-grabbing"
+                onPointerDown={(event) => onBubblePointerDown(event, index, panel)}
+                onPointerMove={onBubblePointerMove}
+                onPointerUp={onBubblePointerUp}
+                onPointerCancel={onBubblePointerUp}
+              />
+            </svg>
+            {qaPins && qaPins.length > 0 ? (
+              <div data-testid="easy-comic-canvas-qa-pins" className="pointer-events-none absolute inset-0">
+                {qaPins.map((pin, pinIdx) => {
+                  const active = pin.id === activeQaPinId;
+                  const tone = active
+                    ? "border-fg bg-accent text-on-accent ring-2 ring-accent/50"
+                    : pin.severity === "error"
+                      ? "border-bad bg-bad text-on-accent"
+                      : pin.severity === "warn"
+                        ? "border-warn bg-canvas text-fg"
+                        : "border-line-strong bg-card text-fg";
+                  return (
+                    <button
+                      key={pin.id}
+                      type="button"
+                      data-testid={`easy-comic-canvas-pin-${pin.id}`}
+                      aria-label={`가독성 핀 ${pinIdx + 1}: ${pin.titleKo}`}
+                      aria-pressed={active}
+                      onClick={(event) => { event.stopPropagation(); onSelectQaPin?.(pin.id); }}
+                      style={{ left: `${pin.xPct}%`, top: `${pin.yPct}%` }}
+                      className="pointer-events-auto absolute flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      <span className={`inline-flex size-6 items-center justify-center rounded-full border font-mono text-xs font-bold tabular-nums shadow-sm ${tone}`}>
+                        {pinIdx + 1}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </>
         ) : null}
       </div>
     </article>
@@ -207,6 +260,10 @@ export function EasyComicPanelCanvas({
   selectedIndex,
   onSelectPanel,
   onNudgeBubble,
+  qaPins,
+  activeQaPinId,
+  showCrop9x16Guide,
+  onSelectQaPin,
 }: EasyComicPanelCanvasProps) {
   const format = getEasyComicFormat(formatId);
   const dragRef = useRef<DragState | null>(null);
@@ -290,6 +347,10 @@ export function EasyComicPanelCanvas({
             onBubblePointerDown={handleBubblePointerDown}
             onBubblePointerMove={handleBubblePointerMove}
             onBubblePointerUp={handleBubblePointerUp}
+            qaPins={index === selectedIndex ? qaPins : undefined}
+            activeQaPinId={index === selectedIndex ? activeQaPinId : null}
+            showCrop9x16Guide={index === selectedIndex ? showCrop9x16Guide : false}
+            onSelectQaPin={onSelectQaPin}
           />
         ))}
       </div>

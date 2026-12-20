@@ -1,5 +1,5 @@
 import { ChevronDown, Cpu, Download, Link2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { useUnifiedAiAuxSettings } from "@/shared/ai/unified-ai-settings";
@@ -9,6 +9,7 @@ import { Container } from "@/shared/components/section";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -32,6 +33,7 @@ import { CreditUtilizationPlaybookSection } from "./CreditUtilizationPlaybookSec
 import { PersonalRuntimeWorkspace } from "./PersonalRuntimeWorkspace";
 import { AI_DIRECTOR_ANCHOR, AI_RUNTIME_ANCHOR } from "./ai-studio-hub";
 import { CREDIT_PLAYBOOK_ANCHOR } from "./credit-utilization-playbook";
+import { GEMINI_CACHE_BATCH_ANCHOR } from "./gemini-cache-batch-engine";
 import {
   CLOUD_BYOK_ENDPOINT_SPECS,
   describeByokForCreditCascade,
@@ -46,8 +48,13 @@ import {
 } from "./personal-inference-csv";
 import { useHashAnchorScroll } from "./useHashAnchorScroll";
 
+const GeminiCacheBatchWorkbench = lazyRetry(
+  () => import("./GeminiCacheBatchWorkbench"),
+  "GeminiCacheBatchWorkbench",
+);
+
 const GENERATION_SETTINGS_ANCHOR = "ai-generation-settings";
-const HUB_ANCHORS: readonly string[] = [AI_DIRECTOR_ANCHOR, "ai-credit-cascade", CREDIT_PLAYBOOK_ANCHOR, "ai-stage-workbench", "ai-tools", AI_RUNTIME_ANCHOR, GENERATION_SETTINGS_ANCHOR];
+const HUB_ANCHORS: readonly string[] = [AI_DIRECTOR_ANCHOR, "ai-credit-cascade", CREDIT_PLAYBOOK_ANCHOR, GEMINI_CACHE_BATCH_ANCHOR, "ai-stage-workbench", "ai-tools", AI_RUNTIME_ANCHOR, GENERATION_SETTINGS_ANCHOR];
 /** 이 해시로 들어오면 접어 둔 "내 AI 런타임"을 먼저 펼친다(접힌 안쪽은 화면에 없어 스크롤할 곳이 없다). */
 const RUNTIME_HASHES: readonly string[] = [`#${AI_RUNTIME_ANCHOR}`, `#${GENERATION_SETTINGS_ANCHOR}`];
 const AI_LAB_SIMPLE_PREFS_STORAGE_KEY = "toonstudio:ai-lab:simple-preferences:v1";
@@ -502,6 +509,20 @@ export function PersonalInferencePage() {
           activeUserByokProvider={activeUserByok?.configured ? activeUserByok.providerId : null}
           serverPoolConnected={serverPoolConnected}
         />
+
+        <Suspense
+          fallback={
+            <section
+              id={GEMINI_CACHE_BATCH_ANCHOR}
+              aria-busy="true"
+              className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 text-sm text-fg-2"
+            >
+              {bt("Gemini 캐시·배치 워크벤치를 불러오는 중이에요...", "Loading Gemini cache and batch workbench...")}
+            </section>
+          }
+        >
+          <GeminiCacheBatchWorkbench />
+        </Suspense>
 
         <section id="ai-stage-workbench" aria-labelledby="ai-stage-workbench-title" className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">

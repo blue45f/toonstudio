@@ -20,6 +20,8 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
 import { MotionDeviceEpisodeLoader } from "./MotionDeviceEpisodeLoader";
+import { MotionWebtoonFlowMusicPanel } from "./MotionWebtoonFlowMusicPanel";
+import { MotionCustomBgmContext, type MotionCustomBgmPcm } from "./motion-webtoon-flow-music";
 import { useMotionEpisodeAutosave } from "./use-motion-episode-autosave";
 import { MotionWebtoonSeriesManagerBar } from "./MotionWebtoonSeriesManagerBar";
 import { CloudCreditHubDisclosure } from "../generative/CloudCreditHubDisclosure";
@@ -216,6 +218,7 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
   const [openedDraft, setOpenedDraft] = useState<MotionEpisode | null>(null);
   const [editorSessionSeq, setEditorSessionSeq] = useState(0);
   const [liveEpisode, setLiveEpisode] = useState<MotionEpisode>(initial.episode);
+  const [customBgmAudio, setCustomBgmAudio] = useState<MotionCustomBgmPcm | null>(null);
   // 자동 저장이 실패하면(저장 공간 부족·비공개 모드) 사라지지 않는 안내로 알린다.
   const [initialSaveFailed, setInitialSaveFailed] = useState(initial.saveFailed);
   const autosave = useMotionEpisodeAutosave(initial.episode, {
@@ -250,6 +253,7 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
     window.history.replaceState(null, "", `${window.location.pathname}${params.size ? `?${params}` : ""}`);
     setOpenedDraft(episode);
     setEditorSessionSeq((value) => value + 1);
+    setCustomBgmAudio(null);
     setNotice(null);
     handleChange(episode);
   };
@@ -490,13 +494,20 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
           }
         }}
       />
-      <MotionWebtoonEditor
-        aspectRatio={aspectRatio}
-        onAspectRatioChange={handleAspectRatioChange}
-        onCueSheetSessionImport={handleCueSheetSessionImport}
-        key={`${openedDraft?.id ?? initial.episode.id}:${editorSessionSeq}`}
-        initialEpisode={openedDraft ?? initial.episode}
-        onChange={handleChange}
+      <MotionCustomBgmContext.Provider value={customBgmAudio}>
+        <MotionWebtoonEditor
+          aspectRatio={aspectRatio}
+          onAspectRatioChange={handleAspectRatioChange}
+          onCueSheetSessionImport={handleCueSheetSessionImport}
+          key={`${openedDraft?.id ?? initial.episode.id}:${editorSessionSeq}`}
+          initialEpisode={openedDraft ?? initial.episode}
+          onChange={handleChange}
+        />
+      </MotionCustomBgmContext.Provider>
+      <MotionWebtoonFlowMusicPanel
+        episode={liveEpisode}
+        customBgmAudio={customBgmAudio}
+        onCustomBgmChange={setCustomBgmAudio}
       />
       <Suspense fallback={null}>
         <LazyStudioScenarioNodeWorkbench onOpenDraft={openDraft} />
