@@ -55,7 +55,7 @@ function pfSegQ(c: readonly number[], n: readonly number[]): string {
 
 export function createIncrementalPerfectEngineWalker(
   fallbackPlan: (input: StudioPerfectFreehandRenderPlanInput) => StudioPerfectFreehandRenderPlan,
-  capsuleEngineId: string,
+  capsuleEngineId: "croquis-capsule-outline",
 ) {
   let optKey = "";
   let rawCount = 0;
