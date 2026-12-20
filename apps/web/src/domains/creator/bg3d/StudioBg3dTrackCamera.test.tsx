@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { BgViewportController } from "./StudioBg3dSceneNodes";
 import { StudioBg3dTrackCamera } from "./StudioBg3dTrackCamera";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
+import { resolveStudioBg3dCameraNearClip } from "./studio-bg3d-camera-orientation";
 import { createStudioBg3dCameraMountUpdater } from "./studio-bg3d-camera-mount";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { applyStudioBg3dCaptureFrameViewOffset } from "./studio-bg3d-capture-frame-view-offset";
@@ -53,7 +54,7 @@ async function createTrack(onReady?: (api: BgViewportApi | null) => void) {
       store = root.render(createPortal(
         <>
           <ReadPortal />
-          {showCamera && <StudioBg3dTrackCamera {...state} orthographic={view.projection === "orthographic"} near={0.1} far={100}
+          {showCamera && <StudioBg3dTrackCamera {...state} orthographic={view.projection === "orthographic"} near={resolveStudioBg3dCameraNearClip(view.nearClip)} far={100}
             onUpdate={createStudioBg3dCameraMountUpdater(() => state)} />}
           {onReady && <BgViewportController onReady={onReady} />}
           {onReady && <OrbitControls makeDefault enabled={false} />}
@@ -107,6 +108,26 @@ describe("주 화면과 촬영 프레임의 투영 분리", () => {
         expect(camera.view?.enabled ? camera.view : null).toEqual(lens);
       }
       expect(ui.gl.render).not.toHaveBeenCalled();
+    } finally { await ui.dispose(); }
+  });
+
+  it.each([
+    ["원근", portrait], ["픽셀 직교", orthographic], ["높이 지정 직교", page],
+  ] as const)("%s에서 근평면을 조절한 뒤 촬영하고 복귀해도 바뀐 거리를 유지한다", async (_, view) => {
+    const ui = await createTrack();
+    try {
+      const camera = await ui.render({ ...view, nearClip: 0.18 });
+      expect(camera.near).toBe(0.18);
+      const previous = camera.projectionMatrix.clone();
+      expect(await ui.render({ ...view, nearClip: 0.032 })).toBe(camera);
+      expect(camera.near).toBe(0.032);
+      expect(camera.projectionMatrix.equals(previous)).toBe(false);
+      const updated = camera.projectionMatrix.clone();
+      const release = capture(camera, 9 / 16);
+      await ui.publish();
+      release();
+      expect(camera.near).toBe(0.032);
+      expect(camera.projectionMatrix.equals(updated)).toBe(true);
     } finally { await ui.dispose(); }
   });
 
