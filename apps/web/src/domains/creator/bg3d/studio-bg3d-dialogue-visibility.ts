@@ -18,7 +18,7 @@ type Face = {
   anchors?: { head?: Vec3; eyes?: Vec3 };
 };
 type View = StudioBg3dCameraSettings;
-type Obstacle = {
+export type StageVisibilityObstacle = {
   mesh: Mesh;
   owner?: Face;
   box?: Box3;
@@ -32,7 +32,7 @@ type Visibility = "clear" | "blocked" | "unknown";
 const MAX_NODES = 4096;
 const MAX_MESHES = 512;
 const MAX_GROUPS = 128;
-const TRIANGLE_BUDGET = 180_000;
+export const STAGE_VISIBILITY_TRIANGLE_BUDGET = 180_000;
 
 function opaque(material: Material | undefined) {
   return material?.visible && material.colorWrite && !material.transparent && material.opacity >= 1
@@ -41,7 +41,9 @@ function opaque(material: Material | undefined) {
     && !("transmission" in material && material.transmission);
 }
 
-function obstacles(h: StageCameraHost, actors: readonly StageDialogueActor[], pair: readonly Face[]) {
+export function stageVisibilityObstacles(
+  h: StageCameraHost, actors: readonly StageDialogueActor[], pair: readonly Face[], exclude?: ReadonlySet<Object3D>,
+) {
   const document = h.sceneBaseDocument;
   const render = document && "render" in document ? document.render : null;
   if (render && typeof render === "object" && "sectionPlanes" in render
@@ -75,12 +77,12 @@ function obstacles(h: StageCameraHost, actors: readonly StageDialogueActor[], pa
     } else pending.push(...node.children);
   }
   if (remaining.size) return null;
-  const meshes: Obstacle[] = [];
+  const meshes: StageVisibilityObstacle[] = [];
   const visited = new Set<Object3D>();
   const stack = [...roots];
   while (stack.length) {
     const node = stack.pop();
-    if (!node || visited.has(node)) continue;
+    if (!node || visited.has(node) || exclude?.has(node)) continue;
     visited.add(node);
     budget -= 1;
     if (budget < node.children.length + stack.length) return null;
@@ -90,7 +92,7 @@ function obstacles(h: StageCameraHost, actors: readonly StageDialogueActor[], pa
     let owner: Face | undefined, hidden = false, depth = 0;
     for (let parent: Object3D | null = node; parent; parent = parent.parent) {
       if (++depth > 128) return null;
-      if (!parent.visible || isStudioBg3dRendererHelper(parent)) { hidden = true; break; }
+      if (exclude?.has(parent) || !parent.visible || isStudioBg3dRendererHelper(parent)) { hidden = true; break; }
       owner ??= pair.find(face => face.root === parent);
     }
     if (hidden) continue;
@@ -101,7 +103,7 @@ function obstacles(h: StageCameraHost, actors: readonly StageDialogueActor[], pa
     if (!positions || positions.itemSize < 3 || geometry.groups.length > MAX_GROUPS
       || meshes.length >= MAX_MESHES || node instanceof InstancedMesh) return null;
     const groups = Array.isArray(material) ? geometry.groups : [{ start: 0, count, materialIndex: 0 }];
-    const ranges: Obstacle["ranges"] = [];
+    const ranges: StageVisibilityObstacle["ranges"] = [];
     for (const group of groups) {
       const surface = Array.isArray(material) ? material[group.materialIndex ?? 0] : material;
       if (!opaque(surface)) continue;
@@ -123,10 +125,10 @@ function obstacles(h: StageCameraHost, actors: readonly StageDialogueActor[], pa
 }
 
 /** 앞에 있는 실제 불투명 삼각형만 센다. 선택용 raycast 설정이나 자세 변경 전의 구체 캐시를 쓰지 않는다. */
-function createProbe(meshes: readonly Obstacle[]) {
+function createProbe(meshes: readonly StageVisibilityObstacle[]) {
   const ray = new Ray(), local = new Ray(), point = new Vector3(), forward = new Vector3();
   const a = new Vector3(), b = new Vector3(), c = new Vector3();
-  let remaining = TRIANGLE_BUDGET;
+  let remaining = STAGE_VISIBILITY_TRIANGLE_BUDGET;
   function probe(view: View, face: Face, eye: Vector3): Visibility {
     ray.origin.set(...view.position);
     const far = ray.origin.distanceTo(eye) - face.height * 0.025;
@@ -177,7 +179,7 @@ function createProbe(meshes: readonly Obstacle[]) {
 
 function prepareProbe(h: StageCameraHost, actors: readonly StageDialogueActor[], pair: readonly Face[]) {
   try {
-    const meshes = obstacles(h, actors, pair);
+    const meshes = stageVisibilityObstacles(h, actors, pair);
     return meshes && createProbe(meshes);
   } catch {
     // 장면 교체 중 사라진 버퍼가 있어도 기존의 세 컷 계산과 저장은 계속한다.

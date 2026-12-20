@@ -4,7 +4,7 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { canSelectStudioBg3dBundledAsset, getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
-import { offerStudioBg3dInitialLocation, offerStudioBg3dLocationChange } from "./studio-bg3d-location-offer";
+import { offerStudioBg3dInitialLocation, offerStudioBg3dLocationAlignment, offerStudioBg3dLocationChange } from "./studio-bg3d-location-offer";
 import { firstStudioLocationLight, frameFirstStudioLocation } from "./studio-bg3d-stage-import";
 import { resolveStudioBg3dLibrarySource } from "./studio-bg3d-import-source-binding";
 import { readSessionModelSource } from "./studio-bg3d-session-model-storage";
@@ -251,6 +251,7 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
   h.addCustomModelToScene = addCustomModelToScene;
   h.locationChange = offerStudioBg3dLocationChange(h);
   h.initialLocation = offerStudioBg3dInitialLocation(h);
+  h.readLocationAlignment = () => offerStudioBg3dLocationAlignment(h);
   async function applyUserTemplate(entry: Bg3dTemplateLibraryEntry, mode?: "verified-scene"): Promise<boolean> {
     if (
       applyingTemplateId !== null ||

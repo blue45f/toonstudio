@@ -112,6 +112,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly addSceneTemplate: (templateId: string) => boolean;
   locationChange?: import("./useStudioBg3dLocationChange").StudioBg3dLocationChange;
   initialLocation?: import("./studio-bg3d-location-offer").StudioBg3dInitialLocation;
+  readLocationAlignment?: () => import("./studio-bg3d-location-offer").StudioBg3dLocationAlignment | undefined;
   readonly addCustomModelToScene: (modelId: string) => Promise<boolean>;
   readonly addPrimitive: (kind: "box" | "cylinder" | "plane" | "sphere") => void;
   readonly applyCameraPreset: (presetId: string) => void;

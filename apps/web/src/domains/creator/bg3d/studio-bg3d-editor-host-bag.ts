@@ -563,6 +563,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   publishPlacementSession: (next: StudioBg3dPlacementSessionState) => void;
   locationChange?: import("./useStudioBg3dLocationChange").StudioBg3dLocationChange;
   initialLocation?: import("./studio-bg3d-location-offer").StudioBg3dInitialLocation;
+  readLocationAlignment?: () => import("./studio-bg3d-location-offer").StudioBg3dLocationAlignment | undefined;
   addCustomModelToScene: (modelId: string) => Promise<boolean>; applyUserTemplate: (entry: Bg3dTemplateLibraryEntry, mode?: "verified-scene") => Promise<boolean>;
   moveCustomModelPlacement: ReturnType<typeof createStudioBg3dAssetPlacementActions>["move"];
   commitCustomModelPlacement: ReturnType<typeof createStudioBg3dAssetPlacementActions>["commit"];

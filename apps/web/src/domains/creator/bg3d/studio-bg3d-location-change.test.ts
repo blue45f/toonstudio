@@ -21,7 +21,7 @@ import {
   stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
 import {
-  offerStudioBg3dInitialLocation, offerStudioBg3dLocationChange, type StudioBg3dLocationHost,
+  offerStudioBg3dInitialLocation, offerStudioBg3dLocationAlignment, offerStudioBg3dLocationChange, type StudioBg3dLocationHost,
 } from "./studio-bg3d-location-offer";
 import * as layout from "./studio-bg3d-location-layout";
 import { studioBg3dModalOperationCoordinator as coordinator } from "./studio-bg3d-modal-operation-coordinator";
@@ -488,6 +488,16 @@ describe("빈 공간에 있는 원고 인물에게 첫 장소 맞춤", () => {
 });
 
 describe("원고 인물의 위치에 장소 맞춤", () => {
+  it("선택하지 않은 장소도 새로 받지 않고 발밑에 맞춘 뒤 한 번에 취소한다", async () => {
+    const t = await linkedScene(to, from);
+    t.host.selectedIds.clear();
+    expect(await offerStudioBg3dLocationAlignment(t.host)?.move(new AbortController().signal)).toBe(true);
+    expect(t.get).not.toHaveBeenCalled();
+    expect(t.viewport.applyView).not.toHaveBeenCalled();
+    expect(t.source.current.customModels[0]?.position).not.toEqual(t.room.position);
+    expect(stepStudioBg3dCommandHistory(t.history, "undo")?.state.customModels).toEqual([t.room]);
+  });
+
   it.each([
     ["botanical_glasshouse.glb", "coastal_signal_station.glb"],
     ["coastal_signal_station.glb", "botanical_glasshouse.glb"],

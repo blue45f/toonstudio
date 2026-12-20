@@ -34,6 +34,7 @@ interface Change {
   readonly view: StudioBg3dCameraSettings;
   readonly linked?: Host["sharedCharacters"][number];
   readonly cameraLocked: boolean;
+  readonly realign?: boolean;
   readonly session: StudioBg3dModalSession;
   readonly signal: AbortSignal;
   readonly isCurrent: () => boolean;
@@ -102,6 +103,29 @@ export async function changeStudioBg3dLocation(h: Host, change: Change): Promise
 
   // 직전 배치가 아직 문서 노드로 직렬화되지 않았다면 그 상태도 그대로 이력에 남겨 빈 편집 한 건이 생기지 않게 한다.
   const before = { ...live, document: { ...live.document, camera: view } };
+  if (change.realign) {
+    if (!room || !actor || !source || room.modelId !== destination.id) return false;
+    // 현재 모델을 그대로 쓴다. 원본을 다시 받거나 다른 첨부·이름·조명을 덮어쓰지 않는다.
+    const same = () => isCurrent() && currentSource() && actor.current();
+    const result = await studioBg3dModalOperationCoordinator.runSceneMutation(session, async lease => {
+      if (!lease.isCurrent() || !same()) throw new StudioBg3dStaleModalOperationError();
+      const contact = actor.measure();
+      const layout = contact && fitLocationToLinkedActor(room, destination, source.root, view, contact);
+      const position = layout?.customModels[0]?.position;
+      if (!layout || !position || position.every((v, i) => Math.abs(v - room.position[i]) < 1e-5)) return null;
+      const document = savedDocument(live, layout.customModels, h.attachmentByStorageModelIdRef.current, view);
+      return document ? { document, customModels: layout.customModels } : null;
+    }, next => {
+      if (!next || !same()) throw new StudioBg3dStaleModalOperationError();
+      h.commitImmediateHistoryTransition(live.primitives, next.customModels, next.document, before, {
+        commandId: "studio.bg3d.model.align-location", label: "인물 발밑에 장소 맞추기", source: "menu", preserveBeforeCamera: true,
+      });
+      h.replaceCanonicalDocumentState(next);
+      h.setRefTick(n => n + 1);
+      h.setError(null);
+    });
+    return result.status === "committed";
+  }
   let created: StudioBg3dModelRootCacheEntry | undefined;
   let committed = false;
   try {

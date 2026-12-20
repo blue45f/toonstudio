@@ -169,9 +169,30 @@ export function offerStudioBg3dLocationChange(h: Host): StudioBg3dLocationChange
   };
 }
 
+export interface StudioBg3dLocationAlignment {
+  readonly key: string;
+  readonly move: (signal: AbortSignal) => Promise<boolean>;
+}
+
+/** 한 인물과 한 장소인 경우에만 배경을 옮긴다. 선택 표식은 그대로 둔다. */
+export function offerStudioBg3dLocationAlignment(h: Host): StudioBg3dLocationAlignment | undefined {
+  const models = h.physicsRuntimeSourceRef?.current?.customModels;
+  const model = models?.[0];
+  if (!model || models.length !== 1 || h.sharedCharacters?.length !== 1) return;
+  const source = currentRoom(h, new Set([model.id]));
+  if (!source?.linked) return;
+  const { linked } = source;
+  const action = locationOperation(h, source, true);
+  return {
+    key: JSON.stringify([h.cutWorkId, h.cutDocumentKey, linked.runtimeKey, linked.placementHash,
+      model.id, model.modelId, model.position, model.rotation, model.scale]),
+    move: signal => action.place(model.modelId, signal),
+  };
+}
+
 type LocationTarget = NonNullable<ReturnType<typeof currentRoom | typeof emptyRoom>>;
 
-function locationOperation(h: Host, source: LocationTarget): StudioBg3dInitialLocation {
+function locationOperation(h: Host, source: LocationTarget, realign = false): StudioBg3dInitialLocation {
   const { live, room, location, linked } = source;
   const cameraLocked = Boolean(h.cameraFrameLocked);
   const mutation = h.sharedStageMutationKind;
@@ -179,7 +200,8 @@ function locationOperation(h: Host, source: LocationTarget): StudioBg3dInitialLo
   const actorKey = linked && [linked.elementId, linked.runtimeKey, linked.placementHash, mutation, selectedActor];
   const accepts = (id: string) => {
     const next = locations.get(id);
-    return Boolean(next && next.cardId !== location?.cardId && allowedCard(h, next));
+    if (!next || !allowedCard(h, next)) return false;
+    return realign ? !!linked && id === room?.modelId : next.cardId !== location?.cardId;
   };
   return {
     key: JSON.stringify([live.revision, room?.id, room?.modelId, cameraLocked, actorKey]),
@@ -201,7 +223,7 @@ function locationOperation(h: Host, source: LocationTarget): StudioBg3dInitialLo
       const revision = timeline?.revision;
       const pageSession = h.liveSharedSceneSession;
       const currentLink = () => {
-        const now = room ? currentRoom(h, selection) : emptyRoom(h, selection);
+        const now = room ? currentRoom(h, realign ? new Set([room.id]) : selection) : emptyRoom(h, selection);
         if (!now || now.room !== room) return false;
         if (!linked) return !now.linked;
         const identity = lease?.snapshot.expectedCharacters[0];
@@ -238,7 +260,7 @@ function locationOperation(h: Host, source: LocationTarget): StudioBg3dInitialLo
       try {
         const { changeStudioBg3dLocation } = await import("./studio-bg3d-location-change");
         return isCurrent() && await changeStudioBg3dLocation(h, {
-          live, room, destination: destination.asset, view, linked, cameraLocked: cameraLocked || !!linked, session, signal, isCurrent,
+          live, room, destination: destination.asset, view, linked, cameraLocked: cameraLocked || !!linked, session, signal, isCurrent, realign,
         });
       } catch {
         if (isCurrent()) h.setError(translateBilingualPair("StudioBg3dLocationChange",
