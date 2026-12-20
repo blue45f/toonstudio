@@ -36,7 +36,7 @@ describe("무비 사운드트랙 재생", () => {
     const preview = new DataView(audio.synthesizeMovieTimelineWavBytes(timeline("clock"), 11_025).buffer);
     expect(standard.getUint32(24, true)).toBe(22_050);
     expect(preview.getUint32(24, true)).toBe(11_025);
-    const sample = (view: DataView, index: number) => view.getInt16(44 + index * 2, true);
+    const sample = (view: DataView, index: number) => view.getInt16(44 + index * 4, true);
     for (let index = 1; index < 70; index += 1) {
       expect(sample(preview, index)).toBe(sample(standard, index * 2));
     }

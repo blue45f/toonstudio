@@ -71,7 +71,7 @@ test("원래 source harness 8개와 presentation/LivingInk, DOM·CSS 55개를 �
     "dynamic-dual-tip-webgpu", "dynamic-dual-tip-webgpu-scripts", "engine-webgpu-textured-brush",
     "engine-webgpu-tile-provider", "engine-tile-storage-opfs",
   ]);
-  assert.equal(EXPECTED_HELPER_TESTS, 55);
+  assert.equal(EXPECTED_HELPER_TESTS, 57);
   assert.equal(REGRESSION_GATES.length, 11);
   assert.equal(new Set(REGRESSION_GATES.map(gate => gate.id)).size, 11);
   assert.deepEqual(REGRESSION_GATES.slice(-2).map(gate => gate.id), ["engine-webgpu-presentation", "living-ink-execution"]);
@@ -112,7 +112,7 @@ test("helper·CSS의 실제 다섯 파일/표시 selector/실패 계약을 유�
 });
 
 test("UI report는 누락·추가·skip·retry·expected failure를 성공으로 승인하지 않는다", () => {
-  assert.equal(validateHelperReport(helperReport()), 55);
+  assert.equal(validateHelperReport(helperReport()), 57);
   for (const count of [0, 49, 50, 51, 54, 56]) {
     const report = helperReport(count);
     assert.throws(() => validateHelperReport(report));

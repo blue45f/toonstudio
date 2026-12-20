@@ -10,6 +10,24 @@ export const MINDMAP_MIN_ZOOM = 0.5;
 export const MINDMAP_MAX_ZOOM = 2.0;
 export const MINDMAP_ZOOM_STEP = 0.15;
 
+export const MINDMAP_ARROW_RELATION_PRESETS: readonly string[] = Object.freeze([
+  "연결",
+  "원인 → 결과",
+  "복선 → 회수",
+  "갈등 심화",
+  "반전",
+  "시간 경과",
+]);
+
+export interface MindmapNarrativeHealthReport {
+  readonly totalNodes: number;
+  readonly totalArrows: number;
+  readonly spineDepth: number;
+  readonly orphanNodeIds: readonly string[];
+  readonly causalArrowCount: number;
+  readonly summaryKo: string;
+}
+
 export interface MindmapViewportTransform {
   readonly panX: number;
   readonly panY: number;
@@ -21,6 +39,7 @@ export interface CompiledMindmapCutDraft {
   readonly nodeId: string;
   readonly titleKo: string;
   readonly narrationOrDialogue: string;
+  readonly incomingRelationKo?: string;
   readonly imageDataUrl?: string;
 }
 
@@ -291,12 +310,48 @@ export function collectConnectedMindmapBranch(
   return ordered;
 }
 
-function formatCutBlockFromCard(index: number, titleKo: string, rawBody: string): string {
+/** 마인드맵 서사 그래프 건강도(최장 서사 척추 깊이 · 고립 카드 · 인과 관계 라벨 밀도)를 진단한다. */
+export function analyzeMindmapNarrativeHealth(
+  nodes: readonly SpatialBoardNode[],
+  arrows: readonly SpatialQuickArrow[],
+): MindmapNarrativeHealthReport {
+  const nodeIds = new Set(nodes.map((n) => n.id));
+  const validArrows = arrows.filter((a) => nodeIds.has(a.fromNodeId) && nodeIds.has(a.toNodeId) && a.fromNodeId !== a.toNodeId);
+  const degree = new Map<string, number>(nodes.map((n) => [n.id, 0]));
+  const outgoing = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
+  for (const a of validArrows) {
+    degree.set(a.fromNodeId, (degree.get(a.fromNodeId) ?? 0) + 1);
+    degree.set(a.toNodeId, (degree.get(a.toNodeId) ?? 0) + 1);
+    outgoing.get(a.fromNodeId)!.push(a.toNodeId);
+  }
+  const orphanNodeIds = nodes.length >= 2 ? nodes.filter((n) => (degree.get(n.id) ?? 0) === 0).map((n) => n.id) : [];
+  const memo = new Map<string, number>();
+  const visiting = new Set<string>();
+  const dfsDepth = (id: string): number => {
+    if (memo.has(id)) return memo.get(id)!;
+    if (visiting.has(id)) return 0;
+    visiting.add(id);
+    let best = 1;
+    for (const next of outgoing.get(id) ?? []) best = Math.max(best, 1 + dfsDepth(next));
+    visiting.delete(id);
+    memo.set(id, best);
+    return best;
+  };
+  const spineDepth = nodes.reduce((best, n) => Math.max(best, dfsDepth(n.id)), 0);
+  const causalArrowCount = validArrows.filter((a) => Boolean(a.labelKo?.trim()) && a.labelKo?.trim() !== "연결").length;
+  const summaryKo = nodes.length === 0
+    ? "카드를 추가해 서사 흐름을 시작해 보세요."
+    : `서사 깊이 ${spineDepth}단계 · 인과 연결 ${causalArrowCount}건 · 고립 카드 ${orphanNodeIds.length}장`;
+  return { totalNodes: nodes.length, totalArrows: validArrows.length, spineDepth, orphanNodeIds, causalArrowCount, summaryKo };
+}
+
+function formatCutBlockFromCard(index: number, titleKo: string, rawBody: string, incomingRelationKo?: string): string {
+  const relationPrefix = incomingRelationKo ? `(${incomingRelationKo}) ` : "";
   const lines = rawBody
     .split(/\r?\n/u)
     .map((l) => l.trim())
     .filter(Boolean);
-  if (lines.length === 0) return `[컷 ${index + 1}] ${titleKo}`;
+  if (lines.length === 0) return `[컷 ${index + 1}] ${relationPrefix}${titleKo}`;
   const dialogueLines: string[] = [];
   const actionParts: string[] = [];
   for (const line of lines) {
@@ -306,7 +361,7 @@ function formatCutBlockFromCard(index: number, titleKo: string, rawBody: string)
       actionParts.push(line);
     }
   }
-  const headAction = actionParts.length > 0 ? `${titleKo} — ${actionParts.join(" ")}` : titleKo;
+  const headAction = actionParts.length > 0 ? `${relationPrefix}${titleKo} — ${actionParts.join(" ")}` : `${relationPrefix}${titleKo}`;
   return [`[컷 ${index + 1}] ${headAction}`, ...dialogueLines].join("\n");
 }
 
@@ -331,6 +386,16 @@ export function compileSpatialMindmapBranchToConti(options: {
   );
   const cutSourceNodes = sceneNodes.length > 0 ? sceneNodes : ordered.filter((n) => n.kind !== "sub-board");
 
+  const incomingLabelByNode = new Map<string, string>();
+  for (const arrow of options.arrows) {
+    const lbl = arrow.labelKo?.trim();
+    if (!lbl || lbl === "연결") continue;
+    const prev = incomingLabelByNode.get(arrow.toNodeId);
+    if (!prev || prev === "첫 컷" || prev === "다음 컷") {
+      incomingLabelByNode.set(arrow.toNodeId, lbl);
+    }
+  }
+
   const extractedAssets: CompiledMindmapAssetDraft[] = assetNodes.map((node) => ({
     nodeId: node.id,
     category:
@@ -340,16 +405,20 @@ export function compileSpatialMindmapBranchToConti(options: {
     ...(node.imageDataUrl ? { imageDataUrl: node.imageDataUrl } : {}),
   }));
 
-  const cutDrafts: CompiledMindmapCutDraft[] = cutSourceNodes.map((node, index) => ({
-    cutNumber: index + 1,
-    nodeId: node.id,
-    titleKo: node.titleKo.trim() || `장면 ${index + 1}`,
-    narrationOrDialogue: node.bodyKo.trim() || node.titleKo.trim() || `컷 ${index + 1} 장면`,
-    ...(node.imageDataUrl ? { imageDataUrl: node.imageDataUrl } : {}),
-  }));
+  const cutDrafts: CompiledMindmapCutDraft[] = cutSourceNodes.map((node, index) => {
+    const incomingRelationKo = incomingLabelByNode.get(node.id);
+    return {
+      cutNumber: index + 1,
+      nodeId: node.id,
+      titleKo: node.titleKo.trim() || `장면 ${index + 1}`,
+      narrationOrDialogue: node.bodyKo.trim() || node.titleKo.trim() || `컷 ${index + 1} 장면`,
+      ...(incomingRelationKo ? { incomingRelationKo } : {}),
+      ...(node.imageDataUrl ? { imageDataUrl: node.imageDataUrl } : {}),
+    };
+  });
 
   const compiledScript = cutDrafts
-    .map((draft, idx) => formatCutBlockFromCard(idx, draft.titleKo, draft.narrationOrDialogue))
+    .map((draft, idx) => formatCutBlockFromCard(idx, draft.titleKo, draft.narrationOrDialogue, draft.incomingRelationKo))
     .join("\n");
 
   const summaryKo =

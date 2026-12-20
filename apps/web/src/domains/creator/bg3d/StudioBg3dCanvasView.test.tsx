@@ -83,7 +83,7 @@ function mount(canvasRect: DOMRect, trackRect: DOMRect, props: { visible?: boole
   return {
     renderer, camera, portalScene, track, trackRectSpy: getBoundingClientRect, setTrackRect: setRect, setEvents, invalidate,
     setVisible: (visible) => result.rerender(view({ ...props, visible })),
-    frame: () => act(() => harness.frame?.callback({ gl: renderer, camera, scene: portalScene })),
+    frame: () => act(() => harness.frame?.callback({ gl: renderer, camera, scene: portalScene, invalidate })),
     rerender: (node) => result.rerender(node),
     unmount: () => result.unmount(),
   };
@@ -132,6 +132,21 @@ describe("Studio BG3D CanvasView", () => {
     window.dispatchEvent(new Event("scroll"));
     v.frame();
     expect(copy).toHaveBeenCalledOnce();
+  });
+
+  it("카메라가 늦게 준비돼도 복사 요청마다 세 번까지만 demand 루프를 다시 깨운다", () => {
+    const v = mount(new DOMRect(0, 0, 800, 600), new DOMRect(0, 0, 800, 600));
+    const waiting = vi.fn(() => "retry" as const);
+    v.rerender(<StudioBg3dCanvasView track={v.track} copyFrame={waiting}><mesh /></StudioBg3dCanvasView>);
+    v.invalidate.mockClear();
+    for (let i = 0; i < 6; i += 1) v.frame();
+    expect(v.invalidate).toHaveBeenCalledTimes(3);
+    expect(waiting).toHaveBeenCalledTimes(6);
+    const next = vi.fn().mockReturnValueOnce("retry");
+    v.rerender(<StudioBg3dCanvasView track={v.track} copyFrame={next}><mesh /></StudioBg3dCanvasView>);
+    v.invalidate.mockClear();
+    v.frame(); v.frame();
+    expect(v.invalidate).toHaveBeenCalledOnce();
   });
 
   it("트랙이 캔버스 밖으로 나가면 그 프레임부터 그리지 않고, 돌아오면 바로 다시 그린다", () => {

@@ -5,6 +5,7 @@ import {
   createStudioIncrementalPerfectFreehandRenderPlanner,
   planStudioPerfectFreehandRender,
 } from "../workspace/outline-stroke-contract";
+import { peekStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 
 import type { StudioOutlineStrokeContractV1 } from "../workspace/outline-stroke-contract";
 
@@ -204,5 +205,42 @@ describe("createStudioIncrementalPerfectFreehandRenderPlanner (croquis capsule)"
     expect(planner.plan(perfectInput)).toEqual(
       planStudioPerfectFreehandRender(perfectInput),
     );
+  });
+
+  it("실제 스트로커로 퍼펙트 브러시 증분 계획이 배치와 같다", () => {
+    const stroker = peekStudioPerfectFreehandStroker();
+    expect(stroker).not.toBeNull();
+    const random = mulberry32(0x51a9e);
+    const { points, pressures } = growingStroke(random, 180);
+    const planner = createStudioIncrementalPerfectFreehandRenderPlanner();
+    for (const brushId of ["pen--perfect-taper", "gpen", "calligraphy--perfect-chisel"] as const) {
+      const contract = captureStudioOutlineStrokeContractV1({
+        brushId,
+        pressureSource: "recorded",
+      });
+      expect(contract).not.toBeNull();
+      for (let pairCount = 4; pairCount <= 180; pairCount += 8) {
+        const input = {
+          contract,
+          stroker,
+          points: points.slice(0, pairCount * 2),
+          pressures: pressures.slice(0, pairCount),
+          strokeWidth: 8,
+          sampleSpacing: 1,
+          legacyMinDistance: 1.2,
+        };
+        expect(planner.plan(input)).toEqual(planStudioPerfectFreehandRender(input));
+      }
+      const shrunkInput = {
+        contract,
+        stroker,
+        points: points.slice(0, 72 * 2),
+        pressures: pressures.slice(0, 72),
+        strokeWidth: 14,
+        sampleSpacing: 1,
+        legacyMinDistance: 1.2,
+      };
+      expect(planner.plan(shrunkInput)).toEqual(planStudioPerfectFreehandRender(shrunkInput));
+    }
   });
 });

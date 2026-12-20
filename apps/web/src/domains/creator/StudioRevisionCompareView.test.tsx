@@ -113,9 +113,10 @@ describe("StudioRevisionCompareView", () => {
 
   it("separates unsaved-local risk, semantic totals, and navigable page details", () => {
     const html = renderView();
-    expect(html).toContain("서버 r4 이후 로컬 변경");
-    expect(html).toContain("브라우저 복구 지점으로 자동 보관");
-    expect(html).toContain("의미 있는 변경");
+    expect(html).toContain("서버 저장 #4 이후 이 기기에서 바꾼 내용 2건");
+    expect(html).toContain("복원 직전에 지금 편집본을 이 기기의 저장 기록으로 자동 보관해요.");
+    expect(html).toContain("보관하지 못하면 복원도 시작하지 않아요.");
+    expect(html).toContain("의미 있는 변경 3건");
     expect(html).toContain("첫 만남");
     expect(html).toContain("위치로 이동");
     expect(html).toContain("민감 데이터 비노출 비교");

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { applyPreparedStoryCutEdit, type LocalCutEditCommit } from "./story-cut-local-raster-preparation";
 import { useLocalStoryCutEdit } from "./use-local-story-cut-edit";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
+import { StoryCutNprBakeControls, StoryCutPsdExportButton } from "./StoryCutNprAndPsdControls";
 import {
   applyCutCanvasRegionEdit,
   clampRegionRect,
@@ -180,6 +181,7 @@ export function StoryCutQuickEditModal({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <StoryCutPsdExportButton document={document} cut={cut} inkThreshold={inkThreshold} disabled={isLocked} />
           {canRestorePrevious ? (
             <button
               type="button"
@@ -413,6 +415,8 @@ export function StoryCutQuickEditModal({
               <span>이 컷 선화 즉시 채색</span>
             </button>
           </div>
+
+          <StoryCutNprBakeControls cut={cut} disabled={isLocked} onBake={runRasterEdit} />
         </div>
       </div>
     </section>

@@ -1,28 +1,39 @@
 /**
- * Plotr 캐릭터 일관성 바이블 시트 · 드리프트 자동 감지 · 원클릭 동기화 ·
- * 콘티 시트 클립보드 복사 & 전체 컷 실제 이미지 PNG 다운로드 패널.
+ * 캐릭터 일관성 바이블 시트 · 드리프트 자동 감지 · 원클릭 동기화 ·
+ * 3각도 턴어라운드 & 4표정 모델 시트 잠금 · 참조 PNG 3색 추출 & 황금각 보색 분리 패널.
  */
 import {
   AlertTriangle,
   CheckCircle2,
   ClipboardCopy,
+  Palette,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
 import { useState } from "react";
+import { StoryCharacterBibleCardItem } from "./StoryCharacterBibleCardItem";
 import { StorySheetImageExport } from "./StorySheetImageExport";
 import {
-  PLOTR_CHARACTER_PALETTE_PRESETS,
   PLOTR_EXPRESSION_LOCK_META,
-  PLOTR_EXPRESSION_LOCK_ORDER,
   syncCharacterConsistencyAcrossCuts,
   updateCharacterBibleOnAsset,
-  type PlotrCharacterBibleProfile,
   type PlotrCharacterConsistencyAudit,
 } from "./story-beat-character-sheet-model";
+import { buildVisualContiSummaryText } from "./story-beat-visual-canvas-export";
 import {
-  buildVisualContiSummaryText,
-} from "./story-beat-visual-canvas-export";
+  lockCharacterTurnaroundOnAsset,
+  renderCharacterTurnaroundSheetPng,
+  type RenderedCharacterTurnaroundSheet,
+} from "./story-character-turnaround-sheet";
+import {
+  auditCastCvdAccessibility,
+  harmonizeCastPaletteForColorBlindness,
+} from "./story-cvd-accessibility-proofer";
+import {
+  auditCastColorSeparation,
+  extractCharacterPaletteFromPngDataUrl,
+  harmonizeCastColorSeparation,
+} from "./story-oklch-palette-harmony";
 import type {
   PlotrCharacterPalette,
   PlotrDocumentState,
@@ -40,73 +51,6 @@ export interface PlotrCharacterConsistencySheetProps {
 
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
-
-function MiniPortraitSvg({
-  profile,
-}: {
-  readonly profile: PlotrCharacterBibleProfile;
-}) {
-  const expr = PLOTR_EXPRESSION_LOCK_META[profile.expressionLock];
-  const skin = "oklch(0.91 0.03 68)";
-  const ink = "oklch(0.2 0.03 255)";
-  const mouthY = 47;
-  const mouthCtrlY = mouthY + expr.mouthCurve * 0.7;
-
-  return (
-    <svg
-      role="img"
-      aria-label={`${profile.name} 캐릭터 바이블 아바타: ${expr.labelKo} 표정`}
-      viewBox="0 0 72 72"
-      className="size-16 shrink-0 rounded-xl border border-line bg-panel"
-    >
-      <rect x={0} y={0} width={72} height={72} fill="var(--plotr-svg-avatar-tint, var(--color-panel))" />
-      {/* 대표 의상 어깨 */}
-      <path
-        d="M 10 72 C 14 55, 24 50, 36 50 C 48 50, 58 55, 62 72 Z"
-        fill={profile.palette.outfitOklch}
-      />
-      {/* 뒷머리 */}
-      <circle cx={36} cy={31} r={20} fill={profile.palette.hairOklch} />
-      {/* 얼굴 */}
-      <ellipse cx={36} cy={34} rx={14} ry={16} fill={skin} stroke={ink} strokeWidth={1} />
-      {/* 앞머리 */}
-      <path
-        d="M 20 31 C 22 14, 50 14, 52 31 C 45 25, 39 28, 36 25 C 31 28, 26 25, 20 31 Z"
-        fill={profile.palette.hairOklch}
-      />
-      {/* 눈썹 */}
-      <line
-        x1={27}
-        y1={30 - expr.browTilt * 0.2}
-        x2={33}
-        y2={30 + expr.browTilt * 0.25}
-        stroke={ink}
-        strokeWidth={1.5}
-        strokeLinecap="round"
-      />
-      <line
-        x1={39}
-        y1={30 + expr.browTilt * 0.25}
-        x2={45}
-        y2={30 - expr.browTilt * 0.2}
-        stroke={ink}
-        strokeWidth={1.5}
-        strokeLinecap="round"
-      />
-      {/* 눈동자 (고정 눈색 OKLCH) */}
-      <ellipse cx={30} cy={35} rx={2.5} ry={2.7 * expr.eyeScaleY} fill={profile.palette.eyeOklch} />
-      <ellipse cx={42} cy={35} rx={2.5} ry={2.7 * expr.eyeScaleY} fill={profile.palette.eyeOklch} />
-      {/* 입 */}
-      <path
-        d={`M 32 ${mouthY} Q 36 ${mouthCtrlY} 40 ${mouthY}`}
-        fill="none"
-        stroke={ink}
-        strokeWidth={1.4}
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 export function PlotrCharacterConsistencySheet({
   document,
@@ -167,7 +111,63 @@ export function PlotrCharacterConsistencySheet({
     );
   };
 
+  const handleLockTurnaroundSheet = (
+    assetId: string,
+  ): RenderedCharacterTurnaroundSheet | null => {
+    const profile = audit.profiles.find((p) => p.assetId === assetId);
+    if (!profile) return null;
+    const preview = renderCharacterTurnaroundSheetPng(profile);
+    const notice = `'${profile.name}'의 3각도 턴어라운드·4표정 모델 시트 PNG를 생성해 일관성 참조 이미지로 잠갔어요.`;
+    onUpdateDocument((prev) => lockCharacterTurnaroundOnAsset(prev, assetId).nextDocument, notice);
+    setSheetNoticeKo(notice);
+    return preview;
+  };
+
   const hasIssues = audit.issues.length > 0;
+  const assetById = new Map(document.assets.map((a) => [a.id, a]));
+  const castColorReport = auditCastColorSeparation(document.assets);
+  const cvdReport = auditCastCvdAccessibility(document.assets);
+
+  const handleExtractPaletteFromImage = (assetId: string) => {
+    const asset = assetById.get(assetId);
+    const extracted = extractCharacterPaletteFromPngDataUrl(
+      asset?.referenceImageDataUrl,
+      asset?.name ?? "인물",
+    );
+    if (!extracted) {
+      setSheetNoticeKo("유효한 참조 PNG 이미지를 먼저 연결하거나 턴어라운드 시트를 잠가 주세요.");
+      return;
+    }
+    const notice = `'${asset?.name ?? "인물"}' 참조 PNG 픽셀에서 OKLab 대표 3색 팔레트를 추출해 잠갔어요.`;
+    onUpdateDocument(
+      (prev) => ({
+        ...prev,
+        assets: updateCharacterBibleOnAsset(prev.assets, assetId, { palette: extracted }),
+      }),
+      notice,
+    );
+    setSheetNoticeKo(notice);
+  };
+
+  const handleHarmonizeCastColors = () => {
+    const res = harmonizeCastColorSeparation(document);
+    const notice =
+      res.adjustedAssetCount > 0
+        ? `인물·배경 색채 충돌 ${res.beforeReport.collisionCount}쌍을 황금각 보색 대비로 분리했어요 (최소 ΔE_OK ${res.afterReport.minDeltaE.toFixed(2)}).`
+        : `모든 인물·배경 대표 색상이 이미 충분히 분리되어 있어요 (최소 ΔE_OK ${res.afterReport.minDeltaE.toFixed(2)}).`;
+    if (res.adjustedAssetCount > 0) onUpdateDocument(() => res.nextDocument, notice);
+    setSheetNoticeKo(notice);
+  };
+
+  const handleHarmonizeCvdSafe = () => {
+    const res = harmonizeCastPaletteForColorBlindness(document);
+    const notice =
+      res.adjustedCount > 0
+        ? `적색맹·녹색맹·청황색맹 독자도 헷갈리지 않도록 Okabe-Ito 안전 색상 축으로 보정했어요 (최소 ΔE_OK ${res.afterReport.worstOverallDeltaE.toFixed(2)}).`
+        : `이미 모든 시야에서 인물·배경 색상이 명확히 구분돼요 (최소 ΔE_OK ${res.afterReport.worstOverallDeltaE.toFixed(2)}).`;
+    if (res.adjustedCount > 0) onUpdateDocument(() => res.nextDocument, notice);
+    setSheetNoticeKo(notice);
+  };
 
   return (
     <section
@@ -175,7 +175,6 @@ export function PlotrCharacterConsistencySheet({
       data-testid="plotr-character-consistency-sheet"
       className="space-y-3 rounded-xl border border-line bg-panel p-3.5"
     >
-      {/* 상단 감사 요약 + 원클릭 동기화 / 복사 / PNG 저장 */}
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -197,6 +196,18 @@ export function PlotrCharacterConsistencySheet({
                 <CheckCircle2 className="size-3" aria-hidden="true" />
               )}
               <span>일관성 {audit.consistencyScore}%</span>
+            </span>
+            <span
+              data-testid="plotr-cvd-safety-badge"
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
+                cvdReport.isUniversalSafe
+                  ? "border-good/45 bg-good/10 text-good"
+                  : "border-warn/45 bg-warn/10 text-warn"
+              }`}
+            >
+              {cvdReport.isUniversalSafe
+                ? `색각 안전 ΔE ${cvdReport.worstOverallDeltaE.toFixed(2)}`
+                : `색각 주의 ${cvdReport.collisions.length}쌍`}
             </span>
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">{audit.summaryKo}</p>
@@ -225,6 +236,38 @@ export function PlotrCharacterConsistencySheet({
 
           <button
             type="button"
+            data-testid="plotr-harmonize-cast-colors-btn"
+            disabled={document.assets.length < 2}
+            title={document.assets.length < 2 ? "비교할 인물·배경 소재가 2개 이상 필요해요" : undefined}
+            onClick={handleHarmonizeCastColors}
+            className={`${BTN} ${
+              castColorReport.collisionCount > 0
+                ? "border-warn/50 bg-warn/10 text-warn"
+                : "border-line bg-card text-fg hover:bg-raised"
+            } disabled:opacity-40`}
+          >
+            <Palette className="size-3.5" aria-hidden="true" />
+            <span>
+              인물·배경 보색 분리
+              {castColorReport.collisionCount > 0
+                ? ` (${castColorReport.collisionCount}쌍 겹침)`
+                : ""}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="plotr-harmonize-cvd-safe-btn"
+            disabled={document.assets.length < 2}
+            onClick={handleHarmonizeCvdSafe}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Palette className="size-3.5 text-accent" aria-hidden="true" />
+            <span>색각 이상 안전 보정</span>
+          </button>
+
+          <button
+            type="button"
             data-testid="plotr-copy-conti-summary-btn"
             disabled={document.cuts.length === 0}
             title={document.cuts.length === 0 ? "먼저 컷을 만들어 주세요" : undefined}
@@ -239,11 +282,7 @@ export function PlotrCharacterConsistencySheet({
         </div>
       </div>
 
-      {/* 일관성 진척 바 */}
-      <div
-        aria-hidden="true"
-        className="h-1.5 w-full overflow-hidden rounded-full bg-card"
-      >
+      <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-card">
         <div
           className="plotr-meter-fill h-full rounded-full"
           style={{
@@ -264,7 +303,6 @@ export function PlotrCharacterConsistencySheet({
         </p>
       ) : null}
 
-      {/* 드리프트 자동 감지 알림 목록 */}
       {hasIssues ? (
         <div
           role="alert"
@@ -289,193 +327,36 @@ export function PlotrCharacterConsistencySheet({
         </div>
       ) : null}
 
-      {/* 등록 인물별 일관성 바이블 카드 */}
       {audit.profiles.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line bg-card px-4 py-5 text-center text-xs text-fg-2">
           등록된 인물 바이블이 아직 없어요. 위 1문장 아이디어 생성기나 장르 샘플을 누르면 인물 3색 팔레트·표정 락이 자동 구성돼요.
         </p>
       ) : (
-        <div
-          data-testid="plotr-character-bible-grid"
-          className="grid gap-3 md:grid-cols-2"
-        >
-          {audit.profiles.map((profile, idx) => {
-            const isClean = profile.consistencyScore === 100;
-            return (
-              <article
-                key={profile.assetId}
-                data-testid={`plotr-character-bible-card-${profile.assetId}`}
-                style={{
-                  ["--plotr-index" as string]: idx,
-                  ["--char-hair" as string]: profile.palette.hairOklch,
-                  ["--char-outfit" as string]: profile.palette.outfitOklch,
-                }}
-                className="plotr-bible-card plotr-stagger-card space-y-2.5 rounded-xl p-3"
-              >
-                <div className="flex items-start gap-3">
-                  <MiniPortraitSvg profile={profile} />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <h4 className="text-sm font-bold text-fg">{profile.name}</h4>
-                      <span
-                        className={`rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${
-                          isClean
-                            ? "border-good/45 bg-good/10 text-good"
-                            : "border-warn/45 bg-warn/10 text-warn"
-                        }`}
-                      >
-                        {isClean
-                          ? "일관성 통과"
-                          : `누락 ${profile.missingReferenceCutIds.length}컷`}
-                      </span>
-                    </div>
-                    <p className="text-xs text-fg-2 tabular-nums">
-                      등장 컷:{" "}
-                      {profile.appearanceCutLabels.length > 0
-                        ? profile.appearanceCutLabels.join(" · ")
-                        : "미배정"}
-                    </p>
-                    {/* 대표 3색 팔레트 스와치 */}
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-fg-2">
-                      <span className="inline-flex items-center gap-1">
-                        <span
-                          aria-hidden="true"
-                          className="size-3 rounded-full border border-line"
-                          style={{ backgroundColor: profile.palette.hairOklch }}
-                        />
-                        <span>머리색</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span
-                          aria-hidden="true"
-                          className="size-3 rounded-full border border-line"
-                          style={{ backgroundColor: profile.palette.eyeOklch }}
-                        />
-                        <span>눈색</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span
-                          aria-hidden="true"
-                          className="size-3 rounded-full border border-line"
-                          style={{ backgroundColor: profile.palette.outfitOklch }}
-                        />
-                        <span>의상색</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 대표 3색 팔레트 프리셋 빠른 교체 */}
-                <div
-                  role="group"
-                  aria-label={`${profile.name} 대표 3색 팔레트 선택`}
-                  className="flex flex-wrap gap-1"
-                >
-                  {PLOTR_CHARACTER_PALETTE_PRESETS.slice(0, 4).map((preset, pIdx) => {
-                    const active =
-                      profile.palette.hairOklch === preset.hairOklch &&
-                      profile.palette.outfitOklch === preset.outfitOklch;
-                    return (
-                      <button
-                        key={preset.presetLabelKo}
-                        type="button"
-                        aria-pressed={active}
-                        data-testid={`plotr-char-palette-${profile.assetId}-${pIdx}`}
-                        onClick={() => handleSelectPalette(profile.assetId, preset)}
-                        className={`plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2 text-xs font-medium [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                          active
-                            ? "border-accent bg-accent-soft text-accent"
-                            : "border-line bg-panel text-fg-2 hover:text-fg"
-                        }`}
-                      >
-                        <span className="inline-flex items-center -space-x-1" aria-hidden="true">
-                          <span
-                            className="size-2.5 rounded-full border border-card"
-                            style={{ backgroundColor: preset.hairOklch }}
-                          />
-                          <span
-                            className="size-2.5 rounded-full border border-card"
-                            style={{ backgroundColor: preset.eyeOklch }}
-                          />
-                          <span
-                            className="size-2.5 rounded-full border border-card"
-                            style={{ backgroundColor: preset.outfitOklch }}
-                          />
-                        </span>
-                        <span>{preset.presetLabelKo.split(" · ")[0]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* 4종 표정 락 (평온 · 긴장 · 분노 · 미소) */}
-                <div
-                  role="group"
-                  aria-label={`${profile.name} 표정 락 선택`}
-                  className="grid grid-cols-4 gap-1"
-                >
-                  {PLOTR_EXPRESSION_LOCK_ORDER.map((exprId) => {
-                    const meta = PLOTR_EXPRESSION_LOCK_META[exprId];
-                    const active = profile.expressionLock === exprId;
-                    return (
-                      <button
-                        key={exprId}
-                        type="button"
-                        aria-pressed={active}
-                        data-testid={`plotr-char-expr-${profile.assetId}-${exprId}`}
-                        onClick={() => handleSelectExpression(profile.assetId, exprId)}
-                        className={`plotr-btn-tactile inline-flex min-h-11 items-center justify-center rounded-lg border px-2 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                          active
-                            ? "border-accent bg-accent text-on-accent"
-                            : "border-line bg-panel text-fg-2 hover:text-fg"
-                        }`}
-                      >
-                        {meta.labelKo}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* 시그니처 소품 / 실루엣 규칙 */}
-                <div className="grid gap-1.5 sm:grid-cols-2">
-                  <label className="block text-xs font-semibold text-fg-3">
-                    시그니처 소품
-                    <input
-                      type="text"
-                      value={profile.signatureProp}
-                      data-testid={`plotr-char-prop-${profile.assetId}`}
-                      onChange={(e) =>
-                        onUpdateDocument((prev) => ({
-                          ...prev,
-                          assets: updateCharacterBibleOnAsset(prev.assets, profile.assetId, {
-                            signatureProp: e.target.value,
-                          }),
-                        }))
-                      }
-                      className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-normal text-fg"
-                    />
-                  </label>
-                  <label className="block text-xs font-semibold text-fg-3">
-                    실루엣 고정 규칙
-                    <input
-                      type="text"
-                      value={profile.silhouetteRule}
-                      data-testid={`plotr-char-silhouette-${profile.assetId}`}
-                      onChange={(e) =>
-                        onUpdateDocument((prev) => ({
-                          ...prev,
-                          assets: updateCharacterBibleOnAsset(prev.assets, profile.assetId, {
-                            silhouetteRule: e.target.value,
-                          }),
-                        }))
-                      }
-                      className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-normal text-fg"
-                    />
-                  </label>
-                </div>
-              </article>
-            );
-          })}
+        <div data-testid="plotr-character-bible-grid" className="grid gap-3 md:grid-cols-2">
+          {audit.profiles.map((profile, idx) => (
+            <StoryCharacterBibleCardItem
+              key={profile.assetId}
+              profile={profile}
+              index={idx}
+              lockedReferenceUrl={assetById.get(profile.assetId)?.referenceImageDataUrl}
+              onSelectPalette={handleSelectPalette}
+              onSelectExpression={handleSelectExpression}
+              onChangeProp={(assetId, signatureProp) =>
+                onUpdateDocument((prev) => ({
+                  ...prev,
+                  assets: updateCharacterBibleOnAsset(prev.assets, assetId, { signatureProp }),
+                }))
+              }
+              onChangeSilhouette={(assetId, silhouetteRule) =>
+                onUpdateDocument((prev) => ({
+                  ...prev,
+                  assets: updateCharacterBibleOnAsset(prev.assets, assetId, { silhouetteRule }),
+                }))
+              }
+              onLockTurnaroundSheet={handleLockTurnaroundSheet}
+              onExtractPaletteFromImage={handleExtractPaletteFromImage}
+            />
+          ))}
         </div>
       )}
     </section>

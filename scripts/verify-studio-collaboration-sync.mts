@@ -19,7 +19,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { chromium, firefox, webkit, type BrowserContext, type Page } from "playwright";
+
 
 import {
   STUDIO_LIVE_CLIENT_INSTANCE_STORAGE_PREFIX,
@@ -33,6 +33,7 @@ import {
   STUDIO_BETA_NOTICE_STORAGE_KEY,
 } from "../apps/web/src/domains/creator/workspace/beta-notice-storage";
 
+import { openStudioCollaborationBrowser } from "./lib/studio-collaboration-browser-session";
 import { drawingCaptureEvidence, recordDrawingStrokePath, verifyDrawingCapturePaths,
   drawableCanvasBand,
   drawingCaptureRegion,
@@ -48,6 +49,8 @@ import {
 } from "./lib/studio-composited-canvas-fingerprint";
 import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import { findFreePort } from "./lib/studio-verify-preview-harness.mjs";
+
+import type { BrowserContext, Page } from "playwright";
 
 const QUICKSTART_KEY = "toonstudio-studio-quick-start-dismissed";
 const EXISTING_ORIGIN = process.env.TOONSPECTRUM_VERIFY_ORIGIN?.replace(/\/$/u, "") ?? "";
@@ -537,27 +540,22 @@ const server: ChildProcess | null = EXISTING_ORIGIN
 const browserName = process.env.STUDIO_VERIFY_BROWSER ?? "chromium";
 assert.ok(browserName === "chromium" || browserName === "firefox" || browserName === "webkit",
   "검증 브라우저는 chromium, firefox, webkit 중 하나여야 합니다.");
-const browser = await ({ chromium, firefox, webkit })[browserName].launch({
-  headless: true,
-  args: browserName === "chromium" ? ["--no-sandbox", "--disable-dev-shm-usage"] : [],
-});
+let browserSession: Awaited<ReturnType<typeof openStudioCollaborationBrowser>> | undefined;
 const diagnostics: PageDiagnostics[] = [];
 const report: Record<string, unknown> = {
   criterion:
     "A storage-cloned duplicate tab receives a distinct live identity, survives simultaneous two-tab drawing plus undo/redo propagation, and a late third tab restores the converged document frontier.",
   origin,
-  browser: browser.version(),
   browserName,
   status: "FAIL",
 };
 
 try {
   await waitForOrigin(origin);
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 1100 },
-    locale: "ko-KR",
-    reducedMotion: "reduce",
-  });
+  browserSession = await openStudioCollaborationBrowser(browserName);
+  const { context } = browserSession;
+  report.browser = browserSession.version;
+  report.browserContextMode = browserSession.mode;
   report.sessionBoundary = await installStudioCollaborationPreviewSession(context, ownedOrigin);
 
   const attachedA = await attachPage(context, "A");
@@ -762,7 +760,7 @@ try {
   report.status = "FAIL";
   report.error = error instanceof Error ? `${error.name}: ${error.message}\n${error.stack ?? ""}` : String(error);
   report.diagnostics = diagnostics;
-  for (const [index, page] of browser.contexts().flatMap((context) => context.pages()).entries()) {
+  for (const [index, page] of (browserSession?.context.pages() ?? []).entries()) {
     await page.screenshot({ path: join(SCRATCH, `failure-tab-${index}.png`), fullPage: true }).catch(() => undefined);
     report[`failureTab${index}`] = {
       url: page.url(),
@@ -779,7 +777,7 @@ try {
   throw error;
 } finally {
   writeFileSync(join(SCRATCH, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
-  await browser.close().catch(() => undefined);
+  await browserSession?.close().catch(() => undefined);
   try {
     server?.kill("SIGKILL");
   } catch {

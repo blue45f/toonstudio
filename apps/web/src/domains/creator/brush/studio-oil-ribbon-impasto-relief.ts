@@ -8,6 +8,8 @@ import {
 } from "./studio-rebelle-physics-store";
 import {
   blitImpastoLayerSlice,
+  firstImpastoCell,
+  lastImpastoCell,
   resolvePaddedImpastoGrid,
   weldOrderedReliefRuns,
 } from "./studio-oil-ribbon-impasto-grid-helpers";
@@ -265,33 +267,23 @@ function stampImpastoFilm(
     const radius = station.radiusY;
     const reach = radius + feather;
     const reachSquared = reach * reach;
-    const minCellX = Math.max(
-      0,
-      Math.floor((station.x - reach - originX) / cell)
-    );
-    const maxCellX = Math.min(
-      gridWidth - 1,
-      Math.ceil((station.x + reach - originX) / cell)
-    );
-    const minCellY = Math.max(
-      0,
-      Math.floor((station.y - reach - originY) / cell)
-    );
-    const maxCellY = Math.min(
-      gridHeight - 1,
-      Math.ceil((station.y + reach - originY) / cell)
-    );
+    const minCellX = firstImpastoCell(station.x - reach, originX, cell);
+    const maxCellX = lastImpastoCell(station.x + reach, originX, cell, gridWidth);
+    const minCellY = firstImpastoCell(station.y - reach, originY, cell);
+    const maxCellY = lastImpastoCell(station.y + reach, originY, cell, gridHeight);
+    const maximumLevel = Math.fround(level);
     const innerSquared = radius * radius;
     for (let cellY = minCellY; cellY <= maxCellY; cellY += 1) {
       const deltaY = originY + (cellY + 0.5) * cell - station.y;
       const deltaYSquared = deltaY * deltaY;
       for (let cellX = minCellX; cellX <= maxCellX; cellX += 1) {
+        const at = cellY * gridWidth + cellX;
+        if (!(maximumLevel > film[at])) continue;
         const deltaX = originX + (cellX + 0.5) * cell - station.x;
         const distanceSquared = deltaX * deltaX + deltaYSquared;
         if (distanceSquared > reachSquared) continue;
-        const at = cellY * gridWidth + cellX;
         if (distanceSquared <= innerSquared) {
-          if (level > film[at]!) film[at] = level;
+          film[at] = level;
           continue;
         }
         const coverage = clamp(
@@ -878,6 +870,8 @@ export function planImpastoReliefOverlayLanes(
   const stripeOffset = field.hairOffset;
 
   const at: ImpastoReliefPoint = { geomOffset: 0, sampleOffset: 0, width: 0 };
+  const offsets = new Float64Array(BRISTLE_RUN_STATIONS + 1);
+  const bounds = new Float64Array(retained ? runCount * 4 : 0);
 
   const collectRun = (
     runStart: number,
@@ -885,33 +879,41 @@ export function planImpastoReliefOverlayLanes(
     pointAt: (station: OilCarrierStation, side: 1 | -1, into: ImpastoReliefPoint) => void,
     side: 1 | -1,
     trackIndex: number,
-    runIndex: number,
-    bounds: Float64Array
+    runIndex: number
   ): PlannedImpastoReliefRun | undefined => {
     const samples = runEnd - runStart + 1;
-    const points = new Array<number>(samples > 0 ? samples * 2 : 0);
+    if (samples < 2) return undefined;
     let strengthSum = 0;
     let widthSum = 0;
     const box = runIndex * 4;
     for (let index = runStart; index <= runEnd; index += 1) {
       const station = stations[index]!;
       pointAt(station, side, at);
-      const slot = (index - runStart) * 2;
-      points[slot] = quantize(station.x + station.normalX * at.geomOffset);
-      points[slot + 1] = quantize(station.y + station.normalY * at.geomOffset);
+      offsets[index - runStart] = at.geomOffset;
       const sampleX = station.x + station.normalX * at.sampleOffset;
       const sampleY = station.y + station.normalY * at.sampleOffset;
-      if (sampleX < bounds[box]!) bounds[box] = sampleX;
-      if (sampleY < bounds[box + 1]!) bounds[box + 1] = sampleY;
-      if (sampleX > bounds[box + 2]!) bounds[box + 2] = sampleX;
-      if (sampleY > bounds[box + 3]!) bounds[box + 3] = sampleY;
+      if (retained) {
+        if (sampleX < bounds[box]) bounds[box] = sampleX;
+        if (sampleY < bounds[box + 1]) bounds[box + 1] = sampleY;
+        if (sampleX > bounds[box + 2]) bounds[box + 2] = sampleX;
+        if (sampleY > bounds[box + 3]) bounds[box + 3] = sampleY;
+      }
       strengthSum += sampleImpastoReliefShading(field, sampleX, sampleY) - 1;
       widthSum += at.width;
     }
-    if (samples < 2) return undefined;
+    // 약한 구간도 위에서 영역을 기록해야 다음 획이 겹칠 때 다시 음영을 계산한다.
+    const strength = strengthSum / samples;
+    if (Math.abs(strength) < IMPASTO_RELIEF_MIN_STRENGTH) return undefined;
+    const points = new Array<number>(samples * 2);
+    for (let slot = 0; slot < samples; slot += 1) {
+      const station = stations[runStart + slot];
+      const offset = offsets[slot];
+      points[slot * 2] = quantize(station.x + station.normalX * offset);
+      points[slot * 2 + 1] = quantize(station.y + station.normalY * offset);
+    }
     return {
-      points: Object.freeze(points),
-      strength: strengthSum / samples,
+      points: retained ? Object.freeze(points) : points,
+      strength,
       width: widthSum / samples,
       trackIndex,
       runIndex,
@@ -969,33 +971,31 @@ export function planImpastoReliefOverlayLanes(
   };
   const cached = retained?.planner.retainedRuns(shape) ?? null;
   const reusable =
-    cached === null
+    !retained || cached === null
       ? null
       : reusableReliefRuns(
           stations,
-          retained!.settled,
+          retained.settled,
           field,
           runCount,
           cached.bounds
         );
-  const bounds = new Float64Array(runCount * 4);
+  const stale: number[] = [];
   for (let runIndex = 0; runIndex < runCount; runIndex += 1) {
     const box = runIndex * 4;
-    if (reusable?.[runIndex] === true) {
-      bounds[box] = cached!.bounds[box]!;
-      bounds[box + 1] = cached!.bounds[box + 1]!;
-      bounds[box + 2] = cached!.bounds[box + 2]!;
-      bounds[box + 3] = cached!.bounds[box + 3]!;
+    if (cached && reusable?.[runIndex]) {
+      bounds[box] = cached.bounds[box];
+      bounds[box + 1] = cached.bounds[box + 1];
+      bounds[box + 2] = cached.bounds[box + 2];
+      bounds[box + 3] = cached.bounds[box + 3];
       continue;
     }
+    stale.push(runIndex);
+    if (!retained) continue;
     bounds[box] = Number.POSITIVE_INFINITY;
     bounds[box + 1] = Number.POSITIVE_INFINITY;
     bounds[box + 2] = Number.NEGATIVE_INFINITY;
     bounds[box + 3] = Number.NEGATIVE_INFINITY;
-  }
-  const stale: number[] = [];
-  for (let runIndex = 0; runIndex < runCount; runIndex += 1) {
-    if (reusable?.[runIndex] !== true) stale.push(runIndex);
   }
   const tracks: (readonly (PlannedImpastoReliefRun | undefined)[])[] = [];
 
@@ -1018,8 +1018,7 @@ export function planImpastoReliefOverlayLanes(
         pointAt,
         side,
         trackIndex,
-        runIndex,
-        bounds
+        runIndex
       );
     }
     tracks.push(runs);
@@ -1059,12 +1058,11 @@ export function planImpastoReliefOverlayLanes(
     let heldKind: StudioOilRibbonImpastoReliefKind | null = null;
     let heldBucket = 0;
     for (const run of track) {
-      if (run === undefined) continue;
-      const magnitude = Math.abs(run.strength);
-      if (magnitude < IMPASTO_RELIEF_MIN_STRENGTH) {
+      if (run === undefined) {
         heldKind = null;
         continue;
       }
+      const magnitude = Math.abs(run.strength);
       const kind: StudioOilRibbonImpastoReliefKind =
         run.strength > 0 ? "highlight" : "shadow";
       const maxOpacity =

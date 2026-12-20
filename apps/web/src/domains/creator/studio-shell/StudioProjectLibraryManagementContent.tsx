@@ -1,11 +1,10 @@
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { ArrowRight, ChevronDown, FileUp, GraduationCap, LayoutGrid, ListTree, MessageSquareText, MoreHorizontal, Pencil } from "lucide-react";
+import { ArrowRight, ChevronDown, FileUp, FileText, GraduationCap, LayoutGrid, ListTree, MessageSquareText, MoreHorizontal, Pencil } from "lucide-react";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
@@ -219,17 +218,22 @@ export function StudioProjectLibraryManagementContent({
   // 첫 작업은 바로 그리기와 파일 가져오기로 시작한다. 예제와 제작 도구는 원고 목록 뒤에서 안내한다.
   // 시딩된 예제는 개인 활동으로 올리지 않고 실제로 이어 갈 원고가 있을 때만 대표 카드로 보여 준다.
   const listToolsVisible = viewCounts.active >= STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS;
-  // 빈 작업실: 쫓는 장면 한 장과 '그리기' 하나. 파일 열기는 작게, 다른 시작은 ⋯ 안에 둔다.
+  // 빈 작업실: 시작 방법을 보여주는 그림 한 장과 '그리기' 하나. 파일 열기는 작게, 다른 시작은 ⋯ 안에 둔다.
   const firstWork = !hasPersonalResume && !recentOwnerWork ? (
     <section
       aria-labelledby="studio-library-first-work-title"
       data-studio-first-work="true"
       className="studio-library-first-scene"
     >
-      <h2 id="studio-library-first-work-title" className="sr-only">{bi("첫 원고", "First manuscript")}</h2>
-      <ScenePanel scene="chase" ratio="wide" priority decorative className="studio-library-first-scene__art">
-        <span className="studio-library-first-scene__tag">{bi("예시", "Example")}</span>
-      </ScenePanel>
+      <h2 id="studio-library-first-work-title" className="sr-only whitespace-nowrap [word-break:keep-all]">{bi("첫 원고", "First manuscript")}</h2>
+      <img
+        className="studio-library-first-scene__art"
+        src="/brand/page-guides/studio-library-start.webp"
+        alt=""
+        width={1152}
+        height={648}
+        decoding="async"
+      />
       {quickDraw.state === "blocked" ? (
         <p role="alert" className="studio-library-first-scene__alert">
           {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
@@ -252,6 +256,7 @@ export function StudioProjectLibraryManagementContent({
           className="studio-library-first-scene__more"
           items={[
             { label: bi("시작 방법 모두 보기", "Every way to start"), icon: LayoutGrid, to: STUDIO_START_GATEWAY_HREF },
+            { label: bi("샘플 제작 흐름 보기", "Explore sample workflow"), icon: FileText, to: "/production/projects/sample-project/overview" },
             { label: bi("실습 과정으로 배우기", "Practice lessons"), icon: GraduationCap, to: STUDIO_PRACTICE_COURSE_HREF },
           ]}
         />

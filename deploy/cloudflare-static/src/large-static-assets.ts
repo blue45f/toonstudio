@@ -22,8 +22,10 @@ export const CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS = [
  */
 export const CLOUDFLARE_R2_MEDIA_PREFIXES = [
   "/assets/studio/cc0-20260906/",
+  "/assets/studio/bundle-renders-v1/",
   "/assets/virtual-studio/",
   "/assets/3d/",
+  "/models/",
   "/vrm/",
 ] as const;
 const R2_MEDIA_CONTENT_TYPES: Readonly<Record<string, string>> = {

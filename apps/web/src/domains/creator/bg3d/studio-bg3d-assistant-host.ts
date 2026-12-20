@@ -180,7 +180,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.ltExportAspectRatio ?? "",
     h.savedShots?.map(({ id, name, camera, dialogue, output }) =>
       [id, name, camera?.projection, camera?.fovDegrees, camera?.position, camera?.target, Boolean(camera),
-        dialogue?.subject, dialogue?.firstOnLeft, output?.exportAspectRatio].join(":")).join(",") ?? "",
+        dialogue?.subject, dialogue?.firstOnLeft, JSON.stringify(dialogue?.actorKeys), output?.exportAspectRatio].join(":")).join(",") ?? "",
     h.framingPreviews?.images.map(image => image.url).join(",") ?? "",
     h.shotThumbnails?.images.map(image => image.url + Number(image.stale)).join(",") ?? "",
     h.placementActive ? 1 : 0,

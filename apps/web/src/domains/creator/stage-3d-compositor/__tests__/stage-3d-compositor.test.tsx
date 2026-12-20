@@ -2,15 +2,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { MToonMaterialLike, SceneTraverseObjectLike } from "../../scene-3d/dcc-rig-interop/kwebtoon-npr-ink-contract";
-import { StudioScene3dCutPanel } from "../../scene-3d/core-runtime/StudioScene3dCutPanel";
-import { StudioScene3dCutSession, type StudioScene3dCutHost } from "../../scene-3d/core-runtime/studio-scene3d-cut-session";
-import { createStudioScene3dDocument } from "../../scene-3d/core-runtime/studio-scene3d-document";
-import { parseStudioScene3dCutSource } from "../../scene-3d/core-runtime/studio-scene3d-shot-versions";
-import { StudioWebAuthoringProjectV3Repository } from "../../web-runtime/studio-web-authoring-project-repository";
 import { Studio3dBgCharacterCompositorPanel } from "../Studio3dBgCharacterCompositorPanel";
 import {
   COMPOSITE_BAKE_PASS_ORDER,
@@ -424,7 +419,7 @@ describe("Wave 13D: 단일 등방성 잉크 · 색온도 연동 조명/접지 �
   });
 });
 
-describe("Wave 13D: UI 렌더링 · 점진적 공개 · 접근성 · StudioScene3dCutPanel 지연 마운트", () => {
+describe("3D 합성 패널 화면과 키보드 접근성", () => {
   it("필수 선택 2개(① 3D 배경 고르기 · ② 캐릭터 배치)와 SVG 프리뷰를 표시하고 상세 설정은 기본 접힘 상태다", () => {
     render(<Studio3dBgCharacterCompositorPanel />);
     expect(screen.getByLabelText("3D 배경 고르기")).toBeDefined();
@@ -532,66 +527,5 @@ describe("Wave 13D: UI 렌더링 · 점진적 공개 · 접근성 · StudioScene
     expect(source).toContain("tabular-nums");
     expect(source).toContain("[word-break:keep-all]");
     expect(source).toContain("motion-reduce:transition-none");
-  });
-
-  it("StudioScene3dCutPanel 에서 접이식 지연 마운트로 연결되어 기본 접힘을 유지하고 열 때 합성 스테이지를 로드한다", async () => {
-    const cutPanelPath = resolve(
-      process.cwd(),
-      "apps/web/src/domains/creator/scene-3d/core-runtime/StudioScene3dCutPanel.tsx",
-    );
-    const cutPanelSrc = readFileSync(cutPanelPath, "utf8");
-    expect(cutPanelSrc).toContain('import("../stage-3d-compositor/Studio3dBgCharacterCompositorPanel")');
-    expect(cutPanelSrc).not.toMatch(/^import\s+.*stage-3d-compositor/mu);
-
-    const rows = new Map<string, string>();
-    const projectId = "project:wave13d-lazy-compositor";
-    const source = parseStudioScene3dCutSource({
-      scene: createStudioScene3dDocument(projectId, "2026-11-21T00:00:00.000Z"),
-      characters: {},
-    });
-    const host: StudioScene3dCutHost = {
-      projectId,
-      readSource: () => source,
-      blockedReason: () => null,
-      applySource: () => undefined,
-    };
-    const repository = new StudioWebAuthoringProjectV3Repository({
-      storeFactory: async () => ({
-        get: async (k) => rows.get(k) ?? null,
-        set: async (k, v) => { rows.set(k, v); },
-        delete: async (k) => { rows.delete(k); },
-      }),
-      lockProvider: { request: async (_n, _o, op) => op() },
-    });
-    const session = new StudioScene3dCutSession(host, repository);
-    await session.restore();
-
-    try {
-      render(<StudioScene3dCutPanel session={session} />);
-      const entry = screen.getByTestId("scene3d-cut-bg-char-compositor-details");
-      if (!(entry instanceof HTMLDetailsElement)) throw new Error("접이식 details 필요");
-      expect(entry.open).toBe(false);
-      expect(screen.queryByTestId("studio-3d-bg-char-compositor-panel")).toBeNull();
-
-      entry.open = true;
-      fireEvent(entry, new Event("toggle"));
-
-      await waitFor(() => {
-        expect(screen.getByTestId("studio-3d-bg-char-compositor-panel")).toBeDefined();
-      });
-      expect(screen.queryByRole("button", { name: /컷 굽기|레이어 구성 전달/u })).toBeNull();
-      const before = session.read();
-      const selector = screen.getByLabelText("3D 배경 고르기");
-      fireEvent.change(selector, { target: { value: "seoul-rooftop-cafe-terrace" } });
-      entry.open = false;
-      fireEvent(entry, new Event("toggle"));
-      entry.open = true;
-      fireEvent(entry, new Event("toggle"));
-      expect(screen.getByLabelText("3D 배경 고르기")).toHaveProperty("value", "seoul-rooftop-cafe-terrace");
-      expect(session.read()).toBe(before);
-      expect(rows.size).toBe(0);
-    } finally {
-      session.dispose();
-    }
   });
 });

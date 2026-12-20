@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ImageOff } from "lucide-react";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
@@ -131,6 +132,19 @@ const EXPLORE_VISUAL_PROFILES: Readonly<Record<ExploreTabId, {
   },
 };
 
+function ExploreStageArt({ src, alt }: { readonly src: string; readonly alt: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <figure className="workspace-explore-art-frame">
+      {failed ? (
+        <div className="workspace-explore-art-fallback" aria-hidden="true"><ImageOff size={28} /></div>
+      ) : (
+        <img src={src} alt={alt} width={640} height={360} loading="eager" decoding="async" onError={() => setFailed(true)} />
+      )}
+    </figure>
+  );
+}
+
 export function WorkspaceExploreContent() {
   const bt = useBilingual("WorkspaceExploreContent");
   const [tab, select] = useWorkspaceSection(["works", "materials", "people", "learn"] as const);
@@ -219,17 +233,7 @@ export function WorkspaceExploreContent() {
         </div>
 
         <div className="workspace-explore-stage-grid">
-          <figure className="workspace-explore-art-frame">
-            <img
-              src={visual.imageSrc}
-              alt={bt(visual.altKo, visual.altEn)}
-              width={640}
-              height={360}
-              loading="eager"
-              decoding="async"
-              onError={(event) => { event.currentTarget.style.display = "none"; }}
-            />
-          </figure>
+          <ExploreStageArt key={visual.imageSrc} src={visual.imageSrc} alt={bt(visual.altKo, visual.altEn)} />
           <div className="workspace-explore-stage-copy">
             <span className="workspace-explore-stage-badge">{bt(visual.badgeKo, visual.badgeEn)}</span>
             <h3>{group.title}</h3>

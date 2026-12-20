@@ -128,6 +128,7 @@ describe("Studio BG3D Blender 5.2 environment pack", () => {
       expect(asset.normalization).toBe("authored-metres");
       expect(asset.provenance).toMatchObject({
         author: "ToonStudio",
+        generator: "scripts/blender/generate_base_cc0_environments.py",
         license: "CC0-1.0",
         attributionRequired: false,
         commercialUse: true,
@@ -168,9 +169,9 @@ describe("Studio BG3D Blender 5.2 environment pack", () => {
       expect(root?.extras).toMatchObject({
         asset_id: asset.id,
         asset_type: "studio-bg3d-environment",
-        // 불변 GLB의 생성 당시 출처는 서비스 표시명 변경과 별개다.
+        // GLB에는 제작 당시 저자와 생성기 경로가 기록돼 있다. 현재 경로는 카탈로그에서 확인한다.
         asset_author: "ToonSpectrum",
-        asset_generator: "scripts/blender/generate_base_cc0_environments.py",
+        asset_generator: "scripts/blender/generate_environment_pack_v3.py",
         asset_generator_version: "3.0.0-blender-5.2",
         asset_license: "CC0-1.0",
         units: "metres",
@@ -223,11 +224,11 @@ describe("Studio BG3D Blender 5.2 environment pack", () => {
       loadStudioBg3dBundledEnvironmentSource(asset.id),
     ]);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(fetcher).toHaveBeenCalledWith(asset.url, {
+    expect(fetcher).toHaveBeenCalledWith(`${asset.url}?sha256=${asset.sha256.replace(/^sha256:/u, "")}`, {
       cache: "force-cache",
       credentials: "same-origin",
     });
-    expect(first.bytes).not.toBe(second.bytes);
+    expect(Object.is(first.bytes.buffer, second.bytes.buffer)).toBe(false);
     // 수 MB의 바이트를 객체 속성으로 펼치지 않고 전체 바이트열을 동일하게 비교한다.
     expect(Buffer.compare(first.bytes, deployedBytes)).toBe(0);
     first.bytes[0] = 0;

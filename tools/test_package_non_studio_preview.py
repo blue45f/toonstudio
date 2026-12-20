@@ -5,6 +5,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 spec = importlib.util.spec_from_file_location("non_studio_preview", Path(__file__).with_name("package-non-studio-preview.py"))
@@ -247,6 +248,8 @@ class PreviewPackageTests(unittest.TestCase):
             "assets/auto-qa-collab-panels-pack-public-AbCd1234.js",
             "assets/studio-supergap-brush-surface-pack-AbCd1234.css",
             "assets/recast-navigation.wasm-compat-public-AbCd1234.js",
+            "assets/studio-capability-brush-surface-pack-public-AbCd1234.js",
+            "assets/studio-capability-unknown-pack-AbCd1234.js",
             "data/catalog/01.json",
         }
         supplement = {
@@ -267,6 +270,10 @@ class PreviewPackageTests(unittest.TestCase):
             "assets/specialist-navigation-DmDOGldD.js",
             "assets/recast-navigation.wasm-compat-DGsZMHOc.js",
         }
+        supplement.update(
+            name.replace("studio-supergap-", "studio-capability-")
+            for name in tuple(supplement) if "studio-supergap-" in name
+        )
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "dist"
             for name in base | supplement:
@@ -286,6 +293,45 @@ class PreviewPackageTests(unittest.TestCase):
             preview.package_preview(root, primary_archive)
             with tarfile.open(primary_archive) as archive:
                 self.assertEqual(set(archive.getnames()), {"dist/" + name for name in base | supplement})
+
+    def test_budget_overflow_splits_only_extra_app_languages_without_losing_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "dist"
+            common = {
+                "index.html", "audit-source-sha.txt", "data/catalog/01.json",
+                "brand/public.webp", "i18n/app/footer/ko.json", "i18n/app/footer/en.json",
+                "i18n/app/footer/en-gb.json", "i18n/admin/dashboard/ja.json",
+                "i18n/app/nav/manifest.json", "i18n/app/nav/deeper/fr.json",
+            }
+            languages = {"i18n/app/footer/fr.json", "i18n/app/nav/zh-hant.json", "i18n/app/de.json"}
+            studio = {"assets/studio-capability-brush-surface-pack-AbCd1234.js"}
+            original = {name: name.encode() for name in common | languages | studio}
+            for name, content in original.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            primary_archive = Path(temp) / "preview.tar.gz"
+            supplemental_archive = Path(temp) / "supplement.tar.gz"
+            def package_pair():
+                return preview.package_preview(root, primary_archive, supplement=supplemental_archive)
+
+            roomy = package_pair()
+            self.assertEqual(roomy["supplementalLocaleFiles"], 0)
+            limit = sum(len(original[name]) for name in common)
+            with patch.object(preview, "MAX_PREVIEW_BYTES", limit):
+                result = package_pair()
+                with self.assertRaisesRegex(SystemExit, "exceeds 250 MB"):
+                    preview.package_preview(root, Path(temp) / "no-supplement.tar.gz")
+            self.assertEqual(result["supplementalLocaleFiles"], len(languages))
+            self.assertEqual(result["uncompressedBytes"], limit)
+            self.assertLessEqual(result["supplementalUncompressedBytes"], limit)
+            for filename, expected in [(primary_archive, common), (supplemental_archive, languages | studio)]:
+                with tarfile.open(filename) as archive:
+                    self.assertEqual(set(archive.getnames()), {"dist/" + name for name in expected})
+                    for name in expected:
+                        self.assertEqual(archive.extractfile("dist/" + name).read(), original[name])
+            for name, content in original.items():
+                self.assertEqual((root / name).read_bytes(), content)
 
     def test_split_archives_are_both_validated_before_write(self):
         with tempfile.TemporaryDirectory() as temp:

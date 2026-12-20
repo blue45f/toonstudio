@@ -31,7 +31,7 @@ describe("public site experience boundaries", () => {
     const nav = screen.getByRole("navigation", { name: "다음 작업" });
     expect(container.firstElementChild).toBe(nav);
     expect(Array.from(nav.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/market/browse", "/story-lab", "/showcase"]);
-    expect(Array.from(nav.querySelectorAll("a")).map((link) => link.textContent)).toEqual(["소재 고르기", "이야기 정리하기", "창작 갤러리"]);
+    expect(Array.from(nav.querySelectorAll("a")).map((link) => link.textContent)).toEqual(["소재 고르기", "이야기 정리하기", "창작 쇼케이스"]);
     for (const link of nav.querySelectorAll("a")) {
       expect(link.getAttribute("href")?.startsWith("/studio")).toBe(false);
       expect(link.className).toContain("min-h-11");
