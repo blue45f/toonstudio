@@ -17,6 +17,15 @@ pnpm --filter @toonstudio/mobile android:build:release
 pnpm --filter @toonstudio/mobile ios:prepare
 ```
 
+## Capacitor 9 빌드 환경
+
+- Node.js 24 이상, iOS 16 이상 및 Xcode 27 이상을 사용한다. iOS Swift 패키지는
+  `cap sync ios`가 설치된 Capacitor npm 패키지로 연결하므로 Xcode 빌드 전에 실행한다.
+- Android 8 이상(API 26), Android SDK 37, JDK 21 이상이 필요하다. Gradle은 체크인된
+  검증 체크섬이 있는 래퍼를 사용한다. 이전 버전이 지원하던 iOS 15 및 Android API 24–25는
+  이 버전부터 대상에서 제외한다.
+- [Capacitor 9 변경 안내](https://capacitorjs.com/docs/updating/9-0)
+
 빌드·sync는 운영 배포가 아니다. Store signing, release upload, 운영 origin과 native permission 변경은
 별도 검토가 필요하다.
 

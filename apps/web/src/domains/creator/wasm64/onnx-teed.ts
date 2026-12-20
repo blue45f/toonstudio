@@ -333,7 +333,7 @@ export function createStudioTeedEdgeExtractor(
       }
       return Object.freeze({
         edges: output.data,
-        executionProvider: route,
+        executionProvider: result.receipt.activeExecutionProvider,
         receipt: result.receipt,
       });
     }

@@ -6,22 +6,27 @@ interface Props {
   readonly layers?: readonly string[];
   readonly title?: string;
   readonly large?: boolean;
+  readonly compact?: boolean;
   readonly fallback?: string;
 }
 
 /** 같은 카메라에서 렌더한 배경과 배역을 겹친다. 일부 파일이 빠지면 인원수를 오해하지 않도록 그림 전체를 대체한다. */
-export function StudioStageIllustration({ source, layers, title = "", large, fallback }: Props) {
+export function StudioStageIllustration({ source, layers, title = "", large, compact, fallback }: Props) {
   const [failed, setFailed] = useState<string>();
   if (failed && (failed === source || layers?.includes(failed))) {
     return fallback ? <span className="px-3 text-center text-sm text-fg-2">{fallback}</span> : null;
   }
   const full = large && !layers ? source.replace(/\/([^/]+\.webp)$/u, "/previews/$1") : null;
+  // 손 소품의 중앙 사진만 정사각형으로 표시한다. 배경과 인물 레이어는 같은 구도를 유지한다.
+  const square = compact && !large && !layers;
   return (
-    <span className={cn("isolate block overflow-hidden", large ? "absolute inset-0" : "relative aspect-[80/51] w-full bg-raised")}>
+    <span className={cn("isolate block overflow-hidden", large ? "absolute inset-0"
+      : square ? "relative size-11 shrink-0 rounded-lg bg-raised min-[360px]:size-12 sm:size-16"
+        : "relative aspect-[80/51] w-full bg-raised")}>
       <picture>
         {full && <source media="(min-width: 640px)" srcSet={full} />}
         <img key={source} alt={title} src={source} width={960} height={612} draggable={false}
-          className="absolute inset-0 size-full object-contain" loading={large ? "eager" : "lazy"}
+          className={cn("absolute inset-0 size-full", square ? "object-cover" : "object-contain")} loading={large ? "eager" : "lazy"}
           decoding="async" onError={() => setFailed(source)} />
       </picture>
       {layers?.map(layer => (

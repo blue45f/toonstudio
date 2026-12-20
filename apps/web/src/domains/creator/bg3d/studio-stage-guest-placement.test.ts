@@ -23,8 +23,10 @@ import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 
 const state = createDefaultDuoSceneState();
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
-const fetchAsset: typeof fetch = async (input) =>
-  new Response(Uint8Array.from(readFileSync(join(publicDir, String(input)))));
+const fetchAsset: typeof fetch = async (input) => {
+  const pathname = new URL(String(input), "https://toonstudio.local").pathname;
+  return new Response(Uint8Array.from(readFileSync(join(publicDir, pathname))));
+};
 
 describe("캐릭터 작업실의 출연진 배치", () => {
   it("원고에 쓸 수 있는 상대역만 배경 카탈로그의 실제 파일에 연결한다", () => {

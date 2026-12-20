@@ -3,13 +3,50 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
 import { StudioShaperPanel } from "./StudioSculptPanel";
 
 describe("StudioShaperPanel", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
-  afterEach(cleanup);
+  it("몸과 손 열 가지의 미리보기가 프리셋마다 다른 관절을 그린다", () => {
+    render(<StudioShaperPanel />);
+    fireEvent.click(screen.getByRole("tab", { name: "추천·포즈" }));
+    const cards = screen.getAllByRole("button", { name: /^(손 )?포즈: .* 선택$/u });
+    expect(cards).toHaveLength(10);
+    const lines = cards.map((card) => Array.from(card.querySelectorAll("polyline"), (line) => line.getAttribute("points")).join(" "));
+    expect(lines.every((line) => line.length > 0 && !/NaN|Infinity/u.test(line))).toBe(true);
+    expect(new Set(lines).size).toBe(cards.length);
+  });
+
+  const initialLanguage = useI18n.getState().lang;
+  afterEach(() => {
+    cleanup();
+    useI18n.setState({ lang: initialLanguage });
+  });
+
+  it.each(["ko", "en"] as const)("추천·포즈 탭에서 편집과 무관한 두 GLB 예제를 제공한다 (%s)", (lang) => {
+    useI18n.setState({ lang });
+    const ko = lang === "ko";
+    render(<StudioShaperPanel supportedCategories={[]} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: ko ? "추천·포즈" : "Assist" }));
+    expect(screen.getByText(ko ? /고정된 상세 예제 GLB 파일.*현재 편집한 값은 반영되지 않아요/
+      : /fixed, detailed GLB samples.*do not include your edits/)).toBeTruthy();
+    for (const [name, file] of [
+      [ko ? "달리기 예제 GLB 다운로드" : "Download Running sample (GLB)", "mannequin-run.glb"],
+      [ko ? "콘트라포스토 예제 GLB 다운로드" : "Download Contrapposto sample (GLB)", "mannequin-contrapposto.glb"],
+    ] as const) {
+      const link = screen.getByRole("link", { name });
+      expect(link.getAttribute("href")).toBe(`/assets/3d/studio-presets/${file}`);
+      expect(link.hasAttribute("download")).toBe(true);
+      link.focus();
+      expect(document.activeElement).toBe(link);
+    }
+    fireEvent.click(screen.getByRole("tab", { name: ko ? "출력" : "Export" }));
+    expect(screen.queryByRole("link")).toBeNull();
+  });
 
   it("6개 작업 탭과 헤더, 첫 진입 가이드를 보여준다", () => {
     render(<StudioShaperPanel />);

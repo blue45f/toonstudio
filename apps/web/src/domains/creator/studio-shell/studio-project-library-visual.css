@@ -368,18 +368,15 @@
 
 /* 빈 작업실: 장면 한 장과 '그리기' 하나. */
 .studio-library-first-scene { display: grid; gap: 0.75rem; min-width: 0; }
-.studio-library-first-scene__art { position: relative; border-radius: 1rem; overflow: hidden; }
-.studio-library-first-scene .scene-panel.studio-library-first-scene__art .scene-panel__frame { aspect-ratio: 16 / 10; }
-.studio-library-first-scene__tag {
-  position: absolute;
-  inset-block-start: 0.75rem;
-  inset-inline-start: 0.75rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: 999px;
-  background: var(--color-panel);
-  color: var(--color-fg-2);
-  font-size: 0.75rem;
-  font-weight: 650;
+.studio-library-first-scene__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: clamp(8rem, 28vw, 16rem);
+  object-fit: contain;
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  background: #f4f0e5;
 }
 /* 한 줄: 그리기(채움)가 남는 폭을 차지하고, 파일 열기와 ⋯는 곁에 작게 붙는다. 영어에서도 줄이 넘지 않는다. */
 .studio-library-first-scene__bar { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem 0.75rem; }
@@ -400,7 +397,6 @@
 .studio-library-first-scene__alert { color: var(--color-fg); font-size: 0.875rem; word-break: keep-all; }
 .studio-library-first-scene__alert a { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-accent); text-decoration: underline; text-underline-offset: 4px; }
 @media (min-width: 48rem) {
-  .studio-library-first-scene .scene-panel.studio-library-first-scene__art .scene-panel__frame { aspect-ratio: 21 / 9; max-block-size: calc(100svh - 20rem); }
   .studio-library-first-scene__bar > .scene-action { flex: 0 1 16rem; }
 }
 

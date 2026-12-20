@@ -84,6 +84,7 @@ import { StudioWorkAssetController } from "./studio-work-asset.controller";
 import { studioWorkAssetRepositoryProvider } from "./studio-work-asset.repository";
 import { StudioWorkAssetService } from "./studio-work-asset.service";
 import { StudioGlbPreflightService } from "../creator-intelligence/studio-glb-preflight.service";
+import { ProductionCollaborationModule } from "../production-collaboration/production-collaboration.module";
 
 const privateObjectStorageModule =
   PrivateObjectStorageModule.fromEnvironment(process.env);
@@ -93,6 +94,7 @@ const privateObjectStorageModule =
     StudioRealtimeRevocationModule,
     MembershipWalletModule,
     MembershipOperationsModule,
+    ProductionCollaborationModule,
     ...(privateObjectStorageModule ? [privateObjectStorageModule] : []),
   ],
   controllers: [

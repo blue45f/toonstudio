@@ -60,7 +60,7 @@ function leaseCurrent(scope: ProjectSpaceAuthority, now: number): boolean {
   return isStudioLiveAuthorizationLeaseCurrent(studioLiveAuthorizationExpiresAt(scope.authorizationExpiresAt), now);
 }
 
-/** Inactive gateway path: do not register a project join event before every consumer handles the typed scope. */
+/** Admit one authenticated project-space socket. Work-room consumers stay on the work identity. */
 export async function admitStudioProjectSpaceScope(input: {
   readonly subject: unknown;
   readonly connectionId: string;

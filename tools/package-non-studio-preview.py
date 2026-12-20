@@ -35,7 +35,7 @@ STUDIO_EDITOR_ONLY_CHUNK = re.compile(
 # 별도 사본으로 제공한다. 3D 에셋 가공 Worker와 전용 자식 청크도 함께 옮긴다.
 # 두 사본을 같은 디렉터리에 풀면 해당 파일도 복원된다.
 SUPPLEMENTAL_STUDIO_PACK = re.compile(
-    r"^(?:studio-supergap-(?:brush-surface|scene-rig|lettering-pacing|"
+    r"^(?:studio-(?:supergap|capability)-(?:brush-surface|scene-rig|lettering-pacing|"
     r"preflight-storage|collab-director|foundational|clusters|builtin)-pack|"
     r"auto-qa-collab-panels-pack|"
     r"three-d-character-panels-pack|creator-hardware-lab-panels-pack|"
@@ -54,9 +54,12 @@ CREATE_MOOD_SPRITES = (
 )
 
 
+LOCALE_JSON = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]+)*\.json")
+
+
 def is_redundant_flat_locale(flat: Path, selected: set[Path]) -> bool:
     # 앱·관리자 로더는 <namespace>/<locale>.json을 요청한다. 합본에만 있는 값이나 충돌은 보존한다.
-    if not re.fullmatch(r"[a-z]{2,3}(?:-[a-z0-9]+)*\.json", flat.name):
+    if not LOCALE_JSON.fullmatch(flat.name):
         return False
     parts = [path for path in flat.parent.glob(f"*/{flat.name}") if path in selected]
     if not parts:
@@ -123,6 +126,13 @@ def write_archive(root: Path, output: Path, files: set[Path]) -> None:
             archive.add(path, arcname=str(Path("dist") / path.relative_to(root)), recursive=False)
 
 
+def is_supplemental_locale(relative: Path) -> bool:
+    # 초과 시에만 앱의 추가 번역을 분리한다. 기본 한국어·영어, 관리자 및 데이터는 유지한다.
+    return (len(relative.parts) in (3, 4) and relative.parts[:2] == ("i18n", "app")
+            and LOCALE_JSON.fullmatch(relative.name) is not None
+            and relative.stem.split("-", 1)[0] not in {"ko", "en"})
+
+
 def package_preview(root: Path, output: Path, *, supplement: Path | None = None) -> dict:
     files = select_preview_files(root)
     if supplement is not None and output.resolve() == supplement.resolve():
@@ -132,6 +142,10 @@ def package_preview(root: Path, output: Path, *, supplement: Path | None = None)
         if supplement is not None and path.parent == root / "assets"
         and SUPPLEMENTAL_STUDIO_PACK.fullmatch(path.name)
     }
+    supplemental_locales: set[Path] = set()
+    if supplement is not None and preview_size(files - optional) > MAX_PREVIEW_BYTES:
+        supplemental_locales = {path for path in files if is_supplemental_locale(path.relative_to(root))}
+        optional.update(supplemental_locales)
     primary = files - optional
     total = preview_size(primary)
     supplemental_total = preview_size(optional)
@@ -140,6 +154,9 @@ def package_preview(root: Path, output: Path, *, supplement: Path | None = None)
     if supplement is not None:
         result["supplementalFiles"] = len(optional)
         result["supplementalUncompressedBytes"] = supplemental_total
+        result["supplementalLocaleFiles"] = len(supplemental_locales)
+        if supplemental_locales:
+            result["restore"] = "Extract both archives into the same directory for all preview languages."
     print(json.dumps(result))
     if max(total, supplemental_total) > MAX_PREVIEW_BYTES:
         raise SystemExit("QA preview exceeds 250 MB; inspect selection rather than upload an unbounded asset library")

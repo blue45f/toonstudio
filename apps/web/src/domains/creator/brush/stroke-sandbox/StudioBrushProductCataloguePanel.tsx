@@ -48,6 +48,10 @@ const INTERNALIZED_ENGINE_BADGES = [
     title: "SAI S-레벨 · 견인줄(Pulled-String) 보정",
     detail: "가상 견인줄 데드존으로 미세 손떨림 제거 및 직각·예각 코너 보존",
   },
+  {
+    title: "WASM64 1-Euro C2 · 38밴드 유한층 K-M · 64KB CoW",
+    detail: "90° 만화 칼선 보존 원심 스플라인, 자기 교차 무탁화 수채 워시, 무그을음 소벨 임파스토",
+  },
 ] as const;
 
 function editorHref(

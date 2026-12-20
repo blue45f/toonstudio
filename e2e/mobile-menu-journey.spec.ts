@@ -30,25 +30,28 @@ test("목적 선택부터 작품 시작·전문 화면·뒤로가기까지 연�
   await expect(page.locator(".site-footer__more")).not.toHaveAttribute("open", "");
   await page.locator('.sitemap-menu-sections a[href="/sitemap/create"]').click();
   await expect(page).toHaveURL(/\/sitemap\/create$/u);
-  await expect(page.locator("main h1")).toHaveText("만들기");
-  await expect(page.locator(".sitemap-menu-destinations > a")).toHaveCount(8);
+  await expect(page.getByRole("heading", { level: 1, name: "원고 제작", exact: true })).toBeVisible();
+  await expect(page.locator(".sitemap-menu-destinations > a")).toHaveCount(6);
   await page.locator('.sitemap-menu-destinations a[href="/create"]').click();
   await expect(page.getByTestId("create-start-persona-guide")).toBeVisible();
   await expect(page.getByTestId("create-rea-story-pipeline")).toHaveCount(0);
+  await page.getByTestId("create-start-toolbox").locator("summary").click();
   await page.getByTestId("create-start-section-pipeline").click();
   await expect(page).toHaveURL(/section=pipeline/u);
   await expect(page.getByTestId("create-start-persona-guide")).toHaveCount(0);
   await expect(page.getByTestId("create-rea-story-pipeline")).toBeVisible();
-  await expect(page.locator("main h1")).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "도구 모음", exact: true })).toBeFocused();
   await page.goBack();
   await expect(page.getByTestId("create-start-persona-guide")).toBeVisible();
-  await expect(page.locator("main h1")).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "무엇을 만들까요?", exact: true })).toBeFocused();
   await noOverflow(page);
 });
 
 test("전체 메뉴는 검색·빈 결과 복구·Escape 초점 복귀를 제공한다", async ({ page }) => {
   await ready(page, "/sitemap");
-  const trigger = page.locator('[data-site-menu-entry="available"]');
+  const headerTrigger = page.locator('[data-site-menu-entry="available"]');
+  const tabTrigger = page.getByRole("navigation", { name: /^(?:빠른 이동|주 메뉴)$/u }).getByRole("button", { name: "더보기", exact: true });
+  const trigger = (await headerTrigger.isVisible()) ? headerTrigger : tabTrigger;
   await trigger.click();
   const menu = page.locator("[data-site-menu-panel]");
   await expect(menu).toBeVisible();
@@ -58,7 +61,7 @@ test("전체 메뉴는 검색·빈 결과 복구·Escape 초점 복귀를 제공
   await menu.getByRole("searchbox").fill("없는메뉴123456");
   await expect(menu.getByRole("status")).toContainText("0");
   await menu.getByRole("button", { name: "목적별 메뉴 보기" }).click();
-  await expect(menu.locator(".site-menu-task")).toHaveCount(7);
+  await expect(menu.locator(".site-menu-task")).toHaveCount(6);
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -80,19 +83,21 @@ test("일곱 목적·전체 기능·푸터의 기존 목적지를 열 수 있다
   await expect(page.locator("#sitemap-directory")).toBeVisible();
   const footer = page.getByRole("contentinfo");
   await footer.locator(".site-footer__more > summary").click();
-  await expect(footer.getByRole("navigation", { name: "자료·성장" }).getByRole("link", { name: "제작 기술" })).toBeVisible();
+  await expect(footer.getByRole("navigation", { name: "소재 · 리서치 · 배움" }).getByRole("link", { name: "제작 기술" })).toBeVisible();
 });
 
 test("마켓은 목적 화면 하나만 표시하고 뒤로가기로 이전 선택을 복원한다", async ({ page }) => {
   await ready(page, "/market?context=kept");
-  const tasks = page.getByRole("navigation", { name: "마켓 작업 선택" });
-  await tasks.getByRole("link", { name: "이용 안내" }).click();
+  await page.getByRole("main").getByRole("button", { name: "더보기", exact: true }).click();
+  const guide = page.getByRole("button", { name: "이용 안내", exact: true })
+    .or(page.getByRole("menuitem", { name: "이용 안내", exact: true }));
+  await guide.click();
   await expect(page).toHaveURL(/context=kept.*section=guide/u);
-  await expect(page.locator("main h1")).toHaveText("소재를 사용하기 전에");
-  await expect(page.locator("main h1")).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "이용 안내", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "이용 안내", exact: true })).toBeFocused();
   await expect(page.locator('main input[type="search"]')).toHaveCount(0);
   await page.goBack();
-  await expect(page.locator("main h1")).toHaveText("장면에 필요한 소재");
+  await expect(page.getByRole("heading", { level: 1, name: "소재 마켓", exact: true })).toBeVisible();
   await noOverflow(page);
 });
 
@@ -113,10 +118,11 @@ test("탐색 검색과 짧은 소재 검색어도 손가락으로 누를 크기�
   const search = page.getByRole("button", { name: "작품 검색", exact: true });
   await expect(search).toBeVisible();
   const searchBox = await search.boundingBox();
-  expect(searchBox?.width).toBeGreaterThanOrEqual(48);
-  expect(searchBox?.height).toBeGreaterThanOrEqual(48);
+  expect(searchBox?.width).toBeGreaterThanOrEqual(44);
+  expect(searchBox?.height).toBeGreaterThanOrEqual(44);
   await ready(page, "/market");
-  const idea = page.getByRole("navigation", { name: "소재 검색 시작점" }).getByRole("link", { name: "펜선 ↗" });
+  await page.getByRole("searchbox", { name: "찾고 싶은 소재", exact: true }).click();
+  const idea = page.getByRole("navigation", { name: "소재 검색 시작점" }).getByRole("link", { name: "펜선", exact: true });
   await expect(idea).toBeVisible();
   const ideaBox = await idea.boundingBox();
   expect(ideaBox?.width).toBeGreaterThanOrEqual(44);

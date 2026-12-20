@@ -8,6 +8,15 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 
 const workflow = suiteSource("main-full-qa-studio");
 
+test("기존 브라우저 검사와 별도로 1,000획 누적 커널 검사를 같은 야간 샤드에서 한 번 실행한다", () => {
+  const brushLane = workflow.match(/- lane: brush-rendering-a\n[\s\S]*?(?=\n {10}- lane:)/u)?.[0];
+  assert.ok(brushLane, "야간 브러시 검사를 찾지 못했습니다.");
+  const command = "studio-cumulative-drawing-kernel|pnpm exec vitest run apps/web/src/domains/creator/live/studio-cumulative-drawing-stress.bench.test.ts --maxWorkers=1";
+  assert.equal(workflow.split("\n").filter((line) => line.trim() === command).length, 1);
+  assert.ok(brushLane.includes(command));
+  assert.match(brushLane, /studio-brush-latency\|pnpm run verify:studio-brush-latency/u);
+});
+
 test("생산 import graph는 숨김 디렉터리까지 전송하며 누락·빈 파일은 양쪽 경계에서 거부한다", () => {
   const upload = workflow.match(/name: Preserve production bundle[\s\S]*?(?=\n\n)/u)?.[0];
   assert.match(upload ?? "", /path: dist\/\n {10}include-hidden-files: true/u);

@@ -1,3 +1,7 @@
+import {
+  createOneEuroCentripetalConfig,
+  filter1EuroCentripetalSplineSoA,
+} from "./extreme-brush-hotpath";
 import { getStudioBrushWasm64Accelerator } from "./wasm64-brush-kernel-bridge";
 
 import type {
@@ -6,25 +10,21 @@ import type {
 } from "@toonstudio/studio-project-model";
 
 /**
- * Custom stabilizer stage (ADR 0005): the first-party lane that ships before
- * the Google Ink PoC gate. Two deterministic modes:
+ * Custom stabilizer stage (ADR 0005 + Extreme Brush Hot-Path AC-002):
  *
  * - "ema": exponential moving average on positions. Zero-lag start, endpoint
  *   resolved so line endings stay where the artist lifted the pen.
  * - "spring": critically-damped spring follower — heavier smoothing with the
  *   pulled-string feel used for long inking strokes.
- *
- * Endpoint contract: both lanes end exactly on the raw pen-up sample, but the
- * filter lag is resolved over a trailing window instead of one hard snap
- * (ported from `flushStudioStrokeStabilizerEndpoint` in
- * src/domains/creator/brush/studio-stroke-stabilizer.ts — the live lane
- * catches its output up to the confirmed raw endpoint; the batch kernel
- * spreads that catch-up across the tail so high strength no longer produces
- * a last-segment kink).
+ * - "one-euro": pixel-velocity-calibrated zero-phase isotropic 1-Euro filter +
+ *   macro-chord comic ink corner clamping + C2/G2 quintic-Hermite centripetal
+ *   (alpha = 0.5) adaptive subdivision (< 0.035 px chord error).
  */
 
 let stabilizerPackedScratch = new Float64Array(0);
 let stabilizerOutScratch = new Float64Array(0);
+let oneEuroInScratch = new Float64Array(0);
+let oneEuroOutScratch = new Float64Array(0);
 
 function getStabilizerPackedScratch(minLength: number): Float64Array {
   if (stabilizerPackedScratch.length < minLength) {
@@ -44,12 +44,26 @@ function getStabilizerOutScratch(minLength: number): Float64Array {
   return stabilizerOutScratch.subarray(0, minLength);
 }
 
+function ensureOneEuroScratch(sampleCount: number): void {
+  const minIn = sampleCount * 4;
+  if (oneEuroInScratch.length < minIn) {
+    oneEuroInScratch = new Float64Array(Math.max(1024, oneEuroInScratch.length * 2, minIn));
+  }
+  const minOut = Math.max(sampleCount * 32, 1024) * 4;
+  if (oneEuroOutScratch.length < minOut) {
+    oneEuroOutScratch = new Float64Array(Math.max(4096, oneEuroOutScratch.length * 2, minOut));
+  }
+}
+
 export function applyStabilizer(
   samples: readonly ModeledSampleIR[],
   config: StabilizerGraphIR,
 ): ModeledSampleIR[] {
   if (config.kind === "none" || config.strength === 0 || samples.length < 3) {
     return [...samples];
+  }
+  if (config.kind === "one-euro") {
+    return oneEuroCentripetalStabilize(samples, config);
   }
   const wasmAccel = getStudioBrushWasm64Accelerator();
   if (
@@ -105,11 +119,73 @@ export function applyStabilizer(
   return resolveEndpointTail(smoothed, samples, config.strength);
 }
 
+function oneEuroCentripetalStabilize(
+  samples: readonly ModeledSampleIR[],
+  config: StabilizerGraphIR,
+): ModeledSampleIR[] {
+  const n = samples.length;
+  ensureOneEuroScratch(n);
+  for (let i = 0; i < n; i += 1) {
+    const s = samples[i]!;
+    if (!Number.isFinite(s.x) || !Number.isFinite(s.y) || !Number.isFinite(s.tMs)
+      || !Number.isFinite(s.altitudeDeg) || !Number.isFinite(s.azimuthDeg)
+      || (i > 0 && s.tMs < samples[i - 1]!.tMs)) {
+      return [...samples];
+    }
+    const b = i * 4;
+    oneEuroInScratch[b] = s.x;
+    oneEuroInScratch[b + 1] = s.y;
+    oneEuroInScratch[b + 2] = s.tMs;
+    oneEuroInScratch[b + 3] = Number.isFinite(s.pressure) ? s.pressure : 0.5;
+  }
+  const cfg = createOneEuroCentripetalConfig(config.strength);
+  const outCount = filter1EuroCentripetalSplineSoA(oneEuroInScratch, n, cfg, oneEuroOutScratch);
+  if (outCount <= 0) return [...samples];
+
+  const firstRaw = samples[0]!;
+  const lastRaw = samples[n - 1]!;
+  const out = new Array<ModeledSampleIR>(outCount);
+  let orientationIndex = 0;
+  for (let i = 0; i < outCount; i += 1) {
+    const b = i * 4;
+    const x = i === 0 ? firstRaw.x : i === outCount - 1 ? lastRaw.x : oneEuroOutScratch[b]!;
+    const y = i === 0 ? firstRaw.y : i === outCount - 1 ? lastRaw.y : oneEuroOutScratch[b + 1]!;
+    const tMs = oneEuroOutScratch[b + 2]!;
+    const pressure = oneEuroOutScratch[b + 3]!;
+    while (orientationIndex + 1 < n - 1 && samples[orientationIndex + 1]!.tMs <= tMs) {
+      orientationIndex += 1;
+    }
+    const left = samples[orientationIndex]!;
+    const right = samples[orientationIndex + 1]!;
+    const duration = right.tMs - left.tMs;
+    const weight = duration > 0 ? Math.max(0, Math.min(1, (tMs - left.tMs) / duration)) : 0;
+    const turn = ((right.azimuthDeg - left.azimuthDeg + 180) % 360 + 360) % 360 - 180;
+    const altitude = left.altitudeDeg + (right.altitudeDeg - left.altitudeDeg) * weight;
+    const azimuth = ((left.azimuthDeg + turn * weight) % 360 + 360) % 360;
+    const endpoint = i === 0 ? firstRaw : i === outCount - 1 ? lastRaw : undefined;
+    let velocity = firstRaw.velocity;
+    if (i > 0) {
+      const pb = (i - 1) * 4;
+      const dtS = Math.max(1e-4, Math.abs(tMs - oneEuroOutScratch[pb + 2]!) * 0.001);
+      velocity = Math.hypot(x - oneEuroOutScratch[pb]!, y - oneEuroOutScratch[pb + 1]!) / dtS;
+    }
+    out[i] = {
+      x,
+      y,
+      tMs,
+      pressure,
+      velocity,
+      altitudeDeg: endpoint?.altitudeDeg ?? altitude,
+      azimuthDeg: endpoint?.azimuthDeg ?? azimuth,
+    };
+  }
+  return out;
+}
+
 function emaStabilize(
   samples: readonly ModeledSampleIR[],
   config: StabilizerGraphIR,
 ): ModeledSampleIR[] {
-  // strength 0..1 → keep-factor 1..0.05 (never fully frozen).
   const follow = 1 - config.strength * 0.95;
   const out = new Array<ModeledSampleIR>(samples.length);
   let x = samples[0]?.x ?? 0;
@@ -127,8 +203,7 @@ function springStabilize(
   samples: readonly ModeledSampleIR[],
   config: StabilizerGraphIR,
 ): ModeledSampleIR[] {
-  // Critically damped spring; stiffness shrinks as strength grows.
-  const stiffness = 1 - config.strength * 0.9; // 1..0.1
+  const stiffness = 1 - config.strength * 0.9;
   const out = new Array<ModeledSampleIR>(samples.length);
   let px = samples[0]?.x ?? 0;
   let py = samples[0]?.y ?? 0;
@@ -140,7 +215,6 @@ function springStabilize(
     const dt = Math.min(4, Math.max(0.5, (sample.tMs - previousT) / 8));
     previousT = sample.tMs;
     const omega = stiffness;
-    // Semi-implicit critically damped update.
     const ax = omega * omega * (sample.x - px) - 2 * omega * vx;
     const ay = omega * omega * (sample.y - py) - 2 * omega * vy;
     vx += ax * dt;
@@ -152,7 +226,6 @@ function springStabilize(
   return out;
 }
 
-/** 90% step-response of the ema lane at this strength, in samples — the tail window. */
 function endpointTailSampleCount(strength: number, sampleCount: number): number {
   const follow = 1 - strength * 0.95;
   const decayPerSample = Math.max(1e-6, 1 - follow);
@@ -160,14 +233,6 @@ function endpointTailSampleCount(strength: number, sampleCount: number): number 
   return Math.min(sampleCount - 1, Math.max(3, Math.min(24, Math.ceil(convergenceSamples))));
 }
 
-/**
- * Endpoint tail resolution. The smoothed path trails the raw pen-up point by
- * the filter lag; distribute that residual over the trailing window with a
- * smoothstep ramp so the path converges onto the raw endpoint instead of
- * jumping there in the final segment. The last sample is written verbatim
- * from the raw endpoint to keep the exact-endpoint contract free of float
- * drift. Deterministic; mutates only the freshly built `smoothed` array.
- */
 function resolveEndpointTail(
   smoothed: ModeledSampleIR[],
   samples: readonly ModeledSampleIR[],

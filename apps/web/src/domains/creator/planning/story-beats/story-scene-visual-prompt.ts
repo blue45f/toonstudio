@@ -1,16 +1,15 @@
 /**
- * 장면별 구체 시각 묘사 프롬프트 생성 · 강화 · 원본 복원 · 5인 자문단 사전 점검 모듈.
- *
- * 원칙:
- * 1. 같은 장소·장면의 컷들은 시간대·날씨·빛 색감(장면 환경)을 공유해 앞뒤 컷 불일치를 막는다.
- *    색온도 숫자(예: 3000K)는 쓰지 않고 자연스러운 빛 색감으로 풀어 쓴다.
- * 2. 추상 감정어는 그릴 수 있는 몸·눈꺼풀·손끝·어깨 자세로 바꾼다.
- * 3. 정지한 한 순간만 남기고 시간 경과 부사나 괄호 속 카메라 기술 표기를 본문에서 제거한다.
- * 4. 배경 사물은 대본 원문과 등록된 일관성 소재(장소·소품) 밖의 임의 사물을 보태지 않는다.
- * 5. 인물 참조 이미지가 고정된 캐릭터는 텍스트로 머리·의상 색을 덧씌우지 않고 이름으로만 지시한다.
+ * 장면별 구체 시각 묘사 프롬프트 생성 · 3D 블로킹/컷어웨이 공간 번역 · 강화 · 원본 복원 · 5인 자문단 사전 점검 모듈.
  */
 import { z } from "zod";
-import { STORY_CUT_PANEL_TYPE_LABELS, type PlotrConsistencyAsset, type PlotrCutCard, type PlotrDocumentState, type StoryCutPanelType } from "./story-beat-types";
+import {
+  STORY_CUT_PANEL_TYPE_LABELS,
+  type PlotrConsistencyAsset,
+  type PlotrCutCard,
+  type PlotrDocumentState,
+  type StoryCutPanelType,
+  type StoryThreeDBlockingState,
+} from "./story-beat-types";
 import { auditReverseShotAxis } from "./story-beat-script-cut-engine";
 
 export interface ScenePromptComposeContext {
@@ -93,9 +92,7 @@ export function inferCutFlashback(text: string): boolean {
 
 export function sanitizeConcreteVisualSentence(raw: string): string {
   let cleaned = raw.trim();
-  for (const [pattern, replacement] of TEMPORAL_NOISE_PATTERNS) {
-    cleaned = cleaned.replace(pattern, replacement);
-  }
+  for (const [pattern, replacement] of TEMPORAL_NOISE_PATTERNS) cleaned = cleaned.replace(pattern, replacement);
   return cleaned.replace(/\s{2,}/gu, " ").replace(/^[,·\s]+|[,·\s]+$/gu, "").trim();
 }
 
@@ -107,6 +104,38 @@ export function resolvePosePhraseForEmotion(emotionBeat: string, actionSummary: 
   return "시선과 무게중심이 흔들림 없이 한 지점에 머문 정지 자세다";
 }
 
+export function describeThreeDBlockingStagingKo(blocking: StoryThreeDBlockingState | undefined): string {
+  if (!blocking) return "";
+  const [a, b] = blocking.actors;
+  const parts: string[] = [];
+  if (a && b) {
+    const aName = a.labelKo.trim() || "인물 A";
+    const bName = b.labelKo.trim() || "인물 B";
+    const horiz =
+      a.x + 24 < b.x
+        ? `화면 왼쪽에 ${aName}, 오른쪽에 ${bName}`
+        : b.x + 24 < a.x
+          ? `화면 왼쪽에 ${bName}, 오른쪽에 ${aName}`
+          : `${aName}과 ${bName}이 중앙 축에 나란히`;
+    const depth =
+      a.z > b.z + 18
+        ? `${aName}이 앞선 전경에, ${bName}이 안쪽 깊이감 있는 위치에 자리한다.`
+        : b.z > a.z + 18
+          ? `${bName}이 앞선 전경에, ${aName}이 안쪽 깊이감 있는 위치에 자리한다.`
+          : "두 인물이 같은 거리감에서 마주 선다.";
+    parts.push(`${horiz} 배치되어 ${depth}`);
+  }
+  const hidden = blocking.hiddenSurfaces ?? [];
+  if (hidden.length > 0) {
+    parts.push(
+      hidden.includes("ceiling")
+        ? "개방된 위쪽과 측면 방향에서 답답함 없이 고른 실내 확산광이 스며든다."
+        : "시야를 가로막는 앞쪽 벽면을 걷어낸 개방 구도로 실내 깊이감을 확보한다.",
+    );
+  }
+  return parts.join(" ");
+}
+
 export function resolveAllowedBackgroundDirective(
   cut: Pick<PlotrCutCard, "locationName" | "referencedAssetIds">,
   assets: readonly PlotrConsistencyAsset[],
@@ -116,11 +145,7 @@ export function resolveAllowedBackgroundDirective(
   const propAssets = referenced.filter((asset) => asset.category === "prop");
   const allowedParts: string[] = [];
   if (locationAssets.length > 0) {
-    allowedParts.push(
-      ...locationAssets.map((loc) =>
-        loc.visualNote.trim() ? `${loc.name}(${loc.visualNote.trim()})` : loc.name,
-      ),
-    );
+    allowedParts.push(...locationAssets.map((loc) => (loc.visualNote.trim() ? `${loc.name}(${loc.visualNote.trim()})` : loc.name)));
   } else if (cut.locationName.trim()) {
     allowedParts.push(cut.locationName.trim());
   }
@@ -137,27 +162,19 @@ function resolveCastIdentityDirective(
   cut: Pick<PlotrCutCard, "referencedAssetIds" | "dialogues">,
   assets: readonly PlotrConsistencyAsset[],
 ): string {
-  const cast = assets.filter(
-    (asset) => asset.category === "character" && cut.referencedAssetIds.includes(asset.id),
-  );
+  const cast = assets.filter((asset) => asset.category === "character" && cut.referencedAssetIds.includes(asset.id));
   if (cast.length === 0) {
     const speakers = [...new Set(cut.dialogues.filter((d) => d.kind === "speech" && d.speaker.trim()).map((d) => d.speaker.trim()))];
     return speakers.length > 0 ? `${speakers.join(", ")}이 화면 중심에 자리한다` : "";
   }
   const phrases = cast.map((char) => {
-    const hasSheetImage = Boolean(char.referenceImageDataUrl || char.generatedImage);
-    if (hasSheetImage) {
-      return `${char.name}(외형과 의상은 연결된 인물 시트 기준 유지)`;
-    }
+    if (char.referenceImageDataUrl || char.generatedImage) return `${char.name}(외형과 의상은 연결된 인물 시트 기준 유지)`;
     const brief = char.visualNote.trim() || char.costumeOrMaterial.trim();
     return brief ? `${char.name}(${brief})` : char.name;
   });
   return `${phrases.join(", ")}이 등장한다`;
 }
 
-/**
- * 컷 메타데이터와 일관성 소재를 결합해 화가가 바로 그릴 수 있는 2~4문장 구체 시각 프롬프트를 생성한다.
- */
 export function composeConcreteSceneVisualPrompt(ctx: ScenePromptComposeContext): {
   readonly scenePrompt: string;
   readonly sceneEnvironment: string;
@@ -165,8 +182,7 @@ export function composeConcreteSceneVisualPrompt(ctx: ScenePromptComposeContext)
   readonly isFlashback: boolean;
 } {
   const { cut, assets, worldSettingNote = "", docMood = "" } = ctx;
-  const sceneEnvironment =
-    cut.sceneEnvironment?.trim() || inferSceneEnvironmentLock(cut, worldSettingNote, docMood);
+  const sceneEnvironment = cut.sceneEnvironment?.trim() || inferSceneEnvironmentLock(cut, worldSettingNote, docMood);
   const panelType = cut.panelType ?? inferCutPanelType(cut);
   const isFlashback = cut.isFlashback ?? inferCutFlashback(`${cut.actionSummary} ${cut.sceneTitle}`);
 
@@ -174,34 +190,23 @@ export function composeConcreteSceneVisualPrompt(ctx: ScenePromptComposeContext)
   const castLine = resolveCastIdentityDirective(cut, assets);
   const poseLine = resolvePosePhraseForEmotion(cut.emotionBeat, cut.actionSummary);
   const bgLine = resolveAllowedBackgroundDirective(cut, assets);
+  const blockingCue = describeThreeDBlockingStagingKo(cut.blocking3d);
   const panelTypeCue =
-    panelType === "normal"
-      ? ""
-      : `${STORY_CUT_PANEL_TYPE_LABELS[panelType]} 연출 구도에 맞춰 피사체 밀도를 조절한다.`;
-  const flashbackCue = isFlashback
-    ? "회상 장면으로 채도를 한 단계 낮추고 가장자리에 부드러운 기억 비네팅을 둔다."
-    : "";
+    panelType === "normal" ? "" : `${STORY_CUT_PANEL_TYPE_LABELS[panelType]} 연출 구도에 맞춰 피사체 밀도를 조절한다.`;
+  const flashbackCue = isFlashback ? "회상 장면으로 채도를 한 단계 낮추고 가장자리에 부드러운 기억 비네팅을 둔다." : "";
 
   const sentences = [
     castLine ? `${castLine}. ${cleanAction}.` : `${cleanAction}.`,
     `${poseLine}.`,
     `${sceneEnvironment} 아래에서 빛의 방향과 그림자 경계를 분명히 잡고, ${bgLine}.`,
-    [panelTypeCue, flashbackCue].filter(Boolean).join(" "),
+    [blockingCue, panelTypeCue, flashbackCue].filter(Boolean).join(" "),
   ]
     .map((s) => s.trim())
     .filter(Boolean);
 
-  return {
-    scenePrompt: sentences.join(" "),
-    sceneEnvironment,
-    panelType,
-    isFlashback,
-  };
+  return { scenePrompt: sentences.join(" "), sceneEnvironment, panelType, isFlashback };
 }
 
-/**
- * 기존 자산·이미지를 100% 보존하면서 전체 컷의 장면 프롬프트와 장면 환경을 일괄 생성·갱신한다.
- */
 export function populateDocumentScenePrompts(
   doc: PlotrDocumentState,
   options: { readonly overwriteEdited?: boolean } = {},
@@ -217,45 +222,28 @@ export function populateDocumentScenePrompts(
       docMood: doc.helper.mood,
     });
     if (!sharedEnv) envByLocation.set(locKey, composed.sceneEnvironment);
-
     const hasUserEdit =
-      Boolean(cut.scenePrompt?.trim()) &&
-      Boolean(cut.originalScenePrompt?.trim()) &&
-      cut.scenePrompt !== cut.originalScenePrompt;
-
-    const nextPrompt =
-      hasUserEdit && !options.overwriteEdited ? cut.scenePrompt! : composed.scenePrompt;
-
+      Boolean(cut.scenePrompt?.trim()) && Boolean(cut.originalScenePrompt?.trim()) && cut.scenePrompt !== cut.originalScenePrompt;
     return Object.freeze({
       ...cut,
-      scenePrompt: nextPrompt,
-      originalScenePrompt: cut.originalScenePrompt?.trim() && !options.overwriteEdited
-        ? cut.originalScenePrompt
-        : composed.scenePrompt,
+      scenePrompt: hasUserEdit && !options.overwriteEdited ? cut.scenePrompt! : composed.scenePrompt,
+      originalScenePrompt:
+        cut.originalScenePrompt?.trim() && !options.overwriteEdited ? cut.originalScenePrompt : composed.scenePrompt,
       sceneEnvironment: composed.sceneEnvironment,
       panelType: cut.panelType ?? composed.panelType,
       isFlashback: cut.isFlashback ?? composed.isFlashback,
     });
   });
-
-  return Object.freeze({
-    ...doc,
-    cuts: Object.freeze(nextCuts),
-  });
+  return Object.freeze({ ...doc, cuts: Object.freeze(nextCuts) });
 }
 
-export function resetCutScenePromptToOriginal(
-  doc: PlotrDocumentState,
-  cutId: string,
-): PlotrDocumentState {
+export function resetCutScenePromptToOriginal(doc: PlotrDocumentState, cutId: string): PlotrDocumentState {
   return Object.freeze({
     ...doc,
     cuts: Object.freeze(
       doc.cuts.map((cut) => {
         if (cut.id !== cutId) return cut;
-        if (cut.originalScenePrompt?.trim()) {
-          return Object.freeze({ ...cut, scenePrompt: cut.originalScenePrompt });
-        }
+        if (cut.originalScenePrompt?.trim()) return Object.freeze({ ...cut, scenePrompt: cut.originalScenePrompt });
         const composed = composeConcreteSceneVisualPrompt({
           cut,
           assets: doc.assets,
@@ -273,10 +261,7 @@ export function resetCutScenePromptToOriginal(
   });
 }
 
-export function enhanceSingleCutVisualPrompt(
-  doc: PlotrDocumentState,
-  cutId: string,
-): PlotrDocumentState {
+export function enhanceSingleCutVisualPrompt(doc: PlotrDocumentState, cutId: string): PlotrDocumentState {
   return Object.freeze({
     ...doc,
     cuts: Object.freeze(
@@ -302,9 +287,7 @@ export function enhanceSingleCutVisualPrompt(
   });
 }
 
-const aiPromptResponseSchema = z.object({
-  scenePrompt: z.string().trim().min(10).max(4_000),
-});
+const aiPromptResponseSchema = z.object({ scenePrompt: z.string().trim().min(10).max(4_000) });
 
 export async function requestAiCutScenePromptRewrite(
   doc: PlotrDocumentState,
@@ -321,13 +304,12 @@ export async function requestAiCutScenePromptRewrite(
   });
   try {
     const { completeAutomaticFreeText } = await import("../../workspace/server-ai-client");
-    const allowedBg = resolveAllowedBackgroundDirective(cut, doc.assets);
     const payload = JSON.stringify({
       currentPrompt: cut.scenePrompt ?? fallback.scenePrompt,
       actionSummary: cut.actionSummary,
       location: cut.locationName,
       sceneEnvironment: cut.sceneEnvironment ?? fallback.sceneEnvironment,
-      allowedBackground: allowedBg,
+      allowedBackground: resolveAllowedBackgroundDirective(cut, doc.assets),
       panelType: STORY_CUT_PANEL_TYPE_LABELS[cut.panelType ?? fallback.panelType],
       isFlashback: Boolean(cut.isFlashback ?? fallback.isFlashback),
     });
@@ -348,79 +330,51 @@ export async function requestAiCutScenePromptRewrite(
   return fallback.scenePrompt;
 }
 
-/**
- * 5인 자문단(@get-more-perspectives) 기준 콘티·프롬프트·이미지 생성 사전 검증 리포트.
- */
-export function evaluateContiReadinessPerspectives(
-  doc: PlotrDocumentState,
-): ContiReadinessPanelReview {
+export function evaluateContiReadinessPerspectives(doc: PlotrDocumentState): ContiReadinessPanelReview {
   const totalCuts = doc.cuts.length;
-  const emptyAssets = doc.assets.filter(
-    (a) => !a.visualNote.trim() && !a.referenceImageDataUrl && !a.generatedImage,
-  ).length;
+  const emptyAssets = doc.assets.filter((a) => !a.visualNote.trim() && !a.referenceImageDataUrl && !a.generatedImage).length;
   const missingPrompts = doc.cuts.filter((c) => !c.scenePrompt?.trim()).length;
   const axisWarnings = auditReverseShotAxis(doc.cuts).length;
-  const longDialogues = doc.cuts.filter((c) =>
-    c.dialogues.some((d) => d.text.replace(/\s+/gu, "").length > 45),
-  ).length;
+  const longDialogues = doc.cuts.filter((c) => c.dialogues.some((d) => d.text.replace(/\s+/gu, "").length > 45)).length;
   const renderedCuts = doc.cuts.filter((c) => Boolean(c.generatedImage)).length;
 
-  const opVerdict: ContiAdvisorStance["verdict"] =
-    totalCuts > 0 && missingPrompts === 0 ? "찬성" : totalCuts > 0 ? "조건부 찬성" : "반대";
+  const opVerdict: ContiAdvisorStance["verdict"] = totalCuts > 0 && missingPrompts === 0 ? "찬성" : totalCuts > 0 ? "조건부 찬성" : "반대";
   const skepticVerdict: ContiAdvisorStance["verdict"] =
     emptyAssets === 0 && axisWarnings === 0 ? "찬성" : emptyAssets <= 1 && axisWarnings === 0 ? "조건부 찬성" : "반대";
-  const pdVerdict: ContiAdvisorStance["verdict"] =
-    totalCuts >= 3 && longDialogues === 0 ? "찬성" : totalCuts > 0 ? "조건부 찬성" : "반대";
-  const readerVerdict: ContiAdvisorStance["verdict"] =
-    longDialogues === 0 && totalCuts > 0 ? "찬성" : longDialogues <= 1 && totalCuts > 0 ? "조건부 찬성" : "반대";
-  const financeVerdict: ContiAdvisorStance["verdict"] =
-    emptyAssets === 0 && totalCuts > 0 ? "찬성" : totalCuts > 0 ? "조건부 찬성" : "반대";
+  const pdVerdict: ContiAdvisorStance["verdict"] = totalCuts >= 3 && longDialogues === 0 ? "찬성" : totalCuts > 0 ? "조건부 찬성" : "반대";
+  const readerVerdict: ContiAdvisorStance["verdict"] = longDialogues === 0 && totalCuts > 0 ? "찬성" : longDialogues <= 1 && totalCuts > 0 ? "조건부 찬성" : "반대";
+  const financeVerdict: ContiAdvisorStance["verdict"] = emptyAssets === 0 && totalCuts > 0 ? "찬성" : totalCuts > 0 ? "조건부 찬성" : "반대";
 
   const advisors: readonly ContiAdvisorStance[] = Object.freeze([
     {
       code: "01",
       roleKo: "제작 운영(Operator)",
       verdict: opVerdict,
-      noteKo:
-        totalCuts === 0
-          ? "아직 분해된 컷이 없어요. 대본 분해나 손그림 콘티 분석으로 컷 골격부터 확정해야 합니다."
-          : `총 ${totalCuts}컷 중 장면 프롬프트 확정 ${totalCuts - missingPrompts}컷 · 이미지 준비 ${renderedCuts}컷입니다.`,
+      noteKo: totalCuts === 0 ? "아직 분해된 컷이 없어요. 대본 분해나 손그림 콘티 분석으로 컷 골격부터 확정해야 합니다." : `총 ${totalCuts}컷 중 장면 프롬프트 확정 ${totalCuts - missingPrompts}컷 · 이미지 준비 ${renderedCuts}컷입니다.`,
     },
     {
       code: "02",
       roleKo: "리스크 검증(Skeptic)",
       verdict: skepticVerdict,
-      noteKo:
-        emptyAssets > 0 || axisWarnings > 0
-          ? `빈 일관성 소재 ${emptyAssets}건, 180° 시선축 경고 ${axisWarnings}건이 남아 있어 일괄 생성 시 재작업 위험이 있습니다.`
-          : "소재 슬롯과 카메라 시선축이 모두 잠겨 컷 간 외형·방향 이탈 위험이 낮습니다.",
+      noteKo: emptyAssets > 0 || axisWarnings > 0 ? `빈 일관성 소재 ${emptyAssets}건, 180° 시선축 경고 ${axisWarnings}건이 남아 있어 일괄 생성 시 재작업 위험이 있습니다.` : "소재 슬롯과 카메라 시선축이 모두 잠겨 컷 간 외형·방향 이탈 위험이 낮습니다.",
     },
     {
       code: "03",
       roleKo: "연재 연출 PD(Specialist)",
       verdict: pdVerdict,
-      noteKo:
-        longDialogues > 0
-          ? `공백 제외 45자를 넘는 긴 대사 컷이 ${longDialogues}개 있어 375px 모바일 가독성이 떨어질 수 있습니다.`
-          : "컷 호흡과 대사 길이가 모바일 세로 스크롤 한 호흡(45자 이내)에 안정적으로 들어옵니다.",
+      noteKo: longDialogues > 0 ? `공백 제외 45자를 넘는 긴 대사 컷이 ${longDialogues}개 있어 375px 모바일 가독성이 떨어질 수 있습니다.` : "컷 호흡과 대사 길이가 모바일 세로 스크롤 한 호흡(45자 이내)에 안정적으로 들어옵니다.",
     },
     {
       code: "04",
       roleKo: "독자 몰입(Customer)",
       verdict: readerVerdict,
-      noteKo:
-        totalCuts > 0
-          ? `첫 컷 도입부터 마지막 컷(${doc.cuts[totalCuts - 1]?.emotionBeat ?? "엔딩"})까지 감정선 흐름이 바로 읽힙니다.`
-          : "첫 스크롤 훅을 판단할 컷 카드가 필요합니다.",
+      noteKo: totalCuts > 0 ? `첫 컷 도입부터 마지막 컷(${doc.cuts[totalCuts - 1]?.emotionBeat ?? "엔딩"})까지 감정선 흐름이 바로 읽힙니다.` : "첫 스크롤 훅을 판단할 컷 카드가 필요합니다.",
     },
     {
       code: "05",
       roleKo: "제작 비용·효율(Finance)",
       verdict: financeVerdict,
-      noteKo:
-        emptyAssets > 0
-          ? `소재 ${emptyAssets}건을 먼저 채우거나 로컬 콘티 렌더링으로 구도를 검수한 뒤 AI 본생성을 돌리는 편이 재시도 비용을 아낍니다.`
-          : "일관성 소재가 고정되어 빈 컷 일괄 렌더링의 1회 통과 효율이 높습니다.",
+      noteKo: emptyAssets > 0 ? `소재 ${emptyAssets}건을 먼저 채우거나 로컬 콘티 렌더링으로 구도를 검수한 뒤 AI 본생성을 돌리는 편이 재시도 비용을 아낍니다.` : "일관성 소재가 고정되어 빈 컷 일괄 렌더링의 1회 통과 효율이 높습니다.",
     },
   ]);
 

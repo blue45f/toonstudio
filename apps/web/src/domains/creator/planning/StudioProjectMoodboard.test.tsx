@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioProjectMoodboard } from "./StudioProjectMoodboard";
-import { STUDIO_MOODBOARD_UPDATED_EVENT, addMoodboardCard, deserializeMoodboard, serializeMoodboard, studioMoodboardStorageKey } from "./studio-moodboard";
+import { STUDIO_MOODBOARD_UPDATED_EVENT, addMoodboardCard, connectMoodboardCards, createDefaultStudioProjectMoodboard, deserializeMoodboard, serializeMoodboard, studioMoodboardStorageKey } from "./studio-moodboard";
 
 
 beforeEach(() => localStorage.clear());
@@ -24,6 +24,110 @@ function current(id: string) {
 }
 
 describe("프로젝트 참고자료 보드", () => {
+  it("자유 공간 카드와 하위 보드를 실행 취소·다시 실행하고 같은 작품에서 다시 연다", async () => {
+    const room = render(<StudioProjectMoodboard projectId="spatial-A" />);
+    await screen.findByText("이 기기에 저장됨");
+    fireEvent.click(screen.getByRole("button", { name: "자유 공간 보드로 보기" }));
+    const title = await screen.findByLabelText("공간 카드 제목", {}, { timeout: 5_000 });
+    fireEvent.change(title, { target: { value: "옥상 장면 구도" } });
+    fireEvent.click(screen.getByRole("button", { name: "카드 놓기" }));
+    await waitFor(() => expect(current("spatial-A").spatialBoard?.nodes[0]?.titleKo).toBe("옥상 장면 구도"));
+    fireEvent.click(screen.getByRole("button", { name: "오른쪽 이동" }));
+    await waitFor(() => expect(current("spatial-A").spatialBoard?.nodes[0]?.x).toBe(68));
+    fireEvent.click(screen.getByRole("button", { name: /^하위 보드$/u }));
+    await waitFor(() => expect(Object.keys(current("spatial-A").spatialBoard!.boards)).toHaveLength(2));
+    const stored = current("spatial-A").spatialBoard;
+    const history = within(screen.getByRole("group", { name: "보드 변경 기록" }));
+    fireEvent.click(history.getByRole("button", { name: "실행 취소" }));
+    await waitFor(() => expect(Object.keys(current("spatial-A").spatialBoard!.boards)).toHaveLength(1));
+    fireEvent.click(history.getByRole("button", { name: "다시 실행" }));
+    await waitFor(() => expect(current("spatial-A").spatialBoard).toEqual(stored));
+    room.rerender(<StudioProjectMoodboard projectId="spatial-B" />);
+    await screen.findByText("이 기기에 저장됨");
+    expect(current("spatial-B").spatialBoard).toBeUndefined();
+    room.rerender(<StudioProjectMoodboard projectId="spatial-A" />);
+    await screen.findByText("이 기기에 저장됨");
+    fireEvent.click(screen.getByRole("button", { name: "자유 공간 보드로 보기" }));
+    expect(await screen.findByText("옥상 장면 구도")).toBeTruthy();
+    expect(current("spatial-A").spatialBoard).toEqual(stored);
+    fireEvent.change(screen.getByLabelText("공간 카드 제목"), { target: { value: "두 번째 원고" } });
+    fireEvent.click(screen.getByRole("button", { name: "카드 놓기" }));
+    await waitFor(() => expect(current("spatial-A").spatialBoard?.nodes[2]?.titleKo).toBe("두 번째 원고"));
+    fireEvent.click(screen.getByRole("button", { name: "화살표로 카드 잇기" }));
+    fireEvent.click(screen.getByRole("button", { name: /옥상 장면 구도/ }));
+    await waitFor(() => expect(current("spatial-A").spatialBoard?.arrows[0]?.toNodeId).toBe(stored?.nodes[0]?.id));
+  });
+
+  it("드래그는 마지막 위치를 한 번만 저장하고 도중에 취소하면 저장하지 않는다", async () => {
+    render(<StudioProjectMoodboard projectId="drag-proof" />);
+    await screen.findByText("이 기기에 저장됨");
+    fireEvent.click(screen.getByRole("button", { name: "자유 공간 보드로 보기" }));
+    fireEvent.change(await screen.findByLabelText("공간 카드 제목", {}, { timeout: 5_000 }), { target: { value: "길게 끄는 카드" } });
+    fireEvent.click(screen.getByRole("button", { name: "카드 놓기" }));
+    await waitFor(() => expect(current("drag-proof").spatialBoard?.nodes[0]?.x).toBe(36));
+    const heading = screen.getByRole("heading", { name: "길게 끄는 카드" });
+    const card = heading.closest("[data-mindmap-interactive]")!;
+    const pointer = { pointerId: 1, isPrimary: true, button: 0, clientX: 20, clientY: 40 };
+    const writes = writeDevice.mock.calls.length;
+    fireEvent.pointerDown(card, pointer);
+    fireEvent.pointerMove(card, { ...pointer, clientX: 100 });
+    fireEvent.pointerCancel(card, pointer);
+    expect(writeDevice.mock.calls).toHaveLength(writes);
+    expect(current("drag-proof").spatialBoard?.nodes[0]?.x).toBe(36);
+    fireEvent.pointerDown(card, pointer);
+    fireEvent.pointerLeave(card, pointer);
+    fireEvent.pointerDown(card, pointer);
+    fireEvent.pointerMove(card, { ...pointer, clientX: 60 });
+    fireEvent.pointerMove(card, { ...pointer, clientX: 80 });
+    expect(writeDevice.mock.calls).toHaveLength(writes);
+    fireEvent.pointerUp(card, { ...pointer, clientX: 80 });
+    await waitFor(() => expect(current("drag-proof").spatialBoard?.nodes[0]?.x).toBe(96));
+    expect(writeDevice.mock.calls).toHaveLength(writes + 1);
+    fireEvent.click(within(screen.getByRole("group", { name: "보드 변경 기록" })).getByRole("button", { name: "실행 취소" }));
+    await waitFor(() => expect(current("drag-proof").spatialBoard?.nodes[0]?.x).toBe(36));
+  });
+
+  it("긴 구형 카드의 원본은 유지하면서 공간 사본과 연결을 저장한다", async () => {
+    const id = "legacy-spatial";
+    const board = createDefaultStudioProjectMoodboard(id);
+    const legacyId = "옛".repeat(260);
+    const legacyText = "원본".repeat(100_001);
+    const col = board.columns[0]!.id;
+    const seeded = connectMoodboardCards(
+      addMoodboardCard(addMoodboardCard(board, col, { id: legacyId, kind: "note", text: legacyText }),
+        col, { id: "short", kind: "note", text: "짧은 카드" }),
+      legacyId, "short",
+    );
+    records.set(deviceKey("studio-project-moodboards", studioMoodboardStorageKey(id)), serializeMoodboard(seeded));
+    render(<StudioProjectMoodboard projectId={id} />);
+    fireEvent.click(await screen.findByRole("button", { name: "자유 공간 보드로 보기" }));
+    fireEvent.change(await screen.findByLabelText("공간 카드 제목", {}, { timeout: 5_000 }), { target: { value: "추가 장면" } });
+    fireEvent.click(screen.getByRole("button", { name: "카드 놓기" }));
+    await waitFor(() => expect(current(id).spatialBoard?.nodes[2]?.titleKo).toBe("추가 장면"));
+    const stored = current(id);
+    expect(stored.cards[legacyId]?.text).toBe(legacyText);
+    expect(stored.spatialBoard?.nodes[0]?.bodyKo).toHaveLength(200_000);
+    expect(stored.spatialBoard?.arrows[0]?.fromNodeId).toBe(stored.spatialBoard?.nodes[0]?.id);
+  });
+
+  it("다른 탭에 기록된 열 보드를 오래된 공간 보드가 덮어쓰지 않는다", async () => {
+    const key = deviceKey("studio-project-moodboards", studioMoodboardStorageKey("spatial-conflict"));
+    render(<StudioProjectMoodboard projectId="spatial-conflict" />);
+    await screen.findByText("이 기기에 저장됨");
+    fireEvent.click(screen.getByRole("button", { name: "자유 공간 보드로 보기" }));
+    const title = await screen.findByLabelText("공간 카드 제목", {}, { timeout: 5_000 });
+    const original = current("spatial-conflict");
+    const otherTab = addMoodboardCard(original, original.columns[0]!.id, { id: "concurrent", kind: "note", text: "동시 작업" });
+    records.set(key, serializeMoodboard(otherTab));
+    fireEvent.change(title, { target: { value: "아직 저장하지 않은 공간 카드" } });
+    fireEvent.click(screen.getByRole("button", { name: "카드 놓기" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("다른 탭에서 보드가 바뀌었어요");
+    expect(records.get(key)).toBe(serializeMoodboard(otherTab));
+    fireEvent.click(screen.getByRole("button", { name: "내 변경을 버리고 저장본 열기" }));
+    expect(await screen.findByRole("heading", { name: "동시 작업" })).toBeTruthy();
+    expect(screen.queryByText("아직 저장하지 않은 공간 카드", { exact: true })).toBeNull();
+  });
+
   it("카드를 같은 id로 수정하고 Undo·Redo를 저장한 뒤 작품별로 다시 연다", async () => {
     const { rerender, unmount } = render(<StudioProjectMoodboard projectId="A" />);
     await screen.findByText("이 기기에 저장됨");

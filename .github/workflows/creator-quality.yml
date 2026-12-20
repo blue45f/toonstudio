@@ -106,7 +106,8 @@ jobs:
             continuity=false
             film=false
 
-            changed_file_path="$RUNNER_TEMP/creator-home-changed-files.txt"
+            # 린트도 동일한 변경 목록을 써서 API·페이지 조회를 반복하지 않는다.
+            changed_file_path="$RUNNER_TEMP/creator-home-changed-files.nul"
             : > "$changed_file_path"
             page=1
             while :; do
@@ -116,12 +117,12 @@ jobs:
                 -H "X-GitHub-Api-Version: 2022-11-28" \
                 "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=$page")"
               count="$(jq 'length' <<< "$response")"
-              jq -r '.[].filename' <<< "$response" >> "$changed_file_path"
+              jq -j '.[] | .filename, "\u0000"' <<< "$response" >> "$changed_file_path"
               (( count < 100 )) && break
               ((page += 1))
             done
 
-            mapfile -t changed < "$changed_file_path"
+            mapfile -d '' -t changed < "$changed_file_path"
             for file in "${changed[@]}"; do
               case "$file" in
                 .github/workflows/creator-quality.yml)
@@ -270,28 +271,12 @@ jobs:
       - name: Lint changed homepage files
         if: steps.scope.outputs.install == 'true' && github.event_name == 'pull_request'
         shell: bash
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          changed_file_path="$RUNNER_TEMP/creator-home-lint-files.txt"
-          : > "$changed_file_path"
-          page=1
-          while :; do
-            response="$(curl --fail-with-body --silent --show-error --retry 3 \
-              -H "Authorization: Bearer $GITHUB_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=$page")"
-            count="$(jq 'length' <<< "$response")"
-            jq -r '.[].filename' <<< "$response" >> "$changed_file_path"
-            (( count < 100 )) && break
-            ((page += 1))
-          done
+          changed_file_path="$RUNNER_TEMP/creator-home-changed-files.nul"
 
           files=()
-          while IFS= read -r file; do
+          while IFS= read -r -d '' file; do
             [[ -f "$file" ]] || continue
             case "$file" in
               *.js|*.jsx|*.mjs|*.cjs|*.ts|*.tsx|*.mts|*.cts) ;;

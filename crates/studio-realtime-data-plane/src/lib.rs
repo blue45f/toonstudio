@@ -8,7 +8,9 @@ use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
-use studio_crdt_sync_kernel::{CrdtElementOp, LayerDomainKind, StudioCrdtDocument};
+use studio_crdt_sync_kernel::{
+    CrdtElementOp, HlcStrokeChunkOp, LayerDomainKind, StudioCrdtDocument, TSHB_WIRE_MAGIC,
+};
 use studio_glb_envelope::{
     inspect_glb_envelope, repair_mesh_and_ground, MeshBvh, MeshRepairOptions, MAX_JSON_BYTES,
 };
@@ -150,6 +152,24 @@ impl RealtimeDataPlaneState {
             .filter_map(|s| s.lock().ok().map(|m| m.len()))
             .sum()
     }
+
+    /// Core API 프로세스 내 제로-TCP 직접 미러링 경로 (16-샤드 룸 격리 락).
+    pub fn mirror_stroke_ops(
+        &self,
+        room_id: &str,
+        ops: &[HlcStrokeChunkOp],
+        wall_ms: u64,
+    ) -> Result<u64, String> {
+        let shard_idx = Self::shard_index(room_id);
+        let mut shard = self.crdt_shards[shard_idx]
+            .lock()
+            .map_err(|_| "realtime data plane crdt shard lock poisoned".to_string())?;
+        let doc = shard
+            .entry(room_id.to_string())
+            .or_insert_with(|| StudioCrdtDocument::new(1));
+        doc.apply_remote_stroke_batch(ops, wall_ms)?;
+        Ok(doc.canonical_state_digest_fnv1a64())
+    }
 }
 
 pub fn handle_data_plane_connection(stream: TcpStream, state: &Arc<RealtimeDataPlaneState>) {
@@ -180,6 +200,9 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
     let mut content_length: usize = 0;
     let mut content_type = String::new();
     let mut token = String::new();
+    let mut room_header = String::new();
+    let mut material_domain_header = String::new();
+    let mut fencing_epoch_header: u64 = 0;
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line).unwrap_or(0) == 0 {
@@ -202,6 +225,12 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                     .unwrap_or(val)
                     .trim()
                     .to_string();
+            } else if key == "x-toonstudio-room-id" {
+                room_header = val.to_string();
+            } else if key == "x-toonstudio-material-domain" {
+                material_domain_header = val.to_string();
+            } else if key == "x-toonstudio-fencing-epoch" {
+                fencing_epoch_header = val.parse::<u64>().unwrap_or(0);
             }
         }
     }
@@ -491,6 +520,85 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 }
                 Err(msg) => {
                     let _ = write_json(&mut writer, 422, &json!({"ok": false, "error": msg}));
+                }
+            }
+        }
+        ("POST", "/v1/crdt/strokes/tsh1") => {
+            let room_id = if room_header.is_empty() {
+                "default-room".to_string()
+            } else {
+                room_header
+            };
+            let domain_id = if material_domain_header.is_empty() {
+                "default-material-domain".to_string()
+            } else {
+                material_domain_header
+            };
+            let shard_idx = RealtimeDataPlaneState::shard_index(&room_id);
+            let Ok(mut shard) = state.crdt_shards[shard_idx].lock() else {
+                return;
+            };
+            let doc = shard
+                .entry(room_id.clone())
+                .or_insert_with(|| StudioCrdtDocument::new(1));
+            if body.len() >= 16 && body[0..4] == TSHB_WIRE_MAGIC {
+                match doc.ingest_binary_tshb_batch(
+                    &domain_id,
+                    LayerDomainKind::Coloring,
+                    &body,
+                    0,
+                ) {
+                    Ok(batch) => {
+                        let total_samples: u32 = batch.iter().map(|(h, _)| h.sample_count).sum();
+                        let digest = doc.canonical_state_digest_fnv1a64();
+                        let _ = write_json(
+                            &mut writer,
+                            200,
+                            &json!({
+                                "roomId": room_id,
+                                "shardIndex": shard_idx,
+                                "materialDomainId": domain_id,
+                                "wireFormat": "tshb",
+                                "ingestedCount": batch.len(),
+                                "sampleCount": total_samples,
+                                "canonicalDigestHex": format!("{digest:016x}")
+                            }),
+                        );
+                    }
+                    Err(msg) => {
+                        let _ = write_json(&mut writer, 422, &json!({"error":"invalid_tshb_batch","message": msg}));
+                    }
+                }
+            } else {
+                match doc.ingest_binary_tsh1_stroke(
+                    None,
+                    domain_id.clone(),
+                    LayerDomainKind::Coloring,
+                    fencing_epoch_header,
+                    &body,
+                    0,
+                ) {
+                    Ok((hdr, op)) => {
+                        let digest = doc.canonical_state_digest_fnv1a64();
+                        let _ = write_json(
+                            &mut writer,
+                            200,
+                            &json!({
+                                "roomId": room_id,
+                                "shardIndex": shard_idx,
+                                "materialDomainId": domain_id,
+                                "wireFormat": "tsh1",
+                                "strokeId": op.stroke_id,
+                                "actorId": hdr.actor_id,
+                                "hlcPacked": hdr.hlc_packed,
+                                "sampleCount": hdr.sample_count,
+                                "canonicalDigestHex": format!("{digest:016x}")
+                            }),
+                        );
+                    }
+                    Err(msg) => {
+                        let _ = write_json(&mut writer, 422, &json!({"error":"invalid_tsh1_frame","message": msg}));
+                    }
                 }
             }
         }

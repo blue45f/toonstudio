@@ -14,6 +14,7 @@
  * tasks. Reading it and deciding what is a defect is the next step, not this script's.
  *
  *   TOONSPECTRUM_SOAK_MINUTES=30            wall-clock budget (default 20)
+ *   TOONSPECTRUM_SOAK_MOBILE=1             mobile Chromium viewport and touch context
  *   TOONSPECTRUM_SOAK_SEED=7                deterministic action sequence
  *   TOONSPECTRUM_VERIFY_ORIGIN=http://…     reuse a running server (else spawns vite preview)
  *   TOONSPECTRUM_SOAK_OUT=<dir>             report.json + screenshots
@@ -33,7 +34,8 @@ import {
 const MINUTES = Math.max(1, Number(process.env.TOONSPECTRUM_SOAK_MINUTES ?? "20") || 20);
 const SEED = Number(process.env.TOONSPECTRUM_SOAK_SEED ?? "1") || 1;
 const OUT = process.env.TOONSPECTRUM_SOAK_OUT?.trim() || "/tmp/studio-long-session";
-const VIEWPORT = { width: 1440, height: 1100 } as const;
+const MOBILE = process.env.TOONSPECTRUM_SOAK_MOBILE === "1";
+const VIEWPORT = MOBILE ? { width: 390, height: 844 } : { width: 1440, height: 1100 };
 
 /** Commands driven through the F1 command search, by their Korean label. */
 const FILTERS = ["가우시안 블러", "모션 블러", "노이즈 추가", "모자이크 / 픽셀화", "엠보스", "유화", "시네마 필름 그레인"];
@@ -294,7 +296,7 @@ mkdirSync(OUT, { recursive: true });
 log(`origin ${origin} · ${MINUTES} min · seed ${SEED} · ${brushes.length} brushes`);
 
 const browser: Browser = await chromium.launch({ channel: "chromium" });
-const page = await browser.newContext({ viewport: { ...VIEWPORT } }).then((context) => context.newPage());
+const page = await browser.newContext({ viewport: VIEWPORT, isMobile: MOBILE, hasTouch: MOBILE }).then((context) => context.newPage());
 const events: Event[] = [];
 const state = { cycle: 0, action: "load" };
 await installCollectors(page, events, state);
@@ -418,7 +420,7 @@ for (const event of events) {
 }
 const longTasks = events.filter((event) => event.kind === "longtask").map((event) => Number.parseInt(event.text, 10));
 const report = {
-  origin, seed: SEED, minutes: MINUTES, cycles: state.cycle, actions,
+  origin, viewport: VIEWPORT, mobileEmulation: MOBILE, seed: SEED, minutes: MINUTES, cycles: state.cycle, actions,
   longTasks: { count: longTasks.length, worstMs: Math.max(0, ...longTasks) },
   slowFrames: slowFrames.sort((a, b) => b.blockingDurationMs - a.blockingDurationMs),
   distinct: [...distinct.values()].sort((left, right) => right.count - left.count),

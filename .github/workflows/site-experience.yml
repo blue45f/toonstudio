@@ -159,6 +159,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Prepare verified Studio WASM for candidate build and tests
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Production observation budget and freshness contracts
         run: node --test scripts/public-site-observation-policy.test.mjs
       - name: Navigation, search, storage and public boundary regressions
@@ -381,7 +383,7 @@ jobs:
             available_bytes=$((10#$available_bytes))
             for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
               if test -e "$target"; then
-                du -s -B1 -- "$target"
+                printf 'SDK 경로 있음: %s\n' "$target"
               else
                 printf 'SDK 경로 없음: %s\n' "$target"
               fi

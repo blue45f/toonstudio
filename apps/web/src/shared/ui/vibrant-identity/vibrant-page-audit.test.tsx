@@ -130,7 +130,7 @@ describe("VibrantPageIdentityBanner 전 페이지 렌더링 & 인터랙션 회�
 
     const banner = screen.getByTestId("vibrant-page-banner-market");
     expect(banner.textContent).not.toMatch(/[가-힣]/u);
-    expect(banner.textContent).toContain("Creator Asset Market");
+    expect(within(banner).getByText("Asset Market", { exact: true })).toBeTruthy();
     expect(banner.textContent).toContain("Tool Benchmark");
     expect(banner.textContent).toContain("Tech Lab");
   });

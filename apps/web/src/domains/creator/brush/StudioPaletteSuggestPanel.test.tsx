@@ -112,8 +112,7 @@ describe("StudioPaletteSuggestPanel mount-time render contract", () => {
   });
 
   it("does not render the saved message by default, and renders it when given", () => {
-    // 입력 안내와 별개로 저장 메시지 자체가 라이브 영역에 있어야 한다.
-    const savedMessageStatus = /<p [^>]*role="status"[^>]*>(?:[^<]|<(?!\/p>))*저장했어요\./u;
+    const savedMessageStatus = /<p\b[^>]*role="status"[^>]*>(?:(?!<\/p>)[\s\S])*저장했어요\.(?:(?!<\/p>)[\s\S])*<\/p>/;
     expect(renderPanel({ configured: true, suggestion: SUGGESTION, savedMessage: null })).not.toMatch(savedMessageStatus);
     const html = renderPanel({ configured: true, suggestion: SUGGESTION, savedMessage: "저장했어요." });
     expect(html).toContain("저장했어요.");

@@ -320,8 +320,13 @@ export function planLiveInkStabilizer(
   }
 
   // Legacy first-party dispatch, quoted from applyStabilizer:
-  // `config.kind === "ema" ? emaStabilize(...) : springStabilize(...)`.
-  const lane: StabilizerBackendId = input.stabilizer.kind === "ema" ? "ema" : "spring";
+  // `config.kind === "ema" ? emaStabilize(...) : config.kind === "one-euro" ? oneEuroCentripetalStabilize(...) : springStabilize(...)`.
+  const lane: StabilizerBackendId =
+    input.stabilizer.kind === "ema"
+      ? "ema"
+      : input.stabilizer.kind === "one-euro"
+        ? "one-euro"
+        : "spring";
   const providerId = studioLiveInkStabilizerProviderId(lane);
   return {
     lane,

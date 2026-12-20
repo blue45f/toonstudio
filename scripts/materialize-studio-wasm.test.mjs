@@ -20,6 +20,7 @@ const sourcePaths = [
   ...["wgpu-toon", "vello-hybrid", "velato", "vello-svg"].map((name) => `crates/vendor/${name}/src/lib.rs`),
   "crates/Cargo.toml", "crates/Cargo.lock",
   "crates/studio-wasm64-drawing-core/Cargo.toml", "crates/studio-wasm64-drawing-core/src/lib.rs",
+  "crates/studio-wasm-ffi-core/Cargo.toml", "crates/studio-wasm-ffi-core/src/lib.rs",
   "crates/studio-wasm64-fast-kernels/Cargo.toml", "crates/studio-wasm64-fast-kernels/src/lib.rs",
   "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
   "scripts/build-wasm64-memory64.mjs", "scripts/lib/wasm64-extended-suite-smoke.mjs",
@@ -70,6 +71,45 @@ function fixture(t) {
   save();
   return { root, manifest, bytes, casBytes, write, save, install, calls, fetchImpl };
 }
+
+test("Git의 줄끝 설정과 무관하게 WASM 검증 소스의 원본 바이트를 유지한다", (t) => {
+  const f = fixture(t);
+  const temporary = mkdtempSync(join(tmpdir(), "studio-wasm-git-checkout-"));
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(temporary, { recursive: true, force: true }));
+  f.write(".gitattributes", readFileSync(new URL("../.gitattributes", import.meta.url)));
+  const env = { ...process.env };
+  for (const variable of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_CONFIG"]) {
+    delete env[variable];
+  }
+  const git = (...args) => {
+    const result = spawnSync("git", args, { cwd: f.root, env, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr || String(result.error));
+  };
+  git("init", "--quiet");
+  git("-c", "core.autocrlf=false", "add", "--force", ".");
+  for (const autocrlf of [false, true]) {
+    const target = join(temporary, String(autocrlf));
+    mkdirSync(target);
+    // Git checkout-index requires a forward-slash directory prefix on Windows too.
+    const prefix = `${target.replaceAll("\\", "/")}/`;
+    git("-c", `core.autocrlf=${autocrlf}`, "checkout-index", "--all", `--prefix=${prefix}`);
+    assert.deepEqual(collectStudioWasmSource(target), f.manifest.source);
+    validateStudioWasmManifest(f.manifest, { root: target });
+    writeFileSync(join(target, sourcePaths[0]), "changed source\n");
+    assert.throws(() => validateStudioWasmManifest(f.manifest, { root: target }), /빌드 입력과 다릅니다/u);
+  }
+});
+
+test("WASM 소스 체크아웃 규칙이 변하면 Windows 데스크톱 검증이 실행된다", () => {
+  // Vello 검사는 의존성 설치 없이 돌기 때문에 YAML 파서 대신 워크플로 본문을 직접 확인한다.
+  const workflow = readFileSync(new URL("../.github/workflows/desktop-installer.yml", import.meta.url), "utf8")
+    .replaceAll("\r\n", "\n");
+  const pullRequest = /^ {2}pull_request:\n((?: {4,}.*\n)+)/mu.exec(workflow)?.[1] ?? "";
+  assert.match(pullRequest, /^ {4}branches: \[main\]$/mu);
+  assert.match(pullRequest, /^ {6}- "\.gitattributes"$/mu);
+  assert.match(workflow, /^ {12}platform: windows$/mu);
+  assert.match(workflow, /^ {8}run: node scripts\/materialize-studio-wasm\.mjs$/mu);
+});
 
 const noNetwork = async () => { assert.fail("이 경로에서는 네트워크를 사용하면 안 됩니다."); };
 const absent = (f) => f.manifest.artifacts.every(({ path }) => !existsSync(join(f.root, path)));

@@ -50,12 +50,18 @@ async function makeDesktopTree(overrides = {}) {
   await writeJson(join(root, "apps", "mobile", "package.json"), {
     version: "0.1.0",
   });
-  await writeJson(join(desktop, "package.json"), { version: "0.1.0" });
+  await writeJson(join(desktop, "package.json"), { version: "0.1.0", type: "module", main: "./dist/main.js" });
+  await writeJson(join(desktop, "tsconfig.build.json"), { compilerOptions: { rootDir: "src", outDir: "dist", noEmit: false } });
   await writeFile(
     join(desktop, "electron-builder.yml"),
     [
       "appId: cloud.toonstudio.desktop",
       "productName: 툰스튜디오",
+      "files:",
+      "  - dist/**/*",
+      "  - assets/**/*",
+      "  - package.json",
+      "asar: true",
       "win:",
       "  target: nsis",
       "  target: portable",
@@ -77,12 +83,25 @@ async function makeDesktopTree(overrides = {}) {
   );
   await writeFile(
     join(desktop, "src", "main.ts"),
-    'app.setAsDefaultProtocolClient(DESKTOP_PROTOCOL);\n' +
-      "autoUpdater.checkForUpdates();\n" +
-      "contextIsolation: true,\n" +
-      "nodeIntegration: false,\n" +
-      'sandbox: true, preload: path.join(__dirname, "preload.cjs"),\n' +
-      "detectSteamRuntime();\n",
+    [
+      'import { fileURLToPath } from "node:url";',
+      'const preloadPath = fileURLToPath(new URL("./preload.cjs", import.meta.url));',
+      "app.setAsDefaultProtocolClient(DESKTOP_PROTOCOL);",
+      "autoUpdater.checkForUpdates();",
+      "function createWindow() {",
+      "  const window = new BrowserWindow({",
+      "    webPreferences: {",
+      "      preload: preloadPath,",
+      "      contextIsolation: true,",
+      "      nodeIntegration: false,",
+      "      sandbox: true,",
+      "    },",
+      "  });",
+      "  return window;",
+      "}",
+      "detectSteamRuntime();",
+      "",
+    ].join("\n"),
     "utf8",
   );
   await writeFile(
@@ -169,7 +188,7 @@ test("올바른 데스크톱 트리는 검사를 통과한다", async () => {
 
 test("버전 불일치와 캡슐 크기 오류를 잡는다", async () => {
   const root = await makeDesktopTree({
-    "apps/desktop/package.json": JSON.stringify({ version: "0.2.0" }),
+    "apps/desktop/package.json": JSON.stringify({ version: "0.2.0", type: "module", main: "./dist/main.js" }),
     "apps/desktop/steam/assets/header-capsule.png": minimalPng(460, 215),
   });
   try {
@@ -187,13 +206,52 @@ test("버전 불일치와 캡슐 크기 오류를 잡는다", async () => {
   }
 });
 
-test("sandbox 창이 ESM preload를 지정하면 실패한다", async () => {
+test("실제 창의 CommonJS preload 경로와 sandbox 보안 설정 오류를 거부한다", async () => {
   const root = await makeDesktopTree();
   try {
     const mainPath = join(root, "apps", "desktop", "src", "main.ts");
     const source = await readFile(mainPath, "utf8");
-    await writeFile(mainPath, source.replace("preload.cjs", "preload.js"), "utf8");
-    assert.equal(verifyDesktopRelease(root).failures.filter((failure) => failure.includes("CommonJS preload")).length, 1);
+    for (const [find, replace, reason] of [
+      ["preload.cjs", "preload.js", "CommonJS preload"],
+      ['fileURLToPath(new URL("./preload.cjs", import.meta.url))', 'path.join(__dirname, "preload.cjs")', "CommonJS preload"],
+      ["preload: preloadPath,", 'preload: "./other.cjs",', "preload: preloadPath"],
+      ["contextIsolation: true,", "contextIsolation: false,", "contextIsolation: true"],
+      ["nodeIntegration: false,", "nodeIntegration: true,", "nodeIntegration: false"],
+      ["sandbox: true,", "sandbox: false,", "sandbox: true"],
+      ["sandbox: true,", "sandbox: true,\n      sandbox : false,", "중복이나 직접 선언하지 않은 설정"],
+      ["sandbox: true,", "sandbox: true,\n      ...otherOptions,", "중복이나 직접 선언하지 않은 설정"],
+      ["sandbox: true,", 'sandbox: true,\n      ["sandbox"]: false,', "중복이나 직접 선언하지 않은 설정"],
+      ["sandbox: true,", "sandbox: false, // sandbox: true,", "sandbox: true"],
+    ]) {
+      assert.ok(source.includes(find), find);
+      await writeFile(mainPath, source.replace(find, replace), "utf8");
+      const { failures } = verifyDesktopRelease(root);
+      assert.ok(failures.some((failure) => failure.includes(reason)), failures.join("\n"));
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("ESM 진입점, CommonJS 출력 또는 설치 패키지의 출력 경로 누락을 거부한다", async () => {
+  const root = await makeDesktopTree();
+  try {
+    const desktop = join(root, "apps", "desktop");
+    for (const [file, find, replace, reason] of [
+      ["package.json", '"module"', '"commonjs"', "ESM 진입점"],
+      ["package.json", "./dist/main.js", "./src/main.ts", "ESM 진입점"],
+      ["tsconfig.build.json", '"dist"', '"build"', "CommonJS preload"],
+      ["electron-builder.yml", "  - dist/**/*", "  - dist/main.js", "설치 패키지"],
+      ["electron-builder.yml", "  - dist/**/*", '  - dist/**/*\n  - "!dist/preload.cjs"', "설치 패키지"],
+    ]) {
+      const path = join(desktop, file);
+      const source = await readFile(path, "utf8");
+      assert.ok(source.includes(find), find);
+      await writeFile(path, source.replace(find, replace), "utf8");
+      const { failures } = verifyDesktopRelease(root);
+      assert.ok(failures.some((failure) => failure.includes(reason)), failures.join("\n"));
+      await writeFile(path, source, "utf8");
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }

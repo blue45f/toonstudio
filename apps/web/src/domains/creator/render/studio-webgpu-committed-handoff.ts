@@ -105,6 +105,7 @@ function committedElementToGpuStroke(
       : { pressureModel }),
     opacity: element.opacity as number | undefined,
     composite: "normal",
+    ...(typeof element.brush === "string" && element.brush ? { brushId: element.brush } : {}),
   };
 }
 
