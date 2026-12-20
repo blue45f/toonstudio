@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { installStudioBg3dAlphaShadows, isStudioBg3dAlphaShadowOwner } from "./studio-bg3d-alpha-shadows";
 import { assertStudioBg3dThreeSixPassScene } from "./studio-bg3d-three-six-pass-capture";
 
-function submitShadow(mesh: THREE.Mesh, target: THREE.Material, group: unknown): void {
+function submitShadow(mesh: THREE.Mesh, target: THREE.Material, group: unknown, renderer?: { isWebGPURenderer: boolean }): void {
   const camera = new THREE.PerspectiveCamera();
   // GPU는 실행하지 않는다. 선언의 Group 대신 실제 Three가 전달하는 기하 그룹·null 경계를 호출한다.
-  Reflect.apply(mesh.onBeforeShadow, mesh, [undefined, mesh, camera, camera, mesh.geometry, target, group]);
+  Reflect.apply(mesh.onBeforeShadow, mesh, [renderer, mesh, camera, camera, mesh.geometry, target, group]);
 }
 
 describe("투명 표면의 그림자 자원 소유권", () => {
@@ -71,6 +71,39 @@ describe("투명 표면의 그림자 자원 소유권", () => {
       }
       expect(isStudioBg3dAlphaShadowOwner(mesh)).toBe(true); expect(material.alphaTest).toBe(0); expect(material.opacity).toBe(0.4);
     } finally { release(); material.dispose(); map.dispose(); mesh.geometry.dispose(); }
+  });
+  it("WebGPU가 조명마다 공유하는 그림자 재질은 건드리지 않고 WebGL의 전용 그림자는 따로 지킨다", () => {
+    const surface = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, alphaTest: 0.2 });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), surface);
+    const previous = vi.fn();
+    mesh.onBeforeShadow = previous;
+    const shared = Object.assign(new THREE.Material(), { isNodeMaterial: true, isShadowPassMaterial: true });
+    const dispose = vi.spyOn(shared, "dispose");
+    const external = new THREE.MeshDepthMaterial();
+    const renderer = { isWebGPURenderer: true };
+    const release = installStudioBg3dAlphaShadows(mesh);
+    try {
+      submitShadow(mesh, shared, null, renderer);
+      expect(previous).toHaveBeenCalledTimes(1);
+      expect(shared.alphaTest).toBe(0);
+      expect(shared.opacity).toBe(1);
+      expect(isStudioBg3dAlphaShadowOwner(mesh)).toBe(true);
+      expect(() => submitShadow(mesh, shared, null)).toThrow(/소유권/u);
+      expect(() => submitShadow(mesh, external, null, renderer)).toThrow(/소유권/u);
+      const depth = mesh.customDepthMaterial!;
+      submitShadow(mesh, depth, null);
+      expect(depth.alphaTest).toBe(surface.alphaTest);
+      expect(depth.opacity).toBe(surface.opacity);
+      mesh.customDepthMaterial = external;
+      expect(() => submitShadow(mesh, shared, null, renderer)).toThrow(/소유권/u);
+      release();
+      expect(mesh.customDepthMaterial).toBe(external);
+      expect(mesh.onBeforeShadow).toBe(previous);
+      expect(dispose).not.toHaveBeenCalled();
+    } finally {
+      release();
+      shared.dispose(); external.dispose(); surface.dispose(); mesh.geometry.dispose();
+    }
   });
   it("사용자 그림자 재질을 덮지 않으며 뒤 슬롯 준비 실패 시 앞서 설치한 것까지 원복한다", () => {
     const root = new THREE.Group(), first = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({ transparent: true }));
