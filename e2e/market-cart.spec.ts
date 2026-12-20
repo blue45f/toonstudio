@@ -1,11 +1,13 @@
-import { ALICE, BOB, CART_KEY, cartRow, cartRows, expect, openMarket, seedCarts, storedCart, test, waitForMarketSettled } from "./fixtures/market-cart-browser";
+import { ALICE, BOB, CART_KEY, cartRow, cartRows, expect, marketNavigation, openMarket, seedCarts, storedCart, test, waitForMarketSettled } from "./fixtures/market-cart-browser";
 
 test("실제 상세 담기와 내비 수량·제거·새로고침이 연결된다", async ({ page, market }) => {
   const record = market.records.oldRelease;
   await openMarket(page, `/market/resource/${record.id}`);
   await page.getByRole("button", { name: `${record.name} 장바구니 담기`, exact: true }).click();
-  const nav = page.getByRole("navigation", { name: "마켓 주요 내비게이션" });
-  await expect(nav.getByRole("link", { name: "장바구니", exact: true })).toContainText("1");
+  const cartLink = marketNavigation(page).getByRole("link", { name: "장바구니 1", exact: true });
+  await expect(cartLink).toBeVisible();
+  await expect(cartLink).toHaveAttribute("href", "/market/cart");
+  await expect(cartLink).toContainText("1");
   await page.getByRole("link", { name: `${record.name} 담김 · 장바구니 보기`, exact: true }).click();
   await expect(page).toHaveURL(/\/market\/cart$/u);
   await expect(page.getByRole("button", { name: "로그인하고 진행", exact: true })).toHaveCount(1);
