@@ -12,6 +12,7 @@ import type {
   AvatarForgeSemanticFaceMorphId,
   AvatarForgeSemanticFaceMorphState,
 } from "./studio-vrm-avatar-forge";
+import type { StudioVrmFacePreviewAcquire } from "./studio-vrm-face-preview";
 import type { StudioVrmHeadMeasureTarget } from "./studio-vrm-head-measure";
 import type { VRMHumanBoneName } from "@pixiv/three-vrm";
 
@@ -217,6 +218,12 @@ function findFollowers(
 
 type SampleBuffer = Uint32Array | Uint8Array;
 
+export function faceBufferWords(array: THREE.TypedArray): SampleBuffer {
+  return array.byteOffset % 4 === 0 && array.byteLength % 4 === 0
+    ? new Uint32Array(array.buffer, array.byteOffset, array.byteLength / 4)
+    : new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
+}
+
 type FaceMeasurements = Readonly<{
   key: readonly unknown[];
   buffers: readonly (readonly [SampleBuffer, SampleBuffer])[];
@@ -302,9 +309,7 @@ function discover(vrm: StudioVrmHeadMeasureTarget | null | undefined, withFollow
     const inputs = measurementInputs(vrm, bindings, candidates);
     if (inputs) {
       const buffers = Array.from(inputs.arrays, array => {
-        const bytes = array.byteOffset % 4 === 0 && array.byteLength % 4 === 0
-          ? new Uint32Array(array.buffer, array.byteOffset, array.byteLength / 4)
-          : new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
+        const bytes = faceBufferWords(array);
         return [bytes, bytes.slice()] as const;
       });
       measurements.set(vrm.scene, { key: inputs.key, buffers, followers: new Set(followers.map(item => item.mesh.id)), landmarks });
@@ -645,12 +650,11 @@ function deformedGeometry(original: THREE.BufferGeometry, position: THREE.Buffer
   return copy;
 }
 
-function deformTarget(
+function prepareTarget(
   binding: DeformTarget,
   input: FieldInput,
   cache: Map<unknown, Map<string, DeformedBuffer>>,
-  projection?: FaceProjection,
-): (() => void) | null {
+) {
   const originalGeometry = binding.mesh.geometry;
   const source = originalGeometry.getAttribute("position");
   if (!source) return null;
@@ -668,16 +672,9 @@ function deformTarget(
   const deformedBuffer = buffer;
   if (!deformedBuffer || !usedVertices(originalGeometry, (vertex) => deformedBuffer.moved[vertex] === 1)) return null;
 
-  // 법선은 원본을 그대로 둔다. 다시 계산하면 UV 이음매로 나뉜 정점의 법선이 갈라져 음영에 금이 간다.
-  const deformed = deformedGeometry(originalGeometry, deformedBuffer.attribute);
-  binding.mesh.geometry = deformed;
-  adaptiveSourceGeometries.set(deformed, originalGeometry);
-  if (projection) recordProjectedFace(projection, binding, input, originalGeometry, deformed, deformedBuffer);
-
-  return () => {
-    if (binding.mesh.geometry === deformed) binding.mesh.geometry = originalGeometry;
-    adaptiveSourceGeometries.delete(deformed);
-    deformed.dispose();
+  return {
+    mesh: binding.mesh, source: originalGeometry, position: deformedBuffer.attribute,
+    binding, input, buffer: deformedBuffer,
   };
 }
 
@@ -692,6 +689,7 @@ export function applyStudioVrmAdaptiveFaceMorphs(
   state: AvatarForgeSemanticFaceMorphState | null | undefined,
   excludedSemanticIds: ReadonlySet<AvatarForgeSemanticFaceMorphId> = new Set(),
   projectionCheckRef?: FaceProjectionCheck,
+  preview?: StudioVrmFacePreviewAcquire,
 ): () => void {
   if (projectionCheckRef) projectionCheckRef.current = null;
   if (!vrm || !state) return () => undefined;
@@ -715,14 +713,35 @@ export function applyStudioVrmAdaptiveFaceMorphs(
   const projection: FaceProjection | undefined = projectionCheckRef ? {
     scene: vrm.scene, pending: new Set([...enabled].filter(id => values[id] !== 0)), checks: [],
   } : undefined;
-  const releases = targets
-    .map((target) => deformTarget(target, { landmarks, state: values, iris: target.iris }, cache, projection))
-    .filter((release): release is () => void => release !== null);
+  const prepared = targets
+    .map((target) => prepareTarget(target, { landmarks, state: values, iris: target.iris }, cache))
+    .filter(target => target !== null);
+  const batch = !projection && prepared.length ? preview?.(prepared, deformedGeometry) : undefined;
+  const releases: Array<() => void> = [];
+  function release() {
+    if (projectionCheckRef) projectionCheckRef.current = null;
+    for (let index = releases.length - 1; index >= 0; index -= 1) releases[index]();
+    batch?.release();
+  }
+  try {
+    prepared.forEach(({ mesh, source, position, binding, input, buffer }, index) => {
+      // 원본 법선을 유지해야 UV 이음매의 음영이 갈라지지 않는다.
+      const deformed = batch?.geometries[index] ?? deformedGeometry(source, position);
+      releases.push(() => {
+        if (mesh.geometry === deformed) mesh.geometry = source;
+        adaptiveSourceGeometries.delete(deformed);
+        if (!batch) deformed.dispose();
+      });
+      mesh.geometry = deformed;
+      adaptiveSourceGeometries.set(deformed, source);
+      if (projection) recordProjectedFace(projection, binding, input, source, deformed, buffer);
+    });
+  } catch (error) {
+    release();
+    throw error;
+  }
   if (projectionCheckRef && projection && projection.pending.size === 0 && projection.checks.length > 0) {
     projectionCheckRef.current = () => projection.checks.every(check => check());
   }
-  return () => {
-    if (projectionCheckRef) projectionCheckRef.current = null;
-    for (let index = releases.length - 1; index >= 0; index -= 1) releases[index]();
-  };
+  return release;
 }

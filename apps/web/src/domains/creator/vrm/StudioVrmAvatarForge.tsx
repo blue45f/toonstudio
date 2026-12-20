@@ -30,6 +30,7 @@ import {
   syncStudioVrmCustomPartToActiveVrm,
   type StudioVrmHairMaterialBundle,
 } from "./studio-vrm-custom-part-material";
+import { createStudioVrmFacePreview } from "./studio-vrm-face-preview";
 import { buildStudioVrmHairGeometryIdentity, planStudioVrmHairTransition } from "./studio-vrm-hair-transition";
 import { measureStudioVrmHeadFit } from "./studio-vrm-head-measure";
 import { publishStudioVrmHairPreviewHair, publishStudioVrmHairPreviewHead } from "./studio-vrm-hair-preview-source";
@@ -372,6 +373,7 @@ export type StudioVrmAvatarForgeProps = {
   rigRevision: number;
   thumbnailHair?: AvatarForgeHairParams;
   faceController: StudioVrmAvatarForgeFaceController;
+  facePreviewKey?: string;
   projectionCheckRef?: { current: (() => boolean) | null };
 };
 
@@ -397,6 +399,7 @@ export function StudioVrmAvatarForge({
   thumbnailHair,
   faceController,
   projectionCheckRef,
+  facePreviewKey,
 }: StudioVrmAvatarForgeProps) {
   const safeState = useMemo(() => sanitizeAvatarForgeState(state), [state]);
   const normalizedHead = normalizedHeadForRig(vrm, rigRevision);
@@ -499,10 +502,15 @@ export function StudioVrmAvatarForge({
   }, [faceController, normalizedHead, rawHead, rigRevision, stableFace]);
 
   const morphCheckRef = useRef<(() => boolean) | null>(null);
-  useLayoutEffect(
-    () => applyStudioVrmSemanticFaceMorphs(vrm, stableSemanticFaceMorphs, projectionCheckRef ? morphCheckRef : undefined),
-    [stableSemanticFaceMorphs, vrm, projectionCheckRef],
-  );
+  const facePreview = useMemo(() => {
+    void rigRevision;
+    return facePreviewKey && !projectionCheckRef ? createStudioVrmFacePreview(vrm) : null;
+  }, [vrm, facePreviewKey, rigRevision, projectionCheckRef]);
+  useLayoutEffect(() => () => facePreview?.dispose(), [facePreview]);
+  useLayoutEffect(() => {
+    if (facePreview) return facePreview.update(stableSemanticFaceMorphs);
+    return applyStudioVrmSemanticFaceMorphs(vrm, stableSemanticFaceMorphs, projectionCheckRef ? morphCheckRef : undefined);
+  }, [stableSemanticFaceMorphs, vrm, projectionCheckRef, facePreview]);
 
   const hideAuthoredHair = shouldHideAuthoredVrmHair(safeState.hair);
   const hiddenHairRef = useRef<readonly THREE.Mesh[] | null>(null);
