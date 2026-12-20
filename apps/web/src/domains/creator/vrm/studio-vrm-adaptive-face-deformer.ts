@@ -237,7 +237,7 @@ export function inspectStudioVrmAdaptiveFaceLandmarks(
   return discover(vrm).landmarks;
 }
 
-function supports(binding: MeshBinding, id: AvatarForgeSemanticFaceMorphId): boolean {
+function supports(binding: Pick<MeshBinding, "role">, id: AvatarForgeSemanticFaceMorphId): boolean {
   if (binding.role === "skin") return SKIN_CONTROLS.has(id);
   if (binding.role === "eye") return id === "eyeSize" || id === "eyeSpacing" || id === "eyeTilt";
   if (binding.role === "iris") {
@@ -454,6 +454,7 @@ function hasActiveValue(
 
 type DeformTarget = Readonly<{
   mesh: FaceMesh;
+  role?: StudioVrmAdaptiveFaceMeshRole;
   toModel: THREE.Matrix4;
   toLocal: THREE.Matrix3;
   iris: boolean;
@@ -488,10 +489,63 @@ function deformBuffer(source: THREE.BufferAttribute | THREE.InterleavedBufferAtt
   return any ? { attribute: new THREE.Float32BufferAttribute(positions, 3), moved } : null;
 }
 
+type FaceProjectionCheck = { current: (() => boolean) | null };
+type FaceProjection = {
+  scene: THREE.Object3D;
+  pending: Set<AvatarForgeSemanticFaceMorphId>;
+  checks: Array<() => boolean>;
+};
+
+// 공유 장면에 들어갈 때만, 각 조절값이 실제로 그려지는 정점을 움직였는지 한 번 확인한다.
+// 같은 버퍼를 공유해도 현재 프리미티브의 인덱스 밖이거나 이음매 추종용인 정점은 근거로 쓰지 않는다.
+function recordProjectedFace(
+  projection: FaceProjection,
+  binding: DeformTarget,
+  input: FieldInput,
+  original: THREE.BufferGeometry,
+  deformed: THREE.BufferGeometry,
+  buffer: NonNullable<DeformedBuffer>,
+): void {
+  const { mesh, role } = binding;
+  const { attribute, moved } = buffer;
+  const { version, array } = attribute;
+  const samples: Array<readonly [number, THREE.Vector3]> = [];
+  if (role && projection.pending.size) {
+    const source = original.getAttribute("position");
+    const point = new THREE.Vector3(), delta = new THREE.Vector3();
+    for (const id of projection.pending) {
+      if (!supports({ role }, id)) continue;
+      const field = { ...input, enabled: new Set([id]) };
+      const matched = usedVertices(original, (index) => {
+        if (!moved[index]) return false;
+        point.fromBufferAttribute(source, index);
+        const x = attribute.getX(index), y = attribute.getY(index), z = attribute.getZ(index);
+        if (point.x === x && point.y === y && point.z === z) return false;
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
+        point.applyMatrix4(binding.toModel);
+        if (!(fieldDelta(point, field, delta).lengthSq() > 0)) return false;
+        samples.push([index, new THREE.Vector3(x, y, z)]);
+        return true;
+      });
+      if (matched) projection.pending.delete(id);
+    }
+  }
+  projection.checks.push(() => {
+    if (mesh.geometry !== deformed || adaptiveSourceGeometries.get(deformed) !== original
+      || deformed.getAttribute("position") !== attribute || attribute.version !== version || attribute.array !== array) return false;
+    if (!samples.length) return true;
+    let node: THREE.Object3D | null = mesh;
+    while (node && node !== projection.scene && node.visible) node = node.parent;
+    return node === projection.scene && samples.every(([i, point]) =>
+      attribute.getX(i) === point.x && attribute.getY(i) === point.y && attribute.getZ(i) === point.z);
+  });
+}
+
 function deformTarget(
   binding: DeformTarget,
   input: FieldInput,
   cache: Map<unknown, Map<string, DeformedBuffer>>,
+  projection?: FaceProjection,
 ): (() => void) | null {
   const originalGeometry = binding.mesh.geometry;
   const source = originalGeometry.getAttribute("position");
@@ -517,6 +571,7 @@ function deformTarget(
   deformed.computeBoundingSphere();
   binding.mesh.geometry = deformed;
   adaptiveSourceGeometries.set(deformed, originalGeometry);
+  if (projection) recordProjectedFace(projection, binding, input, originalGeometry, deformed, deformedBuffer);
 
   return () => {
     if (binding.mesh.geometry === deformed) binding.mesh.geometry = originalGeometry;
@@ -535,7 +590,9 @@ export function applyStudioVrmAdaptiveFaceMorphs(
   vrm: StudioVrmFaceRuntimeTarget | null | undefined,
   state: AvatarForgeSemanticFaceMorphState | null | undefined,
   excludedSemanticIds: ReadonlySet<AvatarForgeSemanticFaceMorphId> = new Set(),
+  projectionCheckRef?: FaceProjectionCheck,
 ): () => void {
+  if (projectionCheckRef) projectionCheckRef.current = null;
   if (!vrm || !state) return () => undefined;
   if (!hasActiveValue(state, new Set(FACE_CONTROL_IDS.filter((id) => !excludedSemanticIds.has(id))))) {
     return () => undefined;
@@ -553,10 +610,17 @@ export function applyStudioVrmAdaptiveFaceMorphs(
     ...followers.map((follower) => ({ ...follower, iris: false })),
   ];
   const cache = new Map<unknown, Map<string, DeformedBuffer>>();
+  const projection: FaceProjection | undefined = projectionCheckRef ? {
+    scene: vrm.scene, pending: new Set([...enabled].filter(id => clampSemanticValue(state[id]) !== 0)), checks: [],
+  } : undefined;
   const releases = targets
-    .map((target) => deformTarget(target, { landmarks, state, enabled, iris: target.iris }, cache))
+    .map((target) => deformTarget(target, { landmarks, state, enabled, iris: target.iris }, cache, projection))
     .filter((release): release is () => void => release !== null);
+  if (projectionCheckRef && projection && projection.pending.size === 0 && projection.checks.length > 0) {
+    projectionCheckRef.current = () => projection.checks.every(check => check());
+  }
   return () => {
+    if (projectionCheckRef) projectionCheckRef.current = null;
     for (let index = releases.length - 1; index >= 0; index -= 1) releases[index]();
   };
 }
