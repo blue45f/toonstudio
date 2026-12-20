@@ -289,15 +289,16 @@ function resolveCoreMemoryBudget(options, env, memory) {
     availableMb: measured ? Math.floor(freeBytes / MIB) : null,
   };
   const runnerShardMode = Boolean(options.runnerShard);
-  // 기본 예약은 2GiB다. 전체 프로그램을 다시 읽는 단일 분산 워커만 시작 시 1.5GiB 이상을
-  // 남기고 12GiB에서 최대 한 구간 더 허용한다. GC 후 워커 재사용은 기존 2GiB 기준을 따른다.
-  const runnerLimitMb = measured && runnerShardMode && options.workerConcurrency === 1
-    && capacity >= 15 * GIB && freeBytes >= 13.5 * GIB && maxHeapMb >= 12288
-    ? Math.min(12288 + 64, (freeBytes - 1.5 * GIB) / MIB)
+  const baseLimitMb = (freeBytes - 2 * GIB) / MIB;
+  // 단일 분산 워커만 가용량 12.75~13.25GiB에서 시작 예약을 2GiB부터 1.5GiB까지
+  // 점진적으로 줄인다. 13.5GiB 경계의 급변을 피하고 GC 후에는 그대로 2GiB를 요구한다.
+  const runnerExtraMb = measured && runnerShardMode && options.workerConcurrency === 1
+    && capacity >= 15 * GIB && maxHeapMb >= 12288
+    ? Math.min(512, Math.max(0, (freeBytes - 12.75 * GIB) / MIB))
     : 0;
   const measuredLimitMb = measured
     ? Math.min(maxHeapMb, capacity * FREE_MEMORY_HEADROOM_RATIO / MIB,
-      Math.max((freeBytes - 2 * GIB) / MIB, runnerLimitMb))
+      Math.max(baseLimitMb, Math.min(12288 + 64, baseLimitMb + runnerExtraMb)))
     : 0;
   const measuredHeapMb = Math.floor(measuredLimitMb / 64) * 64;
   if (measuredHeapMb >= 12288) {

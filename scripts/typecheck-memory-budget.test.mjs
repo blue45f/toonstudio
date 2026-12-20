@@ -405,7 +405,7 @@ function distributedCoreBudget(memory = {}, env = coreEnv) {
   );
 }
 
-test("Core 분산 검사만 15GiB 용량·13.5GiB 가용량을 모두 확인해 12GiB 경계의 힙을 확보한다", () => {
+test("Core 분산 검사만 15GiB 이상에서 가용량에 따라 시작 힙을 64MiB씩 조정한다", () => {
   for (const [memory, expected] of [
     [{ totalMemoryBytes: 15701 * MiB, freeMemoryBytes: 13838 * MiB }, 12288],
     [{}, 12352],
@@ -413,8 +413,12 @@ test("Core 분산 검사만 15GiB 용량·13.5GiB 가용량을 모두 확인해 
     [{ processLimitBytes: 15 * GiB }, 12288],
     [{ totalMemoryBytes: 15 * GiB - 1 }, 11840],
     [{ processLimitBytes: 15 * GiB - 1 }, 11840],
-    [{ freeMemoryBytes: 13.5 * GiB - 1 }, 11712],
-    [{ processAvailableBytes: 13.5 * GiB - 1 }, 11712],
+    [{ freeMemoryBytes: 12.75 * GiB }, 11008],
+    [{ processAvailableBytes: 13 * GiB }, 11520],
+    [{ freeMemoryBytes: 13.25 * GiB }, 12032],
+    [{ processAvailableBytes: Math.floor(13.49 * GiB) }, 12224],
+    [{ freeMemoryBytes: 13.5 * GiB - 1 }, 12224],
+    [{ processAvailableBytes: 13.5 * GiB - 1 }, 12224],
     [{ processAvailableBytes: 13888 * MiB - 1 }, 12288],
     [{ processAvailableBytes: 13888 * MiB }, 12352],
     [{ freeMemoryBytes: 14 * GiB, processAvailableBytes: 14 * GiB }, 12352],
@@ -436,6 +440,40 @@ test("Core 분산 검사만 15GiB 용량·13.5GiB 가용량을 모두 확인해 
   }
   for (const memory of [{ processLimitBytes: 0 }, { processAvailableBytes: NaN }, { freeMemoryBytes: 16 * GiB }]) {
     assert(distributedCoreBudget(memory).heapMb < 12288);
+  }
+});
+
+test("분산 워커의 시작 힙은 가용량 경계에서 한 번에 64MiB 넘게 뛰지 않는다", () => {
+  let previous = 11008;
+  for (let free = 12.75 * 1024; free <= 14.25 * 1024; free += 1) {
+    const result = distributedCoreBudget({ freeMemoryBytes: free * MiB, processAvailableBytes: free * MiB });
+    assert([0, 64].includes(result.heapMb - previous), `${free}MiB에서 ${previous} → ${result.heapMb}`);
+    assert(result.heapMb + 1536 <= free);
+    previous = result.heapMb;
+  }
+});
+
+test("시간 초과된 분산 러너 세 곳에서 시작 힙을 확보해도 GC 후 실측 V8 여유가 부족하면 교체한다", () => {
+  for (const [capacity, free, expected, rss, used, headroom, afterGc] of [
+    [15701, 13818, 12224, 11.87, 11.36, 0.20, 2.21],
+    [15983, 13909, 12352, 12.01, 11.45, 0.23, 2.23],
+    [15983, 14043, 12352, 12.08, 11.53, 0.27, 2.19],
+  ]) {
+    const memory = { totalMemoryBytes: capacity * MiB, freeMemoryBytes: free * MiB, processAvailableBytes: free * MiB };
+    const budget = distributedCoreBudget(memory);
+    assert.equal(budget.heapMb, expected);
+    const usage = { rss: Math.ceil(rss * GiB), heapUsed: Math.ceil(used * GiB) };
+    const available = Math.floor(afterGc * GiB);
+    const decision = evaluateWorkerMemoryHeadroom({
+      memoryUsage: usage, collection: { attempted: true, status: "collected", after: usage },
+      resources: {
+        heapSizeLimitBytes: (budget.heapMb + 192) * MiB, heapUsedBytes: usage.heapUsed,
+        heapAvailableBytes: Math.floor(headroom * GiB), hostTotalBytes: memory.totalMemoryBytes,
+        hostAvailableBytes: available, processAvailableBytes: available, processLimitBytes: Number((1n << 64n) - 1n),
+      },
+    });
+    assert.equal(decision.reason, "V8 힙 여유 부족");
+    assert.equal(decision.reuse, false);
   }
 });
 
