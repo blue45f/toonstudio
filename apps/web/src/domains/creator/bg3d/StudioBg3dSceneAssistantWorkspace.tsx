@@ -30,6 +30,7 @@ import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
 import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLink";
 import { getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
+import { useStudioBg3dLocationChange } from "./useStudioBg3dLocationChange";
 import { describeStudioBg3dEnvironmentUse, orderStudioBg3dEnvironmentCards } from "./studio-bg3d-environment-display";
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
@@ -120,7 +121,7 @@ function ChooseStep({
   canSpawnStageCatalog,
   onGoalChange,
   onSceneSelect,
-  onAssetAdd,
+  onAssetAdd, onLocationChanged,
   onStageCatalogSpawn,
   onSpawnDialogueDuo,
   onOpenProfessional,
@@ -138,6 +139,7 @@ function ChooseStep({
   readonly canSpawnStageCatalog: boolean;
   readonly onGoalChange: (goal: StudioBg3dAssistantGoal) => void;
   readonly onSceneSelect: (preset: StudioBg3dSceneChoice) => void;
+  readonly onLocationChanged: () => void;
   readonly onAssetAdd: (asset: AssistantAsset) => void;
   readonly onStageCatalogSpawn: (entry: StudioStageActorCatalogEntry) => void;
   readonly onSpawnDialogueDuo: () => void;
@@ -146,6 +148,7 @@ function ChooseStep({
   const bt = useBilingual("StudioBg3dSceneAssistantIllustration");
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(8);
+  const change = useStudioBg3dLocationChange(h.locationChange, busy, onLocationChanged);
   const terms = query.trim().normalize("NFKC").toLowerCase().split(/\s+/u).filter(Boolean);
   const matches = goal === "background" && terms.length ? assets.filter(asset => {
     const entry = getStudioBg3dEnvironmentAsset(asset.id);
@@ -163,13 +166,13 @@ function ChooseStep({
         <span>{bt("배경, 인물, 소품 선택", "Select stage, cast, or props")}</span>
       </div>
 
-      <GoalPicker goal={goal} onChange={onGoalChange} />
-      <StudioWebtoonStageLibrary preview={preview} h={h} busy={busy} goal={goal} onAdd={onAddModels} cast={cast} onCastChange={onCastChange} />
+      <GoalPicker goal={goal} onChange={next => { if (next !== goal) change.cancel(); onGoalChange(next); }} />
+      <StudioWebtoonStageLibrary preview={preview} h={h} busy={busy || change.pending} goal={goal} onAdd={onAddModels} cast={cast} onCastChange={onCastChange} />
 
       {goal === "background" ? (
         <StudioBg3dAssistantScenePicker
           selectedTemplateId={selectedSceneId}
-          busy={busy}
+          busy={busy || change.pending}
           hasScene={hasScene}
           onSelect={onSceneSelect}
         />
@@ -179,13 +182,15 @@ function ChooseStep({
           <div className="scene-assistant__section-title">
             <h4 id="scene-assistant-env-assets-title">준비된 3D 환경 모델</h4>
           </div>
+          {change.controls}
           <input type="search" aria-label={bt("배경 모델 검색", "Search environment models")}
             placeholder={bt("장소나 소품 검색", "Search by location or prop")} value={query}
             className="mb-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
             onChange={event => { setQuery(event.target.value); setVisibleCount(8); }} />
           <div className="scene-assistant__asset-grid" data-testid="scene-assistant-env-asset-grid">
             {orderStudioBg3dEnvironmentCards(matches).slice(0, visibleCount).map((asset) => (
-              <AssetCard key={asset.id} asset={asset} disabled={busy} onAdd={onAssetAdd} />
+              <AssetCard key={asset.id} asset={asset} replacing={change.active} disabled={busy || change.disabled(asset.id)}
+                onAdd={change.active ? item => { void change.select(item.id, item.name); } : onAssetAdd} />
             ))}
           </div>
           {matches.length === 0 && <p role="status">{bt("검색한 배경이 없어요.", "No matching environments.")}</p>}
@@ -327,10 +332,18 @@ export function StudioBg3dSceneAssistantWorkspace({
     + (h.customModels?.length ?? 0)
     + (h.sharedCharacterCaptureElementIds?.length ?? 0);
   const modalOpen = h.open;
-  // 단계마다 서로 다른 도구를 보여준다. 같은 단계에서 시트를 접었다 펼 때는 보던 위치를 유지한다.
+  // 접힌 패널은 display:none이라 scrollTop 쓰기가 무시된다. 새 단계가 실제로 열릴 때 한 번만 되돌린다.
+  const visiblePanelStep = useRef<typeof step | null>(null);
   useLayoutEffect(() => {
-    if (panelScrollRef.current) panelScrollRef.current.scrollTop = 0;
-  }, [step]);
+    const panel = panelScrollRef.current;
+    if (!panel || visiblePanelStep.current === step) return;
+    if (sheetState === "peek" && !panel.getClientRects().length) {
+      visiblePanelStep.current = null;
+      return;
+    }
+    panel.scrollTop = 0;
+    visiblePanelStep.current = step;
+  }, [step, sheetState]);
   useLayoutEffect(() => {
     const previous = cropPreviewReturnRef.current;
     if (!previous) return;
@@ -498,15 +511,13 @@ export function StudioBg3dSceneAssistantWorkspace({
   };
   let stepContent: ReactNode;
   const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function" || typeof h.addComposite === "function";
-  const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true, recasting = false) => {
+  const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true, errorMessage?: string) => {
     if (busy) return;
     setPlacementError(null);
     setPreparingModel(label);
     try {
       if (!await insert()) {
-        setPlacementError(recasting
-          ? bt("배역을 바꾸지 못했어요. 손에 든 소품과 의자 위치, 잠금을 확인해 주세요.", "Character unchanged. Check held props, seating and locks.")
-          : bt("배치하지 못했어요. 저장 공간과 모델 상태를 확인해 주세요.", "Couldn’t add the model. Check storage and model availability."));
+        setPlacementError(errorMessage ?? bt("배치하지 못했어요. 저장 공간과 모델 상태를 확인해 주세요.", "Couldn’t add the model. Check storage and model availability."));
         return;
       }
       setStep("arrange");
@@ -525,7 +536,9 @@ export function StudioBg3dSceneAssistantWorkspace({
         h={h} preview={preview}
         cast={cast}
         onCastChange={setCast}
-        onAddModels={(label, models) => { void spawnCast(label, () => importStageActors(h, models), !models[0]?.initialCamera); }}
+        onAddModels={(label, models) => void spawnCast(label, () => importStageActors(h, models), !models[0]?.initialCamera,
+          models[0]?.fitSetting ? bt("배경을 유지했어요. 발판과 인물 가림을 확인하거나 ‘인물에 배경 맞춤’을 꺼 주세요.",
+            "Set unchanged. Check footing and visibility or turn off Fit set to cast.") : undefined)}
         goal={goal}
         selectedSceneId={studioBg3dAssistantLocationId(h.primitives ?? [])}
         assets={goal === "background" ? assistantAssets : assistantAssets.slice(0, 8)}
@@ -534,7 +547,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         canSpawnStageCatalog={canSpawnStageCatalog}
         onGoalChange={setGoal}
         onSceneSelect={replaceWithScene}
-        onAssetAdd={addAsset}
+        onAssetAdd={addAsset} onLocationChanged={() => { setStep("arrange"); setSheetState("peek"); }}
         onStageCatalogSpawn={(entry) => {
           void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry));
         }}
@@ -552,7 +565,8 @@ export function StudioBg3dSceneAssistantWorkspace({
         objectCount={objectCount}
         placementActive={placementActive}
         busy={busy}
-        onRecast={models => void spawnCast(bt("새 배역", "New character"), () => importStageActors(h, models), false, true)}
+        onRecast={models => void spawnCast(bt("새 배역", "New character"), () => importStageActors(h, models), false,
+          bt("배역을 바꾸지 못했어요. 손에 든 소품과 의자 위치, 잠금을 확인해 주세요.", "Character unchanged. Check held props, seating and locks."))}
         onAddFurniture={(label, models, isCurrent) => void spawnCast(label, () => importStageActors(h, models, undefined, isCurrent), false)}
         onReturnToChoose={returnToChoose}
       />

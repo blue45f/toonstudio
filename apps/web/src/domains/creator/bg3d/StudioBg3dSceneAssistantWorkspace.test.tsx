@@ -7,6 +7,7 @@ import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document
 import { useI18n } from "@/shared/lib/i18n-core";
 import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
 import * as stageSpawner from "./studio-stage-actor-spawner";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { allocateStudioBg3dTemplateInstanceNodeIds } from "./studio-bg3d-template-instance";
 import { studioBg3dAssistantLocationId } from "./studio-bg3d-assistant-location";
 import { copyStudioBg3dBundledEnvironmentLibraryEntries } from "./studio-bg3d-bundled-environment-library";
@@ -300,6 +301,40 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(screen.getByText(/개 항목으로 장면 구성됨/)).toBeDefined();
   });
 
+  it("모바일에서 한 사람에게 배경 맞춤을 거절하면 화면과 선택을 지켜 다른 장소를 고를 수 있다", async () => {
+    mockNarrowScreen();
+    const items = [webtoonStageModel("station", "mobile"), webtoonStageModel("seoyun", "mobile")];
+    const customModels = items.map((entry, i) => ({
+      id: String(i), modelId: entry.id, name: entry.labelKo, position: [0, 0, 0] as const,
+      rotation: [0, 0, 0] as const, scale: [1, 1, 1] as const,
+    }));
+    const host = createHost({
+      ...geometryPort("0", "1"), customModels, beginStageImport: vi.fn(), importMarketplaceModelFiles: vi.fn(),
+      readyCloneIds: new Set(["0", "1"]),
+      genericModelClassifications: new Map([[items[0].id, "prop"], [items[1].id, "character"]]),
+      physicsRuntimeSourceRef: { current: { customModels, primitives: [], document: { nodes: [], shots: [] } } },
+      attachmentByStorageModelIdRef: { current: new Map(items.map(entry => [entry.id, { hash: "sha256:" + entry.sha256 }])) },
+    });
+    const importer = vi.spyOn(stageSpawner, "importStageActors").mockResolvedValueOnce(false);
+    try {
+      render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+      fireEvent.click(screen.getByRole("button", { name: /배경 바꾸기/ }));
+      fireEvent.click(screen.getByRole("button", { name: "장소 교체" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: /정류장/ }));
+      fireEvent.click(screen.getByRole("button", { name: "인물에 배경 맞춤" }));
+      fireEvent.change(screen.getByRole("searchbox", { name: "장면 검색" }), { target: { value: "오후의 커피" } });
+      fireEvent.click(screen.getByTestId("webtoon-stage-add-coffee-break"));
+      expect((await screen.findByRole("alert")).textContent).toContain("발판과 인물 가림");
+      expect(importer.mock.calls[0][1][0].fitSetting).toBe("coffee-break");
+      expect(screen.getByRole("checkbox", { name: /정류장/ }).getAttribute("aria-checked")).toBe("true");
+      expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.step).toBe("choose");
+      expect(host.updateCameraLens).not.toHaveBeenCalled();
+    } finally {
+      importer.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each([true, false])("처음 놓은 웹툰 장면에 자동 초점을 한 번 더 적용하지 않는다 (인물 포함 %s)", async (withCast) => {
     const customModels: { id: string; modelId: string }[] = [];
     const host = createHost({ customModels, importMarketplaceModelFiles: vi.fn().mockResolvedValue(true) });
@@ -514,6 +549,35 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
       type: "grayscale",
     }));
     expect(host.handleInsert).toHaveBeenCalledOnce();
+  });
+
+  it("검색 아래에서 선택 후 바로 접힌 패널은 배치 도구를 처음 펼칠 때 맨 위로 돌아간다", async () => {
+    mockNarrowScreen();
+    try {
+      const host = createHost({
+        modelLibrary: [{ id: "room", name: "테스트 공간", thumbnail: null, canUse: true }],
+        addCustomModelToScene: vi.fn().mockResolvedValue(true),
+      });
+      const { container } = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+      const assistant = screen.getByTestId("studio-bg3d-scene-assistant");
+      const panel = container.querySelector(".scene-assistant__panel-scroll");
+      if (!(panel instanceof HTMLElement)) throw new Error("장면 도구 목록이 필요합니다.");
+      let offset = 998;
+      // 모바일에서 접힌 목록은 display:none이라 스크롤을 바꿀 수 없다.
+      Object.defineProperty(panel, "scrollTop", {
+        configurable: true,
+        get: () => assistant.dataset.sheetState === "peek" ? 0 : offset,
+        set: (value: number) => { if (assistant.dataset.sheetState !== "peek") offset = value; },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /테스트 공간/ }));
+      await waitFor(() => expect(assistant.dataset.sheetState).toBe("peek"));
+      expect(assistant.dataset.step).toBe("arrange");
+      fireEvent.click(screen.getByRole("button", { name: "도구 패널 펼치기" }));
+      expect(panel.scrollTop).toBe(0);
+      expect(offset).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("새 단계에서는 첫 도구부터 보여주고 같은 단계의 시트 크기만 바꾸면 스크롤 위치를 유지한다", () => {

@@ -30,6 +30,7 @@ import type { StudioBg3dPoseLayer, StudioBg3dSceneDocument } from "./studio-bg3d
 import { planStageDialogueLayout, planStageDialogueTurn, type StageDialogueSpacing } from "./studio-stage-dialogue-layout";
 import { captureStageRecast } from "./studio-stage-recast-target";
 import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
+import { captureStageSettingFit } from "./studio-stage-setting-fit";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { sha256HexPortable } from "../studio-sha256";
 import { commitStageFormationOnHost, type StageFormation, type StageFormationPatch } from "./studio-stage-formation";
@@ -51,6 +52,7 @@ const GLB_VERSION = 2;
 const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
 
 export interface StudioStageSpawnerHostLike extends StageDialogueHost {
+  readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
   readonly setStageCastFrameHint?: (hint: StageCastFrameHint | null) => void;
   readonly viewportApiRef?: { readonly current: Partial<Pick<BgViewportApi, "readView" | "readFramingState">> | null };
   readonly physicsRuntimeSourceRef?: { readonly current?: {
@@ -317,6 +319,8 @@ export type StageSpawnSpec = {
   readonly replaceActorId?: string;
   /** 장소 교체 목록에서 직접 고른 경우에만 사용한다. 원고에는 기록하지 않는다. */
   readonly replaceSetting?: readonly StudioStageSettingItem[];
+  /** 선택한 웹툰 장면에서 인물들의 발 위치를 기준으로 배경을 맞춘다. */
+  readonly fitSetting?: string;
   readonly positionOffset?: readonly [number, number, number];
   readonly rotationYRadians?: number;
   readonly poseId?: string;
@@ -354,14 +358,17 @@ export async function importStageActors(
   if (actors.some(item => item.additionalPlacements && (
     item.entry.kind !== "stage-prop" || !item.positionOffset || first.replaceInstanceId !== undefined || first.initialCamera !== undefined
   ))) return false;
-  if (actors.slice(1).some(item => item.replaceInstanceId !== undefined || item.replaceSetting !== undefined)
+  if (actors.slice(1).some(item => item.replaceInstanceId !== undefined || item.replaceSetting !== undefined || item.fitSetting !== undefined)
     || (first.replaceSetting !== undefined && first.replaceInstanceId === undefined)) return false;
   if (actors.some(item => item.replaceActorId !== undefined) && (actors.length !== 1 || placementIsCurrent)) return false;
-  const replacement = first.replaceActorId !== undefined ? captureStageRecast(host, first)
+  const target = first.replaceActorId !== undefined ? captureStageRecast(host, first)
     : first.replaceInstanceId === undefined ? undefined
     : captureStudioStageReplacement(host, first.replaceInstanceId, first.replaceSetting);
-  if (replacement === null || (replacement && !replacement.cast && (placementIsCurrent || !host.beginStageImport
+  if (target === null || (target && !target.cast && (placementIsCurrent || !host.beginStageImport
     || actors.some(actor => actor.entry.kind !== "stage-prop" || actor.poseId)))) return false;
+  const fit = first.fitSetting !== undefined && target ? captureStageSettingFit(host, actors, target) : undefined;
+  if (first.fitSetting !== undefined && !fit) return false;
+  const replacement = fit?.replacement ?? target;
   // 파일을 받기 전의 모달 세션을 고정한다. 같은 호스트가 다른 원고에 재사용될 수 있다.
   const session = host.beginStageImport?.();
   if (host.beginStageImport && !session) return false;
@@ -369,7 +376,7 @@ export async function importStageActors(
     .catch(() => null);
   if (!files || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())) return false;
   const proposedCamera = replacement ? undefined : first.initialCamera;
-  const offset = replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
+  const offset = fit ? fit.offset : replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
     : proposedCamera ? resolveStageSceneOffset(host, actors) : [0, 0, 0] as const;
   if (!offset) return false;
   const [dx, dy, dz] = offset;

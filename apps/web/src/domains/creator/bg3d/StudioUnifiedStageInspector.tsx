@@ -216,7 +216,10 @@ export function StudioUnifiedStageInspector({
         return;
       }
       if (!added) {
-        setStageNotice(bt("장면을 불러오지 못했어요. 연결 상태와 저장 공간을 확인해 주세요.", "Check your connection and storage, then try again."));
+        setStageNotice(models[0]?.fitSetting
+          ? bt("배경을 유지했어요. 발판과 인물 가림을 확인하거나 ‘인물에 배경 맞춤’을 꺼 주세요.",
+            "Set unchanged. Check footing and visibility or turn off Fit set to cast.")
+          : bt("장면을 불러오지 못했어요. 연결 상태와 저장 공간을 확인해 주세요.", "Check your connection and storage, then try again."));
         return;
       }
       if (models[0]?.replaceActorId) {

@@ -7,6 +7,8 @@ import { planStudioBg3dSceneEntityRemoval } from "./studio-bg3d-scene-removal";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { fitStudioStageBackdrop, type StudioStageSettingSky } from "./studio-stage-setting-backdrop";
+import type { StageSettingFitCheck } from "./studio-stage-setting-fit";
 
 interface ReplacementTarget {
   readonly instanceId: string;
@@ -17,6 +19,8 @@ interface ReplacementTarget {
 export interface StudioStageReplacement extends ReplacementTarget {
   readonly targets: readonly ReplacementTarget[];
   readonly cast?: StageRecast;
+  readonly assertSettingFit?: StageSettingFitCheck;
+  readonly settingSky?: readonly [previous: StudioStageSettingSky, destination: StudioStageSettingSky];
   readonly isCurrent: (snapshot?: object) => boolean;
 }
 
@@ -60,7 +64,7 @@ function protectedModel(item: Candidate, protectEdits: boolean) {
 }
 
 /** 장면과 문서 양쪽의 중복 ID, 연결 복제·부모, 저장 컷과 출력 범위의 참조를 한 번씩 확인한다. */
-function protectedIds(scene: StageSnapshot, protectEdits: boolean) {
+export function protectedStageReplacementIds(scene: StageSnapshot, protectEdits: boolean) {
   const blocked = new Set<string>();
   const seen = new Set<string>();
   const check = (item: Entity) => {
@@ -88,7 +92,7 @@ function protectedIds(scene: StageSnapshot, protectEdits: boolean) {
 }
 
 function* settingCandidates(host: StudioStageSpawnerHostLike, scene: StageSnapshot) {
-  const blocked = protectedIds(scene, true);
+  const blocked = protectedStageReplacementIds(scene, true);
   for (const character of host.sharedCharacters ?? []) blocked.add(character.elementId);
   for (const [index, model] of (scene.customModels ?? []).entries()) {
     const { id, modelId, position } = model;
@@ -138,7 +142,7 @@ function selectedProp(host: StudioStageSpawnerHostLike, liveSelection: boolean) 
   const models = scene?.customModels ?? host.getCustomModels?.() ?? host.customModels ?? [];
   const target = models.find(item => selected.has(item.id));
   if (!target?.id.trim() || !target.modelId || !target.modelId.trim() || host.genericModelClassifications?.get(target.modelId) !== "prop"
-    || protectedIds({ ...scene, customModels: models }, false).has(target.id)
+    || protectedStageReplacementIds({ ...scene, customModels: models }, false).has(target.id)
     || host.sharedCharacters?.some(item => item.elementId === target.id)) return null;
   return target;
 }
@@ -260,7 +264,7 @@ export function stageImportScene(
   if (placements.some(item => item?.classification !== "prop" || item.poseId)) rejectReplacement();
 
   const { document } = scene;
-  const blocked = protectedIds(scene, targets.length > 1);
+  const blocked = protectedStageReplacementIds(scene, targets.length > 1);
   const models = new Map(scene.customModels.map(model => [model.id, model]));
   const nodes = new Map(document.nodes.map(node => [node.id, node]));
   for (const { instanceId, modelId } of targets) {
@@ -280,5 +284,9 @@ export function stageImportScene(
     || (plan.snapshot.document.materialEditing?.definitions.length ?? 0) !== (document.materialEditing?.definitions.length ?? 0)) {
     rejectReplacement();
   }
-  return plan.snapshot;
+  const sky = replacement.settingSky;
+  if (!sky || !replacement.assertSettingFit) return plan.snapshot;
+  const background = fitStudioStageBackdrop(document, sky[0], sky[1]);
+  if (background === document.background) return plan.snapshot;
+  return { ...plan.snapshot, document: { ...plan.snapshot.document, background } };
 }

@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronUp,
   ImagePlus,
+  ArrowRightLeft,
 } from "lucide-react";
 import { useId, type Ref } from "react";
 import { resolveStudioMobileTouchPlan } from "../hardware/mobile-touch-flow";
@@ -230,18 +231,19 @@ export function ScenePresetCard({
 }
 
 export function AssetCard({
-  asset,
+  asset, replacing,
   disabled,
   onAdd,
 }: {
   readonly asset: StudioBg3dAssistantAssetItem;
+  readonly replacing?: boolean;
   readonly disabled: boolean;
   readonly onAdd: (asset: StudioBg3dAssistantAssetItem) => void;
 }) {
   const bt = useBilingual("StudioBg3dEnvironmentUse");
   const purposeId = useId();
   const purpose = describeStudioBg3dEnvironmentUse(asset, bt);
-  const action = bt("장면에 놓고 위치를 정해요", "Place in the scene and adjust the position");
+  const action = replacing ? bt("이 장소로 바꾸기", "Use this location") : bt("장면에 놓고 위치를 정해요", "Place in the scene and adjust the position");
   const delivery = resolveHeroBg3dDeliveryAsset(asset.id, readBrowserHeroBg3dDeliveryContext());
   const deliveredAsset = delivery.asset;
   const resolvedItem = delivery.isHeroV1 && deliveredAsset && deliveredAsset.id !== asset.id
@@ -280,7 +282,7 @@ export function AssetCard({
           </span>
         ) : null}
       </span>
-      <ImagePlus size={16} aria-hidden />
+      {replacing ? <ArrowRightLeft size={16} aria-hidden /> : <ImagePlus size={16} aria-hidden />}
     </button>
   );
 }
