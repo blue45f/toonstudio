@@ -36,7 +36,7 @@ async function load({ entry, rotationYRadians, positionOffset, poseId }: Spec, i
   const character = entry.kind === "rigged-character";
   const classification = character ? "character" : "prop";
   const cached = {
-    root, normalizationScale: 1, record: { id: entry.id, contentHash: "sha256:" + entry.sha256 },
+    root, normalizationScale: 1, record: { id: entry.id, contentHash: `sha256:${entry.sha256}` as const },
     runtimeVariant: studioBg3dModelRuntimeVariant("webgl"), joints: character ? collectStudioBg3dThreeJoints(root) : [],
   };
   const [model] = createStudioBg3dImportedInstances(entry.id, index, [1, 1, 1], cached, undefined, {

@@ -1,7 +1,10 @@
 import { combineStudioBg3dAbortSignals } from "./studio-bg3d-modal-operation-coordinator";
+import type { StageCameraHost } from "./studio-bg3d-camera-composition";
 import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { readStageActorEyeline } from "./studio-stage-actor-eyeline";
 import { importStageActors, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { resolveStageCameraSubjects } from "./studio-stage-dialogue-pair";
 
 import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 
@@ -21,7 +24,7 @@ function initialCastView(cast: StudioCharacterStageCast): StudioStageInitialCame
 
 /** 새로 들어온 주연을 제외한 상대역만 가져온다. 파일과 자세가 모두 맞을 때만 장면에 한 번 추가한다. */
 export async function placeStageGuests(
-  host: StudioStageSpawnerHostLike,
+  host: StudioStageSpawnerHostLike & Pick<StageCameraHost, "captureRef">,
   cast: StudioCharacterStageCast,
   leadId: string,
   signal: AbortSignal,
@@ -35,6 +38,15 @@ export async function placeStageGuests(
     || !lead.stageTransform.position.every((coordinate, axis) => coordinate === cast.lead.position[axis])
     || (current?.customModels ?? host.customModels)?.length || current?.primitives?.length
     || cast.guests.length < 1 || cast.guests.length > 2) return false;
+  let guestGazeTarget: readonly [number, number, number] | undefined;
+  if (cast.guestFocus === "lead") {
+    if (cast.guests.length !== 2 || cast.guests.some(guest => guest.poseId !== "relaxed-stand")) return false;
+    const actor = resolveStageCameraSubjects(host, []).actors.find(subject => subject.linked === lead);
+    // 렌더러가 이전 주연을 가리키면 그 위치를 굳히지 않고 배치 창에서 다시 시도할 수 있게 한다.
+    const eyes = actor && readStageActorEyeline({ captureRef: host.captureRef }, actor);
+    if (!eyes) return false;
+    guestGazeTarget = eyes.point;
+  }
   const guests: StageSpawnSpec[] = [];
   for (const guest of cast.guests) {
     const entry = findStudioStageActorCatalogEntry(guest.modelId);
@@ -59,7 +71,9 @@ export async function placeStageGuests(
         if (!isCurrent()) return Promise.resolve(false);
         const camera = session.allowInitialCamera ? initialCastView(cast) : undefined;
         // 새로 부른 상대역만 손가락을 살짝 굽힌다. 주연은 원고의 손 모양을 유지한다.
-        const withHands = placements?.map(item => ({ ...item, relaxedHands: true }));
+        const withHands = placements?.map(item => ({
+          ...item, relaxedHands: true, ...(guestGazeTarget && { guestGazeTarget }),
+        }));
         return importer(files, rights, abort, mount, withHands, camera);
       },
       beginStageImport: () => ({ signal: combined.signal, isCurrent, allowInitialCamera: false }),

@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Bone, Group, PerspectiveCamera, Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -14,6 +15,8 @@ import {
 import { listCharacterSlotEntries } from "../character-platform/sculpt-workspace/character-sculpt-catalog";
 import { CAMERA_PRESETS } from "../vrm/studio-vrm-poser-catalogs";
 import { findPoseById } from "../vrm/studio-vrm-poser-helpers";
+import { planStudioBg3dImportPlacements, snapshotStudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
+import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { placeStageGuests } from "./studio-stage-guest-placement";
@@ -82,6 +85,7 @@ describe("캐릭터 작업실의 출연진 배치", () => {
       { position: [-1.2, 0, -0.25], rotationYRadians: 0.22, poseId: "contrapposto-idle", relaxedHands: true },
     ]);
     expect(call?.[5]).toMatchObject({ target: [0, 1.1, 0], fovDegrees: 32 });
+    expect(call?.[4]?.some(item => item.guestGazeTarget)).toBe(false);
     const fresh = {
       ...host, operation: "insert" as const, sharedCharacterCaptureElementIds: ["main"],
       liveSharedSceneSession: { enteringElementId: "main", enteringCast: cast },
@@ -97,5 +101,60 @@ describe("캐릭터 작업실의 출연진 배치", () => {
       return fetchAsset(url, init);
     })).toBe(false);
     expect(importer).toHaveBeenCalledTimes(1);
+  });
+
+  it("주연 보기는 현재 원고에 등록된 눈 중심을 두 사람에게 한 번만 전달한다", async () => {
+    const cast = buildCharacterStageCast({
+      ...state, enabled: true, actorCount: 3, activePackId: "ensemble:trio-lead-focus", spacingMeters: 0.95,
+    });
+    if (!cast) throw new Error("출연진 누락");
+    const lead = {
+      elementId: "main", stageTransform: cast.lead, label: "주연", runtimeKey: "lead",
+      placementHash: "sha256:placement", sourceHash: "sha256:source",
+    } as const;
+    const camera = new PerspectiveCamera(), body = new Group(), left = new Bone(), right = new Bone();
+    left.name = "TS_EyeL";
+    right.name = "TS_EyeR";
+    left.position.set(-0.03, 1.6, 0.08);
+    right.position.set(0.03, 1.58, 0.08);
+    body.userData.studioShared3dCharacterElementId = lead.elementId;
+    body.add(left, right);
+    body.position.set(0.11, 0, 0.25);
+    new Scene().add(camera, body);
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const { signal } = new AbortController();
+    const host = {
+      captureRef: { current: { camera } }, sharedCharacters: [lead], importMarketplaceModelFiles: importer,
+      beginStageImport: () => ({ signal, isCurrent: () => true, allowInitialCamera: false }),
+    };
+    registerStudioSixPassActor(body, { ...lead, sourceHash: "sha256:previous" });
+    expect(await placeStageGuests(host, cast, "main", signal, fetchAsset)).toBe(false);
+    registerStudioSixPassActor(body, lead);
+    expect(await placeStageGuests({ ...host, sharedCharacterStatuses: { lead: "loading" } }, cast, "main", signal, fetchAsset)).toBe(false);
+    const seated = { ...cast, guests: cast.guests.map(guest => ({ ...guest, poseId: "chair-seated" })) };
+    expect(await placeStageGuests(host, seated, "main", signal, fetchAsset)).toBe(false);
+    expect(await placeStageGuests(host, cast, "main", signal, fetchAsset)).toBe(true);
+    expect(importer).toHaveBeenCalledOnce();
+    const placements = importer.mock.calls[0]?.[4];
+    expect(placements).toHaveLength(2);
+    for (const item of placements ?? []) {
+      expect(item).toMatchObject({ poseId: "relaxed-stand", relaxedHands: true });
+      expect(item.guestGazeTarget).toEqual([expect.closeTo(0.11, 8), expect.closeTo(1.59, 8), expect.closeTo(0.33, 8)]);
+    }
+  });
+
+  it("주연 눈 위치는 불러오기 직전에 복사하고 다른 포즈와 잘못된 값에는 허용하지 않는다", () => {
+    const file = new File([], "guest.glb");
+    const options = { classification: "character", poseId: "relaxed-stand", relaxedHands: true } as const;
+    const point: [number, number, number] = [0, 1.63, 0.34];
+    const planned = planStudioBg3dImportPlacements([file], new Set([file]), [
+      { format: "glb", primary: file, primaryPath: file.name },
+    ], [{ ...options, guestGazeTarget: point }]);
+    point[1] = Number.NaN;
+    expect(planned[0]?.guestGazeTarget).toEqual([0, 1.63, 0.34]);
+    expect(() => snapshotStudioBg3dImportPlacements([{ ...options, guestGazeTarget: point }], ["glb"])).toThrow();
+    expect(() => snapshotStudioBg3dImportPlacements([{
+      ...options, poseId: "chair-seated", guestGazeTarget: [0, 1, 0],
+    }], ["glb"])).toThrow();
   });
 });

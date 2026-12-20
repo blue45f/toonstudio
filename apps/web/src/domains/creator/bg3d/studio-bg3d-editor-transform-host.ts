@@ -199,7 +199,8 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     blocked: stageTransformBlocked(),
   });
   h.commitStageHighFive = (request: StageHighFiveRequest) => canEditRig() && commitStageHighFive(handEditContext(), request);
-  h.commitStagePairGaze = (request: StagePairGazeRequest) => canEditRig() ? commitStagePairGaze(handEditContext(), request) : "blocked";
+  h.commitStagePairGaze = (request: StagePairGazeRequest) =>
+    canEditRig() ? commitStagePairGaze({ ...handEditContext(), linkedHost: h }, request) : "blocked";
   h.commitStageHandProp = (request: StageHandPropRequest) => canEditRig() && commitStageHandProp(handEditContext(), request);
   h.updateCustomModelPose = (id: string, update: CustomModelPoseUpdateInput) => {
     if (!canEditRig()) return false;
