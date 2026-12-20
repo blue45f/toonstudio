@@ -74,7 +74,12 @@ afterEach(() => {
 describe("production menu verifier follows shipped feature entry points", () => {
   it("선택 영역 지우기와 세 가지 작업 화면을 실제 한글 메뉴 이름으로 확인한다", () => {
     const items = (id: string) => CATALOGUE_GROUPS.find(group => group.id === id)?.items;
-    expect(items("edit")).toContain(mainMenuKo["studio.mainMenu.edit.command.clear-selection"]);
+    const release = mainMenuKo["studio.mainMenu.edit.command.deselect"];
+    const clear = mainMenuKo["studio.mainMenu.edit.command.clear-selection"];
+    expect(items("select")).toContain(release);
+    expect(items("edit")).not.toContain(release);
+    expect(items("edit")).toContain(clear);
+    expect(items("select")).not.toContain(clear);
     expect(items("window")).toEqual(expect.arrayContaining([
       studioUiDensityLabel("simple"),
       mainMenuKo["studio.mainMenu.item.view.density-focus"],

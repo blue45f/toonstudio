@@ -118,7 +118,6 @@ export const CATALOGUE_GROUPS: readonly CatalogueGroup[] = [
       "복사",
       "붙여넣기",
       "현재 위치에 붙여넣기",
-      "선택 해제",
       "선택 영역 내용 삭제",
       "복제",
       "작업 내역",
