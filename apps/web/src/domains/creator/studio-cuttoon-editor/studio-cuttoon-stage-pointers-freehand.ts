@@ -867,7 +867,7 @@ export function bindStudioCuttoonStagePointersFreehand(
     ): number[] => {
       if (ownsDraftArrays && values) return appendMutableStylusValue(values, value, fallback);
       const aligned = new Array<number>(previousPointCount + 1);
-      for (let index = 0; index < previousPointCount; index += 1) aligned[index] = values && values.length >= previousPointCount ? values[index]! : (values?.[index] ?? fallback);
+      for (let index = 0; index < previousPointCount; index += 1) aligned[index] = values?.[index] ?? fallback;
       aligned[previousPointCount] = value;
       return aligned;
     };
