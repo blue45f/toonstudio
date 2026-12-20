@@ -1,4 +1,4 @@
-import { Color, OrthographicCamera, PerspectiveCamera } from "three";
+import { Color, OrthographicCamera, PerspectiveCamera, Vector2 } from "three";
 
 import { studioBg3dDisplayLensDuringCapture } from "./studio-bg3d-capture-frame-view-offset";
 import { placeStudioBg3dViewTrack } from "./studio-bg3d-view-track-geometry";
@@ -13,6 +13,9 @@ import type { StudioBg3dViewPlacement, StudioBg3dViewRect } from "./studio-bg3d-
 export interface StudioBg3dViewRenderer {
   autoClear: boolean;
   readonly domElement: Pick<HTMLCanvasElement, "getBoundingClientRect">;
+  readonly isWebGPURenderer?: boolean;
+  getDrawingBufferSize?(target: Vector2): Vector2;
+  getPixelRatio?(): number;
   setViewport(x: number, y: number, width: number, height: number): void;
   setScissor(x: number, y: number, width: number, height: number): void;
   setScissorTest(enabled: boolean): void;
@@ -147,6 +150,7 @@ export function createStudioBg3dElementRectCache(): StudioBg3dElementRectCache {
 }
 
 const scratchColor = new Color();
+const bufferSize = new Vector2();
 
 function isOrthographic(camera: Camera): camera is OrthographicCamera & { manual?: boolean } {
   return (camera as OrthographicCamera).isOrthographicCamera === true;
@@ -158,14 +162,26 @@ export function placeStudioBg3dViewOnRenderer(
   trackRect: StudioBg3dViewRect,
   canvasRect?: StudioBg3dViewRect,
 ): StudioBg3dViewPlacement {
-  return placeStudioBg3dViewTrack(canvasRect ?? renderer.domElement.getBoundingClientRect(), trackRect);
+  const placement = placeStudioBg3dViewTrack(canvasRect ?? renderer.domElement.getBoundingClientRect(), trackRect);
+  if (placement.isOffscreen || !renderer.isWebGPURenderer || !renderer.getDrawingBufferSize) return placement;
+  // 원고를 다시 열면 CSS와 WebGPU 버퍼가 다른 프레임에 바뀔 수 있다. Three는 가위 영역의 길이만
+  // 잘라내므로 시작점까지 버퍼 밖인 경우 길이가 0이어도 명령 전체가 거부된다.
+  const size = renderer.getDrawingBufferSize(bufferSize);
+  const ratio = renderer.getPixelRatio?.() ?? 1;
+  const x = Math.floor(placement.left * ratio), y = Math.floor(placement.bottom * ratio);
+  const w = Math.floor(placement.width * ratio), h = Math.floor(placement.height * ratio);
+  if (!(size.x > 0 && size.y > 0 && w > 0 && h > 0
+    && x < size.x && y < size.y && x + w > 0 && y + h > 0)) {
+    return { ...placement, isOffscreen: true };
+  }
+  return placement;
 }
 
 const displayCameras = new WeakMap<object, Camera>();
 
 /** 캡처는 실제 캔버스 픽셀, 트랙은 테두리를 포함한 CSS 크기다. GPU 대기 중에는
  * 촬영용 렌즈를 다시 맞추지 않고 직전 구도의 화면 카메라 한 대를 재사용한다. */
-function trackCamera(camera: Camera, { width, height }: StudioBg3dViewPlacement): Camera {
+export function syncStudioBg3dViewCamera(camera: Camera, { width, height }: StudioBg3dViewPlacement): Camera {
   const lens = studioBg3dDisplayLensDuringCapture(camera);
   if (lens) {
     let display = displayCameras.get(lens);
@@ -224,10 +240,14 @@ export function drawStudioBg3dView(
   scene: Object3D,
   placement: StudioBg3dViewPlacement,
 ): void {
-  const display = trackCamera(camera, placement);
+  if (placement.isOffscreen) return;
+  const display = syncStudioBg3dViewCamera(camera, placement);
   const previousAutoClear = applyViewport(renderer, placement);
-  renderer.render(scene, display);
-  finishViewport(renderer, previousAutoClear);
+  try {
+    renderer.render(scene, display);
+  } finally {
+    finishViewport(renderer, previousAutoClear);
+  }
 }
 
 /** 트랙 칸만 지운다(숨김·해제 때 마지막 그림이 남지 않게). */
@@ -236,9 +256,13 @@ export function clearStudioBg3dView(
   _camera: Camera,
   placement: StudioBg3dViewPlacement,
 ): void {
+  if (placement.isOffscreen) return;
   const previousAutoClear = applyViewport(renderer, placement);
-  renderer.getClearColor(scratchColor);
-  renderer.setClearColor(scratchColor, renderer.getClearAlpha());
-  renderer.clear(true, true);
-  finishViewport(renderer, previousAutoClear);
+  try {
+    renderer.getClearColor(scratchColor);
+    renderer.setClearColor(scratchColor, renderer.getClearAlpha());
+    renderer.clear(true, true);
+  } finally {
+    finishViewport(renderer, previousAutoClear);
+  }
 }

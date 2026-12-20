@@ -1,6 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect } from "react";
+import { useContext, useLayoutEffect } from "react";
 
+import { deferStudioBg3dDisplay, StudioBg3dInsertDisplayContext } from "./studio-bg3d-insert-display";
 import { installStudioBg3dFrameBackpressure } from "./studio-bg3d-frame-backpressure";
 import {
   clearStudioBg3dViewFrame,
@@ -9,12 +10,14 @@ import {
 } from "./studio-bg3d-view-frame-clear";
 
 export function StudioBg3dViewFrameClear() {
+  const insertion = useContext(StudioBg3dInsertDisplayContext);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(() => installStudioBg3dFrameBackpressure(gl, invalidate), [gl, invalidate]);
   useFrame(({ gl, size, setSize }) => {
     syncStudioBg3dCanvasOrigin(gl.domElement, size, setSize);
-    clearStudioBg3dViewFrame(gl);
+    // 단일 뷰가 크기 변경 등으로 다시 그릴 때만 그리기 직전에 화면도 함께 지운다.
+    if (!deferStudioBg3dDisplay(insertion, gl)) clearStudioBg3dViewFrame(gl);
   }, STUDIO_BG3D_VIEW_FRAME_CLEAR_PRIORITY);
 
   return null;
