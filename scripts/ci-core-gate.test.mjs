@@ -121,7 +121,8 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 �
   const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
   assert.match(webShard, /^ {4}runs-on: ubuntu-24\.04$/mu);
-  assert.match(webShard, /^ {4}timeout-minutes: 35$/mu);
+  // 워커를 232개마다 재활용하며 전체 프로그램을 다시 읽어 느린 실행기에서는 35분을 넘기기도 한다.
+  assert.match(webShard, /^ {4}timeout-minutes: 50$/mu);
   assert.doesNotMatch(webShard, /^ {4}needs:/mu);
   assert.match(webShard, /^ {6}fail-fast: false$/mu);
   assert.match(webShard, /^ {8}shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12\]$/mu);
@@ -292,9 +293,17 @@ test("기반 회귀는 실제 페이지 시각 프로필의 이미지와 공통 
   const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   const checkout = ci.slice(ci.indexOf("\n  static:"), ci.indexOf("\n  serial:"));
   const visual = readFileSync(new URL("../apps/web/src/shared/lib/site-route-visual.ts", import.meta.url), "utf8");
-  const images = [...visual.matchAll(/image:\s*"(\/assets\/[^"\n]+)"/gu)].map((match) => `apps/web/public${match[1]}`);
+  // 14대 경로 배경은 ba385cf04부터 영상 포스터와 같은 /brand/route-ambient 세로 그림을 쓴다.
+  // /brand는 assets 제외 규칙 밖이라 영상처럼 모든 shard에 체크아웃된다.
+  const images = [...visual.matchAll(/image:\s*"(\/brand\/[^"\n]+)"/gu)].map((match) => `apps/web/public${match[1]}`);
   const videos = [...visual.matchAll(/(?:src|portraitSrc): "(\/brand\/[^"\n]+)"/gu)].map((match) => `apps/web/public${match[1]}`);
   assert(images.length > 0 && new Set(images).size === images.length, "실제 이미지 프로필이 중복 없이 필요합니다.");
+  // 공간 캠퍼스가 쓰는 생성 배경은 여전히 studio-foundation만 정확한 파일로 고정한다.
+  const pinned = sparsePatterns(checkout, { shard: "studio-foundation" })
+    .filter((pattern) => pattern.startsWith("/apps/web/public/assets/studio/generated-backgrounds/"))
+    .map((pattern) => pattern.slice(1));
+  assert(pinned.length > 0 && new Set(pinned).size === pinned.length, "studio-foundation의 생성 배경 고정 목록이 중복 없이 필요합니다.");
+  for (const file of pinned) assert(existsSync(new URL(`../${file}`, import.meta.url)), `고정한 생성 배경이 저장소에 있어야 합니다: ${file}`);
   assert(videos.length > 0 && /video: FILM\(/u.test(visual), "실제 선택되는 브랜드 영상이 필요합니다.");
   const unrelated = "apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/unused/background.png";
   const directory = mkdtempSync(join(tmpdir(), "foundation-route-visual-checkout-"));
@@ -303,7 +312,7 @@ test("기반 회귀는 실제 페이지 시각 프로필의 이미지와 공통 
   }).trim();
   try {
     git("init", "--quiet");
-    for (const file of [...images, ...videos, unrelated]) {
+    for (const file of [...images, ...pinned, ...videos, unrelated]) {
       mkdirSync(dirname(join(directory, file)), { recursive: true });
       writeFileSync(join(directory, file), "fixture\n");
     }
@@ -314,10 +323,11 @@ test("기반 회귀는 실제 페이지 시각 프로필의 이미지와 공통 
     for (const shard of SHARD_NAMES) {
       const patterns = sparsePatterns(checkout, { shard });
       const selectedImages = patterns.filter((pattern) => pattern.startsWith("/apps/web/public/assets/studio/generated-backgrounds/"));
-      assert.deepEqual(selectedImages.sort(), shard === "studio-foundation" ? images.map((file) => `/${file}`).sort() : [], `${shard}: 이미지 입력은 소유 shard의 정확한 파일만 선택해야 합니다.`);
+      assert.deepEqual(selectedImages.sort(), shard === "studio-foundation" ? pinned.map((file) => `/${file}`).sort() : [], `${shard}: 이미지 입력은 소유 shard의 정확한 파일만 선택해야 합니다.`);
       writeFileSync(join(directory, ".git/info/sparse-checkout"), `${patterns.join("\n")}\n`);
       git("read-tree", "-mu", tree);
-      for (const file of images) assert.equal(existsSync(join(directory, file)), shard === "studio-foundation", `${shard}: ${file}`);
+      for (const file of pinned) assert.equal(existsSync(join(directory, file)), shard === "studio-foundation", `${shard}: ${file}`);
+      for (const file of images) assert(existsSync(join(directory, file)), `${shard}: 경로 배경 ${file}`);
       for (const file of videos) assert(existsSync(join(directory, file)), `${shard}: 공통 영상 ${file}`);
       assert(!existsSync(join(directory, unrelated)), `${shard}: 관련 없는 이미지까지 포함하면 안 됩니다.`);
     }
