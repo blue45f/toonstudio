@@ -2,7 +2,7 @@
  * 6종 빠른 제작 포맷(SVG 화면비 미니어처 카드), 목적별 빠른 시작 프리셋 카드,
  * 모션 웹툰 인계 컨트롤 및 내보내기 미리보기 드로어 컴포넌트.
  */
-import { BookOpenText, Clapperboard, Film, Sparkles } from "lucide-react";
+import { BookOpenText, Clapperboard, Film, Zap } from "lucide-react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { PLOTR_FORMAT_META, type PlotrOutputFormat } from "./story-beat-types";
@@ -69,7 +69,7 @@ function FormatAspectMiniatureSvg({
 function AudiencePresetIcon({ id }: { readonly id: StoryAudiencePresetId }) {
   if (id === "webnovel-adapt") return <BookOpenText className="size-3.5 text-accent" aria-hidden="true" />;
   if (id === "film-conti") return <Film className="size-3.5 text-accent" aria-hidden="true" />;
-  if (id === "promo-shorts") return <Sparkles className="size-3.5 text-accent" aria-hidden="true" />;
+  if (id === "promo-shorts") return <Zap className="size-3.5 text-accent" aria-hidden="true" />;
   return <Clapperboard className="size-3.5 text-accent" aria-hidden="true" />;
 }
 

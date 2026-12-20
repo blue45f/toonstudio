@@ -22,7 +22,7 @@
  * (`scripts/check-studio-bundle.mjs`)을 초과한다. 그래서 세 모듈은 모두
  * 로더 첫 호출 시 동적 import로만 불러온다 — MediaPipe 로더
  * (`studio-layer-lift-mediapipe-inference`)가 확립한 방식과 같다. 정적
- * import로 되돌리지 말 것.
+ * import로 되돌리지 말 것. 런타임 버전도 첫 호출에서 공유 전경 로더로 읽는다.
  */
 import type { StudioU2netpSegmenter } from "../wasm64/onnx-u2netp";
 import type {
@@ -36,6 +36,8 @@ export const STUDIO_LAYER_LIFT_ONNX_EXECUTION_ROUTE = "webgpu-wasm-auto" as cons
 export interface CreateStudioLayerLiftOnnxInferenceLoaderOptions {
   /** Injectable for tests. Defaults to the shared production segmenter. */
   readonly segmenter?: StudioU2netpSegmenter;
+  /** Identity asserted by an injected adapter; absent versions are reported as unknown. */
+  readonly segmenterRuntimeVersion?: string;
   /** Injectable rasterizer for tests; defaults to DOM canvas scaling. */
   readonly rasterizeToModelInput?: (
     input: StudioLayerLiftLocalForegroundInferenceInput,
@@ -103,11 +105,18 @@ export function createStudioLayerLiftOnnxInferenceLoader(
     signal: AbortSignal,
   ): Promise<StudioLayerLiftLocalForegroundInferenceEngine> => {
     if (signal.aborted) throw createAbortError();
-    const [u2netp, provider] = await Promise.all([
+    const [u2netp, runtimeMetadata, activeSegmenter, runtimeVersion] = await Promise.all([
       import("../wasm64/onnx-u2netp"),
-      import("../studio-onnx-inference-provider"),
+      import("../toon-silicon-runtime/studio-onnx-session-cascade"),
+      loadSegmenter(),
+      options.segmenter
+        ? options.segmenterRuntimeVersion
+        : import("../studio-onnx-runtime-assets").then(async (assets) => {
+          const runtime = await assets.loadStudioOnnxForegroundRuntime();
+          return runtime.env?.versions?.web;
+        }),
     ]);
-    const activeSegmenter = await loadSegmenter();
+    if (signal.aborted) throw createAbortError();
     const rasterize =
       options.rasterizeToModelInput ??
       ((input: StudioLayerLiftLocalForegroundInferenceInput) =>
@@ -115,7 +124,7 @@ export function createStudioLayerLiftOnnxInferenceLoader(
     return Object.freeze({
       model: Object.freeze({
         providerId: "onnxruntime-web",
-        providerVersion: provider.STUDIO_ONNX_RUNTIME_VERSION,
+        providerVersion: runtimeMetadata.normalizeStudioOnnxRuntimeVersion(runtimeVersion),
         modelId: u2netp.STUDIO_U2NETP_MODEL_ID,
         modelVersion: u2netp.STUDIO_U2NETP_MODEL_VERSION,
         executionRoute: STUDIO_LAYER_LIFT_ONNX_EXECUTION_ROUTE,

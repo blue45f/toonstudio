@@ -25,7 +25,8 @@ interface WebGlContextEventLike extends Event {
 
 export interface StudioBg3dViewportReadinessOverlayProps {
   readonly open: boolean;
-  readonly engineRuntime: Pick<StudioBg3dEngineRuntimeState, "phase" | "plan" | "canvasKey" | "glFactory" | "canvasStage" | "setPreference" | "reportRendererFailure">;
+  readonly engineRuntime: Pick<StudioBg3dEngineRuntimeState, "phase" | "plan" | "canvasKey" | "glFactory" | "canvasStage" | "setPreference" | "reportRendererFailure">
+    & Partial<Pick<StudioBg3dEngineRuntimeState, "webgl2Probe">>;
   readonly modelRenderer: unknown;
   readonly onClearModelRenderer: () => void;
   readonly isRestoringScene: boolean;
@@ -160,7 +161,7 @@ export function StudioBg3dViewportReadinessOverlay({
           "Connecting the viewport while preserving your selected engine and scene draft.",
         )}
       </p>
-      {slowStage === stageKey ? (
+      {slowStage === stageKey && (backend === "webgl2" || engineRuntime.webgl2Probe?.supported !== false) ? (
         <>
           {backend === "webgl2" && <p>{bt("첫 화면을 준비하는 데 시간이 걸리고 있어요.", "The first scene frame is taking longer to prepare.")}</p>}
           <button type="button" className={studioBg3dClassNames(STUDIO_BG3D_CONTROL_BUTTON, "min-h-11 min-w-11 px-4")}

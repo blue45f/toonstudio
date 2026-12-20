@@ -5,7 +5,7 @@
  * LRU 무손실 RLE 압축/회수 + 버퍼 재사용 풀로 메모리 누수 0 bytes와 < 2ms 커밋을 보장한다.
  */
 
-import { mixPigmentsKubelkaMunkFast } from "./real-media-tip-atlas.ts";
+import { mixPigmentsKubelkaMunkFast, mixPigmentsKubelkaMunkFastBatch } from "./real-media-tip-atlas.ts";
 
 export const BAKER_TILE_SIZE = 256 as const;
 export const BAKER_TILE_PIXELS = BAKER_TILE_SIZE * BAKER_TILE_SIZE;
@@ -156,6 +156,23 @@ export function compositeRgbaPixelInto(
   dst[dstOffset + 3] = clampByte(outA * 255);
 }
 
+let kmBatchInputs = new Float64Array(0);
+let kmBatchOutputs = new Float64Array(0);
+let kmBatchMeta = new Float64Array(0);
+
+function ensureKmBatchCapacity(sampleCount: number): void {
+  if (kmBatchInputs.length >= sampleCount * 7) return;
+  const nextInputs = new Float64Array(sampleCount * 7);
+  const nextOutputs = new Float64Array(sampleCount * 3);
+  const nextMeta = new Float64Array(sampleCount * 8);
+  nextInputs.set(kmBatchInputs);
+  nextOutputs.set(kmBatchOutputs);
+  nextMeta.set(kmBatchMeta);
+  kmBatchInputs = nextInputs;
+  kmBatchOutputs = nextOutputs;
+  kmBatchMeta = nextMeta;
+}
+
 /** 256×256 라이브 타일의 더티 영역만 대상 타일에 직접 합성한다(재래스터화 0회). */
 export function compositeTileSubRectInto(
   dstTile: Uint8ClampedArray, srcTile: Uint8ClampedArray, dirtyRect: LocalTileRect, options: TileCompositeOptions = {},
@@ -164,15 +181,87 @@ export function compositeTileSubRectInto(
   const minY = Math.max(0, Math.min(BAKER_TILE_SIZE, dirtyRect.minY | 0));
   const maxX = Math.max(minX, Math.min(BAKER_TILE_SIZE, dirtyRect.maxX | 0));
   const maxY = Math.max(minY, Math.min(BAKER_TILE_SIZE, dirtyRect.maxY | 0));
+  const mode = options.mode ?? "source-over";
+  if (mode !== "kubelka-munk") {
+    for (let ly = minY; ly < maxY; ly += 1) {
+      let offset = (ly * BAKER_TILE_SIZE + minX) * 4;
+      for (let lx = minX; lx < maxX; lx += 1) {
+        const sa = srcTile[offset + 3] ?? 0;
+        if (sa > 0) {
+          compositeRgbaPixelInto(dstTile, offset, srcTile[offset] ?? 0, srcTile[offset + 1] ?? 0, srcTile[offset + 2] ?? 0, sa, options);
+        }
+        offset += 4;
+      }
+    }
+    return;
+  }
+
+  const opacity = clamp01(options.opacity ?? 1);
+  const wetStrength = clamp01(options.wetMixStrength ?? 0.85);
+  let sampleCount = 0;
   for (let ly = minY; ly < maxY; ly += 1) {
     let offset = (ly * BAKER_TILE_SIZE + minX) * 4;
     for (let lx = minX; lx < maxX; lx += 1) {
-      const sa = srcTile[offset + 3] ?? 0;
-      if (sa > 0) {
-        compositeRgbaPixelInto(dstTile, offset, srcTile[offset] ?? 0, srcTile[offset + 1] ?? 0, srcTile[offset + 2] ?? 0, sa, options);
+      const rawSa = srcTile[offset + 3] ?? 0;
+      if (rawSa > 0) {
+        const sa = (rawSa * opacity) / 255;
+        const daByte = dstTile[offset + 3] ?? 0;
+        if (sa > 0 && daByte === 0) {
+          dstTile[offset] = srcTile[offset] ?? 0;
+          dstTile[offset + 1] = srcTile[offset + 1] ?? 0;
+          dstTile[offset + 2] = srcTile[offset + 2] ?? 0;
+          dstTile[offset + 3] = clampByte(sa * 255);
+        } else if (sa > 0) {
+          const da = daByte / 255;
+          const outA = sa + da * (1 - sa);
+          if (outA > 1e-6) {
+            ensureKmBatchCapacity(sampleCount + 1);
+            const inOff = sampleCount * 7;
+            kmBatchInputs[inOff] = dstTile[offset] ?? 0;
+            kmBatchInputs[inOff + 1] = dstTile[offset + 1] ?? 0;
+            kmBatchInputs[inOff + 2] = dstTile[offset + 2] ?? 0;
+            kmBatchInputs[inOff + 3] = srcTile[offset] ?? 0;
+            kmBatchInputs[inOff + 4] = srcTile[offset + 1] ?? 0;
+            kmBatchInputs[inOff + 5] = srcTile[offset + 2] ?? 0;
+            kmBatchInputs[inOff + 6] = sa / outA;
+            const meta = sampleCount * 8;
+            kmBatchMeta[meta] = offset;
+            kmBatchMeta[meta + 1] = srcTile[offset] ?? 0;
+            kmBatchMeta[meta + 2] = srcTile[offset + 1] ?? 0;
+            kmBatchMeta[meta + 3] = srcTile[offset + 2] ?? 0;
+            kmBatchMeta[meta + 4] = sa;
+            kmBatchMeta[meta + 5] = da;
+            kmBatchMeta[meta + 6] = outA;
+            kmBatchMeta[meta + 7] = wetStrength;
+            sampleCount += 1;
+          }
+        }
       }
       offset += 4;
     }
+  }
+  if (sampleCount === 0) return;
+  mixPigmentsKubelkaMunkFastBatch(kmBatchInputs.subarray(0, sampleCount * 7), kmBatchOutputs.subarray(0, sampleCount * 3));
+  for (let i = 0; i < sampleCount; i += 1) {
+    const meta = i * 8;
+    const offset = kmBatchMeta[meta] ?? 0;
+    const sr = kmBatchMeta[meta + 1] ?? 0;
+    const sg = kmBatchMeta[meta + 2] ?? 0;
+    const sb = kmBatchMeta[meta + 3] ?? 0;
+    const sa = kmBatchMeta[meta + 4] ?? 0;
+    const da = kmBatchMeta[meta + 5] ?? 0;
+    const outA = kmBatchMeta[meta + 6] ?? 1;
+    const wet = kmBatchMeta[meta + 7] ?? 0.85;
+    const invOutA = 1 / outA;
+    const wDst = da * (1 - sa);
+    const pdR = (sr * sa + (dstTile[offset] ?? 0) * wDst) * invOutA;
+    const pdG = (sg * sa + (dstTile[offset + 1] ?? 0) * wDst) * invOutA;
+    const pdB = (sb * sa + (dstTile[offset + 2] ?? 0) * wDst) * invOutA;
+    const mixed = i * 3;
+    dstTile[offset] = clampByte(pdR + ((kmBatchOutputs[mixed] ?? 0) - pdR) * wet);
+    dstTile[offset + 1] = clampByte(pdG + ((kmBatchOutputs[mixed + 1] ?? 0) - pdG) * wet);
+    dstTile[offset + 2] = clampByte(pdB + ((kmBatchOutputs[mixed + 2] ?? 0) - pdB) * wet);
+    dstTile[offset + 3] = clampByte(outA * 255);
   }
 }
 

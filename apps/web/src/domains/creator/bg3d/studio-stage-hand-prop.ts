@@ -176,8 +176,11 @@ export function planStagePoseWithProps<Command>(
   const plan = apply(models);
   if (!plan) return null;
   models = plan.customModels;
+  const cast = models.filter(model => model.id === actorId);
+  if (cast.length !== 1) return null;
   for (const request of requests) {
-    const pair = planStageHandProp(working(), request);
+    // 배역은 같아도 의상과 골격을 제공하는 모델은 새로 바뀔 수 있다.
+    const pair = planStageHandProp(working(), { ...request, actorModelId: cast[0].modelId });
     if (!pair) return null;
     put(pair);
   }

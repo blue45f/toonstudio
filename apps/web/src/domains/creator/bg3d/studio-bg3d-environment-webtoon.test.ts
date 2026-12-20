@@ -106,6 +106,7 @@ describe("Studio original webtoon environment pack v7", () => {
       expect((document.images ?? []).every(({ uri }) => uri === undefined)).toBe(true);
       const report = webtoonManifest.assets.find(({ id }) => id === asset.id);
       expect(report).toBeDefined();
+      expect(report?.generator).toBe("scripts/blender/generate_environment_pack_v7.py");
       expect(report?.externalRuntimeResources).toBe(0);
       expect(report?.originalProceduralGeometry).toBe(true);
       expect(report?.semanticParts.length).toBeGreaterThanOrEqual(8);
@@ -120,9 +121,9 @@ describe("Studio original webtoon environment pack v7", () => {
       expect(root?.extras).toMatchObject({
         asset_id: asset.id,
         asset_type: "studio-bg3d-environment",
-        // 불변 GLB의 생성 당시 출처는 서비스 표시명 변경과 별개다.
+        // GLB에는 제작 당시 저자와 생성기 경로가 기록돼 있다. 현재 경로는 카탈로그에서 확인한다.
         asset_author: "ToonSpectrum",
-        asset_generator: "scripts/blender/generate_reconstructed_pbr_environments.py",
+        asset_generator: report?.generator,
         asset_generator_version: "7.0.0-blender-5.2",
         asset_license: "CC0-1.0",
         units: "metres",

@@ -119,6 +119,24 @@ test("실제 제출 이미지의 고정 버전·비교·모바일·접근성", a
   await panel.getByRole("combobox", { name: "이미지 순번", exact: true }).selectOption("1");
   await expect(panel.getByRole("img", { name: "2차 제출본 · 2", exact: true })).toBeVisible();
   await expect(panel.getByRole("img", { name: "2차 고정 입력본 · 2", exact: true })).toBeVisible();
+  const submittedImage = panel.getByRole("img", { name: "2차 제출본 · 2", exact: true });
+  const previousImage = panel.getByRole("img", { name: "2차 고정 입력본 · 2", exact: true });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const current = await submittedImage.boundingBox();
+    const before = await previousImage.boundingBox();
+    expect(current && before && (width === 1440 ? current.x < before.x : current.y < before.y)).toBeTruthy();
+    await panel.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath(`submission-compare-${width}.png`) });
+  }
+  const details = panel.locator("details").filter({ hasText: "버전 정보" });
+  await expect(details.locator("summary")).toBeVisible();
+  await expect(details.getByText(/제출 정본 submitted-revision/u)).toBeHidden();
+  await details.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(details.getByText(/제출 정본 submitted-revision/u)).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(details.getByText(/제출 정본 submitted-revision/u)).toBeHidden();
   await panel.getByRole("button", { name: "원고 겹쳐 보기", exact: true }).click();
   await expect(panel.getByRole("slider", { name: "제출본 불투명도", exact: true })).toBeVisible();
   await expect(panel.getByRole("link", { name: "이 고정본에 핀 의견 남기기", exact: true })).toHaveAttribute("href", /revision=capture-submitted/u);
@@ -127,6 +145,15 @@ test("실제 제출 이미지의 고정 버전·비교·모바일·접근성", a
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     await panel.scrollIntoViewIfNeeded();
+    const comparisons = panel.getByRole("group", { name: "실제 원고 비교 방식" });
+    await expect(comparisons.getByRole("button", { name: "원고 겹쳐 보기", exact: true })).toHaveAttribute("aria-pressed", "true");
+    for (const button of await comparisons.getByRole("button").all()) {
+      const target = await button.boundingBox();
+      expect(target?.height ?? 0, `${width}px 비교 버튼 높이`).toBeGreaterThanOrEqual(44);
+      expect(target?.width ?? 0, `${width}px 비교 버튼 너비`).toBeGreaterThanOrEqual(44);
+    }
+    const slider = await panel.getByRole("slider", { name: "제출본 불투명도", exact: true }).boundingBox();
+    expect(slider?.height ?? 0, `${width}px 불투명도 조절 높이`).toBeGreaterThanOrEqual(44);
     const geometry = await panel.evaluate((element) => ({ width: element.clientWidth, scroll: element.scrollWidth }));
     expect(geometry.scroll).toBeLessThanOrEqual(geometry.width + 1);
     await page.screenshot({ path: testInfo.outputPath(`submission-images-${width}.png`) });
@@ -134,6 +161,36 @@ test("실제 제출 이미지의 고정 버전·비교·모바일·접근성", a
   const result = await new AxeBuilder({ page }).include('[aria-label="고정 제출 원고 이미지"]')
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(result.violations.map((entry) => ({ id: entry.id, nodes: entry.nodes.map((node) => node.target) }))).toEqual([]);
+});
+
+test("모바일에서 클립보드 권한이 없으면 고정 검수 원고 주소를 직접 복사한다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new DOMException("Denied", "NotAllowedError")) },
+    });
+  });
+  await prepareProject(page);
+  await page.goto("/production/projects/production-project/review?task=target-task&episode=episode-12", { waitUntil: "domcontentloaded" });
+  const workspace = page.locator("[data-production-review-workspace]");
+  // 같은 시점에 뜨는 첫 검수 화면 테스트처럼, 처음 컴파일되는 개발 서버를 기다린 뒤 버튼을 확인한다.
+  await expect(workspace).toBeVisible({ timeout: 120_000 });
+  const copy = workspace.getByRole("button", { name: "검수 링크 복사" });
+  await expect(copy).toBeVisible();
+  expect((await copy.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await copy.click();
+  await expect(workspace.getByText("자동으로 복사하지 못했어요.", { exact: false })).toBeVisible();
+  await expect(workspace.getByText("고정 검수 링크를 복사했어요.", { exact: true })).toHaveCount(0);
+  const field = workspace.getByRole("textbox", { name: "직접 복사할 고정 검수 링크" });
+  const manualLink = new URL(await field.inputValue());
+  expect(manualLink.searchParams.get("episode")).toBe("episode-12");
+  // 검수 진입 URL은 캡처 파생본이 아니라 고정 제출본의 원본 리비전을 가리킨다.
+  expect(manualLink.searchParams.get("revision")).toBe("submitted-revision");
+  await field.focus();
+  expect(await field.evaluate((element) => element instanceof HTMLInputElement && element.selectionStart === 0 && element.selectionEnd === element.value.length)).toBe(true);
+  await page.goto(manualLink.href, { waitUntil: "domcontentloaded" });
+  await expect(workspace).toHaveAttribute("data-review-revision-id", "submitted-revision");
 });
 
 test("예전 원고는 제출본과 기준본을 따로 선택하고 오버레이를 차단한다", async ({ page }) => {

@@ -1,4 +1,4 @@
-# 운영 비용 0원 로컬 풀스택 테스트 인프라 가이드 (v2)
+# 로컬 개발 스택과 격리 풀스택 스모크
 
 - 상태: **current**
 - 기준일: **2026-11-21**
@@ -7,7 +7,7 @@
   - [local-studio-seed-pack.mjs](../../scripts/local-studio-seed-pack.mjs) (6인 산업형 분업 스튜디오 로컬 시드 팩)
   - [local-test-stack.mjs](../../scripts/local-test-stack.mjs) (로컬 스택 실행기)
   - [verify-local-full-stack.mjs](../../scripts/verify-local-full-stack.mjs) (로컬 풀스택 통합 스모크 러너)
-- 연관 문서: [local-fullstack-verification.md](./local-fullstack-verification.md) (인증·Playwright 전용 하네스)
+- 연관 문서: [검증 경로 선택](../README.md#로컬-검증-경로-선택) · [로컬 인증·Playwright 하네스](local-fullstack-verification.md)
 - 운영 영향: **없음.** 모든 DB·오브젝트 스토리지·API·Web 프로세스는 `127.0.0.1` loopback에서만 동작하며 운영 DB·R2·도메인·클라우드 API 호출이 0건이다.
 
 ## 1. 목적과 설계 원칙
@@ -28,7 +28,7 @@
 
 | 명령어 | 동작 | 종료 방식 |
 | --- | --- | --- |
-| `pnpm run local:test` | 일회용 로컬 DB(`55432`) + 오브젝트 스토리지(`59000`) + NestJS API(`4001`) + Vite Web(`5173`) 기동(기존 기동 서버 재사용) | `Ctrl+C`까지 유지 |
+| `pnpm run local:test` | 로컬 개발 DB(`55432`) + 오브젝트 스토리지(`59000`) + NestJS API(`4001`) + Vite Web(`5173`) 기동 또는 재사용 | `Ctrl+C`로 새로 띄운 Web·API·스토리지 종료. 로컬 DB는 재사용을 위해 보존 |
 | `pnpm run local:test:seed` | 일회용 로컬 DB 스키마 부트스트랩 + [seed.ts](../../apps/api/src/platform/database/seed.ts) 기본 시드 주입 후 스택 기동(`--studio-seed` 추가 시 6인 분업 시드 팩 포함) | `Ctrl+C`까지 유지 |
 | `pnpm run local:test:seed -- --seed-only --studio-seed` | 일회용 로컬 DB 준비 + 기본 시드 + 6인 분업 시드 팩 주입만 수행 | 완료 즉시 종료(`exit 0`) |
 | `pnpm run local:test:check` | 기동 없이 API(`/api/health/live`, `/api/health/ready`)·Web·Storage(`/health`)·로컬 PG 상태 점검(`--json` 지원) | 정상 시 `0`, 미기동 시 `1` |
@@ -62,7 +62,7 @@
 5. **비밀값 미출력**: 세션 서명키·state 서명키는 실행 시 메모리에만 32바이트 난수로 생성하고, 로그인 스모크에서 발급된 HttpOnly 세션 쿠키 원문과 비밀번호는 로그·JSON 리포트에 기록하지 않는다.
 6. **시드 불변식·멱등성 보정**: 기본 시드 직후 `creator_work_revision` 불변식을 멱등 보정하고, 6인 분업 시드 팩은 `ON CONFLICT DO NOTHING`과 스모크 내 2회 연속 적용으로 멱등성과 기존 시드 공존을 보장한다.
 
-## 4. `local:test:smoke` 검증 단계와 항목 (v2)
+## 4. `local:test:smoke` 검증 단계와 항목
 
 | 순서 | 단계 | 검증 내용 |
 | --- | --- | --- |
@@ -92,10 +92,26 @@
 
 ## 6. 기존 인증 하네스와의 역할 구분 및 장애 대응
 
-- **역할 구분**:
-  - `pnpm run local:test` / `local:test:seed` / `local:test:smoke`: macOS Homebrew PostgreSQL 17 또는 Docker 기반의 일상 개발·로컬 오브젝트 스토리지·6인 분업 시드·원커맨드 풀스택 스모크 용도. `.env.infrastructure.local`을 건드리지 않고 매 실행 완전 정리한다.
-  - [local-fullstack-verification.md](./local-fullstack-verification.md) (`scripts/local-fullstack/cli.mjs`): Linux 임베디드 PostgreSQL + Playwright 브라우저 E2E + 누출 검사(`leakcheck`)까지 포함한 인증 심층 검증 하네스.
+- **수명주기**: `local:test`와 `local:test:seed`는 다음 실행에서 재사용할 로컬 DB를 남긴다. 직접 초기화하려면 같은 DB 포트로 `--reset-db`를 실행한다. `local:test:smoke`만 자체 기동한 4개 구성 요소와 임시 데이터의 제거를 검증한다. 다른 인증 하네스와의 선택 기준은 위 문서 안내를 따른다.
 - **자주 만나는 오류와 조치**:
   - `로컬 PostgreSQL 바이너리(initdb/pg_ctl/psql)를 찾을 수 없습니다`: macOS에서는 `brew install postgresql@17` 후 재실행하거나 `POSTGRES_BIN_DIR=/opt/homebrew/opt/postgresql@17/bin`을 지정한다.
   - `포트 N이 이미 사용 중입니다`: `--db-port`/`--api-port`/`--web-port`/`--storage-port`로 빈 포트를 지정한다(`local:test:smoke`는 포트 미지정 시 빈 포트를 자동 선택한다).
   - `원격 DATABASE_URL에는 --seed를 실행할 수 없습니다`: 셸에서 `unset DATABASE_URL` 후 다시 실행한다.
+
+## 7. 가상 스튜디오 화면과 다계정 검증
+
+개인 공간(`/studio/space`)과 팀 공간(`/studio/p/:projectId/space`)은 별도로 검사한다. 화면 검사의 기준은 [HUD 화면 목록](../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-panel-scope.ts)이다. 팀 공간은 기본 탭 6개와 상세 12개, 개인 공간은 기본 탭 5개와 상세 4개를 대상으로 한다. 개인 공간에 프로젝트 검수·초대·공유 도구가 노출되지 않는 것도 확인한다.
+
+| 검사 | 필요한 증거 |
+| --- | --- |
+| 화면 이동 | 작은 화면과 데스크톱에서 탭·상세 열기, 키보드 뒤로가기와 초점 복귀, 가로 넘침 없음. API를 흉내 낸 화면 테스트는 기능 동기화의 증거가 아니다. |
+| 다계정 협업 | 격리된 로컬 API에서 PD와 작업자가 독립 로그인하고 공유방 참가에 성공해야 한다. 상대 화면에서 참가자·메시지·공유 변경을 확인한 후, 재접속 복구를 확인한다. 같은 세션의 두 탭은 별개 검사다. |
+| 검수·인계 | 현재 회차를 선택하고 검수 요청을 작성한 계정과 결과를 확인한 계정을 구분한다. 잘못된 회차에 붙지 않는지, 저장 후 새로고침해도 올바른 회차에 남는지 확인한다. |
+| 공간 범위 | 개인, 제작 프로젝트, 연결된 원고, 초대 손님을 구분한다. 제작 프로젝트 ID가 원고 ID와 다른 시드도 포함한다. 권한 검사나 공간 저장 위치를 우회한 접속은 통과가 아니다. |
+| 렌더러 | 일반 공간은 2D이며 `?stage=3d`만으로 구형 무대를 열지 않는다. 저작 모드와 별도 편집기 3D는 각각 해당 진입 경로에서 확인한다. |
+
+현재 프로젝트 공간은 `studio:project-space:join`으로 제작 프로젝트 ID 방에 들어간다. 2026-12-17 로컬 관찰에서는 원고 ID 경로의 독립 로그인 두 계정이 서로의 참가자와 커서를 볼 수 있었고, 같은 시드의 제작 프로젝트 ID 경로에서는 공유방 입장이 거절됐다. 그 관찰은 당시 SHA의 증거이며, 지금 프로젝트 경로의 채팅·재접속·검수 동기화 통과를 대신하지 않는다. 일반 가상 공간의 브라우저 예상과 실제 에뮬레이터·기기 동작도 구분한다.
+
+`e2e/studio-virtual-space-panel-navigation.spec.ts`는 브라우저에서 가상 작업실의 탭·상세 화면 이동을 검사한다. 390px와 1440px 각각에서 개인·프로젝트 공간을 열고, 돌아가기 키보드 초점과 가로 넘침을 확인한다. 기존 3D 링크를 통한 일반 2D 진입, 접힌 작업 도구의 마감·프로필, 개인 화이트보드 그리기와 검수 포스트잇 추가도 따로 검사한다. 이 파일은 API 응답을 대체하므로 실시간 연결·권한·검수 데이터 쓰기를 증명하지 않는다.
+
+기존 전체 화면 테스트에서 일반 공간의 구형 3D 진입이나 기본 상태에서 펼쳐진 도구를 기대해 실패하면, 실패 원인을 현재 진입 정책 및 화면과 대조한다. 단일 브라우저에서 다시 통과한 테스트를 전체 테스트의 통과로 대체하지 않는다. 첫 입력이 시간 초과했다면 재시험 성공과 원래 실패를 모두 기록한다.

@@ -7,7 +7,9 @@
  * - 개요 텍스트·JSON으로 내보내고 가져올 수 있고, 장면은 회차 컷 목록으로 본다.
  * - 저장은 호출자가 정한다. storageKey를 주면 이 기기에만 저장한다.
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { StoryStructureMapChangePreview } from "./StoryStructureMapChangePreview";
+import { StoryStructureMapMoveBranch } from "./StoryStructureMapMoveBranch";
 import {
   ArrowDown,
   ArrowUp,
@@ -111,6 +113,14 @@ const toolbarButtonClass =
 const fieldClass =
   "min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg";
 
+interface PendingMapChange {
+  readonly kind: "delete" | "import" | "move";
+  readonly before: StoryStructureMap;
+  readonly after: StoryStructureMap;
+  readonly restoreSelection: string | null;
+  readonly nextSelection: string | null;
+}
+
 export function StudioStoryStructureMap({
   value,
   onChange,
@@ -132,6 +142,14 @@ export function StudioStoryStructureMap({
   const [panel, setPanel] = useState<"none" | "io" | "cuts">("none");
   const [ioText, setIoText] = useState("");
   const [ioMessage, setIoMessage] = useState("");
+  const [pendingEdit, setPendingEdit] = useState<PendingMapChange | null>(null);
+  const [revertible, setRevertible] = useState<PendingMapChange | null>(null);
+  const [editMessage, setEditMessage] = useState("");
+  const editMessageRef = useRef<HTMLParagraphElement>(null);
+  const undoEditRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (editMessage) (undoEditRef.current ?? editMessageRef.current)?.focus();
+  }, [editMessage]);
   const [relationTarget, setRelationTarget] = useState("");
   const [relationLabel, setRelationLabel] = useState("");
   const counterRef = useRef(0);
@@ -152,7 +170,10 @@ export function StudioStoryStructureMap({
   const sceneCount = map.nodes.filter((node) => node.kind === "scene").length;
 
   const commit = (next: StoryStructureMap): void => {
-    if (readOnly) return;
+    if (readOnly || next === map) return;
+    setPendingEdit(null);
+    setRevertible(null);
+    setEditMessage("");
     if (value === undefined) setInternal(next);
     if (storageKey) saveStoryStructureMap(storageKey, next);
     onChange?.(next);
@@ -192,13 +213,17 @@ export function StudioStoryStructureMap({
     setSelectedId(id);
   };
 
-  const removeSelected = (): void => {
-    if (!selected) return;
-    commit(removeStoryMapNode(map, selected.id));
-    setSelectedId(selected.parentId);
+  const previewDelete = (): void => {
+    if (!selected || readOnly) return;
+    const after = removeStoryMapNode(map, selected.id);
+    if (after === map) return;
+    setEditMessage("");
+    setPendingEdit({ kind: "delete", before: map, after, restoreSelection: selected.id, nextSelection: selected.parentId });
   };
 
-  const applyImport = (): void => {
+  const previewImport = (): void => {
+    if (readOnly) return;
+    setPendingEdit(null);
     const trimmed = ioText.trim();
     const parsed = trimmed.startsWith("{")
       ? parseStoryStructureMap(trimmed)
@@ -207,9 +232,31 @@ export function StudioStoryStructureMap({
       setIoMessage("읽을 수 없어요. 개요나 JSON 형식을 확인해 주세요.");
       return;
     }
-    commit(parsed);
-    setSelectedId(parsed.nodes[0]?.id ?? null);
-    setIoMessage(`노드 ${parsed.nodes.length}개를 가져왔어요.`);
+    setIoMessage("");
+    setEditMessage("");
+    setPendingEdit({ kind: "import", before: map, after: parsed, restoreSelection: selectedId, nextSelection: parsed.nodes[0]?.id ?? null });
+  };
+
+  const confirmEdit = (): void => {
+    if (!pendingEdit || readOnly) return;
+    if (map !== pendingEdit.before) {
+      setPendingEdit(null);
+      setEditMessage("저장본이 바뀌었어요. 현재 구조에서 다시 미리보기를 열어 주세요.");
+      return;
+    }
+    commit(pendingEdit.after);
+    setSelectedId(pendingEdit.nextSelection);
+    setRelationTarget("");
+    setRevertible(pendingEdit);
+    setEditMessage(pendingEdit.kind === "delete" ? "가지를 삭제했어요." : `노드 ${pendingEdit.after.nodes.length}개를 가져왔어요.`);
+  };
+
+  const revertEdit = (): void => {
+    if (!revertible || map !== revertible.after || readOnly) return;
+    commit(revertible.before);
+    setSelectedId(revertible.restoreSelection);
+    setRelationTarget("");
+    setEditMessage("직전 변경을 되돌렸어요.");
   };
 
   const addRelation = (): void => {
@@ -265,6 +312,7 @@ export function StudioStoryStructureMap({
           className={toolbarButtonClass}
           aria-pressed={panel === "io"}
           onClick={() => {
+            setPendingEdit(null);
             setPanel(panel === "io" ? "none" : "io");
             setIoText(storyMapToOutline(map));
             setIoMessage("");
@@ -273,6 +321,14 @@ export function StudioStoryStructureMap({
           <ListTree className="size-4" aria-hidden /> 개요·가져오기
         </button>
       </header>
+      {editMessage ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <p ref={editMessageRef} role="status" tabIndex={-1}>{editMessage}</p>
+          {revertible?.after === map && !readOnly ? (
+            <button type="button" className={toolbarButtonClass} ref={undoEditRef} onClick={revertEdit}>직전 변경 되돌리기</button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="overflow-auto rounded-xl border border-line bg-canvas">
         <div
@@ -522,10 +578,24 @@ export function StudioStoryStructureMap({
             >
               <ArrowDown className="size-4" aria-hidden />
             </button>
-            <button type="button" className={toolbarButtonClass} onClick={removeSelected}>
+            <button type="button" className={toolbarButtonClass} onClick={previewDelete}>
               <Trash2 className="size-4" aria-hidden /> 삭제
             </button>
           </div>
+          {pendingEdit?.kind === "delete" && pendingEdit.restoreSelection === selected.id && !readOnly ? (
+            <div className="sm:col-span-2">
+              <StoryStructureMapChangePreview
+                text={`‘${selected.title}’ 가지의 노드 ${pendingEdit.before.nodes.length - pendingEdit.after.nodes.length}개와 연결 ${pendingEdit.before.relations.length - pendingEdit.after.relations.length}개를 삭제해요.`}
+                actionLabel="가지 삭제" onConfirm={confirmEdit} onCancel={() => setPendingEdit(null)}
+              />
+            </div>
+          ) : null}
+          <StoryStructureMapMoveBranch key={selected.id} map={map} node={selected} readOnly={readOnly}
+            onMove={(next, destination) => {
+              commit(next);
+              setRevertible({ kind: "move", before: map, after: next, restoreSelection: selected.id, nextSelection: selected.id });
+              setEditMessage(`‘${destination}’ 아래로 가지를 옮겼어요.`);
+            }} />
           <div className="grid gap-2 sm:col-span-2 sm:grid-cols-[1fr_1fr_auto]">
             <label className="flex flex-col gap-1 text-sm text-fg-2">
               연결할 노드
@@ -627,28 +697,34 @@ export function StudioStoryStructureMap({
               className={`${fieldClass} py-2 font-mono`}
               rows={10}
               value={ioText}
-              onChange={(event) => setIoText(event.target.value)}
+              onChange={(event) => { setIoText(event.target.value); setPendingEdit(null); }}
             />
           </label>
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
               className={toolbarButtonClass}
-              onClick={() => setIoText(storyMapToOutline(map))}
+              onClick={() => { setIoText(storyMapToOutline(map)); setPendingEdit(null); }}
             >
               <ListTree className="size-4" aria-hidden /> 개요로 내보내기
             </button>
             <button
               type="button"
               className={toolbarButtonClass}
-              onClick={() => setIoText(serializeStoryStructureMap(map))}
+              onClick={() => { setIoText(serializeStoryStructureMap(map)); setPendingEdit(null); }}
             >
               <Braces className="size-4" aria-hidden /> JSON으로 내보내기
             </button>
-            <button type="button" className={toolbarButtonClass} onClick={applyImport}>
-              가져오기 적용
+            <button type="button" className={toolbarButtonClass} onClick={previewImport}>
+              가져오기 미리보기
             </button>
           </div>
+          {pendingEdit?.kind === "import" && !readOnly ? (
+            <StoryStructureMapChangePreview
+              text={`현재 노드 ${pendingEdit.before.nodes.length}개·연결 ${pendingEdit.before.relations.length}개를 가져올 노드 ${pendingEdit.after.nodes.length}개·연결 ${pendingEdit.after.relations.length}개로 바꿔요.`}
+              actionLabel="구조 지도 바꾸기" onConfirm={confirmEdit} onCancel={() => setPendingEdit(null)}
+            />
+          ) : null}
           {ioMessage ? (
             <p role="status" className="text-sm text-fg-2">
               {ioMessage}

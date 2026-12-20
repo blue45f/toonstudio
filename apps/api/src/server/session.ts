@@ -152,6 +152,11 @@ export function studioLivePrincipalFingerprint(userId: string): string {
   return hmac(`studio-live-principal:v1:${userId}`);
 }
 
+/** Project-space identity HMACs use the session secret without exposing it to clients. */
+export function studioLiveIdentitySecret(): Uint8Array {
+  return createHmac("sha256", secret()).update("studio-project-space-identity:v1").digest();
+}
+
 // 두 base64url 서명을 상수 시간으로 비교(길이 불일치도 안전 처리).
 function safeEqual(provided: string, expected: string): boolean {
   if (provided.length !== expected.length) return false;

@@ -294,6 +294,8 @@ export function runTsgoTypecheck(
   options,
   {
     executable = resolveTsgoExecutable(),
+    executableArgs = [],
+    compiler,
     spawnSyncFn = spawnSync,
     cwd = dirname(options.project),
     env = process.env,
@@ -309,7 +311,7 @@ export function runTsgoTypecheck(
   const tsgoEnv = applyTsgoBudgetToEnv(env, budget);
   const execute = () => spawnSyncFn(
     executable,
-    tsgoArgs,
+    [...executableArgs, ...tsgoArgs],
     { cwd, env: tsgoEnv, encoding: "utf8", maxBuffer: 64 * MIB },
   );
   const started = Date.now();
@@ -327,6 +329,7 @@ export function runTsgoTypecheck(
     schemaVersion: 1,
     engine: "tsgo",
     executable,
+    ...(compiler ? { compiler } : {}),
     scope: options.scope ?? "full",
     project: options.project,
     budget,

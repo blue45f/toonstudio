@@ -79,6 +79,7 @@ describe("StudioColorHistoryPanel", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "모든 작품 색 기록 1색 전체 지우기" }));
+    expect(screen.getByRole("status").textContent).toContain("모든 작품 색 기록 1색");
     expect(screen.getByRole("button", { name: "#ffffff 색상 선택" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "모든 작품 색 기록 1색 지우기 확정" }));
 

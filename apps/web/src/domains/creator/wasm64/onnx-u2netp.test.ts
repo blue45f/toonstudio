@@ -87,6 +87,7 @@ function fakeReceipt(
 function fakeProvider(
   executionProvider: "webgpu" | "wasm",
   failure?: Error,
+  activeExecutionProvider = executionProvider,
 ) {
   const requests: unknown[] = [];
   const provider = {
@@ -102,7 +103,7 @@ function fakeProvider(
       if (failure) throw failure;
       return Object.freeze({
         epoch: request.epoch,
-        receipt: fakeReceipt(executionProvider),
+        receipt: fakeReceipt(activeExecutionProvider),
         outputs: fakeOutputs(),
       });
     }),
@@ -226,6 +227,16 @@ describe("createStudioU2netpForegroundSegmenter", () => {
     expect(request.inputs[0]?.data).toHaveLength(3 * PIXELS);
     expect(request.fetches).toEqual([STUDIO_U2NETP_PRIMARY_OUTPUT_NAME]);
     expect(request.zeroCopyTransfer).toBe(true);
+  });
+
+  it("reports the active WASM provider when the preferred GPU provider cascades", async () => {
+    const preferred = fakeProvider("webgpu", undefined, "wasm");
+    const createProvider = vi.fn(() => preferred);
+    const segmenter = createStudioU2netpForegroundSegmenter({ loadModelBytes, createProvider });
+    const result = await segmenter.segment(solidRgba(10, 20, 30));
+    expect(createProvider).toHaveBeenCalledExactlyOnceWith("webgpu");
+    expect(result.executionProvider).toBe("wasm");
+    expect(result.receipt.activeExecutionProvider).toBe("wasm");
   });
 
   it("retires a failed route and falls back to WASM without retrying it", async () => {

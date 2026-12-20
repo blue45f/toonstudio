@@ -40,6 +40,20 @@ describe("workspace exposes one purpose-led collaboration journey without granti
     expect(document.body.innerHTML).not.toContain("private-project");
     expect(errors).not.toHaveBeenCalled();
   });
+  it("이미지가 실패해도 탐색 링크를 유지하고 다른 분류에서는 이미지를 다시 표시한다", () => {
+    render(<MemoryRouter><WorkspaceExploreContent /></MemoryRouter>);
+    const works = screen.getByRole("img", { name: /작품 탐색/u });
+    fireEvent.error(works);
+    expect(screen.queryByRole("img", { name: /작품 탐색/u })).toBeNull();
+    expect(screen.getByRole("link", { name: /창작 작품 전시/u })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "소재" }));
+    const materials = screen.getByRole("img", { name: /3D 배경 소재/u });
+    expect(materials.getAttribute("src")).toBe("/images/section-market.webp");
+    expect(materials.style.display).not.toBe("none");
+    fireEvent.click(screen.getByRole("button", { name: "작품" }));
+    expect(screen.getByRole("img", { name: /작품 탐색/u })).not.toBe(works);
+  });
   it("keeps published career discovery separate from the work library", () => {
     render(<MemoryRouter><WorkspaceExploreContent /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "사람" }));

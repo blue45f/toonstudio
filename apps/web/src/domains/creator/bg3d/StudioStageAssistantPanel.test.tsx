@@ -1,0 +1,158 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode, useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
+import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
+import { createStudioBg3dSceneKeyboardHandler } from "./studio-bg3d-scene-keyboard";
+import { webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
+import { useStageToolAnchor } from "./useStageToolAnchor";
+
+afterEach(cleanup);
+
+function Hands() {
+  const anchor = useStageToolAnchor("hands");
+  const [expanded, setExpanded] = useState(false);
+  return <div {...anchor}>
+    <button type="button" data-stage-disclosure aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>손 모양</button>
+    {expanded && <button type="button">주먹</button>}
+  </div>;
+}
+
+function Pose() {
+  return <section {...useStageToolAnchor("pose")} tabIndex={-1} aria-label="연기">대화</section>;
+}
+
+function PropsTool() {
+  return <section {...useStageToolAnchor("props")} tabIndex={-1} aria-label="소품 편집">컵</section>;
+}
+
+function ActorTools({ actor, busy = false }: { actor?: WebtoonStageActor; busy?: boolean }) {
+  return <StudioStageAssistantPanel arrange handle={null} detail="정밀 편집" onDetail={vi.fn()}>
+    <div className="scene-assistant__panel-scroll">
+      {actor && <>
+        <StudioStageRecastPicker instanceId="lead" currentHash={"sha256:" + webtoonStageModel(actor, "mobile").sha256}
+          profile="mobile" disabled={busy} onSpawn={vi.fn()} />
+        <Pose />
+        <Hands />
+        <PropsTool />
+      </>}
+    </div>
+  </StudioStageAssistantPanel>;
+}
+
+function Fixture({ ready = true, arrange = true, onDetail = vi.fn() }) {
+  return <StrictMode>
+    <StudioStageAssistantPanel arrange={arrange} title="배치·포즈" handle={null} detail="장면 템플릿" onDetail={onDetail}>
+      <div className="scene-assistant__panel-scroll">
+        <Pose />
+        {ready && <Hands />}
+      </div>
+    </StudioStageAssistantPanel>
+  </StrictMode>;
+}
+
+const bar = () => screen.getByRole("group", { name: "선택 인물 바로 가기" });
+describe("선택한 인물의 편집 도구로 이동", () => {
+  it("바로 가기와 도구에서 누른 삭제 키는 장면의 인물을 지우지 않는다", () => {
+    render(<ActorTools actor="seoyun" />);
+    const deleteSelected = vi.fn();
+    const onKey = createStudioBg3dSceneKeyboardHandler({
+      selectedIdsRef: { current: new Set(["lead"]) }, captureInFlightRef: { current: false },
+      physicsPhaseRef: { current: "idle" }, webXrSessionStateRef: { current: { status: "idle" } },
+      measurementActiveRef: { current: false }, deleteSelected,
+      undo: vi.fn(), redo: vi.fn(), cancelMeasurement: vi.fn(), setTransformMode: vi.fn(),
+    });
+    window.addEventListener("keydown", onKey);
+    try {
+      const shortcuts = within(bar()).getAllByRole("button");
+      expect(shortcuts).toHaveLength(4);
+      for (const button of shortcuts) {
+        fireEvent.click(button, { detail: 1 });
+        const target = document.getElementById(button.getAttribute("aria-controls") ?? "");
+        const focused = document.activeElement;
+        if (!target || !focused) throw new Error("도구가 연결되지 않았습니다.");
+        expect(target.contains(focused)).toBe(true);
+        for (const key of ["Delete", "Backspace"]) {
+          fireEvent.keyDown(button, { key });
+          fireEvent.keyDown(target, { key });
+          fireEvent.keyDown(focused, { key });
+        }
+      }
+      expect(deleteSelected).not.toHaveBeenCalled();
+      fireEvent.keyDown(document.body, { key: "Delete" });
+      expect(deleteSelected).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener("keydown", onKey);
+    }
+  });
+
+  it("키보드로 교체하면 새 모델을 준비한 뒤 같은 자리의 배역 버튼과 바로 가기로 돌아간다", () => {
+    const { rerender } = render(<ActorTools actor="seoyun" />);
+    const shortcut = () => within(bar()).getByRole("button", { name: "배역 바로 가기" });
+    fireEvent.click(shortcut(), { detail: 0 });
+    const search = screen.getByRole("searchbox");
+    expect(document.activeElement).toBe(search);
+    fireEvent.change(search, { target: { value: "도진" } });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    const card = screen.getByRole("button", { name: /배역 교체 도진/u });
+    expect(document.activeElement).toBe(card);
+    fireEvent.click(card);
+    rerender(<ActorTools actor="seoyun" busy />);
+    rerender(<ActorTools />);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    rerender(<ActorTools actor="dojin" busy />);
+    expect(document.activeElement).toBe(document.body);
+    rerender(<ActorTools actor="dojin" />);
+    const toggle = screen.getByRole("button", { name: "배역 바꾸기", description: /현재 · 도진/u });
+    expect(document.activeElement).toBe(toggle);
+    fireEvent.keyDown(toggle, { key: "Escape" });
+    expect(document.activeElement).toBe(shortcut());
+    fireEvent.click(shortcut(), { detail: 1 });
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("패널만 움직이고 같은 바로 가기를 다시 눌러도 접지 않는다", () => {
+    const { container } = render(<Fixture />);
+    const scroll = container.querySelector<HTMLElement>(".scene-assistant__panel-scroll");
+    if (!scroll) throw new Error("편집 영역이 없어요.");
+    const hands = within(bar()).getByRole("button", { name: "손 바로 가기" });
+    const toggle = screen.getByRole("button", { name: "손 모양" });
+    const target = document.getElementById(hands.getAttribute("aria-controls") ?? "");
+    if (!target) throw new Error("손 조절 영역이 없어요.");
+    vi.spyOn(target, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 300 - scroll.scrollTop, 290, 600));
+    vi.spyOn(scroll, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 100, 300, 180));
+    fireEvent.click(hands);
+    fireEvent.click(hands);
+    expect(scroll.scrollTop).toBe(198);
+    expect(window.scrollY).toBe(0);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(toggle);
+    const fist = screen.getByRole("button", { name: "주먹" });
+    fist.focus();
+    fireEvent.keyDown(fist, { key: "Escape", isComposing: true });
+    expect(document.activeElement).toBe(fist);
+    fireEvent.keyDown(fist, { key: "Escape" });
+    expect(document.activeElement).toBe(hands);
+  });
+
+  it("단계 전환과 양손 점유에 맞춰 이동 가능한 영역만 표시하고 정밀 편집을 유지한다", () => {
+    const onDetail = vi.fn();
+    const { rerender } = render(<Fixture onDetail={onDetail} />);
+    expect(within(bar()).getAllByRole("button")).toHaveLength(2);
+    const button = within(bar()).getByRole("button", { name: "포즈 바로 가기" });
+    fireEvent.click(button);
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "연기" }));
+    fireEvent.click(screen.getByRole("button", { name: "장면 템플릿" }));
+    expect(onDetail).toHaveBeenCalledOnce();
+    rerender(<Fixture ready={false} />);
+    expect(screen.queryByRole("group")).toBeNull();
+    rerender(<Fixture arrange={false} />);
+    expect(screen.queryByRole("group")).toBeNull();
+    rerender(<Fixture />);
+    expect(within(bar()).getAllByRole("button")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "손 모양" }).getAttribute("aria-expanded")).toBe("false");
+  });
+});

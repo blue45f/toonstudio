@@ -227,3 +227,20 @@ ToonStudio은 위 8개 원본 배경 오브젝트 모델과 썸네일 렌더(`ki
 | `tripo_shopping_bag.glb` | `shoppingBag` (쇼핑백) | 0.30 × 0.42 × 0.19 | 2,976 | 122 KB | 가능 |
 | `tripo_recurve_bow.glb` | `archeryBow` (활) | 0.08 × 1.10 × 0.31 | 4,168 | 263 KB | 가능 |
 | `tripo_teddy_bear.glb` | `teddyBear` (곰 인형) | 0.19 × 0.26 × 0.19 | 5,219 | 198 KB | 가능 |
+
+## ToonStudio 건축·포즈 예제 팩
+
+아래 5개 GLB는 외부 모델·텍스처를 사용하지 않고 ToonStudio 건축 메시와 마네킹 포즈를
+Three.js `GLTFExporter` r187로 직접 내보낸 절차형 예제입니다. 생성 AI 산출물이 아니며,
+다운로드 파일은 현재 편집값을 반영하지 않는 고정 샘플입니다. 재질과 바이너리는 GLB 안에
+포함되어 외부 URI가 없습니다.
+
+| 파일 | 에셋 | 용량 | 라이선스 |
+| --- | --- | --- | --- |
+| `studio-presets/landing-stair.glb` | L자형 참 계단 예제 | 725 KB | CC0 1.0 |
+| `studio-presets/bay-window.glb` | 돌출 베이 윈도우 예제 | 634 KB | CC0 1.0 |
+| `studio-presets/stone-portal.glb` | 아치형 정문 예제 | 1.4 MB | CC0 1.0 |
+| `studio-presets/mannequin-run.glb` | 달리기 마네킹 예제 | 4.8 MB | CC0 1.0 |
+| `studio-presets/mannequin-contrapposto.glb` | 콘트라포스토 마네킹 예제 | 4.8 MB | CC0 1.0 |
+
+ToonStudio는 위 5개 원본 모델을 **CC0 1.0**으로 제공합니다.

@@ -56,6 +56,8 @@ mod strangler_proxy_upstream;
 pub mod studio_ai;
 pub mod studio_music;
 pub mod studio_projects;
+pub mod studio_strokes_tsh1;
+pub(crate) mod studio_stroke_access;
 mod studio_team_trash;
 pub mod studio_uploads;
 pub mod supporter_payment;
@@ -107,6 +109,7 @@ pub struct CoreState {
     pub episodes: TitleEpisodesStore,
     pub ai: StudioAiRuntime,
     pub realtime_plane: Option<RealtimeDataPlaneState>,
+    pub stroke_tsh1: Arc<studio_strokes_tsh1::StudioStrokeTsh1Service>,
     pub outbound: Arc<dyn OutboundHttpClient>,
     pub trusted_upstream_outbound: Arc<dyn OutboundHttpClient>,
     pub learning: Arc<learning::LearningState>,
@@ -159,6 +162,7 @@ impl CoreState {
         };
         let realtime_plane =
             RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
+        let stroke_tsh1 = Arc::new(studio_strokes_tsh1::StudioStrokeTsh1Service::open_from_env()?);
         let outbound = Arc::new(SystemOutboundHttpClient::new());
         let trusted_upstream_outbound = Arc::new(SystemOutboundHttpClient::with_trusted_origins(
             config.legacy_api_upstream_url.as_deref(),
@@ -187,6 +191,7 @@ impl CoreState {
             episodes: TitleEpisodesStore::default(),
             ai: StudioAiRuntime::from_env(),
             realtime_plane,
+            stroke_tsh1,
             outbound,
             trusted_upstream_outbound,
             learning: Arc::new(learning::LearningState::new()),
@@ -483,6 +488,16 @@ fn route_request(
         if let Some(res) = studio_projects::handle(req, ctx, db)? {
             return Ok(res);
         }
+        if let Some(res) = studio_strokes_tsh1::handle(
+            req,
+            ctx,
+            &state.stroke_tsh1,
+            state.realtime_plane.as_ref(),
+            Some(&state.realtime_hub),
+            &state.creator_studio,
+        )? {
+            return Ok(res);
+        }
         if let Some(res) = studio_uploads::handle(req, ctx, db)? {
             return Ok(res);
         }
@@ -560,6 +575,12 @@ pub fn dispatch_websocket_upgrade(
     active_ws: &Arc<std::sync::atomic::AtomicUsize>,
 ) {
     if crate::realtime::is_native_ws_upgrade_request(req, &state.config) {
+        let stroke_user = if crate::realtime::is_raw_stroke_websocket(req) {
+            authenticate_session_with_pg(req, &state.config, state.storage.as_ref(), state.pg_read.as_deref(), unix_timestamp_ms(), state.rust_db_authoritative())
+                .ok().and_then(|auth| auth.session).map(|session| session.user_id)
+        } else {
+            None
+        };
         crate::realtime::handle_websocket_upgrade(
             &state.realtime_hub,
             req,
@@ -570,6 +591,10 @@ pub fn dispatch_websocket_upgrade(
                 request_id: &request_id,
                 stop,
                 active_ws,
+                stroke_tsh1: Some(&state.stroke_tsh1),
+                stroke_user: stroke_user.as_deref(),
+                creator_state: &state.creator_studio,
+                realtime_plane: state.realtime_plane.as_ref(),
             },
         );
     } else {

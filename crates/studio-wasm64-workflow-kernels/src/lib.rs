@@ -1,8 +1,8 @@
-//! ToonStudio 순수 `#![no_std] + alloc` 워크플로우 가속 커널 (`wasm64` memory64 + `wasm32`).
+//! ToonStudio 순수 `#![no_std] + alloc` 워크플로우·브러시 가속 커널 (`wasm64` memory64 + `wasm32`).
 //!
 //! - 외부 크레이트 의존성 0개 (`[dependencies]` 비어 있음).
-//! - 핵심 알고리즘 모듈(`auto_color_regions`, `panel_projection`, `geometry_and_crc`)은 `#![forbid(unsafe_code)]`로 유지하고,
-//!   C-ABI 선형 메모리 포인터 경계만 `wasm_ffi` 모듈의 최소 `unsafe` 블록에 격리한다.
+//! - 핵심 알고리즘 모듈(`auto_color_regions`, `panel_projection`, `geometry_and_crc`, `brush_hotpath_kernels`)은
+//!   `#![forbid(unsafe_code)]`로 유지하고, C-ABI 선형 메모리 포인터 경계만 `wasm_ffi` / `brush_hotpath_ffi`에 격리한다.
 
 #![cfg_attr(target_family = "wasm", no_std)]
 #![cfg_attr(target_arch = "wasm64", feature(simd_wasm64))]
@@ -17,14 +17,27 @@ mod allocator;
 mod free_list_validation;
 
 pub mod auto_color_regions;
+pub mod brush_hlc_codec;
+pub mod brush_hotpath_ffi;
+pub mod brush_hotpath_kernels;
 pub mod geometry_and_crc;
 pub mod panel_projection;
 mod scratch_pool;
 mod simd_ops;
+mod slab_arena;
 
 pub use auto_color_regions::{
     is_boundary_ink_pixel, label_auto_color_regions, WorkflowKernelError, BOUNDARY_LABEL,
     COMPONENT_SUMMARY_STRIDE,
+};
+pub use brush_hotpath_ffi::{
+    wasm_workflow_decode_hlc_stroke_leb128, wasm_workflow_encode_hlc_stroke_leb128,
+    wasm_workflow_filter_1euro_catmull_rom, HLC_DECODE_META_U64_LEN, ONE_EURO_FFI_PARAM_LEN,
+};
+pub use brush_hotpath_kernels::{
+    decode_hlc_stroke_zigzag_leb128, encode_hlc_stroke_zigzag_leb128,
+    filter_1euro_catmull_rom_subdivide, DecodedHlcStrokeHeader, OneEuroSplineConfig,
+    BRUSH_SAMPLE_XYTP_STRIDE, HLC_STROKE_CRC_BYTES, HLC_STROKE_HEADER_BYTES,
 };
 pub use geometry_and_crc::{aabb_overlap_sweep, crc32_ieee_slice, eval_catmull_rom_batch};
 pub use panel_projection::{panel_ink_projection, PANEL_TRANSPARENT_ALPHA};
@@ -33,7 +46,7 @@ pub use panel_projection::{panel_ink_projection, PANEL_TRANSPARENT_ALPHA};
 pub const WORKFLOW_KERNELS_ABI_VERSION: u32 = 1;
 
 /// 최소 선형 메모리 할당 정렬(16바이트).
-const WASM_ALLOC_MIN_ALIGN: usize = 16;
+pub(crate) const WASM_ALLOC_MIN_ALIGN: usize = 16;
 
 /// FFI 오류 코드 규약 (음수는 오류, 0 이상은 정상 결과 수).
 pub const FFI_ERR_NULL_OR_ALIAS: i32 = -1;
@@ -104,156 +117,11 @@ pub(crate) fn count_to_i32(count: usize) -> i32 {
 #[allow(unsafe_code)]
 pub mod wasm_ffi {
     use alloc::alloc::{alloc as raw_alloc, dealloc as raw_dealloc, Layout};
-    use alloc::vec::Vec;
-    use core::cell::UnsafeCell;
     use core::mem;
     use core::ptr;
     use core::slice;
-    use core::sync::atomic::{AtomicBool, Ordering};
 
-    const SLAB_INITIAL_BYTES: usize = 256 * 1024;
-    const SLAB_MAX_BYTES: usize = 16 * 1024 * 1024;
-
-    struct FrameSlabState {
-        primary_ptr: usize,
-        primary_cap: usize,
-        cursor: usize,
-        overflow_chunks: Vec<(usize, Layout)>,
-        overflow_bytes: usize,
-        high_water_bytes: usize,
-        reset_count: u32,
-    }
-
-    impl FrameSlabState {
-        const fn new() -> Self {
-            Self {
-                primary_ptr: 0,
-                primary_cap: 0,
-                cursor: 0,
-                overflow_chunks: Vec::new(),
-                overflow_bytes: 0,
-                high_water_bytes: SLAB_INITIAL_BYTES,
-                reset_count: 0,
-            }
-        }
-
-        #[inline]
-        fn used_bytes(&self) -> usize {
-            self.cursor.saturating_add(self.overflow_bytes)
-        }
-
-        unsafe fn alloc(&mut self, byte_len: usize, align: usize) -> *mut u8 {
-            if byte_len == 0 || byte_len > SLAB_MAX_BYTES {
-                return ptr::null_mut();
-            }
-            let eff_align = if align.is_power_of_two() {
-                align.clamp(WASM_ALLOC_MIN_ALIGN, 4096)
-            } else {
-                WASM_ALLOC_MIN_ALIGN
-            };
-            let mask = eff_align - 1;
-            let grow_target = self
-                .high_water_bytes
-                .max(byte_len)
-                .clamp(SLAB_INITIAL_BYTES, SLAB_MAX_BYTES);
-
-            if self.primary_ptr == 0
-                || (self.cursor == 0
-                    && self.overflow_chunks.is_empty()
-                    && grow_target > self.primary_cap)
-            {
-                if self.primary_ptr != 0 {
-                    if let Ok(old_layout) =
-                        Layout::from_size_align(self.primary_cap, WASM_ALLOC_MIN_ALIGN)
-                    {
-                        // SAFETY: `cursor == 0`이고 `overflow_chunks`가 비어 있어 활성 슬랩 포인터가 없다.
-                        unsafe { raw_dealloc(self.primary_ptr as *mut u8, old_layout) };
-                    }
-                    self.primary_ptr = 0;
-                    self.primary_cap = 0;
-                }
-                let Ok(layout) = Layout::from_size_align(grow_target, WASM_ALLOC_MIN_ALIGN) else {
-                    return ptr::null_mut();
-                };
-                // SAFETY: 유효한 비-영 레이아웃이다.
-                let base = unsafe { raw_alloc(layout) };
-                if base.is_null() {
-                    return ptr::null_mut();
-                }
-                self.primary_ptr = base as usize;
-                self.primary_cap = grow_target;
-                self.high_water_bytes = self.high_water_bytes.max(grow_target);
-            }
-
-            if let Some(cur_addr) = self.primary_ptr.checked_add(self.cursor) {
-                if let Some(aligned_addr) = cur_addr.checked_add(mask).map(|v| v & !mask) {
-                    let aligned = aligned_addr - self.primary_ptr;
-                    if let Some(end) = aligned.checked_add(byte_len) {
-                        if end <= self.primary_cap {
-                            self.cursor = end;
-                            self.high_water_bytes = self.high_water_bytes.max(end);
-                            return aligned_addr as *mut u8;
-                        }
-                    }
-                }
-            }
-
-            let Ok(chunk_layout) = Layout::from_size_align(byte_len, eff_align) else {
-                return ptr::null_mut();
-            };
-            // SAFETY: 활성 프레임 중 주 슬랩을 재할당하지 않고 독립 오버플로 청크로 분리한다.
-            let chunk_ptr = unsafe { raw_alloc(chunk_layout) };
-            if chunk_ptr.is_null() {
-                return ptr::null_mut();
-            }
-            self.overflow_chunks
-                .push((chunk_ptr as usize, chunk_layout));
-            self.overflow_bytes = self.overflow_bytes.saturating_add(byte_len);
-            self.high_water_bytes = self.high_water_bytes.max(
-                self.cursor
-                    .saturating_add(self.overflow_bytes)
-                    .min(SLAB_MAX_BYTES),
-            );
-            chunk_ptr
-        }
-
-        unsafe fn reset(&mut self) -> u32 {
-            let peak = self.used_bytes();
-            if peak > self.high_water_bytes {
-                self.high_water_bytes = peak.min(SLAB_MAX_BYTES);
-            }
-            self.cursor = 0;
-            self.overflow_bytes = 0;
-            while let Some((addr, layout)) = self.overflow_chunks.pop() {
-                // SAFETY: `overflow_chunks` 각 원소는 `raw_alloc(layout)`으로 생성되었다.
-                unsafe { raw_dealloc(addr as *mut u8, layout) };
-            }
-            self.reset_count = self.reset_count.wrapping_add(1);
-            self.reset_count
-        }
-    }
-
-    #[repr(transparent)]
-    struct SyncSlabCell(UnsafeCell<FrameSlabState>);
-    // SAFETY: WASM 단일 스레드 + AtomicBool CAS 스핀락으로 단독 접근한다.
-    unsafe impl Sync for SyncSlabCell {}
-
-    static SLAB_LOCK: AtomicBool = AtomicBool::new(false);
-    static SLAB_STATE: SyncSlabCell = SyncSlabCell(UnsafeCell::new(FrameSlabState::new()));
-
-    #[inline]
-    fn lock_slab() {
-        while SLAB_LOCK
-            .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
-            .is_err()
-        {}
-    }
-
-    #[inline]
-    fn unlock_slab() {
-        SLAB_LOCK.store(false, Ordering::Release);
-    }
-
+    use crate::slab_arena::{slab_alloc_locked, slab_reset_locked, slab_used_bytes_locked};
     use crate::{
         aabb_overlap_sweep, count_to_i32, crc32_ieee_slice, eval_catmull_rom_batch,
         ffi_range_valid, label_auto_color_regions, map_kernel_error, panel_ink_projection,
@@ -315,44 +183,31 @@ pub mod wasm_ffi {
     }
 
     /// 영속 범프/프레임 슬랩 아레나에서 `align` 정렬된 `byte_len` 바이트를 할당한다.
+    ///
     /// # Safety
-    /// Check for null; never free the result or use it after an arena reset.
+    /// 반환 포인터가 null인지 확인해야 하며 `wasm_reset_slab_arena` 이후에는 역참조하지 않아야 한다.
     #[no_mangle]
     pub unsafe extern "C" fn wasm_alloc_slab(byte_len: u32, align: u32) -> *mut u8 {
-        lock_slab();
-        // SAFETY: `SLAB_LOCK` 점유 중 단독 접근한다.
-        let ptr = unsafe { (*SLAB_STATE.0.get()).alloc(byte_len as usize, align as usize) };
-        unlock_slab();
-        ptr
+        // SAFETY: 내부 스핀락으로 슬랩 상태를 단독 보호한다.
+        unsafe { slab_alloc_locked(byte_len, align) }
     }
 
     /// 영속 프레임 슬랩 아레나를 O(1) 리셋하고 누적 리셋 횟수를 반환한다.
     #[no_mangle]
     pub extern "C" fn wasm_reset_slab_arena() -> u32 {
-        lock_slab();
-        // SAFETY: `SLAB_LOCK` 점유 중 단독 접근한다.
-        let count = unsafe { (*SLAB_STATE.0.get()).reset() };
-        unlock_slab();
-        count
+        slab_reset_locked()
     }
 
     /// 현재 프레임 슬랩 아레나의 사용 바이트 수를 반환한다.
     #[no_mangle]
     pub extern "C" fn wasm_slab_arena_used_bytes() -> u32 {
-        lock_slab();
-        // SAFETY: `SLAB_LOCK` 점유 중 단독 접근한다.
-        let used = unsafe { (*SLAB_STATE.0.get()).used_bytes() };
-        unlock_slab();
-        u32::try_from(used).unwrap_or(u32::MAX)
+        slab_used_bytes_locked()
     }
 
     /// 자동 채색 힌트 연결 요소 라벨(`0xFFFF_FFFF`=경계, `1..=N`=영역)과 9-필드 요약을 계산한다.
     ///
     /// # Safety
-    /// - `rgba_ptr`는 `width * height * 4`바이트의 유효 읽기 메모리여야 한다.
-    /// - `out_labels_ptr`는 `width * height`개의 `u32`(4바이트 정렬) 비중첩 쓰기 메모리여야 한다.
-    /// - `out_summaries_ptr`는 `min(max_components, width * height) * 9`개의 `u32`(4바이트 정렬) 비중첩 쓰기 메모리여야 한다.
-    /// - `out_boundary_count_ptr`는 null이거나 4바이트 정렬된 1개의 `u32` 쓰기 메모리여야 한다.
+    /// 모든 입출력 포인터는 지정 크기·4바이트 정렬·비중첩 선형 메모리여야 한다.
     #[no_mangle]
     #[allow(clippy::too_many_arguments)]
     pub unsafe extern "C" fn wasm_workflow_label_auto_color_regions(
@@ -467,10 +322,7 @@ pub mod wasm_ffi {
     /// 컷 감지용 다운샘플 잉크 마스크와 행/열 투영 카운트를 단일 패스로 계산한다.
     ///
     /// # Safety
-    /// - `rgba_ptr`는 `width * height * 4`바이트의 유효 읽기 메모리여야 한다.
-    /// - `out_mask_ptr`는 `ceil(width/step) * ceil(height/step)`바이트의 비중첩 쓰기 메모리여야 한다.
-    /// - `out_row_counts_ptr`와 `out_col_counts_ptr`는 각각 null이거나 `ceil(height/step)` / `ceil(width/step)` 길이의
-    ///   4바이트 정렬 비중첩 쓰기 메모리여야 한다.
+    /// 모든 입출력 포인터는 지정 크기·정렬·비중첩 선형 메모리여야 한다.
     #[no_mangle]
     #[allow(clippy::too_many_arguments)]
     pub unsafe extern "C" fn wasm_workflow_panel_ink_projection(
@@ -590,9 +442,7 @@ pub mod wasm_ffi {
     /// 후보 사각형(`rects`: `[x, y, w, h, ...]`)과 보호 사각형(`protected`) 간 AABB 겹침 수·면적을 계산한다.
     ///
     /// # Safety
-    /// - `rects_ptr`는 `rect_count > 0`일 때 `rect_count * 4`개의 `f32`(4바이트 정렬) 읽기 메모리여야 한다.
-    /// - `protected_ptr`는 `protected_count > 0`일 때 `protected_count * 4`개의 `f32`(4바이트 정렬) 읽기 메모리여야 한다.
-    /// - 출력 포인터는 null이거나 `rect_count` 길이의 4바이트 정렬 비중첩 쓰기 메모리여야 한다.
+    /// 모든 입출력 포인터는 지정 크기·4바이트 정렬·비중첩 선형 메모리여야 한다.
     #[no_mangle]
     #[allow(clippy::too_many_arguments)]
     pub unsafe extern "C" fn wasm_workflow_aabb_overlap_sweep(
@@ -699,9 +549,7 @@ pub mod wasm_ffi {
     /// 4-포인트 세그먼트 배치에 대해 Barry-Goldman Centripetal Catmull-Rom 좌표를 보간한다.
     ///
     /// # Safety
-    /// - `segments_ptr`는 `segment_count * 8`개 `f32`(4바이트 정렬) 읽기 메모리여야 한다.
-    /// - `out_xy_ptr`는 `segment_count * (steps_per_segment + (include_endpoint != 0)) * 2`개 `f32`
-    ///   비중첩 쓰기 메모리여야 한다.
+    /// 입출력 포인터는 4바이트 정렬·비중첩 유효 메모리여야 한다.
     #[no_mangle]
     pub unsafe extern "C" fn wasm_workflow_eval_catmull_rom_batch(
         segments_ptr: *const f32,

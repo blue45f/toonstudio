@@ -119,14 +119,18 @@ describe("StudioInteractiveMotionStage & CreateStartPage integration", () => {
     expect(container.querySelector('[data-spectrum-domain="character"]')).not.toBeNull();
     expect(screen.queryByTestId("studio-interactive-motion-stage")).toBeNull();
     const toolbox = screen.getByTestId("create-start-toolbox");
-    fireEvent.click(within(toolbox).getByText("다른 도구로 시작"));
+    expect(within(toolbox).queryByTestId("create-motion-disclosure")).toBeNull();
+    fireEvent.click(within(toolbox).getByLabelText("다른 도구로 시작", { selector: "summary" }));
     fireEvent(toolbox, new Event("toggle"));
+    expect(toolbox.hasAttribute("open")).toBe(true);
     expect(screen.queryByTestId("studio-interactive-motion-stage")).toBeNull();
-    const preview = screen.getByTestId("create-motion-disclosure");
+    const preview = within(toolbox).getByTestId("create-motion-disclosure");
+    expect(preview.hasAttribute("open")).toBe(false);
     fireEvent.click(within(preview).getByText("움직이는 예시"));
     fireEvent(preview, new Event("toggle"));
+    expect(preview.hasAttribute("open")).toBe(true);
     await waitFor(() => {
-      expect(screen.getByTestId("studio-interactive-motion-stage")).toBeTruthy();
+      expect(within(preview).getByTestId("studio-interactive-motion-stage")).toBeTruthy();
     });
   });
 });

@@ -5,8 +5,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, sy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { parse as parseYaml } from "yaml";
-
 import {
   STUDIO_WASM_ARTIFACTS, collectStudioWasmSource, main,
   materializeStudioWasm, validateStudioWasmManifest,
@@ -22,6 +20,7 @@ const sourcePaths = [
   ...["wgpu-toon", "vello-hybrid", "velato", "vello-svg"].map((name) => `crates/vendor/${name}/src/lib.rs`),
   "crates/Cargo.toml", "crates/Cargo.lock",
   "crates/studio-wasm64-drawing-core/Cargo.toml", "crates/studio-wasm64-drawing-core/src/lib.rs",
+  "crates/studio-wasm-ffi-core/Cargo.toml", "crates/studio-wasm-ffi-core/src/lib.rs",
   "crates/studio-wasm64-fast-kernels/Cargo.toml", "crates/studio-wasm64-fast-kernels/src/lib.rs",
   "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
   "scripts/build-wasm64-memory64.mjs", "scripts/lib/wasm64-extended-suite-smoke.mjs",
@@ -102,12 +101,14 @@ test("Git의 줄끝 설정과 무관하게 WASM 검증 소스의 원본 바이�
 });
 
 test("WASM 소스 체크아웃 규칙이 변하면 Windows 데스크톱 검증이 실행된다", () => {
-  const workflowUrl = new URL("../.github/workflows/desktop-installer.yml", import.meta.url);
-  const workflow = parseYaml(readFileSync(workflowUrl, "utf8"));
-  assert.ok(workflow.on.pull_request.paths.includes(".gitattributes"));
-  assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
-  assert.ok(workflow.jobs.package.strategy.matrix.include.some(({ platform }) => platform === "windows"));
-  assert.ok(workflow.jobs.package.steps.some(({ run }) => run === "node scripts/materialize-studio-wasm.mjs"));
+  // Vello 검사는 의존성 설치 없이 돌기 때문에 YAML 파서 대신 워크플로 본문을 직접 확인한다.
+  const workflow = readFileSync(new URL("../.github/workflows/desktop-installer.yml", import.meta.url), "utf8")
+    .replaceAll("\r\n", "\n");
+  const pullRequest = /^ {2}pull_request:\n((?: {4,}.*\n)+)/mu.exec(workflow)?.[1] ?? "";
+  assert.match(pullRequest, /^ {4}branches: \[main\]$/mu);
+  assert.match(pullRequest, /^ {6}- "\.gitattributes"$/mu);
+  assert.match(workflow, /^ {12}platform: windows$/mu);
+  assert.match(workflow, /^ {8}run: node scripts\/materialize-studio-wasm\.mjs$/mu);
 });
 
 const noNetwork = async () => { assert.fail("이 경로에서는 네트워크를 사용하면 안 됩니다."); };
