@@ -9,6 +9,7 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ko from "../apps/web/public/i18n/studio/background/ko.json";
+import mainMenuKo from "../apps/web/public/i18n/studio/mainMenu/ko.json";
 import { studioDrawingVisibleTools } from "../apps/web/src/domains/creator/drawing/drawing-core-tools";
 import { resetStudioFloatingSurfaceStackForTest } from "../apps/web/src/domains/creator/inspector/floating-surface-stack";
 import { subscribeStudioHelpHub } from "../apps/web/src/domains/creator/inspector/help-hub-channel";
@@ -23,6 +24,7 @@ import { localizeStudioRailToolLabel } from "../apps/web/src/domains/creator/stu
 import { StudioShellFloatingLayoutManager } from "../apps/web/src/domains/creator/studio-shell/StudioShellFloatingLayoutManager";
 import { StudioShellFloatingLayoutProvider } from "../apps/web/src/domains/creator/studio-shell/StudioShellFloatingLayoutProvider";
 import { resetStudioStrokeFocusActivityForTests, setStudioStrokeFocusActivity } from "../apps/web/src/domains/creator/studio-stroke-focus-activity";
+import { studioUiDensityLabel } from "../apps/web/src/domains/creator/studio-ui-density";
 import { createStudioUiPreferencesRepository } from "../apps/web/src/domains/creator/studio-ui-preferences-sqlite";
 import { StudioBackgroundPanel } from "../apps/web/src/domains/creator/StudioBackgroundPanel";
 import { buildStudioViewSurfaceMenuItems } from "../apps/web/src/domains/creator/workspace/main-menu-items-authoring";
@@ -70,6 +72,21 @@ afterEach(() => {
 });
 
 describe("production menu verifier follows shipped feature entry points", () => {
+  it("선택 영역 지우기와 세 가지 작업 화면을 실제 한글 메뉴 이름으로 확인한다", () => {
+    const items = (id: string) => CATALOGUE_GROUPS.find(group => group.id === id)?.items;
+    const release = mainMenuKo["studio.mainMenu.edit.command.deselect"];
+    const clear = mainMenuKo["studio.mainMenu.edit.command.clear-selection"];
+    expect(items("select")).toContain(release);
+    expect(items("edit")).not.toContain(release);
+    expect(items("edit")).toContain(clear);
+    expect(items("select")).not.toContain(clear);
+    expect(items("window")).toEqual(expect.arrayContaining([
+      studioUiDensityLabel("simple"),
+      mainMenuKo["studio.mainMenu.item.view.density-focus"],
+      mainMenuKo["studio.mainMenu.item.view.density-full"],
+    ]));
+  });
+
   it("정확한 자체 preview의 권한 거절과 불변 너비·높이만 별도 계약으로 인정한다", () => {
     const denied = {
       expected: { width: 690, height: 8000 }, previous: { width: 720, height: 1080 }, actual: { width: 720, height: 1080 },

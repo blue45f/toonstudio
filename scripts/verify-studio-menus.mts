@@ -118,7 +118,7 @@ export const CATALOGUE_GROUPS: readonly CatalogueGroup[] = [
       "복사",
       "붙여넣기",
       "현재 위치에 붙여넣기",
-      "선택 제거",
+      "선택 영역 내용 삭제",
       "복제",
       "작업 내역",
       "펜 압력 설정…",
@@ -235,7 +235,8 @@ export const CATALOGUE_GROUPS: readonly CatalogueGroup[] = [
     id: "window",
     caption: "창",
     items: [
-      "슈퍼심플 레이아웃",
+      "표준 작업",
+      "집중 작업",
       "전체 레이아웃",
       "패널 접어 넓게",
       "캔버스만 보기", // 한국어 메뉴 사전 studio.mainMenu.item.view.canvas-only
