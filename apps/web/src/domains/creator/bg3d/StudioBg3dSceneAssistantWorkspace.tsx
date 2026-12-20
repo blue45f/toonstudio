@@ -12,6 +12,7 @@ import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
+import { StudioStageSourceRefresh } from "./StudioStageCharacterEdit";
 import { StageReturnToView } from "./StudioStageActorDetailView";
 import { useStageActorDetailView, type StageActorDetailMemory } from "./useStageActorDetailView";
 import { useStageAssistantSheet } from "./useStageAssistantSheet";
@@ -716,6 +717,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         <AssistantStepper step={step} onStepChange={changeStep} finishDisabled={placementActive} />
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
+          <StudioStageSourceRefresh disabled={insertDisabled} onApply={step === "finish" ? undefined : () => h.handleInsert()} />
           <Bg3dCharacterHandoffNotice busy={busy} />
           {framing.status === "waiting" && <p className="scene-assistant__notice" role="status">
             {bt("인물과 배경을 불러온 뒤 화면에 맞출게요.", "Framing once the cast and scenery are ready.")}
