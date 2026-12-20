@@ -10,7 +10,7 @@ import {
   MessageSquare,
   Paintbrush,
   Play,
-  Sparkles,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveContextPromptMode } from "./story-beat-consistency-and-batch";
@@ -391,7 +391,7 @@ function ProjectCutStripAndAssetsPane({
             </div>
 
             <button type="button" data-testid="story-batch-scene-prompts-btn" onClick={handleBatchGenerateScenePrompts} disabled={readOnly || images.busy} className={`${BTN} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}>
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
               <span className="tabular-nums">장면별 프롬프트 일괄 생성 ({document.cuts.length}컷)</span>
             </button>
 
@@ -411,7 +411,7 @@ function ProjectCutStripAndAssetsPane({
             </button>
 
             <button type="button" data-testid="story-batch-continuity-harmonize-btn" onClick={handleBatchHarmonizeContinuity} disabled={readOnly || images.busy || document.cuts.length < 2} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
-              <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+              <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
               <span>동일 장소 색감 연속성 보정</span>
             </button>
 
