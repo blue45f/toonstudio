@@ -34,6 +34,7 @@ export function resolveViewportCameraDragAction(input: {
   readonly altKey?: boolean;
   readonly shiftKey?: boolean;
   readonly ctrlKey?: boolean;
+  readonly primaryMouseOrbit?: boolean;
 }): CameraDragAction {
   const alt = Boolean(input.altKey);
   const shift = Boolean(input.shiftKey);
@@ -61,6 +62,7 @@ export function resolveViewportCameraDragAction(input: {
   if (input.button === "right") return alt ? "zoom" : "orbit";
   if (input.button === "middle") return "pan";
   if (input.button === "left" && alt) return shift ? "pan" : "orbit";
+  if (input.button === "left" && input.primaryMouseOrbit && !shift && !ctrl) return "orbit";
   return "none";
 }
 
@@ -153,6 +155,7 @@ export function resolveViewportKeycapStatusGuide(input: {
   readonly tab?: string;
   readonly drawingActive?: boolean;
   readonly cameraStyle?: CameraControlStyle;
+  readonly primaryMouseOrbit?: boolean;
   /** 3D 펜선 그리기 중 고른 도구. 그리기 중일 때만 도구 단축키를 함께 안내한다. */
   readonly inkTool?: CharacterInkShortcutTool;
 }): readonly ViewportKeycapGuideItem[] {
@@ -203,7 +206,9 @@ export function resolveViewportKeycapStatusGuide(input: {
     ]);
   }
   return Object.freeze([
-    makeGuideItem("RMB / Alt+LMB", "뷰포트 회전", "Orbit camera"),
+    input.primaryMouseOrbit
+      ? makeGuideItem("LMB / RMB", "드래그로 회전", "Drag to orbit")
+      : makeGuideItem("RMB / Alt+LMB", "뷰포트 회전", "Orbit camera"),
     makeGuideItem("Space", "툰·입체 셰이더 전환", "Toggle shader"),
     makeGuideItem("T", "턴테이블 회전", "Turntable"),
   ]);

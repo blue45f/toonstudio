@@ -643,12 +643,12 @@ it("HUD 단축키 안내는 실제 세션 카메라 조작 방식과 함께 바�
   const h = makeHost();
   render(<CharacterShaperSessionSettingsProvider><CharacterShaperCameraControls h={h} compact />
     <CharacterShaperViewportHud h={h} binding={makeBinding()} compact={false} /></CharacterShaperSessionSettingsProvider>);
+  const keycaps = screen.getByTestId("shaper-hud-context-keycaps");
+  expect(keycaps.textContent).toContain("LMB / RMB");
   fireEvent.change(screen.getByLabelText("카메라 조작 방식"), { target: { value: "blender" } });
-  const keycapsText = screen.getByTestId("shaper-hud-context-keycaps").textContent ?? "";
-  expect(keycapsText).toContain("중간 버튼");
-  expect(keycapsText).toContain("뷰포트 회전 (Shift 이동)");
+  expect(keycaps.textContent).toContain("중간 버튼");
+  expect(keycaps.textContent).toContain("뷰포트 회전 (Shift 이동)");
 });
-
 it("출력 설정 시트가 Escape·바깥 클릭으로 닫히면 열기 검토를 취소한다", () => {
   const cancelReview = vi.fn();
   const projectFile: CharacterProjectFileControl = {

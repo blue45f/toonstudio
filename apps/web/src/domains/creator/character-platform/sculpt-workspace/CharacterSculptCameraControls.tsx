@@ -115,7 +115,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   const inspectionSelect = (
     <select
       aria-label="부위·방향 확대 검사"
-      title="측면·후면과 착장 접점을 확대해요. 드래그로 자유롭게 회전할 수 있어요."
+      title={bt("부위와 방향을 골라 확대해요. 회전 방법은 카메라 조작 설정에서 확인하세요.", "Choose a detail view. See Camera controls for rotation shortcuts.")}
       disabled={disabled}
       value={inspectionViews.some((view) => view.id === activeCameraId) ? activeCameraId : ""}
       onChange={(event) => pickCamera(event.currentTarget.value)}
@@ -270,9 +270,12 @@ export function CharacterShaperCameraStyleSelect({
       <span className="sr-only">{bt("카메라 조작", "Camera controls")}</span>
       <select
         aria-label={workbench ? bt("3D 카메라 조작 스타일", "3D camera control style") : bt("카메라 조작 방식", "Camera control style")}
-        title={bt(
-          "기본: 우클릭 또는 Alt+드래그 회전 · 중간 버튼 이동 / Blender: 중간 버튼 회전 / 3ds Max: Alt+중간 버튼 회전",
-          "Default: right-drag or Alt+drag orbit, middle pan / Blender: middle orbit / 3ds Max: Alt+middle orbit",
+        title={settings?.primaryMouseOrbit ? bt(
+          "기본 설정에서는 왼쪽 또는 오른쪽 버튼을 눌러 끌면 회전합니다. Alt+왼쪽도 회전하고 중간 버튼은 이동합니다. Blender는 중간 버튼, 3ds Max는 Alt+중간 버튼으로 회전합니다.",
+          "Drag with the left or right mouse button to orbit. Alt+left also orbits. Middle-drag pans. Use middle-drag in Blender mode or Alt+middle in 3ds Max mode to orbit.",
+        ) : bt(
+          "오른쪽 또는 Alt+왼쪽 드래그로 회전하고 중간 버튼으로 이동합니다. Blender는 중간 버튼, 3ds Max는 Alt+중간 버튼으로 회전합니다.",
+          "Right-drag or Alt+left-drag to orbit and middle-drag to pan. Use middle-drag in Blender mode or Alt+middle in 3ds Max mode to orbit.",
         )}
         data-testid={workbench ? "workbench-camera-style-select" : "shaper-camera-style-select"}
         disabled={disabled || !settings}
@@ -280,7 +283,9 @@ export function CharacterShaperCameraStyleSelect({
         onChange={(event) => settings?.setCameraStyle(event.currentTarget.value as CameraControlStyle)}
         className={compactPill ? cn(COMPACT_PILL_SELECT, "w-full") : SESSION_SELECT}
       >
-        <option value="unity">{bt("기본 · 우클릭/Alt 회전", "Default · right/Alt orbit")}</option>
+        <option value="unity">{settings?.primaryMouseOrbit
+          ? bt("기본 · 좌/우 드래그", "Default · left/right drag")
+          : bt("기본 · 우클릭/Alt 회전", "Default · right/Alt orbit")}</option>
         <option value="blender">{bt("Blender · 중간 버튼 회전", "Blender · middle orbit")}</option>
         <option value="max">{bt("3ds Max · Alt+중간 회전", "3ds Max · Alt+middle")}</option>
       </select>

@@ -4,6 +4,7 @@ import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../studio-pose-preset
 
 import { resolveViewportCameraDragAction } from "./character-viewport-input-guide";
 
+import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { PoseGazeIntent } from "../../studio-pose-presets";
 import type { CameraControlStyle, CameraDragAction } from "./character-viewport-input-guide";
 import type { CharacterShaperGazeMode, CharacterShaperGazeOffset } from "./character-sculpt-session-settings";
@@ -115,6 +116,15 @@ export function resolveCharacterShaperGazeForPosePreset(
   return resolveCharacterShaperGazeFromPoseIntent(preset?.gazeIntent);
 }
 
+/** 빈 곳이나 잠긴 레이어를 누른 경우에도 편집 도구의 왼쪽 버튼을 카메라가 가져가지 않는다. */
+export function canOrbitCharacterWithLeftMouse(host: StudioVrmPoserHost, drawing: boolean): boolean {
+  return host.status === "ready" && !drawing && !host.texturePaintModeSelected && !host.texturePaintStrokeActive
+    && !host.showPoseBoneOverlay && !host.photoPoseLowConfidenceBones?.length
+    && !(host.jointHandlesVisible && host.activePanelTab === "pose")
+    && !host.jointHandleInteracting && !host.isViewportHandIkDragging
+    && !host.viewportCameraInteractionLocked && !host.broadcastPreviewActive;
+}
+
 function actionButton(action: CameraDragAction, nativeModifierSwap: boolean): MOUSE | undefined {
   // OrbitControls도 Ctrl/Shift/Meta에서 ROTATE와 PAN을 바꾸므로 원하는 최종 동작의 반대 값을 전달한다.
   return action === "orbit" ? (nativeModifierSwap ? MOUSE.PAN : MOUSE.ROTATE)
@@ -125,11 +135,13 @@ function actionButton(action: CameraDragAction, nativeModifierSwap: boolean): MO
 /** DOM pointerdown의 capture 단계에서 실제 OrbitControls 버튼을 바꾼다. */
 export function characterShaperOrbitMouseButtons(style: CameraControlStyle, modifiers: {
   readonly altKey?: boolean; readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean;
-} = {}) {
+} = {}, primaryMouseOrbit = false) {
   const keys = { altKey: modifiers.altKey, shiftKey: modifiers.shiftKey, ctrlKey: modifiers.ctrlKey };
   const nativeModifierSwap = Boolean(modifiers.ctrlKey || modifiers.shiftKey || modifiers.metaKey);
   return {
-    LEFT: actionButton(resolveViewportCameraDragAction({ style, button: "left", ...keys }), nativeModifierSwap),
+    LEFT: actionButton(resolveViewportCameraDragAction({
+      style, button: "left", ...keys, primaryMouseOrbit: primaryMouseOrbit && !modifiers.metaKey,
+    }), nativeModifierSwap),
     MIDDLE: actionButton(resolveViewportCameraDragAction({ style, button: "middle", ...keys }), nativeModifierSwap),
     RIGHT: actionButton(resolveViewportCameraDragAction({ style, button: "right", ...keys }), nativeModifierSwap),
   };

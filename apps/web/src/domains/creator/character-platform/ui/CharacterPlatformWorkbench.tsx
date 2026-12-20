@@ -228,6 +228,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     tab,
     drawingActive: drawing,
     cameraStyle: settings?.cameraStyle,
+    primaryMouseOrbit: settings?.primaryMouseOrbit,
     inkTool: workbench.surfaceInk.tool,
   });
   const ownerDialogRef = h.dialogRef as RefObject<HTMLElement | null> | undefined;

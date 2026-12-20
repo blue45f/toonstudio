@@ -1,6 +1,6 @@
 import { OrbitControls } from "@react-three/drei/core/OrbitControls.js";
 import { useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 
@@ -23,17 +23,23 @@ export function CharacterShaperOrbitControls({ lookAt, gazePaused, captureFrozen
   const shaper = presentation === "shaper";
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const style = settings?.cameraStyle;
+  const primaryMouseOrbit = shaper && settings?.primaryMouseOrbit && !captureFrozen
+    && props.enabled !== false && props.enableRotate !== false;
   const gazeMode = settings?.gazeMode;
   const gazeOffset = settings?.gazeOffset;
   const gazeLease = useRef<CharacterShaperGazeLease | null>(null);
   const gazeAvailable = gazeMode !== undefined;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const orbit = controls.current;
     if (!orbit || (!style && !shaper)) return;
     const canvas = gl.domElement;
     const speed = props.rotateSpeed ?? 1;
     const update = (event?: PointerEvent) => {
-      if (style) Object.assign(orbit.mouseButtons, characterShaperOrbitMouseButtons(style, event));
+      // 실제 캔버스에서 시작한 단독 왼쪽 마우스만 추가한다. 펜·터치와 편집용 오버레이는 기존 경로를 쓴다.
+      const primary = primaryMouseOrbit && event?.pointerType === "mouse" && event.target === canvas
+        && event.isPrimary && event.button === 0 && event.buttons === 1 && !event.defaultPrevented
+        && orbit.enabled && orbit.enableRotate;
+      if (style) Object.assign(orbit.mouseButtons, characterShaperOrbitMouseButtons(style, event, primary));
       if (!shaper) return;
       // OrbitControls는 높이만큼 밀면 한 바퀴 돈다. 짧고 넓은 터치 작업면에서는 긴 변에 맞춘다.
       const touch = event?.pointerType === "touch";
@@ -46,7 +52,7 @@ export function CharacterShaperOrbitControls({ lookAt, gazePaused, captureFrozen
       canvas.removeEventListener("pointerdown", update, true);
       if (shaper) orbit.rotateSpeed = speed;
     };
-  }, [camera, gl, props.rotateSpeed, shaper, style]);
+  }, [camera, gl, primaryMouseOrbit, props.rotateSpeed, shaper, style]);
   useEffect(() => {
     if (!lookAt || !gazeAvailable || gazePaused) return;
     const lease = installCharacterShaperGaze(lookAt, camera);

@@ -39,6 +39,7 @@ import {
 } from "./character-lab-cross-labs-telemetry";
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
+import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
 import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
 import { syncCustomAttachmentQuality } from "./character-sculpt-custom-quality";
@@ -340,7 +341,9 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   );
 
   return (
-    <CharacterShaperSessionSettingsProvider gazeAvailable={Boolean(h.vrm?.lookAt) && !h.webcamActive} locked={advanced || Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing)}>
+    <CharacterShaperSessionSettingsProvider gazeAvailable={Boolean(h.vrm?.lookAt) && !h.webcamActive}
+      primaryMouseOrbit={canOrbitCharacterWithLeftMouse(h, controller.surfaceInk?.active)}
+      locked={advanced || Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing)}>
       <CharacterShaperMaterialSyncBridge h={h} />
       {advanced ? (
         <>

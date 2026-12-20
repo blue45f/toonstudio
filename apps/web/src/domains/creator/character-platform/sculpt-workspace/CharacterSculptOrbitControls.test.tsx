@@ -9,6 +9,7 @@ import { CharacterShaperCameraStyleSelect, CharacterShaperGazeSelect } from "./C
 import { CharacterShaperOrbitControls } from "./CharacterSculptOrbitControls";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterSculptSessionSettingsProvider";
 import {
+  canOrbitCharacterWithLeftMouse,
   characterShaperOrbitMouseButtons,
   installCharacterShaperGaze,
   resolveCharacterShaperGazeForPosePreset,
@@ -36,7 +37,7 @@ vi.mock("@react-three/drei/core/OrbitControls.js", async () => {
 });
 afterEach(() => { cleanup(); bridge.applyDamping.mockReset(); vi.unstubAllGlobals(); });
 
-function mobileOrbit() {
+function viewportOrbit(width = 357, height = 250) {
   let reduced = false;
   const media = new EventTarget();
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -45,9 +46,9 @@ function mobileOrbit() {
   }));
   const canvas = document.createElement("canvas");
   document.body.appendChild(canvas);
-  Object.defineProperties(canvas, { clientWidth: { value: 357 }, clientHeight: { value: 250 } });
+  Object.defineProperties(canvas, { clientWidth: { value: width }, clientHeight: { value: height } });
   canvas.releasePointerCapture = vi.fn();
-  const camera = new PerspectiveCamera(45, 357 / 250, 0.1, 100);
+  const camera = new PerspectiveCamera(45, width / height, 0.1, 100);
   camera.position.set(0, 1.5, 0.6);
   const orbit = new NativeOrbitControls(camera, canvas);
   orbit.target.set(0, 1.5, 0);
@@ -58,8 +59,10 @@ function mobileOrbit() {
     orbit.enableDamping = enableDamping;
     orbit.dampingFactor = dampingFactor;
   });
-  const tree = (presentation: "poser" | "shaper") => <CharacterShaperSessionSettingsProvider>
-    <CharacterShaperOrbitControls presentation={presentation} />
+  const tree = (presentation: "poser" | "shaper", primaryMouseOrbit = true, captureFrozen = false) =>
+    <CharacterShaperSessionSettingsProvider primaryMouseOrbit={primaryMouseOrbit}>
+    <CharacterShaperCameraStyleSelect />
+    <CharacterShaperOrbitControls presentation={presentation} captureFrozen={captureFrozen} />
   </CharacterShaperSessionSettingsProvider>;
   const view = render(tree("shaper"));
   function pointer(type: string, x: number, id = 1, pointerType = "touch") {
@@ -68,19 +71,112 @@ function mobileOrbit() {
     fireEvent(type === "pointerdown" ? canvas : document, event);
   }
   return {
-    orbit, camera, pointer,
+    orbit, camera, pointer, canvas,
     reducedMotion(value: boolean) {
       reduced = value;
       act(() => { media.dispatchEvent(new Event("change")); });
     },
     advanced() { view.rerender(tree("poser")); },
+    editing(available: boolean, capturing = false) { view.rerender(tree("shaper", available, capturing)); },
     dispose() { view.unmount(); orbit.dispose(); canvas.remove(); bridge.controls = { mouseButtons: {} }; },
   };
 }
 
+/** 데스크톱 862×453 작업면의 가운데에서 가로 19%, 위로 6% 이동한다. */
+function dragDesktop(target: HTMLElement, options: MouseEventInit & {
+  pointerType?: string; consumed?: boolean;
+} = {}) {
+  const { pointerType = "mouse", consumed = false, button = 0, ...keys } = options;
+  const send = (type: string, step: number) => {
+    const event = new MouseEvent(type, {
+      clientX: Math.round(862 * (0.48 + 0.19 * step / 36)),
+      clientY: Math.round(453 * (0.58 - 0.06 * step / 36)),
+      button, buttons: type === "pointerup" ? 0 : button === 2 ? 2 : 1, bubbles: true, cancelable: true, ...keys,
+    });
+    Object.defineProperties(event, {
+      pointerId: { value: 1 }, pointerType: { value: pointerType }, isPrimary: { value: true },
+    });
+    if (type === "pointerdown" && consumed) event.preventDefault();
+    fireEvent(type === "pointerdown" ? target : document, event);
+  };
+  send("pointerdown", 0);
+  for (let step = 1; step <= 36; step++) send("pointermove", step);
+  send("pointerup", 36);
+}
+
 describe("셰이퍼 설정과 실제 카메라 포트 연결", () => {
+  it.each([{}, { button: 2 }, { altKey: true }])("기본 작업실에서 좌·우·Alt+좌 드래그의 각도와 중심은 같다 %j", (keys) => {
+    const desktop = viewportOrbit(862, 453);
+    const { orbit, camera, canvas } = desktop;
+    try {
+      desktop.reducedMotion(true);
+      const change = vi.fn();
+      orbit.addEventListener("change", change);
+      dragDesktop(canvas, keys);
+      expect(change).toHaveBeenCalledTimes(36);
+      expect(orbit.getAzimuthalAngle()).toBeCloseTo(-2 * Math.PI * 164 / 453, 8);
+      expect(orbit.getPolarAngle()).toBeCloseTo(Math.PI / 2 + 2 * Math.PI * 27 / 453, 8);
+      expect(orbit.target.toArray()).toEqual([0, 1.5, 0]);
+      expect(camera.position.distanceTo(orbit.target)).toBeCloseTo(0.6, 8);
+    } finally { desktop.dispose(); }
+  });
+
+  it("다른 도구와 캡처에 양보하고 해제 뒤에만 단독 왼쪽 드래그를 다시 허용한다", () => {
+    const desktop = viewportOrbit(862, 453);
+    const { orbit, canvas } = desktop;
+    try {
+      desktop.reducedMotion(true);
+      const change = vi.fn();
+      orbit.addEventListener("change", change);
+      dragDesktop(canvas);
+      expect(change).toHaveBeenCalledTimes(36);
+      change.mockClear();
+      for (const keys of [{ shiftKey: true }, { ctrlKey: true }, { metaKey: true }, { buttons: 3 },
+        { pointerType: "pen" }, { consumed: true }]) dragDesktop(canvas, keys);
+      const picker = document.createElement("button");
+      canvas.appendChild(picker);
+      const pick = vi.fn();
+      picker.addEventListener("pointerdown", pick);
+      dragDesktop(picker);
+      expect(pick).toHaveBeenCalledOnce();
+      desktop.editing(false);
+      dragDesktop(canvas);
+      expect(screen.getByLabelText("카메라 조작 방식").textContent).toContain("우클릭/Alt 회전");
+      desktop.editing(true, true);
+      dragDesktop(canvas);
+      expect(change).not.toHaveBeenCalled();
+      desktop.editing(true);
+      dragDesktop(canvas);
+      expect(change).toHaveBeenCalledTimes(36);
+      change.mockClear();
+      for (const value of ["blender", "max"]) {
+        fireEvent.change(screen.getByLabelText("카메라 조작 방식"), { target: { value } });
+        dragDesktop(canvas);
+      }
+      fireEvent.change(screen.getByLabelText("카메라 조작 방식"), { target: { value: "unity" } });
+      desktop.advanced();
+      dragDesktop(canvas);
+      expect(change).not.toHaveBeenCalled();
+    } finally { desktop.dispose(); }
+  });
+
+  it("펜선·페인트·관절 선택·손 IK와 캡처가 왼쪽 버튼을 먼저 쓴다", () => {
+    const ready = { status: "ready", activePanelTab: "character", jointHandlesVisible: true };
+    const host = vrmPoserHostFixture(ready);
+    expect(canOrbitCharacterWithLeftMouse(host, false)).toBe(true);
+    expect(canOrbitCharacterWithLeftMouse(host, true)).toBe(false);
+    for (const patch of [
+      { status: "loading" }, { activePanelTab: "pose" }, { showPoseBoneOverlay: true },
+      { photoPoseLowConfidenceBones: ["leftHand"] }, { texturePaintModeSelected: true },
+      { texturePaintStrokeActive: true }, { jointHandleInteracting: true }, { isViewportHandIkDragging: true },
+      { viewportCameraInteractionLocked: true }, { broadcastPreviewActive: true },
+    ]) {
+      expect(canOrbitCharacterWithLeftMouse(vrmPoserHostFixture({ ...ready, ...patch }), false)).toBe(false);
+    }
+  });
+
   it.each([false, true])("손으로 90px 회전하면 약 91도 돌고 짧게 정착한다 (동작 줄이기 %s)", (reduced) => {
-    const mobile = mobileOrbit();
+    const mobile = viewportOrbit();
     const { orbit, camera, pointer } = mobile;
     try {
       mobile.reducedMotion(reduced);
@@ -113,7 +209,7 @@ describe("셰이퍼 설정과 실제 카메라 포트 연결", () => {
   });
 
   it("두 손가락 줌과 마우스 속도를 유지하고 동작 줄이기 전환은 기본 작업실에만 반영한다", () => {
-    const mobile = mobileOrbit();
+    const mobile = viewportOrbit();
     const { orbit, camera, pointer } = mobile;
     try {
       mobile.reducedMotion(true);
