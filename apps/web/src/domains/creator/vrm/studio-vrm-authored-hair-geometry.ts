@@ -717,7 +717,7 @@ export function mergeStudioVrmAuthoredHairGeometry(
     const layer: StudioVrmHairColorLayer | undefined = layers && { source: colorSourceIndex ?? index, offset: 0 };
     if (layer) layers?.push(layer);
     if (drapeLength !== undefined || part.primitive !== "tapered-capsule") {
-      const shell = drapeLength !== undefined ? createStudioVrmHairDrape(drapeLength, part.wave ?? 0) : createShellGeometry(part, options, contour);
+      const shell = drapeLength !== undefined ? createStudioVrmHairDrape(drapeLength, part.wave ?? 0, part.id === "wolf-layer") : createShellGeometry(part, options, contour);
       if (drapeLength !== undefined) setShellColors(shell, part);
       // 모발 결·가르마·이너 컬러는 머리 본 변환과 옷깃 보정 전의 국소 좌표에서 계산한다.
       if (layer && shell.boundingBox) layer.shell = {

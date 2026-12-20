@@ -165,11 +165,77 @@ export function fitStudioVrmCrownCurl(part: AvatarForgeHairPart, fit: StudioVrmH
   };
 }
 
+/** 두상에서 옷까지 완만하게 굽힌다. 겹가닥은 같은 곡면에 붙이되 원래의 두께와 순서를 유지한다. */
+function drapeOnMeasuredBack(
+  geometry: THREE.BufferGeometry, fit: StudioVrmHeadFit, profile: NonNullable<StudioVrmHeadFit["backProfile"]>,
+) {
+  const { center, radiusX, radiusY, radiusZ, frontSign } = fit;
+  const clamp = THREE.MathUtils.clamp;
+  const ramp = (t: number) => t * t * (3 - 2 * t);
+  const slope = (t: number) => 6 * t * (1 - t);
+  const shoulder = clamp(profile.shoulder, 0.68, 1.78);
+  const incline = clamp((profile.lower - shoulder) / 2.25, -0.1, 0.4);
+  const curve = clamp(profile.blades - shoulder - incline, 0, 0.2);
+  const cape = THREE.MathUtils.smoothstep(shoulder, 0.88, 1.5);
+  const petite = 1 - THREE.MathUtils.smoothstep(fit.torsoRatio ?? 1, 0.5, 0.95);
+  const wrap = 0.035 + 0.27 * cape + 0.19 * petite;
+  const shoulderRound = 0.23 - 0.1 * cape - 0.13 * petite;
+  const margin = 0.14 - 0.065 * Math.max(cape, petite);
+  const taper = 0.1 + 0.18 * cape;
+  const reach = clamp(fit.collarTop ?? 1.52, 0.95, 1.52);
+  const span = THREE.MathUtils.lerp(1.92 - 0.22 * petite, reach, cape) - 0.26;
+  const position = geometry.getAttribute("position");
+  const normal = geometry.getAttribute("normal");
+  const n = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    const h = (center[1] - position.getY(i)) / radiusY;
+    const d = (center[2] - position.getZ(i)) * frontSign / radiusZ;
+    if (h <= 0.26 || d <= 0.08) continue;
+    const x = (position.getX(i) - center[0]) / radiusX;
+    const side = 1 + 0.5 * x * x;
+    // 어깨 곡선과 등판 기울기를 이어 망토 끝까지 같은 간격으로 내려간다.
+    const shoulderT = clamp((h - 1.25) / 0.5, 0, 1);
+    const run = (h - 1.25) * shoulderT - 0.25 * shoulderT * shoulderT;
+    const backT = clamp(h - 1.3, 0, 1);
+    const hem = clamp((h - 2.2) / 1.35, 0, 1);
+    const settle = ramp(hem);
+    const compress = 0.4 + 0.1 * cape + taper * settle;
+    const round = wrap + shoulderRound * (1 - ramp(backT));
+    const depth = shoulder + incline * run + curve * ramp(backT) - round * x * x / side;
+    const offset = clamp(depth + margin - 0.92 - 0.05 * cape * settle, -0.41, 1.76);
+    const follow = offset > -0.41 && offset < 1.76 ? 1 : 0;
+    // 앞쪽은 고정하고 뒤쪽은 원래 깊이 차를 일부 남겨서 곡면 안팎이 뒤집히지 않게 한다.
+    const t = Math.min(1, (d - 0.08) / 0.84);
+    const weight = clamp((h - 0.26) / span, 0, 1);
+    const blend = ramp(weight);
+    const delta = offset * ramp(t) - compress * (d - 0.92) * t * t;
+    position.setZ(i, position.getZ(i) - frontSign * radiusZ * blend * delta);
+    const dx = frontSign * radiusZ / radiusX * follow * blend * ramp(t) * round * 2 * x / (side * side);
+    const settleSlope = slope(hem) / 1.35;
+    const depthSlope = incline * shoulderT + (curve + shoulderRound * x * x / side) * slope(backT) - 0.05 * cape * settleSlope;
+    const dy = frontSign * radiusZ / radiusY * (slope(weight) * delta / span
+      + blend * (follow * ramp(t) * depthSlope - taper * settleSlope * (d - 0.92) * t * t));
+    const dz = 1 + blend * (offset * slope(t) / 0.84 - compress * (t * t + 2 * t * (t - 1)));
+    n.fromBufferAttribute(normal, i);
+    n.set(dz * n.x - dx * n.z, dz * n.y - dy * n.z, n.z).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+}
+
 /** 두꺼운 망토 위로 겉가닥과 속머리를 같이 굽힌다. 뿌리와 앞머리는 움직이지 않는다. */
 export function clearStudioVrmHairCollar(geometry: THREE.BufferGeometry, fit: StudioVrmHeadFit): void {
   const { center, frontSign, radiusY, radiusZ, backClearance: clearance } = fit;
-  if (!clearance || clearance <= 0) return;
   const position = geometry.getAttribute("position");
+  if (fit.backProfile) {
+    for (let i = 0; i < position.count; i++) {
+      if ((center[1] - position.getY(i)) / radiusY > 1.78 && (center[2] - position.getZ(i)) * frontSign > 0.25 * radiusZ) {
+        return drapeOnMeasuredBack(geometry, fit, fit.backProfile);
+      }
+    }
+  }
+  if (!clearance || clearance <= 0) return;
   const collar = Math.min(clearance, fit.collarClearance ?? 0);
   const coat = clearance - collar;
   const top = fit.collarTop ?? 0.92;

@@ -64,6 +64,8 @@ export interface StudioVrmHeadFit {
   readonly earClearance?: number;
   /** 망토처럼 기본 등판보다 두꺼운 의상에만 적용하는 뒤쪽 여유 거리. */
   readonly backClearance?: number;
+  /** 어깨와 등 위·아래에서 잰 의상 뒷면의 깊이. 머리 깊이 반경 단위다. */
+  readonly backProfile?: Readonly<{ shoulder: number; blades: number; lower: number }>;
   /** 목덜미에서 이미 두꺼워지는 옷깃은 머리끝과 별도로 맞춘다. */
   readonly collarClearance?: number;
   /** 뒤통수 중심에서 두꺼운 옷깃 윗선까지의 낙차. 머리 세로 반경 기준이다. */

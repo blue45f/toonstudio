@@ -62,6 +62,7 @@ interface BodySamples {
 /** 머리 정점을 고를 때 어깨와 가슴에 닿는 모발을 위해 몸통 표본을 함께 모은다. */
 function clothingDepth(body: BodySamples, fit: StudioVrmHeadFit) {
   const front: number[] = [], support: number[] = [], back: number[] = [], collar: number[] = [], collarDrops: number[] = [];
+  const blades: number[] = [], lower: number[] = [];
   // 보조 본이 당기는 앞판을 별도로 재서 목깃과 등판의 표본 분포는 그대로 둔다.
   for (const samples of [body.points, body.frontSupport]) {
     const primary = samples === body.points;
@@ -69,7 +70,9 @@ function clothingDepth(body: BodySamples, fit: StudioVrmHeadFit) {
       const x = Math.abs(samples[i] - fit.center[0]) / fit.radiusX;
       const h = (fit.center[1] - samples[i + 1]) / fit.radiusY;
       const depth = (samples[i + 2] - fit.center[2]) * fit.frontSign / fit.radiusZ;
-      if (x > 1.1 || h < 0.72 || h > 3.66 || Math.abs(depth) >= 2.5) continue;
+      if (x > 1.1 || h < 0.72 || h > 4.0 || Math.abs(depth) >= 2.5) continue;
+      if (primary && depth < 0 && h > 1.62) (h <= 2.74 ? blades : lower).push(-depth);
+      if (h > 3.66) continue;
       if (depth > 0 && x >= 0.38 && h >= 1.12 && h <= 3.45) (primary ? front : support).push(depth);
       if (!primary || depth >= 0) continue;
       (h <= 1.62 ? collar : back).push(-depth);
@@ -81,7 +84,9 @@ function clothingDepth(body: BodySamples, fit: StudioVrmHeadFit) {
     : samples.sort((a, b) => a - b)[Math.floor((samples.length - 1) * 0.99)];
   const chest = extent(front);
   const chestSupport = extent(support);
-  const collarClearance = THREE.MathUtils.clamp(extent(collar) - 0.8, 0, 0.94);
+  const shoulder = extent(collar);
+  const upperBack = extent(blades), lowerBack = extent(lower);
+  const collarClearance = THREE.MathUtils.clamp(shoulder - 0.8, 0, 0.94);
   // 단추·장식 하나가 목덜미 전체를 밀어내지 않도록 윗선의 높은 표본 2%는 제외한다.
   const collarTop = collarDrops.sort((a, b) => a - b)[Math.floor(collarDrops.length * 0.02)];
   const clearance = THREE.MathUtils.clamp(extent(back) - 0.96, collarClearance, 1.46);
@@ -89,6 +94,9 @@ function clothingDepth(body: BodySamples, fit: StudioVrmHeadFit) {
     ...(chest ? { chestDepth: THREE.MathUtils.clamp(chest, 0.5, 1.65) } : {}),
     ...(chestSupport > chest ? { chestSupport: Math.min(1.65, chestSupport) } : {}),
     ...(clearance ? { backClearance: clearance } : {}),
+    ...(shoulder && upperBack && lowerBack
+      ? { backProfile: { shoulder, blades: upperBack, lower: lowerBack } }
+      : {}),
     ...(collarClearance ? { collarClearance, collarTop } : {}),
   };
 }

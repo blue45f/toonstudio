@@ -11,6 +11,7 @@ import { HAIR_COMBINATIONS, hairCombinationPlan } from "../character-platform/sc
 import { mergeStudioVrmAuthoredHairGeometry } from "./studio-vrm-authored-hair-geometry";
 import { buildAvatarForgeHairParts } from "./studio-vrm-avatar-forge";
 import { expandAvatarForgeHairPartsForRender, fitAvatarForgeHairParts } from "./studio-vrm-avatar-forge-hair-object";
+import { clearStudioVrmHairCollar } from "./studio-vrm-hair-lock-spine";
 import type { StudioVrmHeadFit } from "./studio-vrm-head-fit";
 import { measureStudioVrmHeadFit } from "./studio-vrm-head-measure";
 
@@ -36,7 +37,7 @@ function bodySurface(vrm: VRM, head: THREE.Object3D) {
   const vertices: number[] = [], triangles: number[] = [];
   const p = new THREE.Vector3();
   vrm.scene.traverse(node => {
-    if (!(node instanceof THREE.SkinnedMesh) || !/^(Body|Face)/.test(node.name)) return;
+    if (!(node instanceof THREE.SkinnedMesh) || !/^(Body|Face|TS_Body|TS_HeroGar_)/.test(node.name) || node.name.includes("tiara")) return;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     if (materials.some(material => /_HAIR/.test(material.name))) return;
     const index = node.geometry.getIndex()!;
@@ -125,5 +126,72 @@ it.each(["sample.vrm", "Sendagaya_Shibu.vrm"])("%s에서 커튼 웨이브가 귀
   expect(clearance).toBeLessThan(0.005);
   hairGeometry.dispose();
   surface.geometry.dispose();
+  VRMUtils.deepDispose(vrm.scene);
+});
+
+it.each([
+  ["rofan-empress", 0.32], ["rofan-duke", 0.5], ["chibi-mascot", 0.55],
+] as const)("%s의 어깨·등판을 따라 긴 모발이 옷 안으로 들어가거나 뜨지 않는다", async (id, maxGap) => {
+  const vrm = await loadCharacter("toonstudio-hero-v1/" + id + ".vrm");
+  const head = vrm.humanoid.getNormalizedBoneNode("head")!;
+  const { fit } = measureStudioVrmHeadFit(vrm, head);
+  const { center, radiusY, radiusZ, frontSign } = fit;
+  const surface = bodySurface(vrm, head);
+  const ray = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, 0, frontSign));
+  const n = new THREE.Vector3();
+  for (const cut of ["wave", "pony", "wolf"]) {
+    const hair = hairCombinationPlan(HAIR_COMBINATIONS.find(item => item.id === cut)!).preview;
+    const parts = buildAvatarForgeHairParts(hair, expandAvatarForgeHairPartsForRender);
+    const geometry = mergeStudioVrmAuthoredHairGeometry(fitAvatarForgeHairParts(parts, fit))!;
+    const p = geometry.getAttribute("position"), normal = geometry.getAttribute("normal");
+    const before = p.clone();
+    clearStudioVrmHairCollar(geometry, fit);
+    const gaps: number[] = [];
+    let error = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (before.getY(i) >= center[1] || (before.getZ(i) - center[2]) * frontSign >= 0) {
+        error = Math.max(error, Math.abs(p.getZ(i) - before.getZ(i)));
+      }
+      if (p.getY(i) > center[1] - 0.93 * radiusY || (center[2] - p.getZ(i)) * frontSign <= 0.025 * radiusZ) continue;
+      error = Math.max(error, Math.abs(n.fromBufferAttribute(normal, i).length() - 1));
+      ray.origin.set(p.getX(i), p.getY(i), center[2] - 0.8 * frontSign);
+      const hit = surface.raycastFirst(ray, THREE.DoubleSide, 0, 0.8);
+      if (hit) gaps.push((hit.point.z - p.getZ(i)) * frontSign / radiusZ);
+    }
+    expect(error, cut).toBeLessThan(1e-5);
+    expect(gaps.length, cut).toBeGreaterThan(500);
+    gaps.sort((a, b) => a - b);
+    expect(gaps[0], cut).toBeGreaterThan(0);
+    expect(gaps[Math.floor(gaps.length / 2)], cut).toBeLessThan(maxGap);
+    // 정점 사이의 삼각형이 좁은 옷깃 모서리를 뚫는지도 확인한다.
+    const strands = new MeshBVH(geometry, { indirect: true });
+    expect(strands.bvhcast(surface, new THREE.Matrix4(), {
+      intersectsTriangles: (a, b) => a.intersectsTriangle(b),
+    }), cut).toBe(false);
+    geometry.dispose();
+  }
+  surface.geometry.dispose();
+  VRMUtils.deepDispose(vrm.scene);
+});
+
+it("등판에 닿지 않는 짧은 머리에는 긴 머리의 어깨 곡선을 적용하지 않는다", async () => {
+  const vrm = await loadCharacter("toonstudio-hero-v1/rofan-empress.vrm");
+  const head = vrm.humanoid.getNormalizedBoneNode("head")!;
+  const { fit } = measureStudioVrmHeadFit(vrm, head);
+  expect(fit.backProfile).toBeDefined();
+  for (const cut of ["bob", "crop", "bun"]) {
+    const hair = hairCombinationPlan(HAIR_COMBINATIONS.find(item => item.id === cut)!).preview;
+    const parts = buildAvatarForgeHairParts(hair, expandAvatarForgeHairPartsForRender);
+    const geometry = mergeStudioVrmAuthoredHairGeometry(fitAvatarForgeHairParts(parts, fit))!;
+    const expected = geometry.clone();
+    clearStudioVrmHairCollar(expected, { ...fit, backProfile: undefined });
+    clearStudioVrmHairCollar(geometry, fit);
+    for (const key of ["position", "normal"]) {
+      const baseline = expected.getAttribute(key).array;
+      expect(geometry.getAttribute(key).array.every((v, i) => v === baseline[i]), cut).toBe(true);
+    }
+    expected.dispose();
+    geometry.dispose();
+  }
   VRMUtils.deepDispose(vrm.scene);
 });

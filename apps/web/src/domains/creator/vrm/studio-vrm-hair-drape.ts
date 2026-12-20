@@ -3,7 +3,9 @@ import * as THREE from "three";
 import { drapeBehindCollar, sampleStudioVrmHairDrape } from "./studio-vrm-hair-surface-fit";
 
 /** 단위 두상(+z가 얼굴)에서 귀 뒤와 뒤통수를 연속으로 감싸는 모발 안쪽 층. */
-export function createStudioVrmHairDrape(length: number, wave: number): THREE.BufferGeometry {
+export function createStudioVrmHairDrape(length: number, wave: number, napeLayer: boolean): THREE.BufferGeometry {
+  // 울프컷 안쪽 층은 단발처럼 짧아도 바깥 목덜미 가닥과 함께 어깨 뒤를 지나야 한다.
+  const shoulderLength = napeLayer ? Math.max(length, 2.12) : length;
   const columns = 48;
   const rows = 20;
   const positions: number[] = [];
@@ -16,7 +18,7 @@ export function createStudioVrmHairDrape(length: number, wave: number): THREE.Bu
       const t = row / rows;
       for (let col = 0; col <= columns; col += 1) {
         const u = col / columns;
-        positions.push(...drapeBehindCollar(sampleStudioVrmHairDrape(length, wave, t, u, inner), length));
+        positions.push(...drapeBehindCollar(sampleStudioVrmHairDrape(length, wave, t, u, inner), shoulderLength));
         uvs.push(3 * u, t);
       }
     }
