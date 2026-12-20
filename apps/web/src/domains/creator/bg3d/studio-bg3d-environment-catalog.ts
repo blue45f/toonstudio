@@ -237,6 +237,42 @@ const REFINED_V6_BY_FILE = new Map(
 );
 // 실물의 중심을 겨눈 Blender 근접 구도. 원경과 같은 방위에서 바로 컷을 잇는다.
 const REFINED_DETAIL_CAMERAS = new Map<string, NonNullable<StudioBg3dEnvironmentAsset["detailCamera"]>>([
+  ["classroom_art_studio.glb", {
+    subject: { ko: "이젤 사이", en: "Between easels" },
+    position: [-2.27, 1.68, 3.36], target: [-2.27, 1.48, -1.26], fovDegrees: 38,
+  }],
+  ["fantasy_alchemist_workshop_library.glb", {
+    subject: { ko: "물약 진열대", en: "Potion shelves" },
+    position: [4.54, 1.78, 3.53], target: [2.47, 1.58, -1.47], fovDegrees: 32.7,
+  }],
+  ["hanok_market_courtyard.glb", {
+    subject: { ko: "등불 아래 마당", en: "Lantern courtyard" },
+    position: [0, 1.71, 1.72], target: [0, 0.95, -2.3], fovDegrees: 43,
+  }],
+  ["hospital_emergency_nurse_station.glb", {
+    subject: { ko: "응급실 접수대", en: "Emergency desk" },
+    position: [-4.8, 1.7, 2.2], target: [-3.68, 1.28, -2.13], fovDegrees: 42.6,
+  }],
+  ["korean_convenience_store_night.glb", {
+    subject: { ko: "음료 냉장고 앞", en: "Drinks aisle" },
+    position: [-3.88, 1.72, 2.5], target: [-3.88, 1.52, -2.09], fovDegrees: 38.2,
+  }],
+  ["scifi_command_corridor.glb", {
+    subject: { ko: "지휘실 중앙 통로", en: "Command deck aisle" },
+    position: [0, 1.73, 4], target: [0, 1.58, 0], fovDegrees: 44.6,
+  }],
+  ["seoul_subway_platform.glb", {
+    subject: { ko: "승강장 대기석", en: "Platform seats" },
+    position: [-3.06, 1.83, -1.92], target: [1.6, 1.26, -1.92], fovDegrees: 37.5,
+  }],
+  ["stylized_cafe_interior.glb", {
+    subject: { ko: "카페 카운터", en: "Café counter" },
+    position: [3.77, 1.67, 2.08], target: [2.52, 0.87, -2.57], fovDegrees: 36.6,
+  }],
+  ["urban_neon_alley.glb", {
+    subject: { ko: "벽돌 골목", en: "Brick alley" },
+    position: [2.25, 1.71, 0.21], target: [-1.4, 1.28, -0.78], fovDegrees: 44.6,
+  }],
   ["fantasy_ruin_courtyard.glb", {
     subject: { ko: "룬 분수", en: "Rune fountain" },
     position: [14.7, 11.2, 16.5], target: [0.215, 2.237, 0.241], fovDegrees: 17.6,

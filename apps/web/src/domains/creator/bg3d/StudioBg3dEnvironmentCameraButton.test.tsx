@@ -73,18 +73,27 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
       .sort(([left], [right]) => String(left).localeCompare(String(right), "en"))).toEqual([
       ["botanical_glasshouse.glb", "모종 작업대", 39, 37],
       ["botanical_illustration_room.glb", "표본 작업대", 37, 30],
+      ["classroom_art_studio.glb", "이젤 사이", 44, 38],
       ["coastal_signal_station.glb", "부두 난간", 39, 40],
+      ["fantasy_alchemist_workshop_library.glb", "물약 진열대", 46, 32.7],
       ["fantasy_ruin_courtyard.glb", "룬 분수", 44, 17.6],
       ["hangang_riverside_pavilion.glb", "쉼터 벤치와 물결 처마", 34, 44],
+      ["hanok_market_courtyard.glb", "등불 아래 마당", 46, 43],
       ["harbor_boat_repair_shed.glb", "선체 이음부", 40, 38],
+      ["hospital_emergency_nurse_station.glb", "응급실 접수대", 46, 42.6],
+      ["korean_convenience_store_night.glb", "음료 냉장고 앞", 43, 38.2],
       ["kr_atelier_cafe_interior.glb", "에스프레소 바 주문 35mm", 74, 54],
       ["kr_highschool_classroom_corridor.glb", "교실 정면 칠판 시점", 55, 58],
       ["kr_modern_apartment_living.glb", "소파 대화 35mm", 65, 54],
       ["kr_school_rooftop_hero.glb", "펜스 옆 투샷 35mm", 73, 54],
       ["kr_seoul_alley_street_hero.glb", "가로등 대치 35mm", 73, 54],
       ["rofan_imperial_palace_hall_balcony.glb", "발코니 대화 구도", 65, 60],
+      ["scifi_command_corridor.glb", "지휘실 중앙 통로", 44, 44.6],
+      ["seoul_subway_platform.glb", "승강장 대기석", 38, 37.5],
+      ["stylized_cafe_interior.glb", "카페 카운터", 44, 36.6],
+      ["urban_neon_alley.glb", "벽돌 골목", 44, 44.6],
     ]);
-    expect(existing).toHaveLength(24);
+    expect(existing).toHaveLength(15);
     const props = controls();
     const { rerender } = render(<StudioBg3dEnvironmentCameraButton {...props} assetHash={existing[0]!.sha256} />);
     for (const asset of existing) {
