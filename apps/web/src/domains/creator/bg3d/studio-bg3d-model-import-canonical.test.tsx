@@ -712,7 +712,7 @@ describe("모델 가져오기의 실제 정본 게시", () => {
     expect(f.result.current.canonical.liveSceneRef.current).toBe(f.before);
     expect(f.deskEntry.dispose).toHaveBeenCalledOnce();
     expect(f.actorEntry.dispose).toHaveBeenCalledOnce();
-    expect(f.reportError).toHaveBeenLastCalledWith(expect.stringContaining(stale ? "인물이나 가구" : "배율"));
+    expect(f.reportError).toHaveBeenLastCalledWith(expect.stringContaining(stale ? "장면이 바뀌었어요" : "배율"));
   });
 
   it("기기 한도를 넘는 VRM은 메모리에 원본을 읽기 전에 거절한다", async () => {
