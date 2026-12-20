@@ -441,6 +441,7 @@ jobs:
       - name: 웹·API 전체 타입 검사
         env:
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: pnpm run typecheck
   scene3d-specialists-browser:
     needs: select

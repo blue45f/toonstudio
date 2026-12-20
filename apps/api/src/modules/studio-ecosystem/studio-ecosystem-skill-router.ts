@@ -64,6 +64,7 @@ export interface StudioSkillRouteOutput {
   readonly collectiveCoveragePct: number;
   readonly uncoveredFacets: readonly string[];
   readonly diagnosticsDetected: readonly string[];
+  readonly codeSignaturesDetected: readonly string[];
   readonly negatedTargets: readonly string[];
   readonly pinnedSkills: readonly string[];
   readonly inlineFilesDetected: readonly string[];
@@ -136,6 +137,7 @@ interface RawRouterModule {
     readonly collectiveCoveragePct?: number;
     readonly uncoveredFacets?: readonly string[];
     readonly diagnosticsDetected?: readonly string[];
+    readonly codeSignaturesDetected?: readonly string[];
     readonly negatedTargets?: readonly string[];
     readonly pinnedSkills?: readonly string[];
     readonly inlineFilesDetected?: readonly string[];
@@ -218,6 +220,7 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     collectiveCoveragePct,
     uncoveredFacets,
     diagnosticsDetected,
+    codeSignaturesDetected,
     negatedTargets,
     pinnedSkills,
     inlineFilesDetected,
@@ -281,13 +284,14 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
       : undefined;
 
   return {
-    engine: "SKR4+ Top-48 Min-Heap Bitset CSR + Wave-DAG",
+    engine: "SKR4+ v4.5 Top-48 Min-Heap + Code-AST + Wave-DAG",
     routeUs,
     inputRedacted,
     totalMatched: skills.length,
     collectiveCoveragePct: collectiveCoveragePct ?? 0,
     uncoveredFacets: (uncoveredFacets ?? []).map((f) => redactText(f)),
     diagnosticsDetected: (diagnosticsDetected ?? []).map((d) => redactText(d)),
+    codeSignaturesDetected: (codeSignaturesDetected ?? []).map((c) => redactText(c)),
     negatedTargets: (negatedTargets ?? []).map((n) => redactText(n)),
     pinnedSkills: (pinnedSkills ?? []).map((p) => redactText(p)),
     inlineFilesDetected: (inlineFilesDetected ?? []).map((f) => redactText(f)),

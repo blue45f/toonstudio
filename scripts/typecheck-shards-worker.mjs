@@ -6,6 +6,7 @@ import { totalmem } from "node:os";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
 import { getHeapStatistics } from "node:v8";
 
 import { evaluateWorkerMemoryHeadroom, readHostAvailableMemoryBytes, resolveWorkerRecycleThresholds } from "./lib/typecheck-memory-budget.mjs";
@@ -609,26 +610,64 @@ export function createPersistentWorkerPool(
   {
     onProgress = () => {},
     recycleThresholds = resolveWorkerRecycleThresholds({ heapMb: options.heapMb }),
-    spawnClient = () => spawnPersistentWorkerClient(options),
+    spawnClient = spawnPersistentWorkerClient,
+    refreshBudget = null,
+    waitForRelease = delay,
     runSingleShot = null,
   } = {},
 ) {
-  const singleShot = runSingleShot ?? createWorkerRunner(options, scratch);
+  const workerOptions = { ...options };
+  const singleShot = runSingleShot ?? createWorkerRunner(workerOptions, scratch);
   const idleClients = [];
   const liveClients = new Set();
+  let refreshAfterClose = false;
+  const measureAfterClose = async () => {
+    // 워커 종료가 확인된 다음 실제로 다음 작업을 요청할 때만 측정한다.
+    refreshAfterClose = false;
+    let next = refreshBudget();
+    // 큰 워커가 종료된 직후에도 직전 RSS가 잠시 사용량으로 잡힐 수 있다.
+    // 같은 실행기에서 예산이 급락할 때만 짧게 재측정한다. 이전 RSS나 최고값을 더하지 않는다.
+    for (const ms of [100, 400, 1000]) {
+      const before = workerOptions.coreMemory;
+      const after = next.coreMemory;
+      if (before?.capacityMb == null || before.capacityMb !== after?.capacityMb
+        || before.availableMb == null || after.availableMb == null
+        || after.availableMb >= before.availableMb * 0.75) break;
+      await waitForRelease(ms);
+      next = refreshBudget();
+    }
+    const previous = workerOptions.coreMemory;
+    workerOptions.coreMemory = next.coreMemory;
+    let heapMb = next.coreMemory?.availableMb == null ? Math.min(workerOptions.heapMb, next.heapMb) : next.heapMb;
+    // 같은 실행기에서 직전 워커가 같은 힙으로 끝까지 돌았다면 종료 직후의 낮은 측정만으로 힙을 줄이지 않는다.
+    // 12GiB 근처가 필요한 전체 프로그램이 2~4GiB 힙으로 다시 뜨면 이후 모든 워커가 메모리 부족으로 죽는다.
+    const sameHost = previous?.capacityMb != null && previous.capacityMb === next.coreMemory?.capacityMb;
+    if (sameHost && heapMb < workerOptions.heapMb) {
+      onProgress(`워커 종료 후 가용 ${next.coreMemory?.availableMb ?? "?"}MiB로 낮게 측정됐지만 같은 실행기라 힙 ${workerOptions.heapMb}MiB를 유지합니다.`);
+      heapMb = workerOptions.heapMb;
+    }
+    if (heapMb !== workerOptions.heapMb) {
+      onProgress(`워커 종료 후 가용 ${next.coreMemory?.availableMb ?? "?"}MiB, 다음 워커 힙 ${workerOptions.heapMb} → ${heapMb}MiB`);
+      workerOptions.heapMb = heapMb;
+      recycleThresholds = resolveWorkerRecycleThresholds({ heapMb });
+    }
+  };
+  const createClient = () => {
+    const created = spawnClient(workerOptions);
+    liveClients.add(created);
+    return created;
+  };
   const exceedsMemory = (result) => exceedsMemoryThresholds(result?.memoryUsage, recycleThresholds);
   return {
     async run(job) {
-      const client = idleClients.pop() ?? (() => {
-        const created = spawnClient();
-        liveClients.add(created);
-        return created;
-      })();
+      if (refreshBudget && refreshAfterClose && !idleClients.length) await measureAfterClose();
+      const client = idleClients.pop() ?? createClient();
       const wasReused = client.jobsCompleted > 0;
       let result = await client.run({ ...job, recycleThresholds });
       if (result.failed) {
         await client.kill();
         liveClients.delete(client);
+        refreshAfterClose = options.workerConcurrency === 1 && liveClients.size === 0;
         if (wasReused && (job.phase === "semantic" || job.phase === "verify-snapshot")) {
           onProgress(`재사용 워커 중단(${result.signal ?? result.exit ?? "error"})으로 단일 샤드 새 워커 재시도: ${job.files?.length ?? 1}개`);
           return singleShot(job);
@@ -661,6 +700,7 @@ export function createPersistentWorkerPool(
         onProgress(`워커 메모리 임계치 초과(RSS ${(rss / 1024 ** 3).toFixed(2)}GiB · heap ${(heapUsed / 1024 ** 3).toFixed(2)}GiB)로 다음 샤드 전 워커를 재활용합니다.`);
         await client.close();
         liveClients.delete(client);
+        refreshAfterClose = options.workerConcurrency === 1 && liveClients.size === 0;
       } else {
         idleClients.push(client);
       }

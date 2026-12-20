@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { useI18n } from "@/shared/lib/i18n";
 
+import { marketCartStorageKey } from "../hooks/use-market-cart";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketResources } from "../hooks/use-market-resources";
 
@@ -18,10 +19,6 @@ vi.mock("../hooks/use-market-resource-detail", () => ({
 
 vi.mock("../hooks/use-market-resources", () => ({
   useMarketResources: vi.fn(),
-}));
-
-vi.mock("../components/MarketNavHeader", () => ({
-  MarketNavHeader: () => <nav aria-label="마켓 내비게이션" />,
 }));
 
 vi.mock("../components/MarketProductionFitWorkbench", () => ({
@@ -67,6 +64,7 @@ const emptyResources = {
 
 afterEach(() => {
   cleanup();
+  localStorage.removeItem(marketCartStorageKey("guest"));
   useI18n.getState().setLang("ko");
   vi.clearAllMocks();
 });
@@ -207,6 +205,14 @@ describe("MarketResourceDetailPage", () => {
         </Routes>
       </MemoryRouter>
     );
+
+    const navigation = within(screen.getByRole("navigation", { name: locale === "ko" ? "마켓" : "Market" }));
+    const cart = locale === "ko" ? "장바구니" : "Cart";
+    expect(navigation.getByRole("link", { name: cart }).getAttribute("href")).toBe("/market/cart");
+    const key = marketCartStorageKey("guest");
+    localStorage.setItem(key, JSON.stringify(["11111111-1111-4111-8111-111111111111"]));
+    fireEvent(window, new StorageEvent("storage", { key }));
+    expect(navigation.getByRole("link", { name: `${cart} 1` }).getAttribute("href")).toBe("/market/cart");
 
     const actions = screen.getByTestId("market-detail-quick-actions");
     expect(within(actions).getByRole("link", { name: locale === "ko" ? "이용 조건 확인" : "Check usage terms" }).getAttribute("href"))

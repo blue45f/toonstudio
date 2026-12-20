@@ -23,9 +23,10 @@ describe("sitewide visual identity v3 contract", () => {
     expect(new Set(campusModel.match(/\/assets\/studio\/generated-backgrounds\/gpt25-v1[^"']+/gu))).toHaveLength(9);
   });
 
-  it("maps every route visual kind to generated artwork", () => {
-    // 14대 경로 배경은 영상 포스터와 같은 route-ambient 세로 그림으로 옮겨졌다 (ba385cf04).
-    expect(routeVisual.match(/image: "\/brand\/route-ambient\/[a-z]+-portrait\.webp"/gu)).toHaveLength(14);
+  it("maps every route visual kind to poster-matched ambient portrait artwork", () => {
+    const matches = routeVisual.match(/image: "\/brand\/route-ambient\/[a-z-]+-portrait\.webp"/gu);
+    expect(matches).toHaveLength(14);
+    expect(new Set(matches)).toHaveLength(14);
   });
 
   it("탐색의 선 아이콘과 모션·강제 색상 접근 경계를 유지한다", () => {

@@ -12,7 +12,7 @@ import { createStudioStageJourney } from "./helpers/studio-stage-journey";
 const shots = [
   { model: "hangang_riverside_pavilion", label: "웹툰 한강 공원 쉼터", subject: "쉼터 벤치와 물결 처마", wide: 34, detail: 44 },
   { model: "coastal_signal_station", label: "붉은 등대와 방파제", subject: "부두 난간", wide: 39, detail: 40 },
-  { model: "harbor_boat_repair_shed", label: "항구 목선 수리소", subject: "선체 이음부", wide: 40, detail: 38 },
+  { model: "harbor_boat_repair_shed", label: "항구 목선 수리소", subject: "선체 이음부", wide: 40, detail: 45 },
   { model: "botanical_illustration_room", label: "식물 세밀화 작업실", subject: "표본 작업대", wide: 37, detail: 30 },
   { model: "botanical_glasshouse", label: "햇살 드는 유리온실", subject: "모종 작업대", wide: 39, detail: 37 },
   { model: "fantasy_ruin_courtyard", label: "판타지 유적 안뜰", subject: "룬 분수", wide: 44, detail: 17.6 },

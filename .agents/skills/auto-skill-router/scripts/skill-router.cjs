@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * skill-router (SKR4+ v4.4.0 Zero-Object-Alloc Top-48 Min-Heap Data Plane):
+ * skill-router (SKR4+ v4.5.0 Zero-Object-Alloc Top-48 Min-Heap Data Plane):
  * First-Char Bucketed Trie + O(1) Hash CSR + 31-Bit Sparse Bitset Arena + Bounded Top-48 Min-Heap +
- * 9-Domain Stacktrace Diagnostics + Inline File/Package/Slash-Command Pinning + Multi-Phrase Scoped Negation +
+ * 9-Domain Diagnostics + 10-Domain Code AST Fingerprints + Temporal Deferral Gate + Pure-JS DIRC Git Sensor +
  * Parallel-Wave Execution DAG MMR.
  */
 const fs = require('node:fs');
@@ -23,6 +23,7 @@ const {
 const {
   compileVirtualCatalog, detectWorkspaceSignals, detectQueryBrandMask, runBuiltInBench,
 } = require(path.join(REAL_DIR, 'skill-router-context.cjs'));
+const { detectGitModifiedFiles } = require(path.join(REAL_DIR, 'skill-router-git.cjs'));
 const {
   computeCollectiveCoverage, synthesizeExecutionPlan, buildActivationBundle,
 } = require(path.join(REAL_DIR, 'skill-router-plan.cjs'));
@@ -303,14 +304,15 @@ function routeInternal(query, opts = {}) {
   const topK = opts.topK || 3, minScoreOpt = opts.minScore, useMmr = opts.useMmr !== false;
   const includeCapsule = Boolean(opts.capsule), wantExplain = Boolean(opts.explain);
   const includeGeminiVirtual = Boolean(opts.gemini), wantPlan = Boolean(opts.plan), noCache = Boolean(opts.noCache);
-  const probeFileHeaders = opts.probeFileHeaders !== false;
+  const probeFileHeaders = opts.probeFileHeaders !== false, wantGitChanged = probeFileHeaders && Boolean(opts.gitChanged);
   const emptyBundle = { parallelWaves: 0, maxConcurrency: 0, geminiSkills: [], localPaths: [], batchDirective: '' };
   if (!query || !query.trim()) {
-    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: [], negatedTargets: [], pinnedSkills: [], inlineFilesDetected: [], executionPlan: [], activationBundle: emptyBundle };
+    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: [], codeSignaturesDetected: [], negatedTargets: [], pinnedSkills: [], inlineFilesDetected: [], gitFilesDetected: [], executionPlan: [], activationBundle: emptyBundle };
   }
   const idx = loadBinaryIndex();
+  const gitFilesDetected = (wantGitChanged && opts.cwd && !opts.files) ? detectGitModifiedFiles(opts.cwd, 6) : [];
   const cacheKey = !noCache
-    ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${probeFileHeaders ? 1 : 0}|${opts.cwd || ''}|${opts.files || ''}|${query}`
+    ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${probeFileHeaders ? 1 : 0}|${gitFilesDetected.join(',')}|${opts.cwd || ''}|${opts.files || ''}|${query}`
     : null;
   if (cacheKey) {
     for (let c = 0; c < 64; c += 1) if (queryRingKeys[c] === cacheKey) return queryRingVals[c];
@@ -318,7 +320,7 @@ function routeInternal(query, opts = {}) {
   const inlineSig = extractInlinePromptSignals(query);
   const pinnedSkills = inlineSig.slashPins ? Array.from(inlineSig.slashPins) : [];
   const inlineFilesDetected = Array.isArray(inlineSig.inlineFiles) ? inlineSig.inlineFiles : [];
-  const effectiveFiles = opts.files || inlineSig.inlineFiles || null;
+  const effectiveFiles = opts.files || inlineSig.inlineFiles || (gitFilesDetected.length > 0 ? gitFilesDetected : null);
   const ws = detectWorkspaceSignals(opts.cwd, effectiveFiles, { probeFileHeaders });
   let mergedContextTokens = ws.contextTokens;
   if (inlineSig.pkgTokens) {
@@ -330,11 +332,12 @@ function routeInternal(query, opts = {}) {
     mergedContextTokens = Array.from(cMap.entries());
   }
   const diag = detectQueryDiagnostics(query);
+  const codeSignaturesDetected = (diag && diag.astIds) ? diag.astIds : [];
   const activeStackMask = ws.stackMask | inlineSig.stackMask | (diag ? diag.stackMask : 0);
   const { cleanedQuery, negTokenWeights, negRoots, negatedLabels, imeNegRecovered, fuzzyNegRecovered } = extractQueryNegations(query);
-  const facets = analyzeQueryFacets(cleanedQuery, mergedContextTokens, diag ? diag.tokens : null);
+  const facets = analyzeQueryFacets(cleanedQuery, mergedContextTokens, diag ? diag.tokens : null, codeSignaturesDetected.length > 0);
   if (facets.length === 0 && !inlineSig.slashPins) {
-    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: diag ? diag.ids : [], negatedTargets: negatedLabels || [], pinnedSkills, inlineFilesDetected, executionPlan: [], activationBundle: emptyBundle };
+    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, negatedTargets: negatedLabels || [], pinnedSkills, inlineFilesDetected, gitFilesDetected, executionPlan: [], activationBundle: emptyBundle };
   }
   const F = Math.min(MAX_USABLE_FACETS, facets.length);
   let domainFacetCount = 0, domainFacetBitMask = 0;
@@ -581,9 +584,11 @@ function routeInternal(query, opts = {}) {
       collectiveCoveragePct: 0,
       uncoveredFacets: facets.filter((fc) => !fc.isBigram && !fc.isModifier && !fc.isContext).map((fc) => fc.label),
       diagnosticsDetected: diag ? diag.ids : [],
+      codeSignaturesDetected,
       negatedTargets: negatedLabels || [],
       pinnedSkills,
       inlineFilesDetected,
+      gitFilesDetected,
       executionPlan: [],
       activationBundle: emptyBundle,
     };
@@ -618,11 +623,11 @@ function routeInternal(query, opts = {}) {
   const top1Base = pool[0].baseScore;
   const selected = [], used = new Uint8Array(hSize), facetUtility = new Float32Array(F).fill(1.0);
   for (let slot = 0; slot < Math.min(topK, hSize); slot += 1) {
-    let bestIdx = -1, bestMarginal = -Infinity;
+    let bestIdx = -1, bestMarginal = -Infinity, bestUncov = 0;
     for (let i = 0; i < hSize; i += 1) {
       if (used[i]) continue;
       const cand = pool[i];
-      if (!useMmr || slot === 0) { if (cand.baseScore > bestMarginal) { bestMarginal = cand.baseScore; bestIdx = i; } continue; }
+      if (!useMmr || slot === 0) { if (cand.baseScore > bestMarginal) { bestMarginal = cand.baseScore; bestIdx = i; bestUncov = cand.coveredDomainFacets; } continue; }
       let uncoveredGain = 0, uncoveredDomainFacets = 0, cNormSq = 0;
       for (let f = 0; f < F; f += 1) {
         uncoveredGain += facetUtility[f] * cand.fScores[f];
@@ -645,9 +650,13 @@ function routeInternal(query, opts = {}) {
       }
       const simLambda = uncoveredDomainFacets >= 1 ? 0.22 : 0.38;
       const marginal = ((uncoveredGain * dynSynergy + cand.exactBonus + cand.neg) * cand.contextMult) * (1 - simLambda * maxSim);
-      if (marginal > bestMarginal) { bestMarginal = marginal; bestIdx = i; }
+      if (codeSignaturesDetected.length > 0 && diag.stackMask !== 0 && (cand.flags & diag.stackMask) === 0 && cand.coveredDomainFacets <= 1 && marginal < 45.0) continue;
+      if (marginal > bestMarginal) { bestMarginal = marginal; bestIdx = i; bestUncov = uncoveredDomainFacets; }
     }
-    if (bestIdx < 0 || (slot > 0 && bestMarginal < Math.max(baseMinScore * 0.55, top1Base * 0.10))) break;
+    const isNonPinnedTail = Boolean(inlineSig.slashPins && bestIdx >= 0 && !inlineSig.slashPins.has(pool[bestIdx].folder.toLowerCase()) && (bestUncov === 0 || pool[bestIdx].coveredDomainFacets <= 1));
+    const isWeakSingleHomonym = slot > 0 && bestIdx >= 0 && bestUncov === 0 && top1Base >= 125 && pool[bestIdx].coveredDomainFacets <= 1 && bestMarginal < 41.0;
+    const secRatio = isNonPinnedTail ? 0.42 : 0.10;
+    if (bestIdx < 0 || isWeakSingleHomonym || (slot > 0 && bestMarginal < Math.max(baseMinScore * 0.55, top1Base * secRatio))) break;
     used[bestIdx] = 1;
     const chosen = pool[bestIdx];
     selected.push({ cand: chosen, marginalScore: bestMarginal });
@@ -695,7 +704,7 @@ function routeInternal(query, opts = {}) {
   const activationBundle = wantPlan ? buildActivationBundle(results, executionPlan) : emptyBundle;
   const out = {
     results, virtualHints, collectiveCoveragePct: cov.collectiveCoveragePct, uncoveredFacets: cov.uncoveredFacets,
-    diagnosticsDetected: diag ? diag.ids : [], negatedTargets: negatedLabels || [], pinnedSkills, inlineFilesDetected, executionPlan, activationBundle,
+    diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, negatedTargets: negatedLabels || [], pinnedSkills, inlineFilesDetected, gitFilesDetected, executionPlan, activationBundle,
   };
   if (cacheKey) { queryRingKeys[queryRingPtr] = cacheKey; queryRingVals[queryRingPtr] = out; queryRingPtr = (queryRingPtr + 1) & 63; }
   return out;
@@ -711,7 +720,7 @@ function main() {
   if (cmd === 'eval') { require(path.join(REAL_DIR, 'skill-router-eval.cjs')).runEvalSuite({ route, routeInternal, loadBinaryIndex }, args.includes('--json')); return; }
   if (cmd === 'daemon') { handleDaemonCmd(fs.realpathSync(__filename), args[1] || 'status', args.slice(2), routeInternal); return; }
   if (cmd === 'route' || cmd === 'explain' || cmd === 'plan') {
-    let topK = cmd === 'plan' ? 4 : 3, asJson = false, capsule = false, useMmr = true, gemini = false, wantPlan = cmd === 'plan', noCache = false, cwd = null, files = null, minScore;
+    let topK = cmd === 'plan' ? 4 : 3, asJson = false, capsule = false, useMmr = true, gemini = false, wantPlan = cmd === 'plan', noCache = false, gitChanged = false, cwd = null, files = null, minScore;
     const batchQueries = [], qParts = [];
     for (let i = 1; i < args.length; i += 1) {
       const a = args[i];
@@ -724,21 +733,24 @@ function main() {
       else if (a === '--capsule') capsule = true;
       else if (a === '--plan') wantPlan = true;
       else if (a === '--no-cache') noCache = true;
+      else if (a === '--git' || a === '--git-changed') gitChanged = true;
       else if (a === '--gemini' || a === '--include-virtual') gemini = true;
       else if (a === '--no-mmr') useMmr = false;
       else qParts.push(a);
     }
     const wantExplain = cmd === 'explain';
-    const opts = { topK, capsule, useMmr, gemini, plan: wantPlan, noCache, wantVirtualHints: !asJson && !wantExplain, cwd, files, minScore, explain: wantExplain };
+    const opts = { topK, capsule, useMmr, gemini, plan: wantPlan, noCache, gitChanged, wantVirtualHints: !asJson && !wantExplain, cwd, files, minScore, explain: wantExplain };
     if (batchQueries.length > 0) { console.log(JSON.stringify(batchQueries.map((q) => ({ query: q, results: route(q, opts) })), null, 2)); return; }
     const out = routeInternal(qParts.join(' ').trim(), opts);
     if (asJson || wantExplain) {
       console.log(JSON.stringify(wantPlan ? {
         collectiveCoveragePct: out.collectiveCoveragePct, uncoveredFacets: out.uncoveredFacets,
         ...(out.diagnosticsDetected.length > 0 ? { diagnosticsDetected: out.diagnosticsDetected } : {}),
+        ...(out.codeSignaturesDetected.length > 0 ? { codeSignaturesDetected: out.codeSignaturesDetected } : {}),
         ...(out.negatedTargets.length > 0 ? { negatedTargets: out.negatedTargets } : {}),
         ...(out.pinnedSkills.length > 0 ? { pinnedSkills: out.pinnedSkills } : {}),
         ...(out.inlineFilesDetected.length > 0 ? { inlineFilesDetected: out.inlineFilesDetected } : {}),
+        ...(out.gitFilesDetected.length > 0 ? { gitFilesDetected: out.gitFilesDetected } : {}),
         activationBundle: out.activationBundle, results: out.results, executionPlan: out.executionPlan,
       } : out.results, null, 2));
       return;

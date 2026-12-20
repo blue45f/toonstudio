@@ -18,6 +18,7 @@ const LazyStudioBg3dSharedCharacterContactShadow = lazy(
 export function StudioBg3dSharedCharacterSceneContent({
   characters,
   includeInCapture,
+  contactShadows,
   groundingResults,
   onGrounding,
   onSelect,
@@ -27,6 +28,7 @@ export function StudioBg3dSharedCharacterSceneContent({
 }: {
   characters: readonly StudioShared3dCharacterSource[];
   includeInCapture: boolean;
+  contactShadows: "all" | "background" | "off";
   groundingResults: Readonly<Record<string, StudioBg3dSharedCharacterGroundingResult>>;
   onGrounding: (
     runtimeKey: string,
@@ -44,10 +46,13 @@ export function StudioBg3dSharedCharacterSceneContent({
           ? registerStudioBg3dPreviewCharacterGroup
           : undefined}
       >
-        <LazyStudioBg3dSharedCharacterContactShadow
-          source={source}
-          grounding={groundingResults[source.runtimeKey]}
-        />
+        {(contactShadows === "all" || (contactShadows === "background"
+          && onBackground(groundingResults[source.runtimeKey]))) && (
+          <LazyStudioBg3dSharedCharacterContactShadow
+            source={source}
+            grounding={groundingResults[source.runtimeKey]}
+          />
+        )}
         <LazyStudioBg3dSharedVrmCharacter
           source={source}
           surfaceRevision={surfaceRevision}
@@ -59,4 +64,8 @@ export function StudioBg3dSharedCharacterSceneContent({
       </group>
     </Suspense>
   ));
+}
+
+function onBackground(result: StudioBg3dSharedCharacterGroundingResult | undefined) {
+  return result?.ok && result.receipt.surface.source === "background-surface";
 }

@@ -69,10 +69,10 @@ const FILE_EXT_SIGNALS = [
   [/\.py$/i, ['python']],
 ];
 const MODIFIER_ANCHORS = new Set(
-  '고도화 최적화 개선 설계 구현 분석 추가 작성 구축 적용 정리 확인 체크 극한 다듬기 다듬어 해결 수정 잡아줘 가볍게 빠르게 엔진 시스템 모듈 그룹 upgrade optimize improve design build add create analyze polish fix'.split(' ')
+  '고도화 최적화 개선 설계 구현 분석 추가 작성 구축 적용 정리 확인 체크 극한 다듬기 다듬어 다듬어줘 다듬고 깔끔하게 깔끔히 해결 수정 잡아줘 가볍게 빠르게 줄이기 막기 보정 엔진 시스템 모듈 그룹 upgrade optimize improve design build add create analyze polish fix'.split(' ')
 );
 const STOP_WORDS = new Set(
-  'use used using when whenever the and for with from that this into your user users any all are can not will or to of in on at by as is be it an via also only more most need needs make makes based including includes include support supports tool tools skill skills should must before after across through without within between how what where which who why such other than then them their these those each every both either over under about does did didnt doesnt cannot could would during because failed failure fatal reached out locked domexception uncaught error timeouterror postgreserror runtimeerror target closed serious violation exist exists match matched module listen listening line favor drop ditch avoid undefined assignable 작업 코드 파일 프로젝트 기반 대한 위한 통해 및 등 수 것 있는 없는 하는 되는 그리고 거나 또는 바탕 모두 전체 새로 오늘 내일 지금 빨리 알려줘 해줘 만들어줘 추가해줘 작성해줘 세팅해줘 세팅 준비해줘 준비 기존 나는 같은 것처럼 한 줄도 빠짐없이 직접 말고 마세요 짜고 짜줘 빼줘 잡아줘 깨짐'.split(' ')
+  'use used using when whenever the and for with from that this into your user users any all are can not will or to of in on at by as is be it an via also only more most need needs make makes based including includes include support supports tool tools skill skills should must before after across through without within between how what where which who why such other than then them their these those each every both either over under about does did didnt doesnt cannot could would during because failed failure fatal reached out locked domexception uncaught error timeouterror postgreserror runtimeerror target closed serious violation exist exists match matched module listen listening line favor drop ditch avoid undefined assignable await async const let var return true false null ulong usize param later first focus moment now skip defer postpone delay shelve 작업 코드 파일 프로젝트 기반 대한 위한 통해 및 등 수 것 있는 없는 하는 되는 그리고 거나 또는 바탕 모두 전체 새로 오늘 내일 지금 빨리 일단 먼저 나중에 이따가 다음에 추후에 방금 알려줘 해줘 만들어줘 추가해줘 작성해줘 세팅해줘 세팅 준비해줘 준비 기존 나는 같은 것처럼 한 줄도 빠짐없이 직접 말고 마세요 짜고 짜줘 빼줘 잡아줘 깨짐'.split(' ')
 );
 const KO_SUFFIXES = (
   '으로부터 에서는 이라서 이라도 이라며 이니까 해주고 해줘서 해줄래 다듬어줘 고도화해줘 최적화해줘 추가해줘 설계해줘 분석해줘 검증해줘 감사해줘 교정해줘 단순화해줘 추출해줘 구축해줘 점검해줘 해결해줘 구현해줘 정리해줘 수정해줘 ' +
@@ -95,6 +95,19 @@ const DIAGNOSTIC_SIGNATURES = [
   ['sqlite-opfs-storage', /\b(?:QuotaExceededError|SQLITE_BUSY|SQLITE_CORRUPT|SQLITE_LOCKED|SyncAccessHandle)\b|database\s+is\s+locked/i, ['opfs', 'sqlite', 'durability', 'storage'], 1 << 13],
   ['typescript-type-check', /\berror\s+TS(?:2322|2345|2339|2304|2305|2551|2769|7006|7053)\b|is\s+not\s+assignable\s+to\s+(?:parameter\s+of\s+)?type\b/i, ['typescript', 'typecheck', 'refactoring', 'react'], 1 << 12],
   ['v8-oom-memory-leak', /\b(?:JavaScript\s+heap\s+out\s+of\s+memory|Reached\s+heap\s+limit|Allocation\s+failed|ENOMEM)\b/i, ['memory', 'leak', 'debugging', 'performance'], 0],
+];
+// 10-Domain Raw Code-Snippet & DSL AST Fingerprint Signatures [id, regex, tokens, stackMask]
+const CODE_AST_SIGNATURES = [
+  ['ast-wgsl-shader', /@(?:compute|vertex|fragment)\b|@workgroup_size\s*\(|@builtin\s*\(|\bvar<(?:storage|uniform|workgroup)\b|\bvec[234]<(?:f32|u32|i32)>/, ['webgpu', 'wgsl', 'compute', 'shader'], 1 << 11],
+  ['ast-postgres-rls-ddl', /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\b|\bCREATE\s+POLICY\b|\bENABLE\s+ROW\s+LEVEL\s+SECURITY\b|\bUSING\s+gin\b|\bjsonb_path_ops\b|\bauth\.uid\s*\(\s*\)/i, ['postgresql', 'drizzle', 'rls', 'migration', 'supabase'], 1 << 13],
+  ['ast-drizzle-orm-schema', /\b(?:pgTable|sqliteTable|mysqlTable)\s*\(|\.(?:defaultRandom|primaryKey)\s*\(\s*\)/, ['drizzle', 'postgresql', 'schema', 'migration'], 1 << 13],
+  ['ast-rust-ffi-unsafe', /\bpub\s+unsafe\b|\bunsafe\s+extern\s+"C"|\bextern\s+"C"\s+fn\b|\bfrom_raw_parts(?:_mut)?\b|#\[(?:wasm_bindgen|repr\(C\))\]|\bstd::(?:slice|mem|arch|ptr)::/, ['rust', 'memory', 'unsafe', 'cargo'], 1 << 10],
+  ['ast-playwright-locator', /\bpage\.(?:getByRole|getByTestId|getByLabel|getByText|locator)\s*\(|\.(?:toBeVisible|toHaveScreenshot)\s*\(/, ['playwright', 'e2e', 'accessibility', 'verification'], 1 << 14],
+  ['ast-react-zustand-hook', /\buseStore\s*\(|\buseShallow\s*\(|\buseOptimistic\s*\(|\buseSyncExternalStore\s*\(/, ['react', 'zustand', 'typescript', 'component'], 1 << 12],
+  ['ast-blender-bpy', /\bbpy\.(?:ops|context|data|types)\b|\bbmesh\.from_edit_mesh\b|\.uv_layers\b/, ['blender', '3d', 'modeling', 'mesh', 'vrm'], 1 << 15],
+  ['ast-ghidra-reverse-eng', /\b(?:FUN|DAT|LAB)_[0-9a-fA-F]{6,16}\b|\b__(?:fastcall|cdecl|stdcall)\b|\bundefined[1248]\s+[A-Za-z_]|\bWebAssembly\.instantiate(?:Streaming)?\b/, ['ghidra', 'reverse', 'decompile', 'binary', 'rea'], 0],
+  ['ast-three-vrm-tsl', /\bTHREE\.[A-Z][A-Za-z0-9_]+|\bVRMLoaderPlugin\b|\buseFrame\s*\(\s*\(/, ['threejs', 'vrm', '3d', 'shader'], 1 << 15],
+  ['ast-loro-crdt-opfs', /\bLoro(?:Doc|Map|List)\b|\bcreateSyncAccessHandle\s*\(/, ['opfs', 'sqlite', 'crdt', 'durability'], 1 << 13],
 ];
 // 1-to-1 Semantic Concept Lattice + Korean Phonetic Tech-Loanword Transliterations
 const KO_CONCEPT_MAP = (
@@ -153,6 +166,8 @@ const KO_CONCEPT_MAP = (
   '사계서:business,business_plan,plan,advancement,psst,pitch|클튜:brush,2d_brush,stroke,toonstudio,webtoon|' +
   '포샵:photoshop,layer,brush,canvas|필압:brush,2d_brush,stroke,dynamics,pigment|선화:lineart,stroke,2d_brush,inking|' +
   '채색:cel,shading,pigment,color|콘티:storyboards,storyboard,cut,webtoon|' +
+  '노말:normal,normals,mesh,blender|플래키:flaky,playwright,e2e,verification|리렌더:rerender,react,zustand|리렌더링:rerender,react,zustand|' +
+  '디컴파일:decompile,ghidra,reverse,binary|무중단:zero_downtime,migration,postgres,drizzle|스필:spill,register,wgsl,compute,shader|레지스터:register,wgsl,shader,simd|' +
   '타스:typescript,ts|자스:javascript,js|넥제:nextjs,next|리쿼리:tanstack,query|' +
   // Korean phonetic tech loanwords & ASCII tech shorthand
   '플레이라이트:playwright,e2e|수파베이스:supabase,postgres|슈파베이스:supabase,postgres|포스트그레스:postgres,postgresql,sql|포스그레스:postgres,postgresql,sql|드리즐:drizzle,orm|' +
@@ -176,8 +191,8 @@ const FILE_CONTENT_SIGNALS = [
   [/(?:from\s+["']three["']|@react-three\/fiber|@pixiv\/three-vrm|GLTFLoader|VRMLoaderPlugin|HUMANOID_BONE)/i, ['threejs', 'vrm', '3d', 'rigging'], 1 << 15],
   [/(?:brushProgramIR|dynamic\s+brushes|stroke-local\s+coverage|Kubelka)/i, ['brush', 'canvas', 'stroke'], 1 << 11],
 ];
-// Fast trigger guard: skips all negation regexes in <0.3us when no exclusion/migration/pivot cue exists
-const NEGATION_FAST_GUARD_RE = /(?:말고|말아|건드리|만지지|바꾸지|변경하지|수정하지|넣지|쓰지\s*마|사용하지\s*마|빼고|빼줘|제외|생략|금지|대신|없이|안\s*쓰|에서\s+\S|보다(?:는)?(?=\s|$)|\b(?:without|excluding|except|exclude|instead|rather|replace|migrate|migrating|migration|switch|switching|move|moving|port|porting|drop|ditch|avoid|remove)\b)/i;
+// Fast trigger guard: skips all negation/deferral regexes in <0.3us when no exclusion/migration/pivot/deferral cue exists
+const NEGATION_FAST_GUARD_RE = /(?:말고|말아|건드리|만지지|바꾸지|변경하지|수정하지|넣지|쓰지\s*마|사용하지\s*마|빼고|빼줘|제외|생략|금지|대신|없이|안\s*쓰|에서\s+\S|보다(?:는)?(?=\s|$)|나중에|이따가|다음에|추후에|보류하|미루고|미뤄|제쳐|건너뛰|\b(?:without|excluding|except|exclude|instead|rather|replace|migrate|migrating|migration|switch|switching|move|moving|port|porting|drop|ditch|avoid|remove|skip|defer|postpone|delay|shelve|hold\s+off|put\s+off)\b)/i;
 // Query-level negative & contrastive replacement patterns (supports 1-to-3 token Korean noun-phrase scope before negation predicates)
 const QUERY_NEGATION_PATTERNS = [
   /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s+){0,2}(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|을|를|이|가)?\s*(?:(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*말(?:고|아줘|아|며)?|(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*마(?:세요|요)?|안\s*쓰(?:고|며)|하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여|줘)?|빼(?:고|줘|서)|생략하(?:고|여|줘)?|금지(?![어칙])|없이(?=\s|$)|대신(?:에)?(?=\s|$)|보다(?:는)?(?=\s|$))/g,
@@ -200,6 +215,7 @@ module.exports = {
   FILE_EXT_SIGNALS,
   FILE_CONTENT_SIGNALS,
   DIAGNOSTIC_SIGNATURES,
+  CODE_AST_SIGNATURES,
   MODIFIER_ANCHORS,
   STOP_WORDS,
   KO_SUFFIXES,

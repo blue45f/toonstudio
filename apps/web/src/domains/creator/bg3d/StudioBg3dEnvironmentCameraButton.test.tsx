@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Group, Vector3 } from "three";
+import { Box3, BoxGeometry, Group, Mesh, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioBg3dEnvironmentCameraButton } from "./StudioBg3dEnvironmentCameraButton";
 import { getStudioBg3dEnvironmentAsset, STUDIO_BG3D_ENVIRONMENT_ASSETS, STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1, STUDIO_BG3D_LEGACY_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { frameStudioBg3dEnvironmentCamera } from "./studio-bg3d-environment-camera";
+import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 
 afterEach(cleanup);
@@ -13,16 +14,38 @@ const camera: StudioBg3dCameraSettings = {
   position: [11, 6, 9], target: [0, 1, 0], up: [0, 1, 0], projection: "perspective",
   fovDegrees: 53, nearClip: .05, zoom: 1.3, lensShift: [.1, 0],
 };
+const propButton = () => screen.getByRole("button", { name: "선택한 소품 전체 맞춤" });
 const button = () => screen.getByRole("button", { name: "선택한 공간의 추천 구도 적용" });
 function controls() {
   const model = new Group(), source = new Group();
   return {
-    assetHash: coast.sha256, readView: () => camera, readInstance: () => model, readSource: () => source,
-    isCaptureActive: () => false, onCommit: vi.fn(() => true), onError: vi.fn(),
+    assetHash: coast.sha256, readFramingState: () => ({ view: camera, viewportAspect: 16 / 9 }), readInstance: () => model, readSource: () => source,
+    isCaptureActive: () => false, onCommit: vi.fn<(before: StudioBg3dCameraSettings, next: StudioBg3dCameraSettings) => boolean>(() => true), onError: vi.fn(),
   };
 }
 
 describe("환경 에셋에 저장된 카메라 구도", () => {
+  it("인물 안내에서는 넓은 컷 하나만 보여 주고 구도 변경에 성공한 뒤에만 접는다", () => {
+    const props = controls();
+    const onRevealCast = vi.fn();
+    const controlsForCast = { ...props, onRevealCast };
+    const { rerender } = render(<StudioBg3dEnvironmentCameraButton {...controlsForCast} blockedReason="구도 고정" />);
+    const reveal = () => screen.getByRole("button", { name: "인물 구도로 보기" });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(reveal()).toHaveProperty("disabled", true);
+    fireEvent.click(reveal());
+    rerender(<StudioBg3dEnvironmentCameraButton {...controlsForCast} isCaptureActive={() => true} />);
+    fireEvent.click(reveal());
+    expect(props.onCommit).not.toHaveBeenCalled();
+    rerender(<StudioBg3dEnvironmentCameraButton {...controlsForCast} />);
+    props.onCommit.mockReturnValueOnce(false);
+    fireEvent.click(reveal());
+    expect(onRevealCast).not.toHaveBeenCalled();
+    fireEvent.click(reveal());
+    expect(props.onCommit).toHaveBeenCalledWith(camera, expect.objectContaining({ position: coast.camera.position }));
+    expect(onRevealCast).toHaveBeenCalledOnce();
+  });
+
   it("선택만으로는 카메라를 건드리지 않고 클릭 한 번을 기존 카메라 히스토리에 맡긴다", () => {
     const props = controls();
     const { rerender } = render(<StudioBg3dEnvironmentCameraButton {...props} assetHash="sha256:missing" />);
@@ -40,7 +63,7 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     ["botanical_glasshouse-v1", "모종 작업대", [-0.7, 2.17, 2.34], [-2.19, 1.47, 0.54], 37],
     ["coastal_signal_station-v1", "부두 난간", [3.28, 2.52, 4.28], [1.11, 1.15, 1.36], 40],
     ["botanical_illustration_room-v1", "표본 작업대", [0.23, 1.8, 0.83], [-0.61, 1.054, -0.2], 30],
-    ["harbor_boat_repair_shed-v1", "선체 이음부", [2.57, 1.93, 2.91], [0.62, 0.9, 0.18], 38],
+    ["harbor_boat_repair_shed-v1", "선체 이음부", [2.57, 1.93, 2.91], [0.62, 0.9, 0.18], 45],
     ["fantasy_ruin_courtyard-v6", "룬 분수", [14.7, 11.2, 16.5], [0.215, 2.237, 0.241], 17.6],
     ["korean_school_rooftop-v6", "옥상 급수탱크", [18, 12, 18.5], [7.234, 2.729, 2.081], 18.4],
   ] as const)("%s 세부 구도를 명시적으로 골라야 Blender의 촬영 지점으로 이동한다", (id, subject, position, target, fovDegrees) => {
@@ -64,7 +87,7 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     expect(screen.getAllByRole("button")).toEqual([button()]);
   });
 
-  it("별도 세부 구도가 없는 기존 장소는 원래 추천 구도만 제공한다", () => {
+  it("편집 가능한 장소 33곳에 세부 구도를 제공하고 소품 세 점은 전체 맞춤만 표시한다", () => {
     const existing = STUDIO_BG3D_ENVIRONMENT_ASSETS.filter(asset => !asset.detailCamera);
     // 새 원고에 배치 가능한 장소와 소품을 모두 대조한다. 이전 첨부와 자체 제작 대체 모델은 아래에서 따로 검증한다.
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS).toHaveLength(36);
@@ -77,9 +100,10 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
       ["coastal_signal_station.glb", "부두 난간", 39, 40],
       ["fantasy_alchemist_workshop_library.glb", "물약 진열대", 46, 32.7],
       ["fantasy_ruin_courtyard.glb", "룬 분수", 44, 17.6],
+      ["fashion_boutique.glb", "옷걸이 앞", 44, 35.9],
       ["hangang_riverside_pavilion.glb", "쉼터 벤치와 물결 처마", 34, 44],
       ["hanok_market_courtyard.glb", "등불 아래 마당", 46, 43],
-      ["harbor_boat_repair_shed.glb", "선체 이음부", 40, 38],
+      ["harbor_boat_repair_shed.glb", "선체 이음부", 40, 45],
       ["hospital_emergency_nurse_station.glb", "응급실 접수대", 46, 42.6],
       ["korean_convenience_store_night.glb", "음료 냉장고 앞", 43, 38.2],
       ["kr_atelier_cafe_interior.glb", "에스프레소 바 주문 35mm", 74, 54],
@@ -87,18 +111,30 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
       ["kr_modern_apartment_living.glb", "소파 대화 35mm", 65, 54],
       ["kr_school_rooftop_hero.glb", "펜스 옆 투샷 35mm", 73, 54],
       ["kr_seoul_alley_street_hero.glb", "가로등 대치 35mm", 73, 54],
+      ["police_interview_room.glb", "조사실 책상 옆", 44, 34.9],
       ["rofan_imperial_palace_hall_balcony.glb", "발코니 대화 구도", 65, 60],
       ["scifi_command_corridor.glb", "지휘실 중앙 통로", 44, 44.6],
       ["seoul_subway_platform.glb", "승강장 대기석", 38, 37.5],
       ["stylized_cafe_interior.glb", "카페 카운터", 44, 36.6],
       ["urban_neon_alley.glb", "벽돌 골목", 44, 44.6],
+      ["webtoon_alley_food_cart.glb", "포장마차 앞", 56, 37.5],
+      ["webtoon_apartment_lobby_module.glb", "현관문 앞", 50, 37.4],
+      ["webtoon_convenience_store_fixture_cluster.glb", "매대 사이 통로", 50, 39.7],
+      ["webtoon_hanok_courtyard_gate.glb", "처마 아래", 50, 39],
+      ["webtoon_neighborhood_bus_stop.glb", "정류장 벤치 앞", 50, 31.4],
+      ["webtoon_neighborhood_police_box.glb", "지구대 앞", 50, 39.6],
+      ["webtoon_one_room_furniture_cluster.glb", "침대 옆 러그", 50, 37.8],
+      ["webtoon_rooftop_stairwell_entry.glb", "옥상 출입문 앞", 50, 49],
+      ["webtoon_rooftop_utility_platform.glb", "옥상 물탱크 아래", 52, 38.6],
+      ["webtoon_street_prop_pack.glb", "거리 벤치 옆", 52, 37.3],
     ]);
-    expect(existing).toHaveLength(15);
+    expect(existing).toHaveLength(3);
+    expect(existing.every(asset => asset.kind === "prop")).toBe(true);
     const props = controls();
     const { rerender } = render(<StudioBg3dEnvironmentCameraButton {...props} assetHash={existing[0]!.sha256} />);
     for (const asset of existing) {
       rerender(<StudioBg3dEnvironmentCameraButton {...props} assetHash={asset.sha256} />);
-      expect(screen.getAllByRole("button")).toEqual([button()]);
+      expect(screen.getAllByRole("button")).toEqual([asset.kind === "prop" ? propButton() : button()]);
     }
   });
 
@@ -106,7 +142,10 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     "이전 원고나 대체 장소 $id는 실제로 첨부된 GLB의 추천 카메라를 연다", (asset) => {
       const props = controls();
       render(<StudioBg3dEnvironmentCameraButton {...props} assetHash={asset.sha256} />);
-      expect(screen.getAllByRole("button")).toEqual([button()]);
+      const detail = asset.detailCamera;
+      const expected = detail
+        ? [button(), screen.getByRole("button", { name: `세부 구도 적용 · ${detail.subject.ko}` })] : [button()];
+      expect(screen.getAllByRole("button")).toEqual(expected);
       fireEvent.click(button());
       expect(props.onCommit).toHaveBeenCalledExactlyOnceWith(camera, expect.objectContaining({
         position: asset.camera.position, target: asset.camera.target, fovDegrees: asset.camera.fovDegrees,
@@ -145,5 +184,87 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     expect(props.onCommit).not.toHaveBeenCalled();
     const singular = new Group(); singular.scale.y = 0;
     expect(frameStudioBg3dEnvironmentCamera(coast.camera, camera, singular, new Group())).toBeNull();
+  });
+});
+
+function expectPropInsideFrame(view: StudioBg3dCameraSettings, mesh: Mesh, aspect: number, crop = aspect) {
+  const half = (view.orthographicHeight ?? 0) / 2;
+  const projection = view.projection === "orthographic"
+    ? new OrthographicCamera(-half * aspect, half * aspect, half, -half)
+    : new PerspectiveCamera(view.fovDegrees, aspect);
+  projection.position.fromArray(view.position);
+  projection.up.fromArray(view.up ?? [0, 1, 0]);
+  projection.zoom = view.zoom ?? 1;
+  projection.lookAt(...view.target);
+  projection.updateMatrixWorld();
+  projection.updateProjectionMatrix();
+  const { min, max } = new Box3().setFromObject(mesh, true);
+  let extent = 0;
+  for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+    const p = new Vector3(x, y, z).project(projection);
+    expect(Math.abs(p.z)).toBeLessThan(1);
+    extent = Math.max(extent, Math.abs(p.x) / Math.min(1, crop / aspect), Math.abs(p.y) / Math.min(1, aspect / crop));
+  }
+  expect(extent).toBeLessThan(1);
+  expect(extent).toBeGreaterThan(0.7);
+}
+
+describe("선택한 소품 전체 맞춤", () => {
+  it.each([...STUDIO_BG3D_REVIEWED_PROPS, ...STUDIO_BG3D_REVIEWED_PROPS_MOBILE])(
+    "$fileName의 실제 치수가 터치 시점의 화면과 내보내기 영역에 모두 들어온다", (asset) => {
+      const props = controls(), source = props.readSource(), instance = props.readInstance();
+      const mesh = new Mesh(new BoxGeometry(...asset.bounds));
+      mesh.position.y = asset.bounds[1] / 2;
+      const hidden = new Mesh(new BoxGeometry(100, 100, 100));
+      hidden.visible = false;
+      source.add(mesh, hidden);
+      source.scale.setScalar(2);
+      instance.add(source);
+      instance.position.set(2, 0.4, -1);
+      instance.scale.setScalar(0.5);
+      instance.rotation.y = 0.4;
+      let aspect = 16 / 9;
+      let view = camera;
+      const read = () => ({ view, viewportAspect: aspect });
+      const model = <StudioBg3dEnvironmentCameraButton {...props} assetHash={asset.sha256} readFramingState={read} />;
+      const { rerender } = render(model);
+      expect(propButton().textContent).toBe("소품 전체 맞춤");
+      expect(props.onCommit).not.toHaveBeenCalled();
+      aspect = 375 / 812;
+      fireEvent.pointerDown(propButton(), { pointerType: "touch" });
+      fireEvent.pointerUp(propButton(), { pointerType: "touch" });
+      expect(props.onCommit).not.toHaveBeenCalled();
+      fireEvent.click(propButton());
+      expect(props.onCommit).toHaveBeenCalledExactlyOnceWith(camera, expect.objectContaining({ fovDegrees: 42 }));
+      expectPropInsideFrame(props.onCommit.mock.calls[0]![1], mesh, aspect);
+
+      for (const projection of ["perspective", "orthographic"] as const) {
+        view = { ...camera, projection, orthographicHeight: 24 };
+        aspect = 16 / 9;
+        rerender(<StudioBg3dEnvironmentCameraButton {...props} assetHash={asset.sha256} readFramingState={read} exportAspectRatio={9 / 16} />);
+        props.onCommit.mockClear();
+        fireEvent.click(propButton());
+        expect(props.onCommit).toHaveBeenCalledExactlyOnceWith(view, expect.objectContaining({ projection, fovDegrees: 42 }));
+        expectPropInsideFrame(props.onCommit.mock.calls[0]![1], mesh, aspect, 9 / 16);
+      }
+    },
+  );
+
+  it("조작 잠금·캡처·잘못된 크롭·준비 전에는 현재 카메라와 히스토리를 유지한다", () => {
+    const props = { ...controls(), assetHash: STUDIO_BG3D_REVIEWED_PROPS[0]!.sha256 };
+    const { rerender } = render(<StudioBg3dEnvironmentCameraButton {...props} blockedReason="잠금" />);
+    fireEvent.click(propButton());
+    rerender(<StudioBg3dEnvironmentCameraButton {...props} isCaptureActive={() => true} />);
+    fireEvent.click(propButton());
+    expect(props.onError).not.toHaveBeenCalled();
+    rerender(<StudioBg3dEnvironmentCameraButton {...props} />);
+    fireEvent.click(propButton());
+    props.readInstance().add(new Mesh(new BoxGeometry()));
+    rerender(<StudioBg3dEnvironmentCameraButton {...props} readFramingState={() => null} />);
+    fireEvent.click(propButton());
+    rerender(<StudioBg3dEnvironmentCameraButton {...props} exportAspectRatio={0} />);
+    fireEvent.click(propButton());
+    expect(props.onError).toHaveBeenCalledTimes(3);
+    expect(props.onCommit).not.toHaveBeenCalled();
   });
 });

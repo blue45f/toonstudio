@@ -9,6 +9,20 @@ import { StudioStageBackdropPicker } from "./StudioStageBackdropPicker";
 afterEach(cleanup);
 
 describe("장면 하늘과 주변 풍경", () => {
+  it("골목 야경은 배경색을 유지한 채 끄거나 다시 켜며 투명 원고에서는 표시하지 않는다", () => {
+    const onApply = vi.fn();
+    const props = { onApply, transparent: false, lineArt: false, busy: false, showAlley: true };
+    const scene = { ...draft, background: { ...draft.background, mode: "color" as const, color: "#162749", stageScenery: "street" as const } };
+    const { rerender } = render(<StudioStageBackdropPicker {...props} scene={scene} />);
+    fireEvent.click(screen.getByRole("button", { name: "골목 끝 야경", pressed: true }));
+    expect(onApply).toHaveBeenCalledWith({ stageScenery: "plain" });
+    rerender(<StudioStageBackdropPicker {...props} scene={{ ...scene, background: { ...scene.background, stageScenery: "plain" } }} />);
+    fireEvent.click(screen.getByRole("button", { name: "골목 끝 야경", pressed: false }));
+    expect(onApply).toHaveBeenLastCalledWith({ stageScenery: "street" });
+    rerender(<StudioStageBackdropPicker {...props} scene={scene} transparent />);
+    expect(screen.queryByRole("button", { name: "골목 끝 야경" })).toBeNull();
+  });
+
   it("기본 원고는 풍경이 없고 첫 풍경에 맞는 하늘과 바닥을 함께 제안한다", () => {
     const onApply = vi.fn();
     render(<StudioStageBackdropPicker scene={draft} onApply={onApply} transparent={false} lineArt={false} busy={false} />);

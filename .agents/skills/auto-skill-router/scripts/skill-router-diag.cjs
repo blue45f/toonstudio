@@ -1,17 +1,21 @@
 'use strict';
 /**
- * skill-router-diag.cjs: Runtime Stacktrace & Compiler Error-Code Diagnostic Decoder,
+ * skill-router-diag.cjs: 9-Domain Runtime Stacktrace & Compiler Error-Code Diagnostic Decoder,
+ * 10-Domain Raw Code-Snippet & DSL AST Fingerprinter + Boilerplate Noise Sanitizer,
  * Inline Prompt File-Path / Scoped-Package Extractor, and Explicit Slash-Command Pin Detector.
  */
 const path = require('node:path');
 const {
   DIAGNOSTIC_SIGNATURES,
+  CODE_AST_SIGNATURES,
   FILE_EXT_SIGNALS,
   FILE_CONTENT_SIGNALS,
   STACK_RULES,
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
 
 const DIAGNOSTIC_FAST_GUARD_RE = /(?:Error\b|Exception\b|FATAL\b|ERR_|EADDR|ECONN|EACCES|EPERM|ENOENT|ENOMEM|WGSL|42P01|42703|23505|23503|42501|SQLITE_|QuotaExceeded|TS2\d{3}\b|TS7\d{3}\b|assignable\s+to\s+type|heap\s+out\s+of\s+memory|drizzle-kit|locator\.|axe-core|AxeBuilder|color-contrast|Hydration\s+failed|re-renders|hook\s+call|error\[E0|cannot\s+borrow|포트\s*충돌)/i;
+
+const CODE_AST_FAST_GUARD_RE = /(?:@compute|@vertex|@fragment|@workgroup_size|@builtin|var<|vec[234]<|CREATE\s+(?:UNIQUE\s+)?INDEX|CREATE\s+POLICY|ROW\s+LEVEL\s+SECURITY|USING\s+gin|jsonb_path_ops|auth\.uid\(|pgTable\s*\(|sqliteTable\s*\(|mysqlTable\s*\(|\.defaultRandom\(|pub\s+unsafe|extern\s+"C"|from_raw_parts|#\[wasm_bindgen|#\[repr\(C\)|std::(?:slice|mem|arch|ptr)|page\.(?:getBy|locator)|toBeVisible\(|toHaveScreenshot\(|useStore\s*\(|useShallow\s*\(|useOptimistic\s*\(|useSyncExternalStore\s*\(|bpy\.(?:ops|context|data)|bmesh\.|\.uv_layers\b|(?:FUN|DAT|LAB)_[0-9a-fA-F]{6,}|__(?:fastcall|cdecl|stdcall)|undefined[1248]\s+|WebAssembly\.instantiate|THREE\.[A-Z]|VRMLoaderPlugin|useFrame\s*\(|Loro(?:Doc|Map|List)|createSyncAccessHandle)/;
 
 // Matches explicit slash skill invocations like "/unslop 대시보드 정리" or "/humanize-korean" (not file paths like /Users/foo/bar.ts)
 const SLASH_COMMAND_RE = /(?:^|\s)\/([a-z][a-z0-9-]{2,38})(?=\s|$)/gi;
@@ -29,22 +33,68 @@ const SLASH_ALIASES = new Map([
 ]);
 
 function detectQueryDiagnostics(query) {
-  if (!query || !DIAGNOSTIC_FAST_GUARD_RE.test(query)) return null;
+  if (!query) return null;
+  const hasErr = DIAGNOSTIC_FAST_GUARD_RE.test(query);
+  const hasAst = CODE_AST_FAST_GUARD_RE.test(query);
+  if (!hasErr && !hasAst) return null;
+
   const ids = [];
+  const astIds = [];
   const tokenMap = new Map();
   let stackMask = 0;
-  for (let i = 0; i < DIAGNOSTIC_SIGNATURES.length; i += 1) {
-    const [diagId, rx, toks, bit] = DIAGNOSTIC_SIGNATURES[i];
-    if (rx.test(query)) {
-      ids.push(diagId);
-      stackMask |= (bit || 0);
-      for (let t = 0; t < toks.length; t += 1) {
-        const w = t === 0 ? 1.24 : 1.08;
-        if ((tokenMap.get(toks[t]) || 0) < w) tokenMap.set(toks[t], w);
+
+  if (hasErr) {
+    for (let i = 0; i < DIAGNOSTIC_SIGNATURES.length; i += 1) {
+      const [diagId, rx, toks, bit] = DIAGNOSTIC_SIGNATURES[i];
+      if (rx.test(query)) {
+        ids.push(diagId);
+        stackMask |= (bit || 0);
+        for (let t = 0; t < toks.length; t += 1) {
+          const w = t === 0 ? 1.28 : 1.10;
+          if ((tokenMap.get(toks[t]) || 0) < w) tokenMap.set(toks[t], w);
+        }
       }
     }
   }
-  return ids.length > 0 ? { ids, stackMask, tokens: Array.from(tokenMap.entries()) } : null;
+
+  if (hasAst) {
+    for (let i = 0; i < CODE_AST_SIGNATURES.length; i += 1) {
+      const [astId, rx, toks, bit] = CODE_AST_SIGNATURES[i];
+      if (rx.test(query)) {
+        astIds.push(astId);
+        stackMask |= (bit || 0);
+        for (let t = 0; t < toks.length; t += 1) {
+          const w = t === 0 ? 1.62 : (t === 1 ? 1.42 : 1.22);
+          if ((tokenMap.get(toks[t]) || 0) < w) tokenMap.set(toks[t], w);
+        }
+      }
+    }
+  }
+
+  if (ids.length === 0 && astIds.length === 0) return null;
+  return {
+    ids,
+    astIds,
+    stackMask,
+    tokens: Array.from(tokenMap.entries()),
+  };
+}
+
+function sanitizeCodeSnippetNoise(query, hasAst) {
+  if (!hasAst || !query) return query;
+  return query
+    // Prevent Ghidra FUN_004012a0 hex symbols from tokenizing as English "fun" (playfulness-fun)
+    .replace(/\b(?:FUN|DAT|LAB|PTR)_[0-9a-fA-F]{6,16}\b/g, ' ghidra_decompile ')
+    // Prevent JS/TS module `export const/function` from matching 3D `blender-export`
+    .replace(/\bexport\s+(?:default\s+)?(?:const|let|var|function|async|type|interface|class)\b/g, ' ')
+    // Prevent generic scratch variable names (`const list =`, `let items =`) from hijacking domain facets
+    .replace(/\b(?:const|let|var)\s+(?:list|items|data|res|result|arr|obj|val|row|rows)\s*=/g, ' ')
+    // Strip UI test selector literals inside Playwright getByTestId('toast') / getByRole('button', ...)
+    .replace(/\b(page\.(?:getByTestId|getByRole|getByText|getByLabel|locator))\s*\([^()\n]{1,96}\)/g, '$1')
+    // Prevent Blender `bpy.context.active_object` from matching Cloudflare `durable-objects`
+    .replace(/\bbpy\.context\.active_object\b/g, ' blender_mesh ')
+    // Prevent Supabase RLS `auth.uid()` inside SQL DDL from matching OAuth/MCP auth skills
+    .replace(/\bauth\.uid\s*\(\s*\)/g, ' rls_tenant ');
 }
 
 function extractInlinePromptSignals(query) {
@@ -111,5 +161,6 @@ function extractInlinePromptSignals(query) {
 
 module.exports = {
   detectQueryDiagnostics,
+  sanitizeCodeSnippetNoise,
   extractInlinePromptSignals,
 };

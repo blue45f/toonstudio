@@ -153,7 +153,10 @@
 }
 
 .market-card__mark--count {
+  display: inline-flex;
+  align-items: center;
   inline-size: auto;
+  background: var(--folio-sheet);
   gap: 0.25rem;
   padding-inline: 0.4rem;
   font-size: 0.75rem;

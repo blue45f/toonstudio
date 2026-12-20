@@ -1,5 +1,5 @@
 import {
-  ALICE, captureMarket, cartRow, cartRows, expect, openMarket, seedCarts, storedCart, test,
+  ALICE, MARKET_CART_SCOPE, captureMarket, cartRow, cartRows, expect, openMarket, seedCarts, storedCart, test,
 } from "./fixtures/market-cart-browser";
 
 import type { Page, TestInfo } from "@playwright/test";
@@ -104,7 +104,7 @@ test("장바구니 오류·재시도·결제 중지·빈 상태의 접근성을 
   await openMarket(page, "/market/cart");
   const row = cartRow(page, record.name);
   const retry = row.getByRole("button", { name: "다시 확인", exact: true });
-  const scope = ['[data-page-container]:has(> nav[aria-label="마켓 주요 내비게이션"])'];
+  const scope = [MARKET_CART_SCOPE];
   await expect(row.getByRole("alert")).toContainText("현재 가격과 이용 가능 여부를 확인하지 못했어요");
   await expect(row.getByRole("link", { name: "이 소재 결제하기", exact: true })).toHaveCount(0);
   expect(await storedCart(page, `account:${ALICE}`)).toEqual([record.id]);

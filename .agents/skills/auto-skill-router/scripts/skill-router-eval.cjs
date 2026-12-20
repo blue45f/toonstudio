@@ -1,11 +1,11 @@
 'use strict';
 /**
- * skill-router-eval.cjs: 162-Case Deterministic Adversarial & Chaos Evaluation Suite for SKR4+ v4.4.0.
- * Covers 22 adversarial categories including Inline File-Path/Scoped-Package/Slash-Command Pinning,
- * Bounded Multi-Token Korean Noun-Phrase Scoped Negation, 9-Domain Runtime & TypeScript Diagnostics,
- * Chained Two-Stage IME/Jamo/Choseong Transduction, and Parallel-Wave Execution DAGs.
+ * skill-router-eval.cjs: 180-Case Deterministic Adversarial & Chaos Evaluation Suite for SKR4+ v4.5.0.
+ * Covers 25 adversarial categories including 10-Domain Raw Code-Snippet AST Fingerprinting + Boilerplate Sanitization,
+ * Bilingual Temporal Deferral Scope Gates, Slash-Pin Single-Intent Tail Suppression, Inline Paths/Slash Pins,
+ * Bounded Multi-Token Korean Noun-Phrase Negation, 9-Domain Diagnostics, and Parallel-Wave Execution DAGs.
  */
-const ADVERSARIAL_162 = [
+const ADVERSARIAL_180 = [
   // 1..24: Golden-24 Cross-Lingual, Multi-Facet MMR, Brand Isolation & Noise Abstention
   { id: 'G01', cat: 'ko-graphics', q: '브러시를 웹어셈블리랑 WebGPU 컴퓨트 셰이더로 극한까지 고도화해줘', expectAny: ['webgpu-wgsl-compute-shaders', 'toonstudio-2d-brush-canvas-engine'] },
   { id: 'G02', cat: 'ko-durability', q: '툰스튜디오 OPFS SQLite 영속성 내구성이랑 멀티클라우드 백업 복구 설계', expectAny: ['toonstudio-opfs-sqlite-durability', 'offline-pwa-firebase-sync'] },
@@ -190,10 +190,31 @@ const ADVERSARIAL_162 = [
   { id: 'Y160', cat: 'abbr-taseu-react-refactor', q: '타스 리액트 컴퍼넌트 상태관리 리팩터링', opts: { gemini: true }, expectAny: ['react-ts-architecture', 'react-best-practices'], expectZeroUncovered: true },
   { id: 'Y161', cat: 'vowel-syupabeiseu-tuning', q: '슈파베이스 스키마 마이그래이션이랑 쿼리 튜닝', opts: { gemini: true }, expectAny: ['postgres-drizzle-migrations', 'supabase-postgres-best-practices'], expectZeroUncovered: true },
   { id: 'Y162', cat: 'slash-like-unix-dir-noise-guard', q: '/tmp 폴더 비우고 오늘 저녁에 라멘 먹을까 우동 먹을까 고민중', expectEmpty: true },
+  // 163..168: 10-Domain Raw Code-Snippet & DSL AST Fingerprinting + Boilerplate Noise Sanitization
+  { id: 'U163', cat: 'ast-postgres-rls-ddl', q: 'CREATE INDEX CONCURRENTLY idx_orders_tenant ON orders USING gin (payload jsonb_path_ops); CREATE POLICY tenant_iso ON orders USING (tenant_id = auth.uid()); 무중단 점검', opts: { gemini: true }, expectTop1: 'postgres-drizzle-migrations', forbidAnyInTop3: ['agent-sdk-mcp-auth'], expectCodeAst: 'ast-postgres-rls-ddl' },
+  { id: 'U164', cat: 'ast-rust-ffi-unsafe', q: 'pub unsafe extern "C" fn blend_dab_simd(dst: *mut f32, len: usize) { std::slice::from_raw_parts_mut(dst, len); } 안전성 감사', opts: { gemini: true }, expectTop1: 'rust-review', forbidAnyInTop3: ['firebase-security-rules-auditor', 'source-part-segmentation'], expectCodeAst: 'ast-rust-ffi-unsafe' },
+  { id: 'U165', cat: 'ast-playwright-locator', q: "await page.getByRole('button', { name: '출고' }).click(); await expect(page.getByTestId('toast')).toBeVisible(); 플래키 수정", opts: { gemini: true }, expectTop1: 'playwright-ux-verification', forbidAnyInTop3: ['notifications-toasts'], expectCodeAst: 'ast-playwright-locator' },
+  { id: 'U166', cat: 'ast-drizzle-pgtable', q: "export const episodes = pgTable('episodes', { id: uuid('id').defaultRandom().primaryKey() }); 마이그레이션", opts: { gemini: true }, expectTop1: 'postgres-drizzle-migrations', forbidAnyInTop3: ['blender-export', 'tanstack-table'], expectCodeAst: 'ast-drizzle-orm-schema' },
+  { id: 'U167', cat: 'ast-blender-bpy-ops', q: 'bpy.ops.mesh.primitive_uv_sphere_add(); bpy.context.active_object.data.uv_layers 노말 보정', opts: { gemini: true }, expectTop1: 'blender-3d-vrm-modeling', forbidAnyInTop3: ['durable-objects'], expectCodeAst: 'ast-blender-bpy' },
+  { id: 'U168', cat: 'ast-ghidra-fun-decompile', q: 'undefined8 FUN_004012a0(long param_1, ulong param_2) __fastcall 디컴파일 분석', opts: { gemini: true }, expectAny: ['rea', 'reverse-engineer-anything', 'ghidra-reverse'], forbidAnyInTop3: ['playfulness-fun'], expectCodeAst: 'ast-ghidra-reverse-eng' },
+  // 169..174: Bilingual Temporal Deferral & Focus-First Scope Gates ("나중에 하고 일단 B부터", "skip A for now")
+  { id: 'J169', cat: 'defer-ko-deploy-e2e-later', q: '배포랑 플레이라이트 E2E 테스트는 나중에 하고 일단 드리즐 스키마 마이그레이션부터 설계해줘', opts: { gemini: true }, expectTop1: 'postgres-drizzle-migrations', forbidAnyInTop3: ['playwright-ux-verification', 'shipping-and-launch'], expectNegated: '플레이라이트' },
+  { id: 'J170', cat: 'defer-ko-blender-on-hold', q: '3D 블렌더 리깅은 보류하고 웹툰 브러시 필압 커브 먼저 고도화해줘', opts: { gemini: true }, expectAny: ['toonstudio-2d-brush-canvas-engine', 'toonstudio-domain-suite'], forbidAnyInTop3: ['blender-3d-vrm-modeling', 'blender-modeling'], expectNegated: '블렌더' },
+  { id: 'J171', cat: 'defer-ko-humanize-later', q: '윤문은 이따가 하고 맞춤법 오탈자부터 검사해줘', opts: { gemini: true }, expectAny: ['korean-grammar-checker', 'ko-text-lint'], forbidAnyInTop3: ['humanize-korean', 'humanizer-ko'], expectNegated: '윤문' },
+  { id: 'J172', cat: 'defer-ko-preserve-prior-clause', q: '먼저 드리즐 스키마 짜고 도커 배포는 나중에 하자', opts: { gemini: true }, expectAny: ['postgres-drizzle-migrations', 'drizzle-orm-patterns'], forbidAnyInTop3: ['docker-expert', 'shipping-and-launch'], expectNegated: '도커' },
+  { id: 'J173', cat: 'defer-en-skip-for-now', q: 'skip Playwright E2E tests for now and focus on PostgreSQL Drizzle schema migration first', opts: { gemini: true }, expectTop1: 'postgres-drizzle-migrations', forbidAnyInTop3: ['playwright-ux-verification'], expectNegated: 'playwright' },
+  { id: 'J174', cat: 'defer-en-until-later', q: 'defer Blender 3D rigging until later, optimize WebGPU WGSL compute shader first', opts: { gemini: true }, expectTop1: 'webgpu-wgsl-compute-shaders', forbidAnyInTop3: ['blender-3d-vrm-modeling', 'blender-modeling'], expectNegated: 'blender' },
+  // 175..180: Slash-Pin Single-Intent Tail Suppression, Homonym Tail Pruning & Combined AST + Deferral Wave DAG
+  { id: 'O175', cat: 'slash-single-intent-clean', q: '/unslop 이 화면만 깔끔하게 다듬어줘', opts: { gemini: true }, expectTop1: 'unslop', expectMaxCount: 1 },
+  { id: 'O176', cat: 'ast-wgsl-no-realestate-register', q: '@compute @workgroup_size(64, 1, 1) fn main(@builtin(global_invocation_id) gid: vec3<u32>) 레지스터 스필 줄이기', opts: { gemini: true }, expectTop1: 'webgpu-wgsl-compute-shaders', forbidAnyInTop3: ['building-register-search'], expectCodeAst: 'ast-wgsl-shader' },
+  { id: 'O177', cat: 'ast-zustand-no-lists-grids', q: 'const list = useStore((s) => s.items.filter(Boolean)); 리렌더 폭주 막기', opts: { gemini: true }, expectAny: ['zustand-v5-patterns', 'react-ts-architecture'], forbidAnyInTop3: ['lists-grids'], expectCodeAst: 'ast-react-zustand-hook' },
+  { id: 'O178', cat: 'combined-ast-defer-dag', q: "배포는 나중에 하고 export const episodes = pgTable('episodes', { id: uuid('id').defaultRandom().primaryKey() }); 무중단 마이그레이션이랑 ㅍㄹㅇㄹㅇㅌ 접근성 검증", opts: { topK: 3, gemini: true, plan: true }, expectAllInTop3: [['postgres-drizzle-migrations'], ['playwright-ux-verification']], expectCodeAst: 'ast-drizzle-orm-schema', expectNegated: '배포', expectMonotonicPhases: true, expectValidBundle: true },
+  { id: 'O179', cat: 'hold-off-on-en-defer', q: 'hold off on Framer Motion animations and refactor React TypeScript state store first', opts: { gemini: true }, expectAny: ['react-ts-architecture', 'zustand-v5-patterns', 'react-best-practices'], forbidAnyInTop3: ['framer-motion', 'motion-micro-interactions'], expectNegated: 'framer' },
+  { id: 'O180', cat: 'temporal-noise-abstain-guard', q: '청소는 나중에 하고 일단 저녁 메뉴로 삼겹살 먹을까 김치찌개 먹을까', expectEmpty: true },
 ];
 function evaluateCase(tc, routeInternalFn, routeFn) {
   const opts = { topK: 3, ...(tc.opts || {}), noCache: true };
-  const full = routeInternalFn ? routeInternalFn(tc.q, opts) : { results: routeFn(tc.q, opts), collectiveCoveragePct: 100, uncoveredFacets: [], diagnosticsDetected: [], negatedTargets: [], executionPlan: [], activationBundle: null };
+  const full = routeInternalFn ? routeInternalFn(tc.q, opts) : { results: routeFn(tc.q, opts), collectiveCoveragePct: 100, uncoveredFacets: [], diagnosticsDetected: [], codeSignaturesDetected: [], negatedTargets: [], executionPlan: [], activationBundle: null };
   const res = full.results;
   const names = res.map((r) => r.folder || r.name);
   if (tc.expectEmpty) {
@@ -201,11 +222,15 @@ function evaluateCase(tc, routeInternalFn, routeFn) {
     return { pass: emptyOk, names, reason: emptyOk ? 'clean_abstain' : `unexpected_hit:${names.join(',')}` };
   }
   if (res.length === 0) return { pass: false, names, reason: 'empty_results' };
+  if (tc.expectMaxCount && res.length > tc.expectMaxCount) return { pass: false, names, reason: `exceeded_max_count:${res.length}>${tc.expectMaxCount}:${names.join(',')}` };
   if (tc.expectTop1 && names[0] !== tc.expectTop1) return { pass: false, names, reason: `expected_top1:${tc.expectTop1}:got:${names[0]}` };
   if (tc.forbidTop1 && tc.forbidTop1.includes(names[0])) return { pass: false, names, reason: `forbidden_top1:${names[0]}` };
   if (tc.forbidAnyInTop3 && names.some((n) => tc.forbidAnyInTop3.includes(n))) return { pass: false, names, reason: `forbidden_in_top3:${names.join(',')}` };
   if (tc.expectDiag && !(full.diagnosticsDetected || []).includes(tc.expectDiag)) {
     return { pass: false, names, reason: `missing_diag:${tc.expectDiag}` };
+  }
+  if (tc.expectCodeAst && !(full.codeSignaturesDetected || []).includes(tc.expectCodeAst)) {
+    return { pass: false, names, reason: `missing_code_ast:${tc.expectCodeAst}` };
   }
   if (tc.expectNegated && !(full.negatedTargets || []).includes(tc.expectNegated)) {
     return { pass: false, names, reason: `missing_negated:${tc.expectNegated}` };
@@ -252,8 +277,8 @@ function runEvalSuite({ route, routeInternal }, asJson = false) {
   let passed = 0;
   const failures = [];
   const byCat = {};
-  for (let i = 0; i < ADVERSARIAL_162.length; i += 1) {
-    const tc = ADVERSARIAL_162[i];
+  for (let i = 0; i < ADVERSARIAL_180.length; i += 1) {
+    const tc = ADVERSARIAL_180[i];
     const outcome = evaluateCase(tc, routeInternal, route);
     const p = tc.id[0];
     byCat[p] = byCat[p] || { total: 0, passed: 0 };
@@ -263,12 +288,12 @@ function runEvalSuite({ route, routeInternal }, asJson = false) {
   }
   const elapsedMs = Number((Number(process.hrtime.bigint() - t0) / 1e6).toFixed(2));
   const summary = {
-    suite: 'SKR4+ Adversarial-162',
+    suite: 'SKR4+ Adversarial-180',
     passed,
-    total: ADVERSARIAL_162.length,
-    accuracyPct: Number(((passed / ADVERSARIAL_162.length) * 100).toFixed(1)),
+    total: ADVERSARIAL_180.length,
+    accuracyPct: Number(((passed / ADVERSARIAL_180.length) * 100).toFixed(1)),
     totalEvalTimeMs: elapsedMs,
-    avgQueryMs: Number((elapsedMs / ADVERSARIAL_162.length).toFixed(3)),
+    avgQueryMs: Number((elapsedMs / ADVERSARIAL_180.length).toFixed(3)),
     breakdown: {
       golden24: `${byCat.G.passed}/${byCat.G.total}`,
       severeTypos: `${byCat.T.passed}/${byCat.T.total}`,
@@ -292,22 +317,26 @@ function runEvalSuite({ route, routeInternal }, asJson = false) {
       inlinePathAndSlashPins: `${byCat.E.passed}/${byCat.E.total}`,
       scopedNounPhraseNegation: `${byCat.B.passed}/${byCat.B.total}`,
       extendedDiagAndAbbrev: `${byCat.Y.passed}/${byCat.Y.total}`,
+      codeAstFingerprints: `${byCat.U.passed}/${byCat.U.total}`,
+      temporalDeferralGate: `${byCat.J.passed}/${byCat.J.total}`,
+      slashFocusAndHomonymGuard: `${byCat.O.passed}/${byCat.O.total}`,
     },
     failures,
   };
   if (asJson) console.log(JSON.stringify(summary, null, 2));
   else {
-    console.log(`[SKR4+ Adversarial-162] ${summary.passed}/${summary.total} (${summary.accuracyPct}%) in ${summary.totalEvalTimeMs} ms (${summary.avgQueryMs} ms/query)`);
+    console.log(`[SKR4+ Adversarial-180] ${summary.passed}/${summary.total} (${summary.accuracyPct}%) in ${summary.totalEvalTimeMs} ms (${summary.avgQueryMs} ms/query)`);
     console.log(`  Golden-24: ${summary.breakdown.golden24} | Typos: ${summary.breakdown.severeTypos} | IME: ${summary.breakdown.imeMistypes} | Loanwords: ${summary.breakdown.koreanLoanwords} | Compounds: ${summary.breakdown.unspacedCompounds} | Negations: ${summary.breakdown.queryNegations} | Virtual+File: ${summary.breakdown.virtualAndFileGuards} | Acronym: ${summary.breakdown.acronymAndChaosGuards}`);
     console.log(`  Jamo-Fuzzy: ${summary.breakdown.koreanJamoTypos} | PhaseDAG: ${summary.breakdown.phaseDagAndTripleChaos} | Choseong: ${summary.breakdown.choseongAndShorthand} | Mixed+CompJamo: ${summary.breakdown.compoundJamoAndMixedGlue} | FileSym: ${summary.breakdown.fileSymbolAndChatterGuards} | ContrastivePivot: ${summary.breakdown.contrastivePivotAndMigration} | Chained2Stage: ${summary.breakdown.chainedTwoStageTransduction} | WaveDAG+LeafCwd: ${summary.breakdown.parallelWaveDagAndLeafCwd}`);
-    console.log(`  StacktraceDiag: ${summary.breakdown.stacktraceDiagnostics} | MixedParticle+MultiNeg: ${summary.breakdown.mixedParticleAndMultiNeg} | PhoneticAcronym: ${summary.breakdown.phoneticAcronymAndTelemetry} | InlinePath+Slash: ${summary.breakdown.inlinePathAndSlashPins} | ScopedPhraseNeg: ${summary.breakdown.scopedNounPhraseNegation} | ExtDiag+Abbr: ${summary.breakdown.extendedDiagAndAbbrev}`);
+    console.log(`  StacktraceDiag: ${summary.breakdown.stacktraceDiagnostics} | MixedParticle+MultiNeg: ${summary.breakdown.mixedParticleAndMultiNeg} | PhoneticAcronym: ${summary.breakdown.phoneticAcronymAndTelemetry} | InlinePath+Slash: ${summary.breakdown.inlinePathAndSlashPins} | ScopedPhraseNeg: ${summary.breakdown.scopedNounPhraseNegation} | ExtDiag+Abbr: ${summary.breakdown.extendedDiagAndAbbrev} | CodeAST: ${summary.breakdown.codeAstFingerprints} | DeferGate: ${summary.breakdown.temporalDeferralGate} | Slash+Homonym: ${summary.breakdown.slashFocusAndHomonymGuard}`);
     for (const f of failures) console.log(`  FAIL ${f.id} (${f.cat}): got=[${f.got.join(', ')}] reason=${f.reason}`);
   }
   if (failures.length > 0) process.exitCode = 1;
   return summary;
 }
 module.exports = {
-  ADVERSARIAL_56: ADVERSARIAL_162, ADVERSARIAL_72: ADVERSARIAL_162,
-  ADVERSARIAL_90: ADVERSARIAL_162, ADVERSARIAL_108: ADVERSARIAL_162,
-  ADVERSARIAL_126: ADVERSARIAL_162, ADVERSARIAL_144: ADVERSARIAL_162, ADVERSARIAL_162, runEvalSuite,
+  ADVERSARIAL_56: ADVERSARIAL_180, ADVERSARIAL_72: ADVERSARIAL_180,
+  ADVERSARIAL_90: ADVERSARIAL_180, ADVERSARIAL_108: ADVERSARIAL_180,
+  ADVERSARIAL_126: ADVERSARIAL_180, ADVERSARIAL_144: ADVERSARIAL_180,
+  ADVERSARIAL_162: ADVERSARIAL_180, ADVERSARIAL_180, runEvalSuite,
 };
