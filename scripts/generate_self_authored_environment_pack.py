@@ -691,7 +691,7 @@ def main():
         if not args.check:
             records = render_pack(out, selected)
             merged = merge_manifest(manifest.get("assets", []), records)
-            target.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            target.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             print(f"배경 {len(records)}개와 목록을 갱신했습니다.")
             return 0
 
