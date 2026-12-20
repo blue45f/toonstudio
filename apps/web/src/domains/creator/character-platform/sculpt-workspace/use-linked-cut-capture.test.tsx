@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, renderHook } from "@testing-library/react";
+import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { restorePerspectiveCamera } from "../../vrm/StudioVrmPoserTypes";
+import { createStudioVrmDetailCamera } from "../../vrm/studio-vrm-detail-camera";
 import { createDefaultStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import { useLinkedCutCapture } from "./use-linked-cut-capture";
 
@@ -21,13 +24,20 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 function fixture() {
   const scene = { ...createDefaultStudioVrmSceneDocument(), characterDocumentId: "actor" };
+  const camera = new PerspectiveCamera();
+  const orbit = { target: new Vector3() };
+  const invalidate = vi.fn();
+  const viewport = createStudioVrmDetailCamera(camera, orbit, null, invalidate);
+  const restoreCamera = () => restorePerspectiveCamera(camera, orbit, scene.camera, invalidate);
+  restoreCamera();
+  const moveCamera = () => { camera.position.x += 1; camera.updateMatrixWorld(); };
   const actor = { documentId: "actor", revision: 4, model: { assetId: "sample" }, surfaceInk: { layers: [] } };
   const root = { id: 9 };
   const h = {
     vrm: { scene: root }, status: "ready", error: "",
-    captureRef: { current: { gl: {}, camera: {}, scene: { getObjectById: () => root } } },
-    viewportApiRef: { current: { readCamera: () => scene.camera } },
-    pendingCameraRestoreFrameRef: { current: null as number | null }, handleLinkedCutInsert: vi.fn(),
+    captureRef: { current: { gl: {}, camera, scene: { getObjectById: () => root } } },
+    viewportApiRef: { current: { readCamera: viewport.readCamera } },
+    handleLinkedCutInsert: vi.fn(),
     vrmPropItems: [{ uid: "p1", propId: "glasses" }], wardrobeState: { hair: { itemId: "hair:short" } },
   };
   const controller = {
@@ -42,20 +52,28 @@ function fixture() {
     view.result.current.onLinkedCutPropStatus("p1", "glasses", "ready");
     view.result.current.onLinkedCutWardrobeStatus("hair", "hair:short", "ready");
   }
-  return { view, h, actor, scene, request, mountAttachments };
+  return { view, h, actor, scene, request, mountAttachments, moveCamera, restoreCamera };
 }
 
 describe("mounted sequential linked-cut capture", () => {
   it("waits for the restored camera and both attachment receipts before dispatching the real capture", async () => {
-    const { view, h, scene, mountAttachments } = fixture();
+    const { view, h, scene, mountAttachments, moveCamera, restoreCamera } = fixture();
     act(() => { vi.advanceTimersByTime(64); });
     expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
-    h.pendingCameraRestoreFrameRef.current = 8;
+    moveCamera();
     mountAttachments();
     act(() => { vi.advanceTimersByTime(64); });
     expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
-    h.pendingCameraRestoreFrameRef.current = null;
-    act(() => { vi.advanceTimersByTime(32); });
+    restoreCamera();
+    act(() => { vi.advanceTimersByTime(16); });
+    expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
+    moveCamera();
+    act(() => { vi.advanceTimersByTime(16); });
+    expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
+    restoreCamera();
+    act(() => { vi.advanceTimersByTime(16); });
+    expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(16); });
     expect(h.handleLinkedCutInsert).toHaveBeenCalledTimes(1);
     expect(h.handleLinkedCutInsert).toHaveBeenCalledWith({ source: scene, pixels: { width: 512, height: 256 } });
     expect(await view.result.current.admitOutput()).toBe(true);
