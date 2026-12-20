@@ -289,6 +289,9 @@ export interface StageHandPosePreset {
   readonly spec: Omit<StageHandFingerPoseSpec, "side">;
 }
 
+/** 짝다리로 설 때만 쓰는 기본 손 모양. 조절값으로부터 관절을 만들고 다시 읽을 때 함께 사용한다. */
+export const STAGE_WAIST_HAND = { curl01: 0.23, spread01: -0.3, thumbOpposition01: 0.14 } as const;
+
 export const STUDIO_STAGE_HAND_POSE_PRESETS: readonly StageHandPosePreset[] = Object.freeze([
   {
     id: "relaxed-natural",

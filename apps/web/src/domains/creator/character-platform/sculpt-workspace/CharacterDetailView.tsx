@@ -18,7 +18,7 @@ export function CharacterDetailViewButton({ view, floating = false }: {
     : view.region === "face" ? bt("얼굴 잠깐 확대", "Zoom in on face temporarily") : bt("손 잠깐 확대", "Zoom in on hand temporarily");
   const label = active ? bt("원래 구도로 돌아가기", "Return to original view") : enter;
   const Icon = active ? Undo2 : Focus;
-  const iconOnly = view.groomPreview && !floating;
+  const iconOnly = view.compactDetail && !floating;
   return (
     <button type="button" data-character-detail-view={active ? "return" : "inspect"}
       aria-label={label} title={active ? bt("저장·출력에는 원래 구도를 사용해요.", "Saving and exporting use the original view.") : label}

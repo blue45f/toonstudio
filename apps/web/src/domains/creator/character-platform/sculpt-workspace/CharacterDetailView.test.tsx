@@ -194,6 +194,62 @@ describe("캐릭터 작업실의 부위 임시 확대", () => {
     expect(inspect).toHaveBeenCalledOnce();
   });
 
+  it("일반 작업실의 손 포즈 진입은 편집 손만 한 번 비추고 양손과 수동 복귀를 존중한다", () => {
+    const { inspect, restore, refresh, h } = setup("pose");
+    refresh("pose", { handSide: "right" });
+    expect(inspect).not.toHaveBeenCalled();
+    fireEvent.click(button("손 포즈"));
+    expect(inspect).toHaveBeenCalledWith("inspectRightHand", expect.any(Function), undefined, "if-wider");
+    const quick = within(screen.getByRole("group", { name: "카메라 프리셋" })).getAllByRole("button");
+    expect(quick.map(control => control.textContent)).toEqual(["왼손", "오른손", "전신"]);
+    expect(button("오른손 확대").getAttribute("aria-pressed")).toBe("true");
+    refresh("hand-pose", { handSide: "both" });
+    expect(inspect).toHaveBeenCalledOnce();
+    refresh("hand-pose", { handSide: "left" });
+    expect(button("왼손 확대").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(back());
+    refresh("hand-pose", { handSide: "right" });
+    expect(restore).toHaveBeenCalledOnce();
+    expect(inspect.mock.calls.map(([id]) => id)).toEqual(["inspectRightHand", "inspectLeftHand"]);
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    expect(button("손 잠깐 확대")).toBeTruthy();
+  });
+
+  it("이미 가까운 손은 그대로 두고 반대 손을 고르면 잠시만 확대한다", () => {
+    const { inspect, restore, refresh, h, onError } = setup("pose");
+    h.activeCameraId = "inspectRightHand";
+    inspect.mockReturnValueOnce(false);
+    fireEvent.click(button("손 포즈"));
+    expect(inspect).toHaveBeenCalledWith("inspectRightHand", expect.any(Function), undefined, "if-wider");
+    expect(onError).not.toHaveBeenCalled();
+    expect(button("손 잠깐 확대")).toBeTruthy();
+    fireEvent.click(button("왼손 확대"));
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    expect(button("왼손 확대").getAttribute("aria-pressed")).toBe("true");
+    refresh("pose");
+    expect(restore).toHaveBeenCalledOnce();
+  });
+
+  it("캡처·방송·회전·다른 조작 중 열어 둔 손 탭은 나중에 구도를 바꾸지 않는다", () => {
+    const { h, inspect, refresh } = setup("pose");
+    for (const lock of ["viewportCameraInteractionLocked", "broadcastPreviewActive", "turntable", "webcamActive",
+      "isViewportHandIkDragging", "jointHandleInteracting", "isCapturing", "isThumbnailCapturing"]) {
+      Object.assign(h, { [lock]: true });
+      refresh("pose");
+      fireEvent.click(button("손 포즈"));
+      Object.assign(h, { [lock]: false });
+      refresh("hand-pose");
+      expect(inspect).not.toHaveBeenCalled();
+    }
+    refresh("pose");
+    fireEvent.click(button("손 포즈"));
+    expect(inspect).toHaveBeenCalledOnce();
+    refresh("hand-pose", {}, true);
+    refresh("hand-pose");
+    expect(button("손 잠깐 확대")).toBeTruthy();
+    expect(inspect).toHaveBeenCalledOnce();
+  });
+
   it("캡처·미리보기 동안 누른 탭은 확대를 예약하지 않으며 수동 전신 명령을 존중한다", () => {
     const { inspect, refresh, h } = setup("body", true);
     h.captureOperationRef.current = "export";

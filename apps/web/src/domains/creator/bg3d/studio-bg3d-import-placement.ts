@@ -28,7 +28,7 @@ import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-
 import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
-import { buildStageHandFingerJointOverrides, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
+import { buildStageHandFingerJointOverrides, STAGE_WAIST_HAND, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
 interface AdditionalPropPlacement {
   readonly position: readonly [number, number, number];
@@ -292,11 +292,16 @@ export function placeStudioBg3dImportedModel(
   const naturalHands = placement.relaxedHands || descriptors.some(joint =>
     joint.name === "TS_HeadCrown" || joint.name === "TS_PortraitCrown");
   const hand = naturalHands && STUDIO_STAGE_HAND_POSE_PRESETS.find(item => item.id === "relaxed-natural");
-  const fingers = hand ? buildStageHandFingerJointOverrides(descriptors, { ...hand.spec, side: "both" }) : [];
+  // 짝다리 자세를 처음 만들 때만 허리에 얹은 오른손을 모은다. 소품과 수동 손 편집은 여기에 들어오지 않는다.
+  const atWaist = poseId === "contrapposto-idle" && descriptors.some(joint => joint.waistContact);
+  const fingers = hand ? buildStageHandFingerJointOverrides(descriptors, {
+    ...hand.spec, side: atWaist ? "left" : "both",
+  }) : [];
+  const resting = atWaist ? buildStageHandFingerJointOverrides(descriptors, { ...STAGE_WAIST_HAND, side: "right" }) : [];
   const pose = normalizeStudioBg3dPoseLayer({
     enabled: true, weight: 1,
-    joints: [...joints, ...fingers].map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation })),
+    joints: [...joints, ...fingers, ...resting].map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation })),
   });
-  if (!pose || pose.joints.length !== joints.length + fingers.length) throw new Error("import-pose-unavailable");
+  if (!pose || pose.joints.length !== joints.length + fingers.length + resting.length) throw new Error("import-pose-unavailable");
   return groundBgCustomModelPose(placed, { ...placed, pose }, cached.root);
 }

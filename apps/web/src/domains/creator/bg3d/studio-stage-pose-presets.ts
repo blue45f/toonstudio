@@ -6,7 +6,7 @@
  * 복잡한 본 트리를 뒤지지 않고 원클릭 포즈와 부위별 슬라이더로 즉시 연기 연출이 가능하게 한다.
  */
 
-import { portraitPose } from "./studio-stage-portrait-pose";
+import { portraitPose, restHandAtWaist } from "./studio-stage-portrait-pose";
 
 export type StageHumanoidBoneSlot =
   | "hips"
@@ -36,6 +36,8 @@ export interface StageJointDescriptorLike {
   readonly restWorldRotation?: readonly [number, number, number, number];
   /** 앉을 때 허벅지 위 손목의 높이 비율, 손등의 기울기와 옆 기울기(도). */
   readonly lapContact?: readonly [number, number, number];
+  /** 검수한 옷의 두께를 고려한 팔 길이 대비 허리 접촉 거리. */
+  readonly waistContact?: number;
 }
 
 export interface StagePoseEulerDegrees {
@@ -717,7 +719,8 @@ export function buildStagePoseJointOverrides(
 ): readonly { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] }[] {
   const { slots, calibrated, extended, webtoon } = resolveStageHumanoidRig(joints);
   const portrait = portraitPose(joints, slots, preset);
-  if (portrait) return portrait;
+  const waist = preset.id === "contrapposto-idle" && slots.get("rightHand")?.waistContact;
+  if (portrait) return waist ? restHandAtWaist(joints, slots, portrait) : portrait;
   const extension = extended ? preset.extendedArmRigDeg : undefined;
   const standing = webtoon ? preset.webtoonStandingDeg : undefined;
   const seated = webtoon ? preset.webtoonSeatedDeg : undefined;
@@ -754,7 +757,7 @@ export function buildStagePoseJointOverrides(
       rotation: stageEulerDegreesToQuaternion(euler[0], euler[1], euler[2]),
     });
   }
-  return overrides;
+  return waist ? restHandAtWaist(joints, slots, overrides) : overrides;
 }
 
 export function buildStageExpressionMorphWeights(
