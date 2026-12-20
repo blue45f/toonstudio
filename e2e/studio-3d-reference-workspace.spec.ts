@@ -144,6 +144,11 @@ for (const viewport of [{ width: 320, height: 800 }, { width: 375, height: 812 }
         for (const [category, label] of [["hair", "앞머리"], ["face", "얼굴 너비"]] as const) {
           await root.locator(`[data-character-category="${category}"]`).tap();
           await root.getByRole("tab", { name: "정밀 조절", exact: true }).tap();
+          if (category === "hair") {
+            const bangs = root.locator('[data-character-inspector-section="앞머리 모양과 길이"]');
+            await bangs.locator("summary").tap();
+            await expect(bangs).toHaveJSProperty("open", true);
+          }
           const slider = root.getByRole("slider", { name: label, exact: true });
           await expect(slider).toBeEnabled();
           const before = await slider.inputValue();

@@ -45,12 +45,13 @@ test("Character Platform V3 executes its authoring core inside the browser", asy
   await expect(dialog.getByText("CHARACTER PLATFORM V3 · WEB FIRST")).toBeVisible();
   await dialog.getByRole("tab", { name: "웹 코어" }).click();
 
-  await expect(dialog.getByText("Browser-first 3D Runtime")).toBeVisible();
-  await expect(dialog.getByText("CharacterDocument V3", { exact: false })).toBeVisible();
-  await expect(dialog.getByText("Native 필수")).toBeVisible();
-  await expect(dialog.getByText("NO", { exact: true })).toBeVisible();
+  const runtime = dialog.getByRole("tabpanel", { name: "웹 코어" });
+  await expect(runtime.getByRole("heading", { name: "브라우저 3D 실행 상태", exact: true })).toBeVisible();
+  await expect(runtime.getByRole("heading", { name: /^캐릭터 문서 v3 · 수정 \d+회$/u })).toBeVisible();
+  await expect(runtime.getByText("웹 실행", { exact: true })).toBeVisible();
+  await expect(runtime.getByText("설치 불필요", { exact: true })).toBeVisible();
 
-  const kernelRows = dialog.locator("li").filter({ hasText: /viewport|kernel|project store|output/iu });
+  const kernelRows = runtime.locator("li").filter({ hasText: /viewport|kernel|project store|output/iu });
   await expect(kernelRows).not.toHaveCount(0);
   await expect(dialog.getByText(/manifold-wasm-(?:worker|main)/u)).toBeVisible();
   await expect(dialog.getByText(/occt-wasm-(?:worker|main)/u)).toBeVisible();
