@@ -29,18 +29,33 @@ export function useStudioVrmViewportBudget(
   const [dpr, setDpr] = useState(resolveInitialStudioVrmDisplayDpr);
   const [detailDpr, setDetailDpr] = useState<number>();
   const visible = useSyncExternalStore(subscribeVisibility, visibleSnapshot, () => true);
+  const eligible = stillPreview && visible && !captureActive && detailDpr !== undefined;
   const [moving, setMoving] = useState(false);
   const settleTimer = useRef<number | undefined>(undefined);
+  const listener = useRef<(() => void) | undefined>(undefined);
   // 카메라의 관성 이동까지 끝나면 한 번만 복원한다. 연속 이동 중에는 타이머만 갱신한다.
-  const onCameraChange = useCallback(() => {
+  const onCameraChange = useCallback(function changed() {
+    if (!eligible || listener.current !== changed) return;
     if (settleTimer.current === undefined) setMoving(true);
     else window.clearTimeout(settleTimer.current);
     settleTimer.current = window.setTimeout(() => {
       settleTimer.current = undefined;
       setMoving(false);
-    }, 240);
-  }, []);
-  useLayoutEffect(() => () => window.clearTimeout(settleTimer.current), []);
+    }, 180);
+  }, [eligible]);
+  useLayoutEffect(() => {
+    if (!eligible) {
+      setMoving(false);
+      return;
+    }
+    // 캡처·탭 숨김·편집 모드 전환 뒤에는 이전 컨트롤의 늦은 change도 무시한다.
+    listener.current = onCameraChange;
+    return () => {
+      listener.current = undefined;
+      window.clearTimeout(settleTimer.current);
+      settleTimer.current = undefined;
+    };
+  }, [eligible, onCameraChange]);
 
   useLayoutEffect(() => {
     const element = ref?.current;
@@ -81,7 +96,6 @@ export function useStudioVrmViewportBudget(
       visualViewport?.removeEventListener("resize", schedule);
     };
   }, [captureActive, ref, stillPreview]);
-  const eligible = stillPreview && visible && !captureActive && detailDpr !== undefined;
   return {
     dpr, visible,
     stillDpr: eligible && !moving ? detailDpr : undefined,
