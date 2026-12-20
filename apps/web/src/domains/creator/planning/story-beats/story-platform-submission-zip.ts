@@ -7,7 +7,9 @@
  *   단일 `.zip` 바이너리로 즉시 패키징한다.
  */
 import type { PlotrDocumentState } from "./story-beat-types";
+import { buildAnansiComicInfoXml } from "./story-anansi-comicinfo-xml";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
+import { buildMovieRhubarbLipSyncJson } from "./story-korean-formant-lipsync";
 import {
   buildGlobalLetteringLocalizationTsv,
   buildMovieTimelineWebVtt,
@@ -312,6 +314,28 @@ export function buildEpisodeSubmissionMasterZip(
     {
       path: "nle/episode-24fps-xsheet.txt",
       bytes: encoder.encode(formatExposureSheetTableText(xsheet)),
+    },
+    {
+      path: "nle/episode-lipsync-cues.json",
+      bytes: encoder.encode(buildMovieRhubarbLipSyncJson(doc.title, timeline, doc)),
+    },
+    {
+      path: "ebook/ComicInfo.xml",
+      bytes: encoder.encode(
+        buildAnansiComicInfoXml(doc, {
+          readingDirection: "ltr",
+          pages: strip.slices.map((sl, idx) => ({
+            imageIndex: idx,
+            isCover: idx === 0,
+            widthPx: sl.widthPx,
+            heightPx: sl.heightPx,
+            byteLength: sl.dataUrl.length,
+          })),
+          provenanceSignatureHex: computeIEEE8023Crc32(encoder.encode(`${doc.projectId}:${doc.title}`))
+            .toString(16)
+            .padStart(8, "0"),
+        }),
+      ),
     },
     {
       path: "localization/lettering-translation-sheet.tsv",
