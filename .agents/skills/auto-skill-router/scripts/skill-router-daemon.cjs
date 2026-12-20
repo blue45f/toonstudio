@@ -176,6 +176,7 @@ const MCP_TOOLS = [
         topK: { type: 'number', description: 'Max orthogonal skills to return (default 3)' },
         cwd: { type: 'string', description: 'Active workspace or subdirectory path' },
         files: { type: 'string', description: 'Comma-separated active file paths (e.g. src/brush.wgsl,crates/lib.rs)' },
+        gitChanged: { type: 'boolean', description: 'Auto-detect dirty workspace files via pure-JS .git/index DIRC sensor' },
         gemini: { type: 'boolean', description: 'Include Gemini cloud-DB virtual user:* skills' },
         capsule: { type: 'boolean', description: 'Include section-aware workflow/gate capsules' },
         plan: { type: 'boolean', description: 'Include 4-phase Execution DAG & collective facet coverage' },
@@ -193,6 +194,7 @@ const MCP_TOOLS = [
         topK: { type: 'number', description: 'Max orthogonal skills to sequence (default 4)' },
         cwd: { type: 'string' },
         files: { type: 'string' },
+        gitChanged: { type: 'boolean' },
         gemini: { type: 'boolean' },
       },
       required: ['query'],
@@ -225,7 +227,7 @@ function handleMcpRequest(req, { idx, routeInternal }) {
       id,
       result: {
         protocolVersion: '2024-11-05',
-        serverInfo: { name: 'auto-skill-router', version: '4.4.0' },
+        serverInfo: { name: 'auto-skill-router', version: '4.5.0' },
         capabilities: { tools: {} },
       },
     };
@@ -243,6 +245,7 @@ function handleMcpRequest(req, { idx, routeInternal }) {
       topK: Math.max(1, Math.min(10, Number(args.topK) || defaultTopK)),
       cwd: args.cwd ? String(args.cwd) : null,
       files: args.files ? String(args.files) : null,
+      gitChanged: Boolean(args.gitChanged),
       gemini: Boolean(args.gemini),
       capsule: Boolean(args.capsule),
       plan: name === 'skill_router_plan' || Boolean(args.plan),

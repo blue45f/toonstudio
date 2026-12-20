@@ -552,6 +552,24 @@ describe("StudioEcosystemService", () => {
     expect(tsDiag.diagnosticsDetected).toContain("typescript-type-check");
     expect(tsDiag.skills.some((s) => s.name === "string-database")).toBe(false);
 
+    const astAndDefer = service.routeStudioSkills(
+      {
+        query:
+          "배포랑 플레이라이트 E2E 테스트는 나중에 하고 export const episodes = pgTable('episodes', { id: uuid('id').defaultRandom().primaryKey() }); 무중단 마이그레이션 점검",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(astAndDefer.codeSignaturesDetected).toContain("ast-drizzle-orm-schema");
+    expect(astAndDefer.negatedTargets).toContain("플레이라이트");
+    expect(astAndDefer.skills[0]?.name).toBe("postgres-drizzle-migrations");
+    expect(
+      astAndDefer.skills.some(
+        (s) => s.name === "playwright-ux-verification" || s.name === "blender-export",
+      ),
+    ).toBe(false);
+
     const emailRedacted = service.routeStudioSkills(
       {
         query: "웹툰 브러시 셰이더 문의 creator.lead@example.co.kr",

@@ -168,9 +168,11 @@ export interface StudioSkillRouteResultView {
   readonly collectiveCoveragePct?: number;
   readonly uncoveredFacets?: readonly string[];
   readonly diagnosticsDetected?: readonly string[];
+  readonly codeSignaturesDetected?: readonly string[];
   readonly negatedTargets?: readonly string[];
   readonly pinnedSkills?: readonly string[];
   readonly inlineFilesDetected?: readonly string[];
+  readonly gitFilesDetected?: readonly string[];
   readonly skills: readonly {
     readonly name: string;
     readonly folder: string;

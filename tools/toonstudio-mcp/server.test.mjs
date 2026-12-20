@@ -752,4 +752,18 @@ test("21. studio.skills.route가 SKR4+ 무공백 복합어·오탈자·부정 �
     tsDiagRes.skills.some((s) => s.name === "string-database"),
     false,
   );
+
+  const astDeferRes = callTool(engine, 13, "studio.skills.route", {
+    query: "배포랑 플레이라이트 E2E 테스트는 나중에 하고 export const episodes = pgTable('episodes', { id: uuid('id').defaultRandom().primaryKey() }); 무중단 마이그레이션 점검",
+    topK: 3,
+    includePlan: true,
+  });
+  assert.equal(astDeferRes.ok, true);
+  assert.ok(astDeferRes.codeSignaturesDetected.includes("ast-drizzle-orm-schema"));
+  assert.ok(astDeferRes.negatedTargets.includes("플레이라이트"));
+  assert.equal(astDeferRes.skills[0].name, "postgres-drizzle-migrations");
+  assert.equal(
+    astDeferRes.skills.some((s) => s.name === "playwright-ux-verification" || s.name === "blender-export"),
+    false,
+  );
 });

@@ -24,16 +24,18 @@ describe("StudioMcpCliBridgePanel", () => {
 
   it("studio.skills.route 선택 시 시나리오 프리셋 전환·4단계 실행 DAG·단계별 활성 복사 및 JSON 결과를 표시한다", async () => {
     const routeSpy = vi.spyOn(studioEcosystemClient, "routeSkills").mockResolvedValueOnce({
-      engine: "SKR4+ Top-48 Min-Heap Bitset CSR + Wave-DAG",
+      engine: "SKR4+ v4.5 Top-48 Min-Heap + Code-AST + Wave-DAG",
       routeUs: 41.3,
       inputRedacted: false,
       totalMatched: 2,
       collectiveCoveragePct: 100,
       uncoveredFacets: [],
       diagnosticsDetected: ["wgsl-webgpu-validation"],
+      codeSignaturesDetected: ["ast-drizzle-orm-schema"],
       negatedTargets: ["prisma"],
       pinnedSkills: ["unslop"],
       inlineFilesDetected: ["crates/brush-engine/src/lib.rs"],
+      gitFilesDetected: ["src/gpu/brush.wgsl"],
       skills: [
         {
           name: "toonstudio-domain-suite",
@@ -108,6 +110,9 @@ describe("StudioMcpCliBridgePanel", () => {
     fireEvent.click(screen.getByRole("option", { name: /studio\.skills\.route/u }));
     expect(screen.getByTestId("skill-router-presets")).toBeTruthy();
 
+    fireEvent.click(screen.getByRole("button", { name: "코드 AST·시점 보류 게이트" }));
+    expect(screen.getAllByText(/pgTable/u).length).toBeGreaterThanOrEqual(2);
+
     fireEvent.click(screen.getByRole("button", { name: "슬래시·인라인 경로·범위 부정" }));
     expect(screen.getAllByText(/crates\/brush-engine\/src\/lib\.rs/u).length).toBeGreaterThanOrEqual(2);
 
@@ -133,6 +138,8 @@ describe("StudioMcpCliBridgePanel", () => {
       expect(preview.textContent).toContain("선행 #1");
       expect(preview.textContent).toContain("핀 /unslop");
       expect(preview.textContent).toContain("경로 crates/brush-engine/src/lib.rs");
+      expect(preview.textContent).toContain("Git 변경 src/gpu/brush.wgsl");
+      expect(preview.textContent).toContain("코드 AST ast-drizzle-orm-schema");
       expect(preview.textContent).toContain("진단 wgsl-webgpu-validation");
       expect(preview.textContent).toContain("제외됨 prisma");
       expect(preview.textContent).toContain("초성·한영 ㅈ듀헤ㅕ->webgpu");

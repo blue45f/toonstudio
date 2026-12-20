@@ -358,4 +358,63 @@ test('extracts inline prompt paths/packages, pins explicit slash commands, and b
   assert.deepEqual(tsParsed.diagnosticsDetected, ['typescript-type-check']);
 });
 
+test('fingerprints raw code AST snippets, gates temporal deferrals, and reads binary .git/index DIRC modified files', (t) => {
+  const f = fixture(t);
+  f.add('postgres-drizzle-migrations', skill('postgres-drizzle-migrations', 'postgresql drizzle schema rls migration sql'));
+  f.add('blender-export', skill('blender-export', 'blender export 3d mesh gltf'));
+  f.add('playwright-ux-verification', skill('playwright-ux-verification', 'playwright e2e locator accessibility verification'));
+  f.add('notifications-toasts', skill('notifications-toasts', 'toast notification banner alert'));
+  f.add('webgpu-compute-core', skill('webgpu-compute-core', 'webgpu wgsl compute shader pipeline'));
+  for (let i = 0; i < 10; i++) f.add(`filler-ast-${i}`, skill(`filler-ast-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 15);
+
+  // 1. Raw Drizzle code AST + Korean temporal deferral
+  const astDefer = f.command(
+    'plan',
+    "플레이라이트 E2E 테스트는 나중에 하고 export const episodes = pgTable('episodes', { id: uuid('id').defaultRandom().primaryKey() }); 마이그레이션 점검",
+    '--json',
+  );
+  assert.equal(astDefer.status, 0, astDefer.stderr);
+  const astParsed = JSON.parse(astDefer.stdout);
+  assert.equal(astParsed.results[0]?.folder, 'postgres-drizzle-migrations');
+  assert.equal(astParsed.results.some((r) => r.folder === 'blender-export' || r.folder === 'playwright-ux-verification'), false);
+  assert.deepEqual(astParsed.codeSignaturesDetected, ['ast-drizzle-orm-schema']);
+  assert.ok(astParsed.negatedTargets.includes('플레이라이트'));
+
+  // 2. Raw Playwright Locator AST without 'toast' string literal hijacking
+  const pwAst = f.routeJson("await page.getByRole('button', { name: '출고' }).click(); await expect(page.getByTestId('toast')).toBeVisible(); 플래키 수정");
+  assert.equal(pwAst[0]?.folder, 'playwright-ux-verification');
+  assert.equal(pwAst.some((r) => r.folder === 'notifications-toasts'), false);
+
+  // 3. Pure-JS binary .git/index DIRC v2 reader (linked gitdir worktree, 0 git subprocess spawns)
+  const workRoot = path.join(f.home, 'dirc-worktree');
+  const realGitDir = path.join(f.home, 'dirc-gitdir');
+  fs.mkdirSync(path.join(workRoot, 'src'), { recursive: true, mode: 0o700 });
+  fs.mkdirSync(realGitDir, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(workRoot, '.git'), `gitdir: ${realGitDir}\n`, { mode: 0o600 });
+  const dirtyFile = path.join(workRoot, 'src', 'kernel.ts');
+  fs.writeFileSync(dirtyFile, 'export const gpu = navigator.gpu;\n', { mode: 0o600 });
+
+  const relName = Buffer.from('src/kernel.ts\0', 'utf8');
+  const rawEntryLen = 62 + relName.length;
+  const paddedEntryLen = (rawEntryLen + 7) & ~7;
+  const idxBuf = Buffer.alloc(12 + paddedEntryLen + 20, 0);
+  idxBuf.write('DIRC', 0, 4, 'ascii');
+  idxBuf.writeUInt32BE(2, 4); // version 2
+  idxBuf.writeUInt32BE(1, 8); // 1 entry
+  idxBuf.writeUInt32BE(100, 12 + 8); // stale mtimeSec -> triggers dirty detection
+  idxBuf.writeUInt32BE(0o100644, 12 + 24); // regular file mode
+  idxBuf.writeUInt32BE(1, 12 + 36); // stale file size
+  idxBuf.writeUInt16BE(13, 12 + 60); // name length flags
+  relName.copy(idxBuf, 12 + 62);
+  fs.writeFileSync(path.join(realGitDir, 'index'), idxBuf, { mode: 0o600 });
+
+  const gitHit = f.command('plan', '파이프라인 최적화', '--cwd', workRoot, '--git', '--json');
+  assert.equal(gitHit.status, 0, gitHit.stderr);
+  const gitParsed = JSON.parse(gitHit.stdout);
+  assert.deepEqual(gitParsed.gitFilesDetected, ['src/kernel.ts']);
+  assert.equal(gitParsed.results[0]?.folder, 'webgpu-compute-core');
+});
+
+
 

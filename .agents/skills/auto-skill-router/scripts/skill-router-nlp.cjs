@@ -5,7 +5,7 @@ const {
   MODIFIER_ANCHORS, STOP_WORDS, KO_SUFFIXES, TOPIC_CONTAINER_NOUNS, KO_CONCEPT_MAP,
   NEGATION_FAST_GUARD_RE, QUERY_NEGATION_PATTERNS, NON_NEGATED_NOUNS, RAW_WORD_RE,
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
-const { detectQueryDiagnostics, extractInlinePromptSignals } = require(path.join(__dirname, 'skill-router-diag.cjs'));
+const { detectQueryDiagnostics, sanitizeCodeSnippetNoise, extractInlinePromptSignals } = require(path.join(__dirname, 'skill-router-diag.cjs'));
 const { extractTrigrams } = require(path.join(__dirname, 'skill-router-indexer.cjs'));
 const {
   hasCompatJamo, hangulToQwerty, qwertyToHangul,
@@ -38,7 +38,7 @@ const matchKoreanJamoFuzzy = createKoreanJamoMatcher(SORTED_KO_ANCHORS);
 const matchKoreanChoseong = createChoseongMatcher(SORTED_KO_ANCHORS);
 const TECH_ACRONYM_RE = /^(?:[A-Z]{2,10}[0-9]{0,2}|[A-Z][a-z]+[A-Z][A-Za-z0-9]*)$/;
 const BOUNDARY_PREP_RE = /^(?:in|for|on|to|with|using|via|when|while|across|from|by|that|so|because|during|into|at|as)$/i;
-const KO_CLAUSE_CONNECTOR_END_RE = /(?:하고|해서|하며|니까|지만|는데|면서|거나|뒤에|다음|에서|으로|이랑)$/;
+const KO_CLAUSE_CONNECTOR_END_RE = /(?:하고|해서|하며|짜고|만들고|끝내고|마치고|올리고|돌리고|고치고|잡고|니까|지만|는데|면서|거나|뒤에|다음|에서|으로)$/;
 const MULTI_WORD_TECH_SUFFIX_RE = /^(?:js|ts|cli|orm|ui|css|sdk|api|gl|gpu)$/i;
 
 function isTechAcronym(rawWord) {
@@ -376,6 +376,43 @@ function extractQueryNegations(query) {
       return anyHit ? remainder : full;
     }
   );
+  // English temporal deferral clauses ("skip Playwright E2E tests for now", "defer Blender 3D rigging until later", "hold off on X")
+  const ingestDeferredSpan = (spanStr) => {
+    const toks = String(spanStr || '').split(/[\s,&]+/).filter(Boolean);
+    let hit = false;
+    for (let i = 0; i < toks.length; i += 1) {
+      if (!BOUNDARY_PREP_RE.test(toks[i]) && !/^(?:and|or|nor)$/i.test(toks[i]) && ingestTarget(toks[i])) hit = true;
+    }
+    return hit;
+  };
+  cleanedQuery = cleanedQuery.replace(
+    /\b(?:skip|defer|postpone|delay|shelve)\s+([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+[A-Za-z0-9_.-]{2,24}){0,5}?)\s+(?:for\s+now|until\s+later|for\s+later|for\s+the\s+moment)(?:\s*(?:,|\band\b))?/gi,
+    (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
+  );
+  cleanedQuery = cleanedQuery.replace(
+    /\b(?:hold\s+off\s+on|put\s+off)\s+([A-Za-z0-9_.-]{2,24}(?:\s+[A-Za-z0-9_.-]{2,24}){0,3}?)(?=\s+(?:for\s+now|until\s+later|and\b|while\b|then\b|to\b|first\b)|[,.;]|$)/gi,
+    (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
+  );
+  // Korean temporal deferral clauses ("배포랑 플레이라이트 E2E 테스트는 나중에 하고", "3D 블렌더 리깅은 보류하고", "윤문은 이따가 하고")
+  cleanedQuery = cleanedQuery.replace(
+    /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|\s+)){0,5}(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|이|가|도|을|를)?\s*(?:일단\s*)?(?:(?:나중에|이따가|다음에|추후에)(?:\s*(?:하고|하자|진행하고|처리하고|살펴보고|적용하고|추가하고|돌리고))?|뒤로\s*미루고|미뤄\s*두고|미루고|보류하고|제쳐\s*두고|제쳐두고|건너뛰고)/g,
+    (full, phraseGroup) => {
+      const rawToks = String(phraseGroup || '').trim().split(/[\s,]+/).filter(Boolean);
+      if (rawToks.length === 0) return full;
+      const cleanTok = (w) => w.replace(/(?:이랑|랑|과|와|이나|나)$/, '') || w;
+      if (!ingestTarget(cleanTok(rawToks[rawToks.length - 1]))) return full;
+      let firstDefIdx = rawToks.length - 1;
+      for (let k = rawToks.length - 2; k >= 0; k -= 1) {
+        const tok = rawToks[k];
+        if (tok === '및') { firstDefIdx = k; continue; }
+        if (isTopicOrClauseBoundaryToken(tok)) break;
+        if (ingestTarget(cleanTok(tok))) firstDefIdx = k;
+        else break;
+      }
+      const keptPrefix = rawToks.slice(0, firstDefIdx);
+      return keptPrefix.length > 0 ? ' ' + keptPrefix.join(' ') + ' ' : ' ';
+    }
+  );
   cleanedQuery = cleanedQuery.replace(
     /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|이나|나|과|와|이랑|랑|\s+및\s+)([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*말(?:고|아줘|아|며)?|(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*마(?:세요|요)?|안\s*쓰(?:고|며)|하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여|줘)?|빼(?:고|줘|서)|생략하(?:고|여|줘)?|없이(?=\s|$)|대신(?:에)?(?=\s|$)|보다(?:는)?(?=\s|$))/g,
     (full, a, b) => ((ingestTarget(a) | ingestTarget(b)) ? ' ' : full)
@@ -402,8 +439,9 @@ const KO_PURE_PARTICLES = new Set([
   '으로부터', '에서는', '에서도', '으로는', '이랑은', '에게서', '처럼은', '으로', '에서', '에게',
   '까지', '부터', '처럼', '이랑', '이나', '에는', '에도', '만을', '만은', '이고', '이며', '보다', '보다는', '없이',
 ]);
-function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null) {
-  const normalizedQuery = splitMixedScriptGlue(query)
+function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null, hasCodeAst = false) {
+  const sanitizedInput = hasCodeAst ? sanitizeCodeSnippetNoise(query, true) : query;
+  const normalizedQuery = splitMixedScriptGlue(sanitizedInput)
     .replace(/\bType\s+['"`]?[A-Za-z0-9_|<>\[\]\s]+['"`]?\s+is\s+not\s+assignable\s+to\s+(?:parameter\s+of\s+)?type\s+['"`]?[A-Za-z0-9_|<>\[\]]+['"`]?/gi, 'typescript typecheck')
     .replace(/\bserver\s+rendered\s+HTML\s+didn'?t\s+match\s+the\s+client\b/gi, 'ssr mismatch')
     .replace(/\bserver\s+rendered\s+HTML\b/gi, 'ssr')
@@ -497,7 +535,7 @@ function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null)
     }
   }
   if (diagTokens && diagTokens.length > 0) {
-    facets.push({ label: '@diagnostics', rawWord: '@diagnostics', imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: false, isModifier: true, isContext: true, tokens: diagTokens });
+    facets.push({ label: hasCodeAst ? '@code-ast' : '@diagnostics', rawWord: hasCodeAst ? '@code-ast' : '@diagnostics', imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: false, isModifier: !hasCodeAst, isContext: !hasCodeAst, tokens: diagTokens });
   }
   if (extraContextTokens && extraContextTokens.length > 0) {
     facets.push({ label: '@context', rawWord: '@context', imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: false, isModifier: true, isContext: true, tokens: extraContextTokens });
