@@ -3,7 +3,7 @@ import { cropPixieHairPart, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNI
 import { shortHairSampler } from "./studio-vrm-short-hair-fit";
 import { addGeneratedPonytail } from "./studio-vrm-generated-ponytail";
 import { studioVrmHairStrandSpine, type StudioVrmHairPartTransform } from "./studio-vrm-hair-rig";
-import { createStudioVrmScalpLockSampler, sampleStudioVrmHairDrape } from "./studio-vrm-hair-surface-fit";
+import { createStudioVrmScalpLockSampler, sampleStudioVrmHairDrape, taperedHairWidth, tuckedEarCurve } from "./studio-vrm-hair-surface-fit";
 import {
   applyTrs, meshClamp, meshLerp, type MeshSkinBinding, type MeshUvRect, type MeshVec3, type SurfaceBuilder,
 } from "./studio-vrm-humanoid-mesh-geometry";
@@ -125,17 +125,18 @@ function strandFit(
     const root = Math.min(t / 0.2, 1);
     const emergence = meshLerp(0.035, 1, root * root * (3 - 2 * root));
     // 히메컷의 단단한 끝과 웨이브의 좁아지는 끝을 모두 보존한다.
-    const taper = part.taper <= 0.1
+    const taper = part.sectionCut ? taperedHairWidth(t, part.taper, true) : part.taper <= 0.1
       ? 1 - 0.4 * t ** 8
       : Math.max(0.02, (1 - t ** 1.85) ** (0.64 + part.taper * 0.68));
     const width = emergence * taper;
+    const curve = tuckedEarCurve(part, t);
     return {
       center: offset(curlX * halfWidth, curlZ * thickness),
       at(u, inner) {
         const side = u * 2 - 1;
         const ridge = 0.045 + 0.955 * Math.max(0, 1 - side * side) ** 0.72;
         const depth = width * (0.24 + 0.08 * (1 - t)) * ridge;
-        return offset((curlX + side * width) * halfWidth, (curlZ + (inner ? -0.42 : 1) * depth) * thickness);
+        return offset((curlX + side * width) * halfWidth, (curlZ + (inner ? -0.42 : 1) * depth - curve * side * side) * thickness);
       },
     };
   }, 8);

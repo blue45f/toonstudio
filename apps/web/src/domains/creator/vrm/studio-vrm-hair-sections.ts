@@ -1,6 +1,13 @@
 import type { AvatarForgeBangStyle, AvatarForgeHairPart, AvatarForgeHairStyle } from "./studio-vrm-avatar-forge";
 import { sanitizeHairMotion, type AvatarForgeHairMotion } from "./studio-vrm-hair-motion";
 import type { AvatarForgeHairAccentMode } from "./studio-vrm-avatar-forge-hair-color";
+import type { ShortHairLock } from "./studio-vrm-short-hair";
+
+/** 조합한 가닥에 같은 커트가 적용되도록 편집기와 내보내기가 함께 읽는 형상 정보. */
+export type AvatarForgeHairCut = {
+  shortLock?: ShortHairLock;
+  sectionCut?: "airy-fringe" | "tucked-bob";
+};
 
 export const FRONT_HAIR_PART_OPTIONS = Object.freeze([
   { id: "front-full-bang", labelKo: "풀뱅" },
@@ -158,10 +165,53 @@ export function composeHairSections(hair: AvatarForgeHairParams, build: BuildHai
   return result;
 }
 
+// 뿌리는 정수리의 가르마 쪽에 모으고, 이마 쪽에서는 굵은 갈래 사이로 잔가닥 몇 올만 내린다.
+// 폭은 두상 가로 반경, 끝 높이는 눈에서 두상 세로 반경을 기준으로 한다.
+type FringeArc = readonly [root: number, end: number, bend: number, width: number, height: number, lift: number];
+const AIRY_FRINGE: Readonly<Record<string, FringeArc>> = {
+  "bang-center": [-0.186, -0.159, 0.172, 0.119, 0.154, 0.048],
+  "bang-left": [-0.378, -0.383, -0.115, 0.166, 0.193, 0.055],
+  "bang-right": [0.15, 0.452, 0.115, 0.162, 0.142, 0.05],
+  "bang-full-fill-left": [-0.284, -0.21, -0.1, 0.073, 0.241, 0.041],
+  "bang-full-fill-right": [-0.136, 0.229, -0.022, 0.159, 0.093, 0.048],
+  "bang-full-temple-left": [-0.55, -0.806, -0.083, 0.241, -0.03, 0.025],
+  "bang-full-temple-right": [0.33, 0.784, 0.136, 0.238, -0.079, 0.028],
+  "bang-feather-inner-left": [-0.255, -0.194, 0.11, 0.048, 0.108, 0.021],
+  "bang-feather-inner-right": [0.02, 0.378, -0.05, 0.058, 0.158, 0.071],
+  "bang-feather-outer-left": [-0.428, -0.53, -0.118, 0.078, 0.046, 0.039],
+  "bang-feather-outer-right": [0.224, 0.586, 0.142, 0.073, 0.064, 0.05],
+};
+
+function airyFringe(hair: AvatarForgeHairParams, part: AvatarForgeHairPart): AvatarForgeHairPart {
+  const arc = AIRY_FRINGE[part.id];
+  if (!arc) return part;
+  const [azimuth, sweep, bend, width, height, lift] = arc;
+  const eyeClearance = height + (0.62 - hair.fringe) * 0.54;
+  const start = 0.54 + 0.28 * Math.abs(azimuth);
+  const end = 1.72 - eyeClearance;
+  return {
+    ...part, sectionCut: "airy-fringe",
+    scale: [0.56 * width * hair.strandWidth, part.scale[1], (0.021 + 0.16 * width) * hair.strandWidth],
+    taper: width > 0.12 ? 0.22 : 0.61,
+    shortLock: { azimuth, sweep, bend, start, end, eyeClearance, lift },
+  };
+}
+
 function shapeSectionPart(hair: AvatarForgeHairParams, part: AvatarForgeHairPart): AvatarForgeHairPart {
   const [x, y, z] = part.position;
   const [width, length, thickness] = part.scale;
   if (part.role === "side" && hair.sidePart === "side-tucked") {
+    // 단발은 두꺼운 옆머리만 귀 뒤로 넘긴다. 관자에서 턱으로 내려오는 두 갈래는 귀 앞에서 길이를 엇갈리게 한다.
+    if (hair.style === "bob") {
+      const lock: AvatarForgeHairPart = { ...part, sectionCut: "tucked-bob" };
+      if (part.id.startsWith("temple-bridge-")) {
+        return { ...lock, position: [x, y + 0.025, z + 0.032], scale: [width * 1.22, length * 1.06, thickness], taper: 0.26 };
+      }
+      if (part.id.startsWith("cheek-wisp-")) {
+        return { ...lock, position: [x, y + 0.07, z + 0.06], scale: [width * 0.88, length * 0.69, thickness], taper: 0.51 };
+      }
+      return { ...lock, position: [x, y + 0.02, z - 0.114], scale: [width * 1.23, length * 0.91, thickness * 0.78], taper: 0.16 };
+    }
     return { ...part, position: [x * 1.03, y + 0.04, z - 0.24], rotation: [-0.38, part.rotation[1], part.rotation[2]],
       scale: [width * 0.82, length * 0.85, thickness] };
   }
@@ -169,7 +219,7 @@ function shapeSectionPart(hair: AvatarForgeHairParams, part: AvatarForgeHairPart
     return { ...part, position: [x, y - 0.52, z - 0.38] };
   }
   if (part.role !== "bang") return part;
-  if (hair.frontPart === "front-see-through") return { ...part, scale: [width * 0.48, length, thickness * 0.75] };
+  if (hair.frontPart === "front-see-through") return airyFringe(hair, part);
   if (hair.frontPart === "front-m-bang") {
     const inner = Math.abs(x) < 0.14;
     return { ...part, position: [x * 0.88, y, z], scale: [width, length * (inner ? 1.28 : 0.84), thickness],

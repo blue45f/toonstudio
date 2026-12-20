@@ -46,6 +46,7 @@ export function shortHairSampler(
   part: AvatarForgeHairPart, path: ShortHairLock, fit: ShortHairHead,
 ) {
   const { center: [cx, cy, cz], radiusX: rx, radiusY: ry, radiusZ: rz, frontSign: sign = 1 } = fit;
+  const airy = part.sectionCut === "airy-fringe";
   const eye = fit.eyeCenter ? (fit.eyeCenter[1] - cy) / ry : -0.14;
   const end = path.eyeClearance === undefined ? path.end
     : Math.acos(clamp(eye + path.eyeClearance, -0.46, 0.58));
@@ -58,9 +59,12 @@ export function shortHairSampler(
     const ease = progress * progress * (3 - 2 * progress);
     const angle = path.start + (end - path.start) * t;
     const azimuth = path.azimuth + (path.sweep - path.azimuth) * t
-      + arc * (path.bend + 0.095 * part.curl * direction)
+      + arc * (path.bend * (airy ? 1 + t ** 4 * 1.55 : 1) + 0.095 * part.curl * direction)
       + 0.08 * wave * Math.sin(Math.PI * 2.5 * t) * t;
-    const r = 0.986 + ease * (0.061 + arc * path.lift + 0.032 * wave * arc * Math.sin(4 * Math.PI * t));
+    // 시스루는 빈틈 사이로 뿌리가 보인다. 두피와 외피 사이에서 시작해 얇게 들렸다가 이마에 닿도록 한다.
+    const r = airy
+      ? 1.012 + ease * (0.026 + arc * path.lift * 0.55 + 0.012 * wave * arc * Math.sin(4 * Math.PI * t))
+      : 0.986 + ease * (0.061 + arc * path.lift + 0.032 * wave * arc * Math.sin(4 * Math.PI * t));
     const x = Math.sin(angle) * Math.sin(azimuth) * r;
     const y = Math.cos(angle) * r;
     let z = Math.sin(angle) * Math.cos(azimuth) * r;

@@ -12,6 +12,25 @@ function smoothstep(x: number, start: number, end: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** 조형 머리와 내보낸 VRM에서 같은 길이 지점의 갈래 폭을 맞춘다. */
+export function taperedHairWidth(t: number, taper: number, keepWidth: boolean): number {
+  const rootSwell = 0.88 + 0.12 * Math.sin(Math.min(1, t * 2.6) * Math.PI * 0.5);
+  // 모발 다발의 중간 폭을 남겨 옆모습에서도 여러 개의 실 같은 삼각형으로 갈라지지 않게 한다.
+  // 묶은 다발은 중간까지 숱을 유지하고 아래쪽에서 둥글게 모인다.
+  const tip = keepWidth
+    ? Math.pow(Math.max(0, 1 - t ** 3.1), 0.46 + taper * 0.36)
+    : Math.pow(Math.max(0, 1 - t ** 1.85), 0.64 + taper * 0.68);
+  const featherFinish = 1 - 0.24 * taper * smoothstep(t, 0.65, 1);
+  return Math.max(0.012, rootSwell * tip * featherFinish);
+}
+
+/** 귀 위는 둥글게 감싸고 양 가장자리는 밑머리에 묻는다. 중심선과 끝의 모양은 유지한다. */
+export function tuckedEarCurve(part: AvatarForgeHairPart, t: number): number {
+  if (part.sectionCut !== "tucked-bob" || part.position[2] >= 0) return 0;
+  const arch = smoothstep(t, 0.04, 0.3) * (1 - smoothstep(t, 0.65, 0.98));
+  return 0.04 * arch / Math.max(0.06, part.scale[2]);
+}
+
 /** 옆머리와 등판은 길이가 달라도 같은 높이에서 굽는다. 뿌리와 귀 주변은 고정한다. */
 function flowBelowEars(x: number, y: number, z: number, wave: number): StudioVrmHeadVec3 {
   const strength = Math.min(1, Math.max(0, (wave - 0.32) / 0.68)) * smoothstep(-y, 0.27, 0.97);
@@ -70,6 +89,7 @@ export function createStudioVrmScalpLockSampler(
   const tipHeight = Math.min(-0.32, (Math.max(placedTipY, designedTipY) - cy) / radiusY);
   const shoulder = smoothstep(-tipHeight, 1.18, 1.78);
   const inFront = part.role === "side" && part.position[2] > 0;
+  const tucked = part.sectionCut === "tucked-bob";
   const chest = (fit.chestDepth ?? 1.11) + 0.105;
   const shoulderDepth = Math.min(0.99, chest);
   const scale = fit.torsoRatio ?? 1;
@@ -80,8 +100,12 @@ export function createStudioVrmScalpLockSampler(
     const radial = Math.sqrt(1 - Math.max(h, 0) ** 2);
     const emerge = smoothstep(t, 0, Math.min(0.48, 0.62 / (rootHeight - tipHeight)));
     const lower = smoothstep(-h, 0.25, Math.max(1, -tipHeight));
-    const distance = radial * (0.9 + emerge * 0.12) + lower * (part.role === "back" ? 0.015 : -0.11);
-    const angle = azimuth - sweep * (1 - t) ** 2;
+    // 귀를 넘기는 단발은 두피 안으로 들어가지 않게 뿌리를 얕게 두고, 귀를 감싼 뒤 턱에서 안쪽으로 휜다.
+    const radius = tucked ? 1.009 + emerge * (inFront ? 0.027 : 0.036) : 0.9 + emerge * 0.12;
+    const ear = tucked && !inFront ? 0.042 * Math.exp(-(((h + 0.22) / 0.32) ** 2)) : 0;
+    const distance = radial * radius + ear + lower * (part.role === "back" ? 0.015 : -0.11);
+    const tuck = tucked && inFront ? 0.125 * smoothstep(t, 0.78, 1) : 0;
+    const angle = azimuth - sweep * (1 - t) ** 2 - Math.sign(sweep) * tuck;
     const nx = Math.sin(angle);
     const nz = Math.cos(angle);
     // 어깨 맞춤을 저장하기 전의 생성 레시피는 원래의 정점과 법선을 그대로 재현한다.
