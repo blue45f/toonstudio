@@ -72,7 +72,7 @@ export function BrushRuntimeVisualDiagram({
     <div className="mt-4 space-y-3 rounded-xl border border-line bg-panel/70 p-3 [word-break:keep-all]">
       <div className="flex flex-wrap items-center gap-3">
         <img
-          src="/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp"
+          src="/brand/atelier-scenes/icon-studio-pen-ink.webp"
           alt="브러시 엔진 펜촉 아틀리에 아이콘"
           loading="lazy"
           decoding="async"

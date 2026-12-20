@@ -6,7 +6,7 @@ import { cn } from "@/shared/lib/utils";
 /**
  * 저장·동기화 상태 한 줄 표시의 공통 꼴.
  * 상태는 색만이 아니라 아이콘 모양과 문구로 함께 전한다. 저장 중은 스피너 대신
- * 맥동 점으로 표시하고, 움직임 줄이기 설정에서는 점이 멈춘다.
+ * 강조 점으로 차분하게 표시한다.
  * 전이 알림은 호출부가 소유한다. 이 컴포넌트는 기본으로 라이브 영역을 만들지 않고,
  * announce를 켠 표면에서만 role="status"로 읽힌다.
  */
@@ -49,7 +49,7 @@ export function SaveStatusPill({
       )}
     >
       {kind === "saving" ? (
-        <span aria-hidden="true" className="size-2 shrink-0 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
+        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
       ) : kind === "saved" ? (
         <Check size={14} aria-hidden="true" className={cn("shrink-0", KIND_TONE[kind])} />
       ) : kind === "error" ? (

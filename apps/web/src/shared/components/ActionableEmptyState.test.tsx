@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
+import fs from "node:fs";
+import path from "node:path";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { FolderOpen } from "lucide-react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { ActionableEmptyState } from "./ActionableEmptyState";
+import { ACTIONABLE_EMPTY_STATE_ART } from "./actionable-empty-state-art";
+
+const PUBLIC_ROOT = path.resolve(import.meta.dirname, "../../../public");
 
 afterEach(cleanup);
 
@@ -45,5 +51,16 @@ describe("빈 상태에서 다음 행동 찾기", () => {
     expect(section?.getAttribute("data-density")).toBe("compact");
     expect(section?.className).toContain("p-4");
     expect(screen.getByRole("link", { name: "새 작품" }).className).toContain("min-h-11");
+  });
+
+  it("6개 도메인 빈 상태 그림이 서로 중복되지 않고 실제 WebP 자산으로 존재한다", () => {
+    const entries = Object.entries(ACTIONABLE_EMPTY_STATE_ART);
+    expect(entries).toHaveLength(6);
+    const paths = entries.map(([, src]) => src);
+    expect(new Set(paths).size).toBe(6);
+    for (const src of paths) {
+      expect(src).toMatch(/^\/brand\/empty-states\/empty-[a-z-]+\.webp$/u);
+      expect(fs.existsSync(path.join(PUBLIC_ROOT, src.slice(1)))).toBe(true);
+    }
   });
 });

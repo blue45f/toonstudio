@@ -8,7 +8,7 @@ import {
   Megaphone,
   MessageCircle,
   PenLine,
-  Sparkles,
+  PenTool,
   UsersRound,
   X,
 } from "lucide-react";
@@ -197,7 +197,7 @@ export function CommunityPage() {
     })),
     { label: t(COPY.ctaGallery), icon: Images, to: "/showcase" },
     { label: t(COPY.ctaEvents), icon: CalendarDays, to: "/community/events" },
-    { label: t(COPY.directoriesCta), icon: Sparkles, to: "/studio/new" },
+    { label: t(COPY.directoriesCta), icon: PenTool, to: "/studio/new" },
     ...QUICK_ROUTES.map((item) => ({ label: t(item.label), icon: ArrowRight, to: item.href })),
     { label: copiedViewLink ? t(COPY.copiedViewLink) : t(COPY.copyViewLink), icon: Link2, onSelect: () => void copyViewLink() },
   ];

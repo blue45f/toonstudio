@@ -20,7 +20,7 @@ import {
   PenLine,
   Play,
   Plus,
-  WandSparkles,
+  Wand2,
 } from "lucide-react";
 import type { JSX } from "react";
 import { useId, useRef } from "react";
@@ -247,7 +247,7 @@ export function ScenarioModuleTabsView(
               onClick={props.onAnalyzeSynopsis}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-bold text-fg transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <WandSparkles
+              <Wand2
                 size={14}
                 className="text-accent"
                 aria-hidden="true"
@@ -398,7 +398,7 @@ export function ScenarioModuleTabsView(
                 onClick={props.onBatchGenerateBeats}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <WandSparkles size={14} aria-hidden="true" />
+                <Wand2 size={14} aria-hidden="true" />
                 {bt("전체 대본 초안 만들기", "Draft all scenes")}
               </button>
             </div>
@@ -500,7 +500,7 @@ export function ScenarioModuleTabsView(
               onClick={props.onBatchGenerateConti}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <WandSparkles size={14} aria-hidden="true" />
+              <Wand2 size={14} aria-hidden="true" />
               {bt("전체 콘티 계획 만들기", "Plan all storyboards")}
             </button>
             <button

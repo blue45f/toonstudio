@@ -1,6 +1,6 @@
 "use no memo";
 
-import { Camera, ImagePlus, Sparkles, Upload } from "lucide-react";
+import { Camera, Compass, ImagePlus, Upload } from "lucide-react";
 import { useId, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 
 import { getSharedZeroCopyWorkerPool } from "@/shared/runtime/zero-copy-worker-pool";
@@ -167,7 +167,7 @@ export function StudioShotReverseCameraDropper({
     >
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-bold text-fg transition-colors duration-150 hover:bg-raised/70 motion-reduce:transition-none">
         <span className="inline-flex items-center gap-1.5">
-          <Sparkles size={13} className="text-accent" aria-hidden />
+          <Compass size={13} className="text-accent" aria-hidden />
           {bt("만화 컷 역공학 카메라 스포이드", "Shot-Reverse Camera Dropper")}
         </span>
         <span
@@ -208,7 +208,7 @@ export function StudioShotReverseCameraDropper({
             onClick={() => fileInputRef.current?.click()}
             className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-[background-color,border-color,transform] duration-150 hover:border-accent/60 hover:bg-raised enabled:active:scale-[0.98] disabled:opacity-50 motion-reduce:transition-none motion-reduce:transform-none"
           >
-            {analyzing ? <ImagePlus size={14} className="animate-pulse text-accent" aria-hidden /> : <Upload size={14} className="text-accent" aria-hidden />}
+            {analyzing ? <ImagePlus size={14} className="text-accent opacity-75" aria-hidden /> : <Upload size={14} className="text-accent" aria-hidden />}
             {analyzing
               ? bt("참고 컷 구도 역산 중…", "Analyzing shot geometry…")
               : bt("참고 컷 이미지 올리기 / 드롭", "Upload or drop reference cut")}

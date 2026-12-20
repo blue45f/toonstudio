@@ -19,7 +19,7 @@ describe("StudioBg3dShaperCharacterStudioPanel", () => {
     expect(markup).toContain("세로 연출 &amp; PSD");
 
     // Default Shaper tab + expanded archetypes + Luminous Atelier badge
-    expect(markup).toContain("/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp");
+    expect(markup).toContain("/brand/atelier-scenes/icon-studio-3d-pose.webp");
     expect(markup).toContain("8등신 소년만화 히어로");
     expect(markup).toContain("4등신 SD 치비 캐릭터");
     expect(markup).toContain("8.5등신 로판 북부대공");

@@ -510,7 +510,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
           onPointerCancel={endEdgeDrag}
           onKeyDown={handleSliderKeyDown}
           className={cn(
-            "relative flex h-40 w-11 cursor-move touch-none flex-col items-center justify-between rounded-md border px-1 py-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            "relative flex h-40 min-w-11 w-12 cursor-move touch-none flex-col items-center justify-between rounded-md border px-1 py-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
             draggingKind
               ? "border-accent bg-panel text-fg"
               : "border-transparent bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
@@ -529,7 +529,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
               style={{ height: `${Math.round(sizeRatio * 100)}%`, opacity: Math.max(0.35, opacityPercent / 100) }}
             />
           </span>
-          <span className="flex flex-col items-center gap-1 text-[10px] font-semibold leading-none tabular-nums" aria-hidden="true">
+          <span className="flex flex-col items-center gap-1 text-xs font-semibold leading-none tabular-nums" aria-hidden="true">
             <span className={cn("whitespace-nowrap", draggingKind === "brush-size" && "text-accent")}>
               {Math.round(strokeWidth)}px
             </span>

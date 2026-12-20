@@ -1,4 +1,4 @@
-import { FileSpreadsheet, FolderInput, Link2, Play, Plus, Search, Sparkles } from "lucide-react";
+import { Compass, FileSpreadsheet, FolderInput, Link2, Play, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -142,7 +142,7 @@ export function MySpaceHubPage() {
     { label: bt("찾기", "Find"), icon: Search, onSelect: () => { setFinderOpen(true); setFinderFocus(true); } },
     ...(recent ? [] : [
       { label: bt("파일 가져오기", "Import a file"), icon: FolderInput, to: "/studio/import" },
-      { label: bt("샘플 보기", "Open the sample"), icon: Sparkles, to: "/production/projects/sample-project/overview" },
+      { label: bt("샘플 보기", "Open the sample"), icon: Compass, to: "/production/projects/sample-project/overview" },
     ]),
     ...MY_SPACE_DESTINATIONS.filter((entry) => !tileHrefs.has(entry.href)).map((entry) => ({ label: bt(entry.ko, entry.en), to: entry.href })),
     { label: copied ? bt("복사됨", "Copied") : bt("주소 복사", "Copy link"), icon: Link2, onSelect: () => { void copyLink(); } },

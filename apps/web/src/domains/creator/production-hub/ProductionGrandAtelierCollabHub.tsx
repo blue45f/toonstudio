@@ -626,7 +626,7 @@ export function ProductionGrandAtelierCollabHub() {
               <div className="grid h-full grid-cols-2 divide-x divide-line">
                 <div className="relative h-full overflow-hidden">
                   <img
-                    src="/brand/lobby-hq-20261003/canvas-noir-768.webp"
+                    src="/brand/atelier-editorial/production-ink-stage.webp"
                     alt=""
                     aria-hidden="true"
                     className="h-full w-full object-cover opacity-75"
@@ -637,7 +637,7 @@ export function ProductionGrandAtelierCollabHub() {
                 </div>
                 <div className="relative h-full overflow-hidden">
                   <img
-                    src="/brand/lobby-hq-20261003/project-crimson-960.webp"
+                    src="/brand/atelier-editorial/production-color-stage.webp"
                     alt=""
                     aria-hidden="true"
                     className="h-full w-full object-cover opacity-85"
@@ -650,13 +650,13 @@ export function ProductionGrandAtelierCollabHub() {
             ) : (
               <div className="relative h-full w-full">
                 <img
-                  src="/brand/lobby-hq-20261003/canvas-noir-768.webp"
+                  src="/brand/atelier-editorial/production-ink-stage.webp"
                   alt=""
                   aria-hidden="true"
                   className="absolute inset-0 h-full w-full object-cover opacity-65"
                 />
                 <img
-                  src="/brand/lobby-hq-20261003/project-crimson-960.webp"
+                  src="/brand/atelier-editorial/production-color-stage.webp"
                   alt=""
                   aria-hidden="true"
                   className="absolute inset-0 h-full w-full object-cover opacity-55 mix-blend-screen"

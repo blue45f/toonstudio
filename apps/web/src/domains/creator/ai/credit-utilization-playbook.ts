@@ -33,7 +33,10 @@ export interface CreditPlaybookRouteLink {
     | "/showcase/promo"
     | "/studio/bg3d"
     | "/studio/easy-comic"
-    | "/studio/motion-webtoon";
+    | "/studio/motion-webtoon"
+    | "/promo-library"
+    | "/integrations"
+    | "/production";
   readonly labelKo: string;
 }
 
@@ -83,6 +86,7 @@ export interface CreditPlaybookSelectionSummary {
 }
 
 export const CREDIT_PLAYBOOK_ANCHOR = "ai-credit-playbook";
+export const CREDIT_PLAYBOOK_STORAGE_KEY = "toonstudio:credit-playbook-steps:v1";
 
 export const PLAYBOOK_FREE_ONLY_POLICY = Object.freeze({
   requestedAdditionalPaidBillingKrw: 0 as const,
@@ -181,6 +185,7 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     routes: Object.freeze([
       Object.freeze({ href: "/studio/easy-comic", labelKo: "이지 코믹 원고 열기" }),
       Object.freeze({ href: "/studio/generate", labelKo: "생성 실험실 열기" }),
+      Object.freeze({ href: "/production", labelKo: "연재 관리 열기" }),
     ]),
   }),
   Object.freeze({
@@ -200,6 +205,8 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     modelsAndTools: Object.freeze([
       "Gemini 비전 · 지원 모델 확인",
       "Gemini TTS · 무료 적용 확인",
+      "Antigravity CLI(agy) · useG1Credits:false",
+      "NotebookLM 수동 업로드",
     ]),
     creationStageKo: "완성 컷 마감 검수 · 모션웹툰 리허설",
     workflowSummaryKo:
@@ -221,6 +228,11 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
         id: "apply-cut-fixes",
         labelKo: "원고 화면에서 말풍선 위치 직접 조정",
         detailKo: "자동 덮어쓰기 없이 제안 메모를 보고 작가가 직접 컷을 수정해요.",
+      }),
+      Object.freeze({
+        id: "verify-agy-notebooklm-guard",
+        labelKo: "Antigravity CLI(agy) useG1Credits:false · NotebookLM 수동 업로드 확인",
+        detailKo: "기획·검수 보조에 공식 agy를 쓸 때는 useG1Credits:false로 개인 AI 크레딧 전환을 막고, NotebookLM 원고 바이블은 계정 한도를 확인한 뒤 수동으로 올려요.",
       }),
     ]),
     routes: Object.freeze([
@@ -348,22 +360,28 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     steps: Object.freeze([
       Object.freeze({
         id: "lock-atelier-keyframe",
-        labelKo: "Nano Banana 3 이미지 일일 한도와 0크레딧 확인",
-        detailKo: "영상 잔액과 구분한 이미지 한도 안에서 표지·첫 장면의 색감과 인물 비율을 맞춰요.",
+        labelKo: "Flow /image · Nano Banana 3 0크레딧·별도 일일 이미지 한도·워터마크 끄기 확인",
+        detailKo: "영상 잔액과 분리된 일일 이미지 한도와 0크레딧 표시를 확인하고, 워터마크 표시를 끈 상태에서 표지·기준 컷 1장을 먼저 검수해요.",
       }),
       Object.freeze({
         id: "render-veo-fast-shots",
-        labelKo: "현행 영상 모델의 설정과 실제 비용 확인",
-        detailKo: "Flow 공식 화면에서 무료·구독 포함분과 모델·길이·해상도·출력 수·우선순위를 확인한 뒤 작은 묶음을 생성해요.",
+        labelKo: "Flow /animate · 통과한 첫 프레임 첨부·출력 수·표준 우선순위 표시 비용 확인",
+        detailKo: "검수를 통과한 기준 이미지를 첫 프레임으로 첨부하고, Flow 공식 화면에서 무료·구독 포함분과 모델·길이·해상도·출력 수·표준 우선순위 표시 비용을 확인한 뒤 생성해요.",
+      }),
+      Object.freeze({
+        id: "check-flow-music-wallet",
+        labelKo: "Flow Music 별도 음악 지갑·트랙 비용 확인",
+        detailKo: "배경 음악이 필요하면 영상 크레딧과 분리된 Flow Music 별도 음악 지갑의 잔액과 트랙별 표시 비용을 먼저 확인한 뒤 필요한 구간만 준비해요.",
       }),
       Object.freeze({
         id: "assemble-promo-reel",
         labelKo: "홍보 영상 편집기에서 자막·컷 타이밍 마무리",
-        detailKo: "생성된 클립을 불러와 작품 로고와 대사 자막을 얹어요.",
+        detailKo: "생성된 클립을 불러와 작품 로고와 SRT·VTT 대사 자막을 얹어요.",
       }),
     ]),
     routes: Object.freeze([
       Object.freeze({ href: "/showcase/promo", labelKo: "홍보 영상 편집기 열기" }),
+      Object.freeze({ href: "/promo-library", labelKo: "홍보 영상 자료실 열기" }),
       Object.freeze({ href: "/studio/generate", labelKo: "생성 실험실 열기" }),
     ]),
   }),
@@ -410,6 +428,7 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     ]),
     routes: Object.freeze([
       Object.freeze({ href: "/showcase/promo", labelKo: "홍보 영상 편집기 열기" }),
+      Object.freeze({ href: "/integrations", labelKo: "작업 도구 연결 보기" }),
       Object.freeze({ href: "/studio/motion-webtoon", labelKo: "모션 웹툰 열기" }),
     ]),
   }),
@@ -503,6 +522,63 @@ export function summarizeCreditPlaybookSelection(
   });
 }
 
+export function parseStoredPlaybookSteps(
+  raw: string | null,
+  recipes: readonly CreditPlaybookRecipe[] = CREDIT_PLAYBOOK_RECIPES,
+): Readonly<Record<string, boolean>> {
+  if (!raw) return Object.freeze({});
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return Object.freeze({});
+    }
+    const validKeys = new Set<string>();
+    for (const recipe of recipes) {
+      for (const step of recipe.steps) {
+        validKeys.add(makePlaybookStepKey(recipe.id, step.id));
+      }
+    }
+    const sanitized: Record<string, boolean> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (value === true && validKeys.has(key)) {
+        sanitized[key] = true;
+      }
+    }
+    return Object.freeze(sanitized);
+  } catch {
+    return Object.freeze({});
+  }
+}
+
+export function formatCreditPlaybookChecklistMarkdown(
+  category: CreditPlaybookFilterId,
+  checkedSteps: Readonly<Record<string, boolean>> = {},
+  recipes: readonly CreditPlaybookRecipe[] = CREDIT_PLAYBOOK_RECIPES,
+): string {
+  const visible = filterCreditPlaybookRecipes(category, recipes);
+  const summary = summarizeCreditPlaybookSelection(category, checkedSteps, recipes);
+  const categorySpec = CREDIT_PLAYBOOK_CATEGORIES.find((item) => item.id === category);
+  const lines: string[] = [
+    "# ToonStudio 무료·구독 포함 크레딧 체크리스트",
+    `- 정책: ${PLAYBOOK_FREE_ONLY_POLICY.labelKo} (executionMode: ${PLAYBOOK_FREE_ONLY_POLICY.executionMode} · accountVerified: ${String(PLAYBOOK_FREE_ONLY_POLICY.accountVerified)} · billingGuardEnforced: ${String(PLAYBOOK_FREE_ONLY_POLICY.billingGuardEnforced)} · 추가 유료 과금 요청 ₩${PLAYBOOK_FREE_ONLY_POLICY.requestedAdditionalPaidBillingKrw})`,
+    `- 필터: ${categorySpec?.labelKo ?? category} · 표시 ${summary.visibleRecipes}/${summary.totalRecipes}종 · 준비 체크 ${summary.completedSteps}/${summary.totalSteps}`,
+    "",
+  ];
+  for (const recipe of visible) {
+    const progress = getPlaybookRecipeStepProgress(recipe, checkedSteps);
+    lines.push(
+      `## ${recipe.titleKo} (${recipe.poolProviderKo}) · ${progress.completed}/${progress.total}`,
+      `- 한도 가드: ${recipe.balanceGuardKo}`,
+      ...recipe.steps.map((step) => {
+        const done = Boolean(checkedSteps[makePlaybookStepKey(recipe.id, step.id)]);
+        return `- [${done ? "x" : " "}] ${step.labelKo} — ${step.detailKo}`;
+      }),
+      "",
+    );
+  }
+  return lines.join("\n").trimEnd();
+}
+
 export function assertPlaybookRecipesAreUnverifiedPlans(
   recipes: readonly CreditPlaybookRecipe[] = CREDIT_PLAYBOOK_RECIPES,
 ): boolean {
@@ -532,9 +608,9 @@ export const SUBSCRIPTION_BENEFIT_LANES: readonly SubscriptionBenefitLane[] = Ob
   Object.freeze({
     id: "google-ai-pro-ultra",
     providerKo: "Google AI Pro / Ultra · GCP",
-    includedPlanKo: "Flow 영상·이미지·음악 각각의 한도 / Gemini 웹 / 별도 수령한 Cloud 크레딧",
-    assignRoleKo: "Nano Banana 3 기준 컷, Flow 예고편, 공개 컷 검수·대사 리허설 계획",
-    zeroExtraGuardKo: "제품별 계정·할당·만료·무료 출처를 확인하고 구매 잔액이나 유료 API로 전환하지 않아요.",
+    includedPlanKo: "Flow 영상·이미지·음악 각각의 한도 / Gemini 웹·NotebookLM / agy 구독 사용량 / 별도 수령한 Cloud 크레딧",
+    assignRoleKo: "Nano Banana 3 /image 기준 컷, Flow /animate 예고편, NotebookLM 바이블, 공개 컷 검수·대사 리허설 계획",
+    zeroExtraGuardKo: "제품별 계정·할당·만료·무료 출처와 agy의 useG1Credits:false를 확인하고 구매 잔액이나 유료 API로 전환하지 않아요.",
   }),
   Object.freeze({
     id: "claude-pro-max",

@@ -37,7 +37,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5">
             <img
-              src="/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp"
+              src="/brand/atelier-scenes/icon-studio-3d-pose.webp"
               alt=""
               aria-hidden="true"
               width={20}
@@ -143,7 +143,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
               className="atelier-chromatic-card flex min-h-14 items-center gap-2.5 px-3 py-2.5"
             >
               <span className="atelier-emblem-stage size-10 shrink-0 rounded-xl p-1" aria-hidden="true">
-                <img src="/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp" alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 object-contain" />
+                <img src="/brand/atelier-scenes/icon-studio-3d-pose.webp" alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 object-contain" />
               </span>
               <span className="min-w-0 flex-1 [word-break:keep-all]">
                 <span className="block text-xs font-bold text-fg">{bt("관절 포저", "Joint Poser")}</span>

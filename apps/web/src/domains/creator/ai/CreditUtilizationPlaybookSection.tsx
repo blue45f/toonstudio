@@ -5,6 +5,7 @@ import {
   Box,
   Check,
   ChevronDown,
+  Copy,
   Database,
   Eye,
   Film,
@@ -13,8 +14,9 @@ import {
   WalletCards,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -24,12 +26,15 @@ import {
   CREDIT_PLAYBOOK_ANCHOR,
   CREDIT_PLAYBOOK_CATEGORIES,
   CREDIT_PLAYBOOK_RECIPES,
+  CREDIT_PLAYBOOK_STORAGE_KEY,
   PLAYBOOK_FREE_ONLY_POLICY,
   SUBSCRIPTION_BENEFIT_LANES,
   countPlaybookRecipesByCategory,
   filterCreditPlaybookRecipes,
+  formatCreditPlaybookChecklistMarkdown,
   getPlaybookRecipeStepProgress,
   makePlaybookStepKey,
+  parseStoredPlaybookSteps,
   summarizeCreditPlaybookSelection,
   togglePlaybookChecklistStep,
   type CreditPlaybookCategoryId,
@@ -67,6 +72,29 @@ function poolTierBadgeClass(tier: CreditPlaybookPoolTier): string {
   }
 }
 
+function readPersistedPlaybookSteps(): Readonly<Record<string, boolean>> {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return Object.freeze({});
+    return parseStoredPlaybookSteps(window.localStorage.getItem(CREDIT_PLAYBOOK_STORAGE_KEY));
+  } catch {
+    return Object.freeze({});
+  }
+}
+
+function writePersistedPlaybookSteps(steps: Readonly<Record<string, boolean>>): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    const hasChecked = Object.values(steps).some(Boolean);
+    if (!hasChecked) {
+      window.localStorage.removeItem(CREDIT_PLAYBOOK_STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(CREDIT_PLAYBOOK_STORAGE_KEY, JSON.stringify(steps));
+  } catch {
+    // Private browsing or quota errors must not interrupt manual checklist updates.
+  }
+}
+
 /**
  * 계정의 무료·구독 포함 한도를 확인한 뒤 수동으로 실행할 작업별 계획.
  */
@@ -77,7 +105,16 @@ export function CreditUtilizationPlaybookSection({
 }: CreditUtilizationPlaybookSectionProps) {
   const bi = useBilingual("credit-utilization-playbook");
   const [selectedCategory, setSelectedCategory] = useState<CreditPlaybookFilterId>("all");
-  const [checkedSteps, setCheckedSteps] = useState<Readonly<Record<string, boolean>>>({});
+  const [checkedSteps, setCheckedSteps] = useState<Readonly<Record<string, boolean>>>(() =>
+    readPersistedPlaybookSteps(),
+  );
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (copyStatus === "idle") return;
+    const timer = globalThis.setTimeout(() => setCopyStatus("idle"), 2200);
+    return () => globalThis.clearTimeout(timer);
+  }, [copyStatus]);
 
   const categoryCounts = useMemo(
     () => countPlaybookRecipesByCategory(CREDIT_PLAYBOOK_RECIPES),
@@ -102,7 +139,27 @@ export function CreditUtilizationPlaybookSection({
 
   function handleToggleStep(recipeId: string, stepId: string): void {
     const key = makePlaybookStepKey(recipeId, stepId);
-    setCheckedSteps((prev) => togglePlaybookChecklistStep(prev, key));
+    setCheckedSteps((prev) => {
+      const next = togglePlaybookChecklistStep(prev, key);
+      writePersistedPlaybookSteps(next);
+      return next;
+    });
+  }
+
+  function handleResetSteps(): void {
+    const empty = Object.freeze({});
+    setCheckedSteps(empty);
+    writePersistedPlaybookSteps(empty);
+  }
+
+  async function handleCopyChecklistMarkdown(): Promise<void> {
+    const markdown = formatCreditPlaybookChecklistMarkdown(
+      selectedCategory,
+      checkedSteps,
+      CREDIT_PLAYBOOK_RECIPES,
+    );
+    const ok = await copyText(markdown);
+    setCopyStatus(ok ? "copied" : "failed");
   }
 
   return (
@@ -155,16 +212,48 @@ export function CreditUtilizationPlaybookSection({
           >
             표시 {summary.visibleRecipes}/{summary.totalRecipes}종 · 준비 체크 {summary.completedSteps}/{summary.totalSteps}
           </span>
+          <button
+            type="button"
+            data-testid="playbook-copy-markdown-btn"
+            onClick={() => void handleCopyChecklistMarkdown()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {copyStatus === "copied" ? (
+              <Check className="size-3.5 shrink-0 text-good" aria-hidden="true" />
+            ) : (
+              <Copy className="size-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {copyStatus === "copied"
+                ? bi("체크리스트 복사됨", "Checklist copied")
+                : bi("체크리스트 마크다운 복사", "Copy checklist Markdown")}
+            </span>
+          </button>
           {summary.completedSteps > 0 ? (
             <button
               type="button"
               data-testid="playbook-reset-steps-btn"
-              onClick={() => setCheckedSteps({})}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+              onClick={handleResetSteps}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised hover:text-fg enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
               <span>체크 초기화</span>
             </button>
+          ) : null}
+          {copyStatus !== "idle" ? (
+            <span
+              role="status"
+              aria-live="polite"
+              data-testid="playbook-copy-status"
+              className={cn(
+                "text-xs font-semibold [word-break:keep-all]",
+                copyStatus === "copied" ? "text-good" : "text-warn",
+              )}
+            >
+              {copyStatus === "copied"
+                ? bi("체크리스트 마크다운을 클립보드에 복사했어요.", "Copied checklist Markdown to clipboard.")
+                : bi("클립보드 복사가 차단됐어요. 브라우저 권한을 확인해 주세요.", "Clipboard copy was blocked. Check browser permissions.")}
+            </span>
           ) : null}
         </div>
       </header>

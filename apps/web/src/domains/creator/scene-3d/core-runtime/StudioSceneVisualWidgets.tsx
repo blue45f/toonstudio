@@ -91,7 +91,7 @@ export function MagicPoserIntensityMeter({ intensity }: { readonly intensity: nu
   return (
     <div className="mb-2 flex items-center gap-3 rounded-xl border border-line bg-panel/70 p-2.5 [word-break:keep-all]">
       <img
-        src="/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp"
+        src="/brand/atelier-scenes/icon-studio-3d-pose.webp"
         alt="3D 포즈 강도 단계 배지"
         width={40}
         height={40}
@@ -133,7 +133,7 @@ export function SceneAssemblyStageCard({
   return (
     <div className="flex items-center gap-3 rounded-xl border border-line bg-panel/70 p-2.5 [word-break:keep-all]">
       <img
-        src="/brand/luminous-atelier-20261114/scene-character-lab-shaper-showcase.webp"
+        src="/brand/atelier-scenes/scene-character-sculpt-showcase.webp"
         alt="장면 슬롯 조립 미리보기"
         width={64}
         height={44}

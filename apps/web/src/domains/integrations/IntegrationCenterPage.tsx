@@ -339,6 +339,40 @@ export function IntegrationCenterPage() {
       <section hidden={activeScreen !== "content"} aria-label={text("contentRegion")}>
         <IpfsContentAddressPanel />
       </section>
+      <section
+        data-testid="integration-gemini-subscription-banner"
+        aria-labelledby="integration-gemini-subscription-heading"
+        className="mt-6 flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 sm:flex-row sm:items-center sm:justify-between [word-break:keep-all]"
+      >
+        <div className="min-w-0 space-y-1">
+          <h2 id="integration-gemini-subscription-heading" className="text-sm font-bold text-fg">
+            {ko ? "Gemini · Google AI 구독 제작 연결" : "Gemini & Google AI Subscription Workflow"}
+          </h2>
+          <p className="text-xs leading-5 text-fg-2">
+            {ko
+              ? "구독 포함 한도를 직접 확인한 뒤 단계별 체크리스트와 Google Flow 제작 팩을 수동으로 이어갈 수 있어요. 이 화면은 계정 잔액이나 결제 설정을 조회하지 않아요."
+              : "Review your subscription allowances directly, then continue manually with the step-by-step checklist and Google Flow production pack. This page does not query balances or billing settings."}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/studio/ai-lab#ai-credit-playbook"
+            data-testid="integration-credit-playbook-link"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
+          >
+            <span>{ko ? "구독 혜택 활용 체크리스트" : "Subscription benefit checklist"}</span>
+            <ArrowRight size={14} aria-hidden />
+          </Link>
+          <Link
+            to="/showcase/promo"
+            data-testid="integration-flow-pack-link"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent-soft px-3.5 text-xs font-bold text-accent transition-[background-color,border-color,color,transform] duration-150 hover:bg-accent-soft/80 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
+          >
+            <span>{ko ? "Google Flow 제작 팩" : "Google Flow production pack"}</span>
+            <ArrowRight size={14} aria-hidden />
+          </Link>
+        </div>
+      </section>
       <nav aria-label={text("others")} className="integration-desk-related">
         <Link to="/automation">{text("automate")}</Link>
         <Link to="/publish">{text("publish")}</Link>

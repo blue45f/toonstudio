@@ -32,7 +32,7 @@ function ReelSlide({ title, index, onStep }: {
           title={title}
           size="hero"
           priority={index === 0}
-          sizes="(max-width: 767px) calc(100vw - 2rem), min(calc((100vh - 13.5rem) * 0.75), 34.5rem)"
+          sizes="(max-width: 767px) calc(100vw - 2rem), min(calc((100svh - 13.5rem) * 0.75), 34.5rem)"
           titleAs="div"
           unframed
         />

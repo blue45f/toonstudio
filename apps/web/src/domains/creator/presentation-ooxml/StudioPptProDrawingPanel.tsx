@@ -363,13 +363,13 @@ export function StudioPptProDrawingPanel({
   return (
     <section
       className="ppt-pro-suite"
-      aria-label="올인원 PPTX · 웹 디자인 · 502 브러시 · 183 필터 · 차세대 크리에이터 스위트"
+      aria-label="올인원 PPTX · 웹 디자인 · 502 브러시 · 183 필터 · 4엔진 크리에이터 스위트"
       data-testid="studio-ppt-pro-drawing-panel"
     >
       <header className="ppt-pro-header">
         <div className="ppt-pro-heading-group">
-          <h3 className="ppt-pro-title">
-            올인원 크리에이터 프로 스위트 (PPTX · 웹 디자인 · 브러시 502 · 필터 183 · 차세대 4엔진)
+          <h3 className="ppt-pro-title [word-break:keep-all]">
+            올인원 크리에이터 프로 스위트 (PPTX · 웹 디자인 · 브러시 502 · 필터 183 · 핵심 4엔진)
             {projectId ? ` · ${projectId}` : ""}
           </h3>
           <p className="ppt-pro-subtitle">{currentTab.description}</p>
@@ -377,7 +377,7 @@ export function StudioPptProDrawingPanel({
         <span className="ppt-pro-badge">클린룸 로컬 연산 · 지연 로드</span>
       </header>
 
-      <div role="tablist" aria-label="PPT 및 차세대 크리에이터 도구 탭" className="ppt-pro-tablist">
+      <div role="tablist" aria-label="PPT 및 크리에이터 도구 탭" className="ppt-pro-tablist">
         {SUITE_TABS.map((tab, index) => {
           const selected = tab.id === activeTab;
           return (

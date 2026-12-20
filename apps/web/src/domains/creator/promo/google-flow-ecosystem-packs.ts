@@ -31,11 +31,20 @@ export interface GoogleFlowReferenceSlot {
   readonly prompt: string; readonly usageHintKo: string; readonly usageHintEn: string;
 }
 
+export interface GoogleFlowDirectCommands {
+  readonly imageSlashCommand: string;
+  readonly animateSlashCommand: string;
+  readonly center9x16SafeZoneApplied: boolean;
+  readonly checklistReminderKo: string;
+  readonly checklistReminderEn: string;
+}
+
 export interface GoogleFlowReferencePack {
   readonly version: 1; readonly targetTool: "google-flow"; readonly flowUrl: typeof GOOGLE_FLOW_URL;
   readonly exportFilename: typeof GOOGLE_FLOW_REFERENCE_PACK_FILENAME; readonly generatedFromTitle: string;
   readonly aspectRatio: PromoRatio; readonly style: PromoStyle; readonly atelierArtDirectionLocked: boolean;
   readonly executionMode: "plan-only"; readonly slots: readonly [GoogleFlowReferenceSlot, GoogleFlowReferenceSlot, GoogleFlowReferenceSlot];
+  readonly directCommands: GoogleFlowDirectCommands;
   readonly clipboardText: string; readonly exportJson: string;
 }
 
@@ -76,9 +85,14 @@ function cleanLine(value: string, maxChars: number): string {
 }
 
 export function buildGoogleFlowReferencePack(
-  project: PromoProject, options: { readonly applyAtelierArtDirectionLock?: boolean } = {},
+  project: PromoProject,
+  options: {
+    readonly applyAtelierArtDirectionLock?: boolean;
+    readonly includeCenter9x16SafeZone?: boolean;
+  } = {},
 ): GoogleFlowReferencePack {
   const applyLock = options.applyAtelierArtDirectionLock ?? true;
+  const center9x16SafeZoneApplied = options.includeCenter9x16SafeZone ?? (project.ratio === "16:9");
   const title = cleanLine(project.title || "나의 웹툰", 80);
   const styleLabel = PROMO_STYLE_LABELS[project.style];
   const styleProfile = REFERENCE_STYLE_DIRECTIVES[project.style];
@@ -118,6 +132,31 @@ export function buildGoogleFlowReferencePack(
     },
   ];
 
+  const safeZoneImageClause = center9x16SafeZoneApplied
+    ? " Engineered with a strict center 9:16 vertical crop safe zone: place character face, hands, tools, and key panel cleanly inside the central 31.640625%-width safe zone, leaving outer left and right side wings to expendable studio or environment atmosphere only."
+    : ` Clean ${project.ratio} framing with clear subject separation.`;
+  const imageSlashCommand =
+    `/image ${project.ratio} Korean webtoon keyframe for "${title}": lead "${subjectName}" (${subjectDetail}); setting ${sceneDetail}; ${styleProfile.sceneTone}${effectCue}; ${styleProfile.styleTone}; accent palette ${brandColor}${brandText ? `, editorial mood "${brandText}"` : ""}${lockText}.${safeZoneImageClause} Strictly zero text, zero letters, zero numbers, zero logos, zero watermarks, zero speech bubbles.`;
+
+  const cameraPace = subjectPanel?.motion === "still"
+    ? "locked rectilinear camera preserving straight perspective edges"
+    : "locked or slow rectilinear camera movement preserving straight geometry and perspective";
+  const safeZoneAnimateClause = center9x16SafeZoneApplied
+    ? " Keep face, hands, tools, and the key panel inside the central 31.640625%-width 9:16 vertical crop safe zone through the final frame."
+    : "";
+  const animateSlashCommand =
+    `/animate Single-action start-frame image animation for "${title}" (${subjectName}): execute one calm, focused action matching "${subjectDetail}" and settle cleanly. Keep tools and five fingers strictly rigid with natural anatomy; use a ${cameraPace}; maintain zero line swimming on ink contours and zero hallucinated text, letters, numbers, logos, or watermarks.${applyLock ? " Preserve warm sunlit atelier paper light, pine green, and oak wood continuity." : ""}${safeZoneAnimateClause}`;
+
+  const directCommands: GoogleFlowDirectCommands = {
+    imageSlashCommand,
+    animateSlashCommand,
+    center9x16SafeZoneApplied,
+    checklistReminderKo:
+      "생성 전 Flow 설정에서 워터마크 표시를 끄고, Nano Banana 3의 0크레딧 표시와 일일 이미지 잔여 한도를 확인하세요. 영상 생성 전에는 표준 우선순위·출력 1개 기준의 실제 표시 비용과 무료·구독 잔액을 대조하세요.",
+    checklistReminderEn:
+      "Before generating in Flow, confirm the watermark toggle is OFF and verify Nano Banana 3's 0-credit display plus your remaining daily image quota. Before video generation, check standard priority, output count (1), displayed cost, and your free or included balance.",
+  };
+
   const clipboardText = [
     `=== TOONSTUDIO -> GOOGLE FLOW REFERENCE PACK ===`,
     `Project: ${title} | Aspect: ${project.ratio} | Style: ${styleLabel} (${project.style})`,
@@ -129,12 +168,13 @@ export function buildGoogleFlowReferencePack(
     version: 1, targetTool: "google-flow", flowUrl: GOOGLE_FLOW_URL, generatedFromTitle: title,
     aspectRatio: project.ratio, style: project.style, atelierArtDirectionLocked: applyLock, executionMode: "plan-only",
     slots: slots.map(({ kind, labelKo, sourcePanelId, hasReferenceImage, prompt }) => ({ kind, labelKo, sourcePanelId, hasReferenceImage, prompt })),
+    directCommands,
   }, null, 2);
 
   return {
     version: 1, targetTool: "google-flow", flowUrl: GOOGLE_FLOW_URL, exportFilename: GOOGLE_FLOW_REFERENCE_PACK_FILENAME,
     generatedFromTitle: title, aspectRatio: project.ratio, style: project.style, atelierArtDirectionLocked: applyLock,
-    executionMode: "plan-only", slots, clipboardText, exportJson,
+    executionMode: "plan-only", slots, directCommands, clipboardText, exportJson,
   };
 }
 

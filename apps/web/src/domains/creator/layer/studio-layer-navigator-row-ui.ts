@@ -10,10 +10,10 @@ import {
   MessageCircle,
   PenTool,
   ScanLine,
-  Sparkles,
   Square,
   Sticker,
   Type as TypeIcon,
+  Wand2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -34,7 +34,7 @@ export const STUDIO_LAYER_NAVIGATOR_KIND_ICONS: Record<
   draw: PenTool,
   frame: Square,
   sticker: Sticker,
-  effect: Sparkles,
+  effect: Wand2,
   other: Layers3,
 };
 
@@ -61,7 +61,7 @@ export const STUDIO_LAYER_STATUS_ICONS: Record<StudioLayerPaletteStatusKind, Luc
   "mask-disabled": Layers3,
   clipping: CornerDownRight,
   "alpha-locked": Grid2X2,
-  ai: Sparkles,
+  ai: Wand2,
   animated: Film,
 };
 

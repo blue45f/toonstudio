@@ -287,7 +287,7 @@ export function ExperimentalFeatureSettingsSection() {
             <ul className="mt-2 divide-y divide-line">{readyIds.map(renderRow)}</ul>
             <details className="mt-3 rounded-xl border border-line/70 bg-raised/40 px-3.5 py-2">
               <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-                <span>{bi("준비 중인 차세대 웹 표준 미리보기", "Upcoming web standard probes")}</span>
+                <span>{bi("준비 중인 최신 웹 표준 미리보기", "Upcoming web standard probes")}</span>
                 <span className="rounded-full bg-card px-2 py-0.5 text-xs tabular-nums text-fg-3">
                   {candidateIds.length}
                 </span>

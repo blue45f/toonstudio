@@ -34,6 +34,10 @@ export function PromoGoogleAiProPackSection({
   const bt = useBilingual("PromoGoogleAiProPackSection");
   const id = useId();
   const [presetId, setPresetId] = useState<FlowBudgetPresetId>("balanced");
+  const [safeZoneSelection, setSafeZoneSelection] = useState<{
+    readonly ratio: PromoProject["ratio"];
+    readonly value: boolean;
+  } | null>(null);
   const [copiedPayload, setCopiedPayload] = useState<string | null>(null);
   const [localNotice, setLocalNotice] = useState("");
   const mountedRef = useRef(true);
@@ -49,10 +53,13 @@ export function PromoGoogleAiProPackSection({
     return () => globalThis.clearTimeout(timer);
   }, [copiedPayload, localNotice]);
 
+  const includeCenter9x16SafeZone =
+    safeZoneSelection?.ratio === project.ratio ? safeZoneSelection.value : project.ratio === "16:9";
   const budgetPlan = useMemo(() => planFlowBudget(account, presetId), [account, presetId]);
   const budgetText = useMemo(() => buildFlowBudgetText(budgetPlan, project.title), [budgetPlan, project.title]);
   const references = useMemo(
-    () => buildGoogleFlowReferencePack(project, { applyAtelierArtDirectionLock }), [project, applyAtelierArtDirectionLock],
+    () => buildGoogleFlowReferencePack(project, { applyAtelierArtDirectionLock, includeCenter9x16SafeZone }),
+    [project, applyAtelierArtDirectionLock, includeCenter9x16SafeZone],
   );
   const musicPack = useMemo(() => buildGoogleFlowMusicPack(project, { hookArchetype }), [project, hookArchetype]);
   const subscription = FLOW_SUBSCRIPTION_PLANS.find((entry) => entry.id === account.plan);
@@ -198,6 +205,67 @@ export function PromoGoogleAiProPackSection({
             <button type="button" disabled={disabled} className={ACTION_BTN_CLASS} onClick={downloadReferences}>
               <Download size={14} aria-hidden="true" />{bt("참고 자료 JSON 저장", "Save reference JSON")}
             </button>
+          </div>
+          <div className="grid gap-2 border-t border-line pt-3" data-testid="flow-direct-commands-section">
+            <label htmlFor={`${id}-safe-zone`} className="promo-toggle min-h-11 cursor-pointer text-xs font-semibold text-fg [word-break:keep-all]">
+              <input
+                id={`${id}-safe-zone`}
+                type="checkbox"
+                checked={includeCenter9x16SafeZone}
+                disabled={disabled}
+                onChange={(event) => {
+                  setSafeZoneSelection({ ratio: project.ratio, value: event.target.checked });
+                }}
+              />
+              <span>{bt("16:9 내 중앙 9:16 안전영역 포함", "Include central 9:16 safe zone inside 16:9")}</span>
+            </label>
+            <p className="m-0 leading-relaxed text-fg-2 [word-break:keep-all]" data-testid="flow-direct-command-reminder">
+              {bt(references.directCommands.checklistReminderKo, references.directCommands.checklistReminderEn)}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={disabled}
+                className={ACTION_BTN_CLASS}
+                onClick={() =>
+                  void handleCopy(
+                    references.directCommands.imageSlashCommand,
+                    "Flow /image 명령을 복사했어요. 워터마크 끄기와 Nano Banana 3 0크레딧·일일 한도를 확인하세요.",
+                    "Copied Flow /image command. Confirm watermark OFF and Nano Banana 3 0-credit daily quota.",
+                  )
+                }
+              >
+                {copiedPayload === references.directCommands.imageSlashCommand
+                  ? <Check size={14} aria-hidden="true" />
+                  : <Copy size={14} aria-hidden="true" />}
+                <span>
+                  {copiedPayload === references.directCommands.imageSlashCommand
+                    ? bt("Flow /image 명령 복사됨", "Flow /image command copied")
+                    : bt("Flow /image 명령 복사", "Copy Flow /image command")}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={disabled}
+                className={ACTION_BTN_CLASS}
+                onClick={() =>
+                  void handleCopy(
+                    references.directCommands.animateSlashCommand,
+                    "Flow /animate 명령을 복사했어요. 통과한 첫 프레임과 표준 우선순위·출력 1개 비용을 확인하세요.",
+                    "Copied Flow /animate command. Attach the approved start frame and check standard priority / single-output cost.",
+                  )
+                }
+              >
+                {copiedPayload === references.directCommands.animateSlashCommand
+                  ? <Check size={14} aria-hidden="true" />
+                  : <Copy size={14} aria-hidden="true" />}
+                <span>
+                  {copiedPayload === references.directCommands.animateSlashCommand
+                    ? bt("Flow /animate 명령 복사됨", "Flow /animate command copied")
+                    : bt("Flow /animate 명령 복사", "Copy Flow /animate command")}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 

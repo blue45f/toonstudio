@@ -1,4 +1,4 @@
-import { Sparkles, Volume2 } from "lucide-react";
+import { Volume2, Wand2 } from "lucide-react";
 import { useId } from "react";
 
 import type { DialogueElementLike } from "../../lettering/studio-dialogue-batch";
@@ -154,7 +154,7 @@ export function StudioStoryboardCutKineticBar({
         className="flex flex-wrap items-center gap-1"
       >
         <span className="inline-flex items-center gap-1 pr-1 font-mono text-xs text-fg-3">
-          <Sparkles size={12} className="text-accent" aria-hidden />
+          <Wand2 size={12} className="text-accent" aria-hidden />
           연출선({recommendation.resolvedShotCode}):
         </span>
         {CUT_KINETIC_PRESET_OPTIONS.map((opt) => {

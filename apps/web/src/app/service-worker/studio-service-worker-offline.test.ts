@@ -32,7 +32,7 @@ describe("Studio offline preparation", () => {
 
   it.each([
     ["/fonts/pretendard/v1.3.9/PretendardVariable.subset.81.woff2", "font/woff2"],
-    ["/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp", "image/webp"],
+    ["/brand/atelier-scenes/icon-studio-pen-ink.webp", "image/webp"],
   ])("기기 확인에서 %s의 콘텐츠 형식을 검증한다", async (url, mime) => {
     const options = {
       origin: "https://toonstudio.test", buildId: "offline-ui", urls: [], shellUrls: [],

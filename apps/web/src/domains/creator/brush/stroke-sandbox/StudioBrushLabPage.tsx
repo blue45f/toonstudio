@@ -263,7 +263,7 @@ export function StudioBrushLabPage() {
     <div className="mx-auto min-h-dvh w-full max-w-[1920px] px-4 py-5 sm:px-6 lg:px-8">
       <header className="relative overflow-hidden rounded-[1.75rem] border border-accent/25 bg-card p-4 shadow-sm sm:p-5">
         <img
-          src="/brand/luminous-atelier-20261114/scene-brush-lab-master-atelier.webp"
+          src="/brand/atelier-scenes/scene-brush-lab-master-atelier.webp"
           alt=""
           aria-hidden="true"
           loading="lazy"
@@ -274,7 +274,7 @@ export function StudioBrushLabPage() {
           <div className="max-w-4xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-soft/45 px-3 py-1 text-xs font-bold uppercase tracking-wide text-accent">
               <img
-                src="/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp"
+                src="/brand/atelier-scenes/icon-studio-pen-ink.webp"
                 alt=""
                 width={20}
                 height={20}
