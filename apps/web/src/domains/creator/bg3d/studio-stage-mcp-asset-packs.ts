@@ -7,6 +7,7 @@
  */
 import {
   STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_VERIFIED_PROP_PACK,
   type StudioStagePropSocketSlot,
   type StudioStagePropSocketSpec,
   type StudioStageVerifiedMcpAssetEntry,
@@ -16,6 +17,7 @@ import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review"
 
 export {
   STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_VERIFIED_PROP_PACK,
   STUDIO_STAGE_TRIPO_SET_EXTRAS,
   type StudioStagePropSocketSlot,
   type StudioStagePropSocketSpec,
@@ -498,6 +500,18 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
     ],
   }),
   Object.freeze({
+    id: "graduation-photo",
+    labelKo: "졸업식 기념사진",
+    labelEn: "Graduation photo",
+    badgeKo: "교실 · 작약 꽃다발 · 휴대폰",
+    badgeEn: "Classroom · Peonies · Phone",
+    assetIds: [
+      "tripo-stage-classroom-kit",
+      "webtoon-peony-bouquet",
+      "meshy-prop-handheld-smartphone",
+    ],
+  }),
+  Object.freeze({
     id: "academy-hallway-locker-lunch",
     labelKo: "학원 복도 사물함·편의점 점심",
     labelEn: "School Locker & Convenience Lunch",
@@ -526,7 +540,7 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
 ]);
 
 const unavailableStageAssetIds = new Set(
-  [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK]
+  [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK]
     .filter((entry) => !canSelectStudioStageCatalogEntry(entry)).map((entry) => entry.id),
 );
 export const STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES = Object.freeze(
@@ -540,7 +554,7 @@ export function resolveGenreStarterBundleSpawnPlan(
 ): readonly StudioStageVerifiedMcpAssetEntry[] {
   const bundle = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.find((entry) => entry.id === bundleId);
   if (!bundle) return [];
-  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK];
+  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK];
   const byId = new Map(catalog.map((entry) => [entry.id, entry]));
   const existing = new Set(alreadySpawnedIds);
   const toSpawn: StudioStageVerifiedMcpAssetEntry[] = [];
@@ -617,7 +631,7 @@ export interface StudioStageMcpBudgetSummary {
 export function evaluateStudioStageMcpPackBudget(
   selectedIds: readonly string[],
 ): StudioStageMcpBudgetSummary {
-  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK];
+  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK];
   const byId = new Map(catalog.map((entry) => [entry.id, entry]));
   let totalTriangles = 0;
   let totalBytes = 0;

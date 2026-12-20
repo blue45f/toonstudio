@@ -1,7 +1,7 @@
 /**
- * 통합 3D 스테이지용 Meshy AI MCP 검증 웹툰 소품 34종 정적 카탈로그 및 장착 소켓 규격.
+ * 통합 3D 스테이지용 웹툰 소품과 장착 위치.
  *
- * 모든 에셋은 Blender 5.3 형상·바닥(Y=0) 무결성 점검 및 Meshopt + WebP 압축,
+ * 형상·바닥(Y=0) 무결성 점검 및 Meshopt + WebP 압축,
  * GLBForge(mobile-hero / desktop-hero 100점) 검증을 통과했다.
  */
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
@@ -689,4 +689,39 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     }),
   }),
   ...STUDIO_STAGE_MESHY_KOREAN_PROP_EXTRAS,
+]);
+
+/** 공급자별 목록은 원본 검수에 쓰고 배치·재개방·쥐기에는 같은 목록을 제공한다. */
+export const STUDIO_STAGE_VERIFIED_PROP_PACK: readonly StudioStageVerifiedMcpAssetEntry[] = Object.freeze([
+  ...STUDIO_STAGE_MESHY_PROP_PACK,
+  Object.freeze({
+    id: "webtoon-peony-bouquet",
+    kind: "stage-prop",
+    defaultHeightMeters: null,
+    furnitureHeightMeters: 0.42,
+    providerId: "tripo-3d",
+    tripoTaskId: "01a29197-9c0d-7486-a296-8811e53e9492",
+    tripoModelId: "01a29199-0ecb-72a9-a029-9ea15b5dc42f",
+    labelKo: "작약 꽃다발",
+    labelEn: "Peony bouquet",
+    badgeKo: "한 손 · 42cm",
+    badgeEn: "Handheld · 42 cm",
+    assetUrl: "/models/tripo3d-mcp/peony-bouquet.glb",
+    thumbnailUrl: "/assets/3d/webtoon-scenes/catalog/webtoon-peony-bouquet.webp",
+    summaryKo: "연한 하늘색 포장지와 장밋빛 리본으로 묶은 분홍 작약입니다. 고백이나 졸업 장면에서 한 손에 들려 보세요.",
+    summaryEn: "Pink peonies in powder blue paper with a rose bow. Place them in either hand for a confession or graduation scene.",
+    relativeDiskPath: "apps/web/public/models/tripo3d-mcp/peony-bouquet.glb",
+    byteLength: 546728,
+    sha256: "558ea846547e768752697caa3d38a4d36d8958e763ec3a660a83fe4a0712d76d",
+    triangles: 23900,
+    glbforgeScore: 100,
+    rightsLicenseTier: "paid-api-commercial",
+    socketBinding: Object.freeze({
+      slot: "rightHand",
+      labelKo: "리본 아래 손잡이",
+      labelEn: "Grip below the ribbon",
+      localOffsetMeters: [0, -0.085, 0] as const,
+      gripPitchDeg: 13,
+    }),
+  }),
 ]);

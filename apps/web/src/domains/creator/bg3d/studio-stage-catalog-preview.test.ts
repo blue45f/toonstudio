@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { stageCatalogPreview, withStageCatalogPreview } from "./studio-stage-catalog-preview";
-import { STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
+import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
 
@@ -14,7 +14,7 @@ describe("장면 보관함의 검증된 미리보기", () => {
     const models = [...WEBTOON_STAGE_CAST, ...WEBTOON_STAGE_PROPS].flatMap(name =>
       (["desktop", "mobile"] as const).map(profile => webtoonStageModel(name, profile)));
     const urls = new Set<string>();
-    for (const entry of [...models, ...STUDIO_STAGE_MESHY_PROP_PACK, ...STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK]) {
+    for (const entry of [...models, ...STUDIO_STAGE_VERIFIED_PROP_PACK, ...STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK]) {
       const source = { contentHash: "sha256:" + entry.sha256, byteSize: entry.byteLength };
       const url = stageCatalogPreview(source);
       if (!url) throw new Error(entry.id + "의 미리보기가 없습니다.");

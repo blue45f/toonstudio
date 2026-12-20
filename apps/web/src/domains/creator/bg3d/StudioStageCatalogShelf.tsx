@@ -5,7 +5,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import {
   STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
-  STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_VERIFIED_PROP_PACK,
   STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK,
   type StudioStageGenreStarterBundle,
   type StudioStageVerifiedMcpAssetEntry,
@@ -56,7 +56,7 @@ export function StudioStageCatalogShelf({ busy, onItem, onBundle }: Props) {
   const searching = terms.length > 0;
   const locations = STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK.filter(item => matches(terms, item));
   const sets = locations.filter(item => !previousScenes.has(item.id));
-  const props = STUDIO_STAGE_MESHY_PROP_PACK.filter(item => matches(terms, item));
+  const props = STUDIO_STAGE_VERIFIED_PROP_PACK.filter(item => matches(terms, item));
   const surface = props.filter(item => ["deskSurface", "floorSnap"].includes(item.socketBinding?.slot ?? ""));
   const wearable = props.filter(item => !surface.includes(item));
   const scenes = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.filter(item => matches(terms, item));

@@ -1,7 +1,7 @@
 /** Local Stage composition helpers: eyeline geometry, suggested balloon positions and joint poses. */
 import type { ProjectedComicActorOverlay } from "./studio-stage-comic-cut-director";
 import {
-  STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_VERIFIED_PROP_PACK,
   STUDIO_STAGE_TRIPO_SET_PACK,
 } from "./studio-stage-mcp-asset-packs";
 import {
@@ -240,7 +240,7 @@ export interface StudioStageRightsBomManifest {
 export function buildStudioStageMcpRightsBomManifest(
   spawnedIds: readonly string[],
 ): StudioStageRightsBomManifest {
-  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK];
+  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK];
   const byId = new Map(catalog.map((item) => [item.id, item]));
   const uniqueIds = Array.from(new Set(spawnedIds));
   const records: StudioStageRightsBomRecord[] = [];

@@ -70,7 +70,7 @@ import {
 } from "./studio-stage-pose-presets";
 import {
   applyUnifiedSceneLayoutAction,
-  bindMeshyPropToCharacterSocket,
+  bindStagePropToCharacterSocket,
   buildUnifiedSceneGraphTree,
   type UnifiedSceneLayoutAction,
   type UnifiedSceneSocketBinding,
@@ -111,7 +111,7 @@ export function StudioUnifiedStageInspector({
   const sceneGraphTree = buildUnifiedSceneGraphTree(h, socketBindings);
   const socketProps = sceneGraphTree.propIds.flatMap(id => {
     const prop = sceneGraphTree.nodes[id];
-    return prop?.meshyAssetId && isStageWearableProp(prop.meshyAssetId) && !prop.locked && prop.visible !== false ? [prop] : [];
+    return prop?.propAssetId && isStageWearableProp(prop.propAssetId) && !prop.locked && prop.visible !== false ? [prop] : [];
   });
   // 소품이 숨겨지거나 잠겨도 배역과의 연결은 유지된다.
   const attachedActorIds = sceneGraphTree.propIds.flatMap(id => {
@@ -286,14 +286,14 @@ export function StudioUnifiedStageInspector({
     setStageNotice(bt(res.summaryKo, res.summaryEn));
   };
 
-  const handleAttachMeshySocket = (propModelId: string) => {
+  const handleAttachProp = (propModelId: string) => {
     const prop = sceneGraphTree.nodes[propModelId];
     const actorId = selectedCustomModel?.id;
-    if (!actorId || !prop?.meshyAssetId) {
+    if (!actorId || !prop?.propAssetId) {
       setStageNotice(bt("인물과 소품을 다시 선택해 주세요.", "Select the character and prop again."));
       return;
     }
-    const res = bindMeshyPropToCharacterSocket(h, prop.meshyAssetId, actorId, undefined, prop.id);
+    const res = bindStagePropToCharacterSocket(h, prop.propAssetId, actorId, undefined, prop.id);
     if (res.ok) setSocketBindings(prev => ({ ...prev, [res.propModelId]: res.binding }));
     setStageNotice(bt(res.summaryKo, res.summaryEn));
   };
@@ -667,7 +667,7 @@ export function StudioUnifiedStageInspector({
             onSpawnCatalogEntry={(entry) => void handleSpawnCatalogEntry(entry)}
             socketProps={socketProps}
             attachedActorIds={attachedActorIds}
-            onAttachMeshySocket={handleAttachMeshySocket}
+            onAttachProp={handleAttachProp}
             onChooseProps={() => onSelectStage("build")}
             onNotice={(msg) => setStageNotice(msg)}
           />

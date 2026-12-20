@@ -1,9 +1,9 @@
 import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
-import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
-const props = new Map(STUDIO_STAGE_MESHY_PROP_PACK.map(entry => [entry.id, entry]));
+const props = new Map(STUDIO_STAGE_VERIFIED_PROP_PACK.map(entry => [entry.id, entry]));
 
 export function isStageWearableProp(id: string): boolean {
   const slot = props.get(id)?.socketBinding?.slot;

@@ -7,12 +7,13 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
-import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 import { stageSelectionIssue } from "./studio-stage-selection";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-webtoon-scenes";
-import { gripStageHandProp, isStageHandProp } from "./studio-unified-scene-graph-controller";
+import { isStageHandProp, stageGripShape } from "./studio-stage-grip-shapes";
+import { gripStageHandProp } from "./studio-unified-scene-graph-controller";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -37,7 +38,7 @@ interface Props {
   readonly busy: boolean;
 }
 
-const options = STUDIO_STAGE_MESHY_PROP_PACK.filter(entry => isStageHandProp(entry.id) && canSelectStudioStageCatalogEntry(entry));
+const options = STUDIO_STAGE_VERIFIED_PROP_PACK.filter(entry => isStageHandProp(entry.id) && canSelectStudioStageCatalogEntry(entry));
 
 function inspectGrip(h: Host, actorId: string) {
   if (!h.commitStageHandProp || h.open === false || h.selectedCustomModel?.id !== actorId) return null;
@@ -53,7 +54,7 @@ function inspectGrip(h: Host, actorId: string) {
   const props = models.flatMap(model => {
     if (model.parentId && model.parentId !== actor.id || model.linkedSourceId || !model.modelId) return [];
     const info = resolve(model);
-    const entry = options.find(item => info.meshyAssetId === item.id && info.contentHash === "sha256:" + item.sha256);
+    const entry = options.find(item => info.propAssetId === item.id && info.contentHash === "sha256:" + item.sha256);
     if (!entry || model.parentId && !model.handGrip) return [];
     return [{ model, entry, locked: info.locked || h.effectivelyVisibleLayerIds?.has(model.id) === false }];
   });
@@ -80,7 +81,10 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
   const { props, modelId, blocked, ready } = state;
   const disabled = Boolean(busy || blocked || !ready);
   const label = (side: Side) => side === "left" ? bt("왼손", "Left hand") : bt("오른손", "Right hand");
-  const name = (id: string) => id === "meshy-prop-handheld-smartphone" ? bt("휴대폰", "Phone") : bt("아이스 커피", "Iced coffee");
+  const name = (id: string) => {
+    const shape = stageGripShape(id);
+    return shape ? bt(shape.ko, shape.en) : bt("소품", "Prop");
+  };
   const held = props.find(prop => prop.model.handGrip?.side === hand);
   const other = hand === "left" ? "right" : "left";
   const loose = props.filter(prop => !prop.model.parentId && !prop.locked);
@@ -143,7 +147,7 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
           </>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5">
               {options.map(entry => <StudioStageAddCard compact key={entry.id} testId={"stage-grip-" + entry.id}
                 label={name(entry.id)} caption={hand === "left" ? bt("왼손에 들기", "Hold in left hand") : bt("오른손에 들기", "Hold in right hand")}
                 thumbnail={WEBTOON_STAGE_FOLDER + "/catalog/" + entry.id + ".webp"}

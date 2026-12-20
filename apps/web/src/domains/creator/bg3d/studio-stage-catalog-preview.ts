@@ -1,5 +1,5 @@
 import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
-import { STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
+import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_FOLDER, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 interface ModelSource {
@@ -14,7 +14,7 @@ for (const model of [...WEBTOON_STAGE_CAST, ...WEBTOON_STAGE_PROPS]) {
     if (entry.thumbnailUrl) previews.set("sha256:" + entry.sha256, { size: entry.byteLength, url: entry.thumbnailUrl });
   }
 }
-for (const entry of [...STUDIO_STAGE_MESHY_PROP_PACK, ...STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK]) {
+for (const entry of [...STUDIO_STAGE_VERIFIED_PROP_PACK, ...STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK]) {
   previews.set("sha256:" + entry.sha256, { size: entry.byteLength, url: `${WEBTOON_STAGE_FOLDER}/catalog/${entry.id}.webp` });
 }
 

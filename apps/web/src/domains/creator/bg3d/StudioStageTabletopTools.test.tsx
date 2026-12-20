@@ -130,6 +130,6 @@ describe("선택한 가구의 소품 도구", () => {
       updateCustomModelPose: vi.fn(), updateCustomModelTransform: vi.fn(),
     };
     render(<StudioUnifiedStageInspector h={h} activeStage="pose" onSelectStage={vi.fn()} />);
-    expect(screen.getByTestId("unified-bind-meshy-socket-btn").textContent).toContain("school-backpack");
+    expect(screen.getByTestId("unified-bind-prop-socket-btn").textContent).toContain("school-backpack");
   });
 });
