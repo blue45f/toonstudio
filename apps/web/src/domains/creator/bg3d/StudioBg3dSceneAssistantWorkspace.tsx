@@ -51,6 +51,7 @@ import {
   resolveStudioBg3dAssistantInsertLineOverride,
   studioBg3dAssistantLineSettings,
   studioBg3dAssistantOutputSettings,
+  studioBg3dAssistantSceneStyle,
   studioBg3dAssistantStepIndex,
 } from "./studio-bg3d-scene-assistant";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
@@ -317,7 +318,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const { sheetState, setSheetState, panelScrollRef, sheetHandleRef, aspectSelectRef, viewCrop, openInsertSettings }
     = useStageAssistantSheet(h.open, step);
   const [cameraChoice, setCameraChoice] = useState<string | StageActorFraming>("threeQuarter");
-  const [outputStyle, setOutputStyle] = useState<StudioBg3dAssistantOutputStyle>("color");
+  const outputStyle = studioBg3dAssistantSceneStyle(h);
   const [proLabOpen, setProLabOpen] = useState(false);
   const [placementError, setPlacementError] = useState<string | null>(null);
   const hydratedRef = useRef(false);
@@ -394,10 +395,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     if (startWithCast || (waitingForCast && !hasScene)) setStep("choose");
     else if (hasScene) setStep("arrange");
     else if (window.matchMedia?.("(max-width: 1023px)")?.matches) setSheetState("full");
-    if (h.lineArtPreview) {
-      setOutputStyle(h.ltToneSettings?.mode === "none" ? "line" : "tone");
-    }
-  }, [h.lineArtPreview, h.ltToneSettings?.mode, hasScene, startWithCast, waitingForCast, modalOpen, readinessPhase, restoringScene, setSheetState]);
+  }, [hasScene, startWithCast, waitingForCast, modalOpen,
+    readinessPhase, restoringScene, setSheetState]);
   const assistantAssets = ((h.modelLibrary ?? []) as readonly AssistantAsset[])
     .filter((entry) => classifyAssistantAsset(entry, h.genericModelClassifications) === goal);
 
@@ -449,10 +448,9 @@ export function StudioBg3dSceneAssistantWorkspace({
 
   const selectOutputStyle = (style: StudioBg3dAssistantOutputStyle) => {
     const settings = studioBg3dAssistantOutputSettings(style);
-    setOutputStyle(style);
     h.setLineArtPreview(settings.lineArtPreview);
-    h.updateLtToneSettings(settings.tone);
-    h.updateLtLineSettings?.(studioBg3dAssistantLineSettings(style));
+    h.updateLtStyle({ tone: settings.tone, line: studioBg3dAssistantLineSettings(style) });
+    (onHostChange ?? refreshMutableHost)();
   };
   const toggleTransparentInsert = (transparent: boolean) => { h.updateBackgroundTransparency?.(transparent); (onHostChange ?? refreshMutableHost)(); };
   const selectAspectRatio = (aspectRatio: number | null) => { h.updateLtExportAspectRatio?.(aspectRatio); (onHostChange ?? refreshMutableHost)(); };
@@ -462,7 +460,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const advance = () => {
     if (step === "finish") {
       if (insertDisabled) return;
-      const lineOverride = resolveStudioBg3dAssistantInsertLineOverride(outputStyle, h.ltLineSettings);
+      // 새 컷의 기본 외곽선만 정리한다. 다시 연 컷은 이미 고른 재질선·깊이선 설정을 그대로 사용한다.
+      const lineOverride = h.operation === "update" ? null : resolveStudioBg3dAssistantInsertLineOverride(outputStyle, h.ltLineSettings);
       if (h.insertWithOutputLine && lineOverride) void h.insertWithOutputLine(lineOverride);
       else void h.handleInsert();
       return;
@@ -733,13 +732,9 @@ export function StudioBg3dSceneAssistantWorkspace({
                 <LazyStudio3dWebtoonProPanel
                   onApplyCelContract={(p) => {
                     h.setLineArtPreview(true);
-                    h.updateLtToneSettings({ mode: "cel", levels: p.toneBandCount, opacity: 0.92 });
-                    h.updateLtLineSettings?.({
-                      enabled: true,
-                      widthPx: p.inkPx,
-                      depthEnabled: true,
-                      depthOutlineOnly: true,
-                      textureLineEnabled: false,
+                    h.updateLtStyle({
+                      tone: { mode: "cel", levels: p.toneBandCount, opacity: 0.92 },
+                      line: { ...studioBg3dAssistantLineSettings("tone"), widthPx: p.inkPx },
                     });
                   }}
                   onPlaceHeroAsset={async (a) => {

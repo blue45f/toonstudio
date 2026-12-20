@@ -62,22 +62,42 @@ describe("장면 도우미의 저장 구도", () => {
     expect(applyStudioBg3dShot(withSkyline, "simple")?.background.stageScenery).toBe("plain");
   });
 
-  it("구도는 컷의 카메라만 기록해 물체와 배경을 바꿔도 이전 상태를 강제하지 않는다", () => {
+  it("구도에는 카메라와 삽입 비율만 기록하고 물체·배경·작화는 현재 값을 지킨다", () => {
     const captured = captureStudioBg3dShot(defaults, { id: "close", name: "주인공" }, "camera");
     const shot = captured?.shots?.[0];
-    expect(Object.keys(shot ?? {}).sort()).toEqual(["camera", "id", "name"]);
+    expect(Object.keys(shot ?? {}).sort()).toEqual(["camera", "id", "name", "output"]);
+    expect(shot?.output).toEqual({ exportAspectRatio: null });
     expect(shot?.camera).toMatchObject({ ...defaults.camera, twoPointLocked: false, lensShift: [0, 0] });
-    const later = { ...captured, background: { ...defaults.background, skyPresetId: "lilac", stageScenery: "park" },
+    const later = { ...captured, output: { ...defaults.output, exportAspectRatio: 16 / 9,
+      line: { ...defaults.output.line, widthPx: 2.7 } }, background: { ...defaults.background, skyPresetId: "lilac", stageScenery: "park" },
       lighting: { ...defaults.lighting, ambientIntensity: 0.3 },
       camera: { ...defaults.camera, fovDegrees: 81, lensShift: [0.2, 0] } };
     const recalled = applyStudioBg3dShot(later, "close");
     expect(recalled?.camera.fovDegrees).toBe(defaults.camera.fovDegrees);
     expect(recalled?.camera.lensShift).toEqual([0, 0]);
+    expect(recalled?.output).not.toHaveProperty("exportAspectRatio");
+    expect(recalled?.output.line).toEqual(later.output.line);
     expect(recalled?.background).toEqual(later.background);
     expect(recalled?.lighting).toEqual(later.lighting);
   });
 
-  it("현재 구도는 원고의 기존 컷 목록에 저장하고, 다시 쓸 때는 카메라만 한 번 바꾼다", () => {
+  it("다른 비율로 촬영한 구도마다 카메라와 비율을 한 번에 불러온다", () => {
+    const portrait = { ...first, output: { exportAspectRatio: 9 / 16 } };
+    const landscape = { ...first, id: "wide", name: "거리 전경", output: { exportAspectRatio: 16 / 9 } };
+    const { h, onApplied, apply } = setup([portrait, landscape]);
+    const wide = screen.getByRole("button", { name: "거리 전경 구도 불러오기" });
+    expect(recallButton().textContent).toContain("9:16");
+    expect(wide.textContent).toContain("16:9");
+    fireEvent.click(recallButton());
+    fireEvent.click(wide);
+    expect(h.updateCameraLens).toHaveBeenNthCalledWith(1, expect.any(Function), 9 / 16);
+    expect(h.updateCameraLens).toHaveBeenNthCalledWith(2, expect.any(Function), 16 / 9);
+    expect(apply).toHaveBeenCalledTimes(2);
+    expect(onApplied).toHaveBeenCalledTimes(2);
+    expect(h.applySavedShot).not.toHaveBeenCalled();
+  });
+
+  it("현재 구도를 원고의 컷 목록에 저장하고, 비율 지정이 없는 컷을 불러오면 카메라만 한 번 바꾼다", () => {
     const { h, live, apply, onApplied, refresh } = setup([]);
     fireEvent.click(saveButton());
     expect(h.captureCurrentFraming).toHaveBeenCalledOnce();
@@ -711,7 +731,7 @@ describe("저장한 구도 표시와 순환", () => {
     expect(resolveStageCast(castHost, actorKeys)).toMatchObject({ stale: true, pair: [] });
     expect(request).toHaveBeenCalledOnce();
     expect(onApplied).toHaveBeenLastCalledWith();
-    expect(screen.getByRole("status").textContent).toContain("카메라만");
+    expect(screen.getByRole("status").textContent).toContain("구도만");
     models[1].id = "b";
     h.readyCloneIds = new Set(["a"]);
     fireEvent.click(next());

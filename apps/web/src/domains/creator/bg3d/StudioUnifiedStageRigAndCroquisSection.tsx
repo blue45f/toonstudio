@@ -68,7 +68,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
   const canPoseLegs = canPose && (["hips", "leftUpperLeg", "leftLowerLeg", "leftFoot", "rightUpperLeg",
     "rightLowerLeg", "rightFoot"] as const).every(slot => body.has(slot));
   const canScale = !!(selectedCustomModel && h.updateCustomModelTransform);
-  const canApplyLook = !!(h.updateLtLineSettings || h.updateLtToneSettings);
+  const canApplyLook = Boolean(h.updateLtStyle);
 
   const [proportionSpec, setProportionSpec] = useState<BodyProportionTagSpec>(DEFAULT_BODY_PROPORTION_TAG_SPEC);
   const [pelvisDropCm, setPelvisDropCm] = useState<number>(0);
@@ -186,11 +186,13 @@ export function StudioUnifiedStageRigAndCroquisSection({
   const applyAvatarToonLook = (preset: ToonAvatarLookPreset) => {
     if (busy || !canApplyLook) return;
     h.setLineArtPreview?.(true);
-    h.updateLtLineSettings?.({ enabled: true, widthPx: preset.contourWidthPx, depthEnabled: true });
-    h.updateLtToneSettings?.({
-      mode: preset.toneMode,
-      type: preset.id === "look-noir-rim" ? "grayscale" : "color",
-      opacity: preset.toneOpacity,
+    h.updateLtStyle?.({
+      line: { enabled: true, widthPx: preset.contourWidthPx, depthEnabled: true },
+      tone: {
+        mode: preset.toneMode,
+        type: preset.id === "look-noir-rim" ? "grayscale" : "color",
+        opacity: preset.toneOpacity,
+      },
     });
     setActiveLookId(preset.id);
     onNotice?.(bt(`${preset.labelKo} 장면 스타일을 선택했어요. 인물 표정은 유지했어요.`, "Selected the scene style and preserved facial expressions."));

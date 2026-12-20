@@ -199,6 +199,30 @@ export function studioBg3dAssistantOutputSettings(style: StudioBg3dAssistantOutp
   };
 }
 
+/** 저장한 출력 설정은 편집 중 잠시 끌 수 있는 선화 미리보기와 분리한다. */
+export function studioBg3dSavedOutputStyle(
+  line: { readonly enabled?: boolean } | undefined,
+  tone: { readonly mode?: string; readonly type?: string; readonly opacity?: number } | undefined,
+): StudioBg3dAssistantOutputStyle {
+  if (line?.enabled && tone?.mode === "none") return "line";
+  if (line?.enabled || (tone?.mode !== "none" && tone?.type === "grayscale")) return "tone";
+  if (tone?.mode === "flat" && tone.type === "color"
+    && tone.opacity === studioBg3dAssistantOutputSettings("reference").tone.opacity) return "reference";
+  return "color";
+}
+
+/** 새 컷의 기본 재질선은 첫 삽입에서 끈다. 표시도 실제 삽입 결과에 맞춘다. */
+export function studioBg3dAssistantSceneStyle(host: {
+  readonly operation?: string;
+  readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
+  readonly ltToneSettings?: { readonly mode?: string; readonly type?: string; readonly opacity?: number };
+}): StudioBg3dAssistantOutputStyle {
+  const { ltLineSettings: line, ltToneSettings: tone } = host;
+  if (host.operation !== "update" && line?.textureLineEnabled && line.depthEnabled === false
+    && (!tone || (tone.mode === "flat" && tone.type === "color" && tone.opacity === 1))) return "color";
+  return studioBg3dSavedOutputStyle(line, tone);
+}
+
 export function studioBg3dAssistantLineSettings(style: StudioBg3dAssistantOutputStyle) {
   if (style === "line") {
     return {

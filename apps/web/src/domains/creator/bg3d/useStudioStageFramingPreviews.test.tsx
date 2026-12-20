@@ -15,9 +15,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(dialogue?: "ready" | "stale") {
+function setup(dialogue?: "ready" | "stale", aspect?: "inherit" | number) {
   const fixture = createShotThumbnailFixture();
-  const saved = captureStudioBg3dShot(fixture.original.document, { id: "saved", name: "인사" }, "camera");
+  const original = fixture.original.document;
+  const pageScene = typeof aspect === "number" ? { ...original, output: { ...original.output, exportAspectRatio: aspect } } : original;
+  const captured = captureStudioBg3dShot(pageScene, { id: "saved", name: "인사" }, "camera");
+  // 문서 계약은 비율을 지정하지 않은 부분 구도도 지원한다.
+  const saved: typeof captured = aspect === "inherit" && captured ? {
+    ...captured, shots: captured.shots?.map(shot => {
+      const { output: _output, ...cameraOnly } = shot;
+      return shot.id === "saved" ? cameraOnly : shot;
+    }),
+  } : captured;
   if (!saved) throw new Error("테스트 구도를 저장하지 못했어요.");
   const scene = { ...fixture.original, document: !dialogue ? saved : {
     ...saved, shots: saved.shots?.map(shot => shot.id !== "saved" ? shot : {
@@ -92,8 +101,24 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     expect(f.result.current.images).toEqual([]);
   });
 
-  it("카메라만 저장한 구도는 표시 컷 PNG와 같은 원고 비율로 자르고 비율을 바꾼 뒤에만 새 사진을 만든다", () => {
-    const f = setup();
+  it("현재 구도의 삽입 비율을 저장하고 원고 비율을 바꿔도 미리보기와 PNG 출력을 유지한다", () => {
+    const f = setup(undefined, 9 / 16);
+    f.source.width = 1600;
+    f.source.height = 960;
+    f.save(); f.draw(); f.finish();
+    f.setRatio(16 / 9);
+    const scene = f.input.sceneRef.current.document;
+    const shot = scene.shots?.find(item => item.id === "saved");
+    if (!shot) throw new Error("저장한 구도가 없습니다.");
+    expect(shot.output).toEqual({ exportAspectRatio: 9 / 16 });
+    expect(applyStudioBg3dShot(projectMarkedFraming(scene, [shot.id]), shot.id)?.output.exportAspectRatio).toBe(9 / 16);
+    expect(f.drawImage).toHaveBeenCalledExactlyOnceWith(f.source, 530, 0, 540, 960, 0, 0, 144, 256);
+    expect(f.result.current.images).toMatchObject([{ shotId: stageFramingPreviewKey(shot, 16 / 9), width: 144, height: 256 }]);
+    expect(f.urls.revoke).not.toHaveBeenCalled();
+  });
+
+  it("비율을 지정하지 않은 부분 구도는 표시 컷 PNG와 같은 원고 비율로 자르고 비율을 바꾼 뒤에만 새 사진을 만든다", () => {
+    const f = setup(undefined, "inherit");
     f.source.width = 1600;
     f.source.height = 960;
     f.setRatio(9 / 16);
@@ -135,8 +160,8 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     expect(f.result.current.images).toHaveLength(1);
   });
 
-  it("일반 구도를 다시 열 때 이전 비율의 인코딩과 아직 적용되지 않은 카메라를 무시한다", () => {
-    const f = setup();
+  it("원고 비율을 따르는 구도를 다시 열 때 이전 인코딩과 아직 적용되지 않은 카메라를 무시한다", () => {
+    const f = setup(undefined, "inherit");
     f.setRatio(9 / 16);
     f.save(); f.draw();
     f.setRatio(16 / 9);

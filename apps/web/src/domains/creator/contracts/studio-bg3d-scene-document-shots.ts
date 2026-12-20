@@ -75,7 +75,12 @@ export function captureStudioBg3dShot(
   const shotOutput = document.output;
   // 구도만 저장하면 배경을 교체해도 예전 물체 ID나 조명이 컷에 남지 않는다.
   const camera = { ...SHOT_CAMERA_DEFAULTS, ...document.camera };
-  const shot: StudioBg3dShot = scope === "camera" ? { ...normalizedRequest, camera } : {
+  // 구도에는 촬영 범위만 남긴다. 비율을 자동으로 맞추는 선택도 컷마다 보존한다.
+  const shot: StudioBg3dShot = scope === "camera" ? {
+    ...normalizedRequest,
+    camera,
+    output: { exportAspectRatio: shotOutput.exportAspectRatio ?? null },
+  } : {
     ...normalizedRequest,
     camera,
     nodeVisibility: document.nodes.map(({ id: nodeId, visible }) => ({ nodeId, visible })),

@@ -13,6 +13,7 @@ import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission
 import type { StudioBackground3DInsertResult, StudioBg3dLtRenderSettings, StudioBg3dMagicBabylonBackend, StudioBg3dMagicSelectionSnapshot, StudioBg3dSceneDocument } from "./studio-bg3d-editor-runtime-bindings"; import { hasStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
 import { bakeStudioBg3dTagVisibilityIntoDocument } from "./studio-bg3d-hierarchy";
 import { resolveStudioBg3dInsertQualityPlan } from "./studio-bg3d-insert-quality-policy";
+import { confirmStudioBg3dInsertCastFrame } from "./studio-bg3d-insert-cast-frame";
 import { studioBg3dLineNeedsDepth, studioBg3dToneNeedsDepth } from "./studio-bg3d-line-output-rules";
 import { persistTemporaryStudioModels, SESSION_MODEL_STORAGE_NOTICE } from "./studio-bg3d-session-model-storage";
 import { clearStudioBg3dUnappliedDraft, studioBg3dUnappliedDraftScopeKey } from "./studio-bg3d-draft-session";
@@ -277,6 +278,18 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       );
       if (!releaseCaptureFrameViewOffset) {
         throw new Error("LT capture frame could not be applied to the live camera.");
+      }
+      if (linkedColorCapture) {
+        // 취소하면 GPU에 제출하지 않고 일반 캡처와 동일하게 원래 투영과 잠금을 복구한다.
+        let proceed = false;
+        try {
+          proceed = confirmStudioBg3dInsertCastFrame(h, adapted.document, captureRef.current.camera, captureSize,
+            sharedCharacters, rasterAuthority.captureElementIds, message => window.confirm(message))
+            && isInsertCurrent() && !captureAdapterIsStale();
+        } finally {
+          if (!proceed) releaseCaptureFrameViewOffset();
+        }
+        if (!proceed) return;
       }
       const captureBackgroundRequest = studioBg3dCaptureBackgroundRequestFromSnapshot(backgroundSnapshot);
       const captured = await captureStudioBg3dRasterSettled(captureAdapter, {

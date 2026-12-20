@@ -1,6 +1,19 @@
 import { normalizeStudioBg3dCaptureAspectRatio } from "../contracts/studio-bg3d-output-settings";
 import { parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 
+/** 장면의 삽입 비율만 바꾼다. 선택한 컷과 다른 구도들의 원래 비율은 그대로 둔다. */
+export function studioBg3dFramingOutput(
+  output: StudioBg3dSceneDocument["output"],
+  ratio: number | null | undefined,
+): StudioBg3dSceneDocument["output"] | null {
+  if (ratio === undefined || ratio === (output.exportAspectRatio ?? null)) return output;
+  if (ratio !== null) {
+    return normalizeStudioBg3dCaptureAspectRatio(ratio) === ratio ? { ...output, exportAspectRatio: ratio } : null;
+  }
+  const { exportAspectRatio: _previous, ...automatic } = output;
+  return automatic;
+}
+
 export type StudioBg3dShotAspectScope = "current" | "selected" | "all";
 interface StudioBg3dShotSizeOptions {
   readonly height: number;

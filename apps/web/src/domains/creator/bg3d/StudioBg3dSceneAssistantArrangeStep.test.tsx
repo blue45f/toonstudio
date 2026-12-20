@@ -27,7 +27,7 @@ function arrangeHost(overrides: Partial<StudioBg3dSceneAssistantHost>): StudioBg
     zoomCameraBy: vi.fn(),
     setTransformMode: vi.fn(),
     setLineArtPreview: vi.fn(),
-    updateLtToneSettings: vi.fn(),
+    updateLtStyle: vi.fn(),
     groundSelectedEntity: vi.fn(),
     focusSelectedEntity: vi.fn(),
     duplicateSelected: vi.fn(),

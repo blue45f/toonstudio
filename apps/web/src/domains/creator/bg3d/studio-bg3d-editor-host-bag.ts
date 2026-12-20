@@ -53,6 +53,7 @@ import type { StudioBg3dInferenceVec3 } from "./studio-bg3d-inference-math";
 import type { StudioBg3dInferencePlacementTargetLike } from "./studio-bg3d-inference-placement";
 import type { StudioBg3dInferenceService } from "./studio-bg3d-inference-service";
 import type { resolveStudioBg3dInsertBackgroundFromDocument } from "./studio-bg3d-insert-background-mode";
+import type { StudioBg3dLtStylePatch } from "./studio-bg3d-lt-style-edit";
 import type { StudioBg3dWebtoonAtmospherePreset, StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import type { resolveStudioBg3dLtCaptureSize } from "./studio-bg3d-lt-capture-size";
 import type { getProductStudioBg3dLtPresetSqliteRepository } from "./studio-bg3d-lt-preset-repository-loader";
@@ -363,6 +364,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   captureRef: MutableRefObject<CaptureState>; modalDialogRef: RefObject<HTMLDivElement | null>; modalRootRef: RefObject<HTMLElement | null>;
   viewportApiRef: MutableRefObject<BgViewportApi | null>; pendingInitialCameraRef: MutableRefObject<StudioBg3dCameraSettings | null>;
   readOpeningCamera?: () => StudioBg3dCameraSettings | undefined;
+  hasUnappliedUpdate?: () => boolean;
   cameraLensGestureBeforeViewRef: MutableRefObject<StudioBg3dCameraSettings | null>;
   cameraLensGestureLatestViewRef: MutableRefObject<StudioBg3dCameraSettings | null>;
   cameraLensGestureTimerRef: MutableRefObject<ReturnType<typeof setTimeout> | null>;
@@ -612,7 +614,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   commitCameraLensView: (beforeView: StudioBg3dCameraSettings, nextDocument: StudioBg3dSceneDocument) => boolean;
   finishCameraLensGesture: () => void;
   previewCameraLens: (patch: (view: StudioBg3dCameraSettings) => Partial<StudioBg3dCameraSettings>) => void;
-  updateCameraLens: (patch: (view: StudioBg3dCameraSettings) => Partial<StudioBg3dCameraSettings>) => boolean;
+  updateCameraLens: (patch: (view: StudioBg3dCameraSettings) => Partial<StudioBg3dCameraSettings>, exportAspectRatio?: number | null) => boolean;
   applyTwoPointPerspective: () => void; resetTwoPointPerspective: () => void;
   readCurrentCanonicalScene: (purpose?: "precision-modeler" | "shot") => StudioBg3dSceneDocument | null;
   readCurrentCanonicalSceneForShot: () => StudioBg3dSceneDocument | null;
@@ -625,7 +627,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   updateBackgroundTransparency: (transparent: boolean) => void;
   exportSavedShotsAsZip: () => Promise<void>; framingExportIssue: string | null; exportMarkedFramingAsZip: StageFramingExportPort["exportMarkedFramingAsZip"];
   onCaptureUpdate: (state: CaptureState, cleanupAdapter?: StudioBg3dCaptureAdapter | null) => void;
-  requestModalDismiss: () => void; requestUserClose: () => void;
+  requestModalDismiss: () => void; requestUserClose: () => Promise<true | void>;
   handleSaveToLibrary: () => Promise<void>; handleUseAsAiMethodReference: () => Promise<void>;
   handleInsert: () => Promise<void>; insertWithOutputLine: (lineOverride: Partial<StudioBg3dSceneDocument["output"]["line"]>) => Promise<void>;
   handlePanelTabChange: (nextTab: BgPanelTab) => void;
@@ -635,6 +637,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   saveCurrentLtAsUserPreset: () => void; updateManagedLtUserPreset: () => void;
   renameManagedLtUserPreset: () => void; deleteManagedLtUserPreset: () => void;
   applyLtPreset: (presetId: string) => void; updateSixPassLt: (settings: StudioBg3dSixPassLtSettings | null) => boolean;
+  updateLtStyle: (patch: StudioBg3dLtStylePatch, atmosphere?: StudioBg3dWebtoonAtmospherePresetId | null) => void;
   updateLtLineSettings: (patch: Partial<StudioBg3dSceneDocument["output"]["line"]>) => void;
   updateLtToneSettings: (patch: Partial<StudioBg3dSceneDocument["output"]["tone"]>) => void;
   ltStylePreview: StudioBg3dLtStylePreviewHost | null;

@@ -66,19 +66,30 @@ export function attachStudioBg3dEditorCaptureHost(h: StudioBg3dEditorHostBag) {
     requestUserClose();
   }
   h.requestModalDismiss = requestModalDismiss;
-  async function requestUserClose() {
+  async function requestUserClose(): Promise<true | void> {
     // The synchronous guard covers header clicks that precede capture/delete state commits.
     const thumbnailLease = modelThumbnailGpuLeaseRef.current;
     if (thumbnailLease) {
       const session = modalAssetSessionRef.current;
       invalidateModelThumbnailCaptures();
-      void thumbnailLease.released.then(() => {
-        if (session && isModalAssetSessionCurrent(session)) requestUserClose();
+      return thumbnailLease.released.then(() => {
+        if (session && isModalAssetSessionCurrent(session)) return h.requestUserClose();
       });
-      return;
     }
     if (captureInFlightRef.current) return;
     if (destructiveMutationGuardRef.current.blocksClose) return;
+    if (h.operation === "update" && h.hasUnappliedUpdate?.()) {
+      try {
+        if (!window.confirm(translateBilingualPair(
+          "domains.creator.bg3d.reopenedScene",
+          "아직 원고에 반영하지 않은 변경 사항이 있어요. 새 구도와 인물·배경 편집을 버리고 닫을까요?",
+          "Changes have not been applied to the page. Discard your new framing, character and background edits and close?",
+        ))) return;
+      } catch {
+        // 브라우저에서 확인 창이 차단되면 편집을 유지한다.
+        return;
+      }
+    }
     let discardConfirmed = false;
     if (h.unappliedDraftEligible && hasTemporaryStudioModels(customModels, attachmentByStorageModelIdRef.current)) {
       const session = modalAssetSessionRef.current;
@@ -113,6 +124,7 @@ export function attachStudioBg3dEditorCaptureHost(h: StudioBg3dEditorHostBag) {
     disposeCurrentWebXrControllerGeneration();
     invalidateModalAssetSession();
     onClose();
+    return true;
   }
   h.requestUserClose = requestUserClose;
   async function handleSaveToLibrary() {

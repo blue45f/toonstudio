@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { createElement, createRef, type PropsWithChildren, type ReactNode } from "react";
-import { MemoryRouter } from "react-router-dom";
+import { createElement, createRef, useState, type PropsWithChildren, type ReactNode } from "react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StoryThreeDBlockingStrip } from "../planning/story-beats/StoryThreeDBlockingStrip";
@@ -302,6 +302,73 @@ describe("BG3D modal compositor boundary", () => {
     expect(h.requestUserClose).toHaveBeenCalledOnce();
   });
 
+  it.each(["헤더", "가이드"] as const)("%s 모델링 링크는 현재 장면 닫기에 동의한 뒤에만 이동한다", async source => {
+    const close = vi.fn<() => Promise<true | void>>().mockResolvedValueOnce(undefined).mockResolvedValueOnce(true);
+    function Workspace() {
+      const [open, setOpen] = useState(true);
+      const requestUserClose = async (): Promise<true | void> => {
+        const closed = await close();
+        if (closed) setOpen(false);
+        return closed;
+      };
+      return <>
+        {open && <StudioBg3dEditorModal h={host({ requestUserClose })} />}
+        <output data-testid="current-path">{useLocation().pathname}</output>
+      </>;
+    }
+    render(<StudioRouterContext><Workspace /></StudioRouterContext>);
+    if (source === "가이드") {
+      const details = screen.getByTestId("bg3d-motion-guide-disclosure");
+      details.setAttribute("open", "");
+      fireEvent(details, new Event("toggle"));
+    }
+    const link = source === "헤더" ? screen.getByTestId("bg3d-open-hybrid-dcc-link")
+      : document.querySelector("#bg3d-motion-guide-region a");
+    if (!link) throw new Error("정밀 모델링 링크가 필요해요.");
+    expect(link.getAttribute("href")).toBe("/studio/3d/dcc/model");
+    const path = () => screen.getByTestId("current-path").textContent;
+    await act(async () => { fireEvent.click(link); });
+    expect(path()).toBe("/studio/bg3d");
+    expect(close).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("studio-bg3d-dialog")).toBeDefined();
+    await act(async () => { fireEvent.click(link); });
+    expect(path()).toBe("/studio/3d/dcc/model");
+    expect(close).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("studio-bg3d-dialog")).toBeNull();
+  });
+
+  it("라우터 없이 띄운 편집기도 취소한 모델링 링크의 기본 이동을 막는다", async () => {
+    const h = host({ requestUserClose: vi.fn(async () => undefined) });
+    render(<StudioBg3dEditorModal h={h} />);
+    const link = screen.getByTestId("bg3d-open-hybrid-dcc-link");
+    expect(link.tagName).toBe("A");
+    await act(async () => { expect(fireEvent.click(link)).toBe(false); });
+    expect(h.requestUserClose).toHaveBeenCalledOnce();
+  });
+
+  it("다른 탭이나 창으로 여는 클릭과 드래그는 작업을 닫거나 브라우저 동작을 막지 않는다", () => {
+    const h = host();
+    renderModal(h);
+    const link = screen.getByTestId("bg3d-open-hybrid-dcc-link");
+    expect(fireEvent.dragStart(link)).toBe(true);
+    const prevented: boolean[] = [];
+    const observe = (event: MouseEvent) => {
+      prevented.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    document.addEventListener("click", observe);
+    try {
+      fireEvent.click(link, { metaKey: true });
+      fireEvent.click(link, { ctrlKey: true });
+      fireEvent.click(link, { shiftKey: true });
+      fireEvent.click(link, { button: 1 });
+    } finally {
+      document.removeEventListener("click", observe);
+    }
+    expect(prevented).toEqual([false, false, false, false]);
+    expect(h.requestUserClose).not.toHaveBeenCalled();
+  });
+
   it("닫힌 상태에서 연 모달도 키보드 높이를 적용하고 모드를 바꿔도 닫기를 유지한다", () => {
     vi.useFakeTimers();
     const viewport = Object.assign(new EventTarget(), { height: 664, offsetTop: 0, scale: 1 });
@@ -359,6 +426,7 @@ describe("BG3D modal compositor boundary", () => {
     const close = screen.getByRole("button", { name: /^닫기$/ }) as HTMLButtonElement;
     expect(close.disabled).toBe(true);
     fireEvent.click(close);
+    fireEvent.click(screen.getByTestId("bg3d-open-hybrid-dcc-link"));
     expect(h.requestUserClose).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog").querySelector('[aria-busy="true"]')?.hasAttribute("inert"))
       .toBe(true);

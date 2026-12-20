@@ -1,3 +1,4 @@
+import type { StudioBg3dLtStylePatch } from "./studio-bg3d-lt-style-edit";
 import type { StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import type { StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import type { StageFramingExportPort } from "./studio-stage-framing-export";
@@ -70,7 +71,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly transformMode?: "translate" | "rotate" | "scale";
   readonly lineArtPreview?: boolean;
   readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
-  readonly ltToneSettings?: { readonly mode?: string; readonly type?: string };
+  readonly ltToneSettings?: { readonly mode?: string; readonly type?: string; readonly opacity?: number };
   readonly transparentInsert?: boolean;
   readonly compositionGuideMode?: StudioBg3dCompositionGuideMode;
   readonly setCompositionGuideMode?: (mode: StudioBg3dCompositionGuideMode) => void;
@@ -117,8 +118,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly zoomCameraBy: (factor: number) => void;
   readonly setTransformMode: (mode: "translate" | "rotate" | "scale") => void;
   readonly setLineArtPreview: AssistantBooleanSetter;
-  readonly updateLtLineSettings?: (settings: Record<string, unknown>) => void;
-  readonly updateLtToneSettings: (settings: Record<string, unknown>) => void;
+  readonly updateLtStyle: (patch: StudioBg3dLtStylePatch) => void;
   readonly groundSelectedEntity: () => void;
   readonly focusSelectedEntity: () => void;
   readonly duplicateSelected: () => void;
@@ -186,6 +186,8 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.genericModelClassifications?.size ?? 0,
     h.transformMode ?? "",
     h.lineArtPreview ? 1 : 0,
+    h.ltLineSettings?.enabled, h.ltLineSettings?.depthEnabled, h.ltLineSettings?.textureLineEnabled,
+    h.ltToneSettings?.mode, h.ltToneSettings?.type, h.ltToneSettings?.opacity,
     h.transparentInsert ? 1 : 0,
     h.cameraFrameLocked ? 1 : 0,
     h.compositionGuideMode ?? "none",
