@@ -17,6 +17,7 @@ import {
   Wrench,
 } from "lucide-react";
 
+import { useMarketCart } from "../hooks/use-market-cart";
 import { marketLicenseMeta } from "../models/market-kind";
 import { formatMarketPriceKrw } from "../models/market-price";
 import type { MarketDetailFocusTab } from "../pages/market-resource-detail-csv";
@@ -49,6 +50,8 @@ export function MarketDetailHead({
   record, returnTo, returnLabel, termsHref, locationState, focusTab, focusOptions, onFocus, copied, onCopy, onExport,
 }: MarketDetailHeadProps) {
   const t = useBilingual("MarketDetailHead");
+  const { cartCount } = useMarketCart();
+  const cartLabel = t("장바구니", "Cart");
   const license = marketLicenseMeta(record.license);
   const listedPrice = record.catalog?.priceKrw;
   const hasPrice = typeof listedPrice === "number" && Number.isSafeInteger(listedPrice) && listedPrice >= 0;
@@ -66,7 +69,6 @@ export function MarketDetailHead({
     { label: t("비교함", "Compare"), icon: GitCompare, to: "/market/compare" },
     { label: t("찜한 소재", "Wishlist"), icon: Heart, to: "/market/wishlist" },
     { label: t("내 소재", "My materials"), icon: Library, to: "/market/library" },
-    { label: t("장바구니", "Cart"), icon: ShoppingCart, to: "/market/cart" },
     { label: t("주문 내역", "Orders"), icon: Receipt, to: "/market/orders" },
     { label: t("판매자 센터", "Seller center"), icon: PackagePlus, to: "/market/seller" },
     { label: copied ? t("복사됨", "Copied") : t("주소 복사", "Copy link"), icon: copied ? Check : Copy, onSelect: onCopy },
@@ -75,13 +77,17 @@ export function MarketDetailHead({
 
   return (
     <header className="market-detail-head">
-      <div className="market-detail-head__bar">
+      <nav className="market-detail-head__bar" aria-label={t("마켓", "Market")}>
         <Link href={returnTo} className="market-detail-head__back" aria-label={returnLabel} title={returnLabel}>
           <ArrowLeft size={20} aria-hidden="true" />
           <span aria-hidden="true">{t("목록", "List")}</span>
         </Link>
+        <Link href="/market/cart" className="market-detail-head__cart">
+          <ShoppingCart size={20} aria-hidden="true" />
+          <span>{cartCount > 0 ? `${cartLabel} ${cartCount}` : cartLabel}</span>
+        </Link>
         <MoreMenu label={t("더보기", "More")} items={more} />
-      </div>
+      </nav>
       <h1 id="market-detail-name" className="market-detail-head__title">{record.name}</h1>
       <div
         data-testid="market-detail-quick-actions"

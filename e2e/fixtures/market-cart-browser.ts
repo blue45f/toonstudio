@@ -247,11 +247,19 @@ export function cartRow(page: Page, name: string): Locator {
   return cartRows(page).filter({ has: page.getByRole("heading", { name, exact: true }) });
 }
 
+const MARKET_NAV_LABEL = "마켓";
+export const MARKET_NAV_SELECTOR = `nav[aria-label="${MARKET_NAV_LABEL}"]`;
+export const MARKET_CART_SCOPE = `[data-page-container]:has(> ${MARKET_NAV_SELECTOR})`;
+
+export function marketNavigation(page: Page): Locator {
+  return page.getByRole("navigation", { name: MARKET_NAV_LABEL, exact: true });
+}
+
 export async function openMarket(page: Page, route: string) {
   await page.goto(route, { waitUntil: "domcontentloaded" });
   const ready = new URL(page.url()).pathname === "/market/browse"
     ? page.getByRole("combobox", { name: "정렬 기준", exact: true })
-    : page.getByRole("navigation", { name: "마켓 주요 내비게이션" });
+    : marketNavigation(page);
   await ready.waitFor({ timeout: 120_000 });
   await waitForMarketSettled(page);
 }
