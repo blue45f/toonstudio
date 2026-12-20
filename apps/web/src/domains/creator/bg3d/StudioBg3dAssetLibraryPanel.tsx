@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type MouseEvent, type ReactNode } from "react";
 
-import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
+import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 
 import "../studio-bg3d-panel-status-i18n";
@@ -41,10 +41,8 @@ import {
   filterStudioBg3dAssetRightsEntries,
   hasActiveStudioBg3dAssetRightsFilter,
 } from "./studio-bg3d-asset-rights-view";
-import {
-  getStudioBg3dEnvironmentAsset,
-  getStudioBg3dBundledAssetKind,
-} from "./studio-bg3d-environment-catalog";
+import { getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
+import { describeStudioBg3dEnvironmentUse, orderStudioBg3dEnvironmentCards } from "./studio-bg3d-environment-display";
 import { STUDIO_BG3D_SKP_WAREHOUSE_NOTICE } from "./studio-bg3d-skp-import-copy";
 
 import type { Bg3dModelImportItem, Bg3dModelLibraryEntry } from "./bg3d-model-library";
@@ -153,6 +151,7 @@ export function StudioBg3dAssetLibraryPanel({
   onPlaceWithRecipe,
 }: StudioBg3dAssetLibraryPanelProps) {
   const t = useT();
+  const bt = useBilingual("StudioBg3dEnvironmentUse");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AssetFilter>("all");
   const [classificationFilter, setClassificationFilter] =
@@ -280,6 +279,7 @@ export function StudioBg3dAssetLibraryPanel({
       entry.format,
       entry.statusMessage,
       environment?.description ?? "",
+      describeStudioBg3dEnvironmentUse(entry, bt) ?? "",
       ...(environment?.tags ?? []),
       view?.licenseName ?? "",
       view?.provider ?? "",
@@ -319,7 +319,7 @@ export function StudioBg3dAssetLibraryPanel({
     setOpenCard(null);
     lastCardToggleRef.current?.focus();
   };
-  const visibleEntries = filteredEntries.slice(0, visibleCount);
+  const visibleEntries = orderStudioBg3dEnvironmentCards(filteredEntries).slice(0, visibleCount);
   const hiddenEntryCount = Math.max(0, filteredEntries.length - visibleEntries.length);
 
   return (
@@ -642,6 +642,7 @@ export function StudioBg3dAssetLibraryPanel({
           const isDeleting = deletingModelId === entry.id;
           const isExporting = exportingModelId === entry.id;
           const bundledEnvironment = getStudioBg3dEnvironmentAsset(entry.id);
+          const purpose = describeStudioBg3dEnvironmentUse(entry, bt);
           const canDownloadCanonicalGlb = entry.source !== "sample"
             && entry.status === "verified"
             && entry.canUse
@@ -668,7 +669,7 @@ export function StudioBg3dAssetLibraryPanel({
                 type="button"
                 aria-label={`${entry.name} 장면에 추가`}
                 title={bundledEnvironment?.description}
-                aria-describedby={`bg3d-model-status-${entry.id} bg3d-model-rights-summary-${entry.id}`}
+                aria-describedby={`${purpose ? `bg3d-model-use-${entry.id} ` : ""}bg3d-model-status-${entry.id} bg3d-model-rights-summary-${entry.id}`}
                 className="grid min-h-[7.75rem] w-full grid-rows-[auto_auto] gap-2 px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55"
                 disabled={!entry.canUse || isDeleting || isExporting || isUploading || isRestoringScene}
                 onClick={() => onAdd(entry.id)}
@@ -682,6 +683,7 @@ export function StudioBg3dAssetLibraryPanel({
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-bold text-fg">{entry.name}</span>
+                  {purpose && <span id={`bg3d-model-use-${entry.id}`} className="mt-1 block text-xs leading-snug text-fg-2 [word-break:keep-all]">{purpose}</span>}
                   <span className="mt-1 flex flex-wrap gap-1">
                     <span className="inline-flex rounded-full bg-raised px-1.5 py-0.5 text-xs font-bold uppercase text-fg-3">
                       {entry.format}

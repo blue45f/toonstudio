@@ -239,6 +239,8 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   canonicalRevision: number; replaceCanonicalDocumentState: StudioBg3dCanonicalDocumentState["replaceCanonicalDocumentState"];
   physicsRuntimeSourceRef: StudioBg3dCanonicalDocumentState["liveSceneRef"];
   selectedIds: Set<string>; setSelectedIds: StateSetter<Set<string>>;
+  stageCastFrameHint: import("./studio-stage-cast-placement").StageCastFrameHint | null;
+  setStageCastFrameHint: (hint: import("./studio-stage-cast-placement").StageCastFrameHint | null) => void;
   transformMode: TransformModeId; setTransformMode: StateSetter<TransformModeId>;
   transformSpaceOverride: TransformSpace | null; setTransformSpaceOverride: StateSetter<TransformSpace | null>;
   lineArtPreview: boolean; setLineArtPreview: StateSetter<boolean>;

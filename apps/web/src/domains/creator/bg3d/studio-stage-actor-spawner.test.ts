@@ -490,7 +490,7 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     expect(importFiles.mock.calls[0]?.[0][0]?.name).toBe("stage-vrm-lumi.vrm");
     expect(importFiles.mock.calls[0]?.[1]).toMatchObject({ status: "licensed", licenseName: "VRM Public License 1.0" });
     expect(importFiles.mock.calls[0]?.[4]).toEqual([{
-      classification: "character", position: [0, 0, 0], heightMeters: 1.66, relaxedPose: true,
+      classification: "character", position: [0, 0, 0], heightMeters: 1.66, relaxedPose: true, label: lumi.labelKo,
     }]);
     expect(host.changeSelectedGenericModelClassification).not.toHaveBeenCalled();
     expect(host.groundSelectedEntity).not.toHaveBeenCalled();
@@ -512,8 +512,8 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     expect(importFiles).toHaveBeenCalledTimes(2);
     expect(importFiles.mock.calls[1]?.[1]).toMatchObject({ status: "public-domain", licenseName: "CC0-1.0" });
     expect(importFiles.mock.calls[1]?.[4]).toEqual([
-      { classification: "character", position: [-0.65, 0, 0], rotationYRadians: Math.PI / 2, heightMeters: 1.6614, relaxedPose: true },
-      { classification: "character", position: [0.65, 0, 0], rotationYRadians: -Math.PI / 2, heightMeters: 1.8432, relaxedPose: true },
+      { classification: "character", position: [-0.65, 0, 0], rotationYRadians: Math.PI / 2, heightMeters: 1.6614, relaxedPose: true, label: "서연 (로맨스 여성 주연)" },
+      { classification: "character", position: [0.65, 0, 0], rotationYRadians: -Math.PI / 2, heightMeters: 1.8432, relaxedPose: true, label: "도윤 (오피스 로맨스 남주)" },
     ]);
     expect(models).toHaveLength(2);
     expect(models.map(({ name }) => name)).toEqual(["ts-vrm-hero-v1-romance-female.vrm", "ts-vrm-hero-v1-romance-male.vrm"]);
@@ -532,7 +532,7 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     expect(await executeShelfEntryOnHost(host, { id: "prop-desk", category: "props" }, { fetchImpl: mockFetch })).toBe(true);
     expect(importFiles.mock.calls[2]?.[0][0]?.name).toBe("stage-prop-desk-set.glb");
     expect(importFiles.mock.calls[2]?.[3]).toBe("floor");
-    expect(importFiles.mock.calls[2]?.[4]).toEqual([{ classification: "prop" }]);
+    expect(importFiles.mock.calls[2]?.[4]).toEqual([{ classification: "prop", label: catalogEntry("stage-prop-desk-set").labelKo }]);
     expect(host.addComposite).not.toHaveBeenCalled();
     expect(await executeShelfEntryOnHost({ addComposite: host.addComposite }, { id: "prop-desk", category: "props" })).toBe(true);
     expect(host.addComposite).toHaveBeenCalledWith("prop_creator_workstation_desk");
@@ -644,7 +644,7 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     const host = { importMarketplaceModelFiles: importer, genericModelClassifications: new Map([["desk", "prop"]]) };
     const actor = catalogEntry("stage-pose-neutral");
     expect(await spawnStageActorOnHost({ ...host, customModels: props }, actor, { fetchImpl: fetchAsset })).toBe(true);
-    expect(importer.mock.calls[0]?.[4]).toEqual([{ classification: "character", position: [0, 0, 0], heightMeters: 1.72 }]);
+    expect(importer.mock.calls[0]?.[4]).toEqual([{ classification: "character", position: [0, 0, 0], heightMeters: 1.72, label: actor.labelKo }]);
     const cast = [...props, { id: "person", modelId: "stage-vrm-lumi", locked: true }];
     expect(await spawnStageActorOnHost({ ...host, customModels: cast }, actor, { fetchImpl: fetchAsset })).toBe(true);
     expect(importer.mock.calls[1]?.[4]?.[0]?.position).toEqual([0.68, 0, 0]);

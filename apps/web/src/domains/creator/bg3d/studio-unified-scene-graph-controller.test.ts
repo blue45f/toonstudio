@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   applyUnifiedSceneLayoutAction,
@@ -11,9 +12,12 @@ import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import type { StageFormation } from "./studio-stage-formation";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { rememberStageModelFootprint } from "./studio-stage-model-contact";
+import { resolveStudioBg3dSharedCharacterGrounding } from "./studio-bg3d-shared-character-grounding";
+import { studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-runtime";
 
 function makeHost(overrides: Record<string, unknown> = {}) {
-  return {
+  const host = {
     primitives: [{ id: "floor-1", name: "교실 바닥" }],
     customModels: [
       {
@@ -77,6 +81,14 @@ function makeHost(overrides: Record<string, unknown> = {}) {
     focusSelectedEntity: vi.fn(),
     ...overrides,
   };
+  const current = new Map<string, Group>();
+  for (const model of host.customModels) {
+    const root = new Group();
+    rememberStageModelFootprint(root, new Box3(new Vector3(-0.2, 0, -0.2), new Vector3(0.2, 1.6, 0.2)));
+    if (model.position) root.position.set(...model.position);
+    current.set(model.id, root);
+  }
+  return { primitiveObjectsRef: { current }, ...host };
 }
 
 describe("studio-unified-scene-graph-controller", () => {
@@ -147,7 +159,7 @@ describe("studio-unified-scene-graph-controller", () => {
     ]);
   });
 
-  it("원클릭 바닥 착지(Y=0) · 나란히 정렬 · 마주 보기 · 겹침 충돌 띄우기 · 카메라 프레임 맞춤을 실행한다", () => {
+  it("바닥 착지 · 제자리 정렬 · 마주 보기 · 겹침 분리 · 카메라 프레임 맞춤을 실행한다", () => {
     const host = makeHost();
     const tree = buildUnifiedSceneGraphTree(host);
 
@@ -160,16 +172,16 @@ describe("studio-unified-scene-graph-controller", () => {
     const sideBySide = planUnifiedSceneLayoutAction(tree, "side-by-side", { spacingMeters: 1.0 });
     expect(sideBySide.overlapCountAfter).toBe(0);
     const actorPatches = sideBySide.patches.filter((p) => p.nodeId.startsWith("actor-"));
-    expect(actorPatches[0]?.position[0]).toBe(-0.5);
-    expect(actorPatches[1]?.position[0]).toBe(0.5);
+    expect(actorPatches[0]?.position).toEqual([-0.425, 0.35, 0.045]);
+    expect(actorPatches[1]?.position).toEqual([0.575, 0.42, 0.045]);
 
     const face = applyUnifiedSceneLayoutAction(host, "face-each-other");
     expect(face.ok).toBe(true);
     expect(face.lighting?.lights).toHaveLength(3);
     expect(host.commitStageFormation).toHaveBeenCalledOnce();
     expect(host.commitStageFormation.mock.calls[0][0].models).toMatchObject([
-      { id: "actor-a", after: { rotationY: Number((Math.PI / 2).toFixed(3)) } },
-      { id: "actor-b", after: { rotationY: Number((-Math.PI / 2).toFixed(3)) } },
+      { id: "actor-a", after: { rotationY: Math.PI / 2, position: [-0.575, 0.35, 0.045] } },
+      { id: "actor-b", after: { rotationY: -Math.PI / 2, position: [0.725, 0.42, 0.045] } },
     ]);
     expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
 
@@ -258,6 +270,179 @@ const linked = {
   stageTransform: { position: [0.05, 0.35, 0.04], rotationY: 0.35 },
 };
 
+describe("현재 배경 안에서 인물과 소품을 일괄 배치한다", () => {
+  const meshes: Mesh<BoxGeometry, MeshBasicMaterial>[] = [];
+  function box(width: number, height: number, depth: number, x: number, y: number, z: number) {
+    const mesh = new Mesh(new BoxGeometry(width, height, depth), new MeshBasicMaterial());
+    mesh.position.set(x, y, z);
+    meshes.push(mesh);
+    return mesh;
+  }
+  afterEach(() => {
+    for (const mesh of meshes.splice(0)) {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  });
+
+  function apartment() {
+    const room = { id: "room", modelId: "ts-bg3d-compact_apartment_interior-v1", name: "실내", position: [4, 0.6, -3] as const };
+    const root = new Group();
+    root.position.set(...room.position);
+    root.add(box(7, 0.2, 6, 0, 0.1, 0), box(7, 3.2, 0.1, 0, 1.6, -2.95), box(0.65, 0.16, 2, 0.5, 0.28, 0));
+    const current = new Map([[room.id, root]]);
+    const person = (id: string, x: number, y: number, offset = 0) => {
+      const group = new Group();
+      const body = box(0.35, 1.6, 0.22, 0, 0.8 - offset, 0);
+      group.add(body);
+      group.updateMatrixWorld();
+      rememberStageModelFootprint(group, new Box3().setFromObject(body, true), body);
+      group.position.set(x, y, -3);
+      current.set(id, group);
+      return { ...actor, id, position: [x, y, -3] as const };
+    };
+    return { room, person, primitiveObjectsRef: { current } };
+  }
+
+  it("높이를 바꾼 실내의 바닥과 단상에 각각 발을 맞추고 손에 든 소품은 측정과 독립 이동에서 뺀다", () => {
+    const { room, person, primitiveObjectsRef } = apartment();
+    const a = person("a", 3.1, 1.43, 0.32), b = person("b", 4.5, 1.21);
+    const phone = { id: "phone", modelId: phoneId, parentId: "a", handGrip: { side: "right" }, position: [0.1, 0.5, 0] };
+    const held = box(0.1, 0.1, 0.1, 0, -0.7, 0);
+    held.userData.studioBg3dEntityId = phone.id;
+    primitiveObjectsRef.current.get(a.id)?.add(held);
+    const host = makeHost({ customModels: [a, b, room, phone], primitiveObjectsRef });
+    const result = applyUnifiedSceneLayoutAction(host, "ground-floor");
+    expect(result.ok).toBe(true);
+    expect(result.patches.map(p => p.nodeId)).toEqual(["a", "b"]);
+    expect(result.patches[0]?.position[1]).toBeCloseTo(1.12);
+    expect(result.patches[1]?.position[1]).toBeCloseTo(0.96);
+    expect(host.commitStageFormation).toHaveBeenCalledOnce();
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+  });
+
+  it("나란히 옮길 때 지면에 닿은 발만 새 단상을 따르며 직접 띄운 인물은 드래그한 높이를 유지한다", () => {
+    const { room, person, primitiveObjectsRef } = apartment();
+    const a = person("a", 3.1, 1.324567), b = person("b", 4.9, 0.8);
+    const host = makeHost({ customModels: [b, room, a], primitiveObjectsRef });
+    const result = applyUnifiedSceneLayoutAction(host, "side-by-side");
+    expect(result.patches.map(p => p.nodeId)).toEqual(["b", "a"]);
+    expect(result.patches[0]?.position[0]).toBeCloseTo(4.475);
+    expect(result.patches[0]?.position[1]).toBeCloseTo(0.96);
+    expect(result.patches[1]?.position).toEqual([3.525, 1.324567, -3]);
+    expect(host.commitStageFormation).toHaveBeenCalledOnce();
+  });
+
+  it("이미 접지했으면 새 이력을 만들지 않고 실측할 수 없는 모델은 원점으로 내리지 않는다", () => {
+    const { room, person, primitiveObjectsRef } = apartment();
+    const a = person("a", 3.1, 1.12, 0.32);
+    const host = makeHost({ customModels: [a, room], primitiveObjectsRef });
+    expect(applyUnifiedSceneLayoutAction(host, "ground-floor")).toMatchObject({ ok: true, patches: [], summaryKo: expect.stringContaining("이미") });
+    primitiveObjectsRef.current.delete(a.id);
+    expect(applyUnifiedSceneLayoutAction(host, "ground-floor")).toMatchObject({ ok: false, patches: [] });
+    expect(applyUnifiedSceneLayoutAction({ ...host, primitiveObjectsRef: undefined }, "ground-floor")).toMatchObject({ ok: false, patches: [] });
+    expect(host.commitStageFormation).not.toHaveBeenCalled();
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+  });
+
+  it("배경을 드래그한 직후에는 현재 행렬로 단상 높이를 다시 읽고 바뀐 축만 기록한다", () => {
+    const { room, person, primitiveObjectsRef } = apartment();
+    const a = person("a", 6.5, 1.7);
+    primitiveObjectsRef.current.get(room.id)?.position.set(6, 0.8, -3);
+    const host = makeHost({
+      primitiveObjectsRef, getCustomModels: () => [a, { ...room, position: [6, 0.8, -3] }],
+    });
+    const result = applyUnifiedSceneLayoutAction(host, "ground-floor");
+    expect(result.patches).toHaveLength(1);
+    expect(result.patches[0]?.position[1]).toBeCloseTo(1.16);
+    expect(host.updateCustomModelTransform).toHaveBeenCalledExactlyOnceWith(a.id, "position", 1, result.patches[0]?.position[1]);
+  });
+
+  it("잠긴 소켓 소품을 분리하거나 숨긴 부모의 자식 좌표를 월드 위치로 저장하지 않는다", () => {
+    const attachment = bindStagePropToCharacterSocket(makeHost({ customModels: [actor, bag] }), backpack.id, actor.id);
+    if (!attachment.ok) throw new Error(attachment.summaryKo);
+    const host = makeHost({
+      customModels: [actor, { ...bag, locked: true }, { ...actor, id: "child", parentId: "shelf" }, { ...actor, id: "hidden" }],
+      effectivelyVisibleLayerIds: new Set([actor.id, bag.id, "child"]),
+    });
+    const bindings = { [bag.id]: attachment.binding };
+    for (const action of ["ground-floor", "side-by-side", "face-each-other"] as const) {
+      expect(applyUnifiedSceneLayoutAction(host, action, bindings)).toMatchObject({ ok: false, patches: [] });
+    }
+    expect(host.commitStageFormation).not.toHaveBeenCalled();
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+  });
+
+  it("세 사람이 한곳에 겹치면 중심을 유지하며 서로를 보고 다음 실행에서도 같은 구도를 쓴다", () => {
+    const cast = [0.6, 0.9, 0.7].map((y, index) => ({ ...actor, id: String(index), position: [4, y, -3] }));
+    const first = applyUnifiedSceneLayoutAction(makeHost({ customModels: cast }), "face-each-other");
+    expect(first.patches).toHaveLength(3);
+    expect(first.overlapCountAfter).toBe(0);
+    expect(first.patches.map(p => p.position[1])).toEqual([0.6, 0.9, 0.7]);
+    expect(first.patches.reduce((sum, p) => sum + p.position[2], 0)).toBeCloseTo(-9);
+    expect(first.patches[1]?.rotationY).toBe(Math.PI);
+    const models = first.patches.map(p => ({ ...actor, id: p.nodeId, position: p.position, rotation: [0, p.rotationY, 0] }));
+    const second = applyUnifiedSceneLayoutAction(makeHost({ customModels: models }), "face-each-other");
+    expect(second.patches).toEqual(first.patches);
+  });
+
+  it("연동 VRM은 현재 원고의 발과 신발 간격을 사용하고 예전 배치의 실측값으로 쓰지 않는다", () => {
+    const { room, person, primitiveObjectsRef } = apartment();
+    const a = person("a", 4.5, 1.22);
+    const stageTransform = { position: [3, 1.18, -3], rotationY: 0.35 } as const;
+    const placementHash = studioShared3dCharacterStageTransformHash(stageTransform);
+    const character = { ...linked, stageTransform, placementHash, modelRuntimeKey: "model-vrm" };
+    const measurement = resolveStudioBg3dSharedCharacterGrounding({
+      identity: { elementId: linked.elementId, modelRuntimeKey: character.modelRuntimeKey, placementHash },
+      placementY: 1.18, anchors: [{ kind: "left-foot", point: [3, 1.05, -3] }], options: { soleClearanceMeters: 0.02 },
+      surfaceHit: { source: "background-surface", targetEntityId: room.id, point: [3, 0.8, -3], normal: [0, 1, 0] },
+    });
+    expect(measurement.ok).toBe(true);
+    const host = makeHost({
+      customModels: [room, a], primitiveObjectsRef, sharedCharacters: [character],
+      sharedCharacterGroundings: { [character.runtimeKey]: measurement },
+    });
+    expect(applyUnifiedSceneLayoutAction(host, "ground-floor").ok).toBe(true);
+    expect(host.commitStageFormation.mock.calls[0]?.[0].linked[0]?.after.position[1]).toBeCloseTo(0.95);
+    const commitSharedCharacterTransform = vi.fn(() => ({ ok: true }));
+    const platform = makeHost({ ...host, primitives: [{ id: room.id }], customModels: [], commitSharedCharacterTransform });
+    expect(applyUnifiedSceneLayoutAction(platform, "ground-floor").patches[0]?.position[1]).toBeCloseTo(0.95);
+    expect(commitSharedCharacterTransform).toHaveBeenCalledOnce();
+    const stale = makeHost({ ...host, sharedCharacters: [{ ...character, modelRuntimeKey: "other" }] });
+    expect(applyUnifiedSceneLayoutAction(stale, "ground-floor")).toMatchObject({ ok: false, patches: [] });
+    expect(host.commitStageFormation).toHaveBeenCalledOnce();
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+  });
+
+  it("회전한 카메라에서 좌우 순서와 그룹 중심을 유지하고 마주 볼 때 현재 좌표는 바꾸지 않는다", () => {
+    const first = { ...actor, position: [3, 1.234567, -5] };
+    const second = { ...actor, id: "other", position: [5, 0.8, -1] };
+    const host = makeHost({
+      customModels: [first, second],
+      viewportApiRef: { current: { readFramingState: () => ({ view: { position: [10, 2, -3], target: [4, 1, -3] } }) } },
+    });
+    const aligned = applyUnifiedSceneLayoutAction(host, "side-by-side");
+    expect(aligned.patches).toMatchObject([
+      { position: [4, 1.234567, -3.475], rotationY: Math.PI / 2 },
+      { position: [4, 0.8, -2.525], rotationY: Math.PI / 2 },
+    ]);
+    const face = applyUnifiedSceneLayoutAction(host, "face-each-other");
+    expect(face.patches).toMatchObject([
+      { position: first.position, rotationY: Math.atan2(2, 4) },
+      { position: second.position, rotationY: Math.atan2(-2, -4) },
+    ]);
+  });
+
+  it.each(["side-by-side", "ground-floor", "face-each-other"] as const)("%s 명령은 원고 잠금과 일괄 저장 거부를 개별 수정으로 우회하지 않는다", action => {
+    const host = makeHost();
+    host.commitStageFormation.mockReturnValue(false);
+    expect(applyUnifiedSceneLayoutAction(host, action)).toMatchObject({ ok: false, patches: [] });
+    expect(applyUnifiedSceneLayoutAction({ ...host, frozenCut: true }, action)).toMatchObject({ ok: false, patches: [] });
+    expect(host.commitStageFormation).toHaveBeenCalledOnce();
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+  });
+});
+
 describe("장면 개체와 보관함 파일의 연결", () => {
   it.each([
     { name: "여행 가방", row: { name: "백팩 파일", contentHash: `sha256:${backpack.sha256}` } },
@@ -337,7 +522,7 @@ describe("장면 개체와 보관함 파일의 연결", () => {
 
   it("이동 기능이 없거나 호스트가 거부하면 성공이나 포즈 변경을 남기지 않는다", () => {
     for (const update of [undefined, vi.fn(() => false), vi.fn(() => { throw new Error("편집 중단"); })]) {
-      const host = makeHost({ updateCustomModelTransform: update });
+      const host = makeHost({ updateCustomModelTransform: update, commitStageFormation: undefined });
       expect(bindStagePropToCharacterSocket(host, phoneId, actor.id).ok).toBe(false);
       expect(applyUnifiedSceneLayoutAction(host, "ground-floor")).toMatchObject({ ok: false, patches: [] });
       expect(host.updateCustomModelPose).not.toHaveBeenCalled();
@@ -369,8 +554,8 @@ describe("장면 일괄 배치의 권한과 실제 결과", () => {
         { id: "bus", modelId: "storage-1", name: "거리" },
         { id: "stall", modelId: "storage-2", name: "꽃집" },
         { id: "machine", modelId: "webtoon-mint", name: "달빛 자판기 1" },
-        { id: "girl", modelId: "storage-3", name: "주인공" },
-        { id: "boy", modelId: "storage-4", name: "도진 1" },
+        { id: "girl", modelId: "storage-3", name: "주인공", position: [0, 0.12, 0] },
+        { id: "boy", modelId: "storage-4", name: "도진 1", position: [0, 0.14, 0] },
       ],
       modelLibrary: [
         { id: "storage-1", contentHash: `sha256:${station.sha256}` },
@@ -385,13 +570,15 @@ describe("장면 일괄 배치의 권한과 실제 결과", () => {
       const result = applyUnifiedSceneLayoutAction(host, action);
       expect(result.patches.map(({ nodeId }) => nodeId)).toEqual(["girl", "boy"]);
     }
+    expect(host.commitStageFormation).toHaveBeenCalledTimes(3);
     expect(new Set(host.updateCustomModelTransform.mock.calls.map(([id]) => id))).toEqual(new Set(["girl", "boy"]));
     expect(host.groundSelectedEntity).not.toHaveBeenCalled();
   });
 
   it.each([
     { sharedCharacters: [{ ...linked, locked: true }] },
-    { frozenCut: true },
+    { sharedCharacterCaptureElementIds: [] },
+    { sharedCharacterStatuses: {} },
     { sharedCharacterStatuses: { linked: "unavailable" } },
     { sharedCharacterStatuses: { [linked.runtimeKey]: "loading" } },
     { sharedStageUpdateBlockedReason: "공유 배치 변경 불가" },
@@ -440,7 +627,7 @@ describe("장면 일괄 배치의 권한과 실제 결과", () => {
 
   it("원고 측이 변경을 거부하면 다른 소품과 인물을 이동시키지 않고 거부 이유를 반환한다", () => {
     const commit = vi.fn(() => ({ ok: false, code: "locked-source", message: "원고 레이어 잠김" }));
-    const host = makeHost({ sharedCharacters: [linked], commitSharedCharacterTransform: commit });
+    const host = makeHost({ sharedCharacters: [linked], commitSharedCharacterTransform: commit, commitStageFormation: undefined });
     const result = applyUnifiedSceneLayoutAction(host, "side-by-side");
     expect(commit).toHaveBeenCalledWith(expect.objectContaining({
       elementId: linked.elementId, expectedRuntimeKey: linked.runtimeKey, expectedPlacementHash: linked.placementHash,
@@ -452,7 +639,7 @@ describe("장면 일괄 배치의 권한과 실제 결과", () => {
 
   it("원고 일부만 배치된 경우 실제로 반영된 변경만 돌려준다", () => {
     const commit = vi.fn().mockReturnValueOnce({ ok: true }).mockReturnValueOnce({ ok: false, message: "원본 변경" });
-    const host = makeHost({ sharedCharacters: [linked, { ...linked, elementId: "second" }], commitSharedCharacterTransform: commit });
+    const host = makeHost({ sharedCharacters: [linked, { ...linked, elementId: "second" }], commitSharedCharacterTransform: commit, commitStageFormation: undefined });
     const result = applyUnifiedSceneLayoutAction(host, "side-by-side");
     expect(result.ok).toBe(false);
     expect(result.patches.map(({ nodeId }) => nodeId)).toEqual([linked.elementId]);

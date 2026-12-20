@@ -1,12 +1,13 @@
 import { Color } from "three";
 
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
+import { drawStudioMountainGarden } from "./studio-stage-mountain-garden";
 import { STAGE_SKY_BY_ID, type StudioStageSkyId } from "./studio-stage-sky";
 import { drawStudioStageWaterfront, isStudioStageWaterfront } from "./studio-stage-waterfront";
 
 export type StudioStageLandscape = Exclude<StudioStageScenery, "plain">;
 
-/** 가장 가까운 산기슭이 6.16m에 있다. 배치 중심과 회전 방향이 달라도 세트 바깥에 80cm를 남긴다. */
+/** 산기슭 안쪽 6.16m를 비워 둔다. 배치 중심과 회전 방향이 달라도 세트 바깥에 80cm를 남긴다. */
 export function studioStageMountainScale(
   bounds: readonly [number, number, number],
   model: { readonly position: readonly number[]; readonly scale: readonly number[] },
@@ -77,18 +78,19 @@ export class Scenery {
     return this.positions.length / 3 - 1;
   }
 
-  // 각 세로 단면을 다음 단면과 연결한다. 마지막 단면에서 첫 정점을 재사용해 회전 이음매를 닫는다.
-  contour(radius: number, count: number, section: (angle: number) => readonly [height: number, tint: Tint, radius?: number][]) {
+  // 단면을 다음 단면과 연결한다. 한 바퀴를 채울 때만 첫 정점을 재사용해 이음매를 닫는다.
+  contour(radius: number, count: number, section: (angle: number) => readonly [height: number, tint: Tint, radius?: number][], arc = TAU) {
     const start = this.positions.length / 3;
-    for (let i = 0; i < count; i++) {
-      const angle = TAU * i / count;
+    const circle = arc === TAU;
+    for (let i = 0; i < (circle ? count : count + 1); i++) {
+      const angle = circle ? TAU * i / count : arc * (i / count - 0.5);
       const profile = section(angle);
       const x = Math.sin(angle);
       const z = -Math.cos(angle);
       for (const [j, [height, tint, r = radius]] of profile.entries()) {
         const a = this.point([x * r, height, z * r], this.ink(tint));
-        if (j + 1 === profile.length) continue;
-        const b = i + 1 === count ? start + j : a + profile.length;
+        if (j + 1 === profile.length || i === count) continue;
+        const b = circle && i + 1 === count ? start + j : a + profile.length;
         this.indices.push(a, b, b + 1, b + 1, a + 1, a);
       }
     }
@@ -329,19 +331,19 @@ function ridgeline(angle: number, layer: number) {
 }
 
 function mountainSky(p: Scenery, sky: StudioStageSkyId) {
-  const radius = 10.84;
+  const radius = 24.8;
   const zenith = new Color(`rgb(${STAGE_SKY_BY_ID[sky].zenith.join(",")})`);
   const high = p.twilight ? new Color("#00064a") : zenith;
   const glow = p.twilight ? new Color("#223578") : p.haze;
-  p.contour(radius, 80, () => [[0, p.haze], [1.68, glow], [4.56, high], [12, high], [28, zenith]]);
+  p.contour(radius, 80, () => [[0, p.haze], [2.6, glow], [7.15, high], [20, high], [48, zenith]]);
   // 별 주위의 번짐도 꼭짓점 색으로 그린다. 낮에는 같은 높이의 하늘색에 맞춘다.
-  const count = 660;
+  const count = 482;
   for (let i = 0; i < count; i++) {
     p.turn((i + p.random()) * TAU / count);
-    const y = 2.45 + 8.1 * p.random() ** 1.37;
+    const y = 3.26 + 15.9 * p.random() ** 1.44;
     const intensity = p.random();
-    const r = 0.016 + intensity ** 3 * 0.042;
-    const base = glow.clone().lerp(high, Math.min(1, (y - 1.68) / (4.56 - 1.68)));
+    const r = 0.025 + intensity ** 3 * 0.057;
+    const base = glow.clone().lerp(high, Math.min(1, (y - 2.6) / (7.15 - 2.6)));
     const light = i % 3 ? new Color("#c6edff") : p.light;
     const glint = p.twilight ? base.clone().lerp(light, 0.53 + intensity * 0.47) : base;
     p.oval(0, y, -radius + 0.035, r, r, glint, 0, 6, base);
@@ -353,10 +355,9 @@ function mountainSky(p: Scenery, sky: StudioStageSkyId) {
 }
 
 const RIDGES = [
-  { radius: 10.21, height: 3.26, relief: 1.28, stone: "#7385b6", dusk: "#ad737f", night: "#293975" },
-  { radius: 9.42, height: 2.32, relief: 0.91, stone: "#4a7a8d", dusk: "#7f5d73", night: "#172551" },
-  { radius: 8.39, height: 1.49, relief: 0.68, stone: "#346059", dusk: "#675461", night: "#0b1542" },
-  { radius: 7.21, height: 0.72, relief: 0.31, stone: "#425f4d", dusk: "#72533b", night: "#090e36" },
+  { radius: 17.92, height: 2.85, relief: 1.78, stone: "#7385b6", dusk: "#ad737f", night: "#293975" },
+  { radius: 15.88, height: 2.16, relief: 1.39, stone: "#4a7a8d", dusk: "#7f5d73", night: "#172551" },
+  { radius: 14.72, height: 1.48, relief: 0.98, stone: "#346059", dusk: "#675461", night: "#0b1542" },
 ] as const;
 
 function mountainRange(p: Scenery) {
@@ -364,7 +365,7 @@ function mountainRange(p: Scenery) {
     const ink = new Color(p.twilight ? ridge.night : p.dusk ? ridge.dusk : ridge.stone);
     const forest = layer >= 2;
     p.turn(0);
-    p.contour(ridge.radius, forest ? 689 : 380, angle => {
+    p.contour(ridge.radius, forest ? 462 : 328, angle => {
       // 공중에 남은 옅은 안개는 낮은 곳에 가로로 모이고, 먹이 번지는 가장자리는 봉우리를 따라간다.
       const shade = Math.sin(13 * angle + layer) * 0.028 + Math.cos(39 * angle) * 0.012;
       const canopy = forest ? (0.069 + 0.038 * Math.cos(23 * angle)) * p.random() : 0.026 * p.random();
@@ -427,35 +428,17 @@ function pine(p: Scenery, z: number, scale: number, lean: number) {
   }
 }
 
-function foothills(p: Scenery) {
-  const autumn = p.dusk && !p.twilight;
-  const dark = p.tint("#354d44", 0.046);
-  const leaf = p.tint(autumn ? "#8f6144" : "#557455", 0.048);
-  const tip = p.tint(autumn ? "#e8a25b" : "#a6b96f", 0.054);
-  p.turn(0);
-  for (let layer = 0; layer < 3; layer++) {
-    p.contour(6.59 - layer * 0.21, 340, angle => {
-      const a = angle + layer * 0.86;
-      const size = 0.41 - 0.13 * layer + 0.095 * Math.sin(12 * a) + 0.058 * Math.cos(22 * a);
-      const leafage = p.random();
-      return [
-        [-0.095, dark],
-        [size * 0.71 + 0.066 * leafage, leaf],
-        [size + 0.087 * leafage, leaf.clone().lerp(tip, leafage * 0.91)],
-      ];
-    });
-  }
-}
-
 function mountains(p: Scenery, sky: StudioStageSkyId) {
   mountainSky(p, sky);
   mountainRange(p);
   // 정면에는 골짜기를 두고 가까운 소나무는 비대칭으로 배치한다.
-  for (const angle of [0.61, 1.25, 1.62, 2.97, 3.89, 4.79, 5.76]) {
+  const pines = [0.61, 1.25, 1.62, 2.97, 3.89, 4.79, 5.76].map(angle => {
     p.turn(angle);
-    pine(p, -6.97 + 0.16 * p.random(), 1.64 + 1.28 * p.random(), (p.random() - 0.5) * 0.74);
-  }
-  foothills(p);
+    const radius = 11.63 - 1.41 * p.random();
+    pine(p, -radius, 2.41 + 1.31 * p.random(), (p.random() - 0.5) * 0.74);
+    return { angle, radius };
+  });
+  drawStudioMountainGarden(p, sky, pines, angle => ridgeline(angle, 3));
 }
 
 export function createStudioStageScenery(kind: StudioStageLandscape, sky: StudioStageSkyId) {

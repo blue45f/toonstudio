@@ -345,13 +345,17 @@ describe("두 인물의 마주 보기 명령", () => {
     expect(f.live.current.document).not.toHaveProperty("sharedPlacement");
   });
 
-  it("통합 정렬에서도 가운데 원고 인물의 180도 방향과 세 사람의 배치를 한 번에 저장한다", () => {
-    const f = setup([start, moved], [local("one", 2)]);
+  it.each([2, -1.3])("세 사람의 위치를 유지하고 원고 인물의 대화 방향을 한 번에 저장한다 (장면 인물 X=%s)", x => {
+    const f = setup([start, moved], [local("one", x)]);
     f.ready();
     const before = f.placements();
     act(() => { expect(applyUnifiedSceneLayoutAction(f.stage(), "face-each-other").ok).toBe(true); });
     const after = f.placements();
-    expect(Math.abs(after.linked[0].rotationY)).toBe(Math.PI);
+    expect(after.linked.map(row => row.position)).toEqual(before.linked.map(row => row.position));
+    expect(after.models[0].position).toEqual(before.models[0].position);
+    // 가운데 배우가 정확히 뒤를 바라보는 경우에도 ±π의 원고 허용 범위를 넘지 않는다.
+    if (x === -1.3) expect(Math.abs(after.linked[0].rotationY)).toBe(Math.PI);
+    else expect(after.linked[0].rotationY).toBeCloseTo(Math.atan2(3.3, -4));
     expect(f.timeline.cursor).toBe(1);
     act(() => { f.host.doUndo(); });
     expect(f.placements()).toEqual(before);

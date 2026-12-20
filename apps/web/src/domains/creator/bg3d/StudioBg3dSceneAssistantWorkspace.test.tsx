@@ -499,6 +499,21 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(host.handleInsert).toHaveBeenCalledOnce();
   });
 
+  it("새 단계에서는 첫 도구부터 보여주고 같은 단계의 시트 크기만 바꾸면 스크롤 위치를 유지한다", () => {
+    const host = createHost({ primitives: [{ id: "scene" }] });
+    const { container } = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    const panel = container.querySelector(".scene-assistant__panel-scroll");
+    if (!(panel instanceof HTMLElement)) throw new Error("장면 도구 목록이 필요합니다.");
+    const steps = within(screen.getByRole("navigation", { name: "장면 제작 단계" }));
+    fireEvent.click(steps.getByRole("button", { name: "1. 시작점 선택" }));
+    panel.scrollTop = 256;
+    fireEvent.click(steps.getByRole("button", { name: "4. 작화 적용" }));
+    expect(panel.scrollTop).toBe(0);
+    panel.scrollTop = 180;
+    fireEvent.click(screen.getByRole("button", { name: "도구 패널 펼치기" }));
+    expect(panel.scrollTop).toBe(180);
+  });
+
   it.each(["half", "full"] as const)("views the crop and restores %s insert settings, focus, and scroll", (sheet) => {
     const host = createHost({ primitives: [{ id: "scene" }], ltExportAspectRatio: 16 / 9 });
     const { container } = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
@@ -597,11 +612,15 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
     const grid = within(screen.getByTestId("scene-assistant-env-asset-grid"));
     expect(grid.getAllByRole("button")).toHaveLength(8);
+    expect(grid.getByText("웹툰 한강 공원 쉼터")).toBeTruthy();
+    expect(grid.queryByText("구도용 모형")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /배경 더 보기/ }));
     expect(grid.getAllByRole("button")).toHaveLength(16);
     const search = screen.getByRole("searchbox", { name: "배경 모델 검색" });
     fireEvent.change(search, { target: { value: "존재하지 않는 배경" } });
     expect(screen.getByText("검색한 배경이 없어요.")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "가구 클러스터" } });
+    expect(grid.getByRole("button", { name: /원룸 가구 클러스터/u, description: "구도용 모형" })).toBeTruthy();
     fireEvent.change(search, { target: { value: "HARBOR 선체" } });
     const shipyard = modelLibrary.find(item => item.name === "항구 목선 수리소");
     expect(shipyard).toBeDefined();

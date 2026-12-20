@@ -241,6 +241,13 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   h.handleDeleteModelFromLibrary = actions.handleDeleteModelFromLibrary;
   h.handleUploadModelFiles = actions.handleUploadModelFiles;
   h.importMarketplaceModelFiles = actions.importModelFiles;
+  const [frameHint, setFrameHint] = R.useState<import("./studio-stage-cast-placement").StageCastFrameHint | null>(null);
+  const showingHint = Boolean(h.open && frameHint && h.selectedIds.size === 1 && h.selectedIds.has(frameHint.actorId));
+  h.stageCastFrameHint = showingHint ? frameHint : null;
+  h.setStageCastFrameHint = setFrameHint;
+  R.useEffect(() => {
+    if (frameHint && !showingHint) setFrameHint(null);
+  }, [frameHint, showingHint]);
   h.marketplaceModelId = props.marketplaceModelId;
   h.inplaceTools = useStudioBg3dInplaceTools({
     live: h.physicsRuntimeSourceRef, selectedIds: h.selectedIds, session: h.modalAssetSessionRef.current,

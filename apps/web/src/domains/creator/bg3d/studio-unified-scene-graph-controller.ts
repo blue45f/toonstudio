@@ -1,8 +1,10 @@
 /**
  * 캐릭터와 3D 배경, 소품을 하나의 공간 트리로 관리하고
- * 바닥 착지(Y=0) · 나란히 정렬 · 마주 보기 · 겹침 분리 · 카메라 프레이밍 · 소켓 부착을 수행한다.
+ * 바닥 착지 · 나란히 정렬 · 마주 보기 · 겹침 분리 · 카메라 프레이밍 · 소켓 부착을 수행한다.
  */
 import { commitStageFormationOnHost } from "./studio-stage-formation";
+import { isStageSupportModel } from "./studio-stage-support-surface";
+import { arrangeSceneNodes, sceneArrangementOptions, type SceneArrangementOptions } from "./studio-unified-scene-layout";
 import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
@@ -135,7 +137,13 @@ export function buildUnifiedSceneGraphTree(
   }
   for (const model of models) {
     if (invalid.has(model.id)) continue;
-    const { kind, locked, propAssetId } = resolve(model);
+    const identity = resolve(model);
+    const kind = isStageSupportModel(host, model) ? "environment" : identity.kind;
+    const propAssetId = kind === "prop" ? identity.propAssetId : undefined;
+    const visible = model.visible !== false && (!(host.effectivelyVisibleLayerIds instanceof Set) || host.effectivelyVisibleLayerIds.has(model.id));
+    // 일반 자식의 좌표는 부모 기준이다. 아래에서 검증하는 손 소품만 별도로 처리한다.
+    const unknownParent = Boolean(model.parentId) !== Boolean(model.handGrip);
+    const locked = identity.locked || kind === "environment" || !visible || unknownParent;
     const propEntry = propAssetId ? propCatalog.get(propAssetId) : undefined;
     const scale = model.scale ?? [1, 1, 1];
     const position = model.position ?? [0, 0, 0];
@@ -145,7 +153,7 @@ export function buildUnifiedSceneGraphTree(
     (kind === "character" ? characterIds : kind === "environment" ? environmentIds : propIds).push(model.id);
     nodes[model.id] = {
       id: model.id, parentId, kind, label: model.name || propEntry?.labelKo || "3D 모델", sourceType: "customModel",
-      position, rotationY, scale, locked, visible: model.visible !== false,
+      position, rotationY, scale, locked, visible,
       halfExtents: extentsFor(kind, scale, propEntry?.socketBinding?.slot), propAssetId, childIds: [],
     };
   }
@@ -153,9 +161,10 @@ export function buildUnifiedSceneGraphTree(
     const id = sc.elementId;
     if (invalid.has(id) || !sc.stageTransform || !validPosition(sc.stageTransform.position)
       || !Number.isFinite(sc.stageTransform.rotationY)) continue;
-    const status = host.sharedCharacterStatuses?.[sc.runtimeKey] ?? host.sharedCharacterStatuses?.[id];
+    const status = host.sharedCharacterStatuses?.[sc.runtimeKey];
     const locked = !!(sc.locked || host.frozenCut || host.sharedStageUpdateBlockedReason
-      || status && status !== "ready" || !sc.runtimeKey || !sc.placementHash);
+      || sc.compatibility?.previewOmissions.length || host.sharedCharacterCaptureElementIds?.includes(id) === false
+      || host.sharedCharacterStatuses && status !== "ready" || !sc.runtimeKey || !sc.placementHash);
     characterIds.push(id);
     nodes[id] = {
       id, parentId: "group:characters", kind: "character", label: sc.label || "캐릭터", sourceType: "sharedCharacter",
@@ -168,7 +177,10 @@ export function buildUnifiedSceneGraphTree(
     if (!model.handGrip || !model.parentId) continue;
     const prop = nodes[model.id], actor = nodes[model.parentId];
     const parent = sources.get(model.parentId);
-    if (!prop || prop.kind !== "prop" || !actor || actor.kind !== "character" || !parent || !isStageHandProp(prop.propAssetId)) continue;
+    if (!prop || prop.kind !== "prop" || !actor || actor.kind !== "character" || !parent || !isStageHandProp(prop.propAssetId)) {
+      if (prop) nodes[prop.id] = { ...prop, locked: true };
+      continue;
+    }
     const world = calculateStudioBg3dThreeReparentTransform([
       { ...actor, parentId: null, rotation: parent.rotation ?? [0, 0, 0] },
       { ...prop, parentId: actor.id, rotation: model.rotation ?? [0, 0, 0] },
@@ -180,7 +192,7 @@ export function buildUnifiedSceneGraphTree(
     nodes[prop.id] = { ...prop, parentId: actor.id, gripSide: model.handGrip.side, position: world.position,
       rotationY: world.rotation[1], scale: world.scale, visible: prop.visible !== false && actor.visible !== false,
       locked: prop.locked || actor.locked };
-    nodes[actor.id] = { ...actor, childIds: [...actor.childIds, prop.id] };
+    nodes[actor.id] = { ...actor, locked: actor.locked || model.locked, childIds: [...actor.childIds, prop.id] };
   }
   // 다시 연 장면의 누락된 인물·교체된 소품에 이전 연결이 남지 않도록 양 끝을 확인한다.
   for (const id of propIds) {
@@ -193,7 +205,7 @@ export function buildUnifiedSceneGraphTree(
       || !validPosition(binding.localOffsetMeters)
       || socket.localOffsetMeters.some((offset, index) => offset !== binding.localOffsetMeters[index])) continue;
     nodes[id] = { ...prop, parentId: actor.id, socketBinding: binding };
-    nodes[actor.id] = { ...actor, childIds: [...actor.childIds, id] };
+    nodes[actor.id] = { ...actor, locked: actor.locked || prop.locked, childIds: [...actor.childIds, id] };
   }
   const makeGroup = (id: string, label: string, childIds: readonly string[]): UnifiedSceneGraphNode => ({ id, parentId: "stage-root", kind: "group", label, sourceType: "virtual", position: [0, 0, 0], rotationY: 0, scale: [1, 1, 1], halfExtents: [0, 0, 0], childIds });
   nodes["group:environments"] = makeGroup("group:environments", "3D 배경", environmentIds);
@@ -247,14 +259,15 @@ function buildEnsembleSync(tree: UnifiedSceneGraphTree, nextActors: ReadonlyMap<
   return { patches, lighting: buildEnsembleComicLighting(stage) };
 }
 
-function applyModelPos(host: StudioUnifiedStageHostLike, id: string, pos: Vec3, yaw?: number): boolean {
+function applyModelPos(host: StudioUnifiedStageHostLike, id: string, pos: Vec3, yaw?: number, before?: UnifiedSceneGraphNode): boolean {
   const update = host.updateCustomModelTransform;
   if (!update) return false;
   for (const axis of [0, 1, 2] as const) {
+    if (before?.position[axis] === pos[axis]) continue;
     const accepted: unknown = update(id, "position", axis, pos[axis]);
     if (accepted === false) return false;
   }
-  const rotated: unknown = yaw === undefined || update(id, "rotation", 1, yaw);
+  const rotated: unknown = yaw === undefined || before?.rotationY === yaw || update(id, "rotation", 1, yaw);
   return rotated !== false;
 }
 
@@ -320,8 +333,10 @@ function planBoundingSeparation(tree: UnifiedSceneGraphTree, visibleIds: readonl
 }
 
 /** 통합 3D 씬 그래프의 공간 배치와 프레이밍을 계획한다. */
-export function planUnifiedSceneLayoutAction(tree: UnifiedSceneGraphTree, action: UnifiedSceneLayoutAction, options: { readonly spacingMeters?: number; readonly dialogueDistanceMeters?: number; readonly currentFovDeg?: number; readonly aspectRatio?: number } = {}): UnifiedSceneLayoutResult {
-  const actorMap = new Map<string, ActorPlacement>();
+export function planUnifiedSceneLayoutAction(
+  tree: UnifiedSceneGraphTree, action: UnifiedSceneLayoutAction,
+  options: SceneArrangementOptions & { readonly currentFovDeg?: number; readonly aspectRatio?: number } = {},
+): UnifiedSceneLayoutResult {
   const visibleIds = [...tree.characterIds, ...tree.propIds].filter(id => tree.nodes[id]?.visible !== false);
   const movable = (id: string) => !tree.nodes[id]?.locked && tree.nodes[id]?.visible !== false;
   const actorIds = tree.characterIds.filter(movable);
@@ -330,49 +345,33 @@ export function planUnifiedSceneLayoutAction(tree: UnifiedSceneGraphTree, action
     return noLayout(tree, action, "편집할 수 있는 인물이나 소품을 먼저 배치하거나 잠금을 풀어 주세요.",
       "Place or unlock a visible character or prop first.");
   }
-  if (action === "ground-floor" || action === "side-by-side") {
-    const ground = action === "ground-floor";
-    const spacing = Math.max(0.55, options.spacingMeters ?? 0.95);
-    const arrange = (id: string, i: number, count: number, width: number, z: number): ActorPlacement => {
-      const node = tree.nodes[id]!;
-      return ground ? { pos: [node.position[0], 0, node.position[2]], yaw: node.rotationY }
-        : { pos: [r3((i - (count - 1) / 2) * width), 0, z], yaw: 0 };
-    };
-    actorIds.forEach((id, i) => actorMap.set(id, arrange(id, i, actorIds.length, spacing, 0)));
-    const synced = buildEnsembleSync(tree, actorMap);
-    const patches = [...synced.patches];
-    freeProps.forEach((id, i) => {
-      const { pos, yaw } = arrange(id, i, freeProps.length, 0.8, -0.85);
-      patches.push({ nodeId: id, sourceType: "customModel", position: pos, rotationY: yaw });
-    });
-    const count = actorIds.length + freeProps.length;
-    return {
-      ok: true, action, patches, lighting: synced.lighting, overlapCountAfter: projectedOverlaps(tree, patches),
-      summaryKo: ground ? `${count}개 개체를 바닥에 놓았어요.` : `인물 ${actorIds.length}명과 소품 ${freeProps.length}개를 나란히 정렬했어요.`,
-      summaryEn: ground ? `Grounded ${count} objects.` : `Aligned ${actorIds.length} characters and ${freeProps.length} props.`,
-    };
-  }
-  if (action === "face-each-other") {
-    const dist = Math.max(0.7, Math.min(3.6, options.dialogueDistanceMeters ?? 1.3));
-    const count = actorIds.length;
-    if (count < 2) return noLayout(tree, action,
+  if (action === "ground-floor" || action === "side-by-side" || action === "face-each-other") {
+    if (action === "face-each-other" && actorIds.length < 2) return noLayout(tree, action,
       "마주 보게 정렬하려면 잠금이 풀린 인물이 2명 이상 필요해요.", "Place at least 2 unlocked characters to align face-to-face.");
-    if (count === 2) {
-      actorMap.set(actorIds[0]!, { pos: [r3(-dist / 2), 0, 0], yaw: r3(Math.PI / 2) });
-      actorMap.set(actorIds[1]!, { pos: [r3(dist / 2), 0, 0], yaw: r3(-Math.PI / 2) });
-    } else {
-      const radius = Math.max(0.9, dist * 0.85);
-      actorIds.forEach((id, i) => {
-        const theta = (i / Math.max(1, count - 1)) * Math.PI - Math.PI / 2;
-        const [x, z] = [r3(Math.sin(theta) * radius), r3(Math.cos(theta) * radius * 0.65)];
-        // 가운데 인물이 정면을 볼 때 π를 반올림하면 원고의 허용 각도(±π)를 벗어난다.
-        actorMap.set(id, { pos: [x, 0, z], yaw: Math.atan2(-x, -z) });
-      });
+    const placements = arrangeSceneNodes(actorIds.map(id => tree.nodes[id]), freeProps.map(id => tree.nodes[id]), action, options);
+    if (!placements) return noLayout(tree, action,
+      "현재 위치를 확인할 수 없어요. 장면이 준비된 뒤 다시 시도해 주세요.", "Wait for the scene to finish loading and try again.");
+    const synced = buildEnsembleSync(tree, placements);
+    const patches = [...synced.patches];
+    for (const id of freeProps) {
+      const next = placements.get(id);
+      if (next) patches.push({ nodeId: id, sourceType: "customModel", position: next.pos, rotationY: next.yaw });
     }
-    const synced = buildEnsembleSync(tree, actorMap);
-    return {
-      ok: true, action, patches: synced.patches, lighting: synced.lighting, overlapCountAfter: projectedOverlaps(tree, synced.patches),
+    const count = placements.size;
+    const result = { ok: true, action, patches, lighting: synced.lighting, overlapCountAfter: projectedOverlaps(tree, patches) };
+    if (action === "ground-floor") return {
+      ...result,
+      summaryKo: count ? `${count}개 개체를 바닥에 놓았어요.` : "이미 모두 바닥에 닿아 있어요.",
+      summaryEn: count ? `Grounded ${count} objects.` : "All objects are already on the floor.",
+    };
+    if (action === "face-each-other") return {
+      ...result,
       summaryKo: `인물 ${count}명이 마주 보도록 배치했어요.`, summaryEn: `Arranged ${count} characters face-to-face.`,
+    };
+    return {
+      ...result,
+      summaryKo: `인물 ${actorIds.length}명과 소품 ${freeProps.length}개를 나란히 정렬했어요.`,
+      summaryEn: `Aligned ${actorIds.length} characters and ${freeProps.length} props.`,
     };
   }
   if (action === "bounding-separation") return planBoundingSeparation(tree, visibleIds);
@@ -404,11 +403,18 @@ export function planUnifiedSceneLayoutAction(tree: UnifiedSceneGraphTree, action
 export function applyUnifiedSceneLayoutAction(host: StudioUnifiedStageHostLike, action: UnifiedSceneLayoutAction, socketBindings: Readonly<Record<string, UnifiedSceneSocketBinding>> = {}): UnifiedSceneLayoutResult {
   const models = currentModels(host);
   const tree = buildUnifiedSceneGraphTree(host, socketBindings, models);
-  if (editingBlocked(host)) return noLayout(tree, action, "진행 중인 장면 작업이 끝난 뒤 다시 시도해 주세요.", "Wait for the current scene operation to finish.");
-  const result = planUnifiedSceneLayoutAction(tree, action, {
-    currentFovDeg: host.sceneBaseDocument?.camera?.fovDegrees,
-    aspectRatio: host.sceneBaseDocument?.output?.exportAspectRatio ?? undefined,
-  });
+  if (editingBlocked(host) || (action !== "camera-fit" && (host.frozenCut || host.placementActive || host.immersiveSceneActive))) {
+    return noLayout(tree, action, "잠금과 진행 중인 장면 작업을 확인해 주세요.", "Check scene locks and active operations.");
+  }
+  let result: UnifiedSceneLayoutResult;
+  try {
+    result = planUnifiedSceneLayoutAction(tree, action, action === "camera-fit" || action === "bounding-separation" ? {
+      currentFovDeg: host.sceneBaseDocument?.camera?.fovDegrees,
+      aspectRatio: host.sceneBaseDocument?.output?.exportAspectRatio ?? undefined,
+    } : sceneArrangementOptions(host, tree, action, models));
+  } catch {
+    return noLayout(tree, action, "현재 장면을 확인할 수 없어요. 다시 시도해 주세요.", "Could not read the current scene. Try again.");
+  }
   if (!result.ok) return result;
   const applied: UnifiedSceneLayoutPatch[] = [];
   const interrupted = (message?: string): UnifiedSceneLayoutResult => ({
@@ -419,7 +425,10 @@ export function applyUnifiedSceneLayoutAction(host: StudioUnifiedStageHostLike, 
   const shared = result.patches.filter((patch) => patch.sourceType === "sharedCharacter");
   const local = result.patches.filter((patch) => patch.sourceType === "customModel");
   try {
-    if (action === "face-each-other") return commitStageFormationOnHost(host, result.patches, models) ? result : interrupted();
+    if (action === "face-each-other" || (host.commitStageFormation && result.patches.length >= 2
+      && (action === "ground-floor" || action === "side-by-side"))) {
+      return commitStageFormationOnHost(host, result.patches, models) ? result : interrupted();
+    }
     if ((shared.length && !host.commitSharedCharacterTransform) || (local.length && !host.updateCustomModelTransform)) return interrupted();
     if (result.cameraFit) {
       const fit = result.cameraFit;
@@ -441,7 +450,7 @@ export function applyUnifiedSceneLayoutAction(host: StudioUnifiedStageHostLike, 
       applied.push(patch);
     }
     for (const patch of local) {
-      if (!applyModelPos(host, patch.nodeId, patch.position, patch.rotationY)) return interrupted();
+      if (!applyModelPos(host, patch.nodeId, patch.position, patch.rotationY, tree.nodes[patch.nodeId])) return interrupted();
       applied.push(patch);
     }
   } catch {
