@@ -121,6 +121,68 @@ describe("buildGoogleFlowReferencePack", () => {
     expect(unlockedPack.atelierArtDirectionLocked).toBe(false);
     expect(unlockedPack.slots[2].prompt).not.toContain(ATELIER_ART_DIRECTION_LOCK);
     expect(unlockedPack.slots[0].hasReferenceImage).toBe(false);
+    expect(unlockedPack.directCommands.imageSlashCommand).not.toContain(ATELIER_ART_DIRECTION_LOCK);
+  });
+
+  it("직접 붙여넣을 /image·/animate 슬래시 명령과 16:9 중앙 9:16 안전영역 기본값·토글을 생성한다", () => {
+    const widescreenPack = buildGoogleFlowReferencePack(makeSampleProject({ ratio: "16:9" }));
+    expect(widescreenPack.directCommands.center9x16SafeZoneApplied).toBe(true);
+    expect(widescreenPack.directCommands.imageSlashCommand.startsWith("/image ")).toBe(true);
+    expect(widescreenPack.directCommands.imageSlashCommand).toContain("31.640625%");
+    expect(widescreenPack.directCommands.imageSlashCommand).toContain("9:16 vertical crop safe zone");
+    expect(widescreenPack.directCommands.imageSlashCommand).toContain("side wings");
+    expect(widescreenPack.directCommands.imageSlashCommand).toContain(ATELIER_ART_DIRECTION_LOCK);
+    expect(widescreenPack.directCommands.imageSlashCommand).toMatch(/zero text.*zero letters.*zero numbers.*zero logos.*zero watermarks/iu);
+
+    expect(widescreenPack.directCommands.animateSlashCommand.startsWith("/animate ")).toBe(true);
+    expect(widescreenPack.directCommands.animateSlashCommand).toContain("Single-action start-frame");
+    expect(widescreenPack.directCommands.animateSlashCommand).toContain("rigid");
+    expect(widescreenPack.directCommands.animateSlashCommand).toContain("rectilinear camera");
+    expect(widescreenPack.directCommands.animateSlashCommand).toContain("zero line swimming");
+    expect(widescreenPack.directCommands.animateSlashCommand).toContain("zero hallucinated text");
+
+    expect(widescreenPack.directCommands.checklistReminderKo).toContain("워터마크");
+    expect(widescreenPack.directCommands.checklistReminderKo).toContain("0크레딧");
+    expect(widescreenPack.directCommands.checklistReminderKo).toContain("일일 이미지");
+    expect(widescreenPack.directCommands.checklistReminderKo).toContain("표준 우선순위");
+    expect(widescreenPack.directCommands.checklistReminderKo).toContain("출력 1개");
+    expect(widescreenPack.directCommands.checklistReminderEn).toContain("watermark toggle is OFF");
+    expect(widescreenPack.directCommands.checklistReminderEn).toContain("0-credit");
+    expect(widescreenPack.directCommands.checklistReminderEn).toContain("standard priority");
+
+    const verticalPack = buildGoogleFlowReferencePack(makeSampleProject({ ratio: "9:16" }));
+    expect(verticalPack.directCommands.center9x16SafeZoneApplied).toBe(false);
+    expect(verticalPack.directCommands.imageSlashCommand).not.toContain("31.640625%");
+
+    const forcedOnPack = buildGoogleFlowReferencePack(makeSampleProject({ ratio: "9:16" }), {
+      includeCenter9x16SafeZone: true,
+    });
+    expect(forcedOnPack.directCommands.center9x16SafeZoneApplied).toBe(true);
+    expect(forcedOnPack.directCommands.imageSlashCommand).toContain("31.640625%");
+
+    const forcedOffPack = buildGoogleFlowReferencePack(makeSampleProject({ ratio: "16:9" }), {
+      includeCenter9x16SafeZone: false,
+    });
+    expect(forcedOffPack.directCommands.center9x16SafeZoneApplied).toBe(false);
+    expect(forcedOffPack.directCommands.imageSlashCommand).not.toContain("31.640625%");
+
+    const stillPack = buildGoogleFlowReferencePack(
+      makeSampleProject({
+        ratio: "16:9",
+        panels: [{ ...makeSampleProject().panels[0]!, motion: "still" }],
+      }),
+    );
+    expect(stillPack.directCommands.animateSlashCommand).toContain("locked rectilinear camera");
+
+    const parsed = JSON.parse(widescreenPack.exportJson) as {
+      executionMode: string;
+      directCommands: { center9x16SafeZoneApplied: boolean; imageSlashCommand: string; animateSlashCommand: string };
+    };
+    expect(parsed.executionMode).toBe("plan-only");
+    expect(parsed.directCommands.center9x16SafeZoneApplied).toBe(true);
+    expect(parsed.directCommands.imageSlashCommand.startsWith("/image ")).toBe(true);
+    expect(parsed.directCommands.animateSlashCommand.startsWith("/animate ")).toBe(true);
+    expect(widescreenPack.exportJson).not.toContain(SAMPLE_PNG);
   });
 });
 
@@ -222,5 +284,47 @@ describe("PromoGoogleAiProPackSection mounted in PromoGoogleFlowBridge", () => {
       expect(control.className).toContain("min-h-11");
     }
     createObjectUrlSpy.mockRestore(); revokeObjectUrlSpy.mockRestore(); clickSpy.mockRestore();
+  });
+
+  it("16:9 중앙 9:16 안전영역 토글과 Flow /image·/animate 명령 복사 버튼과 복사 확인 피드백을 제공한다", async () => {
+    render(createElement(PromoGoogleFlowBridge, {
+      project: makeSampleProject({ ratio: "16:9" }), hookArchetype: "cliffhanger-0to3s", maxPanels: 12, onAttachPanel: vi.fn(),
+    }));
+    const disclosure = screen.getByTestId("flow-ai-pro-ecosystem-disclosure") as HTMLDetailsElement;
+    fireEvent.click(within(disclosure).getByText(/예고편 예산 짜기/u));
+
+    const safeZoneToggle = within(disclosure).getByRole("checkbox", {
+      name: "16:9 내 중앙 9:16 안전영역 포함",
+    }) as HTMLInputElement;
+    expect(safeZoneToggle.checked).toBe(true);
+    expect(within(disclosure).getByTestId("flow-direct-command-reminder").textContent).toContain("워터마크");
+
+    const imageCopyBtn = within(disclosure).getByRole("button", { name: "Flow /image 명령 복사" });
+    const animateCopyBtn = within(disclosure).getByRole("button", { name: "Flow /animate 명령 복사" });
+    expect(imageCopyBtn.className).toContain("min-h-11");
+    expect(animateCopyBtn.className).toContain("min-h-11");
+
+    fireEvent.click(imageCopyBtn);
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(1));
+    const copiedImage = String(copyTextMock.mock.calls[0]?.[0] ?? "");
+    expect(copiedImage.startsWith("/image ")).toBe(true);
+    expect(copiedImage).toContain("31.640625%");
+    expect(within(disclosure).getByRole("button", { name: "Flow /image 명령 복사됨" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Flow /image 명령을 복사했어요");
+
+    fireEvent.click(safeZoneToggle);
+    expect(safeZoneToggle.checked).toBe(false);
+
+    fireEvent.click(within(disclosure).getByRole("button", { name: "Flow /image 명령 복사" }));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(2));
+    expect(String(copyTextMock.mock.calls[1]?.[0] ?? "")).not.toContain("31.640625%");
+
+    fireEvent.click(animateCopyBtn);
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(3));
+    const copiedAnimate = String(copyTextMock.mock.calls[2]?.[0] ?? "");
+    expect(copiedAnimate.startsWith("/animate ")).toBe(true);
+    expect(copiedAnimate).toContain("zero line swimming");
+    expect(within(disclosure).getByRole("button", { name: "Flow /animate 명령 복사됨" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Flow /animate 명령을 복사했어요");
   });
 });

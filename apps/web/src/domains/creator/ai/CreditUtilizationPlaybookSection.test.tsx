@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n-core";
 
@@ -10,7 +10,16 @@ import {
   CreditUtilizationPlaybookSection,
   type CreditUtilizationPlaybookSectionProps,
 } from "./CreditUtilizationPlaybookSection";
-import { CREDIT_PLAYBOOK_RECIPES } from "./credit-utilization-playbook";
+import {
+  CREDIT_PLAYBOOK_RECIPES,
+  CREDIT_PLAYBOOK_STORAGE_KEY,
+} from "./credit-utilization-playbook";
+
+const copyTextMock = vi.hoisted(() => vi.fn(async (_text: string) => true));
+
+vi.mock("@/shared/lib/copy-text", () => ({
+  copyText: copyTextMock,
+}));
 
 function renderSection(props: CreditUtilizationPlaybookSectionProps = {}) {
   return render(
@@ -20,9 +29,17 @@ function renderSection(props: CreditUtilizationPlaybookSectionProps = {}) {
   );
 }
 
+beforeEach(() => {
+  window.localStorage.removeItem(CREDIT_PLAYBOOK_STORAGE_KEY);
+  copyTextMock.mockReset();
+  copyTextMock.mockResolvedValue(true);
+});
+
 afterEach(() => {
   cleanup();
+  window.localStorage.removeItem(CREDIT_PLAYBOOK_STORAGE_KEY);
   useI18n.setState({ lang: "ko" });
+  vi.restoreAllMocks();
 });
 
 describe("CreditUtilizationPlaybookSection", () => {
@@ -86,12 +103,70 @@ describe("CreditUtilizationPlaybookSection", () => {
     expect(stepButton.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(stepButton);
     expect(stepButton.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 1/18");
+    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 1/20");
     expect(screen.getByTestId("playbook-zero-billing-badge").textContent).toContain("계정 미확인");
+    expect(window.localStorage.getItem(CREDIT_PLAYBOOK_STORAGE_KEY)).toContain(
+      "claude-prompt-cache-batch:pin-bible-cache",
+    );
 
     fireEvent.click(screen.getByTestId("playbook-reset-steps-btn"));
     expect(stepButton.getAttribute("aria-checked")).toBe("false");
-    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 0/18");
+    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 0/20");
+    expect(window.localStorage.getItem(CREDIT_PLAYBOOK_STORAGE_KEY)).toBeNull();
+  });
+
+  it("준비 체크 상태를 localStorage에 유지해 다시 마운트해도 복원하고, 마크다운 복사를 지원한다", async () => {
+    const firstRender = renderSection();
+    screen.getByTestId("playbook-steps-google-flow-veo-atelier-cut").setAttribute("open", "");
+    fireEvent.click(screen.getByTestId("playbook-step-google-flow-veo-atelier-cut-lock-atelier-keyframe"));
+    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 1/20");
+
+    firstRender.unmount();
+    renderSection();
+
+    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 1/20");
+    screen.getByTestId("playbook-steps-google-flow-veo-atelier-cut").setAttribute("open", "");
+    expect(
+      screen.getByTestId("playbook-step-google-flow-veo-atelier-cut-lock-atelier-keyframe").getAttribute("aria-checked"),
+    ).toBe("true");
+
+    fireEvent.click(screen.getByTestId("playbook-filter-promo-video"));
+    const copyBtn = screen.getByTestId("playbook-copy-markdown-btn");
+    expect(copyBtn.className).toContain("min-h-11");
+    fireEvent.click(copyBtn);
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(1));
+    const copiedMarkdown = String(copyTextMock.mock.calls[0]?.[0] ?? "");
+    expect(copiedMarkdown).toContain("- [x] Flow /image");
+    expect(copiedMarkdown).toContain("- [ ] Flow /animate");
+    expect(copiedMarkdown).toContain("accountVerified: false");
+    expect(screen.getByTestId("playbook-copy-status").textContent).toContain("복사했어요");
+
+    copyTextMock.mockResolvedValueOnce(false);
+    fireEvent.click(copyBtn);
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId("playbook-copy-status").textContent).toContain("차단됐어요");
+
+    fireEvent.click(screen.getByTestId("playbook-reset-steps-btn"));
+    expect(window.localStorage.getItem(CREDIT_PLAYBOOK_STORAGE_KEY)).toBeNull();
+    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 0/20");
+  });
+
+  it("손상된 localStorage 값이나 저장소 접근 오류가 있어도 안전하게 초기 상태로 렌더링한다", () => {
+    window.localStorage.setItem(CREDIT_PLAYBOOK_STORAGE_KEY, "{broken-json");
+    renderSection();
+    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 0/20");
+    cleanup();
+
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("private-mode");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota-exceeded");
+    });
+    renderSection();
+    screen.getByTestId("playbook-steps-claude-prompt-cache-batch").setAttribute("open", "");
+    fireEvent.click(screen.getByTestId("playbook-step-claude-prompt-cache-batch-pin-bible-cache"));
+    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 1/20");
   });
 
   it("키·서버 연결과 모든 준비 체크가 있어도 계정 검증·자동 과금 차단으로 승격하지 않는다", () => {
@@ -103,7 +178,7 @@ describe("CreditUtilizationPlaybookSection", () => {
       }
     }
     const section = screen.getByTestId("credit-utilization-playbook-section");
-    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 18/18");
+    expect(screen.getByTestId("playbook-progress-badge").textContent).toContain("준비 체크 20/20");
     expect(section.getAttribute("data-account-verified")).toBe("false");
     expect(screen.getByTestId("playbook-zero-billing-badge").textContent).toContain("계정 미확인");
     expect(section.textContent).not.toMatch(/HTTP 200|Veo 3\.1 Fast|Whisk|자동 충전 꺼짐|95% 안전 차단/u);
@@ -123,6 +198,9 @@ describe("CreditUtilizationPlaybookSection", () => {
       "/studio/motion-webtoon",
       "/studio/bg3d",
       "/showcase/promo",
+      "/promo-library",
+      "/integrations",
+      "/production",
     ];
     const links = within(section).getAllByRole("link");
     const actualHrefs = new Set(links.map((link) => link.getAttribute("href")));

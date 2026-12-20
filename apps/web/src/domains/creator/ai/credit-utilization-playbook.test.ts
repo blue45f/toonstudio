@@ -6,13 +6,16 @@ import {
   CREDIT_PLAYBOOK_ANCHOR,
   CREDIT_PLAYBOOK_CATEGORIES,
   CREDIT_PLAYBOOK_RECIPES,
+  CREDIT_PLAYBOOK_STORAGE_KEY,
   PLAYBOOK_FREE_ONLY_POLICY,
   SUBSCRIPTION_BENEFIT_LANES,
   assertPlaybookRecipesAreUnverifiedPlans,
   countPlaybookRecipesByCategory,
   filterCreditPlaybookRecipes,
+  formatCreditPlaybookChecklistMarkdown,
   getPlaybookRecipeStepProgress,
   makePlaybookStepKey,
+  parseStoredPlaybookSteps,
   summarizeCreditPlaybookSelection,
   togglePlaybookChecklistStep,
   type CreditPlaybookCategoryId,
@@ -33,6 +36,9 @@ const VALID_STUDIO_ROUTES = new Set([
   "/studio/bg3d",
   "/studio/easy-comic",
   "/studio/motion-webtoon",
+  "/promo-library",
+  "/integrations",
+  "/production",
 ]);
 
 describe("credit-utilization-playbook", () => {
@@ -74,6 +80,20 @@ describe("credit-utilization-playbook", () => {
     expect(flow?.workflowSummaryKo).toContain("별도 일일 이미지 한도");
     expect(flow?.balanceGuardKo).toContain("출력 수");
     expect(flow?.modelsAndTools.join(" ")).toContain("0크레딧");
+    const flowStepsText = flow?.steps.map((step) => `${step.labelKo} ${step.detailKo}`).join(" ") ?? "";
+    expect(flowStepsText).toContain("/image");
+    expect(flowStepsText).toContain("워터마크");
+    expect(flowStepsText).toContain("/animate");
+    expect(flowStepsText).toContain("첫 프레임");
+    expect(flowStepsText).toContain("표준 우선순위");
+    expect(flowStepsText).toContain("Flow Music 별도 음악 지갑");
+
+    const visionQa = CREDIT_PLAYBOOK_RECIPES.find((recipe) => recipe.id === "gemini-free-vision-audio-qa");
+    const visionStepsText = visionQa?.steps.map((step) => `${step.labelKo} ${step.detailKo}`).join(" ") ?? "";
+    expect(visionStepsText).toContain("Antigravity CLI(agy)");
+    expect(visionStepsText).toContain("useG1Credits:false");
+    expect(visionStepsText).toContain("NotebookLM");
+
     expect(serialized).not.toMatch(/gflow-cli|Veo 3\.1 Fast|Whisk|샷당 10크레딧|HTTP 200|13,000 RPM|자동 충전 꺼짐/u);
     expect(serialized).toContain("Canva");
     expect(serialized).toContain("Figma");
@@ -85,11 +105,16 @@ describe("credit-utilization-playbook", () => {
     expect(serialized).not.toMatch(/\$\s?\d+/u);
     expect(serialized).not.toMatch(/극대화|압도적|혁신적|차세대|초격차|독보적|패러다임|원활한\s+워크플로우/u);
 
+    const wiredRoutes = new Set<string>();
     for (const recipe of CREDIT_PLAYBOOK_RECIPES) {
       for (const route of recipe.routes) {
         expect(VALID_STUDIO_ROUTES.has(route.href)).toBe(true);
+        wiredRoutes.add(route.href);
       }
     }
+    expect(wiredRoutes.has("/promo-library")).toBe(true);
+    expect(wiredRoutes.has("/integrations")).toBe(true);
+    expect(wiredRoutes.has("/production")).toBe(true);
   });
 
   it("카테고리 필터링·건수 집계·체크리스트 토글과 진행 요약이 결정론적으로 동작한다", () => {
@@ -119,13 +144,40 @@ describe("credit-utilization-playbook", () => {
       category: "continuity",
       totalRecipes: 6,
       visibleRecipes: 1,
-      totalSteps: 18,
+      totalSteps: 20,
       completedSteps: 2,
       requestedAdditionalPaidBillingKrw: 0,
     });
 
     checked = togglePlaybookChecklistStep(checked, key1);
     expect(getPlaybookRecipeStepProgress(firstRecipe, checked).completed).toBe(1);
+  });
+
+  it("저장된 체크 상태 파싱과 활성 체크리스트 마크다운 요약을 결정론적으로 생성한다", () => {
+    expect(CREDIT_PLAYBOOK_STORAGE_KEY).toBe("toonstudio:credit-playbook-steps:v1");
+    expect(parseStoredPlaybookSteps(null)).toEqual({});
+    expect(parseStoredPlaybookSteps("{not-json")).toEqual({});
+    expect(parseStoredPlaybookSteps("[]")).toEqual({});
+
+    const validKey = makePlaybookStepKey("google-flow-veo-atelier-cut", "lock-atelier-keyframe");
+    const parsed = parseStoredPlaybookSteps(
+      JSON.stringify({
+        [validKey]: true,
+        "unknown:step": true,
+        "claude-prompt-cache-batch:pin-bible-cache": false,
+      }),
+    );
+    expect(parsed).toEqual({ [validKey]: true });
+
+    const markdown = formatCreditPlaybookChecklistMarkdown("promo-video", parsed);
+    expect(markdown).toContain("executionMode: plan-only");
+    expect(markdown).toContain("accountVerified: false");
+    expect(markdown).toContain("billingGuardEnforced: false");
+    expect(markdown).toContain("예고편·16:9 표지");
+    expect(markdown).toContain("- [x] Flow /image");
+    expect(markdown).toContain("- [ ] Flow /animate");
+    expect(markdown).toContain("- [ ] Flow Music 별도 음악 지갑");
+    expect(markdown).not.toMatch(/gflow-cli|Veo 3\.1 Fast|Whisk|샷당 10크레딧|HTTP 200|13,000 RPM|자동 충전 꺼짐|\$\s?\d+|극대화|압도적|혁신적|차세대|초격차|독보적|패러다임|원활한\s+워크플로우/u);
   });
 
   it("Google AI·Claude·ChatGPT/Codex·Grok/xAI·로컬 WASM64 구독 혜택 분배표가 허구 수치·과장 번역투 없이 포함된다", () => {
