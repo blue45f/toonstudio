@@ -17,6 +17,7 @@ export interface StageDialogueSpacing {
   readonly metres: number;
   readonly turn: number;
   readonly view?: View;
+  readonly preserveCenter?: boolean;
 }
 
 function hasTurnTransform({ model, linked, position, yaw }: StageDialogueActor) {
@@ -69,7 +70,7 @@ export function planStageDialogueLayout(cast: ReturnType<typeof resolveStageCast
   if (!axis) return null;
   const half = Math.max(0.5, Math.min(4, metres)) / 2;
   const midpointX = (first.position[0] + second.position[0]) / 2;
-  const centerX = view || cast.actors.length > 2 ? midpointX : 0;
+  const centerX = view || spacing.preserveCenter || cast.actors.length > 2 ? midpointX : 0;
   const centerZ = (first.position[2] + second.position[2]) / 2;
   if (!Number.isFinite(centerX) || !Number.isFinite(centerZ)) return null;
   const lateral = ([x, , z]: Point) => (x - centerX) * axis.x + (z - centerZ) * axis.z;

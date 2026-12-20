@@ -29,6 +29,7 @@ import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
 import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLink";
 import { getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
+import { describeStudioBg3dEnvironmentUse, orderStudioBg3dEnvironmentCards } from "./studio-bg3d-environment-display";
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
 import {
@@ -49,6 +50,7 @@ import {
   studioBg3dAssistantStepIndex,
 } from "./studio-bg3d-scene-assistant";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
+import { StudioBg3dSelectionCamera } from "./StudioBg3dEnvironmentCameraButton";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost } from "./studio-stage-actor-spawner";
@@ -146,7 +148,10 @@ function ChooseStep({
   const terms = query.trim().normalize("NFKC").toLowerCase().split(/\s+/u).filter(Boolean);
   const matches = goal === "background" && terms.length ? assets.filter(asset => {
     const entry = getStudioBg3dEnvironmentAsset(asset.id);
-    const text = [asset.name, entry?.description, entry?.detailCamera?.subject.ko, entry?.detailCamera?.subject.en, ...(entry?.tags ?? [])]
+    const text = [
+      asset.name, entry?.description, describeStudioBg3dEnvironmentUse(asset, bt),
+      entry?.detailCamera?.subject.ko, entry?.detailCamera?.subject.en, ...(entry?.tags ?? []),
+    ]
       .join(" ").normalize("NFKC").toLowerCase();
     return terms.every(term => text.includes(term));
   }) : assets;
@@ -178,7 +183,7 @@ function ChooseStep({
             className="mb-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
             onChange={event => { setQuery(event.target.value); setVisibleCount(8); }} />
           <div className="scene-assistant__asset-grid" data-testid="scene-assistant-env-asset-grid">
-            {matches.slice(0, visibleCount).map((asset) => (
+            {orderStudioBg3dEnvironmentCards(matches).slice(0, visibleCount).map((asset) => (
               <AssetCard key={asset.id} asset={asset} disabled={busy} onAdd={onAssetAdd} />
             ))}
           </div>
@@ -272,6 +277,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   h, onOpenProfessional, viewport, onHostChange,
 }: StudioBg3dSceneAssistantWorkspaceProps) {
   const bt = useBilingual("StudioBg3dSceneAssistantWorkspace");
+  const editor = h as unknown as StudioBg3dEditorHostBag;
   const dialoguePair = useStageDialoguePair(h);
   const [preparingModel, setPreparingModel] = useState<string | null>(null);
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
@@ -320,6 +326,10 @@ export function StudioBg3dSceneAssistantWorkspace({
     + (h.customModels?.length ?? 0)
     + (h.sharedCharacterCaptureElementIds?.length ?? 0);
   const modalOpen = h.open;
+  // 단계마다 서로 다른 도구를 보여준다. 같은 단계에서 시트를 접었다 펼 때는 보던 위치를 유지한다.
+  useLayoutEffect(() => {
+    if (panelScrollRef.current) panelScrollRef.current.scrollTop = 0;
+  }, [step]);
   useLayoutEffect(() => {
     const previous = cropPreviewReturnRef.current;
     if (!previous) return;
@@ -630,7 +640,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     >
       <div className="scene-assistant__viewport">
         <div className="contents" inert={preview ? true : undefined}>
-          {viewport ?? <StudioBg3dEditorViewport h={h as unknown as StudioBg3dEditorHostBag} simplified />}
+          {viewport ?? <StudioBg3dEditorViewport h={editor} simplified />}
         </div>
         <div ref={setPreviewTarget} className="contents" />
         {canPreview && !compact && previewClosed && (
@@ -668,6 +678,7 @@ export function StudioBg3dSceneAssistantWorkspace({
               </button>
             )}
             <StageReturnToView detail={actorDetail} />
+            {!placementActive && !actorDetail.restore && <StudioBg3dSelectionCamera h={editor} compact />}
           </div>
         )}
         <div hidden={Boolean(preview)} className={placementActive ? "sr-only" : "scene-assistant__viewport-status"} aria-live="polite">

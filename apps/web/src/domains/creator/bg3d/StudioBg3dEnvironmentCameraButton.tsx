@@ -1,14 +1,50 @@
 import type { Object3D } from "three";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { readStudioBg3dObjectWorldBounds, type StudioBg3dViewportFramingState } from "./studio-bg3d-camera-application";
+import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
 import { getStudioBg3dEnvironmentAssetByHash } from "./studio-bg3d-environment-catalog";
 import type { StudioBg3dEnvironmentCamera } from "./studio-bg3d-environment-definition";
 import { frameStudioBg3dEnvironmentCamera } from "./studio-bg3d-environment-camera";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
+
+/** 복원이나 미리보기 렌더가 진행 중일 때는 실제로 실행되지 않는 카메라 버튼을 활성화하지 않는다. */
+export function StudioBg3dSelectionCamera({
+  h, compact = false,
+}: { h: StudioBg3dEditorHostBag; compact?: boolean }) {
+  const bt = useBilingual("StudioBg3dSelectionCamera");
+  const hint = h.stageCastFrameHint;
+  const selected = h.selectedIds?.size === 1 ? h.selectedIds.values().next().value : undefined;
+  const subject = selected && hint?.actorId === selected ? hint.roomId : selected;
+  const model = subject ? h.customModelById?.get(subject) : undefined;
+  if (!model || h.hidePlacementTools || h.isCapturing || h.immersiveSceneActive) return null;
+  const preparing = h.renderingThumbnail || h.isBatchRenderingShots || h.isUploadingModel || h.isRestoringScene
+    || (hint && (!h.readyCloneIds.has(hint.actorId) || !h.readyCloneIds.has(hint.roomId)));
+  const blocked = h.cameraFrameLocked ? bt("구도 고정을 먼저 풀어 주세요.", "Unlock framing first.")
+    : preparing ? bt("장면을 준비하고 있어요.", "Preparing the scene.") : h.focusSelectionDisabledReason;
+  return <StudioBg3dEnvironmentCameraButton
+    assetHash={h.attachmentByStorageModelIdRef.current.get(model.modelId)?.hash}
+    blockedReason={blocked}
+    compact={compact}
+    isCaptureActive={() => h.captureInFlightRef.current}
+    readFramingState={() => h.viewportApiRef.current?.readFramingState()}
+    exportAspectRatio={h.sceneBaseDocument.output.exportAspectRatio}
+    readInstance={() => h.primitiveObjectsRef.current.get(model.id)}
+    readSource={() => readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, model.modelId, h.engineRuntime?.plan?.backend)?.root}
+    onRevealCast={hint ? () => h.setStageCastFrameHint(null) : undefined}
+    onCommit={h.commitCameraViewCommand}
+    onError={h.setError}
+  />;
+}
 
 interface Props {
   readonly assetHash?: string;
+  readonly compact?: boolean;
+  readonly onRevealCast?: () => void;
   readonly blockedReason?: string | null;
-  readonly readView: () => StudioBg3dCameraSettings | undefined;
+  readonly readFramingState: () => StudioBg3dViewportFramingState | null | undefined;
+  readonly exportAspectRatio?: number | null;
   readonly readInstance: () => Object3D | undefined;
   readonly readSource: () => Object3D | undefined;
   readonly isCaptureActive: () => boolean;
@@ -16,37 +52,68 @@ interface Props {
   readonly onError: (error: string) => void;
 }
 
+/** 소품은 추천 방향을 유지하면서 현재 화면과 원고의 잘리지 않는 영역에 맞춘다. */
+function fitPropCamera(
+  camera: StudioBg3dCameraSettings,
+  instance: Object3D,
+  viewportAspect: number,
+  exportAspectRatio?: number | null,
+) {
+  const bounds = readStudioBg3dObjectWorldBounds(instance, { visibleOnly: true });
+  if (!bounds) return null;
+  // 직교 카메라는 추천 구도가 정한 새 높이를 기준으로 확대율을 계산한다.
+  const height = camera.orthographicHeight;
+  return fitStudioBg3dCameraToBounds({
+    camera, bounds, viewportAspect, exportAspectRatio, padding: 1.1,
+    ...(camera.projection === "orthographic" && height !== undefined && {
+      orthographicFrustumAtZoomOne: { width: height * viewportAspect, height },
+    }),
+  });
+}
+
 export function StudioBg3dEnvironmentCameraButton({
-  assetHash, blockedReason, readView, readInstance, readSource, isCaptureActive, onCommit, onError,
+  assetHash, onRevealCast, compact, blockedReason, readFramingState, exportAspectRatio, readInstance, readSource, isCaptureActive, onCommit, onError,
 }: Props) {
   const bt = useBilingual("StudioBg3dEnvironmentCameraButton");
   const asset = assetHash ? getStudioBg3dEnvironmentAssetByHash(assetHash) : undefined;
   if (!asset) return null;
-  const label = bt("선택한 공간의 추천 구도 적용", "Apply the selected location’s suggested framing");
+  const prop = asset.kind === "prop";
+  const label = prop
+    ? bt("선택한 소품 전체 맞춤", "Fit the selected prop in frame")
+    : bt("선택한 공간의 추천 구도 적용", "Apply the selected location’s suggested framing");
   const apply = (camera: StudioBg3dEnvironmentCamera) => {
     if (isCaptureActive() || blockedReason) return;
-    const before = readView();
+    const frame = readFramingState();
     const instance = readInstance();
     const root = readSource();
-    const next = before && instance && root && frameStudioBg3dEnvironmentCamera(camera, before, instance, root);
-    if (!before || !next) {
-      onError(bt("공간 모델과 카메라가 준비된 뒤 다시 시도해 주세요.", "Try again when the location and camera are ready."));
+    const suggested = frame && instance && root && frameStudioBg3dEnvironmentCamera(camera, frame.view, instance, root);
+    const next = prop && frame && instance && suggested
+      ? fitPropCamera(suggested, instance, frame.viewportAspect, exportAspectRatio)
+      : suggested;
+    if (!frame || !next) {
+      onError(prop
+        ? bt("소품과 화면 크기를 확인할 수 없어 현재 구도를 유지했어요.", "The prop or frame is unavailable. The camera stayed in place.")
+        : bt("공간 모델과 카메라가 준비된 뒤 다시 시도해 주세요.", "Try again when the location and camera are ready."));
       return;
     }
-    onCommit(before, next);
+    if (onCommit(frame.view, next)) onRevealCast?.();
   };
   const shotButton = (camera: StudioBg3dEnvironmentCamera, text: string, description: string, subject?: string) => (
     <button type="button" aria-label={description} title={blockedReason || description}
       data-bg3d-environment-camera-action="true"
       disabled={Boolean(blockedReason)} onClick={() => apply(camera)}
-      className="inline-flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg shadow-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
+      className="inline-flex min-h-11 min-w-11 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg shadow-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
       {text}
-      {subject && <span className="max-w-24 text-balance text-xs leading-tight text-fg-2">{subject}</span>}
+      {subject && !compact && <span className="max-w-24 text-balance text-xs leading-tight text-fg-2">{subject}</span>}
     </button>
   );
+  if (onRevealCast) {
+    const reveal = bt("인물 구도로 보기", "Show cast in frame");
+    return prop ? null : shotButton(asset.camera, reveal, reveal);
+  }
   return <>
-    {shotButton(asset.camera, bt("추천 구도", "Suggested shot"), label)}
-    {asset.detailCamera && shotButton(asset.detailCamera, bt("세부 구도", "Detail shot"),
+    {shotButton(asset.camera, prop ? bt("소품 전체 맞춤", "Fit prop") : bt("추천 구도", compact ? "Wide" : "Suggested shot"), label)}
+    {asset.detailCamera && shotButton(asset.detailCamera, bt("세부 구도", compact ? "Detail" : "Detail shot"),
       bt(`세부 구도 적용 · ${asset.detailCamera.subject.ko}`, `Apply detail shot · ${asset.detailCamera.subject.en}`),
       bt(asset.detailCamera.subject.ko, asset.detailCamera.subject.en))}
   </>;

@@ -240,7 +240,7 @@ export function stageImportScene(
 ) {
   if (placementIsCurrent && !placementIsCurrent()) {
     throw new StudioBg3dModelPlacementAdmissionError("cached-record-mismatch",
-      "인물이나 가구가 바뀌었어요. 새 위치를 확인하고 가구를 다시 맞춰 주세요.");
+      "장면이 바뀌었어요. 새 위치를 확인한 뒤 다시 배치해 주세요.");
   }
   const scene = ctx.physicsRuntimeSourceRef.current;
   if (!replacement) return scene;

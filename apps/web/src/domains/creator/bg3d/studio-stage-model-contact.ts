@@ -113,6 +113,13 @@ export function readStageVerticalExtent(group: Object3D) {
   return { base, height, radius };
 }
 
+/** 배치와 추천 구도 모두 GLB 정규화와 상위 그룹의 변환을 한 번만 적용한다. */
+export function stageModelSourceMatrix(group: Object3D) {
+  const source = footprints.get(group)?.root ?? group;
+  source.updateWorldMatrix(true, false);
+  return source.matrixWorld;
+}
+
 export function forgetStageModelFootprint(group: Object3D): void {
   footprints.delete(group);
 }

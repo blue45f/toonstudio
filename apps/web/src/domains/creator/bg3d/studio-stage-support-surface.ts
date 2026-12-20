@@ -3,7 +3,8 @@ import { Box3, InstancedMesh, Matrix3, Matrix4, Mesh, Raycaster, Vector3, type O
 import {
   getStudioBg3dBundledAssetKind, getStudioBg3dEnvironmentAsset, getStudioBg3dEnvironmentAssetByHash,
 } from "./studio-bg3d-environment-catalog";
-import { readStageVerticalExtent } from "./studio-stage-model-contact";
+import { STAGE_ACTOR_MARKS } from "./studio-stage-actor-marks";
+import { readStageVerticalExtent, stageModelSourceMatrix } from "./studio-stage-model-contact";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 
 type Point = readonly [number, number, number];
@@ -46,7 +47,7 @@ export function stageSupportRooms(host: SupportHost, excludedIds?: ReadonlySet<s
   return models.flatMap(model => {
     if (model.visible === false || excludedIds?.has(model.id) || host.effectivelyVisibleLayerIds?.has(model.id) === false) return [];
     const root = host.primitiveObjectsRef?.current.get(model.id);
-    if (!root) return [];
+    if (!root?.visible) return [];
     const asset = supportAsset(host, model);
     if (!asset) return [];
     for (let parent = root.parent; parent; parent = parent.parent) if (!parent.visible) return [];
@@ -78,7 +79,9 @@ export function stageSupportRooms(host: SupportHost, excludedIds?: ReadonlySet<s
       }
     }
     if (box.isEmpty() || ![...box.min.toArray(), ...box.max.toArray()].every(Number.isFinite)) return [];
-    return [{ id: model.id, root, asset, box, parts }];
+    const sourceToWorld = stageModelSourceMatrix(root);
+    if (!sourceToWorld.elements.every(Number.isFinite) || Math.abs(sourceToWorld.determinant()) < 1e-14) return [];
+    return [{ id: model.id, root, asset, box, parts, sourceToWorld }];
   });
 }
 
@@ -90,8 +93,13 @@ export function stageFloorAt(room: SupportRoom, x: number, z: number): number | 
   if (x < box.min.x || x > box.max.x || z < box.min.z || z > box.max.z) return null;
   const scale = (box.max.y - box.min.y) / asset.bounds[1];
   if (!(scale > 0) || !Number.isFinite(scale)) return null;
-  const height = 0.44 * scale;
-  const ray = new Raycaster(new Vector3(x, box.min.y + height, z), new Vector3(0, -1, 0), 0, height + 0.005);
+  // 방파제 아래의 수면이나 암초는 바닥으로 선택하지 않는다.
+  const platform = STAGE_ACTOR_MARKS.get(asset.fileName)?.walkLevel;
+  const reference = platform === undefined ? box.min.y
+    : new Vector3(0, platform, 0).applyMatrix4(room.sourceToWorld).y;
+  const below = platform === undefined ? 0 : 0.12 * scale;
+  const above = (platform === undefined ? 0.44 : 0.12) * scale;
+  const ray = new Raycaster(new Vector3(x, reference + above, z), new Vector3(0, -1, 0), 0, above + below + 0.005);
   const normal = new Vector3();
   const transform = new Matrix4();
   const normals = new Matrix3();

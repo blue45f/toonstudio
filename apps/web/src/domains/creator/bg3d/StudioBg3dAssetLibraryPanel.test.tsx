@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dAssetLibraryPanel } from "./StudioBg3dAssetLibraryPanel";
+import { copyStudioBg3dBundledEnvironmentLibraryEntries } from "./studio-bg3d-bundled-environment-library";
 import { buildStudioBg3dAssetRightsViews } from "./studio-bg3d-asset-rights-view";
 
 import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
@@ -137,6 +138,31 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     expect(onAdd).toHaveBeenCalledOnce();
     expect(onAdd).toHaveBeenCalledWith(bundled.id);
     expect(screen.getByText("환경 · CC0")).toBeTruthy();
+  });
+
+  it("추천 배경과 세부 구도를 먼저 보여 주고 구도용 모형도 필터에서 원본으로 추가한다", () => {
+    const entries = copyStudioBg3dBundledEnvironmentLibraryEntries();
+    const model = entries.find(entry => entry.name === "웹툰 동네 버스 정류장");
+    if (!model) throw new Error("구도용 버스 정류장이 없습니다.");
+    const { props } = renderPanel({ entries });
+    expect(screen.getByRole("button", { name: "햇살 드는 유리온실 장면에 추가" })).toBeTruthy();
+    expect(screen.getByRole("button", {
+      name: "스타일라이즈드 카페 장면에 추가", description: /세부 구도 · 카페 카운터/u,
+    })).toBeTruthy();
+    expect(screen.queryByText(model.name)).toBeNull();
+    const types = within(screen.getByRole("group", { name: "3D 모델 종류 필터" }));
+    fireEvent.click(types.getByRole("button", { name: "소품" }));
+    expect(screen.getByText("표시 3/3개 · 데스크톱 기준")).toBeTruthy();
+    expect(screen.queryByText("구도용 모형")).toBeNull();
+    fireEvent.click(types.getByRole("button", { name: "환경" }));
+    const search = screen.getByRole("searchbox", { name: "3D 모델 라이브러리 검색" });
+    fireEvent.change(search, { target: { value: "구도용 모형" } });
+    expect(screen.getByText("표시 12/12개 · 데스크톱 기준")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "정류장" } });
+    const add = screen.getByRole("button", { name: `${model.name} 장면에 추가`, description: /구도용 모형/u });
+    expect(add.getAttribute("aria-describedby")).toContain(`bg3d-model-rights-summary-${model.id}`);
+    fireEvent.click(add);
+    expect(props.onAdd).toHaveBeenCalledWith(model.id);
   });
 
   it("searches, filters, and resets twelve-item pagination", () => {
