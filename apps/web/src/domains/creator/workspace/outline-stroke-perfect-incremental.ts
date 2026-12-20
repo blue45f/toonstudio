@@ -5,6 +5,7 @@ import {
 } from "./perfect-freehand";
 import type {
   StudioIncrementalPerfectFreehandRenderPlanner,
+  StudioOutlineStrokeContractV1,
   StudioPerfectFreehandRenderPlan,
   StudioPerfectFreehandRenderPlanInput,
 } from "./outline-stroke-contract";
