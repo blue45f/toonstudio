@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove, planCharacterSlotSelection } from "../sculpt-workspace/character-sculpt-apply-plan";
 import { canEditCharacterAccessories, characterAccessoryEntry, editCharacterAccessory, validateCharacterAccessorySteps } from "../sculpt-workspace/character-accessory-settings";
 import { findCharacterSlotEntry } from "../sculpt-workspace/character-sculpt-catalog";
+import { normalizeCharacterHex } from "../sculpt-workspace/character-sculpt-precision";
 import { deriveCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
 import { projectCharacterRecipeV1 } from "../document/character-document";
 import { planShaperGradeRecommend, restoreShaperSession, serializeShaperSession, shaperCharacterFromRecipe } from "../sculpt-workspace/character-sculpt-grade-bridge";
@@ -257,7 +258,17 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     commitHeadMix: (steps, label) => steps.length > 0 && authoring.authority.getSnapshot().document === document
       && precision(steps, label),
     commitSemanticMorphs: (morphs, label) => precision([{ kind: "semantic-morph", morphs }], label),
-    commitHairParams: (hair, label) => precision([{ kind: "forge-hair", hair }], label),
+    commitHairParams: (hair, label) => {
+      // 원본 VRM은 팔레트의 기본색으로 염색한다. 끝 색은 조합에 이어 쓸 수 있게 같은 명령에 담는다.
+      const { baseColor, tipColor, ...rest } = hair;
+      const original = snapshot.hairStyle === "none" && !snapshot.hairReplaceOriginal && hair.style === undefined;
+      const base = original && typeof baseColor === "string" ? normalizeCharacterHex(baseColor) : null;
+      const tip = original && typeof tipColor === "string" ? normalizeCharacterHex(tipColor) : null;
+      if (!base && !tip) return precision([{ kind: "forge-hair", hair }], label);
+      precision(Object.keys(rest).length ? [{ kind: "forge-hair", hair: rest }] : [], label, {
+        ...(base ? { hairBase: base } : {}), ...(tip ? { hairTip: tip } : {}),
+      });
+    },
     commitExpression: (edit, label) => {
       const current = authoring.authority.getSnapshot();
       if (busyReason || current.previewDocument) return;

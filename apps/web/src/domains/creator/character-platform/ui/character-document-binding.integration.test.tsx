@@ -426,33 +426,34 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     if (!hair) throw new Error("헤어 fixture 없음");
     act(() => { hook.result.current.binding.commit(hair); });
     await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair.style).not.toBe("none"));
-    act(() => hook.result.current.binding.commitHairParams({ length: 0.77, volume: 1.13 }, "헤어 정밀 편집"));
-    await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair.length).toBe(0.77));
+    const details = { length: 0.77, volume: 1.13, motionGravity: 0, motionDrag: 1.7, motionStiffness: 0.95 };
+    act(() => hook.result.current.binding.commitHairParams(details, "헤어 정밀 편집"));
+    await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair).toMatchObject(details));
     act(() => hook.result.current.binding.setCompareActive(true));
     await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair.style).toBe("none"));
     act(() => hook.result.current.binding.setCompareActive(false));
-    await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair.length).toBe(0.77));
+    await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair).toMatchObject(details));
     expect(hook.result.current.binding.history.length).toBe(2);
     act(() => hook.result.current.binding.resetToBaseline());
     await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair.style).toBe("none"));
     act(() => hook.result.current.binding.undo());
-    await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair.length).toBe(0.77));
+    await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair).toMatchObject(details));
     await act(async () => { expect(await hook.result.current.workbench.authoring.saveNow()).toBe(true); });
     hook.unmount();
     const reopened = await renderReady();
-    await waitFor(() => expect(reopened.result.current.h.avatarForgeState.hair.length).toBe(0.77));
+    await waitFor(() => expect(reopened.result.current.h.avatarForgeState.hair).toMatchObject(details));
     expect(reopened.result.current.binding.history.length).toBe(0);
     const current = () => reopened.result.current;
     expect(current().binding.hairSettingsChanged).toBe(false);
     act(() => current().binding.commitHairParams({ length: 1.12 }, "헤어 길이"));
-    await waitFor(() => expect(current().h.avatarForgeState.hair.length).toBe(1.12));
+    await waitFor(() => expect(current().h.avatarForgeState.hair).toMatchObject({ ...details, length: 1.12 }));
     expect(current().binding.recipe.slots.hair).toBe(current().binding.baselineRecipe.slots.hair);
     expect(current().binding.hairSettingsChanged).toBe(true);
     act(() => current().binding.setCompareActive(true));
-    await waitFor(() => expect(current().h.avatarForgeState.hair.length).toBe(0.77));
+    await waitFor(() => expect(current().h.avatarForgeState.hair).toMatchObject(details));
     expect(current().binding.hairSettingsChanged).toBe(true);
     act(() => current().binding.setCompareActive(false));
-    await waitFor(() => expect(current().h.avatarForgeState.hair.length).toBe(1.12));
+    await waitFor(() => expect(current().h.avatarForgeState.hair).toMatchObject({ ...details, length: 1.12 }));
     expect(current().binding.history.length).toBe(1);
     act(() => current().binding.undo());
     expect(current().binding.hairSettingsChanged).toBe(false);
@@ -465,11 +466,11 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     await hook.settle(() => { expect(hook.result.current.binding.commit(card).ok).toBe(true); });
     await hook.settle(() => hook.result.current.binding.commitHairParams({
       length: 1.27, wave: 0.36, replaceOriginal: false, frontPart: "front-curtain", sidePart: "side-hime",
-      sideTint: "#124578", backPart: "back-wolf", gradientSoftness: 0.23,
+      sideTint: "#124578", backPart: "back-wolf", gradientSoftness: 0.23, motionGravity: 0.5, motionDrag: 1.4,
     }, "부위별 커트와 색"));
     await hook.settle(() => hook.result.current.binding.commitColor("hairBase", "#ab1234"));
     const saved = hook.result.current.h.avatarForgeState.hair;
-    expect(saved).toMatchObject({ style: "bob", replaceOriginal: false, length: 1.27, sideTint: "#124578", baseColor: "#ab1234" });
+    expect(saved).toMatchObject({ style: "bob", replaceOriginal: false, length: 1.27, sideTint: "#124578", baseColor: "#ab1234", motionGravity: 0.5, motionDrag: 1.4 });
     const selection = hook.result.current.workbench.document.recipe.slots.hair;
     const name = "원본과 함께 보이는 단발";
     await act(async () => {
@@ -484,13 +485,13 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     if (!preset) throw new Error("저장한 헤어 프리셋이 없습니다.");
 
     await hook.settle(() => hook.result.current.binding.commitHairParams({
-      style: "long", replaceOriginal: true, accentMode: "inner", accentColor: "#135579",
+      style: "long", replaceOriginal: true, accentMode: "inner", accentColor: "#135579", motionGravity: 1.1,
       shadowColor: "#001122", gradientPosition: 0.18, backTint: "#ac1234", baseColor: "#001133",
     }, "다른 긴 머리"));
     await hook.settle(() => hook.result.current.binding.commitFaceParams({ headWidth: 1.12 }, "얼굴 폭"));
     await hook.settle(() => hook.result.current.binding.commitColor("skin", "#ccbb99"));
     const before = hook.result.current;
-    expect(before.h.avatarForgeState.hair).toMatchObject({ style: "long", accentMode: "inner", gradientPosition: 0.18 });
+    expect(before.h.avatarForgeState.hair).toMatchObject({ style: "long", accentMode: "inner", gradientPosition: 0.18, motionGravity: 1.1, motionDrag: 1.4 });
     await hook.settle(() => { expect(before.workbench.applyPreset(preset)).toBe(true); });
     const after = hook.result.current;
     expect(after.workbench.hostRuntime.error).toBeNull();

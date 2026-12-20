@@ -247,7 +247,7 @@ export function CharacterShaperHairInspector({
             )}
         />
       </InspectorSection>
-      <CharacterHairMotionControls h={h} locked={locked} />
+      <CharacterHairMotionControls h={h} binding={binding} hair={hair} locked={locked} />
     </div>
   );
 }

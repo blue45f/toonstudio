@@ -8,6 +8,7 @@ import { createAvatarForgeState, sanitizeAvatarForgeState } from "../../vrm/stud
 import { createWardrobeEquip } from "../../vrm/studio-vrm-wardrobe";
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document";
 import { migrateCharacterDocumentV2ToV3, validateCharacterDocumentV3 } from "../document/character-document-document";
+import { CharacterAuthoringAuthority } from "./character-authoring-authority";
 import { characterBodyLayer } from "./character-document-body";
 import { applyCharacterSnapshotSteps, characterDocumentHair, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "./character-sculpt-document-plan";
 
@@ -117,6 +118,40 @@ describe("문서 기반 Shaper apply-plan", () => {
     const replaced = planCharacterDocumentSteps(reopened, profile, "both", [{ kind: "forge-hair", hair: { style: "long" } }]);
     expect(characterDocumentHair(replaced).sidePart).toBeUndefined();
     expect(characterDocumentHair(replaced).frontTint).toBeUndefined();
+  });
+
+  it("원본 머리에서 시작한 움직임 조절은 프리셋 선택과 다시 열기 후에도 유지되고 초기화는 한 번에 취소된다", () => {
+    const initial = document();
+    const original = planCharacterDocumentSteps(initial, profile, "both", [
+      { kind: "forge-hair", hair: { motionDrag: 0.6 } },
+    ]);
+    expect(original.recipe.slots.hair?.entryId).toBe("hair:original");
+    expect(original.recipe.slots.hair?.overrides?.["hair.motionDrag"]).toBe(0.6);
+    const modified = planCharacterDocumentSteps(original, profile, "both", [
+      { kind: "forge-hair", hair: { motionGravity: 1.25, motionStiffness: 0 } },
+      { kind: "forge-hair", hair: { style: "bob", replaceOriginal: true, frontTint: "#cc9966" } },
+    ]);
+    const reopened = validateCharacterDocumentV3(JSON.parse(JSON.stringify(modified)));
+    const expected = { motionDrag: 0.6, motionGravity: 1.25, motionStiffness: 0, style: "bob", frontTint: "#cc9966" };
+    expect(characterDocumentHair(reopened)).toMatchObject(expected);
+    const reset = planCharacterDocumentSteps(reopened, profile, "both", [
+      { kind: "forge-hair", hair: { motionDrag: 1, motionGravity: 1, motionStiffness: 1 } },
+    ]);
+    const authority = new CharacterAuthoringAuthority(reopened);
+    const receipt = authority.dispatch({
+      commandId: "shaper.edit/1", label: "머리카락 움직임 초기화", source: "user",
+      expectedDocumentId: reopened.documentId, expectedRevision: reopened.revision,
+      operations: [{ kind: "restore-document", document: reset }],
+    });
+    expect(receipt.status).toBe("applied");
+    expect(authority.getSnapshot().historyLength).toBe(1);
+    const after = authority.getSnapshot().document;
+    expect(Object.keys(after.recipe.slots.hair?.overrides ?? {}).filter((key) => key.startsWith("hair.motion"))).toEqual([]);
+    expect(characterDocumentHair(after)).toMatchObject({ style: "bob", frontTint: "#cc9966" });
+    expect(authority.undo()).toBe(true);
+    expect(characterDocumentHair(authority.getSnapshot().document)).toMatchObject(expected);
+    expect(authority.redo()).toBe(true);
+    expect(characterDocumentHair(authority.getSnapshot().document)).toEqual(characterDocumentHair(after));
   });
 
   it("표정 식별자는 기존 호스트와 같으며 방향 포즈를 단위 회전으로 저장하지 않는다", () => {

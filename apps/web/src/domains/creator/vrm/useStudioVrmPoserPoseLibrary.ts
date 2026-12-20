@@ -649,7 +649,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
         applyCustomColors: (colors) => applyVrmCustomColors(vrm, colors),
       });
       if (countSpringBoneJoints(vrm) > 0) {
-        applyVrmSpringBonePhysics(vrm, restoredPhysics);
+        applyVrmSpringBonePhysics(vrm, restoredPhysics, restoredAvatarForge.hair);
         settleVrmPhysics(vrm);
       }
       applyRotationToVrm(vrm, plan.bodyRotation);

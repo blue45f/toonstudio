@@ -1,4 +1,5 @@
 import type { AvatarForgeBangStyle, AvatarForgeHairPart, AvatarForgeHairStyle } from "./studio-vrm-avatar-forge";
+import { sanitizeHairMotion, type AvatarForgeHairMotion } from "./studio-vrm-hair-motion";
 import type { AvatarForgeHairAccentMode } from "./studio-vrm-avatar-forge-hair-color";
 
 export const FRONT_HAIR_PART_OPTIONS = Object.freeze([
@@ -35,7 +36,7 @@ export const BACK_HAIR_PART_OPTIONS = Object.freeze([
 type FrontHairPart = typeof FRONT_HAIR_PART_OPTIONS[number]["id"];
 type SideHairPart = typeof SIDE_HAIR_PART_OPTIONS[number]["id"];
 type BackHairPart = typeof BACK_HAIR_PART_OPTIONS[number]["id"];
-export type AvatarForgeHairParams = {
+export type AvatarForgeHairParams = AvatarForgeHairMotion & {
   style: AvatarForgeHairStyle;
   frontPart?: FrontHairPart;
   sidePart?: SideHairPart;
@@ -81,7 +82,7 @@ export const HAIR_SECTIONS = [
 ] as const;
 
 export function sanitizeHairSections(raw: Record<string, unknown>): Partial<AvatarForgeHairParams> {
-  const sections: Partial<AvatarForgeHairParams> = {};
+  const sections: Partial<AvatarForgeHairParams> = sanitizeHairMotion(raw);
   for (const section of HAIR_SECTIONS) {
     const partKey = `${section.id}Part` as const;
     const value = raw[partKey];

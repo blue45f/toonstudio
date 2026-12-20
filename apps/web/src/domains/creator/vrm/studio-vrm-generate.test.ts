@@ -100,6 +100,17 @@ describe("studio VRM generate default preset", () => {
     );
   });
 
+  it("머리 움직임만 편집한 경우 기본 외형을 그대로 사용하고 배율을 보존한다", () => {
+    const base = createAvatarForgeState();
+    const motion = { motionGravity: 0.8, motionDrag: 1.5, motionStiffness: 0 };
+    const state = { ...base, hair: { ...base.hair, ...motion } };
+    const seed = resolveStudioVrmGenerateSeed({ state });
+    expect(seed.appliedDefaultPresetId).toBe(STUDIO_VRM_GENERATE_DEFAULT_PRESET_ID);
+    expect(seed.state.hair.style).not.toBe("none");
+    expect(seed.state.hair).toMatchObject(motion);
+    expect(resolveStudioVrmGenerateSeed({ state, allowDefaultPreset: false }).state.hair).toEqual(state.hair);
+  });
+
   it("respects an explicitly chosen preset", () => {
     const seed = resolveStudioVrmGenerateSeed({ presetId: PRESET_B });
     expect(seed.appliedDefaultPresetId).toBeNull();
