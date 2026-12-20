@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { CLUMP_CROSS_SEGMENTS, CLUMP_LENGTH_SEGMENTS, mergeHairSurfaces, setHairClumpGrid } from "./studio-vrm-hair-topology";
 import { blendStudioVrmHairRoots, createStudioVrmHairRootBlend } from "./studio-vrm-hair-lock-spine";
 import { hairCapAngle, taperedHairWidth, tuckedEarCurve, type HairCapContour } from "./studio-vrm-hair-surface-fit";
 import { lowBunCapAngle, lowBunSurface } from "./studio-vrm-low-bun";
@@ -46,8 +46,6 @@ export type StudioVrmAuthoredHairInstance = Readonly<{
 
 const RADIAL_SEGMENTS = 48;
 const CAP_HEIGHT_SEGMENTS = 18;
-const CLUMP_LENGTH_SEGMENTS = 24;
-const CLUMP_CROSS_SEGMENTS = 8;
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
@@ -275,85 +273,58 @@ function paintClump(colors: HairAttribute, offset: number, part: AvatarForgeHair
   }
 }
 
-function createClumpSurface(part: AvatarForgeHairPart, rootGirthScale = 1): THREE.BufferGeometry {
+function clumpColorKey(part: AvatarForgeHairPart): string {
+  return [part.baseColor, part.shadowColor, part.tipColor, part.shine, part.accentMode, part.accentColor,
+    part.gradientPosition, part.gradientSoftness].join("/");
+}
+
+const crossSection = Array.from({ length: CLUMP_CROSS_SEGMENTS + 1 }, (_, column) => {
+  const cross = column / CLUMP_CROSS_SEGMENTS * 2 - 1;
+  const section = Math.pow(Math.max(0, 1 - cross * cross), 0.72);
+  return { cross, section, rounded: 0.045 + 0.955 * section };
+});
+
+function createClumpSurface(part: AvatarForgeHairPart, rootGirthScale = 1, palette?: Map<string, Float32Array>): THREE.BufferGeometry {
   const flowing = part.role === "side" || part.role === "back";
   const tied = part.id === "pony-tail" || part.id === "twin-left" || part.id === "twin-right";
-  const columns = CLUMP_CROSS_SEGMENTS + 1;
-  const rows = CLUMP_LENGTH_SEGMENTS + 1;
-  const layerStride = rows * columns;
-  const positions: number[] = [];
-  const colors = new THREE.BufferAttribute(new Float32Array(layerStride * 2 * 3), 3);
-  const uvs: number[] = [];
-  const indices: number[] = [];
-  paintClump(colors, 0, part);
-
-  for (const back of [false, true]) {
-    for (let row = 0; row < rows; row += 1) {
-      const t = row / CLUMP_LENGTH_SEGMENTS;
-      const y = 1 - t * 2;
-      const width = clumpWidth(t, part, tied) * THREE.MathUtils.lerp(rootGirthScale, 1, smoothstep(0, 0.2, t));
-      const depth = clumpDepth(part, t, width);
-      const curve = tuckedEarCurve(part, t);
-      const [centerX, centerZ] = resolveStudioVrmAuthoredHairClumpCenter(part, t);
-      for (let column = 0; column < columns; column += 1) {
-        const u = column / CLUMP_CROSS_SEGMENTS;
-        const cross = u * 2 - 1;
-        // 얇은 옆면도 두께를 남겨 앞뒤 면이 맞닿아 검은 점으로 끊기지 않도록 한다.
-        const section = Math.pow(Math.max(0, 1 - cross * cross), 0.72);
-        const crown = flowing ? 0.045 + 0.955 * section : section;
-        const z = centerZ + (back ? -depth.back : depth.front) * crown - curve * cross * cross;
-        positions.push(centerX + cross * width, y, z);
-        uvs.push(u, t);
-      }
-    }
+  const layerStride = (CLUMP_LENGTH_SEGMENTS + 1) * crossSection.length;
+  const position = new THREE.Float32BufferAttribute(layerStride * 6, 3);
+  const positions = position.array;
+  const key = palette && clumpColorKey(part);
+  const template = key ? palette?.get(key) : undefined;
+  const values = template?.slice() ?? new Float32Array(positions.length);
+  const colors = new THREE.BufferAttribute(values, 3);
+  if (!template) {
+    paintClump(colors, 0, part);
+    if (key) palette?.set(key, values);
   }
 
-  for (let row = 0; row < CLUMP_LENGTH_SEGMENTS; row += 1) {
-    for (let column = 0; column < CLUMP_CROSS_SEGMENTS; column += 1) {
-      const a = row * columns + column;
-      const b = a + 1;
-      const c = a + columns;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-
-      const backOffset = layerStride;
-      const ba = backOffset + a;
-      const bb = backOffset + b;
-      const bc = backOffset + c;
-      const bd = backOffset + d;
-      indices.push(ba, bb, bc, bb, bd, bc);
-    }
-  }
-
-  const connectEdge = (column: number, reverse: boolean) => {
-    for (let row = 0; row < CLUMP_LENGTH_SEGMENTS; row += 1) {
-      const frontA = row * columns + column;
-      const frontB = (row + 1) * columns + column;
-      const backA = layerStride + frontA;
-      const backB = layerStride + frontB;
-      if (reverse) indices.push(frontA, backA, frontB, frontB, backA, backB);
-      else indices.push(frontA, frontB, backA, frontB, backB, backA);
-    }
-  };
-  connectEdge(0, true);
-  connectEdge(CLUMP_CROSS_SEGMENTS, false);
-
-  for (const row of [0, CLUMP_LENGTH_SEGMENTS]) {
-    for (let column = 0; column < CLUMP_CROSS_SEGMENTS; column += 1) {
-      const frontA = row * columns + column;
-      const frontB = frontA + 1;
-      const backA = layerStride + frontA;
-      const backB = backA + 1;
-      if (row === 0) indices.push(frontA, frontB, backA, frontB, backB, backA);
-      else indices.push(frontA, backA, frontB, frontB, backA, backB);
+  let front = 0, back = layerStride * 3;
+  for (let row = 0; row <= CLUMP_LENGTH_SEGMENTS; row += 1) {
+    const t = row / CLUMP_LENGTH_SEGMENTS;
+    const y = 1 - t * 2;
+    const width = clumpWidth(t, part, tied) * THREE.MathUtils.lerp(rootGirthScale, 1, smoothstep(0, 0.2, t));
+    const depth = clumpDepth(part, t, width);
+    const curve = tuckedEarCurve(part, t);
+    const [centerX, centerZ] = resolveStudioVrmAuthoredHairClumpCenter(part, t);
+    for (const { cross, section, rounded } of crossSection) {
+      // 얇은 옆면에도 두께를 남긴다. 앞뒤 면의 정점 순서는 UV·색·법선과 동일하다.
+      const crown = flowing ? rounded : section;
+      const bend = curve * cross * cross;
+      const x = centerX + cross * width;
+      positions[front++] = x;
+      positions[back++] = x;
+      positions[front++] = y;
+      positions[back++] = y;
+      positions[front++] = centerZ + depth.front * crown - bend;
+      positions[back++] = centerZ - depth.back * crown - bend;
     }
   }
 
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("position", position);
   geometry.setAttribute("color", colors);
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices);
+  setHairClumpGrid(geometry);
   return geometry;
 }
 
@@ -605,22 +576,29 @@ export function bendStudioVrmAuthoredHairAlongSpine(
     return { point, normal, across };
   });
   const sample = new THREE.Vector3();
+  const center = new THREE.Vector3();
   const normal = new THREE.Vector3();
   const across = new THREE.Vector3();
+  let previousY = NaN;
   for (let index = 0; index < position.count; index += 1) {
-    const t = clamp01((1 - position.getY(index)) / 2) * last;
-    const lower = Math.min(last - 1, Math.floor(t));
-    const mix = t - lower;
-    const a = frames[lower]!;
-    const b = frames[lower + 1]!;
-    sample.copy(a.point).lerp(b.point, mix);
-    normal.copy(a.normal).lerp(b.normal, mix);
-    if (normal.lengthSq() <= 1e-10) normal.copy(a.normal);
-    else normal.normalize();
-    across.copy(a.across).lerp(b.across, mix);
-    if (across.lengthSq() <= 1e-10) across.copy(a.across);
-    else across.normalize();
-    sample
+    // 같은 단면을 이루는 가로 정점들은 중심과 방향이 같다.
+    const y = position.getY(index);
+    if (y !== previousY) {
+      previousY = y;
+      const t = clamp01((1 - y) / 2) * last;
+      const lower = Math.min(last - 1, Math.floor(t));
+      const mix = t - lower;
+      const a = frames[lower]!;
+      const b = frames[lower + 1]!;
+      center.copy(a.point).lerp(b.point, mix);
+      normal.copy(a.normal).lerp(b.normal, mix);
+      if (normal.lengthSq() <= 1e-10) normal.copy(a.normal);
+      else normal.normalize();
+      across.copy(a.across).lerp(b.across, mix);
+      if (across.lengthSq() <= 1e-10) across.copy(a.across);
+      else across.normalize();
+    }
+    sample.copy(center)
       .addScaledVector(across, position.getX(index) * spine.halfWidth)
       .addScaledVector(normal, position.getZ(index) * spine.thickness);
     position.setXYZ(index, sample.x, sample.y, sample.z);
@@ -683,8 +661,7 @@ export function repaintStudioVrmHair(
       continue;
     }
     // 같은 색의 가닥은 단면·길이 분할이 같다. 뿌리 혼합 전에 한 번만 칠해서 복사한다.
-    const key = [part.baseColor, part.shadowColor, part.tipColor, part.shine, part.accentMode, part.accentColor,
-      part.gradientPosition, part.gradientSoftness].join("/");
+    const key = clumpColorKey(part);
     const start = clumps.get(key);
     if (start === undefined) {
       paintClump(colors, offset, part);
@@ -723,6 +700,8 @@ export function mergeStudioVrmAuthoredHairGeometry(
     airy: instances.some(({ part }) => part.sectionCut === "airy-fringe"),
     openNape: Boolean(cap?.openNape),
   };
+  // 각 가닥의 뿌리에 캡 색을 섞기 전까지 같은 팔레트는 한 번만 계산한다.
+  const clumpColors = new Map<string, Float32Array>();
   const geometries = instances.map(({ part, matrix, spine, rootGirthScale, drapeLength, colorSourceIndex }, index) => {
     const layer: StudioVrmHairColorLayer | undefined = layers && { source: colorSourceIndex ?? index, offset: 0 };
     if (layer) layers?.push(layer);
@@ -740,7 +719,7 @@ export function mergeStudioVrmAuthoredHairGeometry(
         return createStudioVrmAuthoredHairClumpGeometry(part, rootGirthScale);
       }
       // 중심선을 따라 굽힌 뒤 최종 좌표에서만 법선을 계산하고 이음새를 용접한다.
-      const surface = createClumpSurface(part, rootGirthScale);
+      const surface = createClumpSurface(part, rootGirthScale, clumpColors);
       bendStudioVrmAuthoredHairAlongSpine(surface, spine);
       return surface;
     }
@@ -765,7 +744,7 @@ export function mergeStudioVrmAuthoredHairGeometry(
       if (layers && samples?.length) layers[index].roots = new Float64Array(samples);
     });
   }
-  const merged = mergeGeometries(geometries, false);
+  const merged = mergeHairSurfaces(geometries);
   geometries.forEach((geometry) => geometry.dispose());
   if (!merged) return null;
   merged.computeBoundingBox();
