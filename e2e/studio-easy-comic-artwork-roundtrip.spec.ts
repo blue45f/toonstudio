@@ -246,6 +246,7 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     const cast = page.getByTestId("easy-comic-character-customizer"); await cast.locator("summary").click();
     await cast.getByLabel("캐릭터 이름", { exact: true }).fill(CHARACTER);
     await page.getByRole("button", { name: "지금 저장", exact: true }).click(); await comicReady(page);
+    await expect.poll(async () => (await project(page, projectId)).project.panels[SOURCE_PANEL_INDEX].bubble.text).toBe(DIALOGUE);
     const before = await project(page, projectId);
     expect(before.project.panels[SOURCE_PANEL_INDEX].bubble.text).toBe(DIALOGUE);
     expect(before.project.panels[SOURCE_PANEL_INDEX].caption).toBe(CAPTION);
@@ -343,7 +344,7 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     expect((await handoff(page, resultId)).status).toBe("pending");
     await page.getByTestId("easy-comic-apply-artwork").click();
     await expect(page.getByTestId("easy-comic-incoming-artwork")).toHaveCount(0); await comicReady(page);
-    expect(new URL(page.url()).searchParams.get("panel")).toBe(sourcePanel.id);
+    await expect.poll(() => new URL(page.url()).searchParams.get("panel")).toBe(sourcePanel.id);
     const applied = await project(page, projectId);
     expect(applied.appliedHandoffIds).toEqual([resultId]); expect((await handoff(page, resultId)).status).toBe("applied");
     expect(applied.project.characters).toEqual(before.project.characters);
