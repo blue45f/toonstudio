@@ -126,7 +126,7 @@ function grip(changes: PoseChange[], arm: Arm, hand: Quaternion, axes: Axes, cen
         const reach = 0.036 * scale - start.x;
         if (reach > 0.012 && reach < 0.014) {
           const extra = MathUtils.radToDeg(Math.atan2(direction.x, direction.z)) - 45;
-          indexTurn = MathUtils.clamp(extra * 0.5, 0, 14) * (1 - MathUtils.smoothstep(reach, 0.012, 0.014));
+          indexTurn = MathUtils.clamp(extra * 0.5, 0, 17) * (1 - MathUtils.smoothstep(reach, 0.012, 0.014));
         }
       }
       direction.normalize();
@@ -450,13 +450,22 @@ function refineContact(
     const result = easeRim(pose, contact);
     const { points, surface } = contact;
     if (!points || !arm.thumbPad.length) return result;
+    let tip = 3 * arm.thumbPad[0];
+    for (const i of arm.thumbPad) if (points[3 * i + 2] < points[tip + 2]) tip = 3 * i;
+    const glass = center.z + phoneGlass * scale;
+    const pad = points[tip + 2] - glass;
     // 검지 뿌리가 닿고 다른 손가락도 안정적일 때만, 기존 접점을 바꾸지 않는 범위로 끝을 감싼다.
     if (indexTurn > 0 && result === pose && surface[2] < 0 && fingerGap(surface) < 0.004
       && Math.min(...surface, ...contact.base) > -0.002) {
-      const [, bend, tip] = arm.fingers[1];
+      const [, bend, indexTip] = arm.fingers[1];
       const turn = indexTurn * MathUtils.smoothstep(-surface[2], 0, 0.0005);
       rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: pose });
-      const trial = adjustPhoneGrip(axes, arm.sign, pose, [[tip, turn / 3], [bend, -turn]]);
+      const turns: [Joint, number][] = [[indexTip, turn / 3], [bend, -turn]];
+      // 엄지 끝이 옆면을 넘어 들릴 때 두 손가락 뿌리가 함께 받치는 만큼만 다시 내린다.
+      const support = MathUtils.smoothstep(-Math.max(surface[1], surface[2]), 0, 0.00038);
+      const thumbTurn = 17 * support * MathUtils.smoothstep(pad, 0.008, 0.011);
+      if (thumbTurn > 0) turns.push([arm.fingers[0][2], thumbTurn]);
+      const trial = adjustPhoneGrip(axes, arm.sign, pose, turns);
       rig.copy.updateMatrixWorld(true);
       const after = new Array<number>(surface.length).fill(Infinity);
       const base = measureContact(rig, arm, axes, center, scale, kind, after);
@@ -471,10 +480,6 @@ function refineContact(
       && touchesPhoneSide(arm, points, surface, center, scale, 1, 1, 0.018);
     if (!pinched && !wrapped && (surface[1] >= -0.002 || surface[1] >= contact.base[1]
       || !touchesPhoneSide(arm, points, surface, center, scale, 0, -1, 0.018))) return result;
-    let tip = 3 * arm.thumbPad[0];
-    for (const i of arm.thumbPad) if (points[3 * i + 2] < points[tip + 2]) tip = 3 * i;
-    const glass = center.z + phoneGlass * scale;
-    const pad = points[tip + 2] - glass;
     if (pinched ? pad < 0.01 : pad <= 0.0015 || pad >= 0.0145) return result;
     rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
     const [root, joint, hinge, end] = arm.fingers[0];

@@ -251,6 +251,7 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     ["harim", "phone", "left", 0.945], ["harim", "phone", "left", 0.965], ["harim", "phone", "left", 0.993],
     ["harim", "phone", "left", 1.001], ["harim", "phone", "left", 1.015],
     ["harim", "phone", "left", 1.021], ["harim", "phone", "left", 1.025],
+    ["harim", "phone", "left", 1.055], ["harim", "phone", "left", 1.056],
     ["harim", "phone", "left", 0.9], ["harim", "phone", "left", 1], ["minjun", "phone", "left", 1.1],
     ["taeoh", "phone", "right", 0.9], ["dohun", "phone", "right", 1.1], ["harim", "phone", "right", 1.1],
     ["minjun", "phone", "left", 1], ["miryeo", "phone", "right", 1], ["dojin", "phone", "left", 1.1],
@@ -293,7 +294,13 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     expect(Math.min(...gaps.values()), description).toBeGreaterThan(-0.002);
     // 검지 뿌리만 붙고 끝마디가 모서리에서 갑자기 뜨지 않는지도 확인한다.
     if (name === "harim" && side === "left" && (scale === 1.021 || scale === 1.025)) {
-      expect(gaps.get("Index3") ?? Infinity, description).toBeLessThan(0.002);
+      // 둥근 모서리에서는 정점 사이의 면이 먼저 닿으므로 손끝에 약간의 여유를 둔다.
+      const gap = gaps.get("Index3") ?? Infinity;
+      expect(gap, description).toBeGreaterThan(0.0004);
+      expect(gap, description).toBeLessThan(0.001);
+    }
+    if (name === "harim" && side === "left" && (scale === 1.055 || scale === 1.056)) {
+      expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.008);
     }
     // 화면을 누르는 자세는 엄지 뿌리만 옆면에 닿고 끝마디가 화면에서 뜨는 경우도 확인한다.
     if (name === "minjun" && scale >= 1 && scale <= 1.05) {
