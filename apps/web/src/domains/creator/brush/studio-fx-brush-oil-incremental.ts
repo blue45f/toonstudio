@@ -21,6 +21,7 @@ import {
   safeCoord,
   sampleStations,
   sanitizePoints,
+  shouldAppendOilStationEndpoint,
   type StrokePoint,
 } from "./studio-fx-brush-sampling";
 
@@ -89,6 +90,9 @@ export class FxOilDabPlanner {
       this.settingsKey = key;
       this.cachedBristleOffsets = bristleBedOffsets(settings.baseWidth, settings.seed);
     }
+    // A stroke with no extra tip can expose walkStations directly. Its length grows below,
+    // but stations added by this input did not have dabs in the previous render.
+    const previousStationCount = this.stations.length;
     const offsets = this.cachedBristleOffsets ?? bristleBedOffsets(settings.baseWidth, settings.seed);
 
     const pairCount = Array.isArray(rawPoints) ? Math.floor(rawPoints.length / 2) : 0;
@@ -178,13 +182,14 @@ export class FxOilDabPlanner {
         }
         this.walkSanitizedCount = this.sanitized.length;
         // Assemble view with optional natural endpoint tail without mutating walkStations
-        if (this.walkCarry > POINT_EPS) {
+        const tip = this.sanitized[this.sanitized.length - 1]!;
+        if (shouldAppendOilStationEndpoint(this.walkStations[this.walkStations.length - 1]!, tip)) {
           const view = this.useViewA ? this.stationViewA : this.stationViewB;
           this.useViewA = !this.useViewA;
           const wLen = this.walkStations.length;
           view.length = wLen + 1;
           for (let i = 0; i < wLen; i += 1) view[i] = this.walkStations[i]!;
-          view[wLen] = this.sanitized[this.sanitized.length - 1]!;
+          view[wLen] = tip;
           stations = view;
         } else {
           stations = this.walkStations;
@@ -244,13 +249,9 @@ export class FxOilDabPlanner {
           this.walkCarry += segLen - consumed;
         }
         this.walkSanitizedCount = points.length;
-        if (this.walkCarry > POINT_EPS) {
-          const out = this.walkStations.slice();
-          out.push(points[points.length - 1]!);
-          stations = out;
-        } else {
-          stations = this.walkStations.slice();
-        }
+        stations = this.walkStations.slice();
+        const tip = points[points.length - 1]!;
+        if (shouldAppendOilStationEndpoint(stations[stations.length - 1]!, tip)) stations.push(tip);
       } else {
         this.walkStations.length = 0;
         this.walkSanitizedCount = 0;
@@ -269,8 +270,9 @@ export class FxOilDabPlanner {
     }
 
     const cached = this.stations;
-    let verified = (stations.length === 1) === (cached.length === 1)
-      ? Math.min(stations.length, cached.length)
+    const cachedLength = Math.min(previousStationCount, cached.length);
+    let verified = (stations.length === 1) === (cachedLength === 1)
+      ? Math.min(stations.length, cachedLength)
       : 0;
     // Fast O(1) check from the tail of `verified` downward (at most 1-2 elements differ due to natural endpoint tail!)
     if (verified > 0) {
