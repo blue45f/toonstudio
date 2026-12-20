@@ -303,7 +303,14 @@ test("기반 회귀는 실제 페이지 시각 프로필의 이미지와 공통 
     .filter((pattern) => pattern.startsWith("/apps/web/public/assets/studio/generated-backgrounds/"))
     .map((pattern) => pattern.slice(1));
   assert(pinned.length > 0 && new Set(pinned).size === pinned.length, "studio-foundation의 생성 배경 고정 목록이 중복 없이 필요합니다.");
-  for (const file of pinned) assert(existsSync(new URL(`../${file}`, import.meta.url)), `고정한 생성 배경이 저장소에 있어야 합니다: ${file}`);
+  // Core preflight의 sparse-checkout은 /apps/web/public/assets/를 제외하므로 디스크 대신 git 추적을 검사한다.
+  const trackedBackgrounds = new Set(
+    execFileSync("git", ["ls-files", "-z", "--", "apps/web/public/assets/studio/generated-backgrounds/"], {
+      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      encoding: "utf8",
+    }).split("\0").filter(Boolean),
+  );
+  for (const file of pinned) assert(trackedBackgrounds.has(file), `고정한 생성 배경이 저장소에 있어야 합니다: ${file}`);
   assert(videos.length > 0 && /video: FILM\(/u.test(visual), "실제 선택되는 브랜드 영상이 필요합니다.");
   const unrelated = "apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/unused/background.png";
   const directory = mkdtempSync(join(tmpdir(), "foundation-route-visual-checkout-"));
