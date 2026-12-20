@@ -31,6 +31,7 @@ const GEMINI_VIRTUAL_CATALOG = [
   ['system-architecture-planning', 'End-to-end product planning, PRD technical specification, system architecture design, Domain-Driven Design DDD, SPARC lifecycle, C4 Mermaid diagrams, ADRs, implementation tickets', ''],
   ['rea', 'Reverse engineer native, managed, Electron JavaScript, packaged, firmware, WASM, and browser targets with REA Ghidra static provider and clean-room AgentEnv Evidence contracts', ''],
   ['ui-ux-simplifier', 'Simplify complex cluttered AI-generated UI screens into intuitive calm interfaces using Delete-Demote-Defer, Progressive Disclosure, Hick Law, Don Norman affordances, cognitive load reduction', ''],
+  ['playwright-ux-verification', 'Playwright E2E browser testing, WCAG axe-core accessibility verification, desktop mobile viewport layout audit, console network error zero checks (플레이라이트 모바일 뷰포트 접근성 자동화 검증)', ''],
 ];
 const BRAND_NAMESPACES = [
   ['toonstudio', 1 << 1, ['toonstudio', '툰스튜디오', '웹툰', 'bg3d', 'openskp'], false],

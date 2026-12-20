@@ -483,6 +483,17 @@ describe("StudioEcosystemService", () => {
     expect(choseongNeg.skills[0]?.imeRecovered).toContain("ㅍㄹㅇㄹㅇㅌ->플레이라이트");
     expect(choseongNeg.skills[0]?.fuzzyRecovered).toContain("수파배이스->수파베이스");
 
+    const emailRedacted = service.routeStudioSkills(
+      {
+        query: "웹툰 브러시 셰이더 문의 creator.lead@example.co.kr",
+        files: "../../../../etc/passwd.ts",
+        topK: 3,
+      },
+      actor,
+    );
+    expect(emailRedacted.inputRedacted).toBe(true);
+    expect(JSON.stringify(emailRedacted).includes("creator.lead@example.co.kr")).toBe(false);
+
     expect(() =>
       service.routeStudioSkills({ query: " ", topK: 3 }, actor),
     ).toThrow(BadRequestException);

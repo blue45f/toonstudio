@@ -325,17 +325,18 @@ function routeInternal(query, opts = {}) {
   const topK = opts.topK || 3, minScoreOpt = opts.minScore, useMmr = opts.useMmr !== false;
   const includeCapsule = Boolean(opts.capsule), wantExplain = Boolean(opts.explain);
   const includeGeminiVirtual = Boolean(opts.gemini), wantPlan = Boolean(opts.plan), noCache = Boolean(opts.noCache);
+  const probeFileHeaders = opts.probeFileHeaders !== false;
   if (!query || !query.trim()) return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], executionPlan: [] };
   const idx = loadBinaryIndex();
   const cacheKey = !noCache
-    ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${opts.cwd || ''}|${opts.files || ''}|${query}`
+    ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${probeFileHeaders ? 1 : 0}|${opts.cwd || ''}|${opts.files || ''}|${query}`
     : null;
   if (cacheKey) {
     for (let c = 0; c < 64; c += 1) {
       if (queryRingKeys[c] === cacheKey) return queryRingVals[c];
     }
   }
-  const ws = detectWorkspaceSignals(opts.cwd, opts.files);
+  const ws = detectWorkspaceSignals(opts.cwd, opts.files, { probeFileHeaders });
   const { cleanedQuery, negTokenWeights, negRoots, imeNegRecovered, fuzzyNegRecovered } = extractQueryNegations(query);
   const facets = analyzeQueryFacets(cleanedQuery, ws.contextTokens);
   if (facets.length === 0) return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], executionPlan: [] };
@@ -352,6 +353,7 @@ function routeInternal(query, opts = {}) {
   const gen = currentArenaGen;
   let touchedTermsCount = 0;
   const facetMaxIdf = new Float32Array(F);
+  const facetCorrectionRecorded = new Uint8Array(F);
   const fuzzyCorrections = fuzzyNegRecovered.length > 0 ? fuzzyNegRecovered.slice() : [];
   const imeCorrections = imeNegRecovered.length > 0 ? imeNegRecovered.slice() : [];
   const registerResolvedTerm = (termIdx, f, effWeight) => {
@@ -381,6 +383,7 @@ function routeInternal(query, opts = {}) {
       if (termIdx >= 0) { facetExactMatched = true; registerResolvedTerm(termIdx, f, qWeight); }
     }
     if (facetExactMatched) {
+      facetCorrectionRecorded[f] = 1;
       if (facets[f].imeFrom) imeCorrections.push([facets[f].imeFrom, facets[f].rawWord]);
       if (facets[f].jamoFrom) fuzzyCorrections.push([facets[f].jamoFrom, facets[f].rawWord]);
     }
@@ -399,7 +402,7 @@ function routeInternal(query, opts = {}) {
               anyHit = true;
             }
           }
-          if (anyHit) { imeHandled = true; facets[f].label = imeRec.decoded; imeCorrections.push([facets[f].rawWord, imeRec.decoded]); }
+          if (anyHit) { imeHandled = true; facetCorrectionRecorded[f] = 1; facets[f].label = imeRec.decoded; imeCorrections.push([facets[f].rawWord, imeRec.decoded]); }
         }
       }
       if (!imeHandled) {
@@ -408,6 +411,7 @@ function routeInternal(query, opts = {}) {
         if (recov) {
           const effW = primaryW * recov.discount;
           registerResolvedTerm(recov.termIdx, f, effW);
+          facetCorrectionRecorded[f] = 1;
           if (facets[f].imeFrom) imeCorrections.push([facets[f].imeFrom, recov.word]);
           else fuzzyCorrections.push([facets[f].jamoFrom || primaryTok, recov.word]);
           facets[f].tokens.push([recov.word, effW]);
@@ -494,6 +498,11 @@ function routeInternal(query, opts = {}) {
         const [tokStr, qWeight] = fToks[t];
         const postArr = vPostMap ? vPostMap.get(tokStr) : null;
         if (!postArr) continue;
+        if (!facetCorrectionRecorded[f]) {
+          facetCorrectionRecorded[f] = 1;
+          if (facets[f].imeFrom) imeCorrections.push([facets[f].imeFrom, facets[f].rawWord]);
+          if (facets[f].jamoFrom) fuzzyCorrections.push([facets[f].jamoFrom, facets[f].rawWord]);
+        }
         const idf = Math.max(facetMaxIdf[f], 5.2);
         if (idf > facetMaxIdf[f]) facetMaxIdf[f] = idf;
         const idfProd = idf * qWeight;
