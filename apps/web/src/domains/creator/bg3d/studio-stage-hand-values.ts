@@ -1,4 +1,4 @@
-import { hasIllustratedHands } from "./studio-stage-illustrated-hands";
+import { hasIllustratedHands, illustratedFingerTurns } from "./studio-stage-illustrated-hands";
 import {
   STAGE_WAIST_HAND,
   STUDIO_STAGE_HAND_POSE_PRESETS,
@@ -48,7 +48,8 @@ export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: 
     for (const joint of joints) if (/thumb/iu.test(joint.name)) thumbs.add(joint.key);
     presets.push({ spec: STAGE_WAIST_HAND, fingers: pose(STAGE_WAIST_HAND) });
   }
-  return { side, keys, pose, controls, point, presets, thumbs };
+  const withoutContact = (values: StageHandValues) => illustratedFingerTurns(joints, { ...values, side }, 0) ?? [];
+  return { side, keys, pose, controls, point, presets, thumbs, withoutContact };
 }
 
 /**
@@ -56,21 +57,23 @@ export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: 
  * 바꿔 보며 목표 회전에 접근한다. 1% 단위로 재현되지 않는 수동 포즈는 수치로 단정하지 않는다.
  */
 function fitHandValues(
-  rig: StageHandRig, target: readonly Rotation[], keepIndexExtended: boolean, start = neutral,
+  rig: StageHandRig, target: readonly Rotation[], keepIndexExtended: boolean, start = neutral, pose = rig.pose,
 ) {
   const values = { ...start, keepIndexExtended };
   for (let pass = 0; pass < 6; pass++) {
     for (const key of rig.controls) {
       // 모은 손에서는 첫 굽힘 오차가 벌림으로 섞이지 않도록 한 번 굽힌 뒤 벌림을 푼다.
       if (pass === 0 && start === STAGE_WAIST_HAND && key === "spread01") continue;
-      const from = rig.pose(values);
+      const from = pose(values);
       const step = values[key] > 0.98 ? -0.01 : 0.01;
-      const to = rig.pose({ ...values, [key]: values[key] + step });
+      const to = pose({ ...values, [key]: values[key] + step });
       let slope = 0;
       let magnitude = 0;
       for (let joint = 0; joint < from.length; joint++) {
-        // 엄지는 벌림과 대립이 함께 바뀐다. 벌림은 나머지 네 손가락으로만 측정한다.
-        if (key === "spread01" && rig.thumbs.has(rig.keys[joint])) continue;
+        // 엄지는 다른 손가락에 맞춰 비키므로 자체 맞섬을 잴 때만 쓴다.
+        if (key !== "thumbOpposition01" && rig.thumbs.has(rig.keys[joint])) continue;
+        // 접촉 근처에서는 손끝이 펴질 수도 있다. 굽힘은 세 마디 중 첫 번째에서만 읽는다.
+        if (key === "curl01" && values.curl01 > 0.92 && rig.thumbs.size && joint % 3 !== 0) continue;
         const a = from[joint]?.rotation;
         const b = to[joint]?.rotation;
         const wanted = target[joint];
@@ -94,7 +97,7 @@ function fitHandValues(
       thumbOpposition01: Math.round(values.thumbOpposition01 * 100) / 100,
       keepIndexExtended,
     };
-    if (matches(rig.pose(rounded), target)) return rounded;
+    if (matches(pose(rounded), target)) return rounded;
   }
   return null;
 }
@@ -111,6 +114,11 @@ export function readStageHand(rig: StageHandRig, joints: readonly StudioBg3dJoin
     const fit = (point: boolean) => fitHandValues(rig, target, point)
       ?? (rig.thumbs.size ? fitHandValues(rig, target, point, STAGE_WAIST_HAND) : null);
     values = preset?.spec ?? fit(false) ?? (rig.point ? fit(true) : null);
+    // 손끝에 압력을 주지 않고 직접 회전한 원고도 모든 마디가 일치할 때만 수치를 복원한다.
+    if (!values && rig.thumbs.size) {
+      values = fitHandValues(rig, target, false, neutral, rig.withoutContact)
+        ?? fitHandValues(rig, target, false, STAGE_WAIST_HAND, rig.withoutContact);
+    }
   }
   return { ...rig, values, touched };
 }
