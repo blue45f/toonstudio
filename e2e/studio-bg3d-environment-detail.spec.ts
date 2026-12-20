@@ -3,8 +3,10 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { openStudioBg3dProfessionalMode, selectStudioBg3dTaskTab } from "../scripts/lib/studio-bg3d-ui-interactions";
+import { openStudioAllTools, openStudioBg3dProfessionalMode, selectStudioBg3dTaskTab, studioBg3dSceneHistoryControl } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
+
+import { createStudioStageJourney } from "./helpers/studio-stage-journey";
 
 const shots = [
   { model: "hangang_riverside_pavilion", label: "웹툰 한강 공원 쉼터", subject: "쉼터 벤치와 물결 처마", wide: 34, detail: 44 },
@@ -13,8 +15,12 @@ const shots = [
   { model: "botanical_illustration_room", label: "식물 세밀화 작업실", subject: "표본 작업대", wide: 37, detail: 30 },
   { model: "botanical_glasshouse", label: "햇살 드는 유리온실", subject: "모종 작업대", wide: 39, detail: 37 },
   { model: "fantasy_ruin_courtyard", label: "판타지 유적 안뜰", subject: "룬 분수", wide: 44, detail: 17.6 },
-  { model: "korean_school_rooftop", label: "한국 학교 옥상", subject: "옥상 급수탱크", wide: 46, detail: 18.4 },
-  { model: "webtoon_school_gate_module", label: "웹툰 한국 학교 정문", subject: "교문 돌기둥", wide: 50, detail: 20 },
+  { model: "kr_modern_apartment_living", label: "한국 현대 원룸·아파트 거실 · 재질 복원", subject: "소파 대화 35mm", wide: 65, detail: 54 },
+  { model: "kr_atelier_cafe_interior", label: "감성 아틀리에 카페 실내 · 재질 복원", subject: "에스프레소 바 주문 35mm", wide: 74, detail: 54 },
+  { model: "kr_highschool_classroom_corridor", label: "한국 고등학교 교실·복도 · 재질 복원", subject: "교실 정면 칠판 시점", wide: 55, detail: 58 },
+  { model: "kr_school_rooftop_hero", label: "학교 옥상 히어로 세트 · 재질 복원", subject: "펜스 옆 투샷 35mm", wide: 73, detail: 54 },
+  { model: "kr_seoul_alley_street_hero", label: "서울 도심 골목·거리 · 재질 복원", subject: "가로등 대치 35mm", wide: 73, detail: 54 },
+  { model: "rofan_imperial_palace_hall_balcony", label: "로판 황궁 대연회장·발코니 · 재질 복원", subject: "발코니 대화 구도", wide: 65, detail: 60 },
 ] as const;
 const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
 const angle = (value: number) => value.toFixed(1) + "°";
@@ -24,7 +30,8 @@ const desktop = { width: 1440, height: 960 };
 async function openEditor(page: Page, dialog: Locator) {
   const close = button(page, "프로젝트 도구 닫기");
   if (await close.isVisible()) await close.click();
-  await page.locator('[data-studio-rail-tool-id="bg3d"]:visible').first().click({ timeout: 120_000 });
+  const catalog = await openStudioAllTools(page);
+  await catalog.locator('[data-studio-catalog-tool-id="bg3d"]').click({ timeout: 120_000 });
   await openStudioBg3dProfessionalMode(dialog, 60_000);
 }
 async function openLens(dialog: Locator) {
@@ -52,11 +59,12 @@ async function readSavedLayer(page: Page, imagePath?: string) {
 
 test.use({ hasTouch: true, viewport: desktop, locale: "ko-KR" });
 for (const shot of shots) {
-  test(`${shot.label} 세부 구도를 배치하고 같은 원고에서 원본을 다시 연다`, async ({ page }, info) => {
+  test(`${shot.label} 세부 구도를 배치하고 같은 원고에서 원본을 다시 연다`, async ({ page, baseURL }, info) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(`/studio/draft/environment-detail-${shot.model}?workspace=draw`, { waitUntil: "commit" });
+    const { prepare, assertClean } = createStudioStageJourney(baseURL, false);
+    await prepare(page, `/studio/draft/environment-detail-${shot.model}?workspace=draw`);
     const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
     const viewport = dialog.getByTestId("studio-bg3d-viewport");
     await openEditor(page, dialog);
@@ -67,7 +75,7 @@ for (const shot of shots) {
     await addModel.focus();
     await expect(addModel).toBeFocused();
     const [model] = await Promise.all([
-      page.waitForResponse(response => response.url().endsWith("/" + shot.model + ".glb")),
+      page.waitForResponse(response => new URL(response.url()).pathname.endsWith("/" + shot.model + ".glb")),
       page.keyboard.press("Enter"),
     ]);
     expect(model.status()).toBe(200);
@@ -83,12 +91,18 @@ for (const shot of shots) {
     await expect(dialog.getByText(/포인터.*배치|클릭.*배치|클릭.*놓|배치 미리보기/).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
     await viewport.click({ position: { x: Math.round(bounds.width * .50), y: Math.round(bounds.height * .58) } });
     await expect(viewport).toHaveAttribute("data-studio-bg3d-viewport-selected-ids", /.+/u, { timeout: 60_000 });
+    await expect(viewport.getByRole("button", { name: "선택한 공간의 추천 구도 적용", exact: true })).toBeVisible({ timeout: 30_000 });
     const lens = await openLens(dialog);
-    await button(dialog, "선택한 공간의 추천 구도 적용").click();
+    const suggested = viewport.getByRole("button", { name: "선택한 공간의 추천 구도 적용", exact: true });
+    await expect(suggested).toBeInViewport({ ratio: 1, timeout: 30_000 });
+    await page.screenshot({ path: info.outputPath("wide.png") });
+    await suggested.click();
     await expect(lens).toHaveText(angle(shot.wide));
     const detail = button(dialog, "세부 구도 적용 · " + shot.subject);
     if (shot.model === "coastal_signal_station") await page.setViewportSize({ width: 390, height: 844 });
+    await expect(detail).toBeVisible();
     await detail.scrollIntoViewIfNeeded();
+    await expect(detail).toBeInViewport({ ratio: 1 });
     const hit = await detail.evaluate(el => {
       const { x, y, width, height } = el.getBoundingClientRect();
       return { width, height, atCenter: el.contains(document.elementFromPoint(x + width / 2, y + height / 2)) };
@@ -96,12 +110,13 @@ for (const shot of shots) {
     expect(hit.width).toBeGreaterThanOrEqual(44);
     expect(hit.height).toBeGreaterThanOrEqual(44);
     expect(hit.atCenter).toBe(true);
+    await page.screenshot({ path: info.outputPath("detail-tools.png") });
     await detail.tap();
     if (shot.model === "coastal_signal_station") await page.setViewportSize(desktop);
     await expect(lens).toHaveText(angle(shot.detail));
-    await button(dialog, "실행 취소").click();
+    await (await studioBg3dSceneHistoryControl(dialog, "undo")).click();
     await expect(lens).toHaveText(angle(shot.wide));
-    await button(dialog, "다시 실행").click();
+    await (await studioBg3dSceneHistoryControl(dialog, "redo")).click();
     await expect(lens).toHaveText(angle(shot.detail));
     const engine = await canvas.getAttribute("data-engine");
     await viewport.screenshot({ path: info.outputPath("detail.png") });
@@ -126,5 +141,6 @@ for (const shot of shots) {
     await viewport.screenshot({ path: info.outputPath("reopened.png") });
     await writeFile(info.outputPath("verified.json"), JSON.stringify({ ...shot, hit, engine, saved, errors }, null, 2));
     expect(errors).toEqual([]);
+    assertClean();
   });
 }

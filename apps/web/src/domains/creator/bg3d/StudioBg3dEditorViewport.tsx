@@ -377,9 +377,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                   <StudioBg3dCompositionOverlay mode={compositionGuideMode} viewportSize={viewportBoxSize} captureFrame={ltCaptureSafeFrame} />
                 ) : null}
 
-                {simplified && !h.hidePlacementTools && environmentShots ? (
+                {!h.hidePlacementTools && environmentShots ? (
                   <div data-bg3d-viewport-control="true" data-bg3d-location-shots="true"
-                    className="absolute inset-x-2 bottom-12 z-10 flex flex-wrap items-end justify-center gap-1.5 pointer-events-none [&>button]:pointer-events-auto">
+                    className={cx("absolute inset-x-2 z-10 flex flex-wrap items-end justify-center gap-1.5 pointer-events-none [&>button]:pointer-events-auto",
+                      simplified ? "bottom-12" : "bottom-2 sm:inset-x-16")}>
                     {environmentShots}
                   </div>
                 ) : null}
@@ -548,7 +549,6 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                       법선 정렬
                     </button>
                   </StudioToolHintTarget>
-                  {!simplified && environmentShots}
                   <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.focus} disabled={Boolean(focusSelectionDisabledReason)} unavailableReason={focusSelectionDisabledReason ?? undefined} preferredSide="right">
                     <button type="button" aria-label="선택 객체 화면 맞춤" disabled={Boolean(focusSelectionDisabledReason)} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={focusSelectedEntity}>
                       <ScanLine size={16} aria-hidden />
