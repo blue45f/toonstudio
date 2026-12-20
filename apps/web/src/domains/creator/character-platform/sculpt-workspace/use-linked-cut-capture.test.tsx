@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, renderHook } from "@testing-library/react";
+import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { restorePerspectiveCamera } from "../../vrm/StudioVrmPoserTypes";
+import { createStudioVrmDetailCamera } from "../../vrm/studio-vrm-detail-camera";
 import { createDefaultStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import { useLinkedCutCapture } from "./use-linked-cut-capture";
 
@@ -76,6 +79,36 @@ describe("mounted sequential linked-cut capture", () => {
     expect(await view.result.current.admitOutput()).toBe(true);
     view.result.current.onLinkedCutPropStatus("p1", "glasses", "detached");
     expect(await view.result.current.admitOutput()).toBe(false);
+  });
+  it("captures only after a real perspective camera returns to the saved view for two frames", async () => {
+    // 모의 값이 아니라 실제 three.js 카메라를 저장값으로 복원했을 때도 비교 기준을 통과하는지 확인한다.
+    const { view, h, scene, request, mountAttachments } = fixture();
+    const camera = new PerspectiveCamera();
+    const orbit = { target: new Vector3() };
+    const invalidate = vi.fn();
+    const viewport = createStudioVrmDetailCamera(camera, orbit, null, invalidate);
+    h.viewportApiRef.current.readCamera.mockImplementation(() => viewport.readCamera() as typeof scene.camera | null);
+    const restoreCamera = () => restorePerspectiveCamera(camera, orbit, scene.camera, invalidate);
+    const moveCamera = () => { camera.position.x += 1; camera.updateMatrixWorld(); };
+    function expectWaiting(frames: number) {
+      act(() => { vi.advanceTimersByTime(frames * FRAME_MS); });
+      expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
+      expect(request.onFailure).not.toHaveBeenCalled();
+    }
+
+    restoreCamera();
+    moveCamera();
+    mountAttachments();
+    expectWaiting(4);
+    restoreCamera();
+    expectWaiting(1);
+    moveCamera();
+    expectWaiting(1);
+    restoreCamera();
+    expectWaiting(1);
+    act(() => { vi.advanceTimersByTime(FRAME_MS); });
+    expect(h.handleLinkedCutInsert).toHaveBeenCalledTimes(1);
+    expect(await view.result.current.admitOutput()).toBe(true);
   });
   it("rejects an edit during PNG encoding or a job unmounted during repository validation", async () => {
     const { view, actor, request, mountAttachments } = fixture();
