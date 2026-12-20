@@ -102,7 +102,12 @@ export function fitStagePhoneContact({ vertices, sign, edges: indices, points, c
   const p = new Vector3(), turn = new Quaternion(), spin = new Matrix4();
   // 손바닥, 엄지, 검지, 중지, 약지, 새끼손가락 순서다.
   const gaps = new Array<number>(6), base = new Array<number>(6);
-  function projectHand() {
+  const xmin = new Float64Array(6), xmax = new Float64Array(6), zmin = new Float64Array(6), zmax = new Float64Array(6);
+  function projectHand(limit?: number) {
+    xmin.fill(Infinity);
+    xmax.fill(-Infinity);
+    zmin.fill(Infinity);
+    zmax.fill(-Infinity);
     let count = 0;
     const m = spin.makeRotationFromQuaternion(turn).elements;
     for (const i of active) {
@@ -112,7 +117,21 @@ export function fitStagePhoneContact({ vertices, sign, edges: indices, points, c
       projected[i + 2] = w;
       const end = Math.max(-v - 0.058 * scale, v - 0.097 * scale);
       if (end > 0 || Math.abs(u) > width + 0.012 || Math.abs(w) > depth + 0.012) continue;
-      near[count++] = vertices[i / 3].digit + 1;
+      const digit = vertices[i / 3].digit + 1;
+      if (limit !== undefined) {
+        // 실물 단면을 만족한 점은 사각 단면에서도 허용 간격에 배율당 0.18mm를 더한 거리 안에 있다.
+        // 이 범위에서 더 멀리 있는 점은 두 기준 모두에서 최솟값을 바꾸지 못한다.
+        const gap = digit === 0 ? 0.0035 : digit === 1 ? Math.min(0.0035, limit) : limit;
+        const margin = gap + 1e-10;
+        const half = 0.03618 * scale + margin, front = 0.00378 * scale + margin;
+        if (Math.abs(u) > half + maxShift || Math.abs(w) > front + maxShift) continue;
+        // 손가락별 접촉 가능 범위를 넉넉한 직사각형으로 감싼다.
+        xmin[digit] = Math.min(xmin[digit], u - half);
+        xmax[digit] = Math.max(xmax[digit], u + half);
+        zmin[digit] = Math.min(zmin[digit], w - front);
+        zmax[digit] = Math.max(zmax[digit], w + 0.00302 * scale + margin);
+      }
+      near[count++] = digit;
       near[count++] = u;
       near[count++] = w;
       near[count++] = end;
@@ -133,7 +152,10 @@ export function fitStagePhoneContact({ vertices, sign, edges: indices, points, c
   function consider(x: number, y: number, z: number) {
     const angle = Math.hypot(x, y, z);
     turn.setFromAxisAngle(p.set(x, y, z).normalize(), MathUtils.degToRad(angle));
-    const count = projectHand();
+    const count = projectHand(limit);
+    // 한 손가락이라도 닿지 못할 위치는 제외한다. 점수에 쓰는 검사 위치를 새 경계로 옮기지는 않는다.
+    const minX = Math.max(...xmin), maxX = Math.min(...xmax), minZ = Math.max(...zmin), maxZ = Math.min(...zmax);
+    if (minX > maxX || minZ > maxZ) return;
     let size = 0;
     for (let i = 0; i < edges.length; i += 2) {
       const a = edges[i], b = edges[i + 1];
@@ -153,10 +175,12 @@ export function fitStagePhoneContact({ vertices, sign, edges: indices, points, c
     }
     for (let i = -16; i <= 16; i++) {
       const w = i * maxShift / 16;
+      if (w < minZ || w > maxZ) continue;
       const range = phoneInterval(clipped, size, scale, w);
       if (!range) continue;
       const [left, right] = range;
       for (const u of [left, right, (left + right) / 2, MathUtils.clamp(0, left, right)]) {
+        if (u < minX || u > maxX) continue;
         phoneGaps(near, count, scale, u, w, gaps, base);
         if (gaps[0] > 0.0035 || gaps[1] > 0.0035) continue;
         const widest = fingerGap(gaps);
