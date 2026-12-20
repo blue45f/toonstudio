@@ -285,6 +285,7 @@ export interface CharacterShaperSummaryBarProps {
   readonly onClose: () => void;
   readonly titleId: string;
   readonly descriptionId: string;
+  readonly onStageActionRoot?: (node: HTMLDivElement | null) => void;
 }
 
 export interface CharacterShaperSlotRailProps {
@@ -346,6 +347,7 @@ export interface CharacterShaperReferenceDrawerProps {
 }
 
 export interface CharacterShaperOutputDockProps {
+  readonly stageActionRoot?: HTMLElement | null;
   readonly collapsedSettings?: boolean;
   readonly h: CharacterOutputHost;
   readonly binding: CharacterShaperBinding;

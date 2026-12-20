@@ -4,6 +4,7 @@
  */
 import { Box, Camera, Ellipsis, FileImage, ImageDown, Images, Layers, Paintbrush, Video } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import "../../studio-creator-workflow-status-i18n";
@@ -127,6 +128,7 @@ export function CharacterShaperOutputDock({
   onFramingChange,
   outputTarget = "canvas",
   projectFile,
+  stageActionRoot,
 }: CharacterShaperOutputDockProps) {
   const t = useT();
   const bt = useBilingual("CharacterShaperOutputDock");
@@ -375,7 +377,8 @@ export function CharacterShaperOutputDock({
   const stagePicker = useRef<HTMLDialogElement>(null);
   const stageTitle = useId();
   const destinations = h.stageDestinations ?? [];
-  const hasStagePicker = typeof placeInBackground === "function" && destinations.length > 0;
+  const canPlace = typeof placeInBackground === "function" && !fileTarget && !h.returningToStage;
+  const hasStagePicker = canPlace && destinations.length > 0;
   const releasePickerKeys = useRef<(() => void) | null>(null);
   const releasePicker = useCallback(() => {
     releasePickerKeys.current?.();
@@ -434,25 +437,29 @@ export function CharacterShaperOutputDock({
       );
   const ensembleCount = h.castSetup?.state.enabled ? h.castSetup.state.actorCount : 0;
   const ensembleLabel = bt(`${ensembleCount}인 새 장면 만들기`, `Create a scene with ${ensembleCount} characters`);
-  const bg3dButton = typeof placeInBackground === "function" ? (
+  const dockLabel = ensembleCount ? ensembleLabel : bt("3D 배경에 배치", "Place in 3D background");
+  const headerLabel = ensembleCount
+    ? bt(`${ensembleCount}인 장면`, `Cast of ${ensembleCount}`)
+    : bt("장면에 배치", "Place in scene");
+  const compactLabel = ensembleCount ? bt(`${ensembleCount}인`, `×${ensembleCount}`) : bt("3D 배치", "Scene");
+  const stageButton = (header: boolean) => canPlace ? (
     <button
       type="button"
       disabled={placementBlocked}
       aria-busy={placing}
-      data-character-dock-action="place-bg3d"
-      aria-label={ensembleCount ? ensembleLabel : bt("3D 배경에 배치", "Place in 3D background")}
+      data-character-dock-action={header ? undefined : "place-bg3d"}
+      data-character-stage-placement={header ? "header" : "dock"}
+      aria-label={header ? undefined : dockLabel}
       title={ensembleCount && !placementBlocked ? ensembleLabel : placementTitle}
       aria-haspopup={destinations.length ? "dialog" : undefined}
       onClick={(event) => {
         if (hasStagePicker) openStagePicker(event.currentTarget);
         else void place();
       }}
-      className={cn(compact ? ICON_BUTTON : BUTTON, ACTIVE_BUTTON)}
+      className={cn(compact && !header ? ICON_BUTTON : BUTTON, ACTIVE_BUTTON)}
     >
       <Box size={16} aria-hidden />
-      <span>{ensembleCount
-        ? compact ? bt(`${ensembleCount}인`, `×${ensembleCount}`) : ensembleLabel
-        : compact ? bt("배경", "Scene") : bt("3D 배경에 배치", "Place in 3D background")}</span>
+      <span>{header ? headerLabel : compact ? compactLabel : dockLabel}</span>
     </button>
   ) : null;
 
@@ -677,7 +684,8 @@ export function CharacterShaperOutputDock({
               : t("studio.character.workspace.insert", "추가")}</span> : insertLabel}
           </button>
         )}
-        {bg3dButton}
+        {stageButton(false)}
+        {stageActionRoot && canPlace ? createPortal(stageButton(true), stageActionRoot) : null}
         {hasStagePicker ? (
           <dialog
             ref={stagePicker}
