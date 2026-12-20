@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Euler, Matrix4, Quaternion, Texture, Vector3 } from "three";
+import { Box3, Euler, Group, Matrix4, Quaternion, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -43,7 +43,20 @@ async function actor(name: string, side: -1 | 1, angle: number) {
     rig.restoreRestPose();
     return { eyes, gaze, wrist, floor };
   }
-  return { model, root, joints: rig.joints, contentHash: "sha256:" + entry.sha256, sample };
+  function bounds(next: BgCustomModelInstance) {
+    const group = new Group().add(root);
+    group.position.fromArray(next.position);
+    group.rotation.set(...next.rotation);
+    group.scale.fromArray(next.scale);
+    rig.applyFromRestPose(next.pose);
+    group.updateMatrixWorld(true);
+    // 스킨의 실제 정점을 사용해 손가락 외에 옷자락과 머리카락도 포함한다.
+    const box = new Box3().setFromObject(group, true);
+    group.remove(root);
+    rig.restoreRestPose();
+    return box;
+  }
+  return { model, root, joints: rig.joints, contentHash: "sha256:" + entry.sha256, sample, bounds };
 }
 
 type Actor = Awaited<ReturnType<typeof actor>>;
@@ -79,6 +92,44 @@ describe("두 배역의 대화 연기", () => {
     }
     expect(lead.sample(first).wrist.z).toBeGreaterThan(lead.sample(listen).wrist.z);
     expect(partner.sample(reply).wrist.z).toBeGreaterThan(partner.sample(second).wrist.z);
+  });
+
+  it.each([90, 52])("60cm 거리의 %i도 구도에서 답할 때도 손과 옷이 닿지 않고, 자리를 넓히면 큰 손짓으로 돌아간다", angle => {
+    const near = (person: Actor, side: number): Actor => ({
+      ...person, model: { ...person.model, position: [side * 0.3, 0, 0], rotation: [0, -side * angle * Math.PI / 180, 0] },
+    });
+    const a = near(lead, -1), b = near(partner, 1);
+    const [talk, listen] = play(a, b);
+    const [reply, wait] = play({ ...b, model: listen }, { ...a, model: talk });
+    expect(play({ ...b, model: reply }, { ...a, model: wait })[0]).toBe(reply);
+    for (const [left, right] of [[talk, listen], [wait, reply]]) {
+      expect(b.bounds(right).min.x - a.bounds(left).max.x).toBeGreaterThan(0.03);
+      const first = a.sample(left), second = b.sample(right);
+      expect(first.gaze.angleTo(second.eyes.clone().sub(first.eyes))).toBeLessThan(0.0001);
+      expect(second.gaze.angleTo(first.eyes.clone().sub(second.eyes))).toBeLessThan(0.0001);
+    }
+    const moved = (person: Actor, model: BgCustomModelInstance) => ({ ...person, model: { ...person.model, pose: model.pose } });
+    expect(play(moved(lead, wait), moved(partner, reply))).toEqual(play(lead, partner));
+  });
+
+  it("맞닿는 수동 손목은 강제로 꺾지 않고, 자리를 넓힌 뒤 편집한 값 그대로 연기한다", () => {
+    const face = (person: Actor, side: number, gap: number): Actor => ({
+      ...person, model: { ...person.model, position: [side * gap / 2, 0, 0], rotation: [0, -side * Math.PI / 2, 0] },
+    });
+    const bend = (person: Actor, hand: string, y: number, z: number) => {
+      const wrist = person.joints.find(joint => joint.name.endsWith(hand));
+      if (!wrist || !person.model.pose) throw new Error(hand);
+      const edit = { jointKey: wrist.key, rotationOffset: stageEulerDegreesToQuaternion(0, y, z) };
+      const joints = person.model.pose.joints.map(joint => joint.jointKey === wrist.key ? edit : joint);
+      return { ...person, edit, model: { ...person.model, pose: { ...person.model.pose, joints } } };
+    };
+    const a = face(partner, -1, 0.584), b = face(lead, 1, 0.584);
+    expect(play(a, b)).toHaveLength(2);
+    const left = bend(a, "RightHand", 5, -25), right = bend(b, "LeftHand", -5, 5);
+    expect(planStageDialogueActing(left, right)).toBe("distance");
+    const [first, second] = play(face(left, -1, 0.7), face(right, 1, 0.7));
+    expect(first.pose?.joints).toContainEqual(left.edit);
+    expect(second.pose?.joints).toContainEqual(right.edit);
   });
 
   it("비스듬한 구도에서 고개·손목·손가락 편집과 표정을 보존한다", async () => {

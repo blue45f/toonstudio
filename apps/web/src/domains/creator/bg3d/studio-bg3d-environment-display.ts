@@ -24,6 +24,10 @@ const layoutModels = new Set([
   "police_interview_room.glb",
   "webtoon_rooftop_utility_platform.glb",
   "webtoon_street_prop_pack.glb",
+]);
+
+// 한 장면의 일부를 재현하는 배경은 생활 공간 전체를 감싼 세트와 구분한다.
+const compactSets = new Set([
   "webtoon_neighborhood_bus_stop.glb",
   "webtoon_rooftop_stairwell_entry.glb",
   "webtoon_alley_food_cart.glb",
@@ -40,8 +44,9 @@ function displayFor(item: LibraryItem) {
   if (!asset || asset.kind === "prop") return;
   const index = suggested.indexOf(asset.fileName);
   const layout = layoutModels.has(asset.fileName);
-  const order = index >= 0 ? index : suggested.length + Number(layout);
-  return { order, layout, subject: asset.detailCamera?.subject };
+  const compact = compactSets.has(asset.fileName);
+  const order = index >= 0 ? index : suggested.length + (layout ? 2 : compact ? 1 : 0);
+  return { order, layout, compact, subject: asset.detailCamera?.subject };
 }
 
 /** 필터를 통과한 번들 배경끼리만 자리를 바꾼다. 개인 모델과 소품은 원래 위치를 유지한다. */
@@ -65,5 +70,6 @@ export function describeStudioBg3dEnvironmentUse(item: LibraryItem, bt: (ko: str
   const display = displayFor(item);
   if (display?.layout) return bt("구도용 모형", "Layout model");
   const subject = display?.subject;
+  if (display?.compact && subject) return bt(`소형 세트 · ${subject.ko}`, `Small set · ${subject.en}`);
   return subject ? bt(`세부 구도 · ${subject.ko}`, `Detail shot · ${subject.en}`) : undefined;
 }

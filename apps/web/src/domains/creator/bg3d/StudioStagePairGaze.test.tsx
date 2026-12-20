@@ -55,7 +55,7 @@ describe("두 사람의 시선 편집", () => {
     expect(button()).toHaveProperty("disabled", true);
     view.rerender(<Controls h={pair} />);
     expect(screen.queryByRole("combobox")).toBeNull();
-    for (const [state, text] of [["turn", "제자리에서 마주 보기"], ["distance", "거리를"], ["pose", "강도"], ["unchanged", "이미"]] as const) {
+    for (const [state, text] of [["turn", "제자리에서 마주 보기"], ["distance", "띄워"], ["pose", "강도"], ["unchanged", "이미"]] as const) {
       h.commitStagePairGaze.mockReturnValue(state);
       fireEvent.click(button());
       const hint = screen.getByRole("status");

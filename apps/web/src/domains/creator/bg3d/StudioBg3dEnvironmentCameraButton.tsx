@@ -7,26 +7,66 @@ import type { StudioBg3dEnvironmentCamera } from "./studio-bg3d-environment-defi
 import { frameStudioBg3dEnvironmentCamera } from "./studio-bg3d-environment-camera";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+import { stageDialogueFrameRequest, supportsStageDialoguePair } from "./studio-stage-dialogue-frame";
 import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
 
 /** 복원이나 미리보기 렌더가 진행 중일 때는 실제로 실행되지 않는 카메라 버튼을 활성화하지 않는다. */
 export function StudioBg3dSelectionCamera({
-  h, compact = false,
-}: { h: StudioBg3dEditorHostBag; compact?: boolean }) {
+  h, compact = false, addPair,
+}: {
+  h: StudioBg3dEditorHostBag;
+  compact?: boolean;
+  addPair?: { readonly disabled: boolean; readonly onAdd: () => void };
+}) {
+  "use no memo";
+  // 같은 호스트의 선택과 로딩 상태가 바뀌어도 이전 장소의 버튼을 남기지 않는다.
   const bt = useBilingual("StudioBg3dSelectionCamera");
-  const hint = h.stageCastFrameHint;
   const selected = h.selectedIds?.size === 1 ? h.selectedIds.values().next().value : undefined;
-  const subject = selected && hint?.actorId === selected ? hint.roomId : selected;
+  const hint = selected && h.stageCastFrameHint?.actorId === selected ? h.stageCastFrameHint : undefined;
+  const subject = hint?.roomId ?? selected;
   const model = subject ? h.customModelById?.get(subject) : undefined;
-  if (!model || h.hidePlacementTools || h.isCapturing || h.immersiveSceneActive) return null;
+  if (h.hidePlacementTools || h.isCapturing || h.immersiveSceneActive) return null;
   const preparing = h.renderingThumbnail || h.isBatchRenderingShots || h.isUploadingModel || h.isRestoringScene
     || (hint && (!h.readyCloneIds.has(hint.actorId) || !h.readyCloneIds.has(hint.roomId)));
   const blocked = h.cameraFrameLocked ? bt("구도 고정을 먼저 풀어 주세요.", "Unlock framing first.")
-    : preparing ? bt("장면을 준비하고 있어요.", "Preparing the scene.") : h.focusSelectionDisabledReason;
-  return <StudioBg3dEnvironmentCameraButton
+    : preparing ? bt("장면을 준비하고 있어요.", "Preparing the scene.")
+    : h.selectedIds?.size ? h.focusSelectionDisabledReason : undefined;
+  const simple = !hint && !h.primitives?.length && !h.sharedCharacters?.length && !h.sharedCharacterCaptureElementIds?.length;
+  const request = simple && h.customModels ? stageDialogueFrameRequest(h, h.customModels) : undefined;
+  const emptyRoom = simple && addPair && model && h.customModels?.length === 1 && h.customModels[0].id === model.id
+    && supportsStageDialoguePair(h, model) ? model : undefined;
+  // 다시 연 컷의 빈 선택, 인물, 장소 어느 쪽에서도 대화 구도를 시작할 수 있다.
+  let dialogue = null;
+  if (emptyRoom || (request && (!h.selectedIds?.size || [...h.selectedIds].every(id =>
+    request.room.id === id || request.actors.some(actor => actor.id === id))))) {
+    const label = emptyRoom ? bt("이 장소에 두 사람 추가", "Add two actors here") : bt("대화 구도로 배치", "Frame dialogue");
+    const pending = (id: string) => !h.readyCloneIds?.has(id) || h.failedCloneIds?.has(id);
+    const busy = h.frozenCut || h.isTransforming || h.physicsInteractionLocked || h.applyingTemplateId || h.deletingModelId
+      || h.placementActive || (emptyRoom ? preparing || addPair?.disabled || pending(emptyRoom.id)
+        : blocked || !request || [request.room, ...request.actors].some(item => pending(item.id)));
+    dialogue = (
+      <button type="button" aria-label={label} disabled={Boolean(busy)}
+        data-bg3d-environment-camera-action="true"
+        title={emptyRoom ? bt("장소의 바닥에 두 사람을 마주 세워요. 카메라는 그대로 둬요.", "Place two actors face to face without moving the camera.")
+          : blocked || bt("같은 공간에서 두 사람을 마주 세우고 카메라를 맞춰요.", "Place both actors face to face and frame them together.")}
+        className="inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg shadow-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 [word-break:keep-all]"
+        onClick={() => {
+          if (busy || h.captureInFlightRef.current) return;
+          if (emptyRoom) return addPair?.onAdd();
+          if (request && !h.commitStageDialogueFrame(request)) {
+            h.setError(bt("장소와 두 사람의 배치를 확인한 뒤 다시 시도해 주세요.", "Check the location and both characters, then try again."));
+          }
+        }}>
+        {emptyRoom ? bt("2인 추가", "Add pair") : compact && selected === request?.room.id ? bt("대화 배치", "Pair") : label}
+      </button>
+    );
+  }
+  if (!model || (dialogue && !emptyRoom && model.id !== request?.room.id)) return dialogue;
+  const environment = <StudioBg3dEnvironmentCameraButton
     assetHash={h.attachmentByStorageModelIdRef.current.get(model.modelId)?.hash}
     blockedReason={blocked}
     compact={compact}
+    shortLabels={compact && Boolean(dialogue)}
     isCaptureActive={() => h.captureInFlightRef.current}
     readFramingState={() => h.viewportApiRef.current?.readFramingState()}
     exportAspectRatio={h.sceneBaseDocument.output.exportAspectRatio}
@@ -36,11 +76,13 @@ export function StudioBg3dSelectionCamera({
     onCommit={h.commitCameraViewCommand}
     onError={h.setError}
   />;
+  return <>{environment}{dialogue}</>;
 }
 
 interface Props {
   readonly assetHash?: string;
   readonly compact?: boolean;
+  readonly shortLabels?: boolean;
   readonly onRevealCast?: () => void;
   readonly blockedReason?: string | null;
   readonly readFramingState: () => StudioBg3dViewportFramingState | null | undefined;
@@ -72,7 +114,7 @@ function fitPropCamera(
 }
 
 export function StudioBg3dEnvironmentCameraButton({
-  assetHash, onRevealCast, compact, blockedReason, readFramingState, exportAspectRatio, readInstance, readSource, isCaptureActive, onCommit, onError,
+  assetHash, onRevealCast, compact, shortLabels, blockedReason, readFramingState, exportAspectRatio, readInstance, readSource, isCaptureActive, onCommit, onError,
 }: Props) {
   const bt = useBilingual("StudioBg3dEnvironmentCameraButton");
   const asset = assetHash ? getStudioBg3dEnvironmentAssetByHash(assetHash) : undefined;
@@ -112,8 +154,8 @@ export function StudioBg3dEnvironmentCameraButton({
     return prop ? null : shotButton(asset.camera, reveal, reveal);
   }
   return <>
-    {shotButton(asset.camera, prop ? bt("소품 전체 맞춤", "Fit prop") : bt("추천 구도", compact ? "Wide" : "Suggested shot"), label)}
-    {asset.detailCamera && shotButton(asset.detailCamera, bt("세부 구도", compact ? "Detail" : "Detail shot"),
+    {shotButton(asset.camera, prop ? bt("소품 전체 맞춤", "Fit prop") : shortLabels ? bt("전체", "Wide") : bt("추천 구도", compact ? "Wide" : "Suggested shot"), label)}
+    {asset.detailCamera && shotButton(asset.detailCamera, shortLabels ? bt("세부", "Detail") : bt("세부 구도", compact ? "Detail" : "Detail shot"),
       bt(`세부 구도 적용 · ${asset.detailCamera.subject.ko}`, `Apply detail shot · ${asset.detailCamera.subject.en}`),
       bt(asset.detailCamera.subject.ko, asset.detailCamera.subject.en))}
   </>;

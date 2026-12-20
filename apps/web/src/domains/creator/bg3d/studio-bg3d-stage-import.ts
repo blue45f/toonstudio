@@ -8,6 +8,7 @@ import { planStageHandProp } from "./studio-stage-hand-prop";
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
 import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
 import { normalizeLighting } from "../contracts/studio-bg3d-scene-document-sections";
+import { studioLocationSky } from "./studio-stage-setting-backdrop";
 import { studioStageBackdrop, type StudioStageSkyId } from "./studio-stage-sky";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
@@ -246,29 +247,6 @@ type LocationSetting = Pick<StudioStageInitialCamera, "atmosphere" | "scenery"> 
   readonly fog?: readonly [near: number, far: number];
 };
 
-// 검수한 장소의 원본과 모바일 파일만 같은 원경으로 연다. 가구나 소품에는 풍경을 붙이지 않는다.
-const LOCATION_BACKDROPS = new Map<string, LocationSetting>([
-  ["hangang_riverside_pavilion", { atmosphere: "apricot", scenery: "river" }],
-  ["coastal_signal_station", { atmosphere: "mist", scenery: "coast" }],
-  ["harbor_boat_repair_shed", { atmosphere: "apricot", scenery: "coast" }],
-  ["botanical_illustration_room", { atmosphere: "sage", scenery: "park" }],
-  ["botanical_glasshouse", { atmosphere: "sage", scenery: "park" }],
-  ["fantasy_ruin_courtyard", { atmosphere: "lilac", scenery: "mountains" }],
-  ["kr_modern_apartment_living", { atmosphere: "apricot", scenery: "skyline" }],
-  ["kr_atelier_cafe_interior", { atmosphere: "linen", scenery: "skyline" }],
-  ["kr_highschool_classroom_corridor", { atmosphere: "mist", scenery: "skyline" }],
-  ["kr_school_rooftop_hero", { atmosphere: "apricot", scenery: "skyline" }],
-  ["kr_seoul_alley_street_hero", { atmosphere: "apricot", scenery: "street" }],
-  ["rofan_imperial_palace_hall_balcony", { atmosphere: "apricot", scenery: "mountains" }],
-  ["webtoon_street_prop_pack", { atmosphere: "mist", scenery: "street", fog: [14, 42] }],
-  ["webtoon_rooftop_utility_platform", { atmosphere: "mist", scenery: "skyline" }],
-  ["webtoon_rooftop_stairwell_entry", { atmosphere: "apricot", scenery: "skyline" }],
-  ["webtoon_neighborhood_bus_stop", { atmosphere: "apricot", scenery: "street" }],
-  ["webtoon_alley_food_cart", { atmosphere: "lilac", scenery: "street" }],
-  ["webtoon_hanok_courtyard_gate", { atmosphere: "sage", scenery: "mountains" }],
-  ["webtoon_neighborhood_police_box", { atmosphere: "mist", scenery: "street" }],
-]);
-
 /** 첫 장소와 원경을 함께 한 번만 기록한다. 원고를 다시 열거나 이전 편집을 되돌린 뒤에는 개입하지 않는다. */
 export function firstStudioLocationLight(
   host: FirstLocationHost,
@@ -279,7 +257,7 @@ export function firstStudioLocationLight(
   if (host.operation !== "insert" || host.initialScene || host.initialDataUrl || host.canRedo || host.transparentInsert
     || scene.document.shots?.length || !hasDefaultStageLight(scene.document)) return null;
   const asset = getStudioBg3dEnvironmentAssetByHash(hash);
-  const preset = asset && LOCATION_BACKDROPS.get(asset.fileName.replace(/(?:-mobile)?\.glb$/u, ""));
+  const preset = asset && studioLocationSky(asset);
   // 장소별 조명은 추천 구도를 잡을 수 있는 빈 원고에 한 번만 적용한다.
   const hasContent = host.canUndo || scene.document.nodes.length > 0 || hasStudioBg3dTemplateContent(scene);
   const studioLight = asset && initialView && !host.cameraFrameLocked && !hasContent

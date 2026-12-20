@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { Group } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as catalogReview from "./studio-stage-catalog-review";
@@ -369,6 +370,51 @@ describe("웹툰 장면 선택", () => {
     fireEvent.click(screen.getByRole("button", { name: "장소 교체 취소" }));
     fireEvent.click(card());
     expect(add.mock.calls[1][1]).toEqual(planWebtoonStageScene(WEBTOON_STAGE_SCENES[0], "mobile", false));
+  });
+
+  it("맞춤은 장소 교체에서 따로 켜며 검색 중에는 유지하고 대상 변경과 취소 때 해제한다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    const start = planWebtoonStageScene(WEBTOON_STAGE_SCENES[0], "mobile", true);
+    const customModels = start.map(({ entry, positionOffset, rotationYRadians }, index) => ({
+      id: String(index), modelId: entry.id, name: entry.labelKo, position: positionOffset,
+      rotation: [0, rotationYRadians, 0] as const, scale: [1, 1, 1] as const,
+    }));
+    const h = {
+      ...host, customModels, beginStageImport: vi.fn(), readyCloneIds: new Set(customModels.map(model => model.id)),
+      genericModelClassifications: new Map(start.map(({ entry }) => [entry.id, entry.kind === "stage-prop" ? "prop" : "character"])),
+      physicsRuntimeSourceRef: { current: { customModels, primitives: [], document: { nodes: [], shots: [] } } },
+      primitiveObjectsRef: { current: new Map(customModels.map(item => [item.id, new Group()])) },
+      attachmentByStorageModelIdRef: { current: new Map(start.map(({ entry }) => [entry.id, { hash: "sha256:" + entry.sha256 }])) },
+    };
+    const view = (busy: boolean) => <StudioWebtoonStageLibrary h={h} goal="background" busy={busy} onAdd={add} />;
+    const { rerender } = render(view(false));
+    const fit = () => screen.getByRole("button", { name: "인물에 배경 맞춤" });
+    const card = () => screen.getByTestId("webtoon-stage-add-coffee-break");
+    fireEvent.click(screen.getByRole("button", { name: "장소 교체" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /정류장/ }));
+    expect(screen.queryByRole("button", { name: "인물에 배경 맞춤" })).toBeNull();
+    const prop = () => screen.getByRole("checkbox", { name: /자판기/ });
+    fireEvent.click(prop());
+    expect(fit().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(fit());
+    fireEvent.change(screen.getByRole("searchbox", { name: "장면 검색" }), { target: { value: "오후의 커피" } });
+    expect(screen.getByRole("status").textContent).toContain("인물과 구도는 그대로 두고 바닥과 기본 원경을 맞춰요.");
+    rerender(view(true));
+    expect(fit().hasAttribute("disabled")).toBe(true);
+    rerender(view(false));
+    fireEvent.click(card());
+    expect(add.mock.calls[0][1]).toHaveLength(1);
+    expect(add.mock.calls[0][1][0]).toMatchObject({ fitSetting: "coffee-break", replaceInstanceId: "0" });
+    fireEvent.click(prop());
+    fireEvent.click(prop());
+    expect(fit().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(card());
+    expect(add.mock.calls[1][1][0].fitSetting).toBeUndefined();
+    fireEvent.click(fit());
+    fireEvent.click(screen.getByRole("button", { name: "장소 교체 취소" }));
+    fireEvent.click(card());
+    expect(add.mock.calls[2][1][0].replaceInstanceId).toBeUndefined();
+    expect(add.mock.calls[2][1][0].fitSetting).toBeUndefined();
   });
 
   it("빈 장면은 인물과 함께 시작하고 배경만 고르면 미리보기와 가져올 개체를 함께 바꾼다", () => {

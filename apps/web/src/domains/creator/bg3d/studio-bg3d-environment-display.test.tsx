@@ -30,7 +30,11 @@ describe("3D 배경 카드 표시", () => {
     expect(new Set(ordered)).toEqual(new Set(entries));
     const environments = ordered.filter(item => getStudioBg3dEnvironmentAsset(item.id)?.kind !== "prop");
     const models = environments.filter(item => describeStudioBg3dEnvironmentUse(item, ko) === "구도용 모형");
-    expect(models).toHaveLength(12);
+    const sets = environments.filter(item => describeStudioBg3dEnvironmentUse(item, ko)?.startsWith("소형 세트"));
+    expect(sets).toHaveLength(8);
+    expect(describeStudioBg3dEnvironmentUse(entryFor("webtoon_neighborhood_bus_stop.glb"), ko)).toBe("소형 세트 · 정류장 벤치 앞");
+    expect(models).toHaveLength(4);
+    expect(environments.slice(-12)).toEqual([...sets, ...models]);
     expect(environments.slice(-models.length)).toEqual(models);
     expect(models).toContain(entryFor("webtoon_street_prop_pack.glb"));
     expect(orderStudioBg3dEnvironmentCards(ordered)).toEqual(ordered);

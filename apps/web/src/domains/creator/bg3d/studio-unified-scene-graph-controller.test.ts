@@ -125,6 +125,26 @@ describe("studio-unified-scene-graph-controller", () => {
     }
   });
 
+  it.each([true, false])("잠긴 소품의 순서와 무관하게 다른 손만 분리한다 · 잠긴 쪽 먼저 %s", lockedFirst => {
+    const actor = makeHost().selectedCustomModel;
+    const phone = { id: "phone", modelId: phoneId, parentId: actor.id, handGrip: { side: "left" as const } };
+    const cup = { id: "cup", modelId: "meshy-prop-iced-coffee-cup", parentId: actor.id,
+      handGrip: { side: "right" as const }, locked: true };
+    const commit = vi.fn(() => true);
+    const host = makeHost({
+      commitStageHandProp: commit, customModels: [actor, ...lockedFirst ? [cup, phone] : [phone, cup]],
+    });
+    const tree = buildUnifiedSceneGraphTree(host);
+    expect(tree.nodes[actor.id]?.locked).toBe(true);
+    expect(tree.nodes[phone.id]?.locked).toBe(false);
+    expect(gripStageHandProp(host, actor.id, cup.id, cup.modelId, "right", true)).toBe(false);
+    expect(gripStageHandProp(host, actor.id, phone.id, phoneId, "right", true)).toBe(false);
+    expect(gripStageHandProp(host, actor.id, phone.id, phoneId, "left", true)).toBe(true);
+    const locked = makeHost({ commitStageHandProp: commit, customModels: [{ ...actor, locked: true }, cup, phone] });
+    expect(gripStageHandProp(locked, actor.id, phone.id, phoneId, "left", true)).toBe(false);
+    expect(commit).toHaveBeenCalledOnce();
+  });
+
   it("관절을 확인할 수 없거나 인물이 바뀌면 추정 위치로 소품을 옮기지 않는다", () => {
     const commit = vi.fn(() => false);
     const sample = makeHost();

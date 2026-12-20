@@ -1323,6 +1323,13 @@
     bottom: 6.75rem;
   }
 
+  .scene-assistant__viewport-status[data-placement-feedback] {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+
   .scene-assistant[data-sheet-state="full"] .scene-assistant__viewport-status {
     opacity: 0;
     pointer-events: none;
