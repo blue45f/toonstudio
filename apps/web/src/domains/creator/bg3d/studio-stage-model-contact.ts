@@ -124,14 +124,27 @@ export function forgetStageModelFootprint(group: Object3D): void {
   footprints.delete(group);
 }
 
+export function stageContactFootprint(group: Object3D) {
+  return footprints.get(group);
+}
+
+/** 발밑 표면의 실제 월드 높이. null이면 맞닿을 면이 없다. */
+export type StageContactFloor = (x: number, y: number, z: number) => number | null;
+
+export const STAGE_CONTACT_PLANE_Y = -0.003;
+const stagePlane = () => STAGE_CONTACT_PLANE_Y;
+const shadowOffset = 0.002;
+
 function contactWeight(lift: number) {
-  if (lift < -0.045 || lift >= 0.12) return 0;
+  if (!Number.isFinite(lift) || lift < -0.045 || lift >= 0.12) return 0;
   const near = 1 - Math.max(0, lift - 0.005) / 0.115;
   return near * near;
 }
 
 /** null이면 기존 전신 그림자를 쓴다. 0은 발을 들었거나 보이지 않아 이번 발만 생략한다. */
-export function writeStageFootContactMatrix(group: Object3D, side: "left" | "right", matrix: Matrix4): number | null {
+export function writeStageFootContactMatrix(
+  group: Object3D, side: "left" | "right", matrix: Matrix4, floor: StageContactFloor = stagePlane,
+): number | null {
   const footprint = footprints.get(group);
   if (!footprint?.feet) return null;
   const { feet } = footprint;
@@ -143,10 +156,19 @@ export function writeStageFootContactMatrix(group: Object3D, side: "left" | "rig
   if (!(e[5] > 0 && Math.hypot(e[0], e[2]) > 0 && Math.hypot(e[8], e[10]) > 0)
     || Math.hypot(e[4], e[6]) > e[5] * 0.02) return 0;
   const a = ankle.matrixWorld.elements, b = toe.matrixWorld.elements;
-  const heel = contactWeight(a[13] - feet.ankleOffset * e[5]);
-  const front = contactWeight(b[13] - feet.toeOffset * e[5]);
+  const heelY = a[13] - feet.ankleOffset * e[5], toeY = b[13] - feet.toeOffset * e[5];
+  const heelFloor = floor(a[12], heelY, a[14]), toeFloor = floor(b[12], toeY, b[14]);
+  let heel = heelFloor === null ? 0 : contactWeight(heelY - heelFloor);
+  let front = toeFloor === null ? 0 : contactWeight(toeY - toeFloor);
+  // 단차를 가로질러 한 장의 그림자를 띄우지 않는다. 더 가깝게 닿은 쪽에 맞춘다.
+  if (heelFloor !== null && toeFloor !== null && Math.abs(heelFloor - toeFloor) > 0.008) {
+    if (heel >= front) front = 0;
+    else heel = 0;
+  }
   const total = heel + front;
   if (!(total > 1e-6)) return 0;
+  const surfaceY = heel >= front ? heelFloor : toeFloor;
+  if (surfaceY === null) return 0;
   const dx = b[12] - a[12], dz = b[14] - a[14];
   const length = Math.hypot(dx, dz);
   const size = Math.hypot(dx, b[13] - a[13], dz);
@@ -157,16 +179,17 @@ export function writeStageFootContactMatrix(group: Object3D, side: "left" | "rig
   const x = dz / length, z = -dx / length;
   matrix.set(
     x * width, z * depth, 0, a[12] + dx * along,
-    0, 0, 1, -0.001,
+    0, 0, 1, surfaceY + shadowOffset,
     z * width, -x * depth, 0, a[14] + dz * along,
     0, 0, 0, 1,
   );
   return total * 0.5;
 }
 
-/** 수직으로 세운 모델의 바닥 그림자만 계산한다. 고정된 방·인물 수에 비례하며 정점 수와 무관하다. */
+/** 발 뼈가 없는 인물과 소품에는 처음 측정한 바닥 중심을 사용한다. */
 export function writeStageContactMatrix(
   group: Object3D, character: boolean, matrix: Matrix4, point: Vector3,
+  floor: StageContactFloor = stagePlane,
 ): boolean {
   const footprint = footprints.get(group);
   if (!footprint || !group.visible || footprint.root?.visible === false) return false;
@@ -176,7 +199,9 @@ export function writeStageContactMatrix(
   const scaleX = Math.hypot(e[0], e[2]), scaleZ = Math.hypot(e[8], e[10]);
   if (!(scaleX > 0 && scaleZ > 0 && e[5] > 0) || Math.hypot(e[4], e[6]) > e[5] * 0.02) return false;
   point.copy(footprint.center).applyMatrix4(world);
-  if (!Number.isFinite(point.lengthSq()) || point.y < -0.045 || point.y > 0.12) return false;
+  if (!Number.isFinite(point.lengthSq())) return false;
+  const surfaceY = floor(point.x, point.y, point.z);
+  if (surfaceY === null || !contactWeight(point.y - surfaceY)) return false;
   const height = footprint.height * e[5];
   const width = character ? height * 0.52 : footprint.width * scaleX * 1.55;
   const depth = character ? height * 0.28 : footprint.depth * scaleZ * 1.75;
@@ -185,7 +210,7 @@ export function writeStageContactMatrix(
   const x = e[0] / scaleX, z = e[2] / scaleX;
   matrix.set(
     x * width, z * depth, 0, point.x,
-    0, 0, 1, -0.001,
+    0, 0, 1, surfaceY + shadowOffset,
     z * width, -x * depth, 0, point.z,
     0, 0, 0, 1,
   );
@@ -207,19 +232,23 @@ export function createStageContactBatch(modelCount: number) {
     mesh.setMatrixAt(index, matrix);
     return index + 1;
   }
-  function append(mesh: InstancedMesh, index: number, group: Object3D, character: boolean, softOnly: boolean) {
+  function append(
+    mesh: InstancedMesh, index: number, group: Object3D, character: boolean, softOnly: boolean,
+    floor: StageContactFloor = stagePlane,
+  ) {
     if (character) {
-      const left = writeStageFootContactMatrix(group, "left", matrix);
+      const left = writeStageFootContactMatrix(group, "left", matrix, floor);
       if (left !== null) {
         const strength = softOnly ? 0.53 : 0.4;
         if (left > 0) index = put(mesh, index, strength * left);
-        const right = writeStageFootContactMatrix(group, "right", matrix);
+        const right = writeStageFootContactMatrix(group, "right", matrix, floor);
         if (right) index = put(mesh, index, strength * right);
         return index;
       }
     }
-    return writeStageContactMatrix(group, character, matrix, point)
-      ? put(mesh, index, softOnly ? 0.31 : 0.16) : index;
+    if (!writeStageContactMatrix(group, character, matrix, point, floor)) return index;
+    const weight = contactWeight(point.y - matrix.elements[13] + shadowOffset);
+    return put(mesh, index, (softOnly ? 0.31 : 0.16) * weight);
   }
   function finish(mesh: InstancedMesh, count: number) {
     mesh.count = count;

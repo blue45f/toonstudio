@@ -104,7 +104,7 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike, 
       readonly nearClip?: number;
       readonly lensShift?: readonly [number, number];
     };
-    readonly output?: { readonly sixPassLt?: unknown; readonly exportAspectRatio?: number | null };
+    readonly output?: { readonly sixPassLt?: unknown; readonly objectScope?: import("../contracts/studio-bg3d-output-object-scope").StudioBg3dOutputObjectScope | null; readonly exportAspectRatio?: number | null };
   };
   readonly onSyncCameraTo2dPerspective?: (
     sync: import("./studio-bg3d-perspective-sync").StudioBg3dCameraPerspectiveSyncPayload,

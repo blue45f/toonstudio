@@ -398,7 +398,7 @@ export const STUDIO_BG3D_BOTANICAL_SEASIDE_SETS = Object.freeze([
   defineBlenderSet(boatyard, {
     id: "ts-bg3d-harbor_boat_repair_shed-v1",
     name: "항구 목선 수리소",
-    detailCamera: { subject: { ko: "선체 이음부", en: "Hull joinery" }, position: [2.57, 1.93, 2.91], target: [0.62, 0.90, 0.18], fovDegrees: 38 },
+    detailCamera: { subject: { ko: "선체 이음부", en: "Hull joinery" }, position: [2.57, 1.93, 2.91], target: [0.62, 0.90, 0.18], fovDegrees: 45 },
     description: "늑골이 드러난 목선 곁에 인양 윈치와 감은 로프, 수선 중인 그물이 놓인 부둣가 작업장이에요.",
     theme: "nature",
     tags: ["항구", "부두", "목선", "어선", "수리소", "작업장", "boatyard", "harbor"],

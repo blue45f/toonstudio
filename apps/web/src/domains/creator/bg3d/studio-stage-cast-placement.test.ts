@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { Box3, Group, Vector3 } from "three";
+import { Box3, PerspectiveCamera, Group, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { getStudioBg3dBundledAssetKind, STUDIO_BG3D_ENVIRONMENT_ASSETS, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE } from "./studio-bg3d-environment-catalog";
 import type { StudioBg3dEnvironmentCamera } from "./studio-bg3d-environment-definition";
@@ -53,6 +53,46 @@ describe("장소 안 인물 배치", () => {
         expect(positions.every(point => point.length === 3 && point.every(Number.isFinite)), asset.fileName).toBe(true);
         if (shot.duo) expect(new Vector3(...shot.duo[0]).distanceTo(new Vector3(...shot.duo[1]))).toBeGreaterThanOrEqual(0.58);
       }
+    }
+  });
+
+  it.each([
+    "fashion_boutique.glb",
+    "police_interview_room.glb",
+    "webtoon_rooftop_utility_platform.glb",
+    "webtoon_street_prop_pack.glb",
+    "webtoon_neighborhood_bus_stop.glb",
+    "webtoon_rooftop_stairwell_entry.glb",
+    "webtoon_alley_food_cart.glb",
+    "webtoon_one_room_furniture_cluster.glb",
+    "webtoon_apartment_lobby_module.glb",
+    "webtoon_hanok_courtyard_gate.glb",
+    "webtoon_convenience_store_fixture_cluster.glb",
+    "webtoon_neighborhood_police_box.glb",
+  ])("%s의 대화 구도는 실제 바닥에서 두 자리와 세로 원고 여백을 지킨다", async fileName => {
+    const { asset, host, frame, world } = await scene(fileName);
+    const detail = asset.detailCamera!;
+    const marks = STAGE_ACTOR_MARKS.get(fileName)!.detail!;
+    const camera = new PerspectiveCamera(detail.fovDegrees, 375 / 812, 0.01, 200);
+    camera.position.set(...detail.position);
+    camera.lookAt(...detail.target);
+    camera.updateMatrixWorld(true);
+    host.viewportApiRef.current.readView = () => frame(detail);
+    for (const duo of [false, true]) {
+      const places = placeStageCast(host, [], duo)!;
+      const expected = duo ? marks.duo! : [marks.solo];
+      expect(places).toHaveLength(expected.length);
+      expected.forEach((point, index) => {
+        const mark = places[index]!;
+        expect(mark.revealRoomId).toBeUndefined();
+        expect(new Vector3(...mark.position).distanceTo(new Vector3(...world(point)))).toBeLessThan(0.001);
+        for (const y of [0.08, 1.85]) {
+          const ndc = new Vector3(point[0], point[1] + y, point[2]).project(camera);
+          expect(Math.abs(ndc.x)).toBeLessThan(1);
+          expect(Math.abs(ndc.y)).toBeLessThan(1);
+          expect(Math.abs(ndc.z)).toBeLessThan(1);
+        }
+      });
     }
   });
 
