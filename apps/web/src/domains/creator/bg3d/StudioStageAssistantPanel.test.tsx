@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
 import { createStudioBg3dSceneKeyboardHandler } from "./studio-bg3d-scene-keyboard";
@@ -112,6 +113,38 @@ describe("선택한 인물의 편집 도구로 이동", () => {
     expect(document.activeElement).toBe(shortcut());
     fireEvent.click(shortcut(), { detail: 1 });
     expect(document.activeElement).toBe(toggle);
+  });
+
+  it("원고 모달에서 첫 Escape는 선택 도구로 돌아가고 다음 Escape만 편집기를 닫는다", () => {
+    const dismiss = vi.fn();
+    render(<div role="dialog" aria-modal="true"><ActorTools actor="sian" /></div>);
+    const dialog = screen.getByRole("dialog");
+    const release = activateStudioModalSheet({ dialog, document, root: document.body, onDismiss: dismiss });
+    try {
+      const pose = within(bar()).getByRole("button", { name: "포즈 바로 가기" });
+      fireEvent.click(pose);
+      const section = screen.getByRole("region", { name: "연기" });
+      expect(document.activeElement).toBe(section);
+      fireEvent.keyDown(section, { key: "Escape", isComposing: true });
+      fireEvent.keyDown(section, { key: "Escape" });
+      expect(dismiss).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(pose);
+      const cast = within(bar()).getByRole("button", { name: "배역 바로 가기" });
+      fireEvent.click(cast);
+      const search = screen.getByRole("searchbox");
+      fireEvent.change(search, { target: { value: "도진" } });
+      fireEvent.keyDown(search, { key: "Escape" });
+      expect(search).toHaveProperty("value", "");
+      fireEvent.keyDown(search, { key: "Escape" });
+      expect(screen.queryByRole("searchbox")).toBeNull();
+      fireEvent.keyDown(screen.getByRole("button", { name: "배역 바꾸기" }), { key: "Escape" });
+      expect(document.activeElement).toBe(cast);
+      expect(dismiss).not.toHaveBeenCalled();
+      fireEvent.keyDown(cast, { key: "Escape" });
+      expect(dismiss).toHaveBeenCalledOnce();
+    } finally {
+      release();
+    }
   });
 
   it("패널만 움직이고 같은 바로 가기를 다시 눌러도 접지 않는다", () => {

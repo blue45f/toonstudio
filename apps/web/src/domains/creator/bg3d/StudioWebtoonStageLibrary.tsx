@@ -303,7 +303,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       <div role="search" aria-labelledby={title} className="flex min-w-0 items-center gap-1.5">
         <div className="relative min-w-0 flex-1">
           <Search size={15} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-2" />
-          <input type="search" ref={input} value={query} aria-label={searchLabel} disabled={busy} maxLength={100}
+          <input type="search" ref={input} value={query} aria-label={searchLabel}
+            data-studio-escape-scope={query || space ? "true" : undefined} disabled={busy} maxLength={100}
             autoComplete="off" spellCheck={false}
             placeholder={background ? (withCast ? bt("장소·인물·소품", "Place, cast, prop") : bt("장소·소품", "Place or prop"))
               : character ? bt("이름·옷차림", "Name or outfit") : bt("이름·특징", "Name or detail")}

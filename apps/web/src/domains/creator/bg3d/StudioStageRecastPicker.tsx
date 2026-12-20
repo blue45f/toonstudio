@@ -59,7 +59,6 @@ export function StudioStageRecastPicker(props: Props) {
 function RecastChoices({ current, instanceId, disabled, profile = chooseStageAssetProfile({}), onSpawn }:
   Props & { readonly current: WebtoonStageActor }) {
   const bt = useBilingual("StudioStageRecastPicker");
-  const anchor = useStageToolAnchor("cast");
   const controls = useId();
   const summary = useId();
   const hint = useId();
@@ -68,6 +67,7 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
   const focusSearch = useRef(false);
   const grid = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const anchor = useStageToolAnchor("cast", expanded);
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const title = bt("배역 바꾸기", "Change character");
