@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { evaluateWorkerMemoryHeadroom, readHostAvailableMemoryBytes } from "./lib/typecheck-memory-budget.mjs";
+import {
+  evaluateWorkerMemoryHeadroom, readHostAvailableMemoryBytes, resolveRuntimeExecutionBudget, resolveWorkerRecycleThresholds,
+} from "./lib/typecheck-memory-budget.mjs";
+import { createPersistentWorkerPool } from "./typecheck-shards-worker.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const MIB = 1024 ** 2;
@@ -13,6 +16,104 @@ const DARWIN_VM_STAT = [
   "Pages speculative: 32768.",
   "Pages purgeable: 16384.",
 ].join("\n");
+
+test("Core 분산 워커가 종료되면 최신 가용량과 힙 상한만 반영하고 검사 배정은 유지한다", async () => {
+  const input = { heapMb: 8192, maxBytes: 3 * MIB, maxActiveFiles: 180, runnerShard: { index: 2, count: 12 } };
+  const env = { CI: "1", TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: "12288",
+    TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: String(12 * MIB) };
+  const samples = [
+    { freeMemoryBytes: 13846 * MIB, processAvailableBytes: 13846 * MIB },
+    { freeMemoryBytes: 14500 * MIB, processAvailableBytes: 14500 * MIB },
+    { freeMemoryBytes: 14500 * MIB, processAvailableBytes: 14269 * MIB },
+    { freeMemoryBytes: 14500 * MIB, processAvailableBytes: undefined },
+    { freeMemoryBytes: 14500 * MIB, processLimitBytes: 8 * GIB, processAvailableBytes: 6 * GIB },
+    { freeMemoryBytes: 14500 * MIB, processAvailableBytes: undefined },
+  ];
+  let live = 0;
+  const refreshBudget = () => {
+    assert.equal(live, 0, "이전 워커의 close가 완료되어야 합니다.");
+    assert(samples.length > 0);
+    return resolveRuntimeExecutionBudget(input, { env, isCi: true, totalMemoryBytes: 15701 * MIB,
+      processLimitBytes: Number((1n << 64n) - 1n), ...samples.shift() });
+  };
+  const initial = refreshBudget();
+  const heaps = [];
+  const pool = createPersistentWorkerPool(initial, "/fixture", {
+    refreshBudget,
+    spawnClient({ heapMb, maxBytes, maxActiveFiles, runnerShard, workerConcurrency }) {
+      live += 1;
+      heaps.push(heapMb);
+      assert.deepEqual({ maxBytes, maxActiveFiles, runnerShard, workerConcurrency },
+        { maxBytes: input.maxBytes, maxActiveFiles: 180, runnerShard: input.runnerShard, workerConcurrency: 1 });
+      return { jobsCompleted: 0,
+        async run({ recycleThresholds }) {
+          assert.deepEqual(recycleThresholds, resolveWorkerRecycleThresholds({ heapMb }));
+          return { memoryUsage: { rss: heapMb * MIB, heapUsed: Math.floor(heapMb * MIB * 0.9) } };
+        },
+        async close() { await Promise.resolve(); live -= 1; },
+      };
+    },
+  });
+  try {
+    await pool.run({ phase: "inventory-preflight" });
+    assert.equal(samples.length, 5, "다음 작업 요청 전에는 예산을 미리 정하지 않습니다.");
+    for (let i = 0; i < 4; i += 1) await pool.run({ phase: "semantic" });
+    await pool.run({ phase: "verify-snapshot" });
+    const restrictedHeap = Math.floor(6 * 1024 * 0.8);
+    // 같은 실행기에서는 종료 직후의 낮은 측정이나 측정 불가로 힙을 줄이지 않고, 프로세스 한도가 바뀐 경우만 줄인다.
+    assert.deepEqual(heaps, [initial.heapMb, 12288, 12288, 12288, restrictedHeap, restrictedHeap]);
+    assert.equal(initial.heapMb, 12288);
+    assert.equal(samples.length, 0);
+  } finally { await pool.closeAll(); }
+});
+
+test("분산 워커 종료 직후 회수되지 않은 메모리는 재측정하고 마지막 실측 상한을 쓴다", async () => {
+  const sample = (availableMb, heapMb, capacityMb = 15983) => ({ heapMb, coreMemory: { capacityMb, availableMb } });
+  const low = sample(1953, 1562);
+  const recovered = sample(14678, 12608);
+  for (const [readings, expected, delays] of [
+    [[low, low, recovered], 12672, [100, 400]],
+    // 재측정 뒤에도 낮으면 같은 실행기의 직전 힙을 유지한다.
+    [[low, low, low, sample(1830, 1464)], 12672, [100, 400, 1000]],
+    [[sample(6080, 4864, 8192)], 4864, []],
+    [[sample(null, 12800)], 12672, []],
+    [[sample(14601, 12544)], 12672, []],
+  ]) {
+    const options = { ...sample(14745, 12672), workerConcurrency: 1 };
+    const observed = [];
+    let open = false;
+    const heaps = [];
+    const pool = createPersistentWorkerPool(options, "/fixture", {
+      refreshBudget() {
+        assert.equal(open, false);
+        assert.ok(readings.length);
+        return readings.shift();
+      },
+      async waitForRelease(ms) {
+        assert.equal(open, false);
+        observed.push(ms);
+      },
+      spawnClient({ heapMb }) {
+        assert.equal(open, false);
+        open = true;
+        heaps.push(heapMb);
+        return {
+          jobsCompleted: 0,
+          async run() { return { memoryUsage: { rss: heapMb * MIB, heapUsed: heapMb * MIB } }; },
+          async close() { open = false; },
+        };
+      },
+    });
+    try {
+      await pool.run({ phase: "inventory-preflight" });
+      await pool.run({ phase: "semantic" });
+      assert.deepEqual(heaps, [12672, expected]);
+      assert.deepEqual(observed, delays);
+      assert.equal(readings.length, 0);
+      assert.equal(options.heapMb, 12672);
+    } finally { await pool.closeAll(); }
+  }
+});
 
 test("호스트 가용량은 Darwin의 회수 가능 페이지를 반영하고 raw free보다 작아지지 않는다", () => {
   const options = { platform: "darwin", freememFn: () => RAW_FREE_BYTES, execFileFn: () => DARWIN_VM_STAT };
