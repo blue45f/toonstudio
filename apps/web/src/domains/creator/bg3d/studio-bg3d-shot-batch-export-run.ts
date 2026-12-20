@@ -76,7 +76,8 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { resolveBg3dShotBatchPublicPlanErrorFromCause } from "../status-i18n/studio-producer-error-i18n";
 import { resolveStudioBg3dShotBatchPlanErrorFromCause } from "../status-i18n/studio-producer-error-i18n-bg3d-measure";
-import { resolveStudioBg3dShotBatchRecoveryDegradedReason, resolveStudioBg3dShotBatchRecoveryErrorFromCause } from "../status-i18n/studio-producer-error-i18n-shot-batch-recovery";
+import { describeShotBatchRecovery } from "./studio-bg3d-shot-batch-recovery-notice";
+import { resolveStudioBg3dShotBatchRecoveryErrorFromCause } from "../status-i18n/studio-producer-error-i18n-shot-batch-recovery";
 import { StudioBg3dShotBatchPlanError } from "./studio-bg3d-shot-batch-plan-error";
 import { resolveBg3dShotBatchArchiveErrorFromCause } from "../status-i18n/studio-producer-error-i18n-bg3d-shot-batch-archive";
 
@@ -510,7 +511,7 @@ export function createStudioBg3dShotBatchExportRunner(
       stage: "render",
       completed: initiallyCompletedShots,
       total: batchPlan.shots.length,
-      label: initiallyCompletedShots > 0 ? "검증된 artifact 복구" : "컷 렌더 준비",
+      label: initiallyCompletedShots > 0 ? "완료한 컷 불러오기" : "컷 렌더 준비",
     });
 
     const images = [...recoverySession.images];
@@ -783,7 +784,7 @@ export function createStudioBg3dShotBatchExportRunner(
       }
       await assertRecoveryAccess();
       if (images.length === 0) {
-        throw new Error("선택한 패스가 모든 컷에서 꺼져 있어 출력 artifact가 없어요.");
+        throw new Error("모든 컷에서 선택한 패스가 꺼져 있어요. 출력할 패스를 확인해 주세요.");
       }
       const requestedOutput = {
         includeLayeredPsd: batchPlan.includeLayeredPsd,
@@ -955,32 +956,15 @@ export function createStudioBg3dShotBatchExportRunner(
             }
           : null);
       }
-      const recoveryLocation = recoverySession.mode === "durable"
-        ? "브라우저 복구 저장소"
-        : "현재 탭 메모리";
-      const recoveryWarning = recoveryTransitionFailed
-        ? " 복구 상태 전이를 기록하지 못해 다음 실행에서 현재 컷을 다시 검증해요."
-        : recoverySession.degradedReason
-          ? ` ${resolveStudioBg3dShotBatchRecoveryDegradedReason(recoverySession.degradedReason)}`
-          : "";
-      const failureMessage = resolveBg3dShotBatchPublicPlanErrorFromCause(cause) ?? resolveBg3dShotBatchArchiveErrorFromCause(cause) ?? resolveStudioBg3dShotBatchRecoveryErrorFromCause(cause) ?? (cause instanceof Error ? cause.message.trim() : "");
-      const failureDetail = failureMessage ? ` 원인: ${failureMessage}` : "";
       if (ownership.isCurrent()) {
-        if (aborted) {
-          setError(
-            recoveryAccessRevoked
-              ? "작품 열람 권한 또는 저장 대상이 변경되어 컷 일괄 렌더를 중단하고 복구 lease를 해제했어요."
-              : completedShots > 0
-              ? `${completedShots}개 컷 artifact를 ${recoveryLocation}에 보존했어요. 같은 계획으로 다시 실행하면 이어서 렌더해요.${recoveryWarning}`
-              : `컷 일괄 렌더를 중단했어요. 같은 계획으로 다시 실행할 수 있어요.${recoveryWarning}`,
-          );
-        } else {
-          setError(
-            budgetExceeded
-              ? `컷 artifact 합계가 배치 예산을 넘었어요. 이전 완료 컷은 ${recoveryLocation}에 보존했어요. 컷이나 패스를 줄여 주세요.${recoveryWarning}`
-              : `컷 일괄 렌더를 완료하지 못했어요. 완료 artifact를 ${recoveryLocation}에 보존했으므로 같은 계획으로 다시 시도해 주세요.${failureDetail}${recoveryWarning}`,
-          );
-        }
+        const failureMessage = resolveBg3dShotBatchPublicPlanErrorFromCause(cause)
+          ?? resolveBg3dShotBatchArchiveErrorFromCause(cause)
+          ?? resolveStudioBg3dShotBatchRecoveryErrorFromCause(cause)
+          ?? (cause instanceof Error ? cause.message.trim() : "");
+        setError(describeShotBatchRecovery({
+          session: recoverySession, completedShots, aborted, budgetExceeded, failureMessage,
+          accessRevoked: recoveryAccessRevoked, transitionFailed: recoveryTransitionFailed,
+        }));
       }
     } finally {
       const restoreFailed = await ownership.restore({

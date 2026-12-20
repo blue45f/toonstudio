@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
 import { createStudioBg3dShotBatchExportRunner, type StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
+import { useI18n } from "@/shared/lib/i18n-core";
+import { describeShotBatchRecovery } from "./studio-bg3d-shot-batch-recovery-notice";
 import { createStudioBg3dShotBatchRecoveryStore } from "./studio-bg3d-shot-batch-recovery-store";
 import { createStudioBg3dShotBatchSceneOwner } from "./studio-bg3d-shot-batch-scene-owner";
 import { createStageFramingExport, markedFramingOverviewLayout, projectMarkedFraming } from "./studio-stage-framing-export";
@@ -354,6 +356,38 @@ describe("실제 컷 배치의 상위 복원 소유권", () => {
     expect(s.context.captureInFlightRef.current).toBe(false);
     expect(s.context.physicsRuntimeSourceRef.current.document).toBe(s.f.original.document);
     expect(s.f.readView()).toEqual(view);
+  });
+
+  it("완료 수와 복구 위치는 접근할 수 있는 동안만 언어에 맞춰 표시한다", () => {
+    const previous = useI18n.getState().lang;
+    const info = {
+      session: { mode: "durable", degradedReason: null }, completedShots: 2, transitionFailed: false,
+      aborted: false, accessRevoked: false, budgetExceeded: true, failureMessage: "출력 실패",
+    } as const;
+    try {
+      useI18n.getState().setLang("ko");
+      expect(describeShotBatchRecovery(info)).toContain("완료한 컷 2개는 브라우저 복구 저장소에");
+      useI18n.getState().setLang("en");
+      expect(describeShotBatchRecovery(info)).toContain("browser recovery storage (2)");
+      const revoked = describeShotBatchRecovery({ ...info, accessRevoked: true });
+      expect(revoked).toContain("access");
+      expect(revoked).not.toMatch(/storage|again|출력 실패/u);
+    } finally {
+      useI18n.getState().setLang(previous);
+    }
+  });
+
+  it("첫 컷부터 실패하면 보관된 결과가 있다고 안내하지 않는다", async () => {
+    const s = fixture(), run = createStudioBg3dShotBatchExportRunner(s.context)();
+    await s.waitForSubmission();
+    s.gpu.reject(new Error("타일 출력 실패"));
+    await run;
+    const message = s.setError.mock.calls.at(-1)?.[0];
+    expect(message).toContain("같은 설정으로 다시 시도");
+    expect(message).toContain("타일 출력 실패");
+    expect(message).not.toMatch(/완료한 컷|남아 있어요|artifact|lease/u);
+    expect(s.release).toHaveBeenCalledOnce();
+    expect(s.download).not.toHaveBeenCalled();
   });
 
   it("정상 취소는 GPU 정착 뒤 원래 장면·카메라·표시를 복원하고 자신의 잠금을 해제한다", async () => {
