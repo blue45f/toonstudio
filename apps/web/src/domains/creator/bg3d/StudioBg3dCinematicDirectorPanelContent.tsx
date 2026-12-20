@@ -568,7 +568,7 @@ export function StudioBg3dCinematicDirectorPanel({
           onClick={onUseCurrentFrameAsAiReference}
           className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-cool/45 bg-cool/10 text-xs font-bold text-cool hover:bg-cool/15 disabled:opacity-45"
         >
-          <BrainCircuit className={`size-3.5 ${aiReferenceBusy ? "animate-pulse motion-reduce:animate-none" : ""}`} />
+          <BrainCircuit className={`size-3.5 ${aiReferenceBusy ? "opacity-70" : ""}`} />
           {aiReferenceBusy ? t("studio.bg3dPanelStatus.cinematicDirector.preparingReference", "현재 컷 참조 준비 중") : "현재 컷을 AI 구도·포즈 참조로 보내기"}
         </button>
       ) : null}

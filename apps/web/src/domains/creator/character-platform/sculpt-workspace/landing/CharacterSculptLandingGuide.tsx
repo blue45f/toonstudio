@@ -1,4 +1,4 @@
-import { GraduationCap, Keyboard, ListOrdered, Sparkles } from "lucide-react";
+import { GraduationCap, Keyboard, Layers, ListOrdered } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { CharacterShaperLearnCenter } from "../../CharacterSculptLearnCenter";
@@ -17,7 +17,7 @@ type GuideTabId = "features" | "howto" | "learn" | "shortcuts";
 
 const TAB_ORDER: readonly GuideTabId[] = ["features", "howto", "learn", "shortcuts"];
 const TAB_ICONS: Readonly<Record<GuideTabId, LucideIcon>> = {
-  features: Sparkles,
+  features: Layers,
   howto: ListOrdered,
   learn: GraduationCap,
   shortcuts: Keyboard,

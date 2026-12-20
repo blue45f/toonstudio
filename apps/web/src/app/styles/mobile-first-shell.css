@@ -259,7 +259,7 @@
   :root:has(nav[data-site-product]) .site-header [data-site-mobile-menu-trigger] { display: none; }
   :root:has([data-site-mobile-utilities="available"]) :is([data-floating-controls-mobile="disabled"]:not([data-floating-controls-open]), [data-site-ost]:not([data-site-ost-expanded]) [data-site-ost-pill]) { display: none; }
   :root:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content { padding-block-end: max(6rem, var(--floating-stack-clearance, 0px)); }
-  :root:has(nav[data-site-product]) .site-footer__inner > .site-footer__meta:last-child { padding-block-end: max(2.5rem, calc(var(--floating-stack-clearance, 0px) - var(--site-bottom-tabs-height, 0px))); }
+  :root:has(nav[data-site-product]) .site-footer__inner > .site-footer__more:last-child { padding-block-end: max(2.5rem, calc(var(--floating-stack-clearance, 0px) - var(--site-bottom-tabs-height, 0px))); }
   /* 모바일 터치 반응성(더블탭 줌 지연 제거) 및 시트/모달 배경 스크롤 관통 방지 */
   :is(button, a[href], summary, [role="tab"], [data-slot="button"]) {
     touch-action: manipulation;

@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, Briefcase, Check, FileSpreadsheet, GraduationCap, Landmark, Link2, MonitorSmartphone, Search, SearchX, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookOpen, Briefcase, Check, Compass, FileSpreadsheet, GraduationCap, Landmark, Link2, MonitorSmartphone, Search, SearchX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -186,7 +186,7 @@ export function EducationHubPage() {
         "학과·학원·공공 교육을 한곳에서 비교하고, 지원사업과 공모 일정까지 창작 경로로 이어가요. 교육기관 정보는 공식 출처 확인일을 함께 표시해요.",
         "Compare departments, academies, and public programs in one place, and connect subsidies and contest schedules into your creative path. Each institution shows when its official source was verified.",
       )}
-      action={{ label: bt("지원사업", "Grants"), to: "/opportunities?q=웹툰", icon: Sparkles }}
+      action={{ label: bt("지원사업", "Grants"), to: "/opportunities?q=웹툰", icon: Compass }}
       more={more}
     >
       <section className="grid gap-3">

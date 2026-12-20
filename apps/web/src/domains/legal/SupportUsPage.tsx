@@ -167,7 +167,7 @@ export function SupportUsPage() {
         aria-label={t("supportUs.documentTitle")}
       >
         <article className="rounded-3xl border border-accent/35 bg-accent-soft/45 p-6">
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold tracking-normal text-accent [word-break:keep-all]">
             {t("supportUs.individual.kicker")}
           </p>
           <div className="mt-4 flex items-center gap-3">
@@ -187,7 +187,7 @@ export function SupportUsPage() {
         </article>
 
         <article className="rounded-3xl border border-line bg-card p-6">
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold tracking-normal text-accent [word-break:keep-all]">
             {t("supportUs.business.kicker")}
           </p>
           <div className="mt-4 flex items-center gap-3">
@@ -210,7 +210,7 @@ export function SupportUsPage() {
         </article>
 
         <article className="rounded-3xl border border-line bg-card p-6">
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold tracking-normal text-accent [word-break:keep-all]">
             {t("supportUs.donation.kicker")}
           </p>
           <div className="mt-4 flex items-center gap-3">
@@ -259,7 +259,7 @@ export function SupportUsPage() {
           id="supporter-status"
           className="rounded-3xl border border-line bg-panel/65 p-6"
         >
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold tracking-normal text-accent [word-break:keep-all]">
             {t("supportUs.status.title")}
           </p>
           <h2 className="mt-2 text-lg font-bold text-fg">

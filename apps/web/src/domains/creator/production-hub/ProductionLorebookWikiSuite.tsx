@@ -151,7 +151,7 @@ const INITIAL_WIKI_PAGES: readonly LorebookWikiPage[] = [
     category: "synopsis",
     title: "2화 시놉시스 · 심야의 검은 마탑 침입전",
     episodeRangeLabel: "2화 (72컷)",
-    calloutBanner: "핵심 연출: 34~52컷 지붕 추격전은 세로 스크롤 낙하감을 극대화한다.",
+    calloutBanner: "핵심 연출: 34~52컷 지붕 추격전은 세로 스크롤 낙하감을 한껏 끌어올린다.",
     bodyMarkdown:
       "카엘 보르하트가 마탑 지하 서고에서 바엘 아크로와 격돌하고, 위기 순간 셀레네 크라운이 성흔 마법으로 퇴로를 연다.",
     spoilerToggleContent: "클리프행어(72컷): 바엘의 가면이 반쯤 깨지며 카엘과 같은 검술 자세를 취한다.",

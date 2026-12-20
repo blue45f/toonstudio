@@ -8,12 +8,12 @@ import {
   Check,
   Download,
   ExternalLink,
+  Film,
   Plug,
   RefreshCw,
   Server,
   Upload,
   Video,
-  WandSparkles,
 } from "lucide-react";
 import type { JSX } from "react";
 
@@ -466,7 +466,7 @@ export function ScenarioRuntimeBindingBar(
                 onClick={props.onRunLiveComfyCut}
                 className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <WandSparkles size={13} aria-hidden="true" />
+                <Film size={13} aria-hidden="true" />
                 {isWanVideo
                   ? `씬 #${props.selectedSceneNumber} WanVideo 샷 렌더링`
                   : `씬 #${props.selectedSceneNumber} 콘티를 ComfyUI로 실렌더링`}
@@ -493,7 +493,7 @@ export function ScenarioRuntimeBindingBar(
                 onClick={props.onRunBatchComfyScenes}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/50 bg-card px-3 py-2 text-xs font-bold text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <WandSparkles size={13} aria-hidden="true" />
+                <Film size={13} aria-hidden="true" />
                 {props.unrenderedSceneCount && props.unrenderedSceneCount > 0
                   ? `미렌더 ${props.unrenderedSceneCount}개 씬 순차 배치 렌더링`
                   : "전체 씬 콘티 순차 배치 재렌더링"}

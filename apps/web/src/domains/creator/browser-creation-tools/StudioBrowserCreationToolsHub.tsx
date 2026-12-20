@@ -289,9 +289,9 @@ export function StudioBrowserCreationToolsHub({
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-accent">
+          <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-accent [word-break:keep-all]">
             <Compass size={14} aria-hidden="true" />
-            {bt("차세대 웹 스튜디오 엔진", "Next-Gen Web Studio Engine")}
+            {bt("웹 스튜디오 가속 엔진", "Web Studio Engine")}
           </p>
           <h3 className="mt-1 text-lg font-bold tracking-tight text-fg">
             {bt(
@@ -322,12 +322,12 @@ export function StudioBrowserCreationToolsHub({
 
       <div
         role="tablist"
-        aria-label={bt("차세대 웹 도구 탭", "Next-gen web platform tabs")}
+        aria-label={bt("웹 창작 도구 탭", "Web platform tabs")}
         className="grid grid-cols-1 gap-2 sm:grid-cols-3"
       >
         {(
           [
-            { id: "platform" as const, icon: <Cpu size={15} aria-hidden="true" />, labelKo: "차세대 성능·도구", labelEn: "Speed & Tools" },
+            { id: "platform" as const, icon: <Cpu size={15} aria-hidden="true" />, labelKo: "브라우저 성능·도구", labelEn: "Speed & Tools" },
             { id: "cuts" as const, icon: <Clapperboard size={15} aria-hidden="true" />, labelKo: "30초 컷츠 영상", labelEn: "30s Cuts Video" },
             { id: "beginner" as const, icon: <Smartphone size={15} aria-hidden="true" />, labelKo: "60초 첫 1컷 가이드", labelEn: "60s First-Cut Guide" },
           ] as const

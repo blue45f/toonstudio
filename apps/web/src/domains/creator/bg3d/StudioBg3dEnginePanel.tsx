@@ -43,7 +43,7 @@ const BACKEND_LABELS: Readonly<Record<StudioBg3dEngineBackend, string>> = Object
 });
 
 const PREFERENCE_HINTS: Readonly<Record<StudioBg3dEnginePreference, string>> = Object.freeze({
-  webgpu: "차세대 엔진을 명시적으로 사용해요. 실패해도 다른 엔진으로 바뀌지 않아요.",
+  webgpu: "WebGPU 엔진을 직접 지정해 사용해요. 실패해도 다른 엔진으로 바뀌지 않아요.",
   webgl2: "독립된 WebGL2 엔진을 명시적으로 사용해요.",
 });
 

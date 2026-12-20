@@ -310,12 +310,12 @@ export function BrushWasm3dFrontierHubPanel() {
   return (
     <section
       className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-3"
-      aria-label={isEn ? "Brush Physics, Rust Wasm64, and 3D NPR Frontier Hub" : "물리 브러시 · Rust Wasm64 · 3D NPR 차세대 엔진 허브"}
+      aria-label={isEn ? "Brush Physics, Rust Wasm64, and 3D NPR Frontier Hub" : "물리 브러시 · Rust Wasm64 · 3D NPR 핵심 엔진 허브"}
       data-testid="brush-wasm-3d-frontier-hub"
     >
       <StudioHubCalmTabNavigator
         baseId={baseId}
-        ariaLabel={isEn ? "Frontier engine modules" : "차세대 코어 엔진 선택"}
+        ariaLabel={isEn ? "Frontier engine modules" : "핵심 엔진 모듈 선택"}
         tabs={FRONTIER_TABS}
         pinnedIds={FRONTIER_PINNED_TABS}
         activeId={active}
@@ -379,8 +379,8 @@ export function BrushWasm3dFrontierHubPanel() {
         ) : (
           <Suspense
             fallback={
-              <p className="p-4 text-xs text-fg-2">
-                {isEn ? "Loading next-gen studio engine..." : "차세대 드로잉·Wasm64 엔진을 불러오는 중이에요…"}
+              <p className="p-4 text-xs text-fg-2 [word-break:keep-all]">
+                {isEn ? "Loading studio drawing and Wasm64 engine..." : "드로잉·Wasm64 엔진을 불러오는 중이에요…"}
               </p>
             }
           >

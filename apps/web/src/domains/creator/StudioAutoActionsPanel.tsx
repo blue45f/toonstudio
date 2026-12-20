@@ -335,7 +335,7 @@ export function StudioAutoActionsPanel({
                   role="status"
                   className="flex items-center gap-2 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-xs font-semibold text-bad"
                 >
-                  <Circle size={10} className="fill-bad animate-pulse" aria-hidden />
+                  <Circle size={10} className="fill-bad text-bad" aria-hidden />
                   녹음 중이에요. 불투명도, 표시, 잠금, 블렌드, 글꼴, 글자 크기와 색 변경이 쌓여요 ({macroCommandCount}/{STUDIO_MACRO_MAX_COMMANDS}단계).
                   패널을 닫아도 녹음은 계속돼요.
                 </p>

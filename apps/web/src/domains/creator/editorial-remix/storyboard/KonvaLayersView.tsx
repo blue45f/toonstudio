@@ -5,7 +5,7 @@ import { Fragment, type ReactNode } from "react";
  * 720px Konva 2D 웹툰 캔버스 사선 폴리곤 프레임(`FrameEl.points`) · 컷 간 무클리핑 전환 브리지(`gutter:rect`) ·
  * 실벡터 조명 분위기(`FrameEl.bgColor` + `DrawEl` 그라데이션) · 집중선/스피드선 · 말풍선 + 4개 국어 리플로우 프리뷰.
  */
-import { ArrowDownUp, Crosshair, Eye, GitMerge, Globe2, Scan, Sparkles, SunMoon } from "lucide-react";
+import { ArrowDownUp, Crosshair, Eye, GitMerge, Globe2, Scan, SunMoon, Wand2 } from "lucide-react";
 
 import {
   BUBBLE_REFLOW_LOCALES,
@@ -197,7 +197,7 @@ export function StudioStoryboardKonvaLayersView({
                     : "border-line bg-panel text-fg-3 hover:bg-raised"
                 } ${MOTION_BTN}`}
               >
-                <Sparkles size={12} className="text-accent" aria-hidden />
+                <Wand2 size={12} className="text-accent" aria-hidden />
                 <span>추천 집중선·스피드선 자동 배치</span>
               </button>
             ) : null}

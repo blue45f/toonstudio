@@ -137,7 +137,7 @@ export function StudioRoleWorkspacePanel({
               <BriefcaseBusiness size={20} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "ROLE WORKSPACE")}</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "ROLE WORKSPACE")}</p>
               <h2 id="studio-role-setup-title" className="mt-1 text-lg font-bold text-fg">
                 {localized(locale, "내 직무에 맞는 작업 화면을 설정하세요", "Set up a workspace for your role")}
               </h2>
@@ -229,7 +229,7 @@ export function StudioRoleWorkspacePanel({
           <div className="min-w-0 max-w-3xl">
             <div className="flex items-center gap-2 text-accent">
               <Compass size={15} aria-hidden="true" />
-              <p className="text-xs font-bold uppercase tracking-[0.15em]">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "ROLE WORKSPACE")}</p>
+              <p className="text-xs font-bold uppercase tracking-wide">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "ROLE WORKSPACE")}</p>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <h2 id="studio-role-workspace-title" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">
@@ -311,7 +311,7 @@ export function StudioRoleWorkspacePanel({
             )}
           >
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "TODAY · PRIMARY ACTION")}</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "TODAY · PRIMARY ACTION")}</p>
               <h3 className="mt-3 text-lg font-bold text-fg">
                 {localized(locale, experience.primaryAction.labelKo, experience.primaryAction.labelEn)}
               </h3>

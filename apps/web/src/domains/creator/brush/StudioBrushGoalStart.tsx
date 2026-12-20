@@ -3,8 +3,8 @@ import {
   Feather,
   Grid3X3,
   PenLine,
+  PenTool,
   Plus,
-  Sparkles,
 } from "lucide-react";
 
 import type { StudioBrushDynamicsPresetId } from "./studio-brush-dynamics";
@@ -25,7 +25,7 @@ const GOALS = Object.freeze([
     description: "필압과 보정을 먼저 맞춰 흔들림 없는 선을 만들어요.",
     presetId: "ink-particle",
     section: "response",
-    Icon: Sparkles,
+    Icon: PenTool,
   },
   {
     id: "ink-pencil",
@@ -73,7 +73,7 @@ const GOALS = Object.freeze([
   readonly description: string;
   readonly presetId: StudioBrushDynamicsPresetId;
   readonly section: StudioBrushGoalSection;
-  readonly Icon: typeof Sparkles;
+  readonly Icon: typeof PenTool;
 }[]);
 
 export function StudioBrushGoalStart({
@@ -100,7 +100,7 @@ export function StudioBrushGoalStart({
             결과를 고르면 검증된 시작 프리셋과 가장 관련 있는 세부 설정을 함께 열어요.
           </p>
         </div>
-        <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-accent sm:inline">
+        <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-wide text-accent sm:inline">
           Goal start
         </span>
       </div>
