@@ -103,7 +103,7 @@ function thumbMotion(spec: Gesture, fixedPressure?: number) {
   return {
     outward: 10 * (lift + dodge),
     tilt: lerp(5, -3, tucked) * lift - 2 * dodge,
-    base: lift * settle * (1 - smoothstep(opposition, 0.1, 0.4)),
+    base: lift * settle * (1 - smoothstep(opposition, 0.1, 0.5)),
   };
 }
 

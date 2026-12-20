@@ -9,7 +9,7 @@ import { illustratedFingerTurns } from "./studio-stage-illustrated-hands";
 import { STAGE_WAIST_HAND, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
 // 같은 손가락의 접히는 두 마디와 손가락 뿌리의 공유 피부는 검사 대상에서 뺀다.
-function clenchedHand(skin: SkinnedMesh, side: string) {
+function clenchedHand(skin: SkinnedMesh, side: string, part: "palm" | "thumb" | "index") {
   const { position, skinIndex, skinWeight } = skin.geometry.attributes;
   if (!skin.geometry.index) throw new Error("손의 삼각형을 찾지 못했습니다.");
   const indices = skin.geometry.index.array;
@@ -18,8 +18,10 @@ function clenchedHand(skin: SkinnedMesh, side: string) {
     if (!name.startsWith(side + "hand")) return 0;
     if (name.endsWith("hand")) return 1;
     if (name.includes("thumb")) return 2;
+    if (part === "index") return name.includes("index") ? 4 : 0;
     return name.endsWith("1") ? 3 : 4;
   });
+  const target = part === "palm" ? 1 : part === "thumb" ? 2 : 4;
   const groups = new Uint8Array(position.count);
   const hand: number[] = [], tips: number[] = [], faces: number[] = [];
   for (let i = 0; i < position.count; i++) {
@@ -27,11 +29,11 @@ function clenchedHand(skin: SkinnedMesh, side: string) {
     for (let k = 1; k < 4; k++) if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, j)) j = k;
     groups[i] = joints[skinIndex.getComponent(i, j)];
     if (groups[i]) hand.push(i);
-    if (groups[i] === 4) tips.push(i);
+    if (groups[i] === (part === "index" ? 2 : 4)) tips.push(i);
   }
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i], b = indices[i + 1], c = indices[i + 2];
-    if (groups[a] === groups[b] && groups[b] === groups[c] && (groups[a] === 1 || groups[a] === 2)) faces.push(a, b, c);
+    if (groups[a] === target && groups[b] === target && groups[c] === target) faces.push(a, b, c);
   }
   expect(tips.length).toBeGreaterThan(0);
   expect(faces.length).toBeGreaterThan(0);
@@ -46,7 +48,8 @@ function clenchedHand(skin: SkinnedMesh, side: string) {
     for (const i of tips) {
       point.fromBufferAttribute(vertices, i);
       // 단순 접촉은 허용한다. 양쪽에서 바깥으로 나가는 축이 둘 이상일 때만 내부로 본다.
-      if (bvh.closestPointToPoint(point, undefined, 0, 0.002)) continue;
+      const nearest = bvh.closestPointToPoint(point, undefined, 0, 0.002);
+      if (nearest && nearest.distance <= 0.002) continue;
       let inside = 0;
       for (let axis = 0; axis < 3; axis++) {
         if ([-1, 1].every(sign => {
@@ -61,6 +64,13 @@ function clenchedHand(skin: SkinnedMesh, side: string) {
   };
 }
 
+// 엄지와 손바닥을 합치면 사이의 빈틈도 두 방향에서 막혀 내부로 오인할 수 있다.
+function fingersInsideHand(skin: SkinnedMesh, side: string) {
+  const palm = clenchedHand(skin, side, "palm");
+  const thumb = clenchedHand(skin, side, "thumb");
+  return () => palm() || thumb();
+}
+
 describe.each(["desktop", "mobile"] as const)("주먹의 접촉 · %s", profile => {
   it("검지가 지나가는 동안 엄지가 부드럽게 비키고 직접 회전한 원고에서도 조절값을 읽는다", async () => {
     const { root } = await loadStageActor("taeoh", profile);
@@ -71,7 +81,7 @@ describe.each(["desktop", "mobile"] as const)("주먹의 접촉 · %s", profile 
     if (!(skin instanceof SkinnedMesh) || !rig) throw new Error("손의 스킨과 관절이 필요합니다.");
     const tip = skin.skeleton.bones.find(bone => bone.name.endsWith("LeftHandThumb4"));
     if (!tip) throw new Error("엄지 끝을 찾지 못했습니다.");
-    const penetrates = clenchedHand(skin, side);
+    const penetrates = fingersInsideHand(skin, side);
     for (const [spread01, thumbOpposition01, crossing] of [[0, 0.5, 68], [0.12, 0.18, 95]] as const) {
       let prev: Vector3 | undefined;
       for (let i = 40; i <= 100; i++) {
@@ -119,11 +129,17 @@ describe.each(["desktop", "mobile"] as const)("주먹의 접촉 · %s", profile 
       const rig = stageHandRig(control.joints, side);
       const skin = root.getObjectByProperty("isSkinnedMesh", true);
       if (!(skin instanceof SkinnedMesh) || !rig) throw new Error("손의 스킨과 관절이 필요합니다.");
-      const penetrates = clenchedHand(skin, side);
+      const penetrates = fingersInsideHand(skin, side);
       for (const { spec } of STUDIO_STAGE_HAND_POSE_PRESETS) {
         expect(rig.pose(spec)).toEqual(illustratedFingerTurns(control.joints, { side, ...spec }, 0));
       }
-      for (const { spec } of STUDIO_STAGE_HAND_POSE_PRESETS.slice(0, 2)) {
+      // 채온처럼 엄지 뿌리가 굵은 손은 반대 방향의 관통도 확인한다.
+      const thumbInsideIndex = clenchedHand(skin, side, "index");
+      const samples = [
+        ...STUDIO_STAGE_HAND_POSE_PRESETS.slice(0, 2).map(({ spec }) => spec),
+        { curl01: 1, spread01: -0.15, thumbOpposition01: 0.37 },
+      ];
+      for (const spec of samples) {
         const values = { ...spec, curl01: 1 };
         const free = illustratedFingerTurns(control.joints, { side, ...values }, 0);
         if (!free) throw new Error("직접 회전 기준이 필요합니다.");
@@ -134,6 +150,7 @@ describe.each(["desktop", "mobile"] as const)("주먹의 접촉 · %s", profile 
           root.updateMatrixWorld(true);
         }
         expect(penetrates()).toBe(false);
+        expect(thumbInsideIndex()).toBe(false);
       }
     },
   );
