@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
-import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
+import { planStageHandPropPose, releaseStageArm } from "./studio-stage-hand-prop-pose";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { WEBTOON_STAGE_CAST } from "./studio-stage-webtoon-scenes";
 
@@ -206,7 +207,10 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     ["dohun", "phone", "right", 1.2], ["dohun", "phone", "right", 1.3],
     ["taeoh", "phone", "left", 1.2], ["taeoh", "phone", "left", 1.25],
     ["minjun", "phone", "left", 0.845], ["minjun", "phone", "right", 1],
-    ["seoyun", "phone", "left", 1.35],
+    ["seoyun", "phone", "left", 1.35], ["miryeo", "phone", "left", 1.3],
+    ["eunha", "phone", "left", 1.2], ["taeoh", "phone", "left", 1.3],
+    ["kyohan-ink", "phone", "left", 1], ["kyohan-ink", "phone", "left", 1.1],
+    ["harim", "phone", "left", 0.9], ["harim", "phone", "left", 1], ["minjun", "phone", "left", 1.1],
     ["hajun", "cup", "left", 0.8],
     ["hajun", "cup", "right", 0.72], ["harim", "cup", "right", 0.72],
   ] as const) {
@@ -263,6 +267,26 @@ it("손가락과 팔뚝이 함께 당겨지는 손은 손목을 유지하고, �
   }
 });
 
+it("휴대폰 양쪽 모서리에 맞게 벌린 엄지와 검지를 놓으면 원고에 그려 둔 손 모양이 돌아온다", async () => {
+  const { root } = await loadStageActor("harim", "desktop");
+  const fingers = createStudioBg3dThreePoseController(clone(root)).joints.filter(joint =>
+    ["LeftHandThumb1", "LeftHandIndex1", "LeftHandIndex3"].some(suffix => joint.name.endsWith(suffix)));
+  const pose = normalizeStudioBg3dPoseLayer({
+    enabled: true, weight: 1,
+    joints: fingers.map(({ canonicalKey }, i) => ({
+      jointKey: canonicalKey, rotationOffset: [0, Math.sin(0.08 * (i + 1)), 0, Math.cos(0.08 * (i + 1))],
+    })),
+  });
+  if (pose?.joints.length !== 3) throw new Error("엄지와 검지 관절이 없습니다.");
+  const actor = { ...createBgCustomModelInstance("harim", 0), pose };
+  const phone = createBgCustomModelInstance("phone", 1);
+  const pair = planStageHandPropPose(root, actor, phone, "phone", "left");
+  if (!pair?.[1].handGrip) throw new Error("휴대폰 배치 실패");
+  expect(pair[1].handGrip.before).toEqual(pose.joints);
+  expect(releaseStageArm(root, pair[0], pair[1].handGrip)).toEqual(actor);
+  expect(planStageHandPropPose(root, actor, phone, "phone", "left")).toEqual(pair);
+});
+
 it("양손 길이가 다른 인물을 다시 불러와도 각 손의 중지 뿌리에 맞춰 휴대폰을 놓는다", async () => {
   const { root } = await loadStageActor("dojin", "desktop");
   const copy = clone(root);
@@ -295,7 +319,11 @@ it("양손 길이가 다른 인물을 다시 불러와도 각 손의 중지 뿌�
 
 it.each(["desktop", "mobile"] as const)("%s 화면 방향을 유지하고 손의 삼각형이 휴대폰 안쪽 2mm 경계를 넘지 않는다", async profile => {
   // 손가락 끝이 아래 모서리에 닿는 경우와 엄지·검지 사이의 피부가 기기 옆면을 가로지르는 경우다.
-  for (const [name, side, size] of [["minjun", "left", 0.845], ["dohun", "right", 1.3], ["taeoh", "left", 1.2]] as const) {
+  for (const [name, side, size] of [
+    ["minjun", "left", 0.845], ["dohun", "right", 1.3], ["taeoh", "left", 1.2],
+    ["eunha", "left", 1.2], ["kyohan-ink", "left", 1.1],
+    ["harim", "left", 0.9], ["harim", "left", 1], ["minjun", "left", 1.1],
+  ] as const) {
     const { root } = await loadStageActor(name, profile);
     const person = createBgCustomModelInstance(name, 0), prop = createBgCustomModelInstance("phone", 1, [size, size, size]);
     person.rotation = [0, side === "left" ? 0.83 : -1.24, 0];

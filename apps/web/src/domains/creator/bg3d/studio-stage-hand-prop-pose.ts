@@ -304,6 +304,35 @@ function placeWrist(
   return joints;
 }
 
+/** 엄지와 검지가 서로 다른 모서리에서 눌릴 때만 양쪽을 벌린다. 같은 편은 두 손가락 사이의 피부다. */
+function pinchesPhoneEdges(arm: Arm, points: Float64Array, surface: number[], center: Vector3, scale: number) {
+  return [0, 1].every(digit => arm.vertices.some((part, i) => {
+    if (part.digit !== digit) return false;
+    const height = (points[3 * i + 1] - center.y) / scale + grips.phone.height;
+    if (height < 0 || height > grips.phone.top) return false;
+    const x = points[3 * i] - center.x, z = points[3 * i + 2] - center.z;
+    return (digit === 0 ? -x : x) > 0.018 * scale && phoneSurface(x, z, scale) <= surface[digit + 1] + 1e-8;
+  }));
+}
+
+/** 엄지와 검지를 7도씩 벌린다. 검지는 뿌리와 끝 마디에 나눠서 편다. */
+function spreadPhoneGrip(arm: Arm, axes: Axes, pose: PoseChange[]) {
+  const rotations = new Map<string, PoseChange["rotationOffset"]>();
+  const [thumb, index] = arm.fingers;
+  for (const [joint, degrees] of [[thumb[0], -7], [index[0], 3], [index[2], 4]] as const) {
+    const parent = joint.bone.parent;
+    if (!parent) throw new Error("손가락 관절이 연결되어 있지 않아요.");
+    const axis = axes.across.clone().applyQuaternion(parent.getWorldQuaternion(new Quaternion()).invert());
+    const delta = new Quaternion().setFromAxisAngle(axis, MathUtils.degToRad(arm.sign * degrees));
+    joint.bone.quaternion.premultiply(delta).normalize();
+    rotations.set(joint.key, joint.local.clone().invert().multiply(joint.bone.quaternion).normalize().toArray());
+  }
+  return pose.map<PoseChange>(change => {
+    const rotationOffset = rotations.get(change.jointKey);
+    return rotationOffset ? { ...change, rotationOffset } : change;
+  });
+}
+
 /** 깊이 파고든 손가락의 첫 마디를 손바닥 평면에서 미세 조정한다. */
 function refineContact(
   rig: Rig, arm: Arm, axes: Axes, center: Vector3, scale: number, kind: "cup" | "phone", joints: PoseChange[], screen: Quaternion,
@@ -316,10 +345,10 @@ function refineContact(
   };
   const before = sample();
   const phone = kind === "phone";
-  const finish = (pose: PoseChange[], measured: typeof before) => {
+  const finish = (pose: PoseChange[], measured: typeof before, canSpread = false) => {
     if (!phone || Math.min(...measured.surface) >= -0.0015 || Math.min(...measured.base) >= -0.0018) return pose;
     let contact = measured;
-    const result = arm.canTiltWrist ? placeWrist(arm, axes, center, scale, pose, contact) : pose;
+    let result = arm.canTiltWrist ? placeWrist(arm, axes, center, scale, pose, contact) : pose;
     // 손목을 실제로 돌리면 일부 정점은 팔뚝의 영향도 받으므로 최종 자세에서 다시 잰다.
     if (result !== pose) {
       rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
@@ -329,9 +358,17 @@ function refineContact(
     // 측면 정점이 얕아도 두께 기준을 넘으면 그 사이의 면이 몸체 안쪽을 지날 수 있다.
     const depth = Math.min(...contact.surface), nominal = Math.min(...contact.base);
     if (contact.points && (depth < -0.002 && nominal < -0.0018 || nominal < -0.002 && depth < -0.0015)) {
-      const fit = fitStagePhoneContact({
-        vertices: arm.vertices, sign: arm.sign, edges: arm.phoneEdges(), points: contact.points, center, scale,
-      });
+      const request = { vertices: arm.vertices, sign: arm.sign, edges: arm.phoneEdges(), points: contact.points, center, scale };
+      let fit = fitStagePhoneContact(request);
+      if (!fit && canSpread && result === joints && pinchesPhoneEdges(arm, contact.points, contact.surface, center, scale)) {
+        rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints });
+        const trial = spreadPhoneGrip(arm, axes, joints);
+        rig.copy.updateMatrixWorld(true);
+        const spread = sample();
+        if (spread.points) fit = fitStagePhoneContact({ ...request, points: spread.points, beforeSpread: contact });
+        if (fit) result = trial;
+        else rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints });
+      }
       if (fit) {
         center.add(fit.shift);
         screen.copy(fit.rotation);
@@ -371,7 +408,10 @@ function refineContact(
     return finish(adjusted, after);
   }
   for (const { joint, start } of turns) joint.bone.quaternion.copy(start);
-  return finish(joints, before);
+  // 손바닥과 나머지 세 손가락이 안정적으로 닿고 엄지·검지만 눌렸을 때 한 번 더 맞춰 본다.
+  const canSpread = phone && turns.length === 2 && turns[0].joint === arm.fingers[0][0] && turns[1].joint === arm.fingers[1][0]
+    && before.surface.every((gap, i) => i === 1 || i === 2 || Math.abs(gap) <= 0.00155);
+  return finish(joints, before, canSpread);
 }
 
 /** 다른 손으로 옮길 때 빈 팔만 되돌린다. 외부 원고도 이 손의 관절 밖을 수정할 수 없다. */

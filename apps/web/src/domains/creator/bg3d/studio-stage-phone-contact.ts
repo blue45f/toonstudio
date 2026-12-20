@@ -8,6 +8,7 @@ type PhoneContact = {
   readonly points: Float64Array;
   readonly center: Vector3;
   readonly scale: number;
+  readonly beforeSpread?: { readonly surface: number[]; readonly base: number[] };
 };
 
 const maxShift = 0.004;
@@ -72,7 +73,7 @@ function phoneGaps(points: Float64Array, length: number, scale: number, u: numbe
 }
 
 /** 손 모양을 유지하면서 손가락과 손바닥이 모두 닿는 각도만 고른다. 좌우 모두 손목에서 중지 쪽을 +x로 쓴다. */
-export function fitStagePhoneContact({ vertices, sign, edges: indices, points, center, scale }: PhoneContact) {
+export function fitStagePhoneContact({ vertices, sign, edges: indices, points, center, scale, beforeSpread }: PhoneContact) {
   if (!indices.length || points.length !== vertices.length * 3 || !(scale >= 0.72 && scale <= 1.35)) return null;
   const skin = points.slice();
   const projected = new Float64Array(skin.length), near = new Float64Array(vertices.length * 4);
@@ -122,9 +123,11 @@ export function fitStagePhoneContact({ vertices, sign, edges: indices, points, c
   phoneGaps(near, original, scale, 0, 0, gaps, base);
   if (!gaps.every(Number.isFinite)) return null;
   // 실물과 근사식의 작은 차이를 감안해 다섯 손가락 중 가장 먼 곳도 지금보다 0.16mm 이상 가까워야 한다.
-  const limit = Math.min(fingerGap(gaps) - 0.00016, 0.00475), nominal = fingerGap(base);
-  const allowed = Math.max(Math.min(...gaps) + 0.00035, -depthLimit - 1e-8);
-  const allowedBase = Math.max(Math.min(...base) + 0.00025, -depthLimit - 1e-8);
+  const surfaceGaps = beforeSpread?.surface ?? gaps, baseGaps = beforeSpread?.base ?? base;
+  // 손가락을 벌릴 때는 다섯 손가락 모두 기기에서 0.4mm 이내로 밀착해야 한다.
+  const limit = Math.min(fingerGap(surfaceGaps) - 0.00016, beforeSpread ? 0.0004 : 0.00475), nominal = fingerGap(baseGaps);
+  const allowed = Math.max(Math.min(...surfaceGaps) + 0.00035, -depthLimit - 1e-8);
+  const allowedBase = Math.max(Math.min(...baseGaps) + 0.00025, -depthLimit - 1e-8);
   let best = -Infinity;
   const shift = new Vector3(), rotation = new Quaternion();
   function consider(x: number, y: number, z: number) {
@@ -172,6 +175,11 @@ export function fitStagePhoneContact({ vertices, sign, edges: indices, points, c
       }
     }
   }
+  // 손가락을 벌려 다시 쥘 때는 엄지 쪽으로 기울인 한 방향만 확인한다.
+  if (beforeSpread) {
+    consider(0, -6, 0);
+    return best > -Infinity ? { shift, rotation } : null;
+  }
   // 먼저 엄지 쪽으로 기울이고 기기의 대각선도 시험한다. 적합한 첫 각도에서 더 돌리지 않는다.
   for (const y of [-4, -2, 0, -6]) {
     consider(0, y, 0);
@@ -182,5 +190,10 @@ export function fitStagePhoneContact({ vertices, sign, edges: indices, points, c
     if (best === -Infinity && (y === -4 || y === -6)) consider(0, y, -8);
     if (best > -Infinity) break;
   }
+  // 틈이 좁을 때는 손목 축을 따라 조금 더 기울이거나 대각선으로 돌려 엄지 뿌리와 검지 끝을 함께 피한다.
+  if (best === -Infinity) consider(-3, -4, 0);
+  if (best === -Infinity) consider(-4, 0, 4);
+  if (best === -Infinity) consider(-9, 3, 0);
+  if (best === -Infinity) consider(-9, 3, 1);
   return best > -Infinity ? { shift, rotation } : null;
 }
