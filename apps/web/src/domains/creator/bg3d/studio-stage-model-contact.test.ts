@@ -59,6 +59,62 @@ function rig(style: "stage" | "mixamorig" | "bip" = "stage") {
 }
 
 describe("웹툰 장면의 접지 그림자", () => {
+  it("단상이 다른 두 발에 각각 그림자를 놓고 발을 들면 해당 발만 흐려진다", () => {
+    const { group, left } = rig("mixamorig");
+    const matrix = new Matrix4();
+    group.position.y = 0.28;
+    left.thigh.position.y = 0.14;
+    const floor = (x: number) => x > 0 ? 0.42 : 0.28;
+    const batch = createStageContactBatch(1);
+    const mesh = new InstancedMesh(new PlaneGeometry(), new MeshBasicMaterial(), batch.capacity);
+    const update = () => batch.finish(mesh, batch.append(mesh, 0, group, true, true, floor));
+    update();
+    expect(mesh.count).toBe(2);
+    mesh.getMatrixAt(0, matrix);
+    expect(matrix.elements[13]).toBeCloseTo(0.422);
+    mesh.getMatrixAt(1, matrix);
+    expect(matrix.elements[13]).toBeCloseTo(0.282);
+    left.thigh.position.y += 0.06;
+    update();
+    expect(batch.colors.getW(0)).toBeLessThan(batch.colors.getW(1));
+    left.thigh.position.y += 0.14;
+    update();
+    expect(mesh.count).toBe(1);
+    group.position.y += 0.18;
+    update();
+    expect(mesh.count).toBe(0);
+  });
+
+  it("발판 끝에 걸친 발은 닿는 쪽에만 놓고 빈 공간에는 투영하지 않는다", () => {
+    const { group } = rig();
+    const matrix = new Matrix4();
+    group.position.y = 0.28;
+    const end = (_x: number, _y: number, z: number) => z > 0.05 ? null : 0.28;
+    expect(writeStageFootContactMatrix(group, "left", matrix, end)).toBeCloseTo(0.5);
+    expect(matrix.elements[13]).toBeCloseTo(0.282);
+    expect(matrix.elements[14]).toBeCloseTo(0);
+    expect(writeStageFootContactMatrix(group, "right", matrix, () => null)).toBe(0);
+  });
+
+  it("리그가 없는 인물과 소품도 현재 바닥과의 거리만큼 그림자를 옅게 한다", () => {
+    const { group, matrix } = sample();
+    const batch = createStageContactBatch(1);
+    const mesh = new InstancedMesh(new PlaneGeometry(), new MeshBasicMaterial(), batch.capacity);
+    const append = (actor: boolean) => batch.append(mesh, 0, group, actor, false, () => 1.72);
+    group.position.y = 1.72;
+    expect(append(true)).toBe(1);
+    mesh.getMatrixAt(0, matrix);
+    expect(matrix.elements[13]).toBeCloseTo(1.722);
+    const grounded = batch.colors.getW(0);
+    group.position.y += 0.06;
+    expect(append(false)).toBe(1);
+    expect(batch.colors.getW(0)).toBeGreaterThan(0);
+    expect(batch.colors.getW(0)).toBeLessThan(grounded);
+    group.position.y += 0.1;
+    expect(append(true)).toBe(0);
+    expect(append(false)).toBe(0);
+  });
+
   it.each(["stage", "mixamorig", "bip"] as const)("%s 인물은 전신 경계 대신 발목에서 발끝으로 각각 놓는다", style => {
     const { group, root, skin, left } = rig(style);
     const vertex = vi.spyOn(skin, "getVertexPosition");
