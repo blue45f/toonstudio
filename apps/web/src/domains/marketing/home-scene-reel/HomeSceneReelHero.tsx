@@ -52,6 +52,7 @@ export function HomeSceneReelHero() {
           width={1280}
           height={720}
           alt=""
+          aria-hidden="true"
           fetchPriority="high"
           decoding="async"
         />

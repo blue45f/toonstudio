@@ -31,6 +31,8 @@ export interface StudioBg3dLtRidgeFieldInput {
   readonly rgba: Uint8Array | Uint8ClampedArray;
   /** 이 값 이하의 크기는 능선 후보에서 제외한다. */
   readonly floor: number;
+  /** Raw (unblurred) RGB has no valid luminance outside coverage. */
+  readonly ignoreTransparentNeighbors?: boolean;
 }
 
 export interface StudioBg3dLtRidgeField {
@@ -66,8 +68,10 @@ export function extractStudioBg3dLtRidgeField(input: StudioBg3dLtRidgeFieldInput
   // 0 가로 기울기(왼쪽·오른쪽 비교), 1 세로, 2 대각(\\), 3 대각(/)
   const sector = new Uint8Array(pixelCount);
   const last = { x: width - 1, y: height - 1 };
-  const sample = (x: number, y: number): number =>
-    field[Math.min(last.y, Math.max(0, y)) * width + Math.min(last.x, Math.max(0, x))]!;
+  const sample = (x: number, y: number, center: number): number => {
+    const index = Math.min(last.y, Math.max(0, y)) * width + Math.min(last.x, Math.max(0, x));
+    return input.ignoreTransparentNeighbors && rgba[index * 4 + 3] === 0 ? field[center]! : field[index]!;
+  };
 
   for (let y = 0; y < height; y += 1) {
     const row = y * width;
@@ -83,7 +87,7 @@ export function extractStudioBg3dLtRidgeField(input: StudioBg3dLtRidgeFieldInput
       let bottomLeft: number;
       let bottom: number;
       let bottomRight: number;
-      if (interiorRow && x > 0 && x < last.x) {
+      if (!input.ignoreTransparentNeighbors && interiorRow && x > 0 && x < last.x) {
         topLeft = field[index - width - 1]!;
         top = field[index - width]!;
         topRight = field[index - width + 1]!;
@@ -93,14 +97,14 @@ export function extractStudioBg3dLtRidgeField(input: StudioBg3dLtRidgeFieldInput
         bottom = field[index + width]!;
         bottomRight = field[index + width + 1]!;
       } else {
-        topLeft = sample(x - 1, y - 1);
-        top = sample(x, y - 1);
-        topRight = sample(x + 1, y - 1);
-        left = sample(x - 1, y);
-        right = sample(x + 1, y);
-        bottomLeft = sample(x - 1, y + 1);
-        bottom = sample(x, y + 1);
-        bottomRight = sample(x + 1, y + 1);
+        topLeft = sample(x - 1, y - 1, index);
+        top = sample(x, y - 1, index);
+        topRight = sample(x + 1, y - 1, index);
+        left = sample(x - 1, y, index);
+        right = sample(x + 1, y, index);
+        bottomLeft = sample(x - 1, y + 1, index);
+        bottom = sample(x, y + 1, index);
+        bottomRight = sample(x + 1, y + 1, index);
       }
       const horizontal = -topLeft + topRight - 2 * left + 2 * right - bottomLeft + bottomRight;
       const vertical = -topLeft - 2 * top - topRight + bottomLeft + 2 * bottom + bottomRight;

@@ -40,6 +40,8 @@ export interface PlotrScriveningsCodexViewProps {
   readonly scenes: readonly ScriptSceneCard[];
   readonly snapshots: readonly SceneSnapshotRecord[];
   readonly codexEntries: readonly CodexEntityEntry[];
+  readonly onPullFromCuts?: () => void;
+  readonly onSyncToCuts?: () => void;
   readonly onChange: (patch: {
     readonly scenes: readonly ScriptSceneCard[];
     readonly snapshots: readonly SceneSnapshotRecord[];
@@ -53,6 +55,8 @@ export function PlotrScriveningsCodexView({
   scenes,
   snapshots,
   codexEntries,
+  onPullFromCuts,
+  onSyncToCuts,
   onChange,
 }: PlotrScriveningsCodexViewProps) {
   const composite = useMemo(() => buildScriveningsCompositeStream(scenes), [scenes]);
@@ -229,6 +233,16 @@ export function PlotrScriveningsCodexView({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          {onPullFromCuts ? (
+            <button type="button" data-testid="scrivenings-pull-from-cuts-btn" onClick={onPullFromCuts} className={`${BTN_BASE} border-line bg-card text-fg hover:bg-raised`}>
+              컷에서 대본 가져오기
+            </button>
+          ) : null}
+          {onSyncToCuts ? (
+            <button type="button" data-testid="scrivenings-sync-to-cuts-btn" disabled={scenes.length === 0} onClick={onSyncToCuts} className={`${BTN_BASE} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}>
+              편집본을 컷·원고에 동기화
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={handleApplyComposite}

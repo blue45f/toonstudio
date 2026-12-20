@@ -1,3 +1,4 @@
+import { reflectStageBody } from "./studio-stage-body-reflection";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import {
   buildStageExpressionMorphWeights,
@@ -82,19 +83,13 @@ export function resolveStageHandSupport(joints: readonly StageJointDescriptorLik
 export function mirrorStageBodyPose(
   joints: readonly StageJointDescriptorLike[], pose: readonly StudioBg3dJointPoseOverride[],
 ) {
-  const slots = resolveStageHumanoidJointMap(joints);
-  const mirrorKeys = new Map<string, string>();
-  for (const [slot, joint] of slots) {
-    const other = slot.startsWith("left") ? slot.replace(/^left/u, "right") : slot.replace(/^right/u, "left");
-    const counterpart = [...slots].find(([key]) => key === other)?.[1];
-    if (counterpart) mirrorKeys.set(joint.key, counterpart.key);
-  }
-  return pose.map(joint => {
-    const jointKey = mirrorKeys.get(joint.jointKey);
-    if (!jointKey) return joint;
-    const [x, y, z, w] = joint.rotationOffset;
-    return { jointKey, rotationOffset: [x, -y, -z, w] as const };
-  });
+  return reflectStageBody(resolveStageHumanoidJointMap(joints), pose);
+}
+
+/** 양손에 소품을 들었더라도 소품을 잠시 푼 상태의 관절만 반전한다. */
+export function stageMirrorPosePatch(joints: readonly StageJointDescriptorLike[]) {
+  return (current: { readonly joints: readonly StudioBg3dJointPoseOverride[] }) =>
+    ({ joints: mirrorStageBodyPose(joints, current.joints) });
 }
 
 const faceControls = [

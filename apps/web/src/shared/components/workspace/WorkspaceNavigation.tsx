@@ -236,7 +236,9 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
               aria-label={mobileTabs ? undefined : siteNavigationText(item.label, locale)}
               onPointerDown={() => { if (!isCurrent) setPressed({ id: item.id, from: pathname }); }}
               onClick={(event) => {
-                if (!isCurrent || !mobileTabs) return;
+                // Pointerdown moves the visual selection before click. Only the routed
+                // tab is a reselect; suppressing a pending tab would cancel its navigation.
+                if (!mobileTabs || routeCurrent !== item.id) return;
                 // 지금 탭을 다시 누르면 맨 위로 부드럽게 올라간다.
                 event.preventDefault();
                 scrollWorkspaceToTop();

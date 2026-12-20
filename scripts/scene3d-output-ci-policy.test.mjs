@@ -7,9 +7,10 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 import { fixtureGitEnvironment } from "./ci-checkout-test-helpers.mjs";
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 
 const repoRoot = new URL("../", import.meta.url);
-const workflow = (name) => parse(readFileSync(new URL(`.github/workflows/${name}`, repoRoot), "utf8"));
+const workflow = (name) => parse(suiteSource(name));
 const manifests = [
   "apps/web/public/assets/3d/environments/boatyard-v1/manifest.json",
   "apps/web/public/assets/3d/environments/coast-v1/manifest.json",

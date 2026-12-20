@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --config vite.config.ts",
     "build": "vite build --config vite.config.ts",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "node ../../scripts/run-native-standalone-typecheck.mjs tsconfig.json",
     "test": "vitest run src",
     "test:e2e": "playwright test --config playwright.config.ts"
   },

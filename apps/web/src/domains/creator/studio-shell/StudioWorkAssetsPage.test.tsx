@@ -137,14 +137,17 @@ describe("StudioWorkAssetsPage", () => {
     expect(screen.getByRole("button", { name: /내 소재/u }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("shows the mockup empty state with a hub link when the work scope has no saved assets", async () => {
+  it("저장한 소재가 없으면 작품 재료와 현재 작품 원고로 가는 링크를 보여 준다", async () => {
     installStudioAssetLibraryPortForTest(fakePort(() => Promise.resolve([])));
     renderWorkPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /내 소재/u }));
-    expect(await screen.findByRole("heading", { name: "아직 저장한 소재가 없어요" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "소재 허브 열기" }).getAttribute("href"))
+    const empty = await screen.findByRole("region", { name: "아직 저장한 소재가 없어요" });
+    expect(within(empty).getByRole("heading", { name: "아직 저장한 소재가 없어요" })).toBeTruthy();
+    expect(within(empty).getByRole("link", { name: "작품 재료 열기" }).getAttribute("href"))
       .toBe("/studio/assets");
+    expect(within(empty).getByRole("link", { name: "작품 원고 열기" }).getAttribute("href"))
+      .toBe("/studio/work/work-1/canvas");
   });
 
   it("offers a retry when the asset library cannot be read, then recovers", async () => {

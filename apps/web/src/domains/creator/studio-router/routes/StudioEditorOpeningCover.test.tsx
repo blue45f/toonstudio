@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   STUDIO_EDITOR_ENTRY_MODALITY_KEY,
   STUDIO_EDITOR_OPENING_COVER_GIVE_UP_MS,
   STUDIO_EDITOR_OPENING_COVER_LIFT_MS,
+  STUDIO_EDITOR_OPENING_SLOW_NOTICE_MS,
   readStudioEditorEntryWasKeyboard,
   readStudioEditorOpeningState,
 } from "./studio-editor-opening-state";
@@ -124,9 +126,38 @@ describe("편집기를 여는 동안의 덮개", () => {
   });
 
   it("편집기 코드를 아직 받는 중이면 한계 시간이 지나도 걷지 않는다(임시 크롬을 드러내지 않는다)", () => {
-    render(<StudioEditorOpeningCover />);
+    render(<MemoryRouter><StudioEditorOpeningCover /></MemoryRouter>);
     tick(STUDIO_EDITOR_OPENING_COVER_GIVE_UP_MS * 2);
     expect(cover()?.getAttribute("data-studio-editor-opening-cover")).toBe("cover");
+  });
+  it("편집기 코드가 늦으면 임시 조작은 가린 채 프로젝트로 돌아갈 수 있다", () => {
+    render(<MemoryRouter><StudioEditorOpeningCover projectOverviewHref="/studio/p/project/overview" /></MemoryRouter>);
+    tick(STUDIO_EDITOR_OPENING_SLOW_NOTICE_MS - 1);
+    expect(screen.queryByRole("link")).toBeNull();
+    tick(1);
+    expect(cover()?.getAttribute("data-studio-editor-opening-cover")).toBe("cover");
+    expect(screen.getByRole("status").textContent).toBe("원고를 여는 데 시간이 걸리고 있어요.");
+    expect(screen.getByRole("link", { name: "프로젝트로 돌아가기" }).getAttribute("href")).toBe("/studio/p/project/overview");
+    expect(cover()?.querySelector("[data-studio-editor-opening-paper]")).not.toBeNull();
+    mountEditor();
+    tick(160 + STUDIO_EDITOR_OPENING_COVER_LIFT_MS);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(cover()).toBeNull();
+  });
+  it("편집기가 준비되면 열기 상태 DOM 조회를 중단한다", () => {
+    const query = vi.spyOn(document, "querySelector");
+    try {
+      render(<StudioEditorOpeningCover />);
+      mountEditor();
+      tick(160 + STUDIO_EDITOR_OPENING_COVER_LIFT_MS);
+      const reads = () => query.mock.calls.filter(([selector]) => selector === '#studio-app-shell[data-studio-editor="true"]').length;
+      const openedReads = reads();
+      expect(openedReads).toBeGreaterThan(0);
+      tick(STUDIO_EDITOR_OPENING_SLOW_NOTICE_MS * 2);
+      expect(reads()).toBe(openedReads);
+    } finally {
+      query.mockRestore();
+    }
   });
   it("편집기가 오류를 알리면 기다리지 않고 걷는다", () => {
     render(<StudioEditorOpeningCover />);

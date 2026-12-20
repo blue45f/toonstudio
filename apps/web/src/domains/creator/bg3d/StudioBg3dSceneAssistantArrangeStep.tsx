@@ -15,9 +15,12 @@ import { StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
-import { canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
+import { canArrangeStudioStageCharacters, type StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS, type StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
 import { createStageModelResolver } from "./studio-stage-model-identity";
+import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
+import { useStageToolAnchor } from "./useStageToolAnchor";
+import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
 import { StudioStageActingPoses } from "./StudioStageActingPoses";
 import { useStageActingPoses } from "./useStageActingPoses";
 
@@ -36,6 +39,7 @@ interface SceneAssistantArrangeStepProps {
   readonly objectCount: number;
   readonly placementActive: boolean;
   readonly busy: boolean;
+  readonly onRecast?: (models: readonly StageSpawnSpec[]) => void;
   readonly onAddFurniture?: AddStageFurniture;
   readonly onReturnToChoose: (goal: StudioBg3dAssistantGoal) => void;
 }
@@ -48,10 +52,12 @@ export function SceneAssistantArrangeStep({
   objectCount,
   placementActive,
   busy,
+  onRecast,
   onAddFurniture,
   onReturnToChoose,
 }: SceneAssistantArrangeStepProps) {
   const bt = useBilingual("SceneAssistantArrangeStep");
+  const poseAnchor = useStageToolAnchor("pose");
   const [unchanged, setUnchanged] = useState<string | null>(null);
   const joints = h.selectedModelJoints ?? [];
   const canPickCast = Boolean(h.sharedCharacters?.length && h.setSelectedSharedCharacterElementId && h.setSelectedIds);
@@ -67,6 +73,7 @@ export function SceneAssistantArrangeStep({
     ? { position: subject.position, rotationY: subject.rotation[1] } : undefined;
   const alignable = canArrangeStudioStageCharacters(h, dialoguePair?.cast);
   const model = selectedCount === 1 ? editableStageCharacter(h) : null;
+  const hash = model && createStageModelResolver(h)(model).contentHash;
   const poses = useStageActingPoses(joints, !!model && !!h.updateCustomModelPose);
   return (
     <div className="scene-assistant__step-body" data-step="arrange">
@@ -92,6 +99,10 @@ export function SceneAssistantArrangeStep({
 
       {actor && h.commitSharedCharacterTransform && (
         <StudioStageLinkedPlacement key={actor.elementId} h={h} actor={actor} busy={movementLocked} />
+      )}
+      {onRecast && model && hash && !placementActive && (
+        <StudioStageRecastPicker currentHash={hash} instanceId={model.id} disabled={editBlocked}
+          profile={chooseStageAssetProfile(h)} onSpawn={onRecast} />
       )}
       {selectedCount > 0 ? (
         <section aria-labelledby="scene-assistant-transform-title">
@@ -146,14 +157,14 @@ export function SceneAssistantArrangeStep({
       ) : null}
 
       {model && poses.length ? (
-        <section aria-label="선택 캐릭터 빠른 연기 포즈" className="space-y-1.5">
+        <section {...poseAnchor} tabIndex={-1} aria-label="선택 캐릭터 빠른 연기 포즈" className="space-y-1.5">
           <div className="scene-assistant__section-title compact">
             <h4>선택 인물 빠른 포즈</h4>
             <span>배경 위에서 즉시 변경</span>
           </div>
           <StudioStageActingPoses
             actor={model}
-            hash={createStageModelResolver(h)(model).contentHash}
+            hash={hash}
             models={h.customModels}
             choices={poses}
             disabled={editBlocked}

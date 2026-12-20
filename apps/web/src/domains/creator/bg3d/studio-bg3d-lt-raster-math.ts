@@ -61,6 +61,61 @@ export function boxBlur(
   return output;
 }
 
+/** Detect coverage once; fully opaque frames keep the original unweighted hot path. */
+export function hasLtTransparency(rgba: Uint8Array | Uint8ClampedArray): boolean {
+  for (let i = 3; i < rgba.length; i += 4) if (rgba[i] !== 255) return true;
+  return false;
+}
+
+/**
+ * Box average of visible luminance, sum(Y * alpha) / sum(alpha), for LT radii 1–2.
+ * Slide a row at a time, keeping only the last 3 or 5 horizontal rows plus column totals.
+ * Round each premultiplied row like boxBlur so opaque neighborhoods agree even across tiles.
+ */
+export function alphaWeightedBoxBlur(
+  field: Float32Array,
+  rgba: Uint8Array | Uint8ClampedArray,
+  width: number,
+  height: number,
+  radius: number
+): Float32Array {
+  if (radius < 1) return field;
+  const span = radius * 2 + 1;
+  const output = new Float32Array(field.length);
+  const rows = new Float32Array(span * width);
+  const weights = new Uint16Array(span * width);
+  const sums = new Float64Array(width);
+  const totals = new Uint16Array(width);
+  for (let y = -radius; y < height + radius; y += 1) {
+    const row = Math.min(height - 1, Math.max(0, y)) * width;
+    const slot = ((y + radius) % span) * width;
+    let sum = 0;
+    let weight = 0;
+    for (let dx = -radius; dx <= radius; dx += 1) {
+      const index = row + Math.min(width - 1, Math.max(0, dx));
+      const alpha = rgba[index * 4 + 3]!;
+      sum += field[index]! * alpha;
+      weight += alpha;
+    }
+    for (let x = 0; x < width; x += 1) {
+      const index = slot + x;
+      const value = Math.fround(sum / (255 * span));
+      sums[x] = sums[x]! + value - rows[index]!;
+      totals[x] = totals[x]! + weight - weights[index]!;
+      rows[index] = value;
+      weights[index] = weight;
+      if (y >= radius && totals[x]! > 0) output[(y - radius) * width + x] = sums[x]! * (255 * span) / totals[x]!;
+      const remove = row + Math.max(0, x - radius);
+      const add = row + Math.min(width - 1, x + radius + 1);
+      const a = rgba[add * 4 + 3]!;
+      const b = rgba[remove * 4 + 3]!;
+      sum += field[add]! * a - field[remove]! * b;
+      weight += a - b;
+    }
+  }
+  return output;
+}
+
 /** Hermite smoothstep of `(value - threshold) / softness`, clamped to [0, 1]. */
 export function smoothResponse(value: number, threshold: number, softness: number): number {
   const normalized = clamp01((value - threshold) / Math.max(0.000_001, softness));

@@ -6,6 +6,7 @@ import {
   createSpatialStoryBoardDocument,
   getBoardBreadcrumbPath,
   resolveQuickArrowGeometry,
+  resolveQuickArrowGeometryWithLookup,
   snapCardWithElasticGuides,
   type SpatialBoardNode,
 } from "./studio-spatial-story-board-canvas";
@@ -74,10 +75,11 @@ describe("studio-spatial-story-board-canvas", () => {
       tags: [],
     };
 
-    const arrowGeom = resolveQuickArrowGeometry(
-      { id: "arr-1", boardId: "board-root", fromNodeId: "card-a", toNodeId: "card-b" },
-      [nodeA, nodeB],
-    );
+    const savedArrow = { id: "arr-1", boardId: "board-root", fromNodeId: "card-a", toNodeId: "card-b" };
+    const arrowGeom = resolveQuickArrowGeometry(savedArrow, [nodeA, nodeB]);
+    const indexedNodes = new Map([nodeA, nodeB].map((node) => [node.id, node]));
+    expect(resolveQuickArrowGeometryWithLookup(savedArrow, (id) => indexedNodes.get(id))).toEqual(arrowGeom);
+    expect(resolveQuickArrowGeometryWithLookup({ ...savedArrow, toNodeId: "없는-카드" }, (id) => indexedNodes.get(id))).toBeNull();
     expect(arrowGeom).not.toBeNull();
     // card-a 우측 변(200 + 4px padding)에서 card-b 좌측 변(400 - 4px padding)으로 최단 연결
     expect(arrowGeom!.start[0]).toBeCloseTo(204, 4);

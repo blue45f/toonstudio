@@ -33,6 +33,43 @@ describe("검수 우선순위와 컷별 입력", () => {
     expect((screen.getByRole("textbox", { name: "검수 질문" }) as HTMLTextAreaElement).value).toBe("첫 컷의 의도 확인");
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
   });
+  it("오래된 인계가 목록에 먼저 있어도 현재 인계에 검수 질문을 남긴다", async () => {
+    const base = createProductionDemoProject();
+    const [active] = base.handoffs;
+    const [question] = base.clarifications;
+    if (!active || !question) throw new Error("샘플 회차 인계와 질문이 필요해요.");
+    const previous = { ...active, id: "prior-handoff" };
+    const execute = mount({
+      ...base,
+      handoffs: [previous, active],
+      clarifications: [
+        { ...question, id: "prior-question", handoffId: previous.id, question: "이전 인계의 질문", status: "open" },
+        { ...question, id: "active-question", handoffId: active.id, question: "현재 인계의 질문", status: "open" },
+      ],
+    });
+    expect(screen.queryByText("이전 인계의 질문")).toBeNull();
+    expect(screen.getAllByText("현재 인계의 질문").length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByRole("textbox", { name: "검수 질문" }), { target: { value: "현재 승인에 반영할 질문" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "질문 추가" }));
+    await waitFor(() => expect(execute).toHaveBeenCalledWith(expect.objectContaining({
+      type: "upsert-clarification",
+      clarification: expect.objectContaining({ handoffId: active.id, blocking: true }),
+    }), expect.any(String)));
+  });
+  it("현재 인계를 지정하지 않은 채 후보가 여러 개면 질문 저장을 막고 이유를 보여준다", () => {
+    const base = createProductionDemoProject();
+    const [active] = base.handoffs;
+    if (!active) throw new Error("샘플 회차 인계가 필요해요.");
+    const execute = mount({
+      ...base,
+      episodes: base.episodes.map((episode) => episode.episodeId === active.episodeId ? { ...episode, activeHandoffId: null } : episode),
+      handoffs: [{ ...active, id: "other-handoff" }, active],
+    });
+    expect(screen.getByText(/현재 인계를 확인할 수 없어/)).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "검수 질문" }).hasAttribute("disabled")).toBe(true);
+    expect(execute).not.toHaveBeenCalled();
+  });
   it("질문 저장 실패를 표시하고 같은 컷의 입력을 유지한다", async () => {
     const execute = vi.fn(async () => { throw new Error("검수 서버 연결 실패"); });
     mount(createProductionDemoProject(), execute);

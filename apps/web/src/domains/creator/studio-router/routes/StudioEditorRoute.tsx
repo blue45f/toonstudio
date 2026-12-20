@@ -144,7 +144,9 @@ export function StudioEditorRoute({ resolution }: {
         <StudioOfflinePanelBoundary>
           <Suspense fallback={null}><StudioOfflinePanel /></Suspense>
         </StudioOfflinePanelBoundary>
-        {route.surface === "canvas" ? <StudioEditorOpeningCover /> : null}
+        {route.surface === "canvas" ? (
+          <StudioEditorOpeningCover projectOverviewHref={projectId ? `/studio/p/${encodeURIComponent(projectId)}/overview` : undefined} />
+        ) : null}
         <Suspense fallback={route.surface === "canvas" ? null : <StudioRouteLoading label={t("studio.canvas.shell.loadingEditor", "Studio 편집기를 여는 중...")} />}>
           <LegacyStudioEditorAdapter
             remixId={route.remixSourceWorkId}

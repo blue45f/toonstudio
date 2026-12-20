@@ -61,6 +61,19 @@ test("runtime follow-up tests and the long-running API artifact remain mandatory
   assert.ok(!workflow.includes("verify:api-serverless-build"));
 });
 
+test("capability-worker는 frozen install 전에 모든 workspace 매니페스트를 복사한다", () => {
+  const dockerfile = readFileSync(new URL("../deploy/capability-worker/Dockerfile", import.meta.url), "utf8");
+  const install = dockerfile.indexOf("\n    pnpm install --frozen-lockfile --ignore-scripts\n");
+  const copySource = dockerfile.indexOf("\nCOPY . .\n");
+  assert.ok(install >= 0 && copySource > install, "workspace 설치 후 전체 소스를 복사해야 합니다.");
+  const preInstall = dockerfile.slice(0, install);
+  assert.match(preInstall, /^COPY package\.json pnpm-lock\.yaml pnpm-workspace\.yaml \.\/$/mu);
+  const copies = [...preInstall.matchAll(/^COPY (\S+)\/package\.json \1\/package\.json$/gmu)]
+    .map((match) => match[1]);
+  const { importers } = parse(readFileSync(new URL("../pnpm-lock.yaml", import.meta.url), "utf8"));
+  assert.deepEqual([".", ...copies].sort(), Object.keys(importers).sort());
+});
+
 test("product 문서 계약 전에 추적 문서와 내부 링크 입력을 복원한다", () => {
   const restoration = workflow.indexOf("      - name: Restore documentation inputs for product contracts\n");
   const execution = workflow.indexOf("      - name: Run semantic regression shard\n");

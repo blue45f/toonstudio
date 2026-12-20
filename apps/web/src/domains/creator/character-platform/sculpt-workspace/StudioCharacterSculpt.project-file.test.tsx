@@ -4,7 +4,7 @@
  * 대화상자·저작 도구에 넘기는 바인딩과 호스트를 본다(프로젝트 파일 상태만 고정한다).
  */
 import { useMemo, useRef, useState } from "react";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { Group } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -15,13 +15,18 @@ import type { CharacterShaperBinding } from "./character-sculpt-ui-contract";
 import type { CharacterProjectFileControl } from "./use-character-project-file";
 import type { CharacterPlatformWorkbenchState } from "../ui/use-character-platform-workbench";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
+import type { VrmLibraryEntry } from "../../vrm/vrm-library";
+
+const otherModel: VrmLibraryEntry = Object.freeze({
+  id: "other-model", name: "다른 모델", source: "sample", createdAt: 0, updatedAt: 0, thumbnail: null,
+});
 
 const observed = vi.hoisted(() => ({
   dialog: null as { readonly h: StudioVrmPoserHost; readonly binding: CharacterShaperBinding } | null,
   workbench: null as { readonly binding: CharacterShaperBinding; readonly controller: CharacterPlatformWorkbenchState } | null,
   lockReason: null as string | null,
   rows: new Map<string, string>(),
-  load: { calls: [] as unknown[] },
+  load: vi.fn<(entry: VrmLibraryEntry) => void>(),
 }));
 
 // 3D 지원 검사는 전용 가드 시험에서 다룬다. 이 시험은 지원되는 환경의 실제 편집 계약을 확인한다.
@@ -42,8 +47,8 @@ vi.mock("../../vrm/useStudioVrmPoserController", () => ({ useStudioVrmPoserContr
   const vrm = useMemo(() => ({ scene: new Group() }), []);
   return {
     activeModelId: "project-lock-model", status: "ready", vrm, customColors, setCustomColors, avatarForgeState, handleAvatarForgeChange, dialogRef,
-    libraryEntries: [{ id: "project-lock-model", name: "잠금 모델", source: "sample" }, { id: "other-model", name: "다른 모델", source: "sample" }],
-    loadModelFromLibraryEntry: (entry: unknown) => { observed.load.calls.push(entry); },
+    libraryEntries: [{ id: "project-lock-model", name: "잠금 모델", source: "sample" }, otherModel],
+    loadModelFromLibraryEntry: observed.load,
   };
 } }));
 vi.mock("./StudioCharacterSculptDialog", () => ({ StudioCharacterShaperDialog: ({ h, binding }: { h: StudioVrmPoserHost; binding: CharacterShaperBinding }) => {
@@ -71,7 +76,7 @@ afterEach(() => {
   observed.workbench = null;
   observed.lockReason = null;
   observed.rows.clear();
-  observed.load.calls.length = 0;
+  observed.load.mockClear();
 });
 
 const props = { open: true, onClose: () => undefined, onInsert: () => undefined };
@@ -86,8 +91,8 @@ describe("StudioCharacterShaper — project file lock", () => {
     // 대화상자와 공유 저작 도구는 같은 바인딩을 본다.
     expect(observed.workbench?.binding).toBe(observed.dialog?.binding);
     expect(observed.workbench?.controller.binding).toBe(observed.workbench?.binding);
-    observed.dialog?.h.loadModelFromLibraryEntry({ id: "other-model", name: "다른 모델", source: "sample", createdAt: 0, updatedAt: 0, thumbnail: null });
-    expect(observed.load.calls).toEqual([]);
+    act(() => { observed.dialog?.h.loadModelFromLibraryEntry(otherModel); });
+    expect(observed.load).not.toHaveBeenCalled();
   });
 
   it("passes the workbench binding and model loads through untouched when no task runs", async () => {
@@ -95,7 +100,8 @@ describe("StudioCharacterShaper — project file lock", () => {
     await waitFor(() => expect(observed.workbench?.controller.authoring.hydrated).toBe(true));
     expect(observed.dialog?.binding.modelSwitchLockReason ?? null).toBeNull();
     expect(observed.workbench?.binding).toBe(observed.workbench?.controller.binding);
-    observed.dialog?.h.loadModelFromLibraryEntry({ id: "other-model", name: "다른 모델", source: "sample", createdAt: 0, updatedAt: 0, thumbnail: null });
-    expect(observed.load.calls).toEqual([{ id: "other-model" }]);
+    act(() => { observed.dialog?.h.loadModelFromLibraryEntry(otherModel); });
+    expect(observed.load).toHaveBeenCalledTimes(1);
+    expect(observed.load.mock.calls[0]?.[0]).toBe(otherModel);
   });
 });

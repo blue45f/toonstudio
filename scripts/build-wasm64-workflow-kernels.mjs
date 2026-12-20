@@ -57,6 +57,9 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_workflow_aabb_overlap_sweep",
   "wasm_workflow_eval_catmull_rom_batch",
   "wasm_workflow_crc32_ieee_slice",
+  "wasm_workflow_filter_1euro_catmull_rom",
+  "wasm_workflow_encode_hlc_stroke_leb128",
+  "wasm_workflow_decode_hlc_stroke_leb128",
 ]);
 
 function readVarUint32(bytes, offset) {
@@ -143,7 +146,9 @@ export function resolveWasmOptBinary() {
 
 function buildToolchainEnv(extraRustFlags) {
   const home = homedir();
+  const cargoHome = process.env.CARGO_HOME ?? join(home, ".cargo");
   const preferredDirs = [
+    join(cargoHome, "bin"),
     join(home, ".cargo", "bin"),
     "/opt/homebrew/bin",
     "/usr/local/bin",
@@ -156,7 +161,6 @@ function buildToolchainEnv(extraRustFlags) {
       currentPath.unshift(dir);
     }
   }
-  const cargoHome = process.env.CARGO_HOME ?? join(home, ".cargo");
   const rustupHome = process.env.RUSTUP_HOME ?? join(home, ".rustup");
   const rustflags = [
     extraRustFlags,
@@ -376,6 +380,53 @@ function verifyWorkflowKernelsSmoke(exportsObj, expectMemory64) {
     assert.equal(p2, 0xcbf4_3926);
   } finally {
     h.free(crcPtr, 16, 16);
+  }
+
+  // 6. wasm_workflow_filter_1euro_catmull_rom & HLC ZigZag-LEB128 roundtrip
+  const sampleCount = 8;
+  const inXytpBytes = sampleCount * 4 * 8;
+  const outXytpCap = sampleCount * 8;
+  const outXytpBytes = outXytpCap * 4 * 8;
+  const encCap = 512;
+  const decXytpBytes = outXytpBytes;
+  const metaBytes = 3 * 8;
+  const inXytpPtr = h.alloc(inXytpBytes, 16);
+  const outXytpPtr = h.alloc(outXytpBytes, 16);
+  const encPtr = h.alloc(encCap, 16);
+  const decXytpPtr = h.alloc(decXytpBytes, 16);
+  const metaPtr = h.alloc(metaBytes, 16);
+  try {
+    const raw = new Float64Array(exportsObj.memory.buffer, h.off(inXytpPtr), sampleCount * 4);
+    for (let i = 0; i < sampleCount; i += 1) {
+      raw[i * 4] = i * 12.5;
+      raw[i * 4 + 1] = 24.0 + (i % 2 === 0 ? 1.25 : -1.25);
+      raw[i * 4 + 2] = i * 4.16;
+      raw[i * 4 + 3] = 0.6;
+    }
+    const nullParam = expectMemory64 ? 0n : 0;
+    const subPts = Number(exportsObj.wasm_workflow_filter_1euro_catmull_rom(
+      inXytpPtr, sampleCount, nullParam, outXytpPtr, outXytpCap,
+    ));
+    assert.ok(subPts >= sampleCount, "1-Euro+Catmull-Rom 출력 점 개수는 입력 이상이어야 합니다");
+    const hlcPacked = (1765000000000n << 16n) | 5n;
+    const encLen = Number(exportsObj.wasm_workflow_encode_hlc_stroke_leb128(
+      hlcPacked, 77, 1, outXytpPtr, subPts, encPtr, encCap,
+    ));
+    assert.ok(encLen > 28, "HLC ZigZag-LEB128 인코딩 바이트 길이가 유효해야 합니다");
+    const decPts = Number(exportsObj.wasm_workflow_decode_hlc_stroke_leb128(
+      encPtr, encLen, decXytpPtr, outXytpCap, metaPtr,
+    ));
+    assert.equal(decPts, subPts, "디코딩 점 개수가 일치해야 합니다");
+    const meta = new BigUint64Array(exportsObj.memory.buffer, h.off(metaPtr), 3);
+    assert.equal(meta[0], hlcPacked);
+    assert.equal(meta[1], 77n);
+    assert.equal(meta[2], 1n);
+  } finally {
+    h.free(inXytpPtr, inXytpBytes, 16);
+    h.free(outXytpPtr, outXytpBytes, 16);
+    h.free(encPtr, encCap, 16);
+    h.free(decXytpPtr, decXytpBytes, 16);
+    h.free(metaPtr, metaBytes, 16);
   }
 }
 

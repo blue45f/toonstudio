@@ -61,6 +61,7 @@ struct EioSessionState {
 
 pub struct RealtimeHub {
     inner: Mutex<HubInner>,
+    pub stroke_stream: crate::realtime::tscr_stroke_stream::TscrStrokeStreamBroker,
 }
 
 impl Default for RealtimeHub {
@@ -76,6 +77,7 @@ impl RealtimeHub {
                 next_actor_seed: 1,
                 ..HubInner::default()
             }),
+            stroke_stream: crate::realtime::tscr_stroke_stream::TscrStrokeStreamBroker::new(),
         }
     }
 
@@ -270,9 +272,9 @@ impl RealtimeHub {
             "studio:signal" | "studio:voice:signal" | "studio:direct:relay" => {
                 Self::on_signal_locked(guard, &conn_id, event_name, &payload, outgoing)
             }
-            "studio:crdt:binary:update" | "studio:crdt:binary:sync" => Self::on_crdt_binary_locked(
-                guard, &conn_id, event_name, &payload, binaries, outgoing,
-            ),
+            "studio:crdt:binary:update" | "studio:crdt:binary:sync" => {
+                self.on_crdt_binary_locked(guard, &conn_id, event_name, &payload, binaries, outgoing)
+            }
             _ => json!({ "ok": false, "error": "UNKNOWN_EVENT" }),
         };
 
@@ -565,6 +567,7 @@ impl RealtimeHub {
     }
 
     fn on_crdt_binary_locked(
+        &self,
         guard: &mut HubInner,
         conn_id: &str,
         event_name: &str,

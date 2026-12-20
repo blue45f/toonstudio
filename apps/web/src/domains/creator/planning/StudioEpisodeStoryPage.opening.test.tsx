@@ -54,6 +54,14 @@ function importButton() {
 }
 
 describe("회차 이야기 화면의 이전 회차 도입부 인계", () => {
+  it("작품 제목 아래에 이야기와 회차 제목을 순서대로 배치한다", () => {
+    const { state, current } = fixture();
+    render(<><h1>작품 기획</h1>{page({ season: state.season, plans: state.plans, selectedEpisodeId: current.episodeId, onSavePlan: vi.fn() })}</>);
+    expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["작품 기획"]);
+    expect(screen.getByRole("heading", { level: 2, name: "이야기 짜기" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "2화 줄거리" })).toBeTruthy();
+  });
+
   it("명시 클릭으로 도입부만 채우고 다른 미저장 필드와 함께 저장한다", () => {
     const { state, current, previous } = fixture();
     const onSavePlan = vi.fn((_plan: EpisodePlanWithSynopsis) => true);

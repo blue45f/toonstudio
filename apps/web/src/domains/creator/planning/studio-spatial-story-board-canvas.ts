@@ -227,8 +227,16 @@ export function resolveQuickArrowGeometry(
   arrow: SpatialQuickArrow,
   nodes: readonly SpatialBoardNode[],
 ): ResolvedQuickArrowGeometry | null {
-  const fromNode = nodes.find((n) => n.id === arrow.fromNodeId);
-  const toNode = nodes.find((n) => n.id === arrow.toNodeId);
+  return resolveQuickArrowGeometryWithLookup(arrow, (id) => nodes.find((node) => node.id === id));
+}
+
+/** 한 프레임의 연결마다 노드 목록을 반복 순회하지 않도록 공유 인덱스를 받는다. */
+export function resolveQuickArrowGeometryWithLookup(
+  arrow: SpatialQuickArrow,
+  getNode: (id: string) => SpatialBoardNode | undefined,
+): ResolvedQuickArrowGeometry | null {
+  const fromNode = getNode(arrow.fromNodeId);
+  const toNode = getNode(arrow.toNodeId);
   if (!fromNode || !toNode || fromNode.id === toNode.id) return null;
 
   const fromCenter: Vec2Tuple = [fromNode.x + fromNode.width * 0.5, fromNode.y + fromNode.height * 0.5];

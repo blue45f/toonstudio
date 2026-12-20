@@ -1,3 +1,5 @@
+import { firstImpastoCell, lastImpastoCell } from "./studio-oil-ribbon-impasto-grid-helpers";
+
 import type { ImpastoReliefGrid } from "./studio-oil-ribbon-impasto-relief";
 
 /** 기존 높이를 넘을 수 없는 도포는 거리 계산 전에 제외한다. */
@@ -22,23 +24,12 @@ export function stampStudioImpastoRidgeSegment(
     lengthSquared > 1e-6 ? 1 / lengthSquared : 0;
   const loadSpan = toLoad - fromLoad;
   // t는 [0,1], 거리 감쇠는 [0,1]이다. 부동소수점 보간 오차까지 상한에 포함한다.
-  const maximumLevel = heightScale * (0.25 + 0.75 * (Math.max(fromLoad, toLoad) + 4 * Number.EPSILON));
-  const minCellX = Math.max(
-    0,
-    Math.floor((Math.min(fromX, toX) - ridgeReach - originX) / cell)
-  );
-  const maxCellX = Math.min(
-    gridWidth - 1,
-    Math.ceil((Math.max(fromX, toX) + ridgeReach - originX) / cell)
-  );
-  const minCellY = Math.max(
-    0,
-    Math.floor((Math.min(fromY, toY) - ridgeReach - originY) / cell)
-  );
-  const maxCellY = Math.min(
-    gridHeight - 1,
-    Math.ceil((Math.max(fromY, toY) + ridgeReach - originY) / cell)
-  );
+  const maximumLoad = Math.max(fromLoad, toLoad) + 4 * Number.EPSILON;
+  const maximumLevel = Math.fround(heightScale * (0.25 + 0.75 * maximumLoad));
+  const minCellX = firstImpastoCell(Math.min(fromX, toX) - ridgeReach, originX, cell);
+  const maxCellX = lastImpastoCell(Math.max(fromX, toX) + ridgeReach, originX, cell, gridWidth);
+  const minCellY = firstImpastoCell(Math.min(fromY, toY) - ridgeReach, originY, cell);
+  const maxCellY = lastImpastoCell(Math.max(fromY, toY) + ridgeReach, originY, cell, gridHeight);
   for (let cellY = minCellY; cellY <= maxCellY; cellY += 1) {
     const pointY = originY + (cellY + 0.5) * cell - fromY;
     for (let cellX = minCellX; cellX <= maxCellX; cellX += 1) {

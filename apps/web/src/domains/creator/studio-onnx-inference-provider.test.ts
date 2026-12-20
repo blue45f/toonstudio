@@ -86,6 +86,7 @@ class FakeSession {
 
 function fakeRuntime(
   create: (...args: readonly unknown[]) => Promise<FakeSession>,
+  reportedVersion?: string,
 ) {
   const createSpy = vi.fn(create);
   const constructedTensors: FakeTensor[] = [];
@@ -107,6 +108,7 @@ function fakeRuntime(
     runtime: {
       InferenceSession: { create: createSpy },
       Tensor: RuntimeTensor,
+      ...(reportedVersion ? { env: { versions: { web: reportedVersion } } } : {}),
     } as unknown as StudioOnnxRuntime,
   };
 }
@@ -197,7 +199,7 @@ describe("Studio ONNX inference provider", () => {
       runtimeOutputs.push(output);
       return { mask: output };
     });
-    const fixture = fakeRuntime(async () => session);
+    const fixture = fakeRuntime(async () => session, "9.8.7-test.1");
     const provider = createStudioOnnxInferenceProvider({
       registry: createStudioOnnxModelRegistry([descriptor()]),
       loadRuntime: async () => fixture.runtime,
@@ -218,7 +220,7 @@ describe("Studio ONNX inference provider", () => {
     const first = await firstPending;
     expect(first.receipt).toEqual({
       providerId: "onnxruntime-web",
-      runtimeVersion: "1.27.0",
+      runtimeVersion: "9.8.7-test.1",
       model: {
         id: "selection-mask",
         version: "1.0.0",
@@ -260,6 +262,25 @@ describe("Studio ONNX inference provider", () => {
     await provider.dispose();
     await provider.dispose();
     expect(session.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports an unknown version for injected runtimes without version metadata", async () => {
+    const fixture = fakeRuntime(async () => new FakeSession());
+    const provider = createStudioOnnxInferenceProvider({
+      registry: createStudioOnnxModelRegistry([descriptor()]),
+      loadRuntime: async () => fixture.runtime,
+      executionProvider: "wasm",
+    });
+    try {
+      const loaded = await provider.loadModel({
+        modelId: "selection-mask",
+        version: "1.0.0",
+        source: { kind: "bytes", bytes: MODEL_BYTES },
+      });
+      expect(loaded.runtimeVersion).toBe("unknown");
+    } finally {
+      await provider.dispose();
+    }
   });
 
   it("fails closed after one selected WebGPU session attempt", async () => {

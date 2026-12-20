@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { resolveRequiredCoreLane } from "./ci-assisted-production-contract.mjs";
+import { readAssistedShardDispatch, resolveRequiredCoreLane } from "./ci-assisted-production-contract.mjs";
 import { assertCoreResults, REQUIRED_CORE_GATES } from "./ci-core-gate.mjs";
 import { executionTargetsByShard, REQUIRED_VITEST_TARGETS, SHARD_NAMES, targetIsCovered } from "./ci-core-regression-shards-impl.mjs";
 
@@ -130,6 +130,7 @@ test("새 reusable 경계의 직렬 의존 금지·8-샤드 분산·집계 계�
     source.replace("studio-assisted-production.yml", "unknown.yml"),
     source.replace("    uses: ", "    continue-on-error: true\n    uses: "),
   ]) assert.throws(() => resolveRequiredCoreLane("assisted-ui", wrong));
+  const originalLines = called.split("\n");
   for (const wrong of [
     called.replace("  workflow_call:\n", ""),
     called.replace("contents: read", "contents: write"),
@@ -140,8 +141,20 @@ test("새 reusable 경계의 직렬 의존 금지·8-샤드 분산·집계 계�
     called.replace("shard: [1, 2, 3, 4, 5, 6, 7, 8]", "shard: [1, 2, 3, 4, 5, 6]"),
     called.replace("shard: [1, 2, 3, 4, 5, 6, 7, 8]", "shard: [1, 2, 3]"),
     called.replace("shard <= 8", "shard <= 4"),
-    called.replace('"\$\{SHARD_SPECS\[@\]\}" \\\n            --workers=1 --retries=0', '"\$\{SHARD_SPECS\[@\]\}" \\\n            --workers=3 --retries=0'),
-    called.replace('"\$\{SHARD_SPECS\[@\]\}" \\\n            --workers=1 --retries=0', '"\$\{SHARD_SPECS\[@\]\}" \\\n            --workers=1 --retries=1'),
+    called.replace("--workers=1 --retries=0", "--workers=3 --retries=0"),
+    called.replace("--workers=1 --retries=0", "--workers=1 --retries=1"),
+    called.replace(' "${SHARD_FILTER[@]}"', ""),
+    called.replace("          esac\n", "          esac\n          SHARD_FILTER=()\n"),
+    called.replace("            *)\n", "            10)\n              exit 0\n              ;;\n            *)\n"),
+    called.replace("375px AI 선화·그림자 실제 원고 입력 lineart", "375px AI 선화·그림자 실제 원고 입력"),
+    called.replace("(shadow|미적용)", "(lineart|미적용)"),
+    called.replace(/ {14}SHARD_FILTER=\(--grep '1440px[^']+'\)\n/u, ""),
+    called.replace("                e2e/studio-production-workflow.spec.ts\n", "                e2e/studio-eyedropper-sampling.spec.ts\n")
+      .replace("                e2e/studio-eyedropper-sampling.spec.ts\n                e2e/production-cover-planning.spec.ts",
+        "                e2e/studio-production-workflow.spec.ts\n                e2e/production-cover-planning.spec.ts"),
+    called.replace("                e2e/studio-ai-drawing-layer.spec.ts\n",
+      "                e2e/studio-ai-drawing-layer.spec.ts\n                e2e/studio-ai-drawing-layer.spec.ts\n"),
+    called.replace("e2e/studio-normal-cel-shading.spec.ts\n", "e2e/studio-normal-cel-shading.spec.ts\n                e2e/studio-ai-drawing-layer.spec.ts\n"),
     called.replace("e2e/studio-clean-pen-image.spec.ts\n", ""),
     called.replace("e2e/studio-clean-pen-image.spec.ts\n", "e2e/studio-ai-drawing-layer.spec.ts\n"),
     called.replace("ref: ${{ github.sha }}", "ref: ${{ github.event.pull_request.head.sha }}"),
@@ -156,33 +169,32 @@ test("새 reusable 경계의 직렬 의존 금지·8-샤드 분산·집계 계�
     called.replace("shards: 8,", "shards: 6,"),
     called.replace("assert.equal(stable, true,", "assert.equal(stable, false,"),
     called.replace("      - name: 잠금 파일대로 의존성 준비", "      - run: pnpm harness:verify --pre-push\n      - name: 잠금 파일대로 의존성 준비"),
-  ]) assert.throws(() => resolveRequiredCoreLane("assisted-ui", source, () => wrong));
+  ]) {
+    assert.notEqual(wrong, called, "부정 사례가 실제 워크플로를 변경해야 합니다.");
+    const wrongLines = wrong.split("\n");
+    const originalLine = originalLines.find((line, index) => line !== wrongLines[index]);
+    assert.throws(() => resolveRequiredCoreLane("assisted-ui", source, () => wrong), originalLine);
+  }
 });
 
 test("16개 실제 spec을 8-샤드 LPT 분산·러너당 단일 worker·4GB 힙·무재시도로 실행한다", () => {
   assert.equal(expected.size, 16);
   assert.equal([...expected.values()].reduce((sum, value) => sum + value, 0), 46);
-  const caseMatch = browserStep.match(/case "\$\{\{ matrix\.shard \}\}" in\n([\s\S]*?)\n {10}esac/u);
-  assert.ok(caseMatch, "LPT 8-샤드 분기가 있어야 합니다.");
-  const actual = [];
-  for (const shard of [1, 2, 3, 4, 5, 6, 7, 8]) {
-    const branch = caseMatch[1].match(new RegExp(`^ {12}${shard}\\)\\n([\\s\\S]*?)^ {14};;`, "mu"));
-    assert.ok(branch, `샤드 ${shard} 분기가 누락되었습니다.`);
-    const specs = [...branch[1].matchAll(/^\s+e2e\/([^\s]+\.spec\.ts)$/gmu)].map(match => match[1]);
-    assert.ok(specs.length >= 1, `샤드 ${shard}에는 최소 1개 spec이 있어야 합니다.`);
-    const shardCases = specs.reduce((sum, name) => sum + (expected.get(name) ?? 0), 0);
-    assert.ok(shardCases > 0 && shardCases <= 8, `샤드 ${shard} 사례 수(${shardCases})는 1..8 균형 범위여야 합니다.`);
-    actual.push(...specs);
-  }
-  assert.equal(new Set(actual).size, actual.length, "LPT 샤드 간 중복 spec이 없어야 합니다.");
-  assert.deepEqual([...actual].sort(), [...expected.keys()].sort());
+  const dispatch = readAssistedShardDispatch(browserStep);
+  const splitSpec = "studio-ai-drawing-layer.spec.ts";
+  const plannedCases = dispatch.map(({ specs, splitCount }) =>
+    specs.reduce((sum, file) => sum + (file === splitSpec ? splitCount : expected.get(file)), 0));
+  assert.deepEqual(plannedCases, [4, 8, 6, 6, 6, 6, 6, 4]);
+  assert.equal(plannedCases.reduce((sum, count) => sum + count, 0), 46);
+  assert.equal(dispatch.reduce((sum, { splitCount }) => sum + splitCount, 0), expected.get(splitSpec));
+  assert.deepEqual([...new Set(dispatch.flatMap(({ specs }) => specs))].sort(), [...expected.keys()].sort());
   for (const name of expected.keys()) assert.ok(read("e2e/" + name).length > 0, "실제 spec이 없습니다: " + name);
   assert.match(browserStep, /--config=playwright\.config\.ts --project=chromium/u);
-  assert.match(browserStep, /"\$\{SHARD_SPECS\[@\]\}" \\\n {12}--workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
+  assert.match(browserStep, /"\$\{SHARD_SPECS\[@\]\}" "\$\{SHARD_FILTER\[@\]\}" \\\n {12}--workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
   assert.doesNotMatch(browserStep, /--shard=/u);
   assert.match(browserStep, /^ {8}timeout-minutes: 35$/mu);
   assert.match(browserStep, /^ {10}PLAYWRIGHT_CHANNEL: ""$/mu);
-  assert.doesNotMatch(browserStep, /--grep|--max-failures|pass-with-no-tests|continue-on-error/u);
+  assert.doesNotMatch(browserStep, /--max-failures|pass-with-no-tests|continue-on-error/u);
   assert.ok(called.indexOf("pnpm exec playwright install-deps chromium") < called.indexOf("pnpm exec playwright test"));
   assert.ok(called.indexOf("pnpm exec playwright install --with-deps chromium") < called.indexOf("pnpm exec playwright test"));
   assert.match(verdictStep, /ASSISTED_SHARD_RESULT: \$\{\{ needs\.shard\.result \}\}/u);

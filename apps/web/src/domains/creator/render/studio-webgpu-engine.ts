@@ -14,13 +14,9 @@ import {
   buildStudioGpuTilePresentationShader,
   StudioWebGpuFsrUpscaler,
 } from "./studio-webgpu-fsr-upscaler";
-
+import { planStudioGpuDabUpdateWithMedia, planStudioGpuDabsInRectWithMedia, planStudioGpuDabsWithMedia, planStudioGpuStrokeExtensionInRectWithMedia } from "./studio-webgpu-media-dab-plan";
 import {
   isValidStudioGpuStroke,
-  planStudioGpuDabs,
-  planStudioGpuDabsInRect,
-  planStudioGpuDabUpdate,
-  planStudioGpuStrokeExtensionInRect,
   STUDIO_GPU_MAX_DABS,
 } from "./studio-webgpu-dab-planner";
 import {
@@ -2051,9 +2047,9 @@ export class StudioWebGpuEngine {
       !this.renderedStrokes ||
       !this.renderedFrameComplete
     ) {
-      return { mode: "rebuild", ...planStudioGpuDabs(strokes) };
+      return { mode: "rebuild", ...planStudioGpuDabsWithMedia(strokes) };
     }
-    const update = planStudioGpuDabUpdate(this.renderedStrokes, strokes);
+    const update = planStudioGpuDabUpdateWithMedia(this.renderedStrokes, strokes);
     if (update.mode === "rebuild") return update;
     return limitStudioGpuDabPlan(
       update,
@@ -2224,9 +2220,9 @@ export class StudioWebGpuEngine {
       const resolved = resolveStudioGpuTileTasks(
         preparation.tasks,
         strokes,
-        planStudioGpuDabsInRect,
+        planStudioGpuDabsInRectWithMedia,
         STUDIO_GPU_MAX_DABS,
-        planStudioGpuStrokeExtensionInRect
+        planStudioGpuStrokeExtensionInRectWithMedia
       );
       if (!resolved) throw new Error("Studio WebGPU tile operation resolution failed");
       const packed = packStudioGpuTileDabs(

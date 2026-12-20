@@ -76,6 +76,21 @@ describe("원고 벽", () => {
       .toEqual(["시작", "선", "색", "완료"]);
   });
 
+  it("날짜 칸은 aria-label 대신 화면 밖 글자로 요일·날짜·오늘을 전한다", () => {
+    renderWall();
+    const dates = document.querySelectorAll(".manuscript-wall__date");
+    expect(dates).toHaveLength(7);
+    dates.forEach((date) => {
+      expect(date.hasAttribute("aria-label")).toBe(false);
+      expect(date.querySelector(":scope > .sr-only")).not.toBeNull();
+      expect(date.querySelectorAll(":scope > [aria-hidden='true']")).toHaveLength(2);
+    });
+    expect(dates[0]?.querySelector(".sr-only")?.textContent).toBe("월요일 14일");
+    const today = document.querySelector("[data-today='true'] .manuscript-wall__date");
+    expect(today?.hasAttribute("aria-label")).toBe(false);
+    expect(today?.querySelector(".sr-only")?.textContent).toBe("목요일 17일 오늘");
+  });
+
   it("키보드로 다른 날로 옮기고, 되돌리기로 돌아오며, 옮긴 자리를 기억한다", () => {
     renderWall();
     const page = screen.getByRole("link", { name: /연재 4화/u });

@@ -5,6 +5,8 @@ export const STUDIO_EDITOR_ENTRY_MODALITY_KEY = "toonstudio-studio-entry-modalit
  * 편집기 코드를 아직 받는 중이면 세지 않는다 — 그때 걷으면 임시 크롬만 드러난다(예전 로딩 화면도 시간 제한이 없었다).
  */
 export const STUDIO_EDITOR_OPENING_COVER_GIVE_UP_MS = 12_000;
+/** 편집기가 아직 붙지 않으면 임시 조작은 가린 채 돌아갈 길을 연다. */
+export const STUDIO_EDITOR_OPENING_SLOW_NOTICE_MS = 12_000;
 /** 덮개를 걷는 시간과 곡선. 처음 한 번 보는 전환이라 움직임을 쓰되 짧게 둔다. */
 export const STUDIO_EDITOR_OPENING_COVER_LIFT_MS = 200;
 export const STUDIO_EDITOR_OPENING_COVER_LIFT_EASING = "cubic-bezier(0.23, 1, 0.32, 1)";

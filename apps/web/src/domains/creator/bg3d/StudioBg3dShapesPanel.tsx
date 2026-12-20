@@ -1,5 +1,7 @@
 import { StudioBg3dModelMaterialPanel } from "./StudioBg3dModelMaterialPanel";
 import { useState } from "react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { stageHeldJointSide } from "./studio-stage-grip-occupancy";
 
 import {
   STUDIO_BG3D_CONTROL_BUTTON as CONTROL_BUTTON,
@@ -90,6 +92,7 @@ interface StudioBg3dShapesPanelContext {
   readonly applySurfacePreset: (id: string, presetId: string | null) => void;
   readonly surfacePresets: readonly import("./studio-bg3d-surface-presets").StudioBg3dSurfacePreset[];
   readonly selectedCustomModel: BgCustomModelInstance | null;
+  readonly customModels: readonly BgCustomModelInstance[];
   readonly selectedModelCacheEntry?: { readonly glbDiagnostics?: StudioBg3dGlbUnitAxisReport } | null;
   readonly toggleCustomModelFlag: (id: string, flag: "visible" | "locked") => void;
   readonly canPlaceSelectedModelRecipe: boolean;
@@ -160,17 +163,12 @@ export interface StudioBg3dShapesPanelProps {
   readonly context: StudioBg3dShapesPanelContext;
 }
 
-export function StudioBg3dShapesPanel({
-  disabled = false,
-  hidden,
-  context,
-}: StudioBg3dShapesPanelProps) {
+export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: StudioBg3dShapesPanelProps) {
+  const bt = useBilingual("StudioBg3dShapesPanel");
   const [showProceduralBlockouts, setShowProceduralBlockouts] = useState(false);
   const [showCompositeBlockouts, setShowCompositeBlockouts] = useState(false);
-  const [pushPullAxis, setPushPullAxis] =
-    useState<StudioBg3dPushPullAxis>("y");
-  const [pushPullFace, setPushPullFace] =
-    useState<StudioBg3dPushPullFace>("positive");
+  const [pushPullAxis, setPushPullAxis] = useState<StudioBg3dPushPullAxis>("y");
+  const [pushPullFace, setPushPullFace] = useState<StudioBg3dPushPullFace>("positive");
   const [pushPullDistance, setPushPullDistance] = useState(0.5);
   const [pushPullFeedback, setPushPullFeedback] = useState<string | null>(null);
   const {
@@ -282,7 +280,7 @@ export function StudioBg3dShapesPanel({
     setMorphTargetSelection,
     selectedMorphOverride,
   } = context;
-
+  const heldSide = selectedCustomModel && stageHeldJointSide(context, selectedCustomModel.id, selectedModelJoints, selectedPoseJointKey);
   return (
 <section hidden={hidden} aria-busy={disabled || undefined}>
                 {disabled ? <p role="status" className="mb-3 text-xs text-fg-3">3D 장면을 준비하고 있어요. 엔진 선택은 보기 탭에서 할 수 있어요.</p> : null}
@@ -1348,32 +1346,31 @@ export function StudioBg3dShapesPanel({
                                 aria-label="포즈 조인트"
                                 className="h-11 min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg sm:h-8 pointer-coarse:h-11"
                                 value={selectedPoseJointKey}
-                                onChange={(event) => setPoseJointSelection({
-                                  modelId: selectedCustomModel.id,
-                                  key: event.target.value,
-                                })}
-                              >
+                                onChange={(event) => setPoseJointSelection({ modelId: selectedCustomModel.id, key: event.target.value })}>
                                 {selectedModelJoints.map((joint) => (
                                   <option key={joint.key} value={joint.key}>
                                     {joint.name} · S{joint.skinIndex + 1}/J{joint.jointIndex + 1}
                                   </option>
                                 ))}
                               </select>
-                              <button
-                                type="button"
-                                className="h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:h-8 pointer-coarse:h-11"
-                                disabled={!selectedPoseJoint}
+                              <button type="button"
+                                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50"
+                                disabled={!selectedPoseJoint || Boolean(heldSide)}
                                 onClick={() => commitSelectedPoseOverride(null)}
                               >
                                 조인트 초기화
                               </button>
                             </div>
+                            {heldSide && <p role="status" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                              {heldSide === "left"
+                                ? bt("‘인물에 소품 맞추기’에서 왼손 소품을 분리하면 조절할 수 있어요.", "Detach the left-hand prop in Attach props to edit this joint.")
+                                : bt("‘인물에 소품 맞추기’에서 오른손 소품을 분리하면 조절할 수 있어요.", "Detach the right-hand prop in Attach props to edit this joint.")}
+                            </p>}
                             <Vec3Field
                               label="회전 오프셋"
+                              disabled={Boolean(heldSide)}
                               values={selectedPoseEulerDegrees}
-                              step={1}
-                              precision={1}
-                              suffix="°"
+                              step={1} precision={1} suffix="°"
                               onCommit={(axis, value) => {
                                 const nextEuler: [number, number, number] = [...selectedPoseEulerDegrees];
                                 nextEuler[axis] = Math.max(-180, Math.min(180, value));
