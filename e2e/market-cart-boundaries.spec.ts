@@ -1,5 +1,5 @@
 import {
-  ALICE, BOB, CART_KEY, cartRow, cartRows, expect, openMarket, seedCarts, storedCart, test, waitForMarketSettled,
+  ALICE, BOB, CART_KEY, cartRow, cartRows, expect, marketNavigation, openMarket, seedCarts, storedCart, test, waitForMarketSettled,
 } from "./fixtures/market-cart-browser";
 
 import type { MarketCartFixtureRequest } from "./fixtures/market-cart-api";
@@ -222,7 +222,7 @@ test("저장소 읽기 거절 중에는 원본 ID를 지키고 권한 복구 후
   await expect(page.getByRole("alert").filter({ hasText: "장바구니를 저장하지 못했어요" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("market-browser-restore-cart-read")));
   expect(await storedCart(page, "guest")).toEqual([first.id]);
-  await page.getByRole("navigation", { name: "마켓 주요 내비게이션" }).getByRole("link", { name: "장바구니", exact: true }).click();
+  await marketNavigation(page).getByRole("link", { name: "장바구니 1", exact: true }).click();
   await expect(cartRow(page, first.name)).toBeVisible();
   await expect(cartRows(page)).toHaveCount(1);
   await waitForMarketSettled(page);
