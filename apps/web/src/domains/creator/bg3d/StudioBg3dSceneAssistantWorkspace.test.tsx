@@ -316,21 +316,36 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     let finish!: (placed: boolean) => void;
     const spawn = vi.spyOn(stageSpawner, "spawnDialogueDuoOnHost").mockImplementation(() => new Promise(resolve => { finish = resolve; }));
     const label = "이 장소에 두 사람 추가";
+    mockNarrowScreen();
     try {
       const view = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
       const add = await screen.findByRole("button", { name: label });
       expect(screen.getByRole("button", { name: "세부 구도 적용 · 모종 작업대" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "도구 패널 펼치기" }));
+      fireEvent.click(screen.getByRole("button", { name: "도구 패널 접기" }));
+      const assistant = screen.getByTestId("studio-bg3d-scene-assistant");
+      expect(assistant.dataset.sheetState).toBe("peek");
       fireEvent.click(add);
       expect(add).toHaveProperty("disabled", true);
       fireEvent.click(add);
       expect(spawn).toHaveBeenCalledExactlyOnceWith(host);
+      const feedback = () => assistant.querySelector(".scene-assistant__viewport-status[data-placement-feedback]");
+      expect(feedback()?.textContent).toContain("배치 준비 중");
+      await act(async () => finish(false));
+      expect(feedback()?.textContent).toContain("배치하지 못했어요");
+      expect(feedback()?.getAttribute("aria-live")).toBe("assertive");
+      expect(assistant.dataset.sheetState).toBe("peek");
+      fireEvent.click(add);
+      expect(feedback()?.textContent).toContain("배치 준비 중");
       await act(async () => finish(true));
+      expect(feedback()).toBeNull();
       expect(host.applyCameraPreset).not.toHaveBeenCalled();
       const actor = createBgCustomModelInstance("actor", 1);
       view.rerender(<StudioBg3dSceneAssistantWorkspace h={{ ...host, customModels: [model, actor] }} onOpenProfessional={vi.fn()} />);
       expect(screen.queryByRole("button", { name: label })).toBeNull();
     } finally {
       spawn.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 
@@ -626,6 +641,32 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     panel.scrollTop = 180;
     fireEvent.click(screen.getByRole("button", { name: "도구 패널 펼치기" }));
     expect(panel.scrollTop).toBe(180);
+  });
+
+  it("가로 휴대폰에서는 한 번에 도구를 접고 단계 전환 시 제목이 있는 바깥 패널을 처음부터 보여준다", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(max-width: 1023px)" || query.includes("(orientation: landscape)"),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+    try {
+      const host = createHost({ primitives: [{ id: "scene" }] });
+      const { container } = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+      const inner = container.querySelector<HTMLElement>(".scene-assistant__panel-scroll");
+      const outer = inner?.closest<HTMLElement>(".scene-assistant__panel");
+      if (!inner || !outer) throw new Error("장면 도구 목록과 패널이 필요합니다.");
+      inner.style.overflowY = "visible";
+      outer.style.overflowY = "auto";
+      const steps = within(screen.getByRole("navigation", { name: "장면 제작 단계" }));
+      outer.scrollTop = 506;
+      fireEvent.click(steps.getByRole("button", { name: "4. 작화 적용" }));
+      expect(outer.scrollTop).toBe(0);
+      const assistant = screen.getByTestId("studio-bg3d-scene-assistant");
+      expect(assistant.dataset.sheetState).toBe("half");
+      fireEvent.click(screen.getByRole("button", { name: "도구 패널 접기" }));
+      expect(assistant.dataset.sheetState).toBe("peek");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it.each(["half", "full"] as const)("views the crop and restores %s insert settings, focus, and scroll", (sheet) => {

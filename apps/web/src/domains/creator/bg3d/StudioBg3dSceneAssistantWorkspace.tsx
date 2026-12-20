@@ -349,6 +349,9 @@ export function StudioBg3dSceneAssistantWorkspace({
     : null;
   const preview = canPreview && previewTarget && (!previewClosed || compact)
     ? { target: previewTarget, compact, onClose: () => setPreviewClosed(true) } : null;
+  const preparingText = preparingModel ? bt(`${preparingModel} 배치 준비 중…`, `Preparing ${preparingModel} for placement…`) : null;
+  const foldedNotice = narrow && sheetState === "peek" && step === "arrange" && !placementActive
+    ? preparingText || (placementError && (h.error || placementError)) : null;
   const historyLocked = busy || placementActive || h.physicsInteractionLocked;
   const cameraControls = { h, busy: Boolean(historyLocked || h.immersiveSceneActive), onApplied: (framing?: StageActorFraming) => {
     setCameraChoice(framing ?? "");
@@ -675,14 +678,15 @@ export function StudioBg3dSceneAssistantWorkspace({
               addPair={step === "arrange" && h.importMarketplaceModelFiles ? { onAdd: addPair, disabled: busy } : undefined} />}
           </div>
         )}
-        <div hidden={Boolean(preview)} className={placementActive ? "sr-only" : "scene-assistant__viewport-status"} aria-live="polite">
-          {placementActive
+        <div hidden={Boolean(preview)} className={placementActive ? "sr-only" : "scene-assistant__viewport-status"}
+          data-placement-feedback={foldedNotice ? "" : undefined} aria-live={foldedNotice && !preparingText ? "assertive" : "polite"}>
+          {foldedNotice ?? (placementActive
             ? null
             : selectedCount > 0
               ? `${selectedCount}개 선택 · ${h.transformMode ? STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS[h.transformMode] : "위치 조정"}`
               : hasScene
                 ? "물체를 누르면 바로 조정할 수 있어요"
-                : "시작점 선택에서 장면을 골라 주세요"}
+                : "시작점 선택에서 장면을 골라 주세요")}
         </div>
       </div>
 
@@ -706,9 +710,7 @@ export function StudioBg3dSceneAssistantWorkspace({
           <StudioStageCharacterCapture h={h} busy={busy}
             sceneActors={dialoguePair.cast.actors.filter(actor => actor.model)} />
           {(step === "choose" || step === "arrange") && placementError && !h.error ? <p role="alert" className="scene-assistant__notice">{placementError}</p> : null}
-          {preparingModel && <p role="status" className="scene-assistant__notice">
-            {bt(`${preparingModel} 배치 준비 중…`, `Preparing ${preparingModel} for placement…`)}
-          </p>}
+          {preparingText && <p role="status" className="scene-assistant__notice">{preparingText}</p>}
           {stepContent}
           <StudioScene3dBg3dCutPanel host={h} preferredExpanded={false} onEditStage={busy ? undefined : () => changeStep("arrange")} />
           <SceneAssistantTouchGuide />

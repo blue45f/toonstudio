@@ -2,6 +2,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import type { StudioBg3dAssistantSheetState, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 
+/** 가로로 돌린 휴대폰에서는 제목까지 포함한 바깥 패널이 스크롤을 맡는다. */
+export function stageToolScrollPanel(content: HTMLElement) {
+  const outer = content.closest<HTMLElement>(".scene-assistant__panel");
+  return outer && getComputedStyle(content).overflowY === "visible"
+    && ["auto", "scroll"].includes(getComputedStyle(outer).overflowY) ? outer : content;
+}
+
 /** 같은 단계에서는 스크롤과 선택 위치를 기억하고, 크롭 확인 뒤에는 직전 설정으로 돌아간다. */
 export function useStageAssistantSheet(modalOpen: boolean, step: StudioBg3dAssistantStep) {
   const [sheetState, setSheetState] = useState<StudioBg3dAssistantSheetState>("half");
@@ -18,7 +25,7 @@ export function useStageAssistantSheet(modalOpen: boolean, step: StudioBg3dAssis
       visiblePanelStep.current = null;
       return;
     }
-    panel.scrollTop = 0;
+    stageToolScrollPanel(panel).scrollTop = 0;
     visiblePanelStep.current = step;
   }, [step, sheetState]);
   useLayoutEffect(() => {
@@ -32,13 +39,14 @@ export function useStageAssistantSheet(modalOpen: boolean, step: StudioBg3dAssis
       cropPreviewReturnRef.current = null;
       const select = aspectSelectRef.current;
       if (select && !select.disabled) select.focus({ preventScroll: true });
-      if (panelScrollRef.current) panelScrollRef.current.scrollTop = previous.scrollTop;
+      if (panelScrollRef.current) stageToolScrollPanel(panelScrollRef.current).scrollTop = previous.scrollTop;
     }
   }, [modalOpen, sheetState, step]);
 
   const viewCrop = () => {
     if (sheetState === "peek") return;
-    cropPreviewReturnRef.current = { sheet: sheetState, scrollTop: panelScrollRef.current?.scrollTop ?? 0 };
+    const panel = panelScrollRef.current;
+    cropPreviewReturnRef.current = { sheet: sheetState, scrollTop: panel ? stageToolScrollPanel(panel).scrollTop : 0 };
     setSheetState("peek");
   };
   const openInsertSettings = () => setSheetState(cropPreviewReturnRef.current?.sheet ?? "half");

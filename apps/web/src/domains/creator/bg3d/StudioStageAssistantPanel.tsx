@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StageToolAnchors, type StageToolName } from "./useStageToolAnchor";
+import { stageToolScrollPanel } from "./useStageAssistantSheet";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 const tools = [
@@ -60,10 +61,7 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, arr
     const target = targets[tool];
     const content = target?.closest<HTMLElement>(".scene-assistant__panel-scroll");
     if (!target?.isConnected || !content) return;
-    // 가로로 돌린 휴대폰에서는 제목까지 포함한 바깥 패널이 스크롤을 맡는다.
-    const outer = aside.current;
-    const panel = outer && getComputedStyle(content).overflowY === "visible"
-      && ["auto", "scroll"].includes(getComputedStyle(outer).overflowY) ? outer : content;
+    const panel = stageToolScrollPanel(content);
     const toggle = target.querySelector<HTMLButtonElement>("[data-stage-disclosure]");
     if (toggle?.disabled) return;
     if (keyboard) toggle?.focus({ preventScroll: true });

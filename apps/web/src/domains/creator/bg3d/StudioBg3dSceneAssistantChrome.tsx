@@ -7,6 +7,7 @@ import {
   ArrowRightLeft,
 } from "lucide-react";
 import { useId, type Ref } from "react";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { resolveStudioMobileTouchPlan } from "../hardware/mobile-touch-flow";
 import { describeStudioBg3dEnvironmentUse } from "./studio-bg3d-environment-display";
 
@@ -86,7 +87,9 @@ export function SheetHandle({
   readonly onOpenInsertSettings: (() => void) | undefined;
 }) {
   const bt = useBilingual("StudioBg3dSceneAssistantChrome");
-  const next = state === "peek" ? "half" : state === "half" ? "full" : "peek";
+  const sidePanel = useMediaQuery("(pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1023px)");
+  const collapse = state === "full" || (sidePanel && state === "half");
+  const next = state === "peek" ? "half" : collapse ? "peek" : "full";
   const revealPlacement = placementActive && state !== "peek";
   const holdInsertSettings = placementActive && state === "peek" && Boolean(onOpenInsertSettings);
   const actionLabel = revealPlacement
@@ -98,12 +101,12 @@ export function SheetHandle({
       ref={buttonRef}
       type="button"
       className="scene-assistant__sheet-handle"
-      aria-label={actionLabel ?? (state === "full" ? "도구 패널 접기" : "도구 패널 펼치기")}
+      aria-label={actionLabel ?? (collapse ? "도구 패널 접기" : "도구 패널 펼치기")}
       aria-disabled={holdInsertSettings || undefined}
       onClick={holdInsertSettings ? undefined : onOpenInsertSettings ?? (() => onChange(revealPlacement ? "peek" : next))}
     >
       {actionLabel ? <strong className="scene-assistant__crop-preview-return-label">{actionLabel}</strong> : <span aria-hidden />}
-      {!holdInsertSettings ? (revealPlacement || state === "full" ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />) : null}
+      {!holdInsertSettings ? (revealPlacement || collapse ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />) : null}
     </button>
   );
 }
