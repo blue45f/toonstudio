@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { unzipSync } from "fflate";
 
+import { parseStudioWorkspaceRoute } from "../apps/web/src/domains/creator/project/workspace-route";
 import {
   openStudioAllTools,
   openStudioBg3dEnginePanel,
@@ -15,6 +16,7 @@ import { pinStudioRailToolInCatalog } from "../scripts/lib/studio-rail-tool-cata
 import {
   enterStudioCharacterAdvancedEditing,
   openStudioLayerNavigator,
+  openStudioMainMenu,
   waitForStudioShellHydration,
 } from "../scripts/lib/studio-shell-interactions";
 
@@ -849,6 +851,13 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     await expect(proTab).toHaveAttribute("aria-selected", "true");
 
     const suite = dialog.locator("#bg3d-view-section-prosuite");
+    // 출력 비율은 장면을 저장할 때 컷별로 고정되므로 첫 컷부터 정사각형으로 맞춘다.
+    await suite.getByRole("tab", { name: "컷 디렉터", exact: true }).click();
+    const director = suite.getByRole("tabpanel", { name: "컷 디렉터", exact: true });
+    const aspect = director.getByRole("combobox", { name: "컷 비율", exact: true });
+    await aspect.selectOption("1:1");
+    await expect(aspect).toHaveValue("1:1");
+    await suite.getByRole("tab", { name: "구도", exact: true }).click();
     const lens = suite.getByRole("tabpanel", { name: "구도", exact: true });
     await lens.getByRole("button", { name: /대화 장면 65°/ }).click();
     await expect(lens.getByLabel("현재 화각")).toHaveText("65.0°");
@@ -857,9 +866,8 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     await expect(lineArt).toHaveAttribute("aria-pressed", "true");
     await lens.getByRole("button", { name: "이 구도를 컷으로 저장" }).click();
 
-    await suite.getByRole("tab", { name: "컷 디렉터" }).click();
-    const director = suite.getByRole("tabpanel", { name: "컷 디렉터" });
-    await director.getByRole("combobox", { name: "컷 비율", exact: true }).selectOption("1:1");
+    await suite.getByRole("tab", { name: "컷 디렉터", exact: true }).click();
+    await expect(aspect).toHaveValue("1:1");
     await director.getByRole("button", { name: "현재 장면을 컷으로 저장" }).click();
     await suite.getByRole("tab", { name: "원고 출력" }).click();
     const output = suite.getByRole("tabpanel", { name: "원고 출력" });
@@ -871,7 +879,8 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     await shots.getByRole("button", { name: "전체" }).click();
     await output.getByRole("button", { name: "검수", exact: true }).click();
     const height = output.getByRole("combobox", { name: "최대 출력 높이" });
-    await height.selectOption({ index: 1 });
+    await height.selectOption("640");
+    await expect(height).toHaveValue("640");
     await expect(zip).toBeEnabled();
     const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), zip.click()]);
     const path = await download.path();
@@ -920,42 +929,60 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
       await page.locator('[data-studio-document-popover="true"] [data-studio-density-option="full"]').click();
     }
     await expect(editor).toHaveAttribute("data-studio-ui-density", "full");
-    await expect(editor.locator('[data-studio-rail-tool-id="bg3d"]').filter({ visible: true })).toBeVisible();
+    const backgroundTool = editor.locator('[data-studio-rail-tool-id="bg3d"]').filter({ visible: true });
+    await expect(backgroundTool).toBeVisible();
     // 같은 패널 폭에서 빈 원고, 삽입, 업데이트의 실제 픽셀을 비교한다.
     await openStudioLayerNavigator(page);
-    // 스크롤 영역보다 원고가 크면 locator.screenshot()이 보이지 않는 아래쪽까지 요청한다.
-    // Chrome은 그 부분에 하단 도구막대와 빈 배경을 담을 수 있으므로 실제 축소 도구로 원고 전체를 보여 준다.
+    const layerPanel = page.getByRole("region", { name: "전문 레이어 내비게이터", exact: true });
+    await expect(layerPanel).toBeVisible();
     const documentSurface = page.locator(STUDIO_DOCUMENT_SCOPE).first();
-    const zoomOut = page.getByRole("button", { name: "축소", exact: true });
-    await expect(zoomOut).toBeVisible();
-    await expect(async () => {
-      const fitsViewport = await documentSurface.evaluate((surface) => {
-        const viewport = surface.closest("[data-studio-canvas-viewport]");
-        // 아래쪽에는 캔버스 도구막대가 겹친다.
-        return viewport !== null && surface.clientWidth <= viewport.clientWidth
-          && surface.clientHeight <= viewport.clientHeight - 64;
-      });
-      if (!fitsViewport) await zoomOut.click();
-      expect(fitsViewport).toBe(true);
-    }).toPass({ timeout: 30_000 });
+    await expect(documentSurface).toBeVisible();
+    const readDocumentSize = () => documentSurface.evaluate((surface) => {
+      const viewport = surface.closest("[data-studio-canvas-viewport]");
+      if (!viewport) throw new Error("원고가 캔버스 보기 영역 안에 없습니다.");
+      const { clientWidth: width, clientHeight: height } = surface;
+      // 원고가 화면을 벗어나면 캡처에 하단 도구막대나 빈 배경이 섞인다.
+      return { width, height, fits: width <= viewport.clientWidth && height <= viewport.clientHeight - 64 };
+    });
+    // 전체 배치의 배율 표시는 100% 복귀용이다. 보기 메뉴에서 한 단계씩 실제로 축소한다.
+    let fittedSize = await readDocumentSize();
+    do {
+      const viewMenu = await openStudioMainMenu(page, "view");
+      const zoomOut = viewMenu.locator('[data-studio-menu-item-id="zoom-out"]');
+      await expect(zoomOut).toBeVisible();
+      if (fittedSize.fits) {
+        await page.keyboard.press("Escape");
+      } else {
+        await zoomOut.click();
+        await expect.poll(async () => (await readDocumentSize()).height).toBeLessThan(fittedSize.height);
+      }
+      await expect(viewMenu).toBeHidden();
+      fittedSize = await readDocumentSize();
+    } while (!fittedSize.fits);
     const emptyCanvas = await waitForStableDocumentFrame(page, "빈 원고 전체 보기");
+    const dialog = page.locator(BG3D_DIALOG);
+    const shapes = dialog.locator('#bg3d-panel-body[aria-labelledby="bg3d-tab-shapes"]');
+    const outliner = dialog.getByRole("tree", { name: "3D 장면 객체", exact: true });
+    const sphere = outliner.getByRole("button", { name: "구 1", exact: true });
+    const update = dialog.getByRole("button", { name: "3D 배경 업데이트", exact: true });
     await openBg3d(page);
     // 진입 경로 자체는 엔진과 무관하다. 다만 렌더된 프레임이 없으면 "컬러 배경 추가"가
     // "캡처할 3D 장면이 아직 준비되지 않았습니다"로 닫히지 않고 남으므로 먼저 엔진을 고른다.
     await ensureBg3dWebGl2(page);
 
     const emptyScene = await frameStats(page, BG3D_VIEWPORT);
-    await page.locator('[aria-label="상자 추가"]').first().click();
+    await shapes.getByRole("button", { name: "상자 추가", exact: true }).click();
     // 빈 장면을 캡처해 놓고 삽입하면 이 테스트가 무엇도 증명하지 못한다.
     await waitForFrameChange(page, BG3D_VIEWPORT, emptyScene, "상자 추가");
-    await page.getByRole("button", { name: /컬러 배경 추가/ }).first().click();
+    await dialog.getByRole("button", { name: "컬러 배경 추가", exact: true }).click();
 
     // 삽입이 성공하면 편집기가 닫힌다. 실패로 닫히는 분기에서는 열린 채 오류만 남았다.
-    await expect(page.locator(BG3D_DIALOG)).toHaveCount(0, { timeout: 120_000 });
+    await expect(dialog).toHaveCount(0, { timeout: 120_000 });
     await page.waitForFunction(() => {
       const probe = window.__studioRasterImagePresentationProbe;
       return Boolean(probe?.expected && probe.receipt
         && probe.receipt.expectationEpoch === probe.expected.epoch
+        && probe.receipt.elementId === probe.expected.elementId
         && probe.receipt.src === probe.expected.src);
     }, null, { timeout: 30_000 });
     const initialCompositeSrc = await page.evaluate(() => (
@@ -964,10 +991,6 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     expect(initialCompositeSrc).toMatch(/^data:image\/png;base64,/);
     await waitBg3dFrames(page, 6);
 
-    // 캔버스에 3D 배경 레이어가 선택된 채로 존재해야 한다.
-    await expect(page.getByText("3D LT 배경", { exact: false }).first()).toBeVisible({
-      timeout: 30_000,
-    });
     // 실시간 룸에서는 병합 합성이 들어간다는 사실을 중립 알림으로 알려야 한다 — 오류가 아니다.
     const notice = page.locator("[data-studio-status-notice-dismiss]").first();
     if (await notice.count()) {
@@ -975,13 +998,32 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     }
     // 성공한 삽입이 빨간 오류 배너를 남겨서는 안 된다.
     await expect(page.locator("[data-studio-status-error-dismiss]")).toHaveCount(0);
-    // 알림은 상태 레일 높이를 바꾸므로, 빈 캔버스 기준과 같은 레이아웃으로 되돌린 뒤 캡처한다.
-    await dismissStudioStatusNotices(page);
-    await openStudioLayerNavigator(page);
-
-    // 삽입 직후 자동 선택된 Transformer/핸들을 제거하고 실제 문서 raster만 비교한다. 전체
-    // scroll viewport나 선택 테두리 변화는 빈/깨진 PNG도 성공으로 오판할 수 있다.
-    await page.getByRole("button", { name: "해제", exact: true }).click();
+    // 그룹 대신 실제 병합 이미지 행을 확인하고, 매번 같은 패널 배치에서 선택 장식을 지운다.
+    const layerTree = layerPanel.getByRole("tree", { name: "레이어 트리", exact: true });
+    const mergedLayer = layerTree.locator(
+      '[data-studio-layer-row="true"][aria-label^="3D LT 배경 · 병합,"]',
+    );
+    const deselect = page.locator('[data-studio-selection-command-lane="true"]')
+      .getByRole("button", { name: "해제", exact: true });
+    async function showSelectedBackground() {
+      await dismissStudioStatusNotices(page);
+      await openStudioLayerNavigator(page);
+      await expect(layerTree).toBeVisible();
+      await expect(mergedLayer).toHaveCount(1);
+      await expect(mergedLayer).toBeVisible({ timeout: 30_000 });
+      await expect(mergedLayer).toHaveAttribute("aria-selected", "true");
+    }
+    async function clearDocumentSelection() {
+      await deselect.click();
+      await expect(deselect).toBeHidden();
+      await expect(mergedLayer).toHaveAttribute("aria-selected", "false");
+      await expect.poll(readDocumentSize).toEqual(fittedSize);
+    }
+    await showSelectedBackground();
+    // 삭제 후 다시 삽입해도 개수는 같을 수 있으므로 최초 행의 ID를 기록한다.
+    const insertedLayerId = await mergedLayer.evaluate((row) => row.id);
+    expect(insertedLayerId).toMatch(/^studio-layer-.+/);
+    await clearDocumentSelection();
     await waitForFrameChange(
       page,
       STUDIO_DOCUMENT_SCOPE,
@@ -996,43 +1038,28 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
       contentType: "image/png",
     });
 
-    // 레이어 트리에서 방금 삽입한 원본을 다시 선택하고 ID를 기록한다. 업데이트가 delete +
-    // reinsert로 바뀌어도 단순 count=1은 통과하므로 동일 identity를 직접 고정한다.
-    // The complete LT metadata path creates a dedicated "3D LT 배경" group. Match the child
-    // raster row explicitly so the group treeitem cannot be mistaken for the persisted element.
-    const layerTree = page.getByRole("tree", { name: "레이어 트리" });
-    await expect(layerTree).toBeVisible();
-    const insertedLayer = layerTree.locator(
-      '[data-studio-layer-row="true"][aria-label^="3D LT 배경 · 병합,"]',
-    );
-    await expect(insertedLayer).toHaveCount(1);
-    const insertedLayerId = await insertedLayer.getAttribute("id");
-    expect(insertedLayerId).toMatch(/^studio-layer-.+/);
-    // 행 안의 잠금·가시성 버튼을 건드리지 않고 트리의 키보드 선택을 사용한다.
-    await insertedLayer.scrollIntoViewIfNeeded();
-    await insertedLayer.press("Enter");
-    await expect(insertedLayer).toHaveAttribute("aria-selected", "true");
-
-    // 선택된 병합 레이어의 canonical bg3dScene을 메인 레일에서도 다시 열 수 있어야 한다.
-    // 원본 전달이 빠지면 빈 insert 장면과 "컬러 배경 추가" footer가 나타난다.
-    await page.locator('[data-studio-rail-tool-id="bg3d"]').filter({ visible: true }).first().click();
-    await expect(page.locator(BG3D_DIALOG)).toBeVisible({ timeout: 120_000 });
-    await selectBg3dProfessionalMode(page);
-    // 편집기는 정확히 하나여야 한다. 두 번째 인스턴스가 붙으면 아래 단언들은 업데이트 편집기를
-    // 보면서 닫기도 그쪽에만 걸리고, 남은 빈 insert 편집기 때문에 닫힘 단언이 계속 1을 본다 —
-    // 러너에서 실제로 관측된 실패 모양이므로 원인 위치를 여기서 고정한다.
-    await expect(page.locator(BG3D_DIALOG)).toHaveCount(1, { timeout: 30_000 });
-    await expect(page.getByRole("button", { name: "3D 배경 업데이트" })).toBeVisible();
-    // 선택은 프로필에 저장되므로 보통 이미 WebGL2다; 아니면 여기서 다시 고른다.
-    await ensureBg3dWebGl2(page);
-    await selectStudioBg3dTaskTab(page.locator(BG3D_DIALOG), "layers");
-    await expect(page.getByRole("button", { name: "상자 1", exact: true })).toBeVisible();
-    const restoredViewport = await frameStats(page, BG3D_VIEWPORT);
+    // 행 내부의 잠금·가시성 버튼을 피하고 트리의 키보드 선택으로 같은 원본을 재편집한다.
+    async function reopenMergedBackground() {
+      await mergedLayer.scrollIntoViewIfNeeded();
+      await mergedLayer.press("Enter");
+      await expect(mergedLayer).toHaveAttribute("aria-selected", "true");
+      await backgroundTool.click();
+      await expect(dialog).toBeVisible({ timeout: 120_000 });
+      await selectBg3dProfessionalMode(page);
+      // 업데이트 편집기와 빈 삽입 편집기가 함께 열리는 회귀를 여기서 잡는다.
+      await expect(dialog).toHaveCount(1, { timeout: 30_000 });
+      await ensureBg3dWebGl2(page);
+      await expect(update).toBeVisible();
+      await selectStudioBg3dTaskTab(dialog, "layers");
+      await expect(outliner.getByRole("button", { name: "상자 1", exact: true })).toBeVisible();
+    }
+    await reopenMergedBackground();
 
     // 실제 장면 변경도 update source에 반영되는지 확인한다. 기존 장면을 그대로 다시 저장하면
     // no-op update나 stale source도 ID/count assertion만으로는 통과할 수 있다.
-    await selectStudioBg3dTaskTab(page.locator(BG3D_DIALOG), "shapes");
-    await page.locator('[aria-label="구 추가"]').first().click();
+    await selectStudioBg3dTaskTab(dialog, "shapes");
+    const restoredViewport = await frameStats(page, BG3D_VIEWPORT);
+    await shapes.getByRole("button", { name: "구 추가", exact: true }).click();
     const overlappedSphereViewport = await waitForFrameChange(
       page,
       BG3D_VIEWPORT,
@@ -1043,7 +1070,7 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     // 두 번째 도형은 기존 상자 가까이에 생긴다. 상자에 가려진 구는 편집 뷰포트의 선택 기즈모만
     // 바꾸고 최종 LT PNG의 가시 픽셀은 충분히 바꾸지 않을 수 있다. 구를 옆으로 옮겨 실제 문서
     // raster가 달라져야 하는 장면을 만든 뒤 업데이트한다.
-    const spherePositionX = page.getByRole("spinbutton", { name: "위치 X" }).first();
+    const spherePositionX = shapes.getByRole("spinbutton", { name: "위치 X", exact: true });
     await spherePositionX.fill("2.5");
     await expect(spherePositionX).toHaveValue("2.5");
     await waitForFrameChange(
@@ -1053,12 +1080,12 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
       "재편집 장면의 구 위치 이동",
       30_000,
     );
-    await selectStudioBg3dTaskTab(page.locator(BG3D_DIALOG), "layers");
-    await expect(page.getByRole("button", { name: "구 1", exact: true })).toBeVisible();
+    await selectStudioBg3dTaskTab(dialog, "layers");
+    await expect(sphere).toBeVisible();
 
     // 업데이트는 선택한 레이어를 교체해야 하며 새 레이어를 하나 더 만들면 안 된다.
-    await page.getByRole("button", { name: "3D 배경 업데이트" }).click();
-    await expect(page.locator(BG3D_DIALOG)).toHaveCount(0, { timeout: 120_000 });
+    await update.click();
+    await expect(dialog).toHaveCount(0, { timeout: 120_000 });
     await page.waitForFunction(() => {
       const probe = window.__studioRasterImagePresentationProbe;
       return Boolean(probe?.expected && probe.receipt
@@ -1076,23 +1103,15 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     );
     expect(compositeDelta.peakChannelDelta).toBeGreaterThan(3);
     expect(compositeDelta.changedPixels).toBeGreaterThan(100);
-    await openStudioLayerNavigator(page);
-    await expect(page.getByRole("heading", { name: "레이어 1", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "레이어 2", exact: true })).toHaveCount(0);
-    await expect(layerTree).toBeVisible();
-    const updatedLayer = layerTree.locator(
-      '[data-studio-layer-row="true"][aria-label^="3D LT 배경 · 병합,"]',
-    );
-    await expect(updatedLayer).toHaveCount(1);
-    await expect(updatedLayer).toHaveAttribute("id", insertedLayerId!);
-    await expect(updatedLayer).toHaveAttribute("aria-selected", "true");
+    await showSelectedBackground();
+    await expect(layerPanel.getByRole("heading", { name: "레이어 1", exact: true })).toBeVisible();
+    await expect(layerPanel.getByRole("heading", { name: "레이어 2", exact: true })).toHaveCount(0);
+    await expect(mergedLayer).toHaveAttribute("id", insertedLayerId);
 
     // 먼저 재열기와 무관한 update 자체의 가시 결과를 고정한다. 이 지점에서 새 raster가 보이지
     // 않으면 캡처/patch/이미지 디코드 경로 결함이고, 여기서는 보이는데 아래 재열기 뒤 사라지면
     // route/modal 전환이 문서 화면을 되돌린 결함이다.
-    // 업데이트가 병합 알림을 다시 띄우므로 삽입 때와 같은 레이아웃으로 되돌린 뒤 캡처한다.
-    await dismissStudioStatusNotices(page);
-    await page.getByRole("button", { name: "해제", exact: true }).click();
+    await clearDocumentSelection();
     await waitForFrameChange(
       page,
       STUDIO_DOCUMENT_SCOPE,
@@ -1104,43 +1123,29 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     const updatedCanvas = await waitForStableDocumentFrame(page, "3D 배경 업데이트 캔버스 정착");
     expect(updatedCanvas.distinctColors).toBeGreaterThan(1);
     await testInfo.attach("updated-document.png", {
-      body: await page.locator(STUDIO_DOCUMENT_SCOPE).first().screenshot(),
+      body: await documentSurface.screenshot(),
       contentType: "image/png",
     });
-    await updatedLayer.scrollIntoViewIfNeeded();
-    await updatedLayer.press("Enter");
-    await expect(updatedLayer).toHaveAttribute("aria-selected", "true");
 
-    // 저장된 canonical scene도 다시 열어 추가한 구가 남아 있는지 먼저 확인한다. 이 검증이
-    // 통과하고 아래 raster만 같다면 metadata update와 image capture 사이 결함이다.
-    await page.locator('[data-studio-rail-tool-id="bg3d"]').filter({ visible: true }).first().click();
-    await expect(page.locator(BG3D_DIALOG)).toBeVisible({ timeout: 120_000 });
-    await selectBg3dProfessionalMode(page);
-    // 편집기는 정확히 하나여야 한다. 두 번째 인스턴스가 붙으면 아래 단언들은 업데이트 편집기를
-    // 보면서 닫기도 그쪽에만 걸리고, 남은 빈 insert 편집기 때문에 닫힘 단언이 계속 1을 본다 —
-    // 러너에서 실제로 관측된 실패 모양이므로 원인 위치를 여기서 고정한다.
-    await expect(page.locator(BG3D_DIALOG)).toHaveCount(1, { timeout: 30_000 });
-    await expect(page.getByRole("button", { name: "3D 배경 업데이트" })).toBeVisible();
-    // 선택은 프로필에 저장되므로 보통 이미 WebGL2다; 아니면 여기서 다시 고른다.
-    await ensureBg3dWebGl2(page);
-    await selectStudioBg3dTaskTab(page.locator(BG3D_DIALOG), "layers");
-    await expect(page.getByRole("button", { name: "상자 1", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "구 1", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "구 1", exact: true }).click();
-    await selectStudioBg3dTaskTab(page.locator(BG3D_DIALOG), "shapes");
-    await expect(page.getByRole("spinbutton", { name: "위치 X" }).first()).toHaveValue("2.5");
-    await page.getByRole("button", { name: "3D 배경 편집기 닫기" }).click();
+    // 저장한 장면에 추가한 구와 수정한 좌표가 남아 있는지 확인한다.
+    await reopenMergedBackground();
+    await expect(sphere).toBeVisible();
+    await sphere.click();
+    await selectStudioBg3dTaskTab(dialog, "shapes");
+    await expect(spherePositionX).toHaveValue("2.5");
+    await dialog.getByRole("button", { name: "3D 배경 편집기 닫기", exact: true }).click();
     // 이 스위트의 다른 닫힘 단언과 같은 예산을 준다. 닫기 버튼은 캡처 중 비활성이고, 느린
     // 소프트웨어 래스터라이저에서는 마지막 캡처가 끝나기까지 기본 30초를 넘길 수 있다.
-    await expect(page.locator(BG3D_DIALOG)).toHaveCount(0, { timeout: 120_000 });
+    await expect(dialog).toHaveCount(0, { timeout: 120_000 });
 
     // 선택 장식을 다시 제거한 뒤에도 재열기 전의 업데이트 raster가 유지되어야 한다. 고정 대기는
     // 러너 속도에 판정을 거는 셈이므로 프레임이 정착할 때까지 폴링한다.
-    await dismissStudioStatusNotices(page);
-    await page.getByRole("button", { name: "해제", exact: true }).click();
+    await showSelectedBackground();
+    await expect(mergedLayer).toHaveAttribute("id", insertedLayerId);
+    await clearDocumentSelection();
     const reopenedCanvas = await waitForStableDocumentFrame(page, "재열기 뒤 캔버스 정착");
     await testInfo.attach("reopened-document.png", {
-      body: await page.locator(STUDIO_DOCUMENT_SCOPE).first().screenshot(),
+      body: await documentSurface.screenshot(),
       contentType: "image/png",
     });
 
@@ -1189,8 +1194,8 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     await openStudio(page);
 
     await openStudio3dRailTool(page, "vrm3d");
-    const poserDialog = await enterStudioCharacterAdvancedEditing(page, 120_000);
-    const insert = poserDialog.getByRole("button", { name: "이 포즈로 추가", exact: true });
+    const advanced = await enterStudioCharacterAdvancedEditing(page, 120_000);
+    const insert = advanced.getByRole("button", { name: "이 포즈로 추가", exact: true });
     await expect(insert).toBeVisible({ timeout: 120_000 });
 
     // 캐릭터가 실제로 그려졌는지를 뷰포트 프레임으로 판정한다. 다이얼로그 전체를 재면 사이드바
@@ -1215,6 +1220,7 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     // 닫힘 판정은 포저 다이얼로그 자체(`data-studio-vrm-dialog`)로 한다. 문서를 처음 고친 뒤에는 숨겨진
     // '레이어 필터' 다이얼로그가 DOM 에 남으므로 `[role="dialog"]` 전체는 영원히 0 이 되지 않고, 삽입이
     // 이미 받아들여진 뒤에도 없는 버튼을 다시 누르며 멈춘다.
+    const poserDialog = page.locator('[data-studio-vrm-dialog="true"]');
     let inserted = false;
     for (let attempt = 0; attempt < 3 && !inserted; attempt += 1) {
       await insert.click();
@@ -1277,14 +1283,19 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     await openStudio(page);
 
     await openStudio3dRailTool(page, "hybrid-dcc");
-    const notice = page.locator("[data-studio-status-notice-dismiss]").first();
-    await expect.poll(async () => page.url().includes("/dcc") || page.url().includes("surface=dcc") || (await notice.count()) > 0, { timeout: 10_000, intervals: [100, 250, 500] }).toBe(true);
-    const enteredDccRoute = page.url().includes("/dcc") || page.url().includes("surface=dcc");
-    const explained = (await notice.count()) > 0;
-
-    expect(enteredDccRoute || explained).toBe(true);
-    if (!enteredDccRoute) {
-      await expect(notice.locator("xpath=..")).toContainText(/3D/);
+    const enteredDcc = () => {
+      const route = parseStudioWorkspaceRoute(new URL(page.url()));
+      return route.valid && route.surface === "dcc";
+    };
+    const notice = page.locator('[data-studio-informational-notice="true"]').filter({ hasText: /3D/u });
+    await expect.poll(async () => enteredDcc() || await notice.isVisible(), {
+      timeout: 10_000, intervals: [100, 250, 500],
+    }).toBe(true);
+    if (enteredDcc()) {
+      await expect(page.locator('[data-studio-hybrid-dcc-dialog="true"]')).toBeVisible({ timeout: 120_000 });
+    } else {
+      await expect(notice).toBeVisible();
+      await expect(notice).toContainText(/3D.*권한/u);
     }
 
     expect(fatal).toEqual([]);
