@@ -1,16 +1,14 @@
-import { Euler, MathUtils, Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { Euler, MathUtils, Matrix4, Quaternion, Vector3, type Object3D } from "three";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
-import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
-import { collectStageHandEdges, crossesStagePhoneFace, fitStagePhoneContact } from "./studio-stage-phone-contact";
+import { handAxes, handDigits as digits, projectToHand as project, readStageGripRig, type StageGripRig as Rig } from "./studio-stage-grip-rig";
+import { crossesStagePhoneFace, fitStagePhoneContact } from "./studio-stage-phone-contact";
 
 type Kind = "phone" | "cup" | "bouquet";
 type Side = "left" | "right";
 type Axes = { forward: Vector3; across: Vector3; normal: Vector3 };
 type PoseChange = StudioBg3dPoseLayer["joints"][number];
-const digits = ["Thumb", "Index", "Middle", "Ring", "Pinky"] as const;
 const front = new Vector3(0, 0, 1);
 const up = new Vector3(0, 1, 0);
 
@@ -40,101 +38,12 @@ function aim(previous: Quaternion, from: Vector3, to: Vector3) {
   return new Quaternion().setFromUnitVectors(current, to.clone().normalize()).multiply(previous);
 }
 
-function handAxes(forward: Vector3, across: Vector3, sign: number) {
-  forward.normalize();
-  const normal = forward.clone().cross(across).normalize().multiplyScalar(sign);
-  return { forward, across: normal.clone().cross(forward).multiplyScalar(sign), normal };
-}
-
-function project(v: Vector3, axes: Axes) {
-  return new Vector3(v.dot(axes.forward), v.dot(axes.across), v.dot(axes.normal));
-}
-
 function expand(v: Vector3, axes: Axes) {
   return axes.forward.clone().multiplyScalar(v.x).addScaledVector(axes.across, v.y).addScaledVector(axes.normal, v.z);
 }
 
-function readCharacter(root: Object3D) {
-  const copy = clone(root);
-  copy.scale.setScalar(1);
-  const meshes: SkinnedMesh[] = [];
-  copy.traverseVisible(node => { if (node instanceof SkinnedMesh) meshes.push(node); });
-  const [skin] = meshes;
-  if (!skin || meshes.length !== 1) return null;
-  const controller = createStudioBg3dThreePoseController(copy);
-  const { bones } = skin.skeleton;
-  const named = new Map(controller.joints.map(joint => [joint.name.replace(/^mixamorig:?/u, ""), joint]));
-  if (bones.length !== named.size || !(named.has("TS_HeadCrown") || named.has("TS_PortraitCrown"))) return null;
-  const joint = (name: string, parent?: string) => {
-    const entry = named.get(name);
-    if (!entry || parent && named.get(parent)?.canonicalKey !== entry.parentKey) throw new Error("손가락 연결을 확인해 주세요.");
-    const bone = bones[entry.jointIndex];
-    if (!bone || bone.name !== entry.name) throw new Error("관절을 확인해 주세요.");
-    return {
-      key: entry.canonicalKey, bone, local: bone.quaternion.clone(),
-      position: bone.getWorldPosition(new Vector3()), rotation: bone.getWorldQuaternion(new Quaternion()),
-    };
-  };
-  const indices = skin.geometry.getAttribute("skinIndex"), weights = skin.geometry.getAttribute("skinWeight");
-  function arm(side: Side) {
-    const prefix = side === "left" ? "Left" : "Right", sign = side === "left" ? 1 : -1;
-    const shoulder = joint(prefix + "Arm", prefix + "Shoulder");
-    const elbow = joint(prefix + "ForeArm", prefix + "Arm");
-    const hand = prefix + "Hand", wrist = joint(hand, prefix + "ForeArm");
-    const fingers = digits.map(digit => [1, 2, 3, 4].map(i =>
-      joint(hand + digit + i, i === 1 ? hand : hand + digit + (i - 1))));
-    const origin = wrist.position;
-    const axes = handAxes(fingers[2][0].position.clone().sub(origin),
-      fingers[1][0].position.clone().sub(fingers[4][0].position), sign);
-    const length = origin.distanceTo(fingers[2][0].position);
-    const keys = new Set([shoulder, elbow, wrist, ...fingers.flat()].map(j => j.key));
-    const palm: number[] = [];
-    let canTiltWrist = true;
-    const vertices: Array<{ vertex: number; digit: number }> = [];
-    const v = new Vector3();
-    const parts = bones.map(bone => bone.name.includes(hand) ? digits.findIndex(digit => bone.name.includes(hand + digit)) : -2);
-    const handIndex = bones.indexOf(wrist.bone), thumbTip = bones.indexOf(fingers[0][2].bone);
-    const thumbPad: number[] = [];
-    for (let i = 0; i < indices.count; i++) {
-      let weight = 0, base = 0, strongest = 0, primary = -1;
-      for (let j = 0; j < 4; j++) {
-        const index = indices.getComponent(i, j);
-        const value = weights.getComponent(i, j);
-        if (parts[index] === -2) continue;
-        weight += value;
-        if (value > strongest) { strongest = value; primary = index; }
-        if (index === handIndex) base += value;
-      }
-      if (weight < 0.5) continue;
-      if (primary === thumbTip) thumbPad.push(vertices.length);
-      vertices.push({ vertex: i, digit: parts[primary] });
-      if (base < 0.6 && (!canTiltWrist || weight > 0.999)) continue;
-      skin.getVertexPosition(i, v).applyMatrix4(skin.matrixWorld).sub(origin);
-      const p = project(v, axes);
-      // 손목에서 손바닥 길이의 20%를 지나서도 팔뚝이 피부를 끌면 손 전체를 한 덩어리로 돌릴 수 없다.
-      // 최대 회전 3.64도에서 손 외부 관절의 영향으로 0.64mm 이상 어긋날 수 있는 손은 제외한다.
-      if (p.x > length * 0.2 && p.length() * (1 - weight) > 0.01) canTiltWrist = false;
-      if (base >= 0.6 && p.x > length * 0.45 && p.x < length * 0.95 && Math.abs(p.y) < 0.026) palm.push(p.z);
-    }
-    if (palm.length < 5) throw new Error("손바닥 두께를 확인할 수 없어요.");
-    palm.sort((a, b) => a - b);
-    const pad = MathUtils.clamp(palm[Math.floor(palm.length * 0.94)], 0.014, 0.029);
-    // 손목에서 중지 뿌리까지의 길이와 손바닥 두께를 같은 손의 기준점으로 함께 보관한다.
-    const palmAnchor = new Vector3(length, 0, pad);
-    let edges: Uint32Array | undefined;
-    const phoneEdges = () => {
-      edges ??= collectStageHandEdges(skin.geometry, vertices);
-      return edges;
-    };
-    return { shoulder, elbow, wrist, fingers, sign, keys, vertices, thumbPad, axes, palmAnchor, canTiltWrist, phoneEdges };
-  }
-  return { left: arm("left"), right: arm("right"), copy, skin, controller };
-}
-
-type Rig = NonNullable<ReturnType<typeof readCharacter>>;
 type Arm = Rig[Side];
 type Joint = Arm["wrist"];
-const rigs = new WeakMap<Object3D, Rig | null>();
 
 /** 현재 몸통의 회전은 유지한다. 손의 절대 방향을 뼈의 기준 회전에 더할 로컬 회전으로 변환한다. */
 function setJoint(changes: PoseChange[], joint: Joint, delta: Quaternion) {
@@ -525,10 +434,88 @@ function refineContact(
     return keepsGrip(surface, after) && keepsGrip(contact.base, base)
       && pressed.every(({ digit }) => after[digit] > -0.0019) ? trial : pose;
   };
+  // 엄지와 검지 사이가 옆면에 파고들면 기기를 옮기지 않고 손가락을 조정한다.
+  const easeWeb = (pose: PoseChange[], contact: typeof before) => {
+    const result = easeRim(pose, contact);
+    const { points, surface } = contact;
+    if (!points || !arm.thumbPad.length) return result;
+    // 검지 뿌리만 눌렸을 때는 끝이 1cm 이상 뜬 엄지를 함께 내릴 여유가 있다.
+    const indexPressed = result === pose && surface[2] < -0.0024 && surface[1] > -0.002 && surface[1] < 0;
+    const pinched = indexPressed && surface[1] > -0.0015
+      && touchesPhoneSide(arm, points, surface, center, scale, 1, -1, 0.018);
+    const wrapped = indexPressed && !pinched
+      && touchesPhoneSide(arm, points, surface, center, scale, 1, 1, 0.018);
+    if (!pinched && !wrapped && (surface[1] >= -0.002 || surface[1] >= contact.base[1]
+      || !touchesPhoneSide(arm, points, surface, center, scale, 0, -1, 0.018))) return result;
+    let tip = 3 * arm.thumbPad[0];
+    for (const i of arm.thumbPad) if (points[3 * i + 2] < points[tip + 2]) tip = 3 * i;
+    const glass = center.z + phoneGlass * scale;
+    const pad = points[tip + 2] - glass;
+    if (pinched ? pad < 0.01 : pad <= 0.0015 || pad >= 0.0145) return result;
+    rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
+    const [root, joint, hinge, end] = arm.fingers[0];
+    const pivot = joint.bone.getWorldPosition(new Vector3());
+    const angle = (v: Vector3) => Math.atan2(v.dot(axes.forward), v.dot(axes.normal));
+    const knuckle = hinge.bone.getWorldPosition(new Vector3());
+    const distal = angle(end.bone.getWorldPosition(new Vector3()).sub(knuckle));
+    const middle = angle(knuckle.sub(pivot));
+    const curl = middle - angle(pivot.clone().sub(root.bone.getWorldPosition(new Vector3())));
+    const relieve = (turns: GripAdjustment["turns"]) => {
+      const trial = adjustPhoneGrip(axes, arm.sign, result, turns);
+      rig.copy.updateMatrixWorld(true);
+      const after = new Array<number>(surface.length).fill(Infinity);
+      const baseAfter = measureContact(rig, arm, axes, center, scale, kind, after);
+      // 검지만 조정할 때 이미 눌린 다른 세 손가락은 압력이 그대로이거나 줄었을 때만 허용한다.
+      const clear = (next: number[], prior: number[], limit: number) => next.every((gap, i) =>
+        gap > -limit || wrapped && i > 2 && gap >= prior[i]);
+      if (pinched || wrapped) {
+        if (after[2] <= surface[2] + 0.0005 || !clear(baseAfter, contact.base, 0.00195)) return result;
+      } else if (after[1] <= surface[1] + 0.00025) return result;
+      return keepsGrip(surface, after) && keepsGrip(contact.base, baseAfter)
+        && clear(after, surface, 0.002) ? trial : result;
+    };
+    if (wrapped) {
+      // 휴대폰을 깊이 감쌌을 때는 끝마디를 더 접지 않고 검지의 첫 두 마디만 바깥쪽으로 기울인다.
+      if (curl < MathUtils.degToRad(70) || curl > MathUtils.degToRad(105) || pad >= 0.01) return result;
+      const [indexRoot, indexBend] = arm.fingers[1];
+      // 엄지가 직각에 가까워질수록 검지를 받치는 방향도 연속해서 바꾼다.
+      const turn = MathUtils.smoothstep(MathUtils.radToDeg(curl), 85, 90);
+      return relieve([
+        [indexBend, [4, 9.5 - 2.5 * turn, 4 * turn - 4]],
+        [indexRoot, [-6, 4 * turn - 2.5, 2 - 4 * turn]],
+      ]);
+    }
+    if (pinched) {
+      // 엄지가 거의 곧게 펴졌을 때만 검지와의 사이를 넓히고, 두 손끝은 반대로 돌려 이동 폭을 줄인다.
+      if (curl < MathUtils.degToRad(-2) || curl > MathUtils.degToRad(20)) return result;
+      const [indexRoot, indexBend, indexTip] = arm.fingers[1];
+      return relieve([
+        [hinge, -4.5], [joint, [8.5, 0, -6]], [root, [1, 3, 5]],
+        [indexTip, -1], [indexBend, [3.5, 9, 0]], [indexRoot, [-8, -6, -5.5]],
+      ]);
+    }
+    const room = MathUtils.degToRad(70) - curl;
+    if (curl < MathUtils.degToRad(45) || room <= 0) return result;
+    // 엄지와 검지가 양쪽 모서리에 걸리면 첫 마디와 끝마디가 가운데 마디의 회전을 절반씩 상쇄한다.
+    if (result === pose && room >= MathUtils.degToRad(8) && surface[2] < -0.002
+      && touchesPhoneSide(arm, points, surface, center, scale, 1, 1, 0.018)) {
+      const [indexRoot, indexBend, indexTip] = arm.fingers[1];
+      return relieve([[hinge, -4], [joint, 8], [root, -4], [indexTip, -1], [indexBend, 2], [indexRoot, -1]]);
+    }
+    const base = pivot.sub(arm.wrist.bone.getWorldPosition(new Vector3()));
+    const x = points[tip] - base.dot(axes.forward);
+    if (x <= 0.015) return result;
+    const target = Math.atan2(pad - 0.0015, x);
+    if (target > MathUtils.degToRad(12)) return result;
+    const degrees = MathUtils.radToDeg(Math.min(room, target));
+    // 끝마디가 42도보다 깊이 굽었으면 덜어 내어 엄지 끝이 화면 쪽으로 튀지 않게 한다.
+    const release = MathUtils.clamp(MathUtils.radToDeg(distal - middle) - 42, 0, Math.min(6, degrees));
+    return relieve([[hinge, -release], [joint, degrees]]);
+  };
   const finish = (pose: PoseChange[], measured: typeof before, canSpread = false) => {
     if (!phone) return pose;
     const wristPose = arm.canTiltWrist ? placeWrist(arm, axes, center, scale, pose, measured) : pose;
-    if (wristPose === pose) return fitPhone(pose, measured, canSpread) ?? easeRim(pose, measured);
+    if (wristPose === pose) return fitPhone(pose, measured, canSpread) ?? easeWeb(pose, measured);
     // 손목을 실제로 돌리면 일부 정점은 팔뚝의 영향도 받으므로 최종 자세에서 다시 잰다.
     rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: wristPose });
     rig.copy.updateMatrixWorld(true);
@@ -540,7 +527,7 @@ function refineContact(
       const fixed = fitPhone(pose, measured, canSpread);
       if (fixed) return fixed;
     }
-    return easeRim(wristPose, turned);
+    return easeWeb(wristPose, turned);
   };
   // 이미 한 손가락이 모서리에서 6mm 넘게 떨어진 자세는 다른 마디를 더 펼칠 여유가 없다.
   if (Math.min(...before.surface) >= -0.002 || phone && Math.min(...before.base) >= -0.0018) return finish(joints, before);
@@ -583,8 +570,7 @@ function refineContact(
 /** 다른 손으로 옮길 때 빈 팔만 되돌린다. 외부 원고도 이 손의 관절 밖을 수정할 수 없다. */
 export function releaseStageArm(root: Object3D, actor: BgCustomModelInstance, grip: NonNullable<BgCustomModelInstance["handGrip"]>) {
   try {
-    if (!rigs.has(root)) rigs.set(root, readCharacter(root));
-    const keys = rigs.get(root)?.[grip.side]?.keys;
+    const keys = readStageGripRig(root)?.[grip.side]?.keys;
     if (!keys || !grip.before.every(j => keys.has(j.jointKey))) return null;
     const kept = actor.pose?.joints.filter(j => !keys.has(j.jointKey)) ?? [];
     const joints = [...kept, ...grip.before];
@@ -668,8 +654,7 @@ export function planStageHandPropPose(
   root: Object3D, actor: BgCustomModelInstance, prop: BgCustomModelInstance, kind: Kind, side: Side, propNormalization = 1,
 ): readonly [BgCustomModelInstance, BgCustomModelInstance] | null {
   try {
-    if (!rigs.has(root)) rigs.set(root, readCharacter(root));
-    const rig = rigs.get(root);
+    const rig = readStageGripRig(root);
     if (!rig) return null;
     const arm = rig[side];
     const actorScale = actor.scale[0] * root.scale.x;

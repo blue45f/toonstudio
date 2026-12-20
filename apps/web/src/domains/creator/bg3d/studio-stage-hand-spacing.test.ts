@@ -203,6 +203,8 @@ async function readDeviceSurface(kind: "phone" | "cup") {
 const rightScreenTaps = [
   0.804, 0.868, 0.87, 1.008, 1.074, 1.079, 1.085, 1.095, 1.099, 1.145, 1.155, 1.16, 1.165, 1.18, 1.195,
 ];
+const raisedThumbScales = [1.13, 1.145, 1.195, 1.235];
+const pinchedIndexScales = [0.96, 1.015, 1.04, 1.055];
 const phoneWebContacts = [
   ["left", 0.72], ["left", 0.721], ["left", 0.75], ["left", 0.751], ["left", 0.794], ["left", 0.8],
   ["left", 0.82], ["left", 0.862], ["left", 0.9], ["left", 0.905], ["left", 0.94],
@@ -226,13 +228,18 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     ["minjun", "phone", "right", 1.133], ["minjun", "phone", "right", 1.147],
     ["harim", "phone", "left", 0.815], ["hyeon", "phone", "left", 1.145], ["chaeon-ink", "phone", "right", 0.95],
     ["minjun", "phone", "left", 1.35], ["minjun", "phone", "right", 1.2],
+    ...pinchedIndexScales.map(scale => ["harim", "phone", "right", scale] as const),
     ["harim", "phone", "right", 1.065], ["harim", "phone", "right", 1.07],
     ["dohun", "phone", "right", 1.2], ["dohun", "phone", "right", 1.3],
+    ["taeoh", "phone", "left", 0.98], ["taeoh", "phone", "left", 0.985],
     ["taeoh", "phone", "left", 1.2], ["taeoh", "phone", "left", 1.25],
     ["minjun", "phone", "left", 0.845], ["minjun", "phone", "right", 1],
     ["seoyun", "phone", "left", 1.35], ["miryeo", "phone", "left", 1.3],
+    ...raisedThumbScales.map(scale => ["eunha", "phone", "left", scale] as const),
     ["eunha", "phone", "left", 1.2], ["taeoh", "phone", "left", 1.3],
     ["kyohan-ink", "phone", "left", 1], ["kyohan-ink", "phone", "left", 1.1],
+    ["harim", "phone", "left", 0.945], ["harim", "phone", "left", 0.965], ["harim", "phone", "left", 0.993],
+    ["harim", "phone", "left", 1.001], ["harim", "phone", "left", 1.015],
     ["harim", "phone", "left", 0.9], ["harim", "phone", "left", 1], ["minjun", "phone", "left", 1.1],
     ["taeoh", "phone", "right", 0.9], ["dohun", "phone", "right", 1.1], ["harim", "phone", "right", 1.1],
     ["minjun", "phone", "left", 1], ["miryeo", "phone", "right", 1], ["dojin", "phone", "left", 1.1],
@@ -274,11 +281,14 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     // 화면을 누르는 자세는 엄지 뿌리만 옆면에 닿고 끝마디가 화면에서 뜨는 경우도 확인한다.
     if (name === "minjun" && scale >= 1 && scale <= 1.05) {
       expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.003);
+    } else if (name === "harim" && side === "right" && pinchedIndexScales.includes(scale)) {
+      expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.013);
     } else if (name === "dohun" && side === "left" && scale >= 1.29) {
       expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.002);
     } else if (name === "dohun" && side === "right" && rightScreenTaps.includes(scale)) {
       expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.003);
-    } else if (name === "dohun" && scale <= (side === "left" ? 1.19 : 0.84)) {
+    } else if (name === "dohun" && scale <= (side === "left" ? 1.19 : 0.84)
+      || name === "eunha" && raisedThumbScales.includes(scale)) {
       expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.005);
     }
     for (const digit of ["Thumb", "Index", "Middle", "Ring", "Pinky"]) {
@@ -302,12 +312,13 @@ async function leftPhoneTurn(name: Parameters<typeof loadStageActor>[0], part: "
 
 it("휴대폰 크기를 조금 바꿀 때 엄지 둘째 마디가 갑자기 접히지 않는다", async () => {
   for (const [name, sizes] of [
-    ["eunha", [0.734, 0.745]], ["kyohan-ink", [0.821, 0.824]], ["minjun", [0.854, 1.016, 1.135]],
+    ["eunha", [0.734, 0.745, 1.126, 1.197, 1.201, 1.242]],
+    ["harim", [0.861, 0.866, 0.869, 0.87]], ["kyohan-ink", [0.821, 0.824]], ["minjun", [0.854, 1.016, 1.135]],
   ] as const) {
     const angleAt = await leftPhoneTurn(name, "LeftHandThumb2");
     for (const size of sizes) {
       const change = angleAt(size - 0.001).angleTo(angleAt(size));
-      expect(change, name + " " + size).toBeLessThan(15 * Math.PI / 180);
+      expect(change, name + " " + size).toBeLessThan((name === "harim" ? 1 : 15) * Math.PI / 180);
     }
   }
 });
@@ -323,7 +334,12 @@ it("손가락과 팔뚝이 함께 당겨지는 손은 손목을 유지하고, �
 });
 
 it.each([
+  ["harim", "right", 1.04, [
+    "RightHandThumb1", "RightHandThumb2", "RightHandThumb3", "RightHandIndex1", "RightHandIndex2", "RightHandIndex3",
+  ]],
+  ["harim", "left", 1.02, ["LeftHandIndex1", "LeftHandIndex2", "LeftHandRing2"]],
   ["harim", "left", 1, ["LeftHandThumb1", "LeftHandIndex1", "LeftHandIndex3"]],
+  ["eunha", "left", 1.22, ["LeftHandThumb2", "LeftHandThumb3", "LeftHandRing2", "LeftHandRing3"]],
   ["minjun", "right", 1.143, ["RightHandThumb2", "RightHandThumb3", "RightHandIndex2", "RightHandIndex3"]],
   ["minjun", "left", 1.035, ["LeftHandThumb1", "LeftHandThumb2", "LeftHandThumb3"]],
   ["dohun", "right", 1.1, ["RightHandIndex2", "RightHandMiddle2"]],
