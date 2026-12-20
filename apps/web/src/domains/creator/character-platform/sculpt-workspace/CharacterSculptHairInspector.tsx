@@ -3,7 +3,7 @@
  *
  * 앞머리 형태·길이, 팔레트(기본·끝 색 + 그라데이션 위치·경계), 하이라이트(브릿지·이너 컬러),
  * 형태(길이·볼륨·모발 굵기·컬·웨이브·윤기·삐침머리·묶음 높이), 원본 헤어 감추기.
- * 모든 변경은 `binding.commitHairParams` 한 번 = 되돌리기 한 단계이고, 포지 상태로 저장된다.
+ * 머리 모양과 색은 헤어 설정에, 머리핀은 액세서리 슬롯에 저장하고 한 번씩 되돌린다.
  */
 import {
   avatarForgeBangStyleOptions,
@@ -22,6 +22,7 @@ import { CHARACTER_HAIR_PALETTES } from "./character-sculpt-catalog";
 import { characterSlotSelection } from "./character-sculpt-ui-model";
 import { CharacterChipGroup, CharacterColorControl } from "./CharacterSculptControls";
 import { InspectorNote, InspectorSection, InspectorToggleRow } from "./CharacterSculptInspectorParts";
+import { CharacterAccessoryEditor } from "./CharacterAccessoryEditor";
 import { CharacterHairCombinations } from "./CharacterHairCombinations";
 import { CharacterHairMotionControls, CharacterShaperHairAdvancedControls } from "./CharacterSculptHairAdvancedControls";
 import { HairRange, type HairSliderKey } from "./CharacterSculptHairRange";
@@ -102,6 +103,7 @@ export function CharacterShaperHairInspector({
         </div>
       ) : null}
       <CharacterHairCombinations hair={hair} binding={binding} locked={locked} />
+      <CharacterAccessoryEditor h={h} binding={binding} locked={locked} hairOnly />
       <CharacterShaperHairAdvancedControls
         binding={binding} locked={locked} hair={hair}
         baseColor={baseColor} tipColor={tipColor}

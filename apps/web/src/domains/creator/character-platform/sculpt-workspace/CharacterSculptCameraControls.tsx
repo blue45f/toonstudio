@@ -192,11 +192,14 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             )}
           >
             {compactDetail ? compactLabel(preset.id) : cameraLabel(preset)}
-            {handHint(preset.id) && <span hidden id={`${handHintId}-${preset.id}`}>{handHint(preset.id)}</span>}
           </button>
         ))}
         {hairFirst && faceAngles}
       </div>
+      {presets.map(({ id }) => {
+        const hint = handHint(id);
+        return hint ? <span key={id} hidden id={`${handHintId}-${id}`}>{hint}</span> : null;
+      })}
       {detail ? <CharacterDetailViewButton view={detail} /> : null}
       <button
         type="button"
