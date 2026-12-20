@@ -3,7 +3,8 @@ import { Box3, InstancedMesh, Matrix3, Matrix4, Mesh, Raycaster, Vector3, type O
 import {
   getStudioBg3dBundledAssetKind, getStudioBg3dEnvironmentAsset, getStudioBg3dEnvironmentAssetByHash,
 } from "./studio-bg3d-environment-catalog";
-import { readStageVerticalExtent } from "./studio-stage-model-contact";
+import { getStageLocationMarks } from "./studio-stage-actor-marks";
+import { readStageVerticalExtent, stageModelSourceMatrix } from "./studio-stage-model-contact";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 
 type Point = readonly [number, number, number];
@@ -46,7 +47,7 @@ export function stageSupportRooms(host: SupportHost, excludedIds?: ReadonlySet<s
   return models.flatMap(model => {
     if (model.visible === false || excludedIds?.has(model.id) || host.effectivelyVisibleLayerIds?.has(model.id) === false) return [];
     const root = host.primitiveObjectsRef?.current.get(model.id);
-    if (!root) return [];
+    if (!root?.visible) return [];
     const asset = supportAsset(host, model);
     if (!asset) return [];
     for (let parent = root.parent; parent; parent = parent.parent) if (!parent.visible) return [];
@@ -78,20 +79,35 @@ export function stageSupportRooms(host: SupportHost, excludedIds?: ReadonlySet<s
       }
     }
     if (box.isEmpty() || ![...box.min.toArray(), ...box.max.toArray()].every(Number.isFinite)) return [];
-    return [{ id: model.id, root, asset, box, parts }];
+    const sourceToWorld = stageModelSourceMatrix(root);
+    if (!sourceToWorld.elements.every(Number.isFinite) || Math.abs(sourceToWorld.determinant()) < 1e-14) return [];
+    return [{ id: model.id, root, asset, box, parts, sourceToWorld }];
   });
 }
 
 export type SupportRoom = ReturnType<typeof stageSupportRooms>[number];
 
-/** 바닥판·연석 높이에 맞춘다. 높은 책상이나 의자, 천장에 배우가 올라가지 않도록 하단에서만 찾는다. */
-export function stageFloorAt(room: SupportRoom, x: number, z: number): number | null {
-  const { box, parts, asset } = room;
-  if (x < box.min.x || x > box.max.x || z < box.min.z || z > box.max.z) return null;
+/** 접지와 그림자가 같은 높이의 바닥판·연석만 검사하도록 범위를 공유한다. */
+export function stageFloorBand(room: SupportRoom) {
+  const { box, asset } = room;
   const scale = (box.max.y - box.min.y) / asset.bounds[1];
   if (!(scale > 0) || !Number.isFinite(scale)) return null;
-  const height = 0.44 * scale;
-  const ray = new Raycaster(new Vector3(x, box.min.y + height, z), new Vector3(0, -1, 0), 0, height + 0.005);
+  // 방파제 아래의 수면이나 암초는 바닥으로 선택하지 않는다.
+  const platform = getStageLocationMarks(asset.fileName)?.walkLevel;
+  const reference = platform === undefined ? box.min.y
+    : new Vector3(0, platform, 0).applyMatrix4(room.sourceToWorld).y;
+  const below = platform === undefined ? 0 : 0.12 * scale;
+  const above = (platform === undefined ? 0.44 : 0.12) * scale;
+  return { top: reference + above, distance: above + below + 0.005 };
+}
+
+/** 높은 책상이나 의자, 천장에 배우가 올라가지 않도록 하단에서만 찾는다. */
+export function stageFloorAt(room: SupportRoom, x: number, z: number): number | null {
+  const { box, parts } = room;
+  if (x < box.min.x || x > box.max.x || z < box.min.z || z > box.max.z) return null;
+  const band = stageFloorBand(room);
+  if (!band) return null;
+  const ray = new Raycaster(new Vector3(x, band.top, z), new Vector3(0, -1, 0), 0, band.distance);
   const normal = new Vector3();
   const transform = new Matrix4();
   const normals = new Matrix3();

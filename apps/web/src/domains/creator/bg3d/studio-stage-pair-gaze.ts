@@ -8,6 +8,7 @@ import { isFiniteVec3, isWithinWorldBounds } from "./studio-bg3d-inference-math"
 import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { planStageDialogueActing } from "./studio-stage-dialogue-acting";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
 
@@ -18,6 +19,7 @@ interface Participant {
 }
 
 export interface StagePairGazeRequest {
+  readonly mode?: "dialogue";
   readonly actors: readonly [Participant, Participant];
 }
 
@@ -44,21 +46,27 @@ function basis(joint: Joint) {
     ? new Quaternion(...rotation).normalize() : null;
 }
 
-/** 화면의 복제본이 이전 포즈를 그리고 있어도 현재 원고의 관절과 배치만으로 목까지 재구성한다. */
-function readActor(h: Host, models: readonly BgCustomModelInstance[], { id, modelId, contentHash }: Participant) {
+function readSubject(h: Host, models: readonly BgCustomModelInstance[], { id, modelId, contentHash }: Participant) {
   const model = models.find(node => node.id === id);
-  if (!model || !modelId?.trim() || modelId !== model.modelId || !stageWebtoonActorForHash(contentHash)
+  if (!model || !modelId?.trim() || modelId !== model.modelId
     || model.parentId != null || model.linkedSourceId || model.animation || model.handGrip
     || model.constraints?.enabled && (model.constraints.aims.length || model.constraints.twoBoneIks.length)
     || h.readyCloneIds?.has(id) === false || h.failedCloneIds?.has(id) || h.effectivelyVisibleLayerIds?.has(id) === false
     || !isFiniteVec3(model.position) || !isWithinWorldBounds(model.position) || !isFiniteVec3(model.rotation)
     || !isFiniteVec3(model.scale) || model.scale.some(value => value <= 0)) return null;
   const entry = readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, modelId, h.backend);
-  if (!entry || entry.record.contentHash !== contentHash || entry.joints.length !== 65) return null;
+  if (!entry || entry.record.contentHash !== contentHash) return null;
   const { root, joints } = entry;
   if (!(root.scale.x > 0) || !Number.isFinite(root.scale.x) || root.scale.x !== root.scale.y || root.scale.x !== root.scale.z
     || root.position.lengthSq() > 1e-12 || Math.abs(root.quaternion.w) < 1 - 1e-8) return null;
+  return { model, root, joints, contentHash };
+}
 
+type Subject = NonNullable<ReturnType<typeof readSubject>>;
+
+/** 화면의 복제본이 이전 포즈를 그리고 있어도 현재 원고의 관절과 배치만으로 목까지 재구성한다. */
+function readActor({ model, root, joints, contentHash }: Subject) {
+  if (!stageWebtoonActorForHash(contentHash) || joints.length !== 65) return null;
   const byName = new Map(joints.map(joint => [joint.name.replace(/^mixamorig:?/u, ""), joint]));
   const neck = byName.get("Neck"), head = byName.get("Head");
   const crown = byName.get("TS_HeadCrown") ?? byName.get("TS_PortraitCrown");
@@ -134,14 +142,8 @@ function withGaze(actor: Actor, turn: Quaternion) {
   return same ? model : { ...model, pose };
 }
 
-/** 두 사람의 고개만 한 번에 수정한다. 접지·팔·소품 재배치는 이 명령의 대상이 아니다. */
-export function commitStagePairGaze(h: Host, { actors }: StagePairGazeRequest): StagePairGazeResult {
-  if (h.blocked || actors.length !== 2 || !h.modelRootCacheRef?.current
-    || !h.commitImmediateHistoryTransition || !h.replaceCanonicalDocumentState) return "blocked";
-  const live = h.physicsRuntimeSourceRef.current;
-  const ids = new Set(actors.map(a => a.id));
-  if (ids.size !== 2 || stageLiveSelectionIssue(live, ids)) return "blocked";
-  const a = readActor(h, live.customModels, actors[0]), b = readActor(h, live.customModels, actors[1]);
+function planGaze(firstSubject: Subject, secondSubject: Subject) {
+  const a = readActor(firstSubject), b = readActor(secondSubject);
   if (!a || !b) return "blocked";
   if (a === "pose" || b === "pose") return "pose";
 
@@ -158,12 +160,28 @@ export function commitStagePairGaze(h: Host, { actors }: StagePairGazeRequest): 
   }
   const first = withGaze(a, left), second = withGaze(b, right);
   if (!first || !second) return "pose";
+  return [first, second] as const;
+}
+
+/** 두 사람의 같은 시점에 맞춘 포즈를 한 번의 실행 취소 단위로 저장한다. */
+export function commitStagePairGaze(h: Host, { actors, mode }: StagePairGazeRequest): StagePairGazeResult {
+  if (h.blocked || actors.length !== 2 || !h.modelRootCacheRef?.current
+    || !h.commitImmediateHistoryTransition || !h.replaceCanonicalDocumentState) return "blocked";
+  const live = h.physicsRuntimeSourceRef.current;
+  const ids = new Set(actors.map(a => a.id));
+  if (ids.size !== 2 || stageLiveSelectionIssue(live, ids)) return "blocked";
+  const a = readSubject(h, live.customModels, actors[0]), b = readSubject(h, live.customModels, actors[1]);
+  if (!a || !b) return "blocked";
+  const dialogue = mode === "dialogue";
+  const plan = dialogue ? planStageDialogueActing(a, b) : planGaze(a, b);
+  if (typeof plan === "string") return plan;
+  const [first, second] = plan;
   if (live !== h.physicsRuntimeSourceRef.current) return "blocked";
   if (first === a.model && second === b.model) return "unchanged";
   const next = live.customModels.map(model => model === a.model ? first : model === b.model ? second : model);
-  h.commitImmediateHistoryTransition(live.primitives, next, live.document, createStudioBg3dHistorySnapshot(live), {
-    commandId: "studio.bg3d.pair.gaze", label: "두 사람 시선 맞추기",
-  });
+  h.commitImmediateHistoryTransition(live.primitives, next, live.document, createStudioBg3dHistorySnapshot(live), dialogue
+    ? { commandId: "studio.bg3d.pair.dialogue", label: "두 사람 대화 연기" }
+    : { commandId: "studio.bg3d.pair.gaze", label: "두 사람 시선 맞추기" });
   h.replaceCanonicalDocumentState({ customModels: next });
   return "applied";
 }

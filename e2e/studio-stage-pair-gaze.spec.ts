@@ -54,5 +54,46 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
       }
     });
+
+    test("말하는 사람을 개별로 고르고 대화 역할을 한 번에 되돌린다", async ({ page, baseURL }, info) => {
+      test.setTimeout(360_000);
+      const { prepare, openTool, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      try {
+        await prepare(page, "/studio/draft/acting-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "bg3d");
+        const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+        const editor = await waitForStageAssistant(dialog, activate);
+        await activate(editor.locator('[data-scene-goal="character"]'));
+        await activate(editor.getByRole("button", { name: /2인 대화 투샷 바로 배치/u }));
+        await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        const group = editor.getByRole("group", { name: "대화 연기", exact: true });
+        const lead = group.getByRole("button", { name: "서연 말하기", exact: true });
+        const other = group.getByRole("button", { name: "도윤 말하기", exact: true });
+        const applied = "두 사람의 손짓과 시선을 맞췄어요.";
+        const same = "이미 같은 대화 자세예요.";
+        await expect(lead).toBeEnabled({ timeout: PREPARE });
+        await lead.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: info.outputPath("standing.png") });
+        await activate(lead);
+        await expect(lead).toHaveAccessibleDescription(applied);
+        await checkStageAssistantLayout(page, info, "explaining");
+        await page.screenshot({ path: info.outputPath("explaining.png") });
+        await activate(other);
+        await expect(other).toHaveAccessibleDescription(applied);
+        await activate(other);
+        await expect(other).toHaveAccessibleDescription(same);
+        await page.screenshot({ path: info.outputPath("listening.png") });
+        await activate(editor.getByRole("button", { name: "장면 실행 취소" }));
+        await activate(lead);
+        await expect(lead).toHaveAccessibleDescription(same);
+        await activate(editor.getByRole("button", { name: "장면 다시 실행" }));
+        await activate(other);
+        await expect(other).toHaveAccessibleDescription(same);
+        await checkStageAssistantLayout(page, info, "dialogue");
+        assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
   });
 }

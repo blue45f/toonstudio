@@ -10,9 +10,9 @@ import { Pin, PinOff, TriangleAlert } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import { STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE } from "./studio-bg3d-editor-ui";
-import { StudioBg3dEnvironmentCameraButton } from "./StudioBg3dEnvironmentCameraButton";
-import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
+import { StudioBg3dSelectionCamera } from "./StudioBg3dEnvironmentCameraButton";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
+import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import { CaptureBridge } from "./StudioBg3dCaptureBridge";
 import { StudioBg3dCanvasErrorBoundary } from "./StudioBg3dCanvasErrorBoundary";
 import { StudioBg3dCompositionOverlay } from "./StudioBg3dCompositionOverlay";
@@ -51,18 +51,17 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
     engineRuntime, applyStudioBg3dThreeRenderSettings, setEngineFrameTimeMs, setAdaptiveDprScale, primitives,
     selectedIds, setSelectedIds, transformMode, setTransformMode, lineArtPreview, setLineArtPreview,
     isTransforming, isQuadView, setIsQuadView, webXrBridgeGeneration, webXrCanvasGeneration, viewTopRef,
-    viewFrontRef, viewRightRef, viewPerspRef, isCapturing, error, setError, activePanelTab, viewEditorSection,
+    viewFrontRef, viewRightRef, viewPerspRef, isCapturing, error, activePanelTab, viewEditorSection,
     setViewEditorSection, physicsPhase, physicsDurationSeconds, physicsProgress, physicsCurrentSeconds,
     physicsError, physicsPreviewRevision, viewportHinted, canUndo, canRedo, isBatchRenderingShots,
     measurementActive, measurementStatus, measurementActiveRef, snapSettings, setSnapSettings,
     surfaceSnapArmed, surfaceSnapAlignNormal, setSurfaceSnapAlignNormal, surfaceSnapStatus,
     setSurfaceSnapStatus, customModels, modelLibrary, placementSession, modelRenderer, setModelRenderer,
-    modelRendererRef, isRestoringScene, sceneBaseDocument, transparentInsert, modalDialogRef, viewportApiRef,
-    viewportHostRef, viewportBoxSize, primitiveObjectsRef, surfaceSnapArmedRef, modelRootCacheRef,
-    attachmentByStorageModelIdRef, captureInFlightRef, physicsPhaseRef, latestPhysicsSamplesRef,
+    modelRendererRef, isRestoringScene, sceneBaseDocument, transparentInsert, modalDialogRef,
+    viewportHostRef, viewportBoxSize, primitiveObjectsRef, surfaceSnapArmedRef, physicsPhaseRef, latestPhysicsSamplesRef,
     physicsSessionRef, physicsTransportActionRef, handleViewportReady, handleWebXrControllerReady,
     handleWebXrSessionStateChange, deviceQuality, physicsInteractionLocked, doUndo, doRedo,
-    groundSelectedEntity, placeSelectedModelRecipe, centerAndGroundSelectedEntity, commitCameraViewCommand,
+    groundSelectedEntity, placeSelectedModelRecipe, centerAndGroundSelectedEntity,
     zoomCameraBy, applyCameraPreset, focusSelectedEntity, cancelCustomModelPlacement, moveCustomModelPlacement,
     rotateCustomModelPlacement, commitCustomModelPlacement, handlePanelTabChange, onCaptureUpdate,
     requestUserClose, snapSettingsSummary, surfaceSnapDisabledReason, measurementDisabledReason,
@@ -94,14 +93,9 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
     const next = modes[modes.indexOf(guide) + 1] ?? modes[0];
     h.setCompositionGuideMode?.(next.id);
   };
-  const singleSelectedId = selectedIds.size === 1 ? selectedIds.values().next().value : undefined;
-  const framingModel = singleSelectedId ? customModelById.get(singleSelectedId) : undefined;
   const sceneIsEmpty = primitives.length === 0 && customModels.length === 0 && sharedCharacters.length === 0;
   const canPin = !simplified && !immersiveSceneActive && !placementActive && !sceneIsEmpty;
   const turntablePaused = cameraFrameLocked || isCapturing || isTransforming || physicsInteractionLocked || placementActive || measurementActive || immersiveSceneActive;
-  const environmentShots = framingModel && !placementActive && !isCapturing && !immersiveSceneActive
-    ? <StudioBg3dEnvironmentCameraButton assetHash={attachmentByStorageModelIdRef.current.get(framingModel.modelId)?.hash} blockedReason={focusSelectionDisabledReason} isCaptureActive={() => captureInFlightRef.current} readView={() => viewportApiRef.current?.readView()} readInstance={() => primitiveObjectsRef.current.get(framingModel.id)} readSource={() => R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, framingModel.modelId, h.engineRuntime?.plan?.backend)?.root} onCommit={commitCameraViewCommand} onError={setError} />
-    : null;
   // 일반 배경은 실패 시 현재 화면을 읽을 수 있다. 별도 타깃이 필수인 인물 합성에만 마지막 화면을 유지한다.
   const displayHold = isCapturing && !isQuadView && bg3dFrameLoop === "demand" && engineRuntime.plan.backend === "webgl2"
     && includeSharedCharactersInCapture && h.sharedCharacterCaptureElementIds.length > 0 && !h.framingPreviews?.copyFrame
@@ -377,11 +371,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                   <StudioBg3dCompositionOverlay mode={compositionGuideMode} viewportSize={viewportBoxSize} captureFrame={ltCaptureSafeFrame} />
                 ) : null}
 
-                {!h.hidePlacementTools && environmentShots ? (
+                {!simplified && !placementActive && selectedIds.size === 1 ? (
                   <div data-bg3d-viewport-control="true" data-bg3d-location-shots="true"
-                    className={cx("absolute inset-x-2 z-10 flex flex-wrap items-end justify-center gap-1.5 pointer-events-none [&>button]:pointer-events-auto",
-                      simplified ? "bottom-12" : "bottom-2 sm:inset-x-16")}>
-                    {environmentShots}
+                    className="absolute inset-x-2 bottom-2 z-10 flex flex-wrap items-end justify-center gap-1.5 pointer-events-none sm:inset-x-16 [&>button]:pointer-events-auto">
+                    <StudioBg3dSelectionCamera h={h} />
                   </div>
                 ) : null}
                   <StudioBg3dPlacementControls

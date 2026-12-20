@@ -636,8 +636,16 @@ export function createPersistentWorkerPool(
       await waitForRelease(ms);
       next = refreshBudget();
     }
+    const previous = workerOptions.coreMemory;
     workerOptions.coreMemory = next.coreMemory;
-    const heapMb = next.coreMemory?.availableMb == null ? Math.min(workerOptions.heapMb, next.heapMb) : next.heapMb;
+    let heapMb = next.coreMemory?.availableMb == null ? Math.min(workerOptions.heapMb, next.heapMb) : next.heapMb;
+    // 같은 실행기에서 직전 워커가 같은 힙으로 끝까지 돌았다면 종료 직후의 낮은 측정만으로 힙을 줄이지 않는다.
+    // 12GiB 근처가 필요한 전체 프로그램이 2~4GiB 힙으로 다시 뜨면 이후 모든 워커가 메모리 부족으로 죽는다.
+    const sameHost = previous?.capacityMb != null && previous.capacityMb === next.coreMemory?.capacityMb;
+    if (sameHost && heapMb < workerOptions.heapMb) {
+      onProgress(`워커 종료 후 가용 ${next.coreMemory?.availableMb ?? "?"}MiB로 낮게 측정됐지만 같은 실행기라 힙 ${workerOptions.heapMb}MiB를 유지합니다.`);
+      heapMb = workerOptions.heapMb;
+    }
     if (heapMb !== workerOptions.heapMb) {
       onProgress(`워커 종료 후 가용 ${next.coreMemory?.availableMb ?? "?"}MiB, 다음 워커 힙 ${workerOptions.heapMb} → ${heapMb}MiB`);
       workerOptions.heapMb = heapMb;

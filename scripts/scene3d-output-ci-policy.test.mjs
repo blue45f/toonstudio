@@ -31,6 +31,8 @@ describe("Scene3D output CI inputs", () => {
     expect(scene["timeout-minutes"]).toBe(120);
     const types = scene.steps.find((step) => step.run === "pnpm run typecheck");
     expect(types.env?.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES).toBe("3145728");
+    expect(types.env?.TOONSTUDIO_TSGO_PINNED_STABLE).toBe("1");
+    expect(scene.env.TOONSTUDIO_TSGO_PINNED_STABLE).toBeUndefined();
     expect(scene["runs-on"]).toBe("ubuntu-24.04-arm");
     expect(scene.env.NODE_OPTIONS).toBe("--max-old-space-size=12288");
     for (const step of scene.steps) expect(step["continue-on-error"]).toBeUndefined();
@@ -38,7 +40,7 @@ describe("Scene3D output CI inputs", () => {
     expect(scripts.typecheck).toBe(
       "node scripts/verify-workspace-package-links.mjs && pnpm run typecheck:web && pnpm --filter @webtoon-nest/api run typecheck",
     );
-    // 모든 worker는 같은 전체 Program을 유지하며 파일별 진단만 순차 수집한다.
+    // 웹은 같은 프로젝트 전체를 검사하고, 통과한 뒤 API 검사를 이어 간다.
     expect(scripts["typecheck:web"]).toBe(
       "node scripts/typecheck-shards.mjs --heap-mb 8192 --max-source-bytes 12582912",
     );

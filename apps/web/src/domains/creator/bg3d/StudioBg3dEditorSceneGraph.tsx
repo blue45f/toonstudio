@@ -5,6 +5,8 @@ import { StudioBg3dObjectClipboardPreview } from "./StudioBg3dObjectClipboardPre
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
+import { StudioStageAlleyView } from "./StudioStageAlleyView";
+import { findStageAlley } from "./studio-stage-location-light";
 import { StudioStageModelContacts } from "./StudioStageModelContacts";
 import { StudioStageSurroundings } from "./StudioStageSurroundings";
 import { studioStageMountainScale } from "./studio-stage-surroundings";
@@ -32,7 +34,7 @@ import { createStudioBg3dCaptureEnvironmentIntent } from "./studio-bg3d-capture-
 import {
   resolveStudioBg3dEnvironmentSettings,
 } from "./studio-bg3d-hdri-environment";
-import { resolveStudioBg3dOrthographicPlanes } from "./studio-bg3d-orthographic-frustum";
+import { StudioBg3dTrackCamera } from "./StudioBg3dTrackCamera";
 import { hasStudioBg3dEntityTransformChanged } from "./studio-bg3d-multi-transform";
 import { StudioBg3dAttachedTransformControls } from "./StudioBg3dAttachedTransformControls";
 import { StudioBg3dSharedCharacterGizmoBridge } from "./StudioBg3dSharedCharacterGizmoBridge";
@@ -44,7 +46,7 @@ const ignoreSelection = () => undefined;
 
 export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
   const {
-    OrbitControls, OrthographicCamera, PerspectiveCamera, View, Fragment, getSkyPreset,
+    OrbitControls, PerspectiveCamera, Fragment, getSkyPreset,
     registerStudioBg3dCaptureExcludedObject, createStudioBg3dHistorySnapshot,
     STUDIO_BG3D_PHYSICS_PROJECTION_ROOT_USER_DATA_KEY, EMPTY_THREE_ANIMATION_CLIPS,
     StudioBg3dDirectionalShadowLight, StudioBg3dMeasurementViewport, StudioBg3dSceneFog,
@@ -145,11 +147,25 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
       </BgCustomModelMesh>
     );
   };
+  const renderedEnvironmentSettings = resolveStudioBg3dEnvironmentSettings(sceneBaseDocument.lighting);
+  const renderedTransparentBackground =
+    renderedBackgroundSettings.mode === "transparent"
+    || (captureBackgroundSnapshot ? captureBackgroundSnapshot.transparent : transparentInsert);
+  const clearViewportTransparent =
+    immersiveStagePlan?.mode === "immersive-ar" || renderedTransparentBackground;
+  const hideScenery = clearViewportTransparent || lineArtPreview
+    || (renderedEnvironmentSettings.source === "hdri" && renderedEnvironmentSettings.useAsBackground);
+  const stageFloor = studioStageFloor(renderedBackgroundSettings, renderedSkyPresetId, hideScenery);
+  const alley = !hideScenery && !sceneBaseDocument.output.objectScope && renderedBackgroundSettings.stageScenery === "street"
+    ? findStageAlley(h, renderedBackgroundSettings) : undefined;
+  const showContacts = !lineArtPreview && immersiveStagePlan?.mode !== "immersive-ar"
+    && !sceneBaseDocument.output.objectScope && sceneBaseDocument.render.shadows && sceneBaseDocument.lighting.key.castsShadow;
   const sharedCharacterSceneContent = (
     <StudioBg3dSharedCharacterSceneContent
       key={h.castLeadGeneration}
       characters={sharedCharacters}
       includeInCapture={includeSharedCharactersInCapture}
+      contactShadows={!showContacts ? "off" : stageFloor ? "all" : "background"}
       groundingResults={sharedCharacterGroundings}
       surfaceRevision={sharedCharacterGroundSurfaceRevision}
       selectedElementId={editingPlacement ? effectiveSelectedSharedCharacterElementId : null}
@@ -163,18 +179,9 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
       onGrounding={updateSharedCharacterGrounding}
     />
   );
-  const renderedEnvironmentSettings = resolveStudioBg3dEnvironmentSettings(sceneBaseDocument.lighting);
   const renderedBackgroundColor = renderedBackgroundSettings.mode === "color" ? renderedBackgroundSettings.color : undefined;
   // 품질 프로파일 판정과 같은 기준: 모바일 프로파일이면 1k, 아니면 2k HDRI를 씁니다.
   const hdriFileTier = deviceQuality.profile === "mobile" ? "1k" : "2k";
-  const renderedTransparentBackground =
-    renderedBackgroundSettings.mode === "transparent"
-    || (captureBackgroundSnapshot ? captureBackgroundSnapshot.transparent : transparentInsert);
-  const clearViewportTransparent =
-    immersiveStagePlan?.mode === "immersive-ar" || renderedTransparentBackground;
-  const stageFloor = studioStageFloor(renderedBackgroundSettings, renderedSkyPresetId,
-    clearViewportTransparent || lineArtPreview
-      || (renderedEnvironmentSettings.source === "hdri" && renderedEnvironmentSettings.useAsBackground));
   const scenery = renderedBackgroundSettings.stageScenery;
   let backdropScale = 1;
   if (stageFloor && scenery === "mountains" && !sceneBaseDocument.output.objectScope) {
@@ -236,11 +243,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         intensity={sceneBaseDocument.lighting.fill.intensity}
         radius={1.25}
       />
-      {stageFloor && customModels.length > 0 && !sceneBaseDocument.output.objectScope
-        && sceneBaseDocument.render.shadows && sceneBaseDocument.lighting.key.castsShadow && (
-        <StudioStageModelContacts models={customModels} objects={primitiveObjectsRef}
-          classes={h.genericModelClassifications} softOnly={!deviceQuality.shadows || deviceQuality.profile === "mobile"} />
-      )}
+      {alley && <StudioStageAlleyView anchorId={alley} objects={primitiveObjectsRef} />}
       {stageFloor && scenery && scenery !== "plain" && !sceneBaseDocument.output.objectScope && isStudioStageSky(renderedSkyPresetId) ? (
         <StudioStageSurroundings backdropScale={backdropScale} kind={scenery} sky={renderedSkyPresetId} floor={stageFloor} rotation={renderedPanoramaRotation} />
       ) : stageFloor ? (
@@ -313,6 +316,11 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         />
       ))}
       {sceneHierarchy.roots.map(renderSceneEntity)}
+      {showContacts && customModels.length > 0 && (
+        <StudioStageModelContacts models={customModels} objects={primitiveObjectsRef} stagePlane={stageFloor !== null}
+          attachments={h.attachmentByStorageModelIdRef} visibleIds={effectivelyVisibleLayerIds}
+          classes={h.genericModelClassifications} softOnly={!deviceQuality.shadows || deviceQuality.profile === "mobile"} />
+      )}
       {editingPlacement && !immersiveSceneActive &&
       !isCapturing &&
       !physicsInteractionLocked &&
@@ -472,30 +480,15 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     </Fragment>
   );
   const mainViewportSize = mainViewTrackRef.current?.getBoundingClientRect() ?? viewportBoxSize;
-  const mainOrthographicHeight = sceneBaseDocument.camera.orthographicHeight;
-  const mainOrthographicPlanes = mainOrthographicHeight !== undefined
-    ? resolveStudioBg3dOrthographicPlanes(mainOrthographicHeight, mainViewportSize) : null;
   const applyLensShift = createStudioBg3dCameraMountUpdater(() => ({
     view: h.sceneBaseDocument.camera,
     viewport: h.mainViewTrackRef?.current?.getBoundingClientRect() ?? h.viewportBoxSize,
   }));
-  const mainCameraNode = isMainOrtho ? (
-    <OrthographicCamera
-      makeDefault
-      position={[...sceneBaseDocument.camera.position] as [number, number, number]}
-      zoom={sceneBaseDocument.camera.zoom ?? 1}
-      manual={mainOrthographicHeight !== undefined}
-      {...(mainOrthographicPlanes ?? {})}
-      near={mainCameraNearClip}
-      far={mainCameraFarClip}
-      onUpdate={applyLensShift}
-    />
-  ) : (
-    <PerspectiveCamera
-      makeDefault
-      fov={sceneBaseDocument.camera.fovDegrees}
-      position={[...sceneBaseDocument.camera.position] as [number, number, number]}
-      zoom={sceneBaseDocument.camera.zoom ?? 1}
+  const mainCameraNode = (
+    <StudioBg3dTrackCamera
+      view={sceneBaseDocument.camera}
+      viewport={mainViewportSize}
+      orthographic={isMainOrtho}
       near={mainCameraNearClip}
       far={mainCameraFarClip}
       onUpdate={applyLensShift}

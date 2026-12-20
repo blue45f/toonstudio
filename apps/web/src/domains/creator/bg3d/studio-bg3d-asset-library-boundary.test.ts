@@ -62,6 +62,7 @@ describe("Studio BG3D asset-library ownership boundary", () => {
       "./studio-bg3d-asset-rights-copy",
       "./studio-bg3d-asset-rights-view",
       "./studio-bg3d-environment-catalog",
+      "./studio-bg3d-environment-display",
       "./studio-bg3d-skp-import-copy",
     ]);
     expect(imports.typeImports).toEqual([
@@ -73,6 +74,9 @@ describe("Studio BG3D asset-library ownership boundary", () => {
       "./useStudioBg3dAssetRights",
     ]);
     expect(imports.dynamicImports).toEqual(["./studio-bg3d-canonical-glb-download"]);
+    const display = moduleImports("./studio-bg3d-environment-display.ts");
+    expect(display.valueImports).toEqual(["./studio-bg3d-environment-catalog"]);
+    expect(display.dynamicImports).toEqual([]);
     expect([...imports.valueImports, ...imports.typeImports]).not.toContain("./StudioBackground3D");
     expect(imports.valueImports).not.toContain("three");
     expect(imports.valueImports.some((source) => source.startsWith("@react-three/"))).toBe(false);

@@ -5,8 +5,9 @@ import {
   ChevronUp,
   ImagePlus,
 } from "lucide-react";
-import type { Ref } from "react";
+import { useId, type Ref } from "react";
 import { resolveStudioMobileTouchPlan } from "../hardware/mobile-touch-flow";
+import { describeStudioBg3dEnvironmentUse } from "./studio-bg3d-environment-display";
 
 import {
   formatHeroBg3dMegabytes,
@@ -237,17 +238,25 @@ export function AssetCard({
   readonly disabled: boolean;
   readonly onAdd: (asset: StudioBg3dAssistantAssetItem) => void;
 }) {
+  const bt = useBilingual("StudioBg3dEnvironmentUse");
+  const purposeId = useId();
+  const purpose = describeStudioBg3dEnvironmentUse(asset, bt);
+  const action = bt("장면에 놓고 위치를 정해요", "Place in the scene and adjust the position");
   const delivery = resolveHeroBg3dDeliveryAsset(asset.id, readBrowserHeroBg3dDeliveryContext());
   const deliveredAsset = delivery.asset;
   const resolvedItem = delivery.isHeroV1 && deliveredAsset && deliveredAsset.id !== asset.id
     ? { ...asset, id: deliveredAsset.id }
     : asset;
-  const showMobileSavingsBadge = delivery.isHeroV1 && delivery.tier === "mobile" && delivery.savedBytes > 0;
+  const savings = delivery.isHeroV1 && delivery.tier === "mobile" && delivery.savedBytes > 0
+    ? `모바일 경량 -${delivery.savedPercent.toFixed(1)}% (${formatHeroBg3dMegabytes(delivery.savedBytes)} 절감)`
+    : null;
 
   return (
     <button
       type="button"
       className="scene-assistant__asset-card"
+      aria-label={purpose ? [asset.name, action, savings].filter(Boolean).join(" ") : undefined}
+      aria-describedby={purpose ? purposeId : undefined}
       data-bg3d-delivery-tier={delivery.isHeroV1 ? delivery.tier : undefined}
       data-bg3d-delivery-url={delivery.isHeroV1 ? deliveredAsset?.url : undefined}
       data-bg3d-saved-bytes={delivery.isHeroV1 ? delivery.savedBytes : undefined}
@@ -261,13 +270,13 @@ export function AssetCard({
       </span>
       <span className="[word-break:keep-all]">
         <strong>{asset.name}</strong>
-        <small>장면에 놓고 위치를 정해요</small>
-        {showMobileSavingsBadge ? (
+        <small id={purposeId}>{purpose ?? action}</small>
+        {savings ? (
           <span
             data-testid={`bg3d-asset-mobile-savings-${asset.id}`}
             className="mt-1 inline-flex items-center rounded-md border border-accent bg-accent-soft px-1.5 py-0.5 text-xs font-semibold tabular-nums text-accent"
           >
-            {`모바일 경량 -${delivery.savedPercent.toFixed(1)}% (${formatHeroBg3dMegabytes(delivery.savedBytes)} 절감)`}
+            {savings}
           </span>
         ) : null}
       </span>

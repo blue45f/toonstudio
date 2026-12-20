@@ -1645,8 +1645,23 @@
   display: none !important;
 }
 
-/* 좁은 캔버스에서는 양쪽 도구 열 사이에 간격을 두고 공간 구도를 왼쪽 행에 고정한다. */
-/* 간편 배치에서는 바닥 상태 표시 위에 추천 구도와 세부 구도를 나란히 둔다. */
+/* 간편 모드는 인물 위를 비우고 구도 명령을 실행 취소·잠금 옆에 둔다. */
+.scene-assistant__history [data-bg3d-environment-camera-action] {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding-inline: 0.375rem;
+}
+@media (max-width: 439px) {
+  [data-studio-bg3d-workspace] .scene-assistant__history:has([data-bg3d-environment-camera-action]) button[aria-pressed] span {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .scene-assistant__viewport:has([data-bg3d-environment-camera-action]) .scene-assistant__viewport-status {
+    max-width: calc(100% - 24rem);
+  }
+}
+
 [data-bg3d-location-shots] > [data-bg3d-environment-camera-action] {
   min-inline-size: 44px;
   min-block-size: 44px;

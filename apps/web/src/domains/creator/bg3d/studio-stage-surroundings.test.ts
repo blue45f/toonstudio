@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, BufferGeometry, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, Raycaster,
+  BufferAttribute, BufferGeometry, Color, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, Raycaster,
   RepeatWrapping, SRGBColorSpace, Vector3,
 } from "three";
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
 import { STUDIO_STAGE_SCENERY } from "../contracts/studio-bg3d-scene-document-constants";
 import { normalizeBackground, normalizeShotBackgroundOverride } from "../contracts/studio-bg3d-scene-document-sections";
 
+import { createStudioMountainCourt } from "./studio-stage-mountain-garden";
 import { createStudioStagePaving } from "./studio-stage-paving";
+import { STAGE_SKY_BY_ID } from "./studio-stage-sky";
 import { createStudioStageScenery, studioStageMountainScale } from "./studio-stage-surroundings";
 
 const places = STUDIO_STAGE_SCENERY.filter(id => id !== "plain");
@@ -32,6 +34,7 @@ describe("웹툰 장면의 입체 원경", () => {
     for (let i = 0; i < positions.length; i += 3) {
       nearest = Math.min(nearest, Math.hypot(positions[i], positions[i + 2]));
     }
+    expect(nearest).toBeGreaterThan(6.16);
     expect(nearest * factor).toBeGreaterThan(Math.hypot(bounds[0], bounds[2]) / 2 + 0.75);
     expect(factor).toBeCloseTo(2, 1);
     expect(studioStageMountainScale(bounds, { ...model, position: [-3, 0, 2] }, 1 / 9)).toBeGreaterThan(factor);
@@ -92,6 +95,70 @@ describe("웹툰 장면의 입체 원경", () => {
     } finally {
       geometry.dispose();
       mesh.material.dispose();
+    }
+  });
+
+  it("높은 시점에서도 산기슭이 사방으로 이어지고 가까운 쪽이 인물을 가리지 않는다", () => {
+    const { positions, indices } = createStudioStageScenery("mountains", "lilac");
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(positions, 3));
+    geometry.setIndex(new BufferAttribute(indices, 1));
+    const mesh = new Mesh(geometry, new MeshBasicMaterial());
+    const ray = new Raycaster();
+    const actor = new Vector3(0, 0.8, 0);
+    try {
+      for (let i = 0; i < 24; i++) {
+        const angle = 2 * Math.PI * i / 24;
+        const towards = new Vector3(Math.sin(angle), 0, -Math.cos(angle));
+        // 얇은 수직 벽만 남으면 위에서 내려다볼 때 양옆이 뚝 끊긴다.
+        ray.set(towards.clone().multiplyScalar(11.6).setY(12), new Vector3(0, -1, 0));
+        expect(ray.intersectObject(mesh).some(hit => hit.point.y > 0 && hit.point.y < 1)).toBe(true);
+        const camera = towards.multiplyScalar(15.35).setY(7.75);
+        ray.set(camera, actor.clone().sub(camera).normalize());
+        expect(ray.intersectObject(mesh).every(hit => hit.distance > camera.distanceTo(actor))).toBe(true);
+      }
+    } finally {
+      geometry.dispose();
+      mesh.material.dispose();
+    }
+  });
+
+  it("산길의 음영은 중앙 발판의 높이·색과 66m 마당의 판석 위치를 보존하며 원경 예산 안에 든다", () => {
+    const { positions, colors, indices } = createStudioStageScenery("mountains", "mist");
+    const scenes = [["mist", 1], ["lilac", 1.44], ["apricot", 1.99], ["sage", 3.2], ["linen", 4]] as const;
+    for (const [id, scale] of scenes) {
+      const floor = STAGE_SKY_BY_ID[id].floor;
+      const court = createStudioMountainCourt(id, floor, scale);
+      try {
+        const index = court.getIndex();
+        if (!index) throw new Error("산마당의 면 정보가 없습니다.");
+        const p = court.getAttribute("position"), uv = court.getAttribute("uv");
+        const color = court.getAttribute("color");
+        const normal = court.getAttribute("normal");
+        expect(color.array.every(c => c >= 0 && c <= 1)).toBe(true);
+        const paving = new Color(floor);
+        expect(new Color().fromBufferAttribute(color, 0).getHex()).toBe(paving.getHex());
+        let error = 0, area = 0, smallest = Infinity;
+        for (let j = 0; j < p.count; j++) {
+          error = Math.max(error, Math.abs(p.getZ(j)), Math.abs(normal.getZ(j) - 1),
+            Math.abs(uv.getX(j) - 0.5 - p.getX(j) / 66), Math.abs(uv.getY(j) - 0.5 - p.getY(j) / 66));
+        }
+        for (let j = 0; j < index.count; j += 3) {
+          const a = index.getX(j), b = index.getX(j + 1), c = index.getX(j + 2);
+          const triangle = ((p.getX(b) - p.getX(a)) * (p.getY(c) - p.getY(a))
+            - (p.getX(c) - p.getX(a)) * (p.getY(b) - p.getY(a))) / 2;
+          area += triangle;
+          smallest = Math.min(smallest, triangle);
+        }
+        expect(error).toBeLessThan(1e-6);
+        expect(smallest).toBeGreaterThan(0);
+        expect(area).toBeCloseTo(66 * 66, 3);
+        expect((indices.length + index.count) / 3).toBeLessThan(30_000);
+        const bytes = [p, color, normal, uv, index].reduce((sum, attr) => sum + attr.array.byteLength, 0);
+        expect(bytes + positions.byteLength + colors.byteLength + indices.byteLength).toBeLessThan(1024 ** 2);
+      } finally {
+        court.dispose();
+      }
     }
   });
 

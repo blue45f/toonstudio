@@ -60,8 +60,9 @@ test("Core 분산 워커가 종료되면 최신 가용량과 힙 상한만 반�
     for (let i = 0; i < 4; i += 1) await pool.run({ phase: "semantic" });
     await pool.run({ phase: "verify-snapshot" });
     const restrictedHeap = Math.floor(6 * 1024 * 0.8);
-    assert.deepEqual(heaps, [11776, 12288, 12160, 8192, restrictedHeap, restrictedHeap]);
-    assert.equal(initial.heapMb, 11776);
+    // 같은 실행기에서는 종료 직후의 낮은 측정이나 측정 불가로 힙을 줄이지 않고, 프로세스 한도가 바뀐 경우만 줄인다.
+    assert.deepEqual(heaps, [initial.heapMb, 12288, 12288, 12288, restrictedHeap, restrictedHeap]);
+    assert.equal(initial.heapMb, 12288);
     assert.equal(samples.length, 0);
   } finally { await pool.closeAll(); }
 });
@@ -71,11 +72,12 @@ test("분산 워커 종료 직후 회수되지 않은 메모리는 재측정하�
   const low = sample(1953, 1562);
   const recovered = sample(14678, 12608);
   for (const [readings, expected, delays] of [
-    [[low, low, recovered], 12608, [100, 400]],
-    [[low, low, low, sample(1830, 1464)], 1464, [100, 400, 1000]],
+    [[low, low, recovered], 12672, [100, 400]],
+    // 재측정 뒤에도 낮으면 같은 실행기의 직전 힙을 유지한다.
+    [[low, low, low, sample(1830, 1464)], 12672, [100, 400, 1000]],
     [[sample(6080, 4864, 8192)], 4864, []],
     [[sample(null, 12800)], 12672, []],
-    [[sample(14601, 12544)], 12544, []],
+    [[sample(14601, 12544)], 12672, []],
   ]) {
     const options = { ...sample(14745, 12672), workerConcurrency: 1 };
     const observed = [];

@@ -304,22 +304,50 @@ function placeWrist(
   return joints;
 }
 
-/** 엄지와 검지가 서로 다른 모서리에서 눌릴 때만 양쪽을 벌린다. 같은 편은 두 손가락 사이의 피부다. */
-function pinchesPhoneEdges(arm: Arm, points: Float64Array, surface: number[], center: Vector3, scale: number) {
-  return [0, 1].every(digit => arm.vertices.some((part, i) => {
+/** 가장 깊게 눌린 정점이 어느 쪽에 있는지 확인한다. 손목 쪽이 엄지 방향이다. */
+function touchesPhoneSide(
+  arm: Arm, points: Float64Array, surface: number[], center: Vector3, scale: number, digit: number, direction: 1 | -1, inset: number,
+) {
+  return arm.vertices.some((part, i) => {
     if (part.digit !== digit) return false;
     const height = (points[3 * i + 1] - center.y) / scale + grips.phone.height;
     if (height < 0 || height > grips.phone.top) return false;
     const x = points[3 * i] - center.x, z = points[3 * i + 2] - center.z;
-    return (digit === 0 ? -x : x) > 0.018 * scale && phoneSurface(x, z, scale) <= surface[digit + 1] + 1e-8;
-  }));
+    return direction * x > inset * scale && phoneSurface(x, z, scale) <= surface[digit + 1] + 1e-8;
+  });
 }
 
+type PalmTurn = readonly [number, number, number];
 type GripAdjustment = {
-  readonly turns: ReadonlyArray<readonly [Joint, number]>;
-  readonly tilt: readonly [number, number, number];
+  readonly turns: ReadonlyArray<readonly [Joint, number | PalmTurn]>;
+  readonly tilt: PalmTurn;
   readonly gap: number;
 };
+
+/** 검지 뿌리가 엄지 쪽에서 눌리면 두 마디에 걸친 피부를 위아래로 풀고 기기 모서리를 다시 받친다. */
+function webAdjustments(arm: Arm, surface: number[]) {
+  const [thumb, index, middle, ring] = arm.fingers;
+  // 손바닥 축으로 정한 회전이 중복되지 않도록 끝에 가까운 관절부터 움직인다.
+  const bend = (tilt: PalmTurn, base: PalmTurn, curl: PalmTurn, fore: PalmTurn, support = false): GripAdjustment => {
+    const turns: [Joint, number | PalmTurn][] = [[thumb[1], curl], [thumb[0], base], [index[0], fore]];
+    if (support) turns.push([middle[0], 8], [ring[0], -3]);
+    return { turns, tilt, gap: 0.003 };
+  };
+  // 엄지도 함께 눌리면 첫 마디를 세워 폭을 확보하고 검지를 옆면에 붙인다.
+  if (surface[1] < -0.0015) return [
+    bend([-4, -1, 7], [-19, -6, 19], [-11, 16, 10], [6, -9, 5]),
+    bend([-5, -1, 5], [-20, -8, 13], [-16, -1, 16], [8, -10, -2]),
+    bend([-2, -2, 2], [-14, 7, 21], [-4, 9, 13], [-1, -9, 0]),
+  ];
+  // 약지까지 파고들면 기기를 대각선으로 기울인다.
+  if (surface[4] < -0.002) return [bend([-4, -4, 5], [-19, 1, 12], [-11, 10, 12], [0, -2, -3])];
+  return [
+    bend([-4, -1, 8], [-7, 5, 8], [-7, 4, 6], [-6, 0, 1]),
+    bend([-4.5, -2, 5], [18, 0, 9], [3, -2, 11], [4, 1, 2]),
+    bend([-5, -5, 7], [-13, 4, 13], [-13, 4, 13], [-3, -2, -4]),
+    bend([-4, 0, 8], [-18, 5, 7], [-14, 8, 14], [-2, -10, 4], true),
+  ];
+}
 
 /** 한쪽이 눌리고 다른 쪽이 뜨면 두 마디를 반대 방향으로 움직여 기기를 받친다. */
 function phoneAdjustment(arm: Arm, surface: number[], spread: boolean): GripAdjustment | null {
@@ -346,8 +374,10 @@ function adjustPhoneGrip(axes: Axes, sign: number, pose: PoseChange[], turns: Gr
   for (const [joint, degrees] of turns) {
     const parent = joint.bone.parent;
     if (!parent) throw new Error("손가락 관절이 연결되어 있지 않아요.");
-    const axis = axes.across.clone().applyQuaternion(parent.getWorldQuaternion(new Quaternion()).invert());
-    const delta = new Quaternion().setFromAxisAngle(axis, MathUtils.degToRad(sign * degrees));
+    const axis = typeof degrees === "number" ? axes.across.clone() : expand(new Vector3(...degrees), axes).normalize();
+    const angle = typeof degrees === "number" ? degrees : Math.hypot(...degrees);
+    axis.applyQuaternion(parent.getWorldQuaternion(new Quaternion()).invert());
+    const delta = new Quaternion().setFromAxisAngle(axis, MathUtils.degToRad(sign * angle));
     joint.bone.quaternion.premultiply(delta).normalize();
     rotations.set(joint.key, joint.local.clone().invert().multiply(joint.bone.quaternion).normalize().toArray());
   }
@@ -388,17 +418,22 @@ function refineContact(
       if (!pressed && (fingerGap(contact.base) > 0.006 && depth > -0.0015 || !crossesStagePhoneFace(request))) return result;
       let fit = fitStagePhoneContact({ ...request, surfaceOnly: !pressed });
       if (!fit && pressed) {
-        const spread = canSpread && result === joints && pinchesPhoneEdges(arm, contact.points, contact.surface, center, scale);
-        const move = phoneAdjustment(arm, contact.surface, spread);
-        if (!move) return result;
-        rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
-        const trial = adjustPhoneGrip(axes, arm.sign, result, move.turns);
-        rig.copy.updateMatrixWorld(true);
-        const adjusted = sample();
-        const regrip = { surface: contact.surface, base: contact.base, tilt: move.tilt, gap: move.gap };
-        if (adjusted.points) fit = fitStagePhoneContact({ ...request, points: adjusted.points, regrip });
-        if (fit) result = trial;
-        else rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
+        const { points, surface, base } = contact;
+        const onSide = (digit: number, direction: 1 | -1, inset = 0.018) =>
+          touchesPhoneSide(arm, points, surface, center, scale, digit, direction, inset);
+        const spread = canSpread && result === joints && onSide(0, -1) && onSide(1, 1);
+        const move = phoneAdjustment(arm, surface, spread);
+        const options = move ? [move] : surface[2] < -0.002 && onSide(1, -1, 0) ? webAdjustments(arm, surface) : [];
+        for (const { turns, tilt, gap } of options) {
+          rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
+          const trial = adjustPhoneGrip(axes, arm.sign, result, turns);
+          rig.copy.updateMatrixWorld(true);
+          const adjusted = sample();
+          if (!adjusted.points) continue;
+          fit = fitStagePhoneContact({ ...request, points: adjusted.points, regrip: { surface, base, tilt, gap } });
+          if (fit) { result = trial; break; }
+        }
+        if (!fit && options.length) rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
       }
       if (fit) {
         center.add(fit.shift);

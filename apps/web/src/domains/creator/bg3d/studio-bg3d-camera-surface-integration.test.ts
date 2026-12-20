@@ -49,7 +49,11 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
 
     expect(source).toContain("const mainCameraNearClip = resolveStudioBg3dCameraNearClip(");
     expect(source).toContain("const mainCameraUp = resolveStudioBg3dCameraUpVector(");
-    expect(source.match(/near=\{mainCameraNearClip\}/gu)).toHaveLength(2);
+    const track = sourceBetween("const mainCameraNode =", "const immersiveCameraNode =");
+    expect(track).toContain("<StudioBg3dTrackCamera");
+    expect(track).toContain("orthographic={isMainOrtho}");
+    expect(track).toContain("near={mainCameraNearClip}");
+    expect(source).toContain("near: mainCameraNearClip");
     expect(source).toContain("up: [...mainCameraUp]");
     expect(source).toContain('id="bg3d-camera-near-clip"');
     expect(source).toContain('id="bg3d-camera-dutch-roll"');

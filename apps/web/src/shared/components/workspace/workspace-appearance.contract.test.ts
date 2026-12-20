@@ -23,8 +23,10 @@ describe("sitewide visual identity v3 contract", () => {
     expect(new Set(campusModel.match(/\/assets\/studio\/generated-backgrounds\/gpt25-v1[^"']+/gu))).toHaveLength(9);
   });
 
-  it("maps every route visual kind to generated artwork", () => {
-    expect(routeVisual.match(/image: "\/assets\/studio\/generated-backgrounds\/gpt25-v1/gu)).toHaveLength(14);
+  it("maps every route visual kind to poster-matched ambient portrait artwork", () => {
+    const matches = routeVisual.match(/image: "\/brand\/route-ambient\/[a-z-]+-portrait\.webp"/gu);
+    expect(matches).toHaveLength(14);
+    expect(new Set(matches)).toHaveLength(14);
   });
 
   it("탐색의 선 아이콘과 모션·강제 색상 접근 경계를 유지한다", () => {
