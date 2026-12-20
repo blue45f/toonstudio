@@ -70,6 +70,8 @@ describe("첫 장소의 주변 풍경", () => {
   });
 
   it.each([
+    ["fashion_boutique", "sky-preset"],
+    ["police_interview_room", "sky-preset"],
     ["classroom_art_studio", "sky-preset"],
     ["fantasy_alchemist_workshop_library", "sky-preset"],
     ["hanok_market_courtyard", "sky-preset"],
@@ -121,6 +123,32 @@ describe("첫 장소의 주변 풍경", () => {
       expect(rotated[1]).toBeCloseTo(y);
       expect(rotated[2]).toBeCloseTo(-x);
     }
+  });
+
+  it("거리 소품은 전체 구도에서 가로수와 벤치가 안개에 묻히지 않도록 원경을 물린다", () => {
+    const hash = locationHash("webtoon_street_prop_pack.glb");
+    const model = createBgCustomModelInstance("거리", 0);
+    const view = frameFirstStudioLocation(fresh, empty, makeHost().ctx.stageCamera, model, new Object3D(), hash);
+    const light = firstStudioLocationLight(fresh, empty, hash, view);
+    expect(light?.background).toMatchObject({ skyPresetId: "mist", stageScenery: "street", fogNear: 14, fogFar: 42 });
+    expect(light?.lighting).toMatchObject({ ambientIntensity: 0.72, fill: { intensity: 1.08 } });
+  });
+
+  it.each([
+    ["webtoon_rooftop_utility_platform.glb", "#c2dbf7"],
+    ["webtoon_neighborhood_bus_stop.glb", "#d6e7ff"],
+    ["webtoon_rooftop_stairwell_entry.glb", "#e5ddf7"],
+  ])("%s의 첫 구도에서 장소 조명을 쓰되 하늘과 원경을 유지한다", (name, ambientColor) => {
+    const hash = locationHash(name);
+    const model = createBgCustomModelInstance(name, 0);
+    const view = frameFirstStudioLocation(fresh, empty, makeHost().ctx.stageCamera, model, new Object3D(), hash);
+    const original = firstStudioLocationLight(fresh, empty, hash);
+    const directed = firstStudioLocationLight(fresh, empty, hash, view);
+    expect(directed?.lighting.ambientColor).toBe(ambientColor);
+    expect(directed?.background).toEqual(original?.background);
+    expect(directed?.background.stageScenery).toBeTruthy();
+    const locked = firstStudioLocationLight({ ...fresh, cameraFrameLocked: true }, empty, hash, view);
+    expect(locked).toEqual(original);
   });
 
   it("구도나 조명을 직접 바꾼 장면과 같은 이름의 다른 모델에는 연출을 덧씌우지 않는다", () => {

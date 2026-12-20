@@ -21,6 +21,7 @@ import { StudioBg3dAssistantCrop } from "./StudioBg3dAssistantCrop";
 import { StudioStageDialogueShots, type StageActorFraming } from "./StudioStageDialogueShots";
 import type { WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 import { StudioStageGuidePicker } from "./StudioStageGuidePicker";
+import { findStageAlley } from "./studio-stage-location-light";
 import { StudioStageBackdropPicker } from "./StudioStageBackdropPicker";
 import { StudioBg3dAssistantFrameStep } from "./StudioBg3dAssistantFrameStep";
 import { StudioBg3dAssistantHostReadinessBanner } from "./StudioBg3dAssistantReadinessBanner";
@@ -571,6 +572,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         )}
         backdropControls={h.sceneBaseDocument?.background && h.sceneBaseDocument.lighting && h.updateBackgroundSettings ? (
           <StudioStageBackdropPicker scene={h.sceneBaseDocument} busy={busy}
+            showAlley={Boolean(!h.sceneBaseDocument.output?.objectScope && findStageAlley(h, h.sceneBaseDocument.background))}
             lineArt={Boolean(h.lineArtPreview)} transparent={Boolean(h.transparentInsert)}
             onApply={(patch) => {
               h.updateBackgroundSettings?.(patch);
