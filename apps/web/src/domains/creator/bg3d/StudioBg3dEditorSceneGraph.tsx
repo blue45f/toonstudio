@@ -32,7 +32,7 @@ import { createStudioBg3dCaptureEnvironmentIntent } from "./studio-bg3d-capture-
 import {
   resolveStudioBg3dEnvironmentSettings,
 } from "./studio-bg3d-hdri-environment";
-import { resolveStudioBg3dOrthographicPlanes } from "./studio-bg3d-orthographic-frustum";
+import { StudioBg3dTrackCamera } from "./StudioBg3dTrackCamera";
 import { hasStudioBg3dEntityTransformChanged } from "./studio-bg3d-multi-transform";
 import { StudioBg3dAttachedTransformControls } from "./StudioBg3dAttachedTransformControls";
 import { StudioBg3dSharedCharacterGizmoBridge } from "./StudioBg3dSharedCharacterGizmoBridge";
@@ -44,7 +44,7 @@ const ignoreSelection = () => undefined;
 
 export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
   const {
-    OrbitControls, OrthographicCamera, PerspectiveCamera, View, Fragment, getSkyPreset,
+    OrbitControls, PerspectiveCamera, Fragment, getSkyPreset,
     registerStudioBg3dCaptureExcludedObject, createStudioBg3dHistorySnapshot,
     STUDIO_BG3D_PHYSICS_PROJECTION_ROOT_USER_DATA_KEY, EMPTY_THREE_ANIMATION_CLIPS,
     StudioBg3dDirectionalShadowLight, StudioBg3dMeasurementViewport, StudioBg3dSceneFog,
@@ -472,30 +472,15 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     </Fragment>
   );
   const mainViewportSize = mainViewTrackRef.current?.getBoundingClientRect() ?? viewportBoxSize;
-  const mainOrthographicHeight = sceneBaseDocument.camera.orthographicHeight;
-  const mainOrthographicPlanes = mainOrthographicHeight !== undefined
-    ? resolveStudioBg3dOrthographicPlanes(mainOrthographicHeight, mainViewportSize) : null;
   const applyLensShift = createStudioBg3dCameraMountUpdater(() => ({
     view: h.sceneBaseDocument.camera,
     viewport: h.mainViewTrackRef?.current?.getBoundingClientRect() ?? h.viewportBoxSize,
   }));
-  const mainCameraNode = isMainOrtho ? (
-    <OrthographicCamera
-      makeDefault
-      position={[...sceneBaseDocument.camera.position] as [number, number, number]}
-      zoom={sceneBaseDocument.camera.zoom ?? 1}
-      manual={mainOrthographicHeight !== undefined}
-      {...(mainOrthographicPlanes ?? {})}
-      near={mainCameraNearClip}
-      far={mainCameraFarClip}
-      onUpdate={applyLensShift}
-    />
-  ) : (
-    <PerspectiveCamera
-      makeDefault
-      fov={sceneBaseDocument.camera.fovDegrees}
-      position={[...sceneBaseDocument.camera.position] as [number, number, number]}
-      zoom={sceneBaseDocument.camera.zoom ?? 1}
+  const mainCameraNode = (
+    <StudioBg3dTrackCamera
+      view={sceneBaseDocument.camera}
+      viewport={mainViewportSize}
+      orthographic={isMainOrtho}
       near={mainCameraNearClip}
       far={mainCameraFarClip}
       onUpdate={applyLensShift}

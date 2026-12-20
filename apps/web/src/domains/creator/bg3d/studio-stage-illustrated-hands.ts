@@ -71,66 +71,103 @@ function turn(basis: Palm, az: number, pitch: number) {
     .multiply(new Quaternion().setFromAxisAngle(basis.bendAxis, pitch));
 }
 
+type Gesture = Omit<StageHandFingerPoseSpec, "side">;
+
+/** 손끝이 손바닥에 닿는 주먹 자세 이후부터 압력을 나눈다. 검지를 펼 때는 누르지 않는다. */
+export function handContactPressure(spec: Gesture) {
+  return spec.keepIndexExtended ? 0 : MathUtils.clamp((spec.curl01 - 0.94) / 0.06, 0, 1);
+}
+
+// 검지 끝이 앞을 지날 때만 엄지를 옆으로 빼고, 검지가 손바닥으로 접히면 자연스럽게 덮는다.
+// 엄지를 편 채 쥐면 엄지 뿌리에서 더 비키고 끝마디에서는 덜 벌려 손끝이 멀어지지 않게 한다.
+function thumbMotion(spec: Gesture, fixedPressure?: number) {
+  const { curl01: curl, thumbOpposition01: opposition } = spec;
+  const { smoothstep, lerp } = MathUtils;
+  if (fixedPressure !== undefined || spec.keepIndexExtended) {
+    const lift = smoothstep(fixedPressure ?? 0, 0, 1) * (1 - smoothstep(opposition, 0.18, 0.8));
+    return { outward: 10 * lift, tilt: 5 * lift, base: 0 };
+  }
+  // 휴대폰과 펜을 쥐는 각도에서는 정해진 접점을 지킨다.
+  const tucked = smoothstep(opposition, 0.56, 0.82);
+  const start = lerp(0.4, 0.56, smoothstep(opposition, 0.3, 0.64));
+  const end = lerp(0.94, 0.78, tucked * (1 - smoothstep(opposition, 0.82, 0.94)));
+  const roll = smoothstep(opposition, 0.18, 0.5);
+  const cross = lerp(lerp(0.35, 0.72, roll), 0.5, tucked);
+  const settle = smoothstep(curl, 0.7, end);
+  const closing = smoothstep(curl, start, 0.7);
+  const lift = closing * lerp(cross, 1 - smoothstep(opposition, 0.22, 0.8), settle);
+  // 검지를 모으면 엄지와 더 가까워진다. 벌림 각도를 늘려도 바깥쪽 한계를 넘지 않게 한다.
+  const narrow = (1 - smoothstep(spec.spread01, -0.3, 0.2)) * roll
+    * (1 - smoothstep(opposition, 0.64, 0.82));
+  const dodge = 0.72 * narrow * closing * (1 - lift);
+  return {
+    outward: 10 * (lift + dodge),
+    tilt: lerp(5, -3, tucked) * lift - 2 * dodge,
+    base: lift * settle * (1 - smoothstep(opposition, 0.1, 0.5)),
+  };
+}
+
 function fingerTarget(
-  spec: StageHandFingerPoseSpec, digit: typeof digits[number], part: number,
-  basis: Palm, source: Vector3, az: number, pitch: number, pressure: number,
+  spec: Gesture, digit: typeof digits[number], part: 0 | 1 | 2,
+  basis: Palm, source: Vector3, az: number, pitch: number, pressure: number, thumb: ReturnType<typeof thumbMotion>,
 ) {
   // 음수 벌림의 끝 구간에서만 원본 모델의 벌어진 손끝을 정렬한다. 주먹·파지 기준각은 유지한다.
   const gather = MathUtils.clamp((-spec.spread01 - 0.15) / 0.15, 0, 1);
   if (digit.name === "thumb") {
     const target = thumbTargets[part];
-    if (!target) return null;
     const direction = basis.forward.clone().multiplyScalar(target[0])
       .addScaledVector(basis.across, target[1]).addScaledVector(basis.palm, target[2]).normalize();
-    const goal = angles(source.lerp(direction, spec.thumbOpposition01 / 0.88), basis);
+    const goal = angles(source.clone().lerp(direction, spec.thumbOpposition01 / 0.88), basis);
     const close = gatheredThumb[part];
-    if (!close) return null;
     const relax = gather * Math.max(0, 1 - spec.thumbOpposition01 / 0.72);
-    // 엄지를 안쪽으로 접지 않은 상태에서는 검지가 지나갈 여유만큼만 바깥으로 비킨다.
-    const clearance = MathUtils.smoothstep(pressure, 0, 1) * (1 - MathUtils.smoothstep(spec.thumbOpposition01, 0.18, 0.8));
+    const shift = (4 - 5 * part) * thumb.base;
     const azimuth = goal.az + MathUtils.degToRad(spec.spread01 * 11);
     return turn(basis,
-      MathUtils.lerp(azimuth, MathUtils.degToRad(close[0]), relax) + MathUtils.degToRad(10 * clearance),
-      MathUtils.lerp(goal.pitch, MathUtils.degToRad(close[1]), relax) - MathUtils.degToRad(5 * clearance));
+      MathUtils.lerp(azimuth, MathUtils.degToRad(close[0]), relax) + MathUtils.degToRad(thumb.outward + shift),
+      MathUtils.lerp(goal.pitch, MathUtils.degToRad(close[1]), relax) - MathUtils.degToRad(thumb.tilt + shift * 0.5));
   }
   // 주먹을 쥘수록 네 손가락은 모인다. 지목할 때의 검지는 기준 자세에 남은 굽힘도 편다.
   const point = spec.keepIndexExtended && digit.name === "index";
-  const flex = point ? 3 + part * 2 : (fistDegrees[part] ?? 0) + digit.flex;
+  const flex = point ? 3 + part * 2 : fistDegrees[part] + digit.flex;
   const amount = spec.curl01;
   const spread = spec.spread01 * 14 * digit.spread * (1 - amount * 0.82);
   const relax = gather * (1 - amount);
-  const close = MathUtils.degToRad((gatheredFlex[part] ?? 0) + digit.flex);
+  const close = MathUtils.degToRad(gatheredFlex[part] + digit.flex);
   return turn(basis,
     MathUtils.lerp(az * (1 - amount) + MathUtils.degToRad(spread), MathUtils.degToRad(digit.spread * 4.5), relax),
     MathUtils.lerp(MathUtils.lerp(pitch, close, relax), MathUtils.degToRad(flex), amount)
-      - MathUtils.degToRad((contactDegrees[part] ?? 0) * pressure));
+      - MathUtils.degToRad(contactDegrees[part] * pressure));
 }
 
-export function hasIllustratedHands(joints: readonly StageJointDescriptorLike[]): boolean {
+function hasIllustratedHands(joints: readonly StageJointDescriptorLike[]): boolean {
   return joints.some(joint => /^ts_(?:head|portrait)crown$/iu.test(joint.name));
 }
 
-/**
- * 손가락 각도는 손바닥을 기준으로 한 누적값이다. 각 마디에 더할 때는 부모에서 이미
- * 적용한 회전을 제거하고, 해당 마디의 기준 축으로 바꿔 포즈 레이어에 전달한다.
- * 손끝이 닿는 주먹 자세(94%) 이후에만 압력을 분산한다. 검지를 편 제스처는 그대로 둔다.
- */
-export function illustratedFingerTurns(
-  joints: readonly StageJointDescriptorLike[], spec: StageHandFingerPoseSpec,
-  pressure = spec.keepIndexExtended ? 0 : MathUtils.clamp((spec.curl01 - 0.94) / 0.06, 0, 1),
-): FingerTurn[] | null {
+interface Segment {
+  key: string;
+  digit: typeof digits[number];
+  part: 0 | 1 | 2;
+  basis: Palm;
+  source: Vector3;
+  az: number;
+  pitch: number;
+  inverse: Quaternion;
+  rest: Quaternion;
+}
+
+/** 손가락을 역산하는 동안에는 관절의 기준축과 길이가 바뀌지 않는다. 같은 리그 안에서만 공유한다. */
+export function prepareIllustratedHand(joints: readonly StageJointDescriptorLike[], hand: StageHandFingerPoseSpec["side"]) {
   if (!hasIllustratedHands(joints)) return null;
   const named = new Map(joints.map(joint =>
     [joint.name.trim().toLowerCase().replace(/^mixamorig[:_.-]+/u, "mixamorig"), joint] as const));
-  const result: FingerTurn[] = [];
+  const segments: Segment[] = [];
   for (const side of ["left", "right"] as const) {
-    if (spec.side !== "both" && spec.side !== side) continue;
+    if (hand !== "both" && hand !== side) continue;
     const basis = stagePalmBasis(named, side);
     if (!basis) return null;
     for (const digit of digits) {
       const prefix = `mixamorig${side}hand${digit.name}`;
-      let parent = new Quaternion();
-      for (let part = 0; part < 3; part++) {
+      for (const part of [0, 1, 2] as const) {
         const bone = named.get(prefix + (part + 1));
         const next = named.get(prefix + (part + 2));
         if (!hasFrame(bone) || !hasFrame(next)) return null;
@@ -138,15 +175,33 @@ export function illustratedFingerTurns(
         if (source.lengthSq() < 1e-14) return null;
         source.normalize();
         const { az, pitch } = angles(source, basis);
-        const target = fingerTarget(spec, digit, part, basis, source, az, pitch, pressure);
-        if (!target) return null;
-        const delta = target.multiply(turn(basis, az, pitch).invert());
-        const rest = new Quaternion(...bone.restWorldRotation).normalize();
-        const offset = rest.clone().invert().multiply(parent.invert()).multiply(delta).multiply(rest).normalize();
-        result.push({ jointKey: bone.key, rotation: offset.toArray() });
-        parent = delta;
+        segments.push({
+          key: bone.key, digit, part, basis, source, az, pitch,
+          inverse: turn(basis, az, pitch).invert(), rest: new Quaternion(...bone.restWorldRotation).normalize(),
+        });
       }
     }
   }
-  return result;
+
+  return (spec: Gesture, fixedPressure?: number) => {
+    const pressure = fixedPressure ?? handContactPressure(spec);
+    const thumb = thumbMotion(spec, fixedPressure);
+    const result: FingerTurn[] = [];
+    let parent = new Quaternion();
+    for (const { key, digit, part, basis, source, az, pitch, inverse, rest } of segments) {
+      if (part === 0) parent.identity();
+      // 손바닥 기준의 누적 굽힘에서 부모가 이미 회전한 양을 빼고 이 마디의 기준축으로 바꾼다.
+      const delta = fingerTarget(spec, digit, part, basis, source, az, pitch, pressure, thumb).multiply(inverse);
+      const offset = rest.clone().invert().multiply(parent.invert()).multiply(delta).multiply(rest).normalize();
+      result.push({ jointKey: key, rotation: offset.toArray() });
+      parent = delta;
+    }
+    return result;
+  };
+}
+
+export function illustratedFingerTurns(
+  joints: readonly StageJointDescriptorLike[], spec: StageHandFingerPoseSpec, fixedPressure?: number,
+): FingerTurn[] | null {
+  return prepareIllustratedHand(joints, spec.side)?.(spec, fixedPressure) ?? null;
 }

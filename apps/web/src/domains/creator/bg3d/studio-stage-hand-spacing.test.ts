@@ -199,6 +199,13 @@ async function readDeviceSurface(kind: "phone" | "cup") {
   };
 }
 
+// 도훈은 검지 뿌리의 피부가 엄지 두 번째 마디와 함께 움직인다. 양손의 쥐는 폭도 다르다.
+const phoneWebContacts = [
+  ["left", 0.72], ["left", 0.75], ["left", 0.8], ["left", 0.9], ["left", 1],
+  ["left", 1.1], ["left", 1.2], ["left", 1.25], ["left", 1.3], ["left", 1.35],
+  ["right", 0.75], ["right", 0.8],
+] as const;
+
 it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피 뚜껑에 손이 파고들지 않고 다섯 손가락이 닿는다", async profile => {
   const surfaces = { phone: await readDeviceSurface("phone"), cup: await readDeviceSurface("cup") };
   for (const [name, kind, side, scale] of [
@@ -213,6 +220,7 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     ["harim", "phone", "left", 0.9], ["harim", "phone", "left", 1], ["minjun", "phone", "left", 1.1],
     ["taeoh", "phone", "right", 0.9], ["dohun", "phone", "right", 1.1], ["harim", "phone", "right", 1.1],
     ["minjun", "phone", "left", 1], ["miryeo", "phone", "right", 1], ["dojin", "phone", "left", 1.1],
+    ...phoneWebContacts.map(([side, scale]) => ["dohun", "phone", side, scale] as const),
     ["hajun", "cup", "left", 0.8],
     ["hajun", "cup", "right", 0.72], ["harim", "cup", "right", 0.72],
   ] as const) {
@@ -272,8 +280,10 @@ it("손가락과 팔뚝이 함께 당겨지는 손은 손목을 유지하고, �
 it.each([
   ["harim", "left", 1, ["LeftHandThumb1", "LeftHandIndex1", "LeftHandIndex3"]],
   ["dohun", "right", 1.1, ["RightHandIndex2", "RightHandMiddle2"]],
+  ["dohun", "right", 0.75, ["RightHandThumb1", "RightHandThumb2", "RightHandIndex1"]],
+  ["dohun", "left", 1.1, ["LeftHandThumb1", "LeftHandThumb2", "LeftHandIndex1", "LeftHandMiddle1", "LeftHandRing1"]],
   ["taeoh", "right", 0.9, ["RightHandIndex1", "RightHandRing1"]],
-] as const)("%s 인물이 휴대폰을 놓으면 직접 편집했던 손가락 자세가 돌아온다", async (name, side, scale, names) => {
+] as const)("%s 인물이 %s 손의 %s배 휴대폰을 놓으면 직접 편집했던 손가락 자세가 돌아온다", async (name, side, scale, names) => {
   const { root } = await loadStageActor(name, "desktop");
   const fingers = createStudioBg3dThreePoseController(clone(root)).joints.filter(joint =>
     names.some(suffix => joint.name.endsWith(suffix)));
@@ -335,6 +345,7 @@ it.each(["desktop", "mobile"] as const)("%s 화면 방향을 유지하고 손의
     ["harim", "left", 0.9], ["harim", "left", 1], ["minjun", "left", 1.1],
     ["dohun", "right", 1.1], ["harim", "right", 1.1],
     ["minjun", "left", 1], ["miryeo", "right", 1], ["dojin", "left", 1.1],
+    ...phoneWebContacts.map(([side, size]) => ["dohun", side, size] as const),
   ] as const) {
     const { root } = await loadStageActor(name, profile);
     const person = createBgCustomModelInstance(name, 0), prop = createBgCustomModelInstance("phone", 1, [size, size, size]);
