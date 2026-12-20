@@ -14,15 +14,15 @@ afterEach(() => {
 });
 
 describe("PromoVideoLibraryPage — 20종 REA 3-Mode 뷰 스위처·필터·허브 서브탭·6단계 파이프라인", () => {
-  it("204개 원본과 쇼츠 49개를 유지하며 명시적 재생 전에는 미디어를 선로딩하지 않는다", () => {
+  it("219개 원본과 쇼츠 49개를 유지하며 명시적 재생 전에는 미디어를 선로딩하지 않는다", () => {
     const { container } = render(<MemoryRouter initialEntries={["/promo-library"]}><PromoVideoLibraryPage /></MemoryRouter>);
     expect(container.querySelectorAll("video")).toHaveLength(24);
     fireEvent.click(screen.getByRole("button", { name: "전체 펼치기" }));
     const videos = Array.from(container.querySelectorAll("video"));
-    expect(videos).toHaveLength(204);
+    expect(videos).toHaveLength(219);
     expect(container.querySelectorAll("#promo-category-shorts [data-promo-video]")).toHaveLength(49);
     expect(videos.every((video) => video.preload === "none" && !video.hasAttribute("src"))).toBe(true);
-    expect(container.querySelectorAll('a[download][href$=".mp4"]')).toHaveLength(204);
+    expect(container.querySelectorAll('a[download][href$=".mp4"]')).toHaveLength(219);
   });
 
   it("맥락형 서브탭과 3-Mode 뷰 스위처(card, poster, list), 화면 비율 필터, 20종 REA 기준표 및 6단계 창작 동선을 렌더링한다", () => {
@@ -103,7 +103,7 @@ describe("홍보 영상 찾기·복귀와 필터 경계", () => {
     expect(title.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(container.querySelectorAll('a[download][href$=".mp4"]')).toHaveLength(24);
     fireEvent.click(screen.getByRole("button", { name: "전체 펼치기" }));
-    expect(container.querySelectorAll('a[download][href$=".mp4"]')).toHaveLength(204);
+    expect(container.querySelectorAll('a[download][href$=".mp4"]')).toHaveLength(219);
   });
 
   it("빠른 입력과 즉시 Enter에서도 실제 입력을 보존하고 관련 없는 query·hash를 유지한다", () => {
@@ -119,7 +119,7 @@ describe("홍보 영상 찾기·복귀와 필터 경계", () => {
     expect(currentAddress().searchParams.get("from")).toBe("guide");
     expect(currentAddress().searchParams.get("campaign")).toBe("keep");
     expect(currentAddress().hash).toBe("#usage-help");
-    expect(screen.getByText("1 / 204편")).toBeTruthy();
+    expect(screen.getByText("1 / 219편")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "그리고, 색까지" })).toBeTruthy();
   });
 
@@ -147,7 +147,7 @@ describe("홍보 영상 찾기·복귀와 필터 경계", () => {
     expect(currentAddress().searchParams.get("promo-q")).toBe("그리고, 색까지");
     expect(currentAddress().hash).toBe("");
     expect(screen.getByRole("heading", { name: "조건에 맞는 영상이 없어요" })).toBeTruthy();
-    expect(screen.getByText("0 / 204편")).toBeTruthy();
+    expect(screen.getByText("0 / 219편")).toBeTruthy();
     expect(container.querySelectorAll('[data-promo-video]')).toHaveLength(0);
     fireEvent.click(screen.getByText("다운로드·활용 안내", { selector: "summary" }));
     const jump = screen.getByRole("navigation", { name: "카테고리 바로가기" });
@@ -158,13 +158,13 @@ describe("홍보 영상 찾기·복귀와 필터 경계", () => {
     expect(currentAddress().search).toBe("?from=kept");
     expect(container.querySelectorAll('[data-promo-video]')).toHaveLength(24);
     fireEvent.click(screen.getByRole("button", { name: "전체 펼치기" }));
-    expect(container.querySelectorAll('[data-promo-video]')).toHaveLength(204);
+    expect(container.querySelectorAll('[data-promo-video]')).toHaveLength(219);
     expect(container.querySelectorAll('#promo-category-shorts [data-promo-video]')).toHaveLength(49);
   });
 
   it("최초 외부 hash·유효한 전용 주소를 복원하고 허용되지 않은 모델값은 전체 기본값으로 읽는다", () => {
     const { container } = renderPromo("/promo-library?from=share&promo-category=not-a-category&promo-ratio=unknown&promo-view=unknown#promo-category-brand");
-    expect(container.querySelectorAll('[data-promo-video]')).toHaveLength(204);
+    expect(container.querySelectorAll('[data-promo-video]')).toHaveLength(219);
     expect(currentAddress().hash).toBe("#promo-category-brand");
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "영상 분류" }).value).toBe("all");
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "화면 비율 필터" }).value).toBe("all");
@@ -173,7 +173,7 @@ describe("홍보 영상 찾기·복귀와 필터 경계", () => {
     expect(currentAddress().searchParams.has("promo-ratio")).toBe(false);
     expect(currentAddress().searchParams.has("promo-view")).toBe(false);
     expect(currentAddress().hash).toBe("#promo-category-brand");
-    expect(container.querySelectorAll('[data-promo-video]')).toHaveLength(51);
+    expect(container.querySelectorAll('[data-promo-video]')).toHaveLength(66);
   });
 
   it("외부 주소 변경·Back·Forward와 페이지 왕복에서 검색·보기 조건을 복원한다", async () => {
@@ -221,7 +221,7 @@ describe("홍보 영상 찾기·복귀와 필터 경계", () => {
     expect(screen.getByRole("heading", { name: "Clips" })).toBeTruthy();
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Clip category" }).value).toBe("shorts");
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Aspect ratio filter" }).value).toBe("vertical-9-16");
-    expect(screen.getByText("49 / 204 clips")).toBeTruthy();
+    expect(screen.getByText("49 / 219 clips")).toBeTruthy();
     const originals = screen.getAllByRole("link", { name: /.+ · Download original MP4$/u });
     expect(originals).toHaveLength(49);
     expect(new Set(originals.map((link) => link.getAttribute("aria-label"))).size).toBe(49);

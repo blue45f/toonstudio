@@ -1,5 +1,5 @@
 import { getAudioState, setBgmEnabled, setSfxEnabled } from "@/shared/fx";
-import { SlidersHorizontal, Volume2, Music, Copy, Shuffle, Trash2, Paintbrush, Palette, Layers, Type, Eraser, MousePointer, ZoomIn, Hand, TrendingUp, Library, CalendarDays, Swords, Compass, BarChart3, Moon, Film, Store, HelpCircle, MessageSquare, Star, FileCode, Sliders, Pipette } from "lucide-react";
+import { SlidersHorizontal, Volume2, Music, Copy, Shuffle, Trash2, Paintbrush, Palette, Layers, Type, Eraser, MousePointer, ZoomIn, Hand, TrendingUp, Library, CalendarDays, Swords, Compass, BarChart3, Moon, Film, Store, HelpCircle, MessageSquare, Star, FileCode, Sliders, Pipette, Images } from "lucide-react";
 
 import type { PaletteCommand, PalettePage, PaletteStudioTool, PaletteMode } from "./command-palette-types";
 import { COMPETITOR_PALETTE_STUDIO_TOOLS, EXISTING_TOOL_COMPETITOR_ALIASES, EXISTING_TOOL_STUDIO_COMMAND_IDS } from "./command-palette-competitor-aliases";
@@ -559,6 +559,15 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     keywords: ["캐릭터 토크", "캐릭터 챗", "대화", "character chat", "character talk"],
   },
   {
+    id: "page-showcase",
+    href: "/showcase",
+    title: "창작 쇼케이스",
+    subtitle: "다른 창작자의 작품과 제작 흐름",
+    icon: Images,
+    category: "community",
+    keywords: ["창작 갤러리", "갤러리", "쇼케이스", "gallery", "showcase"],
+  },
+  {
     id: "page-showcase-promo",
     href: "/showcase/promo",
     title: "홍보 영상·소재 스튜디오",
@@ -570,11 +579,11 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   {
     id: "page-promo-library",
     href: "/promo-library",
-    title: "홍보 영상 자료실 (204편)",
-    subtitle: "생성형 AI 홍보 영상 204편을 분류별로 보고 내려받기",
+    title: "홍보 영상 자료실 (219편)",
+    subtitle: "생성형 AI 홍보 영상 219편을 분류별로 보고 내려받기",
     icon: Film,
     category: "discover",
-    keywords: ["홍보 영상 자료실", "영상 홍보", "브랜드 영상", "204편", "promo library", "video library"],
+    keywords: ["홍보 영상 자료실", "영상 홍보", "브랜드 영상", "219편", "promo library", "video library"],
   },
   {
     id: "page-community-promote",
@@ -743,7 +752,7 @@ const ENGLISH_EXTRA_PAGES: Record<string, { title: string; subtitle: string }> =
   "/cuts/studio": { title: "Cuts clip studio", subtitle: "Add captions and motion to panels to create short clips" },
   "/character-chat": { title: "Character Talk", subtitle: "Chat with story characters using author-approved canon settings" },
   "/showcase/promo": { title: "Promo video & asset studio", subtitle: "Create promotional videos, trailers and social cards" },
-  "/promo-library": { title: "Promo video library (204 clips)", subtitle: "Preview and download 204 AI-generated promo clips by category" },
+  "/promo-library": { title: "Promo video library (219 clips)", subtitle: "Preview and download 219 AI-generated promo clips by category" },
   "/community/promote": { title: "Work & creator promotion board", subtitle: "Introduce new works, episodes and trailers to the community" },
   "/creator/revenue": { title: "Creator revenue & payouts", subtitle: "Track tips, memberships, early access and market revenue" },
   "/creator/membership": { title: "Creator membership tiers", subtitle: "Create and manage supporter tiers and recurring revenue" },

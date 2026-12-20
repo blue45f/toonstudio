@@ -117,7 +117,7 @@ describe("route purpose scene", () => {
     expect(resolveSiteRouteVisual("/offline").video).toBeUndefined();
     offline.unmount();
     const discover = scene("/discover");
-    expect(discover.container.querySelector(".nb-site-purpose-pill")?.textContent).toBe("STAGE 01 · 작품 발견 허브");
+    expect(discover.container.querySelector(".nb-site-purpose-pill")?.textContent).toBe("STAGE 01 · 작품 발견");
   });
 
   it("pauses offscreen and through the visible motion control", () => {

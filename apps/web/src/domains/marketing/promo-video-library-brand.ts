@@ -1,16 +1,29 @@
 /**
- * 홍보 영상 자료실의 브랜드 카테고리 보관 항목(17~23차 파도분) — 통합
- * 레지스트리 promo-video-library.ts가 소스 파일 800줄 상한에 닿아,
- * 페이지 카테고리(promo-video-library-pages.ts)와 같은 방식으로
- * 17차 파도에서 더한 브랜드 보관 항목 3편의 표시 항목을 이 파일로
- * 분리했고, 18차 파도 보관 항목 4편과 19차 파도 보관 항목 4편, 20차 파도
- * 보관 항목 3편, 21차 파도 보관 항목 4편, 22차 파도 보관 항목 4편,
- * 23차 파도 보관 항목 4편도 이어서 여기에 둔다. 전부
- * 생성형 AI로 만든 개념 영상이고, 아직 표면에 배선하지 않은 자료실
- * 보관분이다. 클립 규격의 정본은 brand-clips.ts다. 18차 파도부터는
- * 클립 길이가 편마다 달라, 길이를 항목마다 실측으로 적는다.
+ * 홍보 영상 자료실의 브랜드 카테고리 보관 항목(총 41편: 17~23차 파도분 26편 +
+ * 아틀리에 팀 6장면 9편 + 공방 시그니처 6편) — 통합 레지스트리
+ * promo-video-library.ts가 소스 파일 800줄 상한에 닿아, 페이지 카테고리
+ * (promo-video-library-pages.ts)와 같은 방식으로 브랜드 보관 항목의 표시
+ * 항목을 이 파일로 분리해 관리한다. 전부 생성형 AI로 만든 개념 영상이고,
+ * 아직 표면에 배선하지 않은 자료실 보관분이다. 클립 규격의 정본은
+ * brand-clips.ts다. 18차 파도부터는 클립 길이가 편마다 달라, 길이를
+ * 항목마다 실측으로 적는다.
  */
 import {
+  ATELIER_CRAFT_CHARACTER_MAQUETTE_CLIP,
+  ATELIER_CRAFT_COLOR_SWATCHES_CLIP,
+  ATELIER_CRAFT_HANOK_DIORAMA_CLIP,
+  ATELIER_CRAFT_INK_NIB_CLIP,
+  ATELIER_CRAFT_MANUSCRIPT_ARCHIVE_CLIP,
+  ATELIER_CRAFT_STORY_CORKBOARD_CLIP,
+  ATELIER_TEAM_AUDIOTOON_CLIP,
+  ATELIER_TEAM_BACKGROUND_CLIP,
+  ATELIER_TEAM_DRAWING_CLIP,
+  ATELIER_TEAM_DRAWING_VERTICAL_CLIP,
+  ATELIER_TEAM_HANDOFF_CLIP,
+  ATELIER_TEAM_MOBILE_CLIP,
+  ATELIER_TEAM_MOBILE_VERTICAL_CLIP,
+  ATELIER_TEAM_REVIEW_CLIP,
+  ATELIER_TEAM_REVIEW_VERTICAL_CLIP,
   BRAND_AUTUMN_ROAD_CLIP,
   BRAND_BAMBOO_CLIP,
   BRAND_CITY_DAWN_CLIP,
@@ -247,5 +260,110 @@ export const PROMO_VIDEO_BRAND_LIBRARY_ITEMS: readonly PromoVideoItem[] = [
   }, {
     title: "Square geode sting",
     body: "A 1:1 square brand sting of a crystal geode catching the light — kept with the square sting set.",
+  }),
+  brandLibraryItem("atelier-team-01-drawing", ATELIER_TEAM_DRAWING_CLIP, "0:08", {
+    title: "아틀리에 팀 · 작화 공간",
+    body: "창가 자연광 아래 펜 디스플레이에서 코트 깃 잉크 선 한 획을 긋는 8초 단일숏 개념 영상이에요.",
+  }, {
+    title: "Atelier team · Drawing workspace",
+    body: "An 8-second single-shot concept clip of an artist drawing one crisp ink collar line on a pen display in morning daylight.",
+  }),
+  brandLibraryItem("atelier-team-01-drawing-vertical", ATELIER_TEAM_DRAWING_VERTICAL_CLIP, "0:08", {
+    title: "아틀리에 팀 · 작화 공간 (세로 9:16)",
+    body: "작화 공간 8초 원본에서 중앙 안전영역을 검수해 잘라낸 9:16 세로 파생 클립이에요.",
+  }, {
+    title: "Atelier team · Drawing workspace (9:16 vertical)",
+    body: "A center-safe 9:16 vertical derivative verified from the 8-second drawing workspace master.",
+  }),
+  brandLibraryItem("atelier-team-02-review", ATELIER_TEAM_REVIEW_CLIP, "0:08", {
+    title: "아틀리에 팀 · 컷 검토",
+    body: "두 팀원이 모니터 앞 오크 포인터로 수정할 컷 위치를 짚으며 검토하는 8초 개념 영상이에요.",
+  }, {
+    title: "Atelier team · Panel review",
+    body: "An 8-second concept clip of two teammates reviewing stacked ink panels with a wooden pointer.",
+  }),
+  brandLibraryItem("atelier-team-02-review-vertical", ATELIER_TEAM_REVIEW_VERTICAL_CLIP, "0:08", {
+    title: "아틀리에 팀 · 컷 검토 (세로 9:16)",
+    body: "컷 검토 8초 원본의 중앙 9:16 안전영역을 검수해 만든 세로 파생 클립이에요.",
+  }, {
+    title: "Atelier team · Panel review (9:16 vertical)",
+    body: "A center-safe 9:16 vertical derivative verified from the 8-second panel review master.",
+  }),
+  brandLibraryItem("atelier-team-03-handoff", ATELIER_TEAM_HANDOFF_CLIP, "0:08", {
+    title: "아틀리에 팀 · 승인 인계",
+    body: "승인 보드 아래 오크 테이블에서 크림색 원고 인계 폴더를 다음 담당자에게 밀어 넘기는 8초 영상이에요.",
+  }, {
+    title: "Atelier team · Approval handoff",
+    body: "An 8-second concept clip of sliding an approved cream manuscript folio across a pine-green desk pad.",
+  }),
+  brandLibraryItem("atelier-team-04-background", ATELIER_TEAM_BACKGROUND_CLIP, "0:08", {
+    title: "아틀리에 팀 · 배경 제작",
+    body: "정면 모니터의 2점 투시 목조 서점 거리 선화를 보며 컨트롤 다이얼을 미세 조정하는 8초 영상이에요.",
+  }, {
+    title: "Atelier team · Background production",
+    body: "An 8-second concept clip of adjusting a desk rotary dial before a two-point perspective ink street scene.",
+  }),
+  brandLibraryItem("atelier-team-05-audiotoon", ATELIER_TEAM_AUDIOTOON_CLIP, "0:08", {
+    title: "아틀리에 팀 · 오디오툰 편집",
+    body: "오크·소나무 헤드폰을 쓰고 단일 페이더로 무문자 파형 타이밍을 맞추는 8초 개념 영상이에요.",
+  }, {
+    title: "Atelier team · Audiotoon editing",
+    body: "An 8-second concept clip of nudging a single desktop fader beside a clean pine-green audio waveform timeline.",
+  }),
+  brandLibraryItem("atelier-team-06-mobile", ATELIER_TEAM_MOBILE_CLIP, "0:08", {
+    title: "아틀리에 팀 · 모바일 확인",
+    body: "창가 자연광 아래 스마트폰에서 세로 웹툰 컷을 최종 확인하고 승인 버튼을 누르는 8초 영상이에요.",
+  }, {
+    title: "Atelier team · Mobile check",
+    body: "An 8-second concept clip of reviewing a vertical webtoon cut and tapping confirm on a smartphone by the window.",
+  }),
+  brandLibraryItem("atelier-team-06-mobile-vertical", ATELIER_TEAM_MOBILE_VERTICAL_CLIP, "0:08", {
+    title: "아틀리에 팀 · 모바일 확인 (세로 9:16)",
+    body: "모바일 확인 8초 원본에서 얼굴·양손·화면을 온전히 유지해 잘라낸 9:16 세로 파생 클립이에요.",
+  }, {
+    title: "Atelier team · Mobile check (9:16 vertical)",
+    body: "A verified 9:16 vertical derivative keeping face, hands, and mobile screen cleanly framed.",
+  }),
+  brandLibraryItem("atelier-craft-01-ink-nib", ATELIER_CRAFT_INK_NIB_CLIP, "0:15", {
+    title: "공방 시그니처 · 잉크 펜촉과 크림 원고지",
+    body: "오전 창가 빛이 황동 펜촉과 흑색 잉크병, 보태니컬 잉크 선화 위로 흐르는 15초 매크로 클립이에요.",
+  }, {
+    title: "Atelier craft · Brass nib and cream bristol",
+    body: "A 15-second macro clip of morning window light moving across a brass dip nib, inkwell, and botanical ink linework.",
+  }),
+  brandLibraryItem("atelier-craft-02-story-corkboard", ATELIER_CRAFT_STORY_CORKBOARD_CLIP, "0:15", {
+    title: "공방 시그니처 · 스토리보드 코르크보드",
+    body: "소나무 그린 실로 연결된 무문자 콘티 썸네일 카드 위로 오후 햇살이 스치는 15초 클립이에요.",
+  }, {
+    title: "Atelier craft · Storyboard pinboard",
+    body: "A 15-second clip of sunlit ink storyboard thumbnails linked with pine-green thread on an oak pinboard.",
+  }),
+  brandLibraryItem("atelier-craft-03-hanok-diorama", ATELIER_CRAFT_HANOK_DIORAMA_CLIP, "0:15", {
+    title: "공방 시그니처 · 한옥 골목 목조 미니어처",
+    body: "오크 작업대 위 수공예 한옥 목조 모형의 처마와 마당 그림자를 천천히 도는 15초 클립이에요.",
+  }, {
+    title: "Atelier craft · Hanok architectural diorama",
+    body: "A 15-second clip gliding past a handcrafted basswood Korean hanok courtyard scale model in afternoon light.",
+  }),
+  brandLibraryItem("atelier-craft-04-character-maquette", ATELIER_CRAFT_CHARACTER_MAQUETTE_CLIP, "0:15", {
+    title: "공방 시그니처 · 조형 마케트와 목조 인체 모형",
+    body: "나무 턴테이블 위 무광 석고 흉상과 오크 관절 모형에 북향 자연광이 맴도는 15초 클립이에요.",
+  }, {
+    title: "Atelier craft · Sculptor maquette and oak figure",
+    body: "A 15-second clip arcing gently around a matte plaster bust and articulated oak artist figure on a wooden turntable.",
+  }),
+  brandLibraryItem("atelier-craft-05-color-swatches", ATELIER_CRAFT_COLOR_SWATCHES_CLIP, "0:15", {
+    title: "공방 시그니처 · 보태니컬 컬러 스와치",
+    body: "크림·오크·테라코타·소나무 그린 종이 견본과 도자기 팔레트 위로 아침 빛이 비치는 15초 클립이에요.",
+  }, {
+    title: "Atelier craft · Botanical color swatches",
+    body: "A 15-second clip drifting over matte cream, oak, terracotta, and pine-green paper swatches beside a porcelain mixing dish.",
+  }),
+  brandLibraryItem("atelier-craft-06-manuscript-archive", ATELIER_CRAFT_MANUSCRIPT_ARCHIVE_CLIP, "0:15", {
+    title: "공방 시그니처 · 리넨 원고 보관 서가",
+    body: "오후 햇살이 드리운 오크 서가의 크림·소나무 리넨 원고 보관함을 따라 오르는 15초 클립이에요.",
+  }, {
+    title: "Atelier craft · Linen manuscript archive",
+    body: "A 15-second clip gliding upward along a sunlit oak shelf of cream and pine-green linen manuscript archival boxes.",
   }),
 ];

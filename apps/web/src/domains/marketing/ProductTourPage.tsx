@@ -343,7 +343,7 @@ export function ProductTourPage() {
         <div className="product-tour__next-links">
           <Link className="mk-link inline-flex min-h-11 items-center" href="/ir">{copy.irDeck}<ArrowRight size={14} aria-hidden="true" /></Link>
           <Link className="mk-link inline-flex min-h-11 items-center" href="/brand-film">{copy.brandFilm}<ArrowRight size={14} aria-hidden="true" /></Link>
-          <Link className="mk-link inline-flex min-h-11 items-center" href="/promo-library">{bi("홍보 영상 자료실 204편", "Promo video library (204 clips)")}<ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link className="mk-link inline-flex min-h-11 items-center" href="/promo-library">{bi("홍보 영상 자료실 219편", "Promo video library (219 clips)")}<ArrowRight size={14} aria-hidden="true" /></Link>
           <Link className="mk-link inline-flex min-h-11 items-center" href="/showcase/promo">{bi("작품 홍보 영상 스튜디오", "Promo video studio")}<ArrowRight size={14} aria-hidden="true" /></Link>
           <Link className="mk-link inline-flex min-h-11 items-center" href="/features">{copy.nextFeatures}<ArrowRight size={14} aria-hidden="true" /></Link>
           <Link className="mk-link inline-flex min-h-11 items-center" href="/about/workflow">{copy.nextWorkflow}<ArrowRight size={14} aria-hidden="true" /></Link>

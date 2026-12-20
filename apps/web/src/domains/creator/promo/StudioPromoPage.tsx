@@ -332,7 +332,7 @@ export function StudioPromoPage() {
           <p>{bt("컷을 올리고 분위기를 고르면 예고편, 쇼츠, 모션툰을 이 브라우저에서 바로 만들어 저장해요.", "Add panels, pick a mood, and make trailers, shorts or motion comics right in this browser.")}</p>
           <nav className="promo-button-row" aria-label={bt("영상 홍보 관련 경로", "Video promotion pathways")}>
             <Link href="/community/promote" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("신작·작가 홍보 게시판", "Creator promotion board")} →</Link>
-            <Link href="/promo-library" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("홍보 영상 자료실 (204편)", "Promo video library (204 clips)")} →</Link>
+            <Link href="/promo-library" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("홍보 영상 자료실 (219편)", "Promo video library (219 clips)")} →</Link>
             <Link href="/cuts/studio" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("숏폼 컷츠 만들기", "Create a Cuts clip")} →</Link>
             <Link href="/studio/motion-webtoon" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("모션 웹툰 스튜디오", "Motion webtoon studio")} →</Link>
             <Link href="/studio" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("내 작업실", "My studio")} →</Link>

@@ -5,6 +5,29 @@ import { useAtelierMotion } from "./use-atelier-motion";
 
 import { resolveSiteRouteVisual, type SiteRouteVisualBackdrop, type SiteRouteVisualKind } from "@/shared/lib/site-route-visual";
 
+const PORTRAIT_MEDIA_QUERY = "(max-width: 767px) and (orientation: portrait)";
+
+function usePortraitViewport(): boolean {
+  const [portrait, setPortrait] = useState(() => (
+    typeof window !== "undefined"
+    && typeof window.matchMedia === "function"
+    && window.matchMedia(PORTRAIT_MEDIA_QUERY).matches
+  ));
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia(PORTRAIT_MEDIA_QUERY);
+    const onChange = () => setPortrait(media.matches);
+    onChange();
+    if (typeof media.addEventListener === "function") media.addEventListener("change", onChange);
+    else media.addListener?.(onChange);
+    return () => {
+      if (typeof media.removeEventListener === "function") media.removeEventListener("change", onChange);
+      else media.removeListener?.(onChange);
+    };
+  }, []);
+  return portrait;
+}
+
 function RouteAmbientBackdropLayer({
   backdrop,
   visualKind,
@@ -13,20 +36,24 @@ function RouteAmbientBackdropLayer({
   visualKind: SiteRouteVisualKind;
 }) {
   const { hostRef, motionAllowed, running } = useAtelierMotion();
+  const isPortrait = usePortraitViewport();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
 
+  const activeSrc = backdrop ? (isPortrait && backdrop.portraitSrc ? backdrop.portraitSrc : backdrop.src) : undefined;
+  const activePoster = backdrop ? (isPortrait && backdrop.portraitPoster ? backdrop.portraitPoster : backdrop.poster) : undefined;
+
   useEffect(() => {
     setVideoReady(false);
     setVideoFailed(false);
     setPosterFailed(false);
-  }, [backdrop?.src, backdrop?.poster]);
+  }, [activeSrc, activePoster]);
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !motionAllowed || videoFailed || !backdrop) return;
+    if (!video || !motionAllowed || videoFailed || !activeSrc) return;
     if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
       setVideoReady(true);
     }
@@ -38,7 +65,7 @@ function RouteAmbientBackdropLayer({
     return () => {
       video.pause();
     };
-  }, [backdrop, motionAllowed, running, videoFailed]);
+  }, [activeSrc, motionAllowed, running, videoFailed]);
 
   if (!backdrop) return null;
 
@@ -49,28 +76,29 @@ function RouteAmbientBackdropLayer({
       ref={hostRef}
       className="site-route-ambient"
       data-route-ambient={visualKind}
+      data-orientation={isPortrait ? "portrait" : "landscape"}
       data-motion={showVideo ? "active" : "static"}
       data-running={running ? "true" : "false"}
       aria-hidden="true"
     >
-      {backdrop.poster && !posterFailed ? (
+      {activePoster && !posterFailed ? (
         <img
           className="site-route-ambient__poster"
-          src={backdrop.poster}
+          src={activePoster}
           alt=""
-          width={1280}
-          height={720}
+          width={isPortrait ? 720 : 1280}
+          height={isPortrait ? 1280 : 720}
           decoding="async"
           draggable={false}
           onError={() => setPosterFailed(true)}
         />
       ) : null}
-      {showVideo ? (
+      {showVideo && activeSrc ? (
         <video
           ref={videoRef}
           className="site-route-ambient__video"
-          src={backdrop.src}
-          poster={backdrop.poster}
+          src={activeSrc}
+          poster={activePoster}
           muted
           loop
           playsInline

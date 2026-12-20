@@ -245,7 +245,7 @@ function ResumeWorkspace() {
     {items?.length === 0 && (
       <ActionableEmptyState
         icon={FileUser}
-        art="generic"
+        art="team"
         title={bt("저장한 이력서가 없어요.", "No saved resumes yet.")}
         description={bt("첫 이력서를 작성해 두면 공고에서 원하는 버전을 골라 바로 지원할 수 있어요.", "Write your first resume now and you'll be able to pick a version and apply right from any gig post.")}
         primary={{ href: "/collaborate/positions", label: bt("모집 조건 둘러보기", "Browse open positions") }}

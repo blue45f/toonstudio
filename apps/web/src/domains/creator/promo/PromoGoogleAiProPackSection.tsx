@@ -28,6 +28,15 @@ const ACTION_BTN_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 [word-break:keep-all] tabular-nums transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const FIELD_CLASS = "mt-1 min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-3 text-sm text-fg";
 
+const FLOW_TEAM_REFERENCE_SCENES = [
+  { id: "drawing", src: "/brand/atelier-editorial/flow-team-01-drawing.webp", ko: "1. 작화 공간 (16:9·9:16)", en: "1. Drawing workspace (16:9 · 9:16)" },
+  { id: "review", src: "/brand/atelier-editorial/flow-team-02-review.webp", ko: "2. 컷 검토 (16:9·9:16)", en: "2. Panel review (16:9 · 9:16)" },
+  { id: "handoff", src: "/brand/atelier-editorial/flow-team-03-handoff.webp", ko: "3. 승인 인계 (16:9)", en: "3. Approval handoff (16:9)" },
+  { id: "background", src: "/brand/atelier-editorial/flow-team-04-background.webp", ko: "4. 배경 제작 (16:9)", en: "4. Background production (16:9)" },
+  { id: "audiotoon", src: "/brand/atelier-editorial/flow-team-05-audiotoon.webp", ko: "5. 오디오툰 편집 (16:9)", en: "5. Audiotoon editing (16:9)" },
+  { id: "mobile", src: "/brand/atelier-editorial/flow-team-06-mobile.webp", ko: "6. 모바일 확인 (16:9·9:16)", en: "6. Mobile check (16:9 · 9:16)" },
+] as const;
+
 export function PromoGoogleAiProPackSection({
   project, hookArchetype, applyAtelierArtDirectionLock, account, onAccountChange, disabled = false, onNotice,
 }: PromoGoogleAiProPackSectionProps) {
@@ -295,6 +304,32 @@ export function PromoGoogleAiProPackSection({
             <a href={musicPack.musicUrl} target="_blank" rel="noopener noreferrer" className={`${ACTION_BTN_CLASS} text-accent underline`}>
               {bt("Flow Music 열기", "Open Flow Music")}<ExternalLink size={14} aria-hidden="true" />
             </a>
+          </div>
+        </div>
+
+        <div className="grid gap-2.5 border-t border-line pt-3.5" data-testid="flow-team-reference-scenes">
+          <h3 className="m-0 text-xs font-bold text-accent [word-break:keep-all]">
+            {bt("아틀리에 팀 6장면 검수 기준 컷 (생성형 개념 예시)", "Atelier team 6-scene verified stills (AI concept examples)")}
+          </h3>
+          <p className="m-0 text-fg-2 [word-break:keep-all]">
+            {bt("실제 제품 화면 캡처가 아니라 Google Flow Nano Banana 3로 제작·검수한 기준 컷이에요. 8초 영상 원본은 홍보 영상 자료실에서 미리 볼 수 있어요.",
+              "AI-generated concept stills verified in Google Flow Nano Banana 3 (not live product screenshots). Preview the 8-second motion masters in the promo video library.")}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {FLOW_TEAM_REFERENCE_SCENES.map((scene) => (
+              <figure key={scene.id} className="m-0 grid gap-1">
+                <img
+                  src={scene.src}
+                  alt={bt(scene.ko, scene.en)}
+                  width={1280}
+                  height={720}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-video w-full rounded-lg object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                />
+                <figcaption className="text-[11px] font-medium text-fg-2 [word-break:keep-all]">{bt(scene.ko, scene.en)}</figcaption>
+              </figure>
+            ))}
           </div>
         </div>
         {!onNotice && localNotice ? <p className="promo-notice mb-0 [word-break:keep-all]" data-tone="good" role="status">{localNotice}</p> : null}
