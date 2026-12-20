@@ -16,7 +16,6 @@ import { preview as startVitePreview } from "vite";
 
 import { isOptionalStudioPreviewApiError } from "../lib/studio-verify-preview-errors.mts";
 import { createStudioOfflinePreviewServerFixture, installStudioOfflinePreviewFixture } from "../lib/studio-offline-preview-fixture.mjs";
-import { waitForStudioShellHydration } from "../lib/studio-shell-hydration.mts";
 
 const OUTPUT_DIR = resolve(process.env.TOONSPECTRUM_VERIFY_DIR ?? "artifacts/studio-cross-browser");
 const LOCALE = process.env.TOONSPECTRUM_VERIFY_LOCALE ?? "ko-KR";
@@ -239,6 +238,8 @@ export async function auditSkipLinks(page) {
 }
 
 async function main() { // NOSONAR javascript:S3776
+  // 이 모듈의 감사 함수는 Playwright도 불러온다. 편집기 준비 검사는 실제 CLI에서만 로드한다.
+  const { waitForStudioShellHydration } = await import("../lib/studio-shell-hydration.mjs");
   await mkdir(OUTPUT_DIR, { recursive: true });
   const externalBaseUrl = process.env.TOONSPECTRUM_VERIFY_BASE_URL;
   const port = externalBaseUrl ? 0 : await findFreePort();

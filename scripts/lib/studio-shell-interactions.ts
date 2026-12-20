@@ -4,7 +4,6 @@ import { studioStandardSevenMenuGroupFor } from "../../apps/web/src/domains/crea
 
 import { waitForStudioShellHydration } from "./studio-shell-hydration.mjs";
 
-
 export { waitForStudioShellHydration };
 
 /** 숨은 이전 셸과 현재 셸이 함께 마운트되어도 실제 조작 대상은 하나여야 한다. */
