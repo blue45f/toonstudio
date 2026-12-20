@@ -6,7 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { BgViewportController } from "./StudioBg3dSceneNodes";
 import { applyOrDeferStudioBg3dHistoryCamera, rememberStudioBg3dCameraBeforeViewportRemount } from "./studio-bg3d-camera-history-transition";
-import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { createStudioBg3dCameraMountUpdater } from "./studio-bg3d-camera-mount";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, parseStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
@@ -28,6 +30,97 @@ function view(projection: "perspective" | "orthographic"): StudioBg3dCameraSetti
 }
 
 describe("실제 카메라 controller의 복원 준비 경계", () => {
+  it("직교에서 구도를 확대해 저장하고 원근으로 전환해도 원래 화각 30°를 유지한다", () => {
+    const camera = new THREE.OrthographicCamera();
+    const controls = new OrbitControls(camera, document.createElement("div"));
+    const size = { width: 375, height: 812 };
+    const original = { ...view("orthographic"), fovDegrees: 30 };
+    createStudioBg3dCameraMountUpdater(() => ({ view: original, viewport: size }))(camera);
+    const state: PortalFixture = { camera, controls, size };
+    portal.read = () => state;
+    const onReady = vi.fn<(api: BgViewportApi | null) => void>();
+    const rendered = render(<BgViewportController onReady={onReady} />);
+    const perspective = new THREE.PerspectiveCamera(65, size.width / size.height);
+    const nextControls = new OrbitControls(perspective, document.createElement("div"));
+    try {
+      const api = onReady.mock.lastCall?.[0];
+      if (!api) throw new Error("직교 카메라가 준비되지 않았어요.");
+      expect(api.readView().fovDegrees).toBe(30);
+      expect(api.applyView(original)).toBe(true);
+      expect(api.zoomBy(0.5)).toBe(true);
+      expect(api.readFramingState()?.view).toMatchObject({ fovDegrees: 30, zoom: 4 });
+      const stored = tryAdaptStudioBg3dRuntimeToDocument({
+        baseDocument: { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, camera: api.readView() },
+        primitives: [], customModels: [], attachmentByStorageModelId: new Map(),
+      });
+      if (!stored.ok) throw new Error("장면을 저장하지 못했어요.");
+      const saved = parseStudioBg3dSceneDocument(stored.value.serialized);
+      expect(saved?.camera).toMatchObject({ projection: "orthographic", fovDegrees: 30, orthographicHeight: 8, zoom: 4 });
+
+      const pending: { current: StudioBg3dCameraSettings | null } = { current: null };
+      const next = { ...api.readView(), projection: "perspective" as const };
+      expect(applyOrDeferStudioBg3dHistoryCamera(api, pending, next)).toBe("deferred");
+      state.camera = perspective;
+      state.controls = nextControls;
+      rendered.rerender(<BgViewportController onReady={onReady} />);
+      const replacement = onReady.mock.lastCall?.[0];
+      if (!replacement || !pending.current) throw new Error("원근 카메라로 넘길 구도가 필요합니다.");
+      expect(applyOrDeferStudioBg3dHistoryCamera(replacement, pending, pending.current)).toBe("applied");
+      expect(perspective.fov).toBe(30);
+      perspective.fov = 42;
+      expect(replacement.readView().fovDegrees).toBe(42);
+    } finally {
+      rendered.unmount();
+      nextControls.dispose();
+      controls.dispose();
+    }
+  });
+
+  it("직교 카메라별로 적용된 화각만 기억하고 거절한 설정과 복구한 구도를 구별한다", () => {
+    const camera = new THREE.OrthographicCamera();
+    const controls = new OrbitControls(camera, document.createElement("div"));
+    const state: PortalFixture = { camera, controls, size: { width: 800, height: 400 } };
+    portal.read = () => state;
+    const onReady = vi.fn<(api: BgViewportApi | null) => void>();
+    const rendered = render(<BgViewportController onReady={onReady} />);
+    const other = new THREE.OrthographicCamera();
+    const otherControls = new OrbitControls(other, document.createElement("div"));
+    try {
+      const api = onReady.mock.lastCall?.[0];
+      if (!api) throw new Error("직교 카메라가 준비되지 않았어요.");
+      const original = { ...view("orthographic"), fovDegrees: 30 };
+      expect(api.applyView(original)).toBe(true);
+      const before = api.readView();
+      expect(before.fovDegrees).toBe(30);
+      const projection = camera.projectionMatrix.clone();
+      expect(api.applyView({ ...original, fovDegrees: NaN })).toBe(false);
+      expect(api.applyView({ ...original, fovDegrees: 70, projection: "perspective" })).toBe(false);
+      expect(api.readView()).toEqual(before);
+      const update = vi.spyOn(controls, "update").mockImplementationOnce(() => { throw new Error("카메라 갱신 실패"); });
+      try {
+        expect(() => api.applyView({ ...before, fovDegrees: 60 })).toThrow("카메라 갱신 실패");
+        expect(api.readView().fovDegrees).toBe(30);
+      } finally { update.mockRestore(); }
+      expect(api.applyView({ ...before, fovDegrees: 60 })).toBe(true);
+      expect(api.readView().fovDegrees).toBe(60);
+      expect(camera.projectionMatrix.equals(projection)).toBe(true);
+      expect(api.applyView(before)).toBe(true);
+      expect(api.readView().fovDegrees).toBe(30);
+      state.camera = other;
+      state.controls = otherControls;
+      rendered.rerender(<BgViewportController onReady={onReady} />);
+      const second = onReady.mock.lastCall?.[0];
+      expect(second?.readView().fovDegrees).toBe(50);
+      expect(second?.applyView({ ...original, fovDegrees: 75 })).toBe(true);
+      expect(second?.readView().fovDegrees).toBe(75);
+      expect(api.readView().fovDegrees).toBe(30);
+    } finally {
+      rendered.unmount();
+      otherControls.dispose();
+      controls.dispose();
+    }
+  });
+
   it("현재 readView와 focus·zoom이 2점 잠금을 유지하고 명시적 프리셋은 해제한다", () => {
     const camera = new THREE.PerspectiveCamera(50, 2, 0.1, 1000);
     const controls = new OrbitControls(camera, document.createElement("div"));
