@@ -1,3 +1,4 @@
+import { STUDIO_STAGE_VRM_CHARACTER_CATALOG } from "./studio-stage-actor-catalog";
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
@@ -9,6 +10,10 @@ interface ModelSource {
 }
 
 const previews = new Map<string, { readonly size: number; readonly url: string }>();
+// 검수된 출연진은 기존 사진을 써서, 배치 직후 모델마다 GPU를 다시 점유하지 않는다.
+for (const { sha256, byteLength, thumbnailUrl } of STUDIO_STAGE_VRM_CHARACTER_CATALOG) {
+  if (thumbnailUrl) previews.set("sha256:" + sha256, { size: byteLength, url: thumbnailUrl });
+}
 for (const { model, sha256, byteLength } of STUDIO_STAGE_ATTACHED_MODELS) {
   const { thumbnailUrl } = webtoonStageModel(model, "desktop");
   if (thumbnailUrl) previews.set("sha256:" + sha256, { size: byteLength, url: thumbnailUrl });

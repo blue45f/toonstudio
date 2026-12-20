@@ -1,5 +1,6 @@
-import { Box3, BufferAttribute, Mesh, Vector3 } from "three";
+import { Box3, BufferAttribute, MathUtils, Mesh, Vector3 } from "three";
 
+import { studioVrmAuthoringPositionRows } from "./studio-vrm-authoring-positions";
 import { shadeStudioVrmPortrait } from "./studio-vrm-portrait-shading";
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -14,6 +15,7 @@ type ContourModel = Pick<VRM, "meta" | "scene" | "expressionManager"> & {
 };
 const prepared = new WeakSet<ContourModel>();
 const lidNames = ["eyeBlinkLeft", "eyeBlinkRight", "eyeSquint"] as const;
+const fittedLidNames = [...lidNames, "eyeWide", "browInnerUp", "browOuterUp", "browDown"] as const;
 const jawNames = ["jawOpen", "mouthFunnel", "mouthPucker"] as const;
 
 function part(vrm: ContourModel, name: string, targets: readonly string[] = []) {
@@ -38,11 +40,51 @@ function eyeSurface(eye: Part, lashes: Box3) {
   const center = bounds.getCenter(new Vector3());
   const radius = (bounds.max.y - bounds.min.y) / 2;
   if (!Number.isFinite(radius) || radius < 0.001 || !center.toArray().every(Number.isFinite)) return null;
-  return { center, radius, upper: lashes.max.y - center.y, lower: lashes.min.y - center.y };
+  return { center, radius, front: (bounds.max.z - center.z) / radius, upper: lashes.max.y - center.y, lower: lashes.min.y - center.y };
 }
 type Eye = NonNullable<ReturnType<typeof eyeSurface>>;
 
-function adjustLids(target: Part, eyes: readonly [Eye, Eye], lashes: boolean) {
+// 검증한 안와에서는 눈꺼풀 피부가 속눈썹을 따라 움직여야 중간 표정에서도 홍채가 선 밖으로 나오지 않는다.
+function fitLidContour(
+  channel: typeof fittedLidNames[number], eye: Eye, lashes: boolean,
+  delta: BufferAttribute, i: number, u: number, v: number, w: number,
+) {
+  const r = eye.radius;
+  const x = Math.abs(u), y = Math.abs(v);
+  if (channel === "browInnerUp" || channel === "browOuterUp" || channel === "browDown") {
+    // 눈썹의 변형이 속눈썹까지 복제되면 화난 표정에서 선이 코 쪽으로 길게 늘어진다.
+    const weight = lashes ? 0 : MathUtils.smoothstep(v, 0.85, 1.65);
+    delta.setXYZ(i, delta.getX(i) * weight, delta.getY(i) * weight, delta.getZ(i) * weight);
+    return;
+  }
+  if (x >= 1.9 || y >= 1.75 || w <= -0.72) {
+    delta.setXYZ(i, 0, 0, 0);
+    return;
+  }
+  const upper = v > 0;
+  const arch = upper ? 0.9 * eye.upper * (1 - 0.23 * x * x) : 0.95 * eye.lower * (1 - 0.25 * x * x);
+  const closing = (1 - MathUtils.smoothstep(x, 0.7, 1.9)) * (1 - MathUtils.smoothstep(y, 0.9, 1.55));
+  if (channel === "eyeWide" || channel === "eyeSquint") {
+    const amount = channel === "eyeWide" ? (upper ? 0.22 : 0.1) : (upper ? -0.24 : -0.38);
+    delta.setXYZ(i, 0, amount * (lashes ? arch : r * v * closing), 0);
+    return;
+  }
+  if (lashes) {
+    // 눈꼬리까지 각 속눈썹 단면의 중심을 한 곡선으로 모은다. 위아래 선의 원래 굵기는 유지한다.
+    const seam = upper ? 0.03 - 0.07 * x * x : -0.11;
+    const depth = eye.front + (upper ? 0.45 - 0.335 * x * x : 0.25 - 0.31 * x * x);
+    delta.setXYZ(i, 0, r * seam - arch, r * (upper ? Math.max(0, depth - w) : depth - w));
+    return;
+  }
+  // 눈썹·콧등에 가까울수록 감기는 폭을 줄인다. 깊이 차를 일부 남겨 안쪽 피부가 한 면으로 접히지 않도록 한다.
+  const dy = -(v > 0 ? 0.86 : 0.91) * v * closing;
+  const h = v + dy;
+  const reach = (1 - MathUtils.smoothstep(x, 1.5, 1.9)) * (1 - MathUtils.smoothstep(y, 1.05, 1.75));
+  const depth = eye.front + 0.2 * (1 + w) - 0.32 * u * u - 0.35 * h * h;
+  delta.setXYZ(i, 0, r * dy, r * reach * Math.max(0, depth - w));
+}
+
+function adjustLids(target: Part, eyes: readonly [Eye, Eye], lashes: boolean, fitted: boolean) {
   const { mesh, indices, positions } = target;
   const deltas = mesh.geometry.morphAttributes.position?.slice();
   if (!deltas) return;
@@ -54,11 +96,15 @@ function adjustLids(target: Part, eyes: readonly [Eye, Eye], lashes: boolean) {
       const x = positions.getX(i);
       const y = positions.getY(i);
       const z = positions.getZ(i);
-      const eye = squint ? eyes[x >= 0 ? 0 : 1] : eyes[slot];
+      const eye = slot < 2 ? eyes[slot] : eyes[x >= 0 ? 0 : 1];
       const { radius: r, center } = eye;
       const u = (x - center.x) / r;
       const v = (y - center.y) / r;
       const w = (z - center.z) / r;
+      if (fitted) {
+        fitLidContour(fittedLidNames[slot], eye, lashes, delta, i, u, v, w);
+        continue;
+      }
       // 눈동자를 덮을 때 위아래 정점을 교차시키지 않고 각 눈의 반지름에 맞춘 곡면으로 앞으로 보낸다.
       if (!squint && Math.abs(u) < 1.1 && Math.abs(v) < 1.4 && w > -0.72) {
         const dy = lashes ? -(y > center.y ? 0.9 * eye.upper : 0.94 * eye.lower) : 0;
@@ -80,10 +126,16 @@ function adjustLids(target: Part, eyes: readonly [Eye, Eye], lashes: boolean) {
   mesh.geometry.morphAttributes.position = deltas;
 }
 
-function balanceLids({ influences, indices: [left, right, squint] }: Part) {
+function balanceLids({ influences, indices: [left, right, squint, wide] }: Part) {
   influences[left] = Math.min(1, influences[left]);
   influences[right] = Math.min(1, influences[right]);
   const closed = Math.max(influences[left], influences[right]);
+  if (wide !== undefined) {
+    // 미소와 놀람은 원고의 강도를 보존하고, 실제로 떠 있는 눈에만 남은 폭만큼 반영한다.
+    influences[wide] = Math.min(1, influences[wide]) * (1 - closed);
+    influences[squint] = Math.min(1, influences[squint]) * (1 - closed);
+    return;
+  }
   influences[squint] = Math.min(influences[squint], (1 - closed) / 0.6);
 }
 
@@ -132,8 +184,11 @@ export function prepareStudioVrmExpressionContours(vrm: ContourModel) {
     || (meta.version !== "3.0.0-hero-v3-ssot" && meta.version !== "3.1.0-blazer-paint")) return false;
   const manager = vrm.expressionManager;
   if (!manager?.expressions.some(expression => expression.binds.length)) return false;
-  const head = part(vrm, "TS_Head", lidNames);
-  const lashes = part(vrm, "TS_Lashes", lidNames);
+  const face = vrm.scene.getObjectByName("TS_Head");
+  const fitted = face instanceof Mesh && !!studioVrmAuthoringPositionRows(face.geometry);
+  const channels = fitted ? fittedLidNames : lidNames;
+  const head = part(vrm, "TS_Head", channels);
+  const lashes = part(vrm, "TS_Lashes", channels);
   const leftBrow = part(vrm, "TS_Brow_L", lidNames);
   const rightBrow = part(vrm, "TS_Brow_R", lidNames);
   const leftEye = part(vrm, "TS_Eye_L");
@@ -146,8 +201,8 @@ export function prepareStudioVrmExpressionContours(vrm: ContourModel) {
   const right = eyeSurface(rightEye, lashBox);
   if (!left || !right || left.center.x <= 0 || right.center.x >= 0) return false;
 
-  adjustLids(head, [left, right], false);
-  adjustLids(lashes, [left, right], true);
+  adjustLids(head, [left, right], false, fitted);
+  adjustLids(lashes, [left, right], true, fitted);
   const body = part(vrm, "TS_Body");
   if (body) shadeStudioVrmPortrait(head.mesh, body.mesh);
   const brows = [leftBrow, rightBrow];

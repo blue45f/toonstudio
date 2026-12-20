@@ -307,6 +307,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         }
         await expect(arrival).toBeHidden({ timeout: PREPARE });
         await expect(assistant).toHaveAttribute("data-step", "choose");
+        // 주연만 보이는 동안에는 상대역이 아직 원고에 함께 출력될 수 없다.
+        await expect(assistant.locator('[data-stage-character-capture="included"] [role="status"]'))
+          .toHaveText("출력 3명 · 원고 1명 + 장면 2명", { timeout: PREPARE });
         const primary = assistant.locator(".scene-assistant__primary");
         const library = assistant.getByTestId("webtoon-stage-library");
         await expect(library.getByRole("button", { name: "배경만", exact: true })).toHaveAttribute("aria-pressed", "true");

@@ -1,8 +1,11 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_STAGE_ALL_ACTOR_ENTRIES, STUDIO_STAGE_VRM_CHARACTER_CATALOG } from "./studio-stage-actor-catalog";
+import { prepareStageModelFilesWithVrmSupport } from "./studio-stage-actor-spawner";
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import { createStageModelResolver, stageWebtoonActorForHash, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { stageCatalogPreview, withStageCatalogPreview } from "./studio-stage-catalog-preview";
@@ -10,7 +13,51 @@ import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
 
+const root = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
+
+function modelSource(bytes: Uint8Array) {
+  return { contentHash: "sha256:" + createHash("sha256").update(bytes).digest("hex"), byteSize: bytes.byteLength };
+}
+
 describe("장면 보관함의 검증된 미리보기", () => {
+  it.each(STUDIO_STAGE_VRM_CHARACTER_CATALOG)("검수된 $id 원본의 해시와 크기가 모두 맞아야 인물 사진을 쓴다", entry => {
+    const source = modelSource(readFileSync(join(root, entry.assetUrl)));
+    expect(source).toEqual({ contentHash: "sha256:" + entry.sha256, byteSize: entry.byteLength });
+    const url = stageCatalogPreview(source);
+    if (!url) throw new Error(entry.id + "의 인물 사진이 없습니다.");
+    expect(url).toBe(entry.thumbnailUrl);
+    const image = readFileSync(join(root, url));
+    expect(image.toString("hex", 0, 8)).toBe("89504e470d0a1a0a");
+    expect(image.length).toBeGreaterThan(1024);
+    expect(stageCatalogPreview({ ...source, contentHash: null })).toBeNull();
+    expect(stageCatalogPreview({ ...source, byteSize: null })).toBeNull();
+    expect(stageCatalogPreview({ ...source, contentHash: "sha256:" + "0".repeat(64) })).toBeNull();
+    expect(stageCatalogPreview({ ...source, byteSize: source.byteSize - 1 })).toBeNull();
+  });
+
+  it.each(["ts-vrm-hero-v1-academy-male", "ts-vrm-hero-v1-romance-female"])(
+    "출연진으로 배치한 %s의 GLB도 원본 VRM과 같은 사진을 쓴다", async id => {
+      const entry = STUDIO_STAGE_VRM_CHARACTER_CATALOG.find(item => item.id === id);
+      if (!entry?.thumbnailUrl) throw new Error(id + "의 인물 사진이 없습니다.");
+      const original = readFileSync(join(root, entry.assetUrl));
+      const file = new File([Uint8Array.from(original)], id + ".vrm", { type: "model/gltf-binary" });
+      const { files, vrmFiles } = await prepareStageModelFilesWithVrmSupport([file]);
+      expect(files[0].name).toBe(id + ".glb");
+      expect(vrmFiles.has(files[0])).toBe(true);
+      const converted = modelSource(new Uint8Array(await files[0].arrayBuffer()));
+      expect(converted).toEqual(modelSource(original));
+      expect(stageCatalogPreview(converted)).toBe(entry.thumbnailUrl);
+    },
+  );
+
+  it("보관용 원본만 남은 인물에는 검수 사진을 연결하지 않는다", () => {
+    const excluded = STUDIO_STAGE_ALL_ACTOR_ENTRIES.filter(entry =>
+      entry.kind === "vrm-character" && !STUDIO_STAGE_VRM_CHARACTER_CATALOG.includes(entry));
+    for (const entry of excluded) {
+      expect(stageCatalogPreview({ contentHash: "sha256:" + entry.sha256, byteSize: entry.byteLength })).toBeNull();
+    }
+  });
+
   it.each(STUDIO_STAGE_ATTACHED_MODELS)("원고에서 이름을 바꾼 $model 첨부도 새 파일과 구분해 사진과 종류를 유지한다 ($byteLength)", ({ model, sha256, byteLength }) => {
     const contentHash = "sha256:" + sha256;
     const resolve = createStageModelResolver({ modelLibrary: [{ id: "saved", contentHash }] });
@@ -29,7 +76,6 @@ describe("장면 보관함의 검증된 미리보기", () => {
   });
 
   it("두 기기의 배역, 배경, 소품을 실제 카탈로그 파일에 연결한다", () => {
-    const root = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
     const models = [...WEBTOON_STAGE_CAST, ...WEBTOON_STAGE_PROPS].flatMap(name =>
       (["desktop", "mobile"] as const).map(profile => webtoonStageModel(name, profile)));
     const urls = new Set<string>();
