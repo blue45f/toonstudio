@@ -7,13 +7,17 @@ import type { StudioBg3dEnvironmentCamera } from "./studio-bg3d-environment-defi
 import { frameStudioBg3dEnvironmentCamera } from "./studio-bg3d-environment-camera";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
-import { stageDialogueFrameRequest } from "./studio-stage-dialogue-frame";
+import { stageDialogueFrameRequest, supportsStageDialoguePair } from "./studio-stage-dialogue-frame";
 import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
 
 /** 복원이나 미리보기 렌더가 진행 중일 때는 실제로 실행되지 않는 카메라 버튼을 활성화하지 않는다. */
 export function StudioBg3dSelectionCamera({
-  h, compact = false,
-}: { h: StudioBg3dEditorHostBag; compact?: boolean }) {
+  h, compact = false, addPair,
+}: {
+  h: StudioBg3dEditorHostBag;
+  compact?: boolean;
+  addPair?: { readonly disabled: boolean; readonly onAdd: () => void };
+}) {
   "use no memo";
   // 같은 호스트의 선택과 로딩 상태가 바뀌어도 이전 장소의 버튼을 남기지 않는다.
   const bt = useBilingual("StudioBg3dSelectionCamera");
@@ -27,32 +31,37 @@ export function StudioBg3dSelectionCamera({
   const blocked = h.cameraFrameLocked ? bt("구도 고정을 먼저 풀어 주세요.", "Unlock framing first.")
     : preparing ? bt("장면을 준비하고 있어요.", "Preparing the scene.")
     : h.selectedIds?.size ? h.focusSelectionDisabledReason : undefined;
-  const request = !hint && !h.primitives?.length && !h.sharedCharacters?.length && h.customModels
-    ? stageDialogueFrameRequest(h, h.customModels) : undefined;
+  const simple = !hint && !h.primitives?.length && !h.sharedCharacters?.length && !h.sharedCharacterCaptureElementIds?.length;
+  const request = simple && h.customModels ? stageDialogueFrameRequest(h, h.customModels) : undefined;
+  const emptyRoom = simple && addPair && model && h.customModels?.length === 1 && h.customModels[0].id === model.id
+    && supportsStageDialoguePair(h, model) ? model : undefined;
   // 다시 연 컷의 빈 선택, 인물, 장소 어느 쪽에서도 대화 구도를 시작할 수 있다.
   let dialogue = null;
-  if (request && (!h.selectedIds?.size || [...h.selectedIds].every(id =>
-    request.room.id === id || request.actors.some(actor => actor.id === id)))) {
-    const label = bt("대화 구도로 배치", "Frame dialogue");
-    const busy = blocked || h.frozenCut || h.isTransforming || h.physicsInteractionLocked
-      || h.applyingTemplateId || h.deletingModelId || h.placementActive
-      || [request.room, ...request.actors].some(item => !h.readyCloneIds.has(item.id) || h.failedCloneIds?.has(item.id));
+  if (emptyRoom || (request && (!h.selectedIds?.size || [...h.selectedIds].every(id =>
+    request.room.id === id || request.actors.some(actor => actor.id === id))))) {
+    const label = emptyRoom ? bt("이 장소에 두 사람 추가", "Add two actors here") : bt("대화 구도로 배치", "Frame dialogue");
+    const pending = (id: string) => !h.readyCloneIds?.has(id) || h.failedCloneIds?.has(id);
+    const busy = h.frozenCut || h.isTransforming || h.physicsInteractionLocked || h.applyingTemplateId || h.deletingModelId
+      || h.placementActive || (emptyRoom ? preparing || addPair?.disabled || pending(emptyRoom.id)
+        : blocked || !request || [request.room, ...request.actors].some(item => pending(item.id)));
     dialogue = (
       <button type="button" aria-label={label} disabled={Boolean(busy)}
         data-bg3d-environment-camera-action="true"
-        title={blocked || bt("같은 공간에서 두 사람을 마주 세우고 카메라를 맞춰요.", "Place both actors face to face and frame them together.")}
+        title={emptyRoom ? bt("장소의 바닥에 두 사람을 마주 세워요. 카메라는 그대로 둬요.", "Place two actors face to face without moving the camera.")
+          : blocked || bt("같은 공간에서 두 사람을 마주 세우고 카메라를 맞춰요.", "Place both actors face to face and frame them together.")}
         className="inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg shadow-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 [word-break:keep-all]"
         onClick={() => {
           if (busy || h.captureInFlightRef.current) return;
-          if (!h.commitStageDialogueFrame(request)) {
+          if (emptyRoom) return addPair?.onAdd();
+          if (request && !h.commitStageDialogueFrame(request)) {
             h.setError(bt("장소와 두 사람의 배치를 확인한 뒤 다시 시도해 주세요.", "Check the location and both characters, then try again."));
           }
         }}>
-        {compact && selected === request.room.id ? bt("대화 배치", "Pair") : label}
+        {emptyRoom ? bt("2인 추가", "Add pair") : compact && selected === request?.room.id ? bt("대화 배치", "Pair") : label}
       </button>
     );
   }
-  if (!model || (dialogue && model.id !== request?.room.id)) return dialogue;
+  if (!model || (dialogue && !emptyRoom && model.id !== request?.room.id)) return dialogue;
   const environment = <StudioBg3dEnvironmentCameraButton
     assetHash={h.attachmentByStorageModelIdRef.current.get(model.modelId)?.hash}
     blockedReason={blocked}

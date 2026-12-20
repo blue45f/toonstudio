@@ -1,19 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import { openStudioAllTools } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
-import { changedArea, createStudioStageJourney, frameSample, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
+import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, renderedStageSample, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ko-KR" });
 
-test("휴대폰에서 소품으로 찾은 온실에 두 사람을 놓고 구도를 바꾼 뒤 원고를 다시 연다", async ({ page, baseURL, context }, info) => {
-  test.setTimeout(240_000);
-  const { prepare, openTool, saveDraft, assertClean } = createStudioStageJourney(baseURL, true);
-  await prepare(page, "/studio/draft/simple-environment-search?workspace=draw");
-  const manuscriptUrl = page.url();
+async function selectGreenhouse(page: Page) {
   await expect(page.locator("[data-studio-drawing-clarity-mobile-header]")).toBeVisible({ timeout: 60_000 });
   const catalog = await openStudioAllTools(page);
   await catalog.getByRole("searchbox").fill("bg3d");
@@ -51,10 +47,10 @@ test("휴대폰에서 소품으로 찾은 온실에 두 사람을 놓고 구도�
   await expect(detail).toBeVisible();
   await detail.tap();
   const expand = assistant.getByRole("button", { name: "도구 패널 펼치기", exact: true });
-  if (await expand.isVisible()) await expand.tap();
-  await assistant.getByRole("button", { name: "1. 시작점 선택", exact: true }).tap();
-  await assistant.locator('[data-scene-goal="character"]').tap();
-  await assistant.getByRole("button", { name: /2인 대화 투샷 바로 배치/u }).tap();
+  return { dialog, assistant, search, grid, canvas, expand };
+}
+
+async function framePair({ assistant, canvas }: Awaited<ReturnType<typeof selectGreenhouse>>, info: TestInfo) {
   await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: 60_000 });
   const reveal = assistant.getByRole("button", { name: "인물 구도로 보기", exact: true });
   await expect(reveal).toBeEnabled({ timeout: 60_000 });
@@ -66,11 +62,26 @@ test("휴대폰에서 소품으로 찾은 온실에 두 사람을 놓고 구도�
   expect(control.y + control.height).toBeLessThanOrEqual(frame.y + 1);
   await expect(assistant.locator(".scene-assistant__panel-scroll")).toHaveJSProperty("scrollTop", 0);
   const before = await frameSample(canvas);
-  await page.screenshot({ path: info.outputPath("previous-shot.png") });
+  await canvas.page().screenshot({ path: info.outputPath("previous-shot.png") });
   await reveal.tap();
   await expect(reveal).toBeHidden();
   await expect(assistant.getByRole("region", { name: "대화 배치" })).toBeVisible({ timeout: 60_000 });
   await expect.poll(async () => changedArea(before, await frameSample(canvas))).toBeGreaterThan(0.25);
+  return before;
+}
+
+test("휴대폰에서 소품으로 찾은 온실에 두 사람을 놓고 구도를 바꾼 뒤 원고를 다시 연다", async ({ page, baseURL, context }, info) => {
+  test.setTimeout(240_000);
+  const { prepare, openTool, saveDraft, assertClean } = createStudioStageJourney(baseURL, true);
+  await prepare(page, "/studio/draft/simple-environment-search?workspace=draw");
+  const manuscriptUrl = page.url();
+  const venue = await selectGreenhouse(page);
+  const { dialog, assistant, canvas, expand } = venue;
+  if (await expand.isVisible()) await expand.tap();
+  await assistant.getByRole("button", { name: "1. 시작점 선택", exact: true }).tap();
+  await assistant.locator('[data-scene-goal="character"]').tap();
+  await assistant.getByRole("button", { name: /2인 대화 투샷 바로 배치/u }).tap();
+  const before = await framePair(venue, info);
   const wide = await frameSample(canvas);
   await page.screenshot({ path: info.outputPath("with-people.png") });
   await assistant.getByRole("button", { name: "장면 실행 취소", exact: true }).tap();
@@ -132,5 +143,67 @@ test("휴대폰에서 소품으로 찾은 온실에 두 사람을 놓고 구도�
   const restoredCanvas = restoredDialog.locator("canvas:visible").first();
   await restoredAim.tap();
   await expect.poll(async () => changedArea(dialogue, await frameSample(restoredCanvas))).toBeLessThan(0.06);
+  assertClean();
+});
+
+test("작은 화면에서 온실에 두 사람을 한 번에 놓고 등대로 장소를 바꾼 뒤 실행을 취소하고 복원한다", async ({ page, baseURL }, info) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const { prepare, assertClean } = createStudioStageJourney(baseURL, true);
+  await prepare(page, "/studio/draft/place-once?workspace=draw");
+  const venue = await selectGreenhouse(page);
+  const { assistant, canvas, expand, grid, search } = venue;
+  await checkStageAssistantLayout(page, info, "add-pair");
+  const pair = assistant.getByRole("button", { name: "이 장소에 두 사람 추가", exact: true });
+  await expect(pair).toBeEnabled({ timeout: 30_000 });
+  await expect(pair).toBeInViewport({ ratio: 1 });
+  const pairSize = await pair.boundingBox();
+  if (!pairSize) throw new Error("인물 추가 버튼을 찾지 못했습니다.");
+  expect(pairSize.width).toBeGreaterThanOrEqual(44);
+  expect(pairSize.height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: info.outputPath("one-touch.png") });
+  await pair.tap();
+  await expect(pair).toBeHidden({ timeout: 60_000 });
+  await framePair(venue, info);
+  const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
+  const rows = picker.locator("option:enabled");
+  await expect(rows).toHaveCount(3);
+  const previous = await rows.allTextContents();
+  const greenhouseOption = rows.filter({ hasText: "유리온실" });
+  const oldId = await greenhouseOption.getAttribute("value");
+  if (!oldId) throw new Error("편집할 온실을 찾지 못했습니다.");
+  await picker.selectOption(oldId);
+  await expect(picker).toHaveValue(oldId);
+  const initial = await renderedStageSample(canvas);
+  await page.screenshot({ path: info.outputPath("garden.png") });
+  await assistant.getByRole("button", { name: "1. 시작점 선택", exact: true }).tap();
+  await assistant.locator('[data-scene-goal="background"]').tap();
+  const change = assistant.getByRole("button", { name: "선택한 장소 바꾸기", exact: true });
+  await expect(change).toBeEnabled({ timeout: 10_000 });
+  await change.tap();
+  await expect(assistant.getByText(/두 인물을 새 장소의 대화 위치로/)).toBeVisible();
+  await search.fill("붉은 등대");
+  const lighthouse = grid.getByRole("button", { name: /붉은 등대와 방파제/ });
+  await expect(lighthouse).toBeEnabled();
+  await lighthouse.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("select-place.png") });
+  await lighthouse.tap();
+  await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: 35_000 });
+  if (await expand.isVisible()) await expand.tap();
+  await expect(rows.filter({ hasText: /등대|coastal_signal/ })).toHaveCount(1);
+  await expect(rows).toHaveCount(3);
+  const next = await rows.allTextContents();
+  expect(next.filter(name => previous.includes(name))).toHaveLength(2);
+  await expect(assistant.locator(".scene-assistant__panel-scroll")).toHaveJSProperty("scrollTop", 0);
+  const shifted = await renderedStageSample(canvas, initial);
+  await page.screenshot({ path: info.outputPath("lighthouse.png") });
+  await assistant.getByRole("button", { name: "장면 실행 취소", exact: true }).tap();
+  await expect.poll(async () => changedArea(initial, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
+  expect(await rows.allTextContents()).toEqual(previous);
+  await assistant.getByRole("button", { name: "장면 다시 실행", exact: true }).tap();
+  await expect.poll(async () => changedArea(shifted, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
+  expect(await rows.allTextContents()).toEqual(next);
+  await page.screenshot({ path: info.outputPath("restored.png") });
+  await checkStageAssistantLayout(page, info, "replaced-setting");
   assertClean();
 });

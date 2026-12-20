@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BoxGeometry, Mesh } from "three";
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
@@ -299,6 +301,37 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     await waitFor(() => expect(host.updateCameraLens).toHaveBeenCalledOnce());
     expect(host.applyCameraPreset).not.toHaveBeenCalled();
     expect(screen.getByText(/개 항목으로 장면 구성됨/)).toBeDefined();
+  });
+
+  it("선택한 빈 장소에만 두 사람을 바로 추가하고 불러오는 동안 중복 입력을 막는다", async () => {
+    const location = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(entry => entry.fileName === "botanical_glasshouse.glb");
+    if (!location) throw new Error("검수한 온실을 찾을 수 없습니다.");
+    const model = createBgCustomModelInstance(location.id, 0);
+    const host = Object.assign(createHost({
+      ...geometryPort(model.id), doUndo: vi.fn(), selectedIds: new Set([model.id]),
+      customModels: [model], readyCloneIds: new Set([model.id]),
+      genericModelClassifications: new Map([[location.id, "environment"]]), importMarketplaceModelFiles: vi.fn(),
+      attachmentByStorageModelIdRef: { current: new Map([[location.id, { hash: location.sha256 }]]) },
+    }), { customModelById: new Map([[model.id, model]]), captureInFlightRef: { current: false }, sceneBaseDocument: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT });
+    let finish!: (placed: boolean) => void;
+    const spawn = vi.spyOn(stageSpawner, "spawnDialogueDuoOnHost").mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    const label = "이 장소에 두 사람 추가";
+    try {
+      const view = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+      const add = await screen.findByRole("button", { name: label });
+      expect(screen.getByRole("button", { name: "세부 구도 적용 · 모종 작업대" })).toBeTruthy();
+      fireEvent.click(add);
+      expect(add).toHaveProperty("disabled", true);
+      fireEvent.click(add);
+      expect(spawn).toHaveBeenCalledExactlyOnceWith(host);
+      await act(async () => finish(true));
+      expect(host.applyCameraPreset).not.toHaveBeenCalled();
+      const actor = createBgCustomModelInstance("actor", 1);
+      view.rerender(<StudioBg3dSceneAssistantWorkspace h={{ ...host, customModels: [model, actor] }} onOpenProfessional={vi.fn()} />);
+      expect(screen.queryByRole("button", { name: label })).toBeNull();
+    } finally {
+      spawn.mockRestore();
+    }
   });
 
   it("모바일에서 한 사람에게 배경 맞춤을 거절하면 화면과 선택을 지켜 다른 장소를 고를 수 있다", async () => {

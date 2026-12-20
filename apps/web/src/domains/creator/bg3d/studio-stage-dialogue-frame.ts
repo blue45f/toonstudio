@@ -79,6 +79,21 @@ export interface StageDialogueFrameRequest {
   readonly actors: readonly ReturnType<typeof locationOf>[];
 }
 
+function dialogueModelHash(h: RequestHost, model: BgCustomModelInstance) {
+  if (model.parentId != null || model.linkedSourceId || model.visible === false || model.animation
+    || model.handGrip || h.effectivelyVisibleLayerIds?.has(model.id) === false
+    || model.constraints?.enabled && (model.constraints.aims.length || model.constraints.twoBoneIks.length)
+    || model.scale.some(value => !Number.isFinite(value) || value <= 0 || Math.abs(value - model.scale[0]) > 1e-5)
+    || Math.abs(model.rotation[0]) > 1e-5 || Math.abs(model.rotation[2]) > 1e-5) return;
+  return h.attachmentByStorageModelIdRef?.current.get(model.modelId)?.hash;
+}
+
+export function supportsStageDialoguePair(h: RequestHost, model: BgCustomModelInstance) {
+  const hash = dialogueModelHash(h, model);
+  const room = hash && getStudioBg3dEnvironmentAssetByHash(hash);
+  return Boolean(room && dialogueShot(room));
+}
+
 /** 정확히 한 장소와 두 인물만 있어 이동 대상을 따로 고를 필요가 없을 때 제공한다. */
 export function stageDialogueFrameRequest(
   h: RequestHost, models: readonly BgCustomModelInstance[],
@@ -87,12 +102,7 @@ export function stageDialogueFrameRequest(
   const actors: ReturnType<typeof locationOf>[] = [];
   let room: ReturnType<typeof locationOf> | undefined;
   for (const model of models) {
-    if (model.parentId != null || model.linkedSourceId || model.visible === false || model.animation
-      || model.handGrip || h.effectivelyVisibleLayerIds?.has(model.id) === false
-      || model.constraints?.enabled && (model.constraints.aims.length || model.constraints.twoBoneIks.length)
-      || model.scale.some(value => !Number.isFinite(value) || value <= 0 || Math.abs(value - model.scale[0]) > 1e-5)
-      || Math.abs(model.rotation[0]) > 1e-5 || Math.abs(model.rotation[2]) > 1e-5) return;
-    const hash = h.attachmentByStorageModelIdRef?.current.get(model.modelId)?.hash;
+    const hash = dialogueModelHash(h, model);
     if (!hash) return;
     if (isStageDialogueActorHash(hash) || stageWebtoonActorForHash(hash)) {
       if (model.locked) return;

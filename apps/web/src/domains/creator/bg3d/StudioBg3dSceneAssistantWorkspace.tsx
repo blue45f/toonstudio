@@ -20,7 +20,8 @@ import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioBg3dAssistantCrop } from "./StudioBg3dAssistantCrop";
 import { StudioStageDialogueShots, type StageActorFraming } from "./StudioStageDialogueShots";
-import type { WebtoonStageCast } from "./studio-stage-webtoon-scenes";
+import { webtoonStageModel, type WebtoonStageCast } from "./studio-stage-webtoon-scenes";
+import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { StudioStageGuidePicker } from "./StudioStageGuidePicker";
 import { findStageAlley } from "./studio-stage-location-light";
 import { StudioStageBackdropPicker } from "./StudioStageBackdropPicker";
@@ -497,6 +498,14 @@ export function StudioBg3dSceneAssistantWorkspace({
     }
   };
 
+  const addPair = () => {
+    void spawnCast(bt("2인 대화 투샷", "Dialogue pair"), () => {
+      if (!cast) return spawnDialogueDuoOnHost(h);
+      const profile = chooseStageAssetProfile(h);
+      return importStageActors(h, cast.map(actor => ({ entry: webtoonStageModel(actor, profile) })));
+    });
+  };
+
   if (step === "choose") {
     stepContent = (
       <ChooseStep
@@ -518,9 +527,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         onStageCatalogSpawn={(entry) => {
           void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry));
         }}
-        onSpawnDialogueDuo={() => {
-          void spawnCast(bt("2인 대화 투샷", "Dialogue pair"), () => spawnDialogueDuoOnHost(h));
-        }}
+        onSpawnDialogueDuo={addPair}
         onOpenProfessional={() => openDetail("models")}
       />
     );
@@ -664,7 +671,8 @@ export function StudioBg3dSceneAssistantWorkspace({
               </button>
             )}
             <StageReturnToView detail={actorDetail} />
-            {!placementActive && !actorDetail.restore && <StudioBg3dSelectionCamera h={editor} compact />}
+            {!placementActive && !actorDetail.restore && <StudioBg3dSelectionCamera h={editor} compact
+              addPair={step === "arrange" && h.importMarketplaceModelFiles ? { onAdd: addPair, disabled: busy } : undefined} />}
           </div>
         )}
         <div hidden={Boolean(preview)} className={placementActive ? "sr-only" : "scene-assistant__viewport-status"} aria-live="polite">
