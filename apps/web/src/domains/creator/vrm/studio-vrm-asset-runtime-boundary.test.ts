@@ -74,9 +74,12 @@ function expectInOrder(source: string, tokens: readonly string[]): void {
 describe("Studio VRM asset runtime ownership boundary", () => {
   it("표면 보정은 포즈 편집기와 렌더러를 별도로 불러오지 않는다", () => {
     const fixtures = [
-      ["portrait-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-wrist-surface", "./studio-vrm-inner-lids", "./studio-vrm-lip-contour", "./studio-vrm-blazer-surface"]],
+      ["portrait-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-wrist-surface", "./studio-vrm-fringe-contact", "./studio-vrm-inner-lids", "./studio-vrm-lip-contour", "./studio-vrm-tiara-contact", "./studio-vrm-blazer-surface", "./studio-vrm-shoulder-surface"]],
       ["portrait-source", []],
       ["lip-contour", ["../studio-sha256", "./studio-vrm-mtoon-brand", "./studio-vrm-portrait-source", "./studio-vrm-vertex-color"]],
+      ["shoulder-surface", ["../studio-sha256", "./studio-vrm-authoring-positions"]],
+      ["fringe-contact", ["../studio-sha256", "./studio-vrm-authoring-positions"]],
+      ["tiara-contact", ["../studio-sha256"]],
       ["inner-lids", ["../studio-sha256", "./studio-vrm-authoring-positions"]],
       ["wrist-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-fist-rig", "./studio-vrm-portrait-source", "./studio-vrm-wrist-points.json"]],
       ["expression-contours", ["three", "./studio-vrm-authoring-positions", "./studio-vrm-portrait-shading"]],

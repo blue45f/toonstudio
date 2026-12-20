@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE } from "./helpers/studio-stage-journey";
+import { readStageSnapshot } from "./helpers/studio-linked-stage";
+import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   const mobile = width === 375;
@@ -12,7 +13,168 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
     });
 
-    test("얼굴과 헤어 각도, 양손을 확대해 확인하고 원래 전신 구도로 돌아간다", async ({ page, baseURL }, info) => {
+    test("두상 스타일을 한 번에 바꾸고 머리핀을 더해도 헤어 색과 시점을 이어 쓴다", async ({ page, baseURL }, info) => {
+      test.setTimeout(450_000);
+      const { prepare, openTool, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const editor = page.locator('[data-character-shaper="true"]');
+      const stage = editor.locator("[data-character-shaper-stage] canvas").first();
+      const place = editor.locator('[data-character-dock-action="place-bg3d"]');
+      const tabs = editor.getByRole("tablist", { name: "시트 내용" });
+      const adjust = () => activate(tabs.getByRole("tab", { name: "정밀 조절" }));
+      const category = (id: string) => activate(editor.locator('[data-character-category="' + id + '"]'));
+      const section = (name: string) => editor.locator("summary").filter({ hasText: name });
+      const number = (label: string) => editor.getByRole("textbox", { name: label + " 값 입력", exact: true });
+      const set = async (name: string, value: string) => {
+        const field = number(name);
+        await field.fill(value);
+        await field.press("Enter");
+        await expect.poll(async () => Number(await field.inputValue())).toBe(Number(value));
+      };
+      const undo = editor.getByRole("button", { name: "실행 취소", exact: true });
+      const redo = editor.getByRole("button", { name: "다시 실행", exact: true });
+      const capture = async (name: string) => {
+        await page.screenshot({ path: info.outputPath(name + ".png") });
+        await checkStageAssistantLayout(page, info, name, "character");
+      };
+      try {
+        await prepare(page, "/studio/draft/face-hair-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "vrm3d");
+        await expect(place).toBeEnabled({ timeout: PREPARE });
+        const guide = editor.locator("[data-character-gesture-guide]");
+        if (await guide.isVisible()) await activate(guide.getByRole("button", { name: "확인" }));
+        await category("face");
+        await activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="face-shape"]'));
+        await activate(editor.locator('[data-character-detail-view="inspect"]'));
+        await adjust();
+        await set("얼굴 너비", "1.1");
+        await set("얼굴 길이", "1.04");
+        await activate(section("3D 두상 모델 믹서"));
+        const head = editor.getByTestId("studio-3d-head-mixer-panel");
+        const toggle = head.getByRole("switch", { name: /루미스/u });
+        if (await toggle.getAttribute("aria-checked") !== "true") await activate(toggle);
+        const turn = head.getByRole("group", { name: "참고도 시점" }).getByRole("button", { name: "오른쪽" });
+        await activate(turn);
+        await expect(turn).toHaveAttribute("aria-pressed", "true");
+        await capture("head-guide");
+        await activate(head.getByRole("button", { name: /^현대 드라마/u }));
+        await expect(head.locator('[role="status"]')).toContainText("변경할 부위");
+        await expect(number("얼굴 길이")).toHaveValue("1.04");
+        const apply = head.getByRole("button", { name: "혼합 적용" });
+        await apply.scrollIntoViewIfNeeded();
+        await capture("head-plan");
+        await activate(apply);
+        await expect(number("얼굴 길이")).not.toHaveValue("1.04");
+        const heightAfter = await number("얼굴 길이").inputValue();
+        await expect(number("얼굴 너비")).toHaveValue(/^1\.10?$/u);
+        await activate(undo);
+        await expect(number("얼굴 길이")).toHaveValue("1.04");
+        await expect(number("얼굴 너비")).toHaveValue(/^1\.10?$/u);
+        await activate(redo);
+        await expect(number("얼굴 길이")).toHaveValue(heightAfter);
+
+        await category("hair");
+        await adjust();
+        await activate(section("머리카락 움직임"));
+        await set("공기 저항", "145");
+        for (const axis of ["중력", "탄성"]) await expect(number(axis)).toHaveValue("100");
+        await capture("hair-motion");
+        await activate(undo);
+        await expect(number("공기 저항")).toHaveValue("100");
+        await activate(redo);
+        await expect(number("공기 저항")).toHaveValue("145");
+        await activate(editor.getByRole("button", { name: "머리카락 움직임 초기화" }));
+        await expect(number("공기 저항")).toHaveValue("100");
+        await activate(section("헤어 팔레트"));
+        const before = await frameSample(stage);
+        await activate(editor.getByRole("button", { name: "로즈 핑크", exact: true }));
+        await expect.poll(async () => changedArea(before, await frameSample(stage))).toBeGreaterThan(0.02);
+        const keep = editor.getByRole("switch", { name: "내 색 유지" });
+        await activate(keep);
+        await expect(keep).toHaveAttribute("aria-checked", "true");
+        const side = editor.getByRole("group", { name: "헤어 카드 시점" }).getByRole("button", { name: "옆면" });
+        await activate(side);
+        await capture("hair-compare");
+        await activate(section("머리 장식"));
+        const pin = editor.locator('[data-character-hair-clip="petalHairClip"]');
+        await activate(pin);
+        await expect(pin).toHaveAttribute("aria-pressed", "true");
+        await expect(place).toBeEnabled({ timeout: PREPARE });
+        const returnView = editor.locator('[data-character-detail-view="return"]');
+        await expect(returnView).toBeVisible();
+        const swap = editor.getByRole("button", { name: "동백 머리핀 오른쪽 관자놀이", exact: true });
+        await activate(swap);
+        await expect(swap).toHaveAttribute("aria-pressed", "true");
+        await capture("pin-side");
+        const petal = editor.getByRole("textbox", { name: "동백 머리핀 꽃잎 색 HEX 값", exact: true });
+        const originalPetal = await petal.inputValue();
+        await petal.fill("#FFE695");
+        await petal.press("Enter");
+        await expect(petal).toHaveValue("#FFE695");
+        await expect(place).toBeEnabled({ timeout: PREPARE });
+        await activate(undo);
+        await expect(petal).toHaveValue(originalPetal);
+        await expect(swap).toHaveAttribute("aria-pressed", "true");
+        await activate(redo);
+        await expect(petal).toHaveValue("#FFE695");
+        await expect(returnView).toBeVisible();
+        await capture("pin-color");
+        await expect(keep).toHaveAttribute("aria-checked", "true");
+        await expect(side).toHaveAttribute("aria-pressed", "true");
+        const bob = editor.getByRole("group", { name: "헤어 조합 적용" }).getByRole("button", { name: "시스루 단발", exact: true });
+        await activate(bob);
+        await expect(bob).toHaveAttribute("aria-pressed", "true");
+        await expect(place).toBeEnabled({ timeout: PREPARE });
+        await capture("rose-bob");
+        await activate(undo);
+        await expect(bob).toHaveAttribute("aria-pressed", "false");
+        await expect(keep).toHaveAttribute("aria-checked", "true");
+        await expect(pin).toHaveAttribute("aria-pressed", "true");
+        await expect(returnView).toBeVisible();
+        await activate(redo);
+        await expect(bob).toHaveAttribute("aria-pressed", "true");
+        await expect(petal).toHaveValue("#FFE695");
+        await expect(swap).toHaveAttribute("aria-pressed", "true");
+        await activate(tabs.getByRole("tab", { name: "프리셋" }));
+        await category("props");
+        await expect(editor.locator('[data-character-slot-card="accessory:petalHairClip"]')).toHaveAttribute("aria-pressed", "true");
+        await category("hair");
+        await adjust();
+        await expect(keep).toHaveAttribute("aria-checked", "true");
+        await expect(side).toHaveAttribute("aria-pressed", "true");
+        await test.step("조형한 얼굴과 염색, 꽃핀을 그대로 배경에 놓고 원고에 넣는다", async () => {
+          await expect(place).toBeEnabled({ timeout: PREPARE });
+          await activate(place);
+          await expect(editor).toBeHidden({ timeout: PREPARE });
+          const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+          const assistant = await waitForStageAssistant(dialog, activate);
+          await activate(assistant.getByTestId("webtoon-stage-add-last-bus"));
+          await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          const next = assistant.locator(".scene-assistant__primary");
+          for (const step of ["frame", "finish"]) {
+            await expect(next).toBeEnabled({ timeout: PREPARE });
+            await activate(next);
+            await expect(assistant).toHaveAttribute("data-step", step);
+          }
+          await expect(next).toBeEnabled({ timeout: PREPARE });
+          await page.screenshot({ path: info.outputPath("styled-actor.png") });
+          await activate(next);
+          await waitForStageInsertion(dialog, assistant, info);
+          const { snapshot } = await readStageSnapshot(page, info, "styled-actor");
+          expect(snapshot.character).toMatchObject({
+            appearance: { avatarForge: {
+              semanticFaceMorphs: { eyeSize: expect.any(Number) },
+              hair: { baseColor: "#9d174d", frontPart: "front-see-through" },
+            } },
+            props: { items: expect.arrayContaining([expect.objectContaining({ propId: "petalHairClip" })]) },
+          });
+        });
+        assertClean();
+      } finally {
+        await info.attach("face-hair-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+
+    test("얼굴과 헤어 각도, 양손을 확대해 확인하고 원래 전신 구도로 돌아간다", async ({ page, baseURL, browserName }, info) => {
       test.setTimeout(480_000);
       const { prepare, openTool, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
       const editor = page.locator('[data-character-shaper="true"]');
@@ -110,12 +272,62 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         }
         const sides = editor.getByRole("group", { name: "적용할 손" });
         await activate(sides.getByRole("button", { name: "왼손" }));
+        await expect(camera("왼손 확대")).toHaveAttribute("aria-pressed", "true");
+        const readFingers = () => frameSample(canvas, "center");
+        // 손 확대 전환과 해상도 조절이 끝난 뒤 기준 손을 기록한다.
+        let initialFingers = await readFingers();
+        await expect.poll(async () => {
+          const sample = await readFingers();
+          const delta = changedArea(initialFingers, sample);
+          initialFingers = sample;
+          return delta;
+        }, { timeout: 25_000 }).toBeLessThan(0.008);
+        await page.screenshot({ path: info.outputPath("finger-start.png") });
         const peace = editor.locator('[data-character-slot-card="hand-pose:peace"]');
         await activate(peace);
         await expect(peace).toHaveAttribute("aria-pressed", "true");
         await expect(camera("왼손 확대")).toHaveAttribute("aria-pressed", "true");
+        await expect.poll(async () => changedArea(initialFingers, await readFingers()), { timeout: 25_000 }).toBeGreaterThan(0.04);
+        const gesture = await readFingers();
         const automatic = await frameSample(canvas);
         await page.screenshot({ path: info.outputPath("auto-hand.png") });
+        const compare = editor.getByRole("button", { name: "손가락만 비교 (누르고 있기)" });
+        await expect(compare).toBeEnabled();
+        await expect(compare).toBeInViewport({ ratio: 0.97 });
+        await expect(compare).toHaveAccessibleDescription(/손을 떼면/u);
+        const touch = mobile && browserName === "chromium" ? await page.context().newCDPSession(page) : null;
+        if (touch) {
+          const point = await compare.boundingBox();
+          if (!point) throw new Error("손 비교 버튼을 찾을 수 없습니다.");
+          await touch.send("Input.dispatchTouchEvent", { type: "touchStart",
+            touchPoints: [{ x: point.x + point.width / 2, y: point.y + point.height / 2 }] });
+        } else if (mobile) {
+          await compare.focus();
+          await page.keyboard.down("Space");
+        } else {
+          await compare.hover();
+          await page.mouse.down();
+        }
+        try {
+          await expect(compare).toHaveAttribute("aria-pressed", "true");
+          await expect(camera("왼손 확대")).toHaveAttribute("aria-pressed", "true");
+          await page.screenshot({ path: info.outputPath("finger-hold.png") });
+          // 해상도와 윤곽선만 달라진 경우는 통과시키지 않는다. 처음 손으로 돌아가야 한다.
+          await expect.poll(async () => changedArea(initialFingers, await readFingers()), { timeout: 25_000 }).toBeLessThan(0.008);
+          expect(changedArea(gesture, await readFingers())).toBeGreaterThan(0.04);
+          await expect(editor.getByText(/후보 미리보기 중/u)).toHaveCount(0);
+          await page.screenshot({ path: info.outputPath("finger-compare.png") });
+        } finally {
+          if (touch) {
+            await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+            await touch.detach();
+          } else if (mobile) await page.keyboard.up("Space");
+          else await page.mouse.up();
+        }
+        await expect(compare).toHaveAttribute("aria-pressed", "false");
+        await expect(peace).toHaveAttribute("aria-pressed", "true");
+        await expect.poll(async () => changedArea(gesture, await readFingers()), { timeout: 25_000 }).toBeLessThan(0.008);
+        await page.screenshot({ path: info.outputPath("finger-return.png") });
         await activate(close);
         await expect(open).toHaveAccessibleName("손 잠깐 확대");
         await expect(camera("전신")).toHaveAttribute("aria-pressed", "true");
@@ -126,8 +338,65 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(camera("오른손 확대")).toHaveAttribute("aria-pressed", "true");
         await expect.poll(async () => changedArea(left, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.06);
         await page.screenshot({ path: info.outputPath("other-hand.png") });
+        await activate(camera("왼손 확대"));
+        await expect(sides.getByRole("button", { name: "왼손" })).toHaveAttribute("aria-pressed", "true");
+        await expect(peace).toHaveAttribute("aria-pressed", "true");
+        const both = sides.getByRole("button", { name: "양손" });
+        await activate(both);
+        await activate(camera("오른손 확대"));
+        await expect(both).toHaveAttribute("aria-pressed", "true");
+        await expect(editor.getByText("양손 적용 · 오른손 보기", { exact: true })).toBeVisible();
+        await page.screenshot({ path: info.outputPath("both-hands.png") });
         await checkStageAssistantLayout(page, info, "detail-hand", "character");
-        await restore(beforeHand);
+        const undo = editor.getByRole("button", { name: "실행 취소", exact: true });
+        const redo = editor.getByRole("button", { name: "다시 실행", exact: true });
+        const raisedSide = (side: string) => editor.locator('[data-character-raise-hand="' + side + '"]');
+        // 밝은 상의와 어두운 반바지가 중앙에 남아도 화면 차이는 크다.
+        // 루미의 손바닥이 실제로 가운데에 올라왔는지도 색 표본으로 확인한다.
+        const palmInFrame = async () => {
+          const rgba = await frameSample(canvas);
+          let visible = 0;
+          for (let y = 15; y < 22; y++) {
+            for (let x = 21; x < 27; x++) {
+              const i = (y * 48 + x) * 4;
+              if (rgba[i] > 186 && rgba[i] - rgba[i + 1] > 5 && rgba[i + 1] > 141) visible++;
+            }
+          }
+          return visible;
+        };
+        const right = raisedSide("right");
+        await expect(right).toHaveAccessibleName("오른손 들기");
+        await expect(right).toBeInViewport({ ratio: 0.97 });
+        const resting = await readFingers();
+        await activate(right);
+        await expect(both).toHaveAttribute("aria-pressed", "true");
+        await expect(camera("오른손 확대")).toHaveAttribute("aria-pressed", "true");
+        await expect.poll(async () => changedArea(resting, await readFingers()), { timeout: 25_000 }).toBeGreaterThan(0.08);
+        await expect.poll(palmInFrame, { timeout: 25_000 }).toBeGreaterThan(8);
+        const lifted = await readFingers();
+        await page.screenshot({ path: info.outputPath("raised-right.png") });
+        await activate(undo);
+        await expect.poll(async () => changedArea(resting, await readFingers()), { timeout: 25_000 }).toBeLessThan(0.045);
+        await activate(redo);
+        await expect.poll(async () => changedArea(lifted, await readFingers()), { timeout: 25_000 }).toBeLessThan(0.045);
+        await activate(undo);
+        await expect.poll(async () => changedArea(resting, await readFingers()), { timeout: 25_000 }).toBeLessThan(0.045);
+        await activate(sides.getByRole("button", { name: "왼손" }));
+        await expect(peace).toHaveAttribute("aria-pressed", "true");
+        await activate(raisedSide("left"));
+        await expect(camera("왼손 확대")).toHaveAttribute("aria-pressed", "true");
+        await expect.poll(async () => changedArea(left, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.07);
+        await expect(peace).toHaveAttribute("aria-pressed", "true");
+        await expect.poll(palmInFrame, { timeout: 25_000 }).toBeGreaterThan(8);
+        await page.screenshot({ path: info.outputPath("raised-peace.png") });
+        await checkStageAssistantLayout(page, info, "raised-peace", "character");
+        await activate(close);
+        await expect(camera("전신")).toHaveAttribute("aria-pressed", "true");
+        await expect.poll(async () => changedArea(beforeHand, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.01);
+        await page.screenshot({ path: info.outputPath("raised-full.png") });
+        await activate(undo);
+        await expect.poll(async () => changedArea(beforeHand, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.01);
+        await expect(peace).toHaveAttribute("aria-pressed", "true");
         await page.screenshot({ path: info.outputPath("restored.png") });
         await activate(sides.getByRole("button", { name: "왼손" }));
         const tabs = editor.getByRole("tablist", { name: "시트 내용" });

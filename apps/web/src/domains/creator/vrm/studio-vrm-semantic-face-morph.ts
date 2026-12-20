@@ -4,11 +4,13 @@ import {
   type StudioVrmFaceRuntimeTarget,
 } from "./studio-vrm-adaptive-face-deformer";
 import {
+  AVATAR_FORGE_SEMANTIC_FACE_MORPH_IDS,
   sanitizeAvatarForgeSemanticFaceMorphs,
   type AvatarForgeSemanticFaceMorphId,
   type AvatarForgeSemanticFaceMorphState,
 } from "./studio-vrm-avatar-forge";
 
+import type { StudioVrmFacePreviewAcquire } from "./studio-vrm-face-preview";
 import type * as THREE from "three";
 
 type MorphMesh = THREE.Mesh & {
@@ -317,51 +319,73 @@ export function applyStudioVrmSemanticFaceMorphs(
   vrm: StudioVrmFaceRuntimeTarget | null | undefined,
   rawState: AvatarForgeSemanticFaceMorphState | null | undefined,
   projectionCheckRef?: { current: (() => boolean) | null },
+  preview?: StudioVrmFacePreviewAcquire,
 ): () => void {
+  if (projectionCheckRef) projectionCheckRef.current = null;
   if (!vrm) return () => undefined;
   const bindings = discoverBindings(vrm);
   const state = sanitizeAvatarForgeSemanticFaceMorphs(rawState) ?? {};
   const nativeSemanticIds = new Set(bindings.map((binding) => binding.semanticId));
-  const adaptiveRelease = applyStudioVrmAdaptiveFaceMorphs(vrm, state, nativeSemanticIds);
+  const requested = projectionCheckRef ? AVATAR_FORGE_SEMANTIC_FACE_MORPH_IDS.filter(id => state[id] !== undefined) : [];
+  const native = requested.filter(id => nativeSemanticIds.has(id));
+  const adaptiveCheck: typeof projectionCheckRef = native.length < requested.length ? { current: null } : undefined;
   const baselines = bindings.map((binding) => ({
-    binding,
+    binding, weights: binding.mesh.morphTargetInfluences,
     value: binding.mesh.morphTargetInfluences?.[binding.targetIndex] ?? 0,
   }));
 
-  for (const { binding, value: baseline } of baselines) {
-    const semanticValue = state[binding.semanticId] ?? 0;
-    const amount = binding.direction === 1
-      ? Math.max(0, semanticValue)
-      : Math.max(0, -semanticValue);
-    const influences = binding.mesh.morphTargetInfluences;
-    if (!influences) continue;
-    influences[binding.targetIndex] = clamp01(
-      baseline + (1 - clamp01(baseline)) * clamp01(amount),
-    );
-  }
-
-  // 공유 장면은 방향과 적용값을 확인할 수 있는 실제 모델의 shape key만 캡처한다.
-  if (projectionCheckRef) {
-    const requested = Object.entries(state);
-    projectionCheckRef.current = () => requested.every(([id, weight]) => {
-      if (typeof weight !== "number" || weight === 0) return false;
-      const matching = baselines.filter(({ binding }) =>
-        binding.semanticId === id && binding.direction === Math.sign(weight));
-      return matching.length > 0 && matching.every(({ binding, value }) => {
-        const actual = binding.mesh.morphTargetInfluences?.[binding.targetIndex];
-        const expected = clamp01(value + (1 - clamp01(value)) * Math.abs(weight));
-        return actual !== undefined && Math.abs(actual - expected) <= 1e-6;
-      });
-    });
-  }
-
-  return () => {
+  const adaptiveRelease = applyStudioVrmAdaptiveFaceMorphs(
+    vrm, state, nativeSemanticIds, adaptiveCheck, projectionCheckRef ? undefined : preview,
+  );
+  let applied = 0;
+  function release() {
     if (projectionCheckRef) projectionCheckRef.current = null;
     adaptiveRelease();
-    for (const { binding, value } of baselines) {
-      const influences = binding.mesh.morphTargetInfluences;
-      if (!influences || binding.targetIndex >= influences.length) continue;
-      influences[binding.targetIndex] = value;
+    for (let i = 0; i < applied; i++) {
+      const { binding, value, weights } = baselines[i];
+      // 조절 도중 메시의 표정 목록이 통째로 교체됐다면 새 목록에는 이전 값을 덮지 않는다.
+      const influences = preview ? weights : binding.mesh.morphTargetInfluences;
+      if (influences && binding.targetIndex < influences.length) influences[binding.targetIndex] = value;
     }
-  };
+  }
+  try {
+    for (const { binding, value: baseline } of baselines) {
+      const semanticValue = state[binding.semanticId] ?? 0;
+      const amount = binding.direction === 1
+        ? Math.max(0, semanticValue)
+        : Math.max(0, -semanticValue);
+      const influences = binding.mesh.morphTargetInfluences;
+      if (influences) {
+        influences[binding.targetIndex] = clamp01(baseline + (1 - clamp01(baseline)) * clamp01(amount));
+      }
+      applied++;
+    }
+  } catch (error) {
+    release();
+    throw error;
+  }
+
+  // 모델 고유의 키는 방향과 수치를 확인하고 나머지는 실제로 변형해 붙인 얼굴을 검사한다.
+  if (projectionCheckRef) {
+    const checks = native.map(id => {
+      const weight = state[id] ?? 0;
+      return baselines
+        .filter(({ binding }) => binding.semanticId === id && binding.direction === Math.sign(weight))
+        .map(({ binding, value }) => ({
+          binding, geometry: binding.mesh.geometry,
+          expected: clamp01(value + (1 - clamp01(value)) * Math.abs(weight)),
+        }));
+    });
+    projectionCheckRef.current = () => (!adaptiveCheck || adaptiveCheck.current?.() === true)
+      && checks.every(group => group.length > 0 && group.every(({ binding, geometry, expected }) => {
+        const { mesh, targetIndex, targetName } = binding;
+        if (mesh.geometry !== geometry || mesh.morphTargetDictionary?.[targetName] !== targetIndex) return false;
+        let node: THREE.Object3D | null = mesh;
+        while (node && node !== vrm.scene && node.visible) node = node.parent;
+        const actual = mesh.morphTargetInfluences?.[targetIndex];
+        return node === vrm.scene && actual !== undefined && Math.abs(actual - expected) <= 1e-6;
+      }));
+  }
+
+  return release;
 }

@@ -1,9 +1,12 @@
 import { createSha256Portable } from "../studio-sha256";
 import { rememberStudioVrmAuthoringPositions, studioVrmAuthoringPositionRows } from "./studio-vrm-authoring-positions";
 import { prepareStudioVrmWristSurface } from "./studio-vrm-wrist-surface";
+import { prepareStudioVrmFringe } from "./studio-vrm-fringe-contact";
 import { prepareStudioVrmInnerLids } from "./studio-vrm-inner-lids";
 import { prepareStudioVrmLipContour } from "./studio-vrm-lip-contour";
+import { prepareStudioVrmTiara } from "./studio-vrm-tiara-contact";
 import { repairStudioVrmBlazerSurface } from "./studio-vrm-blazer-surface";
+import { prepareStudioVrmShoulderSurface } from "./studio-vrm-shoulder-surface";
 
 import type { BufferAttribute, Mesh, Object3D, SkinnedMesh } from "three";
 
@@ -112,14 +115,18 @@ export function prepareStudioVrmPortraitSurface(
   source: Parameters<typeof repairStudioVrmBlazerSurface>[1],
 ): void {
   prepareStudioVrmWristSurface(root, source);
+  prepareStudioVrmFringe(root, source);
   prepareStudioVrmInnerLids(root, source);
   prepareStudioVrmLipContour(root, source);
+  prepareStudioVrmTiara(root, source);
   const coat = "contentHash" in source
     ? source.contentHash === "sha256:da0fda1a3eda886e85cb1e3ef9c4911f36b1e15cbe3242bbd8e6425ea0cb83b7"
     : source.bundledUrl === "/vrm/toonstudio-hero-v1/romance-male.vrm";
-  if (coat) return fitCoatEpaulettes(root);
+  if (coat) fitCoatEpaulettes(root);
   // 몸판 지문과 배포 경로 또는 파일 해시는 여기서 검사한다. 다른 교복은 기존 방향 보정만 적용한다.
-  if (!repairStudioVrmBlazerSurface(root, source)) return;
+  const blazer = repairStudioVrmBlazerSurface(root, source);
+  prepareStudioVrmShoulderSurface(root, source, blazer);
+  if (!blazer) return;
   const jacket = part(root, "TS_HeroGar_school-blazer_main", 3805);
   if (!jacket) return;
   const head = part(root, "TS_Head", 6806, HEAD_DIGEST);

@@ -1,8 +1,9 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 
 import { DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-sculpt-framing";
 import { DEFAULT_TOON_MATERIAL_SETTINGS } from "./character-toon-material-uniforms";
 
+import type { CharacterHairView } from "./character-hair-sheets";
 import type { CharacterExportEdge } from "./character-sculpt-export";
 import type { CharacterOutputFraming } from "./character-sculpt-framing";
 import type { ToonMaterialSettings } from "./character-toon-material-uniforms";
@@ -79,4 +80,25 @@ export function useCharacterShaperLensSettings() {
     keepSubjectSize: shared?.lensKeepSubjectSize ?? local,
     setKeepSubjectSize: shared?.setLensKeepSubjectSize ?? setLocal,
   };
+}
+
+/** 추천 카드의 선호는 열린 작업실의 한 모델에만 속한다. 원고와 카메라에는 기록하지 않는다. */
+const DEFAULT_HAIR_CHOICES: { keep: boolean; view: CharacterHairView } = { keep: false, view: "hair-front" };
+
+export function useHairChoiceState(modelId: string | null) {
+  const [choices, setChoices] = useState({ ...DEFAULT_HAIR_CHOICES, modelId });
+  if (choices.modelId !== modelId) setChoices({ ...DEFAULT_HAIR_CHOICES, modelId });
+  return useMemo(() => ({
+    ...choices,
+    setView: (view: CharacterHairView) => setChoices(current => ({ ...current, view })),
+    toggleKeep: () => setChoices(current => ({ ...current, keep: !current.keep })),
+  }), [choices]);
+}
+
+export const CharacterHairChoicesContext = createContext<ReturnType<typeof useHairChoiceState> | null>(null);
+
+export function useCharacterHairChoices(modelId: string | null) {
+  const shared = useContext(CharacterHairChoicesContext);
+  const local = useHairChoiceState(modelId);
+  return shared && shared.modelId === modelId ? shared : local;
 }

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as THREE from "three";
@@ -270,6 +271,42 @@ describe("Wave V2-W3B Character Shaper 실연동 검증", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: "시선 좌상" }));
     expect(select.value).toBe("world");
+  });
+
+  it("헤어 배율 한 축만 확정하고 탭을 오가도 유지하며 한 번에 기본값으로 되돌린다", () => {
+    const binding = makeBinding();
+    const vrm = { springBoneManager: { joints: [{ bone: { name: "HairBack_01" } }] } };
+    const forge = createAvatarForgeState();
+    const inspector = (slot: "hair" | "eyes", motionDrag?: number) =>
+      <CharacterShaperInspector h={poserTestHost({ status: "ready", vrm,
+        avatarForgeState: { ...forge, hair: { ...forge.hair, motionDrag, motionGravity: 1.25 } },
+      })} binding={binding} slot={slot} hoveredEntryId={null} />;
+    const { rerender } = render(inspector("hair"));
+    fireEvent.click(screen.getByText("머리카락 움직임"));
+    const drag = screen.getByRole("slider", { name: "공기 저항" });
+    expect(drag.getAttribute("aria-valuetext")).toBe("100%");
+    expect(screen.getByRole("slider", { name: "중력" }).getAttribute("aria-valuetext")).toBe("125%");
+    fireEvent.change(drag, { target: { value: "62" } });
+    expect(binding.commitHairParams).not.toHaveBeenCalled();
+    fireEvent.pointerUp(drag);
+    expect(binding.commitHairParams).toHaveBeenCalledExactlyOnceWith({ motionDrag: 0.62 }, "머리카락 움직임 · 공기 저항");
+    rerender(inspector("eyes", 0.62));
+    rerender(inspector("hair", 0.62));
+    fireEvent.click(screen.getByText("머리카락 움직임"));
+    expect(screen.getByRole("slider", { name: "공기 저항" }).getAttribute("aria-valuetext")).toBe("62%");
+    expect(screen.getByRole("textbox", { name: "공기 저항 값 입력" }).getAttribute("value")).toBe("62");
+    fireEvent.click(screen.getByRole("button", { name: "머리카락 움직임 초기화" }));
+    expect(binding.commitHairParams).toHaveBeenCalledTimes(2);
+    expect(binding.commitHairParams).toHaveBeenLastCalledWith(
+      { motionStiffness: 1, motionGravity: 1, motionDrag: 1 }, "머리카락 움직임 초기화");
+  });
+
+  it("머리 관절이 없는 모델에는 작동하지 않는 슬라이더 대신 안내를 제공한다", () => {
+    const h = poserTestHost({ status: "ready", vrm: { springBoneManager: { joints: [{ bone: { name: "Skirt" } }] } } });
+    render(<CharacterShaperInspector h={h} binding={makeBinding()} slot="hair" hoveredEntryId={null} />);
+    fireEvent.click(screen.getByText("머리카락 움직임"));
+    expect(screen.getByTestId("shaper-hair-springbone-controls").textContent).toContain("조절할 수 있는 머리카락 관절이 없어요");
+    expect(screen.queryByRole("slider", { name: "공기 저항" })).toBeNull();
   });
 
   it("인스펙터에 두상 믹서·STC 안내·2D 체형 매트릭스·레이어드 의상·2인 포즈 씬·SpringBone이 정식 마운트된다", () => {

@@ -50,12 +50,12 @@ function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], fir
   const raw = names.map(name => vrm.humanoid.getRawBoneNode(name));
   if (raw.some(bone => !bone)) return [];
   const side = names[0]?.startsWith("right") ? "right" : "left";
-  // 평평한 소품의 다섯 손가락을 한 번의 메시 순회로 색인한다.
-  const families = firstFrame === 1 ? (["Thumb", "Index", "Middle", "Ring", "Little"] as const).map(digit =>
+  // 모든 손가락의 접점을 쓰는 소품은 한 번의 메시 순회로 색인한다.
+  const families = (["Thumb", "Index", "Middle", "Ring", "Little"] as const).map(digit =>
     (digit === "Thumb" ? THUMB_JOINTS : FINGER_JOINTS).map(joint =>
       vrm.humanoid.getRawBoneNode(`${side}${digit}${joint}` as VRMHumanBoneName),
     ),
-  ) : [raw];
+  );
   const digitByBone = new Map<Object3D, number>();
   families.forEach((bones, digit) => bones.slice(firstFrame - 1).forEach(bone => {
     if (bone) digitByBone.set(bone, digit);
@@ -182,7 +182,9 @@ export function createFittedDigitContactPass(
   const mug = resolved.anchor.id === "handle-grip";
   const book = resolved.anchor.id === "cover-grip";
   const phone = propId === "smartphone" && resolved.anchor.id === "primary";
-  if (resolved.bone !== handName || (!book && !phone && (digit !== "Thumb" || (!mug && resolved.anchor.id !== "palm-grip"))) || !resolved.usesSmartRig
+  const microphone = propId === "mic" && resolved.anchor.id === "palm-grip";
+  const thumbOnly = digit === "Thumb" && (mug || resolved.anchor.id === "palm-grip");
+  if (resolved.bone !== handName || !(book || phone || microphone || thumbOnly) || !resolved.usesSmartRig
     || !Number.isFinite(handSize) || handSize <= 0 || !Number.isFinite(resolved.scale) || resolved.scale <= 0
     || locked.includes(handName) || names.some(name => locked.includes(name))) return null;
   const hand = vrm.humanoid?.getNormalizedBoneNode(handName);
@@ -250,7 +252,18 @@ export function createFittedDigitContactPass(
     // A single grazing vertex must not hide a deeply intersecting phalanx.
     const angularCost = trial.reduce((sum, value, i) => sum + (value - input[i]!) ** 2, 0);
     const pad = Number.isFinite(terminal) ? terminal : nearest;
-    return 25 * penetration ** 2 + Math.max(0, nearest - 0.0005) ** 2
+    let posture = 0;
+    if (microphone && digit !== "Thumb") {
+      // 손잡이의 +Y축에서 각 손가락이 자기 뿌리 앞을 감게 한다. 끝마디는 중간마디를 따라
+      // 굽되 피부가 닿도록 여유를 둔다. 이웃 손가락의 보정 순서나 잠금에는 의존하지 않는다.
+      const base = affine[1]!.elements[13];
+      const middle = affine[2]!.elements[13] - base;
+      const tip = affine[3]!.elements[13] - base;
+      const curl = trial[8]! - trial[5]! * 2 / 3;
+      posture = 0.1 * middle ** 2 + 0.05 * tip ** 2
+        + (handSize * 0.1) ** 2 * (trial[0]! ** 2 + trial[1]! ** 2 + curl ** 2);
+    }
+    return posture + 25 * penetration ** 2 + Math.max(0, nearest - 0.0005) ** 2
       + 0.6 * Math.max(0, pad - 0.001) ** 2 + angularCost * (handSize * (phone ? 0.036 : 0.009)) ** 2;
   }
 
@@ -258,7 +271,8 @@ export function createFittedDigitContactPass(
     apply(input);
     try {
       if (!cloud) {
-        cloud = typeof vrm.humanoid.getRawBoneNode === "function" ? yield* digitSkin(vrm, names, frames, book || phone ? 1 : 2, phone && digit === "Thumb" ? 384 : MAX_POINTS) : [];
+        // 마이크의 가는 쪽은 새끼손가락 첫 마디까지 파고들 수 있어 세 마디를 함께 검사한다.
+        cloud = typeof vrm.humanoid.getRawBoneNode === "function" ? yield* digitSkin(vrm, names, frames, book || phone || microphone ? 1 : 2, phone && digit === "Thumb" ? 384 : MAX_POINTS) : [];
         if (!cloud.length) cloud = phalanxCapsules(frames, handSize);
       }
       if (!cloud.length) return;
@@ -266,6 +280,9 @@ export function createFittedDigitContactPass(
       if (!Number.isFinite(bestScore)) return;
       // Search opposition at CMC/MCP as well as flexion. Fixed budget, no per-frame skin scan.
       const keys = digit === "Thumb" ? [1, 2, 0, 4, 5, 8] : [2, 5, 8, 1, 0];
+      // 자동 그립의 가운데 마디는 손바닥 쪽으로 굽혀져 있다. 반대 축의 리그는 굽힘 제한도 그 축에 맞춘다.
+      const bend = input[5]!, middle = limits[5]!;
+      const reversed = microphone && digit !== "Thumb" && (side === "right" ? bend < middle.hardMin : bend > middle.hardMax);
       const maxDelta = MathUtils.degToRad(48);
       for (const stepDeg of phone && digit !== "Thumb" ? [9, 4.5, 2.25, 1] : [24, 12, 6, 3, 1.5]) {
         if (bestScore < 1e-8) break;
@@ -275,9 +292,10 @@ export function createFittedDigitContactPass(
           apply(input);
           yield;
           const pivot = best[key]!, limit = limits[key]!;
+          const flip = reversed && key % 3 === 2;
+          const lo = Math.max(input[key]! - maxDelta, Math.min(input[key]!, flip ? -limit.hardMax : limit.hardMin));
+          const hi = Math.min(input[key]! + maxDelta, Math.max(input[key]!, flip ? -limit.hardMin : limit.hardMax));
           for (const sign of [-1, 1]) {
-            const lo = Math.max(input[key]! - maxDelta, Math.min(input[key]!, limit.hardMin));
-            const hi = Math.min(input[key]! + maxDelta, Math.max(input[key]!, limit.hardMax));
             const value = MathUtils.clamp(pivot + sign * step, lo, hi);
             if (Math.abs(value - pivot) < 1e-7) continue;
             const angles = [...best];

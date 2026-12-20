@@ -88,7 +88,7 @@ function installMatchMedia(width: number, height = 900, coarse = false) {
 }
 
 /** Mirrors the poser host: `handleSaveFullLocal` reads `fullStateName` from the latest render. */
-function Harness({ binding, host, onSaved }: { binding: CharacterShaperBinding; host: Record<string, unknown>; onSaved: (name: string) => void | boolean | Promise<boolean> }) {
+function Harness({ binding, host, onSaved, handDetail }: { binding: CharacterShaperBinding; host: Record<string, unknown>; onSaved: (name: string) => void | boolean | Promise<boolean>; handDetail?: boolean }) {
   const [fullStateName, setFullStateName] = useState("");
   const [savedFullStates, setSavedFullStates] = useState<Record<string, unknown>>({});
   const h = poserTestHost({
@@ -106,6 +106,7 @@ function Harness({ binding, host, onSaved }: { binding: CharacterShaperBinding; 
     <CharacterShaperSummaryBar
       h={h}
       binding={binding}
+      handDetail={handDetail}
       advanced={false}
       onToggleAdvanced={vi.fn()}
       onClose={vi.fn()}
@@ -298,6 +299,57 @@ describe("CharacterShaperSummaryBar", () => {
     expect((screen.getByRole("button", { name: "기준 상태와 비교 (누르고 있기)" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "되돌리기" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("변경 0")).toBeTruthy();
+  });
+
+  it("손 확대에서는 손가락만 달라도 비교할 수 있고 다른 부위만 바뀌면 비활성화한다", () => {
+    installMatchMedia(320);
+    const binding = makeBinding({ handSide: "left", canCompareFingers: false });
+    const hand = (value: CharacterShaperBinding) => <Harness binding={value} host={baseHost()} onSaved={vi.fn()} handDetail />;
+    const view = render(hand(binding));
+    const compare = screen.getByRole("button", { name: "손가락만 비교 (누르고 있기)" });
+    expect(compare).toHaveProperty("disabled", true);
+    expect(compare.title).toContain("선택한 손");
+    const edited = { ...binding, recipe: binding.baselineRecipe, canCompareFingers: true };
+    view.rerender(hand(edited));
+    expect(compare.textContent).toContain("꾹 눌러손 비교");
+    expect(compare).toHaveProperty("disabled", false);
+    fireEvent.pointerDown(compare, { button: 0, pointerId: 31 });
+    expect(binding.setCompareActive).toHaveBeenLastCalledWith(true, "hand");
+    view.rerender(hand({ ...edited, compareActive: true }));
+    expect(compare.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.pointerUp(window, { pointerId: 32 });
+    expect(binding.setCompareActive).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(window, { pointerId: 31 });
+    expect(binding.setCompareActive).toHaveBeenLastCalledWith(false);
+    view.rerender(hand({ ...edited, previewEntryId: "hair:bob" }));
+    expect(compare).toHaveProperty("disabled", true);
+  });
+
+  it("다른 손이나 탭으로 이동하거나 포커스를 잃으면 누른 손 비교를 한 번만 끝낸다", () => {
+    useI18n.setState({ lang: "en" });
+    const binding = makeBinding({ handSide: "right", canCompareFingers: true });
+    const hand = (value: CharacterShaperBinding, expanded = true) =>
+      <Harness binding={value} host={baseHost()} onSaved={vi.fn()} handDetail={expanded} />;
+    const view = render(hand(binding));
+    const compare = screen.getByRole("button", { name: "Hold to compare fingers only" });
+    const hold = () => {
+      fireEvent.keyDown(compare, { key: "Enter" });
+      expect(binding.setCompareActive).toHaveBeenLastCalledWith(true, "hand");
+      view.rerender(hand({ ...binding, compareActive: true }));
+    };
+    hold();
+    fireEvent.blur(window);
+    fireEvent.keyUp(compare, { key: "Enter" });
+    expect(binding.setCompareActive).toHaveBeenLastCalledWith(false);
+    view.rerender(hand(binding));
+    hold();
+    view.rerender(hand({ ...binding, handSide: "left" }));
+    expect(binding.setCompareActive).toHaveBeenLastCalledWith(false);
+    view.rerender(hand(binding));
+    hold();
+    view.rerender(hand(binding, false));
+    expect(binding.setCompareActive).toHaveBeenLastCalledWith(false);
+    expect(binding.setCompareActive).toHaveBeenCalledTimes(6);
   });
 
   it("같은 헤어의 정밀 설정만 바꿔도 비교와 복원이 열리고 후보 미리보기와 겹치지 않는다", () => {

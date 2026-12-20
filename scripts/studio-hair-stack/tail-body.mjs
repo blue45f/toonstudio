@@ -40,33 +40,38 @@ function posedUpperBody(fixture) {
   return { bvh: new MeshBVH(geometry), triangles: positions.length / 9 };
 }
 
-function mountedTail(mesh, span) {
-  const start = span.firstVertex;
-  const stop = start + span.vertexCount;
+export function mountedTail(mesh, { ranges }) {
   const src = mesh.geometry.getAttribute("position");
   const uv = mesh.geometry.getAttribute("uv");
   const index = mesh.geometry.index;
+  if (!index) throw new Error("Missing mounted ponytail triangle indices");
   const points = [], indices = [], rings = new Map();
   const v = new Vector3();
-  for (let i = start; i < stop; i++) {
-    v.fromBufferAttribute(src, i).applyMatrix4(mesh.matrixWorld);
-    points.push(v.x, v.y, v.z);
-    // Both material faces meet at u=0/1, so their opposing endpoints give a centerline
-    // independent of the clump's asymmetric highlights, thickness and root pinch.
-    const u = uv.getX(i);
-    if (u === 0 || u === 1) {
-      const t = uv.getY(i);
-      const ring = rings.get(t) ?? {};
-      ring[u] = v.clone();
-      rings.set(t, ring);
+  // 합쳐진 메시에서는 묶음과 끝 가닥 사이에 앞머리나 옆머리의 정점이 들어갈 수 있다.
+  for (const { id, firstVertex: start, vertexCount } of ranges) {
+    const stop = start + vertexCount;
+    const offset = points.length / 3 - start;
+    for (let i = start; i < stop; i++) {
+      v.fromBufferAttribute(src, i).applyMatrix4(mesh.matrixWorld);
+      if (!Number.isFinite(v.lengthSq())) throw new Error(`유효하지 않은 포니테일 정점입니다. ${id} ${i}`);
+      points.push(v.x, v.y, v.z);
+      if (id !== "pony-tail") continue;
+      const u = uv.getX(i);
+      if (u === 0 || u === 1) {
+        const t = uv.getY(i);
+        const ring = rings.get(t) ?? {};
+        ring[u] = v.clone();
+        rings.set(t, ring);
+      }
     }
-  }
-  if (!index) throw new Error("Missing mounted ponytail triangle indices");
-  for (let i = 0; i < index.count; i += 3) {
-    const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
-    if (a < start || a >= stop) continue;
-    if (b < start || b >= stop || c < start || c >= stop) throw new Error("Tail triangle crosses part boundaries");
-    indices.push(a - start, b - start, c - start);
+    const previous = indices.length;
+    const inside = i => i >= start && i < stop;
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+      if (inside(a) !== inside(b) || inside(a) !== inside(c)) throw new Error(`가닥 경계를 가로지른 삼각형입니다. ${id}`);
+      if (inside(a)) indices.push(a + offset, b + offset, c + offset);
+    }
+    if (indices.length === previous) throw new Error(`가닥의 삼각형이 없습니다. ${id}`);
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(points, 3));

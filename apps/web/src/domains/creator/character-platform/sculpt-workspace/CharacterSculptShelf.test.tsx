@@ -177,6 +177,18 @@ describe("CharacterShaperShelf", () => {
     expect(screen.queryByRole("region", { name: "장착 중" })).toBeNull();
   });
 
+  it("손 비교 중에도 선반에 경고 줄이나 카드별 오류를 끼워 넣지 않고 적용만 잠근다", () => {
+    const binding = makeBinding({ compareActive: true, previewEntryId: "shaper.compare/hand/2" });
+    const { onCommitEntry } = renderShelf({ slot: "hand-pose", binding });
+    expect(screen.queryByText(/처음 상태 비교를 마친 뒤/u)).toBeNull();
+    expect(screen.queryByText("적용 불가")).toBeNull();
+    const card = screen.getByText("브이").closest("button");
+    if (!card) throw new Error("브이 카드가 보이지 않습니다.");
+    expect(card.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(card);
+    expect(onCommitEntry).not.toHaveBeenCalled();
+  });
+
   it("reports hover and focus to the inspector and commits from the grid", () => {
     const { onHoverEntry, onCommitEntry } = renderShelf();
     const hat = document.querySelector<HTMLElement>('[data-character-slot-card="accessory:hat"]')!;

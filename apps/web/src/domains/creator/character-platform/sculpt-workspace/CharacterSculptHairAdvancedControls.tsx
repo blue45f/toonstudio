@@ -1,15 +1,16 @@
-/** 3분할 헤어 조합과 SpringBone 제어의 세션 상태를 소유한다. */
-import { useState } from "react";
+import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
+import { HAIR_MOTION_KEYS } from "../../vrm/studio-vrm-hair-motion";
+import { hasVrmHairJoints } from "../../vrm/studio-vrm-physics";
 import { HAIR_SECTIONS } from "../../vrm/studio-vrm-hair-sections";
 import { AVATAR_FORGE_HAIR_STYLE_RECIPES } from "../../vrm/studio-vrm-avatar-forge";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { currentHairPalette } from "./character-hair-combinations";
+import { formatCharacterNumber } from "./character-sculpt-precision";
 import { resolveHairCommitPatch } from "./character-sculpt-custom-quality";
-import { applyHairSpringBoneToVrm } from "./character-toon-material-uniforms";
 import { CharacterColorControl, CharacterRangeControl } from "./CharacterSculptControls";
-import { InspectorSection, InspectorToggleRow } from "./CharacterSculptInspectorParts";
+import { InspectorNote, InspectorSection, InspectorToggleRow } from "./CharacterSculptInspectorParts";
 import type { CharacterShaperInspectorProps } from "./character-sculpt-ui-contract";
 import type { AvatarForgeHairParams } from "../../vrm/studio-vrm-avatar-forge";
 
@@ -91,76 +92,60 @@ export function CharacterShaperHairAdvancedControls({
   );
 }
 
-/** 모델에 연결된 머리카락의 물리 조절은 커트 편집과 별도로 다룬다. */
+/** 움직임은 원본 모델의 머리 관절에만 적용한다. 생성한 헤어의 조형 설정과 분리한다. */
 export function CharacterHairMotionControls({
-  h, locked,
-}: Pick<CharacterShaperInspectorProps, "h"> & { readonly locked: boolean }) {
+  h, binding, hair, locked,
+}: Pick<CharacterShaperInspectorProps, "h" | "binding"> & Pick<HairAdvancedControlsProps, "hair" | "locked">) {
   const bt = useBilingual("CharacterShaperHairAdvancedControls");
-  const [springStiffness, setSpringStiffness] = useState(1.0);
-  const [springGravity, setSpringGravity] = useState(0.35);
-  const [springDrag, setSpringDrag] = useState(0.4);
-  const [springUpdatedCount, setSpringUpdatedCount] = useState(0);
-
-  const applyHairSpringBone = (next: { stiffness: number; gravity: number; drag: number }) => {
-    setSpringStiffness(next.stiffness);
-    setSpringGravity(next.gravity);
-    setSpringDrag(next.drag);
-    const updated = applyHairSpringBoneToVrm(h.vrm, {
-      stiffness: next.stiffness,
-      gravityPower: next.gravity,
-      dragForce: next.drag,
-    });
-    setSpringUpdatedCount(updated);
-    if (typeof h.invalidateViewport === "function") h.invalidateViewport();
-  };
-
+  const available = hasVrmHairJoints(h.vrm);
+  const changed = HAIR_MOTION_KEYS.some((key) => (hair[key] ?? 1) !== 1);
+  const title = bt("머리카락 움직임", "Hair movement");
+  const reset = bt("머리카락 움직임 초기화", "Reset hair movement");
+  const axes = [
+    { key: "motionStiffness", label: bt("탄성", "Stiffness"),
+      hint: bt("높을수록 원래 모양으로 빨리 돌아와요.", "Higher values restore the original shape faster.") },
+    { key: "motionGravity", label: bt("중력", "Gravity"),
+      hint: bt("높을수록 아래로 더 처져요.", "Higher values pull hair downward.") },
+    { key: "motionDrag", label: bt("공기 저항", "Air resistance"),
+      hint: bt("높을수록 흔들림이 빨리 멎어요.", "Higher values slow the swing sooner.") },
+  ] as const;
   return (
-    <InspectorSection
-      title={bt("머리카락 움직임", "Hair movement")}
-      hint={bt("모델이 움직일 때 머리카락의 탄성, 중력, 저항을 조절해요.",
-        "Adjust stiffness, gravity and drag as the character moves.")}
-      collapsible
-      defaultOpen={false}
-    >
-      <div data-testid="shaper-hair-springbone-controls" className="space-y-2">
-        <CharacterRangeControl
-          label="탄성 (Stiffness)"
-          hint="값이 클수록 머리카락이 원래 형태로 빠르게 복원돼요."
-          value={springStiffness}
-          min={0.1}
-          max={4.0}
-          step={0.05}
-          defaultValue={1.0}
-          disabled={locked}
-          onCommit={(stiffness) => applyHairSpringBone({ stiffness, gravity: springGravity, drag: springDrag })}
-        />
-        <CharacterRangeControl
-          label="중력 (Gravity)"
-          hint="머리카락이 아래로 처지는 무게감이에요."
-          value={springGravity}
-          min={0}
-          max={1.5}
-          step={0.05}
-          defaultValue={0.35}
-          disabled={locked}
-          onCommit={(gravity) => applyHairSpringBone({ stiffness: springStiffness, gravity, drag: springDrag })}
-        />
-        <CharacterRangeControl
-          label="공기 저항 (Drag)"
-          hint="흔들림이 잦아드는 감쇠 속도예요."
-          value={springDrag}
-          min={0.05}
-          max={1.0}
-          step={0.05}
-          defaultValue={0.4}
-          disabled={locked}
-          onCommit={(drag) => applyHairSpringBone({ stiffness: springStiffness, gravity: springGravity, drag })}
-        />
-        <p role="status" className="text-xs text-fg-3">
-          {springUpdatedCount > 0
-            ? `실시간 SpringBone 헤어 조인트 ${springUpdatedCount}개 반영됨`
-            : "모델에 VRM SpringBone 헤어 조인트가 있으면 즉시 실시간 반영돼요."}
-        </p>
+    <InspectorSection title={title} collapsible defaultOpen={false}>
+      <div data-testid="shaper-hair-springbone-controls" className="space-y-2 [word-break:keep-all]">
+        {!available ? (
+          <InspectorNote>
+            {bt("이 모델에는 움직임을 조절할 수 있는 머리카락 관절이 없어요.",
+              "This model has no adjustable hair joints.")}
+          </InspectorNote>
+        ) : (
+          <>
+            <p className="text-xs leading-relaxed text-fg-2">
+              {bt("원본 머리 전체에 같은 배율을 적용해요. 100%에서 부위별 원래 값이 유지돼요.",
+                "The same scale applies to all original hair. At 100%, each part keeps its own values.")}
+            </p>
+            {hair.replaceOriginal && (
+              <InspectorNote>
+                {bt("원본 헤어가 숨겨져 있어요. 원본을 다시 표시하면 움직임을 볼 수 있어요.",
+                  "Original hair is hidden. Show it to see the movement.")}
+              </InspectorNote>
+            )}
+            {axes.map(({ key, label, hint }) => (
+              <CharacterRangeControl key={key} label={label} hint={hint}
+                value={(hair[key] ?? 1) * 100} min={0} max={200} step={1}
+                format={(percent) => formatCharacterNumber(percent, 1) + "%"}
+                defaultValue={100} disabled={locked}
+                onCommit={(percent) => binding.commitHairParams({ [key]: percent / 100 }, title + " · " + label)}
+              />
+            ))}
+          </>
+        )}
+        {(available || changed) && (
+          <button type="button" className={STUDIO_FOCUS_RING + " min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-xs font-bold text-fg disabled:opacity-60"}
+            disabled={locked || !changed}
+            onClick={() => binding.commitHairParams({ motionStiffness: 1, motionGravity: 1, motionDrag: 1 }, reset)}>
+            {reset}
+          </button>
+        )}
       </div>
     </InspectorSection>
   );

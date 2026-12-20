@@ -190,7 +190,7 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
   }
   // 카탈로그 식별자와 정밀 수치를 기존 selection.overrides에 보존한다.
   const hairSteps = steps.filter((step) => step.kind === "forge-hair");
-  const hairSelection = slots.hair ?? document.recipe.slots.hair;
+  const hairSelection = slots.hair ?? document.recipe.slots.hair ?? projected.recipe.slots.hair;
   const restored = hairSteps.find((step) => step.restore === true);
   if (restored?.selection) {
     // 원본 머리를 함께 보이는 조합은 호스트에서 카드 식별자를 역산할 수 없다.

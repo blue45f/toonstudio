@@ -8,7 +8,7 @@ import {
   type AvatarForgeState,
 } from "./studio-vrm-avatar-forge";
 import { FLOWING_BACK_SHELL_IDS } from "./studio-vrm-avatar-forge-hair-layers";
-import { carryAvatarForgeVrmAuthoring, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { avatarForgeAppearanceSignature, carryAvatarForgeVrmAuthoring, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
 import { bakeStudioVrmBodyShape, createStudioVrmBakedColliderFactor } from "./studio-vrm-body-shape-bake";
 import { studioVrmExportError } from "./studio-vrm-export-error";
 import {
@@ -97,10 +97,9 @@ export type StudioVrmGenerateSeed = {
  * 골랐다면 순정이 아니므로 그대로 존중한다.
  */
 function isPristineAvatarForgeState(state: AvatarForgeState): boolean {
-  // 생성 전용 저작 설정(표정·흔들림)은 외형 선택이 아니다. 표정만 다듬었다고 기본 스타일 대신
-  // 민머리가 나오면 안 되므로 비교에서 뺀다.
-  const { authoring: _authoring, ...appearance } = serializeAvatarForgeState(state);
-  return JSON.stringify(appearance) === JSON.stringify(serializeAvatarForgeState(createAvatarForgeState()));
+  // 표정과 머리 움직임만 조절했다면 기본 헤어가 있는 외형을 계속 추천한다.
+  return avatarForgeAppearanceSignature(serializeAvatarForgeState(state))
+    === avatarForgeAppearanceSignature(serializeAvatarForgeState(createAvatarForgeState()));
 }
 
 /**

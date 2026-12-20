@@ -68,6 +68,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
 }) {
   const bt = useBilingual("CharacterShaperCameraControls");
   const extrasId = useId();
+  const handHintId = useId();
   const localLight = useCharacterFrontLight(h);
   const { locked: frontLightLocked, toggle: handleToggleFrontLight } = frontLight ?? localLight;
   const [compactExtrasOpen, setCompactExtrasOpen] = useState(false);
@@ -106,6 +107,14 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
     if (detail?.handlePreset(id)) return;
     if (id === baseCameraId) h.handleViewReset();
     else h.setActiveCameraId(id);
+  };
+  const handHint = (id: string) => {
+    if (!detail?.handSide || (id !== "inspectLeftHand" && id !== "inspectRightHand")) return undefined;
+    if (detail.handSide === "both") return id === "inspectLeftHand"
+      ? bt("왼손을 확대해요. 포즈는 양손에 적용돼요.", "View the left hand. Poses apply to both hands.")
+      : bt("오른손을 확대해요. 포즈는 양손에 적용돼요.", "View the right hand. Poses apply to both hands.");
+    return id === "inspectLeftHand" ? bt("왼손을 확대하고 편집해요.", "View and edit the left hand.")
+      : bt("오른손을 확대하고 편집해요.", "View and edit the right hand.");
   };
   const cameraLabel = (preset: { id: string; label: string }) => {
     switch (preset.id) {
@@ -169,8 +178,9 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             type="button"
             aria-pressed={preset.id === activeCameraId}
             aria-label={compactDetail && preset.id !== "fullBody" ? cameraLabel(preset) : undefined}
+            aria-describedby={handHint(preset.id) ? `${handHintId}-${preset.id}` : undefined}
             disabled={disabled}
-            title={`카메라: ${preset.label}`}
+            title={handHint(preset.id) ?? `카메라: ${preset.label}`}
             onClick={() => pickCamera(preset.id)}
             className={cn(
               "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none",
@@ -186,6 +196,10 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
         ))}
         {hairFirst && faceAngles}
       </div>
+      {presets.map(({ id }) => {
+        const hint = handHint(id);
+        return hint ? <span key={id} hidden id={`${handHintId}-${id}`}>{hint}</span> : null;
+      })}
       {detail ? <CharacterDetailViewButton view={detail} /> : null}
       <button
         type="button"

@@ -58,8 +58,16 @@ export interface StudioVrmHeadFit {
   readonly torsoRatio?: number;
   /** 옷을 포함한 상체 앞면까지의 거리. 머리 깊이 반경 기준이며 몸통 표본이 있을 때만 쓴다. */
   readonly chestDepth?: number;
+  /** 가슴 본과 보조 본이 함께 당기는 상의 앞면의 실측 깊이. */
+  readonly chestSupport?: number;
+  /** 안쪽으로 감기는 긴 옆가닥 바로 아래의 상의 앞판 깊이. */
+  readonly chestHem?: number;
+  /** 두상 너비보다 양쪽 귀가 함께 튀어나온 정도. 머리 가로 반경 단위다. */
+  readonly earClearance?: number;
   /** 망토처럼 기본 등판보다 두꺼운 의상에만 적용하는 뒤쪽 여유 거리. */
   readonly backClearance?: number;
+  /** 어깨와 등 위·아래에서 잰 의상 뒷면의 깊이. 머리 깊이 반경 단위다. */
+  readonly backProfile?: Readonly<{ shoulder: number; blades: number; lower: number }>;
   /** 목덜미에서 이미 두꺼워지는 옷깃은 머리끝과 별도로 맞춘다. */
   readonly collarClearance?: number;
   /** 뒤통수 중심에서 두꺼운 옷깃 윗선까지의 낙차. 머리 세로 반경 기준이다. */
@@ -82,6 +90,8 @@ export interface StudioVrmHeadFit {
    */
   readonly faceFront: number;
   readonly frontSign: 1 | -1;
+  /** 뒤통수 피부를 원본 모발이 대신하는 얼굴 메시에서만 목덜미를 덮는다. */
+  readonly openNape?: boolean;
 }
 
 /** 프로필 높이 띠 수. 머리 높이 약 0.24 m 기준 띠 하나가 1.5 cm 다. */
@@ -193,8 +203,10 @@ function headFit(
   skull: { readonly x: number; readonly y: number; readonly z: number },
   faceFront: number,
   frontSign: 1 | -1,
+  openNape = false,
 ): StudioVrmHeadFit {
   return Object.freeze({
+    ...(openNape ? { openNape } : {}),
     source,
     center,
     eyeCenter,
@@ -333,6 +345,10 @@ function fitFromProfile(input: StudioVrmHeadFitInput): StudioVrmHeadFit | null {
   // 이마·눈썹 띠(눈 높이 조금 아래 ~ 두개골 띠 조금 위)의 얼굴 앞면. 코끝은 눈 아래라 빠진다.
   const brow = body.filter((slab) => slab.mid >= eyeY - (top - eyeY) * 0.05 && slab.mid <= craniumFloor + (top - eyeY) * 0.15);
   const faceFront = brow.length > 0 ? maxOf(brow.map((slab) => slab.maxD)) : front;
+  // 눈 위 표본이 충분하고 후두부와 목덜미가 모두 얕을 때만 열린 두상으로 본다.
+  // 정수리만 비어 있어도 귀 아래에서 두상이 닫히는 모델은 짧은 커트의 원래 길이를 유지한다.
+  const openNape = upper.length >= 3 && centerD - back < 0.48 * skullZ * enclose
+    && solid.every(slab => centerD - slab.minD < 0.6 * skullZ * enclose);
   return headFit(
     "mesh",
     [centerX, centerY, frontSign * centerD],
@@ -340,6 +356,7 @@ function fitFromProfile(input: StudioVrmHeadFitInput): StudioVrmHeadFit | null {
     { x: skullX * enclose, y: skullY * enclose, z: skullZ * enclose },
     faceFront,
     frontSign,
+    openNape,
   );
 }
 

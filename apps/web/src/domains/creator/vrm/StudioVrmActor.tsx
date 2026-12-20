@@ -480,14 +480,12 @@ export function VrmActor({
 
   useEffect(() => {
     applyPoserVisualState(vrm, {
-      bones: customBones,
-      yOffset: customYOffset,
-      poseTranslations,
-      fingerEdits,
-      bodyScale,
+      bones: customBones, yOffset: customYOffset, poseTranslations, fingerEdits, bodyScale,
     });
     applyExpressionWeightsToVrm(vrm, expressionWeights);
-  }, [customBones, customYOffset, poseTranslations, expressionWeights, fingerEdits, bodyScale, rigRevision, vrm, webcamActive, idleAnimation]);
+    // 뼈대만 바꾼 경우에도 정지 화면에서 다음 프레임을 그린다. 카메라가 움직일 때까지 기다리지 않는다.
+    invalidate();
+  }, [customBones, customYOffset, poseTranslations, expressionWeights, fingerEdits, bodyScale, rigRevision, vrm, webcamActive, idleAnimation, invalidate]);
 
   useEffect(() => {
     applyRotationToVrm(vrm, bodyRotation);

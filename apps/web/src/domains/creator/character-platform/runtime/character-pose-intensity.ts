@@ -9,6 +9,7 @@ import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runti
 import { isStudioVrmBoneInMirrorScope, studioVrmMirroredBoneName } from "../../vrm/studio-vrm-pose-editing";
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
 import { slerpCharacterQuaternion, type CharacterQuaternion } from "../pose/character-pose";
+import { raisedHandBones } from "./character-raised-hand";
 import { assertCharacterPoseConstraintAdmission } from "./character-pose-constraint-admission";
 import { resolveCharacterPosePresetDocument } from "./character-pose-preset-document";
 
@@ -84,12 +85,17 @@ function manualPose(pose: Pose, bones: Pose["bones"]): Pose {
   return { ...pose, poseId: `manual:${generationId}`, generationId, source: "manual", bones, solveReceipt: null };
 }
 
-/** 실행 취소 이력에 원본 VRM과 임시 평가 뼈대를 붙잡지 않고 조절에 필요한 포즈만 둔다. */
-function editIntensity(cursor: { last: Adjustment | null }, next: Adjustment | null): CharacterAuthoringSessionEdit {
+interface IntensityCursor {
+  last: Adjustment | null;
+  movedHand: "left" | "right" | null;
+}
+
+/** 실행 취소 이력에 모델·카메라를 붙잡지 않고 포즈와 다시 맞출 손만 둔다. */
+function editIntensity(cursor: IntensityCursor, next: Adjustment | null, side: IntensityCursor["movedHand"] = null): CharacterAuthoringSessionEdit {
   const before = cursor.last;
   return {
-    apply: () => { cursor.last = next; },
-    undo: () => { cursor.last = before; },
+    apply: () => { cursor.last = next; cursor.movedHand = side; },
+    undo: () => { cursor.last = before; cursor.movedHand = side; },
   };
 }
 
@@ -101,7 +107,12 @@ function canTurnBody(pose: Pose) {
 
 /** 드래그마다 직전 프레임을 다시 줄이지 않고 한 원본에서 절대 세기를 계산한다. */
 export function createCharacterPoseIntensitySession(model: VRM) {
-  const cursor: { last: Adjustment | null } = { last: null };
+  const cursor: IntensityCursor = { last: null, movedHand: null };
+  const takeMovedHand = () => {
+    const hand = cursor.movedHand;
+    cursor.movedHand = null;
+    return hand;
+  };
   return (pose: Pose, lockedBones: readonly string[]) => {
     const { last } = cursor;
     const locks = JSON.stringify(lockedBones);
@@ -168,6 +179,18 @@ export function createCharacterPoseIntensitySession(model: VRM) {
       assertCharacterPoseConstraintAdmission(model, pose, applied);
       return { document: { ...base, recipe, pose: applied }, sessionEdit: editIntensity(cursor, next) };
     };
-    return { percent, adjust, available, canTurn };
+    const raiseHand = (side: "left" | "right") => {
+      const joints = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`];
+      if (joints.some(name => held.has(name)) || held.has(`${side}Shoulder`)) return "locked";
+      if (pose.contacts.some(contact => contact.weight > 0 && (contact.kind === "prop" || contact.mode === "support")
+        && isStudioHumanoidBoneName(contact.bone) && (joints.includes(contact.bone)
+          || studioHumanoidBoneAncestors(contact.bone).some(name => joints.includes(name))))) return "held";
+      const bones = raisedHandBones(model, pose, side);
+      if (joints.every(name => pose.bones[name] && new Quaternion(...pose.bones[name]).angleTo(new Quaternion(...bones[name])) < 1e-6)) return "unchanged";
+      const applied = manualPose(pose, bones);
+      assertCharacterPoseConstraintAdmission(model, pose, applied);
+      return { pose: applied, sessionEdit: editIntensity(cursor, null, side) };
+    };
+    return { percent, adjust, available, canTurn, raiseHand, takeMovedHand };
   };
 }

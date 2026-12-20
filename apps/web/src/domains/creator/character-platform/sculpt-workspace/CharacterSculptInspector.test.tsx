@@ -305,6 +305,64 @@ describe("CharacterShaperInspector per slot", () => {
     expect(binding.commitFaceParams).toHaveBeenCalledWith({ headWidth: 1.1 }, "얼굴형: 얼굴 너비");
   });
 
+  it("두상 참고도와 부위 선택은 원고를 쓰지 않고 수치 조절은 그 부위만 기록한다", () => {
+    const commitHeadMix = vi.fn(() => true);
+    const snapshot = makeSnapshot({
+      forgeFace: { headWidth: 1.1, headHeight: 1.04, headDepth: 0.99, cheekVolume: 0.65, chinLength: 0.96 },
+      semanticMorphs: { eyeSize: 0.3, eyeTilt: -0.1, noseWidth: 0.35 },
+    });
+    const binding = makeBinding({ snapshot, commitHeadMix });
+    renderInspector("face-shape", { binding });
+    fireEvent.click(screen.getByText("3D 두상 모델 믹서"));
+    const panel = within(screen.getByTestId("studio-3d-head-mixer-panel"));
+    const guide = panel.getByRole("switch", { name: "루미스·중심선 3D 가이드" });
+    const line = () => panel.getByRole("img").querySelector("polyline:last-child")?.getAttribute("points");
+    const front = line();
+    fireEvent.click(panel.getByRole("button", { name: "왼쪽" }));
+    expect(line()).not.toBe(front);
+    fireEvent.click(guide);
+    expect(panel.queryByRole("img")).toBeNull();
+    fireEvent.click(panel.getByRole("button", { name: "두상" }));
+    expect(panel.getByRole<HTMLInputElement>("slider", { name: "두상 너비" }).value).toBe("1.1");
+    expect(binding.commitFaceParams).not.toHaveBeenCalled();
+    expect(binding.commitSemanticMorphs).not.toHaveBeenCalled();
+    commitRange("두상 높이", "1.06");
+    expect(binding.commitFaceParams).toHaveBeenCalledExactlyOnceWith({ headHeight: 1.06 }, "두상 높이");
+    fireEvent.click(panel.getByRole("button", { name: "눈" }));
+    expect(panel.queryByRole("slider", { name: "미간 간격" })).toBeNull();
+    expect(panel.getByRole<HTMLInputElement>("slider", { name: "눈 크기" }).value).toBe("0.3");
+    commitRange("눈 크기", "0");
+    expect(binding.commitSemanticMorphs).toHaveBeenCalledExactlyOnceWith({ eyeSize: 0 }, "눈 크기");
+    expect(binding.commitFaceParams).toHaveBeenCalledTimes(1);
+    expect(commitHeadMix).not.toHaveBeenCalled();
+  });
+
+  it("혼합을 확정할 때만 지원하는 두상 비율과 이목구비를 한 번에 적용한다", () => {
+    const commitHeadMix = vi.fn(() => true);
+    const binding = makeBinding({ commitHeadMix });
+    renderInspector("face-shape", { binding });
+    fireEvent.click(screen.getByText("3D 두상 모델 믹서"));
+    const panel = within(screen.getByTestId("studio-3d-head-mixer-panel"));
+    const apply = panel.getByRole("button", { name: "혼합 적용" });
+    expect(apply.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(panel.getByRole("button", { name: /현대 드라마/u }));
+    fireEvent.change(panel.getByRole("slider", { name: "SD 미니 혼합 가중치" }), { target: { value: "1" } });
+    expect(panel.getAllByText("50%")).toHaveLength(2);
+    expect(panel.getByText("0.450")).toBeTruthy();
+    fireEvent.click(panel.getByRole("button", { name: "혼합 지우기" }));
+    expect(apply.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(panel.getByRole("button", { name: /현대 드라마/u }));
+    expect(commitHeadMix).not.toHaveBeenCalled();
+    fireEvent.click(apply);
+    fireEvent.click(apply);
+    expect(commitHeadMix).toHaveBeenCalledExactlyOnceWith([
+      { kind: "forge-face", face: { headHeight: 1.006 } },
+      { kind: "semantic-morph", morphs: { eyeSize: 0.05 } },
+    ], "두상 스타일 혼합");
+    expect(binding.commitFaceParams).not.toHaveBeenCalled();
+    expect(binding.commitSemanticMorphs).not.toHaveBeenCalled();
+  });
+
   it("eyes commits supported morphs and refuses the unsupported one", () => {
     const { binding } = renderInspector("eyes");
     expect(screen.getAllByText("이 모델은 지원하지 않아요").length).toBe(1);

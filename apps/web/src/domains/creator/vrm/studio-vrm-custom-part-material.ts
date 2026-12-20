@@ -22,10 +22,13 @@ import {
   createStudioVrmSpecularMatcapTexture,
   smoothStudioVrmCoincidentNormals,
 } from "./studio-vrm-custom-part-geometry";
+import { hairShineLevel } from "./studio-vrm-hair-strand-textures";
 import { patchStudioVrmMToonVertexColorShader } from "./studio-vrm-vertex-color";
 import { isStudioVrmMtoonMaterial } from "./studio-vrm-mtoon-brand";
 import {
   applyStudioVrmMtoonControls,
+  resetStudioVrmMtoonControls,
+  STUDIO_VRM_MTOON_ORIGINAL_KEY,
   type StudioVrmMtoonControls,
   type StudioVrmMtoonOutlineWidthMode,
 } from "./studio-vrm-mtoon-controls";
@@ -135,6 +138,7 @@ function median(values: readonly number[], fallback: number): number {
  */
 export function sampleStudioVrmBodyMtoonProfile(
   vrm: VRM | null | undefined,
+  visible?: (mesh: THREE.Mesh) => boolean,
 ): StudioVrmBodyMtoonProfile {
   if (!vrm?.scene?.traverse) return DEFAULT_STUDIO_VRM_MTOON_PROFILE;
 
@@ -155,7 +159,7 @@ export function sampleStudioVrmBodyMtoonProfile(
 
   vrm.scene.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh || !mesh.visible || isStudioVrmCustomPart(mesh)) return;
+    if (!mesh.isMesh || !(visible?.(mesh) ?? mesh.visible) || isStudioVrmCustomPart(mesh)) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const raw of materials) {
       const mat = raw as MToonReadableMaterial | undefined;
@@ -301,31 +305,20 @@ export interface StudioVrmHairMaterialBundle {
   readonly ownedTextures: readonly THREE.Texture[];
 }
 
-/**
- * 아바타 포지 헤어용 통합 `MToonMaterial`(본체 + 역면 외곽선 + 엔젤링 매트캡).
- * `vertexColors: true` + `ignoreVertexColor: false`로 정점 그라데이션·브릿지·이너 컬러를 보존한다.
- */
-export function createStudioVrmHairMToonMaterials(
-  hair: {
-    readonly baseColor: string;
-    readonly shadowColor?: string;
-    readonly tipColor: string;
-    readonly shine: number;
-  },
-  profile: StudioVrmBodyMtoonProfile = DEFAULT_STUDIO_VRM_MTOON_PROFILE,
-): StudioVrmHairMaterialBundle {
+type HairPalette = Readonly<{
+  baseColor: string;
+  shadowColor?: string;
+  tipColor: string;
+  shine: number;
+}>;
+
+// 첫 장착과 실시간 염색에서 같은 색·광택 계산을 쓴다.
+function hairPaint(hair: HairPalette, profile: StudioVrmBodyMtoonProfile) {
   const baseColor = new THREE.Color(hair.baseColor);
   const tipColor = new THREE.Color(hair.tipColor);
   const shine = clamp(hair.shine, 0, 1);
-  const shadeColor = deriveStudioVrmHarmonizedShadeColor(
-    new THREE.Color(0xffffff),
-    profile,
-    hair.shadowColor
-      ? `#${new THREE.Color(hair.shadowColor).lerp(new THREE.Color("#c2cae2"), 0.42).getHexString()}`
-      : undefined,
-  );
   // vertexColors가 기본색·결 그림자를 담고 있으므로 shadeColorFactor는 과하게 바래지 않는 선명한 셀 톤 배율로 맞춘다.
-  shadeColor.copy(new THREE.Color(profile.shadeTintHex)).multiplyScalar(clamp(profile.shadeDarkness * 1.0, 0.68, 0.8));
+  const shadeColor = new THREE.Color(profile.shadeTintHex).multiplyScalar(clamp(profile.shadeDarkness, 0.68, 0.8));
   if (hair.shadowColor) {
     const customShadow = new THREE.Color(hair.shadowColor);
     const hsl = { h: 0, s: 0, l: 0 };
@@ -336,9 +329,6 @@ export function createStudioVrmHairMToonMaterials(
   // 헤어 외곽선은 검은 띠로 뜨지 않도록 모발 본연의 색조를 섞고 조명 반영률을 높인다.
   const outlineColor = deriveStudioVrmHarmonizedOutlineColor(baseColor, profile, hair.shadowColor)
     .lerp(baseColor.clone().multiplyScalar(0.62), 0.58);
-  const strandAlbedo = createStudioVrmHairStrandAlbedoTexture(shine);
-  const strandNormal = createStudioVrmHairStrandNormalTexture();
-  const matcap = createStudioVrmHairAngelRingMatcapTexture(clamp(0.24 + shine * 0.76, 0, 1));
   // 링 외부 배경이 순수 암부(0)인 이중 초승달 매트캡에 맞춰, 어두운 모발색은 깊게 유지하면서 링 대역만 선명하게 띄운다.
   const matcapFactor = tipColor
     .clone()
@@ -346,12 +336,31 @@ export function createStudioVrmHairMToonMaterials(
     .multiplyScalar(0.3 + shine * 0.68);
   const rimColor = tipColor.clone().lerp(new THREE.Color(profile.rimColorHex), 0.34)
     .multiplyScalar(0.44 + 0.32 * shine);
+  const hairRimLift = clamp(profile.parametricRimLiftFactor * 0.45 + shine * 0.04, 0.02, 0.11);
+  return { shine, shadeColor, outlineColor, matcapFactor, rimColor, hairRimLift };
+}
+
+function ringShine(shine: number) {
+  return clamp(0.24 + shine * 0.76, 0, 1);
+}
+
+/**
+ * 아바타 포지 헤어용 통합 `MToonMaterial`(본체 + 역면 외곽선 + 엔젤링 매트캡).
+ * `vertexColors: true` + `ignoreVertexColor: false`로 정점 그라데이션·브릿지·이너 컬러를 보존한다.
+ */
+export function createStudioVrmHairMToonMaterials(
+  hair: HairPalette,
+  profile: StudioVrmBodyMtoonProfile = DEFAULT_STUDIO_VRM_MTOON_PROFILE,
+): StudioVrmHairMaterialBundle {
+  const { shine, shadeColor, outlineColor, matcapFactor, rimColor, hairRimLift } = hairPaint(hair, profile);
+  const strandAlbedo = createStudioVrmHairStrandAlbedoTexture(shine);
+  const strandNormal = createStudioVrmHairStrandNormalTexture();
+  const matcap = createStudioVrmHairAngelRingMatcapTexture(ringShine(shine));
   const hairShadingShift = clamp(profile.shadingShiftFactor - 0.04, -0.35, 0.14);
   const hairGiEqualization = clamp(profile.giEqualizationFactor * 0.85, 0.65, 0.82);
   const hairOutlineLightingMix = clamp(Math.max(profile.outlineLightingMixFactor, 0.66), 0.25, 0.9);
   const hairRimLightingMix = clamp(profile.rimLightingMixFactor * 0.9 + 0.06, 0.22, 0.74);
   const hairRimFresnelPower = clamp(Math.max(profile.parametricRimFresnelPowerFactor, 4.4), 4.2, 6.2);
-  const hairRimLift = clamp(profile.parametricRimLiftFactor * 0.45 + shine * 0.04, 0.02, 0.11);
 
   const main = patchStudioVrmMToonVertexColorShader(new StudioMToonMaterial({
     color: new THREE.Color(0xffffff),
@@ -404,6 +413,83 @@ export function createStudioVrmHairMToonMaterials(
   outline.userData.toonstudioComponent = "hair";
 
   return { main, outline, ownedTextures: [matcap, strandAlbedo, strandNormal] };
+}
+
+// MToonMaterial.copy()가 맵을 복제본과 공유한다. 윤기가 바뀐 맵만 갈아 끼워서 이전 원고의 픽셀을 보존한다.
+function updateHairTextures(bundle: StudioVrmHairMaterialBundle, before: number, after: number): StudioVrmHairMaterialBundle {
+  const [ring, strand, normal] = bundle.ownedTextures;
+  const matcap = hairShineLevel(ringShine(before)) === hairShineLevel(ringShine(after))
+    ? ring : createStudioVrmHairAngelRingMatcapTexture(ringShine(after));
+  const albedo = hairShineLevel(before) === hairShineLevel(after)
+    ? strand : createStudioVrmHairStrandAlbedoTexture(after);
+  if (matcap === ring && albedo === strand) return bundle;
+  bundle.main.matcapTexture = matcap;
+  bundle.main.map = albedo;
+  if (matcap !== ring) ring.dispose();
+  if (albedo !== strand) strand.dispose();
+  return { ...bundle, ownedTextures: [matcap, albedo, normal] };
+}
+
+// 머리 염색 직후의 색을 효과 해제 시점의 기준으로 사용한다. 이전 효과를 다음 염색에 구워 넣지 않는다.
+function rememberHairPaint(material: MToonMaterial) {
+  const original = {
+    shadeColor: material.shadeColorFactor.clone(), outlineColor: material.outlineColorFactor.clone(),
+    rimColor: material.parametricRimColorFactor.clone(), rimIntensity: material.rimLightingMixFactor,
+    emissiveColor: material.emissive.clone(), emissiveIntensity: material.emissiveIntensity,
+  };
+  // Material.clone()은 userData를 JSON으로 복제한다. Color가 정수로 변한 기준값을 다른 인물에게 넘기지 않는다.
+  Object.defineProperty(material.userData, "__vrmMaterialFxOriginal", {
+    value: original, configurable: true, writable: true, enumerable: false,
+  });
+  return () => {
+    if (resetStudioVrmMtoonControls(material)) delete material.userData[STUDIO_VRM_MTOON_ORIGINAL_KEY];
+    material.parametricRimColorFactor.copy(original.rimColor);
+    material.rimLightingMixFactor = original.rimIntensity;
+    material.emissive.copy(original.emissiveColor);
+    material.emissiveIntensity = original.emissiveIntensity;
+  };
+}
+
+/** 한 편집 화면에서 소유하는 재질이다. 리그·스타일의 형상 교체와 재질의 수명을 분리한다. */
+export function createStudioVrmHairPreviewMaterials(vrm: VRM, profile: StudioVrmBodyMtoonProfile) {
+  let previous: HairPalette | undefined;
+  let bundle: StudioVrmHairMaterialBundle | undefined;
+  let restore: (() => void)[] = [];
+  return {
+    update(hair: HairPalette): StudioVrmHairMaterialBundle {
+      if (bundle && previous) {
+        if (hair.baseColor === previous.baseColor && hair.shadowColor === previous.shadowColor
+          && hair.tipColor === previous.tipColor && hair.shine === previous.shine) return bundle;
+        const paint = hairPaint(hair, profile);
+        bundle = updateHairTextures(bundle, previous.shine, paint.shine);
+        for (const reset of restore) reset();
+        for (const material of [bundle.main, bundle.outline]) {
+          material.shadeColorFactor.copy(paint.shadeColor);
+          material.outlineColorFactor.copy(paint.outlineColor);
+        }
+        bundle.main.matcapFactor.copy(paint.matcapFactor);
+        bundle.main.parametricRimColorFactor.copy(paint.rimColor);
+        bundle.main.parametricRimLiftFactor = paint.hairRimLift;
+      } else {
+        bundle = createStudioVrmHairMToonMaterials(hair, profile);
+      }
+      const materials = [bundle.main, bundle.outline];
+      restore = materials.map(rememberHairPaint);
+      syncStudioVrmCustomPartToActiveVrm(materials, vrm);
+      const { baseColor, tipColor, shadowColor, shine } = hair;
+      previous = { baseColor, tipColor, shadowColor, shine };
+      return bundle;
+    },
+    dispose() {
+      if (!bundle) return;
+      bundle.main.dispose();
+      bundle.outline.dispose();
+      for (const texture of bundle.ownedTextures) texture.dispose();
+      bundle = undefined;
+      previous = undefined;
+      restore = [];
+    },
+  };
 }
 
 /** 워드로브·스커트용 통합 `MToonMaterial`을 생성·갱신한다(금속 블랙 붕괴 방지 + 직조 노멀맵 + 셀 셰이딩). */
@@ -579,7 +665,8 @@ export function syncStudioVrmCustomPartToActiveVrm(
   if (!vrm?.scene?.userData) return;
   const activeFx = vrm.scene.userData[STUDIO_VRM_ACTIVE_MATERIAL_FX_KEY] as StudioVrmActiveMaterialFxSnapshot | undefined;
   const activeControls = vrm.scene.userData[STUDIO_VRM_ACTIVE_MTOON_CONTROLS_KEY] as StudioVrmMtoonControls | undefined;
-  if (!activeFx && !activeControls) return;
+  const hasFx = activeFx?.shadeColor || activeFx?.outlineColor || activeFx?.rimColor || activeFx?.emissiveColor;
+  if (!hasFx && !activeControls) return;
 
   const materials: THREE.Material[] = [];
   if ("traverse" in object) {
@@ -595,7 +682,7 @@ export function syncStudioVrmCustomPartToActiveVrm(
     materials.push(...object);
   }
 
-  if (activeFx) {
+  if (activeFx && hasFx) {
     for (const raw of materials) {
       const mat = raw as MToonMaterial;
       if (activeFx.shadeColor) mat.shadeColorFactor?.set(activeFx.shadeColor);

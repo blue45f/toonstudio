@@ -4,6 +4,7 @@ import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { useStudioVrmHairPreviewSource } from "../../vrm/studio-vrm-hair-preview-source";
 import { buildStudioVrmHairGeometryIdentity } from "../../vrm/studio-vrm-hair-transition";
+import { useCharacterHairChoices } from "./character-sculpt-session-settings";
 import { CharacterChipGroup } from "./CharacterSculptControls";
 import { InspectorNote, InspectorSection, InspectorToggleRow } from "./CharacterSculptInspectorParts";
 import { HAIR_COMBINATIONS, currentHairPalette, hairCombinationPlan } from "./character-hair-combinations";
@@ -42,19 +43,22 @@ function HairPortrait({ hair, head, view, selected, onUnavailable }: {
 
 type Props = {
   readonly hair: AvatarForgeHairParams;
-  readonly binding: Pick<CharacterShaperInspectorProps["binding"], "commitHairParams" | "profile" | "snapshot">;
+  readonly binding: Pick<CharacterShaperInspectorProps["binding"], "commitHairParams" | "profile" | "snapshot" | "recipe">;
   readonly locked: boolean;
 };
 
 export function CharacterHairCombinations({ hair, binding, locked }: Props) {
   const bt = useBilingual("CharacterHairCombinations");
-  const [view, setView] = useState<CharacterHairView | null>("hair-front");
-  const onUnavailable = useCallback(() => setView(null), []);
-  const [keep, setKeep] = useState(false);
+  const { view: preferredView, setView, keep, toggleKeep } = useCharacterHairChoices(binding.profile.modelId);
   const { head } = useStudioVrmHairPreviewSource();
+  // 임시 그래픽 오류는 현재 두상에만 적용하고, 다음에 다시 열 때는 선택한 시점으로 시도한다.
+  const [failedHead, setFailedHead] = useState<StudioVrmHeadFit | null>();
+  const onUnavailable = useCallback(() => setFailedHead(head), [head]);
+  const view = failedHead === head ? null : preferredView;
   const original = binding.profile.originalHairColors;
   const custom = binding.snapshot.customColors.hair;
-  const palette = useMemo(() => currentHairPalette(hair, original, custom), [hair, original, custom]);
+  const selectedTip = binding.recipe.colors.hairTip;
+  const palette = useMemo(() => currentHairPalette(hair, original, custom, selectedTip), [hair, original, custom, selectedTip]);
   const keepColors = keep && !!palette;
   const colors = keepColors ? palette : undefined;
   const current = useMemo(() => hair.replaceOriginal && buildStudioVrmHairGeometryIdentity(hair), [hair]);
@@ -83,10 +87,17 @@ export function CharacterHairCombinations({ hair, binding, locked }: Props) {
           "3D preview is unavailable. Showing front sketches.")}</InspectorNote>
       )}
       <InspectorToggleRow label={bt("내 색 유지", "Keep my colors")}
-        hint={!palette ? bt("원본에서 색을 읽지 못했어요. 먼저 머리색을 골라 주세요.",
-          "Choose a color first. No color was found on the original hair.") : undefined}
-        checked={keepColors} disabled={locked || !palette} onToggle={() => setKeep(!keepColors)}
+        checked={keepColors} disabled={locked || !palette} onToggle={toggleKeep}
       />
+      {!palette ? (
+        <InspectorNote>{bt("원본에서 색을 읽지 못했어요. 먼저 머리색을 골라 주세요.",
+          "Choose a color first. No color was found on the original hair.")}</InspectorNote>
+      ) : hair.style === "none" && !hair.replaceOriginal && selectedTip ? (
+        <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {bt("원본에는 기본색을 입혀요. 색을 유지하면 모발 끝 색도 조합에 이어져요.",
+            "Base color tints the original hair. Keep my colors also carries the tip color into combinations.")}
+        </p>
+      ) : null}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))] gap-1.5"
         role="group" aria-label={bt("헤어 조합 적용", "Apply a hair combination")}>
         {plans.map(({ combination, preview, patch, identity }) => {

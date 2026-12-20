@@ -3,7 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-sculpt-framing";
 import { DEFAULT_TOON_MATERIAL_SETTINGS } from "./character-toon-material-uniforms";
 import {
+  CharacterHairChoicesContext,
   CharacterShaperSettingsContext,
+  useHairChoiceState,
   DEFAULT_CHARACTER_SHAPER_GAZE_OFFSET,
 } from "./character-sculpt-session-settings";
 import { isCharacterShaperTypingTarget, pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
@@ -19,12 +21,14 @@ import type { CameraControlStyle } from "./character-viewport-input-guide";
 import type { ReactNode } from "react";
 
 /** 동일 작업실의 HUD·품질 검수·실제 출력이 한 세션 설정을 읽는다. */
-export function CharacterShaperSessionSettingsProvider({ children, gazeAvailable = false, locked = false, primaryMouseOrbit = true }: {
+export function CharacterShaperSessionSettingsProvider({ children, modelId = null, gazeAvailable = false, locked = false, primaryMouseOrbit = true }: {
   readonly children: ReactNode;
+  readonly modelId?: string | null;
   readonly gazeAvailable?: boolean;
   readonly locked?: boolean;
   readonly primaryMouseOrbit?: boolean;
 }) {
+  const hairChoices = useHairChoiceState(modelId);
   const [psdOptions, setPsdOptions] = useState<CharacterShaperPsdOptions>({ createHairLayer: true });
   const [exportEdge, setExportEdge] = useState<CharacterExportEdge>(2048);
   const [framing, setFraming] = useState(DEFAULT_CHARACTER_OUTPUT_FRAMING);
@@ -65,5 +69,9 @@ export function CharacterShaperSessionSettingsProvider({ children, gazeAvailable
       return true;
     }, window);
   }, [gazeAvailable, locked]);
-  return <CharacterShaperSettingsContext.Provider value={value}>{children}</CharacterShaperSettingsContext.Provider>;
+  return (
+    <CharacterShaperSettingsContext.Provider value={value}>
+      <CharacterHairChoicesContext.Provider value={hairChoices}>{children}</CharacterHairChoicesContext.Provider>
+    </CharacterShaperSettingsContext.Provider>
+  );
 }

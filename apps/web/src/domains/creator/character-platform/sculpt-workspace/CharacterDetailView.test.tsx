@@ -34,6 +34,7 @@ function setup(initial: CharacterSlotKind = "hair", returningToStage?: boolean) 
   };
   const onError = vi.fn();
   const binding: Parameters<typeof useCharacterDetailView>[1] = {
+    setHandSide: vi.fn(),
     handSide: "both", compareActive: false, busyReason: null, previewEntryId: null,
   };
   function Camera({ slot, suspended }: { slot: CharacterSlotKind; suspended: boolean }) {
@@ -52,7 +53,7 @@ function setup(initial: CharacterSlotKind = "hair", returningToStage?: boolean) 
   const view = (slot = initial, suspended = false) => <Camera slot={slot} suspended={suspended} />;
   const panel = render(view());
   return {
-    h, inspect, restore, onError,
+    h, inspect, restore, onError, setHandSide: binding.setHandSide,
     refresh: (slot = initial, patch: Partial<typeof binding> = {}, suspended = false) => {
       Object.assign(binding, patch);
       panel.rerender(view(slot, suspended));
@@ -213,6 +214,36 @@ describe("캐릭터 작업실의 부위 임시 확대", () => {
     expect(inspect.mock.calls.map(([id]) => id)).toEqual(["inspectRightHand", "inspectLeftHand"]);
     expect(h.setActiveCameraId).not.toHaveBeenCalled();
     expect(button("손 잠깐 확대")).toBeTruthy();
+  });
+
+  it("시점을 고르면 한 손 편집은 같은 손을 따라가고 양손 편집은 적용 대상을 유지한다", () => {
+    const { inspect, h, refresh, setHandSide } = setup("hand-pose");
+    refresh("hand-pose", { handSide: "left" });
+    expect(button("오른손 확대").title).toContain("오른손을 확대하고 편집");
+    fireEvent.click(button("오른손 확대"));
+    expect(setHandSide).toHaveBeenCalledExactlyOnceWith("right");
+    refresh("hand-pose", { handSide: "right" });
+    expect(inspect).toHaveBeenCalledOnce();
+    refresh("hand-pose", { handSide: "both" });
+    fireEvent.click(button("왼손 확대"));
+    const hint = button("왼손 확대").getAttribute("aria-describedby");
+    expect(hint && document.getElementById(hint)?.textContent).toContain("양손에 적용");
+    expect(button("왼손 확대").getAttribute("aria-pressed")).toBe("true");
+    expect(setHandSide).toHaveBeenCalledOnce();
+    fireEvent.click(back());
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+  });
+
+  it("확대할 수 없는 손이거나 비교 중이면 편집할 손도 바꾸지 않는다", () => {
+    const { inspect, refresh, setHandSide, onError } = setup("hand-pose");
+    refresh("hand-pose", { handSide: "right" });
+    inspect.mockReturnValueOnce(false);
+    fireEvent.click(button("왼손 확대"));
+    expect(onError).toHaveBeenCalledOnce();
+    refresh("hand-pose", { compareActive: true });
+    fireEvent.click(button("왼손 확대"));
+    expect(inspect).toHaveBeenCalledOnce();
+    expect(setHandSide).not.toHaveBeenCalled();
   });
 
   it("이미 가까운 손은 그대로 두고 반대 손을 고르면 잠시만 확대한다", () => {

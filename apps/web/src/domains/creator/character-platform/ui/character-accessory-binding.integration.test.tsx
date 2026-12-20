@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { useMemo, useState } from "react";
 import { Group } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,10 +10,14 @@ import {
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
+import { CharacterShaperHairInspector } from "../sculpt-workspace/CharacterSculptHairInspector";
+import { STUDIO_VRM_HAIR_CLIPS } from "../../vrm/studio-vrm-hair-clips";
 import { createPropInstance, type PropInstance } from "../../vrm/studio-vrm-props";
 import { createCharacterPartPreset } from "../presets/character-part-preset";
 import { applyCharacterDocumentToHost } from "../runtime/character-document-host-runtime";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
 vi.mock("../../workspace/local-database-runtime", () => ({
@@ -81,6 +85,94 @@ beforeEach(() => database.rows.clear());
 afterEach(cleanup);
 
 describe("문서 권한을 사용하는 캐릭터 작업실의 액세서리", () => {
+  it("헤어에서 머리핀을 꽂고 옮기고 채색하고 빼도 원고와 소품의 한 단계 이력을 공유한다", async () => {
+    const phone = item("smartphone", "hand");
+    const glasses = item("glasses", "glasses");
+    const { state, props, ready } = fixture([phone, glasses]);
+    await ready();
+    const originalHair = state().h.avatarForgeState.hair;
+    const before = state().binding.history.length;
+    const inspector = () => <CharacterShaperHairInspector h={state().h} binding={state().binding} locked={false} />;
+    const panel = render(inspector());
+    const refresh = async (edits: number) => {
+      await ready();
+      panel.rerender(inspector());
+      expect(state().binding.history.length).toBe(before + edits);
+      expect(state().h.avatarForgeState.hair).toEqual(originalHair);
+      expect(props()).toEqual(expect.arrayContaining([phone, glasses]));
+    };
+    const summary = screen.getByText("머리 장식", { selector: "summary" });
+    expect(summary.closest("details")?.open).toBe(false);
+    fireEvent.click(summary);
+    const pick = (label: string) => within(screen.getByRole("group", { name: "머리핀 선택" })).getByRole("button", { name: label });
+    expect(screen.queryByRole("button", { name: "안경 빼기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "스마트폰 빼기" })).toBeNull();
+    for (const clip of STUDIO_VRM_HAIR_CLIPS) {
+      const choice = pick(clip.label);
+      expect(choice.querySelector("img")?.getAttribute("src")).toBe(clip.thumbnailUrl);
+      expect(choice.getAttribute("aria-pressed")).toBe("false");
+    }
+    fireEvent.click(pick("동백 머리핀"));
+    await refresh(1);
+    expect(pick("동백 머리핀").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "동백 머리핀 오른쪽 관자놀이" }));
+    await refresh(2);
+    const hex = screen.getByRole("textbox", { name: "동백 머리핀 꽃잎 색 HEX 값" });
+    fireEvent.change(hex, { target: { value: "#642F82" } });
+    fireEvent.keyDown(hex, { key: "Enter" });
+    await refresh(3);
+    const right = props().find(prop => prop.propId === "petalHairClip");
+    expect(right).toMatchObject({ color: "#642f82", rig: { anchorId: "right-temple" } });
+    fireEvent.click(pick("별달 머리핀"));
+    await refresh(4);
+    const pair = props();
+    expect(state().workbench.document.recipe.accessories.flatMap(readCharacterAccessoryItems))
+      .toEqual([glasses, right, expect.objectContaining({ propId: "lunarHairClip" })]);
+    fireEvent.click(pick("교복 리본핀"));
+    await refresh(5);
+    expect(props()).toHaveLength(4);
+    expect(props()).toEqual(expect.arrayContaining([right, expect.objectContaining({ propId: "ribbonHairClip" })]));
+    act(() => state().binding.undo());
+    await refresh(4);
+    expect(new Set(props())).toEqual(new Set(pair));
+    fireEvent.click(screen.getByRole("button", { name: "동백 머리핀 빼기" }));
+    await refresh(5);
+    expect(props()).not.toContainEqual(right);
+    act(() => state().binding.undo());
+    await refresh(4);
+    expect(new Set(props())).toEqual(new Set(pair));
+    act(() => state().binding.redo());
+    await refresh(5);
+    fireEvent.click(pick("별달 머리핀"));
+    await refresh(6);
+    expect(props()).toEqual([phone, glasses]);
+  });
+
+  it("헤어에서 비교·미리보기 중에 핀을 잠그고 영어로도 같은 핀을 안내한다", async () => {
+    const clip = item("ribbonHairClip", "pin");
+    const { state, ready } = fixture([clip]);
+    await ready();
+    const originalLang = useI18n.getState().lang;
+    try {
+      act(() => useI18n.setState({ lang: "en" }));
+      const inspector = (compareActive: boolean, previewEntryId: string | null) => (
+        <CharacterShaperHairInspector h={state().h} binding={{ ...state().binding, compareActive, previewEntryId }} locked={false} />
+      );
+      const panel = render(inspector(true, null));
+      fireEvent.click(screen.getByText("Hair accessories", { selector: "summary" }));
+      const buttons = () => ["School ribbon hair clip", "School ribbon hair clip Right temple", "Remove School ribbon hair clip"]
+        .map(name => screen.getByRole("button", { name }));
+      expect(buttons().every(button => button.hasAttribute("disabled"))).toBe(true);
+      panel.rerender(inspector(false, "hair:short"));
+      expect(buttons().every(button => button.hasAttribute("disabled"))).toBe(true);
+      expect(screen.getByRole("textbox", { name: "School ribbon hair clip Ribbon fabric color HEX value" }).hasAttribute("disabled")).toBe(true);
+      panel.rerender(inspector(false, null));
+      expect(buttons().every(button => !button.hasAttribute("disabled"))).toBe(true);
+    } finally {
+      act(() => useI18n.setState({ lang: originalLang }));
+    }
+  });
+
   it("머리핀을 교체하거나 반대편으로 옮길 때 그 자리의 핀만 바꾸고 원고와 착용 상태를 함께 복원한다", async () => {
     const hand = item("smartphone", "phone");
     const left = item("petalHairClip", "first");

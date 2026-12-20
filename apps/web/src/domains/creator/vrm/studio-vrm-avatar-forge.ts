@@ -17,8 +17,8 @@
 //   studio-vrm-avatar-forge.test.ts의 V1_GEOMETRY_DIGESTS가 이 계약을 SHA-256으로 잠근다.
 
 import { parseStudioVrmBodyMatrixAuthoring, type AvatarForgeBodyParams, type StudioVrmBodyMatrixAuthoring } from "./studio-vrm-body-matrix-authoring";
-import { buildShortHairParts, isShortHairStyle, SHORT_HAIR_RECIPES, type ShortHairLock, type ShortHairStyle } from "./studio-vrm-short-hair";
-import { composeHairSections, mergeAvatarForgeHair, sanitizeHairSections, type AvatarForgeHairParams } from "./studio-vrm-hair-sections";
+import { buildShortHairParts, isShortHairStyle, SHORT_HAIR_RECIPES, type ShortHairStyle } from "./studio-vrm-short-hair";
+import { composeHairSections, mergeAvatarForgeHair, sanitizeHairSections, type AvatarForgeHairCut, type AvatarForgeHairParams } from "./studio-vrm-hair-sections";
 import {
   decorateAvatarForgeHairParts,
   sanitizeAvatarForgeHairColorExtras,
@@ -149,11 +149,10 @@ export type AvatarForgeNumericLimit = {
   unit?: string;
 };
 
-export type AvatarForgeHairPart = {
+export type AvatarForgeHairPart = AvatarForgeHairCut & {
   id: string;
   role: "cap" | "bang" | "side" | "back" | "tail" | "bun" | "braid" | "ahoge";
   primitive: "ellipsoid" | "tapered-capsule" | "sphere";
-  shortLock?: ShortHairLock;
   position: readonly [number, number, number];
   rotation: readonly [number, number, number];
   scale: readonly [number, number, number];

@@ -321,6 +321,12 @@ export interface ResolvedHeadMixerMorphs {
   readonly morphTargetWeights: Readonly<Record<string, number>>;
 }
 
+export interface LoomisHeadShape {
+  readonly centerParts: HeadPartValues;
+  /** 연결된 원고에서는 렌더러가 볼과 턱까지 반영한 실제 머리 배율을 쓴다. */
+  readonly headScale?: Vec3Tuple;
+}
+
 export interface LoomisHeadGuide3D {
   readonly center: Vec3Tuple;
   readonly radiiM: Vec3Tuple;
@@ -344,6 +350,11 @@ export interface LoomisHeadGuide3D {
 }
 
 export interface ProjectedLoomisGuide2D {
+  readonly cranialEquatorialRing: readonly Vec2Tuple[];
+  readonly cranialSagittalRing: readonly Vec2Tuple[];
+  readonly leftTempleOval: readonly Vec2Tuple[];
+  readonly rightTempleOval: readonly Vec2Tuple[];
+  readonly hairlineCurve: readonly Vec2Tuple[];
   readonly facialCenterline: readonly Vec2Tuple[];
   readonly browLineCurve: readonly Vec2Tuple[];
   readonly eyeLineCurve: readonly Vec2Tuple[];
@@ -495,7 +506,7 @@ export function toggleHeadSymmetryMode(
   };
 }
 
-function createZeroPartValues(): HeadPartValues {
+export function createZeroPartValues(): HeadPartValues {
   const values = {} as Record<HeadPartSliderId, number>;
   for (const spec of HEAD_PART_SLIDER_SPECS) {
     values[spec.id] = 0;
@@ -636,13 +647,13 @@ function sampleFrontArc(
  * 좌표계: 머리 중심 원점, 미터(1.0 = 1m), +Z가 얼굴 정면, +Y가 위쪽.
  */
 export function buildLoomisHeadGuide3D(
-  resolved: ResolvedHeadMixerMorphs,
+  resolved: LoomisHeadShape,
   segments = 24,
 ): LoomisHeadGuide3D {
   const c = resolved.centerParts;
-  const rx = 0.086 * (1 + c.headWidth * 0.16);
-  const ry = 0.108 * (1 + c.headHeight * 0.14);
-  const rz = 0.098 * (1 + c.headDepth * 0.15 + c.craniumVolume * 0.06);
+  const rx = 0.086 * (resolved.headScale?.[0] ?? 1 + c.headWidth * 0.16);
+  const ry = 0.108 * (resolved.headScale?.[1] ?? 1 + c.headHeight * 0.14);
+  const rz = 0.098 * (resolved.headScale?.[2] ?? 1 + c.headDepth * 0.15 + c.craniumVolume * 0.06);
   const center: Vec3Tuple = [0, 0.015, 0];
 
   const browY = center[1] + 0.008;
@@ -757,6 +768,11 @@ export function projectLoomisGuideTo2D(
   };
 
   return {
+    cranialEquatorialRing: guide.cranialEquatorialRing.map(projectPoint),
+    cranialSagittalRing: guide.cranialSagittalRing.map(projectPoint),
+    leftTempleOval: guide.leftTempleOval.map(projectPoint),
+    rightTempleOval: guide.rightTempleOval.map(projectPoint),
+    hairlineCurve: guide.hairlineCurve.map(projectPoint),
     facialCenterline: guide.facialCenterline.map(projectPoint),
     browLineCurve: guide.browLineCurve.map(projectPoint),
     eyeLineCurve: guide.eyeLineCurve.map(projectPoint),
