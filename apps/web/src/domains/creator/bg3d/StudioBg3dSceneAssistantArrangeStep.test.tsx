@@ -210,6 +210,32 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     expect(choose).toHaveBeenLastCalledWith(chosen.elementId);
   });
 
+  it("원고 인물을 움직였다 되돌려도 자세 확대는 한 벌만 남는다", () => {
+    const detail = { disabled: false, focus: vi.fn(() => null), restore: null, clear: vi.fn() };
+    const original = createStudioVrmSceneDocument();
+    const step = (x: number) => {
+      const { characters } = createStudioShared3dSceneSession([{
+        elementId: "lead", label: "루미", scene: original, stageTransform: { position: [x, 0, 0], rotationY: 0 },
+      }]);
+      const [source] = characters;
+      const h = arrangeHost({
+        viewportApiRef: { current: null }, updateCameraLens: vi.fn(), selectedIds: new Set(),
+        sharedCharacters: characters, sharedCharacterCaptureElementIds: [source.elementId],
+        effectiveSelectedSharedCharacter: source, effectiveSelectedSharedCharacterElementId: source.elementId,
+        sharedCharacterStatuses: { [source.runtimeKey]: "ready" },
+      });
+      return <SceneAssistantArrangeStep h={h} selectedCount={0} objectCount={1} detail={detail}
+        placementActive={false} busy={false} onReturnToChoose={vi.fn()} />;
+    };
+    const view = render(step(0));
+    for (const x of [0.1, 0.2, 0.1, 0]) {
+      view.rerender(step(x));
+      expect(screen.getAllByRole("group", { name: "선택 인물 확대" })).toHaveLength(1);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "오른손 크게 보기" }));
+    expect(detail.focus).toHaveBeenCalledExactlyOnceWith("rightHand");
+  });
+
   it("원고 인물을 물체 목록에서 고르고 연결 상태를 확인한 뒤 한 축만 움직인다", () => {
     const { characters } = createStudioShared3dSceneSession([
       { elementId: "lead", label: "루미", scene: createStudioVrmSceneDocument() },

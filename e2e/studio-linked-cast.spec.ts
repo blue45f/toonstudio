@@ -280,6 +280,29 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(planToggle);
         await expect(plan).toHaveCount(0);
         await exerciseFloorPlacement(page, info, mobile, assistant, actor, activate);
+        const closeups = assistant.getByRole("group", { name: "선택 인물 확대" });
+        const restore = assistant.getByRole("button", { name: "확대 전 구도로 돌아가기" });
+        let previous = await renderedStageSample(canvas);
+        for (const [part, filename] of [["얼굴", "face"], ["왼손", "left"], ["오른손", "right"]] as const) {
+          await activate(closeups.getByRole("button", { name: part + " 크게 보기", exact: true }));
+          await expect(restore).toBeVisible();
+          await expect.poll(async () => changedArea(previous, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.12);
+          previous = await frameSample(canvas);
+          await page.screenshot({ path: info.outputPath("linked-" + filename + ".png") });
+        }
+        const angle = assistant.getByRole("button", { name: "손등 맞춤", exact: true });
+        await expect(angle).toHaveAttribute("aria-pressed", "true");
+        await activate(angle);
+        await expect(angle).toHaveAttribute("aria-pressed", "false");
+        await expect.poll(async () => changedArea(previous, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.12);
+        await page.screenshot({ path: info.outputPath("hand-from-scene.png") });
+        await activate(angle);
+        await expect(angle).toHaveAttribute("aria-pressed", "true");
+        await expect.poll(async () => changedArea(previous, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.04);
+        await checkStageAssistantLayout(page, info, "linked-close-up");
+        await activate(restore);
+        await expect(restore).toHaveCount(0);
+        await expect(actor.locator("strong")).toHaveText(["0 cm", "0 cm", "0°"]);
         // 휴대폰에서는 평면도를 접어 동일한 화면 비율로 돌아온 뒤 원래 컷과도 비교한다.
         await expect.poll(async () => changedArea(after, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
         for (const step of ["frame", "finish"]) {

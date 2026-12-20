@@ -90,6 +90,9 @@ export function SceneAssistantArrangeStep({
   const hash = framed && createStageModelResolver(h)(framed).contentHash;
   const canFrameActor = !placementActive && issue !== "hidden" && issue !== "stale"
     && h.updateCameraLens && h.viewportApiRef && stageWebtoonActorForHash(hash);
+  const linkedDetail = actor && h.viewportApiRef && h.updateCameraLens && actor.elementId === h.effectiveSelectedSharedCharacterElementId
+    && h.sharedCharacterStatuses?.[actor.runtimeKey] === "ready" && h.includeSharedCharactersInCapture !== false
+    && h.sharedCharacterCaptureElementIds?.includes(actor.elementId) && !actor.compatibility?.previewOmissions.length;
   const poses = useStageActingPoses(joints, !!model && !!h.updateCustomModelPose);
   return (
     <div className="scene-assistant__step-body" data-step="arrange">
@@ -116,6 +119,9 @@ export function SceneAssistantArrangeStep({
       {floor && !placementActive && <StudioStageFloorPlacement h={h} busy={movementLocked} viewport={floor} />}
       {actor && h.commitSharedCharacterTransform && (
         <StudioStageLinkedPlacement key={actor.elementId} h={h} actor={actor} busy={movementLocked} />
+      )}
+      {detail && linkedDetail && actor && (
+        <StageActorDetailTools key={"detail:" + actor.runtimeKey} detail={detail} locked={Boolean(h.cameraFrameLocked)} />
       )}
       {actor && <StudioStageCharacterEdit key={actor.runtimeKey} actor={actor} busy={movementLocked} />}
       {onRecast && model && hash && !placementActive && (

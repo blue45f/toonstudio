@@ -106,6 +106,17 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     act(() => { expect(result.current.restore?.()).toBe(true); });
   });
 
+  it("열어 둔 확대 도구에서 인물이 바뀌면 새 선택에 이전 요청을 적용하지 않는다", () => {
+    const { h, applied, resolve, updateCameraLens } = setup();
+    const { result } = renderHook(() => useStageActorDetailView(h, false, applied));
+    const previous = result.current;
+    Object.assign(h, { selectedCustomModel: { id: "second", modelId: "other" } });
+    act(() => { expect(previous.focus("leftHand")).toBe("selection"); });
+    expect(resolve).not.toHaveBeenCalled();
+    expect(updateCameraLens).not.toHaveBeenCalled();
+    expect(result.current.restore).toBeNull();
+  });
+
   it("로딩과 렌즈 거부를 알리고 실제로 이동한 뒤에만 복귀 버튼을 제공한다", () => {
     const { h, applied, resolve, updateCameraLens, current } = setup();
     resolve.mockReturnValueOnce({ ok: false, reason: "loading" }).mockReturnValue({ ok: true, original, camera: hand });
@@ -127,7 +138,7 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     expect(screen.getByRole("status").textContent).toContain("화면이 준비되면");
     expect(reset()).toBeNull();
     fireEvent.click(frame);
-    expect(resolve).toHaveBeenLastCalledWith(h, "rightHand");
+    expect(resolve).toHaveBeenLastCalledWith(h, "rightHand", { handView: true, previous: undefined });
     expect(current()).toEqual(hand);
     updateCameraLens.mockReturnValueOnce(false);
     fireEvent.click(reset()!);
