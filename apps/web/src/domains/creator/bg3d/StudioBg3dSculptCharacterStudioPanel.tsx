@@ -117,7 +117,7 @@ export function StudioBg3dShaperCharacterStudioPanel({
       {/* Luminous Atelier Shaper Header */}
       <div className="flex items-center gap-2.5 rounded-xl border border-line bg-card p-2.5">
         <img
-          src="/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp"
+          src="/brand/atelier-scenes/icon-studio-3d-pose.webp"
           alt=""
           aria-hidden="true"
           className="h-10 w-10 shrink-0 rounded-lg border border-line object-cover"

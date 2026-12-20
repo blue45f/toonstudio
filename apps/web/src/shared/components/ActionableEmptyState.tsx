@@ -5,25 +5,20 @@ import Link from "@/shared/navigation/router-link";
 import { cn } from "@/shared/lib/utils";
 import { LAYOUT_DENSITY, LAYOUT_UI_TYPE, type LayoutDensity } from "./layout/layout-tokens";
 import { buttonClass } from "./ui/button-utils";
+import {
+  ACTIONABLE_EMPTY_STATE_ART,
+  type ActionableEmptyStateArt,
+  type ActionableEmptyStateArtOption,
+} from "./actionable-empty-state-art";
+
+export type { ActionableEmptyStateArt, ActionableEmptyStateArtOption };
 
 export interface ActionableEmptyStateAction {
   readonly href: string;
   readonly label: string;
 }
 
-/** 빈 상태의 다음 행동을 설명하는 그림. 실제 작품 썸네일과 구분한다. */
-export type ActionableEmptyStateArt = "search" | "library" | "notifications" | "team" | "generic";
-
-/** 집중형 도구·기술 오류는 none으로 그림을 생략할 수 있다. */
-export type ActionableEmptyStateArtOption = ActionableEmptyStateArt | "none";
-
-const EMPTY_STATE_ART: Readonly<Record<ActionableEmptyStateArt, string>> = {
-  search: "/brand/empty-states/empty-no-results.webp",
-  library: "/brand/empty-states/empty-library.webp",
-  notifications: "/brand/empty-states/empty-no-review.webp",
-  team: "/brand/empty-states/empty-no-review.webp",
-  generic: "/brand/empty-states/empty-no-works.webp",
-};
+const EMPTY_STATE_ART = ACTIONABLE_EMPTY_STATE_ART;
 
 export function ActionableEmptyState({
   icon: Icon,

@@ -33,7 +33,7 @@ function CartContents({ cart }: { readonly cart: ReturnType<typeof useMarketCart
       </div>
       {cart.storageError ? <p role="alert" className="mt-4 rounded-xl border border-bad/30 bg-panel p-3 text-sm text-fg">{cart.storageError}</p> : null}
       {cart.cartCount === 0 ? (
-        <ActionableEmptyState art="generic" className="mt-8" icon={ShoppingCart} title={bt("담아 둔 소재가 없어요", "Your cart is empty")} description={bt("소재 상세에서 장바구니에 담아 비교하고, 준비된 소재부터 개별 진행하세요.", "Add materials from their detail pages and continue with them individually when ready.")} primary={{ href: "/market/browse", label: bt("소재 찾아보기", "Browse materials") }} />
+        <ActionableEmptyState art="market" className="mt-8" icon={ShoppingCart} title={bt("담아 둔 소재가 없어요", "Your cart is empty")} description={bt("소재 상세에서 장바구니에 담아 비교하고, 준비된 소재부터 개별 진행하세요.", "Add materials from their detail pages and continue with them individually when ready.")} primary={{ href: "/market/browse", label: bt("소재 찾아보기", "Browse materials") }} />
       ) : (
         <>
           <p className="my-4 text-xs leading-5 text-fg-3 [word-break:keep-all]">{bt(`최대 ${MARKET_CART_MAX_ITEMS}개를 담을 수 있어요. 담기만으로 구매되거나 내 소재에 추가되지 않습니다.`, `Save up to ${MARKET_CART_MAX_ITEMS} materials. Adding to the cart does not purchase or acquire them.`)}</p>

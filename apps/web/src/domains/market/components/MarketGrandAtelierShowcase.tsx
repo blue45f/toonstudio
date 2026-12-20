@@ -8,14 +8,14 @@ const ATELIER_RIBBON_ITEMS = [
   {
     id: "market-home",
     href: "/market",
-    iconSrc: "/brand/luminous-atelier-20261114/icon-nav-asset-market.webp",
+    iconSrc: "/brand/atelier-scenes/icon-nav-asset-market.webp",
     ko: "통합 소재 마켓 홈",
     en: "Curated Market Hub",
   },
   {
     id: "wgsl-brush",
     href: "/studio/assets/brushes/new",
-    iconSrc: "/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp",
+    iconSrc: "/brand/atelier-scenes/icon-studio-pen-ink.webp",
     ko: "펜·브러시 · 톤",
     en: "Pens, Brushes & Tones",
   },
@@ -29,7 +29,7 @@ const ATELIER_RIBBON_ITEMS = [
   {
     id: "character-shaper",
     href: "/studio/assets/characters/new",
-    iconSrc: "/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp",
+    iconSrc: "/brand/atelier-scenes/icon-studio-3d-pose.webp",
     ko: "3D 캐릭터 작업실",
     en: "3D Character Studio",
   },
@@ -46,7 +46,7 @@ const BUILTIN_ATELIER_PACKS = [
   {
     id: "master-gpen-pack",
     href: "/studio/brushes",
-    artSrc: "/brand/luminous-atelier-20261114/scene-brush-lab-master-atelier.webp",
+    artSrc: "/brand/atelier-scenes/scene-brush-lab-master-atelier.webp",
     badgeKo: "필압 브러시 · 무료 기본",
     badgeEn: "Pressure Brush · Built-in Free",
     licenseKo: "상업 연재 가능 · No-AI",
@@ -61,7 +61,7 @@ const BUILTIN_ATELIER_PACKS = [
   {
     id: "seoul-cafe-3d",
     href: "/studio/bg3d",
-    artSrc: "/brand/lobby-hq-20261003/background-city-768.webp",
+    artSrc: "/brand/atelier-editorial/market-city-stage.webp",
     badgeKo: "3D 공간 · LT 선화 추출",
     badgeEn: "3D Stage · LT Line Extract",
     licenseKo: "팀 공유 허용 · CC0 호환",
@@ -76,7 +76,7 @@ const BUILTIN_ATELIER_PACKS = [
   {
     id: "webtoon-protagonist-shaper",
     href: "/studio/assets/characters/new",
-    artSrc: "/brand/luminous-atelier-20261114/scene-character-lab-shaper-showcase.webp",
+    artSrc: "/brand/atelier-scenes/scene-character-sculpt-showcase.webp",
     badgeKo: "3D 캐릭터 작업실 · 16종 아키타입",
     badgeEn: "3D Character Studio · 16 Archetypes",
     licenseKo: "상업 연재 가능 · 포즈 20종",
@@ -91,7 +91,7 @@ const BUILTIN_ATELIER_PACKS = [
   {
     id: "balloon-sfx-vector",
     href: "/studio/comic",
-    artSrc: "/brand/luminous-atelier-20261114/scene-studio-canvas-aura.webp",
+    artSrc: "/brand/atelier-scenes/scene-studio-canvas-aura.webp",
     badgeKo: "벡터 말풍선 · 집중선",
     badgeEn: "Vector Balloons · Speed Lines",
     licenseKo: "비파괴 편집 · No-AI 검증",
