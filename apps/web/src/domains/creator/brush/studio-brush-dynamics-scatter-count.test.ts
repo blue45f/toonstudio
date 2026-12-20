@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import identityBaseline from "../__fixtures__/scatter-count/identity-baseline.json";
+import retunedMedia from "../__fixtures__/scatter-count/retuned-media.json";
 import {
   appendStudioCausalDynamicBrushDepositsV3,
   beginStudioCausalDynamicBrushDepositV3,
@@ -159,35 +160,49 @@ function groupsBySource(dabs: readonly StudioDynamicBrushDab[]): number[] {
 }
 
 describe("scatter count identity (pre-change golden fingerprints)", () => {
-  /**
-   * Every catalogue brush whose canonical settings are unchanged since the capture must still plan
-   * byte-identically on the legacy, causal and full render paths. A brush retuned later changes its
-   * settings digest and fails the exact comparison count below, so re-capture deliberately; a planner change that moves pixels for the
-   * same settings fails here and prints the new `settings.plan` digests to re-capture deliberately.
-   */
+  const v8Major = process.versions.v8.split(".")[0];
+  const runtime = `${v8Major}/${process.platform}/${process.arch}`;
+  const media = new Map(Object.entries(retunedMedia.entries));
+
+  // 매체 설정이 바뀐 열 종도 원래 입력으로 다시 그려 모든 플랫폼의 기존 지문을 그대로 검증한다.
   it("keeps every preset, variant and pack brush byte-identical across settings, planners and render plans", () => {
     const expected: Readonly<Record<string, string>> = identityBaseline.entries;
     // The same V8 version rounds Math results differently on Darwin arm64 and Linux x64.
     // Preserve each raw fingerprint; do not quantize planner output or replace an existing column.
-    const v8Major = process.versions.v8.split(".")[0];
-    const runtime = `${v8Major}/${process.platform}/${process.arch}`;
     const capturedColumns: Readonly<Record<string, number>> = identityBaseline.runtimePlanColumns;
     const planColumn = v8Major === "12" ? 1 : capturedColumns[runtime] ?? null;
     expect(planColumn, `no captured baseline for V8 ${process.versions.v8} on ${process.platform}/${process.arch}`).not.toBeNull();
     const compared = new Map<string, number>();
     const changed: Record<string, string> = {};
-    for (const [key, brushId, settings] of catalogue()) {
-      const recorded = expected[key]?.split(".");
-      const [settingsDigest, planDigest] = fingerprint(brushId, settings).split(".");
-      if (recorded === undefined || recorded[0] !== settingsDigest) continue;
+    const brushes = catalogue();
+    expect(brushes.map(([key]) => key).sort()).toEqual(Object.keys(expected).sort());
+    for (const [key, brushId, current] of brushes) {
+      const original = key.startsWith("variant:") ? media.get(brushId)?.originalSettings : undefined;
+      const settings = original ? normalizeStudioBrushDynamicsSettings(original) : current;
+      const recorded = expected[key]!.split(".");
+      const actual = fingerprint(brushId, settings);
+      if (actual !== `${recorded[0]}.${recorded[planColumn ?? 0]}`) changed[key] = actual;
       const category = key.split(":")[0] ?? key;
       compared.set(category, (compared.get(category) ?? 0) + 1);
-      if (recorded[planColumn ?? 0] !== planDigest) changed[key] = `${settingsDigest}.${planDigest}`;
     }
     expect(changed).toEqual({});
     // Non-vacuous: at capture time all 3 presets, 66 variants and 207 pack brushes are compared.
     expect(Object.fromEntries([...compared].sort())).toEqual({ pack: 207, preset: 3, variant: 66 });
   }, 120_000);
+
+  it("조정한 매체 열 종도 현재 설정과 한 번 찍는 기본 동작을 유지한다", () => {
+    expect(media.size).toBe(10);
+    for (const [id, { currentFingerprint }] of media) {
+      const settings = studioBrushDynamicsSettingsForBrushId(id);
+      if (!settings) throw new Error(`매체 설정 누락: ${id}`);
+      const actual = fingerprint(id, settings);
+      const explicit = normalizeStudioBrushDynamicsSettings({ ...settings, stampsPerPosition: 1, stampsPerPositionJitter: 0 });
+      expect(actual.split(".")[0], id).toBe(currentFingerprint.split(".")[0]);
+      expect(fingerprint(id, explicit), id).toBe(actual);
+      // 플랫폼별 반올림 차이가 있어 추가 계획 지문은 변경 전 엔진으로 직접 확인한 환경에서만 비교한다.
+      if (runtime === retunedMedia.runtime) expect(actual, id).toBe(currentFingerprint);
+    }
+  });
 
   it("adds no keys at the one-stamp identity, so explicit defaults serialize like older snapshots", () => {
     for (const [, , settings] of catalogue().slice(0, 12)) {

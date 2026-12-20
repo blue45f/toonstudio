@@ -350,7 +350,10 @@ describe("StudioPaletteLibraryPanel interchange", () => {
     renderPanel();
     await screen.findByText("주입 저장소");
     fireEvent.click(screen.getByRole("button", { name: "최근 색으로 만들기" }));
-    expect((await screen.findByRole("status")).textContent).toContain("최근 사용 색");
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("“최근 사용 색” 팔레트를 만들었어요.");
+    });
+    expect(testRepository.items).toMatchObject([{ name: "최근 사용 색", colors: ["#abcdef"] }]);
 
     fireEvent.click(screen.getByRole("button", { name: "직접 입력" }));
     expect(screen.getByRole("textbox", { name: "새 팔레트 이름" })).toBeTruthy();

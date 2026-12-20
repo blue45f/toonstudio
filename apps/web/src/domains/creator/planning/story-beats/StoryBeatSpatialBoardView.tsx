@@ -16,6 +16,7 @@ import {
   type SpatialBoardNodeKind,
   type SpatialStoryBoardDocument,
 } from "../studio-spatial-story-board-canvas";
+import { StoryMindmapMinimapAndSearch } from "./StoryMindmapMinimapAndSearch";
 import { StudioInfiniteMindmapViewport } from "./StudioInfiniteMindmapViewport";
 import { StoryMindmapNodeInspector } from "./StoryMindmapNodeInspector";
 import { renderLocalMindmapNodeImageDataUrl } from "./story-local-conti-rasterizer";
@@ -71,6 +72,7 @@ export function PlotrSpatialBoardView({
   const [activeBoardId, setActiveBoardId] = useState<string>(document.rootBoardId);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [connectFromId, setConnectFromId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [activeGuides, setActiveGuides] = useState<readonly ElasticSnapGuideLine[]>([]);
   const [newTitle, setNewTitle] = useState("");
   const [newBody, setNewBody] = useState("");
@@ -169,6 +171,18 @@ export function PlotrSpatialBoardView({
   }, [boardArrows, displayedNodes]);
   const subtreeCount = useMemo(() => countNodesInSubtree(document, safeBoardId), [document, safeBoardId]);
   const selectedNode = boardNodes.find((n) => n.id === selectedNodeId) ?? boardNodes[0] ?? null;
+  const matchedNodeIds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return new Set<string>();
+    return new Set(boardNodes.filter((n) => `${n.titleKo} ${n.bodyKo} ${n.lensTag ?? ""} ${n.tags.join(" ")}`.toLowerCase().includes(q)).map((n) => n.id));
+  }, [boardNodes, searchQuery]);
+  const handleUpdateArrowLabel = (arrowId: string, labelKo: string) => {
+    commitWithUndo({
+      ...latestDocRef.current,
+      arrows: latestDocRef.current.arrows.map((a) => (a.id === arrowId ? { ...a, labelKo } : a)),
+    });
+    setStatusNote(`연결선 인과 관계를 '${labelKo}'로 설정했어요.`);
+  };
 
   const handleDuplicateNode = (source: SpatialBoardNode) => {
     if (source.kind === "sub-board") return;
@@ -598,6 +612,19 @@ export function PlotrSpatialBoardView({
         }
       />
 
+      <StoryMindmapMinimapAndSearch
+        nodes={boardNodes}
+        arrows={boardArrows}
+        selectedNodeId={selectedNode?.id ?? null}
+        searchQuery={searchQuery}
+        matchedNodeIds={matchedNodeIds}
+        stageWidth={stageWidth}
+        stageHeight={stageHeight}
+        onSearchQueryChange={setSearchQuery}
+        onSelectNode={setSelectedNodeId}
+        onUpdateArrowLabel={handleUpdateArrowLabel}
+      />
+
       {statusNote ? <p role="status" aria-live="polite" className="text-xs text-fg-2">{statusNote}</p> : null}
 
       {selectedNode ? (
@@ -655,6 +682,7 @@ export function PlotrSpatialBoardView({
             {displayedNodes.map((node) => {
               const isSelected = selectedNode?.id === node.id;
               const isConnectSource = connectFromId === node.id;
+              const isSearchMatch = matchedNodeIds.has(node.id);
               return (
                 <div
                   key={node.id}
@@ -674,7 +702,9 @@ export function PlotrSpatialBoardView({
                       ? "border-cool bg-cool/10"
                       : isSelected
                         ? "border-accent bg-raised shadow-[inset_3px_0_0_var(--color-accent)]"
-                        : "border-line bg-card"
+                        : isSearchMatch
+                          ? "border-accent/70 bg-accent-soft"
+                          : "border-line bg-card"
                   }`}
                 >
                   <button

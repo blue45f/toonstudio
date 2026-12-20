@@ -20,9 +20,13 @@ import {
 import { getStudioMannequinHandPreset, type StudioHandFingerCurl, type StudioMannequinHandSide } from "./studio-mannequin-hand-presets";
 import { protectMannequinFingers, type StudioFingerLockControls, type StudioFingerLocks } from "./studio-mannequin-finger-locks";
 
-export function resolveStudioMannequinLibraryHandState(id: string): StudioMannequinHandState | undefined {
+export function resolveStudioMannequinLibraryHandPreset(id: string) {
   const name = id.replace(/^hand-/u, "");
-  const preset = getStudioMannequinHandPreset(name === "chin" ? "chin-rest" : name === "call" ? "phone" : name);
+  return getStudioMannequinHandPreset(name === "chin" ? "chin-rest" : name === "call" ? "phone" : name);
+}
+
+export function resolveStudioMannequinLibraryHandState(id: string): StudioMannequinHandState | undefined {
+  const preset = resolveStudioMannequinLibraryHandPreset(id);
   if (!preset) return undefined;
   return {
     fingerPose: studioMannequinFingerPoseFromCurls({ left: preset.curl, right: preset.curl }),

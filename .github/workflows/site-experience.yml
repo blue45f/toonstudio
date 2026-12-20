@@ -159,6 +159,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Prepare verified Studio WASM for candidate build and tests
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Production observation budget and freshness contracts
         run: node --test scripts/public-site-observation-policy.test.mjs
       - name: Navigation, search, storage and public boundary regressions

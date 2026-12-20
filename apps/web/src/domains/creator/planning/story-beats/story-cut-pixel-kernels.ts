@@ -1,9 +1,10 @@
 /**
- * 모폴로지 1px 틈새 닫기 기반 Trapped-Ball 선화 영역 셀 채색 ·
+ * 모폴로지 1px 틈새 닫기 기반 Trapped-Ball 선화 영역 셀 채색(8밴드 Kubelka-Munk 분광 조명·음영) ·
  * OKLab 지각 색차(DeltaE_OK) 외곽 시드 전경/배경 분리 ·
  * 자유 올가미 다각형 마스크 래스터라이저 · 이중선형 클로즈업 리샘플링 커널.
  */
 import type { KernelRgbaBuffer } from "./story-png-rgba-decoder";
+import { writeKubelkaMunkMixedRgbBytes } from "./story-spectral-and-spline-kernels";
 
 export type { KernelRgbaBuffer };
 
@@ -36,8 +37,8 @@ export function writeSrgbToOklab(r: number, g: number, b: number, out: Float32Ar
 }
 
 /**
- * 모폴로지 1px 틈새 닫기 + 경계 시드 연결 요소 분할(Trapped-Ball 방식)로
- * 실제 손그림·선화 이미지의 닫힌 내부 영역(머리카락·얼굴·의상·소품)과 배경을 분리해 셀 채색한다.
+ * 모폴로지 1px 틈새 닫기 + 경계 시드 연결 요소 분할(Trapped-Ball 방식) +
+ * 8밴드 Kubelka-Munk 분광 안료 혼합으로 선화 내부 닫힌 영역과 배경을 분리해 셀 채색한다.
  */
 export function colorizeRgbaLineartRegions(options: {
   readonly source: KernelRgbaBuffer;
@@ -179,6 +180,9 @@ export function colorizeRgbaLineartRegions(options: {
 
   const horizonY = Math.round(h * 0.68);
   const out = new Uint8Array(count * 4);
+  const kmScratch = new Uint8Array(3);
+  const coolShadow: RgbByte = { r: 34, g: 52, b: 118 };
+
   for (let y = 0; y < h; y += 1) {
     const t = Math.min(1, y / Math.max(1, horizonY));
     const bgR = y >= horizonY ? options.ground.r : Math.round(options.skyTop.r + (options.skyBottom.r - options.skyTop.r) * t);
@@ -203,12 +207,24 @@ export function colorizeRgbaLineartRegions(options: {
                 ? options.skin
                 : options.outfit;
         const relX = (x - meanX) / Math.max(6, Math.sqrt(area));
-        const lit = options.lightFromRight
-          ? relX > 0.32 ? 16 : relX < -0.25 ? -18 : 0
-          : relX < -0.32 ? 16 : relX > 0.25 ? -18 : 0;
-        fillR = Math.max(0, Math.min(255, base.r + lit));
-        fillG = Math.max(0, Math.min(255, base.g + lit));
-        fillB = Math.max(0, Math.min(255, base.b + lit));
+        const litState = options.lightFromRight
+          ? relX > 0.32 ? 1 : relX < -0.25 ? -1 : 0
+          : relX < -0.32 ? 1 : relX > 0.25 ? -1 : 0;
+        if (litState > 0) {
+          writeKubelkaMunkMixedRgbBytes(base, options.accent, 0.26, kmScratch, 0);
+          fillR = kmScratch[0] ?? base.r;
+          fillG = kmScratch[1] ?? base.g;
+          fillB = kmScratch[2] ?? base.b;
+        } else if (litState < 0) {
+          writeKubelkaMunkMixedRgbBytes(base, coolShadow, 0.24, kmScratch, 0);
+          fillR = kmScratch[0] ?? base.r;
+          fillG = kmScratch[1] ?? base.g;
+          fillB = kmScratch[2] ?? base.b;
+        } else {
+          fillR = base.r;
+          fillG = base.g;
+          fillB = base.b;
+        }
       }
       const ia = inkAlpha[idx] ?? 0;
       const dst = idx * 4;

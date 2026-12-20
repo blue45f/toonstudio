@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
@@ -535,5 +535,56 @@ describe("Studio pages history command journal lazy client", () => {
     expect(studioPage).toContain('data-studio-pages-history-durability="memory-only"');
     expect(studioPage).toContain("onClick={retryStudioHistoryDurability}");
     expect(studioPage).toContain("다시 저장");
+  });
+});
+
+describe("편집기의 복구 런타임 준비", () => {
+  afterEach(() => {
+    vi.doUnmock("./pages-history-durable-runtime");
+    vi.resetModules();
+  });
+
+  it("모듈만 먼저 불러오고 첫 기록 전에는 런타임을 만들지 않는다", async () => {
+    const recordUndo = vi.fn();
+    const createRuntime = vi.fn(() => ({ recordUndo }));
+    let imports = 0;
+    vi.doMock("./pages-history-durable-runtime", () => {
+      imports++;
+      return { createDefaultStudioPagesHistoryDurableRuntime: createRuntime };
+    });
+    const { createStudioPagesHistoryCommandJournalClient, prewarmStudioPagesHistoryCommandJournalRuntime } =
+      await import("./pages-history-command-journal-client");
+    const client = createStudioPagesHistoryCommandJournalClient();
+    try {
+      expect(imports).toBe(0);
+      await prewarmStudioPagesHistoryCommandJournalRuntime();
+      expect(imports).toBe(1);
+      expect(createRuntime).not.toHaveBeenCalled();
+      const target = { pages: [], historyIndex: 0 };
+      client.recordUndo(target);
+      await vi.waitFor(() => expect(recordUndo).toHaveBeenCalledWith(target));
+      expect(createRuntime).toHaveBeenCalledOnce();
+      expect(imports).toBe(1);
+    } finally {
+      client.dispose();
+    }
+  });
+
+  it("네트워크 중단으로 미리 불러오기가 실패해도 편집 상태를 바꾸지 않는다", async () => {
+    vi.doMock("./pages-history-durable-runtime", () => {
+      throw new Error("offline");
+    });
+    const { createStudioPagesHistoryCommandJournalClient, prewarmStudioPagesHistoryCommandJournalRuntime } =
+      await import("./pages-history-command-journal-client");
+    const onError = vi.fn();
+    const client = createStudioPagesHistoryCommandJournalClient({ onError });
+    const initialStatus = client.durabilityStatus();
+    try {
+      await expect(prewarmStudioPagesHistoryCommandJournalRuntime()).resolves.toBeUndefined();
+      expect(client.durabilityStatus()).toEqual(initialStatus);
+      expect(onError).not.toHaveBeenCalled();
+    } finally {
+      client.dispose();
+    }
   });
 });

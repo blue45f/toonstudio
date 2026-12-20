@@ -63,6 +63,8 @@ jobs:
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /.gitattributes
+            /.github/workflows/desktop-installer.yml
             /.cargo/
             /Cargo.toml
             /Cargo.lock
@@ -80,6 +82,7 @@ jobs:
             /crates/rust-toolchain.toml
             /crates/studio-wasm64-drawing-core/
             /crates/studio-wasm64-fast-kernels/
+            /crates/studio-wasm-ffi-core/
             /packages/studio-hokusai-wasm/
             /config/studio-wasm-artifacts.json
             /scripts/materialize-studio-wasm.mjs

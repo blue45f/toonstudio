@@ -23,6 +23,11 @@ pub mod codec_and_qa_kernels;
 pub mod extended_kernels;
 pub mod extra_kernels;
 pub mod kernels;
+pub mod luminous_ribbon_kernel;
+pub mod media_dab_modulation_kernel;
+pub mod oil_bristle_banding_kernel;
+mod pigment_km16_conc_cache;
+pub mod pigment_km16_mix_kernel;
 pub mod pool_and_spatial_kernels;
 mod scratch_pool;
 pub mod simd_compositor;
@@ -36,12 +41,31 @@ pub use extended_kernels::{
     xpbd_cloth_distance_step, FOLEY_DEFAULT_SEED, FOLEY_MAX_SAMPLES, FOLEY_STATE_LEN,
     PHOTO_SKETCH_MAX_RADIUS, XPBD_MAX_ITERATIONS,
 };
+pub(crate) use extended_kernels::{sin_cos_f32, sqrt_f32 as fast_sqrt_f32};
 pub use extra_kernels::{
     atrous_denoise_step_rgba, hairline_dark_ridge_binarize_u8, subink_antibleed_dilate_u8,
 };
 pub use kernels::{
     meijster_edt2d_sq_f32, oil_bristle_stamp_accumulate_rgba, pack_bc1_tile_rgba_to_64bit,
     sdf_gap_close_flood_fill_u8, FastKernelError, OilBristleConfig,
+};
+pub use luminous_ribbon_kernel::{
+    luminous_emit_round_cap_f32, luminous_extrude_section_quad_f32,
+    luminous_extrude_sections_batch_f32, normalize_ccw_in_place_f32, quantize_luminous_f32,
+    signed_polygon_area_f32, LUMINOUS_QUAD_FLOATS, LUMINOUS_QUANTIZE_SCALE,
+    LUMINOUS_ROUND_CAP_FLOATS, LUMINOUS_ROUND_COS_24, LUMINOUS_ROUND_SIN_24, LUMINOUS_ROUND_STEPS,
+};
+pub use media_dab_modulation_kernel::{
+    fbm_2d, hash2_u32, media_dab_modulate_batch_f32, media_dab_modulate_sample, value_noise_2d,
+    MediaDabModulation, MEDIA_DAB_INPUT_STRIDE_F32, MEDIA_DAB_OUTPUT_STRIDE_F32,
+};
+pub use oil_bristle_banding_kernel::{
+    oil_band_runs_i8, oil_wet_into_wet_envelope_f32, OIL_FIXED_MAX_LOAD, OIL_WIDTH_BUCKETS,
+    OIL_WIDTH_BUCKET_SIZE,
+};
+pub use pigment_km16_mix_kernel::{
+    mix_km16_pigments_batch_f64, mix_km16_pigments_srgb8, KM16_MIX_INPUT_STRIDE_F64,
+    KM16_MIX_OUTPUT_STRIDE_F64,
 };
 pub use pool_and_spatial_kernels::{
     batch_trs_obb_3d, spatial_hash_hit_test_2d, PoolSpatialError, RingSlabOffsetPool,

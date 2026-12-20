@@ -102,7 +102,7 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     expect(gesture().textContent).toBe("자연스러운 대화");
     view.rerender(arrangeStep({ ...h, modelLibrary: library() }));
     expect(cards().querySelector("img")).toBeNull();
-    view.rerender(arrangeStep({ ...h, attachmentByStorageModelIdRef: {
+    view.rerender(arrangeStep({ ...h, modelLibrary: [{ id: model.modelId, name: "내 배역", canUse: true, thumbnail: null }], attachmentByStorageModelIdRef: {
       current: new Map([[model.modelId, { hash: "sha256:" + webtoonStageModel("eunha", "mobile").sha256 }]]),
     } }));
     expect(cards().querySelector("img")).toBeNull();

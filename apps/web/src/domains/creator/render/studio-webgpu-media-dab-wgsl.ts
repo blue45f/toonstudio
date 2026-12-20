@@ -9,6 +9,8 @@
  * 단일 선형 `rgba16float` WGSL 커널 집합으로 제공한다.
  */
 
+import { tryWasmMediaDabModulationBatch } from "../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
+
 export const STUDIO_WEBGPU_EXPANDED_MEDIA_FAMILIES = Object.freeze([
   "fluid",
   "oil",
@@ -647,6 +649,38 @@ function modulateStudioWebGpuMediaDab(
   dab.blue = Math.min(1, Math.max(0, dab.blue * modulated.tintScale));
 }
 
+function modulateStudioWebGpuMediaDabRange(
+  dabs: Array<{ x: number; y: number; radius: number; red: number; green: number; blue: number; alpha: number }>,
+  offset: number,
+  count: number,
+  spec: StudioWebGpuMediaDabSpec,
+  scratch: { coverageScale: number; tintScale: number },
+): void {
+  const inputs = new Float32Array(count * 5);
+  for (let index = 0; index < count; index += 1) {
+    const dab = dabs[offset + index]!;
+    const local = dab.radius > 0 ? 0.35 : 0;
+    inputs.set([dab.x, dab.y, local, local, 0], index * 5);
+  }
+  const batched = tryWasmMediaDabModulationBatch(
+    spec.shaderModeCode, 101, spec.paperToothThreshold, spec.bristleRakeCount,
+    spec.wetEdgeStrength, spec.reliefLightingStrength, 0.7, inputs,
+  );
+  if (batched) {
+    for (let index = 0; index < count; index += 1) {
+      const dab = dabs[offset + index]!;
+      dab.alpha = Math.min(1, Math.max(0, dab.alpha * batched[index * 2]!));
+      dab.red = Math.min(1, Math.max(0, dab.red * batched[index * 2 + 1]!));
+      dab.green = Math.min(1, Math.max(0, dab.green * batched[index * 2 + 1]!));
+      dab.blue = Math.min(1, Math.max(0, dab.blue * batched[index * 2 + 1]!));
+    }
+    return;
+  }
+  for (let index = 0; index < count; index += 1) {
+    modulateStudioWebGpuMediaDab(dabs[offset + index]!, spec, scratch);
+  }
+}
+
 /** Applies CPU-equivalent media coverage and tint to an already planned dab list. */
 export function applyStudioWebGpuMediaDabs<T extends { dabs: Array<{ x: number; y: number; radius: number; red: number; green: number; blue: number; alpha: number }> }>(
   plan: T,
@@ -660,7 +694,7 @@ export function applyStudioWebGpuMediaDabs<T extends { dabs: Array<{ x: number; 
   const dabs = plan.dabs.map((dab) => ({ ...dab }));
   if (strokes.length === 1 && dabCounts === undefined) {
     const spec = strokes[0]!.composite === "erase" ? null : resolveStudioWebGpuMediaDabSpec(strokes[0]!.brushId);
-    if (spec) for (const dab of dabs) modulateStudioWebGpuMediaDab(dab, spec, scratch);
+    if (spec) modulateStudioWebGpuMediaDabRange(dabs, 0, dabs.length, spec, scratch);
     return { ...plan, dabs };
   }
   if (!dabCounts || dabCounts.length !== strokes.length) return plan;
@@ -670,9 +704,7 @@ export function applyStudioWebGpuMediaDabs<T extends { dabs: Array<{ x: number; 
     const count = dabCounts[strokeIndex]!;
     const spec = stroke.composite === "erase" ? null : resolveStudioWebGpuMediaDabSpec(stroke.brushId);
     if (spec) {
-      for (let index = 0; index < count && offset + index < dabs.length; index += 1) {
-        modulateStudioWebGpuMediaDab(dabs[offset + index]!, spec, scratch);
-      }
+      modulateStudioWebGpuMediaDabRange(dabs, offset, Math.min(count, dabs.length - offset), spec, scratch);
     }
     offset += count;
   }

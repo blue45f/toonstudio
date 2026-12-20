@@ -17,6 +17,8 @@ apps/web/src/domains/creator/assets/whisper-base-*.json -text
 /crates/studio-engine-vello/src/** -text
 /crates/studio-wasm64-drawing-core/Cargo.toml -text
 /crates/studio-wasm64-drawing-core/src/** -text
+/crates/studio-wasm-ffi-core/Cargo.toml -text
+/crates/studio-wasm-ffi-core/src/** -text
 /crates/studio-wasm64-fast-kernels/Cargo.toml -text
 /crates/studio-wasm64-fast-kernels/src/** -text
 /crates/vendor/velato/** -text
@@ -37,3 +39,6 @@ apps/web/src/domains/creator/assets/whisper-base-*.json -text
 /scripts/studio-hokusai-wasm-release-contract.mjs -text
 /scripts/vello-artifact-contract.mjs -text
 /scripts/verify-studio-hokusai-wasm.mjs -text
+
+# Keep the upstream Windows Gradle wrapper CRLF byte format.
+apps/mobile/android/gradlew.bat whitespace=cr-at-eol

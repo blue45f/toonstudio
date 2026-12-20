@@ -36,6 +36,7 @@ export interface StoryMovieClip {
   readonly fadeOut: boolean;
   readonly cameraMotion: MovieCameraMotionId;
   readonly sfxPresetId: MovieSfxPresetId;
+  readonly stereoPan?: number;
   readonly cutSubtitleKo: string;
 }
 
@@ -56,6 +57,8 @@ export interface ResolvedMovieFrameSnapshot {
   readonly playheadSec: number;
   readonly totalSec: number;
   readonly activeClip: StoryMovieClip | null;
+  readonly outgoingClip: StoryMovieClip | null;
+  readonly dissolveOutgoingOpacity: number;
   readonly activeClipIndex: number;
   readonly localProgress: number;
   readonly opacity: number;
@@ -96,6 +99,8 @@ export function resolveMovieFrameAtTime(
       playheadSec,
       totalSec,
       activeClip: null,
+      outgoingClip: null,
+      dissolveOutgoingOpacity: 0,
       activeClipIndex: -1,
       localProgress: 0,
       opacity: 1,
@@ -128,6 +133,13 @@ export function resolveMovieFrameAtTime(
   const rawProgress = localElapsed / clipDur;
   const localProgress = clip.reversed ? 1 - rawProgress : rawProgress;
 
+  const dissolveWindow = Math.min(0.32, clipDur * 0.22);
+  const prevClip = chosenIdx > 0 ? timeline.clips[chosenIdx - 1] ?? null : null;
+  const dissolveOutgoingOpacity =
+    prevClip && dissolveWindow > 0 && localElapsed < dissolveWindow
+      ? Number((1 - localElapsed / dissolveWindow).toFixed(3))
+      : 0;
+
   const fadeWindow = Math.min(0.45, clipDur * 0.28);
   let opacity = 1;
   if (clip.fadeIn && fadeWindow > 0 && localElapsed < fadeWindow) {
@@ -157,6 +169,8 @@ export function resolveMovieFrameAtTime(
     playheadSec: Number(playheadSec.toFixed(2)),
     totalSec,
     activeClip: clip,
+    outgoingClip: dissolveOutgoingOpacity > 0 ? prevClip : null,
+    dissolveOutgoingOpacity,
     activeClipIndex: chosenIdx,
     localProgress: Number(localProgress.toFixed(3)),
     opacity,
@@ -215,6 +229,7 @@ export function buildMovieTimelineFromDocument(
       fadeOut: idx === doc.cuts.length - 1,
       cameraMotion: inferDefaultMotion(cut),
       sfxPresetId: inferDefaultSfx(cut),
+      stereoPan: cut.cameraSide === "left" ? -0.45 : cut.cameraSide === "right" ? 0.45 : 0,
       cutSubtitleKo: sub,
     });
   });

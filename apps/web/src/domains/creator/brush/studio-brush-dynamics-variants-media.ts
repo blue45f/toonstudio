@@ -198,7 +198,8 @@ export const STUDIO_BRUSH_DYNAMICS_VARIANTS_MEDIA: Readonly<Record<string, Studi
       tip: { shape: "soft", softness: 0.9 },
       width: { base: 46, mappings: [{ source: "pressure", from: 0.62, to: 1.55 }], jitter: { mode: "multiply", amount: 0.12 } },
       opacity: { base: 0.88, mappings: [{ source: "pressure", from: 0.38, to: 0.96 }] },
-      flow: { base: 0.26, mappings: [{ source: "pressure", from: 0.24, to: 0.88 }, { source: "speed", from: 1.15, to: 0.52 }] },
+      // 넓게 퍼지는 먹도 빠른 첫 획에서 번짐과 바탕색이 함께 보이도록 흐름을 확보한다.
+      flow: { base: 0.43, mappings: [{ source: "pressure", from: 0.24, to: 0.88 }, { source: "speed", from: 1.15, to: 0.74 }] },
       grain: { space: "canvas-fixed", amount: 0.24, scale: 28, contrast: 0.42, seed: 405 },
       dualBrush: { enabled: true, tip: { shape: "sponge", softness: 0.78 }, blendMode: "screen", sizeRatio: 1.72 },
       spacingRatio: 0.12,

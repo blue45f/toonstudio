@@ -204,7 +204,10 @@ function paethPredictor(a: number, b: number, c: number): number {
 /**
  * 표준 8비트 PNG DataURL(`data:image/png;base64,...`)을 동기 RGBA 버퍼로 디코딩한다.
  */
-export function decodePngDataUrlToRgba(dataUrl: string | undefined | null): KernelRgbaBuffer | null {
+export function decodePngDataUrlToRgba(
+  dataUrl: string | undefined | null,
+  maxDimension = STORY_LOCAL_PNG_MAX_DIMENSION,
+): KernelRgbaBuffer | null {
   if (!dataUrl || !dataUrl.startsWith("data:image/png;base64,")) return null;
   let bytes: Uint8Array;
   try {
@@ -260,8 +263,9 @@ export function decodePngDataUrlToRgba(dataUrl: string | undefined | null): Kern
   if (
     width < 1 ||
     height < 1 ||
-    width > STORY_LOCAL_PNG_MAX_DIMENSION ||
-    height > STORY_LOCAL_PNG_MAX_DIMENSION ||
+    width > maxDimension ||
+    height > maxDimension ||
+    width * height > maxDimension * maxDimension ||
     bitDepth !== 8 ||
     interlace !== 0 ||
     idatTotal === 0

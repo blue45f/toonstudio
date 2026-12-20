@@ -9,7 +9,8 @@
  *
  * The input can be Three/WebGL device depth or already-linear normalized depth. Relative scaling
  * against the current sample's remaining range compensates the strong far-distance compression of
- * device depth while preserving exact cancellation on a linear ramp.
+ * perspective device depth. With orthographic metadata, scale by the center's camera distance
+ * instead, so extending the far plane does not erase edges. Both keep a linear ramp flat.
  *
  * `extractStudioBg3dLtDepthEdgeChannels` 는 같은 한 번의 순회에서 세 채널을 따로 돌려준다.
  * - contour: 앞 물체 쪽 윤곽(위 설명의 foreground contour).
@@ -18,6 +19,8 @@
  * 기존 `extractStudioBg3dLtDepthEdges` 는 이 채널을 합친 결과와 바이트 단위로 같다.
  */
 
+import { isStudioBg3dDepthProjection, type StudioBg3dDepthProjection } from "./studio-bg3d-depth-projection";
+
 export const STUDIO_BG3D_LT_DEPTH_EDGE_MAX_PIXELS = 8_388_608;
 
 export interface StudioBg3dLtDepthEdgeInput {
@@ -25,6 +28,7 @@ export interface StudioBg3dLtDepthEdgeInput {
   readonly height: number;
   /** Top-down, normalized depth. Smaller values are closer to the camera. */
   readonly depth: Float32Array;
+  readonly depthProjection?: StudioBg3dDepthProjection;
   /** Includes bounded second-order form/crease cues in addition to foreground contours. */
   readonly includeCreases: boolean;
 }
@@ -40,6 +44,19 @@ export interface StudioBg3dLtDepthEdgeChannels {
 const MINIMUM_DEPTH_RANGE = 1 / 1_024;
 const LARGE_DISCONTINUITY = 0.125;
 const DIAGONAL_DISTANCE_WEIGHT = Math.SQRT1_2;
+
+/** For orthographic d=(z-near)/(far-near), Δd/(d+offset) = Δz/z. Compute offset once per pass. */
+export function studioBg3dLtOrthoDepthOffset(projection?: StudioBg3dDepthProjection): number | null {
+  if (projection === undefined) return null;
+  if (!isStudioBg3dDepthProjection(projection)) throw new TypeError("Invalid LT depth projection.");
+  return projection.kind === "orthographic" ? projection.nearMeters / (projection.farMeters - projection.nearMeters) : null;
+}
+
+/** Use the same scale on both sides of a pixel to preserve planar slope cancellation. */
+export function studioBg3dLtDepthRange(center: number, orthoOffset: number | null): number {
+  return orthoOffset === null ? Math.max(MINIMUM_DEPTH_RANGE, 1 - center)
+    : Math.max(Number.EPSILON, center + orthoOffset);
+}
 
 function assertInput(input: StudioBg3dLtDepthEdgeChannelInput): void {
   if (typeof input !== "object" || input === null) {
@@ -113,6 +130,7 @@ export function extractStudioBg3dLtDepthEdgeChannels(
 /** 검증을 마친 입력의 채널 계산(검증은 호출하는 공개 함수가 한 번만 한다). */
 function computeDepthEdgeChannels(input: StudioBg3dLtDepthEdgeChannelInput): StudioBg3dLtDepthEdgeChannels {
   const { width, height, depth } = input;
+  const orthoOffset = studioBg3dLtOrthoDepthOffset(input.depthProjection);
   const contour = new Uint8ClampedArray(width * height);
   const crease = new Uint8ClampedArray(width * height);
   const occluded = new Uint8ClampedArray(width * height);
@@ -127,7 +145,7 @@ function computeDepthEdgeChannels(input: StudioBg3dLtDepthEdgeChannelInput): Stu
     for (let x = 1; x < width - 1; x += 1) {
       const index = row + x;
       const center = depth[index];
-      const inverseRange = 1 / Math.max(MINIMUM_DEPTH_RANGE, 1 - center);
+      const inverseRange = 1 / studioBg3dLtDepthRange(center, orthoOffset);
       let farther = 0;
       let nearer = 0;
       let curvature = 0;

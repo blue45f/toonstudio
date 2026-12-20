@@ -213,11 +213,19 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
         "models: current.customModels",
         "candidateAttachments",
         "maximumCumulativeBytes: current.document.budgets.complexity.maxModelBytes",
-        "attachmentByStorageModelIdRef.current.clear()",
+        "const recast = planStageRecast(ctx,",
+        "const grip = planImportedStageGrip(ctx,",
+        "commitWithStageModelBindings(ctx, nextAttachmentByStorageId, nextStorageIdByAttachment,",
         "commitStudioBg3dModelImport(ctx, current, placements,",
       ]);
     }
     expectInOrder(stageImportSource, [
+      "export function commitWithStageModelBindings(",
+      "attachmentByStorageModelIdRef.current.clear()",
+      "storageModelIdByAttachmentIdRef.current.clear()",
+      "apply(attachments, storageIds);",
+      "commit();",
+      "apply(previous, previousIds);",
       "export function commitStudioBg3dModelImport(",
       "const selected = grip?.[0] ?? placements[placements.length - 1]",
       "const customModels = grip",

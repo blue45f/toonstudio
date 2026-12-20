@@ -258,6 +258,6 @@ describe("StudioInspectorPageGradeSurface", () => {
 
     const historyBtn = screen.getByRole("button", { name: "최근 색" });
     fireEvent.click(historyBtn);
-    expect(screen.getByText("컬러 히스토리 (Color History)")).toBeDefined();
+    expect(screen.getByText("사용한 색 기록")).toBeDefined();
   });
 });

@@ -76,7 +76,10 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     const attachment = host.attachmentByStorageModelIdRef?.current.get(key);
     const hash = (row?.contentHash ?? attachment?.hash)?.trim().toLowerCase().replace(/^sha256:/u, "");
     const verified = hash ? byHash.get(hash) : undefined;
-    const names = [key, row?.name, model.name];
+    // 해시로 확인한 웹툰 배역은 장면 속 별칭을 바꿔도 같은 모델이다.
+    // 보관함 이름과 저장 ID는 계속 대조하고, 검증되지 않은 모델에는 이름 충돌 검사를 유지한다.
+    const actor = verified?.kind === "character" && stageWebtoonActorForHash("sha256:" + hash);
+    const names = actor ? [key, row?.name] : [key, row?.name, model.name];
     const matches = names.map((name) => byName.get(canonicalName(name)));
     const identity = verified ?? matches.find((match) => match != null);
     const conflict = matches.some((match) => match != null && match.id !== identity?.id);
@@ -102,6 +105,6 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     // 분류가 비어 있는 외부 파일과 등록 소품은 모두 prop으로 보일 수 있다.
     const registeredProp = identity?.kind === "prop"
       || (contentHash != null && byHash.get(contentHash.slice("sha256:".length))?.kind === "prop");
-    return { kind, locked, contentHash, registeredProp, meshyAssetId: invalidProp || row === null ? undefined : identity?.meshyAssetId };
+    return { kind, locked: locked || Boolean(actor && sourceConflict), contentHash, registeredProp, meshyAssetId: invalidProp || row === null ? undefined : identity?.meshyAssetId };
   };
 }
