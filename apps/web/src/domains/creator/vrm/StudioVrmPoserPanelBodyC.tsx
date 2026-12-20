@@ -398,7 +398,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                               key={preset.id}
                               type="button"
                               disabled={!vrm || webcamActive}
-                              onClick={() => applyHandPosePreset(side, preset.id)}
+                              onClick={() => applyHandPosePreset(side, preset.id, "card")}
                               className={cx(
                                 CONTROL_BUTTON,
                                 "border-line bg-card px-2 py-1 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg",

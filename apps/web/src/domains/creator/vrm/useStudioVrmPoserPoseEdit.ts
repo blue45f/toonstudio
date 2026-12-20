@@ -1363,8 +1363,8 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     applyFingerPosePatch(createStudioVrmFingerCurlPose(side, curlDeg, finger));
   }
 
-  function applyHandPosePreset(side: 'left' | 'right', poseType: StudioVrmHandPoseType) {
-    applyFingerPosePatch(createStudioVrmHandPose(side, poseType), { side, kind: poseType });
+  function applyHandPosePreset(side: 'left' | 'right', poseType: StudioVrmHandPoseType, source?: "card") {
+    applyFingerPosePatch(createStudioVrmHandPose(side, poseType, source), { side, kind: poseType });
   }
 
   function handleExpressionSelect(action: ExpressionAction) {

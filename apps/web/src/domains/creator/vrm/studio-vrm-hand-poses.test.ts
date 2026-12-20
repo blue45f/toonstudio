@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   STUDIO_VRM_HAND_POSE_TYPES,
+  createRestingHand,
   createStudioVrmFingerCurlPose,
   createStudioVrmFingerSpreadPose,
   mergeStudioVrmFingerCurl,
@@ -19,6 +20,8 @@ describe("natural normalized-VRM hand poses", () => {
   it.each(STUDIO_VRM_HAND_POSE_TYPES)("defines a complete, mirrored hand for %s", (type) => {
     const right = createStudioVrmHandPose("right", type);
     const left = createStudioVrmHandPose("left", type);
+    expect(createStudioVrmHandPose("right", type, "card")).toEqual(type === "relaxed" ? createRestingHand("right") : right);
+    expect(createStudioVrmHandPose("left", type, "card")).toEqual(type === "relaxed" ? createRestingHand("left") : left);
     expect(Object.keys(right)).toHaveLength(15);
     expect(Object.keys(left)).toHaveLength(15);
     for (const [bone, rotation] of Object.entries(right)) {
@@ -36,6 +39,34 @@ describe("natural normalized-VRM hand poses", () => {
       expect(middle[1]).toBe(0);
       expect(distal[1]).toBe(0);
     }
+  });
+
+  it("새 인물의 양손은 검지부터 새끼손가락까지 조금씩 더 굽고 좌우 대칭이다", () => {
+    const right = createRestingHand("right");
+    const left = createRestingHand("left");
+    expect(Object.keys(right)).toHaveLength(15);
+    expect(Object.keys(left)).toHaveLength(15);
+    for (const [bone, [x, y, z]] of Object.entries(right)) {
+      expect(bone).toMatch(/^right(Thumb|Index|Middle|Ring|Little)/);
+      const mirror = left[bone.replace(/^right/, "left")];
+      expect(mirror[0]).toBeCloseTo(x, 10);
+      expect(mirror[1]).toBeCloseTo(-y, 10);
+      expect(mirror[2]).toBeCloseTo(-z, 10);
+    }
+    FINGERS.forEach((finger, index) => {
+      const [, spread, flex] = right[`right${finger}Proximal`];
+      expect(spread * DEGREES).toBeCloseTo([4, 1, -2, -7.5][index]);
+      expect(flex * DEGREES).toBeCloseTo(10 + 3 * index);
+      const middle = right[`right${finger}Intermediate`][2];
+      const distal = right[`right${finger}Distal`][2];
+      expect(middle).toBeGreaterThan(flex);
+      expect(distal / middle).toBeCloseTo(2 / 3, 1);
+    });
+    expect(right.rightThumbDistal[2] * DEGREES).toBeCloseTo(9);
+    const motion = createStudioVrmHandPose("right", "relaxed");
+    expect(motion.rightThumbDistal[2] * DEGREES).toBeCloseTo(6);
+    expect(motion.rightLittleProximal[1] * DEGREES).toBeCloseTo(-5);
+    expect(motion.rightLittleProximal[2] * DEGREES).toBeCloseTo(24);
   });
 
   it("replaces every thumb segment when switching away from a grip", () => {
@@ -94,7 +125,7 @@ describe("natural normalized-VRM hand poses", () => {
   it("derives thumbnail curls from the actual joint rotations", () => {
     const folded = createStudioVrmHandPose("right", "fist");
     for (const type of STUDIO_VRM_HAND_POSE_TYPES) {
-      const hand = createStudioVrmHandPose("right", type);
+      const hand = type === "relaxed" ? createRestingHand("right") : createStudioVrmHandPose("right", type);
       const curls = studioVrmHandPoseGlyphCurls(type);
       expect(curls).toHaveLength(5);
       curls.forEach((curl) => {

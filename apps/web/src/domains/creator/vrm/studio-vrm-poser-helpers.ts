@@ -14,7 +14,7 @@ import { createTwoBoneDefaultPoleTarget } from "../workspace/rig-two-bone-ik";
 
 import { STUDIO_VRM_HTML_FALLBACK_ERROR as HTML_FALLBACK_VRM_ERROR } from "./studio-vrm-asset-runtime";
 import { studioVrmCustomExpressionLabel } from "./studio-vrm-generate-expressions";
-import { createStudioVrmHandPose, type StudioVrmHandPoseType } from "./studio-vrm-hand-poses";
+import { createRestingHand, createStudioVrmHandPose, type StudioVrmHandPoseType } from "./studio-vrm-hand-poses";
 import { StudioVrmPngWorkerError } from "./studio-vrm-png-worker-client";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "./studio-vrm-pose-translations";
 import {
@@ -33,6 +33,7 @@ import {
   type FingerRotationMap,
   type PoseBoneMap,
   type PosePreset,
+  type Vec3,
 } from "./studio-vrm-poser-utils";
 import { STUDIO_VRM_USER_IK_CHAINS } from "./studio-vrm-user-ik";
 import {
@@ -118,7 +119,7 @@ export function buildStudioVrmSpawnPose(vrm: VRM, modelId: string) {
     id: preset.id,
     yOffset: preset.yOffset ?? 0,
     bones: retargetStudioVrmPresetTorso(vrm, supported(stripFingerBones(preset.bones))),
-    fingerEdits: supported(extractStudioVrmFingerRotations(preset.bones)),
+    fingerEdits: supported<Vec3>({ ...createRestingHand("left"), ...createRestingHand("right") }),
   };
 }
 

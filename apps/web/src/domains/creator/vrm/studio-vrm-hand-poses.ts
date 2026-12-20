@@ -101,6 +101,17 @@ const DEFINITIONS: Readonly<Record<StudioVrmHandPoseType, HandPoseDefinition>> =
   },
 };
 
+// 새 인물과 ‘기본’ 손 카드에서만 쓴다. 전신 포즈와 저장한 동작의 relaxed 값은 유지한다.
+const RESTING_HAND: HandPoseDefinition = {
+  fingers: [[10, 16, 10], [13, 21, 13], [16, 25, 16], [19, 28, 18]],
+  spread: [4, 1, -2, -7.5],
+  thumb: [[10, 16, 7], [4, 14, 9], [0, 2, 9]],
+};
+
+export function createRestingHand(side: StudioVrmHandSide): StudioVrmHandRotations {
+  return handRotations(side, RESTING_HAND);
+}
+
 export const STUDIO_VRM_HAND_POSE_TYPES: readonly StudioVrmHandPoseType[] = Object.freeze(
   Object.keys(DEFINITIONS) as StudioVrmHandPoseType[],
 );
@@ -118,9 +129,14 @@ function mirroredRadians(rotation: Triple, side: StudioVrmHandSide): [number, nu
 export function createStudioVrmHandPose(
   side: StudioVrmHandSide,
   pose: StudioVrmHandPoseType,
+  source?: "card",
 ): StudioVrmHandRotations {
+  if (source === "card" && pose === "relaxed") return createRestingHand(side);
+  return handRotations(side, definitionFor(pose));
+}
+
+function handRotations(side: StudioVrmHandSide, definition: HandPoseDefinition): StudioVrmHandRotations {
   if (side !== "left" && side !== "right") return {};
-  const definition = definitionFor(pose);
   const safeSpread = resolveStudioVrmAdjacentFingerSpread(
     definition.spread,
     [
@@ -256,7 +272,7 @@ export function createStudioVrmFingerSpreadPose(
 export function studioVrmHandPoseGlyphCurls(
   pose: StudioVrmHandPoseType,
 ): readonly [number, number, number, number, number] {
-  const hand = createStudioVrmHandPose("right", pose);
+  const hand = createStudioVrmHandPose("right", pose, "card");
   const folded = createStudioVrmHandPose("right", "fist");
   const fingerCurls = NAMES.map((name) => {
     const sum = SEGMENTS.reduce((total, segment) => total + Math.max(0, hand[`right${name}${segment}`]?.[2] ?? 0), 0);

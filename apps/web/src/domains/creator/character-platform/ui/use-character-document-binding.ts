@@ -109,7 +109,10 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       h.setJointHandleStatus?.(error instanceof Error ? error.message : "포즈를 적용하지 못했어요.");
     }
   };
-  const planSteps = (current: CharacterDocumentV3, steps: readonly CharacterApplyStep[], colors: Partial<CharacterRecipe["colors"]> = {}, expression?: CharacterDocumentV3["expression"]) => {
+  const planSteps = (
+    current: CharacterDocumentV3, steps: readonly CharacterApplyStep[], colors: Partial<CharacterRecipe["colors"]> = {},
+    expression?: CharacterDocumentV3["expression"], handSource?: "card",
+  ) => {
     if (steps.some(step => (step.kind === "prop-add" || step.kind === "prop-remove") && characterAccessoryEntry(step.propId))
       && !canEditCharacterAccessories(h, runtime.profile.propsReady)) throw new Error("이 모델에서는 액세서리를 편집할 수 없어요.");
     validateCharacterAccessorySteps(steps, h.vrmPropItems);
@@ -121,8 +124,8 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       if (!kind) throw new Error("손 모양 프리셋을 찾을 수 없어요.");
       const previous = pose ?? current.pose;
       const fingers = {
-        ...(step.side !== "right" ? createStudioVrmHandPose("left", kind) : {}),
-        ...(step.side !== "left" ? createStudioVrmHandPose("right", kind) : {}),
+        ...(step.side !== "right" ? createStudioVrmHandPose("left", kind, handSource) : {}),
+        ...(step.side !== "left" ? createStudioVrmHandPose("right", kind, handSource) : {}),
       };
       const prepared = planCharacterPoseAuthoringInput({ source: h.vrm, previous, kind: "manual", bones: {}, fingers, handPreset: kind,
         lockedBones: h.lockedPoseBones });
@@ -139,13 +142,16 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
   };
   const planEntry = (entry: CharacterSlotEntry, options?: CharacterSlotCommitOptions) =>
     planCharacterSlotSelection(entry, runtime.profile, context(), options);
-  const execute = (plan: CharacterApplyPlan, previewId?: string, gazeEdit?: CharacterAuthoringSessionEdit): CharacterShaperCommitResult => {
+  const execute = (
+    plan: CharacterApplyPlan, previewId?: string, gazeEdit?: CharacterAuthoringSessionEdit, entry?: CharacterSlotEntry,
+  ): CharacterShaperCommitResult => {
     if (busyReason) return { ok: false, plan, reason: busyReason };
     if (plan.availability.status === "unavailable") return { ok: false, plan, reason: plan.availability.reason };
     if (authoring.authority.getSnapshot().previewDocument) return { ok: false, plan, reason: "미리보기를 적용하거나 취소해 주세요." };
     try {
       const current = authoring.authority.getSnapshot().document;
-      const target = planSteps(current, plan.steps, plan.colors);
+      // 저장된 조합 안의 손 명령과 사용자가 직접 누른 ‘기본’ 카드를 구분한다.
+      const target = planSteps(current, plan.steps, plan.colors, undefined, entry?.apply.kind === "hand-pose" ? "card" : undefined);
       const receipt = dispatchTarget(target, plan.label, previewId, gazeEdit);
       return { ok: receipt.status === "applied" || receipt.status === "noop", plan, reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
     } catch (error) { return { ok: false, plan, reason: error instanceof Error ? error.message : "캐릭터 명령을 계산하지 못했어요." }; }
@@ -172,17 +178,17 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       length: authoring.snapshot.historyLength, recentLabels: authoring.snapshot.recentLabels,
       redoLabel: authoring.snapshot.previewDocument ? null : authoring.snapshot.redoLabel,
     },
-    plan: planEntry, commit: (entry, options) => execute(planEntry(entry, options), undefined, options?.gazeEdit),
-    preview: (entry) => execute(planEntry(entry), `shaper.preview/${entry.id}`), cancelPreview,
+    plan: planEntry, commit: (entry, options) => execute(planEntry(entry, options), undefined, options?.gazeEdit, entry),
+    preview: (entry) => execute(planEntry(entry), `shaper.preview/${entry.id}`, undefined, entry), cancelPreview,
     commitPreview: (entry, options) => {
       const current = authoring.authority.getSnapshot();
       const plan = planEntry(entry, options);
-      if (!current.previewDocument) return execute(plan, undefined, options?.gazeEdit);
+      if (!current.previewDocument) return execute(plan, undefined, options?.gazeEdit, entry);
       if (busyReason || current.previewCommandId !== `shaper.preview/${entry.id}`) return { ok: false, plan, reason: busyReason ?? "다른 미리보기가 열려 있어요." };
       if (options?.mirrorPose || options?.preserveColor) {
         // 후보는 일반 클릭의 결과다. 확정 문서에서 계산한 수정키 적용 결과만 기록한다.
         cancelPreview();
-        return execute(plan, undefined, options.gazeEdit);
+        return execute(plan, undefined, options.gazeEdit, entry);
       }
       const receipt = authoring.authority.commitPreview(undefined, options?.gazeEdit);
       return { ok: receipt?.status === "applied" || receipt?.status === "noop", plan, reason: receipt?.reason ?? null };
