@@ -203,6 +203,10 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
   for (const [name, kind, side, scale] of [
     ["taeoh", "phone", "right", 0.8], ["dohun", "phone", "right", 1],
     ["minjun", "phone", "left", 1.35], ["minjun", "phone", "right", 1.2],
+    ["dohun", "phone", "right", 1.2], ["dohun", "phone", "right", 1.3],
+    ["taeoh", "phone", "left", 1.2], ["taeoh", "phone", "left", 1.25],
+    ["minjun", "phone", "left", 0.845], ["minjun", "phone", "right", 1],
+    ["seoyun", "phone", "left", 1.35],
     ["hajun", "cup", "left", 0.8],
     ["hajun", "cup", "right", 0.72], ["harim", "cup", "right", 0.72],
   ] as const) {
@@ -288,3 +292,52 @@ it("양손 길이가 다른 인물을 다시 불러와도 각 손의 중지 뿌�
     expect(reach("left") / left).toBeCloseTo(reach("right") / right, 6);
   }
 });
+
+it.each(["desktop", "mobile"] as const)("%s 화면 방향을 유지하고 손의 삼각형이 휴대폰 안쪽 2mm 경계를 넘지 않는다", async profile => {
+  // 손가락 끝이 아래 모서리에 닿는 경우와 엄지·검지 사이의 피부가 기기 옆면을 가로지르는 경우다.
+  for (const [name, side, size] of [["minjun", "left", 0.845], ["dohun", "right", 1.3], ["taeoh", "left", 1.2]] as const) {
+    const { root } = await loadStageActor(name, profile);
+    const person = createBgCustomModelInstance(name, 0), prop = createBgCustomModelInstance("phone", 1, [size, size, size]);
+    person.rotation = [0, side === "left" ? 0.83 : -1.24, 0];
+    const pair = planStageHandPropPose(root, person, prop, "phone", side);
+    if (!pair) throw new Error(name + " 휴대폰 배치 실패");
+    const [actor, phone] = pair;
+    const rotation = new Quaternion().setFromEuler(new Euler(...phone.rotation));
+    const front = new Vector3(0, 0, 1).applyQuaternion(rotation);
+    const body = new Vector3(...person.position).sub(new Vector3(...phone.position)).setY(0).normalize();
+    expect(front.dot(body)).toBeGreaterThan(0.48);
+    expect(front.y).toBeGreaterThan(0.3);
+    const copy = clone(root);
+    createStudioBg3dThreePoseController(copy).applyFromRestPose(actor.pose);
+    copy.updateMatrixWorld(true);
+    const mesh = copy.getObjectByProperty("isSkinnedMesh", true);
+    if (!(mesh instanceof SkinnedMesh)) throw new Error("손 피부 메시가 없습니다.");
+    const toPhone = new Matrix4().makeRotationFromQuaternion(rotation).setPosition(...phone.position).invert()
+      .multiply(new Matrix4().makeRotationY(person.rotation[1]).setPosition(...person.position)).multiply(mesh.matrixWorld);
+    // 실제 기기의 둥근 위아래 모서리는 빼고, 단면 폭이 일정한 구간의 안쪽에 작은 상자를 둔다.
+    const half = 0.036 * size - 0.002;
+    const inside = new Box3(new Vector3(-half, 0.013 * size, -0.003 * size + 0.002),
+      new Vector3(half, 0.142 * size, 0.00375 * size - 0.002));
+    const { index, attributes } = mesh.geometry;
+    const prefix = side === "left" ? "LeftHand" : "RightHand";
+    const hand = mesh.skeleton.bones.map(bone => bone.name.includes(prefix));
+    const skin = new Map<number, Vector3>();
+    for (let i = 0; i < attributes.position.count; i++) {
+      let weight = 0;
+      for (let j = 0; j < 4; j++) {
+        if (hand[attributes.skinIndex.getComponent(i, j)]) weight += attributes.skinWeight.getComponent(i, j);
+      }
+      if (weight >= 0.5) skin.set(i, mesh.getVertexPosition(i, new Vector3()).applyMatrix4(toPhone));
+    }
+    let tested = 0, overlaps = 0;
+    for (let i = 0; i < (index?.count ?? attributes.position.count); i += 3) {
+      const a = skin.get(index ? index.getX(i) : i), b = skin.get(index ? index.getX(i + 1) : i + 1);
+      const c = skin.get(index ? index.getX(i + 2) : i + 2);
+      if (!a || !b || !c) continue;
+      if (inside.intersectsTriangle(new Triangle(a, b, c))) overlaps++;
+      tested++;
+    }
+    expect(tested).toBeGreaterThan(0);
+    expect(overlaps, name + " " + side).toBe(0);
+  }
+}, 60_000);

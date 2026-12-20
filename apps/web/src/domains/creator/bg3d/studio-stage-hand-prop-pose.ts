@@ -4,6 +4,7 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { collectStageHandEdges, fitStagePhoneContact } from "./studio-stage-phone-contact";
 
 type Kind = "phone" | "cup" | "bouquet";
 type Side = "left" | "right";
@@ -117,7 +118,12 @@ function readCharacter(root: Object3D) {
     const pad = MathUtils.clamp(palm[Math.floor(palm.length * 0.94)], 0.014, 0.029);
     // 손목에서 중지 뿌리까지의 길이와 손바닥 두께를 같은 손의 기준점으로 함께 보관한다.
     const palmAnchor = new Vector3(length, 0, pad);
-    return { shoulder, elbow, wrist, fingers, sign, keys, vertices, axes, palmAnchor, canTiltWrist };
+    let edges: Uint32Array | undefined;
+    const phoneEdges = () => {
+      edges ??= collectStageHandEdges(skin.geometry, vertices);
+      return edges;
+    };
+    return { shoulder, elbow, wrist, fingers, sign, keys, vertices, axes, palmAnchor, canTiltWrist, phoneEdges };
   }
   return { left: arm("left"), right: arm("right"), copy, skin, controller };
 }
@@ -300,20 +306,42 @@ function placeWrist(
 
 /** 깊이 파고든 손가락의 첫 마디를 손바닥 평면에서 미세 조정한다. */
 function refineContact(
-  rig: Rig, arm: Arm, axes: Axes, center: Vector3, scale: number, kind: "cup" | "phone", joints: PoseChange[],
+  rig: Rig, arm: Arm, axes: Axes, center: Vector3, scale: number, kind: "cup" | "phone", joints: PoseChange[], screen: Quaternion,
 ) {
   const sample = () => {
     const surface = new Array<number>(digits.length + 1).fill(Infinity);
-    const points = kind === "phone" && arm.canTiltWrist ? new Float64Array(arm.vertices.length * 3) : undefined;
+    const points = kind === "phone" ? new Float64Array(arm.vertices.length * 3) : undefined;
     const base = measureContact(rig, arm, axes, center, scale, kind, surface, points);
     return { surface, base, points };
   };
   const before = sample();
   const phone = kind === "phone";
-  const tilt = () => placeWrist(arm, axes, center, scale, joints, before);
+  const finish = (pose: PoseChange[], measured: typeof before) => {
+    if (!phone || Math.min(...measured.surface) >= -0.0015 || Math.min(...measured.base) >= -0.0018) return pose;
+    let contact = measured;
+    const result = arm.canTiltWrist ? placeWrist(arm, axes, center, scale, pose, contact) : pose;
+    // 손목을 실제로 돌리면 일부 정점은 팔뚝의 영향도 받으므로 최종 자세에서 다시 잰다.
+    if (result !== pose) {
+      rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
+      rig.copy.updateMatrixWorld(true);
+      contact = sample();
+    }
+    // 측면 정점이 얕아도 두께 기준을 넘으면 그 사이의 면이 몸체 안쪽을 지날 수 있다.
+    const depth = Math.min(...contact.surface), nominal = Math.min(...contact.base);
+    if (contact.points && (depth < -0.002 && nominal < -0.0018 || nominal < -0.002 && depth < -0.0015)) {
+      const fit = fitStagePhoneContact({
+        vertices: arm.vertices, sign: arm.sign, edges: arm.phoneEdges(), points: contact.points, center, scale,
+      });
+      if (fit) {
+        center.add(fit.shift);
+        screen.copy(fit.rotation);
+      }
+    }
+    return result;
+  };
   // 이미 한 손가락이 모서리에서 6mm 넘게 떨어진 자세는 다른 마디를 더 펼칠 여유가 없다.
-  if (Math.min(...before.surface) >= -0.002 || phone && Math.min(...before.base) >= -0.0018) return joints;
-  if (fingerGap(before.surface) > 0.006) return tilt();
+  if (Math.min(...before.surface) >= -0.002 || phone && Math.min(...before.base) >= -0.0018) return finish(joints, before);
+  if (fingerGap(before.surface) > 0.006) return finish(joints, before);
   const turns = arm.fingers.flatMap(([joint], i) => {
     const gap = before.surface[i + 1];
     if (gap >= -0.00155 || phone && before.base[i + 1] >= -0.0016) return [];
@@ -321,7 +349,7 @@ function refineContact(
     const angle = Math.min(0.132, phone ? (0.0005 - gap) / 0.03 : -gap / 0.08);
     return [{ joint, start: joint.bone.quaternion.clone(), turn: angle * (i === 0 ? -1 : 1) * arm.sign }];
   });
-  if (!turns.length) return tilt();
+  if (!turns.length) return finish(joints, before);
   const axis = axes.across.clone().applyQuaternion(arm.wrist.bone.getWorldQuaternion(new Quaternion()).invert());
   // 모서리를 이미 넘어선 마디는 반대 방향으로 조금 접어야 한다. 매번 원래 각도에서 시도한다.
   for (const fraction of [1, 0.5, -0.45]) {
@@ -340,10 +368,10 @@ function refineContact(
         jointKey: joint.key, rotationOffset: joint.local.clone().invert().multiply(joint.bone.quaternion).normalize().toArray(),
       } : change;
     });
-    return placeWrist(arm, axes, center, scale, adjusted, after);
+    return finish(adjusted, after);
   }
   for (const { joint, start } of turns) joint.bone.quaternion.copy(start);
-  return tilt();
+  return finish(joints, before);
 }
 
 /** 다른 손으로 옮길 때 빈 팔만 되돌린다. 외부 원고도 이 손의 관절 밖을 수정할 수 없다. */
@@ -407,13 +435,14 @@ export function planStageHandPropPose(
         widths[i] = MathUtils.clamp(width - MathUtils.clamp(gaps[i + 1], -0.005, 0.003) * 0.8, 0.005, 0.022);
       });
     }
-    if (kind !== "bouquet") pose.joints = refineContact(rig, arm, axes, center, scale, kind, pose.joints);
+    const phoneTurn = new Quaternion();
+    if (kind !== "bouquet") pose.joints = refineContact(rig, arm, axes, center, scale, kind, pose.joints, phoneTurn);
     const wrist = arm.wrist.bone.getWorldPosition(new Vector3());
     const yaw = new Quaternion().setFromAxisAngle(up, actor.rotation[1]);
     const tilt = yaw.clone();
     if (phone) {
       const screen = new Matrix4().makeBasis(axes.forward.clone().multiplyScalar(arm.sign), axes.across, axes.normal);
-      tilt.multiply(new Quaternion().setFromRotationMatrix(screen));
+      tilt.multiply(new Quaternion().setFromRotationMatrix(screen)).multiply(phoneTurn);
     } else if (kind === "bouquet") {
       tilt.multiply(new Quaternion().setFromUnitVectors(up, axes.across));
     }
