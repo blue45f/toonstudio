@@ -159,7 +159,8 @@ export function CharacterShaperSubslotTabs({ activeSlot, onSelectSlot, binding, 
           {CHARACTER_HAND_SIDE_OPTIONS.map(({ value, label: choice }, index) => {
             const active = value === binding.handSide;
             return <button key={value} type="button" data-hand-choice={value} disabled={locked}
-              data-character-slot={active ? slot : undefined} aria-pressed={active} tabIndex={active ? 0 : -1}
+              data-character-slot={active ? slot : undefined} aria-current={active ? "true" : undefined}
+              aria-pressed={active} tabIndex={active ? 0 : -1}
               onClick={() => chooseHand(index)}>
               {value === "left" ? bt(choice, "Left") : value === "right" ? bt(choice, "Right") : bt(choice, "Both")}
             </button>;
