@@ -288,11 +288,16 @@ function resolveCoreMemoryBudget(options, env, memory) {
     capacityMb: validHost && (unlimited || finiteLimit) ? Math.floor(capacity / MIB) : null,
     availableMb: measured ? Math.floor(freeBytes / MIB) : null,
   };
-  // 실제 용량의 80%까지 쓰되 V8 외 메모리와 OS에 2GiB를 남긴다.
-  // 12GiB는 기본 타입 검사에서도 12MiB 이상의 샤드를 허용하는 힙 하한이다.
   const runnerShardMode = Boolean(options.runnerShard);
+  // 기본 예약은 2GiB다. 전체 프로그램을 다시 읽는 단일 분산 워커만 시작 시 1.5GiB 이상을
+  // 남기고 12GiB에서 최대 한 구간 더 허용한다. GC 후 워커 재사용은 기존 2GiB 기준을 따른다.
+  const runnerLimitMb = measured && runnerShardMode && options.workerConcurrency === 1
+    && capacity >= 15 * GIB && freeBytes >= 13.5 * GIB && maxHeapMb >= 12288
+    ? Math.min(12288 + 64, (freeBytes - 1.5 * GIB) / MIB)
+    : 0;
   const measuredLimitMb = measured
-    ? Math.min(maxHeapMb, capacity * FREE_MEMORY_HEADROOM_RATIO / MIB, (freeBytes - 2 * GIB) / MIB)
+    ? Math.min(maxHeapMb, capacity * FREE_MEMORY_HEADROOM_RATIO / MIB,
+      Math.max((freeBytes - 2 * GIB) / MIB, runnerLimitMb))
     : 0;
   const measuredHeapMb = Math.floor(measuredLimitMb / 64) * 64;
   if (measuredHeapMb >= 12288) {

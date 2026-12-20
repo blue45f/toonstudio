@@ -394,3 +394,68 @@ test("분산 --runner-shard 모드는 러너별 여유 메모리 편차와 무�
     assert.equal(result.maxBytes, 3 * MiB, `러너 ${idx + 1}의 분할 크기가 달라지면 병합 메타데이터가 어긋납니다.`);
   }
 });
+
+function distributedCoreBudget(memory = {}, env = coreEnv) {
+  return resolveRuntimeExecutionBudget(
+    { ...smallShards, maxActiveFiles: 180, runnerShard: { index: 7, count: 12 } },
+    {
+      env, isCi: true, totalMemoryBytes: 15983 * MiB, freeMemoryBytes: 13909 * MiB,
+      processLimitBytes: Number((1n << 64n) - 1n), processAvailableBytes: 13909 * MiB, ...memory,
+    },
+  );
+}
+
+test("Core 분산 검사만 15GiB 용량·13.5GiB 가용량을 모두 확인해 12GiB 경계의 힙을 확보한다", () => {
+  for (const [memory, expected] of [
+    [{ totalMemoryBytes: 15701 * MiB, freeMemoryBytes: 13838 * MiB }, 12288],
+    [{}, 12352],
+    [{ totalMemoryBytes: 15 * GiB, freeMemoryBytes: 13.5 * GiB }, 12288],
+    [{ processLimitBytes: 15 * GiB }, 12288],
+    [{ totalMemoryBytes: 15 * GiB - 1 }, 11840],
+    [{ processLimitBytes: 15 * GiB - 1 }, 11840],
+    [{ freeMemoryBytes: 13.5 * GiB - 1 }, 11712],
+    [{ processAvailableBytes: 13.5 * GiB - 1 }, 11712],
+    [{ processAvailableBytes: 13888 * MiB - 1 }, 12288],
+    [{ processAvailableBytes: 13888 * MiB }, 12352],
+    [{ freeMemoryBytes: 14 * GiB, processAvailableBytes: 14 * GiB }, 12352],
+    [{ freeMemoryBytes: 15 * GiB, processAvailableBytes: 15 * GiB }, 12736],
+  ]) {
+    const result = distributedCoreBudget(memory);
+    assert.equal(result.heapMb, expected, JSON.stringify(memory));
+    assert.equal(result.workerConcurrency, 1);
+    assert.equal(result.maxBytes, 3 * MiB);
+    assert.equal(result.maxActiveFiles, 180);
+    assert(result.heapMb <= result.coreMemory.capacityMb * 0.8);
+    assert(result.heapMb + 1536 <= result.coreMemory.availableMb);
+  }
+  assert.equal(coreBudget({ totalMemoryBytes: 15983 * MiB, freeMemoryBytes: 13909 * MiB }).heapMb, 11840);
+  for (const [configured, expected] of [[12224, 11840], [12288, 12288]]) {
+    assert.equal(distributedCoreBudget({}, {
+      ...coreEnv, TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: String(configured),
+    }).heapMb, expected);
+  }
+  for (const memory of [{ processLimitBytes: 0 }, { processAvailableBytes: NaN }, { freeMemoryBytes: 16 * GiB }]) {
+    assert(distributedCoreBudget(memory).heapMb < 12288);
+  }
+});
+
+test("분산 워커는 시작 힙을 조정해도 GC 후 V8 768MiB·호스트와 프로세스 2GiB 여유를 각각 요구한다", () => {
+  const usage = { rss: Math.ceil(11.97 * GiB), heapUsed: Math.ceil(11.47 * GiB) };
+  const budget = distributedCoreBudget();
+  // 이 러너의 실측 V8 한도에는 old space 외의 192MiB가 포함됐다.
+  const heapSizeLimitBytes = (budget.heapMb + 192) * MiB;
+  const available = Math.floor(2.45 * GiB);
+  const decision = (overrides) => evaluateWorkerMemoryHeadroom({
+    memoryUsage: usage, collection: { attempted: true, status: "collected", after: usage },
+    resources: {
+      heapSizeLimitBytes, heapUsedBytes: usage.heapUsed, heapAvailableBytes: heapSizeLimitBytes - usage.heapUsed,
+      hostTotalBytes: budget.coreMemory.capacityMb * MiB, hostAvailableBytes: available,
+      processAvailableBytes: available, processLimitBytes: Number((1n << 64n) - 1n), ...overrides,
+    },
+  });
+  assert.equal(decision().reuse, true);
+  assert.equal(decision({ heapSizeLimitBytes: heapSizeLimitBytes - 64 * MiB }).reuse, false);
+  assert.equal(decision({ heapAvailableBytes: 768 * MiB - 1 }).reuse, false);
+  assert.equal(decision({ hostAvailableBytes: 2 * GiB - 1 }).reuse, false);
+  assert.equal(decision({ processAvailableBytes: 2 * GiB - 1 }).reuse, false);
+});
