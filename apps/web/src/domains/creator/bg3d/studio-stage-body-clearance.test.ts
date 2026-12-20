@@ -140,6 +140,26 @@ describe("발을 찍은 도착지에서만 몸의 관통 확인", () => {
     }
   }, 25_000);
 
+  it("낮은 디딤돌에 신발이 스치거나 정강이가 가구 옆을 지나는 자리는 허용한다", async () => {
+    for (const [name, dx, dz] of [
+      ["fantasy_ruin_courtyard", -0.3, -0.2],
+      ["kr_modern_apartment_living", 0.2, 0],
+    ] as const) {
+      const asset = location(name), marks = getStageLocationMarks(asset.fileName);
+      if (!marks) throw new Error("기준 발점 누락");
+      const { root } = await loadStageMesh(asset.url);
+      const { host, room } = setting(root, asset.id);
+      const { position, target } = asset.camera;
+      const yaw = Math.atan2(position[0] - target[0], position[2] - target[2]);
+      const { body, origin } = await standing("desktop", marks.wide.solo, yaw);
+      const surface = readStageFloorSurface(host, origin);
+      if (!surface) throw new Error("출발 바닥 누락");
+      const allows = createStageBodyClearance(body, origin, { room, key: surface.key });
+      const [x, y, z] = marks.wide.solo;
+      expect.soft(allows?.({ x: x + dx - origin[0], y: y - origin[1], z: z + dz - origin[2] }), name).toBe(true);
+    }
+  }, 25_000);
+
   it("스킨의 정점은 한 번만 추려 사용하고 매번 새 자세에서만 다시 잰다", async () => {
     const { body, origin, skin } = await standing("desktop", start, 0);
     const { room } = setting(new Group().add(obstacle(1, 0.75, 0, 0.5, 0.1, 0.6)));

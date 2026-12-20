@@ -123,6 +123,7 @@ function bodyCore(body: Object3D, origin: Point) {
     const bone = joint(slot);
     const indices = bone && weights?.get(bone);
     if (!skin || !indices) return;
+    const tapered = slot.endsWith("LowerLeg") || slot.endsWith("Foot");
     segment.set(a, b);
     for (const index of indices) {
       skin.body.getVertexPosition(index, vertex).applyMatrix4(skin.body.matrixWorld);
@@ -132,8 +133,11 @@ function bodyCore(body: Object3D, origin: Point) {
       const thickness = nearest.distanceTo(vertex);
       if (!(thickness > size * 0.045 && thickness < size * limit)) continue;
       // 성인 기준 1~2cm의 여유를 두어 표면이 스치는 자세는 허용한다.
-      const radius = (thickness - size * 0.018) / 2;
-      sample(nearest.clone().lerp(vertex, radius / thickness), radius);
+      const reach = thickness - size * 0.018;
+      // 가늘어지는 정강이와 발은 중심선과 중복되는 안쪽만 좁혀 모서리 옆의 빈틈을 보존한다.
+      const inset = tapered ? Math.min(0.01, reach / 5) : 0;
+      const radius = (reach - inset) / 2;
+      sample(nearest.clone().lerp(vertex, (reach - radius) / thickness), radius);
     }
   };
   for (const { side, ankle, knee, hip } of [left, right]) {
