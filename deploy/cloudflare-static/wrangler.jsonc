@@ -84,7 +84,10 @@
       "/vrm/*.jpg",
       "/vrm/*.webp",
       "/vrm/*.hdr",
-      "/vrm/*.ogg"
+      "/vrm/*.ogg",
+      "/brand/*.webp",
+      "/brand/*.png",
+      "/brand/*.jpg"
     ]
   },
   "r2_buckets": [

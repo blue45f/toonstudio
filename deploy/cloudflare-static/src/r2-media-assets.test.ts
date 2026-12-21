@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 import { createMemoryEdgeCache } from "../edge-cache-coalescer.mjs";
 
 import {
+  CLOUDFLARE_R2_BRAND_MEDIA_CACHE_CONTROL,
+  CLOUDFLARE_R2_BRAND_MEDIA_IGNORE_PATTERNS,
+  CLOUDFLARE_R2_BRAND_MEDIA_WORKER_FIRST_PATTERNS,
   CLOUDFLARE_R2_MEDIA_CACHE_CONTROL,
   CLOUDFLARE_R2_MEDIA_IGNORE_PATTERNS,
   CLOUDFLARE_R2_MEDIA_PREFIXES,
@@ -73,7 +76,16 @@ describe("R2 media offload descriptors", () => {
     expect(cloudflareR2MediaDescriptor("/assets/studio/cc0-20260906/manifest.json")).toBeNull();
     expect(cloudflareR2MediaDescriptor("/assets/studio/cc0-20260906/assets/pack/LICENSE.txt")).toBeNull();
     expect(cloudflareR2MediaDescriptor("/assets/index-abc123.js")).toBeNull();
-    expect(cloudflareR2MediaDescriptor("/brand/hero.png")).toBeNull();
+    // /brand/ 는 래스터 이미지(webp·png·jpg)만 하루 캐시로 R2 이관한다. mp4·svg는 Static Assets에 남는다.
+    expect(cloudflareR2MediaDescriptor("/brand/hero.png")).toMatchObject({
+      contentType: "image/png",
+      cacheControl: CLOUDFLARE_R2_BRAND_MEDIA_CACHE_CONTROL,
+      staticFallback: true,
+      sameOriginResource: false,
+    });
+    expect(cloudflareR2MediaDescriptor("/brand/route-ambient/workflow-portrait.webp")?.contentType).toBe("image/webp");
+    expect(cloudflareR2MediaDescriptor("/brand/route-ambient/workflow.mp4")).toBeNull();
+    expect(cloudflareR2MediaDescriptor("/brand/logo.svg")).toBeNull();
   });
 
   it("refuses encoded, traversing and doubled-slash paths so R2 keys stay literal", () => {
@@ -95,13 +107,16 @@ describe("R2 media offload descriptors", () => {
       assets?: { run_worker_first?: string[] };
     };
     const workerFirst = wrangler.assets?.run_worker_first ?? [];
-    expect(CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS).toHaveLength(CLOUDFLARE_R2_MEDIA_IGNORE_PATTERNS.length);
-    for (const ignored of CLOUDFLARE_R2_MEDIA_IGNORE_PATTERNS) {
+    const allIgnored = [...CLOUDFLARE_R2_MEDIA_IGNORE_PATTERNS, ...CLOUDFLARE_R2_BRAND_MEDIA_IGNORE_PATTERNS];
+    const allWorkerFirst = [...CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS, ...CLOUDFLARE_R2_BRAND_MEDIA_WORKER_FIRST_PATTERNS];
+    expect(allWorkerFirst).toHaveLength(allIgnored.length);
+    for (const ignored of allIgnored) {
       const workerFirstPattern = `/${ignored.replace("**/*.", "*.")}`;
-      expect(CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS).toContain(workerFirstPattern);
+      expect(allWorkerFirst).toContain(workerFirstPattern);
       expect(workerFirst).toContain(workerFirstPattern);
     }
     expect(workerFirst).not.toContain("/assets/3d/*");
+    expect(workerFirst).not.toContain("/brand/*.mp4");
     expect(workerFirst.some((pattern) => pattern.endsWith(".json"))).toBe(false);
   });
 
@@ -139,6 +154,18 @@ describe("R2 media offload delivery", () => {
     expect(response.headers.get("access-control-allow-origin")).toBe("*");
     expect(response.headers.get("cross-origin-resource-policy")).toBeNull();
     expect(response.headers.get("content-type")).toBe("application/octet-stream");
+  });
+
+  it("serves /brand raster images from R2 with one-hour cache and CORS open", async () => {
+    const harness = mediaHarness();
+    const response = await harness.request("/brand/route-ambient/workflow-portrait.webp");
+
+    expect(response.status).toBe(200);
+    expect(harness.get).toHaveBeenCalledWith("brand/route-ambient/workflow-portrait.webp", undefined);
+    expect(response.headers.get("content-type")).toBe("image/webp");
+    expect(response.headers.get("cache-control")).toBe(CLOUDFLARE_R2_BRAND_MEDIA_CACHE_CONTROL);
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(response.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
   });
 
   it("falls back to Static Assets while an object is not in R2 yet", async () => {

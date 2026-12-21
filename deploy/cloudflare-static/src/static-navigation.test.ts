@@ -131,7 +131,7 @@ describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
         headers?: Array<{ key?: string; value?: string }>;
       }>;
     };
-    const filePrefixPattern = /^\/(?:offline-draw|sw\.js|i18n|data|assets|vrm|audio|wasm|speculation-rules\.json)(?:\/|$)/u;
+    const filePrefixPattern = /^\/(?:offline-draw|sw\.js|i18n|data|assets|vrm|audio|wasm|speculation-rules\.json|\.vite)(?:\/|$)/u;
     const documentRules = (policy.headers ?? []).filter(
       (rule): rule is { source: string; headers: Array<{ key: string; value: string }> } =>
         typeof rule.source === "string"
