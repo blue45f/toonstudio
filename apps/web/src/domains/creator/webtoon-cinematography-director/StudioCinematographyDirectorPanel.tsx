@@ -24,6 +24,7 @@ import {
   type VerticalEyeFlowReport, type VerticalStripInput,
 } from "./vertical-eyeflow-verifier";
 
+import { CinematographyVisualStudyStrip } from "./CinematographyVisualStudyStrip";
 import { nodeKey } from "./cinematography-input-contract";
 import { useExampleNotification } from "./use-example-notification";
 
@@ -317,7 +318,7 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
             </h2>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("고정된 합성 샷과 콘티로 핀홀 광학, 시선 축, 구도와 앵커 규칙을 CPU에서 계산해요.", "CPU calculations use fixed synthetic shots and strips for pinhole optics, axis, framing and anchor rules.")}
+            {pick("렌즈 화각과 180도 축, 시선 흐름을 맞춰요.", "Check cinema lenses, 180° axis, and scroll eye-flow.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -339,7 +340,10 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
           </span>
         </div>
       </header>
-      <p data-testid="cinematography-scope-notice" className="text-xs text-fg-2">{pick("합성 데이터로 SVG를 계산하는 예제예요. 점수와 읽기 시간은 고정 규칙으로 추정한 값이고, 독자 시선이나 기기 성능을 실제로 잰 값이 아니에요. 실제 3D 씬 카메라와 원고에는 반영하거나 저장하지 않아요. 패널을 닫으면 예제 상태도 사라져요.", "Synthetic data and SVG calculation examples. Scores and read times are rule estimates, not measured reader gaze or device performance. No real 3D camera, manuscript or storage changes; state ends when this panel closes.")}</p>
+      <details data-testid="cinematography-scope-details" className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-2">
+        <summary className="cursor-pointer select-none font-semibold text-fg-2">{pick("예제 범위 안내", "About synthetic examples")}</summary>
+        <p data-testid="cinematography-scope-notice" className="mt-1.5 text-xs text-fg-2">{pick("합성 데이터로 SVG를 계산하는 예제예요. 점수와 읽기 시간은 고정 규칙으로 추정한 값이고, 독자 시선이나 기기 성능을 실제로 잰 값이 아니에요. 실제 3D 씬 카메라와 원고에는 반영하거나 저장하지 않아요. 패널을 닫으면 예제 상태도 사라져요.", "Synthetic data and SVG calculation examples. Scores and read times are rule estimates, not measured reader gaze or device performance. No real 3D camera, manuscript or storage changes; state ends when this panel closes.")}</p>
+      </details>
       {notifications.map((n, i) => n.status !== "idle" ? <div key={i} data-testid={`cinema-notification-${i}`} role={n.status === "failed" ? "alert" : "status"} className="text-xs text-fg-2">
         {n.status === "failed" ? pick("예제 알림 실패", "Example notification failed") : n.status === "pending" ? pick("예제 알림 대기 중", "Example notification pending") : n.status === "local-only" ? pick("메모리 예제만 바뀜, 연결된 수신자 없음", "Memory example changed; no receiver") : pick("예제 알림 완료", "Example notification delivered")} · {pick("실제 적용·저장 완료 아님", "No real apply or save confirmed")}
         {n.status === "failed" ? <button type="button" onClick={n.retry} className={PILL_BTN}>{pick("예제 알림 다시 시도", "Retry example notification")}</button> : null}
@@ -373,6 +377,8 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("씬 초기화", "Reset Scene")}</span>
             </button>
           </div>
+
+          <CinematographyVisualStudyStrip locale={locale} activeFocalMm={focalLengthMm} onApplyFocal={handleFocalSelect} />
 
           <div className="space-y-3 rounded-lg border border-line bg-card p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -470,27 +476,31 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                 })}
               </svg>
 
-              <p data-testid="rule-180-summary" className="text-xs text-fg-2">{isEn ? rule180Report.summaryEn : rule180Report.summaryKo}</p>
-
-              <ul data-testid="shot-audit-list" className="space-y-1.5">
-                {rule180Report.shotAudits.map((item) => {
-                  const matchedShot = shots.find((s) => s.shotId === item.shotId);
-                  return (
-                    <li key={item.shotId}>
-                      <button
-                        type="button" data-testid={`shot-item-${item.shotId}`}
-                        onClick={() => { if (matchedShot) handleSelectShot(matchedShot); }}
-                        className={`flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors motion-reduce:transition-none ${FOCUS_RING} ${
-                          item.crossedAxis ? "border-bad bg-bad-soft text-bad" : item.shotId === selectedShotId ? ACTIVE_TONE : "border-line bg-raised text-fg"
-                        }`}
-                      >
-                        <span className="font-semibold">C{item.shotIndex + 1} · {isEn ? item.labelEn : item.labelKo} ({item.focalLengthMm}mm)</span>
-                        <span className="text-xs tabular-nums">L×V={item.crossProduct.toFixed(1)} · {item.crossedAxis ? pick("축 넘침", "Crossed") : item.screenOrder}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <details className="rounded-md border border-line bg-raised px-2.5 py-2 text-xs">
+                <summary className="cursor-pointer select-none font-semibold text-fg-2 tabular-nums">
+                  {pick(`컷별 180도 축 판정 상세 (${rule180Report.shotAudits.length}컷)`, `Per-cut 180° axis audit (${rule180Report.shotAudits.length} cuts)`)}
+                </summary>
+                <p data-testid="rule-180-summary" className="mt-1.5 text-xs text-fg-2">{isEn ? rule180Report.summaryEn : rule180Report.summaryKo}</p>
+                <ul data-testid="shot-audit-list" className="mt-2 space-y-1.5">
+                  {rule180Report.shotAudits.map((item) => {
+                    const matchedShot = shots.find((s) => s.shotId === item.shotId);
+                    return (
+                      <li key={item.shotId}>
+                        <button
+                          type="button" data-testid={`shot-item-${item.shotId}`}
+                          onClick={() => { if (matchedShot) handleSelectShot(matchedShot); }}
+                          className={`flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors motion-reduce:transition-none ${FOCUS_RING} ${
+                            item.crossedAxis ? "border-bad bg-bad-soft text-bad" : item.shotId === selectedShotId ? ACTIVE_TONE : "border-line bg-card text-fg"
+                          }`}
+                        >
+                          <span className="font-semibold">C{item.shotIndex + 1} · {isEn ? item.labelEn : item.labelKo} ({item.focalLengthMm}mm)</span>
+                          <span className="text-xs tabular-nums">L×V={item.crossProduct.toFixed(1)} · {item.crossedAxis ? pick("축 넘침", "Crossed") : item.screenOrder}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
             </div>
 
             <div className="space-y-3 rounded-lg border border-line bg-card p-3 lg:col-span-6">
@@ -559,11 +569,16 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                 <div className="rounded-md border border-line bg-raised p-2 text-xs"><div className="text-xs text-fg-3">{pick("시선 여백", "Lookroom")}</div><div className="font-bold text-fg tabular-nums">{compositionResult.lookroomScore}</div></div>
               </div>
 
-              <ul data-testid="composition-advice-list" className="space-y-1 text-xs text-fg-2">
-                {(isEn ? compositionResult.recommendationsEn : compositionResult.recommendationsKo).map((msg, idx) => (
-                  <li key={`${idx}-${msg.slice(0, 12)}`} className="rounded-md border border-line bg-raised px-2.5 py-1.5">{msg}</li>
-                ))}
-              </ul>
+              <details className="rounded-md border border-line bg-raised px-2.5 py-2 text-xs">
+                <summary className="cursor-pointer select-none font-semibold text-fg-2 tabular-nums">
+                  {pick(`구도 개선 제안 (${(isEn ? compositionResult.recommendationsEn : compositionResult.recommendationsKo).length}건)`, `Framing advice (${(isEn ? compositionResult.recommendationsEn : compositionResult.recommendationsKo).length})`)}
+                </summary>
+                <ul data-testid="composition-advice-list" className="mt-2 space-y-1 text-xs text-fg-2">
+                  {(isEn ? compositionResult.recommendationsEn : compositionResult.recommendationsKo).map((msg, idx) => (
+                    <li key={`${idx}-${msg.slice(0, 12)}`} className="rounded-md border border-line bg-card px-2.5 py-1.5">{msg}</li>
+                  ))}
+                </ul>
+              </details>
             </div>
           </div>
         </div>
@@ -645,7 +660,10 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                   );
                 })}
               </svg>
-              <p data-testid="eyeflow-summary-text" className="text-xs text-fg-2">{isEn ? eyeFlowReport.summaryEn : eyeFlowReport.summaryKo}</p>
+              <details className="rounded-md border border-line bg-raised px-2.5 py-2 text-xs">
+                <summary className="cursor-pointer select-none font-semibold text-fg-2">{pick("시선 흐름 요약 보기", "View eye-flow summary")}</summary>
+                <p data-testid="eyeflow-summary-text" className="mt-1.5 text-xs text-fg-2">{isEn ? eyeFlowReport.summaryEn : eyeFlowReport.summaryKo}</p>
+              </details>
             </div>
 
             <div className="space-y-3 rounded-lg border border-line bg-card p-3 lg:col-span-7">
@@ -667,38 +685,48 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                   </ul>
                 )}
                 {eyeFlowReport.anchorPrescriptions.length > 0 && (
-                  <ul data-testid="anchor-prescriptions-list" className="space-y-1.5">
-                    {eyeFlowReport.anchorPrescriptions.map((rx) => (
-                      <li key={nodeKey(rx.panelId, rx.nodeId)} className="rounded-md border border-line bg-raised px-2.5 py-2 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-fg">{isEn ? rx.labelEn : rx.labelKo}</span>
-                          <span className="font-bold text-accent tabular-nums">dx {rx.dx >= 0 ? `+${rx.dx}` : rx.dx}px · dy {rx.dy >= 0 ? `+${rx.dy}` : rx.dy}px</span>
-                        </div>
-                        <p className="mt-1 text-xs text-fg-2">{isEn ? rx.reasonEn : rx.reasonKo}</p>
-                      </li>
-                    ))}
-                  </ul>
+                  <details className="rounded-md border border-line bg-raised px-2.5 py-2 text-xs">
+                    <summary className="cursor-pointer select-none font-semibold text-fg-2 tabular-nums">
+                      {pick(`말풍선 앵커 이동 처방 (${eyeFlowReport.anchorPrescriptions.length}건)`, `Anchor offset prescriptions (${eyeFlowReport.anchorPrescriptions.length})`)}
+                    </summary>
+                    <ul data-testid="anchor-prescriptions-list" className="mt-2 space-y-1.5">
+                      {eyeFlowReport.anchorPrescriptions.map((rx) => (
+                        <li key={nodeKey(rx.panelId, rx.nodeId)} className="rounded-md border border-line bg-card px-2.5 py-2 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-fg">{isEn ? rx.labelEn : rx.labelKo}</span>
+                            <span className="font-bold text-accent tabular-nums">dx {rx.dx >= 0 ? `+${rx.dx}` : rx.dx}px · dy {rx.dy >= 0 ? `+${rx.dy}` : rx.dy}px</span>
+                          </div>
+                          <span className="mt-1 block text-xs text-fg-2">{isEn ? rx.reasonEn : rx.reasonKo}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 )}
               </div>
 
               <div className="space-y-2 border-t border-line pt-3">
                 <h3 className="text-xs font-semibold text-fg">{pick("컷 간 세로 여백(Gutter) 연출 리듬 처방", "Panel Gutter Pacing Prescriptions")}</h3>
-                <ul data-testid="gutter-prescriptions-list" className="space-y-1.5">
-                  {eyeFlowReport.gutterPrescriptions.map((g) => (
-                    <li key={g.panelId}>
-                      <button
-                        type="button" data-testid={`gutter-panel-btn-${g.panelId}`} onClick={() => setSelectedPanelId(g.panelId)}
-                        className={`flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors motion-reduce:transition-none ${FOCUS_RING} ${g.panelId === activeGutterPanel?.panelId ? ACTIVE_TONE : "border-line bg-raised text-fg"}`}
-                      >
-                        <div>
-                          <div className="font-semibold">{isEn ? g.titleEn : g.titleKo} · {isEn ? GUTTER_PACING_RULES[g.pacingIntent].labelEn : GUTTER_PACING_RULES[g.pacingIntent].labelKo}</div>
-                          <div className="text-xs text-fg-2">{isEn ? g.reasonEn : g.reasonKo}</div>
-                        </div>
-                        <span className={`rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${g.status === "optimal" ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>{g.currentGutterPx}px → {g.recommendedGutterPx}px</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <details className="rounded-md border border-line bg-raised px-2.5 py-2 text-xs">
+                  <summary className="cursor-pointer select-none font-semibold text-fg-2 tabular-nums">
+                    {pick(`컷별 여백 리듬 목록 (${eyeFlowReport.gutterPrescriptions.length}컷)`, `Panel gutter pacing list (${eyeFlowReport.gutterPrescriptions.length} panels)`)}
+                  </summary>
+                  <ul data-testid="gutter-prescriptions-list" className="mt-2 space-y-1.5">
+                    {eyeFlowReport.gutterPrescriptions.map((g) => (
+                      <li key={g.panelId}>
+                        <button
+                          type="button" data-testid={`gutter-panel-btn-${g.panelId}`} onClick={() => setSelectedPanelId(g.panelId)}
+                          className={`flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors motion-reduce:transition-none ${FOCUS_RING} ${g.panelId === activeGutterPanel?.panelId ? ACTIVE_TONE : "border-line bg-card text-fg"}`}
+                        >
+                          <div>
+                            <div className="font-semibold">{isEn ? g.titleEn : g.titleKo} · {isEn ? GUTTER_PACING_RULES[g.pacingIntent].labelEn : GUTTER_PACING_RULES[g.pacingIntent].labelKo}</div>
+                            <div className="text-xs text-fg-2">{isEn ? g.reasonEn : g.reasonKo}</div>
+                          </div>
+                          <span className={`rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${g.status === "optimal" ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>{g.currentGutterPx}px → {g.recommendedGutterPx}px</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
 
                 {activeGutterPanel && (
                   <div className="rounded-md border border-line bg-raised p-2.5">

@@ -1,13 +1,18 @@
 import { formatI18nTemplate, translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowLeft, Headphones, Music4, Compass, Square, Layers, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, Headphones, Music4, Compass, Square, Layers, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { SectionArt } from "@/shared/components/section-art";
 import { StudioMusicPageError } from "./studio-music-page-error";
 import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 import { MusicOstFlow } from "./MusicOstFlow";
-import { StudioMusicAlternativesSection, StudioMusicLibrarySection, StudioMusicModeAndStarterSections, StudioMusicTempoArcPreview } from "./StudioMusicPageSections";
+import {
+  StudioMusicAudiovisualDeck,
+  StudioMusicServiceStatusBanner,
+  StudioMusicTempoArcPreview,
+  StudioMusicVisualHero,
+} from "./StudioMusicAudiovisualDeck";
+import { StudioMusicAlternativesSection, StudioMusicLibrarySection, StudioMusicModeAndStarterSections } from "./StudioMusicPageSections";
 import { ANIME_OST_STARTERS } from "./studio-anime-ost-presets";
 import { generateMusic, getMusicStatus } from "./studio-music-client";
 import { deleteMusicTrack, loadMusicTracks, saveMusicTrack } from "./studio-music-library";
@@ -405,57 +410,30 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
           <ArrowLeft size={16} aria-hidden />
           {workId ? bt("작품으로 돌아가기", "Back to the work") : bt("툰스튜디오로", "Back to ToonStudio")}
         </Link>
-        <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-end">
+        <div className="relative space-y-4">
           <div className="min-w-0">
-            <p className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wide text-accent">
+            <span className="mb-2 inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-accent">
               <Headphones size={16} aria-hidden />TOONSTUDIO ORIGINAL ANIME OST
-            </p>
+            </span>
             <h1 className="text-[1.75rem] font-bold leading-tight sm:text-4xl">
               {bt("웹툰을 한 편의 애니처럼,", "Score your webtoon like an anime,")}<br className="sm:hidden" /> {bt("나만의 보컬 OST로.", "with your own vocal OST.")}
             </h1>
-            <p className="mt-2 max-w-2xl break-keep text-sm leading-6 text-fg-2 sm:text-base">
-              {bt("오프닝·엔딩 보컬부터 장면 BGM까지 작품 감정에 맞는 오리지널 OST를 설계하세요.", "Design an original vocal OST or scene BGM matched to your webtoon's emotion.")}
-            </p>
           </div>
-          <div>
-            <SectionArt image="studio-lobby" className="mb-3 hidden aspect-[16/10] w-full rounded-2xl border border-line object-cover lg:block" />
-          <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 text-xs text-fg-2 [scrollbar-width:thin] lg:mx-0 lg:flex-col lg:items-stretch lg:overflow-visible lg:px-0 lg:pb-0" aria-label={bt("제작 도구 구성", "What's included")}>
-            <li className="shrink-0 whitespace-nowrap rounded-full border border-line bg-canvas/40 px-3 py-1.5">{bt("7개 애니 OST 스타터", "7 anime OST starters")}</li>
-            <li className="shrink-0 whitespace-nowrap rounded-full border border-line bg-canvas/40 px-3 py-1.5">{bt("OP · ED · 캐릭터 · 배틀 테마", "OP · ED · character · battle themes")}</li>
-            <li className="shrink-0 whitespace-nowrap rounded-full border border-line bg-canvas/40 px-3 py-1.5">{bt("보컬 스타일 + AI 가사", "Vocal styles + AI lyrics")}</li>
-            <li className="shrink-0 whitespace-nowrap rounded-full border border-line bg-canvas/40 px-3 py-1.5">Eleven Music v2.5</li>
-          </ul>
-          </div>
+          <StudioMusicVisualHero starterCount={ANIME_OST_STARTERS.length} />
         </div>
         <MusicOstFlow steps={flow} workLinked={Boolean(workId)} />
       </header>
 
-      <section aria-label={translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 서비스 상태")} className="rounded-xl border border-line bg-panel/40 p-4 text-sm leading-relaxed">
-        {statusError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p>{statusError}</p>
-            <button type="button" className={buttonClass} onClick={() => setStatusAttempt((value) => value + 1)}>
-              {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "연결 다시 확인")}</button>
-          </div>
-        ) : !status ? (
-          <p role="status">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 서비스 연결을 확인하고 있어요.")}</p>
-        ) : !status.enabled ? (
-          <p><strong>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 생성 연결 준비 중")}</strong> {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "운영자가 음악 생성 연결과 이용 조건, 사용량 제한을 설정해야 해요. 아래에서 장면과 음악 설정을 미리 구성할 수 있어요. 데모 음원을 AI 결과로 표시하지 않아요.")}</p>
-        ) : (
-          <p><strong>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "Eleven Music 연결 설정됨")}</strong> {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "고품질 v2.5 모델로 만들어요. 실제 요청은 공급자 계정의 크레딧을 쓰고, 연결됐다고 해서 잔액이 남아 있다는 뜻은 아니에요.")}</p>
-        )}
-        {statusError || (status && !status.enabled) ? (
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-fg-2">
-            {bt("생성이 준비되기 전에도 설정을 미리 구성하거나, 다른 서비스에서 만든 음원을 가져와 보관함·작품 연결까지 진행할 수 있어요.", "Before generation is ready you can still prepare the brief, or import audio made elsewhere and continue to your library and work.")}
-            <a href="#music-import" onClick={(event) => jumpToMusicSection(event, "music-import")} className="inline-flex min-h-11 items-center font-bold text-accent underline underline-offset-4">
-              {bt("외부 음원 가져오기로 계속하기", "Continue by importing audio")}
-            </a>
-          </p>
-        ) : null}
-        {!ownerId ? (
-          <p className="mt-2 text-fg-2">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 생성과 개인 보관함은 로그인 후 이용할 수 있어요. 사이트의 로그인 메뉴를 이용해 주세요.")}</p>
-        ) : null}
-      </section>
+      <StudioMusicAudiovisualDeck />
+
+      <StudioMusicServiceStatusBanner
+        status={status}
+        statusError={statusError}
+        ownerId={ownerId}
+        buttonClass={buttonClass}
+        onRetryStatus={() => setStatusAttempt((value) => value + 1)}
+        onJumpImport={(event) => jumpToMusicSection(event, "music-import")}
+      />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(24rem,0.85fr)]">
         <form
@@ -469,8 +447,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
           <div>
             <h2 className="flex items-center gap-2 text-xl font-semibold">
               <Compass size={20} aria-hidden />{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "오리지널 애니 OST 만들기")}</h2>
-            <p className="mt-1 text-sm text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "먼저 보컬 OST인지 장면 BGM인지 정하고, 작품의 감정선과 노래 구조를 다듬으세요.")}</p>
-            <p className="mt-2 break-all text-xs text-fg-3" aria-live="polite">{routeScope}</p>
+            <div className="mt-2 break-all text-xs text-fg-3" aria-live="polite">{routeScope}</div>
           </div>
 
           <fieldset disabled={busy} className="space-y-6 disabled:opacity-70">
@@ -578,12 +555,9 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
             </section>
 
             <section className="space-y-4 rounded-2xl border border-line bg-panel/30 p-4" aria-labelledby="music-lyrics-heading">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h3 id="music-lyrics-heading" className="text-sm font-semibold">{brief.vocals ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "5. 보컬 캐릭터·AI 가사") : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "4. 보컬 옵션")}</h3>
-                  <p className="mt-1 text-xs leading-5 text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "장면을 바탕으로 독창적인 가사 초안을 만들거나 직접 작성할 수 있어요.")}</p>
-                </div>
-                <label className="flex min-h-10 items-center gap-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 id="music-lyrics-heading" className="text-sm font-semibold">{brief.vocals ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "5. 보컬 캐릭터·AI 가사") : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "4. 보컬 옵션")}</h3>
+                <label className="flex min-h-11 items-center gap-3 text-sm">
                   <input
                     type="checkbox"
                     checked={brief.vocals}
@@ -610,7 +584,6 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
                   {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "곡 구조")}<select className={inputClass} value={brief.songStructure} onChange={(event) => patch({ songStructure: event.target.value, rightsConfirmed: false })} disabled={!brief.vocals}>
                     {MUSIC_SONG_STRUCTURES.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
                   </select>
-                  <span className="block text-xs font-normal leading-5 text-fg-3">{MUSIC_SONG_STRUCTURES.find((entry) => entry.id === brief.songStructure)?.hint}</span>
                 </label>
                 <label className="space-y-2 text-sm font-medium">
                   {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "가사 핵심 주제 · 후렴 아이디어")}<input className={inputClass} maxLength={180} value={brief.lyricTheme} onChange={(event) => patch({ lyricTheme: event.target.value, rightsConfirmed: false })} disabled={!brief.vocals} placeholder={translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "예: 넘어져도 함께라면 다음 페이지를 열 수 있다")} />
@@ -646,25 +619,36 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
                     }}
                     placeholder={translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "[Verse]\\n우리의 이야기가 시작되는 밤...\\n\\n[Chorus]\\n")}
                   />
-                  <span className="flex flex-wrap justify-between gap-2 text-xs font-normal text-fg-3">
-                    <span>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "AI 초안도 직접 검토·수정하세요. 기존 노래 가사나 특정 가수 모사 요청은 금지돼요.")}</span>
-                    <span>{brief.lyrics.length}/1200</span>
-                  </span>
+                  <span className="block text-right text-xs font-normal text-fg-3 tabular-nums">{brief.lyrics.length}/1200</span>
                 </label>
-              ) : (
-                <div className="rounded-xl border border-dashed border-line p-4 text-xs leading-5 text-fg-3">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "현재는 순수 연주곡으로 생성해요. AI 가사 초안을 만들면 보컬 옵션이 자동으로 켜져요.")}</div>
-              )}
+              ) : null}
+              <details className="group rounded-xl border border-line bg-canvas/70 px-3 py-0.5 text-xs text-fg-3">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent">
+                  <span>{bt("가사 · 보컬 작성 안내", "Lyrics & vocal guide")}</span>
+                  <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="space-y-1 border-t border-line/70 py-2 leading-5">
+                  <p className="m-0">{bt("장면을 바탕으로 독창적인 가사 초안을 만들거나 직접 적을 수 있어요.", "Generate an original lyric draft from your scene or write your own.")}</p>
+                  {MUSIC_SONG_STRUCTURES.find((entry) => entry.id === brief.songStructure)?.hint ? (
+                    <p className="m-0">{MUSIC_SONG_STRUCTURES.find((entry) => entry.id === brief.songStructure)?.hint}</p>
+                  ) : null}
+                  <p className="m-0">{bt("AI 초안도 직접 검토·수정해 주세요. 기존 노래 가사나 특정 가수 모사 요청은 금지돼요.", "Review and edit AI drafts directly; copying existing lyrics or imitating specific artists is prohibited.")}</p>
+                  {!brief.vocals ? (
+                    <p className="m-0">{bt("현재는 순수 연주곡으로 생성해요. AI 가사 초안을 만들면 보컬 옵션이 자동으로 켜져요.", "Currently generating an instrumental track; generating AI lyrics turns vocals on automatically.")}</p>
+                  ) : null}
+                </div>
+              </details>
             </section>
 
             <section className="space-y-4 rounded-2xl border border-line bg-panel/30 p-4" aria-labelledby="music-output-heading">
               <h3 id="music-output-heading" className="text-sm font-semibold">{brief.vocals ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "6. 출력·프롬프트·권리 확인") : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "5. 반복·프롬프트·권리 확인")}</h3>
-              <label className="flex min-h-10 items-center gap-3 text-sm">
+              <label className="flex min-h-11 items-center gap-3 text-sm">
                 <input type="checkbox" checked={brief.loop} onChange={(event) => patch({ loop: event.target.checked })} />
                 {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "반복 감상에 어울리는 루프 구성 요청")}</label>
-              <p className="-mt-2 text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "끊김 없는 루프, 정확한 BPM과 길이, 가사 그대로의 재현은 보장하지 않아요. 생성 후 미리듣기로 확인해 주세요.")}</p>
               <details className="rounded-xl border border-line p-3">
                 <summary className="cursor-pointer text-sm font-medium">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "생성 프롬프트 확인")}</summary>
+                <p className="mt-2 text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "끊김 없는 루프, 정확한 BPM과 길이, 가사 그대로의 재현은 보장하지 않아요. 생성 후 미리듣기로 확인해 주세요.")}</p>
+                <p className="mt-1 text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "중복 클릭은 1회만 접수되며 자동 재시도하지 않아요.")}</p>
                 <pre className="mt-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-fg-2">{preview}</pre>
               </details>
               <label className="flex items-start gap-3 rounded-xl border border-line bg-canvas p-3 text-xs leading-relaxed">
@@ -699,7 +683,6 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
                 <Square size={14} aria-hidden />{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "취소")}</button>
             ) : null}
           </div>
-          <p className="text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "중복 클릭은 1회만 접수되며 자동 재시도하지 않아요.")}</p>
         </form>
 
         <StudioMusicLibrarySection

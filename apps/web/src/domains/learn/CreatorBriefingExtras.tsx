@@ -8,6 +8,10 @@ import {
   NOTEBOOKLM_INFOGRAPHICS_6,
   NOTEBOOKLM_VIDEO_GUIDES_6,
 } from "@/shared/audio/google-ultra-media-packs";
+import {
+  NOTEBOOKLM_COMIC_CRDT_COLLAB,
+  NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3,
+} from "@/shared/audio/studio-audiovisual-packs";
 import { CreatorInteractiveQuizDeck } from "./CreatorInteractiveQuizDeck";
 
 export interface CreatorBriefingExtrasProps {
@@ -123,16 +127,16 @@ export function CreatorBriefingExtras({
         <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all] ${focusClass}`}>
           <span className="inline-flex min-w-0 items-center gap-2">
             <LayoutGrid size={15} aria-hidden="true" className="shrink-0 text-accent" />
-            <span>{t("제작 가이드 한눈에 보기 인포그래픽 6종", "6 Visual Guide Infographics")}</span>
+            <span>{t("제작·시청각 가이드 한눈에 보기 인포그래픽", "Visual Craft & Audio-Visual Infographics")}</span>
             <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
-              {NOTEBOOKLM_INFOGRAPHICS_6.length}
+              {NOTEBOOKLM_INFOGRAPHICS_6.length + NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3.length}
             </span>
           </span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="space-y-3 border-t border-line p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {NOTEBOOKLM_INFOGRAPHICS_6.map((sheet) => {
+            {[...NOTEBOOKLM_INFOGRAPHICS_6, ...NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3].map((sheet) => {
               const title = ko ? sheet.titleKo : sheet.titleEn;
               return (
                 <figure key={sheet.id} className="m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card">
@@ -159,13 +163,13 @@ export function CreatorBriefingExtras({
             <BookOpen size={15} aria-hidden="true" className="shrink-0 text-accent" />
             <span>{t("학습 만화·슬라이드·작업실 화보", "Study Comics, Slides & Atelier Art")}</span>
             <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
-              {NOTEBOOKLM_COMICS_AND_SLIDES_7.length + GEMINI_ULTRA_COMMUNITY_4.length}
+              {NOTEBOOKLM_COMICS_AND_SLIDES_7.length + 1 + GEMINI_ULTRA_COMMUNITY_4.length}
             </span>
           </span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="grid grid-cols-1 gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
-          {NOTEBOOKLM_COMICS_AND_SLIDES_7.map((item) => {
+          {[...NOTEBOOKLM_COMICS_AND_SLIDES_7, NOTEBOOKLM_COMIC_CRDT_COLLAB].map((item) => {
             const title = ko ? item.titleKo : item.titleEn;
             const badge = ko ? item.badgeKo : item.badgeEn;
             return (

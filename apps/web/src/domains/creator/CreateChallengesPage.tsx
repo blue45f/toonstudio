@@ -1,10 +1,11 @@
 // 창작 챌린지 — 진행 중 주제 카드(D-day) + 챌린지별 참여작 그리드 + 참여 3단계 안내.
-import { ArrowLeft, CalendarClock, FileSpreadsheet, LayoutGrid, Lightbulb, PenLine, Search, Share2, Trophy, Users } from "lucide-react";
+import { ArrowLeft, CalendarClock, ChevronDown, FileSpreadsheet, LayoutGrid, Lightbulb, PenLine, Search, Share2, Trophy, Users } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { buildChallengesScheduleCsv } from "./challenges/challenge-schedule-csv";
 import { ChallengeArenaVisualHud } from "./challenges/ChallengeArenaVisualHud";
+import { CreateChallengesAudioVisualHero } from "./challenges/CreateChallengesAudioVisualHero";
 import { WorkGridSkeleton } from "./creator-community-ui";
 import { buildStudioHref } from "./creator-studio-links";
 import { ChallengeSparkRemixBar } from "./editorial-remix/pacing/ChallengeSparkRemixBar";
@@ -36,7 +37,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn, formatCount } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   challengeDday,
   getChallenge,
@@ -72,17 +73,16 @@ function DdayChip({ endsAt }: { endsAt: string | null }) {
   );
 }
 
-const challengePeriodFormatter = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul",
-  month: "short",
-  day: "numeric",
-});
-
 function formatChallengePeriodDay(iso: string | null): string | null {
   if (!iso) return null;
   const time = Date.parse(iso);
   if (!Number.isFinite(time)) return null;
-  return challengePeriodFormatter.format(new Date(time));
+  const locale = getCurrentUiLocale().toLowerCase().startsWith("ko") ? "ko-KR" : "en-US";
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: "Asia/Seoul",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(time));
 }
 
 function ChallengePeriodLine({ challenge }: { challenge: ChallengeSummary }) {
@@ -97,10 +97,10 @@ function ChallengePeriodLine({ challenge }: { challenge: ChallengeSummary }) {
         ? bt(`마감 ${end}`, `Ends ${end}`)
         : bt(`${start}부터 시작`, `Starts ${start}`);
   return (
-    <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-fg-3">
+    <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-fg-3">
       <CalendarClock size={11} aria-hidden />
       {bt("기간", "Period")} {label}
-    </p>
+    </span>
   );
 }
 
@@ -134,7 +134,7 @@ function ChallengeCard({
         <DdayChip endsAt={challenge.endsAt} />
       </div>
       <h3 className="mt-2 text-lg font-bold leading-tight text-fg [word-break:keep-all] transition-colors group-hover:text-accent">{challenge.title}</h3>
-      <p className="mt-1.5 line-clamp-2 break-keep text-sm leading-relaxed text-fg-2">{challenge.theme}</p>
+      <span className="mt-1.5 line-clamp-2 block break-keep text-sm leading-relaxed text-fg-2">{challenge.theme}</span>
       <ChallengePeriodLine challenge={challenge} />
       <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs text-fg-2">
         <Users size={12} aria-hidden />
@@ -398,22 +398,16 @@ export function CreateChallengesPage() {
         {bt("창작 갤러리", "Creator gallery")}
       </Link>
 
-      <header className="mb-6 rounded-2xl border border-line bg-panel/50 p-5 sm:p-6">
+      <header className="mb-5 rounded-2xl border border-line bg-panel/50 p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-accent">
+            <span className="block text-xs font-semibold text-accent">
               {bt("주간 창작 주제", "Weekly theme")}
-            </p>
+            </span>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bt("창작 챌린지", "Creator challenges")}
             </h1>
             <StudioPageIntro motif="cards" className="mt-1" />
-            <p className="mt-2 max-w-2xl text-pretty break-keep text-base leading-relaxed text-fg-2 sm:text-sm">
-              {bt(
-                "매주 새 주제로 선정·상금 없이 함께 그리는 이벤트예요. 스튜디오에서 바로 참여해 보세요.",
-                "Weekly shared drawing theme without judging or prizes — join straight from Studio.",
-              )}
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {challenges.length > 0 ? (
@@ -434,6 +428,12 @@ export function CreateChallengesPage() {
           </div>
         </div>
       </header>
+
+      <CreateChallengesAudioVisualHero
+        ongoingCount={ongoing.length}
+        totalEntries={challenges.reduce((sum, item) => sum + Math.max(0, item.entries), 0)}
+        activeChallengeTitle={selected?.title ?? null}
+      />
 
       <ShowcaseStepStrip label={bt("챌린지 참여 방법", "How to join a challenge")} steps={steps} className="mb-8" />
 
@@ -489,9 +489,9 @@ export function CreateChallengesPage() {
 
           {filteredChallenges.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-line bg-panel/40 p-8 text-center">
-              <p className="text-sm font-bold text-fg">
+              <div className="text-sm font-bold text-fg">
                 {bt("검색어와 일치하는 챌린지가 없어요.", "No challenges match your search.")}
-              </p>
+              </div>
               <button
                 type="button"
                 data-testid="challenge-search-reset"
@@ -504,9 +504,9 @@ export function CreateChallengesPage() {
           ) : (
             <>
               {ongoing.length === 0 ? (
-                <p className="rounded-2xl border border-line bg-panel/50 p-5 text-sm text-fg-2 [word-break:keep-all]">
+                <div role="status" className="rounded-2xl border border-line bg-panel/50 p-5 text-sm text-fg-2 [word-break:keep-all]">
                   {bt("지금 진행 중인 챌린지가 없어요. 아래 지난 챌린지를 둘러보세요.", "No challenge is running right now. Browse past challenges below.")}
-                </p>
+                </div>
               ) : (
               <ShowcaseRail
                 label={bt("진행 중인 챌린지", "Ongoing challenges")}
@@ -557,9 +557,15 @@ export function CreateChallengesPage() {
                     </span>
                   </div>
                   {selected.theme ? (
-                    <p className="mb-4 rounded-xl border border-line bg-card/50 px-3.5 py-3 text-sm leading-relaxed text-fg-2">
-                      {selected.theme}
-                    </p>
+                    <details className="group mb-4 rounded-xl border border-line bg-card/50 px-3.5 py-1">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                        <span>{bt("선택한 챌린지 주제 설명 보기", "Selected challenge theme details")}</span>
+                        <ChevronDown size={15} aria-hidden className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                      </summary>
+                      <p className="m-0 border-t border-line/70 py-2.5 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+                        {selected.theme}
+                      </p>
+                    </details>
                   ) : null}
                   {selected.state !== "ended" ? (
                     <div ref={sparkContainerRef}>
@@ -575,21 +581,36 @@ export function CreateChallengesPage() {
 
               {ended.length > 0 ? (
                 <section className="mt-10" aria-labelledby="challenge-past-title">
-                  <h2 id="challenge-past-title" className="mb-3 text-sm font-bold text-fg-2">{bt("지난 챌린지", "Past challenges")}</h2>
-                  <ShowcaseRail
-                    label={bt("지난 챌린지", "Past challenges")}
-                    items={ended}
-                    itemKey={(challenge) => challenge.id}
-                    itemClassName={CHALLENGE_RAIL_ITEM}
-                    gridClassName={CHALLENGE_RAIL_GRID}
-                    renderItem={(challenge) => (
-                      <ChallengeCard
-                        challenge={challenge}
-                        active={selected?.id === challenge.id}
-                        onSelect={() => select(challenge)}
+                  <details
+                    open={ongoing.length === 0}
+                    className="group rounded-2xl border border-line bg-panel/40 px-4 py-1"
+                  >
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                      <h2 id="challenge-past-title" className="inline-flex items-center gap-2 text-sm font-bold text-fg-2">
+                        <span>{bt("지난 챌린지", "Past challenges")}</span>
+                        <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
+                          {ended.length}
+                        </span>
+                      </h2>
+                      <ChevronDown size={15} aria-hidden className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                    </summary>
+                    <div className="border-t border-line/70 py-4">
+                      <ShowcaseRail
+                        label={bt("지난 챌린지", "Past challenges")}
+                        items={ended}
+                        itemKey={(challenge) => challenge.id}
+                        itemClassName={CHALLENGE_RAIL_ITEM}
+                        gridClassName={CHALLENGE_RAIL_GRID}
+                        renderItem={(challenge) => (
+                          <ChallengeCard
+                            challenge={challenge}
+                            active={selected?.id === challenge.id}
+                            onSelect={() => select(challenge)}
+                          />
+                        )}
                       />
-                    )}
-                  />
+                    </div>
+                  </details>
                 </section>
               ) : null}
             </>
