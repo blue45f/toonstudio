@@ -17,6 +17,7 @@ import { compileEpisodeC2paJumbfManifestBytes } from "./story-c2pa-jumbf-manifes
 import { encodeCastPaletteAdobeAseBytes } from "./story-character-ase-and-proportion";
 import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
 import { analyzeCharacterIdiolectAndTriads, exportCastIdiolectAndTriadTsv } from "./story-character-idiolect-triad-balance";
+import { exportCharacterLightingConstancySheetSvg } from "./story-character-lighting-constancy-matrix";
 import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tableread";
 import { exportCharacterOrthographicSheetSvg } from "./story-character-silhouette-turnaround-svg";
 import { auditCharacterWardrobeAndPropContinuity, exportCastWardrobeContinuityMatrixSvg } from "./story-character-wardrobe-continuity-matrix";
@@ -43,6 +44,7 @@ import { exportMindmapToJsonCanvas10 } from "./story-mindmap-tutte-barycentric-e
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
 import { compileKenBurnsWaapiKeyframes } from "./story-movie-kenburns-roaming-camera";
 import { buildMovieTimelineFromDocument, buildMovieTimelineSrt } from "./story-movie-timeline";
+import { exportFourEpisodeMiniArcBlueprintJson } from "./story-multi-episode-arc-cliffhanger-planner";
 import { buildEpisodeMultiplaneParallaxRigJson } from "./story-multiplane-parallax-rig-exporter";
 import { buildMovieTimelineCmx3600Edl, buildMovieTimelineFcpxml } from "./story-nle-fcpxml-edl-exporter";
 import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio-exporter";
@@ -69,6 +71,7 @@ import { exportThreeDBlockingStageGlbBytes } from "./story-three-d-glb-exporter"
 import { exportThreeDPhotometricRigJson } from "./story-three-d-photometric-ies-rig";
 import { exportThreeDStageOpenUsda } from "./story-three-d-scene-usda-exporter";
 import { compositeVerticalWebtoonEpisodeStrip } from "./story-vertical-webtoon-strip-compositor";
+import { exportWebnovelAdaptationDiffReportMd } from "./story-webnovel-monologue-externalizer";
 import { auditWebtoonMobilePreflight } from "./story-webtoon-mobile-preflight";
 import { optimizeWeibullPaywallCohortAb } from "./story-weibull-paywall-ab-optimizer";
 import { buildAnimationExposureSheet24Fps, formatExposureSheetTableText } from "./story-xsheet-and-contact-sheet";
@@ -330,7 +333,7 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "swatches/cast-palette.ase", bytes: encodeCastPaletteAdobeAseBytes(doc) },
     { path: "bible/cast-wardrobe-continuity.svg", bytes: encoder.encode(exportCastWardrobeContinuityMatrixSvg(doc.title, auditCharacterWardrobeAndPropContinuity(doc))) },
     { path: "bible/worldbuilding-codex-compendium.md", bytes: encoder.encode(exportCodexWorldbuildingCompendiumMarkdown(doc.title, doc.scenes, doc.codexEntries)) },
-    ...auditCharacterConsistencyAcrossCuts(doc.assets, doc.cuts, doc.codexEntries).profiles.slice(0, 1).map((prof) => ({ path: "bible/lead-orthographic-sheet.svg", bytes: encoder.encode(exportCharacterOrthographicSheetSvg(prof)) })),
+    ...auditCharacterConsistencyAcrossCuts(doc.assets, doc.cuts, doc.codexEntries).profiles.slice(0, 1).flatMap((prof) => [{ path: "bible/lead-orthographic-sheet.svg", bytes: encoder.encode(exportCharacterOrthographicSheetSvg(prof)) }, { path: "bible/lead-lighting-constancy.svg", bytes: encoder.encode(exportCharacterLightingConstancySheetSvg(prof)) }]),
     { path: "mindmap/story-mindmap.graphml", bytes: encoder.encode(exportMindmapToGraphMlXml(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "mindmap/story-mindmap.canvas", bytes: encoder.encode(exportMindmapToJsonCanvas10(doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "mindmap/story-mindmap.dot", bytes: encoder.encode(exportMindmapToGraphvizDot(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
@@ -344,11 +347,13 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "director/script-supervisor-continuity.tsv", bytes: encoder.encode(exportSceneStateContinuityTableTsv(auditSpatialPropAndChronologyState(doc))) },
     { path: "director/multiform-foldable-viewport-qa.svg", bytes: encoder.encode(exportMultiFormFactorViewportMatrixSvg(doc.title, analyzeBiomechanicalThumbAndFoldableBreakpoints(doc))) },
     { path: "schedule/season-save-buffer-runway.svg", bytes: encoder.encode(exportSeasonBufferRunwaySvg(doc.title, simulateSeasonBufferAndErgonomics(doc))) },
+    { path: "schedule/four-episode-mini-arc.json", bytes: encoder.encode(exportFourEpisodeMiniArcBlueprintJson(doc)) },
     { path: "schedule/studio-cpm-gantt.svg", bytes: encoder.encode(exportStudioCpmGanttSvg(doc.title, cpmSchedule)) },
     { path: "schedule/studio-pert-risk-scurve.svg", bytes: encoder.encode(exportPertRiskSCurveSvg(doc.title, simulateStudioPertDeadlineRisk(doc, { cpmReport: cpmSchedule }))) },
     { path: "schedule/studio-rcpsp-evm-dashboard.svg", bytes: encoder.encode(exportStudioRcpspAndEvmDashboardSvg(doc.title, solveStudioRcpspAndEarnedValue(doc, { cpmReport: cpmSchedule }))) },
     { path: "schedule/studio-callsheet.csv", bytes: encoder.encode(exportStudioCallSheetCsv(cpmSchedule)) },
     { path: "script/episode-pitch-synopsis.md", bytes: encoder.encode(exportEditorialPitchSynopsisMarkdown(doc)) },
+    { path: "script/webnovel-adaptation-audit.md", bytes: encoder.encode(exportWebnovelAdaptationDiffReportMd(doc.title, doc.rawScript, doc.format)) },
     { path: "script/chekhov-foreshadow-ledger.md", bytes: encoder.encode(exportChekhovForeshadowLedgerMarkdown(doc.title, auditChekhovForeshadowingLedger(doc))) },
     { path: "script/cast-idiolect-triad-matrix.tsv", bytes: encoder.encode(exportCastIdiolectAndTriadTsv(analyzeCharacterIdiolectAndTriads(doc))) },
     { path: "script/dialogue-conflict-spectrum.svg", bytes: encoder.encode(exportDialogueConflictSpectrumSvg(doc.title, analyzeDialogueSubtextAndConflict(doc))) },

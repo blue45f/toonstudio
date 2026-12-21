@@ -1,8 +1,8 @@
 /**
  * 개별 인물 일관성 바이블 카드 (OKLCH 3색 팔레트 · 4종 표정 락 · 시그니처 소품/실루엣 ·
- * 온디바이스 3각도 턴어라운드 & 4표정 모델 시트 PNG 생성·참조 잠금).
+ * 4대 조명 색채 항등성 감사 및 채색 지정표 `.svg` · 온디바이스 3각도 턴어라운드 & 4표정 모델 시트 PNG 생성·참조 잠금).
  */
-import { Contrast, Download, Pipette, SlidersHorizontal } from "lucide-react";
+import { Contrast, Download, Pipette, SlidersHorizontal, SunMoon } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   PLOTR_CHARACTER_PALETTE_PRESETS,
@@ -10,6 +10,11 @@ import {
   PLOTR_EXPRESSION_LOCK_ORDER,
   type PlotrCharacterBibleProfile,
 } from "./story-beat-character-sheet-model";
+import {
+  auditCharacterLightingConstancy,
+  exportCharacterLightingConstancySheetSvg,
+  stabilizePaletteForNightAndSunsetConstancy,
+} from "./story-character-lighting-constancy-matrix";
 import {
   auditCharacterSilhouetteAndProportion,
   exportCharacterOrthographicSheetSvg,
@@ -74,6 +79,10 @@ export function StoryCharacterBibleCardItem({
   const silhouetteSpec = useMemo(
     () => auditCharacterSilhouetteAndProportion(profile),
     [profile],
+  );
+  const lightingConstancy = useMemo(
+    () => auditCharacterLightingConstancy(profile.palette),
+    [profile.palette],
   );
   const isClean = profile.consistencyScore === 100;
   const activePreviewUrl = turnaroundSheet?.dataUrl ?? null;
@@ -194,9 +203,12 @@ export function StoryCharacterBibleCardItem({
 
       <p
         data-testid={`plotr-char-silhouette-audit-${profile.assetId}`}
-        className={`text-xs tabular-nums ${silhouetteSpec.thumbnailSilhouetteReadable ? "text-fg-2" : "font-semibold text-warn"}`}
+        className={`text-xs tabular-nums ${silhouetteSpec.thumbnailSilhouetteReadable && lightingConstancy.constancyPassed ? "text-fg-2" : "font-semibold text-warn"}`}
       >
-        {silhouetteSpec.summaryKo}
+        {silhouetteSpec.summaryKo} ·{" "}
+        <span data-testid={`plotr-char-lighting-constancy-${profile.assetId}`}>
+          {lightingConstancy.summaryKo}
+        </span>
       </p>
 
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-2">
@@ -229,6 +241,38 @@ export function StoryCharacterBibleCardItem({
               <span>원거리 명도비 보정</span>
             </button>
           ) : null}
+          {!lightingConstancy.constancyPassed ? (
+            <button
+              type="button"
+              data-testid={`plotr-char-constancy-fix-btn-${profile.assetId}`}
+              onClick={() =>
+                onSelectPalette(
+                  profile.assetId,
+                  stabilizePaletteForNightAndSunsetConstancy(profile.palette),
+                )
+              }
+              className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-warn/50 bg-warn/10 px-2.5 text-xs font-semibold text-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <SunMoon className="size-3.5" aria-hidden="true" />
+              <span>야간 암부 분리 보정</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid={`plotr-char-lighting-sheet-svg-btn-${profile.assetId}`}
+            onClick={() => {
+              const safeName = (profile.name.trim() || profile.assetId).replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+              triggerStoryTextDownload(
+                `${safeName}-lighting-constancy.svg`,
+                exportCharacterLightingConstancySheetSvg(profile),
+                "image/svg+xml;charset=utf-8",
+              );
+            }}
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <SunMoon className="size-3.5 text-accent" aria-hidden="true" />
+            <span>4조명 채색표(.svg)</span>
+          </button>
           <button
             type="button"
             data-testid={`plotr-char-orthographic-svg-btn-${profile.assetId}`}

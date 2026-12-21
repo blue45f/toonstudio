@@ -1,9 +1,10 @@
 /**
  * 대본 입력창 하단 실시간 드라마투르기 게이지(초반 훅 몰입도 · 대사:지문 황금비 · 권장 컷 수),
  * 한국어 음절·모라(받침 하중) 정독 호흡·과밀 말풍선 분할,
+ * 웹소설 원작 각색 내면 독백(캡션 벽) 인서트 시각 연기 외현화(`.md`),
  * 5감각 영화적 묘사(하얀 방 증후군 진단·대사 보존 다감각 지문 보강·5축 레이더 `.svg`) 및 `[컷 N]` 구조화 카드.
  */
-import { Activity, Clapperboard, Download, Radar, Scissors, Sparkles } from "lucide-react";
+import { Activity, BookOpenCheck, Clapperboard, Download, Eye, Radar, Scissors, Sparkles } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrOutputFormat } from "./story-beat-types";
 import {
@@ -21,6 +22,11 @@ import {
   enrichWhiteRoomSensoryStageDirections,
   exportSensoryModalityRadarSvg,
 } from "./story-sensory-modality-cinematic-enricher";
+import {
+  auditWebnovelMonologueDensity,
+  exportWebnovelAdaptationDiffReportMd,
+  externalizeInnerMonologueToVisualActing,
+} from "./story-webnovel-monologue-externalizer";
 
 export interface StoryScriptDramaturgyCardProps {
   readonly rawScript: string;
@@ -50,6 +56,10 @@ export function StoryScriptDramaturgyCard({
     () => auditScriptSensoryModalities(rawScript, format),
     [rawScript, format],
   );
+  const monologue = useMemo(
+    () => auditWebnovelMonologueDensity(rawScript, format),
+    [rawScript, format],
+  );
 
   if (report.balanceStatus === "empty") return null;
 
@@ -58,6 +68,7 @@ export function StoryScriptDramaturgyCard({
   const hasBalloonOverload =
     readability.overloadedBalloonCount > 0 || readability.expositionDumpCount > 0;
   const whiteRoomCount = sensory.whiteRoomCutNumbers.length;
+  const captionWallCount = monologue.captionWallBlockNumbers.length;
 
   const handleTransform = () => {
     if (disabled) return;
@@ -70,6 +81,26 @@ export function StoryScriptDramaturgyCard({
     onApplyStructuredScript(
       res.transformedScript,
       `원고를 ${res.cutCount}컷 시각 연출 대본([컷 1..${res.cutCount}])으로 구조화했어요(대사 원문 보존${emotionNote}).`,
+    );
+  };
+
+  const handleExternalizeMonologue = () => {
+    if (disabled || captionWallCount === 0) return;
+    const res = externalizeInnerMonologueToVisualActing(rawScript, format);
+    if (res.externalizedBlockCount === 0 || res.transformedScript.trim() === rawScript.trim()) return;
+    onApplyStructuredScript(
+      res.transformedScript,
+      `대사 원문은 100% 보존하고 내면 독백 캡션 벽 ${res.externalizedBlockCount}구간을 인서트 클로즈업 시각 연기 지문으로 분해했어요.`,
+    );
+  };
+
+  const handleExportMonologueReportMd = () => {
+    if (disabled || monologue.blocks.length === 0) return;
+    const md = exportWebnovelAdaptationDiffReportMd("회차 대본", rawScript, format);
+    triggerStoryTextDownload(
+      `webnovel-adaptation-audit-${format}.md`,
+      md,
+      "text/markdown;charset=utf-8",
     );
   };
 
@@ -160,9 +191,32 @@ export function StoryScriptDramaturgyCard({
         >
           5감각 {sensory.immersionScore}점{whiteRoomCount > 0 ? ` (공백 ${whiteRoomCount}컷)` : ""}
         </span>
+        <span
+          data-testid="story-monologue-showdonttell-badge"
+          className={`rounded-md border px-2 py-0.5 font-semibold tabular-nums ${
+            captionWallCount > 0
+              ? "border-warn/45 bg-warn/10 text-warn"
+              : "border-good/45 bg-good/10 text-good"
+          }`}
+        >
+          시각 외현화 {monologue.showDontTellScore}점{captionWallCount > 0 ? ` (캡션 벽 ${captionWallCount})` : ""}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        {captionWallCount > 0 ? (
+          <button
+            type="button"
+            data-testid="story-externalize-monologue-btn"
+            disabled={disabled}
+            onClick={handleExternalizeMonologue}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Eye className="size-3.5" aria-hidden="true" />
+            <span>내면 독백 시각 연기 변환 ({captionWallCount}구간)</span>
+          </button>
+        ) : null}
+
         {whiteRoomCount > 0 ? (
           <button
             type="button"
@@ -188,6 +242,17 @@ export function StoryScriptDramaturgyCard({
             <span>과밀 말풍선 호흡 분할</span>
           </button>
         ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-monologue-audit-md-btn"
+          disabled={disabled || monologue.blocks.length === 0}
+          onClick={handleExportMonologueReportMd}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <BookOpenCheck className="size-3.5 text-accent" aria-hidden="true" />
+          <span>각색 압축표(.md)</span>
+        </button>
 
         <button
           type="button"

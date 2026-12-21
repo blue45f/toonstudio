@@ -2,9 +2,9 @@
  * 컷 부분 편집 드로어 내 직전 리비전 ΔE_OK 지각 히트맵 · 이전 컷 청·적연필 어니언스킨 투과 ·
  * Wang-Bovik OKLab-SSIM 구조 유사도 & Haar 웨이블릿 먹선 선명도 진단/복원 ·
  * 구조 텐서 3단 크로스해칭 동판화 · 한지 수묵 담채 · 셀 역광 프레넬 림라이트 & 할레이션 글로우 ·
- * 아나모픽 보케 피사계 심도(CoC) 베이킹 바.
+ * 아나모픽 보케 피사계 심도(CoC) · 45° 무모아레 회전 AM 망점 스크린톤 베이킹 바.
  */
-import { Aperture, Droplet, Eye, Feather, Flame, ScanSearch, Sun, Wand2, X, Zap } from "lucide-react";
+import { Aperture, Droplet, Eye, Feather, Flame, Grid, ScanSearch, Sun, Wand2, X, Zap } from "lucide-react";
 import { useState } from "react";
 import { bakeCutAnamorphicBokehDofOnDevice } from "./story-anamorphic-bokeh-dof-filter";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
@@ -20,6 +20,7 @@ import {
   restoreCrispCutInkAcuityOnDevice,
   type CutSsimAndWaveletAuditReport,
 } from "./story-cut-ssim-wavelet-auditor";
+import { bakeCutHalftoneScreentoneOnDevice } from "./story-halftone-screentone-rosette-filter";
 import { bakeCutDynamicActionLinesOnDevice } from "./story-radial-focus-speedline-filter";
 import { bakeCutSumieWetInkWashOnDevice } from "./story-sumie-wet-ink-wash-filter";
 
@@ -122,6 +123,14 @@ export function StoryCutRevisionDiffBar({
     );
   };
 
+  const handleBakeScreentone = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => bakeCutHalftoneScreentoneOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}에 펜선과 하이라이트를 보호한 45° 무모아레 회전 망점 스크린톤을 입혔어요.`,
+    );
+  };
+
   return (
     <div className="space-y-2 border-t border-line pt-2 text-xs [word-break:keep-all]">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -219,6 +228,16 @@ export function StoryCutRevisionDiffBar({
             >
               <Aperture className="size-3.5 text-accent" aria-hidden="true" />
               <span>아나모픽 보케 심도</span>
+            </button>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-screentone-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleBakeScreentone}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Grid className="size-3.5 text-accent" aria-hidden="true" />
+              <span>45° 망점 스크린톤</span>
             </button>
           </>
         ) : null}

@@ -1,8 +1,8 @@
 /**
  * Plotr 대본 도우미 드로어(작품 제목·분위기·분량·로그라인·세계관·트렌드 태그·
- * 5축 극적 전제 매트릭스 진단·8비트 서사 척추 대본 골격 생성·기획 시놉시스 출고).
+ * 5축 극적 전제 매트릭스 진단·8비트 서사 척추 대본 골격 생성·4화 유료 미리보기 미니 아크·기획 시놉시스 출고).
  */
-import { Compass, FileText, Sparkles } from "lucide-react";
+import { Compass, FileText, Flame, Layers, Sparkles } from "lucide-react";
 import { useMemo } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { PLOTR_TREND_TAGS } from "./story-beat-genre-templates";
@@ -14,6 +14,11 @@ import {
   planEpisodeEightBeatArchitecture,
 } from "./story-logline-beat-architecture-planner";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  alignHelperToSerialPaywallHooks,
+  exportFourEpisodeMiniArcBlueprintJson,
+  planFourEpisodePaidPreviewArc,
+} from "./story-multi-episode-arc-cliffhanger-planner";
 
 export interface PlotrScriptHelperDrawerProps {
   readonly document: PlotrDocumentState;
@@ -39,6 +44,8 @@ export function PlotrScriptHelperDrawer({
   const t = useBilingual("studio.storyScript.helper");
   const premiseAudit = useMemo(() => auditLoglineFivePillarPremise(doc), [doc]);
   const beatPlan = useMemo(() => planEpisodeEightBeatArchitecture(doc), [doc]);
+  const miniArc = useMemo(() => planFourEpisodePaidPreviewArc(doc), [doc]);
+  const safeName = (doc.title.trim() || "story-episode").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
 
   const handleCompileBeatSkeleton = () => {
     const compiled = compileStructuredBeatScriptSkeleton(doc);
@@ -48,8 +55,20 @@ export function PlotrScriptHelperDrawer({
     );
   };
 
+  const handleAlignMiniArcHooks = () => {
+    const aligned = alignHelperToSerialPaywallHooks(doc);
+    onUpdateDocument(
+      () => aligned.nextDocument,
+      "4화 유료 미리보기 재결제 흐름에 맞춰 연재 범위와 마지막 컷 절단 클리프행어 후크를 강화했어요.",
+    );
+  };
+
+  const handleExportMiniArcJson = () => {
+    const json = exportFourEpisodeMiniArcBlueprintJson(doc);
+    triggerStoryTextDownload(`${safeName}-four-episode-arc.season.json`, json, "application/json;charset=utf-8");
+  };
+
   const handleExportPitchSynopsis = () => {
-    const safeName = (doc.title.trim() || "story-episode").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
     const md = exportEditorialPitchSynopsisMarkdown(doc);
     triggerStoryTextDownload(`${safeName}-pitch-synopsis.md`, md, "text/markdown;charset=utf-8");
   };
@@ -168,14 +187,26 @@ export function PlotrScriptHelperDrawer({
       >
         <div className="flex flex-wrap items-center justify-between gap-1.5 tabular-nums">
           <span className="font-bold text-fg">로그라인 5축 극적 전제 &amp; {beatPlan.targetCutCount}컷 8비트 설계</span>
-          <span
-            data-testid="story-logline-premise-score-badge"
-            className={`font-semibold ${
-              premiseAudit.missingPillarIds.length === 0 ? "text-good" : "text-accent"
-            }`}
-          >
-            전제 {premiseAudit.completenessScore}점 ({premiseAudit.presentCount}/5축) · 엔딩 텐션 {beatPlan.endingHookTension}점
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              data-testid="story-mini-arc-momentum-badge"
+              className={`rounded border px-1.5 py-0.5 font-semibold ${
+                miniArc.needsPaywallHookBoost
+                  ? "border-warn/45 bg-warn/10 text-warn"
+                  : "border-good/45 bg-good/10 text-good"
+              }`}
+            >
+              4화 미리보기 탄력 {miniArc.repurchaseMomentumScore}점
+            </span>
+            <span
+              data-testid="story-logline-premise-score-badge"
+              className={`font-semibold ${
+                premiseAudit.missingPillarIds.length === 0 ? "text-good" : "text-accent"
+              }`}
+            >
+              전제 {premiseAudit.completenessScore}점 ({premiseAudit.presentCount}/5축) · 엔딩 텐션 {beatPlan.endingHookTension}점
+            </span>
+          </div>
         </div>
         <div className="flex flex-wrap gap-1">
           {premiseAudit.pillars.map((pillar) => (
@@ -272,6 +303,25 @@ export function PlotrScriptHelperDrawer({
           className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
         >
           대본에서 인물·배경 뽑기
+        </button>
+        <button
+          type="button"
+          data-testid="story-align-mini-arc-hooks-btn"
+          disabled={busy}
+          onClick={handleAlignMiniArcHooks}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Flame className="size-3.5 text-accent" aria-hidden="true" />
+          <span>4화 미리보기 절단 후크 정렬</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-mini-arc-json-btn"
+          onClick={handleExportMiniArcJson}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Layers className="size-3.5 text-accent" aria-hidden="true" />
+          <span>4화 미니 아크(.json)</span>
         </button>
         <button
           type="button"
