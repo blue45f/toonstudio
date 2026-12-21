@@ -25,6 +25,11 @@ import {
   exportSubwayTimelineToIcs,
   solveSubwayTimelineCausality,
 } from "./story-subway-causality-solver";
+import {
+  auditSubwayWorldTravelPhysics,
+  exportSubwayWorldAtlasGeoJson,
+  relaxSubwayImpossibleTravelDelays,
+} from "./story-subway-geodesic-world-atlas";
 import "./story-beat-story-atelier.css";
 
 export interface PlotrDualSubwayTimelineViewProps {
@@ -67,6 +72,7 @@ export function PlotrDualSubwayTimelineView({
     [document, axisMode],
   );
   const causality = useMemo(() => analyzeNarrativeCausality(document), [document]);
+  const travelPhysics = useMemo(() => auditSubwayWorldTravelPhysics(document), [document]);
   const visiblePins = useMemo(
     () => filterWorldMapPinsByEra(document.mapPins, eraCursor),
     [document.mapPins, eraCursor],
@@ -474,7 +480,10 @@ export function PlotrDualSubwayTimelineView({
               </div>
             ))}
           </div>
-          <div className="mt-2 flex gap-2">
+          <p data-testid="subway-geodesic-travel-badge" className={`mt-2 text-xs tabular-nums ${travelPhysics.physicsClean ? "text-fg-2" : "font-semibold text-warn"}`}>
+            {travelPhysics.summaryKo}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
             <input
               type="text"
               value={pinLabel}
@@ -491,6 +500,34 @@ export function PlotrDualSubwayTimelineView({
               className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
             >
               핀 추가
+            </button>
+            {!travelPhysics.physicsClean ? (
+              <button
+                type="button"
+                data-testid="subway-relax-travel-delays-btn"
+                onClick={() => {
+                  const relaxed = relaxSubwayImpossibleTravelDelays(document);
+                  onChange(relaxed.nextDocument);
+                  setCanvasFeedback("세계 지도 거점 간 물리 이동 속도에 맞춰 사건 시점 간격을 자동 이완했어요.");
+                }}
+                className={`${BTN_BASE} border-accent bg-accent-soft text-accent`}
+              >
+                <Wrench className="size-3.5" aria-hidden="true" />
+                <span>순간이동 시점 이완</span>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              data-testid="subway-export-geojson-btn"
+              onClick={() => {
+                const safeTitle = (document.title.trim() || "world-atlas").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+                triggerStoryTextDownload(`${safeTitle}.geojson`, exportSubwayWorldAtlasGeoJson(document), "application/geo+json;charset=utf-8");
+                setCanvasFeedback("세계관 거점과 인물 이동 궤적을 RFC 7946 GeoJSON(.geojson)으로 내려받았어요.");
+              }}
+              className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised`}
+            >
+              <Download className="size-3.5 text-accent" aria-hidden="true" />
+              <span>아틀라스(.geojson)</span>
             </button>
           </div>
         </div>

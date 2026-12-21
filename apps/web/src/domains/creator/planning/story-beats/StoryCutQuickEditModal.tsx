@@ -418,7 +418,7 @@ export function StoryCutQuickEditModal({
           </div>
 
           <StoryCutNprBakeControls cut={cut} region={region} disabled={isLocked} onBake={runRasterEdit} />
-          <StoryCutRevisionDiffBar document={document} cut={cut} disabled={isLocked} />
+          <StoryCutRevisionDiffBar document={document} cut={cut} disabled={isLocked} onRunRasterEdit={runRasterEdit} />
         </div>
       </div>
     </section>

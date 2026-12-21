@@ -39,6 +39,11 @@ import {
   type RenderedCharacterTurnaroundSheet,
 } from "./story-character-turnaround-sheet";
 import {
+  auditCharacterWardrobeAndPropContinuity,
+  exportCastWardrobeContinuityMatrixSvg,
+  lockWardrobeAndPropContinuityAcrossCuts,
+} from "./story-character-wardrobe-continuity-matrix";
+import {
   auditCastCvdAccessibility,
   harmonizeCastPaletteForColorBlindness,
 } from "./story-cvd-accessibility-proofer";
@@ -132,6 +137,24 @@ export function PlotrCharacterConsistencySheet({
   const assetById = new Map(document.assets.map((a) => [a.id, a]));
   const castColorReport = auditCastColorSeparation(document.assets);
   const cvdReport = auditCastCvdAccessibility(document.assets);
+  const wardrobeReport = auditCharacterWardrobeAndPropContinuity(document);
+
+  const handleLockWardrobeContinuity = () => {
+    const res = lockWardrobeAndPropContinuityAcrossCuts(document);
+    const notice =
+      res.lockedCutCount > 0
+        ? `전 컷 의상·회상 복식·소품 휴대 연속성을 잠갔어요 (보정 ${res.lockedCutCount}컷 · 소품 참조 복원 ${res.restoredPropRefCount}건 · 연속성 ${res.afterReport.continuityScore}%).`
+        : "모든 컷의 의상 상태와 소품 휴대가 이미 100% 연속성을 유지하고 있어요.";
+    if (res.lockedCutCount > 0) onUpdateDocument(() => res.nextDocument, notice);
+    setSheetNoticeKo(notice);
+  };
+
+  const handleExportWardrobeMatrixSvg = () => {
+    const svg = exportCastWardrobeContinuityMatrixSvg(document.title, wardrobeReport);
+    if (triggerStoryTextDownload(`${safeBaseName}-wardrobe-continuity.svg`, svg, "image/svg+xml;charset=utf-8")) {
+      setSheetNoticeKo("등장인물 × 컷 의상·소품 연속성 매트릭스 차트(.svg)를 내려받았어요.");
+    }
+  };
 
   const handleExtractPaletteFromImage = (assetId: string) => {
     const asset = assetById.get(assetId);
@@ -222,6 +245,16 @@ export function PlotrCharacterConsistencySheet({
                 ? `색각 안전 ΔE ${cvdReport.worstOverallDeltaE.toFixed(2)}`
                 : `색각 주의 ${cvdReport.collisions.length}쌍`}
             </span>
+            <span
+              data-testid="plotr-wardrobe-continuity-badge"
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
+                wardrobeReport.anomalies.length === 0 ? "border-good/45 bg-good/10 text-good" : "border-warn/45 bg-warn/10 text-warn"
+              }`}
+            >
+              {wardrobeReport.anomalies.length === 0
+                ? `의상·소품 연속성 ${wardrobeReport.continuityScore}%`
+                : `의상·소품 주의 ${wardrobeReport.anomalies.length}건`}
+            </span>
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">{audit.summaryKo}</p>
         </div>
@@ -284,6 +317,30 @@ export function PlotrCharacterConsistencySheet({
           >
             <Ruler className="size-3.5 text-accent" aria-hidden="true" />
             <span>등신대 신장 비교표(.svg)</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="plotr-lock-wardrobe-continuity-btn"
+            disabled={document.cuts.length === 0 || document.assets.length === 0}
+            onClick={handleLockWardrobeContinuity}
+            className={`${BTN} ${
+              wardrobeReport.anomalies.length > 0 ? "border-warn/50 bg-warn/10 text-warn" : "border-line bg-card text-fg hover:bg-raised"
+            } disabled:opacity-40`}
+          >
+            <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
+            <span>의상·소품 연속성 잠금</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="plotr-export-wardrobe-matrix-svg-btn"
+            disabled={document.cuts.length === 0 || document.assets.length === 0}
+            onClick={handleExportWardrobeMatrixSvg}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>의상 연속성 매트릭스(.svg)</span>
           </button>
 
           <button

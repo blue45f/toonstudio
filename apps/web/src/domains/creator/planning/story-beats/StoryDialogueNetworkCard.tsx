@@ -1,8 +1,9 @@
 /**
- * 등장인물 대사 관계망(점유율 · 연결 중심성) · 관계 방향별(A -> B) 존댓말/반말 화계 이탈 자동 교정 및
- * 성우 대본 리딩·영상 프로덕션 표준 `.fountain` 시나리오 내보내기 카드.
+ * 등장인물 대사 관계망(점유율 · 연결 중심성) · 마르코프 PageRank 주도권 & Brandes 매개 브로커 소시오그램(`.svg`) ·
+ * 관계 방향별(A -> B) 존댓말/반말 화계 이탈 자동 교정 ·
+ * 다중 배역 Fujisaki 억양 대본 리딩(`.wav`) · 성우 더빙 큐시트(`.tsv`) & `.fountain` 시나리오 내보내기 카드.
  */
-import { FileText, MessageCircleWarning, Users } from "lucide-react";
+import { AudioLines, FileSpreadsheet, FileText, MessageCircleWarning, Network, Users } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -10,7 +11,16 @@ import {
   buildEpisodeFountainScreenplay,
   harmonizePairwiseKoreanRegisterDrifts,
 } from "./story-character-dialogue-network";
+import {
+  buildVoiceActorDubbingCueSheetTsv,
+  synthesizeEpisodeTableReadWavBytes,
+} from "./story-character-prosody-tableread";
+import {
+  analyzeDialoguePageRankSociogram,
+  exportCharacterSociogramSvg,
+} from "./story-dialogue-pagerank-sociogram";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import { triggerStoryWavDownload } from "./story-movie-audio-wav";
 
 export interface StoryDialogueNetworkCardProps {
   readonly document: PlotrDocumentState;
@@ -30,10 +40,15 @@ export function StoryDialogueNetworkCard({
   onUpdateDocument,
 }: StoryDialogueNetworkCardProps) {
   const report = useMemo(() => analyzeCharacterDialogueNetwork(storyDoc), [storyDoc]);
+  const sociogram = useMemo(() => analyzeDialoguePageRankSociogram(storyDoc), [storyDoc]);
 
   if (storyDoc.cuts.length === 0) return null;
 
   const driftCount = report.registerDriftFindings.length;
+  const safeName = (storyDoc.title.trim() || "story-episode").replace(
+    /[^가-힣A-Za-z0-9_-]+/gu,
+    "-",
+  );
 
   const handleHarmonizeRegisters = () => {
     if (disabled || driftCount === 0) return;
@@ -50,14 +65,36 @@ export function StoryDialogueNetworkCard({
       storyDoc.cuts,
       storyDoc.scenes,
     );
-    const safeName = (storyDoc.title.trim() || "story-episode").replace(
-      /[^가-힣A-Za-z0-9_-]+/gu,
-      "-",
-    );
     triggerStoryTextDownload(
       `${safeName}-screenplay.fountain`,
       fountain,
       "text/plain;charset=utf-8",
+    );
+  };
+
+  const handleExportTableReadWav = () => {
+    if (disabled) return;
+    const synthesized = synthesizeEpisodeTableReadWavBytes(storyDoc);
+    triggerStoryWavDownload(`${safeName}-cast-tableread.wav`, synthesized.wavBytes);
+  };
+
+  const handleExportDubbingCueSheet = () => {
+    if (disabled) return;
+    const tsv = buildVoiceActorDubbingCueSheetTsv(storyDoc);
+    triggerStoryTextDownload(
+      `${safeName}-dubbing-cuesheet.tsv`,
+      tsv,
+      "text/tab-separated-values;charset=utf-8",
+    );
+  };
+
+  const handleExportSociogramSvg = () => {
+    if (disabled) return;
+    const svg = exportCharacterSociogramSvg(storyDoc.title, sociogram);
+    triggerStoryTextDownload(
+      `${safeName}-pagerank-sociogram.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
     );
   };
 
@@ -69,17 +106,27 @@ export function StoryDialogueNetworkCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
           <Users className="size-3.5 text-accent" aria-hidden="true" />
-          <span>인물 대사 관계망 · 존댓말/반말 일관성</span>
+          <span>인물 PageRank 관계망 · 다중 배역 리딩 · 화계 일관성</span>
         </span>
-        <span
-          data-testid="story-dialogue-register-badge"
-          className={`font-semibold tabular-nums ${driftCount > 0 ? "text-warn" : "text-good"}`}
-        >
-          {driftCount > 0 ? `화계 이탈 ${driftCount}건` : "관계별 화계 일관"}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-dialogue-pagerank-badge"
+            className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-semibold text-accent"
+          >
+            주도권 {sociogram.nodes[0]?.pageRankPct ?? 0}% · 지니 {sociogram.agencyGiniCoefficient}
+          </span>
+          <span
+            data-testid="story-dialogue-register-badge"
+            className={`font-semibold ${driftCount > 0 ? "text-warn" : "text-good"}`}
+          >
+            {driftCount > 0 ? `화계 이탈 ${driftCount}건` : "관계별 화계 일관"}
+          </span>
+        </div>
       </div>
 
-      <p className="text-fg-2">{report.summaryKo}</p>
+      <p className="text-fg-2 tabular-nums">
+        {report.summaryKo} · {sociogram.summaryKo}
+      </p>
 
       {report.characters.length > 0 ? (
         <div className="flex flex-wrap gap-1.5 tabular-nums">
@@ -107,6 +154,36 @@ export function StoryDialogueNetworkCard({
             <span>관계별 존댓말·반말 자동 정합 ({driftCount}건)</span>
           </button>
         ) : null}
+        <button
+          type="button"
+          data-testid="story-export-sociogram-svg-btn"
+          disabled={disabled}
+          onClick={handleExportSociogramSvg}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Network className="size-3.5 text-accent" aria-hidden="true" />
+          <span>소시오그램(.svg)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-tableread-wav-btn"
+          disabled={disabled}
+          onClick={handleExportTableReadWav}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <AudioLines className="size-3.5 text-accent" aria-hidden="true" />
+          <span>다중 배역 대본 리딩(.wav)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-dubbing-cuesheet-tsv-btn"
+          disabled={disabled}
+          onClick={handleExportDubbingCueSheet}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <FileSpreadsheet className="size-3.5 text-accent" aria-hidden="true" />
+          <span>성우 더빙 큐시트(.tsv)</span>
+        </button>
         <button
           type="button"
           data-testid="story-export-fountain-screenplay-btn"

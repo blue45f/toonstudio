@@ -1,14 +1,16 @@
 /**
- * 24fps 실시간 조음 동화(Co-Articulation) 한국어 비젬(Viseme) 입모양 SVG 모니터 배지 및
- * Rhubarb/Live2D 립싱크 JSON · 한국어 2-포먼트 가이드 보컬 WAV 내보내기 컨트롤.
+ * 24fps 실시간 조음 동화(Co-Articulation) 한국어 비젬(Viseme) 입모양 SVG 모니터 배지 ·
+ * Rhubarb/Live2D 립싱크 JSON · 한국어 2-포먼트 가이드 보컬 WAV ·
+ * MaxRects-BSSF Power-of-Two 스프라이트 텍스처 아틀라스(`.json` + `.png`) 내보내기 컨트롤.
  */
-import { AudioWaveform, Mic } from "lucide-react";
+import { AudioWaveform, LayoutGrid, Mic } from "lucide-react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
   buildMovieRhubarbLipSyncJson,
   synthesizeKoreanFormantGuideWavBytes,
   type LiveMovieVisemeFrameState,
 } from "./story-korean-formant-lipsync";
+import { buildEpisodeSpriteTextureAtlas } from "./story-maxrects-sprite-atlas-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { MAX_MOVIE_AUDIO_SECONDS, triggerStoryWavDownload } from "./story-movie-audio-wav";
 import type { StoryMovieTimelineState } from "./story-movie-timeline";
@@ -20,6 +22,18 @@ export interface StoryMovieVisemeMonitorProps {
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
 
+function triggerPngDownload(filename: string, dataUrl: string): void {
+  if (typeof document === "undefined") return;
+  try {
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = filename;
+    link.click();
+  } catch {
+    // non-fatal in headless test environments
+  }
+}
+
 export function StoryMovieVisemeMonitorBadge({ viseme }: StoryMovieVisemeMonitorProps) {
   const rx = Number((4 + viseme.lipSpreadRatio * 6.5).toFixed(2));
   const ry = Number((1 + viseme.jawOpenRatio * 5.8).toFixed(2));
@@ -30,11 +44,7 @@ export function StoryMovieVisemeMonitorBadge({ viseme }: StoryMovieVisemeMonitor
       data-viseme={viseme.koreanViseme}
       className="inline-flex items-center gap-1.5 rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg tabular-nums"
     >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 28 18"
-        className="h-4 w-6 shrink-0"
-      >
+      <svg aria-hidden="true" viewBox="0 0 28 18" className="h-4 w-6 shrink-0">
         <ellipse
           cx={14}
           cy={9}
@@ -89,6 +99,24 @@ export function StoryMovieLipSyncExportButtons({
     onStatus?.("포먼트 가이드 보이스(.wav)를 내려받지 못했어요.");
   };
 
+  const handleExportSpriteAtlas = () => {
+    if (disabled || !storyDoc || storyDoc.cuts.length === 0) return;
+    const pngName = `${safeName}-sprite-atlas.png`;
+    const atlas = buildEpisodeSpriteTextureAtlas(storyDoc, { imageFileName: pngName });
+    triggerPngDownload(pngName, atlas.atlasPngDataUrl);
+    if (
+      triggerStoryTextDownload(
+        `${safeName}-sprite-atlas.json`,
+        atlas.atlasJson,
+        "application/json;charset=utf-8",
+      )
+    ) {
+      onStatus?.(
+        `MaxRects-BSSF ${atlas.atlasWidth}×${atlas.atlasHeight}px 스프라이트 아틀라스(충진율 ${Math.round(atlas.occupancyRatio * 100)}%)를 내려받았어요.`,
+      );
+    }
+  };
+
   return (
     <>
       <button
@@ -111,6 +139,18 @@ export function StoryMovieLipSyncExportButtons({
         <AudioWaveform className="size-3.5 text-accent" aria-hidden="true" />
         <span>포먼트 보이스(.wav)</span>
       </button>
+      {storyDoc ? (
+        <button
+          type="button"
+          data-testid="story-movie-export-sprite-atlas-btn"
+          disabled={disabled || storyDoc.cuts.length === 0}
+          onClick={handleExportSpriteAtlas}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <LayoutGrid className="size-3.5 text-accent" aria-hidden="true" />
+          <span>텍스처 아틀라스(.json+.png)</span>
+        </button>
+      ) : null}
     </>
   );
 }
