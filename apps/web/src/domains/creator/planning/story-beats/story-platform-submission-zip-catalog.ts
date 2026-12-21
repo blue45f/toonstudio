@@ -19,6 +19,7 @@ import { exportEpisodeIpClearanceLedgerJson } from "./story-copyright-ip-bible-c
 import { exportCoverTitleSafezoneBlueprintSvg } from "./story-cover-title-typography-safezone-planner";
 import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
 import { exportCrossFormatSafeReticleSvg } from "./story-cross-format-safe-aspect-adapter";
+import { exportEpisodeGoldenSpiralArmaturesSvg } from "./story-cut-golden-spiral-armature-composer";
 import { analyzePanelTransitionTaxonomy, exportPanelTransitionTaxonomySvg } from "./story-cut-transition-taxonomy-balancer";
 import { exportDialogueCadenceOverlapSvg } from "./story-dialogue-interruption-overlap-orchestrator";
 import { analyzeDialoguePageRankSociogram, exportCharacterSociogramSvg } from "./story-dialogue-pagerank-sociogram";
@@ -50,6 +51,7 @@ import { exportMindmapToJsonCanvas10 } from "./story-mindmap-tutte-barycentric-e
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
 import { compileMovieAudioCueIndexSheet } from "./story-movie-breath-pause-cue-master";
 import { exportHaasStereoStageJson } from "./story-movie-haas-precedence-stereo-stage";
+import { exportEarFatigueSafetyJson } from "./story-movie-headphone-ear-fatigue-limiter";
 import { compileMovieLeitmotifMidiBytes } from "./story-movie-leitmotif-midi-composer";
 import { exportSabineRoomAcousticsJson } from "./story-movie-room-impulse-reverb-convolver";
 import { exportShutterSakugaTimingJson } from "./story-movie-shutter-sakuga-impact-director";
@@ -62,6 +64,7 @@ import { exportPertRiskSCurveSvg, simulateStudioPertDeadlineRisk } from "./story
 import { exportAntagonistMirrorFoilJson } from "./story-premise-antagonist-mirror-foil-architect";
 import { exportPremiseKishotenketsuBlueprintJson } from "./story-premise-kishotenketsu-hook-expander";
 import { exportDramaticIronySubtextJson } from "./story-premise-subtext-irony-hook-composer";
+import { exportTickingClockStakesJson } from "./story-premise-ticking-clock-stakes-architect";
 import { auditEpisodePlatformCompliance } from "./story-platform-compliance-auditor";
 import type { ZipArchiveInputEntry } from "./story-platform-submission-zip";
 import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
@@ -129,6 +132,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "schedule/episode-release-calendar.ics", bytes: encoder.encode(exportSubwayTimelineToIcs(doc.subwayTimeline)) },
     { path: "director/camera-floorplan-180axis.svg", bytes: encoder.encode(exportOverheadFloorplanCameraPlotSvg(doc.title, doc)) },
     { path: "director/three-d-headroom-leadroom-guide.svg", bytes: encoder.encode(exportThreeDHeadroomLeadRoomGuideSvg(stage3d)) },
+    { path: "director/episode-golden-spiral-armatures.svg", bytes: encoder.encode(exportEpisodeGoldenSpiralArmaturesSvg(doc)) },
     { path: "director/scroll-kinematics-pacing.svg", bytes: encoder.encode(exportVerticalScrollPacingStripSvg(doc.title, simulateWebtoonThumbScrollKinematics(doc))) },
     { path: "director/script-supervisor-continuity.tsv", bytes: encoder.encode(exportSceneStateContinuityTableTsv(auditSpatialPropAndChronologyState(doc))) },
     { path: "director/allen-alibi-verification.tsv", bytes: encoder.encode(exportAllenAlibiProofTableTsv(verifyEpisodeAllenAlibiTimeline(doc))) },
@@ -137,6 +141,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "pitch/antagonist-mirror-foil-matrix.json", bytes: encoder.encode(exportAntagonistMirrorFoilJson(doc.helper.logline || doc.title)) },
     { path: "pitch/cover-title-typography-safezone.svg", bytes: encoder.encode(exportCoverTitleSafezoneBlueprintSvg(doc.format, doc.title)) },
     { path: "pitch/dramatic-irony-subtext-seed.json", bytes: encoder.encode(exportDramaticIronySubtextJson(doc.helper.logline || doc.title)) },
+    { path: "pitch/ticking-clock-stakes-blueprint.json", bytes: encoder.encode(exportTickingClockStakesJson(doc.helper.logline || doc.title)) },
     { path: "director/eyeline-shot-reverse-diagram.svg", bytes: encoder.encode(exportEyelineShotReverseDiagramSvg(doc.title, doc)) },
     { path: "director/panel-transition-taxonomy.svg", bytes: encoder.encode(exportPanelTransitionTaxonomySvg(doc.title, analyzePanelTransitionTaxonomy(doc))) },
     { path: "director/panel-height-hierarchy.svg", bytes: encoder.encode(exportPanelHeightHierarchySvg(doc.title, doc)) },
@@ -182,6 +187,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "nle/episode-sabine-room-acoustics.json", bytes: encoder.encode(exportSabineRoomAcousticsJson(doc.title, timeline, doc)) },
     { path: "nle/episode-haas-stereo-stage.json", bytes: encoder.encode(exportHaasStereoStageJson(doc.title, timeline, doc)) },
     { path: "nle/episode-shutter-sakuga-timing.json", bytes: encoder.encode(exportShutterSakugaTimingJson(doc.title, timeline, doc)) },
+    { path: "nle/episode-ear-fatigue-safety.json", bytes: encoder.encode(exportEarFatigueSafetyJson(doc.title, timeline)) },
     { path: "manifest/cast-ensemble-presence-matrix.svg", bytes: encoder.encode(exportEnsemblePresenceTimelineMatrixSvg(doc.title, analyzeEnsemblePresenceAndColdStreaks(doc))) },
     { path: "accessibility/cast-cvd-dichromacy-proof.svg", bytes: encoder.encode(exportCvdDichromacyProofSheetSvg(doc)) },
     { path: "accessibility/balloon-apca-contrast-audit.json", bytes: encoder.encode(exportBalloonApcaContrastJson(doc)) },
