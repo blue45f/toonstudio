@@ -111,6 +111,8 @@ runCargo([
   "--offline",
   "-p",
   "studio-wasm64-fast-kernels",
+  "-p",
+  "studio-wasm64-scene3d-kernels",
 ]);
 
 runCargo([
@@ -151,6 +153,7 @@ runCargo([
 
 const wasmModules = [
   { srcSubpath: "studio_wasm64_fast_kernels.wasm", outName: "studio_wasm64_fast_kernels.wasm" },
+  { srcSubpath: "studio_wasm64_scene3d_kernels.wasm", outName: "studio_wasm64_scene3d_kernels.wasm" },
   { srcSubpath: "studio_wasm64_drawing_core.wasm", outName: "studio_wasm64_drawing_core.wasm" },
   { srcSubpath: "studio_llm_hybrid_store.wasm", outName: "studio_llm_hybrid_store.wasm" },
   { srcSubpath: "studio_crdt_sync_kernel.wasm", outName: "studio_crdt_sync_kernel.wasm" },
@@ -185,6 +188,8 @@ runCargo([
   "--offline",
   "-p",
   "studio-wasm64-fast-kernels",
+  "-p",
+  "studio-wasm64-scene3d-kernels",
   "-p",
   "studio-wasm64-drawing-core",
   "-p",
