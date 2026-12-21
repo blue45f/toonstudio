@@ -14,6 +14,10 @@ import {
   type StoryAudienceQuickPreset,
 } from "./story-atelier-presets-and-blocking";
 import {
+  exportCoverTitleSafezoneBlueprintSvg,
+  planCoverTitleTypographySafezone,
+} from "./story-cover-title-typography-safezone-planner";
+import {
   analyzeCrossFormatAspectConversions,
   exportCrossFormatSafeReticleSvg,
 } from "./story-cross-format-safe-aspect-adapter";
@@ -102,6 +106,10 @@ export function StoryVisualFormatCards({
     () => planPlatformUploadSlicesAndBudget(activeFormat, 8),
     [activeFormat],
   );
+  const titleSafezone = useMemo(
+    () => planCoverTitleTypographySafezone(activeFormat, "신작 대표 타이틀 로고"),
+    [activeFormat],
+  );
   return (
     <div className="space-y-3">
       <div
@@ -147,6 +155,9 @@ export function StoryVisualFormatCards({
           <span data-testid="story-upload-slice-budget-badge" className="font-semibold text-fg-2">
             {slicePlan.summaryKo}
           </span>
+          <span data-testid="story-cover-title-safezone-badge" className="font-semibold text-fg-2">
+            {titleSafezone.summaryKo}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -178,6 +189,21 @@ export function StoryVisualFormatCards({
           >
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>슬라이스 용량표(.json)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="story-export-title-safezone-svg-btn"
+            onClick={() =>
+              triggerStoryTextDownload(
+                `cover-title-safezone-${activeFormat}.title-safezone.svg`,
+                exportCoverTitleSafezoneBlueprintSvg(activeFormat, "신작 대표 타이틀 로고"),
+                "image/svg+xml;charset=utf-8",
+              )
+            }
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>타이틀 세이프존(.svg)</span>
           </button>
         </div>
       </div>

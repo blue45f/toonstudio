@@ -23,6 +23,11 @@ import {
   exportCvdDichromacyProofSheetSvg,
 } from "./story-colorblind-cvd-accessibility-auditor";
 import {
+  auditPublicPreviewSpoilerLeaks,
+  exportPublicPreviewSpoilerAuditJson,
+  shieldPublicPreviewSpoilerLeaks,
+} from "./story-compliance-platform-badge-spoiler-auditor";
+import {
   auditEpisodeIpChainOfTitle,
   exportEpisodeIpClearanceLedgerJson,
   stampFirstPartyIpChainOfTitle,
@@ -70,6 +75,7 @@ export function StoryCompliancePreflightBadge({
   const cvd = useMemo(() => auditEpisodeColorblindAccessibility(storyDoc), [storyDoc]);
   const ipClearance = useMemo(() => auditEpisodeIpChainOfTitle(storyDoc), [storyDoc]);
   const apcaAudit = useMemo(() => auditEpisodeBalloonApcaContrast(storyDoc), [storyDoc]);
+  const spoilerAudit = useMemo(() => auditPublicPreviewSpoilerLeaks(storyDoc), [storyDoc]);
 
   const hasSanitizableIssue =
     !audit.photosensitiveSafe ||
@@ -192,6 +198,16 @@ export function StoryCompliancePreflightBadge({
           }`}
         >
           {apcaAudit.summaryKo}
+        </span>
+        <span
+          data-testid="story-spoiler-shield-badge"
+          className={`rounded border px-2 py-0.5 font-semibold tabular-nums ${
+            spoilerAudit.isSpoilerFree
+              ? "border-good/45 bg-good/10 text-good"
+              : "border-warn/45 bg-warn/10 text-warn"
+          }`}
+        >
+          {spoilerAudit.summaryKo}
         </span>
         <span className="text-fg-2 tabular-nums">{audit.summaryKo}</span>
       </div>
@@ -362,6 +378,41 @@ export function StoryCompliancePreflightBadge({
         >
           <Eye className="size-3.5 text-accent" aria-hidden="true" />
           <span>식자 대비 원장(.json)</span>
+        </button>
+        {!spoilerAudit.isSpoilerFree ? (
+          <button
+            type="button"
+            data-testid="story-apply-spoiler-shield-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => shieldPublicPreviewSpoilerLeaks(prev).nextDocument,
+                `대사 원문은 그대로 보존하고 공개 미리보기에 노출된 결말 스포일러 ${spoilerAudit.findings.length}건을 안전 티저로 가렸어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <ShieldCheck className="size-3.5" aria-hidden="true" />
+            <span>미리보기 스포일러 가림 ({spoilerAudit.findings.length}건)</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-testid="story-export-spoiler-audit-json-btn"
+          disabled={disabled}
+          onClick={() => {
+            if (disabled) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-preview-spoiler.spoiler-audit.json`,
+              exportPublicPreviewSpoilerAuditJson(storyDoc),
+              "application/json;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <ShieldAlert className="size-3.5 text-accent" aria-hidden="true" />
+          <span>스포일러 점검(.json)</span>
         </button>
         <button
           type="button"

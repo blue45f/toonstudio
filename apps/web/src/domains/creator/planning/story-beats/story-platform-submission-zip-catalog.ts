@@ -14,7 +14,9 @@ import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tab
 import { auditChekhovForeshadowingLedger, exportChekhovForeshadowLedgerMarkdown } from "./story-chekhov-foreshadow-payoff-ledger";
 import { exportOverheadFloorplanCameraPlotSvg } from "./story-cinematography-axis-jumpcut-director";
 import { exportCvdDichromacyProofSheetSvg } from "./story-colorblind-cvd-accessibility-auditor";
+import { exportPublicPreviewSpoilerAuditJson } from "./story-compliance-platform-badge-spoiler-auditor";
 import { exportEpisodeIpClearanceLedgerJson } from "./story-copyright-ip-bible-clearance-ledger";
+import { exportCoverTitleSafezoneBlueprintSvg } from "./story-cover-title-typography-safezone-planner";
 import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
 import { exportCrossFormatSafeReticleSvg } from "./story-cross-format-safe-aspect-adapter";
 import { analyzePanelTransitionTaxonomy, exportPanelTransitionTaxonomySvg } from "./story-cut-transition-taxonomy-balancer";
@@ -47,6 +49,7 @@ import { exportMindmapToGraphMlXml } from "./story-mindmap-spectral-laplacian";
 import { exportMindmapToJsonCanvas10 } from "./story-mindmap-tutte-barycentric-embedder";
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
 import { compileMovieAudioCueIndexSheet } from "./story-movie-breath-pause-cue-master";
+import { exportHaasStereoStageJson } from "./story-movie-haas-precedence-stereo-stage";
 import { compileMovieLeitmotifMidiBytes } from "./story-movie-leitmotif-midi-composer";
 import { exportSabineRoomAcousticsJson } from "./story-movie-room-impulse-reverb-convolver";
 import type { StoryMovieTimelineState } from "./story-movie-timeline";
@@ -127,6 +130,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "pitch/kishotenketsu-4cut-seed.json", bytes: encoder.encode(exportPremiseKishotenketsuBlueprintJson(doc.helper.logline || doc.title)) },
     { path: "pitch/genre-trope-freshness-matrix.json", bytes: encoder.encode(exportGenreTropeFreshnessJson(doc)) },
     { path: "pitch/antagonist-mirror-foil-matrix.json", bytes: encoder.encode(exportAntagonistMirrorFoilJson(doc.helper.logline || doc.title)) },
+    { path: "pitch/cover-title-typography-safezone.svg", bytes: encoder.encode(exportCoverTitleSafezoneBlueprintSvg(doc.format, doc.title)) },
     { path: "director/eyeline-shot-reverse-diagram.svg", bytes: encoder.encode(exportEyelineShotReverseDiagramSvg(doc.title, doc)) },
     { path: "director/panel-transition-taxonomy.svg", bytes: encoder.encode(exportPanelTransitionTaxonomySvg(doc.title, analyzePanelTransitionTaxonomy(doc))) },
     { path: "director/panel-height-hierarchy.svg", bytes: encoder.encode(exportPanelHeightHierarchySvg(doc.title, doc)) },
@@ -169,6 +173,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "nle/shorts-first3sec-loop-audit.json", bytes: encoder.encode(exportShortsFirst3SecLoopJson(doc.title, timeline, doc)) },
     { path: "nle/episode-foley-spotting-sheet.tsv", bytes: encoder.encode(exportFoleySpottingSheetTsv(extractFoleySpottingCues(timeline, doc))) },
     { path: "nle/episode-sabine-room-acoustics.json", bytes: encoder.encode(exportSabineRoomAcousticsJson(doc.title, timeline, doc)) },
+    { path: "nle/episode-haas-stereo-stage.json", bytes: encoder.encode(exportHaasStereoStageJson(doc.title, timeline, doc)) },
     { path: "manifest/cast-ensemble-presence-matrix.svg", bytes: encoder.encode(exportEnsemblePresenceTimelineMatrixSvg(doc.title, analyzeEnsemblePresenceAndColdStreaks(doc))) },
     { path: "accessibility/cast-cvd-dichromacy-proof.svg", bytes: encoder.encode(exportCvdDichromacyProofSheetSvg(doc)) },
     { path: "accessibility/balloon-apca-contrast-audit.json", bytes: encoder.encode(exportBalloonApcaContrastJson(doc)) },
@@ -183,6 +188,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "manifest/production-workload-schedule.json", bytes: encoder.encode(JSON.stringify(estimateEpisodeProductionWorkload(doc), null, 2)) },
     { path: "manifest/age-rating-compliance-audit.json", bytes: encoder.encode(JSON.stringify(auditEpisodePlatformCompliance(doc), null, 2)) },
     { path: "manifest/ip-chain-of-title-clearance.json", bytes: encoder.encode(exportEpisodeIpClearanceLedgerJson(doc)) },
+    { path: "manifest/episode-spoiler-preview-audit.json", bytes: encoder.encode(exportPublicPreviewSpoilerAuditJson(doc)) },
     { path: "manifest/platform-upload-slice-budget.json", bytes: encoder.encode(exportPlatformUploadSlicePlanJson(doc.format, Math.max(1, doc.cuts.length))) },
   ];
 }
