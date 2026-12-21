@@ -18,6 +18,7 @@ import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 
+import { PeerBenchmarkVisualBriefHud } from "./components/PeerBenchmarkVisualBriefHud";
 import { MembershipActivityPanel } from "./membership/MembershipActivityPanel";
 import { MembershipCreditGatePanel } from "./membership/MembershipCreditGatePanel";
 import { MembershipMePanel } from "./membership/MembershipMePanel";
@@ -180,6 +181,23 @@ export function MembershipPolicyPage() {
           </dl>
         </section>
 
+        <PeerBenchmarkVisualBriefHud
+          locale={pageLang}
+          testId="membership-policy-visual-hud"
+          buttonTestId="membership-policy-audio-btn"
+          className="mt-4"
+          title={
+            isEnglish
+              ? `Policy structure · ${filteredPlans.length}/${plans.length} tiers shown`
+              : `정책 구조 분포 · 등급 ${filteredPlans.length}/${plans.length}종 표시`
+          }
+          segments={[
+            { id: "plans", label: isEnglish ? "Shown tiers" : "표시 등급", count: filteredPlans.length, tone: "accent" },
+            { id: "rewards", label: isEnglish ? "Reward actions" : "적립 활동", count: activities.length, tone: "good" },
+            { id: "catalog", label: isEnglish ? "Total tiers" : "전체 등급", count: plans.length, tone: "muted" },
+          ]}
+        />
+
         <MembershipCreditGatePanel formatter={formatter} />
 
         <div
@@ -188,8 +206,8 @@ export function MembershipPolicyPage() {
         >
           <span>
             {isEnglish
-              ? "This page covers beta benefit grades & AI credits (Free–Team), separate from formal subscription pricing. Looking to set up fan sponsorship tiers for your comics?"
-              : "이 화면은 베타 혜택 등급(Free · Creator · Pro · Team)과 무료 AI 크레딧 정책 안내예요. 정식 구독 요금(개인·팀 5석·팀 15석·제작사)과는 별개예요. 독자 후원·구독 티어를 개설하려면 작가 멤버십 설정을 이용하세요."}
+              ? "Covers beta benefit grades & AI credits (Free–Team), separate from subscription pricing."
+              : "베타 혜택 등급(Free~Team)·무료 AI 크레딧 정책이며 정식 구독 요금과는 별개예요."}
           </span>
           <Link
             href="/creator/membership"

@@ -691,7 +691,9 @@ export function ToonStudioTechShowcasePage() {
           className="group rounded-3xl border border-line bg-panel px-5 py-3 sm:px-6"
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-base font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:text-lg [&::-webkit-details-marker]:hidden">
-            <span id="tech-reading-guide-heading">{pick(TECH_SHOWCASE_READING_GUIDE.title, locale)}</span>
+            <h2 id="tech-reading-guide-heading" className="m-0 text-base font-bold text-fg sm:text-lg">
+              {pick(TECH_SHOWCASE_READING_GUIDE.title, locale)}
+            </h2>
             <ChevronDown size={16} aria-hidden="true" className="text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
           <div className="pb-2 pt-2">

@@ -11,6 +11,11 @@ import {
   type PlotrCharacterBibleProfile,
 } from "./story-beat-character-sheet-model";
 import {
+  auditCharacterCraniofacialProportions,
+  buildLockedCraniofacialSilhouetteRule,
+  exportCharacterCraniofacialHeadGridSvg,
+} from "./story-character-craniofacial-headgrid-svg";
+import {
   auditCharacterLightingConstancy,
   exportCharacterLightingConstancySheetSvg,
   stabilizePaletteForNightAndSunsetConstancy,
@@ -83,6 +88,10 @@ export function StoryCharacterBibleCardItem({
   const lightingConstancy = useMemo(
     () => auditCharacterLightingConstancy(profile.palette),
     [profile.palette],
+  );
+  const craniofacialAudit = useMemo(
+    () => auditCharacterCraniofacialProportions(profile),
+    [profile],
   );
   const isClean = profile.consistencyScore === 100;
   const activePreviewUrl = turnaroundSheet?.dataUrl ?? null;
@@ -208,6 +217,10 @@ export function StoryCharacterBibleCardItem({
         {silhouetteSpec.summaryKo} ·{" "}
         <span data-testid={`plotr-char-lighting-constancy-${profile.assetId}`}>
           {lightingConstancy.summaryKo}
+        </span>{" "}
+        ·{" "}
+        <span data-testid={`plotr-char-craniofacial-badge-${profile.assetId}`}>
+          {craniofacialAudit.summaryKo}
         </span>
       </p>
 
@@ -272,6 +285,37 @@ export function StoryCharacterBibleCardItem({
           >
             <SunMoon className="size-3.5 text-accent" aria-hidden="true" />
             <span>4조명 채색표(.svg)</span>
+          </button>
+          {!craniofacialAudit.hasExplicitHeadRule ? (
+            <button
+              type="button"
+              data-testid={`plotr-char-lock-craniofacial-btn-${profile.assetId}`}
+              onClick={() =>
+                onChangeSilhouette(
+                  profile.assetId,
+                  buildLockedCraniofacialSilhouetteRule(profile),
+                )
+              }
+              className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-2.5 text-xs font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span>안면 비례 잠금</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid={`plotr-char-head-grid-svg-btn-${profile.assetId}`}
+            onClick={() => {
+              const safeName = (profile.name.trim() || profile.assetId).replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+              triggerStoryTextDownload(
+                `${safeName}-craniofacial-head-grid.svg`,
+                exportCharacterCraniofacialHeadGridSvg(profile),
+                "image/svg+xml;charset=utf-8",
+              );
+            }}
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>두상 십자선(.svg)</span>
           </button>
           <button
             type="button"

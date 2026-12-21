@@ -18,12 +18,20 @@ import { useRef, useState, type ChangeEvent } from "react";
 import type {
   SpatialBoardNode,
   SpatialBoardNodeAssetCategory,
+  SpatialQuickArrow,
 } from "../studio-spatial-story-board-canvas";
-import type { MindmapExpandDepth, MindmapExpandDirection } from "./story-mindmap-branch-expansion";
 import { readStoryImageFileDetails } from "./story-image-raster";
+import type { MindmapExpandDepth, MindmapExpandDirection } from "./story-mindmap-branch-expansion";
+import {
+  compileMindmapOpml20Xml,
+  synthesizeDramaticConflictCardBody,
+} from "./story-mindmap-opml-archetype-synthesizer";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 
 export interface StoryMindmapNodeInspectorProps {
   readonly selectedNode: SpatialBoardNode | null;
+  readonly allNodes?: readonly SpatialBoardNode[];
+  readonly allArrows?: readonly SpatialQuickArrow[];
   readonly canUndo: boolean;
   readonly canRedo?: boolean;
   readonly canSyncFromStory: boolean;
@@ -52,6 +60,8 @@ const BTN =
 
 export function StoryMindmapNodeInspector({
   selectedNode,
+  allNodes,
+  allArrows = [],
   canUndo,
   canRedo = false,
   canSyncFromStory,
@@ -219,6 +229,44 @@ export function StoryMindmapNodeInspector({
             >
               <Wand2 className="size-3.5" aria-hidden="true" />
               <span>{expandBusy ? "AI 가지 생성 중…" : "AI 브레인스토밍 확장"}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="mindmap-synthesize-conflict-card-btn"
+              disabled={expandBusy}
+              onClick={() => {
+                const synthesized = synthesizeDramaticConflictCardBody(selectedNode);
+                onUpdateNode(selectedNode.id, { bodyKo: synthesized.enrichedBodyKo });
+              }}
+              className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+            >
+              <Wand2 className="size-3.5 text-accent" aria-hidden="true" />
+              <span>3축 갈등·반전 설정 보강</span>
+            </button>
+            <button
+              type="button"
+              data-testid="mindmap-export-opml20-btn"
+              onClick={() => {
+                const safeTitle = (selectedNode.titleKo.trim() || selectedNode.id).replace(
+                  /[^가-힣A-Za-z0-9_-]+/gu,
+                  "-",
+                );
+                const compiled = compileMindmapOpml20Xml({
+                  documentTitle: selectedNode.titleKo || "스토리 마인드맵",
+                  nodes: allNodes && allNodes.length > 0 ? allNodes : [selectedNode],
+                  arrows: allArrows,
+                  rootNodeId: selectedNode.id,
+                });
+                triggerStoryTextDownload(
+                  `mindmap-${safeTitle}-outline.opml`,
+                  compiled.opmlXml,
+                  "text/x-opml;charset=utf-8",
+                );
+              }}
+              className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+            >
+              <Download className="size-3.5 text-accent" aria-hidden="true" />
+              <span>계층 아웃라인(.opml)</span>
             </button>
           </div>
 

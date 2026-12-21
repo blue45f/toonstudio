@@ -27,6 +27,7 @@ import {
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
 
+import { PeerBenchmarkVisualBriefHud } from "../components/PeerBenchmarkVisualBriefHud";
 import { IntroTabs, type IntroTab } from "../public/intro-tabs";
 
 import { EVENT_STATUS_I18N_KEY, MARKETING_EVENTS, resolveMarketingEventStatus } from "./event-catalog";
@@ -204,6 +205,39 @@ export function EventsHubPage() {
             </button>
           </div>
         </div>
+        <PeerBenchmarkVisualBriefHud
+          locale={isKo ? "ko" : "en"}
+          testId="events-hub-visual-hud"
+          buttonTestId="events-hub-audio-btn"
+          className="mt-4"
+          title={
+            text({
+              ko: `공식 이벤트 현황 · ${visibleEvents.length}/${MARKETING_EVENTS.length}건 표시`,
+              en: `Official events · ${visibleEvents.length}/${MARKETING_EVENTS.length} shown`,
+            })
+          }
+          segments={[
+            {
+              id: "active",
+              label: text({ ko: "진행 중", en: "Active" }),
+              count: MARKETING_EVENTS.filter((e) => resolveMarketingEventStatus(e) === "active").length,
+              tone: "good",
+            },
+            {
+              id: "upcoming",
+              label: text({ ko: "예정", en: "Upcoming" }),
+              count: MARKETING_EVENTS.filter((e) => resolveMarketingEventStatus(e) === "upcoming").length,
+              tone: "accent",
+            },
+            {
+              id: "ended",
+              label: text({ ko: "종료", en: "Ended" }),
+              count: MARKETING_EVENTS.filter((e) => resolveMarketingEventStatus(e) === "ended").length,
+              tone: "muted",
+            },
+          ]}
+        />
+
         <IntroTabs
           tabs={tabs}
           fallback="official"

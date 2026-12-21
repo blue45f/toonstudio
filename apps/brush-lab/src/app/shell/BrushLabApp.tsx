@@ -10,6 +10,7 @@ import { createDrawActions, drawStore as globalDrawStore } from "../state/draw-s
 import { createLabActions, labStore, useLabState } from "../state/lab-store";
 import { messageOf, probeAllLanes } from "../state/run-compare";
 import { CapabilityBanner } from "../ui/CapabilityBanner";
+import { LabTelemetryAudioHud } from "../ui/LabTelemetryAudioHud";
 import { CompareView } from "../views/CompareView";
 import { DrawView } from "../views/DrawView";
 import { GalleryView } from "../views/GalleryView";
@@ -139,16 +140,17 @@ export function BrushLabApp(props: BrushLabAppProps) {
           <p className="lab-eyebrow">실험 앱 · 배포 대상 아님</p>
           <h1>ToonStudio Brush Lab</h1>
           <p className="lab-status">
-            Sumi 엔진 {SUMI_ENGINE_VERSION} · 랩 스키마 {LAB_SCHEMA_VERSION} · 브러시 테스트 전용(손맛 시험용 샌드박스 — undo·레이어·문서 저장 없음, PNG 스냅샷만)
+            Sumi 엔진 {SUMI_ENGINE_VERSION} · 스키마 {LAB_SCHEMA_VERSION} · 손맛 검증 샌드박스 (PNG 스냅샷 전용)
           </p>
         </header>
         <CapabilityBanner />
+        <LabTelemetryAudioHud />
         <nav className="lab-workflow-bar" aria-label="브러시 실험실 워크플로 안내" data-testid="lab-workflow-bar">
           {WORKFLOW_STEPS.map((step) => (
             <button
               key={step.id}
               type="button"
-              className={`lab-workflow-step${tab === step.id ? " lab-workflow-step--active" : ""}`}
+              className={`lab-workflow-step min-h-11${tab === step.id ? " lab-workflow-step--active" : ""}`}
               aria-current={tab === step.id ? "step" : undefined}
               onClick={() => actions.setTab(step.id)}
             >
@@ -163,7 +165,7 @@ export function BrushLabApp(props: BrushLabAppProps) {
               type="button"
               role="tab"
               id={`lab-tab-${t.id}`}
-              className="lab-tab"
+              className="lab-tab min-h-11"
               aria-selected={tab === t.id}
               aria-controls={`lab-panel-${t.id}`}
               tabIndex={tab === t.id ? 0 : -1}

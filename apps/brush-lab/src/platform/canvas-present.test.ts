@@ -133,6 +133,7 @@ describe("canvas-present", () => {
 
   it("2D 컨텍스트가 없으면 SumiError(canvas-2d-unavailable)로 드러낸다(무음 대체 없음)", () => {
     const canvas = document.createElement("canvas");
+    Object.defineProperty(canvas, "getContext", { configurable: true, value: () => null });
     expect(() => presentLabImage(canvas, image(2, 2))).toThrow(
       expect.objectContaining({ code: "canvas-2d-unavailable" }),
     );
@@ -273,12 +274,17 @@ describe("LabImage 도메인 예산 및 입력 검증 계약", () => {
     stub = null;
     const validNextSize = image(16, 14, 99);
     const validNextSnap = new Uint8ClampedArray(validNextSize.data);
-    expect(() => presentLabImage(canvas, validNextSize)).toThrow(
-      expect.objectContaining({ code: "canvas-2d-unavailable" }),
-    );
-    expect(canvas.width).toBe(8);
-    expect(canvas.height).toBe(6);
-    expect(validNextSize.data).toEqual(validNextSnap);
+    Object.defineProperty(canvas, "getContext", { configurable: true, value: () => null });
+    try {
+      expect(() => presentLabImage(canvas, validNextSize)).toThrow(
+        expect.objectContaining({ code: "canvas-2d-unavailable" }),
+      );
+      expect(canvas.width).toBe(8);
+      expect(canvas.height).toBe(6);
+      expect(validNextSize.data).toEqual(validNextSnap);
+    } finally {
+      Reflect.deleteProperty(canvas, "getContext");
+    }
 
     // 3) createImageData가 예외를 던져도 canvas.width/height 변경 전이므로 8×6 보존 + preserved-pre-resize 진단
     const origGetContext = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "getContext");
@@ -518,6 +524,7 @@ describe("LabImage 도메인 예산 및 입력 검증 계약", () => {
     };
 
     const canvas = document.createElement("canvas");
+    Object.defineProperty(canvas, "getContext", { configurable: true, value: () => null });
     canvas.width = 8;
     canvas.height = 6;
     expect(() => legacyResizeBeforeValidate(canvas, image(20, 14))).toThrow();

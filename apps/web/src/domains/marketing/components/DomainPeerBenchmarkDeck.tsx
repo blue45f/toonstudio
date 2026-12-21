@@ -13,6 +13,7 @@ import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { CompetitorTrademarkDisclaimer } from "./CompetitorTrademarkDisclaimer";
 import { DomainPeerChartSection } from "./DomainPeerChartSection";
+import { PeerBenchmarkVisualBriefHud } from "./PeerBenchmarkVisualBriefHud";
 import { DomainPeerDirectorySection } from "./DomainPeerDirectorySection";
 import {
   DOMAIN_BENCHMARK_NAV_ITEMS,
@@ -207,6 +208,23 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
           </div>
         </dl>
 
+        <PeerBenchmarkVisualBriefHud
+          locale={locale}
+          testId={`${prefix}-visual-brief-hud`}
+          buttonTestId={`${prefix}-visual-brief-btn`}
+          title={
+            locale === "ko"
+              ? `비교 슬롯 ${selectedServices.length}종 · 내재화 성숙도 분포`
+              : `${selectedServices.length} active peers · Self-position balance`
+          }
+          segments={[
+            { id: "selected", label: locale === "ko" ? "비교 중 서비스" : "Active peers", count: selectedServices.length, tone: "accent" },
+            { id: "current", label: locale === "ko" ? "현재 구현" : "Current", count: dataset.selfPositionPoints.filter((p) => p.maturity === "current").length, tone: "good" },
+            { id: "target", label: locale === "ko" ? "향후 목표" : "Target", count: dataset.selfPositionPoints.filter((p) => p.maturity !== "current").length, tone: "warn" },
+            { id: "insights", label: locale === "ko" ? "내재화 근거" : "Code takeaways", count: dataset.insights.length, tone: "muted" },
+          ]}
+        />
+
         <details data-testid={`${prefix}-honesty-banner`} className="dpb-disclosure dpb-linen rounded-xl">
           <summary className="flex min-h-11 items-center justify-between gap-3 px-4 py-3">
             <span className="dpb-ink text-xs font-bold flex items-center gap-1.5">
@@ -318,14 +336,24 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
                   {pickDomainText(insight.takeaway, locale)}
                 </p>
               </div>
-              <div className="border-t dpb-divider pt-2.5 space-y-1">
-                {insight.evidencePaths.map((repoPath) => (
-                  <p key={repoPath} className="flex items-center gap-1.5 text-xs dpb-subtle">
-                    <FileCode2 size={12} className="shrink-0" aria-hidden="true" />
-                    <code className="truncate">{repoPath}</code>
-                  </p>
-                ))}
-              </div>
+              <details className="dpb-disclosure border-t dpb-divider pt-1">
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-bold dpb-subtle">
+                  <span>
+                    {locale === "ko"
+                      ? `구현 근거 경로 (${insight.evidencePaths.length})`
+                      : `Evidence paths (${insight.evidencePaths.length})`}
+                  </span>
+                  <ChevronDown size={13} className="dpb-disclosure-chevron shrink-0" aria-hidden="true" />
+                </summary>
+                <div className="space-y-1 pb-1.5">
+                  {insight.evidencePaths.map((repoPath) => (
+                    <p key={repoPath} className="flex items-center gap-1.5 text-xs dpb-subtle">
+                      <FileCode2 size={12} className="shrink-0" aria-hidden="true" />
+                      <code className="truncate">{repoPath}</code>
+                    </p>
+                  ))}
+                </div>
+              </details>
             </article>
           ))}
         </div>

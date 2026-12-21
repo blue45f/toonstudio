@@ -1,6 +1,6 @@
 'use strict';
 /**
- * skill-router-cli.cjs: Modular CLI runner for SKR4+ v5.8.0 (`build`, `route`, `plan`, `explain`,
+ * skill-router-cli.cjs: Modular CLI runner for SKR4+ v5.9.0 (`build`, `route`, `plan`, `explain`,
  * `eval`, `bench`, `mcp`, `stream`, `daemon`). Extracted to keep `skill-router.cjs` compact.
  */
 const fs = require('node:fs');
@@ -100,8 +100,9 @@ function runRouterCli(argv, deps) {
       const budgetStr = activationBundle.contextBudgetTokens ? ` | budget=${activationBundle.contextBudgetTokens} (${activationBundle.budgetUtilizationPct}%)` : '';
       const capStr = activationBundle.concurrencyCapApplied ? ` (cap=${activationBundle.concurrencyCapApplied})` : '';
       const utilStr = activationBundle.workerUtilizationPct ? ` | util=${activationBundle.workerUtilizationPct}% (skew=${activationBundle.workerLoadSkewPct ?? 0}%, crit-work=${activationBundle.criticalPathWorkSharePct ?? 100}%)` : '';
-      const bneckStr = activationBundle.bottleneckLaneId ? ` | bottleneck=${activationBundle.bottleneckLaneId} (serial=${activationBundle.serialFractionPct ?? 0}%, barriers=${activationBundle.handoffBarrierCount ?? 0})` : '';
-      const realSpdStr = activationBundle.realizedSpeedup ? ` (real=${activationBundle.realizedSpeedup}x)` : '';
+      const reliefStr = activationBundle.bottleneckReliefSec ? `, relief=-${activationBundle.bottleneckReliefSec}s` : '';
+      const bneckStr = activationBundle.bottleneckLaneId ? ` | bottleneck=${activationBundle.bottleneckLaneId} (serial=${activationBundle.serialFractionPct ?? 0}%, barriers=${activationBundle.handoffBarrierCount ?? 0}${reliefStr})` : '';
+      const realSpdStr = activationBundle.realizedSpeedup ? ` (real=${activationBundle.realizedSpeedup}x, max=${activationBundle.dagMaxSpeedup ?? activationBundle.realizedSpeedup}x)` : '';
       console.log(`   [execution-dag] collective-coverage=${collectiveCoveragePct}% | waves=${activationBundle.parallelWaves} | max-concurrency=${activationBundle.maxConcurrency}${capStr}${utilStr}${bneckStr} | speedup=${activationBundle.parallelSpeedup}x${realSpdStr}${etaStr} | tokens=~${activationBundle.totalEstimatedContextTokens} (crit=~${activationBundle.criticalPathTokens || activationBundle.totalEstimatedContextTokens}, slot-max=~${activationBundle.maxSlotTokens || activationBundle.totalEstimatedContextTokens})${budgetStr}${readyStr}`);
       for (let p = 0; p < executionPlan.length; p += 1) {
         const st = executionPlan[p];
