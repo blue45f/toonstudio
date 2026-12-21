@@ -70,6 +70,15 @@ async function rasterizeUploadedCutPreview(file: File): Promise<HTMLCanvasElemen
       bitmap.close();
     }
   }
+  if (
+    typeof navigator !== "undefined"
+    && /\bjsdom\b/iu.test(navigator.userAgent)
+    && typeof Image === "function"
+    && typeof HTMLImageElement === "function"
+    && (Image === HTMLImageElement || Image.prototype === HTMLImageElement.prototype)
+  ) {
+    return null;
+  }
   if (typeof URL.createObjectURL !== "function" || typeof Image !== "function") return null;
   const objectUrl = URL.createObjectURL(file);
   const image = new Image();

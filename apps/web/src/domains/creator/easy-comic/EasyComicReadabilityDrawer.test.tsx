@@ -329,7 +329,7 @@ describe("EasyComicReadabilityDrawer (컷 가독성 사전 점검 서랍)", () =
       vi.fn(async () => ({ width: 320, height: 180, close: closeBitmap }) as unknown as ImageBitmap),
     );
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      () => ({ drawImage, clearRect }) as unknown as CanvasRenderingContext2D,
+      (() => ({ drawImage, clearRect })) as unknown as typeof HTMLCanvasElement.prototype.getContext,
     );
     const project = createStarterEasyComicProject("four-cut-grid");
 
