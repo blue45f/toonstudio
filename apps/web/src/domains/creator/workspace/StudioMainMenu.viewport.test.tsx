@@ -98,7 +98,7 @@ describe("StudioMainMenu viewport integration", () => {
     const menu = await open(trigger);
     expect(menu.dataset.studioMainMenuSide).toBe("top");
     expect(menu.dataset.studioMainMenuFloating).toBe("true");
-    expect(menu.style.transform).toBe("translate3d(0, 0, 0)");
+    expect(menu.style.transform).toMatch(/^translate3d\(0(?:px)?,\s*0(?:px)?,\s*0(?:px)?\)$/u);
     expect(Number.parseFloat(menu.style.top)).toBeGreaterThanOrEqual(52);
     expect(Number.parseFloat(menu.style.left)).toBeGreaterThanOrEqual(8);
     expect(Number.parseFloat(menu.style.width)).toBe(248);

@@ -30,7 +30,7 @@ describe("연출 시퀀스 실습", () => {
     expect(within(paper).getByRole("img", { name: "함께 기다리는 두 사람" })).toBeTruthy();
     expect(within(paper).getByRole("button", { name: "다음 출판 페이지" }).hasAttribute("disabled")).toBe(true);
     fireEvent.change(screen.getByRole("slider", { name: "콘티가 보이는 비율" }), { target: { value: "82" } });
-    expect(container.querySelector<HTMLElement>(".direction-seq-reveal__sketch")?.style.clipPath).toBe("inset(0 18% 0 0)");
+    expect(container.querySelector<HTMLElement>(".direction-seq-reveal__sketch")?.style.clipPath).toMatch(/^inset\(0(?:px)? 18% 0(?:px)? 0(?:px)?\)$/u);
   });
 
   it("시선 재생은 숨긴 실습에서 멈추고 초기화는 예약 동작도 없앤다", () => {

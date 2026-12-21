@@ -153,9 +153,9 @@ describe("첫 방문 미니 투어", () => {
   it("Tab 포커스가 투어 안에서 순환하고 배경으로 새지 않는다", () => {
     const onDone = vi.fn();
     render(<StudioVirtualSpaceMiniTour onDone={onDone} />);
-    // DOM 순서상 마지막 포커스 대상은 '다음부터 보지 않기' 체크박스다.
+    // DOM 순서상 마지막 포커스 대상은 하단 '다음' 버튼이다.
     const first = screen.getByRole("button", { name: "미니 투어 닫기" });
-    const last = screen.getByRole("checkbox", { name: "다음부터 보지 않기" });
+    const last = screen.getByRole("button", { name: "다음" });
     last.focus();
     fireEvent.keyDown(document, { key: "Tab" });
     expect(document.activeElement).toBe(first);
