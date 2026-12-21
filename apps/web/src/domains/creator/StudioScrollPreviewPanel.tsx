@@ -396,7 +396,7 @@ export function StudioScrollPreviewPanel({
           <h2 className="text-sm font-bold text-fg">세로 스크롤 미리보기</h2>
           <span className="text-xs text-fg-3">총 {pages.length}페이지</span>
 
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 rounded-md border border-line bg-card/50 p-0.5">
               {FRAME_WIDTH_PRESETS.map((preset) => (
                 <button
@@ -406,7 +406,7 @@ export function StudioScrollPreviewPanel({
                   aria-pressed={frameWidthId === preset.id}
                   title={`프레임 폭 — ${preset.label}(${preset.px}px)`}
                   className={cn(
-                    "min-h-6 rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg",
+                    "min-h-11 min-w-11 rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg",
                     frameWidthId === preset.id && "border-accent bg-raised text-fg"
                   )}
                 >
@@ -419,7 +419,7 @@ export function StudioScrollPreviewPanel({
               onClick={() => setShowRhythmAnalysis((visible) => !visible)}
               aria-pressed={showRhythmAnalysis}
               className={cn(
-                "flex min-h-8 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised",
+                "flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised",
                 showRhythmAnalysis && "border-accent/50 bg-accent-soft text-accent"
               )}
               title="정보 밀도, 대사량, 컷 사이 호흡, 엔딩 여백을 원고 안에서 계산해요"
@@ -446,13 +446,13 @@ export function StudioScrollPreviewPanel({
             <div
               role="group"
               aria-label="독자 스크롤 속도 시뮬레이션"
-              className="flex min-h-8 items-center overflow-hidden rounded-lg border border-line bg-card"
+              className="flex min-h-11 items-center overflow-hidden rounded-lg border border-line bg-card"
             >
               <select
                 aria-label="자동 스크롤 속도"
                 value={autoScrollSpeed}
                 onChange={(event) => setAutoScrollSpeed(Number(event.target.value))}
-                className="min-h-8 border-0 bg-transparent px-2 text-xs font-medium text-fg-2 outline-none"
+                className="min-h-11 min-w-11 border-0 bg-transparent px-2 text-xs font-medium text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
               >
                 {AUTO_SCROLL_SPEED_PRESETS.map((preset) => (
                   <option key={preset.id} value={preset.pxPerSecond}>
@@ -476,7 +476,7 @@ export function StudioScrollPreviewPanel({
                   setAutoScrolling((playing) => !playing);
                 }}
                 className={cn(
-                  "grid size-8 place-items-center border-l border-line text-fg-3 transition-colors hover:bg-raised hover:text-fg",
+                  "grid size-11 shrink-0 place-items-center border-l border-line text-fg-3 transition-colors hover:bg-raised hover:text-fg",
                   autoScrolling && "bg-accent-soft text-accent"
                 )}
                 title={autoScrolling ? "독자 스크롤 일시정지" : "선택한 속도로 독자 스크롤 재생"}
@@ -487,7 +487,7 @@ export function StudioScrollPreviewPanel({
             <button
               type="button"
               onClick={() => pageRefs.current.get(currentPageId)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" })}
-              className="flex items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
+              className="flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
               title="현재 편집 중인 페이지로 이동"
             >
               <LocateFixed size={12} aria-hidden /> 현재 페이지로
@@ -497,7 +497,7 @@ export function StudioScrollPreviewPanel({
               aria-label="닫기"
               title="닫기 (Esc)"
               onClick={() => onClose()}
-              className="grid size-8 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-accent-soft hover:text-accent"
+              className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-accent-soft hover:text-accent"
             >
               <X size={15} aria-hidden />
             </button>
