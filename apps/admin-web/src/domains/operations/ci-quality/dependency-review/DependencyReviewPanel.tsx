@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { AdminOperationsPulseBar } from "../../../../shared/ui/AdminOperationsPulseBar";
 import { downloadQualityJson } from "../CiQualityDialogs";
 import { qualityDate } from "../quality-ui";
 
@@ -138,16 +139,17 @@ function DependencyReviewWorkspace({ userIdentity, onUnsavedChange }: { userIden
   const editing = board && modal?.kind === "record" ? board.records.find(record => record.id === modal.id) : null;
   const staleSnapshot = board ? now - Date.parse(board.snapshot.checkedAt) > board.ttlHours * 3_600_000 : false;
 
+  const activeRecords = board ? board.records.filter(record => record.category !== "archive") : [];
   return <section className="dependency-review" aria-labelledby="dependency-review-title">
     <header className="ci-quality-section-heading dependency-header">
-      <div><p className="ci-quality-eyebrow">MAIN / 의존성·회귀 검토</p><h2 id="dependency-review-title">의존성·회귀 검토</h2><p>원인과 검사 결과를 대조하고 최소 수정안을 검토해요.</p></div>
-      <div className="ci-quality-actions"><button type="button" onClick={openJson}>의존성 JSON 관리</button><button type="button" disabled={!board} onClick={() => backup()}>검토 기록 내보내기</button></div>
+      <div><p className="ci-quality-eyebrow">MAIN / 의존성·회귀 검토</p><h2 id="dependency-review-title">의존성·회귀 검토</h2><p>원인·검사 결과를 대조하고 최소 수정안을 검토해요.</p></div>
+      <div className="ci-quality-actions"><button type="button" className="min-h-11" onClick={openJson}>의존성 JSON 관리</button><button type="button" className="min-h-11" disabled={!board} onClick={() => backup()}>검토 기록 내보내기</button></div>
     </header>
-    <p className="dependency-recording-note">관리 상태와 관측 결과는 별개예요. 수동 기록을 저장하거나 가져와도 최신 main의 CI 성공을 뜻하지는 않아요.</p>
+    <p className="dependency-recording-note">수동 기록 전용 · 저장·가져오기가 최신 main CI 통과를 보증하지 않아요.</p>
     {storageError && <div role="alert" className="ci-quality-error dependency-storage-error">
       <strong>의존성 기록의 브라우저 저장을 확인하세요.</strong><p>{storageError}</p><p>손상된 저장본은 자동으로 초기화하지 않고, 현재 화면의 초안을 보존해요.</p>
-      <div className="ci-quality-actions">{board && unsaved && <button type="button" disabled={conflict} onClick={() => persist(board, "의존성 검토 기록을 다시 저장했어요.")}>의존성 저장 다시 시도</button>}<button type="button" onClick={() => { if (unsaved || conflict) setConfirmReload(true); else reload(); }}>의존성 저장본 다시 읽기</button><button type="button" disabled={typeof source.current !== "string"} onClick={() => backup(true)}>저장 원문 백업</button><button type="button" onClick={openJson}>의존성 JSON 복구·백업</button></div>
-      {confirmReload && <div className="dependency-reload-confirm"><p>현재 화면의 기록과 저장되지 않은 변경을 버리고 최신 저장본을 읽어요. 먼저 의존성 JSON으로 백업하세요.</p><div className="ci-quality-actions"><button type="button" onClick={reload}>현재 기록을 버리고 최신 의존성 저장본 읽기</button><button type="button" onClick={() => setConfirmReload(false)}>다시 읽기 취소</button></div></div>}
+      <div className="ci-quality-actions">{board && unsaved && <button type="button" className="min-h-11" disabled={conflict} onClick={() => persist(board, "의존성 검토 기록을 다시 저장했어요.")}>의존성 저장 다시 시도</button>}<button type="button" className="min-h-11" onClick={() => { if (unsaved || conflict) setConfirmReload(true); else reload(); }}>의존성 저장본 다시 읽기</button><button type="button" className="min-h-11" disabled={typeof source.current !== "string"} onClick={() => backup(true)}>저장 원문 백업</button><button type="button" className="min-h-11" onClick={openJson}>의존성 JSON 복구·백업</button></div>
+      {confirmReload && <div className="dependency-reload-confirm"><p>현재 화면의 기록과 저장되지 않은 변경을 버리고 최신 저장본을 읽어요. 먼저 의존성 JSON으로 백업하세요.</p><div className="ci-quality-actions"><button type="button" className="min-h-11" onClick={reload}>현재 기록을 버리고 최신 의존성 저장본 읽기</button><button type="button" className="min-h-11" onClick={() => setConfirmReload(false)}>다시 읽기 취소</button></div></div>}
     </div>}
     {notice && <p role="status" className="dependency-notice">{notice}</p>}
     {board ? <>
@@ -155,7 +157,19 @@ function DependencyReviewWorkspace({ userIdentity, onUnsavedChange }: { userIden
         <div><span className="ci-quality-eyebrow">기준 main 관측</span><a href={board.snapshot.commitUrl} target="_blank" rel="noopener noreferrer"><code>{board.snapshot.sha}</code></a><p>{board.snapshot.summary}</p></div>
         <div><strong>{staleSnapshot ? "기준 관측 갱신 필요" : "저장된 기준 관측"}</strong><small>관측 {qualityDate(board.snapshot.checkedAt)} · TTL {board.ttlHours}h</small><small>GitHub 자동 동기화 없음</small>{board.snapshot.ciUrl ? <a href={board.snapshot.ciUrl} target="_blank" rel="noopener noreferrer">기준 CI 보기</a> : <small>기준 CI 미확인</small>}</div>
       </section>
-      <nav className="dependency-jump-links" aria-label="의존성 검토 구역"><a href="#dependency-work">원인·5개 검사</a><a href="#dependency-files">파일·버전 대조</a><a href="#dependency-prs">PR·CI 비교</a><a href="#dependency-approvals">실행 승인 대기</a><a href="#dependency-archive">완료 보관함</a></nav>
+      <AdminOperationsPulseBar
+        testId="dependency-review-pulse-bar"
+        buttonTestId="dependency-review-pulse-btn"
+        title="의존성·회귀 검토 분포"
+        alertActive={staleSnapshot || conflict}
+        segments={[
+          { id: "verified", label: "검증·머지", count: activeRecords.filter(r => r.status === "검증 완료" || r.status === "main 머지 완료").length, tone: "good" },
+          { id: "review", label: "검토·진행", count: activeRecords.filter(r => r.status === "검토 필요" || r.status === "진행 중").length, tone: "warn" },
+          { id: "approval", label: "승인 게이트", count: activeRecords.filter(r => r.category === "approval" || r.status === "승인 대기").length, tone: staleSnapshot || conflict ? "bad" : "warn" },
+          { id: "unverified", label: "미확인 항목", count: activeRecords.filter(r => r.status === "미확인" && r.category !== "approval").length, tone: "muted" },
+        ]}
+      />
+      <nav className="dependency-jump-links" aria-label="의존성 검토 구역"><a className="inline-flex min-h-11 items-center" href="#dependency-work">원인·5개 검사</a><a className="inline-flex min-h-11 items-center" href="#dependency-files">파일·버전 대조</a><a className="inline-flex min-h-11 items-center" href="#dependency-prs">PR·CI 비교</a><a className="inline-flex min-h-11 items-center" href="#dependency-approvals">실행 승인 대기</a><a className="inline-flex min-h-11 items-center" href="#dependency-archive">완료 보관함</a></nav>
       <DependencyReviewWorkItems board={board} now={now} onEdit={record => setModal({ kind: "record", id: record.id })} />
       <DependencyReviewComparisons board={board} />
       <DependencyReviewClosingItems board={board} now={now} onEdit={record => setModal({ kind: "record", id: record.id })} />
