@@ -28,6 +28,7 @@ import { defineBilingualText, useBilingualI18nRevision } from "@/shared/lib/i18n
 import { LEARN_CURRICULUM_ROADMAP_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
 import { LESSONS, TERMS } from "./learning-content";
+import { CreatorAudioGuideDeck } from "./CreatorAudioGuideDeck";
 import { LearningBottleneckSprintBar } from "./LearningBottleneckSprintBar";
 import { PathCard, SkillCard } from "./LearningHomeCards";
 import { LearningFeaturedLesson } from "./LearningFeaturedLesson";
@@ -75,6 +76,8 @@ const LazyCreatorMentorChatPanel = lazyRetry(
 );
 
 const NEXT_TOOLS_LABEL = defineBilingualText("learnHome", "nextTools", "배운 것을 자료와 작업으로 잇기", "Continue with references and practice");
+const AUDIO_GUIDES_LABEL = defineBilingualText("learnHome", "audioGuides", "오디오 브리핑 · 연출 영상 스터디", "Creator audio briefings & motion studies");
+const AUDIO_GUIDES_BADGE = defineBilingualText("learnHome", "audioGuidesBadge", "오디오 6 · 영상 5", "6 audio · 5 clips");
 const SINGLE_LESSON_NOTE = defineBilingualText("learnHome", "singleLesson", "오늘은 이 강좌 하나에 집중해 보세요.", "Focus on this one lesson today.");
 const CHANGE_GOAL_LABEL = defineBilingualText("learnHome", "changeGoal", "다른 목표로 배우기", "Choose another learning goal");
 
@@ -457,6 +460,21 @@ export function LearningHome() {
             </Suspense>
           </div>
         ) : null}
+      </details>
+
+      <details
+        id="learn-audio-guides"
+        className="learn-classroom-roadmap"
+        data-testid="learn-audio-guides-disclosure"
+        open={hash === "#learn-audio-guides" || undefined}
+      >
+        <summary className="learn-roadmap-summary min-h-11 [word-break:keep-all]">
+          <span>{t(AUDIO_GUIDES_LABEL)}</span>
+          <span className="learn-disclosure-badge tabular-nums">{t(AUDIO_GUIDES_BADGE)}</span>
+        </summary>
+        <div className="pb-4 pt-3">
+          <CreatorAudioGuideDeck />
+        </div>
       </details>
 
       <details className="learn-classroom-roadmap" data-learn-disclosure="next-steps">

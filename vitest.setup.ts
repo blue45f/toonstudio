@@ -1,5 +1,8 @@
+import { Blob as NodeBlob } from "node:buffer";
 import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+import { URL as NodeURL } from "node:url";
 
 import { afterAll, afterEach, beforeEach, expect } from "vitest";
 import { APP_I18N_NAMESPACES, STUDIO_I18N_NAMESPACES } from "@/shared/lib/i18n-asset-manifest";
@@ -132,6 +135,49 @@ if (typeof document !== "undefined") {
         },
       },
     });
+
+    // vitest 4.1.12의 jsdom 어댑터는 jsdom <=30의 Symbol(impl)._buffer만 읽는다.
+    // jsdom 31+는 webidl2js-internals의 implForWrapper(blob)._bytes를 사용하므로,
+    // 프로브 실패 시에만 URL.createObjectURL과 Request(Blob body)를 안전하게 연결한다.
+    let needsJsdom31BlobShim = false;
+    try {
+      const probeUrl = URL.createObjectURL(new Blob(["x"]));
+      URL.revokeObjectURL(probeUrl);
+    } catch {
+      needsJsdom31BlobShim = true;
+    }
+    if (needsJsdom31BlobShim) {
+      try {
+        const requireFromSetup = createRequire(import.meta.url);
+        const { implForWrapper } = requireFromSetup("jsdom/lib/generated/idl/webidl2js-internals.js") as {
+          implForWrapper: (wrapper: unknown) => { _bytes?: Uint8Array; _buffer?: Uint8Array } | null;
+        };
+        const toNodeBlob = (blob: Blob): InstanceType<typeof NodeBlob> => {
+          const impl = implForWrapper(blob);
+          return new NodeBlob([impl?._bytes ?? impl?._buffer ?? new Uint8Array(0)], { type: blob.type });
+        };
+        URL.createObjectURL = (obj: Blob | MediaSource): string => (
+          obj instanceof Blob
+            ? NodeURL.createObjectURL(toNodeBlob(obj))
+            : NodeURL.createObjectURL(obj as unknown as InstanceType<typeof NodeBlob>)
+        );
+        const NodeRequestBase = Object.getPrototypeOf(globalThis.Request) as typeof Request;
+        if (typeof NodeRequestBase === "function") {
+          class Jsdom31CompatRequest extends NodeRequestBase {
+            constructor(input: RequestInfo | URL, init?: RequestInit) {
+              if (init?.body instanceof Blob) {
+                super(input, { ...init, body: toNodeBlob(init.body) as unknown as BodyInit });
+              } else {
+                super(input, init);
+              }
+            }
+          }
+          globalThis.Request = Jsdom31CompatRequest;
+        }
+      } catch {
+        // jsdom internals unavailable; leave default environment intact.
+      }
+    }
   }
 
   // Pure Node suites do not need React DOM. Keep DOM cleanup and file isolation unchanged.

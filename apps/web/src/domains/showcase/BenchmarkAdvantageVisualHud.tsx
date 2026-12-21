@@ -1,5 +1,5 @@
 import { Scale, Volume2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   BENCHMARK_STATUS_COVERAGE_SCORE,
@@ -17,14 +17,16 @@ export interface BenchmarkAdvantageVisualHudProps {
   readonly className?: string;
 }
 
-function playBenchmarkChord(hasRivalLead: boolean): void {
+function playBenchmarkChord(hasRivalLead: boolean): (() => void) | undefined {
   if (typeof window === "undefined") return;
   const AudioCtx =
     window.AudioContext ??
     (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return;
+  let context: AudioContext | undefined;
   try {
     const ctx = new AudioCtx();
+    context = ctx;
     const now = ctx.currentTime;
     const freqs = hasRivalLead ? [440, 554.37, 659.25] : [523.25, 659.25, 783.99];
     freqs.forEach((freq, idx) => {
@@ -40,11 +42,17 @@ function playBenchmarkChord(hasRivalLead: boolean): void {
       osc.start(now + idx * 0.065);
       osc.stop(now + idx * 0.065 + 0.18);
     });
-    window.setTimeout(() => {
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      window.clearTimeout(timer);
       void ctx.close().catch(() => undefined);
-    }, 460);
+    };
+    const timer = window.setTimeout(close, 460);
+    return close;
   } catch {
-    // Ignore unsupported Web Audio environments
+    void context?.close().catch(() => undefined);
   }
 }
 
@@ -57,105 +65,124 @@ export function BenchmarkAdvantageVisualHud({
   const ko = locale === "ko";
   const [speaking, setSpeaking] = useState(false);
   const [pulseKey, setPulseKey] = useState(0);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const stopChordRef = useRef<(() => void) | undefined>(undefined);
   const timerRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
+  const clearAudio = useCallback((cancelSpeech: boolean) => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    stopChordRef.current?.();
+    stopChordRef.current = undefined;
+    const utterance = utteranceRef.current;
+    if (!utterance) return;
+    utteranceRef.current = null;
+    utterance.onend = null;
+    utterance.onerror = null;
+    if (cancelSpeech) window.speechSynthesis.cancel();
   }, []);
 
-  let liveCount = 0;
-  let rivalLeadCount = 0;
-  let expandingCount = 0;
+  useEffect(() => () => clearAudio(true), [clearAudio]);
 
+  const counts = { studio: 0, parity: 0, expanding: 0, rival: 0 };
   for (const axis of axes) {
     const ownStatus = axis.cells.toonstudio.status;
     const ownScore = BENCHMARK_STATUS_COVERAGE_SCORE[ownStatus];
-    const rivalAhead = BENCHMARK_TOOLS.some(
-      (tool) =>
-        tool.id !== "toonstudio" &&
-        BENCHMARK_STATUS_COVERAGE_SCORE[axis.cells[tool.id].status] > ownScore,
+    const rivalScore = Math.max(
+      ...BENCHMARK_TOOLS.filter(({ id }) => id !== "toonstudio").map(
+        ({ id }) => BENCHMARK_STATUS_COVERAGE_SCORE[axis.cells[id].status],
+      ),
     );
-    if (ownStatus === "current" && !rivalAhead) {
-      liveCount += 1;
-    } else if (rivalAhead) {
-      rivalLeadCount += 1;
+    if (rivalScore > ownScore) {
+      counts.rival += 1;
+    } else if (ownStatus !== "current") {
+      counts.expanding += 1;
+    } else if (rivalScore === ownScore) {
+      counts.parity += 1;
     } else {
-      expandingCount += 1;
+      counts.studio += 1;
     }
   }
 
-  const totalCount = Math.max(1, axes.length);
   const segments = [
     {
-      id: "live",
-      label: ko ? "현재 구현 우위" : "Live Studio lead",
-      count: liveCount,
+      id: "studio",
+      label: ko ? "툰스튜디오 지원 범위 우위" : "ToonStudio coverage lead",
+      count: counts.studio,
       fill: "var(--color-good)",
       dot: "bg-good",
     },
     {
+      id: "parity",
+      label: ko ? "동일 지원 등급" : "Equal coverage rating",
+      count: counts.parity,
+      fill: "var(--color-fg-3)",
+      dot: "bg-fg-3",
+    },
+    {
       id: "expanding",
       label: ko ? "확장·전환 축" : "Expanding axis",
-      count: expandingCount,
+      count: counts.expanding,
       fill: "var(--color-accent)",
       dot: "bg-accent",
     },
     {
       id: "rival",
-      label: ko ? "타사 강점 인정" : "Candid rival lead",
-      count: rivalLeadCount,
+      label: ko ? "타사 지원 범위 우위" : "Rival coverage lead",
+      count: counts.rival,
       fill: "var(--color-warn)",
       dot: "bg-warn",
     },
   ] as const;
+  const methodology = ko
+    ? "공개 문서의 기능 지원 등급 기준이며, 속도·품질 실측이 아니에요."
+    : "Ratings reflect documented feature coverage, not measured speed or quality.";
 
   const handleAudioBrief = () => {
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
     if (speaking) {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      clearAudio(true);
       setSpeaking(false);
       return;
     }
 
-    playBenchmarkChord(rivalLeadCount > 0);
+    stopChordRef.current = playBenchmarkChord(counts.rival > 0);
     setPulseKey((prev) => prev + 1);
     setSpeaking(true);
 
     const scopePrefix = personaLabel ? `${personaLabel}: ` : "";
+    const summary = segments
+      .filter(({ count }) => count > 0)
+      .map(({ label, count }) => ko ? `${label} ${count}개` : `${count} ${label.toLowerCase()}`)
+      .join(", ");
     const script = ko
-      ? `${scopePrefix}비교 축 ${axes.length}개 중 현재 구현 우위 ${liveCount}개, 확장 전환 ${expandingCount}개, 타사 네이티브 강점 인정 ${rivalLeadCount}개예요.`
-      : `${scopePrefix}Across ${axes.length} axes: ${liveCount} live ToonStudio leads, ${expandingCount} expanding, and ${rivalLeadCount} candid rival leads.`;
+      ? `${scopePrefix}${axes.length ? `비교 축 ${axes.length}개: ${summary}.` : "비교할 항목이 없어요."} ${methodology}`
+      : `${scopePrefix}${axes.length ? `Across ${axes.length} axes: ${summary}.` : "No axes to compare."} ${methodology}`;
 
-    if (
-      typeof window !== "undefined" &&
-      "speechSynthesis" in window &&
-      typeof SpeechSynthesisUtterance !== "undefined"
-    ) {
+    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
       try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(script);
-        utter.lang = ko ? "ko-KR" : "en-US";
-        utter.rate = 1.04;
-        utter.onend = () => setSpeaking(false);
-        utter.onerror = () => setSpeaking(false);
-        window.speechSynthesis.speak(utter);
-        timerRef.current = window.setTimeout(() => setSpeaking(false), 4500);
+        const utterance = new SpeechSynthesisUtterance(script);
+        utterance.lang = ko ? "ko-KR" : "en-US";
+        utterance.rate = 1.04;
+        const finish = () => {
+          if (utteranceRef.current !== utterance) return;
+          clearAudio(false);
+          setSpeaking(false);
+        };
+        utterance.onend = finish;
+        utterance.onerror = finish;
+        utteranceRef.current = utterance;
+        window.speechSynthesis.speak(utterance);
         return;
       } catch {
-        // Fallback timer below
+        utteranceRef.current = null;
       }
     }
-    timerRef.current = window.setTimeout(() => setSpeaking(false), 1100);
+    timerRef.current = window.setTimeout(() => {
+      clearAudio(false);
+      setSpeaking(false);
+    }, 460);
   };
 
   let cursorX = 0;
@@ -163,15 +190,16 @@ export function BenchmarkAdvantageVisualHud({
   return (
     <div
       data-testid="benchmark-advantage-visual-hud"
-      aria-label={ko ? "비교 축 우위·타사 강점 분포 시각화" : "Benchmark axis advantage spectrum"}
+      role="group"
+      aria-label={ko ? "기능 지원 범위 비교" : "Feature coverage comparison"}
       className={cn("rounded-2xl border border-line bg-card/85 px-3.5 py-3", className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg tabular-nums">
           <Scale size={14} className="text-accent" aria-hidden="true" />
           {ko
-            ? `${personaLabel ? `${personaLabel} · ` : ""}우위·강점 분포 (${liveCount}/${axes.length} 현재 우위)`
-            : `${personaLabel ? `${personaLabel} · ` : ""}Axis balance (${liveCount}/${axes.length} live lead)`}
+            ? `${personaLabel ? `${personaLabel} · ` : ""}기능 지원 범위 (비교 축 ${axes.length}개)`
+            : `${personaLabel ? `${personaLabel} · ` : ""}Feature coverage (${axes.length} axes)`}
         </span>
 
         <div className="flex items-center gap-2">
@@ -208,7 +236,7 @@ export function BenchmarkAdvantageVisualHud({
         ) : (
           segments.map((seg) => {
             if (seg.count <= 0) return null;
-            const width = (seg.count / totalCount) * 360;
+            const width = (seg.count / axes.length) * 360;
             const x = cursorX;
             cursorX += width;
             return (
@@ -216,7 +244,7 @@ export function BenchmarkAdvantageVisualHud({
                 key={seg.id}
                 x={x}
                 y={0}
-                width={Math.max(4, width)}
+                width={width}
                 height={10}
                 fill={seg.fill}
               />
@@ -234,6 +262,7 @@ export function BenchmarkAdvantageVisualHud({
           </span>
         ))}
       </div>
+      <p className="mb-0 mt-2 text-xs text-fg-2">{methodology}</p>
     </div>
   );
 }

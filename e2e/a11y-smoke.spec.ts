@@ -339,7 +339,7 @@ test.describe("mobile shell accessibility", () => {
       panelInViewport: panelRect !== null && inViewport(panelRect),
       noOverlap: panelRect !== null && (panelRect.right <= bannerRect.left || bannerRect.right <= panelRect.left || panelRect.bottom <= bannerRect.top || bannerRect.bottom <= panelRect.top),
       floatingOrder: position !== "fixed" || (panelRect !== null && panelRect.bottom < bannerRect.top),
-      panelTouchAndHit: panelButtons.length === 3 && [...panelButtons, ...bannerControls].every((control) => control.touchAndHit) };
+      panelTouchAndHit: panelButtons.length === 7 && [...panelButtons, ...bannerControls].every((control) => control.touchAndHit) };
   });
 
   async function assertDockedOstExpanded(page: Page) {
@@ -397,7 +397,7 @@ test.describe("mobile shell accessibility", () => {
       // 스크롤로 노출한 뒤 모두 검사하고, 고정 배너의 실제 별도 상태 검증도 아래에서 유지한다.
       await assertAllOstButtonsReachable(page);
       await expect.poll(() => readServiceOstGeometry(page), { message: `본문 연결 안내·OST ${width}px` }).toMatchObject({
-        bannerPresent: true, ostMounted: true, expanded: true, settingsVisible: true, floating: false, pillCount: 0, panelButtonCount: 3, bannerControlCount: 0,
+        bannerPresent: true, ostMounted: true, expanded: true, settingsVisible: true, floating: false, pillCount: 0, panelButtonCount: 7, bannerControlCount: 0,
         panelInViewport: true, panelTouchAndHit: true, noOverlap: true,
       });
       await player.getByRole("button", { name: "OST 플레이어 접기", exact: true }).click();

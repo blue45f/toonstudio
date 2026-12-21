@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "289f37e57ee7629eb6a64879feae855f48cd946be9c373a11072fa0343ddec2c",
+    "sha256": "88dbf55a4e88862605f5fbf40ff2c557081dcc7687354066878bbd638b471b86",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -21,12 +21,12 @@
       {
         "path": "crates/studio-engine-vello/Cargo.lock",
         "files": 1,
-        "sha256": "98f0da1f1a573c1c43f85fcb29126e15c3b93e9e1be38b1e1769068c64016f0f"
+        "sha256": "c8712be20387eb4d8df1bddbc3dfdf4221dec74b5f48532f9a7571beff63c0f3"
       },
       {
         "path": "crates/studio-engine-vello/Cargo.toml",
         "files": 1,
-        "sha256": "e55ac84e5914bb1d745cc1b16ce41fc4347888a7c91fefd3534f650490ef15a0"
+        "sha256": "4545128c469f1906a04fc02bfc9bd9693362607354f313f5a518e4736052e4f0"
       },
       {
         "path": "crates/studio-engine-vello/src",
@@ -234,14 +234,14 @@
     {
       "path": "crates/studio-engine-vello/pkg/studio_engine_vello_bg.wasm",
       "assetName": "studio-engine-vello-cpu.wasm",
-      "sha256": "5bb510a8c72b0095aeefdba39ba53885ee4c559d5e555acaa40a773233273728",
-      "byteLength": 3449130
+      "sha256": "50ec4d383ee7377ad6afadeda3b7ccf2c9db2e6866491b25977a58831ab319d0",
+      "byteLength": 3286839
     },
     {
       "path": "crates/studio-engine-vello/pkg-gpu/studio_engine_vello_bg.wasm",
       "assetName": "studio-engine-vello-gpu.wasm",
-      "sha256": "0daab86a18956da806eb16be10abd22f81fb1c2c6ea89baf6d92f10cb82dfaf9",
-      "byteLength": 8420661
+      "sha256": "8bda2f9bd060efd399cf742163304756e4fdae2063a3c9197c3a6d432ae029ac",
+      "byteLength": 7924546
     },
     {
       "path": "packages/studio-hokusai-wasm/pkg/studio_hokusai_wasm_bg.wasm",

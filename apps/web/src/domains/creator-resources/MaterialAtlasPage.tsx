@@ -34,6 +34,7 @@ import {
 } from "./material-discovery/material-search-ux";
 import "./material-discovery/material-discovery.css";
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
+import { AtelierScreentoneSwatchStrip } from "./AtelierScreentoneSwatchStrip";
 import { r5ResourcesStatusText } from "./r5-cat1-status-i18n";
 import { resourceStatusText } from "./resource-status-i18n";
 import { ResourceLayout } from "./ResourceLayout";
@@ -424,6 +425,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         </p>
       </section>
     </details>
+    <AtelierScreentoneSwatchStrip />
     <details className="rounded-2xl border border-line bg-panel p-4">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
         <span>{pickLang("도감 안내 · 제공처와 무료 이용 범위", "Catalog guide, providers & free-use terms")}</span>
