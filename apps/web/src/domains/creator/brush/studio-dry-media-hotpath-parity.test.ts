@@ -514,6 +514,28 @@ describe("dry-media, dynamics, and paper contact-tooth hot-path parity", () => {
     expect(r2[16 * 32 + 16]).toBeGreaterThan(220);
   });
 
+  it.each([
+    { src: [0, 0, 0, 30], dst: [255, 255, 255, 26], opacity: 1, expected: [110, 110, 110, 30] },
+    { src: [255, 255, 255, 17], dst: [0, 0, 0, 51], opacity: 0.5, expected: [38, 38, 38, 51] },
+  ])("matches exact marker RGB rounding at opacity $opacity in narrow and wide tiles", ({ src, dst, opacity, expected }) => {
+    const opts = { mode: "marker", opacity } as const;
+    const scalar = new Uint8ClampedArray(dst);
+    compositeRgbaPixelInto(scalar, 0, src[0] ?? 0, src[1] ?? 0, src[2] ?? 0, src[3] ?? 0, opts);
+    expect(Array.from(scalar)).toEqual(expected);
+
+    const srcTile = new Uint8ClampedArray(BAKER_TILE_BYTES);
+    for (const width of [1, 16]) {
+      const dstTile = new Uint8ClampedArray(BAKER_TILE_BYTES);
+      // 16픽셀 경로에서는 빈 구간을 건너뛴 뒤 같은 픽셀을 합성한다.
+      const offset = (width - 1) * 4;
+      srcTile.fill(0);
+      srcTile.set(src, offset);
+      dstTile.set(dst, offset);
+      compositeTileSubRectInto(dstTile, srcTile, { minX: 0, minY: 0, maxX: width, maxY: 1 }, opts);
+      expect(Array.from(dstTile.subarray(offset, offset + 4))).toEqual(expected);
+    }
+  });
+
   it("preserves 0-ULP footprint grain quadrature across static, moving, plain, textured, and point carriers", () => {
     const configs = [
       normalizeStudioBrushGrainSettings({ space: "canvas-fixed", amount: 0.62, scale: 11, contrast: 0.48, seed: 17 }),
