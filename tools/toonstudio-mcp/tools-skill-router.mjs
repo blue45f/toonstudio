@@ -1,11 +1,11 @@
 /**
- * ToonStudio MCP — SKR4+ v5.8 19-Format Universal Envelopes, 60-AST/39-Diag/40-CLI & Realized-Speedup Handoff-Barrier Load-Skew LPT CPM WorkPacket Bridge.
+ * ToonStudio MCP — SKR4+ v6.1 25-Format Universal Envelopes, 72-AST/48-Diag/52-CLI & Marginal-Gain DAG-Saturation LPT CPM WorkPacket Bridge.
  * 외부 AI 에이전트(Claude, Cursor, Gemini, Codex, Antigravity)가 단일·멀티턴 세션에서
- * 19종 구조화 봉투(JSON·YAML·XML·체크리스트·대화록·SARIF·HTTP·JUnit/TAP·NDJSON·GitHub Actions·OTel·Playwright JSON·GitLab CI·Vitest/Jest JSON·Cargo/Rustc JSON·ESLint/Biome JSON·TSC 컴파일러 로그·Pytest 로그·Ruff/Mypy/Pyright),
- * 블랙박스·버전 고정·서드파티/외부 벤더·노옵 처리·섀도우 모드·스텁/목업 대체·격리·타 팀 소관·이중 부정 필수 포함 가드,
+ * 25종 구조화 봉투(Xcodebuild/Swift 빌드 로그·Lighthouse WebVitals JSON·Gradle/Maven·의존성 감사 JSON·Go Test/GolangCI-Lint·Apple Crash .ips·Pytest·Ruff/Mypy/Pyright·ESLint/Biome·TSC 로그·Vitest/Jest·Cargo/Rustc·Playwright·GitLab CI·GitHub Actions·OTel·JUnit/TAP·NDJSON·SARIF·HTTP·JSON·YAML·XML·체크리스트·대화록),
+ * 아이스박스·선셋 브랜치·다크런치·목 바운더리·별도 PR 분리·컴플라이언스 홀드·카나리 동결·연쇄 이중 부정 필수 포함 가드,
  * 로드 스킬 중복 제외(`alreadyLoadedSkills`), 이전 턴 지시어 문맥 계승(`priorQuery`),
- * 60종 코드 AST·39종 런타임 진단·40종 CLI를 서브-100µs 단위로 라우팅하고
- * 실측 가속도(`realizedSpeedup`)·임계경로 비중(`criticalPathWorkSharePct`)·핸드오프 배리어(`handoffBarrierCount`)·워커 부하 불균형(`workerLoadSkewPct`) LPT DAG를 합성한다.
+ * 72종 코드 AST·48종 런타임 진단·52종 CLI를 서브-100µs 단위로 라우팅하고
+ * 한계 +1워커 절감초(`marginalAgentGainSec`)·상한 포화율(`dagSaturationPct`)·최적 워커 수(`recommendedParallelAgents`)·총 비임계 여유초(`totalSlackSec`) LPT DAG를 합성한다.
  */
 
 import { createRequire } from "node:module";
@@ -18,7 +18,7 @@ const MCP_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(MCP_DIR, "..", "..");
 const requireCjs = createRequire(import.meta.url);
 const ROUTER_ENTRY = resolve(REPO_ROOT, ".agents", "skills", "auto-skill-router", "scripts", "skill-router.cjs");
-const ENGINE_LABEL = "SKR4+ v5.8 19-Format-Envelopes + 60-AST/39-Diag/40-CLI + Realized-Speedup Handoff-Barrier Load-Skew LPT CPM WorkPackets";
+const ENGINE_LABEL = "SKR4+ v6.2 27-Format-Envelopes + 76-AST/51-Diag/56-CLI + Ceiling-Gap Bottleneck-Share LPT CPM WorkPackets";
 
 let cachedRouter = null;
 function getRouter() {
@@ -89,15 +89,22 @@ function sanitizeRoutePayload(rawOut, includePlan) {
         parallelWaves: bundle.parallelWaves,
         handoffBarrierCount: bundle.handoffBarrierCount ?? Math.max(0, (bundle.parallelWaves || 0) - 1),
         maxConcurrency: bundle.maxConcurrency,
+        recommendedParallelAgents: bundle.recommendedParallelAgents ?? bundle.maxConcurrency ?? 0,
+        marginalAgentGainSec: bundle.marginalAgentGainSec ?? 0,
+        ceilingGapSec: bundle.ceilingGapSec ?? 0,
+        dagSaturationPct: bundle.dagSaturationPct ?? 0,
         concurrencyCapApplied: bundle.concurrencyCapApplied ?? null,
         workerUtilizationPct: bundle.workerUtilizationPct ?? 0,
         workerLoadSkewPct: bundle.workerLoadSkewPct ?? 0,
         serialFractionPct: bundle.serialFractionPct ?? 0,
         criticalPathWorkSharePct: bundle.criticalPathWorkSharePct ?? 0,
         bottleneckLaneId: bundle.bottleneckLaneId ? redactSensitiveText(bundle.bottleneckLaneId) : null,
+        bottleneckSharePct: bundle.bottleneckSharePct ?? 0,
+        bottleneckReliefSec: bundle.bottleneckReliefSec ?? 0,
         criticalPathSteps: bundle.criticalPathSteps ?? bundle.parallelWaves,
         parallelSpeedup: bundle.parallelSpeedup ?? 1,
         realizedSpeedup: bundle.realizedSpeedup ?? bundle.parallelSpeedup ?? 1,
+        dagMaxSpeedup: bundle.dagMaxSpeedup ?? bundle.realizedSpeedup ?? 1,
         totalEstimatedContextTokens: bundle.totalEstimatedContextTokens ?? 0,
         criticalPathTokens: bundle.criticalPathTokens ?? bundle.totalEstimatedContextTokens ?? 0,
         maxSlotTokens: bundle.maxSlotTokens ?? bundle.totalEstimatedContextTokens ?? 0,
@@ -105,6 +112,7 @@ function sanitizeRoutePayload(rawOut, includePlan) {
         budgetUtilizationPct: bundle.budgetUtilizationPct ?? null,
         estimatedSequentialSec: bundle.estimatedSequentialSec ?? 0,
         estimatedWallClockSec: bundle.estimatedWallClockSec ?? 0,
+        totalSlackSec: bundle.totalSlackSec ?? 0,
         criticalPathLanes: (bundle.criticalPathLanes || []).map((l) => redactSensitiveText(l)),
         readyLanes: (bundle.readyLanes || []).map((l) => redactSensitiveText(l)),
         geminiSkills: (bundle.geminiSkills || []).map((g) => redactSensitiveText(g)),
@@ -173,9 +181,9 @@ export function createSkillRouterMcpTools() {
     {
       name: "studio.skills.route",
       description:
-        "작업 요청(19종 구조화 봉투 JSON/YAML/XML/체크리스트/대화록/SARIF/HTTP/JUnit-TAP/NDJSON/GitHub-Actions/OTel-Trace/Playwright-JSON/GitLab-CI/Vitest-Jest-JSON/Cargo-Rustc-JSON/ESLint-Biome-JSON/TSC-Compiler-Log/Pytest-Log/Ruff-Mypy-Pyright·블랙박스 및 버전 고정·서드파티·노옵 게이트·40종 CLI·60종 코드 AST·39종 런타임 진단)과 활성 스킬 목록을 분석해 중복 없는 증분 직교 전문 스킬 1~5개와 실측 가속도(realizedSpeedup)·임계경로 비중(criticalPathWorkSharePct)·핸드오프 배리어(handoffBarrierCount)·부하 불균형(workerLoadSkewPct) LPT 워커 패킷 DAG를 1ms 미만으로 라우팅합니다.",
+        "작업 요청(27종 구조화 봉투 Docker-BuildKit/Sentry-Crashlytics/Xcodebuild-Swift/Lighthouse-JSON/Gradle-Maven/Dep-Vuln-Audit/Go-Test-GolangCI/Apple-Crash-IPS/Pytest-Log/Ruff-Mypy-Pyright/ESLint-Biome-JSON/TSC-Compiler-Log/Vitest-Jest-JSON/Cargo-Rustc-JSON/Playwright-JSON/GitLab-CI/GitHub-Actions/OTel-Trace/JUnit-TAP/NDJSON/SARIF/HTTP/JSON/YAML/XML/체크리스트/대화록·스트랭글러 피그·피처 툼스톤·데드 패스·합성 카나리 게이트·56종 CLI·76종 코드 AST·51종 런타임 진단)과 활성 스킬 목록을 분석해 중복 없는 증분 직교 전문 스킬 1~5개와 상한 격차초(ceilingGapSec)·병목 점유율(bottleneckSharePct)·한계 +1워커 절감초(marginalAgentGainSec)·상한 포화율(dagSaturationPct) LPT 워커 패킷 DAG를 1ms 미만으로 라우팅합니다.",
       annotations: {
-        title: "전문 에이전트 스킬 고속 라우팅 및 실측 가속도·LPT·배리어 실행 DAG (SKR4+ v5.8)",
+        title: "전문 에이전트 스킬 고속 라우팅 및 상한 격차초·병목 점유율·LPT 실행 DAG (SKR4+ v6.2)",
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
@@ -184,7 +192,7 @@ export function createSkillRouterMcpTools() {
       inputSchema: {
         type: "object",
         properties: {
-          query: { type: "string", description: "라우팅할 작업 요약, 19종 구조화 봉투(Pytest/Ruff/Pyright/ESLint/TSC/Vitest/Cargo/Playwright/GitLab CI/GitHub Actions/OTel/JUnit/TAP/NDJSON/SARIF/HTTP/JSON/YAML/XML 등), 코드 스니펫, Git Diff 또는 스택트레이스" },
+          query: { type: "string", description: "라우팅할 작업 요약, 27종 구조화 봉투(Docker BuildKit/Compose/Sentry·Crashlytics JSON/Xcodebuild/Swift/Lighthouse JSON/Gradle/Maven/의존성 감사 JSON/Go Test/GolangCI/Apple .ips/Pytest/Ruff/Pyright/ESLint/TSC/Vitest/Cargo/Playwright/GitLab CI/GitHub Actions/OTel/JUnit/TAP/NDJSON/SARIF/HTTP/JSON/YAML/XML 등), 코드 스니펫, Git Diff 또는 스택트레이스" },
           priorQuery: { type: "string", description: "멀티턴 대화에서 직전 턴 요청 문맥(생략형 후속 지시어 '거기에/방금/for it' 해석용, 선택)" },
           alreadyLoadedSkills: {
             oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],

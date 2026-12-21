@@ -1,26 +1,34 @@
 'use strict';
 /**
- * skill-router-envelope.cjs: 19-Format Universal Structured Prompt & Telemetry Envelope Decoder with 16-Slot Ring Cache.
+ * skill-router-envelope.cjs: 27-Format Universal Structured Prompt & Telemetry Envelope Decoder with 16-Slot Ring Cache.
  * Unpacks:
- *   1.  `json-task`              — Structured JSON Tasks, GitHub Issues, Webhooks & Sentry Error Logs
- *   2.  `yaml-ticket`            — YAML Frontmatter & Linear/Jira/GitHub Issue-Form YAML Tickets
- *   3.  `xml-prompt`             — XML / Claude-Style Structured Agent Tag Envelopes (<task>, <files>, <exclude>, etc.)
- *   4.  `markdown-checklist`     — Markdown Checklist State Polarity (- [x] Completed vs - [ ] / - [/] Pending)
- *   5.  `chat-transcript`        — Multi-Turn Pasted Transcript Auto-Turn Splitter (User: / Assistant: / 이전: / 지금:)
- *   6.  `sarif-finding`          — OASIS SARIF v2.1.0 Static Analysis / Semgrep / CodeQL Security Reports
- *   7.  `http-exchange`          — Raw HTTP Request/Response Wire Dumps with Transport-Header Noise Scrubbing
- *   8.  `ci-test-report`         — JUnit XML (`<testsuite>`/`<testcase>`) & TAP v13/v14 (`ok` vs `not ok`) Reports
- *   9.  `jsonl-log-stream`       — Multiline NDJSON / Pino / OpenTelemetry Log Streams (Error vs Info Polarity)
- *   10. `github-actions-log`     — GitHub Actions & Runner Annotations (`::error file=...::` / `##[error]`)
- *   11. `otel-trace-json`        — OpenTelemetry OTLP Trace Export JSON (`resourceSpans` / `spans` Error vs OK)
- *   12. `playwright-report-json` — Playwright JSON Reporter (`suites[].specs[].tests[].results[]` Failing vs Passing)
- *   13. `gitlab-ci-log`          — GitLab CI Collapsible Section Logs (`section_start:` / `section_end:` + ANSI strip)
- *   14. `vitest-jest-json`       — Vitest & Jest JSON Test Reports (`testResults[].assertionResults[]` Failing vs Passing)
- *   15. `cargo-rustc-json`       — Cargo & Rustc Compiler JSON Diagnostics (`compiler-message` / `$message_type: diagnostic`)
- *   16. `eslint-biome-json`      — ESLint JSON Array Reports (`[{ filePath, messages }]`) & Biome JSON Reports (`{ diagnostics }`)
- *   17. `tsc-compiler-log`       — TypeScript (`tsc` / `tsgo`) Compiler Diagnostics (`file(line,col): error TSxxxx:` / `:line:col - error TSxxxx:`)
- *   18. `pytest-console-log`     — Pytest Terminal Session/Failure/Summary Logs (`=== FAILURES ===`, `E   ...`, `FAILED a.py::fn`)
- *   19. `ruff-mypy-pyright-log`  — Ruff JSON Array, Pyright JSON (`generalDiagnostics`) & Mypy/Ruff Concise CLI Diagnostics
+ *   1.  `json-task`                     — Structured JSON Tasks, GitHub Issues, Webhooks & Generic Error Logs
+ *   2.  `yaml-ticket`                   — YAML Frontmatter & Linear/Jira/GitHub Issue-Form YAML Tickets
+ *   3.  `xml-prompt`                    — XML / Claude-Style Structured Agent Tag Envelopes (<task>, <files>, <exclude>, etc.)
+ *   4.  `markdown-checklist`            — Markdown Checklist State Polarity (- [x] Completed vs - [ ] / - [/] Pending)
+ *   5.  `chat-transcript`               — Multi-Turn Pasted Transcript Auto-Turn Splitter (User: / Assistant: / 이전: / 지금:)
+ *   6.  `sarif-finding`                 — OASIS SARIF v2.1.0 Static Analysis / Semgrep / CodeQL Security Reports
+ *   7.  `http-exchange`                 — Raw HTTP Request/Response Wire Dumps with Transport-Header Noise Scrubbing
+ *   8.  `ci-test-report`                — JUnit XML (`<testsuite>`/`<testcase>`) & TAP v13/v14 (`ok` vs `not ok`) Reports
+ *   9.  `jsonl-log-stream`              — Multiline NDJSON / Pino / OpenTelemetry Log Streams (Error vs Info Polarity)
+ *   10. `github-actions-log`            — GitHub Actions & Runner Annotations (`::error file=...::` / `##[error]`)
+ *   11. `otel-trace-json`               — OpenTelemetry OTLP Trace Export JSON (`resourceSpans` / `spans` Error vs OK)
+ *   12. `playwright-report-json`        — Playwright JSON Reporter (`suites[].specs[].tests[].results[]` Failing vs Passing)
+ *   13. `gitlab-ci-log`                 — GitLab CI Collapsible Section Logs (`section_start:` / `section_end:` + ANSI strip)
+ *   14. `vitest-jest-json`              — Vitest & Jest JSON Test Reports (`testResults[].assertionResults[]` Failing vs Passing)
+ *   15. `cargo-rustc-json`              — Cargo & Rustc Compiler JSON Diagnostics (`compiler-message` / `$message_type: diagnostic`)
+ *   16. `eslint-biome-json`             — ESLint JSON Array Reports (`[{ filePath, messages }]`) & Biome JSON Reports (`{ diagnostics }`)
+ *   17. `tsc-compiler-log`              — TypeScript (`tsc` / `tsgo`) Compiler Diagnostics (`file(line,col): error TSxxxx:` / `:line:col - error TSxxxx:`)
+ *   18. `pytest-console-log`            — Pytest Terminal Session/Failure/Summary Logs (`=== FAILURES ===`, `E   ...`, `FAILED a.py::fn`)
+ *   19. `ruff-mypy-pyright-log`         — Ruff JSON Array, Pyright JSON (`generalDiagnostics`) & Mypy/Ruff Concise CLI Diagnostics
+ *   20. `go-test-golangci-log`          — Go Test (`go test -json` / CLI `--- FAIL:`) & GolangCI-Lint JSON (`{ Issues, Report }`)
+ *   21. `apple-crash-ips-log`           — Apple CrashReporter `.ips` (2-header/single JSON) & `.crash` Crash Logs
+ *   22. `gradle-maven-build-log`        — Gradle (`> Task :app:... FAILED`) & Maven (`[ERROR] Failed to execute goal`) CLI Logs
+ *   23. `dependency-vuln-audit-json`    — npm/pnpm/yarn Audit JSON, Cargo Audit JSON, & pip-audit JSON Vulnerability Reports
+ *   24. `xcodebuild-swift-diag-log`     — xcodebuild / swift build / swift test CLI Logs (`** BUILD FAILED **`, `.swift:line:col: error:`)
+ *   25. `lighthouse-webvitals-json`     — Google Lighthouse LHR JSON (`{ lighthouseVersion, audits }` / `{ lhr }`)
+ *   26. `docker-buildkit-compose-log`   — Docker BuildKit / Buildx & Docker Compose CLI Logs (`#7 ERROR:`, `✘ Container ... Error`)
+ *   27. `sentry-crashlytics-event-json` — Sentry Event/Issue JSON (`{ event_id, exception }`) & Firebase Crashlytics JSON
  */
 const path = require('node:path');
 const { CHECKLIST_COMPLETED_TECH_SIGNATURES } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
@@ -52,6 +60,29 @@ const {
   decodePyrightJsonObjectEnvelope,
   decodeRuffMypyCliLogEnvelope,
 } = require(path.join(__dirname, 'skill-router-envelope-lint.cjs'));
+const {
+  GO_TEST_CLI_FAST_GUARD_RE,
+  APPLE_CRASH_TEXT_GUARD_RE,
+  decodeGoTestJsonStreamEnvelope,
+  decodeGolangciLintJsonObjectEnvelope,
+  decodeGoTestCliLogEnvelope,
+  decodeAppleIpsStreamOrJsonEnvelope,
+  decodeAppleCrashTextEnvelope,
+} = require(path.join(__dirname, 'skill-router-envelope-systems.cjs'));
+const {
+  GRADLE_MAVEN_FAST_GUARD_RE,
+  XCODEBUILD_SWIFT_FAST_GUARD_RE,
+  decodeGradleMavenBuildLogEnvelope,
+  decodeDependencyVulnAuditObjectEnvelope,
+  decodePipAuditJsonArrayEnvelope,
+  decodeXcodebuildSwiftLogEnvelope,
+  decodeLighthouseJsonObjectEnvelope,
+} = require(path.join(__dirname, 'skill-router-envelope-native.cjs'));
+const {
+  DOCKER_BUILDKIT_COMPOSE_FAST_GUARD_RE,
+  decodeDockerBuildkitComposeLogEnvelope,
+  decodeSentryCrashlyticsJsonObjectEnvelope,
+} = require(path.join(__dirname, 'skill-router-envelope-cloud.cjs'));
 
 const CONTINUATION_ANAPHORA_RE = /(?:(?:^|\s)(?:거기에|거기다|여기에|여기다|그거|이거|저거|그것|이것|방금|아까|이어서|추가로|덧붙여|마저|위에서|앞에서)(?=\s|[은는을를이가도만]|$)|그\s*(?:위|다음|뒤|안|스키마|컴포넌트|셰이더|화면|코드|패치)에|\b(?:for|on|to|in)\s+(?:it|that|this|them)\b|\b(?:from\s+earlier|previous\s+(?:one|step|turn|schema|component|shader|file|patch)|also\s+(?:add|check|audit|optimize|verify|polish|run)|now\s+(?:add|check|audit|optimize|verify|polish|run))\b)/i;
 
@@ -60,7 +91,7 @@ const TRANSCRIPT_USER_RE = /^\s*(?:\[?(?:Turn\s*\d+|User|Human|사용자|질문|
 const TRANSCRIPT_ASSISTANT_RE = /^\s*(?:\[?(?:Assistant|Claude|Gemini|AI|Bot|어시스턴트|답변|응답)\]?)\s*:\s*(.*)$/i;
 const TRANSCRIPT_GUARD_RE = /(?:^|\n)\s*(?:\[?(?:Turn\s*\d+|User|Human|Assistant|Claude|Gemini|사용자|어시스턴트|이전(?:\s*턴)?|직전(?:\s*턴)?|지금|현재(?:\s*턴)?)\]?)\s*:/i;
 
-const JSON_NON_TASK_DOC_RE = /^\{[\s\S]{0,200}"(?:dependencies|devDependencies|peerDependencies|scripts|compilerOptions|openapi|swagger)"\s*:/;
+const JSON_NON_TASK_DOC_RE = /^\{[\s\S]{0,200}(?:"(?:devDependencies|peerDependencies|scripts|compilerOptions|openapi|swagger)"\s*:|"dependencies"\s*:\s*\{)/;
 const YAML_NON_TICKET_RE = /(?:^|\n)\s*(?:runs-on|workflow_dispatch|openapi|swagger|apiVersion|services|rules)\s*:|\buses:\s*actions\//i;
 const YAML_KEY_LINE_RE = /^([a-zA-Z][a-zA-Z0-9_-]{1,26})\s*:\s*(.*)$/;
 const XML_ENVELOPE_GUARD_RE = /<(?:task|user_request|query|prompt|issue|bug_report|error_log|files|changed_files|loaded_skills|prior_query|exclude|ignore)\b[^>]*>/i;
@@ -136,6 +167,26 @@ function decodeStructuredJsonEnvelope(trimmed) {
   if (Array.isArray(obj.generalDiagnostics)) {
     const pyrightEnv = decodePyrightJsonObjectEnvelope(obj, coerceCleanStringList, sanitizeEnvelopePaths);
     if (pyrightEnv) return pyrightEnv;
+  }
+  if (Object.prototype.hasOwnProperty.call(obj, 'Issues')) {
+    const gciEnv = decodeGolangciLintJsonObjectEnvelope(obj, coerceCleanStringList, sanitizeEnvelopePaths);
+    if (gciEnv) return gciEnv;
+  }
+  if (typeof obj.lighthouseVersion === 'string' || (obj.lhr && typeof obj.lhr === 'object' && typeof obj.lhr.lighthouseVersion === 'string')) {
+    const lhEnv = decodeLighthouseJsonObjectEnvelope(obj, coerceCleanStringList, sanitizeEnvelopePaths);
+    if (lhEnv) return lhEnv;
+  }
+  if (obj.auditReportVersion || obj.advisories || (obj.vulnerabilities && typeof obj.vulnerabilities === 'object') || Array.isArray(obj.dependencies)) {
+    const auditEnv = decodeDependencyVulnAuditObjectEnvelope(obj, coerceCleanStringList, sanitizeEnvelopePaths);
+    if (auditEnv) return auditEnv;
+  }
+  if (obj.bug_type || (obj.exception && typeof obj.exception === 'object' && Array.isArray(obj.threads)) || (Array.isArray(obj.threads) && (obj.procName || obj.faultingThread !== undefined))) {
+    const ipsEnv = decodeAppleIpsStreamOrJsonEnvelope(trimmed, coerceCleanStringList, sanitizeEnvelopePaths);
+    if (ipsEnv) return ipsEnv;
+  }
+  if (typeof obj.event_id === 'string' || typeof obj.crashlytics_issue_id === 'string' || typeof obj.crashlyticsIssueId === 'string') {
+    const scEnv = decodeSentryCrashlyticsJsonObjectEnvelope(obj, coerceCleanStringList, sanitizeEnvelopePaths);
+    if (scEnv) return scEnv;
   }
   const textKeys = ['title', 'summary', 'query', 'prompt', 'task', 'issue', 'body', 'description', 'goal', 'objective', 'message', 'errorMessage'];
   const textParts = [];
@@ -415,7 +466,10 @@ function analyzeStructuredPromptEnvelope(query) {
   const hasTscZeroCue = query.includes('Found 0 errors');
   const hasPytestBanner = query.includes('===') || query.includes('FAILED ');
   const hasPyStaticBanner = query.includes('0 errors, 0 warnings') || query.includes('Success: no issues found');
-  const hasBracketOrColon = hasJsonArray || hasTscZeroCue || hasPytestBanner || hasPyStaticBanner || query.includes('[') || query.includes(':');
+  const hasGoTestCliCue = query.includes('--- FAIL:') || query.includes('--- PASS:') || query.includes('=== RUN ') || (query.includes('ok  ') && query.includes('/')) || (query.includes('FAIL\t') && query.includes('/'));
+  const hasXcodeCue = query.includes('** BUILD ') || query.includes('** TEST ') || query.includes('** ARCHIVE ') || query.includes('Test Case ') || query.includes('CompileSwift ') || query.includes('Build complete!') || ((query.includes('.swift:') || query.includes('.pbxproj:')) && query.includes('error:')) || query.includes('✘ Test ') || query.includes('✔ Test ');
+  const hasDockerCue = query.includes('[+] Building') || query.includes('[+] Running') || query.includes('failed to solve:') || query.includes('failed to compute cache key:') || query.includes('Container ') || (query.includes('#') && (query.includes('CACHED') || query.includes('DONE ') || query.includes('ERROR: ')));
+  const hasBracketOrColon = hasJsonArray || hasTscZeroCue || hasPytestBanner || hasPyStaticBanner || hasGoTestCliCue || hasXcodeCue || hasDockerCue || query.includes('[') || query.includes(':') || query.includes('BUILD ');
   if (!hasBrace && !hasAngle && !hasHttpWire && !hasTapCue && !hasBracketOrColon) return null;
   if (hasBrace) {
     const trimmed = (c0 === 123 && query.charCodeAt(query.length - 1) === 125) ? query : query.trim();
@@ -428,6 +482,14 @@ function analyzeStructuredPromptEnvelope(query) {
       ) {
         const cargoEnv = decodeCargoRustcJsonEnvelope(trimmed, sanitizeEnvelopePaths);
         if (cargoEnv) return cacheEnvelopeResult(query, cargoEnv);
+      }
+      if (trimmed.includes('"Action"') && (trimmed.includes('"Package"') || trimmed.includes('"Test"'))) {
+        const goJsonEnv = decodeGoTestJsonStreamEnvelope(trimmed, sanitizeEnvelopePaths);
+        if (goJsonEnv) return cacheEnvelopeResult(query, goJsonEnv);
+      }
+      if (trimmed.includes('"bug_type"') && (trimmed.includes('}\n') || trimmed.includes('}\r\n'))) {
+        const ipsStreamEnv = decodeAppleIpsStreamOrJsonEnvelope(trimmed, coerceCleanStringList, sanitizeEnvelopePaths);
+        if (ipsStreamEnv) return cacheEnvelopeResult(query, ipsStreamEnv);
       }
       if (trimmed.includes('}\n') || trimmed.includes('}\r\n')) {
         const jsonlEnv = decodeJsonlLogStreamEnvelope(trimmed, sanitizeEnvelopePaths);
@@ -444,6 +506,8 @@ function analyzeStructuredPromptEnvelope(query) {
       if (eslintEnv) return cacheEnvelopeResult(query, eslintEnv);
       const ruffEnv = decodeRuffJsonArrayEnvelope(trimmedArr, sanitizeEnvelopePaths);
       if (ruffEnv) return cacheEnvelopeResult(query, ruffEnv);
+      const pipArrEnv = decodePipAuditJsonArrayEnvelope(trimmedArr, sanitizeEnvelopePaths);
+      if (pipArrEnv) return cacheEnvelopeResult(query, pipArrEnv);
     }
   }
   if (hasAngle) {
@@ -470,6 +534,26 @@ function analyzeStructuredPromptEnvelope(query) {
   if (query.includes('section_start:') || query.includes('section_end:')) {
     const gitlabEnv = decodeGitlabCiLogEnvelope(query, sanitizeEnvelopePaths);
     if (gitlabEnv) return cacheEnvelopeResult(query, gitlabEnv);
+  }
+  if ((query.includes('> Task :') || query.includes('BUILD ') || query.includes('[ERROR] Failed to execute goal')) && GRADLE_MAVEN_FAST_GUARD_RE.test(query)) {
+    const gmEnv = decodeGradleMavenBuildLogEnvelope(query, sanitizeEnvelopePaths);
+    if (gmEnv) return cacheEnvelopeResult(query, gmEnv);
+  }
+  if (hasXcodeCue && XCODEBUILD_SWIFT_FAST_GUARD_RE.test(query)) {
+    const xcEnv = decodeXcodebuildSwiftLogEnvelope(query, sanitizeEnvelopePaths);
+    if (xcEnv) return cacheEnvelopeResult(query, xcEnv);
+  }
+  if (hasDockerCue && DOCKER_BUILDKIT_COMPOSE_FAST_GUARD_RE.test(query)) {
+    const dkEnv = decodeDockerBuildkitComposeLogEnvelope(query, sanitizeEnvelopePaths);
+    if (dkEnv) return cacheEnvelopeResult(query, dkEnv);
+  }
+  if (hasGoTestCliCue && GO_TEST_CLI_FAST_GUARD_RE.test(query)) {
+    const goCliEnv = decodeGoTestCliLogEnvelope(query, sanitizeEnvelopePaths);
+    if (goCliEnv) return cacheEnvelopeResult(query, goCliEnv);
+  }
+  if ((query.includes('Incident Identifier:') || query.includes('CrashReporter Key:') || query.includes('Exception Type:')) && APPLE_CRASH_TEXT_GUARD_RE.test(query)) {
+    const appleCrashEnv = decodeAppleCrashTextEnvelope(query, sanitizeEnvelopePaths);
+    if (appleCrashEnv) return cacheEnvelopeResult(query, appleCrashEnv);
   }
   if (hasPytestBanner && PYTEST_FAST_GUARD_RE.test(query)) {
     const pytestEnv = decodePytestConsoleLogEnvelope(query, sanitizeEnvelopePaths);

@@ -134,7 +134,7 @@ test("studio.skills.route v4.9 체크리스트 상태 양극성·멀티턴 대�
     includePlan: true,
   });
   assert.equal(checklist.ok, true);
-  assert.ok(checklist.engine.includes("SKR4+ v5.8"));
+  assert.ok(checklist.engine.includes("SKR4+ v6.2"));
   assert.equal(checklist.envelopeFormatDetected, "markdown-checklist");
   assert.equal(checklist.completedTasksDetected.length, 1);
   assert.equal(
@@ -311,4 +311,155 @@ test("studio.skills.route v5.5 13종 봉투(Playwright JSON/GitLab CI/GitHub Act
   });
   assert.equal(pyrightEnv.envelopeFormatDetected, "ruff-mypy-pyright-log");
   assert.ok(pyrightEnv.inlineFilesDetected.includes("scripts/escrow_contract.py"));
+
+  const goTestEnv = callRoute(engine, 52, {
+    query: [
+      '{"Time":"2026-12-21T12:00:00Z","Action":"run","Package":"chain/x/staking/keeper","Test":"TestKeeperConsensusIBC"}',
+      '{"Time":"2026-12-21T12:00:01Z","Action":"output","Package":"chain/x/staking/keeper","Test":"TestKeeperConsensusIBC","Output":"    x/staking/keeper/msg_server.go:88: sdk.UnwrapSDKContext(goCtx) keeper.Keeper sdk.Context Cosmos SDK consensus halt IBC\\n"}',
+      '{"Time":"2026-12-21T12:00:01Z","Action":"fail","Package":"chain/x/staking/keeper","Test":"TestKeeperConsensusIBC"}',
+    ].join("\n"),
+    topK: 2,
+    maxParallelAgents: 2,
+    includePlan: true,
+  });
+  assert.equal(goTestEnv.envelopeFormatDetected, "go-test-golangci-log");
+  assert.ok(goTestEnv.inlineFilesDetected.includes("x/staking/keeper/msg_server.go"));
+  assert.equal(typeof goTestEnv.activationBundle.dagMaxSpeedup, "number");
+  assert.equal(typeof goTestEnv.activationBundle.bottleneckReliefSec, "number");
+
+  const appleIpsEnv = callRoute(engine, 53, {
+    query: [
+      JSON.stringify({ app_name: "StudioMobile", bug_type: "309", os_version: "iPhone OS 18.2" }),
+      JSON.stringify({
+        procName: "StudioMobile",
+        exception: { type: "EXC_BAD_ACCESS", signal: "SIGSEGV", subtype: "KERN_INVALID_ADDRESS" },
+        asi: { libswiftCore: ["retain cycle detected in memgraph leaks debugger"] },
+        threads: [{ triggered: true, frames: [{ symbol: "FeedViewModel.load()", sourceFile: "/Users/dev/App/Sources/FeedViewModel.swift" }] }],
+      }),
+    ].join("\n"),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(appleIpsEnv.envelopeFormatDetected, "apple-crash-ips-log");
+  assert.ok(appleIpsEnv.inlineFilesDetected.includes("Sources/FeedViewModel.swift"));
+
+  const gradleEnv = callRoute(engine, 54, {
+    query: [
+      "> Task :core:prisma-sync:compileKotlin UP-TO-DATE",
+      "> Task :app:compileReleaseKotlin FAILED",
+      "e: /workspace/android/app/src/main/kotlin/studio/ReaderComposeScreen.kt:42:9 Unresolved reference: rememberSaveable in Jetpack Compose recomposition scope",
+      "FAILURE: Build failed with an exception.",
+    ].join("\n"),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(gradleEnv.envelopeFormatDetected, "gradle-maven-build-log");
+  assert.ok(gradleEnv.inlineFilesDetected.includes("android/app/src/main/kotlin/studio/ReaderComposeScreen.kt"));
+  assert.equal(gradleEnv.skills.some((s) => s.name === "prisma-cli"), false);
+
+  const depAuditEnv = callRoute(engine, 55, {
+    query: JSON.stringify({
+      dependencies: [
+        { name: "prisma", version: "6.1.0", vulns: [] },
+        {
+          name: "requests",
+          version: "2.25.0",
+          vulns: [{ id: "GHSA-9wx4-h78v-vm56", fix_versions: ["2.32.0"], description: "pip-audit dependency vulnerability remediation" }],
+        },
+      ],
+    }),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(depAuditEnv.envelopeFormatDetected, "dependency-vuln-audit-json");
+  assert.equal(depAuditEnv.skills.some((s) => s.name === "prisma-cli"), false);
+
+  const optimalAgents = callRoute(engine, 56, {
+    query: "코드는 수정하지 말고 레드팀 적대적 검증, 서비스 완성도 게이트, 플레이라이트 접근성 감사만 수행해줘",
+    topK: 3,
+    maxParallelAgents: 2,
+    includePlan: true,
+  });
+  assert.equal(optimalAgents.activationBundle.recommendedParallelAgents, 3);
+  assert.ok(optimalAgents.activationBundle.marginalAgentGainSec > 0);
+  assert.ok(optimalAgents.activationBundle.ceilingGapSec >= optimalAgents.activationBundle.marginalAgentGainSec);
+  assert.ok(optimalAgents.activationBundle.bottleneckSharePct > 0 && optimalAgents.activationBundle.bottleneckSharePct <= 100);
+  assert.ok(optimalAgents.activationBundle.dagSaturationPct > 0 && optimalAgents.activationBundle.dagSaturationPct < 100);
+  assert.ok(optimalAgents.activationBundle.totalSlackSec > 0);
+
+  const xcodeEnv = callRoute(engine, 57, {
+    query: [
+      "Test Case '-[PrismaLegacyBridgeTests testPrismaSmoke]' passed (0.011 seconds).",
+      "/Users/dev/StudioApp/Sources/FeedCardView.swift:48:17: error: @Observable NavigationStack .glassEffect() matchedGeometryEffect invalid SwiftUI modifier chain",
+      "** BUILD FAILED **",
+    ].join("\n"),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(xcodeEnv.envelopeFormatDetected, "xcodebuild-swift-diag-log");
+  assert.ok(xcodeEnv.inlineFilesDetected.includes("Sources/FeedCardView.swift"));
+  assert.equal(xcodeEnv.skills.some((s) => s.name === "prisma-cli"), false);
+
+  const lighthouseEnv = callRoute(engine, 58, {
+    query: JSON.stringify({
+      lighthouseVersion: "12.4.0",
+      audits: {
+        "prisma-header": { id: "prisma-header", title: "Prisma header ok", score: 1, scoreDisplayMode: "binary" },
+        "largest-contentful-paint": {
+          id: "largest-contentful-paint",
+          title: "Largest Contentful Paint",
+          score: 0.21,
+          scoreDisplayMode: "numeric",
+          displayValue: "5.6 s",
+          details: { items: [{ phase: "elementRenderDelay", sourceLocation: { url: "apps/web/src/HeroBanner.tsx" } }] },
+        },
+      },
+    }),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(lighthouseEnv.envelopeFormatDetected, "lighthouse-webvitals-json");
+  assert.ok(lighthouseEnv.inlineFilesDetected.includes("apps/web/src/HeroBanner.tsx"));
+
+  const dockerEnv = callRoute(engine, 59, {
+    query: [
+      "#4 [prisma-check 1/1] RUN npx prisma --version",
+      "#4 CACHED",
+      "#7 [web-builder 3/4] RUN pnpm --filter web build",
+      "#7 1.18s apps/web/src/gpu/brush-pipeline.ts:19:5 - error: GPUDeviceLostInfo device.lost recovery handler missing in WebGPU pipeline",
+      "#7 ERROR: process \"/bin/sh -c pnpm --filter web build\" did not complete successfully: exit code: 1",
+      "ERROR: failed to solve: process \"/bin/sh -c pnpm --filter web build\" did not complete successfully: exit code: 1",
+    ].join("\n"),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(dockerEnv.envelopeFormatDetected, "docker-buildkit-compose-log");
+  assert.ok(dockerEnv.inlineFilesDetected.includes("apps/web/src/gpu/brush-pipeline.ts"));
+  assert.equal(dockerEnv.skills.some((s) => s.name === "prisma-cli"), false);
+
+  const sentryEnv = callRoute(engine, 60, {
+    query: JSON.stringify({
+      event_id: "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+      platform: "javascript",
+      level: "error",
+      status: "unresolved",
+      exception: {
+        values: [{
+          type: "GPUDeviceLostError",
+          value: "WebGPU device.lost GPUDeviceLostInfo GPU process crashed during stroke dispatch",
+          stacktrace: {
+            frames: [
+              { filename: "node_modules/@prisma/client/runtime/library.js", function: "prismaQuery", in_app: false },
+              { filename: "app:///apps/web/src/gpu/device-recovery.ts", function: "recoverGpuDevice", in_app: true },
+            ],
+          },
+        }],
+      },
+    }),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(sentryEnv.envelopeFormatDetected, "sentry-crashlytics-event-json");
+  assert.ok(sentryEnv.inlineFilesDetected.includes("apps/web/src/gpu/device-recovery.ts"));
+  assert.equal(sentryEnv.skills.some((s) => s.name === "prisma-cli"), false);
 });

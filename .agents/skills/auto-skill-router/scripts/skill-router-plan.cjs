@@ -2,13 +2,12 @@
 /**
  * skill-router-plan.cjs: Deterministic Multi-Wave Parallel Execution DAG Synthesizer,
  * File-Affinity Subagent WorkPacket Partitioner, Inter-Wave Typed Handoff Artifact Contracts (`handoffBarrierCount`),
- * Forward/Backward Critical-Path Method (CPM) Timeline & Total-Float Slack Scheduler (`startOffsetSec`,
- * `endOffsetSec`, `slackSec`, `onCriticalPath`, `estimatedWallClockSec`, `criticalPathLanes`),
- * Token-Weighted Graham LPT Worker-Slot Load Balancer (`maxParallelAgents`, `concurrencyCapApplied`,
- * `assignedWorkerSlot`, `workerUtilizationPct`, `workerLoadSkewPct`, `serialFractionPct`, `bottleneckLaneId`, `maxSlotTokens`),
  * Failure Escalation Policy, and Context-Token Budget Cap Enforcer.
+ * (LPT wave scheduling & DAG theoretical metrics are modularized in `skill-router-plan-metrics.cjs`.)
  */
 const fs = require('node:fs');
+const path = require('node:path');
+const { scheduleWavesAndComputeDagMetrics } = require(path.join(__dirname, 'skill-router-plan-metrics.cjs'));
 
 const PHASE_CATALOG = [
   { order: 1, id: 'architecture-schema', labelKo: '01 설계 · 스키마 · 기획', gateCheckKo: '스키마·인터페이스 계약 동결', role: 'architect-planner' },
@@ -211,7 +210,16 @@ const FILE_DOMAIN_RULES = [
   [/(?:\.sql$|drizzle|migration|schema\.ts|supabase|prisma)/i, /(?:postgres|drizzle|supabase|sql|migration|schema|database|prisma|bigquery)/i, 1],
   [/(?:\.wgsl$|(?:\b|\/)(?:gpu|shaders?|wgsl|brush|canvas)(?:\/|-|_|\b))/i, /(?:webgpu|wgsl|shader|brush|canvas|pixi)/i, 2],
   [/(?:\.rs$|Cargo\.toml$|(?:\b|\/)(?:crates|wasm)(?:\/|$))/i, /(?:rust|wasm|cargo|memory)/i, 2],
-  [/\.swift$/i, /(?:swiftui|swift|ios)/i, 2],
+  [/\.go$/i, /(?:cosmos|go|golang|vulnerability)/i, 4],
+  [/\.(?:fc|func)$/i, /(?:ton|func|jetton|vulnerability)/i, 4],
+  [/\.apk$/i, /(?:firebase-apk|apk|android|firebase)/i, 4],
+  [/\.(?:pdb|mmcif|cif)$/i, /(?:biomolecular|alphafold|mol|structure)/i, 2],
+  [/\.FCStd$/i, /(?:freecad|cad|parametric)/i, 2],
+  [/\.pbxproj$/i, /(?:xcode|swift|ios)/i, 1],
+  [/\.mcpb$/i, /(?:mcpb|mcp|bundle)/i, 2],
+  [/dataconnect\.yaml$/i, /(?:firebase-data-connect|dataconnect|firebase|postgres)/i, 1],
+  [/(?:^|\/)Dockerfile(?:\.[A-Za-z0-9_.-]+)?$|(?:docker-)?compose\.ya?ml$/i, /(?:devcontainer|docker|deployment)/i, 2],
+  [/\.swift$/i, /(?:swiftui|swift|ios|expo-module)/i, 2],
   [/\.kts?$/i, /(?:compose|android|expo)/i, 2],
   [/(?:\.(?:vrm|glb|gltf|blend)$|(?:\b|\/)(?:vrm|blender|scene-3d|rig)(?:\/|$))/i, /(?:blender|vrm|3d|three|r3f|mesh|rig|retarget)/i, 2],
   [/(?:opfs|sqlite|sync|collab|loro|crdt|yjs|durable|pwa|offline)/i, /(?:opfs|sqlite|offline|pwa|sync|crdt|yjs|durable)/i, 2],
@@ -322,9 +330,10 @@ function resolveVerifyCommand(step, scopedFiles) {
   if (/semgrep/i.test(key)) return 'npx semgrep scan --error';
   if (/cargo-fuzz/i.test(step.folder || step.skill)) return 'cargo +nightly fuzz check';
   if (/\.cairo\b/i.test(joinedFiles) || /cairo-vulnerability/i.test(step.folder || step.skill)) return 'scarb test';
+  if (/\.go\b/i.test(joinedFiles) || /cosmos-vulnerability/i.test(step.folder || step.skill)) return 'go test ./...';
   if (/\.kts?\b/i.test(joinedFiles) || /(?:^|-)android-(?:emulator|performance)|compose-preview/i.test(step.folder || step.skill)) return './gradlew testDebugUnitTest';
   if (/\.swift\b/i.test(joinedFiles) || /(?:^|-)swift(?:ui|pm)?\b/i.test(step.folder || step.skill)) return 'swift test';
-  if (/\.(?:rs|toml)\b/i.test(joinedFiles) || /(?:^|-)rust|cargo|wasm|solana-vulnerability|zeroize-audit/i.test(step.folder || step.skill)) return 'cargo check --workspace';
+  if (/\.(?:rs|toml)\b/i.test(joinedFiles) || /(?:^|-)rust|cargo|wasm|solana-vulnerability|substrate-vulnerability|zeroize-audit/i.test(step.folder || step.skill)) return 'cargo check --workspace';
   if (/\.(?:py|teal|h5ad)\b/i.test(joinedFiles) || /cheminformatics|algorand|airflow-dag|composer-troubleshooting|single-cell-rna|gcp-dataflow/i.test(step.folder || step.skill)) return 'pytest -q';
   if (/\.sql\b|drizzle/i.test(joinedFiles) || /drizzle|postgres/i.test(step.folder || step.skill)) return 'npx drizzle-kit check';
   if (/\.(?:md|mdx|txt)\b/i.test(joinedFiles) || /humanize|grammar|style-guide|polisher|ko-text-lint|psst|business-plan/i.test(key)) return 'korean-prose-and-fact-parity-check';
@@ -373,14 +382,21 @@ function buildActivationBundle(
       handoffBarrierCount: 0,
       maxConcurrency: 0,
       concurrencyCapApplied,
+      recommendedParallelAgents: 0,
+      marginalAgentGainSec: 0,
+      dagSaturationPct: 0,
+      ceilingGapSec: 0,
       workerUtilizationPct: 0,
       workerLoadSkewPct: 0,
       serialFractionPct: 0,
       criticalPathWorkSharePct: 0,
       bottleneckLaneId: null,
+      bottleneckReliefSec: 0,
+      bottleneckSharePct: 0,
       criticalPathSteps: 0,
       parallelSpeedup: 1,
       realizedSpeedup: 1,
+      dagMaxSpeedup: 1,
       totalEstimatedContextTokens: 0,
       criticalPathTokens: 0,
       maxSlotTokens: 0,
@@ -388,6 +404,7 @@ function buildActivationBundle(
       budgetUtilizationPct: contextBudgetTokens ? 0 : null,
       estimatedSequentialSec: 0,
       estimatedWallClockSec: 0,
+      totalSlackSec: 0,
       criticalPathLanes: [],
       readyLanes: [],
       geminiSkills: [],
@@ -497,200 +514,28 @@ function buildActivationBundle(
     return pkt;
   });
 
-  let runningWallClockSec = 0;
-  const scheduledMeta = new Map();
-  for (let w = 1; w <= maxWave; w += 1) {
-    const wPkts = wavePacketsMap.get(w) || [];
-    if (wPkts.length === 0) continue;
-    const slotCount = concurrencyCapApplied !== null
-      ? Math.min(concurrencyCapApplied, wPkts.length)
-      : wPkts.length;
-    const slotAvail = new Array(slotCount).fill(runningWallClockSec);
-    const assignedSlots = new Array(wPkts.length);
-    const starts = new Array(wPkts.length);
-    const ends = new Array(wPkts.length);
-    const order = wPkts.map((_, idx) => idx);
-    if (wPkts.length > slotCount && slotCount > 1) {
-      order.sort((a, b) =>
-        (wPkts[b].estimatedDurationSec - wPkts[a].estimatedDurationSec)
-        || (wPkts[b].estimatedContextTokens - wPkts[a].estimatedContextTokens)
-        || (a - b),
-      );
-    }
-    for (let k = 0; k < order.length; k += 1) {
-      const idx = order[k];
-      let bestSlot = 0;
-      for (let s = 1; s < slotCount; s += 1) {
-        if (slotAvail[s] < slotAvail[bestSlot]) bestSlot = s;
-      }
-      const stSec = slotAvail[bestSlot];
-      const endSec = stSec + wPkts[idx].estimatedDurationSec;
-      slotAvail[bestSlot] = endSec;
-      assignedSlots[idx] = bestSlot;
-      starts[idx] = stSec;
-      ends[idx] = endSec;
-    }
-    let waveFinish = runningWallClockSec;
-    for (let s = 0; s < slotCount; s += 1) {
-      if (slotAvail[s] > waveFinish) waveFinish = slotAvail[s];
-    }
-    for (let i = 0; i < wPkts.length; i += 1) {
-      const slotEnd = slotAvail[assignedSlots[i]];
-      const slackSec = Math.max(0, waveFinish - slotEnd);
-      scheduledMeta.set(wPkts[i].laneId, {
-        assignedWorkerSlot: assignedSlots[i] + 1,
-        startOffsetSec: starts[i],
-        endOffsetSec: ends[i],
-        slackSec,
-        onCriticalPath: slackSec === 0,
-      });
-    }
-    runningWallClockSec = waveFinish;
-  }
-
-  const criticalPathLanes = [];
-  const readyLanes = [];
-  const workPackets = rawPackets.map((pkt) => {
-    const sched = scheduledMeta.get(pkt.laneId) || {
-      assignedWorkerSlot: 1,
-      startOffsetSec: 0,
-      endOffsetSec: pkt.estimatedDurationSec,
-      slackSec: 0,
-      onCriticalPath: true,
-    };
-    if (sched.onCriticalPath) criticalPathLanes.push(pkt.laneId);
-    if (pkt.dependsOnLanes.length === 0 && sched.startOffsetSec === 0) {
-      readyLanes.push(pkt.laneId);
-    }
-    return {
-      ...pkt,
-      assignedWorkerSlot: sched.assignedWorkerSlot,
-      startOffsetSec: sched.startOffsetSec,
-      endOffsetSec: sched.endOffsetSec,
-      slackSec: sched.slackSec,
-      onCriticalPath: sched.onCriticalPath,
-    };
+  const dagMetrics = scheduleWavesAndComputeDagMetrics({
+    results,
+    steps,
+    rawPackets,
+    wavePacketsMap,
+    waveMaxTokens,
+    maxWave,
+    maxConcurrency,
+    concurrencyCapApplied,
+    totalEstimatedContextTokens,
+    estimatedSequentialSec,
+    contextBudgetTokens,
+    estimateSkillContextTokens,
   });
-
-  let criticalPathTokens = 0;
-  let maxSlotTokens = 0;
-  let bottleneckLaneId = null;
-  let serialFractionPct = 0;
-  if (steps.length === 0) {
-    for (let i = 0; i < results.length; i += 1) {
-      const estTok = estimateSkillContextTokens(results[i]);
-      totalEstimatedContextTokens += estTok;
-      estimatedSequentialSec += 60;
-    }
-    criticalPathTokens = totalEstimatedContextTokens;
-    maxSlotTokens = totalEstimatedContextTokens;
-    runningWallClockSec = estimatedSequentialSec;
-    serialFractionPct = results.length > 0 ? 100 : 0;
-  } else {
-    for (const wt of waveMaxTokens.values()) criticalPathTokens += wt;
-    const slotTokens = new Map();
-    let bestBottleneck = null;
-    const sweepEvents = [];
-    for (let i = 0; i < workPackets.length; i += 1) {
-      const p = workPackets[i];
-      const sTok = (slotTokens.get(p.assignedWorkerSlot) || 0) + (p.estimatedContextTokens || 0);
-      slotTokens.set(p.assignedWorkerSlot, sTok);
-      if (sTok > maxSlotTokens) maxSlotTokens = sTok;
-      if (p.onCriticalPath || !bestBottleneck) {
-        if (
-          !bestBottleneck
-          || (!bestBottleneck.onCriticalPath && p.onCriticalPath)
-          || (bestBottleneck.onCriticalPath === p.onCriticalPath && (
-            p.estimatedDurationSec > bestBottleneck.estimatedDurationSec
-            || (p.estimatedDurationSec === bestBottleneck.estimatedDurationSec && p.estimatedContextTokens > bestBottleneck.estimatedContextTokens)
-          ))
-        ) {
-          bestBottleneck = p;
-        }
-      }
-      sweepEvents.push([p.startOffsetSec, 1], [p.endOffsetSec, -1]);
-    }
-    bottleneckLaneId = bestBottleneck ? bestBottleneck.laneId : null;
-    if (runningWallClockSec > 0 && sweepEvents.length > 0) {
-      sweepEvents.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
-      let active = 0;
-      let singleActiveSec = 0;
-      for (let i = 0; i < sweepEvents.length; i += 1) {
-        active += sweepEvents[i][1];
-        if (i + 1 < sweepEvents.length && sweepEvents[i + 1][0] > sweepEvents[i][0] && active === 1) {
-          singleActiveSec += sweepEvents[i + 1][0] - sweepEvents[i][0];
-        }
-      }
-      serialFractionPct = Math.min(100, Math.max(0, Math.round((singleActiveSec / runningWallClockSec) * 100)));
-    }
-  }
-  const budgetUtilizationPct = contextBudgetTokens && contextBudgetTokens > 0
-    ? Math.round((totalEstimatedContextTokens / contextBudgetTokens) * 100)
-    : null;
-  const effectiveWaves = maxWave || results.length;
-  const handoffBarrierCount = Math.max(0, effectiveWaves - 1);
-  const totalSteps = steps.length > 0 ? steps.length : results.length;
-  const parallelSpeedup = effectiveWaves > 0 ? Number((totalSteps / effectiveWaves).toFixed(2)) : 1;
-  const realizedSpeedup = runningWallClockSec > 0 ? Number((estimatedSequentialSec / runningWallClockSec).toFixed(2)) : 1;
-  let critWorkSec = 0;
-  for (let i = 0; i < workPackets.length; i += 1) {
-    if (workPackets[i].onCriticalPath) critWorkSec += workPackets[i].estimatedDurationSec || 0;
-  }
-  const criticalPathWorkSharePct = estimatedSequentialSec > 0
-    ? (workPackets.length > 0 ? Math.min(100, Math.max(0, Math.round((critWorkSec / estimatedSequentialSec) * 100))) : 100)
-    : 0;
-  const effectiveMaxConcurrency = steps.length > 0
-    ? (concurrencyCapApplied !== null ? Math.min(maxConcurrency, concurrencyCapApplied) : maxConcurrency)
-    : 1;
-  const workerUtilizationPct = (runningWallClockSec > 0 && effectiveMaxConcurrency > 0)
-    ? Math.min(100, Math.round((estimatedSequentialSec / (effectiveMaxConcurrency * runningWallClockSec)) * 100))
-    : 0;
-  let workerLoadSkewPct = 0;
-  if (effectiveMaxConcurrency >= 2 && workPackets.length > 0) {
-    const slotDurations = new Array(effectiveMaxConcurrency).fill(0);
-    for (let i = 0; i < workPackets.length; i += 1) {
-      const slotIdx = Math.max(0, Math.min(effectiveMaxConcurrency - 1, (workPackets[i].assignedWorkerSlot || 1) - 1));
-      slotDurations[slotIdx] += workPackets[i].estimatedDurationSec || 0;
-    }
-    let maxSlotSec = 0;
-    let minSlotSec = Infinity;
-    for (let s = 0; s < effectiveMaxConcurrency; s += 1) {
-      if (slotDurations[s] > maxSlotSec) maxSlotSec = slotDurations[s];
-      if (slotDurations[s] < minSlotSec) minSlotSec = slotDurations[s];
-    }
-    if (maxSlotSec > 0 && minSlotSec < maxSlotSec) {
-      workerLoadSkewPct = Math.min(100, Math.max(0, Math.round(((maxSlotSec - minSlotSec) / maxSlotSec) * 100)));
-    }
-  }
   const parts = [];
   if (geminiSkills.length > 0) parts.push(`lookup_skills(${JSON.stringify(geminiSkills)})`);
   for (let i = 0; i < localPaths.length; i += 1) parts.push(`view_file(${JSON.stringify(localPaths[i])})`);
   return {
-    parallelWaves: effectiveWaves,
-    handoffBarrierCount,
-    maxConcurrency: effectiveMaxConcurrency,
-    concurrencyCapApplied,
-    workerUtilizationPct,
-    workerLoadSkewPct,
-    serialFractionPct,
-    criticalPathWorkSharePct,
-    bottleneckLaneId,
-    criticalPathSteps: effectiveWaves,
-    parallelSpeedup,
-    realizedSpeedup,
-    totalEstimatedContextTokens,
-    criticalPathTokens,
-    maxSlotTokens,
-    contextBudgetTokens: contextBudgetTokens ?? null,
-    budgetUtilizationPct,
-    estimatedSequentialSec,
-    estimatedWallClockSec: runningWallClockSec,
-    criticalPathLanes,
-    readyLanes,
+    ...dagMetrics,
     geminiSkills,
     localPaths,
     batchDirective: parts.join('; '),
-    workPackets,
   };
 }
 

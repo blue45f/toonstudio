@@ -199,15 +199,22 @@ export interface StudioSkillActivationBundleView {
   readonly parallelWaves: number;
   readonly handoffBarrierCount?: number;
   readonly maxConcurrency: number;
+  readonly recommendedParallelAgents?: number;
+  readonly marginalAgentGainSec?: number;
+  readonly ceilingGapSec?: number;
+  readonly dagSaturationPct?: number;
   readonly concurrencyCapApplied?: number | null;
   readonly workerUtilizationPct?: number;
   readonly workerLoadSkewPct?: number;
   readonly serialFractionPct?: number;
   readonly criticalPathWorkSharePct?: number;
   readonly bottleneckLaneId?: string | null;
+  readonly bottleneckSharePct?: number;
+  readonly bottleneckReliefSec?: number;
   readonly criticalPathSteps?: number;
   readonly parallelSpeedup?: number;
   readonly realizedSpeedup?: number;
+  readonly dagMaxSpeedup?: number;
   readonly totalEstimatedContextTokens?: number;
   readonly criticalPathTokens?: number;
   readonly maxSlotTokens?: number;
@@ -215,6 +222,7 @@ export interface StudioSkillActivationBundleView {
   readonly budgetUtilizationPct?: number | null;
   readonly estimatedSequentialSec?: number;
   readonly estimatedWallClockSec?: number;
+  readonly totalSlackSec?: number;
   readonly criticalPathLanes?: readonly string[];
   readonly readyLanes?: readonly string[];
   readonly geminiSkills: readonly string[];
@@ -250,6 +258,14 @@ export interface StudioSkillRouteResultView {
     | "tsc-compiler-log"
     | "pytest-console-log"
     | "ruff-mypy-pyright-log"
+    | "go-test-golangci-log"
+    | "apple-crash-ips-log"
+    | "gradle-maven-build-log"
+    | "dependency-vuln-audit-json"
+    | "xcodebuild-swift-diag-log"
+    | "lighthouse-webvitals-json"
+    | "docker-buildkit-compose-log"
+    | "sentry-crashlytics-event-json"
     | null;
   readonly diagnosticsDetected?: readonly string[];
   readonly codeSignaturesDetected?: readonly string[];

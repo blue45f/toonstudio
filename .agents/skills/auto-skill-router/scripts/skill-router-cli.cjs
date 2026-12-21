@@ -1,6 +1,6 @@
 'use strict';
 /**
- * skill-router-cli.cjs: Modular CLI runner for SKR4+ v5.9.0 (`build`, `route`, `plan`, `explain`,
+ * skill-router-cli.cjs: Modular CLI runner for SKR4+ v6.2.0 (`build`, `route`, `plan`, `explain`,
  * `eval`, `bench`, `mcp`, `stream`, `daemon`). Extracted to keep `skill-router.cjs` compact.
  */
 const fs = require('node:fs');
@@ -98,11 +98,17 @@ function runRouterCli(argv, deps) {
       const readyStr = activationBundle.readyLanes && activationBundle.readyLanes.length > 0 ? ` | ready=[${activationBundle.readyLanes.join(',')}]` : '';
       const etaStr = activationBundle.estimatedWallClockSec ? ` | eta=~${activationBundle.estimatedWallClockSec}s (seq=~${activationBundle.estimatedSequentialSec}s)` : '';
       const budgetStr = activationBundle.contextBudgetTokens ? ` | budget=${activationBundle.contextBudgetTokens} (${activationBundle.budgetUtilizationPct}%)` : '';
-      const capStr = activationBundle.concurrencyCapApplied ? ` (cap=${activationBundle.concurrencyCapApplied})` : '';
-      const utilStr = activationBundle.workerUtilizationPct ? ` | util=${activationBundle.workerUtilizationPct}% (skew=${activationBundle.workerLoadSkewPct ?? 0}%, crit-work=${activationBundle.criticalPathWorkSharePct ?? 100}%)` : '';
+      const gainStr = activationBundle.marginalAgentGainSec ? `, +1agent=-${activationBundle.marginalAgentGainSec}s` : '';
+      const gapStr = activationBundle.ceilingGapSec ? `, gap=-${activationBundle.ceilingGapSec}s` : '';
+      const optAgStr = activationBundle.recommendedParallelAgents ? `, opt-agents=${activationBundle.recommendedParallelAgents}${gainStr}${gapStr}` : '';
+      const capStr = activationBundle.concurrencyCapApplied ? ` (cap=${activationBundle.concurrencyCapApplied}${optAgStr})` : (optAgStr ? ` (opt-agents=${activationBundle.recommendedParallelAgents})` : '');
+      const slackStr = activationBundle.totalSlackSec ? `, slack=${activationBundle.totalSlackSec}s` : '';
+      const utilStr = activationBundle.workerUtilizationPct ? ` | util=${activationBundle.workerUtilizationPct}% (skew=${activationBundle.workerLoadSkewPct ?? 0}%, crit-work=${activationBundle.criticalPathWorkSharePct ?? 100}%${slackStr})` : '';
+      const shareStr = activationBundle.bottleneckSharePct ? `, share=${activationBundle.bottleneckSharePct}%` : '';
       const reliefStr = activationBundle.bottleneckReliefSec ? `, relief=-${activationBundle.bottleneckReliefSec}s` : '';
-      const bneckStr = activationBundle.bottleneckLaneId ? ` | bottleneck=${activationBundle.bottleneckLaneId} (serial=${activationBundle.serialFractionPct ?? 0}%, barriers=${activationBundle.handoffBarrierCount ?? 0}${reliefStr})` : '';
-      const realSpdStr = activationBundle.realizedSpeedup ? ` (real=${activationBundle.realizedSpeedup}x, max=${activationBundle.dagMaxSpeedup ?? activationBundle.realizedSpeedup}x)` : '';
+      const bneckStr = activationBundle.bottleneckLaneId ? ` | bottleneck=${activationBundle.bottleneckLaneId} (serial=${activationBundle.serialFractionPct ?? 0}%, barriers=${activationBundle.handoffBarrierCount ?? 0}${shareStr}${reliefStr})` : '';
+      const satStr = typeof activationBundle.dagSaturationPct === 'number' && activationBundle.dagSaturationPct < 100 ? `, sat=${activationBundle.dagSaturationPct}%` : '';
+      const realSpdStr = activationBundle.realizedSpeedup ? ` (real=${activationBundle.realizedSpeedup}x, max=${activationBundle.dagMaxSpeedup ?? activationBundle.realizedSpeedup}x${satStr})` : '';
       console.log(`   [execution-dag] collective-coverage=${collectiveCoveragePct}% | waves=${activationBundle.parallelWaves} | max-concurrency=${activationBundle.maxConcurrency}${capStr}${utilStr}${bneckStr} | speedup=${activationBundle.parallelSpeedup}x${realSpdStr}${etaStr} | tokens=~${activationBundle.totalEstimatedContextTokens} (crit=~${activationBundle.criticalPathTokens || activationBundle.totalEstimatedContextTokens}, slot-max=~${activationBundle.maxSlotTokens || activationBundle.totalEstimatedContextTokens})${budgetStr}${readyStr}`);
       for (let p = 0; p < executionPlan.length; p += 1) {
         const st = executionPlan[p];

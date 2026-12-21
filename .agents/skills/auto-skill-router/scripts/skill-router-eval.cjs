@@ -1,12 +1,9 @@
 'use strict';
 /**
- * skill-router-eval.cjs: 524-Case Deterministic Adversarial & Chaos Evaluation Runner for SKR4+ v5.8.0.
- * Evaluates 76 adversarial categories spanning Golden-24, Typos, 2-Beolsik IME, Phonetic Loanwords,
- * Unspaced Compounds, Negations, Atomic Jamo, Choseong, 60-Domain Code/Manifest/Rules/SAST/OTel/MCP/BQ/D3/Tokens/TanStack/GSAP/Pixi/R3F/SwiftUI/Rive/Upstash/DO/MV3/Fuzz/Deepgram/Compose/Algorand/RDKit/VisualDiff/CVSS/Solana/Cairo/Scanpy/Proptest ASTs,
- * 39-Domain Runtime/Security/Bundler/GPU/Pool/Auth/Stripe/OTel/BQ/MCP/FFmpeg/Vercel/Python/Expo/iOS/Upstash/Spark/ASan/Android/CDN/VisualDiff/GCSFuse/Composer/Zeroize/Dataflow/Dudect Diagnostics, 40-Domain CLI & Docs URLs,
- * 19-Format Envelopes (JSON/YAML/XML/Checklist/Transcript/SARIF/HTTP/JUnit-TAP/NDJSON/GitHub-Actions/OTel-Trace/Playwright-JSON/GitLab-CI/Vitest-Jest-JSON/Cargo-Rustc-JSON/ESLint-Biome-JSON/TSC-Compiler-Log/Pytest-Log/Ruff-Mypy-Pyright),
- * Comparative Preference, Deprecation, Off-Migration, Frozen-Zone, Read-Only, Out-of-Scope, Retire, Vendor-Lock-In, Kill-Switch, Shadow-Mode, Stub-Out, Quarantine, Cross-Team, Black-Box, Version-Pin, Third-Party & No-Op Gates,
- * Critical-Path Method (CPM) Slack Float, Token-Weighted LPT Worker-Slot Load Skew, Inter-Wave Handoff Barriers, Duration-Weighted Realized Speedup, Critical-Path Work Share, and Amdahl Bottleneck Subagent WorkPackets.
+ * skill-router-eval.cjs: 636-Case Deterministic Adversarial & Chaos Evaluation Runner for SKR4+ v6.2.0.
+ * Evaluates 92 adversarial categories spanning 27-Format Envelopes (adding Docker BuildKit/Compose & Sentry/Crashlytics JSON),
+ * Strangler-Fig/Tombstone/Dead-Path/Synthetic-Canary Gates, 76-Domain ASTs, 51-Domain Diagnostics, 56-Domain CLIs,
+ * and Ceiling-Gap (`ceilingGapSec`) + Critical-Path Bottleneck Dominance (`bottleneckSharePct`) LPT WorkPackets.
  */
 const path = require('node:path');
 const { CASES_1_TO_150 } = require(path.join(__dirname, 'skill-router-eval-cases.cjs'));
@@ -18,17 +15,15 @@ const { CASES_413_TO_440 } = require(path.join(__dirname, 'skill-router-eval-inc
 const { CASES_441_TO_468 } = require(path.join(__dirname, 'skill-router-eval-compiler.cjs'));
 const { CASES_469_TO_496 } = require(path.join(__dirname, 'skill-router-eval-linters.cjs'));
 const { CASES_497_TO_524 } = require(path.join(__dirname, 'skill-router-eval-python.cjs'));
+const { CASES_525_TO_552 } = require(path.join(__dirname, 'skill-router-eval-systems.cjs'));
+const { CASES_553_TO_580, CASES_581_TO_608 } = require(path.join(__dirname, 'skill-router-eval-native.cjs'));
+const { CASES_609_TO_636, printEvalBreakdownConsole } = require(path.join(__dirname, 'skill-router-eval-cloud.cjs'));
 
-const ADVERSARIAL_524 = [
-  ...CASES_1_TO_150,
-  ...CASES_151_TO_248,
-  ...CASES_249_TO_300,
-  ...CASES_301_TO_356,
-  ...CASES_357_TO_412,
-  ...CASES_413_TO_440,
-  ...CASES_441_TO_468,
-  ...CASES_469_TO_496,
-  ...CASES_497_TO_524,
+const ADVERSARIAL_636 = [
+  ...CASES_1_TO_150, ...CASES_151_TO_248, ...CASES_249_TO_300, ...CASES_301_TO_356,
+  ...CASES_357_TO_412, ...CASES_413_TO_440, ...CASES_441_TO_468, ...CASES_469_TO_496,
+  ...CASES_497_TO_524, ...CASES_525_TO_552, ...CASES_553_TO_580, ...CASES_581_TO_608,
+  ...CASES_609_TO_636,
 ];
 
 function evaluateCase(tc, routeInternalFn, routeFn, routeBatchFn) {
@@ -95,7 +90,7 @@ function evaluateCase(tc, routeInternalFn, routeFn, routeBatchFn) {
     if (!emptyOk) return { pass: false, names, reason: `unexpected_hit:${names.join(',')}` };
     if (tc.expectZeroTimelineOnEmpty) {
       const ab = full.activationBundle;
-      if (!ab || ab.estimatedWallClockSec !== 0 || ab.estimatedSequentialSec !== 0 || (ab.criticalPathLanes || []).length !== 0 || ab.workerUtilizationPct !== 0 || ab.workerLoadSkewPct !== 0 || ab.handoffBarrierCount !== 0 || ab.serialFractionPct !== 0 || ab.criticalPathWorkSharePct !== 0 || ab.realizedSpeedup !== 1 || ab.bottleneckLaneId !== null || ab.maxSlotTokens !== 0) {
+      if (!ab || ab.estimatedWallClockSec !== 0 || ab.estimatedSequentialSec !== 0 || (ab.criticalPathLanes || []).length !== 0 || ab.workerUtilizationPct !== 0 || ab.workerLoadSkewPct !== 0 || ab.handoffBarrierCount !== 0 || ab.serialFractionPct !== 0 || ab.criticalPathWorkSharePct !== 0 || ab.realizedSpeedup !== 1 || ab.dagMaxSpeedup !== 1 || ab.bottleneckLaneId !== null || ab.bottleneckReliefSec !== 0 || ab.bottleneckSharePct !== 0 || ab.recommendedParallelAgents !== 0 || ab.marginalAgentGainSec !== 0 || ab.dagSaturationPct !== 0 || ab.ceilingGapSec !== 0 || ab.totalSlackSec !== 0 || ab.maxSlotTokens !== 0) {
         return { pass: false, names, reason: 'expected_zero_timeline_on_empty' };
       }
     }
@@ -336,6 +331,148 @@ function evaluateCase(tc, routeInternalFn, routeFn, routeBatchFn) {
       return { pass: false, names, reason: `realized_speedup_util_drift:${ab.workerUtilizationPct}!=${expectedUtil}` };
     }
   }
+  if (tc.expectDagMaxSpeedupExact !== undefined && full.activationBundle?.dagMaxSpeedup !== tc.expectDagMaxSpeedupExact) {
+    return { pass: false, names, reason: `dag_max_speedup_exact_mismatch:${full.activationBundle?.dagMaxSpeedup}!=${tc.expectDagMaxSpeedupExact}` };
+  }
+  if (tc.expectDagMaxSpeedupRange) {
+    const [lo, hi] = tc.expectDagMaxSpeedupRange;
+    const dm = full.activationBundle?.dagMaxSpeedup;
+    if (typeof dm !== 'number' || dm < lo || dm > hi) {
+      return { pass: false, names, reason: `dag_max_speedup_out_of_range:${dm}:expected:${lo}..${hi}` };
+    }
+  }
+  if (tc.expectDagMaxGtRealized) {
+    const ab = full.activationBundle;
+    if (!ab || !(ab.dagMaxSpeedup > ab.realizedSpeedup)) {
+      return { pass: false, names, reason: `expected_dag_max_gt_realized:${ab?.dagMaxSpeedup}<=${ab?.realizedSpeedup}` };
+    }
+  }
+  if (tc.expectDagMaxEqRealized) {
+    const ab = full.activationBundle;
+    if (!ab || ab.dagMaxSpeedup !== ab.realizedSpeedup) {
+      return { pass: false, names, reason: `expected_dag_max_eq_realized:${ab?.dagMaxSpeedup}!=${ab?.realizedSpeedup}` };
+    }
+  }
+  if (tc.expectBottleneckReliefExact !== undefined && full.activationBundle?.bottleneckReliefSec !== tc.expectBottleneckReliefExact) {
+    return { pass: false, names, reason: `bottleneck_relief_exact_mismatch:${full.activationBundle?.bottleneckReliefSec}!=${tc.expectBottleneckReliefExact}` };
+  }
+  if (tc.expectBottleneckReliefPositive) {
+    const br = full.activationBundle?.bottleneckReliefSec;
+    if (typeof br !== 'number' || br <= 0) {
+      return { pass: false, names, reason: `expected_positive_bottleneck_relief:${br}` };
+    }
+  }
+  if (tc.expectDagCeilingAndReliefInvariants) {
+    const ab = full.activationBundle;
+    const pkts = ab?.workPackets || [];
+    if (!ab || typeof ab.dagMaxSpeedup !== 'number' || ab.dagMaxSpeedup < 1 || ab.realizedSpeedup > ab.dagMaxSpeedup || ab.dagMaxSpeedup > Math.max(1, pkts.length)) {
+      return { pass: false, names, reason: `invalid_dag_max_speedup_bounds:${ab?.realizedSpeedup}..${ab?.dagMaxSpeedup}` };
+    }
+    const bPkt = pkts.find((p) => p.laneId === ab.bottleneckLaneId);
+    const maxRelief = bPkt ? Math.floor(bPkt.estimatedDurationSec / 2) : 0;
+    if (typeof ab.bottleneckReliefSec !== 'number' || ab.bottleneckReliefSec < 0 || ab.bottleneckReliefSec > maxRelief || ab.bottleneckReliefSec >= ab.estimatedWallClockSec) {
+      return { pass: false, names, reason: `invalid_bottleneck_relief_bounds:${ab?.bottleneckReliefSec}:max:${maxRelief}` };
+    }
+  }
+  if (tc.expectRecommendedAgentsExact !== undefined && full.activationBundle?.recommendedParallelAgents !== tc.expectRecommendedAgentsExact) {
+    return { pass: false, names, reason: `recommended_agents_mismatch:${full.activationBundle?.recommendedParallelAgents}!=${tc.expectRecommendedAgentsExact}` };
+  }
+  if (tc.expectRecommendedGtMaxConc && !((full.activationBundle?.recommendedParallelAgents || 0) > (full.activationBundle?.maxConcurrency || 0))) {
+    return { pass: false, names, reason: `expected_recommended_gt_max_conc:${full.activationBundle?.recommendedParallelAgents}<=${full.activationBundle?.maxConcurrency}` };
+  }
+  if (tc.expectTotalSlackExact !== undefined && full.activationBundle?.totalSlackSec !== tc.expectTotalSlackExact) {
+    return { pass: false, names, reason: `total_slack_exact_mismatch:${full.activationBundle?.totalSlackSec}!=${tc.expectTotalSlackExact}` };
+  }
+  if (tc.expectTotalSlackPositive && !((full.activationBundle?.totalSlackSec || 0) > 0)) {
+    return { pass: false, names, reason: `expected_positive_total_slack:${full.activationBundle?.totalSlackSec}` };
+  }
+  if (tc.expectOptimalAgentsAndSlackInvariants) {
+    const ab = full.activationBundle;
+    const pkts = ab?.workPackets || [];
+    const sumSlack = pkts.reduce((acc, p) => acc + (p.slackSec || 0), 0);
+    if (!ab || !Number.isInteger(ab.recommendedParallelAgents) || ab.recommendedParallelAgents < 1 || ab.recommendedParallelAgents > Math.max(1, pkts.length)) {
+      return { pass: false, names, reason: `invalid_recommended_agents_bounds:${ab?.recommendedParallelAgents}` };
+    }
+    if (ab.totalSlackSec !== sumSlack || (ab.criticalPathWorkSharePct === 100 && ab.totalSlackSec !== 0) || (ab.criticalPathWorkSharePct < 100 && ab.totalSlackSec <= 0)) {
+      return { pass: false, names, reason: `invalid_total_slack_invariant:${ab.totalSlackSec}:sum:${sumSlack}:critShare:${ab.criticalPathWorkSharePct}` };
+    }
+    const cap = ab.concurrencyCapApplied;
+    if ((cap === null || cap >= ab.recommendedParallelAgents) && ab.realizedSpeedup !== ab.dagMaxSpeedup) {
+      return { pass: false, names, reason: `expected_ceiling_reached_when_cap_ge_recommended:${ab.realizedSpeedup}!=${ab.dagMaxSpeedup}` };
+    }
+    if (cap !== null && cap < ab.recommendedParallelAgents && !(ab.realizedSpeedup < ab.dagMaxSpeedup)) {
+      return { pass: false, names, reason: `expected_strict_speedup_gap_when_cap_lt_recommended:${ab.realizedSpeedup}>=${ab.dagMaxSpeedup}` };
+    }
+  }
+  if (tc.expectMarginalGainExact !== undefined && full.activationBundle?.marginalAgentGainSec !== tc.expectMarginalGainExact) {
+    return { pass: false, names, reason: `marginal_gain_mismatch:${full.activationBundle?.marginalAgentGainSec}!=${tc.expectMarginalGainExact}` };
+  }
+  if (tc.expectMarginalGainPositive && !((full.activationBundle?.marginalAgentGainSec || 0) > 0)) {
+    return { pass: false, names, reason: `expected_positive_marginal_gain:${full.activationBundle?.marginalAgentGainSec}` };
+  }
+  if (tc.expectDagSaturationExact !== undefined && full.activationBundle?.dagSaturationPct !== tc.expectDagSaturationExact) {
+    return { pass: false, names, reason: `dag_saturation_mismatch:${full.activationBundle?.dagSaturationPct}!=${tc.expectDagSaturationExact}` };
+  }
+  if (tc.expectDagSaturationLt100 && !((full.activationBundle?.dagSaturationPct || 0) > 0 && (full.activationBundle?.dagSaturationPct || 100) < 100)) {
+    return { pass: false, names, reason: `expected_dag_saturation_lt_100:${full.activationBundle?.dagSaturationPct}` };
+  }
+  if (tc.expectMarginalGainAndSaturationInvariants) {
+    const ab = full.activationBundle;
+    const cap = ab?.concurrencyCapApplied;
+    const saturated = cap === null || cap >= ab.recommendedParallelAgents;
+    if (!ab || typeof ab.marginalAgentGainSec !== 'number' || ab.marginalAgentGainSec < 0 || ab.marginalAgentGainSec >= ab.estimatedWallClockSec) {
+      return { pass: false, names, reason: `invalid_marginal_gain_bounds:${ab?.marginalAgentGainSec}` };
+    }
+    if ((saturated && (ab.marginalAgentGainSec !== 0 || ab.dagSaturationPct !== 100)) || (!saturated && (ab.dagSaturationPct <= 0 || ab.dagSaturationPct >= 100))) {
+      return { pass: false, names, reason: `saturation_biconditional_violated:sat=${saturated}:gain=${ab.marginalAgentGainSec}:pct=${ab.dagSaturationPct}` };
+    }
+    if (!saturated && cap !== null && routeInternalFn) {
+      const plusOne = routeInternalFn(tc.q, { ...opts, maxParallelAgents: cap + 1, noCache: true });
+      const actualDrop = ab.estimatedWallClockSec - (plusOne.activationBundle?.estimatedWallClockSec || 0);
+      if (actualDrop !== ab.marginalAgentGainSec) {
+        return { pass: false, names, reason: `counterfactual_plus_one_drift:${actualDrop}!=${ab.marginalAgentGainSec}` };
+      }
+    }
+  }
+  if (tc.expectCeilingGapExact !== undefined && full.activationBundle?.ceilingGapSec !== tc.expectCeilingGapExact) {
+    return { pass: false, names, reason: `ceiling_gap_mismatch:${full.activationBundle?.ceilingGapSec}!=${tc.expectCeilingGapExact}` };
+  }
+  if (tc.expectCeilingGapPositive && !((full.activationBundle?.ceilingGapSec || 0) > 0)) {
+    return { pass: false, names, reason: `expected_positive_ceiling_gap:${full.activationBundle?.ceilingGapSec}` };
+  }
+  if (tc.expectCeilingGapGtMarginalGain && !((full.activationBundle?.ceilingGapSec || 0) > (full.activationBundle?.marginalAgentGainSec || 0))) {
+    return { pass: false, names, reason: `expected_ceiling_gap_gt_marginal_gain:${full.activationBundle?.ceilingGapSec}<=${full.activationBundle?.marginalAgentGainSec}` };
+  }
+  if (tc.expectCeilingGapEqMarginalGain && full.activationBundle?.ceilingGapSec !== full.activationBundle?.marginalAgentGainSec) {
+    return { pass: false, names, reason: `expected_ceiling_gap_eq_marginal_gain:${full.activationBundle?.ceilingGapSec}!=${full.activationBundle?.marginalAgentGainSec}` };
+  }
+  if (tc.expectBottleneckShareExact !== undefined && full.activationBundle?.bottleneckSharePct !== tc.expectBottleneckShareExact) {
+    return { pass: false, names, reason: `bottleneck_share_mismatch:${full.activationBundle?.bottleneckSharePct}!=${tc.expectBottleneckShareExact}` };
+  }
+  if (tc.expectBottleneckShareLt100 && !((full.activationBundle?.bottleneckSharePct || 0) > 0 && (full.activationBundle?.bottleneckSharePct || 100) < 100)) {
+    return { pass: false, names, reason: `expected_bottleneck_share_lt_100:${full.activationBundle?.bottleneckSharePct}` };
+  }
+  if (tc.expectCeilingGapAndBottleneckShareInvariants) {
+    const ab = full.activationBundle;
+    const cap = ab?.concurrencyCapApplied;
+    const saturated = cap === null || cap >= ab.recommendedParallelAgents;
+    if (!ab || typeof ab.ceilingGapSec !== 'number' || ab.ceilingGapSec < 0 || ab.ceilingGapSec >= ab.estimatedWallClockSec || ab.marginalAgentGainSec > ab.ceilingGapSec) {
+      return { pass: false, names, reason: `invalid_ceiling_gap_bounds:${ab?.ceilingGapSec}:gain:${ab?.marginalAgentGainSec}` };
+    }
+    if ((saturated && ab.ceilingGapSec !== 0) || (!saturated && ab.ceilingGapSec <= 0)) {
+      return { pass: false, names, reason: `ceiling_gap_biconditional_violated:sat=${saturated}:gap=${ab.ceilingGapSec}` };
+    }
+    if (typeof ab.bottleneckSharePct !== 'number' || ab.bottleneckSharePct < 1 || ab.bottleneckSharePct > 100) {
+      return { pass: false, names, reason: `invalid_bottleneck_share_bounds:${ab.bottleneckSharePct}` };
+    }
+    if (!saturated && cap !== null && routeInternalFn) {
+      const atOpt = routeInternalFn(tc.q, { ...opts, maxParallelAgents: ab.recommendedParallelAgents, noCache: true });
+      const totalRecoverable = ab.estimatedWallClockSec - (atOpt.activationBundle?.estimatedWallClockSec || 0);
+      if (totalRecoverable !== ab.ceilingGapSec) {
+        return { pass: false, names, reason: `counterfactual_ceiling_gap_drift:${totalRecoverable}!=${ab.ceilingGapSec}` };
+      }
+    }
+  }
   if (tc.expectAllPacketsSlot !== undefined) {
     const pkts = full.activationBundle?.workPackets || [];
     if (pkts.length === 0 || !pkts.every((p) => p.assignedWorkerSlot === tc.expectAllPacketsSlot)) {
@@ -522,8 +659,8 @@ function runEvalSuite({ route, routeInternal, routeBatch }, asJson = false) {
   let passed = 0;
   const failures = [];
   const byCat = {};
-  for (let i = 0; i < ADVERSARIAL_524.length; i += 1) {
-    const tc = ADVERSARIAL_524[i];
+  for (let i = 0; i < ADVERSARIAL_636.length; i += 1) {
+    const tc = ADVERSARIAL_636[i];
     const outcome = evaluateCase(tc, routeInternal, route, routeBatch);
     const p = tc.id.replace(/\d+$/, '');
     byCat[p] = byCat[p] || { total: 0, passed: 0 };
@@ -533,12 +670,12 @@ function runEvalSuite({ route, routeInternal, routeBatch }, asJson = false) {
   }
   const elapsedMs = Number((Number(process.hrtime.bigint() - t0) / 1e6).toFixed(2));
   const summary = {
-    suite: 'SKR4+ Adversarial-524',
+    suite: 'SKR4+ Adversarial-636',
     passed,
-    total: ADVERSARIAL_524.length,
-    accuracyPct: Number(((passed / ADVERSARIAL_524.length) * 100).toFixed(1)),
+    total: ADVERSARIAL_636.length,
+    accuracyPct: Number(((passed / ADVERSARIAL_636.length) * 100).toFixed(1)),
     totalEvalTimeMs: elapsedMs,
-    avgQueryMs: Number((elapsedMs / ADVERSARIAL_524.length).toFixed(3)),
+    avgQueryMs: Number((elapsedMs / ADVERSARIAL_636.length).toFixed(3)),
     breakdown: {
       golden24: `${byCat.G.passed}/${byCat.G.total}`,
       severeTypos: `${byCat.T.passed}/${byCat.T.total}`,
@@ -616,54 +753,33 @@ function runEvalSuite({ route, routeInternal, routeBatch }, asJson = false) {
       blackBoxVersionPinThirdPartyAndNoOpGates: `${byCat.BB.passed}/${byCat.BB.total}`,
       extended60Ast39Diag40Cli: `${byCat.CA.passed}/${byCat.CA.total}`,
       realizedSpeedupAndCritWorkShare: `${byCat.RS.passed}/${byCat.RS.total}`,
+      goTestGolangciAndAppleIpsEnvelopes: `${byCat.GI.passed}/${byCat.GI.total}`,
+      airGapLegacyShimAndCodeFreezeGates: `${byCat.AG.passed}/${byCat.AG.total}`,
+      extended64Ast42Diag44Cli: `${byCat.DW.passed}/${byCat.DW.total}`,
+      dagMaxSpeedupAndBottleneckRelief: `${byCat.DR.passed}/${byCat.DR.total}`,
+      gradleMavenAndDepVulnEnvelopes: `${byCat.GM.passed}/${byCat.GM.total}`,
+      splitPrNextSprintComplianceAndCanaryGates: `${byCat.SP.passed}/${byCat.SP.total}`,
+      extended68Ast45Diag48Cli: `${byCat.AI.passed}/${byCat.AI.total}`,
+      optimalAgentsAndTotalSlack: `${byCat.OA.passed}/${byCat.OA.total}`,
+      xcodebuildSwiftAndLighthouseEnvelopes: `${byCat.XL.passed}/${byCat.XL.total}`,
+      iceboxSunsetDarkLaunchAndMockBoundaryGates: `${byCat.IB.passed}/${byCat.IB.total}`,
+      extended72Ast48Diag52Cli: `${byCat.TB.passed}/${byCat.TB.total}`,
+      marginalAgentGainAndDagSaturation: `${byCat.SG.passed}/${byCat.SG.total}`,
+      dockerBuildkitComposeAndSentryCrashlyticsEnvelopes: `${byCat.DC.passed}/${byCat.DC.total}`,
+      stranglerFigTombstoneDeadPathAndSyntheticCanaryGates: `${byCat.SF.passed}/${byCat.SF.total}`,
+      extended76Ast51Diag56Cli: `${byCat.TP.passed}/${byCat.TP.total}`,
+      ceilingGapAndBottleneckShare: `${byCat.CG.passed}/${byCat.CG.total}`,
     },
     failures,
   };
   if (asJson) console.log(JSON.stringify(summary, null, 2));
-  else {
-    console.log(`[SKR4+ Adversarial-524] ${summary.passed}/${summary.total} (${summary.accuracyPct}%) in ${summary.totalEvalTimeMs} ms (${summary.avgQueryMs} ms/query)`);
-    console.log(`  Golden-24: ${summary.breakdown.golden24} | Typos: ${summary.breakdown.severeTypos} | IME: ${summary.breakdown.imeMistypes} | Loanwords: ${summary.breakdown.koreanLoanwords} | Compounds: ${summary.breakdown.unspacedCompounds} | Negations: ${summary.breakdown.queryNegations} | Virtual+File: ${summary.breakdown.virtualAndFileGuards} | Acronym: ${summary.breakdown.acronymAndChaosGuards}`);
-    console.log(`  Jamo-Fuzzy: ${summary.breakdown.koreanJamoTypos} | PhaseDAG: ${summary.breakdown.phaseDagAndTripleChaos} | Choseong: ${summary.breakdown.choseongAndShorthand} | Mixed+CompJamo: ${summary.breakdown.compoundJamoAndMixedGlue} | FileSym: ${summary.breakdown.fileSymbolAndChatterGuards} | ContrastivePivot: ${summary.breakdown.contrastivePivotAndMigration} | Chained2Stage: ${summary.breakdown.chainedTwoStageTransduction} | WaveDAG+LeafCwd: ${summary.breakdown.parallelWaveDagAndLeafCwd}`);
-    console.log(`  StacktraceDiag: ${summary.breakdown.stacktraceDiagnostics} | MixedParticle+MultiNeg: ${summary.breakdown.mixedParticleAndMultiNeg} | PhoneticAcronym: ${summary.breakdown.phoneticAcronymAndTelemetry} | InlinePath+Slash: ${summary.breakdown.inlinePathAndSlashPins} | ScopedPhraseNeg: ${summary.breakdown.scopedNounPhraseNegation} | ExtDiag+Abbr: ${summary.breakdown.extendedDiagAndAbbrev} | CodeAST: ${summary.breakdown.codeAstFingerprints} | DeferGate: ${summary.breakdown.temporalDeferralGate} | Slash+Homonym: ${summary.breakdown.slashFocusAndHomonymGuard}`);
-    console.log(`  UnifiedDiffPolarity: ${summary.breakdown.unifiedDiffPolarity} | DefectPreventionGuard: ${summary.breakdown.defectPreventionPolarity} | ManifestAST+PhaseLock: ${summary.breakdown.manifestAstAndPhaseLock} | SessionContinuity: ${summary.breakdown.multiTurnSessionContinuity} | LoadedDedup: ${summary.breakdown.loadedSkillDeduplication} | 19-AST+CodeFence: ${summary.breakdown.extended19AstAndCodeFence} | WorkPackets+Batch: ${summary.breakdown.subagentWorkPacketsAndBatch}`);
-    console.log(`  ContrastiveRetention: ${summary.breakdown.contrastiveRetentionGates} | CLI+DocsURL: ${summary.breakdown.cliAndOfficialDocsUrls} | FileAffinityIsolation: ${summary.breakdown.fileAffinityWorktreeIsolation} | GluedColloquial+URL: ${summary.breakdown.gluedColloquialAndUrlChaos}`);
-    console.log(`  ChecklistPolarity: ${summary.breakdown.checklistStatePolarity} | TranscriptSplitter: ${summary.breakdown.transcriptAutoTurnSplitter} | 24-AST+12-Diag: ${summary.breakdown.extended24AstAnd12Diag} | MergeGate+Role+Tokens: ${summary.breakdown.mergeGatesRolesAndTokenBudgets}`);
-    console.log(`  JSONEnvelopes: ${summary.breakdown.structuredJsonEnvelopes} | Paren+IgnoreGates: ${summary.breakdown.parentheticalAndIgnoreGates} | 28-AST+15-Diag: ${summary.breakdown.containerCssGraphqlPerfAstDiag} | ConflictRisk+VerifyCmd: ${summary.breakdown.conflictRiskAndVerifyCommands}`);
-    console.log(`  YAMLEnvelopes: ${summary.breakdown.yamlTicketEnvelopes} | XMLEnvelopes: ${summary.breakdown.xmlStructuredTagEnvelopes} | ClauseComma+32AST: ${summary.breakdown.clauseCommaAnd32Ast18Diag} | ReadyLanes+Rollback: ${summary.breakdown.readyLanesCriticalTokensRollback}`);
-    console.log(`  SARIF+HTTPWire: ${summary.breakdown.sarifAndHttpWireEnvelopes} | DoubleNeg+Aside: ${summary.breakdown.doubleNegationAndAsideGates} | 36-AST+21-Diag+16-CLI: ${summary.breakdown.extended36Ast21Diag16Cli} | HandoffArtifacts+Budget: ${summary.breakdown.handoffArtifactsAndTokenBudget}`);
-    console.log(`  JUnitTAP+NDJSON: ${summary.breakdown.ciTestReportAndNdjsonLogs} | PreferOver+Deprecate: ${summary.breakdown.comparativePreferenceAndDeprecation} | 40-AST+24-Diag+20-CLI: ${summary.breakdown.mcpBigqueryD3TokensFfmpegAstDiagCli} | CPMTimeline+Escalation: ${summary.breakdown.criticalPathTimelineAndEscalation}`);
-    console.log(`  GHA+OTelTrace: ${summary.breakdown.githubActionsAndOtelTraceEnvelopes} | OffMigrate+Freeze: ${summary.breakdown.offMigrationAndFrozenZoneGates} | 44-AST+27-Diag+24-CLI: ${summary.breakdown.extended44Ast27Diag24Cli} | CPMSlack+ConcurrencyCap: ${summary.breakdown.cpmSlackFloatAndConcurrencyCap}`);
-    console.log(`  PlaywrightJSON+GitLabCI: ${summary.breakdown.playwrightJsonAndGitlabCiEnvelopes} | ReadOnly+OutOfScope+Retire: ${summary.breakdown.readOnlyRefOutOfScopeAndRetireGates} | 48-AST+30-Diag+28-CLI: ${summary.breakdown.extended48Ast30Diag28Cli} | LPTWorkerSlots+Util: ${summary.breakdown.lptWorkerSlotsAndUtilization}`);
-    console.log(`  VitestJest+CargoRustc: ${summary.breakdown.vitestJestAndCargoRustcEnvelopes} | LockIn+KillSwitch+OffLimits: ${summary.breakdown.vendorLockInKillSwitchAndOffLimits} | 52-AST+33-Diag+32-CLI: ${summary.breakdown.extended52Ast33Diag32Cli} | AmdahlSerial+Bottleneck+SlotTok: ${summary.breakdown.amdahlSerialBottleneckAndSlotTokens}`);
-    console.log(`  ESLintBiome+TSCLog: ${summary.breakdown.eslintBiomeAndTscCompilerEnvelopes} | ShadowStub+Quarantine+Team: ${summary.breakdown.shadowStubQuarantineAndTeamGates} | 56-AST+36-Diag+36-CLI: ${summary.breakdown.extended56Ast36Diag36Cli} | HandoffBarriers+WorkerSkew: ${summary.breakdown.handoffBarriersAndWorkerLoadSkew}`);
-    console.log(`  Pytest+RuffMypyPyright: ${summary.breakdown.pytestAndRuffMypyPyrightEnvelopes} | BlackBox+Pin+3rdParty+NoOp: ${summary.breakdown.blackBoxVersionPinThirdPartyAndNoOpGates} | 60-AST+39-Diag+40-CLI: ${summary.breakdown.extended60Ast39Diag40Cli} | RealizedSpeedup+CritShare: ${summary.breakdown.realizedSpeedupAndCritWorkShare}`);
-    for (const f of failures) console.log(`  FAIL ${f.id} (${f.cat}): got=[${f.got.join(', ')}] reason=${f.reason}`);
-  }
+  else printEvalBreakdownConsole(summary);
   if (failures.length > 0) process.exitCode = 1;
   return summary;
 }
 
-module.exports = {
-  ADVERSARIAL_56: ADVERSARIAL_524,
-  ADVERSARIAL_72: ADVERSARIAL_524,
-  ADVERSARIAL_90: ADVERSARIAL_524,
-  ADVERSARIAL_108: ADVERSARIAL_524,
-  ADVERSARIAL_126: ADVERSARIAL_524,
-  ADVERSARIAL_144: ADVERSARIAL_524,
-  ADVERSARIAL_162: ADVERSARIAL_524,
-  ADVERSARIAL_180: ADVERSARIAL_524,
-  ADVERSARIAL_200: ADVERSARIAL_524,
-  ADVERSARIAL_224: ADVERSARIAL_524,
-  ADVERSARIAL_248: ADVERSARIAL_524,
-  ADVERSARIAL_272: ADVERSARIAL_524,
-  ADVERSARIAL_300: ADVERSARIAL_524,
-  ADVERSARIAL_328: ADVERSARIAL_524,
-  ADVERSARIAL_356: ADVERSARIAL_524,
-  ADVERSARIAL_384: ADVERSARIAL_524,
-  ADVERSARIAL_412: ADVERSARIAL_524,
-  ADVERSARIAL_440: ADVERSARIAL_524,
-  ADVERSARIAL_468: ADVERSARIAL_524,
-  ADVERSARIAL_496: ADVERSARIAL_524,
-  ADVERSARIAL_524,
-  runEvalSuite,
-};
+const LEGACY_EXPORTS = {};
+for (const n of [56, 72, 90, 108, 126, 144, 162, 180, 200, 224, 248, 272, 300, 328, 356, 384, 412, 440, 468, 496, 524, 552, 580, 608]) {
+  LEGACY_EXPORTS[`ADVERSARIAL_${n}`] = ADVERSARIAL_636;
+}
+module.exports = { ...LEGACY_EXPORTS, ADVERSARIAL_636, runEvalSuite };

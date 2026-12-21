@@ -10,6 +10,7 @@ import Link from "@/shared/navigation/router-link";
 
 import { STUDIO_ECOSYSTEM_COMMAND_IDS } from "./studio-ecosystem-commands";
 import {
+  ENVELOPE_FORMAT_CHIP_KO,
   MCP_CLIENT_CONFIG,
   MCP_TOOL_CATALOG,
   SKILL_ROUTER_PRESETS,
@@ -37,25 +38,10 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
   const recoveredTokens = useMemo(() => {
     if (!skillRoutePreview) return [];
     const seen = new Set<string>();
-    if (skillRoutePreview.envelopeFormatDetected === "json-task") seen.add("봉투 JSON 이슈");
-    else if (skillRoutePreview.envelopeFormatDetected === "yaml-ticket") seen.add("봉투 YAML 티켓");
-    else if (skillRoutePreview.envelopeFormatDetected === "xml-prompt") seen.add("봉투 XML 프롬프트");
-    else if (skillRoutePreview.envelopeFormatDetected === "markdown-checklist") seen.add("봉투 체크리스트");
-    else if (skillRoutePreview.envelopeFormatDetected === "chat-transcript") seen.add("봉투 대화록");
-    else if (skillRoutePreview.envelopeFormatDetected === "sarif-finding") seen.add("봉투 SARIF 보안");
-    else if (skillRoutePreview.envelopeFormatDetected === "http-exchange") seen.add("봉투 HTTP 전문");
-    else if (skillRoutePreview.envelopeFormatDetected === "ci-test-report") seen.add("봉투 CI 테스트");
-    else if (skillRoutePreview.envelopeFormatDetected === "jsonl-log-stream") seen.add("봉투 NDJSON 로그");
-    else if (skillRoutePreview.envelopeFormatDetected === "github-actions-log") seen.add("봉투 GitHub Actions");
-    else if (skillRoutePreview.envelopeFormatDetected === "otel-trace-json") seen.add("봉투 OTel 트레이스");
-    else if (skillRoutePreview.envelopeFormatDetected === "playwright-report-json") seen.add("봉투 Playwright JSON");
-    else if (skillRoutePreview.envelopeFormatDetected === "gitlab-ci-log") seen.add("봉투 GitLab CI");
-    else if (skillRoutePreview.envelopeFormatDetected === "vitest-jest-json") seen.add("봉투 Vitest·Jest JSON");
-    else if (skillRoutePreview.envelopeFormatDetected === "cargo-rustc-json") seen.add("봉투 Cargo·Rustc");
-    else if (skillRoutePreview.envelopeFormatDetected === "eslint-biome-json") seen.add("봉투 ESLint·Biome");
-    else if (skillRoutePreview.envelopeFormatDetected === "tsc-compiler-log") seen.add("봉투 TSC 컴파일러");
-    else if (skillRoutePreview.envelopeFormatDetected === "pytest-console-log") seen.add("봉투 Pytest 로그");
-    else if (skillRoutePreview.envelopeFormatDetected === "ruff-mypy-pyright-log") seen.add("봉투 Ruff·Pyright");
+    const envChip = skillRoutePreview.envelopeFormatDetected
+      ? ENVELOPE_FORMAT_CHIP_KO[skillRoutePreview.envelopeFormatDetected]
+      : undefined;
+    if (envChip) seen.add(envChip);
     if (skillRoutePreview.sessionCarryoverUsed) seen.add("세션 문맥 연속");
     if ((skillRoutePreview.transcriptTurnsDetected ?? 0) > 0) {
       seen.add(`대화록 ${skillRoutePreview.transcriptTurnsDetected}턴`);
@@ -347,9 +333,15 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                         "number"
                           ? ` (상한 ${skillRoutePreview.activationBundle.concurrencyCapApplied}에이전트)`
                           : ""}
+                        {typeof skillRoutePreview.activationBundle.recommendedParallelAgents ===
+                          "number" &&
+                        skillRoutePreview.activationBundle.recommendedParallelAgents >
+                          skillRoutePreview.activationBundle.maxConcurrency
+                          ? ` · 권장 ${skillRoutePreview.activationBundle.recommendedParallelAgents}에이전트${(skillRoutePreview.activationBundle.marginalAgentGainSec ?? 0) > 0 ? ` (+1워커 -${skillRoutePreview.activationBundle.marginalAgentGainSec}s${(skillRoutePreview.activationBundle.ceilingGapSec ?? 0) > 0 ? ` · 상한격차 -${skillRoutePreview.activationBundle.ceilingGapSec}s` : ""})` : ""}`
+                          : ""}
                         {skillRoutePreview.activationBundle.parallelSpeedup &&
                         skillRoutePreview.activationBundle.parallelSpeedup > 1
-                          ? ` · 가속 ${skillRoutePreview.activationBundle.parallelSpeedup}x${typeof skillRoutePreview.activationBundle.realizedSpeedup === "number" ? ` (실측 ${skillRoutePreview.activationBundle.realizedSpeedup}x)` : ""}`
+                          ? ` · 가속 ${skillRoutePreview.activationBundle.parallelSpeedup}x${typeof skillRoutePreview.activationBundle.realizedSpeedup === "number" ? ` (실측 ${skillRoutePreview.activationBundle.realizedSpeedup}x${typeof skillRoutePreview.activationBundle.dagMaxSpeedup === "number" && skillRoutePreview.activationBundle.dagMaxSpeedup > skillRoutePreview.activationBundle.realizedSpeedup ? ` · 상한 ${skillRoutePreview.activationBundle.dagMaxSpeedup}x${typeof skillRoutePreview.activationBundle.dagSaturationPct === "number" && skillRoutePreview.activationBundle.dagSaturationPct < 100 ? ` · 포화 ${skillRoutePreview.activationBundle.dagSaturationPct}%` : ""}` : ""})` : ""}`
                           : ""}
                       </span>
                     )}
@@ -365,7 +357,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                       <span className="rounded bg-raised/80 px-2 py-0.5 font-mono">
                         병목 {skillRoutePreview.activationBundle.bottleneckLaneId}
                         {typeof skillRoutePreview.activationBundle.serialFractionPct === "number"
-                          ? ` (직렬 ${skillRoutePreview.activationBundle.serialFractionPct}%${typeof skillRoutePreview.activationBundle.criticalPathWorkSharePct === "number" ? ` · 임계작업 ${skillRoutePreview.activationBundle.criticalPathWorkSharePct}%` : ""})`
+                          ? ` (${(skillRoutePreview.activationBundle.bottleneckSharePct ?? 0) > 0 ? `점유 ${skillRoutePreview.activationBundle.bottleneckSharePct}% · ` : ""}직렬 ${skillRoutePreview.activationBundle.serialFractionPct}%${typeof skillRoutePreview.activationBundle.criticalPathWorkSharePct === "number" ? ` · 임계작업 ${skillRoutePreview.activationBundle.criticalPathWorkSharePct}%` : ""}${(skillRoutePreview.activationBundle.bottleneckReliefSec ?? 0) > 0 ? ` · 완화 -${skillRoutePreview.activationBundle.bottleneckReliefSec}s` : ""})`
                           : ""}
                       </span>
                     )}
@@ -375,6 +367,9 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                         {(skillRoutePreview.activationBundle?.estimatedSequentialSec ?? 0) >
                         (skillRoutePreview.activationBundle?.estimatedWallClockSec ?? 0)
                           ? ` (직렬 ~${skillRoutePreview.activationBundle?.estimatedSequentialSec}s)`
+                          : ""}
+                        {(skillRoutePreview.activationBundle?.totalSlackSec ?? 0) > 0
+                          ? ` · 총여유 ${skillRoutePreview.activationBundle?.totalSlackSec}s`
                           : ""}
                       </span>
                     )}

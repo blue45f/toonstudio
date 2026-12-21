@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { StudioEcosystemService } from "./studio-ecosystem.service";
 
-describe("StudioEcosystemService skill router (SKR4+ v5.8)", () => {
+describe("StudioEcosystemService skill router (SKR4+ v6.2)", () => {
   const actor = "user-router-tester";
 
   it("자모·초성·한영 연쇄 오타 복구, 방향성 전환 부정, 병렬 웨이브 실행 DAG를 합성한다", () => {
@@ -252,7 +252,7 @@ describe("StudioEcosystemService skill router (SKR4+ v5.8)", () => {
       },
       actor,
     );
-    expect(checklist.engine).toContain("SKR4+ v5.8");
+    expect(checklist.engine).toContain("SKR4+ v6.2");
     expect(checklist.envelopeFormatDetected).toBe("markdown-checklist");
     expect(checklist.completedTasksDetected.length).toBe(1);
     expect(checklist.skills.some((s) => s.name === "postgres-drizzle-migrations")).toBe(false);
@@ -363,9 +363,22 @@ describe("StudioEcosystemService skill router (SKR4+ v5.8)", () => {
       actor,
     );
     expect(lptCap.activationBundle?.concurrencyCapApplied).toBe(2);
+    expect(lptCap.activationBundle?.recommendedParallelAgents).toBe(3);
+    expect(lptCap.activationBundle?.marginalAgentGainSec).toBeGreaterThan(0);
+    expect(lptCap.activationBundle?.ceilingGapSec).toBeGreaterThanOrEqual(
+      lptCap.activationBundle?.marginalAgentGainSec ?? 0,
+    );
+    expect(lptCap.activationBundle?.bottleneckSharePct).toBeGreaterThan(0);
+    expect(lptCap.activationBundle?.bottleneckSharePct).toBeLessThanOrEqual(100);
+    expect(lptCap.activationBundle?.dagSaturationPct).toBeLessThan(100);
+    expect(lptCap.activationBundle?.totalSlackSec).toBeGreaterThan(0);
     expect(lptCap.activationBundle?.handoffBarrierCount).toBe(0);
     expect(lptCap.activationBundle?.realizedSpeedup).toBeGreaterThan(1);
     expect(lptCap.activationBundle?.realizedSpeedup).toBeLessThanOrEqual(2);
+    expect(lptCap.activationBundle?.dagMaxSpeedup).toBeGreaterThan(
+      lptCap.activationBundle?.realizedSpeedup ?? 0,
+    );
+    expect(lptCap.activationBundle?.bottleneckReliefSec).toBeGreaterThan(0);
     expect(lptCap.activationBundle?.criticalPathWorkSharePct).toBeGreaterThan(0);
     expect(lptCap.activationBundle?.criticalPathWorkSharePct).toBeLessThan(100);
     expect(lptCap.activationBundle?.workerLoadSkewPct).toBeGreaterThan(0);
@@ -519,5 +532,189 @@ describe("StudioEcosystemService skill router (SKR4+ v5.8)", () => {
     );
     expect(pyrightJson.envelopeFormatDetected).toBe("ruff-mypy-pyright-log");
     expect(pyrightJson.inlineFilesDetected).toContain("scripts/escrow_contract.py");
+
+    const goTestLog = service.routeStudioSkills(
+      {
+        query: [
+          '{"Time":"2026-12-21T12:00:00Z","Action":"run","Package":"chain/x/staking/keeper","Test":"TestKeeperConsensusIBC"}',
+          '{"Time":"2026-12-21T12:00:01Z","Action":"output","Package":"chain/x/staking/keeper","Test":"TestKeeperConsensusIBC","Output":"    x/staking/keeper/msg_server.go:88: sdk.UnwrapSDKContext(goCtx) keeper.Keeper sdk.Context Cosmos SDK consensus halt IBC\\n"}',
+          '{"Time":"2026-12-21T12:00:01Z","Action":"fail","Package":"chain/x/staking/keeper","Test":"TestKeeperConsensusIBC"}',
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(goTestLog.envelopeFormatDetected).toBe("go-test-golangci-log");
+    expect(goTestLog.inlineFilesDetected).toContain("x/staking/keeper/msg_server.go");
+
+    const appleIpsLog = service.routeStudioSkills(
+      {
+        query: [
+          JSON.stringify({ app_name: "StudioMobile", bug_type: "309" }),
+          JSON.stringify({
+            procName: "StudioMobile",
+            exception: { type: "EXC_BAD_ACCESS", signal: "SIGSEGV" },
+            asi: { libswiftCore: ["retain cycle detected in memgraph leaks debugger"] },
+            threads: [
+              {
+                triggered: true,
+                frames: [
+                  {
+                    symbol: "FeedViewModel.load()",
+                    sourceFile: "/Users/dev/App/Sources/FeedViewModel.swift",
+                  },
+                ],
+              },
+            ],
+          }),
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(appleIpsLog.envelopeFormatDetected).toBe("apple-crash-ips-log");
+    expect(appleIpsLog.inlineFilesDetected).toContain("Sources/FeedViewModel.swift");
+
+    const gradleMavenLog = service.routeStudioSkills(
+      {
+        query: [
+          "> Task :core:prisma-sync:compileKotlin UP-TO-DATE",
+          "> Task :app:compileReleaseKotlin FAILED",
+          "e: /workspace/android/app/src/main/kotlin/studio/ReaderComposeScreen.kt:42:9 Unresolved reference: rememberSaveable in Jetpack Compose recomposition scope",
+          "FAILURE: Build failed with an exception.",
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(gradleMavenLog.envelopeFormatDetected).toBe("gradle-maven-build-log");
+    expect(gradleMavenLog.inlineFilesDetected).toContain(
+      "android/app/src/main/kotlin/studio/ReaderComposeScreen.kt",
+    );
+    expect(gradleMavenLog.skills.some((s) => s.name === "prisma-cli")).toBe(false);
+
+    const depAuditJson = service.routeStudioSkills(
+      {
+        query: JSON.stringify({
+          dependencies: [
+            { name: "prisma", version: "6.1.0", vulns: [] },
+            {
+              name: "requests",
+              version: "2.25.0",
+              vulns: [
+                {
+                  id: "GHSA-9wx4-h78v-vm56",
+                  fix_versions: ["2.32.0"],
+                  description: "pip-audit dependency vulnerability remediation",
+                },
+              ],
+            },
+          ],
+        }),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(depAuditJson.envelopeFormatDetected).toBe("dependency-vuln-audit-json");
+    expect(depAuditJson.skills.some((s) => s.name === "prisma-cli")).toBe(false);
+
+    const xcodeLog = service.routeStudioSkills(
+      {
+        query: [
+          "Test Case '-[PrismaLegacyBridgeTests testPrismaSmoke]' passed (0.011 seconds).",
+          "/Users/dev/StudioApp/Sources/FeedCardView.swift:48:17: error: @Observable NavigationStack .glassEffect() matchedGeometryEffect invalid SwiftUI modifier chain",
+          "** BUILD FAILED **",
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(xcodeLog.envelopeFormatDetected).toBe("xcodebuild-swift-diag-log");
+    expect(xcodeLog.inlineFilesDetected).toContain("Sources/FeedCardView.swift");
+
+    const lighthouseJson = service.routeStudioSkills(
+      {
+        query: JSON.stringify({
+          lighthouseVersion: "12.4.0",
+          audits: {
+            "prisma-header": { id: "prisma-header", title: "Prisma header ok", score: 1, scoreDisplayMode: "binary" },
+            "largest-contentful-paint": {
+              id: "largest-contentful-paint",
+              title: "Largest Contentful Paint",
+              score: 0.21,
+              scoreDisplayMode: "numeric",
+              displayValue: "5.6 s",
+              details: { items: [{ phase: "elementRenderDelay", sourceLocation: { url: "apps/web/src/HeroBanner.tsx" } }] },
+            },
+          },
+        }),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(lighthouseJson.envelopeFormatDetected).toBe("lighthouse-webvitals-json");
+    expect(lighthouseJson.inlineFilesDetected).toContain("apps/web/src/HeroBanner.tsx");
+
+    const dockerBuildkitLog = service.routeStudioSkills(
+      {
+        query: [
+          "#4 [prisma-check 1/1] RUN npx prisma --version",
+          "#4 CACHED",
+          "#7 [web-builder 3/4] RUN pnpm --filter web build",
+          "#7 1.18s apps/web/src/gpu/brush-pipeline.ts:19:5 - error: GPUDeviceLostInfo device.lost recovery handler missing in WebGPU pipeline",
+          "#7 ERROR: process \"/bin/sh -c pnpm --filter web build\" did not complete successfully: exit code: 1",
+          "ERROR: failed to solve: process \"/bin/sh -c pnpm --filter web build\" did not complete successfully: exit code: 1",
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(dockerBuildkitLog.envelopeFormatDetected).toBe("docker-buildkit-compose-log");
+    expect(dockerBuildkitLog.inlineFilesDetected).toContain("apps/web/src/gpu/brush-pipeline.ts");
+
+    const sentryEventJson = service.routeStudioSkills(
+      {
+        query: JSON.stringify({
+          event_id: "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+          platform: "javascript",
+          level: "error",
+          status: "unresolved",
+          exception: {
+            values: [
+              {
+                type: "GPUDeviceLostError",
+                value: "WebGPU device.lost GPUDeviceLostInfo GPU process crashed",
+                stacktrace: {
+                  frames: [
+                    {
+                      filename: "node_modules/@prisma/client/runtime/library.js",
+                      function: "prismaQuery",
+                      in_app: false,
+                    },
+                    {
+                      filename: "app:///apps/web/src/gpu/device-recovery.ts",
+                      function: "recoverGpuDevice",
+                      in_app: true,
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        }),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(sentryEventJson.envelopeFormatDetected).toBe("sentry-crashlytics-event-json");
+    expect(sentryEventJson.inlineFilesDetected).toContain("apps/web/src/gpu/device-recovery.ts");
   });
 });
