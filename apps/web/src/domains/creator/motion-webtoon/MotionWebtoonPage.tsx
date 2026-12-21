@@ -21,6 +21,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
 import { MotionDeviceEpisodeLoader } from "./MotionDeviceEpisodeLoader";
 import { MotionWebtoonFlowMusicPanel } from "./MotionWebtoonFlowMusicPanel";
+import { MotionWebtoonVisualHeroStrip } from "./MotionWebtoonVisualHeroStrip";
 import { MotionCustomBgmContext, type MotionCustomBgmPcm } from "./motion-webtoon-flow-music";
 import { useMotionEpisodeAutosave } from "./use-motion-episode-autosave";
 import { MotionWebtoonSeriesManagerBar } from "./MotionWebtoonSeriesManagerBar";
@@ -208,6 +209,9 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
   const [scrollRig, setScrollRig] = useState<(typeof SCROLL_RIGS)[number]["id"]>(initialRigParams.scrollRig);
   const [syncPacing, setSyncPacing] = useState<(typeof SYNC_PACINGS)[number]["id"]>(initialRigParams.syncPacing);
   const [aspectRatio, setAspectRatio] = useState<MotionAspectRatioId>(() => parseMotionAspectParam(initialSearch));
+  const [initialScenarioExpanded] = useState<boolean>(
+    () => typeof window !== "undefined" && window.location.hash === "#scenario-node-studio",
+  );
   const [copiedShareLink, setCopiedShareLink] = useState(false);
   const activeRig = SCROLL_RIGS.find((item) => item.id === scrollRig) ?? SCROLL_RIGS[0];
   const activePacing = SYNC_PACINGS.find((item) => item.id === syncPacing) ?? SYNC_PACINGS[0];
@@ -352,7 +356,7 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
           )}</p><button type="button" className="min-h-11 min-w-11 rounded-lg border border-current px-3 text-sm" onClick={() => { void autosave.retry(); }}>{t("다시 저장", "Retry saving")}</button>
         </div>
       )}
-      {autosave.state !== "error" && <p className="mx-auto max-w-[80rem] px-4 text-sm text-fg-2 [word-break:keep-all]" role="status" data-testid="motion-episode-save-status">{autosave.state === "saved" ? t("현재 편집 내용이 저장됐어요.", "Current edits are saved.") : t("회차를 저장하고 있어요. 완료될 때까지 이 화면을 유지해 주세요.", "Saving the episode. Keep this page open until it finishes.")}</p>}
+      {autosave.state !== "error" && <p className="mx-auto max-w-[80rem] px-4 text-sm text-fg-2 [word-break:keep-all]" role="status" data-testid="motion-episode-save-status">{autosave.state === "saved" ? t("현재 편집 내용이 저장됐어요.", "Current edits are saved.") : t("회차를 저장하고 있어요.", "Saving the episode.")}</p>}
       <details className="mx-auto mt-3 max-w-[80rem] shrink-0 rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{pickLang("스크롤·깊이 고급 설정", "Advanced scroll and depth settings")}</summary><section
         data-testid="motion-webtoon-rea-parallax-bar"
         data-own-control-size=""
@@ -361,15 +365,9 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="font-mono text-xs font-semibold text-pigment-3d">
+            <span className="block font-mono text-xs font-semibold text-pigment-3d">
               {pickLang("모션 웹툰 · 스크롤 패럴랙스 리그", "Motion Webtoon · Scroll Parallax Rig")}
-            </p>
-            <p className="mt-2 text-xs font-semibold text-fg">
-              {pickLang(
-                "원경·배경·인물·소품·말풍선 5개 깊이 층이 스크롤 속도에 따라 다르게 움직이며 입체감을 살려요.",
-                "Compose multi-layer Z-depth parallax rigs with scroll velocity and viewport dwell pacing.",
-              )}
-            </p>
+            </span>
           </div>
           <div className="flex items-center gap-2.5">
             <svg viewBox="0 0 68 34" fill="none" aria-hidden="true" className="h-8 w-[68px] shrink-0 text-fg">
@@ -504,13 +502,25 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
           onChange={handleChange}
         />
       </MotionCustomBgmContext.Provider>
+      <MotionWebtoonVisualHeroStrip
+        aspectRatio={aspectRatio}
+        scrollRig={scrollRig}
+        cutCount={liveEpisode.cuts.length}
+        onSelectScrollRig={(nextRig) => {
+          setScrollRig(nextRig);
+          syncRigQuery(nextRig, syncPacing);
+        }}
+      />
       <MotionWebtoonFlowMusicPanel
         episode={liveEpisode}
         customBgmAudio={customBgmAudio}
         onCustomBgmChange={setCustomBgmAudio}
       />
       <Suspense fallback={null}>
-        <LazyStudioScenarioNodeWorkbench onOpenDraft={openDraft} />
+        <LazyStudioScenarioNodeWorkbench
+          onOpenDraft={openDraft}
+          defaultExpanded={initialScenarioExpanded}
+        />
       </Suspense>
       <Suspense fallback={null}>
         <LazyMotionInteractiveDirectorPanel episode={liveEpisode} />

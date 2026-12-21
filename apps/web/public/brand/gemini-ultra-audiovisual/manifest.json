@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "createdOn": "2026-12-22",
+  "generator": "Gemini Ultra Web App (6x) + Antigravity image-generator (2x)",
+  "totalBytes": 831850,
+  "assets": [
+    {
+      "id": "av-foley-desk",
+      "file": "av-foley-desk.webp",
+      "src": "/brand/gemini-ultra-audiovisual/av-foley-desk.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 121084,
+      "sha256": "3fae8237831073486da313668f32d3e5c3b5456812a19e108215337e804794e2",
+      "generator": "Gemini Ultra Web App (Nano Banana 3)"
+    },
+    {
+      "id": "av-ducking-stage",
+      "file": "av-ducking-stage.webp",
+      "src": "/brand/gemini-ultra-audiovisual/av-ducking-stage.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 100284,
+      "sha256": "835ea90fb721f8afc46d50ecded5fb2c775fc5bd33e9c486b11265595a940bea",
+      "generator": "Gemini Ultra Web App (Nano Banana 3)"
+    },
+    {
+      "id": "av-camera-dolly",
+      "file": "av-camera-dolly.webp",
+      "src": "/brand/gemini-ultra-audiovisual/av-camera-dolly.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 118276,
+      "sha256": "d08be0bb826a8f965a33c477e34f6d3d58590280d46905856c4b4bd0c1dacb72",
+      "generator": "Gemini Ultra Web App (Nano Banana 3)"
+    },
+    {
+      "id": "av-lighting-shift",
+      "file": "av-lighting-shift.webp",
+      "src": "/brand/gemini-ultra-audiovisual/av-lighting-shift.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 90392,
+      "sha256": "a82d4d8ddb39cf974ff0d419f565a6a9a24608a9f95118560fc78c3a17e5ea7d",
+      "generator": "Gemini Ultra Web App (Nano Banana 3)"
+    },
+    {
+      "id": "av-shortform-beat",
+      "file": "av-shortform-beat.webp",
+      "src": "/brand/gemini-ultra-audiovisual/av-shortform-beat.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 120644,
+      "sha256": "6e902866e54e72dd40c68cc7deeb0ec92093bac14b7a852c8785490a894ceacf",
+      "generator": "Gemini Ultra Web App (Nano Banana 3)"
+    },
+    {
+      "id": "av-voice-cadence",
+      "file": "av-voice-cadence.webp",
+      "src": "/brand/gemini-ultra-audiovisual/av-voice-cadence.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 108376,
+      "sha256": "06df281716601695eb1b566868ed57b06356b12fe0e04735badbd545c58f4059",
+      "generator": "Gemini Ultra Web App (Nano Banana 3)"
+    },
+    {
+      "id": "av-spatial-lounge",
+      "file": "av-spatial-lounge.webp",
+      "src": "/brand/gemini-ultra-audiovisual/av-spatial-lounge.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 105802,
+      "sha256": "902bbb1105fec1fa4337c31c5d00870a379b7832d9f3f2308d6c6fe7a388fb04",
+      "generator": "Antigravity image-generator (Nano Banana, $0 included)"
+    },
+    {
+      "id": "av-brush-pigment",
+      "file": "av-brush-pigment.webp",
+      "src": "/brand/gemini-ultra-audiovisual/av-brush-pigment.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 66992,
+      "sha256": "350041c8380ad3c12e5d328381df06db37d6bee63567e39d34148919ef4e631d",
+      "generator": "Antigravity image-generator (Nano Banana, $0 included)"
+    }
+  ]
+}

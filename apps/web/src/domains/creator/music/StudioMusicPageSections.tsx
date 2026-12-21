@@ -1,10 +1,7 @@
-import { BookOpenText, Headphones, RotateCcw, Volume2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { BookOpenText, ChevronDown, Headphones, RotateCcw } from "lucide-react";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
-import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { LoadingState } from "@/shared/components/LoadingState";
-import { playSfx } from "@/shared/fx";
 import {
   translateCurrentStaticSourceText,
   useBilingual,
@@ -31,96 +28,6 @@ const inputClass =
 const buttonClass =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 py-2 text-sm transition-colors hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
-export function StudioMusicTempoArcPreview({
-  bpm,
-  seconds,
-  arc,
-  busy,
-}: {
-  readonly bpm: number;
-  readonly seconds: number;
-  readonly arc: string;
-  readonly busy: boolean;
-}) {
-  const bt = useBilingual("StudioMusicPage");
-  const [tempoPulse, setTempoPulse] = useState(0);
-  const [tempoAuditioning, setTempoAuditioning] = useState(false);
-  const tempoTimerRef = useRef<number | null>(null);
-
-  useEffect(() => () => {
-    if (tempoTimerRef.current !== null) {
-      window.clearInterval(tempoTimerRef.current);
-      tempoTimerRef.current = null;
-    }
-  }, []);
-
-  const auditionTempoBeat = () => {
-    if (tempoTimerRef.current !== null) {
-      window.clearInterval(tempoTimerRef.current);
-      tempoTimerRef.current = null;
-    }
-    if (tempoAuditioning) {
-      setTempoAuditioning(false);
-      return;
-    }
-    setTempoAuditioning(true);
-    setTempoPulse((prev) => prev + 1);
-    playSfx("tick", 0.36);
-    const intervalMs = Math.max(300, Math.round(60_000 / Math.max(60, Math.min(180, bpm))));
-    let beats = 1;
-    tempoTimerRef.current = window.setInterval(() => {
-      beats += 1;
-      setTempoPulse((prev) => prev + 1);
-      playSfx(beats % 4 === 1 ? "confirm" : "tick", 0.3);
-      if (beats >= 4 && tempoTimerRef.current !== null) {
-        window.clearInterval(tempoTimerRef.current);
-        tempoTimerRef.current = null;
-        setTempoAuditioning(false);
-      }
-    }, intervalMs);
-  };
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas px-3.5 py-2.5">
-      <div className="flex items-center gap-3">
-        <AudioSpectrumMeter mode="ost" size="stage" bars={16} bpm={bpm} active={busy || tempoAuditioning} pulseKey={tempoPulse} />
-        <div className="flex items-center gap-2 text-xs tabular-nums text-fg-2">
-          <svg viewBox="0 0 56 20" width="56" height="20" aria-hidden="true" className="shrink-0 text-accent">
-            <path
-              d={
-                arc === "climax" || arc === "drop"
-                  ? "M2 16 C 14 15, 22 3, 30 3 C 38 3, 44 12, 54 10"
-                  : arc === "calm" || arc === "steady"
-                    ? "M2 12 C 16 9, 28 14, 40 10 C 46 8, 50 11, 54 10"
-                    : "M2 17 C 18 16, 30 11, 42 6 L 54 3"
-              }
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span className="font-semibold text-fg">{bpm} BPM</span>
-          <span className="text-fg-3">· {seconds}s</span>
-        </div>
-      </div>
-      <button
-        type="button"
-        data-testid="studio-music-tempo-audition"
-        aria-pressed={tempoAuditioning}
-        onClick={auditionTempoBeat}
-        className={cn(
-          "inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent",
-          tempoAuditioning ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:border-accent/50",
-        )}
-      >
-        <Volume2 size={14} aria-hidden="true" />
-        <span>{tempoAuditioning ? bt("박자 정지", "Stop beat") : bt("박자 들어보기", "Hear tempo")}</span>
-      </button>
-    </div>
-  );
-}
-
 export interface StudioMusicModeAndStarterSectionsProps {
   readonly vocals: boolean;
   readonly onChooseCreationMode: (vocals: boolean) => void;
@@ -134,15 +41,13 @@ export function StudioMusicModeAndStarterSections({
   onApplyAnimeOstStarter,
   onApplyTheme,
 }: StudioMusicModeAndStarterSectionsProps) {
+  const bt = useBilingual("StudioMusicPage");
   return (
     <>
       <section aria-labelledby="music-mode-heading">
         <h3 id="music-mode-heading" className="text-sm font-semibold">
           {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "1. 무엇을 만들까요?")}
         </h3>
-        <p className="mt-1 text-xs leading-5 text-fg-3">
-          {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "보컬 주제가와 독서 집중용 연주 BGM 중 선택하세요.")}
-        </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <button
             type="button"
@@ -187,14 +92,9 @@ export function StudioMusicModeAndStarterSections({
 
       {vocals ? (
         <section aria-labelledby="anime-ost-starter-heading">
-          <div>
-            <h3 id="anime-ost-starter-heading" className="text-sm font-semibold">
-              {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "2. 애니 OST 스타터")}
-            </h3>
-            <p className="mt-1 text-xs text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "특정 기존 작품이나 가수를 모사하지 않고, 곡의 역할과 감정 구조만 빠르게 설정해요.")}
-            </p>
-          </div>
+          <h3 id="anime-ost-starter-heading" className="text-sm font-semibold">
+            {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "2. 애니 OST 스타터")}
+          </h3>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {ANIME_OST_STARTERS.map((starter) => (
               <button
@@ -213,18 +113,11 @@ export function StudioMusicModeAndStarterSections({
       ) : null}
 
       <section aria-labelledby="music-theme-heading">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <h3 id="music-theme-heading" className="text-sm font-semibold">
-              {vocals
-                ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "3. 장르·장면 테마 보강")
-                : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "2. 웹툰 장면 테마로 빠르게 시작")}
-            </h3>
-            <p className="mt-1 text-xs text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "테마를 누르면 악기, 템포, 강도, 감정 곡선이 함께 정해져요.")}
-            </p>
-          </div>
-        </div>
+        <h3 id="music-theme-heading" className="text-sm font-semibold">
+          {vocals
+            ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "3. 장르·장면 테마 보강")
+            : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "2. 웹툰 장면 테마로 빠르게 시작")}
+        </h3>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {MUSIC_THEME_PACKS.map((theme) => (
             <button
@@ -238,6 +131,17 @@ export function StudioMusicModeAndStarterSections({
             </button>
           ))}
         </div>
+        <details className="group mt-3 rounded-xl border border-line bg-canvas/70 px-3 py-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent">
+            <span>{bt("모드·스타터·테마 선택 안내", "Mode, starter & theme guide")}</span>
+            <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <ul className="space-y-1 border-t border-line/70 py-2 text-xs leading-5 text-fg-3">
+            <li>{bt("보컬 주제가와 독서 집중용 연주 BGM 중 원하는 방향을 고를 수 있어요.", "Choose between a vocal theme song and an instrumental reading BGM.")}</li>
+            <li>{bt("기존 작품이나 가수를 모사하지 않고 곡의 역할과 감정 구조만 빠르게 맞춰요.", "Starters configure song structure and mood without imitating existing works or artists.")}</li>
+            <li>{bt("테마를 누르면 악기, 템포, 강도, 감정 곡선이 함께 채워져요.", "Selecting a theme fills in instruments, tempo, intensity, and emotional arc together.")}</li>
+          </ul>
+        </details>
       </section>
     </>
   );
@@ -302,6 +206,7 @@ export function StudioMusicLibrarySection({
   onReuseTrack,
   onBgmLinked,
 }: StudioMusicLibrarySectionProps) {
+  const bt = useBilingual("StudioMusicPage");
   return (
     <section
       id="music-library"
@@ -341,13 +246,6 @@ export function StudioMusicLibrarySection({
           </button>
         ) : null}
       </div>
-      <p className="text-xs leading-relaxed text-fg-3">
-        {translateCurrentStaticSourceText(
-          "domains.creator.music.StudioMusicPage",
-          "ko",
-          "이 기기 전용 보관함이에요 · 중요한 곡은 MP3로 내려받아 보관해 주세요.",
-        )}
-      </p>
 
       {loadError ? (
         <div role="alert" className="rounded-xl border border-bad/30 p-4 text-sm text-bad">
@@ -522,42 +420,23 @@ export function StudioMusicLibrarySection({
         </div>
       ) : null}
 
-      <aside className="rounded-2xl border border-line bg-card p-5 text-sm leading-relaxed">
-        <h3 className="flex items-center gap-2 font-semibold">
-          <BookOpenText size={17} aria-hidden />
-          {translateCurrentStaticSourceText(
-            "domains.creator.music.StudioMusicPage",
-            "ko",
-            "작품에 사용할 때",
-          )}
-        </h3>
-        <p className="mt-2 text-xs leading-5 text-fg-2">
-          {translateCurrentStaticSourceText(
-            "domains.creator.music.StudioMusicPage",
-            "ko",
-            "MP3를 별도 보관하고, HTTPS MP3 주소를 연결하면 독자용 BGM으로 재생돼요.",
-          )}
-        </p>
-        <a
-          href={MUSIC_TERMS_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-3 inline-block min-h-9 text-accent underline underline-offset-4"
-        >
-          {translateCurrentStaticSourceText(
-            "domains.creator.music.StudioMusicPage",
-            "ko",
-            "음원 이용 조건 확인",
-          )}
-        </a>
-        <p className="text-xs text-fg-3">
-          {translateCurrentStaticSourceText(
-            "domains.creator.music.StudioMusicPage",
-            "ko",
-            "상업적으로 쓸 수 있는 범위는 공급자 요금제와 용도에 따라 달라요. 모든 배포나 재판매 권리를 보장하지는 않아요.",
-          )}
-        </p>
-      </aside>
+      <details className="group rounded-2xl border border-line bg-card px-4 py-1 text-sm leading-relaxed">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent">
+          <span className="inline-flex items-center gap-2">
+            <BookOpenText size={16} aria-hidden="true" />
+            {bt("기기 보관함 · 작품 음원 이용 안내", "Local library & licensing notes")}
+          </span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="space-y-2 border-t border-line/70 py-3 text-xs leading-5 text-fg-2">
+          <p className="m-0">{bt("이 기기 전용 보관함이에요 · 중요한 곡은 MP3로 내려받아 보관해 주세요.", "Stored on this device only — export important tracks as MP3 backups.")}</p>
+          <p className="m-0">{bt("MP3를 별도 보관하고, HTTPS MP3 주소를 연결하면 독자용 BGM으로 재생돼요.", "Keep your MP3 copy safe and link an HTTPS MP3 URL to play as reader BGM.")}</p>
+          <a href={MUSIC_TERMS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent underline underline-offset-4">
+            {bt("음원 이용 조건 확인", "Check audio usage terms")}
+          </a>
+          <p className="m-0 text-fg-3">{bt("상업적으로 쓸 수 있는 범위는 공급자 요금제와 용도에 따라 달라요. 모든 배포나 재판매 권리를 보장하지는 않아요.", "Commercial scope depends on the provider plan and use case; redistribution rights are not guaranteed.")}</p>
+        </div>
+      </details>
     </section>
   );
 }
@@ -589,17 +468,25 @@ export function StudioMusicAlternativesSection({
       aria-labelledby="music-alternatives-heading"
       className="ux-deferred-section space-y-4 border-t border-line pt-7"
     >
-      <div className="max-w-3xl">
-        <p className="text-xs font-bold uppercase tracking-wide text-accent">Other ways</p>
-        <h2 id="music-alternatives-heading" className="mt-1 text-xl font-semibold">
-          {bt("다른 방법으로 음원 준비하기", "Other ways to get audio")}
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-fg-3">
-          {bt(
-            "다른 서비스에서 만든 음원을 가져오거나, 현재 장면 설정을 외부 도구로 넘겨 이어서 만들 수 있어요. 가져오기는 유료 생성 요청을 보내지 않아요.",
-            "Import audio made elsewhere, or hand this scene's settings to an external tool. Importing never sends a paid generation request.",
-          )}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wide text-accent">Other ways</span>
+          <h2 id="music-alternatives-heading" className="mt-0.5 text-xl font-semibold">
+            {bt("다른 방법으로 음원 준비하기", "Other ways to get audio")}
+          </h2>
+        </div>
+        <details className="group rounded-xl border border-line bg-card px-3 py-0.5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent">
+            <span>{bt("외부 음원 가져오기 안내", "External import notes")}</span>
+            <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <p className="m-0 max-w-md border-t border-line/70 py-2 text-xs leading-5 text-fg-3">
+            {bt(
+              "다른 서비스에서 만든 음원을 가져오거나, 현재 장면 설정을 외부 도구로 넘겨 이어서 만들 수 있어요. 가져오기는 유료 생성 요청을 보내지 않아요.",
+              "Import audio made elsewhere, or hand this scene's settings to an external tool. Importing never sends a paid generation request.",
+            )}
+          </p>
+        </details>
       </div>
       <div id="music-import" tabIndex={-1} className="scroll-mt-24 focus:outline-none">
         <MusicExternalImportPanel

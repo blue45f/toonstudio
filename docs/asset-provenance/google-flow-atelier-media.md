@@ -193,3 +193,13 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 
 교차 팩 물리 QC(Wave 5+6): `55`개(히어로 28 + 공정 5 + 화보 4 + 인포그래픽 6 + 영상 가이드 12) 빈 파일 `0건`, 중복 SHA-256 `0건` 확인(만화·슬라이드 표지 7종 추가 별도 육안 검수 통과).
 
+### 4.9 2026-12-22 Wave 7 — 스튜디오 핵심 기능 · 시청각(Audio-Visual) 디렉팅 · 20개 창작 화면 고도화
+
+| 묶음 | 저장 경로 | 규격 / 수량 | 출처 및 배선 |
+| --- | --- | --- | --- |
+| 1. 스튜디오·창작 관문 시각화 히어로 13종 | `apps/web/public/brand/atelier-page-heroes/*.webp` + `manifest.json` | `960×540` WebP 13종 (누적 `41종`, `4.21 MiB`) | Google Flow `Nano Banana 3`(`0 cr`, 영상 잔액 소진 유지) 10종(연락 시트 육안 검수·재매핑) + `image-generator` 3종(`hero-motion-webtoon`, `hero-create-series`, `hero-brush-lab`). `StudioMusicPage`, `MotionWebtoonPage`, `StudioVirtualSpacePage`, `StudioBrushLabPage`, `StudioTemplatesPage`, `StudioNewIntegratedPage`, `StudioAssetHubPage`, `CharacterSculptLandingPage`, `StudioCharacterOnboardingPage`, `StudioPinnedReviewShowcasePage`, `CreateChallengesPage`, `CreateSeriesPage`, `CreateWorkPage` 마운트. |
+| 2. 스튜디오 시청각 연출 레퍼런스 8종 | `apps/web/public/brand/gemini-ultra-audiovisual/*.webp` + `manifest.json` | `960×540` WebP 8종 (`812.4 KiB`) | Gemini Ultra 웹 앱(`이미지 생성하기`) 6종 + `image-generator` 2종(`av-spatial-lounge`, `av-brush-pigment`). `studio-audiovisual-packs.ts` 정본을 통해 `/music`, 오디오 큐·리텐션 BGM·숏폼 타임랩스·시네마토그래피·보이스 코치·말풍선·버추얼 작업실·브러시 랩 클릭 마운트 시청각 오디션 스트립(`preload="none"`, `-9 dB` 대사 더킹)에 배선. |
+| 3. NotebookLM `ULTRA` 스튜디오 시청각 인포그래픽 3종 + CRDT 학습 만화 6번째 표지 | `apps/web/public/brand/notebooklm-studio-av/*.webp`, `notebooklm-comics/crdt-collab-comic-cover.webp` + `manifest.json` | `1200×675` WebP 3종 (`219.2 KiB`) + `768×432` WebP 1종 (`67.6 KiB`) | 신규 스튜디오 시청각 노트북 3종(`studio-av-foley-ducking`, `studio-av-motion-camera`, `studio-av-brush-spatial`) 인포그래픽 전량 및 Wave 6 대기 중이던 `crdt-collab` 만화 PDF 1쪽 추출 완료(`CreatorBriefingExtras.tsx` 배선; 신규 노트북 3종 오디오 오버뷰는 수확 시점 `생성 중` 상태로 미수록). |
+
+교차 팩 물리 QC(Wave 5+6+7): `84`개(히어로 41 + 공정 5 + 화보 4 + 시청각 8 + 인포그래픽 6 + 만화·슬라이드 8 + 영상 가이드 12) + 신규 스튜디오 시청각 인포그래픽 3종 모두 빈 파일 `0건`, 중복 SHA-256 `0건`, 연락 시트 육안 검수 통과.
+

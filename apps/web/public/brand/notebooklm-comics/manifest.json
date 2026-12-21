@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "createdOn": "2026-12-22",
   "generator": "NotebookLM ULTRA Comics & Slides Covers",
-  "totalBytes": 379354,
+  "totalBytes": 446920,
   "assets": [
     {
       "id": "live-ink-pipeline-comic",
@@ -22,6 +22,16 @@
       "height": 432,
       "bytes": 61804,
       "sha256": "18f3ff1fbb259f0b94b04d3bc1c93d37d6269095cfe030f35012313296e91015",
+      "generator": "NotebookLM ULTRA Comic (Page 1)"
+    },
+    {
+      "id": "crdt-collab-comic",
+      "file": "crdt-collab-comic-cover.webp",
+      "src": "/brand/notebooklm-comics/crdt-collab-comic-cover.webp",
+      "width": 768,
+      "height": 432,
+      "bytes": 67566,
+      "sha256": "4fd946dbf5115b73b7dfd0cadb94daf240f1d8a858030cf9eaeafaad0c501f0c",
       "generator": "NotebookLM ULTRA Comic (Page 1)"
     },
     {

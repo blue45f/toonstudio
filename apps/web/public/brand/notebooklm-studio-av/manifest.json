@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "createdOn": "2026-12-22",
+  "generator": "NotebookLM ULTRA Studio Audio-Visual Infographics",
+  "totalBytes": 219188,
+  "assets": [
+    {
+      "id": "studio-av-foley-ducking",
+      "file": "studio-av-foley-ducking.webp",
+      "src": "/brand/notebooklm-studio-av/studio-av-foley-ducking.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 80766,
+      "sha256": "fc2188808efa9726d0bfdea87582e6726d6e559e783839cdf5e4e74bfc6673c1",
+      "origSize": [
+        2720,
+        1530
+      ],
+      "generator": "NotebookLM ULTRA Studio AV Infographic"
+    },
+    {
+      "id": "studio-av-motion-camera",
+      "file": "studio-av-motion-camera.webp",
+      "src": "/brand/notebooklm-studio-av/studio-av-motion-camera.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 64088,
+      "sha256": "5a9fea91c182b07952c099cac83f3974ccbdd437257f62d524a36b2e872902b2",
+      "origSize": [
+        2720,
+        1530
+      ],
+      "generator": "NotebookLM ULTRA Studio AV Infographic"
+    },
+    {
+      "id": "studio-av-brush-spatial",
+      "file": "studio-av-brush-spatial.webp",
+      "src": "/brand/notebooklm-studio-av/studio-av-brush-spatial.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 74334,
+      "sha256": "988b63d48cd3a6ced0d3e5c9d9c39c2152e75fe30ef62d46402de790443891f4",
+      "origSize": [
+        2720,
+        1530
+      ],
+      "generator": "NotebookLM ULTRA Studio AV Infographic"
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "createdOn": "2026-12-22",
-  "generator": "Google Flow Nano Banana 3 (27x, 0 video credits) + Nano Banana image-generator (1x)",
-  "totalBytes": 3107878,
+  "generator": "Google Flow Nano Banana 3 (37x, 0 video credits) + Antigravity image-generator (4x, $0 included)",
+  "totalBytes": 4413116,
   "assets": [
     {
       "id": "hero-a11y-guide",
@@ -24,6 +24,17 @@
       "bytes": 79524,
       "sha256": "c095d88d6716514f523ffdaff3e90bdc757650da7c3b2a2fdc66f93677e9b21a",
       "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-brush-lab",
+      "file": "hero-brush-lab.webp",
+      "src": "/brand/atelier-page-heroes/hero-brush-lab.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 99094,
+      "sha256": "1dd929ba1931ba808588060668371175a6acdc4d0662b22e046704da1f9fd482",
+      "generator": "Antigravity image-generator (Nano Banana, $0 included)",
       "generatedArtwork": true
     },
     {
@@ -67,6 +78,61 @@
       "height": 540,
       "bytes": 113556,
       "sha256": "dfa0413c938caaa84e1e6471b12f52accf146a2b335edb339781d506df5541b7",
+      "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-character-onboarding",
+      "file": "hero-character-onboarding.webp",
+      "src": "/brand/atelier-page-heroes/hero-character-onboarding.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 83882,
+      "sha256": "9e50c9e16f2e42c85baaa6f402fc5d9b95c01264d0cca67e4ed0950fc9566e26",
+      "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-character-sculpt",
+      "file": "hero-character-sculpt.webp",
+      "src": "/brand/atelier-page-heroes/hero-character-sculpt.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 122650,
+      "sha256": "51a3ce5640600b026b439e407ac77e5f6c7039ce4f58c07efd27d659aa5f6e58",
+      "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-create-challenges",
+      "file": "hero-create-challenges.webp",
+      "src": "/brand/atelier-page-heroes/hero-create-challenges.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 102780,
+      "sha256": "86d6619d4595a31236814c41747738a7947d859ff925aede80cdcda3110ca152",
+      "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-create-series",
+      "file": "hero-create-series.webp",
+      "src": "/brand/atelier-page-heroes/hero-create-series.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 77974,
+      "sha256": "855d809e56147a2a736a8f97061c4848122350f51d1bccff6337669abd76220d",
+      "generator": "Antigravity image-generator (Nano Banana, $0 included)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-create-work",
+      "file": "hero-create-work.webp",
+      "src": "/brand/atelier-page-heroes/hero-create-work.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 105912,
+      "sha256": "fd612e1ca0f67fe099628e4c07b82554bb8d8d91f172acb4faad3acfa3030ca1",
       "generator": "Google Flow Nano Banana 3 (0 cr)",
       "generatedArtwork": true
     },
@@ -225,6 +291,17 @@
       "generatedArtwork": true
     },
     {
+      "id": "hero-motion-webtoon",
+      "file": "hero-motion-webtoon.webp",
+      "src": "/brand/atelier-page-heroes/hero-motion-webtoon.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 103966,
+      "sha256": "60ea18435c13278c8e018562909cd0ae64407a65a2bc362e28debe6adee0459f",
+      "generator": "Antigravity image-generator (Nano Banana, $0 included)",
+      "generatedArtwork": true
+    },
+    {
       "id": "hero-organization-home",
       "file": "hero-organization-home.webp",
       "src": "/brand/atelier-page-heroes/hero-organization-home.webp",
@@ -232,6 +309,17 @@
       "height": 540,
       "bytes": 93380,
       "sha256": "981df1a2bb09f72ca35e011e4ebbef66019968f1da1a10d97068433cde8375bc",
+      "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-pinned-review",
+      "file": "hero-pinned-review.webp",
+      "src": "/brand/atelier-page-heroes/hero-pinned-review.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 75898,
+      "sha256": "330738445a0b348b6a6d8816a91a79658d21b0b009e2c0119c7532ac437e61fc",
       "generator": "Google Flow Nano Banana 3 (0 cr)",
       "generatedArtwork": true
     },
@@ -269,6 +357,39 @@
       "generatedArtwork": true
     },
     {
+      "id": "hero-studio-asset-hub",
+      "file": "hero-studio-asset-hub.webp",
+      "src": "/brand/atelier-page-heroes/hero-studio-asset-hub.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 115864,
+      "sha256": "21d531799a605ee549d025be9c2ab3744c996f3458b3dd23d68b54fb79f333b7",
+      "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-studio-music",
+      "file": "hero-studio-music.webp",
+      "src": "/brand/atelier-page-heroes/hero-studio-music.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 106350,
+      "sha256": "b2edcff911e73fefec25885056edf3db9d08204181a7daa2a2477b588b502465",
+      "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-studio-new",
+      "file": "hero-studio-new.webp",
+      "src": "/brand/atelier-page-heroes/hero-studio-new.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 99770,
+      "sha256": "556308dc37e63961a677a456f611feb9b375b791312e53df199f465eaf8b1eff",
+      "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
       "id": "hero-studio-promo",
       "file": "hero-studio-promo.webp",
       "src": "/brand/atelier-page-heroes/hero-studio-promo.webp",
@@ -276,6 +397,17 @@
       "height": 540,
       "bytes": 128642,
       "sha256": "9b30fa99c06c13ae7c33ff2cd56ae820114fb3935e51d78ddf0934b5edeeef8f",
+      "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-studio-templates",
+      "file": "hero-studio-templates.webp",
+      "src": "/brand/atelier-page-heroes/hero-studio-templates.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 79118,
+      "sha256": "5eba04c4302961b81d2489be9011e4ea48526a646c99279605ac5b4b7753d970",
       "generator": "Google Flow Nano Banana 3 (0 cr)",
       "generatedArtwork": true
     },
@@ -298,6 +430,17 @@
       "height": 540,
       "bytes": 127788,
       "sha256": "5abbb784e1c3fdcc3e9a8be9c057b91347681187149865a9ffd2848507c853c5",
+      "generator": "Google Flow Nano Banana 3 (0 cr)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "hero-virtual-space",
+      "file": "hero-virtual-space.webp",
+      "src": "/brand/atelier-page-heroes/hero-virtual-space.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 131980,
+      "sha256": "f9b22c006b6d23cab0e222c93d984402a0b81e5ba802cfda37700ed41c786a1a",
       "generator": "Google Flow Nano Banana 3 (0 cr)",
       "generatedArtwork": true
     },

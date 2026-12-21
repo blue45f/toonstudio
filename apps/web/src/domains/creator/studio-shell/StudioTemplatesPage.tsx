@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Compass,
   Download,
   Heart,
@@ -10,11 +11,12 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual, type BilingualText } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { Container } from "@/shared/components/section";
 import { useI18n } from "@/shared/lib/i18n";
@@ -34,7 +36,7 @@ import {
   type StudioTemplateCategory,
 } from "../project/template-catalog";
 import { planStudioTemplateApplication } from "../project/template-system";
-import { StudioDesignPlatformWorkbench } from "../design-platform/StudioDesignPlatformWorkbench";
+import { StudioTemplatesHeroShowcase } from "./StudioTemplatesHeroShowcase";
 import { StudioTemplateVisualPreview } from "./StudioTemplateVisualPreview";
 import {
   buildStudioTemplatesCsv,
@@ -44,6 +46,14 @@ import {
   type TemplateSpecPreset,
 } from "./studio-templates-csv";
 import "./studio-illustrated-project-surfaces.css";
+
+const LazyStudioDesignPlatformWorkbench = lazyRetry(
+  () =>
+    import("../design-platform/StudioDesignPlatformWorkbench").then((mod) => ({
+      default: mod.StudioDesignPlatformWorkbench,
+    })),
+  "StudioDesignPlatformWorkbench",
+);
 
 const CATEGORY_LABELS: Readonly<Record<StudioTemplateCategory, BilingualText>> = {
   all: { ko: "전체", en: "All" },
@@ -114,59 +124,71 @@ function TemplatePreview({
       </div>
 
       <StudioTemplateVisualPreview template={template} locale={locale} showNavigation className="mt-4" />
-      <p className="mt-5 text-xs font-bold uppercase tracking-wide text-accent">
+      <span className="mt-4 block text-xs font-bold uppercase tracking-wide text-accent">
         {bt(CATEGORY_LABELS[template.category].ko, CATEGORY_LABELS[template.category].en)}
-      </p>
-      <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg [word-break:keep-all]">{title}</h2>
-      <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">{templateDescription(template, bt)}</p>
+      </span>
+      <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-fg [word-break:keep-all]">{title}</h2>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {template.tags.map((tag) => (
-          <span key={tag} className="rounded-full bg-panel px-2.5 py-1 text-xs font-bold text-fg-2">
-            {tag}
-          </span>
-        ))}
-      </div>
+      <details className="group mt-4 rounded-2xl border border-line bg-panel/70 px-3.5 py-1">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span>{bt("구성·레이어·권리 상세 보기", "View structure, layers & rights")}</span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="border-t border-line/60 pb-3 pt-2.5">
+          <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">{templateDescription(template, bt)}</p>
 
-      <dl className="mt-4 grid grid-cols-4 divide-x divide-line/60 border-y border-line/60 py-3 text-center">
-        <div className="px-1">
-          <dt className="text-[11px] font-medium text-fg-3">{bt("페이지", "Pages")}</dt>
-          <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{pageCount}</dd>
-        </div>
-        <div className="px-1">
-          <dt className="text-[11px] font-medium text-fg-3">{bt("컷·구성 영역", "Panels")}</dt>
-          <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{panelCount}</dd>
-        </div>
-        <div className="px-1">
-          <dt className="text-[11px] font-medium text-fg-3">{bt("편집 슬롯", "Editable slots")}</dt>
-          <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{template.definition.slots.length}</dd>
-        </div>
-        <div className="px-1">
-          <dt className="text-[11px] font-medium text-fg-3">{bt("레이어", "Layers")}</dt>
-          <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{composition?.layerLabels.length ?? 0}</dd>
-        </div>
-      </dl>
+          <dl className="mt-3 grid grid-cols-4 divide-x divide-line/60 border-y border-line/60 py-2.5 text-center">
+            <div className="px-1">
+              <dt className="text-xs font-medium text-fg-3">{bt("페이지", "Pages")}</dt>
+              <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{pageCount}</dd>
+            </div>
+            <div className="px-1">
+              <dt className="text-xs font-medium text-fg-3">{bt("컷", "Panels")}</dt>
+              <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{panelCount}</dd>
+            </div>
+            <div className="px-1">
+              <dt className="text-xs font-medium text-fg-3">{bt("슬롯", "Slots")}</dt>
+              <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{template.definition.slots.length}</dd>
+            </div>
+            <div className="px-1">
+              <dt className="text-xs font-medium text-fg-3">{bt("레이어", "Layers")}</dt>
+              <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{composition?.layerLabels.length ?? 0}</dd>
+            </div>
+          </dl>
 
-      {composition ? (
-        <div className="mt-3 border-b border-line/60 pb-3">
-          <p className="text-xs font-semibold text-fg">{bt(composition.canvasLabelKo, composition.canvasLabelEn)}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {composition.layerLabels.slice(0, 6).map((label) => (
-              <span key={label} className="rounded-md bg-panel px-2 py-0.5 text-xs font-medium text-fg-2">
-                {label}
-              </span>
-            ))}
-          </div>
+          {composition ? (
+            <div className="mt-3 border-b border-line/60 pb-3">
+              <span className="block text-xs font-semibold text-fg">{bt(composition.canvasLabelKo, composition.canvasLabelEn)}</span>
+              {locale.startsWith("ko") ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {composition.layerLabels.slice(0, 6).map((label) => (
+                    <span key={label} className="rounded-md bg-card px-2 py-0.5 text-xs font-medium text-fg-2">
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {locale.startsWith("ko") ? (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {template.tags.map((tag) => (
+                <span key={tag} className="rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-fg-2">
+            <CheckCircle2 size={15} className={statusReady ? "shrink-0 text-success" : "shrink-0 text-warning"} aria-hidden="true" />
+            <span>
+              {statusReady
+                ? bt("안전한 기본값으로 바로 시작할 수 있어요", "Ready with safe defaults")
+                : bt("이미지 사용 조건을 시작 전에 확인해요", "Review image rights before starting")}
+            </span>
+          </p>
         </div>
-      ) : null}
-      <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-fg-2">
-        <CheckCircle2 size={15} className={statusReady ? "shrink-0 text-success" : "shrink-0 text-warning"} aria-hidden="true" />
-        <span>
-          {statusReady
-            ? bt("안전한 기본값으로 바로 시작할 수 있어요", "Ready with safe defaults")
-            : bt("이미지 사용 조건을 시작 전에 확인해요", "Review image rights before starting")}
-        </span>
-      </p>
+      </details>
 
       <Link
         href={studioTemplateStartHref(template.id)}
@@ -229,6 +251,7 @@ export function StudioTemplatesPage() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<readonly string[]>([]);
   const [selectedId, setSelectedId] = useState<string>(STUDIO_TEMPLATE_CATALOG[0]?.id ?? "");
+  const [designWorkbenchOpen, setDesignWorkbenchOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -315,17 +338,23 @@ export function StudioTemplatesPage() {
         </Link>
         <header className="mt-3 flex gap-6">
           <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
-              <Compass size={15} aria-hidden="true" /> TOONSTUDIO TEMPLATES
-            </p>
+            <span className="flex items-center gap-2 text-xs font-bold tracking-wide text-accent">
+              <Compass size={15} aria-hidden="true" /> {bt("툰스튜디오 템플릿", "TOONSTUDIO TEMPLATES")}
+            </span>
             <h1 className="mt-2 max-w-4xl break-keep text-3xl font-bold tracking-tight text-fg sm:text-4xl">
               {bt("무엇을 만들지 고르세요", "Choose what you want to make")}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-fg-2 [word-break:keep-all]">
-              {bt("규격과 레이어가 준비된 템플릿으로 바로 열어요.", "Open straight into pre-configured canvas specs and layers.")}
-            </p>
           </div>
         </header>
+
+        <StudioTemplatesHeroShowcase
+          templateCount={templates.length}
+          activeSpec={specPreset}
+          onSelectSpec={(nextSpec) => {
+            setSpecPreset(nextSpec);
+            syncTemplateUrl({ spec: nextSpec });
+          }}
+        />
 
         <section className="mt-7 rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-5" aria-label={bt("템플릿 찾기", "Find templates")}>
           <label className="relative block">
@@ -429,9 +458,9 @@ export function StudioTemplatesPage() {
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <section aria-live="polite">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-bold text-fg-3">
+              <span className="text-xs font-bold text-fg-3 tabular-nums">
                 {bt(`${templates.length}개 템플릿`, `${templates.length} templates`)}
-              </p>
+              </span>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -461,9 +490,9 @@ export function StudioTemplatesPage() {
                     <h2 className="mt-3 text-base font-bold leading-6 text-fg">
                       {bt("빈 캔버스로 바로 시작", "Start with a blank canvas")}
                     </h2>
-                    <p className="mt-2 text-xs leading-5 text-fg-2">
-                      {bt("구조가 정해진 템플릿 없이, 하얀 페이지에서 바로 그려 나가요.", "Skip the preset structure and draw on a blank page right away.")}
-                    </p>
+                    <span className="mt-1.5 inline-flex rounded-md bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">
+                      {bt("자유 규격 · 기본 빈 레이어", "Free ratio · Blank layer")}
+                    </span>
                     <Link
                       href="/studio/new?lane=blank"
                       style={{ minHeight: "44px" }}
@@ -526,21 +555,20 @@ export function StudioTemplatesPage() {
                           <Heart size={15} fill={favorite ? "currentColor" : "none"} aria-hidden="true" />
                         </button>
                       </div>
-                      <p className="mt-2 line-clamp-3 text-xs leading-5 text-fg-2">{templateDescription(template, bt)}</p>
                       {template.definition.composition ? (
                         <div className="mt-3 space-y-1.5 rounded-xl border border-line/70 bg-panel/70 p-2.5">
-                          <p className="text-xs font-bold text-fg">
+                          <span className="block text-xs font-bold text-fg">
                             {bt(template.definition.composition.canvasLabelKo, template.definition.composition.canvasLabelEn)}
-                          </p>
-                          <p className="text-xs font-semibold text-fg-3">
+                          </span>
+                          <span className="block text-xs font-semibold text-fg-3 tabular-nums">
                             {bt(
                               `${template.definition.composition.pages.length}페이지 · ${template.definition.composition.pages.reduce((total, page) => total + page.panelCount, 0)}컷·영역 · 편집 슬롯 ${template.definition.slots.length}`,
                               `${template.definition.composition.pages.length} pages · ${template.definition.composition.pages.reduce((total, page) => total + page.panelCount, 0)} panels · ${template.definition.slots.length} slots`,
                             )}
-                          </p>
-                          <p data-template-layer-stack-badge="true" className="inline-flex rounded-md bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent">
+                          </span>
+                          <span data-template-layer-stack-badge="true" className="inline-flex rounded-md bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent">
                             {bt("콘티 + 선화 + 밑색 + 말풍선 레이어 기본 포함", "Includes storyboard + line + flat color + balloon layers")}
-                          </p>
+                          </span>
                         </div>
                       ) : null}
                       <div className="mt-4 space-y-2">
@@ -598,9 +626,30 @@ export function StudioTemplatesPage() {
           ) : null}
         </div>
 
-        <div className="mt-8">
-          <StudioDesignPlatformWorkbench />
-        </div>
+        <details
+          data-testid="studio-templates-design-workbench-disclosure"
+          open={designWorkbenchOpen}
+          onToggle={(event) => setDesignWorkbenchOpen(event.currentTarget.open)}
+          className="group mt-8 rounded-3xl border border-line bg-card p-4 shadow-sm"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <span>{bt("표지·배너 대량 제작 워크벤치 열기", "Open cover & banner batch workbench")}</span>
+            <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          {designWorkbenchOpen ? (
+            <div className="mt-4 border-t border-line pt-4">
+              <Suspense
+                fallback={
+                  <span role="status" className="block text-xs text-fg-2">
+                    {bt("디자인 워크벤치를 불러오는 중이에요…", "Loading design workbench…")}
+                  </span>
+                }
+              >
+                <LazyStudioDesignPlatformWorkbench />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
       </Container>
     </div>
   );

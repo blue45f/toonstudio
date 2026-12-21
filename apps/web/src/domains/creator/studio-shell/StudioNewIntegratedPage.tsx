@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, LayoutTemplate, X } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, LayoutTemplate, X } from "lucide-react";
 import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -14,6 +14,7 @@ import {
   type StudioTemplateWorkspace,
 } from "../project/template-catalog";
 import { StudioNewIntegratedPage as StudioProjectCreatePage } from "./StudioProjectCreatePage";
+import { StudioProjectCustomHeroStrip } from "./StudioProjectCustomHeroStrip";
 import { STUDIO_SHAPE_CUSTOM_HREF, StudioShapePicker } from "./StudioShapePicker";
 import { STUDIO_START_FORM_BACK_HREF } from "../workspace/start-entry";
 
@@ -83,19 +84,25 @@ function StudioNewCustomForm() {
                   <LayoutTemplate size={18} aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-accent">
+                  <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-accent">
                     <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
                     <span className="break-words">{bt("템플릿 선택됨", "Template selected")}</span>
-                  </p>
-                  <p className="mt-1 break-words text-sm font-semibold text-fg [word-break:keep-all]">
+                  </span>
+                  <strong className="mt-1 block break-words text-sm font-semibold text-fg [word-break:keep-all]">
                     {bt(template.titleKo, template.titleEn)}
-                  </p>
-                  <p className="mt-0.5 break-words text-xs leading-5 text-fg-2 [word-break:keep-all]">
-                    {bt(
-                      `권장 작업실: ${workspaceLabel.ko} · 새 문서가 열리면 기본 구조를 적용해요.`,
-                      `Recommended workspace: ${workspaceLabel.en} · Defaults apply when the new document opens.`,
-                    )}
-                  </p>
+                  </strong>
+                  <details className="group mt-1">
+                    <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                      <span>{bt("선택한 템플릿 적용 안내", "Template defaults")}</span>
+                      <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                    </summary>
+                    <p className="mt-0.5 break-words text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                      {bt(
+                        `권장 작업실: ${workspaceLabel.ko} · 새 문서가 열리면 기본 구조를 적용해요.`,
+                        `Recommended workspace: ${workspaceLabel.en} · Defaults apply when the new document opens.`,
+                      )}
+                    </p>
+                  </details>
                 </div>
               </div>
               <Link
@@ -109,6 +116,7 @@ function StudioNewCustomForm() {
           </Container>
         </div>
       ) : null}
+      <StudioProjectCustomHeroStrip templateName={template ? bt(template.titleKo, template.titleEn) : null} />
       <StudioProjectCreatePage />
     </>
   );

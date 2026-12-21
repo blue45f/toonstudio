@@ -26,6 +26,7 @@ import {
   parseOnboardingArtStyleParam,
   parseOnboardingAvatarParam,
 } from "./character-onboarding-csv";
+import { CharacterOnboardingHeroStrip } from "./CharacterOnboardingHeroStrip";
 import { safeCharacterOnboardingDestination } from "./studio-character-onboarding-destination";
 
 export function StudioCharacterOnboardingPage() {
@@ -120,6 +121,7 @@ export function StudioCharacterOnboardingPage() {
           }}
         />
       </PageIntro>
+      <CharacterOnboardingHeroStrip artStyle={artStyle} onSelectStyle={handleSelectStyle} />
       <footer className="mx-auto flex max-w-4xl flex-wrap items-center justify-end gap-2 px-4 pb-8 pt-2">
         {copyState === "failed" ? (
           <span role="status" className="mr-auto text-xs text-warn">
