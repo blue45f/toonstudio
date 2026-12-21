@@ -17,6 +17,8 @@ import { exportCvdDichromacyProofSheetSvg } from "./story-colorblind-cvd-accessi
 import { exportEpisodeIpClearanceLedgerJson } from "./story-copyright-ip-bible-clearance-ledger";
 import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
 import { exportCrossFormatSafeReticleSvg } from "./story-cross-format-safe-aspect-adapter";
+import { analyzePanelTransitionTaxonomy, exportPanelTransitionTaxonomySvg } from "./story-cut-transition-taxonomy-balancer";
+import { exportDialogueCadenceOverlapSvg } from "./story-dialogue-interruption-overlap-orchestrator";
 import { analyzeDialoguePageRankSociogram, exportCharacterSociogramSvg } from "./story-dialogue-pagerank-sociogram";
 import { analyzeScriptTurnTakingCadence, exportDialogueTurnCadenceChartSvg } from "./story-dialogue-stichomythia-turntaking-solver";
 import { analyzeDialogueSubtextAndConflict, exportDialogueConflictSpectrumSvg } from "./story-dialogue-subtext-conflict-analyzer";
@@ -35,6 +37,7 @@ import { exportKoreanHonorificMatrixTsv } from "./story-korean-honorific-registe
 import { buildGlobalLetteringLocalizationTsv } from "./story-localization-vtt-exporter";
 import { exportEditorialPitchSynopsisMarkdown } from "./story-logline-beat-architecture-planner";
 import { exportMindmapToGraphvizDot } from "./story-mindmap-betweenness-articulation-dot";
+import { exportMindmapMysteryFairPlayMarkdown } from "./story-mindmap-mystery-clue-fairplay-auditor";
 import { compileMindmapOpml20Xml } from "./story-mindmap-opml-archetype-synthesizer";
 import { exportMindmapSmallWorldJson } from "./story-mindmap-smallworld-watts-strogatz";
 import { exportMindmapToGraphMlXml } from "./story-mindmap-spectral-laplacian";
@@ -82,6 +85,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "mindmap/story-mindmap.dot", bytes: encoder.encode(exportMindmapToGraphvizDot(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "mindmap/story-mindmap-outline.opml", bytes: encoder.encode(compileMindmapOpml20Xml({ documentTitle: doc.title, nodes: doc.spatialBoard.nodes, arrows: doc.spatialBoard.arrows }).opmlXml) },
     { path: "mindmap/story-mindmap-smallworld.json", bytes: encoder.encode(exportMindmapSmallWorldJson(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
+    { path: "mindmap/mystery-fairplay-audit.md", bytes: encoder.encode(exportMindmapMysteryFairPlayMarkdown(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "world/world-atlas.geojson", bytes: encoder.encode(exportSubwayWorldAtlasGeoJson(doc.subwayTimeline)) },
     { path: "world/subway-anachrony-braid.svg", bytes: encoder.encode(exportGenetteAnachronyBraidSvg(doc.subwayTimeline)) },
     { path: "world/subway-bplot-convergence-mermaid.md", bytes: encoder.encode(exportSubwayMermaidTimelineMd(doc.subwayTimeline)) },
@@ -94,6 +98,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "director/allen-alibi-verification.tsv", bytes: encoder.encode(exportAllenAlibiProofTableTsv(verifyEpisodeAllenAlibiTimeline(doc))) },
     { path: "pitch/kishotenketsu-4cut-seed.json", bytes: encoder.encode(exportPremiseKishotenketsuBlueprintJson(doc.helper.logline || doc.title)) },
     { path: "director/eyeline-shot-reverse-diagram.svg", bytes: encoder.encode(exportEyelineShotReverseDiagramSvg(doc.title, doc)) },
+    { path: "director/panel-transition-taxonomy.svg", bytes: encoder.encode(exportPanelTransitionTaxonomySvg(doc.title, analyzePanelTransitionTaxonomy(doc))) },
     { path: "director/cross-format-aspect-safe-guide.svg", bytes: encoder.encode(exportCrossFormatSafeReticleSvg(doc.format)) },
     { path: "director/multiform-foldable-viewport-qa.svg", bytes: encoder.encode(exportMultiFormFactorViewportMatrixSvg(doc.title, analyzeBiomechanicalThumbAndFoldableBreakpoints(doc))) },
     { path: "lettering/episode-vector-sfx-sheet.svg", bytes: encoder.encode(exportEpisodeVectorSfxDecalSheetSvg(doc)) },
@@ -118,6 +123,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "script/dubbing-cuesheet.tsv", bytes: encoder.encode(buildVoiceActorDubbingCueSheetTsv(doc)) },
     { path: "script/sensory-modality-radar.svg", bytes: encoder.encode(exportSensoryModalityRadarSvg(doc.title, auditScriptSensoryModalities(doc.rawScript, doc.format))) },
     { path: "script/dialogue-turntaking-cadence.svg", bytes: encoder.encode(exportDialogueTurnCadenceChartSvg(doc.title, analyzeScriptTurnTakingCadence(doc.rawScript, doc.format))) },
+    { path: "script/dialogue-cadence-tension.svg", bytes: encoder.encode(exportDialogueCadenceOverlapSvg(doc.title, doc)) },
     { path: "color/episode-color-script.tokens.json", bytes: encoder.encode(exportEpisodeColorScriptDtcgTokensJson(doc)) },
     { path: "localization/lettering-translation-sheet.tsv", bytes: encoder.encode(buildGlobalLetteringLocalizationTsv(doc)) },
     { path: "localization/episode-simulpub.xlf", bytes: encoder.encode(compileGlobalSimulpubXliff12(doc).xliffXml) },

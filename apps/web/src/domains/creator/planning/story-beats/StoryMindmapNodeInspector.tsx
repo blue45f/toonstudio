@@ -14,7 +14,7 @@ import {
   Undo2,
   Wand2,
 } from "lucide-react";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import type {
   SpatialBoardNode,
   SpatialBoardNodeAssetCategory,
@@ -22,6 +22,11 @@ import type {
 } from "../studio-spatial-story-board-canvas";
 import { readStoryImageFileDetails } from "./story-image-raster";
 import type { MindmapExpandDepth, MindmapExpandDirection } from "./story-mindmap-branch-expansion";
+import {
+  auditMindmapMysteryFairPlay,
+  exportMindmapMysteryFairPlayMarkdown,
+  synthesizeFairPlayClueAndFoilBody,
+} from "./story-mindmap-mystery-clue-fairplay-auditor";
 import {
   compileMindmapOpml20Xml,
   synthesizeDramaticConflictCardBody,
@@ -79,6 +84,14 @@ export function StoryMindmapNodeInspector({
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [assetCategory, setAssetCategory] = useState<SpatialBoardNodeAssetCategory>("character");
+  const activeNodes = useMemo(
+    () => (allNodes && allNodes.length > 0 ? allNodes : selectedNode ? [selectedNode] : []),
+    [allNodes, selectedNode],
+  );
+  const fairPlay = useMemo(
+    () => auditMindmapMysteryFairPlay(activeNodes, allArrows),
+    [activeNodes, allArrows],
+  );
 
   const handleAttachImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -110,9 +123,23 @@ export function StoryMindmapNodeInspector({
       className="space-y-3 rounded-xl border border-line bg-card p-3 text-xs [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-bold text-fg">
-          마인드맵 가지 확장 · 시각 노드 편집
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-bold text-fg">
+            마인드맵 가지 확장 · 시각 노드 편집
+          </span>
+          {activeNodes.length > 0 ? (
+            <span
+              data-testid="mindmap-fairplay-badge"
+              className={`rounded border px-1.5 py-0.5 font-semibold tabular-nums ${
+                fairPlay.isFairPlayBalanced
+                  ? "border-good/45 bg-good/10 text-good"
+                  : "border-warn/45 bg-warn/10 text-warn"
+              }`}
+            >
+              {fairPlay.summaryKo}
+            </span>
+          ) : null}
+        </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {onSyncFromStory ? (
             <button
@@ -267,6 +294,43 @@ export function StoryMindmapNodeInspector({
             >
               <Download className="size-3.5 text-accent" aria-hidden="true" />
               <span>계층 아웃라인(.opml)</span>
+            </button>
+            <button
+              type="button"
+              data-testid="mindmap-synthesize-fairplay-btn"
+              disabled={expandBusy}
+              onClick={() => {
+                onUpdateNode(selectedNode.id, {
+                  bodyKo: synthesizeFairPlayClueAndFoilBody(selectedNode),
+                });
+              }}
+              className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+            >
+              <Wand2 className="size-3.5 text-accent" aria-hidden="true" />
+              <span>공정 단서·연막 태그 보강</span>
+            </button>
+            <button
+              type="button"
+              data-testid="mindmap-export-fairplay-md-btn"
+              onClick={() => {
+                const safeTitle = (selectedNode.titleKo.trim() || selectedNode.id).replace(
+                  /[^가-힣A-Za-z0-9_-]+/gu,
+                  "-",
+                );
+                triggerStoryTextDownload(
+                  `mindmap-${safeTitle}-fairplay.fairplay.md`,
+                  exportMindmapMysteryFairPlayMarkdown(
+                    selectedNode.titleKo || "스토리 마인드맵",
+                    activeNodes,
+                    allArrows,
+                  ),
+                  "text/markdown;charset=utf-8",
+                );
+              }}
+              className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+            >
+              <Download className="size-3.5 text-accent" aria-hidden="true" />
+              <span>공정 추리 검증서(.md)</span>
             </button>
           </div>
 
