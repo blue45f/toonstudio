@@ -292,4 +292,47 @@ describe("lazy locale loading", () => {
     // And the screen still renders — through the chain the status just made explicit.
     expect(resolveI18nValue("da", "nav.home")).toBe(i18nDict.en["nav.home"]);
   });
+
+  it("단일 로케일 번들이 200 OK면 분할 요청 없이 1회 fetch로 등록한다", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ "nav.home": "Kodu" }), { status: 200 }));
+    const status = await loadAppI18nLocale("et", {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      baseUrl: "/preview",
+    });
+
+    expect(status.state).toBe("loaded");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledWith("/preview/i18n/app/et.json", {
+      cache: "force-cache",
+      credentials: "same-origin",
+    });
+    expect(resolveI18nValue("et", "nav.home")).toBe("Kodu");
+  });
+
+  it("단일 로케일 번들이 500이면 분할 fetch로 폴백하지 않고 실패를 기록한다", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchImpl = vi.fn(async () => new Response("server error", { status: 500 }));
+    const status = await loadAppI18nLocale("fi", {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      baseUrl: "/",
+    });
+
+    expect(status.state).toBe("failed");
+    expect(status.reason).toContain("HTTP 500");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalled();
+  });
+
+  it("3,000키를 넘는 단일 로케일 번들도 상한 5,000키·1,024,000자 안에서 파싱한다", () => {
+    const entries: Record<string, string> = {};
+    for (let i = 0; i < 3_050; i += 1) {
+      entries[`sample.key.${i}`] = `값-${i}`;
+    }
+    const source = JSON.stringify(entries);
+    expect(source.length).toBeGreaterThan(0);
+    expect(source.length).toBeLessThanOrEqual(1_024_000);
+    const parsed = parseAppI18nDictionary(source);
+    expect(parsed).not.toBeNull();
+    expect(Object.keys(parsed ?? {})).toHaveLength(3_050);
+  });
 });

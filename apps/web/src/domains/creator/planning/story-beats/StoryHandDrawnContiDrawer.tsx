@@ -1,15 +1,20 @@
 /**
  * 다중 손그림 콘티 이미지 + 라돈 기울어짐 수평 보정 + Sauvola 조명 그림자 보정 + 캐릭터 시트 + 동반 대본 통합 분석 드로어.
  */
-import { ArrowDown, ArrowUp, CheckCircle2, Compass, FileImage, Merge, Scissors, SunMedium, Trash2, UserPlus } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, Compass, Download, Eraser, FileImage, Merge, Scissors, SunMedium, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { detectSketchCuts } from "../studio-sketch-storyboard";
 import { StoryContiBoundaryPreview, StoryContiCropThumbnail } from "./StoryContiBoundaryPreview";
 import { STORY_DOCUMENT_MAX_CHARS } from "./story-beat-device-store";
 import type { PlotrDocumentState } from "./story-beat-types";
+import {
+  cleanContiSketchPencilSmudges,
+  exportContiCenterlineInkSvg,
+} from "./story-conti-centerline-ink-cleaner";
 import { rectifyTiltedContiSketchGrid } from "./story-conti-deskew-rectifier";
 import { normalizeContiSketchGridSauvola } from "./story-conti-lighting-normalizer";
 import { rectifyKeystoneContiSketchGrid } from "./story-conti-perspective-homography";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
   editContiPageCut,
   synthesizeHandDrawnContiToStory,
@@ -148,6 +153,24 @@ export function StoryHandDrawnContiDrawer({
         ? `사다리꼴 원근 왜곡(비대칭 ${Math.round(rectified.keystoneAsymmetryRatio * 100)}%)을 호모그래피로 평탄화해 컷 경계 ${nextCuts.length}개를 다시 감지했어요.`
         : `원근 사다리꼴 왜곡이 크지 않아요 (컷 경계 ${nextCuts.length}개 확인).`,
     );
+  };
+
+  const handleCleanPencilPage = (page: HandDrawnContiPageDraft) => {
+    if (disabled || busy || applying) return;
+    const cleaned = cleanContiSketchPencilSmudges(page.grid);
+    const detected = detectSketchCuts(cleaned.grid, { sensitivity: page.sensitivity });
+    const nextCuts = detected.cuts.length > 0 ? detected.cuts : page.cuts;
+    setPages((prev) => prev.map((item) => (item.pageId === page.pageId ? { ...item, grid: cleaned.grid, cuts: nextCuts } : item)));
+    setEditedPageIds((prev) => prev.filter((id) => id !== page.pageId));
+    setSelectedCutId(null);
+    setStatusMessage(`연필 보조선·얼룩 ${Math.round(cleaned.removedSmudgeRatio * 100)}%를 정화해 컷 경계 ${nextCuts.length}개를 또렷하게 감지했어요.`);
+  };
+
+  const handleExportCenterlineSvg = (page: HandDrawnContiPageDraft) => {
+    if (disabled || busy || applying) return;
+    const vec = exportContiCenterlineInkSvg(page.grid, page.cuts);
+    triggerStoryTextDownload(`${page.pageId}-centerline-ink.svg`, vec.svgMarkup, "image/svg+xml;charset=utf-8");
+    setStatusMessage(`Zhang-Suen 1px 중심선 골격 기반 클린 벡터 선화(.svg · 스트로크 ${vec.strokeCount}개)를 내려받았어요.`);
   };
 
   const handleUploadPages = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -351,6 +374,14 @@ export function StoryHandDrawnContiDrawer({
                 >
                   <SunMedium className="size-3.5" aria-hidden="true" />
                   <span>조명 얼룩 자동 보정</span>
+                </button>
+                <button type="button" data-testid="conti-drawer-clean-pencil-btn" disabled={disabled || busy} onClick={() => handleCleanPencilPage(activePage)} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+                  <Eraser className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>연필 보조선 정화</span>
+                </button>
+                <button type="button" data-testid="conti-drawer-export-centerline-svg-btn" disabled={disabled || busy} onClick={() => handleExportCenterlineSvg(activePage)} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+                  <Download className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>중심선 벡터(.svg)</span>
                 </button>
               </div>
             </div>

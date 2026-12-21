@@ -168,36 +168,61 @@ async function handleDaemonCmd(entryScript, sub, restArgs, routeInternal) {
 const MCP_TOOLS = [
   {
     name: 'skill_router_route',
-    description: 'Route a task query across 1,700+ local skills and 23 Gemini user:* skills using SKR4+ O(1) Hash CSR + 2-Beolsik IME + Hangul Jamo-Fuzzy + Negation Gate + Phase-DAG MMR.',
+    description: 'Route a task query, multi-turn follow-up, CLI command, docs URL, code-fence/manifest snippet, or unified git diff across 1,700+ local skills and 24 Gemini user:* skills using SKR4+ v4.8 Zero-GC Scratch Arena + Contrastive Retention + 12-Domain CLI/URL Decoder + File-Scoped WorkPackets.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Task description or user prompt' },
+        query: { type: 'string', description: 'Task description, multi-turn follow-up, code/manifest snippet, unified git diff, or stacktrace' },
         topK: { type: 'number', description: 'Max orthogonal skills to return (default 3)' },
         cwd: { type: 'string', description: 'Active workspace or subdirectory path' },
         files: { type: 'string', description: 'Comma-separated active file paths (e.g. src/brush.wgsl,crates/lib.rs)' },
+        priorQuery: { type: 'string', description: 'Optional prior-turn query for resolving elliptical/anaphoric follow-ups' },
+        alreadyLoadedSkills: {
+          oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+          description: 'Skills already loaded in the session to deduplicate so all topK slots return net-new incremental skills',
+        },
         gitChanged: { type: 'boolean', description: 'Auto-detect dirty workspace files via pure-JS .git/index DIRC sensor' },
         gemini: { type: 'boolean', description: 'Include Gemini cloud-DB virtual user:* skills' },
         capsule: { type: 'boolean', description: 'Include section-aware workflow/gate capsules' },
-        plan: { type: 'boolean', description: 'Include 4-phase Execution DAG & collective facet coverage' },
+        plan: { type: 'boolean', description: 'Include 4-phase Execution DAG, subagent workPackets & collective coverage' },
       },
       required: ['query'],
     },
   },
   {
     name: 'skill_router_plan',
-    description: 'Synthesize a deterministic 4-phase Execution DAG (01 Architecture/Schema -> 02 Core Engine -> 03 UX/Prose Polish -> 04 Verification/Audit) and collective coverage across orthogonal skills.',
+    description: 'Synthesize a deterministic 4-phase Execution DAG (01 Architecture/Schema -> 02 Core Engine -> 03 UX/Prose Polish -> 04 Verification/Audit) with subagent workPackets, phase gate checkpoints, parallel speedup, and collective coverage.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Multi-step task or feature request' },
+        query: { type: 'string', description: 'Multi-step task, follow-up request, or unified git diff' },
         topK: { type: 'number', description: 'Max orthogonal skills to sequence (default 4)' },
         cwd: { type: 'string' },
         files: { type: 'string' },
+        priorQuery: { type: 'string' },
+        alreadyLoadedSkills: { oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
         gitChanged: { type: 'boolean' },
         gemini: { type: 'boolean' },
       },
       required: ['query'],
+    },
+  },
+  {
+    name: 'skill_router_route_batch',
+    description: 'Route a batch of 1..16 task tickets or sub-tasks in one sub-millisecond call, with optional sequential session chaining (accumulating alreadyLoadedSkills + priorQuery across steps).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        queries: { type: 'array', items: { type: 'string' }, description: 'List of 1..16 task queries to route' },
+        chainSession: { type: 'boolean', description: 'Accumulate loaded skills & prior query across batch items (default false)' },
+        topK: { type: 'number' },
+        cwd: { type: 'string' },
+        files: { type: 'string' },
+        alreadyLoadedSkills: { oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
+        gemini: { type: 'boolean' },
+        plan: { type: 'boolean' },
+      },
+      required: ['queries'],
     },
   },
   {
@@ -210,13 +235,15 @@ const MCP_TOOLS = [
         topK: { type: 'number' },
         cwd: { type: 'string' },
         files: { type: 'string' },
+        priorQuery: { type: 'string' },
+        alreadyLoadedSkills: { oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
         gemini: { type: 'boolean' },
       },
       required: ['query'],
     },
   },
 ];
-function handleMcpRequest(req, { idx, routeInternal }) {
+function handleMcpRequest(req, { idx, routeInternal, routeBatch }) {
   const id = req?.id ?? null;
   const method = req?.method;
   if (method === 'notifications/initialized') return id === null ? null : { jsonrpc: '2.0', id, result: {} };
@@ -227,7 +254,7 @@ function handleMcpRequest(req, { idx, routeInternal }) {
       id,
       result: {
         protocolVersion: '2024-11-05',
-        serverInfo: { name: 'auto-skill-router', version: '4.5.0' },
+        serverInfo: { name: 'auto-skill-router', version: '4.8.0' },
         capabilities: { tools: {} },
       },
     };
@@ -236,6 +263,26 @@ function handleMcpRequest(req, { idx, routeInternal }) {
   if (method === 'tools/call') {
     const name = req?.params?.name;
     const args = req?.params?.arguments ?? {};
+    if (name === 'skill_router_route_batch' && typeof routeBatch === 'function') {
+      const queries = Array.isArray(args.queries) ? args.queries.slice(0, 16).map(String) : [];
+      const t0 = process.hrtime.bigint();
+      const items = routeBatch(queries, {
+        topK: Math.max(1, Math.min(10, Number(args.topK) || 3)),
+        cwd: args.cwd ? String(args.cwd) : null,
+        files: args.files ? String(args.files) : null,
+        alreadyLoadedSkills: args.alreadyLoadedSkills ?? null,
+        chainSession: Boolean(args.chainSession),
+        gemini: Boolean(args.gemini),
+        plan: Boolean(args.plan),
+      });
+      const routeUs = Number((Number(process.hrtime.bigint() - t0) / 1000).toFixed(1));
+      const payload = { ok: true, indexedSkills: idx.N, routeUs, count: items.length, items };
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload },
+      };
+    }
     if (name !== 'skill_router_route' && name !== 'skill_router_plan' && name !== 'skill_router_explain') {
       return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Unknown tool: ' + String(name) } };
     }
@@ -245,6 +292,8 @@ function handleMcpRequest(req, { idx, routeInternal }) {
       topK: Math.max(1, Math.min(10, Number(args.topK) || defaultTopK)),
       cwd: args.cwd ? String(args.cwd) : null,
       files: args.files ? String(args.files) : null,
+      priorQuery: args.priorQuery ? String(args.priorQuery) : null,
+      alreadyLoadedSkills: args.alreadyLoadedSkills ?? null,
       gitChanged: Boolean(args.gitChanged),
       gemini: Boolean(args.gemini),
       capsule: Boolean(args.capsule),
@@ -264,7 +313,7 @@ function handleMcpRequest(req, { idx, routeInternal }) {
   }
   return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found: ' + String(method) } };
 }
-function runMcpServer({ loadBinaryIndex, compileVirtualCatalog, routeInternal }) {
+function runMcpServer({ loadBinaryIndex, compileVirtualCatalog, routeInternal, routeBatch }) {
   const idx = loadBinaryIndex();
   compileVirtualCatalog(idx);
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
@@ -277,7 +326,7 @@ function runMcpServer({ loadBinaryIndex, compileVirtualCatalog, routeInternal })
       process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) + '\n');
       return;
     }
-    const resp = handleMcpRequest(parsed, { idx, routeInternal });
+    const resp = handleMcpRequest(parsed, { idx, routeInternal, routeBatch });
     if (resp !== null) process.stdout.write(JSON.stringify(resp) + '\n');
   });
 }

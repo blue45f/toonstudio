@@ -145,6 +145,7 @@ export interface StudioSkillExecutionStepView {
   readonly phaseOrder: number;
   readonly phaseId: string;
   readonly phaseKo: string;
+  readonly gateCheckKo?: string;
   readonly skill: string;
   readonly folder: string;
   readonly confidence: number;
@@ -152,12 +153,30 @@ export interface StudioSkillExecutionStepView {
   readonly targetFacets: readonly string[];
 }
 
+export interface StudioSkillWorkPacketView {
+  readonly laneId: string;
+  readonly wave: number;
+  readonly executionMode: "parallel" | "sequential";
+  readonly isolationMode?: "readonly-shared" | "disjoint-files" | "cow-worktree" | "sequential-main";
+  readonly dependsOnLanes: readonly string[];
+  readonly phaseId: string;
+  readonly readOnlyAudit: boolean;
+  readonly skill: string;
+  readonly activation: string;
+  readonly scopedFacets: readonly string[];
+  readonly scopedFiles?: readonly string[];
+  readonly gateCheckKo: string;
+}
+
 export interface StudioSkillActivationBundleView {
   readonly parallelWaves: number;
   readonly maxConcurrency: number;
+  readonly criticalPathSteps?: number;
+  readonly parallelSpeedup?: number;
   readonly geminiSkills: readonly string[];
   readonly localPaths: readonly string[];
   readonly batchDirective: string;
+  readonly workPackets?: readonly StudioSkillWorkPacketView[];
 }
 
 export interface StudioSkillRouteResultView {
@@ -169,9 +188,15 @@ export interface StudioSkillRouteResultView {
   readonly uncoveredFacets?: readonly string[];
   readonly diagnosticsDetected?: readonly string[];
   readonly codeSignaturesDetected?: readonly string[];
+  readonly cliUrlSignalsDetected?: readonly string[];
+  readonly fencedLangsDetected?: readonly string[];
   readonly negatedTargets?: readonly string[];
   readonly pinnedSkills?: readonly string[];
+  readonly dedupedLoadedSkills?: readonly string[];
+  readonly sessionCarryoverUsed?: boolean;
+  readonly phaseLock?: "readonly-audit" | "architecture-only" | null;
   readonly inlineFilesDetected?: readonly string[];
+  readonly diffFilesDetected?: readonly string[];
   readonly gitFilesDetected?: readonly string[];
   readonly skills: readonly {
     readonly name: string;
@@ -427,6 +452,8 @@ export const studioEcosystemClient = {
 
   routeSkills(payload: {
     readonly query: string;
+    readonly priorQuery?: string;
+    readonly alreadyLoadedSkills?: string | readonly string[];
     readonly topK?: number;
     readonly files?: string;
     readonly includeVirtual?: boolean;

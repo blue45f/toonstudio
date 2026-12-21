@@ -188,6 +188,7 @@ test('recovers Korean sub-syllable Jamo typos and synthesizes a monotonic 4-phas
     parsed.executionPlan.map((step) => step.phaseOrder),
     [1, 2, 3, 4],
   );
+  assert.equal(typeof parsed.executionPlan[0]?.gateCheckKo, 'string');
   assert.equal(parsed.executionPlan[0]?.folder, 'postgres-drizzle-schema');
   assert.equal(parsed.executionPlan[1]?.folder, 'webgpu-brush-core');
   assert.equal(parsed.executionPlan[2]?.folder, 'unslop-ui-polish');
@@ -282,6 +283,8 @@ test('handles contrastive migration negations, 2-stage chained IME+Jamo/keydrop 
   const parsed = JSON.parse(waveOut.stdout);
   assert.equal(parsed.activationBundle.maxConcurrency, 2);
   assert.equal(parsed.activationBundle.parallelWaves, 3);
+  assert.equal(parsed.activationBundle.criticalPathSteps, 3);
+  assert.equal(parsed.activationBundle.parallelSpeedup, 1.33);
   const parallelSteps = parsed.executionPlan.filter((s) => s.executionMode === 'parallel');
   assert.equal(parallelSteps.length, 2);
   assert.deepEqual(parallelSteps[0]?.dependsOnSteps, [1]);
@@ -416,5 +419,231 @@ test('fingerprints raw code AST snippets, gates temporal deferrals, and reads bi
   assert.equal(gitParsed.results[0]?.folder, 'webgpu-compute-core');
 });
 
+test('separates unified git diff +/- patch polarity and preserves defect-prevention polarity goals', (t) => {
+  const f = fixture(t);
+  f.add('postgres-drizzle-migrations', skill('postgres-drizzle-migrations', 'postgresql drizzle schema migration sql'));
+  f.add('prisma-orm-legacy', skill('prisma-orm-legacy', 'prisma client schema migration'));
+  f.add('webgpu-memory-layout', skill('webgpu-memory-layout', 'webgpu wgsl memory leak layout buffer register spill'));
+  f.add('wasm-cargo-engine', skill('wasm-cargo-engine', 'rust cargo wasm wgpu optimization'));
+  f.add('version-bump', skill('version-bump', 'version bump semver release tag'));
+  f.add('adversarial-red-audit', skill('adversarial-red-audit', 'adversarial red_team audit verification readiness'));
+  for (let i = 0; i < 10; i++) f.add(`filler-diff-${i}`, skill(`filler-diff-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 16);
 
+  // 1. Unified Git Diff Polarity: deleted `-` Prisma import becomes negatedTargets=['prisma'], canonical `b/` path extracted
+  const diffQuery = [
+    'diff --git a/apps/api/src/db/schema.ts b/apps/api/src/db/schema.ts',
+    '--- a/apps/api/src/db/schema.ts',
+    '+++ b/apps/api/src/db/schema.ts',
+    '@@ -1,3 +1,3 @@',
+    "-import { PrismaClient } from '@prisma/client';",
+    '-const prisma = new PrismaClient();',
+    "+import { pgTable, uuid } from 'drizzle-orm/pg-core';",
+    "+export const cuts = pgTable('cuts', { id: uuid('id').defaultRandom().primaryKey() });",
+    '스키마 마이그레이션 점검',
+  ].join('\n');
+  const diffRes = f.command('plan', diffQuery, '--json');
+  assert.equal(diffRes.status, 0, diffRes.stderr);
+  const diffParsed = JSON.parse(diffRes.stdout);
+  assert.equal(diffParsed.results[0]?.folder, 'postgres-drizzle-migrations');
+  assert.equal(diffParsed.results.some((r) => r.folder === 'prisma-orm-legacy'), false);
+  assert.deepEqual(diffParsed.diffFilesDetected, ['apps/api/src/db/schema.ts']);
+  assert.deepEqual(diffParsed.inlineFilesDetected, ['apps/api/src/db/schema.ts']);
+  assert.ok(diffParsed.codeSignaturesDetected.includes('ast-unified-git-diff'));
+  assert.ok(diffParsed.codeSignaturesDetected.includes('ast-drizzle-orm-schema'));
+  assert.deepEqual(diffParsed.negatedTargets, ['prisma']);
+
+  // 2. Korean & English Defect-Prevention Polarity: "메모리 누수 없이" & "without memory leaks" must NOT negate 'memory'
+  const koDefect = f.command('plan', '메모리 누수 없이 WebGPU 버퍼 레이아웃 최적화', '--json');
+  const koDefectParsed = JSON.parse(koDefect.stdout);
+  assert.equal(koDefectParsed.results[0]?.folder, 'webgpu-memory-layout');
+  assert.equal(koDefectParsed.negatedTargets ?? undefined, undefined);
+
+  const enDefect = f.command('plan', 'optimize WebGPU WGSL buffer layout without memory leaks or register spills', '--json');
+  const enDefectParsed = JSON.parse(enDefect.stdout);
+  assert.equal(enDefectParsed.results[0]?.folder, 'webgpu-memory-layout');
+  assert.equal(enDefectParsed.negatedTargets ?? undefined, undefined);
+
+  // 3. Cargo.toml manifest AST without `version = "0.4.2"` misfiring `version-bump`
+  const cargoQuery = '[package]\nname = "brush"\nversion = "0.4.2"\n[lib]\ncrate-type = ["cdylib"]\n[dependencies]\nwgpu = "24.0"\n최적화';
+  const cargoRes = f.command('plan', cargoQuery, '--json');
+  const cargoParsed = JSON.parse(cargoRes.stdout);
+  assert.equal(cargoParsed.results[0]?.folder, 'wasm-cargo-engine');
+  assert.equal(cargoParsed.results.some((r) => r.folder === 'version-bump'), false);
+  assert.ok(cargoParsed.codeSignaturesDetected.includes('ast-cargo-wasm-manifest'));
+
+  // 4. Phase-Lock Read-Only Audit Steering
+  const lockRes = f.routeJson('코드는 수정하지 말고 현재 변경분 레드팀 적대적 감사만 진행해줘');
+  assert.equal(lockRes[0]?.folder, 'adversarial-red-audit');
+});
+
+test('supports multi-turn session continuity, submodular loaded-skill deduplication, code fences, workPackets, and chained batch MCP', (t) => {
+  const f = fixture(t);
+  f.add('postgres-drizzle-migrations', skill('postgres-drizzle-migrations', 'postgresql drizzle schema rls migration sql'));
+  f.add('offline-pwa-sync', skill('offline-pwa-sync', 'offline pwa opfs sync storage durability'));
+  f.add('playwright-ux-verification', skill('playwright-ux-verification', 'playwright e2e wcag accessibility verification'));
+  f.add('webgpu-impl-performance', skill('webgpu-impl-performance', 'webgpu wgsl shader rendering performance bottleneck'));
+  f.add('c4-architecture', skill('c4-architecture', 'mermaid c4 architecture container diagrams'));
+  f.add('nestjs-zod', skill('nestjs-zod', 'nestjs zod controller dto validation'));
+  f.add('adversarial-fresh-verifier', skill('adversarial-fresh-verifier', 'adversarial red_team audit verification'));
+  for (let i = 0; i < 10; i++) f.add(`filler-v47-${i}`, skill(`filler-v47-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 17);
+
+  // 1. Multi-turn anaphoric carryover resolves elliptical follow-up while off-topic chatter still abstains
+  const followRes = f.command(
+    'plan',
+    '방금 짠 거 렌더링 병목 최적화해줘',
+    '--prior',
+    '웹툰 WebGPU WGSL 브러시 셰이더 구현',
+    '--json',
+  );
+  assert.equal(followRes.status, 0, followRes.stderr);
+  const followParsed = JSON.parse(followRes.stdout);
+  assert.equal(followParsed.results[0]?.folder, 'webgpu-impl-performance');
+  assert.equal(followParsed.sessionCarryoverUsed, true);
+
+  const chatterWithPrior = f.routeJson(
+    '방금 점심 먹었는데 오늘 저녁 메뉴로 치킨 먹을까 피자 먹을까',
+    '--prior',
+    '웹툰 WebGPU WGSL 브러시 셰이더 구현',
+  );
+  assert.deepEqual(chatterWithPrior, []);
+
+  // 2. Submodular alreadyLoadedSkills deduplication skips loaded skills & preserves collective coverage
+  const dedupRes = f.command(
+    'plan',
+    '수파베이스 드리즐 스키마에 오프라인 PWA 동기화랑 플레이라이트 접근성 검증도 붙여줘',
+    '--loaded',
+    'user:postgres-drizzle-migrations',
+    '--top',
+    '2',
+    '--json',
+  );
+  assert.equal(dedupRes.status, 0, dedupRes.stderr);
+  const dedupParsed = JSON.parse(dedupRes.stdout);
+  assert.deepEqual(dedupParsed.dedupedLoadedSkills, ['postgres-drizzle-migrations']);
+  assert.equal(dedupParsed.results.some((r) => r.folder === 'postgres-drizzle-migrations'), false);
+  assert.ok(dedupParsed.results.some((r) => r.folder === 'offline-pwa-sync'));
+  assert.ok(dedupParsed.results.some((r) => r.folder === 'playwright-ux-verification'));
+  assert.ok(dedupParsed.collectiveCoveragePct >= 75);
+  assert.equal(dedupParsed.activationBundle.workPackets.length, 2);
+
+  // 3. Markdown code-fence language decoder + Mermaid C4 AST + read-only phase-lock workPackets
+  const fenceRes = f.command(
+    'plan',
+    '```mermaid\nC4Container\nContainer(api, "Studio API", "NestJS")\n```\n컨테이너 아키텍처 다이어그램 정리',
+    '--json',
+  );
+  const fenceParsed = JSON.parse(fenceRes.stdout);
+  assert.equal(fenceParsed.results[0]?.folder, 'c4-architecture');
+  assert.deepEqual(fenceParsed.fencedLangsDetected, ['mermaid']);
+  assert.ok(fenceParsed.codeSignaturesDetected.includes('ast-mermaid-c4-diagram'));
+
+  const lockPlan = JSON.parse(
+    f.command('plan', '코드는 수정하지 말고 현재 변경분 레드팀 적대적 검증만 해줘', '--json').stdout,
+  );
+  assert.equal(lockPlan.phaseLock, 'readonly-audit');
+  assert.equal(lockPlan.activationBundle.workPackets[0]?.readOnlyAudit, true);
+
+  // 4. Chained multi-ticket batch CLI (--q ... --chain) produces disjoint incremental skill assignments
+  const chainedRes = f.command(
+    'route',
+    '--q',
+    '수파베이스 드리즐 스키마 설계',
+    '--q',
+    '거기에 오프라인 PWA 동기화 추가',
+    '--q',
+    '방금 만든 거 플레이라이트 접근성 검증',
+    '--top',
+    '1',
+    '--chain',
+    '--json',
+  );
+  assert.equal(chainedRes.status, 0, chainedRes.stderr);
+  const chainedParsed = JSON.parse(chainedRes.stdout);
+  assert.equal(chainedParsed.length, 3);
+  const picked = chainedParsed.map((s) => s.results[0]?.folder);
+  assert.deepEqual(picked, ['postgres-drizzle-migrations', 'offline-pwa-sync', 'playwright-ux-verification']);
+});
+
+test('gates bilingual contrastive retentions, decodes CLI commands, and partitions workPacket files with isolationMode', (t) => {
+  const f = fixture(t);
+  f.add('postgres-drizzle-migrations', skill('postgres-drizzle-migrations', 'postgresql drizzle schema rls migration sql'));
+  f.add('prisma-orm-legacy', skill('prisma-orm-legacy', 'prisma client schema migration'));
+  f.add('unslop', skill('unslop', 'unslop vibecoded ui slop declutter spacing'));
+  f.add('humanize-korean', skill('humanize-korean', 'humanize korean prose natural translation'));
+  f.add('webgpu-wgsl-compute-shaders', skill('webgpu-wgsl-compute-shaders', 'webgpu wgsl compute shader brush pipeline'));
+  f.add('offline-pwa-firebase-sync', skill('offline-pwa-firebase-sync', 'offline pwa opfs sqlite sync durability'));
+  f.add('playwright-ux-verification', skill('playwright-ux-verification', 'playwright e2e accessibility verification'));
+  f.add('adversarial-fresh-verifier', skill('adversarial-fresh-verifier', 'adversarial red_team audit verification'));
+  for (let i = 0; i < 8; i++) f.add(`filler-v48-${i}`, skill(`filler-v48-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 16);
+
+  // 1. Korean & English contrastive retention ("그대로 두고", "keep untouched") + "사실과 수치는 그대로 두고" non-negated guard
+  const koRetain = JSON.parse(
+    f.command('plan', 'DB 스키마 마이그레이션은 그대로 두고 바이브코딩 UI 슬롭만 정돈해줘', '--json').stdout,
+  );
+  assert.equal(koRetain.results[0]?.folder, 'unslop');
+  assert.equal(koRetain.results.some((r) => r.folder === 'postgres-drizzle-migrations'), false);
+  assert.ok(koRetain.negatedTargets.includes('스키마'));
+
+  const enRetain = JSON.parse(
+    f.command('plan', 'keep Prisma schema untouched and optimize WebGPU WGSL compute shader', '--json').stdout,
+  );
+  assert.equal(enRetain.results[0]?.folder, 'webgpu-wgsl-compute-shaders');
+  assert.equal(enRetain.results.some((r) => r.folder === 'prisma-orm-legacy'), false);
+  assert.deepEqual(enRetain.negatedTargets, ['prisma', 'schema']);
+
+  const factsGuard = JSON.parse(
+    f.command('plan', '사실과 수치는 그대로 두고 한국어 번역투를 자연스럽게 윤문해줘', '--json').stdout,
+  );
+  assert.equal(factsGuard.results[0]?.folder, 'humanize-korean');
+  assert.equal(factsGuard.negatedTargets ?? undefined, undefined);
+
+  // 2. CLI command decoding + glued colloquial Korean suffixes
+  const cliOut = JSON.parse(
+    f.command('plan', 'npx playwright test --project=chromium 접근성 검증돌려줘', '--json').stdout,
+  );
+  assert.equal(cliOut.results[0]?.folder, 'playwright-ux-verification');
+  assert.deepEqual(cliOut.cliUrlSignalsDetected, ['cli-playwright-test']);
+
+  // 3. Disjoint parallel files -> disjoint-files vs shared file -> cow-worktree vs phaseLock -> readonly-shared
+  const disjointPlan = JSON.parse(
+    f.command(
+      'plan',
+      'WebGPU WGSL 컴퓨트 셰이더 구현하고 오프라인 OPFS SQLite 동기화 구현해줘',
+      '--files',
+      'apps/web/src/gpu/brush.wgsl,apps/web/src/storage/opfs-sync.ts',
+      '--top',
+      '2',
+      '--json',
+    ).stdout,
+  );
+  const pkts = disjointPlan.activationBundle.workPackets;
+  assert.equal(pkts.length, 2);
+  assert.ok(pkts.every((p) => p.isolationMode === 'disjoint-files'));
+  const gpuPkt = pkts.find((p) => p.skill === 'webgpu-wgsl-compute-shaders');
+  const opfsPkt = pkts.find((p) => p.skill === 'offline-pwa-firebase-sync');
+  assert.deepEqual(gpuPkt?.scopedFiles, ['apps/web/src/gpu/brush.wgsl']);
+  assert.deepEqual(opfsPkt?.scopedFiles, ['apps/web/src/storage/opfs-sync.ts']);
+
+  const sharedPlan = JSON.parse(
+    f.command(
+      'plan',
+      'WebGPU WGSL 컴퓨트 셰이더 구현하고 오프라인 OPFS SQLite 동기화 구현해줘',
+      '--files',
+      'apps/web/src/core/runtime-bridge.ts',
+      '--top',
+      '2',
+      '--json',
+    ).stdout,
+  );
+  assert.ok(sharedPlan.activationBundle.workPackets.every((p) => p.isolationMode === 'cow-worktree'));
+
+  const roPlan = JSON.parse(
+    f.command('plan', '코드는 수정하지 말고 apps/api/src/main.ts 에 대해 레드팀 적대적 검증만 해줘', '--json').stdout,
+  );
+  assert.equal(roPlan.phaseLock, 'readonly-audit');
+  assert.equal(roPlan.activationBundle.workPackets[0]?.isolationMode, 'readonly-shared');
+});
 

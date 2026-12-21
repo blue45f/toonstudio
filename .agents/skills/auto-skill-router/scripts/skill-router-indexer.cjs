@@ -14,10 +14,14 @@ const {
   BRAND_NAMESPACES,
   GENERIC_BRAND_META_RE,
   BIT_GENERIC_BRAND_META,
+  BIT_PHASE_SHIFT,
+  BIT_PHASE_TAGGED,
   STACK_RULES,
   NEG_CLAUSE_RE,
   HEADING_RE,
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
+const { classifySkillPhaseBits } = require(path.join(__dirname, 'skill-router-plan.cjs'));
+const { atomicWriteOwnerFile } = require(path.join(__dirname, 'skill-router-storage.cjs'));
 function stripQuotes(s) {
   const t = s.trim();
   if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
@@ -179,6 +183,7 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
       const [, bit, rx] = STACK_RULES[i];
       if (rx.test(combinedLow)) flags |= bit;
     }
+    flags |= BIT_PHASE_TAGGED | (classifySkillPhaseBits(folderName, posDesc) << BIT_PHASE_SHIFT);
     const zA = Array.from(tokenizeDocumentZone(`${folderName.replace(/-/g, ' ')} ${name.replace(/-/g, ' ')} ${folderName}`, true).entries());
     const zB = Array.from(tokenizeDocumentZone(posDesc, true).entries());
     const zC = Array.from(tokenizeDocumentZone(`${headings.join(' ')} ${codeIds.join(' ')}`, false).entries());
@@ -201,10 +206,15 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
     const entries = [];
     let reused = 0;
     let parsedCount = 0;
+    let upgradedPhaseFlags = 0;
     for (let i = 0; i < validItems.length; i += 1) {
       const { folder, skillFile, mtimeTag, size } = validItems[i];
       const hit = prevCache[folder];
       if (hit && hit.m === mtimeTag && hit.s === size && hit.p && hit.p.tz) {
+        if ((hit.p.flags & BIT_PHASE_TAGGED) === 0) {
+          hit.p.flags = (hit.p.flags | BIT_PHASE_TAGGED | (classifySkillPhaseBits(folder, hit.p.description || '') << BIT_PHASE_SHIFT)) >>> 0;
+          upgradedPhaseFlags += 1;
+        }
         entries.push(hit.p);
         nextCache[folder] = hit;
         reused += 1;
@@ -217,20 +227,8 @@ function createIndexer({ hash64, tokenizeDocumentZone }) {
         }
       }
     }
-    if (cachePath && (parsedCount > 0 || prevCache.__digest !== digestHex)) {
-      try {
-        const directory = path.dirname(cachePath);
-        const dirStat = fs.lstatSync(directory);
-        let cacheIsSafe = true;
-        try {
-          const cacheStat = fs.lstatSync(cachePath);
-          cacheIsSafe = cacheStat.isFile() && !cacheStat.isSymbolicLink() && cacheStat.nlink === 1;
-        } catch (error) { if (error?.code !== 'ENOENT') cacheIsSafe = false; }
-        if (dirStat.isDirectory() && !dirStat.isSymbolicLink() && cacheIsSafe) {
-          fs.writeFileSync(cachePath, JSON.stringify(nextCache), { mode: 0o600 });
-          fs.chmodSync(cachePath, 0o600);
-        }
-      } catch {}
+    if (cachePath && (parsedCount > 0 || upgradedPhaseFlags > 0 || prevCache.__digest !== digestHex)) {
+      atomicWriteOwnerFile(cachePath, JSON.stringify(nextCache));
     }
     return { entries, reused, parsedCount, digest64, digestHex };
   }

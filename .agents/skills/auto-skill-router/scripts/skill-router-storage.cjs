@@ -127,4 +127,44 @@ function writeSkillCache(snapshot, data) {
   }
 }
 
-module.exports = { discoverLocalSkills, readLocalSkill, readSkillCache, writeSkillCache };
+function atomicWriteOwnerFile(targetPath, data) {
+  if (!targetPath) return false;
+  let temporary = null;
+  try {
+    const directory = path.dirname(targetPath);
+    fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+    const dirStat = fs.lstatSync(directory);
+    if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) return false;
+    try {
+      const existing = fs.lstatSync(targetPath);
+      if (!existing.isFile() || existing.isSymbolicLink() || existing.nlink !== 1) return false;
+    } catch (error) {
+      if (error?.code !== 'ENOENT') return false;
+    }
+    temporary = path.join(directory, `.${path.basename(targetPath)}.${process.pid}.${randomUUID().slice(0, 8)}.pending`);
+    const fd = fs.openSync(
+      temporary,
+      fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW,
+      0o600,
+    );
+    try {
+      fs.fchmodSync(fd, 0o600);
+      fs.writeFileSync(fd, data);
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(temporary, targetPath);
+    temporary = null;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (temporary) {
+      try { fs.unlinkSync(temporary); } catch { /* Renamed or already cleaned up. */ }
+    }
+  }
+}
+
+module.exports = { discoverLocalSkills, readLocalSkill, readSkillCache, writeSkillCache, atomicWriteOwnerFile };
+

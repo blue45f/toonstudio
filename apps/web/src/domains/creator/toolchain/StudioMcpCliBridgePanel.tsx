@@ -75,6 +75,24 @@ const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.freeze([
     argsJson:
       '{"query":"배포랑 플레이라이트 테스트는 나중에 하고 export const episodes = pgTable(\'episodes\', { id: uuid(\'id\').defaultRandom().primaryKey() }); 무중단 마이그레이션 점검","topK":3,"includePlan":true}',
   },
+  {
+    id: "git-diff-defect-guard",
+    labelKo: "Git Diff 패치·무결점 가드",
+    argsJson:
+      '{"query":"diff --git a/server/db/schema.ts b/server/db/schema.ts\\n--- a/server/db/schema.ts\\n+++ b/server/db/schema.ts\\n@@ -1,2 +1,2 @@\\n-import { PrismaClient } from \'@prisma/client\';\\n+export const episodes = pgTable(\'episodes\', { id: uuid(\'id\').defaultRandom().primaryKey() });\\n메모리 누수나 데드락 없이 마이그레이션과 플레이라이트 검증","topK":3,"includePlan":true}',
+  },
+  {
+    id: "multiturn-dedup-fence",
+    labelKo: "멀티턴 후속·중복 제외",
+    argsJson:
+      '{"query":"```mermaid\\nC4Container\\n```\\n거기에 아키텍처 다이어그램이랑 오프라인 PWA 동기화 그리고 플레이라이트 접근성 검증 붙여줘","priorQuery":"수파베이스 드리즐 스키마 마이그레이션 설계","alreadyLoadedSkills":["user:postgres-drizzle-migrations"],"topK":3,"includePlan":true}',
+  },
+  {
+    id: "retention-cli-isolation",
+    labelKo: "보존 범위·CLI·파일 격리",
+    argsJson:
+      '{"query":"Prisma 스키마는 그대로 두고 npx playwright test --project=chromium 접근성 검증과 WebGPU 브러시 셰이더 최적화","files":"apps/web/src/gpu/brush.wgsl,e2e/studio.spec.ts","topK":3,"includePlan":true}',
+  },
 ]);
 
 const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
@@ -148,7 +166,7 @@ const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
     name: "studio.skills.route",
     groupKo: "스킬 라우터 · DAG",
     descriptionKo:
-      "초성·두벌식 한영 오타·한글 자모 오타·무공백 복합어·제외 조건과 파일 헤더 심볼을 분석해 직교 전문 스킬과 4단계 실행 DAG를 서브밀리초로 합성해요.",
+      "멀티턴 후속 문맥 계승·로드 스킬 중복 제외·대조 보존 게이트·CLI 명령·19종 코드/인프라 AST·코드 펜스·Unified Git Diff 패치를 분석해 증분 직교 스킬과 파일 격리 서브에이전트 워커 패킷 DAG를 서브밀리초로 합성해요.",
     sampleArgsJson: SKILL_ROUTER_PRESETS[0].argsJson,
   },
 ]);
@@ -186,9 +204,16 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
   const recoveredTokens = useMemo(() => {
     if (!skillRoutePreview) return [];
     const seen = new Set<string>();
+    if (skillRoutePreview.sessionCarryoverUsed) seen.add("세션 문맥 연속");
+    if (skillRoutePreview.phaseLock === "readonly-audit") seen.add("위상 잠금 읽기전용 감사");
+    else if (skillRoutePreview.phaseLock === "architecture-only") seen.add("위상 잠금 설계 전용");
+    for (const dd of skillRoutePreview.dedupedLoadedSkills ?? []) seen.add(`활성 제외 ${dd}`);
     for (const pn of skillRoutePreview.pinnedSkills ?? []) seen.add(`핀 /${pn}`);
+    for (const fl of skillRoutePreview.fencedLangsDetected ?? []) seen.add(`코드 펜스 ${fl}`);
+    for (const df of skillRoutePreview.diffFilesDetected ?? []) seen.add(`Diff 경로 ${df}`);
     for (const fp of skillRoutePreview.inlineFilesDetected ?? []) seen.add(`경로 ${fp}`);
     for (const gf of skillRoutePreview.gitFilesDetected ?? []) seen.add(`Git 변경 ${gf}`);
+    for (const cu of skillRoutePreview.cliUrlSignalsDetected ?? []) seen.add(`CLI·문서 ${cu}`);
     for (const cs of skillRoutePreview.codeSignaturesDetected ?? []) seen.add(`코드 AST ${cs}`);
     for (const dg of skillRoutePreview.diagnosticsDetected ?? []) seen.add(`진단 ${dg}`);
     for (const ng of skillRoutePreview.negatedTargets ?? []) seen.add(`제외됨 ${ng}`);
@@ -249,8 +274,15 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
         setSkillRoutePreview(null);
         result = await studioEcosystemClient.triageSupport(String(parsed.message ?? ""));
       } else if (selectedTool.name === "studio.skills.route") {
+        const loadedArg = Array.isArray(parsed.alreadyLoadedSkills)
+          ? parsed.alreadyLoadedSkills.map((item) => String(item))
+          : parsed.alreadyLoadedSkills !== undefined
+            ? String(parsed.alreadyLoadedSkills)
+            : undefined;
         const routed = await studioEcosystemClient.routeSkills({
           query: String(parsed.query ?? ""),
+          ...(parsed.priorQuery !== undefined ? { priorQuery: String(parsed.priorQuery) } : {}),
+          ...(loadedArg !== undefined ? { alreadyLoadedSkills: loadedArg } : {}),
           ...(parsed.topK !== undefined ? { topK: Number(parsed.topK) } : {}),
           ...(parsed.files !== undefined ? { files: String(parsed.files) } : {}),
           ...(parsed.includeVirtual !== undefined ? { includeVirtual: Boolean(parsed.includeVirtual) } : {}),
@@ -443,8 +475,18 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                       <span className="rounded bg-raised/80 px-2 py-0.5">
                         {skillRoutePreview.activationBundle.parallelWaves}웨이브 · 동시{" "}
                         {skillRoutePreview.activationBundle.maxConcurrency}
+                        {skillRoutePreview.activationBundle.parallelSpeedup &&
+                        skillRoutePreview.activationBundle.parallelSpeedup > 1
+                          ? ` · 가속 ${skillRoutePreview.activationBundle.parallelSpeedup}x`
+                          : ""}
                       </span>
                     )}
+                    {skillRoutePreview.activationBundle?.workPackets &&
+                      skillRoutePreview.activationBundle.workPackets.length > 0 && (
+                        <span className="rounded bg-raised/80 px-2 py-0.5">
+                          워커 패킷 {skillRoutePreview.activationBundle.workPackets.length}개
+                        </span>
+                      )}
                     <span className="rounded bg-raised/80 px-2 py-0.5">
                       {skillRoutePreview.totalMatched}개 직교 스킬
                     </span>
@@ -488,6 +530,18 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                   <ol className="grid gap-1.5 sm:grid-cols-2">
                     {skillRoutePreview.executionPlan.map((step) => {
                       const copyKey = `step-${step.step}`;
+                      const laneId = step.laneId ?? `W${step.step}`;
+                      const pkt = skillRoutePreview.activationBundle?.workPackets?.find(
+                        (item) => item.laneId === laneId,
+                      );
+                      const isoLabel =
+                        pkt?.isolationMode === "disjoint-files"
+                          ? "파일 분리"
+                          : pkt?.isolationMode === "cow-worktree"
+                            ? "CoW 워크트리"
+                            : pkt?.isolationMode === "readonly-shared"
+                              ? "읽기전용 공유"
+                              : null;
                       const laneTag = step.laneId
                         ? `${step.laneId}${step.executionMode === "parallel" ? " · 병렬" : ""}`
                         : null;
@@ -506,6 +560,11 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                               {laneTag && (
                                 <span className="rounded bg-panel/85 px-1.5 py-0.5 font-mono text-xs text-fg-2">
                                   {laneTag}
+                                </span>
+                              )}
+                              {isoLabel && (
+                                <span className="rounded bg-accent-soft/65 px-1.5 py-0.5 text-xs text-fg">
+                                  {isoLabel}
                                 </span>
                               )}
                               {depTag && (
@@ -531,6 +590,16 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                           {step.targetFacets.length > 0 && (
                             <div className="truncate text-xs text-fg-2">
                               패싯: {step.targetFacets.join(" · ")}
+                            </div>
+                          )}
+                          {pkt?.scopedFiles && pkt.scopedFiles.length > 0 && (
+                            <div className="truncate font-mono text-xs text-fg-2">
+                              담당 파일: {pkt.scopedFiles.join(" · ")}
+                            </div>
+                          )}
+                          {step.gateCheckKo && (
+                            <div className="truncate text-xs text-fg-3">
+                              게이트: {step.gateCheckKo}
                             </div>
                           )}
                         </li>

@@ -71,6 +71,36 @@ TOONSTUDIO_R2_MAX_STORAGE_BYTES=9200000000 pnpm run sync:cloudflare-r2-assets
 
 실패하면 원인과 계정 총량을 확인한 뒤 예산을 재검토한다. 불완전한 목록을 빈 버킷으로 처리하거나 검사를 제거해 진행하지 않는다. 용량 상한 설정의 롤백은 환경변수 제거로 기존 경고 모드로 돌아가는 것이며 에셋 복원 작업은 필요 없다.
 
+## 미참조·퇴역 객체 안전 GC
+
+이전 배포의 해시 런타임·퇴역 모델 등 참조가 끊긴 공개 에셋은 `scripts/prune-cloudflare-r2-stale-assets.mts`로 점검·정리한다. 기본 실행은 읽기 전용 `--dry-run`이며, 실제 `DELETE` 요청은 **`--execute`와 `--confirm-prune-stale-r2` 두 플래그를 모두 지정했을 때만** 허용한다.
+
+```bash
+# 읽기 전용 점검 + JSON 리포트 저장 (권장 기본 절차)
+pnpm exec tsx scripts/prune-cloudflare-r2-stale-assets.mts --dry-run --wrangler-oauth --report /tmp/r2-gc-report.json
+
+# 로컬 빌드 산출물 참조도 함께 보호할 때
+pnpm exec tsx scripts/prune-cloudflare-r2-stale-assets.mts --dry-run --dist dist --keep-prefix assets/archive/ --report /tmp/r2-gc-report.json
+
+# 리포트 검토·롤백 창 확인 후 실제 삭제 (이중 확인 플래그 필수)
+pnpm exec tsx scripts/prune-cloudflare-r2-stale-assets.mts --execute --confirm-prune-stale-r2 --max-delete-ratio 0.5 --max-delete-count 500 --report /tmp/r2-gc-execute.json
+```
+
+### 절대 보호 집합 (하나라도 해당하면 삭제 후보 제외)
+
+1. `git ls-tree -r HEAD -- apps/web/public`의 모든 현역 파일 경로 (`apps/web/public/` 접두사 제거 후 일치)
+2. R2 전용 보호 접두사: `assets/studio/bundle-v2/`, `assets/studio/wasm-cas/`, `assets/search/`, `turbo-cache/`
+3. 라이브 배포(`--live-base-url`, 기본 `https://www.toonstudio.cloud`)의 `/.vite/manifest.json`·루트 HTML·대용량 관련 JS 청크 및 `--dist`의 `.vite/manifest.json`·HTML·JS/CSS 청크에서 참조되는 파일(및 해당 파일의 `.br`/`.gz` 사이드카). 라이브 manifest 조회나 청크 검증이 실패하면 fail-closed로 즉시 중단한다.
+4. `--keep-key <key>` 및 `--keep-prefix <prefix>`로 명시한 키·접두사
+
+### 안전 상한 및 롤백 원칙
+
+- 삭제 후보 바이트가 전체 버킷 바이트의 `--max-delete-ratio`(기본 `0.5`) 이상이거나 `--max-delete-count`를 초과하면 첫 `DELETE` 전에 중단한다.
+- 모든 `DELETE`는 `createRequestPacer(3)`(초당 3건 제한)과 `r2RetryDelayMs` 재시도 정책을 거친다. 인증 오류(`401`/`403`)가 발생하면 즉시 남은 삭제를 멈춘다.
+- 실행 전 반드시 `--dry-run --report` 결과에서 보호 접두사 4종 삭제 후보가 `0건`인지 확인하고, 직전 정상 배포 롤백에 필요한 해시 에셋이 남아 있어야 한다면 `--keep-key`로 보존한다.
+- `.gitignore`로 제외돼 `git ls-tree`에 잡히지 않는 구매·외부 원본(예: `assets/virtual-studio/purchased-materials-v1/`)과 `wrangler.jsonc` `run_worker_first`에 묶인 무대 WASM(`cuts-godot/`, `godot-space/`, `play-godot/`)은 반드시 `--keep-prefix`로 보존하고 카탈로그 참조를 대조한 뒤 실행한다.
+- 리포트와 콘솔 출력에는 API 토큰·OAuth 토큰·원시 응답 본문을 기록하지 않는다.
+
 ## 보관·정리 검토 기준
 
 | 대상 | 관리 기준 |

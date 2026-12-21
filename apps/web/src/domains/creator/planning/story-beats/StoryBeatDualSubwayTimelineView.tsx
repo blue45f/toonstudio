@@ -5,7 +5,7 @@
  * 작중 시간순 ↔ 연재 공개순 전환, 인과·회상·스포일러 자동 진단,
  * 시대별 세계 지도 핀 배치, JSON Canvas 1.0 내보내기/복원을 제공한다.
  */
-import { AlertTriangle, Download, GitMerge, MapPin, Plus, Upload } from "lucide-react";
+import { AlertTriangle, Calendar, Download, GitMerge, MapPin, Plus, Upload, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   analyzeNarrativeCausality,
@@ -20,6 +20,11 @@ import {
   type TimelineAxisMode,
   type WorldMapPin,
 } from "../studio-dual-subway-timeline";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  exportSubwayTimelineToIcs,
+  solveSubwayTimelineCausality,
+} from "./story-subway-causality-solver";
 import "./story-beat-story-atelier.css";
 
 export interface PlotrDualSubwayTimelineViewProps {
@@ -368,9 +373,45 @@ export function PlotrDualSubwayTimelineView({
       {/* 선택 역 요약 + 인과·회상 진단 */}
       <div className="grid gap-3 md:grid-cols-2">
         <div className="rounded-xl border border-line bg-card p-3">
-          <h4 className="text-xs font-bold text-fg">
-            인과 · 회상 자동 진단
-          </h4>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs font-bold text-fg">
+              인과 · 회상 자동 진단
+            </h4>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(causality.paradoxCount > 0 || causality.spoilerCount > 0) ? (
+                <button
+                  type="button"
+                  data-testid="subway-auto-repair-causality-btn"
+                  onClick={() => {
+                    const solved = solveSubwayTimelineCausality(document);
+                    onChange(solved.nextDocument);
+                    setCanvasFeedback(
+                      `연대기 ${solved.shiftedChronologyCount}건·서사순 ${solved.shiftedNarrativeCount}건·복선 ${solved.injectedForeshadowFactCount}건을 교정해 인과 모순을 0건으로 정리했어요.`,
+                    );
+                  }}
+                  className={`${BTN_BASE} border-accent bg-accent-soft text-accent`}
+                >
+                  <Wrench className="size-3.5" aria-hidden="true" />
+                  <span>인과·스포일러 자동 교정</span>
+                </button>
+              ) : null}
+              <button
+                type="button"
+                data-testid="subway-export-ics-btn"
+                disabled={document.events.length === 0}
+                onClick={() => {
+                  const safeTitle = (document.title.trim() || "subway-timeline").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+                  const ics = exportSubwayTimelineToIcs(document);
+                  triggerStoryTextDownload(`${safeTitle}-release-schedule.ics`, ics, "text/calendar;charset=utf-8");
+                  setCanvasFeedback(`연재 공개 일정 ${document.events.length}건을 표준 iCalendar(.ics)로 내려받았어요.`);
+                }}
+                className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+              >
+                <Calendar className="size-3.5 text-accent" aria-hidden="true" />
+                <span>연재 캘린더(.ics)</span>
+              </button>
+            </div>
+          </div>
           <p className="mt-1 text-xs tabular-nums text-fg-2">
             회상 점프 {causality.flashbackCount}건 · 연대기 모순 {causality.paradoxCount}건 · 미복선 경고 {causality.spoilerCount}건
           </p>

@@ -9,6 +9,8 @@ import { optionalBoolean, optionalText } from "./studio-ecosystem-persistence";
 
 export interface StudioSkillRouteInput {
   readonly query: string;
+  readonly priorQuery?: string;
+  readonly alreadyLoadedSkills?: string | readonly string[];
   readonly topK?: number;
   readonly files?: string;
   readonly includeVirtual?: boolean;
@@ -41,6 +43,7 @@ export interface StudioSkillExecutionStep {
   readonly phaseOrder: number;
   readonly phaseId: string;
   readonly phaseKo: string;
+  readonly gateCheckKo?: string;
   readonly skill: string;
   readonly folder: string;
   readonly confidence: number;
@@ -48,13 +51,39 @@ export interface StudioSkillExecutionStep {
   readonly targetFacets: readonly string[];
 }
 
+export type StudioSkillWorktreeIsolationMode =
+  | "readonly-shared"
+  | "disjoint-files"
+  | "cow-worktree"
+  | "sequential-main";
+
+export interface StudioSkillWorkPacket {
+  readonly laneId: string;
+  readonly wave: number;
+  readonly executionMode: "parallel" | "sequential";
+  readonly isolationMode: StudioSkillWorktreeIsolationMode;
+  readonly dependsOnLanes: readonly string[];
+  readonly phaseId: string;
+  readonly readOnlyAudit: boolean;
+  readonly skill: string;
+  readonly activation: string;
+  readonly scopedFacets: readonly string[];
+  readonly scopedFiles: readonly string[];
+  readonly gateCheckKo: string;
+}
+
 export interface StudioSkillActivationBundle {
   readonly parallelWaves: number;
   readonly maxConcurrency: number;
+  readonly criticalPathSteps: number;
+  readonly parallelSpeedup: number;
   readonly geminiSkills: readonly string[];
   readonly localPaths: readonly string[];
   readonly batchDirective: string;
+  readonly workPackets: readonly StudioSkillWorkPacket[];
 }
+
+export type StudioSkillPhaseLockMode = "readonly-audit" | "architecture-only" | null;
 
 export interface StudioSkillRouteOutput {
   readonly engine: string;
@@ -65,9 +94,15 @@ export interface StudioSkillRouteOutput {
   readonly uncoveredFacets: readonly string[];
   readonly diagnosticsDetected: readonly string[];
   readonly codeSignaturesDetected: readonly string[];
+  readonly cliUrlSignalsDetected: readonly string[];
+  readonly fencedLangsDetected: readonly string[];
   readonly negatedTargets: readonly string[];
   readonly pinnedSkills: readonly string[];
+  readonly dedupedLoadedSkills: readonly string[];
+  readonly sessionCarryoverUsed: boolean;
+  readonly phaseLock: StudioSkillPhaseLockMode;
   readonly inlineFilesDetected: readonly string[];
+  readonly diffFilesDetected: readonly string[];
   readonly skills: readonly StudioRoutedSkillItem[];
   readonly executionPlan?: readonly StudioSkillExecutionStep[];
   readonly activationBundle?: StudioSkillActivationBundle;
@@ -104,6 +139,7 @@ interface RawExecutionStep {
   readonly phaseOrder: number;
   readonly phaseId: string;
   readonly phaseKo: string;
+  readonly gateCheckKo?: string;
   readonly skill: string;
   readonly folder: string;
   readonly confidence: number;
@@ -111,12 +147,30 @@ interface RawExecutionStep {
   readonly targetFacets: readonly string[];
 }
 
+interface RawWorkPacket {
+  readonly laneId: string;
+  readonly wave: number;
+  readonly executionMode: "parallel" | "sequential";
+  readonly isolationMode?: StudioSkillWorktreeIsolationMode;
+  readonly dependsOnLanes?: readonly string[];
+  readonly phaseId: string;
+  readonly readOnlyAudit?: boolean;
+  readonly skill: string;
+  readonly activation: string;
+  readonly scopedFacets?: readonly string[];
+  readonly scopedFiles?: readonly string[];
+  readonly gateCheckKo?: string;
+}
+
 interface RawActivationBundle {
   readonly parallelWaves: number;
   readonly maxConcurrency: number;
+  readonly criticalPathSteps?: number;
+  readonly parallelSpeedup?: number;
   readonly geminiSkills: readonly string[];
   readonly localPaths: readonly string[];
   readonly batchDirective: string;
+  readonly workPackets?: readonly RawWorkPacket[];
 }
 
 interface RawRouterModule {
@@ -126,6 +180,8 @@ interface RawRouterModule {
       readonly topK: number;
       readonly cwd: string;
       readonly files: string | null;
+      readonly priorQuery?: string | null;
+      readonly alreadyLoadedSkills?: string | readonly string[] | null;
       readonly gemini: boolean;
       readonly wantVirtualHints: boolean;
       readonly plan: boolean;
@@ -138,9 +194,15 @@ interface RawRouterModule {
     readonly uncoveredFacets?: readonly string[];
     readonly diagnosticsDetected?: readonly string[];
     readonly codeSignaturesDetected?: readonly string[];
+    readonly cliUrlSignalsDetected?: readonly string[];
+    readonly fencedLangsDetected?: readonly string[];
     readonly negatedTargets?: readonly string[];
     readonly pinnedSkills?: readonly string[];
+    readonly dedupedLoadedSkills?: readonly string[];
+    readonly sessionCarryoverUsed?: boolean;
+    readonly phaseLock?: StudioSkillPhaseLockMode;
     readonly inlineFilesDetected?: readonly string[];
+    readonly diffFilesDetected?: readonly string[];
     readonly executionPlan?: readonly RawExecutionStep[];
     readonly activationBundle?: RawActivationBundle;
     readonly virtualHints: readonly {
@@ -175,6 +237,39 @@ function redactText(raw: string): string {
     .replace(/\/home\/[^/"\s]+\/\.agents\/skills\//gu, "~/.agents/skills/");
 }
 
+function parseOptionalLoadedSkills(
+  raw: unknown,
+): { readonly clean: string | readonly string[] | null; readonly redacted: boolean } {
+  if (raw === undefined || raw === null) {
+    return { clean: null, redacted: false };
+  }
+  if (typeof raw === "string") {
+    const validated = optionalText(raw, "활성 로드 스킬 목록", 600);
+    if (!validated) return { clean: null, redacted: false };
+    const clean = redactText(validated).trim();
+    return { clean: clean.length > 0 ? clean : null, redacted: clean !== validated.trim() };
+  }
+  if (!Array.isArray(raw)) {
+    throw new BadRequestException("활성 로드 스킬 목록은 문자열 또는 문자열 배열이어야 해요.");
+  }
+  if (raw.length > 24) {
+    throw new BadRequestException("활성 로드 스킬 목록은 최대 24개까지 지정할 수 있어요.");
+  }
+  let redacted = false;
+  const items: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") {
+      throw new BadRequestException("활성 로드 스킬 항목은 문자열이어야 해요.");
+    }
+    const validated = optionalText(item, "활성 로드 스킬 항목", 80);
+    if (!validated) continue;
+    const clean = redactText(validated).trim();
+    if (clean !== validated.trim()) redacted = true;
+    if (clean.length > 0) items.push(clean);
+  }
+  return { clean: items.length > 0 ? items : null, redacted };
+}
+
 function locateRepoRoot(): string {
   let cursor = process.cwd();
   for (let depth = 0; depth < 6; depth += 1) {
@@ -199,15 +294,24 @@ function loadRouter(): { repoRoot: string; mod: RawRouterModule } {
 }
 
 export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSkillRouteOutput {
-  const rawQuery = boundedText(input?.query, "스킬 라우팅 요청", 500);
+  const rawQuery = boundedText(input?.query, "스킬 라우팅 요청", 1500);
   const cleanQuery = redactText(rawQuery).trim();
-  const inputRedacted = cleanQuery !== rawQuery.trim();
+  let inputRedacted = cleanQuery !== rawQuery.trim();
   if (cleanQuery.length < 2) {
     throw new BadRequestException("스킬 라우팅 요청은 2자 이상이어야 해요.");
   }
   const topK = input?.topK === undefined ? 3 : boundedInteger(input.topK, "추천 스킬 개수", 1, 5);
   const rawFiles = optionalText(input?.files, "작업 파일 경로", 400);
   const cleanFiles = rawFiles ? redactText(rawFiles) : null;
+  if (rawFiles && cleanFiles !== rawFiles) inputRedacted = true;
+
+  const rawPrior = optionalText(input?.priorQuery, "이전 턴 요청", 1500);
+  const cleanPrior = rawPrior ? redactText(rawPrior).trim() : null;
+  if (rawPrior && cleanPrior !== rawPrior.trim()) inputRedacted = true;
+
+  const loadedParsed = parseOptionalLoadedSkills(input?.alreadyLoadedSkills);
+  if (loadedParsed.redacted) inputRedacted = true;
+
   const includeVirtual = optionalBoolean(input?.includeVirtual, "가상 스킬 포함 여부") ?? true;
   const includePlan = optionalBoolean(input?.includePlan, "실행 DAG 포함 여부") ?? true;
   const capsule = optionalBoolean(input?.capsule, "캡슐 요약 포함 여부") ?? false;
@@ -221,15 +325,23 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     uncoveredFacets,
     diagnosticsDetected,
     codeSignaturesDetected,
+    cliUrlSignalsDetected,
+    fencedLangsDetected,
     negatedTargets,
     pinnedSkills,
+    dedupedLoadedSkills,
+    sessionCarryoverUsed,
+    phaseLock,
     inlineFilesDetected,
+    diffFilesDetected,
     executionPlan,
     activationBundle,
   } = mod.routeInternal(cleanQuery, {
     topK,
     cwd: repoRoot,
     files: cleanFiles,
+    priorQuery: cleanPrior,
+    alreadyLoadedSkills: loadedParsed.clean,
     gemini: includeVirtual,
     wantVirtualHints: !includeVirtual,
     plan: includePlan,
@@ -264,6 +376,7 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
         phaseOrder: step.phaseOrder,
         phaseId: step.phaseId,
         phaseKo: step.phaseKo,
+        ...(step.gateCheckKo ? { gateCheckKo: redactText(step.gateCheckKo) } : {}),
         skill: step.skill,
         folder: step.folder,
         confidence: step.confidence,
@@ -277,14 +390,30 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
       ? {
           parallelWaves: activationBundle.parallelWaves,
           maxConcurrency: activationBundle.maxConcurrency,
+          criticalPathSteps: activationBundle.criticalPathSteps ?? activationBundle.parallelWaves,
+          parallelSpeedup: activationBundle.parallelSpeedup ?? 1,
           geminiSkills: activationBundle.geminiSkills.map((g) => redactText(g)),
           localPaths: activationBundle.localPaths.map((p) => redactText(p)),
           batchDirective: redactText(activationBundle.batchDirective),
+          workPackets: (activationBundle.workPackets ?? []).map((pkt) => ({
+            laneId: pkt.laneId,
+            wave: pkt.wave,
+            executionMode: pkt.executionMode,
+            isolationMode: pkt.isolationMode ?? "sequential-main",
+            dependsOnLanes: pkt.dependsOnLanes ?? [],
+            phaseId: pkt.phaseId,
+            readOnlyAudit: Boolean(pkt.readOnlyAudit),
+            skill: pkt.skill,
+            activation: redactText(pkt.activation),
+            scopedFacets: (pkt.scopedFacets ?? []).map((f) => redactText(f)),
+            scopedFiles: (pkt.scopedFiles ?? []).map((f) => redactText(f)),
+            gateCheckKo: redactText(pkt.gateCheckKo ?? ""),
+          })),
         }
       : undefined;
 
   return {
-    engine: "SKR4+ v4.5 Top-48 Min-Heap + Code-AST + Wave-DAG",
+    engine: "SKR4+ v4.8 Zero-GC Scratch + Contrastive-Retention + CLI-URL + File-Isolated WorkPackets",
     routeUs,
     inputRedacted,
     totalMatched: skills.length,
@@ -292,9 +421,15 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     uncoveredFacets: (uncoveredFacets ?? []).map((f) => redactText(f)),
     diagnosticsDetected: (diagnosticsDetected ?? []).map((d) => redactText(d)),
     codeSignaturesDetected: (codeSignaturesDetected ?? []).map((c) => redactText(c)),
+    cliUrlSignalsDetected: (cliUrlSignalsDetected ?? []).map((c) => redactText(c)),
+    fencedLangsDetected: (fencedLangsDetected ?? []).map((l) => redactText(l)),
     negatedTargets: (negatedTargets ?? []).map((n) => redactText(n)),
     pinnedSkills: (pinnedSkills ?? []).map((p) => redactText(p)),
+    dedupedLoadedSkills: (dedupedLoadedSkills ?? []).map((s) => redactText(s)),
+    sessionCarryoverUsed: Boolean(sessionCarryoverUsed),
+    phaseLock: phaseLock ?? null,
     inlineFilesDetected: (inlineFilesDetected ?? []).map((f) => redactText(f)),
+    diffFilesDetected: (diffFilesDetected ?? []).map((f) => redactText(f)),
     skills,
     ...(sanitizedPlan !== undefined ? { executionPlan: sanitizedPlan } : {}),
     ...(sanitizedBundle !== undefined ? { activationBundle: sanitizedBundle } : {}),
