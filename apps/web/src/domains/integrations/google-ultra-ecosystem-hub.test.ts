@@ -5,6 +5,8 @@ import {
   buildDeepResearchComparePrompt,
   buildFlowMusicMoodPrompt,
   buildFlowMusicTwoPassMasteringCommand,
+  buildGdpCreditClaimChecklist,
+  buildGeminiCliToonstudioMcpConfig,
   buildNotebookLmStoryBiblePack,
   COLAB_NOTEBOOK_RECIPES,
   FLOW_MUSIC_16_MOODS,
@@ -13,35 +15,50 @@ import {
 } from "./google-ultra-ecosystem-hub";
 
 describe("google-ultra-ecosystem-hub", () => {
-  it("enforces strict plan-only policy and separates all 6 Google AI Ultra wallets", () => {
+  it("enforces strict plan-only policy and separates all 8 Google AI Ultra benefit lanes", () => {
     expect(GOOGLE_ULTRA_HUB_POLICY.executionMode).toBe("plan-only");
     expect(GOOGLE_ULTRA_HUB_POLICY.accountVerified).toBe(false);
     expect(GOOGLE_ULTRA_HUB_POLICY.billingGuardEnforced).toBe(false);
+    expect(GOOGLE_ULTRA_HUB_POLICY.checkedOn).toBe("2026-12-21");
 
-    expect(GOOGLE_ULTRA_WALLETS).toHaveLength(6);
+    expect(GOOGLE_ULTRA_WALLETS).toHaveLength(8);
     expect(GOOGLE_ULTRA_WALLETS.map((w) => w.id)).toEqual([
       "flow-video",
       "flow-image",
       "flow-music",
       "ai-studio-gemini-api",
+      "gdp-cloud-credits",
+      "gemini-cli-agy-mcp",
       "colab-compute",
-      "notebooklm-deep-research",
+      "ondevice-nano-notebooklm",
     ]);
 
     for (const wallet of GOOGLE_ULTRA_WALLETS) {
       expect(wallet.officialUrl.startsWith("https://")).toBe(true);
       expect(wallet.docsUrl.startsWith("https://")).toBe(true);
+      const enText = [wallet.nameEn, wallet.allowanceBadgeEn, wallet.isolationRuleEn, wallet.toonstudioUseEn, wallet.ctaEn, wallet.docsLabelEn].join(" ");
+      expect(enText).not.toMatch(/[가-힣]/u);
     }
     const flowImage = GOOGLE_ULTRA_WALLETS.find((w) => w.id === "flow-image")!;
     expect(flowImage.allowanceBadgeKo).toContain("0");
+    expect(flowImage.nameEn).toContain("Whisk");
     const flowMusic = GOOGLE_ULTRA_WALLETS.find((w) => w.id === "flow-music")!;
     expect(flowMusic.allowanceBadgeKo).toContain("30,000");
+    const gdp = GOOGLE_ULTRA_WALLETS.find((w) => w.id === "gdp-cloud-credits")!;
+    expect(gdp.allowanceBadgeEn).toContain("$10/mo");
+    expect(gdp.allowanceBadgeEn).toContain("$40/mo");
+    expect(gdp.allowanceBadgeEn).toContain("$100/mo");
+    const cli = GOOGLE_ULTRA_WALLETS.find((w) => w.id === "gemini-cli-agy-mcp")!;
+    expect(cli.allowanceBadgeEn).toContain("useG1Credits: false");
+    expect(cli.toonstudioUseEn).toContain("tools/toonstudio-mcp/server.mjs");
     const colab = GOOGLE_ULTRA_WALLETS.find((w) => w.id === "colab-compute")!;
     expect(colab.allowanceBadgeKo).toContain("2,000");
+    const nano = GOOGLE_ULTRA_WALLETS.find((w) => w.id === "ondevice-nano-notebooklm")!;
+    expect(nano.allowanceBadgeEn).toContain("$0");
   });
 
-  it("generates valid nbformat 4.5 .ipynb notebooks and runnable .py scripts with zero hardcoded secrets", () => {
-    expect(COLAB_NOTEBOOK_RECIPES).toHaveLength(3);
+  it("generates valid nbformat 4.5 .ipynb notebooks and runnable .py scripts for all 4 Colab recipes with zero hardcoded secrets", () => {
+    expect(COLAB_NOTEBOOK_RECIPES).toHaveLength(4);
     for (const recipe of COLAB_NOTEBOOK_RECIPES) {
       const bundle = buildColabNotebookDownload(recipe.id);
       expect(bundle.filename).toMatch(/\.ipynb$/u);
@@ -58,12 +75,44 @@ describe("google-ultra-ecosystem-hub", () => {
       expect(parsed.cells.some((c) => c.cell_type === "markdown")).toBe(true);
       expect(parsed.cells.some((c) => c.cell_type === "code")).toBe(true);
       expect(bundle.jsonText).not.toMatch(/AIza[0-9A-Za-z_-]{20,}/u);
+      expect(bundle.jsonText).not.toMatch(/\/Users\//u);
       expect(bundle.pythonScript).toContain("#!/usr/bin/env python3");
     }
 
     const emb = buildColabNotebookDownload("catalog-embeddings");
     expect(emb.jsonText).toContain("userdata.get('GEMINI_API_KEY')");
     expect(emb.jsonText).toContain("gemini-embedding-001");
+
+    const ocr = buildColabNotebookDownload("ocr-balloon-translator");
+    expect(ocr.filename).toBe("toonstudio-webtoon-ocr-balloon-translator.ipynb");
+    expect(ocr.jsonText).toContain("userdata.get('GEMINI_API_KEY')");
+    expect(ocr.jsonText).toContain("gemini-2.5-flash");
+    expect(ocr.jsonText).toContain("375");
+  });
+
+  it("builds Gemini CLI + ToonStudio MCP settings.json and GDP credit claim checklists without personal paths or secrets", () => {
+    const koConfig = buildGeminiCliToonstudioMcpConfig("ko");
+    const enConfig = buildGeminiCliToonstudioMcpConfig("en");
+    expect(koConfig.targetPath).toBe(".gemini/settings.json");
+    expect(koConfig.jsonText).toContain("${WORKSPACE_ROOT}/tools/toonstudio-mcp/server.mjs");
+    expect(koConfig.jsonText).not.toMatch(/\/Users\/|AIza[0-9A-Za-z_-]{20,}/u);
+    const parsedSettings = JSON.parse(koConfig.jsonText) as {
+      mcpServers: { toonstudio: { command: string; args: string[] } };
+    };
+    expect(parsedSettings.mcpServers.toonstudio.command).toBe("node");
+    expect(parsedSettings.mcpServers.toonstudio.args[0]).toBe("${WORKSPACE_ROOT}/tools/toonstudio-mcp/server.mjs");
+    expect(enConfig.agyVerifyCommand).toContain("useG1Credits: false");
+    expect([enConfig.jsonText, enConfig.agyVerifyCommand, enConfig.note].join(" ")).not.toMatch(/[가-힣]/u);
+
+    const koGdp = buildGdpCreditClaimChecklist("ko");
+    const enGdp = buildGdpCreditClaimChecklist("en");
+    expect(koGdp.tiersSummary).toContain("$10");
+    expect(koGdp.tiersSummary).toContain("$40");
+    expect(koGdp.tiersSummary).toContain("$100");
+    expect(koGdp.steps).toHaveLength(4);
+    expect(enGdp.clipboardText).toContain("12-month");
+    expect(enGdp.clipboardText).toContain("overage");
+    expect(enGdp.clipboardText).not.toMatch(/[가-힣]/u);
   });
 
   it("builds NotebookLM Story Bible markdown pack and Deep Research /compare/studio audit prompt", () => {

@@ -37,7 +37,7 @@ afterEach(() => {
 });
 
 describe("GoogleAiUltraEcosystemHub", () => {
-  it("renders all 6 separate wallets with plan-only guardrails, zero network calls, zero localStorage writes, and strict link/a11y hygiene", () => {
+  it("renders all 8 separate wallets with plan-only guardrails, zero network calls, zero localStorage writes, and strict link/a11y hygiene", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
@@ -52,7 +52,10 @@ describe("GoogleAiUltraEcosystemHub", () => {
     expect(container.querySelector("input[type=password], iframe, img")).toBeNull();
 
     const walletGrid = screen.getByTestId("ultra-hub-wallet-grid");
-    expect(within(walletGrid).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(walletGrid).getAllByRole("listitem")).toHaveLength(8);
+    expect(screen.getByTestId("ultra-wallet-gdp-cloud-credits")).toBeTruthy();
+    expect(screen.getByTestId("ultra-wallet-gemini-cli-agy-mcp")).toBeTruthy();
+    expect(screen.getByTestId("ultra-wallet-ondevice-nano-notebooklm")).toBeTruthy();
 
     for (const link of [...container.querySelectorAll<HTMLAnchorElement>("a[target=_blank]")]) {
       expect(link.rel).toContain("noopener");
@@ -66,25 +69,26 @@ describe("GoogleAiUltraEcosystemHub", () => {
     }
 
     expect(hub.textContent).not.toMatch(
-      /극대화|압도적|혁신적|차세대|초격차|독보적|패러다임|원활한\s+워크플로우|하는 것을 가능하게|직관적인 경험을 제공|Veo 3\.1 Fast|Whisk|gflow/u,
+      /극대화|압도적|혁신적|차세대|초격차|독보적|패러다임|원활한\s+워크플로우|하는 것을 가능하게|직관적인 경험을 제공|Veo 3\.1 Fast|gflow/u,
     );
     expect(fetchMock).not.toHaveBeenCalled();
     expect(setItemSpy).not.toHaveBeenCalled();
   });
 
-  it("supports 1-click Colab .ipynb/.py downloads, NotebookLM pack, Deep Research copy, and Flow Music 16-mood + FFmpeg copy", async () => {
+  it("supports 4 Colab .ipynb/.py downloads, NotebookLM pack, Deep Research copy, Flow Music 16-mood + FFmpeg, and Gemini CLI · GDP tab", async () => {
     const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:ultra-download");
     const revokeObjectUrlSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
     renderHub();
 
-    // 1. Colab .ipynb & .py download
+    // 1. All 4 Colab .ipynb & .py downloads including ocr-balloon-translator
+    expect(screen.getByTestId("ultra-colab-card-ocr-balloon-translator")).toBeTruthy();
     fireEvent.click(screen.getByTestId("ultra-colab-ipynb-onnx-int8"));
-    fireEvent.click(screen.getByTestId("ultra-colab-py-glb-lod-baker"));
+    fireEvent.click(screen.getByTestId("ultra-colab-py-ocr-balloon-translator"));
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(2);
     expect(clickSpy).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId("ultra-hub-status").textContent).toContain("toonstudio_3d_glb_lod_baker.py");
+    expect(screen.getByTestId("ultra-hub-status").textContent).toContain("toonstudio_webtoon_ocr_balloon_translator.py");
 
     // 2. NotebookLM Story Bible .md + Audio Overview prompt
     fireEvent.click(screen.getByTestId("ultra-hub-tab-notebooklm"));
@@ -110,16 +114,38 @@ describe("GoogleAiUltraEcosystemHub", () => {
     await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(3));
     expect(String(copyTextMock.mock.calls[2]?.[0] ?? "")).toContain("loudnorm=I=-14");
 
+    // 5. Gemini CLI + ToonStudio MCP settings.json & GDP credit checklist tab
+    fireEvent.click(screen.getByTestId("ultra-hub-tab-cli-gdp"));
+    const cliPanel = screen.getByTestId("ultra-hub-panel-cli-gdp");
+    expect(screen.getByTestId("ultra-cli-mcp-json").textContent).toContain("${WORKSPACE_ROOT}/tools/toonstudio-mcp/server.mjs");
+    expect(cliPanel.textContent).not.toMatch(/\/Users\//u);
+    fireEvent.click(screen.getByTestId("ultra-cli-mcp-copy"));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(4));
+    expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("tools/toonstudio-mcp/server.mjs");
+    fireEvent.click(screen.getByTestId("ultra-cli-mcp-download"));
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(4);
+    fireEvent.click(screen.getByTestId("ultra-gdp-checklist-copy"));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(5));
+    expect(String(copyTextMock.mock.calls[4]?.[0] ?? "")).toContain("GDP");
+
+    for (const link of [...cliPanel.querySelectorAll<HTMLAnchorElement>("a[target=_blank]")]) {
+      expect(link.rel).toContain("noopener");
+      expect(link.rel).toContain("noreferrer");
+      expect(link.getAttribute("referrerpolicy")).toBe("no-referrer");
+      expect(link.className).toContain("min-h-11");
+    }
+
     createObjectUrlSpy.mockRestore();
     revokeObjectUrlSpy.mockRestore();
     clickSpy.mockRestore();
   });
 
-  it("renders Hangul-free English UI across all 4 generator tabs", () => {
+  it("renders Hangul-free English UI across all 8 wallets and all 5 generator tabs", () => {
     useI18n.setState({ lang: "en" });
     renderHub();
     const hub = screen.getByTestId("google-ultra-ecosystem-hub");
-    for (const tab of ["colab", "notebooklm", "research", "flow-music"] as const) {
+    expect(within(screen.getByTestId("ultra-hub-wallet-grid")).getAllByRole("listitem")).toHaveLength(8);
+    for (const tab of ["colab", "notebooklm", "research", "flow-music", "cli-gdp"] as const) {
       fireEvent.click(screen.getByTestId(`ultra-hub-tab-${tab}`));
       expect(hub.textContent).not.toMatch(/[가-힣]/u);
     }

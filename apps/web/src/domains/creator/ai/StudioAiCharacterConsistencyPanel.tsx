@@ -11,6 +11,7 @@ import { Check, ListChecks, Loader2, MousePointer2, Plus, UserRoundCheck, Wand2 
 import { useState, type Ref } from "react";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
+import { GoogleWhiskIngredientsDrawer } from "./GoogleWhiskIngredientsDrawer";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
 import { useStudioServerFreeImageStatus } from "../workspace/server-ai-client";
 import { aiStatusText, freeImageDataTermsSuffix } from "./studio-ai-status-i18n";
@@ -76,6 +77,7 @@ export function StudioAiCharacterConsistencyPanel({
   onCancel,
   onRequestSelectReference,
   headingRef,
+  characterName,
 }: {
   configured: boolean;
   /** 캔버스에서 선택된 요소가 이미지 타입이라 기준 캐릭터로 쓸 수 있는 상태인지. */
@@ -92,6 +94,8 @@ export function StudioAiCharacterConsistencyPanel({
   onRequestSelectReference: () => void;
   /** 패널 제목(tabIndex=-1). 다른 패널이 이 도구로 안내할 때 키보드 포커스를 옮길 자리다. */
   headingRef?: Ref<HTMLHeadingElement>;
+  /** 활성 캐릭터 이름이 있으면 Whisk·Flow 3슬롯 재료 서랍의 기본값으로 전달한다. */
+  characterName?: string;
 }) {
   const [activeGuards, setActiveGuards] = useState<readonly WebtoonConsistencyGuardId[]>([
     "face-cranial-ratio",
@@ -297,6 +301,11 @@ export function StudioAiCharacterConsistencyPanel({
 
       <p className="text-xs leading-relaxed text-fg-3">
         {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "참고 이미지 기반 근사치예요. 매번 완벽히 동일한 얼굴을 보장하진 않아요. 생성된 이미지는 캔버스에 새 이미지 요소로 추가돼요(기준 이미지는 그대로 남아요).")}</p>
+
+      <GoogleWhiskIngredientsDrawer
+        initialCharacterName={characterName}
+        initialCharacterNotes={prompt.trim() || undefined}
+      />
     </div>
   );
 }

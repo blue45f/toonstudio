@@ -537,7 +537,7 @@ describe("행동: 장면 보드 · 스튜디오 · 브리프 · 마켓 · 내 �
     const url = new URL(market.getAttribute("href") ?? "", "https://local.test");
     expect(url.pathname).toBe("/market/browse");
     expect(Object.fromEntries(url.searchParams)).toEqual({ q: "배경", kind: "asset", license: "cc0-1.0", tag: "학교" });
-    expect(screen.getByRole("link", { name: "내 소재장(3D 포함) 열기 →" }).getAttribute("href")).toBe("/studio/assets?view=library");
+    expect(screen.getByRole("link", { name: "작품 재료 열기 (3D 포함) →" }).getAttribute("href")).toBe("/studio/assets?view=library");
     expect(request).not.toHaveBeenCalled();
   });
 
@@ -558,7 +558,7 @@ describe("행동: 장면 보드 · 스튜디오 · 브리프 · 마켓 · 내 �
     const group = screen.getByRole("heading", { name: "내 라이브러리", level: 3 }).closest("section")!;
     expect(within(group).getByRole("heading", { name: "My cat sketch", level: 5 })).toBeTruthy();
     expect(group.textContent).toContain("네트워크 요청은 없어요");
-    expect(within(group).getByRole("link", { name: "내 소재장(3D 포함) 열기 →" })).toBeTruthy();
+    expect(within(group).getByRole("link", { name: "작품 재료 열기 (3D 포함) →" })).toBeTruthy();
     expect(callsTo().map((params) => params.get("provider"))).not.toContain("met");
   });
 });

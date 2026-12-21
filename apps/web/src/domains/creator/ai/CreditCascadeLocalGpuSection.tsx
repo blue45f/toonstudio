@@ -1,5 +1,7 @@
 import { ChevronDown, Cpu, HardDrive, SlidersHorizontal } from "lucide-react";
+import { Suspense } from "react";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -16,6 +18,15 @@ import {
 } from "./credit-cascade-policy";
 
 const CUTOFF_PRESETS: readonly number[] = Object.freeze([70, 80, 90, 95]);
+
+const ChromeGeminiNanoLocalDeck = lazyRetry(
+  () => import("./ChromeGeminiNanoLocalDeck"),
+  "ChromeGeminiNanoLocalDeck",
+);
+const GeminiGroundedResearchAndFilePanel = lazyRetry(
+  () => import("./GeminiGroundedResearchAndFilePanel"),
+  "GeminiGroundedResearchAndFilePanel",
+);
 
 export interface CreditCascadeLocalGpuSectionProps {
   readonly state: CreditCascadeState;
@@ -316,6 +327,32 @@ export function CreditCascadeLocalGpuSection({
           </div>
         </details>
       </div>
+
+      <Suspense
+        fallback={(
+          <div
+            data-testid="chrome-gemini-nano-deck-fallback"
+            className="mt-4 rounded-2xl border border-line bg-card/80 p-4 text-xs font-semibold text-fg-2 [word-break:keep-all]"
+          >
+            Chrome 온디바이스 Gemini Nano 작업대를 불러오는 중이에요…
+          </div>
+        )}
+      >
+        <ChromeGeminiNanoLocalDeck />
+      </Suspense>
+
+      <Suspense
+        fallback={(
+          <div
+            data-testid="gemini-grounding-files-fallback"
+            className="mt-4 rounded-2xl border border-line bg-card/80 p-4 text-xs font-semibold text-fg-2 [word-break:keep-all]"
+          >
+            Gemini 검색 그라운딩·원고 검수 패널을 불러오는 중이에요…
+          </div>
+        )}
+      >
+        <GeminiGroundedResearchAndFilePanel />
+      </Suspense>
     </div>
   );
 }

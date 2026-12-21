@@ -1,5 +1,5 @@
 /**
- * Google AI Ultra 6개 독립 지갑 생태계 허브 — 순수 로컬 생성기 및 공개 기준 모델.
+ * Google AI Ultra 8개 독립 지갑 생태계 허브 — 순수 로컬 생성기 및 공개 기준 모델.
  * 네트워크 요청, 계정 인증, 잔액 조회, 과금 차단을 수행하지 않는다 (`plan-only`).
  */
 
@@ -7,11 +7,11 @@ export const GOOGLE_ULTRA_HUB_POLICY = Object.freeze({
   executionMode: "plan-only" as const,
   accountVerified: false as const,
   billingGuardEnforced: false as const,
-  checkedOn: "2026-12-20",
+  checkedOn: "2026-12-21",
   noteKo:
-    "공개 기준 안내와 로컬 문서·프롬프트 생성기만 제공합니다. Google 계정 로그인·실제 잔액·과금 차단을 자동으로 조회하거나 강제하지 않아요.",
+    "공개 기준 안내와 로컬 문서·설정·프롬프트 생성기만 제공합니다. Google 계정 로그인·실제 잔액·과금 차단을 자동으로 조회하거나 강제하지 않아요.",
   noteEn:
-    "Provides published allowance references and local generators only. It does not verify Google account sign-in, live balances, or billing caps.",
+    "Provides published allowance references and local config/prompt generators only. It does not verify Google account sign-in, live balances, or billing caps.",
 });
 
 export type GoogleUltraWalletId =
@@ -19,8 +19,10 @@ export type GoogleUltraWalletId =
   | "flow-image"
   | "flow-music"
   | "ai-studio-gemini-api"
+  | "gdp-cloud-credits"
+  | "gemini-cli-agy-mcp"
   | "colab-compute"
-  | "notebooklm-deep-research";
+  | "ondevice-nano-notebooklm";
 
 export interface GoogleUltraWalletEntry {
   readonly id: GoogleUltraWalletId;
@@ -43,25 +45,25 @@ export interface GoogleUltraWalletEntry {
 export const GOOGLE_ULTRA_WALLETS: readonly GoogleUltraWalletEntry[] = Object.freeze([
   {
     id: "flow-video", nameKo: "Flow Video (영상 지갑)", nameEn: "Flow Video (Video wallet)",
-    allowanceBadgeKo: "Ultra 5× 10,000cr · 20× 25,000cr/월 + 일일 50cr", allowanceBadgeEn: "Ultra 5× 10,000 cr · 20× 25,000 cr/mo + 50 daily",
-    isolationRuleKo: "이미지·음악·API 지갑과 합산하지 않아요. Omni Flash 1.2·Veo 3.1 Lite 실행 전 표시 비용을 확인하세요.",
-    isolationRuleEn: "Never pooled with image, music, or API billing. Check displayed cost before running Omni Flash 1.2 or Veo 3.1 Lite.",
+    allowanceBadgeKo: "Ultra 5× 10,000cr · 20× 25,000cr/월 + 일일 50cr(비이월)", allowanceBadgeEn: "Ultra 5× 10,000 cr · 20× 25,000 cr/mo + 50 non-rollover daily",
+    isolationRuleKo: "이미지·음악·API 지갑과 합산하지 않아요. 일일 50cr은 이월되지 않으며 Omni Flash 1.2·Veo 3.1 Lite 실행 전 표시 비용을 확인하세요.",
+    isolationRuleEn: "Never pooled with image, music, or API billing. Daily 50 cr do not roll over; check displayed cost before Omni Flash 1.2 or Veo 3.1 Lite.",
     toonstudioUseKo: "예고편 8초 컷 모션·모션 웹툰 하이라이트 클립 제작", toonstudioUseEn: "8-second trailer motion clips and motion webtoon highlights",
     officialUrl: "https://labs.google/fx/tools/flow", docsUrl: "https://support.google.com/flow/answer/16526234",
     ctaKo: "Google Flow 영상 이동", ctaEn: "Go to Flow Video", docsLabelKo: "영상 크레딧 기준", docsLabelEn: "Video credit rules",
   },
   {
-    id: "flow-image", nameKo: "Flow Image · Nano Banana 3", nameEn: "Flow Image · Nano Banana 3",
-    allowanceBadgeKo: "영상 크레딧 0 · 일일 1K 600회 · 2K 300회", allowanceBadgeEn: "0 video credits · 600 daily (1K) · 300 (2K)",
-    isolationRuleKo: "영상 크레딧을 차감하지 않는 별도 일일 이미지 한도예요. 생성 전 워터마크 해제 여부를 확인하세요.",
-    isolationRuleEn: "Uses a separate daily image quota with 0 video credit deduction. Confirm watermark settings before generating.",
-    toonstudioUseKo: "주인공·배경·화풍 Ingredients 기준 컷 및 아틀리에 컨셉 시트", toonstudioUseEn: "Subject, scene, and style Ingredients references and concept sheets",
-    officialUrl: "https://labs.google/fx/tools/flow", docsUrl: "https://support.google.com/flow/answer/16729550#imagequotas",
-    ctaKo: "Nano Banana 3 이동", ctaEn: "Go to Nano Banana 3", docsLabelKo: "이미지 일일 한도", docsLabelEn: "Daily image quotas",
+    id: "flow-image", nameKo: "Flow Image · Nano Banana 3 · Whisk", nameEn: "Flow Image · Nano Banana 3 · Whisk",
+    allowanceBadgeKo: "영상 크레딧 0 · 일일 1K 600회 · 2K 300회 + Whisk Ingredients", allowanceBadgeEn: "0 video credits · 600 daily (1K) · 300 (2K) + Whisk Ingredients",
+    isolationRuleKo: "영상 크레딧을 차감하지 않는 별도 일일 이미지 한도예요. Google Whisk Subject·Scene·Style 조합과 워터마크 설정을 생성 전 확인하세요.",
+    isolationRuleEn: "Separate daily image quota with 0 video credit deduction. Pair with Google Whisk Subject, Scene, and Style Ingredients and check watermark settings.",
+    toonstudioUseKo: "주인공·배경·화풍(Subject·Scene·Style) Ingredients 기준 컷 및 아틀리에 컨셉 시트", toonstudioUseEn: "Google Whisk Subject, Scene, and Style Ingredients reference cuts and concept sheets",
+    officialUrl: "https://labs.google/fx/tools/whisk", docsUrl: "https://support.google.com/flow/answer/16729550#imagequotas",
+    ctaKo: "Google Whisk 이동", ctaEn: "Go to Google Whisk", docsLabelKo: "이미지 일일 한도", docsLabelEn: "Daily image quotas",
   },
   {
     id: "flow-music", nameKo: "Flow Music · Lyria 4 (별도 음악 지갑)", nameEn: "Flow Music · Lyria 4 (Separate music wallet)",
-    allowanceBadgeKo: "월 30,000cr 별도 음악 지갑", allowanceBadgeEn: "30,000 cr separate music wallet",
+    allowanceBadgeKo: "월 30,000cr 별도 음악 지갑", allowanceBadgeEn: "30,000 cr/mo separate music wallet",
     isolationRuleKo: "Flow 영상 크레딧과 완전히 분리된 음악 전용 지갑이에요. 상업 배포 전 서비스 약관과 권리를 확인하세요.",
     isolationRuleEn: "Completely separate from Flow video credits. Review service music terms before commercial release.",
     toonstudioUseKo: "모션 웹툰 회차별 씬 스코어 및 예고편 -14 LUFS 마스터 BGM", toonstudioUseEn: "Motion webtoon episode scores and -14 LUFS trailer BGM",
@@ -70,34 +72,52 @@ export const GOOGLE_ULTRA_WALLETS: readonly GoogleUltraWalletEntry[] = Object.fr
   },
   {
     id: "ai-studio-gemini-api", nameKo: "AI Studio & Gemini API", nameEn: "AI Studio & Gemini API",
-    allowanceBadgeKo: "웹 무료 구간 vs Cloud API 키·프로모션 별도", allowanceBadgeEn: "Free tier vs separate Cloud API key & promo",
-    isolationRuleKo: "Google AI 웹 구독에는 Gemini API 종량제 요금이 포함되지 않아요. API 키 사용량은 Cloud 결제에서 따로 관리합니다.",
-    isolationRuleEn: "Consumer web subscriptions do not cover Gemini API billing. Track API key usage and promo credits separately in Cloud.",
-    toonstudioUseKo: "콘티 대사 검수, 시맨틱 카탈로그 Batch 임베딩(gemini-embedding-001)", toonstudioUseEn: "Storyboard checks and catalog batch embeddings (gemini-embedding-001)",
+    allowanceBadgeKo: "무료 구간 vs Search Grounding · Files API · Context Cache · Batch", allowanceBadgeEn: "Free tier vs Search Grounding · Files API · Context Cache · Batch",
+    isolationRuleKo: "Google AI 웹 구독에는 Gemini API 종량제 요금이 포함되지 않아요. Search Grounding·Files API·Context Cache·Batch 사용량은 Cloud 결제에서 분리 관리합니다.",
+    isolationRuleEn: "Consumer web plans do not cover Gemini API metering. Manage Search Grounding, Files API, Context Cache, and Batch usage separately in Cloud Billing.",
+    toonstudioUseKo: "콘티 대사 검수, 카탈로그 Batch 임베딩(gemini-embedding-001), 6개국어 Batch 번역", toonstudioUseEn: "Storyboard checks, catalog Batch embeddings (gemini-embedding-001), and 6-language Batch translation",
     officialUrl: "https://aistudio.google.com/", docsUrl: "https://ai.google.dev/gemini-api/docs/pricing",
     ctaKo: "AI Studio 콘솔 이동", ctaEn: "Go to AI Studio console", docsLabelKo: "Gemini API 요금표", docsLabelEn: "Gemini API pricing",
   },
   {
+    id: "gdp-cloud-credits", nameKo: "GDP Cloud · GenAI 크레딧", nameEn: "GDP Cloud & GenAI Credits",
+    allowanceBadgeKo: "Pro $10/월 · Ultra 5× $40/월 · 20× $100/월 (12개월 유효)", allowanceBadgeEn: "Pro $10/mo · Ultra 5× $40/mo · 20× $100/mo (12-mo validity)",
+    isolationRuleKo: "AI Studio·Google Developer Program(GDP) 프로필에서 직접 수령하는 Cloud·GenAI 크레딧이에요. 선결제·예산 한도를 먼저 확인하고 초과 자동 과금을 켜지 마세요.",
+    isolationRuleEn: "Claimable through your AI Studio / Google Developer Program (GDP) profile with 12-month validity. Check prepay and billing caps and do not auto-enable overage.",
+    toonstudioUseKo: "Batch API 대량 번역·임베딩, Context Cache·Search Grounding 실험 비용 상계", toonstudioUseEn: "Offsets Gemini Batch translation, embeddings, Context Cache, and Search Grounding runs",
+    officialUrl: "https://developers.google.com/program", docsUrl: "https://aistudio.google.com/billing",
+    ctaKo: "GDP 프로필 이동", ctaEn: "Go to GDP profile", docsLabelKo: "AI Studio 결제 확인", docsLabelEn: "Check AI Studio billing",
+  },
+  {
+    id: "gemini-cli-agy-mcp", nameKo: "Gemini CLI · Antigravity(agy) + MCP", nameEn: "Gemini CLI · Antigravity (agy) + MCP",
+    allowanceBadgeKo: "Gemini CLI 무료 일일 한도 · agy 구독(useG1Credits: false)", allowanceBadgeEn: "Gemini CLI free daily tier · agy sub (useG1Credits: false)",
+    isolationRuleKo: "무료 Google 계정 Gemini CLI 일일 한도와 agy 구독 사용량(useG1Credits: false)은 Flow·Cloud 과금과 별개예요. API 키 모드 전환 여부를 실행 전 확인하세요.",
+    isolationRuleEn: "Free Google account Gemini CLI daily tier and agy subscription usage (useG1Credits: false) stay isolated from Flow and Cloud billing. Check auth mode before running.",
+    toonstudioUseKo: "tools/toonstudio-mcp/server.mjs 로컬 STDIO 연결로 원고·말풍선·프리플라이트 자동화", toonstudioUseEn: "Direct local STDIO connection to tools/toonstudio-mcp/server.mjs for canvas, lettering, and preflight tasks",
+    officialUrl: "https://github.com/google-gemini/gemini-cli", docsUrl: "https://antigravity.google/docs/cli/credits/",
+    ctaKo: "Gemini CLI 안내 이동", ctaEn: "Go to Gemini CLI", docsLabelKo: "agy 크레딧 규칙", docsLabelEn: "agy credit rules",
+  },
+  {
     id: "colab-compute", nameKo: "Colab Compute Units", nameEn: "Colab Compute Units",
-    allowanceBadgeKo: "월 2,000 Compute Units 별도 풀", allowanceBadgeEn: "2,000 Compute Units/mo separate pool",
+    allowanceBadgeKo: "월 2,000 Compute Units 별도 풀 · 노트북 4종", allowanceBadgeEn: "2,000 Compute Units/mo separate pool · 4 notebooks",
     isolationRuleKo: "노트북 GPU/CPU 런타임 전용 단위예요. 작업 종료 후 런타임 연결을 해제해 유휴 소모를 막으세요.",
     isolationRuleEn: "Dedicated to Colab notebook runtimes only. Disconnect runtimes when done to avoid idle drain.",
-    toonstudioUseKo: "ONNX INT8 양자화, 3D GLB LOD 베이킹, 60,229편 카탈로그 임베딩 압축", toonstudioUseEn: "ONNX INT8 quantization, 3D GLB LOD baking, and catalog embedding builds",
+    toonstudioUseKo: "ONNX INT8 양자화, 3D GLB LOD 베이킹, 60,229편 카탈로그 임베딩, 웹툰 OCR·말풍선 6개국어 번역", toonstudioUseEn: "ONNX INT8 quantization, 3D GLB LOD baking, catalog embeddings, and webtoon OCR balloon translation",
     officialUrl: "https://colab.research.google.com/", docsUrl: "https://colab.research.google.com/signup",
     ctaKo: "Google Colab 이동", ctaEn: "Go to Google Colab", docsLabelKo: "Colab 컴퓨팅 안내", docsLabelEn: "Colab compute guide",
   },
   {
-    id: "notebooklm-deep-research", nameKo: "NotebookLM & Deep Research", nameEn: "NotebookLM & Deep Research",
-    allowanceBadgeKo: "확장 소스 노트북 · Audio Overview · 심층 리서치", allowanceBadgeEn: "Expanded sources · Audio Overview · Deep Research",
-    isolationRuleKo: "문서 분석·오디오 브리핑·웹 리서치 전용 한도이며 크레딧 지갑에서 차감하지 않아요.",
-    isolationRuleEn: "Uses dedicated notebook and research quotas rather than Flow credit wallets.",
-    toonstudioUseKo: "스토리 바이블 온보딩 팟캐스트 브리핑 및 /compare/studio 공개 릴리스 노트 대조", toonstudioUseEn: "Story bible audio onboarding briefings and /compare/studio release-note audits",
-    officialUrl: "https://notebooklm.google.com/", docsUrl: "https://gemini.google.com/",
-    ctaKo: "NotebookLM 이동", ctaEn: "Go to NotebookLM", docsLabelKo: "Gemini 웹 이동", docsLabelEn: "Go to Gemini web",
+    id: "ondevice-nano-notebooklm", nameKo: "온디바이스 Gemini Nano · NotebookLM", nameEn: "On-device Gemini Nano & NotebookLM",
+    allowanceBadgeKo: "Chrome 온디바이스 ₩0 웹 API · NotebookLM Audio Overview · Deep Research", allowanceBadgeEn: "Chrome on-device $0 Web API · NotebookLM Audio Overview · Deep Research",
+    isolationRuleKo: "Chrome 내장 Gemini Nano 웹 API는 네트워크 비용 ₩0이며, NotebookLM Audio Overview·Deep Research도 Flow 크레딧을 차감하지 않아요.",
+    isolationRuleEn: "Chrome built-in Gemini Nano web APIs run locally at $0; NotebookLM Audio Overview and Deep Research do not deduct Flow credits.",
+    toonstudioUseKo: "오프라인 대사 교정·요약, 스토리 바이블 오디오 브리핑, /compare/studio 공개 릴리스 대조", toonstudioUseEn: "Offline dialogue checks, Story Bible audio briefings, and /compare/studio release-note audits",
+    officialUrl: "https://notebooklm.google.com/", docsUrl: "https://developer.chrome.com/docs/ai/built-in",
+    ctaKo: "NotebookLM 이동", ctaEn: "Go to NotebookLM", docsLabelKo: "Chrome 온디바이스 AI", docsLabelEn: "Chrome built-in AI",
   },
 ]);
 
-export type ColabRecipeId = "onnx-int8" | "glb-lod-baker" | "catalog-embeddings";
+export type ColabRecipeId = "onnx-int8" | "glb-lod-baker" | "catalog-embeddings" | "ocr-balloon-translator";
 
 export interface ColabRecipeDescriptor {
   readonly id: ColabRecipeId;
@@ -148,6 +168,18 @@ export const COLAB_NOTEBOOK_RECIPES: readonly ColabRecipeDescriptor[] = Object.f
     summaryEn: "Builds gemini-embedding-001 Batch JSONL and quantized Float16/Int8 cosine indexes from catalog shard JSONs.",
     runtimeHintKo: "CPU 권장 · Colab Secrets(GEMINI_API_KEY) 사용",
     runtimeHintEn: "CPU recommended · Reads Colab Secrets (GEMINI_API_KEY)",
+  },
+  {
+    id: "ocr-balloon-translator",
+    filename: "toonstudio-webtoon-ocr-balloon-translator.ipynb",
+    pythonFilename: "toonstudio_webtoon_ocr_balloon_translator.py",
+    repoPath: "tools/colab/toonstudio-webtoon-ocr-balloon-translator.ipynb",
+    titleKo: "웹툰 OCR · 말풍선 6개국어 번역",
+    titleEn: "Webtoon OCR & 6-Language Balloon Translator",
+    summaryKo: "세로 컷 말풍선 검출·클린 마스킹, gemini-2.5-flash 6개국어 Batch JSONL 생성, 375px 모바일 넘침 검수를 실행합니다.",
+    summaryEn: "Detects speech balloons, exports white masks, builds gemini-2.5-flash 6-language Batch JSONL, and checks 375px mobile fit.",
+    runtimeHintKo: "CPU 또는 T4 GPU · 키 없어도 드라이런 가능",
+    runtimeHintEn: "CPU or T4 GPU · Dry-run works without API key",
   },
 ]);
 
@@ -269,6 +301,45 @@ const COLAB_CELL_SPECS: Readonly<Record<ColabRecipeId, { readonly gpu?: true; re
           "        req = {'key': item['id'], 'request': {'model': 'models/gemini-embedding-001', 'task_type': 'RETRIEVAL_DOCUMENT', 'output_dimensionality': 256, 'content': {'parts': [{'text': f\"{item.get('title', '')} | {', '.join(item.get('genres', []))}\"}]}}}",
           "        f.write(json.dumps(req, ensure_ascii=False) + '\\n')",
           "print({'titles': len(titles), 'hasKey': bool(read_key()), 'jsonl': str(out_jsonl)})",
+        ],
+      },
+    ],
+  },
+  "ocr-balloon-translator": {
+    gpu: true,
+    cells: [
+      { kind: "markdown", id: "ocr-intro", lines: ["# ToonStudio 웹툰 OCR · 말풍선 6개국어 번역 파이프라인", "말풍선 검출·마스킹, gemini-2.5-flash Batch JSONL(EN·JA·ES·ZH-TW·ID·TH), 375px 모바일 가독성 검수를 실행합니다."] },
+      {
+        kind: "code",
+        id: "ocr-run",
+        lines: [
+          "!pip install -q pillow numpy google-genai",
+          "import json, os",
+          "from pathlib import Path",
+          "import numpy as np",
+          "from PIL import Image, ImageDraw",
+          "def read_key():",
+          "    try:",
+          "        from google.colab import userdata",
+          "        return userdata.get('GEMINI_API_KEY')",
+          "    except Exception:",
+          "        return os.environ.get('GEMINI_API_KEY')",
+          "out_dir = Path('/content/toonstudio-webtoon-lettering'); out_dir.mkdir(parents=True, exist_ok=True)",
+          "langs = ['EN', 'JA', 'ES', 'ZH-TW', 'ID', 'TH']",
+          "img = Image.new('RGB', (800, 1600), (242, 236, 224))",
+          "draw = ImageDraw.Draw(img)",
+          "boxes = [(90, 82, 340, 168), (330, 610, 380, 185), (110, 1140, 450, 205)]",
+          "for x, y, w, h in boxes: draw.rounded_rectangle((x, y, x + w, y + h), radius=42, fill=(255, 255, 255), outline=(28, 36, 32), width=4)",
+          "img.save(out_dir / 'demo-cut-clean-balloon-mask.png')",
+          "lines = ['오늘 밤 옥상 정원에서 꼭 만나야 해.', '지도에 없는 마지막 문이 열렸다고?', '늦기 전에 잉크 등불부터 챙겨서 출발하자!']",
+          "jsonl_path = out_dir / 'gemini-lettering-batch-requests.jsonl'",
+          "with jsonl_path.open('w', encoding='utf-8') as f:",
+          "    for i, text in enumerate(lines, 1):",
+          "        req = {'key': f'B{i:02d}', 'request': {'model': 'models/gemini-2.5-flash', 'contents': [{'role': 'user', 'parts': [{'text': f'Translate for 375px webtoon ({langs}): {text}'}]}]}}",
+          "        f.write(json.dumps(req, ensure_ascii=False) + '\\n')",
+          "pack = {'schema': 'toonstudio.webtoon-lettering-pack/1', 'model': 'gemini-2.5-flash', 'mobileViewportWidthPx': 375, 'targetLanguages': langs, 'balloonCount': len(boxes), 'hasKey': bool(read_key())}",
+          "(out_dir / 'toonstudio-multilingual-lettering-pack.json').write_text(json.dumps(pack, ensure_ascii=False, indent=2), encoding='utf-8')",
+          "print(json.dumps(pack, ensure_ascii=False))",
         ],
       },
     ],
@@ -453,4 +524,91 @@ export function buildFlowMusicMoodPrompt(
     ffmpegTwoPassCommand,
   ].join("\n");
   return { mood, promptEn, ffmpegTwoPassCommand, clipboardText };
+}
+
+export interface GeminiCliMcpConfigPack {
+  readonly filename: "settings.json";
+  readonly targetPath: ".gemini/settings.json";
+  readonly jsonText: string;
+  readonly agyVerifyCommand: string;
+  readonly note: string;
+}
+
+export function buildGeminiCliToonstudioMcpConfig(locale: "ko" | "en" = "ko"): GeminiCliMcpConfigPack {
+  const settingsObj = {
+    mcpServers: {
+      toonstudio: {
+        command: "node",
+        args: [
+          "${WORKSPACE_ROOT}/tools/toonstudio-mcp/server.mjs",
+          "--state-file",
+          "${WORKSPACE_ROOT}/.toonstudio-mcp-state.json",
+        ],
+        env: {
+          TOONSTUDIO_MCP_DRY_RUN: "0",
+        },
+      },
+    },
+    privacy: {
+      usageStatisticsEnabled: false,
+    },
+  };
+  const jsonText = JSON.stringify(settingsObj, null, 2);
+  const agyVerifyCommand =
+    locale === "en"
+      ? "agy --version && gemini --version # Keep useG1Credits: false in agy settings"
+      : "agy --version && gemini --version # agy 설정에서 useG1Credits: false 유지";
+  const note =
+    locale === "en"
+      ? "Replace ${WORKSPACE_ROOT} with your local ToonStudio checkout path. Keep API keys out of .gemini/settings.json and use free Google account login on Gemini CLI or agy subscription usage with useG1Credits: false."
+      : "${WORKSPACE_ROOT}를 로컬 ToonStudio 저장소 경로로 바꾼 뒤 .gemini/settings.json에 저장하세요. 파일에 API 키를 넣지 말고 Gemini CLI 무료 Google 로그인 또는 agy 구독(useG1Credits: false)으로 실행하세요.";
+  return { filename: "settings.json", targetPath: ".gemini/settings.json", jsonText, agyVerifyCommand, note };
+}
+
+export interface GdpCreditClaimChecklist {
+  readonly checkedOn: string;
+  readonly title: string;
+  readonly tiersSummary: string;
+  readonly steps: readonly string[];
+  readonly warning: string;
+  readonly clipboardText: string;
+}
+
+export function buildGdpCreditClaimChecklist(locale: "ko" | "en" = "ko"): GdpCreditClaimChecklist {
+  const checkedOn = GOOGLE_ULTRA_HUB_POLICY.checkedOn;
+  const title =
+    locale === "en"
+      ? "Google Developer Program (GDP) Cloud & GenAI Credit Claim Checklist"
+      : "Google Developer Program(GDP) Cloud · GenAI 크레딧 수령 체크리스트";
+  const tiersSummary =
+    locale === "en"
+      ? "Pro $10/mo · Ultra 5x $40/mo · Ultra 20x $100/mo · 12-month validity"
+      : "Pro $10/월 · Ultra 5× $40/월 · Ultra 20× $100/월 · 수령 후 12개월 유효";
+  const steps: readonly string[] =
+    locale === "en"
+      ? [
+          "1. Open your Google Developer Program profile (https://developers.google.com/program) and check your eligible monthly GenAI/Cloud credit tier.",
+          "2. Claim credits to the Cloud Billing account linked in AI Studio (https://aistudio.google.com/billing) and note the 12-month expiration date.",
+          "3. Configure prepay/budget alerts and monthly caps before running Gemini Batch API, Context Cache, or Search Grounding workloads.",
+          "4. Keep auto-overage off, keep agy useG1Credits: false, and store any API key only in local .env.infrastructure.local (never in repo files).",
+        ]
+      : [
+          "1. Google Developer Program 프로필(https://developers.google.com/program)에서 구독 등급별 월간 Cloud·GenAI 크레딧 수령 자격을 확인하세요.",
+          "2. AI Studio 결제(https://aistudio.google.com/billing)에 연결된 Cloud 결제 계정으로 크레딧을 수령하고 12개월 유효기간을 기록하세요.",
+          "3. Gemini Batch API·Context Cache·Search Grounding 실행 전 Cloud 예산 알림과 선결제/지출 한도를 먼저 설정하세요.",
+          "4. 초과 자동 과금은 켜지 말고 agy useG1Credits: false를 유지하며, API 키는 로컬 .env.infrastructure.local에만 보관하세요.",
+        ];
+  const warning =
+    locale === "en"
+      ? "Plan-only notice: ToonStudio cannot verify your GDP eligibility or enforce Cloud billing caps. Verify prepay limits and keep automatic overage disabled."
+      : "계획 전용 안내: ToonStudio는 GDP 자격이나 Cloud 결제 한도를 자동 검증·차단하지 않아요. 선결제 한도를 직접 확인하고 초과 자동 과금을 켜지 마세요.";
+  const clipboardText = [
+    `=== ${title} (${checkedOn}) ===`,
+    tiersSummary,
+    "",
+    ...steps,
+    "",
+    warning,
+  ].join("\n");
+  return { checkedOn, title, tiersSummary, steps, warning, clipboardText };
 }

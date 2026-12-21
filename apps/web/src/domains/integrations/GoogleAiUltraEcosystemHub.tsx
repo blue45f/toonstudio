@@ -9,6 +9,7 @@ import {
   Music,
   SearchCheck,
   ShieldAlert,
+  Terminal,
   WalletCards,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -21,6 +22,8 @@ import {
   buildColabNotebookDownload,
   buildDeepResearchComparePrompt,
   buildFlowMusicMoodPrompt,
+  buildGdpCreditClaimChecklist,
+  buildGeminiCliToonstudioMcpConfig,
   buildNotebookLmStoryBiblePack,
   COLAB_NOTEBOOK_RECIPES,
   FLOW_MUSIC_16_MOODS,
@@ -29,7 +32,7 @@ import {
   type ColabRecipeId,
 } from "./google-ultra-ecosystem-hub";
 
-type HubToolTab = "colab" | "notebooklm" | "research" | "flow-music";
+type HubToolTab = "colab" | "notebooklm" | "research" | "flow-music" | "cli-gdp";
 
 const BTN_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-fg [word-break:keep-all] tabular-nums transition-[background-color,border-color,color,transform] duration-150 hover:border-accent/60 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -53,7 +56,7 @@ function triggerLocalTextDownload(content: string, filename: string, mimeType: s
 }
 
 /**
- * Google AI Ultra 6개 독립 지갑 안내 및 클라이언트 전용 산출물 생성 허브.
+ * Google AI Ultra 8개 독립 지갑 안내 및 클라이언트 전용 산출물 생성 허브.
  * 네트워크 요청, 계정 인증, localStorage 쓰기, password 입력, iframe을 포함하지 않는다.
  */
 export function GoogleAiUltraEcosystemHub() {
@@ -105,6 +108,8 @@ export function GoogleAiUltraEcosystemHub() {
     () => buildFlowMusicMoodPrompt(selectedMoodId, { durationSeconds: scoreDurationSec, voiceoverHeadroom, lang: ko ? "ko" : "en" }),
     [selectedMoodId, scoreDurationSec, voiceoverHeadroom, ko],
   );
+  const cliMcpPack = useMemo(() => buildGeminiCliToonstudioMcpConfig(ko ? "ko" : "en"), [ko]);
+  const gdpChecklist = useMemo(() => buildGdpCreditClaimChecklist(ko ? "ko" : "en"), [ko]);
 
   const handleCopy = async (id: string, payload: string, okKo: string, okEn: string) => {
     const ok = await copyText(payload);
@@ -133,11 +138,17 @@ export function GoogleAiUltraEcosystemHub() {
     setStatusMessage(t(`${storyBiblePack.filename} 스토리 바이블 소스를 저장했어요.`, `Saved ${storyBiblePack.filename} story bible pack.`));
   };
 
+  const handleDownloadCliSettings = () => {
+    triggerLocalTextDownload(cliMcpPack.jsonText, cliMcpPack.filename, "application/json;charset=utf-8");
+    setStatusMessage(t(".gemini/settings.json 파일을 저장했어요.", "Saved .gemini/settings.json config file."));
+  };
+
   const tabItems: readonly { id: HubToolTab; labelKo: string; labelEn: string; icon: typeof Cpu }[] = [
-    { id: "colab", labelKo: "Colab 노트북 3종", labelEn: "3 Colab Notebooks", icon: Cpu },
+    { id: "colab", labelKo: "Colab 노트북 4종", labelEn: "4 Colab Notebooks", icon: Cpu },
     { id: "notebooklm", labelKo: "NotebookLM 바이블", labelEn: "NotebookLM Bible", icon: BookOpen },
     { id: "research", labelKo: "Deep Research 비교", labelEn: "Deep Research Audit", icon: SearchCheck },
     { id: "flow-music", labelKo: "Flow Music 16무드", labelEn: "Flow Music 16 Moods", icon: Music },
+    { id: "cli-gdp", labelKo: "Gemini CLI · GDP 설정", labelEn: "Gemini CLI & GDP", icon: Terminal },
   ];
 
   return (
@@ -155,7 +166,7 @@ export function GoogleAiUltraEcosystemHub() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
               <WalletCards size={14} aria-hidden="true" />
-              {t("Google AI Ultra · 6개 독립 지갑", "Google AI Ultra · 6 Separate Wallets")}
+              {t("Google AI Ultra · 8개 독립 지갑", "Google AI Ultra · 8 Separate Wallets")}
             </span>
             <span data-testid="ultra-hub-policy-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2 tabular-nums">
               <ShieldAlert size={13} aria-hidden="true" />
@@ -172,7 +183,7 @@ export function GoogleAiUltraEcosystemHub() {
         </span>
       </div>
 
-      <ul data-testid="ultra-hub-wallet-grid" aria-label={t("Google AI Ultra 6개 분리 지갑 목록", "Google AI Ultra 6 separate wallets")} className="mt-4 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+      <ul data-testid="ultra-hub-wallet-grid" aria-label={t("Google AI Ultra 8개 분리 지갑 목록", "Google AI Ultra 8 separate wallets")} className="mt-4 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {GOOGLE_ULTRA_WALLETS.map((wallet) => (
           <li key={wallet.id} data-testid={`ultra-wallet-${wallet.id}`} className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-panel/60 p-3.5">
             <div className="space-y-1.5">
@@ -212,7 +223,7 @@ export function GoogleAiUltraEcosystemHub() {
         </div>
 
         {activeTab === "colab" && (
-          <div data-testid="ultra-hub-panel-colab" className="mt-4 grid gap-3 md:grid-cols-3">
+          <div data-testid="ultra-hub-panel-colab" className="mt-4 grid gap-3 sm:grid-cols-2">
             {COLAB_NOTEBOOK_RECIPES.map((recipe) => (
               <article key={recipe.id} data-testid={`ultra-colab-card-${recipe.id}`} className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-panel/50 p-3.5">
                 <div className="space-y-1.5">
@@ -333,6 +344,80 @@ export function GoogleAiUltraEcosystemHub() {
                 <span>{t("Flow Music 웹 이동", "Go to Flow Music web")}</span>
                 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "cli-gdp" && (
+          <div data-testid="ultra-hub-panel-cli-gdp" className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-3 rounded-xl border border-line bg-panel/50 p-4">
+              <div className="space-y-1">
+                <h3 className="m-0 text-sm font-bold text-fg">
+                  {t("Gemini CLI · Antigravity(agy) + ToonStudio MCP 설정", "Gemini CLI · Antigravity (agy) + ToonStudio MCP")}
+                </h3>
+                <p className="m-0 text-xs leading-relaxed text-fg-2">{cliMcpPack.note}</p>
+              </div>
+              <pre data-testid="ultra-cli-mcp-json" className="m-0 max-h-56 overflow-auto rounded-lg border border-line bg-card p-3 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <code>{cliMcpPack.jsonText}</code>
+              </pre>
+              <pre data-testid="ultra-cli-agy-cmd" className="m-0 overflow-x-auto rounded-lg border border-line bg-card p-2.5 font-mono text-[11px] text-fg-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <code>{cliMcpPack.agyVerifyCommand}</code>
+              </pre>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="ultra-cli-mcp-copy"
+                  onClick={() => void handleCopy("cli-mcp", cliMcpPack.jsonText, ".gemini/settings.json 설정을 복사했어요.", "Copied .gemini/settings.json configuration.")}
+                  className={PRIMARY_BTN_CLASS}
+                >
+                  {copiedId === "cli-mcp" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                  <span>{t(".gemini/settings.json 복사", "Copy .gemini/settings.json")}</span>
+                </button>
+                <button type="button" data-testid="ultra-cli-mcp-download" onClick={handleDownloadCliSettings} className={BTN_CLASS}>
+                  <Download size={14} aria-hidden="true" />
+                  <span>{t("settings.json 저장", "Save settings.json")}</span>
+                </button>
+                <a href="https://antigravity.google/docs/cli/credits/" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={LINK_CLASS}>
+                  <span>{t("agy 크레딧 문서", "agy credit docs")}</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            <div className="grid content-between gap-3 rounded-xl border border-line bg-panel/50 p-4">
+              <div className="space-y-2.5">
+                <h3 className="m-0 text-sm font-bold text-fg">{gdpChecklist.title}</h3>
+                <p className="m-0 rounded-lg bg-card px-2.5 py-1.5 font-mono text-xs font-semibold text-accent tabular-nums">
+                  {gdpChecklist.tiersSummary}
+                </p>
+                <ol className="m-0 grid list-none gap-1.5 p-0 text-xs leading-relaxed text-fg">
+                  {gdpChecklist.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <p data-testid="ultra-gdp-warning" className="m-0 rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg-2">
+                  {gdpChecklist.warning}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="ultra-gdp-checklist-copy"
+                  onClick={() => void handleCopy("gdp-checklist", gdpChecklist.clipboardText, "GDP 크레딧 수령 체크리스트를 복사했어요.", "Copied the GDP credit claim checklist.")}
+                  className={PRIMARY_BTN_CLASS}
+                >
+                  {copiedId === "gdp-checklist" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                  <span>{t("GDP 체크리스트 복사", "Copy GDP checklist")}</span>
+                </button>
+                <a href="https://developers.google.com/program" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={LINK_CLASS}>
+                  <span>{t("GDP 프로필 이동", "Go to GDP profile")}</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+                <a href="https://aistudio.google.com/billing" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={LINK_CLASS}>
+                  <span>{t("AI Studio 결제 이동", "Go to AI Studio billing")}</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              </div>
             </div>
           </div>
         )}

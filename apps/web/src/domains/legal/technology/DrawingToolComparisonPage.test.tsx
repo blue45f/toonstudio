@@ -86,7 +86,7 @@ describe("DrawingToolComparisonPage (/about/technology/drawing-compare)", () => 
       const tab = screen.getByTestId(`drawing-category-tab-${category.id}`);
       expect(tab.className).toContain("min-h-11");
       fireEvent.click(tab);
-      expect(tab.getAttribute("aria-selected")).toBe("true");
+      expect(tab.getAttribute("aria-pressed")).toBe("true");
       expect(screen.getByTestId("drawing-visible-count").textContent).toContain(
         `${category.criteria.length}개 항목`,
       );
