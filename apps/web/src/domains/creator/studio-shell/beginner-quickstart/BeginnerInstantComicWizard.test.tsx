@@ -121,13 +121,33 @@ describe("BeginnerInstantComicWizard (4컷 만화 시작 도우미)", () => {
     expect(wizard.compareDocumentPosition(proDisclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("소스 품질 제약(저장소 직접 접근 0 · 색 리터럴 0 · 생성형 스프라이트 0 · transition all 0 · 감소 모션)", () => {
+  it("4단계 초보자 비주얼 아이콘 4종을 지연 로딩·장식 속성으로 렌더링한다", () => {
+    renderWizard();
+    const rail = screen.getByTestId("biw-step-rail");
+    const icons = Array.from(rail.querySelectorAll("img"));
+    expect(icons.map((img) => img.getAttribute("src"))).toEqual([
+      "/assets/studio/vibrant-sprites/beginner-1-story.webp",
+      "/assets/studio/vibrant-sprites/beginner-2-pose.webp",
+      "/assets/studio/vibrant-sprites/beginner-3-brush.webp",
+      "/assets/studio/vibrant-sprites/beginner-4-publish.webp",
+    ]);
+    for (const img of icons) {
+      expect(img.getAttribute("alt")).toBe("");
+      expect(img.getAttribute("aria-hidden")).toBe("true");
+      expect(img.getAttribute("loading")).toBe("lazy");
+      expect(img.getAttribute("decoding")).toBe("async");
+      expect(img.className).toContain("w-11");
+      expect(img.className).toContain("h-11");
+      expect(img.className).toContain("object-contain");
+    }
+  });
+
+  it("소스 품질 제약(저장소 직접 접근 0 · 색 리터럴 0 · transition all 0 · 감소 모션)", () => {
     const tsxSource = readFileSync(WIZARD_TSX_PATH, "utf8");
     const cssSource = readFileSync(WIZARD_CSS_PATH, "utf8");
 
     expect(tsxSource.split(/\r?\n/u).length).toBeLessThanOrEqual(450);
     expect(tsxSource).not.toMatch(/\b(localStorage|sessionStorage|indexedDB)\b/u);
-    expect(tsxSource).not.toMatch(/vibrant-sprites|\.webp/u);
     for (const source of [tsxSource, cssSource]) {
       expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(source).not.toMatch(/\b(?:rgb|rgba|hsl|hsla|oklch)\s*\(/u);

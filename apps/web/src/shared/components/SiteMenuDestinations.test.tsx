@@ -212,4 +212,31 @@ describe("목적별 메뉴 검색", () => {
     }
   });
 
+  it("작품 찾기·배움 목적 묶음에 아틀리에 내비 아이콘을 연결하고 로드 실패 시 SVG로 폴백한다", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <SiteMenuDestinations locale="ko" currentGroupId={null} isActive={() => false} menuId="atelier-icons-menu" />
+      </MemoryRouter>,
+    );
+    expect(container.querySelectorAll(".site-purpose-graphic[data-spectrum-domain]")).toHaveLength(6);
+
+    const discoverImg = container.querySelector<HTMLImageElement>(
+      '[data-menu-group="discover"] .site-purpose-graphic img',
+    );
+    const growImg = container.querySelector<HTMLImageElement>(
+      '[data-menu-group="grow"] .site-purpose-graphic img',
+    );
+    expect(discoverImg?.getAttribute("src")).toBe("/brand/atelier-scenes/icon-nav-discover-cuts.webp");
+    expect(growImg?.getAttribute("src")).toBe("/brand/atelier-scenes/icon-nav-learn-collab.webp");
+    for (const img of [discoverImg, growImg]) {
+      expect(img?.getAttribute("alt")).toBe("");
+      expect(img?.getAttribute("aria-hidden")).toBe("true");
+      expect(img?.getAttribute("loading")).toBe("lazy");
+    }
+
+    if (discoverImg) fireEvent.error(discoverImg);
+    expect(container.querySelector('[data-menu-group="discover"] .site-purpose-graphic img')).toBeNull();
+    expect(container.querySelector('[data-menu-group="discover"] .site-purpose-graphic svg')).not.toBeNull();
+  });
+
 });
