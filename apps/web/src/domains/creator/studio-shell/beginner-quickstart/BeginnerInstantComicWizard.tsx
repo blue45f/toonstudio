@@ -29,6 +29,40 @@ const PANEL_BEATS: readonly [BiText, BiText, BiText, BiText] = [
   ["여운", "Beat"],
 ];
 
+interface BeginnerVisualStep {
+  readonly id: string;
+  readonly num: string;
+  readonly label: BiText;
+  readonly iconSrc: string;
+}
+
+const BEGINNER_VISUAL_STEPS: readonly BeginnerVisualStep[] = [
+  {
+    id: "story",
+    num: "01",
+    label: ["이야기 정하기", "Story"],
+    iconSrc: "/assets/studio/vibrant-sprites/beginner-1-story.webp",
+  },
+  {
+    id: "pose",
+    num: "02",
+    label: ["인물·구도 잡기", "Pose"],
+    iconSrc: "/assets/studio/vibrant-sprites/beginner-2-pose.webp",
+  },
+  {
+    id: "brush",
+    num: "03",
+    label: ["선화·채색하기", "Brush"],
+    iconSrc: "/assets/studio/vibrant-sprites/beginner-3-brush.webp",
+  },
+  {
+    id: "publish",
+    num: "04",
+    label: ["4컷 완성·공유", "Publish"],
+    iconSrc: "/assets/studio/vibrant-sprites/beginner-4-publish.webp",
+  },
+];
+
 const BEGINNER_MOOD_PRESETS: readonly BeginnerMoodPreset[] = [
   {
     id: "daily",
@@ -182,6 +216,33 @@ export function BeginnerInstantComicWizard() {
           {bt("분위기를 고르면 예시 대사가 바뀌어요. 예시는 참고용이고, 제목만 새 작품 이름으로 들어가요.", "Pick a mood to change the sample lines. The samples are for ideas only; just the title becomes your new work's name.")}
         </p>
       </header>
+
+      <ol
+        data-testid="biw-step-rail"
+        aria-label={bt("4컷 제작 흐름", "4-panel creation flow")}
+        className="m-0 grid list-none grid-cols-2 gap-2.5 border-y border-line px-0 py-3 sm:grid-cols-4"
+      >
+        {BEGINNER_VISUAL_STEPS.map((step) => (
+          <li key={step.id} data-testid={`biw-step-${step.id}`} className="flex min-w-0 items-center gap-2.5">
+            <img
+              src={step.iconSrc}
+              alt=""
+              aria-hidden="true"
+              width={44}
+              height={44}
+              loading="lazy"
+              decoding="async"
+              className="w-11 h-11 shrink-0 object-contain"
+            />
+            <div className="min-w-0">
+              <span className="block text-[11px] font-semibold tabular-nums text-fg-3">{step.num}</span>
+              <span className="block text-xs font-semibold leading-snug text-fg [word-break:keep-all]">
+                {bt(step.label[0], step.label[1])}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
 
       <div className="biw-mood-grid" role="group" aria-label={bt("분위기", "Mood")}>
         {BEGINNER_MOOD_PRESETS.map((preset) => (

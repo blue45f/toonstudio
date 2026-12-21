@@ -178,7 +178,53 @@ describe("GoogleAiUltraEcosystemHub", () => {
     expect(within(screen.getByTestId("ultra-hub-wallet-grid")).getAllByRole("listitem")).toHaveLength(8);
     for (const tab of ["colab", "notebooklm", "research", "flow-music", "cli-gdp"] as const) {
       fireEvent.click(screen.getByTestId(`ultra-hub-tab-${tab}`));
+      if (tab === "flow-music") {
+        fireEvent.click(screen.getByTestId("ultra-flow-music-preview-toggle"));
+      }
       expect(hub.textContent).not.toMatch(/[가-힣]/u);
     }
+  });
+
+  it("lazily mounts the Flow Music -14 LUFS audio preview only on explicit click without initial fetch or img tags", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+
+    const { container } = renderHub();
+    expect(container.querySelector("audio")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("ultra-hub-tab-flow-music"));
+    expect(container.querySelector("audio")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const previewToggle = screen.getByTestId("ultra-flow-music-preview-toggle");
+    expect(previewToggle.className).toContain("min-h-11");
+    expect(previewToggle.textContent).toContain("내장 -14 LUFS 트랙 미리듣기");
+
+    fireEvent.click(previewToggle);
+    const audio = container.querySelector("audio");
+    expect(audio).not.toBeNull();
+    expect(audio?.getAttribute("src")).toBe("/audio/flow-cues/atelier-focus.mp3");
+    expect(audio?.getAttribute("preload")).toBe("none");
+    expect(audio?.hasAttribute("controls")).toBe(true);
+    expect(screen.getByTestId("ultra-flow-music-preview-meta").textContent).toBe("Lyria 4 · -14 LUFS · 78-86 BPM");
+
+    const downloadLink = screen.getByTestId("ultra-flow-music-download-mp3") as HTMLAnchorElement;
+    expect(downloadLink.getAttribute("href")).toBe("/audio/flow-cues/atelier-focus.mp3");
+    expect(downloadLink.getAttribute("download")).toBe("atelier-focus.mp3");
+    expect(downloadLink.className).toContain("min-h-11");
+
+    const moodSelect = screen.getByTestId("ultra-flow-music-mood-select") as HTMLSelectElement;
+    fireEvent.change(moodSelect, { target: { value: "boss-climax" } });
+    const updatedAudio = container.querySelector("audio");
+    expect(updatedAudio?.getAttribute("src")).toBe("/audio/flow-cues/boss-climax.mp3");
+    expect(screen.getByTestId("ultra-flow-music-preview-meta").textContent).toBe("Lyria 4 · -14 LUFS · 136-152 BPM");
+    expect(screen.getByTestId("ultra-flow-music-download-mp3").getAttribute("download")).toBe("boss-climax.mp3");
+
+    fireEvent.click(previewToggle);
+    expect(container.querySelector("audio")).toBeNull();
+    expect(container.querySelector("input[type=password], iframe, img")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(setItemSpy).not.toHaveBeenCalled();
   });
 });

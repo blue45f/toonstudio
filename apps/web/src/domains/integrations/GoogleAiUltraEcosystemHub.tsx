@@ -11,11 +11,14 @@ import {
   SearchCheck,
   ShieldAlert,
   Terminal,
+  Volume2,
+  VolumeX,
   WalletCards,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useInRouterContext } from "react-router-dom";
 
+import { getFlowMusicCueById } from "@/shared/audio/flow-music-cue-catalog";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -71,6 +74,7 @@ export function GoogleAiUltraEcosystemHub() {
 
   const [activeTab, setActiveTab] = useState<HubToolTab>("colab");
   const [selectedMoodId, setSelectedMoodId] = useState<string>(FLOW_MUSIC_16_MOODS[0]!.id);
+  const [showFlowPreview, setShowFlowPreview] = useState<boolean>(false);
   const [scoreDurationSec, setScoreDurationSec] = useState<number>(45);
   const [voiceoverHeadroom, setVoiceoverHeadroom] = useState<boolean>(true);
   const [storyTitle, setStoryTitle] = useState<string>("");
@@ -111,6 +115,7 @@ export function GoogleAiUltraEcosystemHub() {
     () => buildFlowMusicMoodPrompt(selectedMoodId, { durationSeconds: scoreDurationSec, voiceoverHeadroom, lang: ko ? "ko" : "en" }),
     [selectedMoodId, scoreDurationSec, voiceoverHeadroom, ko],
   );
+  const selectedFlowCue = useMemo(() => getFlowMusicCueById(selectedMoodId), [selectedMoodId]);
   const cliMcpPack = useMemo(() => buildGeminiCliToonstudioMcpConfig(ko ? "ko" : "en"), [ko]);
   const gdpChecklist = useMemo(() => buildGdpCreditClaimChecklist(ko ? "ko" : "en"), [ko]);
 
@@ -375,6 +380,20 @@ export function GoogleAiUltraEcosystemHub() {
               <span>{t("대사 덕킹용 중역대 여백(300Hz-2.5kHz) 유지", "Keep 300Hz-2.5kHz dialogue headroom")}</span>
             </label>
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="ultra-flow-music-preview-toggle"
+                aria-pressed={showFlowPreview}
+                onClick={() => setShowFlowPreview((open) => !open)}
+                className={showFlowPreview ? PRIMARY_BTN_CLASS : BTN_CLASS}
+              >
+                {showFlowPreview ? <VolumeX size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+                <span>
+                  {showFlowPreview
+                    ? t("내장 -14 LUFS 트랙 미리듣기 닫기", "Hide built-in -14 LUFS preview")
+                    : t("내장 -14 LUFS 트랙 미리듣기", "Preview built-in -14 LUFS track")}
+                </span>
+              </button>
               <button type="button" data-testid="ultra-flow-music-copy-prompt" onClick={() => void handleCopy("flow-music-prompt", flowMusicResult.clipboardText, "Flow Music(Lyria 4) 프롬프트와 -14 LUFS 명령을 복사했어요.", "Copied the Flow Music (Lyria 4) prompt and -14 LUFS command.")} className={PRIMARY_BTN_CLASS}>
                 {copiedId === "flow-music-prompt" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
                 <span>{t("스코어 프롬프트 + 마스터링 복사", "Copy score prompt + mastering")}</span>
@@ -388,6 +407,48 @@ export function GoogleAiUltraEcosystemHub() {
                 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             </div>
+            {showFlowPreview && (
+              <div data-testid="ultra-flow-music-preview" className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-fg [word-break:keep-all]">
+                      {t(selectedFlowCue.labelKo, selectedFlowCue.labelEn)}
+                    </span>
+                    <span
+                      data-testid="ultra-flow-music-preview-meta"
+                      className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums"
+                    >
+                      {`Lyria 4 · ${selectedFlowCue.lufsTarget} LUFS · ${selectedFlowCue.bpm} BPM`}
+                    </span>
+                  </div>
+                  <a
+                    href={selectedFlowCue.src}
+                    download={`${selectedFlowCue.id}.mp3`}
+                    data-testid="ultra-flow-music-download-mp3"
+                    className={LINK_CLASS}
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    <span>{t("MP3 저장", "Save MP3")}</span>
+                  </a>
+                </div>
+                {/* eslint-disable-next-line jsx-a11y/media-has-caption -- Instrumental Lyria 4 soundtrack cue without speech or lyrics. */}
+                <audio
+                  key={selectedFlowCue.id}
+                  data-testid="ultra-flow-music-audio"
+                  controls
+                  preload="none"
+                  src={selectedFlowCue.src}
+                  aria-label={t(
+                    `${selectedFlowCue.labelKo} -14 LUFS 트랙 미리듣기`,
+                    `Preview ${selectedFlowCue.labelEn} -14 LUFS track`,
+                  )}
+                  className="w-full"
+                />
+                <p className="m-0 text-[11px] text-fg-2 [word-break:keep-all]">
+                  {t(selectedFlowCue.instrumentsKo, selectedFlowCue.instrumentsEn)}
+                </p>
+              </div>
+            )}
             <details className="group rounded-xl border border-line bg-card px-3">
               <summary className={SUMMARY_CLASS}>
                 <span>{t("스코어 프롬프트 · -14 LUFS FFmpeg 미리보기", "Preview score prompt & -14 LUFS FFmpeg")}</span>

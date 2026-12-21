@@ -16,6 +16,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { AtelierReferenceMoodboardGallery } from "./AtelierReferenceMoodboardGallery";
 import { RESOURCE_BUTTON } from "./navigation";
 import { ProviderStatus } from "./ProviderStatus";
 import { AssetImage, CountBadge } from "./reference-asset-ui";
@@ -380,6 +381,8 @@ export function ReferenceAssetsPage() {
         </figure>
       ) : undefined}
     >
+      <AtelierReferenceMoodboardGallery />
+
       <ProviderStatus provider="met" />
 
       <SearchWorkspace

@@ -12,7 +12,7 @@ export interface CommunityPlazaHeroStageProps {
   readonly summaryKey: string;
 }
 
-const HERO_ART_SRC = "/brand/community-hero-plaza.webp";
+const HERO_ART_SRC = "/brand/atelier-scenes/scene-hero-living-atelier.webp";
 const EMBLEM_SRC = "/assets/studio/vibrant-sprites/emblem-community.webp";
 
 const FLOW_STEPS: ReadonlyArray<{
@@ -147,7 +147,7 @@ export function CommunityPlazaHeroStage({ summaryKey }: CommunityPlazaHeroStageP
         ref={stageTilt.ref}
         {...stageTilt.handlers}
         data-testid="community-plaza-stage-media"
-        className="atelier-emblem-stage group relative aspect-video w-full"
+        className="atelier-emblem-stage group relative aspect-[16/9] w-full overflow-hidden rounded-xl"
       >
         {heroArtFailed ? (
           <div
@@ -161,8 +161,9 @@ export function CommunityPlazaHeroStage({ summaryKey }: CommunityPlazaHeroStageP
           <img
             src={HERO_ART_SRC}
             alt={t(COPY.plazaArtAlt)}
-            width={1600}
-            height={900}
+            width={1280}
+            height={720}
+            loading="eager"
             fetchPriority="high"
             decoding="async"
             onError={() => setHeroArtFailed(true)}
@@ -170,16 +171,23 @@ export function CommunityPlazaHeroStage({ summaryKey }: CommunityPlazaHeroStageP
           />
         )}
 
+        {!heroArtFailed ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-canvas/80 via-canvas/25 to-transparent"
+          />
+        ) : null}
+
         <div
           data-testid="community-plaza-emblem"
-          className="pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-2.5 rounded-xl bg-card/95 px-2.5 py-2 shadow-md"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center gap-2.5 border-t border-line/60 bg-canvas/90 px-3.5 py-2.5"
         >
           {emblemFailed ? (
             <span
               aria-hidden="true"
-              className="grid size-11 shrink-0 place-items-center rounded-lg bg-panel text-[var(--spectrum-domain-pigment,var(--color-accent))]"
+              className="grid size-10 shrink-0 place-items-center rounded-lg bg-panel text-[var(--spectrum-domain-pigment,var(--color-accent))]"
             >
-              <MessageCircle size={20} aria-hidden="true" />
+              <MessageCircle size={18} aria-hidden="true" />
             </span>
           ) : (
             <img
@@ -188,16 +196,17 @@ export function CommunityPlazaHeroStage({ summaryKey }: CommunityPlazaHeroStageP
               aria-hidden="true"
               width={256}
               height={256}
+              loading="lazy"
               decoding="async"
               onError={() => setEmblemFailed(true)}
-              className="size-11 shrink-0 rounded-lg object-cover sm:size-12"
+              className="size-10 shrink-0 rounded-lg object-cover sm:size-11"
             />
           )}
-          <div className="min-w-0 pr-1">
-            <p className="text-xs font-bold leading-snug text-fg [word-break:keep-all]">
+          <div className="min-w-0">
+            <p className="m-0 text-xs font-bold leading-snug text-fg [word-break:keep-all]">
               {t(COPY.plazaRoleBadge)}
             </p>
-            <p className="text-xs leading-snug text-fg-2 [word-break:keep-all]">
+            <p className="m-0 text-xs leading-snug text-fg-2 [word-break:keep-all]">
               {t(COPY.plazaStageCaption)}
             </p>
           </div>

@@ -7,10 +7,17 @@ import {
   ShieldAlert,
   Trash2,
   Upload,
+  Volume2,
+  X,
 } from "lucide-react";
 import type { JSX } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import {
+  FLOW_MUSIC_16_CUES,
+  getFlowMusicCueById,
+  type FlowMusicCueTrack,
+} from "@/shared/audio/flow-music-cue-catalog";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -20,20 +27,46 @@ import {
   type AudioBufferLike,
   type MotionCustomBgmPcm,
 } from "./motion-webtoon-flow-music";
-import type { MotionEpisode } from "./motion-webtoon-model";
+import type { MotionEpisode, MotionSceneMood } from "./motion-webtoon-model";
 
 export interface MotionWebtoonFlowMusicPanelProps {
   readonly episode: MotionEpisode;
   readonly customBgmAudio: MotionCustomBgmPcm | null;
   readonly onCustomBgmChange: (next: MotionCustomBgmPcm | null) => void;
+  /** Lyria 4 기본 큐 1-클릭 적용 콜백(선택). 기존 호출부와 호환된다. */
+  readonly onApplyCue?: (cue: FlowMusicCueTrack) => void;
   /** 단위 테스트용 디코더 주입(선택). 프로덕션에서는 브라우저 AudioContext를 사용한다. */
   readonly decodeAudioData?: (data: ArrayBuffer) => Promise<AudioBufferLike>;
 }
+
+const MOOD_DEFAULT_CUE_ID: Readonly<Record<MotionSceneMood, string>> = {
+  battle: "boss-climax",
+  tension: "cyber-chase",
+  romance: "rofan-waltz",
+  daily: "school-breeze",
+  sad: "sad-rain",
+  mystery: "noir-alley",
+  comedy: "comedy-bounce",
+  horror: "horror-corridor",
+};
+
+const QUICK_MOOD_IDS = [
+  "atelier-focus",
+  "rofan-waltz",
+  "murim-duel",
+  "cyber-chase",
+  "noir-alley",
+  "boss-climax",
+] as const;
 
 const BTN_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-fg [word-break:keep-all] tabular-nums transition-[background-color,border-color,color,transform] duration-150 hover:border-accent/60 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const PRIMARY_BTN_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-accent bg-accent px-3.5 py-2 text-xs font-bold text-on-accent [word-break:keep-all] tabular-nums transition-[background-color,border-color,color,transform] duration-150 hover:opacity-95 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const CHIP_BASE_CLASS =
+  "inline-flex min-h-11 items-center justify-center rounded-full border px-3 py-1.5 text-xs font-semibold [word-break:keep-all] tabular-nums transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const CHIP_IDLE_CLASS = `${CHIP_BASE_CLASS} border-line bg-panel text-fg-2 hover:border-accent/60 hover:text-fg`;
+const CHIP_ACTIVE_CLASS = `${CHIP_BASE_CLASS} border-accent bg-accent-soft font-bold text-accent`;
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
@@ -44,6 +77,7 @@ export function MotionWebtoonFlowMusicPanel({
   episode,
   customBgmAudio,
   onCustomBgmChange,
+  onApplyCue,
   decodeAudioData,
 }: MotionWebtoonFlowMusicPanelProps): JSX.Element {
   const lang = useI18n((state) => state.lang);
@@ -57,6 +91,9 @@ export function MotionWebtoonFlowMusicPanel({
   const [errorMessage, setErrorMessage] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [selectedCueId, setSelectedCueId] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [appliedCue, setAppliedCue] = useState<FlowMusicCueTrack | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -81,6 +118,26 @@ export function MotionWebtoonFlowMusicPanel({
     [episode, ko],
   );
   const scorePlan = useMemo(() => buildMotionEpisodeFlowMusicPrompt(localizedEpisode), [localizedEpisode]);
+  const recommendedCueId = MOOD_DEFAULT_CUE_ID[scorePlan.dominantMood] ?? FLOW_MUSIC_16_CUES[0]!.id;
+  const selectedCue = useMemo(
+    () => getFlowMusicCueById(selectedCueId ?? recommendedCueId),
+    [recommendedCueId, selectedCueId],
+  );
+  const quickCues = useMemo(() => {
+    const uniqueIds = Array.from(new Set<string>([recommendedCueId, ...QUICK_MOOD_IDS])).slice(0, 6);
+    return uniqueIds.map((id) => getFlowMusicCueById(id));
+  }, [recommendedCueId]);
+
+  const handleApplyCue = () => {
+    setAppliedCue(selectedCue);
+    onApplyCue?.(selectedCue);
+    setStatusMessage(
+      t(
+        `장면 BGM 적용: ${selectedCue.labelKo} (${selectedCue.lufsTarget} LUFS)`,
+        `Applied scene BGM: ${selectedCue.labelEn} (${selectedCue.lufsTarget} LUFS)`,
+      ),
+    );
+  };
 
   const handleCopy = async (key: string, payload: string, okKo: string, okEn: string) => {
     const ok = await copyText(payload);
@@ -143,7 +200,9 @@ export function MotionWebtoonFlowMusicPanel({
           <span className="rounded-full bg-panel px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">
             {customBgmAudio
               ? t(`BGM 적용 · ${customBgmAudio.durationSec.toFixed(1)}초`, `BGM Active · ${customBgmAudio.durationSec.toFixed(1)}s`)
-              : `${scorePlan.bpmRange.label} · ${scorePlan.totalDurationSec.toFixed(1)}s`}
+              : appliedCue
+                ? `${ko ? appliedCue.labelKo : appliedCue.labelEn} · ${appliedCue.lufsTarget} LUFS`
+                : `${scorePlan.bpmRange.label} · ${scorePlan.totalDurationSec.toFixed(1)}s`}
           </span>
           <ChevronDown size={15} className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </span>
@@ -153,14 +212,14 @@ export function MotionWebtoonFlowMusicPanel({
         <span
           aria-hidden="true"
           data-testid="motion-flow-music-banner"
-          className="mb-3 block h-28 w-full rounded-2xl bg-raised bg-cover bg-center sm:h-32"
+          className="block h-28 w-full rounded-2xl bg-raised bg-cover bg-center sm:h-32"
           style={{ backgroundImage: "url('/brand/atelier-editorial/ai-mode-flow-music-cue.webp')" }}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 space-y-1.5">
             <p className="m-0 text-sm font-semibold text-fg">
-              {t("회차 무드에 맞춰 프롬프트를 복사하고 오디오를 믹스해요.", "Copy a mood-matched prompt and mix your local audio.")}
+              {t("16종 Lyria 4 큐를 바로 듣거나 회차 프롬프트를 복사해요.", "Preview 16 Lyria 4 cues or copy the episode score prompt.")}
             </p>
             <ul
               aria-label={t("회차 씬 스코어 요약", "Episode scene score summary")}
@@ -192,64 +251,191 @@ export function MotionWebtoonFlowMusicPanel({
           </a>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-testid="motion-flow-music-copy-btn"
-            onClick={() =>
-              void handleCopy(
-                "scene-score",
-                scorePlan.clipboardText,
-                "씬 스코어 프롬프트를 복사했어요.",
-                "Copied the scene-score prompt.",
-              )
-            }
-            className={PRIMARY_BTN_CLASS}
-          >
-            {copiedKey === "scene-score" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-            <span>{t("씬 스코어 프롬프트 복사", "Copy Score Prompt")}</span>
-          </button>
+        <div className="grid gap-2.5 border-t border-line/80 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+              <label htmlFor={`${baseId}-cue-select`} className="font-bold text-fg">
+                {t("Lyria 4 큐", "Lyria 4 Cue")}
+              </label>
+              <span className="rounded-full bg-panel px-2.5 py-0.5 font-mono text-[11px] font-semibold text-fg-2">
+                {ko ? selectedCue.genreKo : selectedCue.genreEn} · {selectedCue.bpm} BPM · {selectedCue.lufsTarget} LUFS
+              </span>
+            </div>
+            <select
+              id={`${baseId}-cue-select`}
+              data-testid="motion-flow-music-cue-select"
+              value={selectedCue.id}
+              onChange={(event) => setSelectedCueId(event.target.value)}
+              aria-label={t("Lyria 4 16종 큐 선택", "Select Lyria 4 cue")}
+              className="min-h-11 max-w-full rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg [word-break:keep-all] tabular-nums transition-[border-color,background-color] duration-150 hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              {FLOW_MUSIC_16_CUES.map((cue) => (
+                <option key={cue.id} value={cue.id}>
+                  {ko ? cue.labelKo : cue.labelEn} · {cue.bpm} BPM
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <input
-            ref={fileInputRef}
-            id={`${baseId}-audio-input`}
-            data-testid="motion-flow-music-file-input"
-            type="file"
-            accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,.mp3,.wav,.ogg,.m4a"
-            disabled={importing}
-            className="sr-only"
-            aria-label={t("Flow Music 로컬 오디오 파일 선택", "Choose local Flow Music audio file")}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              void handleFileChange(file);
-            }}
-          />
-          <button
-            type="button"
-            data-testid="motion-flow-music-upload-btn"
-            disabled={importing}
-            onClick={() => fileInputRef.current?.click()}
-            className={BTN_CLASS}
+          <div
+            role="group"
+            aria-label={t("빠른 무드 큐", "Quick mood cues")}
+            className="flex flex-wrap gap-1.5"
           >
-            <Upload size={14} aria-hidden="true" />
-            <span>{importing ? t("분석 중…", "Decoding…") : t("오디오 불러오기", "Import Audio")}</span>
-          </button>
+            {quickCues.map((cue) => {
+              const active = cue.id === selectedCue.id;
+              return (
+                <button
+                  key={cue.id}
+                  type="button"
+                  data-testid={`motion-flow-music-cue-chip-${cue.id}`}
+                  aria-pressed={active}
+                  onClick={() => setSelectedCueId(cue.id)}
+                  className={active ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS}
+                >
+                  {ko ? cue.labelKo : cue.labelEn}
+                </button>
+              );
+            })}
+          </div>
 
-          {customBgmAudio ? (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              data-testid="motion-flow-music-clear-btn"
-              onClick={() => {
-                onCustomBgmChange(null);
-                setErrorMessage("");
-                setStatusMessage(t("세션 BGM을 해제했어요.", "Removed custom session BGM."));
-              }}
+              data-testid="motion-flow-music-apply-cue-btn"
+              onClick={handleApplyCue}
+              className={PRIMARY_BTN_CLASS}
+            >
+              {appliedCue?.id === selectedCue.id ? (
+                <Check size={14} aria-hidden="true" />
+              ) : (
+                <Music size={14} aria-hidden="true" />
+              )}
+              <span>
+                {appliedCue?.id === selectedCue.id
+                  ? t("장면 BGM 적용됨", "Scene BGM Applied")
+                  : t("장면 BGM 적용", "Apply Scene BGM")}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="motion-flow-music-preview-btn"
+              aria-expanded={previewOpen}
+              onClick={() => setPreviewOpen((prev) => !prev)}
               className={BTN_CLASS}
             >
-              <Trash2 size={14} aria-hidden="true" />
-              <span>{t("BGM 해제", "Remove BGM")}</span>
+              {previewOpen ? <X size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+              <span>{previewOpen ? t("미리듣기 닫기", "Hide Preview") : t("큐 미리듣기", "Preview Cue")}</span>
             </button>
+
+            <button
+              type="button"
+              data-testid="motion-flow-music-copy-btn"
+              onClick={() =>
+                void handleCopy(
+                  "scene-score",
+                  scorePlan.clipboardText,
+                  "씬 스코어 프롬프트를 복사했어요.",
+                  "Copied the scene-score prompt.",
+                )
+              }
+              className={BTN_CLASS}
+            >
+              {copiedKey === "scene-score" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              <span>{t("씬 스코어 프롬프트 복사", "Copy Score Prompt")}</span>
+            </button>
+
+            <input
+              ref={fileInputRef}
+              id={`${baseId}-audio-input`}
+              data-testid="motion-flow-music-file-input"
+              type="file"
+              accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,.mp3,.wav,.ogg,.m4a"
+              disabled={importing}
+              className="sr-only"
+              aria-label={t("Flow Music 로컬 오디오 파일 선택", "Choose local Flow Music audio file")}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                void handleFileChange(file);
+              }}
+            />
+            <button
+              type="button"
+              data-testid="motion-flow-music-upload-btn"
+              disabled={importing}
+              onClick={() => fileInputRef.current?.click()}
+              className={BTN_CLASS}
+            >
+              <Upload size={14} aria-hidden="true" />
+              <span>{importing ? t("분석 중…", "Decoding…") : t("오디오 불러오기", "Import Audio")}</span>
+            </button>
+
+            {customBgmAudio ? (
+              <button
+                type="button"
+                data-testid="motion-flow-music-clear-btn"
+                onClick={() => {
+                  onCustomBgmChange(null);
+                  setErrorMessage("");
+                  setStatusMessage(t("세션 BGM을 해제했어요.", "Removed custom session BGM."));
+                }}
+                className={BTN_CLASS}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                <span>{t("BGM 해제", "Remove BGM")}</span>
+              </button>
+            ) : null}
+          </div>
+
+          {previewOpen ? (
+            <div
+              data-testid="motion-flow-music-preview-player"
+              className="flex flex-wrap items-center gap-3 border-t border-line/70 pt-2.5"
+            >
+              {/* eslint-disable-next-line jsx-a11y/media-has-caption -- Instrumental Lyria 4 soundtrack cue without speech or lyrics. */}
+              <audio
+                key={selectedCue.id}
+                data-testid="motion-flow-music-preview-audio"
+                controls
+                preload="none"
+                src={selectedCue.src}
+                aria-label={t(`${selectedCue.labelKo} 미리듣기`, `Preview ${selectedCue.labelEn}`)}
+                className="h-11 w-full max-w-md"
+              />
+              <span className="text-[11px] text-fg-2 [word-break:keep-all] tabular-nums">
+                {ko ? selectedCue.instrumentsKo : selectedCue.instrumentsEn} · {selectedCue.durationSec}s
+              </span>
+            </div>
+          ) : null}
+
+          {appliedCue ? (
+            <div
+              data-testid="motion-flow-music-applied-cue"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-1.5 text-xs text-fg tabular-nums"
+            >
+              <span className="inline-flex flex-wrap items-center gap-1.5 font-semibold">
+                <Check size={14} className="shrink-0 text-accent" aria-hidden="true" />
+                <span>{t("적용된 장면 BGM", "Active Scene BGM")}</span>
+                <strong className="text-accent">{ko ? appliedCue.labelKo : appliedCue.labelEn}</strong>
+                <span className="font-mono text-[11px] text-fg-2">
+                  {appliedCue.bpm} BPM · {appliedCue.lufsTarget} LUFS
+                </span>
+              </span>
+              <button
+                type="button"
+                data-testid="motion-flow-music-clear-cue-btn"
+                onClick={() => {
+                  setAppliedCue(null);
+                  setStatusMessage(t("적용된 장면 BGM 큐를 해제했어요.", "Cleared active scene BGM cue."));
+                }}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-fg-2 [word-break:keep-all] transition-[background-color,color,transform] duration-150 hover:bg-card hover:text-fg enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <X size={13} aria-hidden="true" />
+                <span>{t("해제", "Clear")}</span>
+              </button>
+            </div>
           ) : null}
         </div>
 
