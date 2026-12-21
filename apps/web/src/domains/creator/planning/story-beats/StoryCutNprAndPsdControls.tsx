@@ -22,6 +22,10 @@ import { bakeCutCoherentLineArtOnDevice } from "./story-coherent-fdog-lineart";
 import { vectorizeCutCoherentInkToSvg } from "./story-coherent-lineart-vectorizer";
 import type { NormalizedRegionRect, RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import { exportCutSeparatedPsdBytes, triggerStoryPsdDownload } from "./story-cut-layered-psd";
+import {
+  bakeCutRisographDuotoneOnDevice,
+  exportCutRisographPressPlatesSvg,
+} from "./story-duotone-risograph-separator";
 import { bakeCutKoreanSfxStampOnDevice } from "./story-korean-sfx-lettering-raster";
 import {
   SPECTRAL_GLAZE_PRESETS,
@@ -124,6 +128,16 @@ export function StoryCutPsdExportButton({
     setStatusKo("탄젠트 법선 맵(.png)을 내려받지 못했어요.");
   };
 
+  const handleExportRisoPlatesSvg = () => {
+    if (disabled) return;
+    const svg = exportCutRisographPressPlatesSvg(storyDoc, cut, "indigo-fluopink");
+    if (triggerStoryTextDownload(`${safeName}-riso-plates.svg`, svg, "image/svg+xml;charset=utf-8")) {
+      setStatusKo(`${cut.sceneTitle}을 75°·15° 무모아레 2도 별색 리소그라프 분판 원판(.svg)으로 내보냈어요.`);
+      return;
+    }
+    setStatusKo("리소 분판 원판(.svg)을 내려받지 못했어요.");
+  };
+
   return (
     <>
       <button type="button" data-testid={`story-cut-export-psd-btn-${cut.id}`} disabled={disabled} onClick={() => { void handleExportPsd(); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
@@ -141,6 +155,10 @@ export function StoryCutPsdExportButton({
       <button type="button" data-testid={`story-cut-export-normal-map-btn-${cut.id}`} disabled={disabled} onClick={handleExportNormalMapPng} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
         <Compass className="size-3.5 text-accent" aria-hidden="true" />
         <span>법선 맵(.png)</span>
+      </button>
+      <button type="button" data-testid={`story-cut-export-riso-plates-btn-${cut.id}`} disabled={disabled} onClick={handleExportRisoPlatesSvg} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+        <Printer className="size-3.5 text-accent" aria-hidden="true" />
+        <span>리소 분판 원판(.svg)</span>
       </button>
       {statusKo ? <p role="status" className="basis-full text-fg-2">{statusKo}</p> : null}
     </>
@@ -388,6 +406,23 @@ export function StoryCutNprBakeControls({
         >
           <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
           <span>푸아송 경계 이음새 정합</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid={`story-cut-bake-risograph-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) =>
+                bakeCutRisographDuotoneOnDevice(prev, cut.id, "indigo-fluopink", sourceBuffer),
+              `${cut.sceneTitle}을 75°·15° 로제트 망점 인디고×형광핑크 2도 별색 리소그라프 판화로 베이킹했어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Printer className="size-3.5 text-accent" aria-hidden="true" />
+          <span>리소 2도 별색 인쇄</span>
         </button>
       </div>
     </div>

@@ -14,9 +14,11 @@ import { encodeCastPaletteAdobeAseBytes } from "./story-character-ase-and-propor
 import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
 import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tableread";
 import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
+import { auditEpistemicKnowledgeAndIrony, exportEpistemicKnowledgeMatrixSvg } from "./story-epistemic-knowledge-auditor";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
 import { buildMovieRhubarbLipSyncJson } from "./story-korean-formant-lipsync";
 import { buildGlobalLetteringLocalizationTsv, buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
+import { buildEpisodeSpriteTextureAtlas } from "./story-maxrects-sprite-atlas-exporter";
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
 import { buildMovieTimelineFromDocument, buildMovieTimelineSrt } from "./story-movie-timeline";
 import { buildEpisodeMultiplaneParallaxRigJson } from "./story-multiplane-parallax-rig-exporter";
@@ -31,6 +33,7 @@ import { exportSubwayTimelineToIcs } from "./story-subway-causality-solver";
 import { exportThreeDBlockingStageGlbBytes } from "./story-three-d-glb-exporter";
 import { compositeVerticalWebtoonEpisodeStrip } from "./story-vertical-webtoon-strip-compositor";
 import { auditWebtoonMobilePreflight } from "./story-webtoon-mobile-preflight";
+import { optimizeWeibullPaywallCohortAb } from "./story-weibull-paywall-ab-optimizer";
 import { buildAnimationExposureSheet24Fps, formatExposureSheetTableText } from "./story-xsheet-and-contact-sheet";
 
 export type WebtoonSubmissionPlatformId = "naver-690" | "kakao-720" | "global-800";
@@ -273,6 +276,8 @@ export function buildEpisodeSubmissionMasterZip(
   const thumbPack = compositeEpisodePlatformThumbnails(doc);
   const timeline = buildMovieTimelineFromDocument(doc, 4);
   const xsheet = buildAnimationExposureSheet24Fps(doc.title, timeline);
+  const spriteAtlas = buildEpisodeSpriteTextureAtlas(doc, { maxSpriteSidePx: 96, imageFileName: "episode-sprite-atlas.png" });
+  const epistemicAudit = auditEpistemicKnowledgeAndIrony(doc);
   const encoder = new TextEncoder();
 
   const files: ZipArchiveInputEntry[] = [
@@ -348,6 +353,10 @@ export function buildEpisodeSubmissionMasterZip(
         { sceneName: doc.title || "EpisodeStage", lightingMood: doc.cuts[0]?.lightingMood ?? "sunset" },
       ),
     },
+    { path: "atlas/episode-sprite-atlas.png", bytes: pngDataUrlToBinaryBytes(spriteAtlas.atlasPngDataUrl) },
+    { path: "atlas/episode-sprite-atlas.json", bytes: encoder.encode(spriteAtlas.atlasJson) },
+    { path: "manifest/epistemic-knowledge-matrix.svg", bytes: encoder.encode(exportEpistemicKnowledgeMatrixSvg(doc.title, epistemicAudit)) },
+    { path: "manifest/weibull-paywall-ab-report.json", bytes: encoder.encode(JSON.stringify(optimizeWeibullPaywallCohortAb(doc), null, 2)) },
     {
       path: "manifest/mobile-saccade-eye-flow.json",
       bytes: encoder.encode(JSON.stringify(analyzeMobileSaccadeEyeFlow(doc), null, 2)),
