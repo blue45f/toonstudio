@@ -41,11 +41,61 @@ const PIN_CATEGORY_LABEL: Readonly<Record<EasyComicQaPinCategory, string>> = {
 };
 const PIN_SEVERITY_LABEL: Readonly<Record<EasyComicQaPinSeverity, string>> = { error: "오류", warn: "주의", info: "참고" };
 
+const ALLOWED_UPLOAD_IMAGE_TYPES = new Set(["image/png", "image/webp", "image/jpeg"]);
+const UPLOAD_PREVIEW_MAX_SIDE = 1200;
+
 function pinMarkerStyle(severity: EasyComicQaPinSeverity, active: boolean): string {
   if (active) return "border-fg bg-accent text-on-accent ring-2 ring-accent/50";
   if (severity === "error") return "border-bad bg-bad text-on-accent";
   if (severity === "warn") return "border-warn bg-canvas text-fg";
   return "border-line-strong bg-card text-fg";
+}
+
+async function rasterizeUploadedCutPreview(file: File): Promise<HTMLCanvasElement | null> {
+  if (typeof document === "undefined") return null;
+  if (typeof createImageBitmap === "function") {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const naturalWidth = Math.max(1, bitmap.width);
+      const naturalHeight = Math.max(1, bitmap.height);
+      const scale = Math.min(1, UPLOAD_PREVIEW_MAX_SIDE / Math.max(naturalWidth, naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      if (!context) return null;
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    } finally {
+      bitmap.close();
+    }
+  }
+  if (typeof URL.createObjectURL !== "function" || typeof Image !== "function") return null;
+  const objectUrl = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    image.src = objectUrl;
+    if (typeof image.decode === "function") {
+      await image.decode();
+    } else {
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error("image-load-failed"));
+      });
+    }
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+  const naturalWidth = Math.max(1, image.naturalWidth);
+  const naturalHeight = Math.max(1, image.naturalHeight);
+  const scale = Math.min(1, UPLOAD_PREVIEW_MAX_SIDE / Math.max(naturalWidth, naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(naturalHeight * scale));
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
 }
 
 export function EasyComicReadabilityDrawer({
@@ -54,6 +104,7 @@ export function EasyComicReadabilityDrawer({
   const userAi = useUserAi();
   const inRouter = useInRouterContext();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadPreviewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const lastOverlaySignatureRef = useRef<string>("");
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -63,10 +114,12 @@ export function EasyComicReadabilityDrawer({
   const [visionState, setVisionState] = useState<KeyedVisionState | null>(null);
 
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState<string | null>(null);
+  const [uploadPreviewCanvas, setUploadPreviewCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [uploadErrorKo, setUploadErrorKo] = useState<string | null>(null);
   const [uploadVisionLoading, setUploadVisionLoading] = useState(false);
   const [uploadVisionResult, setUploadVisionResult] = useState<GeminiVisionReadabilityResult | null>(null);
   const [selectedUploadPinId, setSelectedUploadPinId] = useState<string | null>(null);
+  const uploadFileSeqRef = useRef(0);
   const uploadVisionSeqRef = useRef(0);
 
   const audit = useMemo(
@@ -118,11 +171,20 @@ export function EasyComicReadabilityDrawer({
   }, [drawerOpen, rawCanvasPins, resolvedSelectedPinId, checkCrop9x16, onQaOverlayChange]);
 
   useEffect(() => {
-    if (!uploadedFile || typeof URL.createObjectURL !== "function") { setUploadedPreviewUrl(null); return; }
-    const nextUrl = URL.createObjectURL(uploadedFile);
-    setUploadedPreviewUrl(nextUrl);
-    return () => { URL.revokeObjectURL(nextUrl); };
-  }, [uploadedFile]);
+    const target = uploadPreviewCanvasRef.current;
+    if (!uploadPreviewCanvas || !target) return;
+    target.width = uploadPreviewCanvas.width;
+    target.height = uploadPreviewCanvas.height;
+    const context = target.getContext("2d");
+    if (!context) return;
+    context.clearRect(0, 0, target.width, target.height);
+    context.drawImage(uploadPreviewCanvas, 0, 0);
+  }, [uploadPreviewCanvas]);
+
+  useEffect(() => () => {
+    uploadFileSeqRef.current += 1;
+    uploadVisionSeqRef.current += 1;
+  }, []);
 
   const uploadPins = useMemo(() => uploadVisionResult?.pins ?? [], [uploadVisionResult]);
   const resolvedUploadPin = useMemo(
@@ -152,11 +214,30 @@ export function EasyComicReadabilityDrawer({
     const file = event.target.files?.[0] ?? null;
     event.target.value = "";
     if (!file) return;
+    const fileSeq = ++uploadFileSeqRef.current;
     uploadVisionSeqRef.current += 1;
+    if (!ALLOWED_UPLOAD_IMAGE_TYPES.has(file.type)) {
+      setUploadedFile(null);
+      setUploadPreviewCanvas(null);
+      setUploadErrorKo("PNG, WebP, JPEG 래스터 이미지만 올릴 수 있어요.");
+      setUploadVisionLoading(false);
+      setUploadVisionResult(null);
+      setSelectedUploadPinId(null);
+      return;
+    }
+    setUploadErrorKo(null);
     setUploadedFile(file);
+    setUploadPreviewCanvas(null);
     setUploadVisionLoading(false);
     setUploadVisionResult(null);
     setSelectedUploadPinId(null);
+    void rasterizeUploadedCutPreview(file)
+      .then((canvas) => {
+        if (uploadFileSeqRef.current === fileSeq) setUploadPreviewCanvas(canvas);
+      })
+      .catch(() => {
+        if (uploadFileSeqRef.current === fileSeq) setUploadPreviewCanvas(null);
+      });
   };
 
   const handleRunUploadVision = async () => {
@@ -174,8 +255,11 @@ export function EasyComicReadabilityDrawer({
   };
 
   const handleClearUpload = () => {
+    uploadFileSeqRef.current += 1;
     uploadVisionSeqRef.current += 1;
     setUploadedFile(null);
+    setUploadPreviewCanvas(null);
+    setUploadErrorKo(null);
     setUploadVisionLoading(false);
     setUploadVisionResult(null);
     setSelectedUploadPinId(null);
@@ -415,14 +499,31 @@ export function EasyComicReadabilityDrawer({
               ) : null}
             </div>
 
+            {uploadErrorKo ? (
+              <p
+                role="alert"
+                data-testid="easy-comic-readability-upload-error"
+                className="text-xs font-medium text-bad [word-break:keep-all]"
+              >
+                {uploadErrorKo}
+              </p>
+            ) : null}
+
             {uploadedFile ? (
               <div data-testid="easy-comic-readability-upload-preview" className="space-y-2 rounded-lg border border-line bg-canvas p-2">
                 <p className="truncate text-xs font-medium text-fg-2 [word-break:keep-all]">
                   업로드 파일: <strong className="text-fg">{uploadedFile.name}</strong>
                 </p>
                 <div className="relative min-h-36 overflow-hidden rounded-lg bg-panel outline-1 -outline-offset-1 outline-line/50">
-                  {uploadedPreviewUrl ? (
-                    <img src={uploadedPreviewUrl} alt={`업로드한 컷 미리보기 — ${uploadedFile.name}`} className="block max-h-60 w-full object-contain" />
+                  {uploadPreviewCanvas ? (
+                    <canvas
+                      ref={uploadPreviewCanvasRef}
+                      width={uploadPreviewCanvas.width}
+                      height={uploadPreviewCanvas.height}
+                      role="img"
+                      aria-label={`업로드한 컷 미리보기 — ${uploadedFile.name}`}
+                      className="block h-auto max-h-60 w-full object-contain"
+                    />
                   ) : (
                     <div className="flex min-h-36 items-center justify-center px-3 text-center text-xs text-fg-3 [word-break:keep-all]">
                       {uploadedFile.name} (미리보기 준비 완료)

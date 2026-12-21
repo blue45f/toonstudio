@@ -88,6 +88,14 @@ describe("스토리 아틀리에 한국어 모라 정독 호흡 · 콘티 최소
     const cueMd = exportKoreanReadingPaceCueMarkdown("1화 서고", overloadedScript, "webtoon");
     expect(cueMd).toContain("한국어 음절·모라 식자 & 정독 호흡 큐시트");
     expect(cueMd).toContain("말풍선 과밀");
+
+    const escapedCueMd = exportKoreanReadingPaceCueMarkdown(
+      "특수문자 검수",
+      '이벨린: "A\\B | C\\|D"',
+      "webtoon",
+    );
+    expect(escapedCueMd).toContain("| 이벨린 |");
+    expect(escapedCueMd).toContain("| A\\\\B \\| C\\\\\\|D |");
   });
 
   it("2) 손그림 콘티 최소제곱 칸틀 규격화 솔버가 들쭉날쭉하고 겹친 패널을 겹침 면적 0.0000·수평 레일 정렬로 보정하고 논포토 청색 원고지(.svg)를 생성한다", () => {
