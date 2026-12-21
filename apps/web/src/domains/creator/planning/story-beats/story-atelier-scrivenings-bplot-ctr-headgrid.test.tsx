@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -9,7 +10,7 @@ import type {
 } from "../../writer-room/studio-scrivenings-snapshot-codex";
 import type { DualSubwayTimelineDocument } from "../studio-dual-subway-timeline";
 import { auditCharacterConsistencyAcrossCuts } from "./story-beat-character-sheet-model";
-import { createGenreTemplateDocument } from "./story-beat-genre-templates";
+import { createPlotrDocumentFromTemplate } from "./story-beat-device-store";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
   auditCharacterCraniofacialProportions,
@@ -44,6 +45,7 @@ afterEach(() => {
 const SAMPLE_SCENES: readonly ScriptSceneCard[] = [
   {
     id: "sc-1",
+    episodeId: "ep-1",
     title: "연회장 입구",
     orderIndex: 0,
     body: "서연: 오늘 밤 여기서 끝내자.\n유진: 약속은 지켜.",
@@ -51,6 +53,7 @@ const SAMPLE_SCENES: readonly ScriptSceneCard[] = [
   },
   {
     id: "sc-2",
+    episodeId: "ep-1",
     title: "정원 테라스",
     orderIndex: 1,
     body: "서연이 난간 위에 편지를 올려놓는다.",
@@ -72,7 +75,7 @@ const ORPHAN_SUBWAY_DOC: DualSubwayTimelineDocument = {
     {
       id: "trk-orphan",
       label: "고립 황실 감사선",
-      kind: "subplot",
+      kind: "plotline",
       toneToken: "oklch(0.68 0.17 160)",
       canvasColorPreset: "4",
     },
@@ -141,11 +144,12 @@ describe("Story Atelier: Scrivenings Pacing, B-Plot Convergence, Launch CTR & Cr
   });
 
   it("evaluates Hangul Jamo launch title CTR phonetics, sharpens short titles, and locks craniofacial head grid", () => {
+    const base = createPlotrDocumentFromTemplate("proj-ctr", "rofan");
     const doc: PlotrDocumentState = {
-      ...createGenreTemplateDocument("romance-fantasy", "proj-ctr"),
+      ...base,
       title: "꽃",
       helper: {
-        ...createGenreTemplateDocument("romance-fantasy", "proj-ctr").helper,
+        ...base.helper,
         logline: "정원에서 차를 마시는 조용한 오후",
         trendTags: [],
       },
@@ -197,7 +201,7 @@ describe("Story Atelier: Scrivenings Pacing, B-Plot Convergence, Launch CTR & Cr
       const [snaps, setSnaps] = useState<readonly SceneSnapshotRecord[]>([]);
       const [subDoc, setSubDoc] = useState<DualSubwayTimelineDocument>(ORPHAN_SUBWAY_DOC);
       const [doc, setDoc] = useState<PlotrDocumentState>(() => ({
-        ...createGenreTemplateDocument("romance-fantasy", "proj-ui-e2e"),
+        ...createPlotrDocumentFromTemplate("proj-ui-e2e", "rofan"),
         title: "빛",
       }));
       const baseProfile = auditCharacterConsistencyAcrossCuts(
@@ -256,7 +260,8 @@ describe("Story Atelier: Scrivenings Pacing, B-Plot Convergence, Launch CTR & Cr
     expect(screen.queryByRole("button", { name: "안면 비례 잠금" })).toBeNull();
 
     const masterZip = buildEpisodeSubmissionMasterZip(
-      createGenreTemplateDocument("romance-fantasy", "proj-zip"),
+      createPlotrDocumentFromTemplate("proj-zip", "rofan"),
+      { platformId: "naver-690", previewScaleFactor: 0.25 },
     );
     const paths = masterZip.entries.map((e) => e.path);
     expect(paths).toContain("pitch/platform-launch-ctr-card.json");
@@ -275,13 +280,15 @@ describe("Story Atelier: Scrivenings Pacing, B-Plot Convergence, Launch CTR & Cr
       "StoryBeatScriptHelperDrawer.tsx",
       "StoryCharacterBibleCardItem.tsx",
       "story-platform-submission-zip.ts",
-      "story-atelier-scrivenings-bplot-ctr-headgrid.test.tsx",
     ];
     for (const file of leafFiles) {
       const src = readFileSync(resolve(dir, file), "utf8");
       expect(src.split("\n").length, `${file} <= 450 lines`).toBeLessThanOrEqual(450);
       expect(src, `${file} no raw hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+      expect(src, `${file} no legacy color fn`).not.toMatch(/\brgb\s*\(/u);
     }
+    const selfSrc = readFileSync(resolve(dir, "story-atelier-scrivenings-bplot-ctr-headgrid.test.tsx"), "utf8");
+    expect(selfSrc.split("\n").length).toBeLessThanOrEqual(450);
     for (const container of [
       "StoryBeatScriveningsCodexView.tsx",
       "StoryBeatDualSubwayTimelineView.tsx",

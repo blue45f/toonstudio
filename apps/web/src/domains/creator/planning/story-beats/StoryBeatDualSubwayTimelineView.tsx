@@ -22,6 +22,11 @@ import {
 } from "../studio-dual-subway-timeline";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
+  analyzeSubwayBPlotConvergence,
+  convergeOrphanSubplotsAtClimax,
+  exportSubwayMermaidTimelineMd,
+} from "./story-subway-bplot-convergence-analyzer";
+import {
   exportSubwayTimelineToIcs,
   solveSubwayTimelineCausality,
 } from "./story-subway-causality-solver";
@@ -79,6 +84,10 @@ export function PlotrDualSubwayTimelineView({
   const crossingAudit = useMemo(
     () => optimizeSubwayTrackLaneOrdering(document, axisMode),
     [document, axisMode],
+  );
+  const bplotConvergence = useMemo(
+    () => analyzeSubwayBPlotConvergence(document),
+    [document],
   );
   const travelPhysics = useMemo(() => auditSubwayWorldTravelPhysics(document), [document]);
   const visiblePins = useMemo(
@@ -468,6 +477,48 @@ export function PlotrDualSubwayTimelineView({
               >
                 <Download className="size-3.5 text-accent" aria-hidden="true" />
                 <span>시간 착시 브레이드(.svg)</span>
+              </button>
+            </div>
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-1.5 text-xs tabular-nums">
+            <span data-testid="subway-bplot-convergence-badge" className="font-semibold text-fg-2">
+              {bplotConvergence.summaryKo}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {bplotConvergence.needsClimaxConvergence ? (
+                <button
+                  type="button"
+                  data-testid="subway-converge-bplots-btn"
+                  onClick={() => {
+                    const converged = convergeOrphanSubplotsAtClimax(document);
+                    onChange(converged.nextDocument);
+                    setCanvasFeedback(
+                      `고립·미수렴 서브플롯 ${converged.convergedTrackCount}개 노선을 클라이맥스 합류 역으로 결속했어요.`,
+                    );
+                  }}
+                  className={`${BTN_BASE} border-accent/50 bg-accent-soft text-accent`}
+                >
+                  <GitMerge className="size-3.5" aria-hidden="true" />
+                  <span>고립 서브플롯 클라이맥스 합류</span>
+                </button>
+              ) : null}
+              <button
+                type="button"
+                data-testid="subway-export-mermaid-md-btn"
+                disabled={document.events.length === 0}
+                onClick={() => {
+                  const safeTitle = (document.title.trim() || "subway-timeline").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+                  triggerStoryTextDownload(
+                    `${safeTitle}-bplot-mermaid.md`,
+                    exportSubwayMermaidTimelineMd(document),
+                    "text/markdown;charset=utf-8",
+                  );
+                  setCanvasFeedback("다중 플롯 수렴 Mermaid 설계도(.md)를 내려받았어요.");
+                }}
+                className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+              >
+                <Download className="size-3.5 text-accent" aria-hidden="true" />
+                <span>노선 설계도(.md)</span>
               </button>
             </div>
           </div>
