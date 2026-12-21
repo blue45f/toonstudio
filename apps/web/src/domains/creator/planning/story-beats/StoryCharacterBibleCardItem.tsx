@@ -16,6 +16,11 @@ import {
   exportCharacterCraniofacialHeadGridSvg,
 } from "./story-character-craniofacial-headgrid-svg";
 import {
+  auditCharacterEyeCatchlight,
+  exportCharacterEyeCatchlightSheetSvg,
+  optimizeCharacterEyeCatchlightPalette,
+} from "./story-character-gaze-pupil-catchlight-auditor";
+import {
   auditCharacterLightingConstancy,
   exportCharacterLightingConstancySheetSvg,
   stabilizePaletteForNightAndSunsetConstancy,
@@ -92,6 +97,10 @@ export function StoryCharacterBibleCardItem({
   const craniofacialAudit = useMemo(
     () => auditCharacterCraniofacialProportions(profile),
     [profile],
+  );
+  const eyeCatchlight = useMemo(
+    () => auditCharacterEyeCatchlight(profile.palette),
+    [profile.palette],
   );
   const isClean = profile.consistencyScore === 100;
   const activePreviewUrl = turnaroundSheet?.dataUrl ?? null;
@@ -221,6 +230,10 @@ export function StoryCharacterBibleCardItem({
         ·{" "}
         <span data-testid={`plotr-char-craniofacial-badge-${profile.assetId}`}>
           {craniofacialAudit.summaryKo}
+        </span>{" "}
+        ·{" "}
+        <span data-testid={`plotr-char-catchlight-badge-${profile.assetId}`}>
+          {eyeCatchlight.summaryKo}
         </span>
       </p>
 
@@ -316,6 +329,38 @@ export function StoryCharacterBibleCardItem({
           >
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>두상 십자선(.svg)</span>
+          </button>
+          {!eyeCatchlight.isCatchlightVivid ? (
+            <button
+              type="button"
+              data-testid={`plotr-char-catchlight-fix-btn-${profile.assetId}`}
+              onClick={() =>
+                onSelectPalette(
+                  profile.assetId,
+                  optimizeCharacterEyeCatchlightPalette(profile.palette),
+                )
+              }
+              className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-warn/50 bg-warn/10 px-2.5 text-xs font-semibold text-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Contrast className="size-3.5" aria-hidden="true" />
+              <span>홍채·안광 분리 보정</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid={`plotr-char-catchlight-svg-btn-${profile.assetId}`}
+            onClick={() => {
+              const safeName = (profile.name.trim() || profile.assetId).replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+              triggerStoryTextDownload(
+                `${safeName}-eye-catchlight.catchlight.svg`,
+                exportCharacterEyeCatchlightSheetSvg(profile),
+                "image/svg+xml;charset=utf-8",
+              );
+            }}
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>안광 캐치라이트(.svg)</span>
           </button>
           <button
             type="button"

@@ -41,6 +41,11 @@ import {
   auditEpisodePlatformCompliance,
   sanitizeEpisodeBroadcastCompliance,
 } from "./story-platform-compliance-auditor";
+import {
+  auditEpisodeBalloonApcaContrast,
+  enforceBalloonWcagApcaContrast,
+  exportBalloonApcaContrastJson,
+} from "./story-wcag-apca-balloon-contrast-auditor";
 
 export interface StoryCompliancePreflightBadgeProps {
   readonly document: PlotrDocumentState;
@@ -64,6 +69,7 @@ export function StoryCompliancePreflightBadge({
   const simulpub = useMemo(() => auditGlobalSimulpubLocalization(storyDoc), [storyDoc]);
   const cvd = useMemo(() => auditEpisodeColorblindAccessibility(storyDoc), [storyDoc]);
   const ipClearance = useMemo(() => auditEpisodeIpChainOfTitle(storyDoc), [storyDoc]);
+  const apcaAudit = useMemo(() => auditEpisodeBalloonApcaContrast(storyDoc), [storyDoc]);
 
   const hasSanitizableIssue =
     !audit.photosensitiveSafe ||
@@ -176,6 +182,16 @@ export function StoryCompliancePreflightBadge({
           }`}
         >
           {ipClearance.summaryKo}
+        </span>
+        <span
+          data-testid="story-apca-contrast-badge"
+          className={`rounded border px-2 py-0.5 font-semibold tabular-nums ${
+            apcaAudit.isWcagApcaClean
+              ? "border-good/45 bg-good/10 text-good"
+              : "border-warn/45 bg-warn/10 text-warn"
+          }`}
+        >
+          {apcaAudit.summaryKo}
         </span>
         <span className="text-fg-2 tabular-nums">{audit.summaryKo}</span>
       </div>
@@ -311,6 +327,41 @@ export function StoryCompliancePreflightBadge({
         >
           <Fingerprint className="size-3.5 text-accent" aria-hidden="true" />
           <span>2차 판권 원장(.json)</span>
+        </button>
+        {!apcaAudit.isWcagApcaClean ? (
+          <button
+            type="button"
+            data-testid="story-enforce-apca-contrast-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => enforceBalloonWcagApcaContrast(prev).nextDocument,
+                `말풍선 바탕·자막 명도 대비가 부족하던 ${apcaAudit.findings.length}컷을 APCA·WCAG AA 가독 기준으로 보강했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Eye className="size-3.5" aria-hidden="true" />
+            <span>식자 명도 대비 보강 ({apcaAudit.findings.length}컷)</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-testid="story-export-apca-contrast-json-btn"
+          disabled={disabled}
+          onClick={() => {
+            if (disabled) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-balloon-apca.apca-contrast.json`,
+              exportBalloonApcaContrastJson(storyDoc),
+              "application/json;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Eye className="size-3.5 text-accent" aria-hidden="true" />
+          <span>식자 대비 원장(.json)</span>
         </button>
         <button
           type="button"
