@@ -8,6 +8,8 @@ import { findCharacterSlotEntry } from "../sculpt-workspace/character-sculpt-cat
 import { commitCharacterPresetSelection } from "../sculpt-workspace/character-preset-commit";
 import { createEmptyCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
+import { createRestingHand } from "../../vrm/studio-vrm-hand-poses";
+import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
 import { mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
 import { applyPoseToVrm } from "../../vrm/studio-vrm-poser-utils";
@@ -53,6 +55,34 @@ async function fixture() {
 }
 
 describe("작업실 프리셋 반전과 시선 이력", () => {
+  it("직접 고른 기본 손은 한쪽만 변경하고 취소·저장·스타일 편집 후에도 지정한 손 자세를 보존한다", async () => {
+    const { current, host, initial } = await fixture();
+    const card = entry("hand-pose:relaxed");
+    const expected = planCharacterPoseAuthoringInput({
+      source: host.vrm, previous: initial.pose, kind: "manual", bones: {}, fingers: createRestingHand("right"), handPreset: "relaxed",
+    });
+    act(() => current().binding.setHandSide("right"));
+    act(() => { expect(current().binding.preview?.(card).ok).toBe(true); });
+    expect(current().authoring.snapshot.previewDocument?.pose.bones).toEqual(expected.bones);
+    act(() => current().binding.cancelPreview?.());
+    expect(current().authoring.snapshot.document.pose).toEqual(initial.pose);
+    expect(current().binding.history.length).toBe(0);
+    act(() => { expect(current().binding.commit(card).ok).toBe(true); });
+    const { document, historyLength } = current().authoring.snapshot;
+    expect(historyLength).toBe(1);
+    expect(document.pose.bones).toEqual(expected.bones);
+    expect(document.pose.bones.leftIndexProximal).toEqual(initial.pose.bones.leftIndexProximal);
+    expect(document.pose.bones.rightIndexProximal).not.toEqual(initial.pose.bones.rightIndexProximal);
+    act(() => current().binding.undo());
+    expect(current().authoring.snapshot.document.pose).toEqual(initial.pose);
+    act(() => current().binding.redo());
+    expect(current().authoring.snapshot.document.pose).toEqual(document.pose);
+    act(() => current().binding.commitHairParams({ style: "bob", replaceOriginal: true }, "단발"));
+    expect(current().binding.history.length).toBe(2);
+    const saved = serializeCharacterDocumentV3(current().authoring.snapshot.document);
+    expect(parseCharacterDocumentV3(JSON.parse(saved)).pose).toEqual(document.pose);
+  });
+
   it.each([true, false])("일반 후보 위에서 반전 %s을 선택해 포즈와 시선을 한 단계로 되돌린다", async (mirrorPose) => {
     const { current, host, initial } = await fixture();
     const wave = entry("pose:xp_wave_greeting");

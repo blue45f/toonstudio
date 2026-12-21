@@ -8,7 +8,7 @@ import { constrainStudioBg3dPerspectiveCameraForEdit } from "../contracts/studio
 import { appendStageDialogueSequence, type StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import { createStageFramingExport, framingExportIssue } from "./studio-stage-framing-export";
 import type { StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
-import { createStudioBg3dShotAspectCommand } from "./studio-bg3d-shot-aspect-authoring";
+import { createStudioBg3dShotAspectCommand, studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type {
@@ -51,9 +51,11 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
   function commitCameraLensView(
     beforeView: StudioBg3dCameraSettings,
     nextDocument: StudioBg3dSceneDocument,
+    beforeOutput = nextDocument.output,
   ): boolean {
     const beforeDocument = canonicalSceneDocument({
       ...nextDocument,
+      output: beforeOutput,
       camera: beforeView,
     });
     if (!beforeDocument) {
@@ -61,7 +63,8 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
       setError("카메라 렌즈 설정을 장면 원본에 안전하게 적용하지 못했어요.");
       return false;
     }
-    if (JSON.stringify(beforeDocument.camera) !== JSON.stringify(nextDocument.camera)) {
+    if (beforeDocument.output.exportAspectRatio !== nextDocument.output.exportAspectRatio
+      || JSON.stringify(beforeDocument.camera) !== JSON.stringify(nextDocument.camera)) {
       commitImmediateHistoryTransition(
         primitives,
         customModels,
@@ -144,19 +147,23 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
   h.previewCameraLens = previewCameraLens;
   function updateCameraLens(
     patch: (view: StudioBg3dCameraSettings) => Partial<StudioBg3dCameraSettings>,
+    exportAspectRatio?: number | null,
   ): boolean {
     if (cameraLensInteractionLocked()) return false;
+    const output = studioBg3dFramingOutput(sceneBaseDocument.output, exportAspectRatio);
+    if (!output) return false;
     finishCameraLensGesture();
     const liveView = viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
     const nextDocument = canonicalSceneDocument({
       ...sceneBaseDocument,
+      output,
       camera: constrainStudioBg3dPerspectiveCameraForEdit({ ...liveView, ...patch(liveView) }),
     });
     if (!nextDocument) {
       setError("카메라 렌즈 설정을 장면 원본에 안전하게 적용하지 못했어요.");
       return false;
     }
-    return commitCameraLensView(liveView, nextDocument);
+    return commitCameraLensView(liveView, nextDocument, sceneBaseDocument.output);
   }
   h.updateCameraLens = updateCameraLens;
   const perspectiveLock = createStudioBg3dPerspectiveLockCommands({

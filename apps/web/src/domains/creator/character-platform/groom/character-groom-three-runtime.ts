@@ -1,4 +1,4 @@
-import { MToonMaterial } from "@pixiv/three-vrm";
+import { StudioMToonMaterial } from "../../mesh-materials/studio-mtoon-webgl-runtime";
 import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, Quaternion, SkinnedMesh, Uint16BufferAttribute, Vector3 } from "three";
 
 import { executeCharacterAuthoringTaskInBrowser } from "../runtime/character-authoring-worker-client";
@@ -218,7 +218,7 @@ async function buildGroup(
           ? Math.max(0, Math.min(0.05, override.outlineWidth))
           : 0.0014;
         const wireframe = source.profile.lineOnly || !source.profile.fill;
-        const material = new MToonMaterial({
+        const material = new StudioMToonMaterial({
           color: baseColor,
           shadeColorFactor: shadeColor,
           shadingToonyFactor: 0.86,
@@ -250,7 +250,7 @@ async function buildGroup(
           attachedGuideIds.push(guide.guideId);
         }
         if (!wireframe && opacity >= 0.99 && outlineWidth > 0) {
-          const outlineMaterial = new MToonMaterial({
+          const outlineMaterial = new StudioMToonMaterial({
             color: new Color(0xffffff),
             isOutline: true,
             side: BackSide,

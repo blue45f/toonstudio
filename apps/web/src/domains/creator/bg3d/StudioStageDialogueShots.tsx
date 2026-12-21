@@ -7,7 +7,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import {
   resolveStageCameraShot, resolveStageCast, resolveStageDialogueSequence,
-  type StageActorShot, type StageCameraHost,
+  readPortraitReview, type StagePortraitReview, type StageActorShot, type StageCameraHost,
 } from "./studio-bg3d-camera-composition";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS } from "./studio-bg3d-scene-document";
 import type { StagePortraitShot } from "./studio-bg3d-portrait-framing";
@@ -20,10 +20,11 @@ export interface StageActorFraming {
   readonly choice: StageActorShot;
   readonly actorKeys: readonly string[];
   readonly aspectRatio: number | null;
+  readonly review?: StagePortraitReview;
 }
 
 type Props = {
-  readonly h: StageCameraHost & Pick<StudioBg3dSceneAssistantHost, "saveDialogueSequence">
+  readonly h: StageCameraHost & Pick<StudioBg3dSceneAssistantHost, "saveDialogueSequence" | "readLocationAlignment">
     & { readonly savedShots?: readonly unknown[] };
   readonly dialoguePair?: StageDialoguePair;
   readonly busy: boolean;
@@ -168,7 +169,7 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
       : null);
     dialoguePair?.remember();
     onApplied({
-      choice, actorKeys: subjects.pair.map(actor => actor.key),
+      choice, actorKeys: subjects.pair.map(actor => actor.key), review: readPortraitReview(shot, h.readLocationAlignment),
       aspectRatio: h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
     });
   };

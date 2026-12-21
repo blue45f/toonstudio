@@ -60,12 +60,12 @@ function expectHairMesh(group: THREE.Object3D | undefined): void {
   expect((hair as THREE.Mesh).geometry.getAttribute("position").count).toBeGreaterThan(0);
 }
 
-const cleanups: (() => void)[] = [];
+const cleanups: (() => Promise<void>)[] = [];
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 });
-afterEach(() => {
-  for (const cleanup of cleanups.splice(0)) cleanup();
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0)) await cleanup();
   vi.unstubAllGlobals();
 });
 
@@ -82,19 +82,76 @@ async function mountForge(vrm: VRM) {
   const faceController = createStudioVrmAvatarForgeFaceController();
   const base = createAvatarForgeState();
   const state = { ...base, hair: { ...base.hair, style: "short" as const } };
-  const render = async (rigRevision: number) => {
+  const render = async (rigRevision: number, facePreviewKey?: string, amount?: number, model = vrm) => {
+    const current = amount === undefined ? state : { ...state, semanticFaceMorphs: { eyeSize: amount, mouthWidth: amount } };
     await act(async () => {
-      root.render(<StudioVrmAvatarForge vrm={vrm} state={state} rigRevision={rigRevision} faceController={faceController} />);
+      root.render(<StudioVrmAvatarForge vrm={model} state={current} rigRevision={rigRevision}
+        faceController={faceController} facePreviewKey={facePreviewKey} />);
     });
   };
-  cleanups.push(() => {
-    root.unmount();
+  const unmount = async () => {
+    if (!canvas.isConnected) return;
+    await act(async () => { root.unmount(); });
     canvas.remove();
-  });
-  return { render };
+  };
+  cleanups.push(unmount);
+  return { render, unmount };
 }
 
 describe("StudioVrmAvatarForge after the proportion rig rebuilds the normalized humanoid", () => {
+  it("같은 카메라의 조절만 이어 쓰고 리그·카메라·모델 교체 및 캡처 전환 시 정리한다", async () => {
+    function character() {
+      const vrm = createAuthoringPoseVrm();
+      const source = new THREE.BufferGeometry().copy(new THREE.SphereGeometry(0.13, 24, 18));
+      const face = new THREE.Mesh(source);
+      face.name = "FaceSkin";
+      face.position.y = 1.73;
+      vrm.scene.add(face);
+      for (const x of [-0.04, 0.04]) {
+        const eye = new THREE.Mesh(new THREE.BufferGeometry().copy(new THREE.SphereGeometry(0.017, 12, 8)));
+        eye.name = "EyeWhite";
+        eye.position.set(x, 1.76, 0.11);
+        vrm.scene.add(eye);
+      }
+      return { vrm, face, source };
+    }
+    const { vrm, face, source } = character();
+    const view = await mountForge(vrm);
+    await view.render(0, "portrait", 0.4);
+    const first = face.geometry;
+    expect(first).not.toBe(source);
+    const dispose = vi.fn();
+    first.addEventListener("dispose", dispose);
+    await view.render(0, "portrait", -0.6);
+    expect(face.geometry).toBe(first);
+    expect(dispose).not.toHaveBeenCalled();
+    await view.render(0, "profile", -0.6);
+    expect(dispose).toHaveBeenCalledOnce();
+    const profile = face.geometry;
+    expect(profile).not.toBe(first);
+    expect(rebuildStudioVrmNormalizedHumanoid(vrm)).toBe(true);
+    await view.render(1, "profile", -0.6);
+    expect(face.geometry).not.toBe(profile);
+    const next = character();
+    await view.render(1, "profile", -0.6, next.vrm);
+    expect(face.geometry).toBe(source);
+    const second = next.face.geometry;
+    expect(second).not.toBe(next.source);
+    await view.render(1, undefined, -0.6, next.vrm);
+    expect(next.face.geometry).not.toBe(second);
+    const captured = next.face.geometry;
+    await view.render(1, undefined, 0.4, next.vrm);
+    expect(next.face.geometry).not.toBe(captured);
+    await view.render(1, "profile", undefined, next.vrm);
+    expect(next.face.geometry).toBe(next.source);
+    await view.render(1, "profile", 0.8, next.vrm);
+    const finalDispose = vi.fn();
+    next.face.geometry.addEventListener("dispose", finalDispose);
+    await view.unmount();
+    expect(finalDispose).toHaveBeenCalledOnce();
+    expect(next.face.geometry).toBe(next.source);
+  });
+
   it("re-attaches the procedural hair to the new normalized head instead of the detached old one", async () => {
     const vrm = createAuthoringPoseVrm();
     const view = await mountForge(vrm);

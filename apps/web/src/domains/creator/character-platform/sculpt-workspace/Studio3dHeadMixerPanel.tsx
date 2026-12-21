@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { RotateCcw } from "lucide-react";
 
 import { StudioThreeDToggleControl } from "../../scene-3d/StudioThreeDToggle";
@@ -9,16 +9,23 @@ import {
   HEAD_PART_SLIDER_SPECS,
   WEBTOON_HEAD_STYLE_IDS,
   WEBTOON_HEAD_STYLE_PRESETS,
+  buildLoomisHeadGuide3D,
   createDefaultHeadMixerState,
+  normalizeHeadStyleWeights,
+  projectLoomisGuideTo2D,
   resolveHeadMixerMorphTargets,
   setSingleHeadStylePreset,
   toggleHeadSymmetryMode,
   updateHeadPartSlider,
   updateHeadStyleWeight,
   type HeadPartRegionId,
+  type LoomisHeadShape,
+  type Vec2Tuple,
+  type WebtoonHeadStyleId,
   type Studio3dHeadMixerState,
 } from "./studio-3d-head-mixer";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface Studio3dHeadMixerPanelProps {
@@ -78,57 +85,7 @@ export function Studio3dHeadMixerPanel({
         </button>
       </header>
 
-      <div className="mt-2.5">
-        <p className="mb-1.5 text-xs font-semibold text-fg-2">
-          웹툰 기본 두상 스타일 (9종 혼합)
-        </p>
-        <div className="grid grid-cols-3 gap-1.5">
-          {WEBTOON_HEAD_STYLE_IDS.map((styleId) => {
-            const preset = WEBTOON_HEAD_STYLE_PRESETS[styleId];
-            const ratio = Math.round(resolved.normalizedStyleWeights[styleId] * 100);
-            const isActive = ratio > 0;
-            return (
-              <div
-                key={styleId}
-                className={cn(
-                  "rounded-lg border p-1.5 transition-colors",
-                  isActive
-                    ? "border-accent bg-accent/10"
-                    : "border-line bg-panel",
-                )}
-              >
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={isActive}
-                  onClick={() => onChange(setSingleHeadStylePreset(state, styleId))}
-                  className="flex min-h-11 w-full flex-col items-start justify-center rounded px-1 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <span className="text-xs font-semibold text-fg">
-                    {preset.labelKo}
-                  </span>
-                  <span className="text-xs tabular-nums text-fg-3">
-                    {ratio}%
-                  </span>
-                </button>
-                <input
-                  type="range"
-                  aria-label={`${preset.labelKo} 혼합 가중치`}
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={state.styleWeights[styleId]}
-                  disabled={disabled}
-                  onChange={(event) => onChange(
-                    updateHeadStyleWeight(state, styleId, event.currentTarget.valueAsNumber),
-                  )}
-                  className="mt-1 h-5 w-full cursor-pointer accent-accent disabled:cursor-not-allowed"
-                />
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <HeadStylePicker state={state} onChange={onChange} disabled={disabled} />
 
       <div className="mt-3 space-y-1 border-y border-line/70 py-1.5">
         <StudioThreeDToggleControl
@@ -147,12 +104,14 @@ export function Studio3dHeadMixerPanel({
           checked={state.showLoomisGuide}
           disabled={disabled}
           label="루미스·중심선 3D 가이드"
-          description="두개골 구·측면 타원·안면 3등분 기준선을 뷰포트에 투영해요."
+          description="이 패널에서만 두상 윤곽과 중심선을 확인해요."
           labelClassName="text-xs font-medium text-fg-2"
           descriptionClassName="text-xs text-fg-3"
           onChange={(showLoomisGuide) => onChange({ ...state, showLoomisGuide })}
         />
       </div>
+
+      {state.showLoomisGuide ? <LoomisHeadDiagram centerParts={resolved.centerParts} /> : null}
 
       {isAsymmetric ? (
         <div role="group" aria-label="편집 대상 면 선택" className="mt-2.5 grid grid-cols-3 gap-1.5">
@@ -245,7 +204,7 @@ export function Studio3dHeadMixerPanel({
                 onChange={(event) => onChange(
                   updateHeadPartSlider(state, spec.id, event.currentTarget.valueAsNumber, effectiveSide),
                 )}
-                className="mt-1 h-7 w-full cursor-pointer accent-accent disabled:cursor-not-allowed"
+                className="mt-1 h-11 w-full cursor-pointer accent-accent disabled:cursor-not-allowed"
               />
             </label>
           );
@@ -259,3 +218,120 @@ export function Studio3dHeadMixerPanel({
     </section>
   );
 }
+
+const STYLE_NAMES: Record<WebtoonHeadStyleId, string> = {
+  "anime-classic": "Classic anime", "rofan-noble": "Noble", "action-sharp": "Sharp",
+  "modern-drama": "Drama", "chibi-sd": "Chibi", "semi-realistic": "Semi-realistic",
+  "boyish-shonen": "Youth", "mature-villain": "Villain", "soft-slice": "Soft",
+};
+
+export function HeadStylePicker({ state, onChange, disabled, allowEmpty }: Studio3dHeadMixerPanelProps & { allowEmpty?: boolean }) {
+  const bt = useBilingual("HeadStylePicker");
+  const normalized = allowEmpty && !Object.values(state.styleWeights).some(value => value > 0)
+    ? null : normalizeHeadStyleWeights(state.styleWeights);
+  return (
+    <div className="mt-2">
+      <p className="mb-1.5 text-xs font-semibold text-fg-2">
+        {bt("스타일을 누르거나 슬라이더로 비중을 조절하세요.", "Choose a style or adjust the relative weights.")}
+      </p>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))] gap-1.5">
+        {WEBTOON_HEAD_STYLE_IDS.map((styleId) => {
+          const label = bt(WEBTOON_HEAD_STYLE_PRESETS[styleId].labelKo, STYLE_NAMES[styleId]);
+          const ratio = Math.round((normalized?.[styleId] ?? 0) * 100);
+          const isActive = ratio > 0;
+          return (
+            <div
+              key={styleId}
+              className={cn(
+                "min-w-0 rounded-lg border px-1.5 pt-1 [word-break:keep-all] [overflow-wrap:anywhere] transition-colors",
+                isActive
+                  ? "border-accent bg-accent/10"
+                  : "border-line bg-panel",
+              )}
+            >
+              <button
+                type="button"
+                disabled={disabled}
+                aria-pressed={isActive}
+                onClick={() => onChange(setSingleHeadStylePreset(state, styleId))}
+                className="flex min-h-11 w-full flex-col items-start justify-center rounded px-1 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <span className="text-xs font-semibold text-fg">
+                  {label}
+                </span>
+                <span className="text-xs tabular-nums text-fg-2">
+                  {ratio}%
+                </span>
+              </button>
+              <input
+                type="range"
+                aria-label={bt("{name} 혼합 가중치", "{name} mix weight").replace("{name}", label)}
+                min={0}
+                max={1}
+                step={0.05}
+                value={state.styleWeights[styleId]}
+                disabled={disabled}
+                onChange={(event) => onChange(
+                  updateHeadStyleWeight(state, styleId, event.currentTarget.valueAsNumber),
+                )}
+                className="block h-11 w-full min-w-0 cursor-pointer accent-accent disabled:cursor-not-allowed"
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function diagramPoints(points: readonly Vec2Tuple[]) {
+  return points.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
+}
+
+/** 시점은 이 도식에만 사용한다. 원고 카메라와 얼굴의 좌우 변형은 다루지 않는다. */
+export const LoomisHeadDiagram = memo(function LoomisHeadDiagram(shape: LoomisHeadShape) {
+  const bt = useBilingual("LoomisHeadDiagram");
+  const [view, setView] = useState(0);
+  const choices = [[-1, bt("왼쪽", "Left")], [0, bt("정면", "Front")], [1, bt("오른쪽", "Right")]] as const;
+  const angle = view * Math.PI / 3;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const guide = buildLoomisHeadGuide3D(shape);
+  const scale = 6.5;
+  const projected = projectLoomisGuideTo2D(guide, [
+    scale * cos, 0, 0, 0,
+    0, scale, 0, 0,
+    scale * sin, -0.65, 1, 0,
+    0, -guide.center[1] * scale, 0, 1,
+  ], { width: 160, height: 160 });
+  const [rx, ry, rz] = guide.radiiM;
+  return (
+    <div className="rounded-lg border border-line bg-panel p-1.5">
+      <svg viewBox="0 0 160 160" role="img" aria-label={bt("두상 비율 참고도", "Head proportions guide")}
+        className="mx-auto block size-32 max-w-full text-fg-2" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        <ellipse cx="80" cy="80" rx={Math.hypot(rx * cos, rz * sin) * scale * 80} ry={ry * scale * 80} />
+        <g opacity={0.5} strokeDasharray="3 3">
+          <polyline points={diagramPoints(projected.cranialSagittalRing)} />
+          <polyline points={diagramPoints(projected.cranialEquatorialRing)} />
+          <polyline points={diagramPoints(projected.leftTempleOval)} />
+          <polyline points={diagramPoints(projected.rightTempleOval)} />
+        </g>
+        <polyline points={diagramPoints(projected.hairlineCurve)} />
+        <polyline points={diagramPoints(projected.browLineCurve)} />
+        <polyline points={diagramPoints(projected.eyeLineCurve)} />
+        <polyline points={diagramPoints(projected.noseBaseCurve)} />
+        <polyline points={diagramPoints(projected.mouthLineCurve)} />
+        <polyline points={diagramPoints(projected.jawContour)} strokeWidth="2" />
+        <polyline points={diagramPoints(projected.facialCenterline)} className="text-accent" strokeWidth="2.5" />
+      </svg>
+      <div role="group" aria-label={bt("참고도 시점", "Guide view")} className="grid grid-cols-3 gap-1">
+        {choices.map(([side, label]) => (
+          <button key={side} type="button" aria-pressed={view === side} onClick={() => setView(side)}
+            className={cn("min-h-11 min-w-11 rounded-lg border text-xs font-medium focus-visible:outline-2 focus-visible:outline-accent",
+              view === side ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-2 hover:bg-raised")}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+});

@@ -5,12 +5,41 @@ import type { StudioBg3dSixPassActorPixels } from "../workspace/shared-3d-insert
 export type { StudioBg3dSixPassActorPixels } from "../workspace/shared-3d-insert-contract";
 type Source = Omit<StudioBg3dSixPassActorPixels, "pixels">;
 const mounted = new WeakMap<Object3D, Source>();
+const byScene = new WeakMap<Object3D, Map<Object3D, Source>>();
+
+function sceneOf(object: Object3D) {
+  let node = object;
+  while (node.parent && !("isScene" in node && node.isScene === true)) node = node.parent;
+  return node;
+}
 
 /** 파일의 userData와 분리해 편집 세션이 실제로 마운트한 배우만 식별한다. */
 export function registerStudioSixPassActor(object: Object3D | null, actor: Source) {
   if (!object) return;
-  mounted.set(object, { elementId: actor.elementId, sourceHash: actor.sourceHash, placementHash: actor.placementHash });
-  return () => { mounted.delete(object); };
+  const source = { elementId: actor.elementId, sourceHash: actor.sourceHash, placementHash: actor.placementHash };
+  const scene = sceneOf(object);
+  const cast = byScene.get(scene) ?? new Map<Object3D, Source>();
+  byScene.set(scene, cast);
+  cast.set(object, source);
+  mounted.set(object, source);
+  return () => {
+    if (cast.get(object) === source) cast.delete(object);
+    if (mounted.get(object) === source) mounted.delete(object);
+  };
+}
+
+/** 같은 원고라도 촬영하는 장면의 배치만 읽는다. 배경과 다른 뷰포트의 메시를 순회하지 않는다. */
+export function studioMountedActorForCamera(camera: Object3D, actor: Source): Object3D | undefined {
+  const scene = sceneOf(camera);
+  const cast = byScene.get(scene);
+  if (!cast) return;
+  let found: Object3D | undefined;
+  for (const [object, source] of cast) {
+    if (source.elementId !== actor.elementId || mounted.get(object) !== source || sceneOf(object) !== scene) continue;
+    if (found || source.sourceHash !== actor.sourceHash || source.placementHash !== actor.placementHash) return;
+    found = object;
+  }
+  return found;
 }
 export function studioSixPassActorForObject(object: Object3D): Source | undefined {
   for (let entry: Object3D | null = object; entry; entry = entry.parent) {

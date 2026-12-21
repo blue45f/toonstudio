@@ -1,4 +1,6 @@
 import { frameStudioBg3dPlacedEnvironmentCamera } from "./studio-bg3d-environment-camera";
+import type { StudioBg3dLocationHost } from "./studio-bg3d-location-offer";
+import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { getStudioBg3dBundledAssetKind, getStudioBg3dEnvironmentAssetByHash } from "./studio-bg3d-environment-catalog";
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
@@ -70,6 +72,7 @@ export interface StudioStageImportCameraContext {
   readonly isFresh: () => boolean;
   readonly canDressIncomingCast?: (scene: ImportScene) => boolean;
   readonly readHistoryCamera?: () => StudioBg3dCameraSettings | undefined;
+  readonly readOpeningCamera?: () => StudioBg3dCameraSettings | undefined;
 }
 
 type ImportScene = StudioBg3dModelImportActionsContext["physicsRuntimeSourceRef"]["current"];
@@ -82,14 +85,31 @@ const DEFAULT_CAMERA = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
 
 /** 다운로드를 시작할 때와 장면을 바꾸기 직전에 모두 검사한다. 궤도 조작은 문서에 아직 없을 수 있다. */
 export function readUneditedStudioStageView(ctx: StudioStageImportCameraContext, scene: ImportScene) {
+  const opening = ctx.readOpeningCamera?.();
+  const initial = opening ?? DEFAULT_CAMERA;
+  const matches = (view: StudioBg3dCameraSettings) => sameStudioBg3dNavigationView(view, initial, opening ? 1e-14 : 1e-6);
   if (!ctx.isFresh() || hasStudioBg3dTemplateContent(scene) || scene.document.nodes.length
-    || scene.document.shots?.length || !sameStudioBg3dNavigationView(scene.document.camera, DEFAULT_CAMERA)) return null;
+    || scene.document.shots?.length || !matches(scene.document.camera)) return null;
   const pending = ctx.pendingInitialCameraRef.current;
-  if (pending && !sameStudioBg3dNavigationView(pending, DEFAULT_CAMERA)) return null;
+  if (pending && !matches(pending)) return null;
   const viewport = ctx.viewportApiRef.current;
   if (!viewport) return { view: pending ?? scene.document.camera, viewportAspect: CARD_ASPECT };
   const frame = viewport.readFramingState();
-  return frame && sameStudioBg3dNavigationView(frame.view, DEFAULT_CAMERA) ? frame : null;
+  return frame && matches(frame.view) ? frame : null;
+}
+
+/** 최초 구도와 첫 장소는 같은 조건을 쓴다. 궤도 카메라의 최초 좌표 변환 오차만 허용한다. */
+export function readIncomingActorAspect(h: StudioBg3dLocationHost, live: ImportScene, view: StudioBg3dCameraSettings) {
+  if (h.cameraFrameLocked || h.initialScene || h.initialDataUrl || (h.cameraNavigation?.state.count ?? 0) > 1) return;
+  const frame = readUneditedStudioStageView({
+    viewportApiRef: h.viewportApiRef, pendingInitialCameraRef: h.pendingInitialCameraRef,
+    isFresh: () => canFrameIncomingCast(h),
+  }, live);
+  if (!frame || !sameStudioBg3dNavigationView(frame.view, view, 0)
+    || !sameStudioBg3dNavigationView(view, DEFAULT_CAMERA, 1e-14)
+    || !sameStudioBg3dNavigationView(live.document.camera, DEFAULT_CAMERA, 0)
+    || h.pendingInitialCameraRef.current && !sameStudioBg3dNavigationView(h.pendingInitialCameraRef.current, DEFAULT_CAMERA, 0)) return;
+  return frame.viewportAspect;
 }
 
 /**

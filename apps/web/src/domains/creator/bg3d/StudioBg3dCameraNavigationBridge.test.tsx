@@ -7,11 +7,46 @@ import { StudioBg3dCameraNavigationBridge } from "./StudioBg3dCameraNavigationBr
 import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
 
 interface Portal { camera: PerspectiveCamera; controls: OrbitControls; scene: Scene; invalidate: () => void; }
-const portal = vi.hoisted(() => ({ read: (): Portal => { throw new Error("실제 포털 fixture 필요"); }, frame: () => {} }));
-vi.mock("@react-three/fiber", () => ({ useThree: (select: (state: Portal) => unknown) => select(portal.read()), useFrame: (callback: () => void) => { portal.frame = callback; } }));
+const portal = vi.hoisted(() => ({ read: (): Portal => { throw new Error("실제 포털 fixture 필요"); }, beforeOrbit: () => {}, frame: () => {} }));
+vi.mock("@react-three/fiber", () => ({ useThree: (select: (state: Portal) => unknown) => select(portal.read()), useFrame: (callback: () => void, priority = 0) => { if (priority < -1) portal.beforeOrbit = callback; else portal.frame = callback; } }));
 afterEach(cleanup);
 
 describe("OrbitControls와 카메라 이력의 실제 이벤트 연결", () => {
+  it("촬영이 시작된 프레임부터 자동 갱신을 막고 기존 잠금과 촬영 후 조작을 보존한다", () => {
+    const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });
+    const captureInFlightRef = { current: false };
+    const mounted = render(<StudioBg3dCameraNavigationBridge navigation={f.navigation} captureInFlightRef={captureInFlightRef} />);
+    const update = vi.spyOn(f.controls, "update");
+    const frame = () => act(() => {
+      portal.beforeOrbit();
+      if (f.controls.enabled) f.controls.update();
+      portal.frame();
+    });
+    try {
+      f.camera.position.set(0.03822782212081915, 1.1495078962144214, 1.6653232478276492);
+      f.controls.target.set(0.03807759891573419, 1.1495078962144214, -0.0044425639810243);
+      const before = f.read();
+      captureInFlightRef.current = true;
+      for (let count = 0; count < 4; count++) frame();
+      expect(f.read()).toEqual(before);
+      expect(update).not.toHaveBeenCalled();
+      expect(f.controls.enabled).toBe(true);
+      f.controls.enabled = false;
+      frame();
+      expect(f.controls.enabled).toBe(false);
+      captureInFlightRef.current = false;
+      frame();
+      expect(f.controls.enabled).toBe(false);
+      f.controls.enabled = true;
+      frame();
+      expect(update).toHaveBeenCalled();
+    } finally {
+      mounted.unmount();
+      f.controls.dispose();
+    }
+  });
+
   it("간편 편집에만 회전 제한을 적용하고 정밀 편집으로 전환하면 즉시 해제한다", () => {
     const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
     portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });

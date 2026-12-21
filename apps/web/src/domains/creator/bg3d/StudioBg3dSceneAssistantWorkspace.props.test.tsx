@@ -47,7 +47,7 @@ function createPropHost(): StudioBg3dSceneAssistantHost {
     zoomCameraBy: vi.fn(),
     setTransformMode: vi.fn(),
     setLineArtPreview: vi.fn(),
-    updateLtToneSettings: vi.fn(),
+    updateLtStyle: vi.fn(),
     updateLtExportAspectRatio: vi.fn(),
     groundSelectedEntity: vi.fn(),
     focusSelectedEntity: vi.fn(),

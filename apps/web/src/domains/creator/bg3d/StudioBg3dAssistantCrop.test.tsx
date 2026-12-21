@@ -86,7 +86,7 @@ function setup(pair = false) {
     updateCameraLens: commit,
     applyCameraPreset: vi.fn(), zoomCameraBy: vi.fn(), setTransformMode: vi.fn(),
     addSceneTemplate: vi.fn(), addCustomModelToScene: vi.fn(), addPrimitive: vi.fn(),
-    setLineArtPreview: vi.fn(), updateLtToneSettings: vi.fn(), groundSelectedEntity: vi.fn(), focusSelectedEntity: vi.fn(),
+    setLineArtPreview: vi.fn(), updateLtStyle: vi.fn(), groundSelectedEntity: vi.fn(), focusSelectedEntity: vi.fn(),
     duplicateSelected: vi.fn(), deleteSelected: vi.fn(), handleSaveToLibrary: vi.fn(), handleInsert: vi.fn(),
     setActivePanelTab: vi.fn(), setModelsPanelActivated: vi.fn(), setViewEditorSection: vi.fn(), setLtEditorSection: vi.fn(),
   };

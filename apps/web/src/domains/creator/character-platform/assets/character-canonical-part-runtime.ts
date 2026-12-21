@@ -12,7 +12,8 @@ import type {
   CharacterCanonicalPartSelector,
   CharacterCanonicalPartSlot,
 } from "./character-canonical-manifest";
-import { MToonMaterial, type VRM } from "@pixiv/three-vrm";
+import type { VRM } from "@pixiv/three-vrm";
+import { StudioMToonMaterial } from "../../mesh-materials/studio-mtoon-webgl-runtime";
 
 const HUMAN_BONES = Object.freeze([
   "hips",
@@ -255,7 +256,7 @@ function cloneMaterial(material: THREE.Material, harmonizeMToon = false): THREE.
     const std = material as THREE.MeshStandardMaterial;
     const baseColor = std.color.clone();
     const shadeColor = baseColor.clone().multiply(new THREE.Color("#cfd6ee")).multiplyScalar(0.68);
-    const mtoon = new MToonMaterial({
+    const mtoon = new StudioMToonMaterial({
       color: baseColor,
       map: std.map ?? undefined,
       normalMap: std.normalMap ?? undefined,

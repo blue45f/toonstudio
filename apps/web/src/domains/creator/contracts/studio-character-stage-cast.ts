@@ -4,6 +4,8 @@ export interface StudioCharacterStageCast {
     readonly position: readonly [number, number, number];
     readonly rotationY: number;
   };
+  /** 새 장면의 두 객원에게만 적용하고, 계산된 목과 머리 자세만 원고에 남긴다. */
+  readonly guestFocus?: "lead";
   readonly guests: readonly {
     readonly modelId: string;
     readonly position: readonly [number, number, number];

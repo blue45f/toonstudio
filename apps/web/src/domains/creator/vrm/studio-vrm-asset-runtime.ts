@@ -297,24 +297,19 @@ async function loadResolvedVrm(
     { GLTFLoader },
     { VRMLoaderPlugin, VRMUtils, MToonMaterialLoaderPlugin },
     { withStudioVrmGltfLoaderCodecs },
+    materialType,
   ] = await Promise.all([
     import("three/examples/jsm/loaders/GLTFLoader.js"),
     import("@pixiv/three-vrm"),
     import("./studio-vrm-gltf-codec-runtime"),
+    // 타일 출력과 복제에서도 같은 셰이더 보정을 검증할 수 있게 생성 시점부터 등록한다.
+    mtoonMaterialType ?? import("../mesh-materials/studio-mtoon-webgl-runtime")
+      .then(({ StudioMToonMaterial }) => StudioMToonMaterial),
   ]);
   const loader = new GLTFLoader();
-  if (mtoonMaterialType) {
-    loader.register(
-      (parser) =>
-        new VRMLoaderPlugin(parser, {
-          mtoonMaterialPlugin: new MToonMaterialLoaderPlugin(parser, {
-            materialType: mtoonMaterialType,
-          }),
-        }),
-    );
-  } else {
-    loader.register((parser) => new VRMLoaderPlugin(parser));
-  }
+  loader.register((parser) => new VRMLoaderPlugin(parser, {
+    mtoonMaterialPlugin: new MToonMaterialLoaderPlugin(parser, { materialType }),
+  }));
   let contentHash: string | undefined;
   const gltf = await withStudioVrmGltfLoaderCodecs(loader, { renderer }, async () => {
     if (!url.startsWith("blob:")) return loader.loadAsync(url);

@@ -13,7 +13,7 @@ export function cropPixieHairPart(part: AvatarForgeHairPart, swept: boolean): Av
   if (part.role === "cap") return { ...part, id: "cap-pixie" };
   const [x, y, z] = part.position;
   const [width, length, depth] = part.scale;
-  if (part.id === "pixie-nape") {
+  if (part.id === "pixie-nape" && !part.shortLock) {
     return { ...part, position: [x, 0.05 + (y - 0.05) * 0.58, z],
       scale: [width * 1.8, length * 0.66, depth], taper: 0.44 };
   }

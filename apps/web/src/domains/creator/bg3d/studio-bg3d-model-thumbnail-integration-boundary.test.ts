@@ -226,7 +226,8 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
     expect(acquire).toContain("if (modelThumbnailGpuLeaseRef.current === lease)");
     expect(acquire).toContain("captureInFlightRef.current = false");
     expect(close).toContain("invalidateModelThumbnailCaptures()");
-    expect(close).toContain("void thumbnailLease.released.then");
+    expect(close).toContain("return thumbnailLease.released.then");
+    expect(close).toContain("if (session && isModalAssetSessionCurrent(session)) return h.requestUserClose()");
     expect(close).toContain("if (captureInFlightRef.current) return;");
   });
 

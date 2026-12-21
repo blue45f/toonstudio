@@ -13,7 +13,7 @@ function compileHook(material: MToonMaterial) {
 }
 
 describe("복제 가능한 WebGL MToon compiler 계약", () => {
-  it("생성·clone·copy 대상마다 두 보정과 runtime identity를 유지한다", () => {
+  it("생성·clone·copy 대상마다 정점색·경계·외곽선과 재질 등록을 유지한다", () => {
     const source = new StudioMToonMaterial({ shadingToonyFactor: 1, outlineWidthMode: MToonMaterialOutlineWidthMode.ScreenCoordinates, outlineWidthFactor: .006 });
     const cloned = source.clone(), copied = new StudioMToonMaterial().copy(source);
     try {
@@ -21,6 +21,8 @@ describe("복제 가능한 WebGL MToon compiler 계약", () => {
         const shader = compileHook(material);
         expect(shader.fragmentShader).toContain("if ( a == b ) { return step( a, t ); }");
         expect(shader.vertexShader).toContain("projectionMatrix[ 3 ][ 3 ] == 0.0 ? vViewPosition.z : 1.0");
+        expect(shader.fragmentShader).toContain("diffuseColor.rgb *= vColor.rgb;");
+        expect(shader.fragmentShader).toContain("material.shadeColor.rgb *= vColor.rgb;");
         expect(material.shadingToonyFactor).toBe(1); expect(material.outlineWidthFactor).toBe(.006);
         expect(readStudioMToonRuntimeIdentity(material)).toMatchObject({ backend: "webgl" });
         expect(material.customProgramCacheKey()).toContain("toonstudio-mtoon-equal-boundary/1");

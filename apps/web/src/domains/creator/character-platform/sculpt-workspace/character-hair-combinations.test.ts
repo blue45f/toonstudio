@@ -53,3 +53,13 @@ it("원본 모발색을 읽지 못하면 색 유지를 막고 직접 정한 색�
   expect(currentHairPalette({ ...forge.hair, ...dye }, sample, null)).toMatchObject(dye);
   expect(currentHairPalette(forge.hair, sample, "#ee88cc")).toMatchObject({ baseColor: "#ee88cc", tipColor: "#ee88cc" });
 });
+
+it("원본을 염색해도 직접 정한 끝 색을 유지하고 끝 색만 골랐으면 나머지에는 실제 원본색을 쓴다", () => {
+  const original = { baseColor: "#342932", tipColor: "#553948" };
+  expect(currentHairPalette(forge.hair, original, "#9d174d", "#fbcfe8")).toMatchObject({
+    baseColor: "#9d174d", tipColor: "#fbcfe8",
+  });
+  expect(currentHairPalette(forge.hair, original, null, "#fbcfe8")).toMatchObject({
+    baseColor: original.baseColor, tipColor: "#fbcfe8",
+  });
+});

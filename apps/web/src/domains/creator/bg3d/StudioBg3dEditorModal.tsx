@@ -5,7 +5,7 @@ import "../scene-3d/viewport-ui/studio-3d-reference-workspace.css";
 import { SlidersHorizontal, Compass, CirclePlay, X } from "lucide-react";
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useInRouterContext } from "react-router-dom";
+import { Link, useInRouterContext, useNavigate } from "react-router-dom";
 
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
@@ -14,7 +14,7 @@ import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplain
 import "./studio-bg3d-mobile-workspace.css";
 import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 
-import type { ReactNode, RefObject } from "react";
+import type { MouseEventHandler, ReactNode, RefObject } from "react";
 
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -22,6 +22,7 @@ import type { StudioWebXrSessionState } from "../studio-webxr-session";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
+import { useStageActorDetailMemory } from "./useStageActorDetailView";
 import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
 import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
@@ -83,7 +84,7 @@ interface StudioBg3dShotBatchProgress {
   readonly total: number;
 }
 
-export interface StudioBg3dEditorModalHost {
+export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistantHost, "isRestoringScene" | "operation" | "cutWorkId" | "cutDocumentKey"> {
   readonly open: boolean;
   readonly webXrRendererLifetimeRetained: boolean;
   readonly modalDialogRef: RefObject<HTMLDivElement | null>;
@@ -93,7 +94,7 @@ export interface StudioBg3dEditorModalHost {
   readonly isCapturing: boolean;
   readonly deletingModelId: string | null;
   readonly webXrSessionState: StudioWebXrSessionState;
-  readonly requestUserClose: () => void;
+  readonly requestUserClose: () => void | Promise<true | void>;
   readonly handleInsert?: StudioBg3dSceneAssistantHost["handleInsert"];
   readonly groundSelectedEntity?: StudioBg3dEditorHostBag["groundSelectedEntity"];
   readonly hasGroundTarget?: StudioBg3dEditorHostBag["hasGroundTarget"];
@@ -112,9 +113,23 @@ interface StudioBg3dEditorModalProps {
   readonly h: StudioBg3dEditorModalHost;
 }
 
-export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProps) {
+export function StudioBg3dEditorModal(props: StudioBg3dEditorModalProps) {
   "use no memo";
-  const inRouter = useInRouterContext();
+  return useInRouterContext() ? <RoutedEditor {...props} /> : <EditorDialog {...props} />;
+}
+
+function RoutedEditor(props: StudioBg3dEditorModalProps) {
+  "use no memo";
+  const navigate = useNavigate();
+  return <EditorDialog {...props} navigate={navigate} />;
+}
+
+const modelerPath = "/studio/3d/dcc/model";
+
+function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
+  readonly navigate?: ReturnType<typeof useNavigate>;
+}) {
+  "use no memo";
   const bt = useBilingual("StudioBg3dEditorModal");
   const {
     open,
@@ -132,6 +147,21 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
   const framingCaptureOwner = h.framingPreviews?.isCaptureOwner?.() === true;
   const previewCaptureOwner = framingCaptureOwner || h.outputPreview?.isCaptureOwner?.() === true;
   const isCapturing = capturePresentationBusy || previewCaptureOwner;
+  // 일반 클릭과 Enter만 현재 편집기를 떠난다. 새 탭·드래그·링크 복사는 브라우저에 맡긴다.
+  const openModeler: MouseEventHandler<HTMLElement> = event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element ? event.target.closest("a") : null;
+    if (!link || link.origin !== window.location.origin || !link.pathname.endsWith(modelerPath)
+      || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+    event.preventDefault();
+    if (isCapturing || isBatchRenderingShots || h.framingPreviews?.isCaptureOwner?.() || h.outputPreview?.isCaptureOwner?.()) return;
+    const { href, search, hash } = link;
+    void Promise.resolve(h.requestUserClose()).then(closed => {
+      if (!closed) return;
+      if (navigate) void navigate(modelerPath + search + hash);
+      else window.location.assign(href);
+    });
+  };
   const [urlRequestedStage] = useState<string>(() => {
     if (readStorySceneCues()) return "shot";
     if (typeof h.initialUnifiedStage === "string" && h.initialUnifiedStage.trim()) {
@@ -190,6 +220,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
     const candidate = h.activeCutIndex;
     return typeof candidate === "number" && Number.isInteger(candidate) && candidate >= 0 ? candidate : 0;
   }, [h.activeCutIndex]);
+  const detailMemory = useStageActorDetailMemory(h, JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex]));
   const [lastBakedLayer, setLastBakedLayer] = useState<BakedManuscriptCutLayer | null>(() =>
     getBakedManuscriptCutLayerForCut(resolvedTargetDocumentId, resolvedTargetCutIndex),
   );
@@ -409,6 +440,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
       {children}
       <div className="mx-auto flex h-full max-h-full max-w-[1800px] flex-col max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain lg:overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <header
+          onClickCapture={openModeler}
           data-bg3d-workspace-header="true"
           data-bg3d-header-layout="compact-two-row"
           className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-line px-2.5 py-1.5 sm:flex-nowrap sm:items-center sm:gap-3 sm:px-5 sm:py-3"
@@ -453,13 +485,12 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
               !h.readinessState && "sm:ml-auto",
             )}
           >
-            {isBatchRenderingShots ? null : inRouter ? (
+            {isBatchRenderingShots ? null : navigate ? (
               <Link
-                to="/studio/3d/dcc/model"
+                to={modelerPath}
                 data-testid="bg3d-open-hybrid-dcc-link"
                 aria-label={STUDIO_3D_ACTION_LABELS.precisionModeler}
                 inert={framingCaptureOwner || undefined}
-                onClick={event => { if (h.framingPreviews?.isCaptureOwner?.()) event.preventDefault(); else requestUserClose(); }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
               >
                 <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
@@ -468,11 +499,10 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
               </Link>
             ) : (
               <a
-                href="/studio/3d/dcc/model"
+                href={modelerPath}
                 data-testid="bg3d-open-hybrid-dcc-link"
                 aria-label={STUDIO_3D_ACTION_LABELS.precisionModeler}
                 inert={framingCaptureOwner || undefined}
-                onClick={event => { if (h.framingPreviews?.isCaptureOwner?.()) event.preventDefault(); }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
               >
                 <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
@@ -589,7 +619,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
             )}
           </div>
         </header>
-        <div id="bg3d-motion-guide-region" hidden={!guideOpen}
+        <div id="bg3d-motion-guide-region" hidden={!guideOpen} onClickCapture={openModeler}
           className="max-h-[42dvh] shrink-0 overflow-y-auto overscroll-contain border-b border-line px-3">
           {guideOpen ? (
             <div className="pb-2 pt-1">
@@ -621,7 +651,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                     previewTimeSec: 2.8,
                   },
                 ]}
-                cta={{ label: STUDIO_3D_ACTION_LABELS.openPrecisionModeler, href: "/studio/3d/dcc/model" }}
+                cta={{ label: STUDIO_3D_ACTION_LABELS.openPrecisionModeler, href: modelerPath }}
                 videoSrc="/brand/page-guides/bg3d-staging.mp4"
                 posterSrc="/brand/atelier-editorial/pipeline-three-stage-transform.webp"
                 posterAlt="3D 배경 배치에서 카메라 구도 고정, 2D 컷 선화 추출로 이어지는 안내 장면"
@@ -653,6 +683,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
           <StageDialoguePairBoundary shots={sceneDoc.shots} key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
+              detailMemory={detailMemory}
               h={h as unknown as StudioBg3dSceneAssistantHost}
               viewport={viewportSlot}
               onHostChange={refreshViewport}

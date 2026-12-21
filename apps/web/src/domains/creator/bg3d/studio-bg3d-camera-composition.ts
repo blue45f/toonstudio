@@ -6,6 +6,7 @@ import {
 } from "./studio-bg3d-camera-application";
 import { readStudioBg3dSelectionBounds } from "./studio-bg3d-camera-selection";
 import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
+import { stagePortraitVisibility } from "./studio-bg3d-portrait-visibility";
 import { createDialogueVisibilityCheck } from "./studio-bg3d-dialogue-visibility";
 import {
   computeStageCameraMatrixTransform,
@@ -158,10 +159,24 @@ export function readStageCameraComposition(h: Host) {
   return { framing, fit, camera: initialCamera() };
 }
 
-interface DialogueFrameShot {
+interface StageFrameShot {
+  readonly portraitVisibility?: ReturnType<typeof stagePortraitVisibility>["status"];
   readonly camera: StudioBg3dCameraSettings;
   readonly usedFullBodyFallback: boolean;
   readonly visibility?: ReturnType<ReturnType<typeof createDialogueVisibilityCheck>>["visibility"];
+}
+
+export interface StagePortraitReview {
+  readonly status: "blocked" | "overlap" | "adjusted";
+  readonly view: StudioBg3dCameraSettings;
+  readonly location?: string;
+}
+
+/** 확인한 구도만 안내한다. 렌더 중에는 광선 검사를 반복하지 않는다. */
+export function readPortraitReview(shot: StageFrameShot, readAlignment?: () => { readonly key: string } | undefined): StagePortraitReview | undefined {
+  const status = shot.portraitVisibility;
+  if (!status || status === "clear" || status === "unknown") return;
+  return { status, view: shot.camera, location: readAlignment?.()?.key };
 }
 
 function dialogueComposer(
@@ -179,7 +194,7 @@ function dialogueComposer(
   if (!frame) return null;
   const inspect = sequence ? createDialogueVisibilityCheck(h, subjects.actors, [a, b], frame.position) : null;
   const frameShot = (view: StudioBg3dCameraSettings, bounds: StudioBg3dWorldBounds, padding: number,
-    faces: readonly Measurement[], usedFullBodyFallback = false): DialogueFrameShot | null => {
+    faces: readonly Measurement[], usedFullBodyFallback = false): StageFrameShot | null => {
     const original = fit(view, bounds, padding);
     if (!original) return null;
     if (!inspect) return { camera: original, usedFullBodyFallback };
@@ -223,7 +238,7 @@ export function resolveStageDialogueSequence(h: Host, subjects: Subjects) {
 }
 
 /** 한 번 측정한 자세로 화면과 이력에 적용할 카메라와 손 위치 확인 결과를 함께 구한다. */
-export function resolveStageCameraShot(h: Host, subjects: Subjects, composition: StageCameraComposition) {
+export function resolveStageCameraShot(h: Host, subjects: Subjects, composition: StageCameraComposition): StageFrameShot | null {
   if (composition === "reset") return shot(initialCamera());
   const setup = readStageCameraComposition(h);
   if (!setup) return null;
@@ -231,14 +246,26 @@ export function resolveStageCameraShot(h: Host, subjects: Subjects, composition:
   if (composition === "headshot" || composition === "waistUp" || composition === "figure" || composition === "hands") {
     const [actor, other] = subjects.pair;
     if (!actor || other) return null;
-    const subject = measureSubject(h, actor, composition !== "figure", composition === "hands");
+    const subject = measureSubject(h, actor, true, composition === "hands", true);
     if (!subject) return null;
-    // 기존 투영·시점·렌즈는 유지한다. 배경 소품을 선택한 상태에서도 유일한 인물을 담는다.
+    // 먼저 현재 시점으로 담은 뒤 가릴 때만 회전한다. 투영·렌즈와 인물 위치는 유지한다.
     const view = framing?.view;
     if (!view) return null;
     const bounds = composition === "hands" ? faceAndHandsBounds(subject) : portraitBounds(subject, composition);
     const padding = !bounds || composition === "figure" ? 1.12 : 1.055;
-    return shot(fitAboveFloor(fit, view, subject, bounds ?? subject.bounds, padding), !bounds);
+    const frame = (camera: StudioBg3dCameraSettings) => fitAboveFloor(fit, camera, subject, bounds ?? subject.bounds, padding);
+    const fitted = frame(view);
+    if (!fitted) return null;
+    const visible = stagePortraitVisibility(h, actor, subject, fitted, degrees => {
+      const angle = degrees * Math.PI / 180;
+      const [tx, , tz] = fitted.target;
+      const dx = fitted.position[0] - tx, dz = fitted.position[2] - tz;
+      return frame({ ...fitted, position: [
+        tx + dx * Math.cos(angle) + dz * Math.sin(angle), fitted.position[1],
+        tz + dz * Math.cos(angle) - dx * Math.sin(angle),
+      ] });
+    }, composition);
+    return { camera: visible.camera, usedFullBodyFallback: !bounds, portraitVisibility: visible.status };
   }
 
   if (typeof composition === "string") {

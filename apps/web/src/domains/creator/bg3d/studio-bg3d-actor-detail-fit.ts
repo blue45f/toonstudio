@@ -5,20 +5,64 @@ import { resolveStudioBg3dMinimumOrbitDistance } from "./studio-bg3d-camera-appl
 import { readStageCameraComposition, type StageCameraHost } from "./studio-bg3d-camera-composition";
 import { STUDIO_BG3D_CAMERA_MAX_ZOOM } from "./studio-bg3d-camera-framing";
 import { isFiniteStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
-import { resolveStudioBg3dCameraUpVector } from "./studio-bg3d-camera-orientation";
+import {
+  createStudioBg3dCameraUpForDutchRoll, readStudioBg3dCameraDutchRollDegrees, resolveStudioBg3dCameraUpVector,
+} from "./studio-bg3d-camera-orientation";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 
 const tuple = (p: Vector3) => [p.x, p.y, p.z] as const;
 
+export interface StageHandAngle {
+  readonly before: StudioBg3dCameraSettings;
+  readonly after: StudioBg3dCameraSettings;
+}
+
+function lineOfSight(view: StudioBg3dCameraSettings) {
+  return new Vector3(...view.position).sub(new Vector3(...view.target)).normalize();
+}
+
+// 손등을 보러 돌린 각도를 다음 얼굴 구도에 넘기지 않는다. 직접 궤도를 돌렸다면 그 방향을 우선한다.
+function sceneAngle(view: StudioBg3dCameraSettings, previous?: StageHandAngle): StudioBg3dCameraSettings {
+  if (!previous || previous.after.projection !== view.projection
+    || Boolean(previous.after.twoPointLocked) !== Boolean(view.twoPointLocked)
+    || lineOfSight(view).distanceToSquared(lineOfSight(previous.after)) > 1e-10
+    || Math.abs(readStudioBg3dCameraDutchRollDegrees(view) - readStudioBg3dCameraDutchRollDegrees(previous.after)) > 0.001) return view;
+  return { ...view, position: previous.before.position, target: previous.before.target, up: previous.before.up };
+}
+
+function handAngle(view: StudioBg3dCameraSettings, direction?: Vector3 | null): StudioBg3dCameraSettings {
+  if (!direction) return view;
+  const axis = direction.clone();
+  // 수평으로 누를 때 손등을 놓치거나 몸 안을 향할 수 있는 급한 각도는 그대로 둔다.
+  if (view.twoPointLocked) {
+    if (Math.abs(axis.y) > 0.6) return view;
+    axis.y = 0;
+  }
+  if (axis.lengthSq() < 0.01) return view;
+  const pivot = new Vector3(...view.target);
+  const distance = pivot.distanceTo(new Vector3(...view.position));
+  const position = tuple(pivot.addScaledVector(axis.normalize(), distance));
+  const aim = { ...view, position };
+  const up = view.twoPointLocked ? view.up
+    : createStudioBg3dCameraUpForDutchRoll(aim, readStudioBg3dCameraDutchRollDegrees(view)) ?? undefined;
+  const camera = { ...aim, up };
+  return isFiniteStudioBg3dNavigationView(camera) && isStudioBg3dPerspectiveLockViewValid(camera) ? camera : view;
+}
+
 /** 화면 네 변에 닿는 실제 정점을 구한다. 월드 상자의 빈 모서리 때문에 손이 작아지지 않게 한다. */
-export function createStageActorDetailFit(h: StageCameraHost, padding: number) {
+export function createStageActorDetailFit(
+  h: StageCameraHost, padding: number, direction?: Vector3 | null, previous?: StageHandAngle,
+) {
   const setup = readStageCameraComposition(h);
   if (!setup?.framing) return null;
   const { view: live, viewportAspect, orthographicFrustumAtZoomOne: frustum } = setup.framing;
   // 평행 카메라가 돌려주는 50°는 표시용 값이다. 원근 투영으로 돌아갈 때 쓸 원고의 화각을 보존한다.
   const fovDegrees = h.sceneBaseDocument?.camera?.fovDegrees;
-  const view = live.projection === "orthographic" && fovDegrees !== undefined ? { ...live, fovDegrees } : live;
+  const current = live.projection === "orthographic" && fovDegrees !== undefined ? { ...live, fovDegrees } : live;
+  if (!isFiniteStudioBg3dNavigationView(current) || !isStudioBg3dPerspectiveLockViewValid(current)) return null;
+  const original = sceneAngle(current, previous);
+  const view = handAngle(original, direction);
   const fit = setup.fit;
   const frame = resolveStudioBg3dCaptureFrame({
     viewportWidth: viewportAspect * 1000, viewportHeight: 1000,
@@ -85,5 +129,5 @@ export function createStageActorDetailFit(h: StageCameraHost, padding: number) {
     const result = { ...lens, position: at(cameraZ), target: at(focusZ) };
     return isFiniteStudioBg3dNavigationView(result) && isStudioBg3dPerspectiveLockViewValid(result) ? result : null;
   }
-  return { include, camera, original: view };
+  return { include, camera, original };
 }

@@ -55,6 +55,40 @@ it("얼굴로 선택한 조연은 배치와 좌우를 바꾼 뒤 적용할 때�
   expect(buildCharacterStageCast(next)?.guests.map(actor => actor.modelId)).toEqual([doyun, jihu]);
 });
 
+it("주연 보기에서는 양쪽 인물만 돌리고 삼각 배치로 돌아가도 고른 인물과 간격을 지킨다", () => {
+  const { find, update, commit } = sheet();
+  fireEvent.click(find("세 사람"));
+  fireEvent.change(screen.getByRole("combobox", { name: /상대역/ }), { target: { value: doyun } });
+  fireEvent.change(screen.getByRole("combobox", { name: /조연/ }), { target: { value: jihu } });
+  const slider = screen.getByRole("slider", { name: "인물 간격" });
+  fireEvent.change(slider, { target: { value: "1.21" } });
+  fireEvent.click(find("주연 보기"));
+  expect(find("3인 삼각").getAttribute("aria-pressed")).toBe("false");
+  fireEvent.change(slider, { target: { value: "0.4" } });
+  expect(screen.getByText(/정면에서 얼굴이 가려질 수 있어요/)).toBeDefined();
+  expect(slider.getAttribute("aria-valuetext")).toBe("0.40 m");
+  fireEvent.change(slider, { target: { value: "1.21" } });
+  expect(screen.queryByText(/정면에서 얼굴이 가려질 수 있어요/)).toBeNull();
+  fireEvent.click(find("3인 삼각"));
+  expect(slider.getAttribute("aria-valuetext")).toBe("1.21 m");
+  expect(find("주연 보기").getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(find("주연 보기"));
+  fireEvent.click(find("자리 바꾸기"));
+  expect(update).not.toHaveBeenCalled();
+  fireEvent.click(find("3인 구성 적용"));
+  expect(commit).not.toHaveBeenCalled();
+  const [next] = update.mock.calls[0]!;
+  const cast = buildCharacterStageCast(next);
+  expect(cast).toMatchObject({
+    lead: { position: [0, 0, 0.25], rotationY: 0 }, guestFocus: "lead",
+    guests: [
+      { modelId: doyun, poseId: "relaxed-stand", position: [1.21, 0, -0.25] },
+      { modelId: jihu, poseId: "relaxed-stand", position: [-1.21, 0, -0.25] },
+    ],
+  });
+  expect(buildCharacterStageCast(changeCastSize(next, 2))?.guestFocus).toBeUndefined();
+});
+
 it("추천 배역으로 바꿔도 간격은 유지하고 취소와 Esc는 기존 배역과 포즈를 지킨다", () => {
   const current = { ...createDefaultDuoSceneState(), enabled: true, keepCast: true, partnerModelId: doyun, spacingMeters: 1.24 };
   const { update, onDismiss, commit, find } = sheet(current);

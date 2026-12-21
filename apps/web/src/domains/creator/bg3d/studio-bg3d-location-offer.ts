@@ -33,9 +33,17 @@ export type StudioBg3dLocationHost = Pick<StudioBg3dEditorHostBag,
   | "captureRef" | "sharedCharacterCaptureElementIds" | "sharedCharacterStatuses" | "includeSharedCharactersInCapture"
   | "sharedStageMutationKind" | "sharedStageResolution" | "sharedStageMaterializationKind" | "sceneRecoveryError"
   | "acquireSharedCharacterCaptureAuthority" | "verifySharedCharacterCaptureAuthority" | "historyCommandTimelineRef"
+  | "effectiveSelectedSharedCharacterElementId" | "canAdmitSceneNodes" | "initialScene" | "initialDataUrl"
+  | "canUndo" | "canRedo" | "transparentInsert"
 >>;
 type Host = StudioBg3dLocationHost;
 type Location = { readonly asset: StudioBg3dEnvironmentAsset; readonly cardId: string };
+
+export interface StudioBg3dInitialLocation {
+  readonly key: string;
+  readonly accepts: (modelId: string) => boolean;
+  readonly place: (modelId: string, signal: AbortSignal) => Promise<boolean>;
+}
 
 // 복원 전용 ID·사용자 파일·소품은 후보가 아니다. 같은 장소의 모바일판과 원본은 카드 하나로 취급한다.
 const locations = new Map<string, Location>();
@@ -111,6 +119,18 @@ function currentRoom(h: Host, selected: ReadonlySet<string>) {
   return { live, room, location, linked };
 }
 
+/** 빈 장면에는 원고 연결 한 개만 허용한다. 전송 중인 상대역이나 남아 있는 문서 노드는 덮지 않는다. */
+function emptyRoom(h: Host, selected: ReadonlySet<string>) {
+  const live = h.physicsRuntimeSourceRef?.current;
+  if (!live || selected?.size !== 0 || live.primitives.length || live.customModels.length
+    || live.document.nodes.length || live.document.attachments.length || h.frozenCut || h.sharedStageUpdateBlockedReason
+    || h.liveSharedSceneSession?.enteringCast?.guests.length || !h.canAdmitSceneNodes) return;
+  const linked = linkedActor(h);
+  if (!linked || h.effectiveSelectedSharedCharacterElementId != null
+    && h.effectiveSelectedSharedCharacterElementId !== linked.elementId) return;
+  return { live, linked, room: undefined, location: undefined };
+}
+
 function ready(h: Host) {
   return isStudioBg3dSceneEditReady(h) && h.isMaterialBackendCurrent() && !h.isCapturing && !h.isTransforming
     && !h.isUploadingModel && !h.isBatchRenderingShots && !h.isQuadView && !h.applyingTemplateId && !h.deletingModelId
@@ -126,25 +146,67 @@ function ready(h: Host) {
 
 const changing = new WeakSet<Host["physicsRuntimeSourceRef"]>();
 
+/** 첫 장소를 받는 중에 초기 구도가 뒤늦게 끼어들지 않게 한다. */
+export function readStudioBg3dOpeningActor(h: Host) {
+  if (h.operation !== "insert" || !h.liveSharedSceneSession?.enteringElementId
+    || changing.has(h.physicsRuntimeSourceRef) || !ready(h)) return;
+  return emptyRoom(h, h.selectedIdsRef.current)?.linked;
+}
+
+export function offerStudioBg3dInitialLocation(h: Host): StudioBg3dInitialLocation | undefined {
+  const source = emptyRoom(h, h.selectedIds);
+  return source && locationOperation(h, source);
+}
+
 export function offerStudioBg3dLocationChange(h: Host): StudioBg3dLocationChange | undefined {
   const source = currentRoom(h, h.selectedIds);
   if (!source) return;
+  const { key, accepts, place } = locationOperation(h, source);
+  return {
+    key, accepts, replace: place, name: source.room.name || source.location.asset.name,
+    actorCount: source.linked ? 1 : source.live.customModels.length - 1,
+    keepLinkedActor: Boolean(source.linked), cameraLocked: Boolean(h.cameraFrameLocked),
+  };
+}
+
+export interface StudioBg3dLocationAlignment {
+  readonly key: string;
+  readonly move: (signal: AbortSignal) => Promise<boolean>;
+}
+
+/** 한 인물과 한 장소인 경우에만 배경을 옮긴다. 선택 표식은 그대로 둔다. */
+export function offerStudioBg3dLocationAlignment(h: Host): StudioBg3dLocationAlignment | undefined {
+  const models = h.physicsRuntimeSourceRef?.current?.customModels;
+  const model = models?.[0];
+  if (!model || models.length !== 1 || h.sharedCharacters?.length !== 1) return;
+  const source = currentRoom(h, new Set([model.id]));
+  if (!source?.linked) return;
+  const { linked } = source;
+  const action = locationOperation(h, source, true);
+  return {
+    key: JSON.stringify([h.cutWorkId, h.cutDocumentKey, linked.runtimeKey, linked.placementHash,
+      model.id, model.modelId, model.position, model.rotation, model.scale]),
+    move: signal => action.place(model.modelId, signal),
+  };
+}
+
+type LocationTarget = NonNullable<ReturnType<typeof currentRoom | typeof emptyRoom>>;
+
+function locationOperation(h: Host, source: LocationTarget, realign = false): StudioBg3dInitialLocation {
   const { live, room, location, linked } = source;
   const cameraLocked = Boolean(h.cameraFrameLocked);
   const mutation = h.sharedStageMutationKind;
-  const actorKey = linked && [linked.elementId, linked.runtimeKey, linked.placementHash, mutation];
+  const selectedActor = h.effectiveSelectedSharedCharacterElementId;
+  const actorKey = linked && [linked.elementId, linked.runtimeKey, linked.placementHash, mutation, selectedActor];
   const accepts = (id: string) => {
     const next = locations.get(id);
-    return Boolean(next && next.cardId !== location.cardId && allowedCard(h, next));
+    if (!next || !allowedCard(h, next)) return false;
+    return realign ? !!linked && id === room?.modelId : next.cardId !== location?.cardId;
   };
   return {
-    key: JSON.stringify([live.revision, room.id, room.modelId, cameraLocked, actorKey]),
-    name: room.name || location.asset.name,
-    actorCount: linked ? 1 : live.customModels.length - 1,
-    keepLinkedActor: Boolean(linked),
-    cameraLocked,
+    key: JSON.stringify([live.revision, room?.id, room?.modelId, cameraLocked, actorKey]),
     accepts,
-    async replace(id, signal) {
+    async place(id, signal) {
       const destination = locations.get(id);
       const session = h.modalAssetSessionRef.current;
       const viewport = h.viewportApiRef.current;
@@ -161,13 +223,14 @@ export function offerStudioBg3dLocationChange(h: Host): StudioBg3dLocationChange
       const revision = timeline?.revision;
       const pageSession = h.liveSharedSceneSession;
       const currentLink = () => {
-        const now = currentRoom(h, selection);
-        if (now?.room !== room) return false;
+        const now = room ? currentRoom(h, realign ? new Set([room.id]) : selection) : emptyRoom(h, selection);
+        if (!now || now.room !== room) return false;
         if (!linked) return !now.linked;
         const identity = lease?.snapshot.expectedCharacters[0];
         return Boolean(lease && now.linked && now.linked.scene === linked.scene && h.liveSharedSceneSession === pageSession
           && now.linked.runtimeKey === linked.runtimeKey && now.linked.placementHash === linked.placementHash
           && now.linked.elementId === linked.elementId && h.sharedStageMutationKind === mutation
+          && selectedActor === h.effectiveSelectedSharedCharacterElementId
           && timeline === h.historyCommandTimelineRef?.current && timeline?.revision === revision
           && lease.captureElementIds.length === 1 && lease.captureElementIds[0] === linked.elementId
           && lease.snapshot.expectedCharacters.length === 1 && identity?.elementId === linked.elementId
@@ -192,12 +255,12 @@ export function offerStudioBg3dLocationChange(h: Host): StudioBg3dLocationChange
         && readStudioBg3dViewportMutationRevision(viewport) === cameraRevision
         && sameView()
         && ready(h) && accepts(id) && currentLink();
-      if (!isFiniteStudioBg3dNavigationView(view) || !isCurrent()) return false;
+      if (!isFiniteStudioBg3dNavigationView(view) || !isCurrent() || !room && !h.canAdmitSceneNodes?.(1)) return false;
       changing.add(ref);
       try {
         const { changeStudioBg3dLocation } = await import("./studio-bg3d-location-change");
         return isCurrent() && await changeStudioBg3dLocation(h, {
-          live, room, destination: destination.asset, view, linked, cameraLocked: cameraLocked || !!linked, session, signal, isCurrent,
+          live, room, destination: destination.asset, view, linked, cameraLocked: cameraLocked || !!linked, session, signal, isCurrent, realign,
         });
       } catch {
         if (isCurrent()) h.setError(translateBilingualPair("StudioBg3dLocationChange",

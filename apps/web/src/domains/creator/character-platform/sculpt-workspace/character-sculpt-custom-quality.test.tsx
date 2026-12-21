@@ -22,11 +22,11 @@ import { createCharacterCapabilityProfile } from "./character-sculpt-capability"
 import { findCharacterSlotEntry } from "./character-sculpt-catalog";
 import { CHARACTER_SLOT_KINDS } from "./character-sculpt-contract";
 import {
-  applyHairSpringBoneToVrm,
   applyToonMaterialUniformsToVrm,
   DEFAULT_TOON_MATERIAL_SETTINGS,
   resetToonMaterialUniformsOnVrm,
 } from "./character-toon-material-uniforms";
+import { applyVrmSpringBonePhysics, DEFAULT_VRM_PHYSICS } from "../../vrm/studio-vrm-physics";
 import { CharacterShaperCameraControls } from "./CharacterSculptCameraControls";
 import { CharacterShaperGenreStarters } from "./CharacterSculptGenreStarters";
 import { CharacterShaperInspector } from "./CharacterSculptInspector";
@@ -205,7 +205,7 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(hairMat.version).toBe(version);
   });
 
-  it("SHAPER Toon ↔ Modeling 셰이더 토글, _ShadeColor/_RLightColor/외곽선 배율 적용과 원복, SpringBone hitRadius 하한을 검증한다", () => {
+  it("SHAPER Toon ↔ Modeling 셰이더 토글, _ShadeColor/_RLightColor/외곽선 배율 적용과 원복, SpringBone 충돌 반경 보존을 검증한다", () => {
     const scene = new THREE.Group();
     const skinMat = makeFakeMtoonMaterial("BodySkin", 0.002);
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(), skinMat);
@@ -237,10 +237,11 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(skinMat.outlineWidthFactor).toBe(0.002);
     expect(skinMat.shadeColorFactor.getHexString()).toBe("b08a84");
 
-    const hairJoint = { bone: { name: "HairBack_01" }, settings: { stiffness: 1, gravityPower: 0.2, dragForce: 0.4, hitRadius: 0 } };
-    const updated = applyHairSpringBoneToVrm({ springBoneManager: { joints: [hairJoint] } }, { stiffness: 1.4, gravityPower: 0.5, dragForce: 0.35 });
-    expect(updated).toBe(1);
-    expect(hairJoint.settings.hitRadius).toBeGreaterThanOrEqual(0.015);
+    const hairJoint = { bone: { name: "HairBack_01" },
+      settings: { stiffness: 1, gravityPower: 0.2, gravityDir: new THREE.Vector3(0, -1, 0), dragForce: 0.4, hitRadius: 0 } };
+    const vrm = { springBoneManager: { joints: [hairJoint], reset: vi.fn() }, update: vi.fn() };
+    expect(applyVrmSpringBonePhysics(vrm, DEFAULT_VRM_PHYSICS, { motionDrag: 0.5 })).toBe(1);
+    expect(hairJoint.settings).toMatchObject({ stiffness: 1, gravityPower: 0.2, dragForce: 0.2, hitRadius: 0 });
   });
 
   it("이중 헤어 겹침 방지(resolveHairCommitPatch)와 이중 의상 겹침 방지(computeOriginalCostumeHiddenKeysForWardrobe)가 동작한다", () => {

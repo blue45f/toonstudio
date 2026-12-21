@@ -1,6 +1,7 @@
 import { Vector3, type Object3D } from "three";
 import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import { studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-runtime";
+import type { StudioBg3dCameraFramingBounds } from "./studio-bg3d-camera-framing";
 import type { StudioBg3dLocationHost } from "./studio-bg3d-location-offer";
 import { readStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { studioSixPassActorForObject } from "./studio-bg3d-six-pass-cast";
@@ -12,12 +13,13 @@ type Host = Pick<StudioBg3dLocationHost, "captureRef">;
 
 export interface LocationActorContact {
   readonly subject: SettingSubject;
+  readonly bounds: StudioBg3dCameraFramingBounds;
   readonly contacts: readonly [Vector3, Vector3];
   readonly clearance: number;
 }
 
 /** userData는 파일에서 올 수 있다. 연결 원본과 배치가 일치하는 렌더러 등록 인물 하나만 허용한다. */
-function mountedActor(h: Host, actor: Actor) {
+export function mountedLinkedStageActor(h: Host, actor: Actor) {
   const actors: Object3D[] = [];
   h.captureRef?.current.camera?.parent?.traverseVisible(object => {
     if (object.userData.studioShared3dCharacterElementId !== actor.elementId) return;
@@ -30,7 +32,7 @@ function mountedActor(h: Host, actor: Actor) {
 
 /** 장면을 불러오는 동안에는 골격만 대조한다. 변형된 피부와 덧신은 배치를 계산할 때 한 번 잰다. */
 export function captureLocationActor(h: Host, actor: Actor) {
-  const root = mountedActor(h, actor);
+  const root = mountedLinkedStageActor(h, actor);
   const rig = root && readStagePortraitRig(root);
   if (!root || !rig || studioShared3dCharacterStageTransformHash(actor.stageTransform) !== actor.placementHash) return;
   const head = rig.getRawBoneNode("head"), chest = rig.getRawBoneNode("chest"), hips = rig.getRawBoneNode("hips");
@@ -44,7 +46,7 @@ export function captureLocationActor(h: Host, actor: Actor) {
   });
   const initial = transforms();
   if (!initial.every(Number.isFinite)) return;
-  const current = () => mountedActor(h, actor) === root && readStagePortraitRig(root) === rig
+  const current = () => mountedLinkedStageActor(h, actor) === root && readStagePortraitRig(root) === rig
     && transforms().every((value, index) => value === initial[index]);
   const measure = (): LocationActorContact | undefined => {
     if (!current()) return;
@@ -61,7 +63,8 @@ export function captureLocationActor(h: Host, actor: Actor) {
     // 한쪽 발을 든 포즈나 착석 동작을 서 있는 인물로 추정하지 않는다.
     if (Math.abs(a.y - b.y) > 0.045 || !(height > 0) || subject.hips.y < feet.y + height * 0.35
       || ![subject.head, subject.hips, subject.chest, ...subject.hands].every(point => soles.bounds.containsPoint(point))) return;
-    return { subject, contacts, clearance: shoes ? 0.006 : 0 };
+    const bounds = { min: soles.bounds.min.toArray(), max: soles.bounds.max.toArray() };
+    return { subject, bounds, contacts, clearance: shoes ? 0.006 : 0 };
   };
   return { current, measure };
 }

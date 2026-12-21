@@ -100,6 +100,8 @@ export type CharacterShaperPrecisionStep = CharacterApplyStep | CharacterExpress
   | { readonly kind: "pose-intensity"; readonly percent: number }
   | { readonly kind: "pose-turn"; readonly degrees: number };
 
+export type CharacterHeadMixStep = Extract<CharacterApplyStep, { kind: "forge-face" | "semantic-morph" }>;
+
 export interface CharacterShaperPrecisionGesture<T = CharacterShaperPrecisionStep> {
   readonly id: string;
   valid(): boolean;
@@ -115,6 +117,8 @@ export interface CharacterShaperBinding {
     readonly canTurn: boolean;
     readonly pinned: boolean;
     commit(value: CharacterPoseEdit, label: string): void;
+    raiseHand?(side: "left" | "right", label: string): "applied" | "unchanged" | "held" | "locked" | "unavailable";
+    takeMovedHand?(): "left" | "right" | null;
   };
   readonly precisionEditor?: {
     readonly owner: object;
@@ -139,6 +143,8 @@ export interface CharacterShaperBinding {
   readonly modelSwitchLockReason?: string | null;
   readonly handSide: CharacterHandSide;
   readonly compareActive: boolean;
+  /** 현재 적용 대상에서 비교할 수 있는 손가락 회전이 달라졌는지 여부. */
+  readonly canCompareFingers?: boolean;
   /** Candidate currently rendered only as a transient, non-document preview. */
   readonly previewEntryId?: string | null;
   evaluate(entry: CharacterSlotEntry): CharacterSlotAvailability;
@@ -168,7 +174,7 @@ export interface CharacterShaperBinding {
   undo(): void;
   redo(): void;
   /** Hold-to-compare: `true` temporarily shows the baseline, `false` restores the current state. */
-  setCompareActive(active: boolean): void;
+  setCompareActive(active: boolean, scope?: "hand"): void;
   resetToBaseline(): void;
   /** Precision edits from the inspector; each call is one history step. */
   /** 장르의 외형과 화면 음영을 문서 권한자가 한 번에 실행한다. */
@@ -179,6 +185,8 @@ export interface CharacterShaperBinding {
   startBodyGesture?(): CharacterShaperPrecisionGesture<import("../../vrm/studio-vrm-avatar-forge").AvatarForgeState> | null;
   commitBodyShape?(forge: import("../../vrm/studio-vrm-avatar-forge").AvatarForgeState, label: string): void;
   commitFaceParams(face: Partial<CharacterHostSnapshot["forgeFace"]>, label: string): void;
+  /** 두상 비율과 이목구비를 같은 문서에 한 단계로 적용한다. */
+  commitHeadMix?(steps: readonly CharacterHeadMixStep[], label: string): boolean;
   commitSemanticMorphs(morphs: CharacterHostSnapshot["semanticMorphs"], label: string): void;
   commitHairParams(hair: Record<string, unknown>, label: string): void;
   /** 바뀐 채널을 한 번에 적용한다. null이면 표정 전체를 초기화한다. */
@@ -280,6 +288,7 @@ export interface StudioCharacterShaperDialogProps {
 export interface CharacterShaperSummaryBarProps {
   readonly h: StudioVrmPoserHost;
   readonly binding: CharacterShaperBinding;
+  readonly handDetail?: boolean;
   readonly advanced: boolean;
   readonly onToggleAdvanced: () => void;
   readonly onClose: () => void;
@@ -312,6 +321,7 @@ export interface CharacterShaperShelfProps {
 }
 
 export interface CharacterSlotCardProps {
+  readonly temporarilyLocked?: boolean;
   /** 표시용 문구만 언어에 맞춰 바꾸고 선택·저장에는 원본 항목을 전달한다. */
   readonly display?: Pick<CharacterSlotEntry, "label" | "hint">;
   readonly handSide?: CharacterHandSide;

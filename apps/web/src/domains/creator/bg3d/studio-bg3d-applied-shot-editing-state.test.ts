@@ -44,6 +44,52 @@ function fixture() {
   return { document, primitives, customModels, pending, applyView, commitHistory, setters, apply, host };
 }
 
+describe("저장한 구도의 카메라와 삽입 비율", () => {
+  function setup() {
+    const f = fixture();
+    const document = { ...f.document, output: { ...f.document.output, exportAspectRatio: 16 / 9 } };
+    const host = Object.assign(f.host, {
+      sceneBaseDocument: document, captureInFlightRef: { current: false }, physicsPhaseRef: { current: "idle" },
+      cameraLensGestureBeforeViewRef: { current: null }, cameraLensGestureLatestViewRef: { current: null },
+      cameraLensGestureTimerRef: { current: null },
+    });
+    attachStudioBg3dEditorShotHost(host as unknown as StudioBg3dEditorHostBag);
+    const update = f.host.updateCameraLens;
+    if (typeof update !== "function") throw new Error("저장한 구도를 적용할 명령이 없습니다.");
+    const recall = (fovDegrees: number, aspect?: number | null) =>
+      Reflect.apply(update, host, [() => ({ fovDegrees }), aspect]) as unknown;
+    return { ...f, document, recall };
+  }
+
+  it.each([["가로에서 세로", 32, 9 / 16], ["비율만 변경", undefined, 1], ["자동으로 복귀", undefined, null]] as const)(
+    "%s 변경 전후를 한 번에 기록한다", (_label, fov, ratio) => {
+      const { document, recall, commitHistory, setters } = setup();
+      const lens = fov ?? document.camera.fovDegrees;
+      expect(recall(lens, ratio)).toBe(true);
+      expect(commitHistory).toHaveBeenCalledOnce();
+      const [, , after, before, options] = commitHistory.mock.calls[0];
+      expect(before.document.output.exportAspectRatio).toBe(16 / 9);
+      expect(before.document.camera).toEqual(document.camera);
+      expect(after.camera.fovDegrees).toBe(lens);
+      expect(after.output.exportAspectRatio ?? null).toBe(ratio);
+      expect(after.output.line).toEqual(document.output.line);
+      expect(after.output.tone).toEqual(document.output.tone);
+      expect(options?.preserveBeforeCamera).toBe(true);
+      expect(setters.setSceneBaseDocument).toHaveBeenCalledExactlyOnceWith(after);
+      expect(setters.setLineArtPreview).not.toHaveBeenCalled();
+    },
+  );
+
+  it("비율 미지정은 현재 삽입 비율을 유지하며 손상된 비율은 카메라까지 거절한다", () => {
+    const { document, recall, commitHistory, setters } = setup();
+    expect(recall(18, Number.NaN)).toBe(false);
+    expect(setters.setSceneBaseDocument).not.toHaveBeenCalled();
+    expect(recall(document.camera.fovDegrees)).toBe(true);
+    expect(commitHistory).not.toHaveBeenCalled();
+    expect(setters.setSceneBaseDocument.mock.calls[0]?.[0]?.output.exportAspectRatio).toBe(16 / 9);
+  });
+});
+
 describe("세 구도가 하나인 대화 컷", () => {
   function setup() {
     const f = fixture();

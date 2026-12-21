@@ -121,6 +121,26 @@ function finiteInRange(value: unknown, minimum: number, maximum: number): value 
   return typeof value === "number" && Number.isFinite(value) && value >= minimum && value <= maximum;
 }
 
+// 직교 투영에는 화각이 없다. 원근 복귀와 원고 저장에 쓸 값을 카메라별로 보존한다.
+const perspectiveFovByOrtho = new WeakMap<THREE.OrthographicCamera, number>();
+
+function validFovDegrees(value: unknown): boolean {
+  return finiteInRange(value, 10, 120);
+}
+
+export function recordStudioBg3dOrthographicFov(
+  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+  view: StudioBg3dCameraSettings,
+): void {
+  if (camera instanceof THREE.OrthographicCamera && view.projection === "orthographic" && validFovDegrees(view.fovDegrees)) {
+    perspectiveFovByOrtho.set(camera, view.fovDegrees);
+  }
+}
+
+export function readStudioBg3dCameraFovDegrees(camera: THREE.PerspectiveCamera | THREE.OrthographicCamera): number {
+  return camera instanceof THREE.PerspectiveCamera ? camera.fov : perspectiveFovByOrtho.get(camera) ?? 50;
+}
+
 function validStudioBg3dCameraView(
   camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
   view: StudioBg3dCameraSettings,
@@ -134,7 +154,7 @@ function validStudioBg3dCameraView(
       view.position[1] - view.target[1],
       view.position[2] - view.target[2],
     ) < STUDIO_BG3D_CAMERA_APPLICATION_MIN_VIEW_DISTANCE ||
-    !finiteInRange(view.fovDegrees, 10, 120) ||
+    !validFovDegrees(view.fovDegrees) ||
     !finiteInRange(view.zoom ?? 1, 0.1, 100) ||
     (view.orthographicHeight !== undefined && !isStudioBg3dOrthographicHeight(view.orthographicHeight)) ||
     (view.projection !== undefined &&
@@ -338,7 +358,7 @@ export function applyStudioBg3dViewToThreeCamera(
     ? planStudioBg3dOrthographicFrustum(camera, view.orthographicHeight, viewport) : null;
   if (camera instanceof THREE.OrthographicCamera && !frustum) return false;
 
-  return withoutStudioBg3dOrbitMomentum(controls, () => {
+  const applied = withoutStudioBg3dOrbitMomentum(controls, () => {
     if (camera instanceof THREE.OrthographicCamera && frustum) applyStudioBg3dOrthographicFrustumPlan(camera, frustum);
     else recordStudioBg3dCameraOrthographicHeight(camera, view.orthographicHeight);
     if (camera instanceof THREE.PerspectiveCamera) camera.fov = view.fovDegrees;
@@ -366,6 +386,8 @@ export function applyStudioBg3dViewToThreeCamera(
     camera.updateMatrixWorld();
     return true;
   });
+  if (applied) recordStudioBg3dOrthographicFov(camera, view);
+  return applied;
 }
 
 export interface ApplyStudioBg3dViewportAfterTransitionInput {

@@ -30,11 +30,51 @@ export function StageCharacterEditProvider({ value, children }: PropsWithChildre
   return <StageCharacterEditContext.Provider value={value}>{children}</StageCharacterEditContext.Provider>;
 }
 
-type Problem = StageEditIssue | "busy" | "camera" | "scene";
+function updatedSource(h: Host) {
+  const stage = h.sharedStageResolution;
+  if (!h.open || h.operation !== "update" || h.sharedStageMutationKind !== "refresh" || !h.initialScene
+    || stage?.phase !== "live-update" || !stage.updatedCharacterElementIds.length) return null;
+  return stage;
+}
+
+/** 원본 인물이 갱신돼도 원고에 그린 이미지는 작가가 컷을 다시 적용할 때 바뀐다. */
+export function StudioStageSourceRefresh({ disabled, onApply }: {
+  disabled: boolean; onApply?: () => void | Promise<void>;
+}) {
+  const host = useContext(StageCharacterEditContext)?.host;
+  const bt = useBilingual("StudioStageSourceRefresh");
+  const stage = host && updatedSource(host);
+  if (!stage || !host) return null;
+  const ready = () => !disabled && !host.frozenCut && !host.isRestoringScene && !host.isTransforming && !host.isCapturing
+    && !host.isUploadingModel && !host.physicsInteractionLocked && !host.placementActive && !host.sceneRecoveryError
+    && !host.sharedStageUpdateBlockedReason && updatedSource(host) === stage
+    && stage.updatedCharacterElementIds.every(id => {
+      const actor = host.sharedCharacters.find(source => source.elementId === id);
+      return actor && host.sharedCharacterStatuses[actor.runtimeKey] === "ready" && host.sharedCharacterCaptureElementIds.includes(id);
+    });
+  return (
+    <section data-stage-source-refresh
+      className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-accent/40 bg-accent-soft/40 p-2 text-xs leading-relaxed text-fg [word-break:keep-all]">
+      <div role="status" className="min-w-0 flex-[1_1_9rem] [overflow-wrap:anywhere]">
+        <strong>{bt("원본 캐릭터가 바뀌었어요", "Character updated")}</strong>
+        <p>{bt("원고에는 아직 이전 모습이 남아 있어요.", "The page still shows the previous version.")}</p>
+      </div>
+      {onApply && (
+        <button type="button" className="min-h-11 rounded-lg border border-line bg-card px-3 font-semibold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-accent disabled:opacity-60"
+          disabled={!ready()} onClick={() => { if (ready()) void onApply(); }}>
+          {bt("현재 컷에 다시 적용", "Update this panel")}
+        </button>
+      )}
+    </section>
+  );
+}
+
+type Problem = StageEditIssue | "busy" | "camera" | "scene" | "sourceChanged";
 
 function editIssue(h: Host, actor: Actor): Problem | null {
   if (actor.locked || h.frozenCut) return "locked";
   if (actor.compatibility.previewOmissions.length || h.sharedCharacterStatuses[actor.runtimeKey] === "unavailable") return "unsupported";
+  if (updatedSource(h)) return "sourceChanged";
   if (h.operation !== "update" || !h.initialScene || h.sharedStageMutationKind !== "refresh"
     || h.sharedStageResolution?.phase !== "ready" || !h.sharedStageResolution.linkedCharacterElementIds.includes(actor.elementId)
     || !h.sharedSceneSession) return "placement";
@@ -78,11 +118,12 @@ export function StudioStageCharacterEdit({ actor, busy }: { actor: Actor; busy: 
     : problem === "source" ? bt("원본이나 선택이 바뀌었어요. 장면을 다시 열어 주세요.", "The source or selection changed. Reopen the scene.")
     : problem === "unsupported" ? bt("원고에서 모델과 미지원 설정을 확인해 주세요.", "Check the model and unsupported settings on the page.")
     : problem === "busy" ? bt("장면 준비가 끝난 뒤 편집할 수 있어요.", "Finish preparing the scene before editing.")
+    : problem === "sourceChanged" ? bt("이 컷에 새 모습을 적용하면 원본을 다시 편집할 수 있어요.", "Update this panel before editing the character again.")
     : problem === "placement" ? bt("먼저 인물 배치를 원고에 적용해 주세요.", "Apply the character placement to the page first.")
     : problem === "camera" ? bt("카메라가 바뀌었어요. 먼저 구도를 원고에 적용해 주세요.", "The camera changed. Apply the framing to the page first.")
     : problem === "scene" ? bt("장면에 바뀐 내용이 있어요. 먼저 원고에 적용해 주세요.", "Apply your scene changes to the page first.")
-    : bt("저장하면 위치와 카메라는 그대로예요. 같은 원고 인물을 쓰는 다른 장면에도 외형과 포즈가 반영돼요.",
-      "Saving keeps this position and camera. Appearance and pose also change in other scenes using this page character.");
+    : bt("위치와 카메라는 유지되고 다른 장면에도 외형과 포즈가 연결돼요. 원고 그림은 각 컷에서 다시 적용해 주세요.",
+      "Position and camera stay in place. The character’s appearance and pose are shared with other scenes. Update each panel to refresh its image.");
   return (
     <section className="grid min-w-0 gap-1 text-xs leading-relaxed [word-break:keep-all] [overflow-wrap:anywhere]">
       <button type="button" className="min-h-11 rounded-lg border border-line bg-card px-3 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-accent disabled:opacity-60"

@@ -25,11 +25,11 @@ import {
 import { classifyMeshName } from "./studio-vrm-costume";
 import {
   createStudioVrmFeatheredDiscAlphaTexture,
-  createStudioVrmHairMToonMaterials,
+  createStudioVrmHairPreviewMaterials,
   sampleStudioVrmBodyMtoonProfile,
-  syncStudioVrmCustomPartToActiveVrm,
   type StudioVrmHairMaterialBundle,
 } from "./studio-vrm-custom-part-material";
+import { createStudioVrmFacePreview } from "./studio-vrm-face-preview";
 import { buildStudioVrmHairGeometryIdentity, planStudioVrmHairTransition } from "./studio-vrm-hair-transition";
 import { measureStudioVrmHeadFit } from "./studio-vrm-head-measure";
 import { publishStudioVrmHairPreviewHair, publishStudioVrmHairPreviewHead } from "./studio-vrm-hair-preview-source";
@@ -372,6 +372,7 @@ export type StudioVrmAvatarForgeProps = {
   rigRevision: number;
   thumbnailHair?: AvatarForgeHairParams;
   faceController: StudioVrmAvatarForgeFaceController;
+  facePreviewKey?: string;
   projectionCheckRef?: { current: (() => boolean) | null };
 };
 
@@ -397,6 +398,7 @@ export function StudioVrmAvatarForge({
   thumbnailHair,
   faceController,
   projectionCheckRef,
+  facePreviewKey,
 }: StudioVrmAvatarForgeProps) {
   const safeState = useMemo(() => sanitizeAvatarForgeState(state), [state]);
   const normalizedHead = normalizedHeadForRig(vrm, rigRevision);
@@ -442,17 +444,13 @@ export function StudioVrmAvatarForge({
     safeState.semanticFaceMorphs,
     JSON.stringify(safeState.semanticFaceMorphs ?? {}),
   );
-  const profile = useMemo(() => fit && stableHair.style !== "none" ? sampleStudioVrmBodyMtoonProfile(vrm) : null,
-    [fit, stableHair, vrm]);
+  // 교체한 원래 머리도 최초 장착 때와 같은 가시성으로 읽어 첫 염색 때 명암이 바뀌지 않게 한다.
+  const profile = useMemo(() => fit && stableHair.style !== "none"
+    ? sampleStudioVrmBodyMtoonProfile(vrm, mesh => HAIR_VISIBILITY_LEASES.get(mesh)?.visible ?? mesh.visible)
+    : null, [fit, stableHair, vrm]);
   const stableProfile = useStudioVrmStableSnapshot(profile, JSON.stringify(profile));
-  const { baseColor, shadowColor, tipColor, shine } = stableHair;
-  // 앞머리·길이·볼륨은 정점만 바뀐다. 현재 모델의 음영과 모발 재질이 같으면 GPU 자원을 유지한다.
-  const hairMaterials = useMemo(() => {
-    if (!stableProfile) return null;
-    const materials = createStudioVrmHairMToonMaterials({ baseColor, shadowColor, tipColor, shine }, stableProfile);
-    syncStudioVrmCustomPartToActiveVrm([materials.main, materials.outline], vrm);
-    return materials;
-  }, [baseColor, shadowColor, tipColor, shine, stableProfile, vrm]);
+  const hairMaterials = useMemo(() => stableProfile ? createStudioVrmHairPreviewMaterials(vrm, stableProfile) : null,
+    [stableProfile, vrm]);
   const hairParts = useMemo(() => buildAvatarForgeHairParts(stableHair, expandAvatarForgeHairPartsForRender), [stableHair]);
   const shapeKey = useMemo(() => studioVrmHairShapeKey(hairParts), [hairParts]);
   const hairSurface = useMemo(() => {
@@ -469,19 +467,12 @@ export function StudioVrmAvatarForge({
   useLayoutEffect(() => {
     publishStudioVrmHairPreviewHair(cardHair);
   }, [cardHair]);
+  useLayoutEffect(() => () => hairSurface?.release(), [hairSurface]);
+  useLayoutEffect(() => () => hairMaterials?.dispose(), [hairMaterials]);
   useLayoutEffect(() => {
-    if (hairMaterials) hairSurface?.update(stableHair, hairParts, hairMaterials);
+    if (hairMaterials) hairSurface?.update(stableHair, hairParts, hairMaterials.update(stableHair));
   }, [hairSurface, stableHair, hairParts, hairMaterials]);
   useLayoutEffect(() => fitStudioVrmTiara(vrm.scene, hairSurface?.geometry), [vrm, hairSurface]);
-  useLayoutEffect(() => () => hairSurface?.release(), [hairSurface]);
-  useLayoutEffect(() => {
-    if (!hairMaterials) return;
-    return () => {
-      hairMaterials.main.dispose();
-      hairMaterials.outline.dispose();
-      for (const texture of hairMaterials.ownedTextures) texture.dispose();
-    };
-  }, [hairMaterials]);
   useLayoutEffect(() => {
     if (faceObject) return () => disposeAvatarForgeObject(faceObject);
   }, [faceObject]);
@@ -499,10 +490,15 @@ export function StudioVrmAvatarForge({
   }, [faceController, normalizedHead, rawHead, rigRevision, stableFace]);
 
   const morphCheckRef = useRef<(() => boolean) | null>(null);
-  useLayoutEffect(
-    () => applyStudioVrmSemanticFaceMorphs(vrm, stableSemanticFaceMorphs, projectionCheckRef ? morphCheckRef : undefined),
-    [stableSemanticFaceMorphs, vrm, projectionCheckRef],
-  );
+  const facePreview = useMemo(() => {
+    void rigRevision;
+    return facePreviewKey && !projectionCheckRef ? createStudioVrmFacePreview(vrm) : null;
+  }, [vrm, facePreviewKey, rigRevision, projectionCheckRef]);
+  useLayoutEffect(() => () => facePreview?.dispose(), [facePreview]);
+  useLayoutEffect(() => {
+    if (facePreview) return facePreview.update(stableSemanticFaceMorphs);
+    return applyStudioVrmSemanticFaceMorphs(vrm, stableSemanticFaceMorphs, projectionCheckRef ? morphCheckRef : undefined);
+  }, [stableSemanticFaceMorphs, vrm, projectionCheckRef, facePreview]);
 
   const hideAuthoredHair = shouldHideAuthoredVrmHair(safeState.hair);
   const hiddenHairRef = useRef<readonly THREE.Mesh[] | null>(null);

@@ -25,7 +25,7 @@ import type {
 import type { CharacterEyeHighlightLookV3 } from "../../contracts/character-document/character-eye-highlight";
 import type { CharacterSlotSelectionV2 } from "../document/character-document";
 import type { CostumeSlot } from "../../vrm/studio-vrm-costume";
-import type { StudioVrmSemanticFaceMorphProvider } from "../../vrm/studio-vrm-semantic-face-morph";
+import type { StudioVrmSemanticFaceMorphControl, StudioVrmSemanticFaceMorphProvider } from "../../vrm/studio-vrm-semantic-face-morph";
 import type { WardrobeSlot } from "../../vrm/studio-vrm-wardrobe";
 
 /* -------------------------------------------------------------------------- */
@@ -295,6 +295,9 @@ export interface CharacterCapabilityProfile {
   readonly modelName: string;
   readonly humanoid: boolean;
   readonly semanticMorphs: Readonly<Record<AvatarForgeSemanticFaceMorphId, StudioVrmSemanticFaceMorphProvider | null>>;
+  /** 한 방향의 키만 가진 모델에서 반대 방향을 편집하지 않는다. */
+  readonly semanticMorphLimits?: Readonly<Partial<Record<AvatarForgeSemanticFaceMorphId,
+    Pick<StudioVrmSemanticFaceMorphControl, "minimum" | "maximum">>>>;
   /** VRM expression names present on the model (e.g. happy, aa, blink). */
   readonly expressions: readonly string[];
   /** Costume slots detected on the authored model meshes. */

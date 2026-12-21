@@ -1,3 +1,5 @@
+import { sanitizeHairMotion, type AvatarForgeHairMotion } from "./studio-vrm-hair-motion";
+
 // VRM 스프링본(흔들림 뼈) 물리 제어 — 머리카락·스커트·의상 부속의 "정지 컷 자연스러움" 핵심 모듈.
 // three-vrm의 VRMSpringBoneManager(joint.settings: stiffness/gravityPower/gravityDir)를 구조적 타입으로만
 // 다뤄서 three 의존 없이 단위 테스트가 가능하다.
@@ -85,9 +87,11 @@ export interface SpringJointSettingsLike {
   stiffness: number;
   gravityPower: number;
   gravityDir: SpringVector3Like;
+  dragForce?: number;
 }
 
 export interface SpringJointLike {
+  readonly bone?: { readonly name?: string } | null;
   settings: SpringJointSettingsLike;
 }
 
@@ -138,6 +142,7 @@ interface SpringJointBase {
   stiffness: number;
   gravityPower: number;
   gravityDir: Vec3Tuple;
+  dragForce: number | undefined;
 }
 
 const springJointBaseCache = new WeakMap<SpringJointLike, SpringJointBase>();
@@ -147,6 +152,7 @@ function ensureJointBase(joint: SpringJointLike): SpringJointBase {
   if (cached) return cached;
   const base: SpringJointBase = {
     stiffness: joint.settings.stiffness,
+    dragForce: joint.settings.dragForce,
     gravityPower: joint.settings.gravityPower,
     gravityDir: [joint.settings.gravityDir.x, joint.settings.gravityDir.y, joint.settings.gravityDir.z],
   };
@@ -163,22 +169,56 @@ export function countSpringBoneJoints(vrm: Pick<PhysicsVrmLike, "springBoneManag
   return count;
 }
 
+/** 이름을 확인할 수 없는 관절이나 의상·장식에는 헤어 조절을 적용하지 않는다. */
+function isHairSpringJoint(joint: SpringJointLike): boolean {
+  const name = joint.bone?.name ?? "";
+  if (/(?:^|[_. -])chair|hair[_. -]?(?:pin|clip|band|tie|ornament)|髪飾/iu.test(name)) return false;
+  return /hair|ahoge|bang(?!le)|fringe|ponytail|twintail|braid|髪|머리카락/iu.test(name);
+}
+
+export function hasVrmHairJoints(vrm?: Pick<PhysicsVrmLike, "springBoneManager"> | null): boolean {
+  for (const joint of vrm?.springBoneManager?.joints ?? []) {
+    if (isHairSpringJoint(joint)) return true;
+  }
+  return false;
+}
+
 /**
- * 물리 설정을 모든 스프링본 조인트에 적용한다(원본 기준 재계산 — 멱등).
- * @returns 적용된 조인트 수
+ * 전체 물리와 헤어 배율은 매번 모델 원본에 곱한다. 바람은 중력과 독립적으로 유지한다.
+ * 머리 편집 때는 실제로 달라진 머리 관절만 세어 복원 직후의 이중 정착을 피한다.
  */
-export function applyVrmSpringBonePhysics(vrm: PhysicsVrmLike, settings: VrmPhysicsSettings): number {
+export function applyVrmSpringBonePhysics(
+  vrm: PhysicsVrmLike,
+  settings: VrmPhysicsSettings,
+  hair: AvatarForgeHairMotion = {},
+  scope: "all" | "changed-hair" = "all",
+): number {
   const manager = vrm.springBoneManager;
   if (!manager) return 0;
 
+  const motion = sanitizeHairMotion(hair);
   const stiffnessScale = clamp(settings.stiffnessScale, MIN_SCALE, MAX_SCALE);
   let count = 0;
   for (const joint of manager.joints) {
+    const isHair = isHairSpringJoint(joint);
+    if (scope === "changed-hair" && !isHair) continue;
     const base = ensureJointBase(joint);
-    joint.settings.stiffness = base.stiffness * stiffnessScale;
-    const gravity = composeSpringGravity(base.gravityDir, base.gravityPower, settings);
-    joint.settings.gravityPower = gravity.power;
-    joint.settings.gravityDir.set(gravity.dir[0], gravity.dir[1], gravity.dir[2]);
+    const stiffness = base.stiffness * stiffnessScale * (isHair ? motion.motionStiffness ?? 1 : 1);
+    const power = base.gravityPower * (isHair ? motion.motionGravity ?? 1 : 1);
+    const gravity = isHair && settings.gravityScale === 1 && settings.windStrength === 0
+      ? { dir: base.gravityDir, power }
+      : composeSpringGravity(base.gravityDir, power, settings);
+    const drag = isHair && base.dragForce !== undefined
+      ? clamp(base.dragForce * (motion.motionDrag ?? 1), 0, 1)
+      : undefined;
+    const actual = joint.settings;
+    if (scope === "changed-hair" && actual.stiffness === stiffness && actual.dragForce === drag
+      && actual.gravityPower === gravity.power && actual.gravityDir.x === gravity.dir[0]
+      && actual.gravityDir.y === gravity.dir[1] && actual.gravityDir.z === gravity.dir[2]) continue;
+    actual.stiffness = stiffness;
+    actual.gravityPower = gravity.power;
+    actual.gravityDir.set(gravity.dir[0], gravity.dir[1], gravity.dir[2]);
+    if (drag !== undefined) actual.dragForce = drag;
     count += 1;
   }
   return count;

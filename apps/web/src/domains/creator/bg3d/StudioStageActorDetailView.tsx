@@ -1,4 +1,4 @@
-import { CornerUpLeft, Hand, PersonStanding, ScanFace, ZoomIn } from "lucide-react";
+import { Check, CornerUpLeft, Hand, PersonStanding, ScanFace, ZoomIn } from "lucide-react";
 import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -17,6 +17,8 @@ export function StageActorDetailTools({ detail, locked }: { detail: StageActorDe
   const bt = useBilingual("StageActorDetailTools");
   const anchor = useStageToolAnchor("detail");
   const [failed, setFailed] = useState<StageDetailFailure | null>(null);
+  const [alignHand, setAlignHand] = useState(true);
+  const [hand, setHand] = useState<"leftHand" | "rightHand" | null>(null);
   const hints = {
     selection: bt("화면에서 인물 한 명을 선택하세요.", "Select one character on the stage."),
     hidden: bt("인물과 소품을 보이게 한 뒤 다시 시도하세요.", "Show the character and prop, then retry."),
@@ -27,16 +29,38 @@ export function StageActorDetailTools({ detail, locked }: { detail: StageActorDe
   } satisfies Record<StageDetailFailure, string>;
   return <section {...anchor} tabIndex={-1} aria-label={bt("자세 살펴보기", "Inspect pose")}
     className={"space-y-1.5 rounded-xl [word-break:keep-all] " + STUDIO_FOCUS_RING}>
-    <h4 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-      <ZoomIn size={15} aria-hidden />{bt("자세 살펴보기", "Inspect pose")}
-    </h4>
+    <div className="flex flex-wrap items-center justify-between gap-x-1">
+      <h4 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
+        <ZoomIn size={15} aria-hidden />{bt("자세 살펴보기", "Inspect pose")}
+      </h4>
+      <button type="button" aria-pressed={alignHand} disabled={detail.disabled}
+        title={bt("손을 확대할 때 손등 쪽으로 카메라를 돌립니다.", "Turn toward the back of the hand when zooming in.")}
+        onClick={() => {
+          const next = !alignHand;
+          if (hand && detail.restore) {
+            const reason = detail.focus(hand, next);
+            setFailed(reason);
+            if (reason) return;
+          }
+          setAlignHand(next);
+        }}
+        className={"inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold text-fg hover:bg-raised aria-pressed:bg-accent-soft disabled:opacity-60 " + STUDIO_FOCUS_RING}>
+        <span className="grid size-4 place-items-center rounded border border-current">{alignHand && <Check aria-hidden size={13} />}</span>
+        {bt("손등 맞춤", "Hand angle")}
+      </button>
+    </div>
     <div role="group" aria-label={bt("선택 인물 확대", "Frame selected character")}
       className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-card p-1">
       {choices.map(([shot, Icon, ko, en]) => (
         <button type="button" key={shot} disabled={detail.disabled}
           aria-label={shot === "figure" ? bt("전신 보기", "Frame body") : bt(ko + " 크게 보기", "Frame " + en.toLowerCase())}
           className={"flex min-h-12 min-w-11 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold leading-tight text-fg hover:bg-raised active:bg-accent-soft disabled:text-fg-3 " + STUDIO_FOCUS_RING}
-          onClick={() => setFailed(detail.focus(shot))}>
+          onClick={() => {
+            const target = shot === "leftHand" || shot === "rightHand" ? shot : null;
+            const error = target && !alignHand ? detail.focus(target, false) : detail.focus(shot);
+            if (!error) setHand(target);
+            setFailed(error);
+          }}>
           <Icon size={17} aria-hidden className={shot === "leftHand" ? "-scale-x-100" : undefined} />
           {bt(ko, en)}
         </button>

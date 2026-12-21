@@ -54,7 +54,7 @@ export function StudioBg3dAssistantFinishStep({
       <section aria-labelledby="scene-assistant-output-title">
         <div className="scene-assistant__section-title compact">
           <h4 id="scene-assistant-output-title">작화 스타일</h4>
-          <span>추천: 컬러 배경</span>
+          <span aria-live="polite">{bt("선택한 스타일", "Selected")} · {STUDIO_BG3D_ASSISTANT_OUTPUT_STYLES.find(style => style.id === outputStyle)?.label}</span>
         </div>
         <div className="scene-assistant__output-grid">
           {STUDIO_BG3D_ASSISTANT_OUTPUT_STYLES.map((style) => (

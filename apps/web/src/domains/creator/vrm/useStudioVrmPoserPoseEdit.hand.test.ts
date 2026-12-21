@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioVrmHandPose } from "./studio-vrm-hand-poses";
+import { createRestingHand, createStudioVrmHandPose } from "./studio-vrm-hand-poses";
 import { useStudioVrmPoserPoseEdit } from "./useStudioVrmPoserPoseEdit";
 
 import type { FingerRotationMap } from "./studio-vrm-poser-utils";
@@ -90,6 +90,13 @@ describe("poser hand command integration", () => {
     fixture.host.applyHandPosePreset("right", "holding");
     fixture.host.applyHandPosePreset("right", "relaxed");
     expect(fixture.read()).toEqual(createStudioVrmHandPose("right", "relaxed"));
+  });
+
+  it("기본 손을 누르면 선택한 쪽만 바뀌고 잠근 관절과 반대 손의 직접 지정한 벌림이 남는다", () => {
+    const initial: FingerRotationMap = { leftIndexProximal: [0.02, -0.15, -0.32], rightLittleProximal: [0, -0.09, 0.24] };
+    const fixture = hostFixture({ initial, locked: ["rightLittleProximal"] });
+    fixture.host.applyHandPosePreset("right", "relaxed", "card");
+    expect(fixture.read()).toEqual({ ...createRestingHand("right"), ...initial });
   });
 
   it("연속된 프리셋과 수동 굽힘은 최신 손가락 벌림과 잠근 마디를 덮지 않는다", () => {

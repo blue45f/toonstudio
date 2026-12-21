@@ -27,6 +27,7 @@ import {
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
+import { planStageGuestGaze } from "./studio-stage-guest-gaze";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 import { buildStageHandFingerJointOverrides, STAGE_WAIST_HAND, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
@@ -44,6 +45,8 @@ export interface StudioBg3dImportPlacement {
   readonly rotationYRadians?: number;
   readonly relaxedPose?: boolean;
   readonly relaxedHands?: boolean;
+  /** 새로 불러오는 인물의 목과 머리를 맞출 주연의 눈 중심이다. 원고에는 좌표를 저장하지 않는다. */
+  readonly guestGazeTarget?: readonly [number, number, number];
   readonly poseId?: string;
   readonly label?: string;
   /** 같은 GLB 소품의 추가 위치. 첨부나 복원용 문서에는 기록하지 않는다. */
@@ -90,6 +93,13 @@ export function snapshotStudioBg3dImportPlacements(
   placements: StudioBg3dImportPlacements, formats: readonly string[],
 ): StudioBg3dImportPlacements {
   return placements.map((placement, index) => {
+    if (placement?.guestGazeTarget !== undefined) {
+      if (formats[index] !== "glb" || placement.classification !== "character"
+        || placement.poseId !== "relaxed-stand" || !placement.relaxedHands
+        || placement.additionalPlacements || placement.gripTarget
+        || !validPosition(placement.guestGazeTarget)) throw new StudioBg3dModelMetricPolicyError();
+      return { ...placement, guestGazeTarget: [...placement.guestGazeTarget] as const };
+    }
     const target = placement?.gripTarget;
     if (target === undefined) return copyPropPlacements(placement, formats[index]);
     if (placements.length !== 1 || formats[index] !== "glb" || placement?.classification !== "prop"
@@ -108,7 +118,9 @@ export function snapshotStudioBg3dImportPlacements(
 /** 노드는 자리마다 계산하고 가져오기·해시·첨부 예산은 원본 단위를 유지한다. */
 export function studioBg3dExtraPropCount(placements: StudioBg3dImportPlacements, replacing: boolean) {
   const count = placements.reduce((total, item) => total + (item?.additionalPlacements?.length ?? 0), 0);
-  if (replacing && (count || placements.some(item => item?.gripTarget))) throw new StudioBg3dModelMetricPolicyError();
+  if (replacing && (count || placements.some(item => item?.gripTarget || item?.guestGazeTarget))) {
+    throw new StudioBg3dModelMetricPolicyError();
+  }
   return count;
 }
 
@@ -165,6 +177,7 @@ export function planStudioBg3dImportPlacements(
       throw new StudioBg3dModelMetricPolicyError();
     }
     byFile.set(file, {
+      ...(options?.guestGazeTarget !== undefined && { guestGazeTarget: options.guestGazeTarget }),
       ...(options?.gripTarget !== undefined && { gripTarget: options.gripTarget }),
       ...(options?.additionalPlacements !== undefined && { additionalPlacements: options.additionalPlacements }),
       classification: vrm ? "character" : classification,
@@ -225,7 +238,9 @@ export function studioBg3dImportedWorkflowMaps(
   return { importedFormats, importedClassifications };
 }
 
-type PlacementCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale" | "joints">;
+type PlacementCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale" | "joints"> & {
+  readonly record?: Pick<StudioBg3dModelRootCacheEntry["record"], "contentHash">;
+};
 
 /** 한 번 검사한 원본의 경계와 바닥 중심을 공유하되 선택·편집 대상은 각각 새로 만든다. */
 export function createStudioBg3dImportedInstances(
@@ -312,5 +327,12 @@ export function placeStudioBg3dImportedModel(
     joints: [...joints, ...fingers, ...resting].map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation })),
   });
   if (!pose || pose.joints.length !== joints.length + fingers.length + resting.length) throw new Error("import-pose-unavailable");
-  return groundBgCustomModelPose(placed, { ...placed, pose }, cached.root);
+  const grounded = groundBgCustomModelPose(placed, { ...placed, pose }, cached.root);
+  if (!placement.guestGazeTarget || placement.classification !== "character"
+    || poseId !== "relaxed-stand" || !placement.relaxedHands || !cached.record) return grounded;
+  // 마스코트와 장신 인물의 키 차이가 커도 좌우 시선은 유지하고, 상하 각도만 편안한 범위로 제한한다.
+  const facing = planStageGuestGaze({
+    model: grounded, root: cached.root, joints: cached.joints, contentHash: cached.record.contentHash,
+  }, placement.guestGazeTarget, { clampPitch: true });
+  return typeof facing === "string" ? grounded : facing;
 }

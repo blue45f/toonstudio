@@ -1,4 +1,9 @@
 "use no memo";
+import {
+  studioBg3dAssistantLineSettings,
+  studioBg3dAssistantOutputSettings,
+  studioBg3dAssistantSceneStyle,
+} from "./studio-bg3d-scene-assistant";
 import { Compass, Eye, EyeOff, Film, MessageSquarePlus, Network, PenTool, SunMedium, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -399,6 +404,13 @@ export function StudioUnifiedStageInkSection({
   controlIdPrefix,
   onBakeToManuscriptCut,
 }: StageInkSectionProps) {
+  const outputStyle = studioBg3dAssistantSceneStyle(h);
+  const selectStyle = (style: "color" | "tone" | "line") => {
+    if (busy || !h.updateLtStyle) return;
+    const settings = studioBg3dAssistantOutputSettings(style);
+    h.setLineArtPreview?.(settings.lineArtPreview);
+    h.updateLtStyle({ line: studioBg3dAssistantLineSettings(style), tone: settings.tone });
+  };
   const actorId = useAuthActorId();
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [emotionSymbolId, setEmotionSymbolId] = useState<ComicEmotionSymbolId>("none");
@@ -468,35 +480,27 @@ export function StudioUnifiedStageInkSection({
         <div className="grid grid-cols-3 gap-1.5">
           <button
             type="button"
-            aria-pressed={!h.lineArtPreview && h.ltToneSettings?.type === "color"}
-            onClick={() => {
-              h.setLineArtPreview?.(false);
-              h.updateLtToneSettings?.({ mode: "flat", type: "color", opacity: 1 });
-            }}
+            aria-pressed={outputStyle === "color"}
+            disabled={busy || !h.updateLtStyle}
+            onClick={() => selectStyle("color")}
             className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent [word-break:keep-all]"
           >
             {bt("컬러+음영", "Color")}
           </button>
           <button
             type="button"
-            aria-pressed={Boolean(h.lineArtPreview) && h.ltToneSettings?.mode !== "none"}
-            onClick={() => {
-              h.setLineArtPreview?.(true);
-              h.updateLtToneSettings?.({ mode: "cel", type: "grayscale", opacity: 0.92 });
-              h.updateLtLineSettings?.({ enabled: true, depthEnabled: true, textureLineEnabled: false });
-            }}
+            aria-pressed={outputStyle === "tone"}
+            disabled={busy || !h.updateLtStyle}
+            onClick={() => selectStyle("tone")}
             className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent [word-break:keep-all]"
           >
             {bt("선화+톤", "Line + Tone")}
           </button>
           <button
             type="button"
-            aria-pressed={Boolean(h.lineArtPreview) && h.ltToneSettings?.mode === "none"}
-            onClick={() => {
-              h.setLineArtPreview?.(true);
-              h.updateLtToneSettings?.({ mode: "none" });
-              h.updateLtLineSettings?.({ enabled: true, depthEnabled: true, textureLineEnabled: false });
-            }}
+            aria-pressed={outputStyle === "line"}
+            disabled={busy || !h.updateLtStyle}
+            onClick={() => selectStyle("line")}
             className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent [word-break:keep-all]"
           >
             {bt("깨끗한 선화만", "Line Only")}

@@ -1,13 +1,17 @@
 import { BoxGeometry, Mesh } from "three";
 import { vi } from "vitest";
 
+import { patchStudioBg3dLtStyle } from "./studio-bg3d-lt-style-edit";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 
 export function createHost(
   overrides: Partial<StudioBg3dSceneAssistantHost> = {},
 ): StudioBg3dSceneAssistantHost {
+  let scene = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
   return {
+    get ltLineSettings() { return scene.output.line; },
+    get ltToneSettings() { return scene.output.tone; },
     open: true,
     operation: "insert",
     primitives: [],
@@ -40,7 +44,9 @@ export function createHost(
     zoomCameraBy: vi.fn(),
     setTransformMode: vi.fn(),
     setLineArtPreview: vi.fn(),
-    updateLtToneSettings: vi.fn(),
+    updateLtStyle: vi.fn<StudioBg3dSceneAssistantHost["updateLtStyle"]>((patch) => {
+      scene = patchStudioBg3dLtStyle(scene, patch);
+    }),
     updateLtExportAspectRatio: vi.fn(),
     groundSelectedEntity: vi.fn(),
     focusSelectedEntity: vi.fn(),

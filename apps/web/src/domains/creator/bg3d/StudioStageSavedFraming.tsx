@@ -111,7 +111,7 @@ function useDialoguePreviewWait(h: Props["h"], dialoguePair: Props["dialoguePair
 }
 
 function framingDetails(shot: StudioBg3dShot, angle: string) {
-  const ratio = shot.dialogue && shot.output?.exportAspectRatio;
+  const ratio = shot.output?.exportAspectRatio;
   if (!ratio) return angle;
   const preset = matchStudioBg3dCaptureAspectPreset(ratio);
   const label = /^\d+-\d+$/u.test(preset) ? preset.replace("-", ":") : ratio.toFixed(2) + ":1";
@@ -256,7 +256,7 @@ export function StudioStageSavedFraming(props: Props) {
   return <SavedFramingPanel key={scope} scope={scope} {...props} />;
 }
 
-/** 정밀 편집의 컷 목록에 카메라만 저장한다. 구도를 다시 쓸 때는 진행 중인 작화와 조명을 유지한다. */
+/** 컷 목록에서 카메라와 삽입 비율을 함께 불러오고 진행 중인 작화와 조명을 유지한다. */
 function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & { readonly scope: string }) {
   const bt = useBilingual("StudioStageSavedFraming");
   const title = useId();
@@ -300,7 +300,7 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
       setError(null);
       return;
     }
-    if (h.updateCameraLens(live => ({ ...live, ...camera })) === false) {
+    if (h.updateCameraLens(live => ({ ...live, ...camera }), shot.output?.exportAspectRatio) === false) {
       setError(bt("카메라 작업이 끝나면 다시 시도해 주세요.", "Try again once the camera is ready."));
       return;
     }
@@ -312,7 +312,7 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
       // 사라진 배역도 빈자리로 남겨 다음 시선·배치 명령이 다른 인물을 자동으로 고르지 않게 한다.
       dialoguePair?.choose(actorKeys);
       if (pair && (pair.length !== 2 || pair.some(actor => !actorKeys.includes(actor.key)))) {
-        setError(bt("저장한 두 인물을 찾을 수 없어 카메라만 불러왔어요.", "The original pair is unavailable. Only the camera was restored."));
+        setError(bt("저장한 두 인물을 찾을 수 없어 구도만 불러왔어요.", "The original pair is unavailable. Only the framing was restored."));
         onApplied();
         return;
       }
@@ -361,7 +361,7 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
             {nav.editing && canExport ? bt("저장할 구도를 표시하세요. 목록 순으로 번호가 붙어요.", "Mark shots to save. Files follow the list order.")
               : nav.editing ? bt("차례로 넘겨 볼 구도를 골라 주세요.", "Select the shots to step through.")
               : count > 0 && nav.canStep ? bt("화살표로 표시한 구도만 넘겨 봐요.", "The arrows step through marked shots only.")
-              : bt("인물과 조명은 그대로 두고 카메라만 불러와요.", "Recall just the camera. Keep the current cast and lighting.")}
+              : bt("인물과 조명은 유지하고 카메라와 삽입 비율을 불러와요.", "Restore the camera and crop. Keep the current cast and lighting.")}
           </p>
           {nav.canMark && (
             <div role="group" aria-label={bt("저장한 구도 탐색", "Browse saved framing")} aria-describedby={hint}

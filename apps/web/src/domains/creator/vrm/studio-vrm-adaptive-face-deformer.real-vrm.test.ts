@@ -23,7 +23,7 @@ import {
   inspectStudioVrmAdaptiveFaceProfile,
 } from "./studio-vrm-adaptive-face-deformer";
 import { harmonizeStudioVrmPropObject } from "./studio-vrm-custom-part-harmonizer";
-import { applyStudioVrmSemanticFaceMorphs } from "./studio-vrm-semantic-face-morph";
+import { applyStudioVrmSemanticFaceMorphs, inspectStudioVrmSemanticFaceMorphProfile } from "./studio-vrm-semantic-face-morph";
 
 import type { AvatarForgeSemanticFaceMorphState } from "./studio-vrm-avatar-forge";
 
@@ -266,6 +266,21 @@ const MODELS: readonly ModelCase[] = [
 
 describe("적응형 얼굴 조형 — 번들 VRM 실측", () => {
   describe.each(MODELS)("$label($file)", ({ file, eyeWhite, skin, iris }) => {
+    it("여러 부위를 혼합한 뒤 공유 장면이 실제로 적용된 얼굴만 받아들인다", async () => {
+      const vrm = await loadVrm(file);
+      const profile = inspectStudioVrmSemanticFaceMorphProfile(vrm);
+      const values = Object.fromEntries(profile.controls.map(({ id, maximum }) => [id, maximum > 0 ? 0.18 : -0.18]));
+      const check: { current: (() => boolean) | null } = { current: null };
+      const remove = applyStudioVrmSemanticFaceMorphs(vrm, values, check);
+      try {
+        expect(profile.controls.some(control => control.provider === "adaptive-mesh")).toBe(true);
+        expect(check.current?.()).toBe(true);
+      } finally {
+        remove();
+      }
+      expect(check.current).toBeNull();
+    });
+
     it(`눈 크기 1 은 눈 흰자와 눈가 피부를 ${VISIBLE_MM}mm 이상 움직인다`, async () => {
       const vrm = await loadVrm(file);
       const samples = sampleMeshes(vrm);
@@ -288,10 +303,22 @@ describe("적응형 얼굴 조형 — 번들 VRM 실측", () => {
       }
     });
 
-    it.runIf(iris !== null)(`홍채 크기 1 은 홍채를 ${VISIBLE_MM}mm 이상 움직인다`, async () => {
+    it(iris ? `홍채 크기를 최대로 늘리면 ${VISIBLE_MM}mm 이상 움직인다` : "별도 홍채가 없으면 크기 조절 및 반영 확인에서 제외한다", async () => {
       const vrm = await loadVrm(file);
+      if (!iris) {
+        const profile = inspectStudioVrmSemanticFaceMorphProfile(vrm);
+        expect(profile.controls.some(control => control.id === "irisSize")).toBe(false);
+        const check: { current: (() => boolean) | null } = { current: null };
+        const remove = applyStudioVrmSemanticFaceMorphs(vrm, { irisSize: 1, eyeSize: 0.2 }, check);
+        try {
+          expect(check.current?.()).toBe(false);
+        } finally {
+          remove();
+        }
+        return;
+      }
       const samples = sampleMeshes(vrm);
-      const moved = withMorph(vrm, { irisSize: 1 }, () => maxMillimeters(samples, iris ?? /$^/u));
+      const moved = withMorph(vrm, { irisSize: 1 }, () => maxMillimeters(samples, iris));
       expect(moved).toBeGreaterThanOrEqual(VISIBLE_MM);
       expect(moved).toBeLessThanOrEqual(MAX_MM);
     });

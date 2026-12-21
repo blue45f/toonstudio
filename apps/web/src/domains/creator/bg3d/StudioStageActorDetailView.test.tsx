@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StageActorDetailTools, StageReturnToView } from "./StudioStageActorDetailView";
-import { useStageActorDetailView } from "./useStageActorDetailView";
+import { useStageActorDetailMemory, useStageActorDetailView, type StageActorDetailMemory } from "./useStageActorDetailView";
 import * as detailResolver from "./studio-bg3d-actor-detail";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StageCameraLensState } from "./studio-unified-stage-inspector-types";
@@ -50,6 +50,45 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     expect(result.current.restore).toBeNull();
     expect(applied).toHaveBeenCalledTimes(3);
     expect(updateCameraLens).toHaveBeenCalledTimes(3);
+  });
+
+  it("정밀 편집을 거쳐도 손등 각도와 맨 처음 구도를 기억하고, 다른 컷을 열면 지운다", () => {
+    const { h, resolve, current, applied } = setup();
+    resolve.mockReturnValueOnce({ ok: true, original, camera: hand })
+      .mockReturnValueOnce({ ok: true, original: hand, camera: face })
+      .mockReturnValue({ ok: true, original, camera: hand });
+    function Assistant({ memory }: { memory: StageActorDetailMemory }) {
+      const detail = useStageActorDetailView(h, false, applied, memory);
+      return <>
+        <StageActorDetailTools detail={detail} locked={false} />
+        <StageReturnToView detail={detail} />
+      </>;
+    }
+    function Editor({ simple, cut = "가" }: { simple: boolean; cut?: string }) {
+      const memory = useStageActorDetailMemory(h, cut);
+      return simple ? <Assistant memory={memory} /> : null;
+    }
+    const { rerender } = render(<Editor simple />);
+    const focus = () => fireEvent.click(screen.getByRole("button", { name: "오른손 크게 보기" }));
+    const back = () => screen.queryByRole("button", { name: "확대 전 구도로 돌아가기" });
+    focus();
+    rerender(<Editor simple={false} />);
+    expect(back()).toBeNull();
+    rerender(<Editor simple />);
+    expect(back()).toBeTruthy();
+    focus();
+    expect(resolve).toHaveBeenLastCalledWith(h, "rightHand", {
+      handView: true, previous: { before: original, after: hand },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "확대 전 구도로 돌아가기" }));
+    expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
+    expect(back()).toBeNull();
+    focus();
+    rerender(<Editor simple={false} cut="나" />);
+    rerender(<Editor simple />);
+    expect(back()).toBeNull();
+    focus();
+    expect(resolve).toHaveBeenLastCalledWith(h, "rightHand", { handView: true, previous: undefined });
   });
 
   it.each<Partial<Host>>([
@@ -106,6 +145,17 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     act(() => { expect(result.current.restore?.()).toBe(true); });
   });
 
+  it("열어 둔 확대 도구에서 인물이 바뀌면 새 선택에 이전 요청을 적용하지 않는다", () => {
+    const { h, applied, resolve, updateCameraLens } = setup();
+    const { result } = renderHook(() => useStageActorDetailView(h, false, applied));
+    const previous = result.current;
+    Object.assign(h, { selectedCustomModel: { id: "second", modelId: "other" } });
+    act(() => { expect(previous.focus("leftHand")).toBe("selection"); });
+    expect(resolve).not.toHaveBeenCalled();
+    expect(updateCameraLens).not.toHaveBeenCalled();
+    expect(result.current.restore).toBeNull();
+  });
+
   it("로딩과 렌즈 거부를 알리고 실제로 이동한 뒤에만 복귀 버튼을 제공한다", () => {
     const { h, applied, resolve, updateCameraLens, current } = setup();
     resolve.mockReturnValueOnce({ ok: false, reason: "loading" }).mockReturnValue({ ok: true, original, camera: hand });
@@ -127,7 +177,7 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     expect(screen.getByRole("status").textContent).toContain("화면이 준비되면");
     expect(reset()).toBeNull();
     fireEvent.click(frame);
-    expect(resolve).toHaveBeenLastCalledWith(h, "rightHand");
+    expect(resolve).toHaveBeenLastCalledWith(h, "rightHand", { handView: true, previous: undefined });
     expect(current()).toEqual(hand);
     updateCameraLens.mockReturnValueOnce(false);
     fireEvent.click(reset()!);

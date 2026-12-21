@@ -365,35 +365,3 @@ export function resetToonMaterialUniformsOnVrm(
   });
   return restored;
 }
-
-export function applyHairSpringBoneToVrm(
-  vrm: {
-    readonly springBoneManager?: {
-      readonly joints?: Iterable<{
-        readonly bone?: { readonly name?: string } | null;
-        readonly settings?: {
-          stiffness?: number;
-          gravityPower?: number;
-          dragForce?: number;
-          hitRadius?: number;
-        } | null;
-      }>;
-    } | null;
-  } | null | undefined,
-  params: { readonly stiffness: number; readonly gravityPower: number; readonly dragForce: number },
-): number {
-  const joints = vrm?.springBoneManager?.joints;
-  if (!joints) return 0;
-  let updated = 0;
-  for (const joint of joints) {
-    const boneName = joint?.bone?.name ?? "";
-    if (boneName && !HAIR_NAME_RE.test(boneName)) continue;
-    if (!joint.settings) continue;
-    joint.settings.stiffness = Math.min(4, Math.max(0.05, params.stiffness));
-    joint.settings.gravityPower = Math.min(2, Math.max(0, params.gravityPower));
-    joint.settings.dragForce = Math.min(1, Math.max(0.01, params.dragForce));
-    joint.settings.hitRadius = Math.max(0.015, joint.settings.hitRadius ?? 0);
-    updated += 1;
-  }
-  return updated;
-}

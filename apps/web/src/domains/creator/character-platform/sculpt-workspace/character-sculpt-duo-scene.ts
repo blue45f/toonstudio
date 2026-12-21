@@ -28,12 +28,37 @@ export interface CharacterShaperDuoPosePack {
   readonly labelEn: string;
   readonly summaryKo: string;
   readonly genre: DuoSceneGenre;
+  readonly guestFocus?: "lead";
   /** 권장 카메라 프리셋 ID */
   readonly recommendedCameraId: string;
   /** 두 캐릭터 간 기본 간격 (m) */
   readonly defaultSpacingMeters: number;
   /** 2인 또는 3인(군상) 배치 */
   readonly actors: readonly DuoActorPlacement[];
+}
+
+const trio = {
+  id: "ensemble:trio-hero-formation",
+  labelKo: "세 사람", labelEn: "Group of three",
+  summaryKo: "표지·오프닝 컷용 주연 1인 + 좌우 조연 2인 삼각 구도",
+  genre: "fantasy",
+  recommendedCameraId: "fullBody",
+  defaultSpacingMeters: 0.95,
+  actors: [
+    { id: "lead-a", labelKo: "센터 주연", role: "primary", modelId: "active", position: [0, 0, 0.25], rotationY: 0, poseId: "xp_hands_on_hips", expressionId: "happy" },
+    { id: "lead-b", labelKo: "좌측 동료", role: "partner", modelId: "ts-vrm-hero-v1-romance-female", position: [-0.95, 0, -0.25], rotationY: 0.22, poseId: "relaxed-stand", expressionId: "smile" },
+    { id: "lead-c", labelKo: "우측 동료", role: "support", modelId: "ts-vrm-hero-v1-action-hunter", position: [0.95, 0, -0.25], rotationY: -0.22, poseId: "contrapposto-idle", expressionId: "serious" },
+  ],
+} as const;
+
+function faceLead(actors: readonly DuoActorPlacement[]) {
+  const [lead] = actors;
+  if (!lead) return actors;
+  // 좌우 반전과 간격을 적용한 뒤 몸이 수평 회전의 65%를 맡는다. 나머지는 장면에서 실제 눈높이에 맞춘다.
+  return actors.map(actor => actor === lead ? actor : {
+    ...actor, poseId: "relaxed-stand",
+    rotationY: Math.atan2(lead.position[0] - actor.position[0], lead.position[2] - actor.position[2]) * 0.65,
+  });
 }
 
 export const CHARACTER_SHAPER_DUO_POSE_PACKS: readonly CharacterShaperDuoPosePack[] = Object.freeze([
@@ -121,18 +146,12 @@ export const CHARACTER_SHAPER_DUO_POSE_PACKS: readonly CharacterShaperDuoPosePac
       { id: "lead-b", labelKo: "공작 B", role: "partner", modelId: "ts-vrm-hero-v1-rofan-duke", position: [0.73, 0, 0], rotationY: -Math.PI * 0.42, poseId: "chair-seated", expressionId: "neutral" },
     ],
   },
+  trio,
   {
-    id: "ensemble:trio-hero-formation",
-    labelKo: "세 사람", labelEn: "Group of three",
-    summaryKo: "표지·오프닝 컷용 주연 1인 + 좌우 조연 2인 삼각 구도",
-    genre: "fantasy",
-    recommendedCameraId: "fullBody",
-    defaultSpacingMeters: 0.95,
-    actors: [
-      { id: "lead-a", labelKo: "센터 주연", role: "primary", modelId: "active", position: [0, 0, 0.25], rotationY: 0, poseId: "xp_hands_on_hips", expressionId: "happy" },
-      { id: "lead-b", labelKo: "좌측 동료", role: "partner", modelId: "ts-vrm-hero-v1-romance-female", position: [-0.95, 0, -0.25], rotationY: 0.22, poseId: "relaxed-stand", expressionId: "smile" },
-      { id: "lead-c", labelKo: "우측 동료", role: "support", modelId: "ts-vrm-hero-v1-action-hunter", position: [0.95, 0, -0.25], rotationY: -0.22, poseId: "contrapposto-idle", expressionId: "serious" },
-    ],
+    ...trio, id: "ensemble:trio-lead-focus", guestFocus: "lead",
+    labelKo: "주연 보기", labelEn: "Face the lead",
+    summaryKo: "양옆의 두 사람이 주연을 바라보는 대화 구도",
+    actors: faceLead(trio.actors),
   },
 ]);
 
@@ -239,7 +258,7 @@ export function resolveDuoSceneActors(state: CharacterShaperDuoSceneState): read
       poseId: "relaxed-stand",
     });
   }
-  return Object.freeze(baseActors);
+  return Object.freeze(pack.guestFocus ? faceLead(baseActors) : baseActors);
 }
 
 export function buildCharacterStageCast(state: CharacterShaperDuoSceneState): StudioCharacterStageCast | undefined {
@@ -248,6 +267,7 @@ export function buildCharacterStageCast(state: CharacterShaperDuoSceneState): St
   if (!primary || !others.length) return;
   return {
     lead: { position: primary.position, rotationY: primary.rotationY },
+    ...(getDuoPosePackById(state.activePackId).guestFocus && { guestFocus: "lead" as const }),
     guests: others.map(({ modelId, position, rotationY, poseId }) => ({ modelId, position, rotationY, poseId })),
   };
 }

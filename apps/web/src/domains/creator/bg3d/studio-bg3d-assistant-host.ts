@@ -1,3 +1,4 @@
+import type { StudioBg3dLtStylePatch } from "./studio-bg3d-lt-style-edit";
 import type { StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import type { StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import type { StageFramingExportPort } from "./studio-stage-framing-export";
@@ -52,6 +53,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly physicsRuntimeSourceRef?: StudioStageSpawnerHostLike["physicsRuntimeSourceRef"];
   readonly commitSharedCharacterTransform?: StudioStageSpawnerHostLike["commitSharedCharacterTransform"];
   readonly sharedCharacterCaptureElementIds?: readonly string[];
+  readonly sharedCharacterGroundings?: import("./studio-unified-stage-inspector-types").StudioUnifiedStageHostLike["sharedCharacterGroundings"];
   readonly selectedIds?: ReadonlySet<string>;
   readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
   readonly layerListItems?: readonly { readonly id: string; readonly label: string }[];
@@ -70,7 +72,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly transformMode?: "translate" | "rotate" | "scale";
   readonly lineArtPreview?: boolean;
   readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
-  readonly ltToneSettings?: { readonly mode?: string; readonly type?: string };
+  readonly ltToneSettings?: { readonly mode?: string; readonly type?: string; readonly opacity?: number };
   readonly transparentInsert?: boolean;
   readonly compositionGuideMode?: StudioBg3dCompositionGuideMode;
   readonly setCompositionGuideMode?: (mode: StudioBg3dCompositionGuideMode) => void;
@@ -95,6 +97,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly placementActive?: boolean;
   readonly placementSession?: { readonly phase?: string };
   readonly isCapturing?: boolean;
+  readonly captureInFlightRef?: { readonly current: boolean };
   readonly renderingThumbnail?: boolean;
   readonly isRestoringScene?: boolean;
   readonly isUploadingModel?: boolean;
@@ -110,14 +113,15 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly librarySaveNotice?: string | null;
   readonly addSceneTemplate: (templateId: string) => boolean;
   locationChange?: import("./useStudioBg3dLocationChange").StudioBg3dLocationChange;
+  initialLocation?: import("./studio-bg3d-location-offer").StudioBg3dInitialLocation;
+  readLocationAlignment?: () => import("./studio-bg3d-location-offer").StudioBg3dLocationAlignment | undefined;
   readonly addCustomModelToScene: (modelId: string) => Promise<boolean>;
   readonly addPrimitive: (kind: "box" | "cylinder" | "plane" | "sphere") => void;
   readonly applyCameraPreset: (presetId: string) => void;
   readonly zoomCameraBy: (factor: number) => void;
   readonly setTransformMode: (mode: "translate" | "rotate" | "scale") => void;
   readonly setLineArtPreview: AssistantBooleanSetter;
-  readonly updateLtLineSettings?: (settings: Record<string, unknown>) => void;
-  readonly updateLtToneSettings: (settings: Record<string, unknown>) => void;
+  readonly updateLtStyle: (patch: StudioBg3dLtStylePatch) => void;
   readonly groundSelectedEntity: () => void;
   readonly focusSelectedEntity: () => void;
   readonly duplicateSelected: () => void;
@@ -185,6 +189,8 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.genericModelClassifications?.size ?? 0,
     h.transformMode ?? "",
     h.lineArtPreview ? 1 : 0,
+    h.ltLineSettings?.enabled, h.ltLineSettings?.depthEnabled, h.ltLineSettings?.textureLineEnabled,
+    h.ltToneSettings?.mode, h.ltToneSettings?.type, h.ltToneSettings?.opacity,
     h.transparentInsert ? 1 : 0,
     h.cameraFrameLocked ? 1 : 0,
     h.compositionGuideMode ?? "none",

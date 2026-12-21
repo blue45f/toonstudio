@@ -152,8 +152,7 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
     const updateCameraLens = vi.fn();
     const applyCameraPreset = vi.fn();
     const setLineArtPreview = vi.fn();
-    const updateLtLineSettings = vi.fn();
-    const updateLtToneSettings = vi.fn();
+    const updateLtStyle = vi.fn();
 
     const mockHost = {
       primitives: [],
@@ -186,8 +185,7 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
       updateCameraLens,
       applyCameraPreset,
       setLineArtPreview,
-      updateLtLineSettings,
-      updateLtToneSettings,
+      updateLtStyle,
       groundSelectedEntity: vi.fn(),
     };
 
@@ -210,7 +208,11 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
 
     fireEvent.click(screen.getByTestId(`unified-toon-look-${STUDIO_STAGE_TOON_AVATAR_LOOK_PRESETS[1]!.id}`));
     expect(setLineArtPreview).toHaveBeenCalledWith(true);
-    expect(updateLtLineSettings).toHaveBeenCalledWith(expect.objectContaining({ widthPx: 2.2 }));
+    expect(updateLtStyle).toHaveBeenCalledOnce();
+    expect(updateLtStyle).toHaveBeenCalledWith({
+      line: expect.objectContaining({ enabled: true, widthPx: 2.2 }),
+      tone: expect.objectContaining({ mode: "cel", opacity: expect.any(Number) }),
+    });
 
     rerender(
       <MemoryRouter>

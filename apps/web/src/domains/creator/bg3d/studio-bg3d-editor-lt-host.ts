@@ -5,7 +5,8 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
-import { patchStudioBg3dLtStyle } from "./studio-bg3d-lt-style-edit";
+import { studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
+import { patchStudioBg3dLtStyle, type StudioBg3dLtStylePatch } from "./studio-bg3d-lt-style-edit";
 import { captureStudioBg3dLtStylePreview, type StudioBg3dLtStylePreviewHost } from "./studio-bg3d-lt-style-preview";
 import type { StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-types";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
@@ -32,7 +33,7 @@ import {
 
 export function attachStudioBg3dEditorLtHost(h: StudioBg3dEditorHostBag) {
   const {
-    normalizeStudioBg3dCaptureAspectRatio, canonicalSceneDocument, generateLtUserPresetId,
+    canonicalSceneDocument, generateLtUserPresetId,
     ltUserPresetFailureMessage, waitForStudioBg3dPaintFrame, createStudioBg3dLtUserPreset,
     deleteStudioBg3dLtUserPreset, renameStudioBg3dLtUserPreset, upsertStudioBg3dLtUserPreset,
     STUDIO_BG3D_LT_BUILT_IN_PRESETS, applyStudioBg3dLtPreset, applyStudioBg3dMoodRig,
@@ -242,13 +243,15 @@ export function attachStudioBg3dEditorLtHost(h: StudioBg3dEditorHostBag) {
     setError(null);
     return true;
   };
-  function commitLtStyle(patch: { readonly line?: Partial<StudioBg3dLineOutputSettings>; readonly tone?: Partial<StudioBg3dToneOutputSettings> }) {
+  function commitLtStyle(patch: StudioBg3dLtStylePatch, atmosphere?: StudioBg3dWebtoonAtmospherePresetId | null) {
     if (captureInFlightRef.current || h.isRestoringScene || isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return;
+    if (atmosphere) return applyWebtoonAtmospherePreset(atmosphere, patch);
     const next = patchStudioBg3dLtStyle(sceneBaseDocument, patch);
     if (JSON.stringify(next.output) === JSON.stringify(sceneBaseDocument.output)) return;
     commitImmediateHistoryTransition(primitives, customModels, next, undefined, { label: "선·톤 설정", source: "inspector" });
     setSceneBaseDocument(next); setError(null);
   }
+  h.updateLtStyle = commitLtStyle;
   function updateLtLineSettings(patch: Partial<StudioBg3dLineOutputSettings>) { commitLtStyle({ line: patch }); }
   h.updateLtLineSettings = updateLtLineSettings;
   function updateLtToneSettings(patch: Partial<StudioBg3dToneOutputSettings>) { commitLtStyle({ tone: patch }); }
@@ -287,15 +290,13 @@ export function attachStudioBg3dEditorLtHost(h: StudioBg3dEditorHostBag) {
   }
   h.updateLtExportHeight = updateLtExportHeight;
   function updateLtExportAspectRatio(exportAspectRatio: number | null) {
-    setSceneBaseDocument((current: StudioBg3dSceneDocument) => {
-      const normalized = normalizeStudioBg3dCaptureAspectRatio(exportAspectRatio);
-      const { exportAspectRatio: _removed, ...output } = current.output;
-      const candidate: StudioBg3dSceneDocument = {
-        ...current,
-        output: normalized === null ? output : { ...output, exportAspectRatio: normalized },
-      };
-      return canonicalSceneDocument(candidate) ?? current;
-    });
+    if (captureInFlightRef.current || h.isRestoringScene || isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return;
+    const output = studioBg3dFramingOutput(sceneBaseDocument.output, exportAspectRatio);
+    if (!output || output === sceneBaseDocument.output) return;
+    const next = canonicalSceneDocument({ ...sceneBaseDocument, output });
+    if (!next) return;
+    commitImmediateHistoryTransition(primitives, customModels, next, undefined, { label: "삽입 비율", source: "inspector" });
+    setSceneBaseDocument(next);
     setError(null);
   }
   h.updateLtExportAspectRatio = updateLtExportAspectRatio;
@@ -441,17 +442,20 @@ export function attachStudioBg3dEditorLtHost(h: StudioBg3dEditorHostBag) {
   h.activeWebtoonAtmosphereId = activeWebtoonAtmospherePreset?.id ?? null;
   function applyWebtoonAtmospherePreset(
     presetOrId: StudioBg3dWebtoonAtmospherePreset | StudioBg3dWebtoonAtmospherePresetId,
+    style?: StudioBg3dLtStylePatch,
   ) {
     if (isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return;
     const preset = typeof presetOrId === "string"
       ? getStudioBg3dWebtoonAtmospherePreset(presetOrId)
       : presetOrId;
     if (!preset) return;
-    const applied = applyStudioBg3dWebtoonAtmospherePresetToDocument(sceneBaseDocument, preset);
-    if (!applied) {
+    const litScene = applyStudioBg3dWebtoonAtmospherePresetToDocument(sceneBaseDocument, preset);
+    if (!litScene) {
       setError("웹툰 분위기 프리셋을 장면 원본에 안전하게 적용하지 못했어요.");
       return;
     }
+    // 분위기에도 기본 선 두께가 있으므로 사용자가 고른 선·톤을 마지막에 반영한다.
+    const applied = style ? patchStudioBg3dLtStyle(litScene, style) : litScene;
     setSunRigConfig({
       ...sunRigConfig,
       timeOfDayHours: preset.weather.sunTimeHours,

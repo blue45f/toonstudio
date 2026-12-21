@@ -28,6 +28,7 @@ import {
 } from "./studio-vrm-custom-part-material";
 import { cropPixieHairPart, fitHairEnds, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
 import { layerTiedHairEnds } from "./studio-vrm-tied-hair-layers";
+import { fitStudioVrmCurtainFringe } from "./studio-vrm-curtain-fringe";
 import { shortHairCapStyle } from "./studio-vrm-short-hair-fit";
 import type { ShortHairStyle } from "./studio-vrm-short-hair";
 import { fitShortHairSpine, clearStudioVrmHairCollar, fitStudioVrmCrownCurl, fitStudioVrmHairLockSpine, fitStudioVrmTwinTailSpine } from "./studio-vrm-hair-lock-spine";
@@ -341,6 +342,7 @@ export function avatarForgeHairInstance(part: AvatarForgeHairPart, fit: StudioVr
   }
   const layout = layoutAvatarForgeHairPart(part, fit, pixie);
   const matrix = new THREE.Matrix4().compose(layout.position, layout.quaternion, layout.scale);
+  if (part.role === "cap" && fit.openNape) return { part, matrix, openNape: true };
   if (part.role === "ahoge") return { part, matrix, spine: fitStudioVrmCrownCurl(part, fit) };
   if (part.id === "twin-left" || part.id === "twin-right") {
     return { part, matrix, spine: fitStudioVrmTwinTailSpine(part, fit), rootGirthScale: 0.44 };
@@ -359,7 +361,8 @@ export function fitAvatarForgeHairParts(
 ): StudioVrmAuthoredHairInstance[] {
   const cap = parts.find((part) => part.role === "cap");
   const pixie = shortHairCapStyle(cap?.id ?? "") ?? (cap?.id === "cap-pixie");
-  const instances = fitHairEnds(parts, fit.torsoRatio ?? 1).map((part) => avatarForgeHairInstance(part, fit, pixie));
+  const fitted = fitStudioVrmCurtainFringe(parts, fit);
+  const instances = fitHairEnds(fitted, fit.torsoRatio ?? 1).map((part) => avatarForgeHairInstance(part, fit, pixie));
   fitStudioVrmBraidLinks(instances, fit);
   const knot = instances.find(({ part }) => part.id === "pony-root");
   const tailIndex = instances.findIndex(({ part }) => part.id === "pony-tail");

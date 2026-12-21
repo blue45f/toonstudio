@@ -296,6 +296,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(button(editor, mobile ? "간편" : "장면 도우미"));
           const assistant = await waitForStageAssistant(editor, activate);
           const edit = button(assistant, "원본 캐릭터 편집");
+          await expect(assistant.locator("[data-stage-source-refresh]")).toHaveCount(0);
           await expect(edit).toBeEnabled({ timeout: PREPARE });
           await edit.scrollIntoViewIfNeeded();
           await checkStageAssistantLayout(reopened, info, "edit-source");
@@ -325,6 +326,13 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(room).toBeHidden({ timeout: PREPARE });
           await expect(editor).toBeVisible({ timeout: PREPARE });
           await expect(button(editor, "원본 캐릭터 편집")).toBeVisible({ timeout: PREPARE });
+          const refresh = assistant.locator("[data-stage-source-refresh]");
+          await expect(refresh.getByRole("status")).toContainText("이전 모습", { timeout: PREPARE });
+          const apply = button(refresh, "현재 컷에 다시 적용");
+          await expect(apply).toBeEnabled({ timeout: PREPARE });
+          await expect(edit).toBeDisabled();
+          await checkStageAssistantLayout(reopened, info, "source-updated");
+          await reopened.screenshot({ path: info.outputPath("source-updated.png") });
           const returned = await openStage(reopened);
           await selectBg3dUiTask(returned, "layers");
           const inspector = returned.getByTestId("studio-bg3d-shared-character-placement");
@@ -332,7 +340,15 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             .getByRole("button", { name: /· 표시 준비됨$/u })).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
           await expect(inspector.getByRole("spinbutton", { name: "좌우 X (m)", exact: true })).toHaveValue(String(actorX));
           await reopened.screenshot({ path: info.outputPath("returned.png") });
-          await activate(button(returned, "3D 배경 업데이트"));
+          const update = button(returned, "3D 배경 업데이트");
+          await expect(update).toBeEnabled({ timeout: PREPARE });
+          if (mobile) {
+            await activate(button(returned, "간편"));
+            await waitForStageAssistant(returned, activate);
+            await activate(apply);
+          } else {
+            await activate(update);
+          }
           await expect(returned).toBeHidden({ timeout: PREPARE });
           const after = await readScene(reopened, info, "returned", boxId, actorX);
           expect(after.snapshot.actorId).toBe(saved.snapshot.actorId);

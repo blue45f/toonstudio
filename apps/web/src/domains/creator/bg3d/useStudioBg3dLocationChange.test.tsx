@@ -30,6 +30,74 @@ function professional(locationChange?: StudioBg3dLocationChange) {
   return onAdd;
 }
 
+describe("원고 인물이 기다리는 첫 장소", () => {
+  function setup() {
+    vi.stubGlobal("innerWidth", 375);
+    const place = vi.fn<(id: string, signal: AbortSignal) => Promise<boolean>>().mockResolvedValue(true);
+    const h = createHost({
+      modelLibrary: [current, destination],
+      initialLocation: { key: "actor", accepts: id => id !== current.id, place },
+    });
+    const view = render(<StudioBg3dSceneAssistantWorkspace h={h} onOpenProfessional={vi.fn()} />);
+    const grid = within(screen.getByTestId("scene-assistant-env-asset-grid"));
+    const panel = screen.getByTestId("studio-bg3d-scene-assistant");
+    const target = () => grid.getByRole("button", { name: /인물에 맞춰 배치/ });
+    return { h, grid, place, panel, target, view };
+  }
+
+  it("장소 찾기로 맞출 수 있는 곳을 고르고 요청을 한 번만 보내 배치 단계로 간다", async () => {
+    const { h, grid, place, panel, target } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "장소 찾기" }));
+    expect(document.activeElement?.getAttribute("aria-labelledby")).toBe("scene-assistant-env-assets-title");
+    expect(screen.getByRole("button", { name: "인물에 맞춤" }).getAttribute("aria-pressed")).toBe("true");
+    expect(grid.getAllByRole("button")).toHaveLength(1);
+    const button = target();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(place).toHaveBeenCalledTimes(1);
+    expect(button).toHaveProperty("disabled", true);
+    const mobile = STUDIO_BG3D_HERO_V1_ENTRIES.find(entry => entry.desktopAsset.id === destination.id)?.mobileAsset;
+    expect(place.mock.calls[0][0]).toBe(mobile?.id);
+    await waitFor(() => expect(panel.getAttribute("data-step")).toBe("arrange"));
+    expect(panel.getAttribute("data-sheet-state")).toBe("half");
+    expect(h.addCustomModelToScene).not.toHaveBeenCalled();
+  });
+
+  it("맞춤이 실패해도 검색어와 선택 단계를 보존하고 직접 놓기를 눌렀을 때만 일반 배치한다", async () => {
+    const { h, grid, place, panel, target } = setup();
+    place.mockResolvedValueOnce(false);
+    const search = screen.getByRole("searchbox", { name: "배경 모델 검색" });
+    fireEvent.change(search, { target: { value: destination.name } });
+    fireEvent.click(target());
+    await screen.findByText(/인물을 그대로 두었어요/);
+    expect(h.addCustomModelToScene).not.toHaveBeenCalled();
+    expect(panel.getAttribute("data-step")).toBe("choose");
+    fireEvent.click(screen.getByRole("button", { name: "직접 놓기" }));
+    expect(search).toHaveProperty("value", destination.name);
+    expect(grid.getAllByRole("button")).toHaveLength(1);
+    fireEvent.change(search, { target: { value: "" } });
+    expect(grid.getAllByRole("button")).toHaveLength(2);
+    fireEvent.click(grid.getByRole("button", { name: new RegExp(current.name) }));
+    await waitFor(() => expect(panel.getAttribute("data-step")).toBe("arrange"));
+    expect(place).toHaveBeenCalledTimes(1);
+    expect(h.addCustomModelToScene).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["취소", "직접 놓기", "닫기"])("%s 후에 도착한 배경은 장면을 바꾸지 않는다", async action => {
+    const { view, h, place, panel, target } = setup();
+    let finish!: (ok: boolean) => void;
+    place.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    fireEvent.click(target());
+    const signal = place.mock.calls[0][1];
+    if (action === "닫기") view.unmount();
+    else fireEvent.click(screen.getByRole("button", { name: action }));
+    expect(signal.aborted).toBe(true);
+    await act(async () => { finish(true); });
+    expect(panel.getAttribute("data-step")).toBe("choose");
+    expect(h.addCustomModelToScene).not.toHaveBeenCalled();
+  });
+});
+
 describe("선택한 장소 바꾸기", () => {
   it("원고 인물은 카메라와 배치를 유지하고 교체 실패 시 같은 장소를 중복 추가하지 않는다", async () => {
     const action = offer();

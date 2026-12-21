@@ -2,6 +2,7 @@ import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import type { StudioBg3dLiveSceneSnapshot } from "./studio-bg3d-scene-removal";
+import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 
 type SelectionNode = {
   readonly id: string;
@@ -56,7 +57,20 @@ export function stageLiveSelectionIssue(live: StudioBg3dLiveSceneSnapshot, ids: 
   return stageSelectionIssue(nodes, ids, collectStudioBg3dEffectivelyVisibleEntityIds(nodes, readStudioBg3dHiddenTagSet(live.document)));
 }
 
-export function stageSelectionNotice(issue: SelectionIssue | "transform") {
+/** 손에 고정한 소품만 옮기면 손과의 간격이 틀어진다. 소품 분리·삭제와 일반 부모 배치에는 적용하지 않는다. */
+export function stageHeldPropNudgeIssue(
+  models: readonly Pick<StudioStageModel, "id" | "parentId" | "handGrip">[] | undefined,
+  ids: ReadonlySet<string> | undefined,
+): "held-prop" | null {
+  if (!ids?.size) return null;
+  return models?.some(model => model.handGrip && ids.has(model.id) && (!model.parentId || !ids.has(model.parentId)))
+    ? "held-prop" : null;
+}
+
+export function stageSelectionNotice(issue: SelectionIssue | "transform" | "held-prop") {
+  if (issue === "held-prop") return translateBilingualPair("StudioStageObjectPicker",
+    "인물을 선택해 소품과 함께 옮기세요. 소품만 옮기려면 인물의 ‘손에서 분리’를 누르세요.",
+    "Select the character to move both. To move just the prop, select the character and choose “Detach from hand”.");
   if (issue === "transform") return translateBilingualPair("StudioStageObjectPicker",
     "물체를 조정할 수 없어요. 이동 범위와 상위 물체의 크기를 확인하세요.",
     "Cannot adjust this selection. Check the movement limits and parent scale.");

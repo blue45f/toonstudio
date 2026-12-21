@@ -1,4 +1,4 @@
-import { PerspectiveCamera } from "three";
+import { BoxGeometry, Group, Mesh, PerspectiveCamera, Scene } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { attachStudioBg3dEditorInsertHost } from "./studio-bg3d-editor-insert-host";
 import { attachStudioBg3dEditorCaptureHost } from "./studio-bg3d-editor-capture-host";
@@ -18,7 +18,11 @@ import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS } from "../contracts/studio-bg
 import { createStudioScene3dDocument } from "../scene-3d/core-runtime/studio-scene3d-document";
 import { createStudioScene3dVersionedCut } from "../scene-3d/core-runtime/studio-scene3d-shot-versions";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
+import { createStudioShared3dSceneSession, type StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import { studioCutVrmDocumentScope } from "../workspace/shared-3d-scene-runtime";
+import { createStudioBg3dLinkedCharacterCapture } from "./studio-bg3d-shared-stage-projection";
+import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
+import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import type { StudioBg3dCaptureAdapter, StudioBg3dCapturedRaster, StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types";
@@ -28,7 +32,11 @@ vi.mock("./studio-bg3d-editor-runtime-bindings", () => ({}));
 const disposals: (() => void)[] = [];
 afterEach(() => { vi.useRealTimers(); for (const dispose of disposals.splice(0)) dispose(); });
 
-interface InsertActor { readonly source: "bundled" | "attachment"; readonly included: boolean }
+interface InsertActor {
+  readonly source: "bundled" | "attachment";
+  readonly included: boolean;
+  readonly linked?: StudioShared3dCharacterSource;
+}
 
 function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
   const base = createDefaultStudioBg3dSceneDocument();
@@ -50,6 +58,8 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
           stageTransform: { position: [0, 0, 0], rotationY: 0 }, vrmScene: createStudioVrmSceneDocument() }] } }),
     });
   }
+  const linked = actor?.linked;
+  if (linked) document = { ...document, camera: { ...document.camera, position: [0, 0, 0], target: [0, 0, -4], fovDegrees: 50 } };
   const camera = new PerspectiveCamera(50, 16 / 9, 0.1, 100), originalProjection = camera.projectionMatrix.clone();
   const submitted = deferredCapture<StudioBg3dCapturedRaster>();
   const capture = vi.fn<StudioBg3dCaptureAdapter["capture"]>(() => submitted.promise);
@@ -66,7 +76,10 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
   const applyFrame = vi.fn(applyStudioBg3dCaptureFrameViewOffset);
   const worker = vi.fn(), insert = vi.fn(), handoff = vi.fn();
   const host = {
-    sceneBaseDocument: document, frozenCut: null, primitives: [], customModels: [], sharedCharacters: actor ? [{ elementId: "hero", scene: { model: { source: actor.source } } }] : [],
+    sceneBaseDocument: document, frozenCut: null, primitives: [], customModels: [],
+    sharedCharacters: linked ? [linked] : actor ? [{ elementId: "hero", scene: { model: { source: actor.source } } }] : [],
+    includeSharedCharactersInCapture: Boolean(actor?.included), sharedStageMutationKind: "connect",
+    sharedStageMaterializationKind: "editable-lt-bundle", sharedCharacterStatuses: linked ? { [linked.runtimeKey]: "ready" } : {},
     deviceQuality: { profile, maxRenderPixels: 65_536 },
     captureRef: { current: { adapter, camera } }, viewportApiRef: { current: null }, viewportHostRef: { current: null },
     placementSessionRef: { current: { phase: "idle" } }, placementActive: false, insertBlocked: false,
@@ -76,6 +89,9 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
     isStudioBg3dPhysicsTransientPhase: () => false,
     modalAssetSessionRef: { current: session }, isModalAssetSessionCurrent: (value: typeof session) => studioBg3dModalOperationCoordinator.isCurrent(value),
     sharedStageSessionScopeKey, setSceneBaseDocument: vi.fn(), invalidateModalAssetSession: vi.fn(), onClose: vi.fn(),
+    modelThumbnailGpuLeaseRef: { current: null }, invalidateModelThumbnailCaptures: vi.fn(),
+    webXrCloseRequestedRef: { current: false }, disposeCurrentWebXrControllerGeneration: vi.fn(),
+    measurementActiveRef: { current: false }, surfaceSnapArmedRef: { current: false }, cancelSurfaceSnap: vi.fn(),
     studioBg3dModalOperationCoordinator, attachmentByStorageModelIdRef: { current: new Map() },
     ltInsertAbortRef: abortRef, aiMethodReferenceAbortRef: abortRef,
     ltInsertSceneEpochRef: { current: 1 }, ltMagicSelectionEpochRef: { current: 1 },
@@ -93,16 +109,18 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
     waitForStudioBg3dPaintFrame: async () => undefined,
     setError: vi.fn(), setIsCapturing, setCaptureBackgroundSnapshot, setLineArtPreview,
     encodeStudioBg3dLtLayers: () => ({ layers: [{ role: mobileColor ? "color" : "main-line", pngDataUrl: "layer" }], compositePngDataUrl: "composite" }),
-    deriveStudioBg3dVanishingPoints: () => [], createStudioBg3dLinkedCharacterCapture: () => undefined,
+    deriveStudioBg3dVanishingPoints: () => [],
+    createStudioBg3dLinkedCharacterCapture: linked ? createStudioBg3dLinkedCharacterCapture : () => undefined,
     renderStudioBg3dLtLayersInWorker: worker, onInsert: insert, onUseAsAiMethodReference: handoff,
     handleInsert: undefined as (() => Promise<void>) | undefined,
     handleUseAsAiMethodReference: undefined as (() => Promise<void>) | undefined,
   };
-  attachStudioBg3dEditorInsertHost(host as unknown as StudioBg3dEditorHostBag);
-  attachStudioBg3dEditorCaptureHost(host as unknown as StudioBg3dEditorHostBag);
+  const editor = host as unknown as StudioBg3dEditorHostBag;
+  attachStudioBg3dEditorInsertHost(editor);
+  attachStudioBg3dEditorCaptureHost(editor);
   const raster = (request: StudioBg3dCaptureRequest): StudioBg3dCapturedRaster => ({ width: request.width, height: request.height,
     rgba: new Uint8Array(request.width * request.height * 4), ...(request.includeDepth ? { depth: new Float32Array(request.width * request.height) } : {}) });
-  return { host, camera, originalProjection, submitted, capture, abortRef, applyFrame, worker, insert, handoff, raster };
+  return { host, editor, camera, originalProjection, submitted, capture, abortRef, applyFrame, worker, insert, handoff, raster };
 }
 
 async function beginPendingInsert(actor?: InsertActor) {
@@ -150,6 +168,71 @@ function mobileColorInsert(actor?: InsertActor) {
   return { ...f, handler };
 }
 
+describe("다시 연 3D 원고 닫기", () => {
+  function reopening(changed: boolean) {
+    const f = fixture();
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal("window", { confirm });
+    disposals.push(() => vi.unstubAllGlobals());
+    Object.assign(f.editor, { operation: "update", hasUnappliedUpdate: () => changed });
+    return { ...f, confirm };
+  }
+
+  it("X와 Esc에서 취소하면 편집기와 원고를 유지하고 버리기를 선택한 뒤에만 닫는다", async () => {
+    const { host, editor, confirm, insert } = reopening(true);
+    const draft = saveStudioBg3dUnappliedDraft(host.sharedStageSessionScopeKey, { document: host.sceneBaseDocument });
+    editor.requestModalDismiss();
+    expect(await editor.requestUserClose()).toBeUndefined();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("원고"));
+    expect(host.onClose).not.toHaveBeenCalled();
+    expect(host.invalidateModalAssetSession).not.toHaveBeenCalled();
+    expect(host.cancelSurfaceSnap).not.toHaveBeenCalled();
+    expect(host.webXrCloseRequestedRef.current).toBe(false);
+    confirm.mockReturnValueOnce(true);
+    expect(await editor.requestUserClose()).toBe(true);
+    expect(host.onClose).toHaveBeenCalledOnce();
+    expect(host.invalidateModalAssetSession).toHaveBeenCalledOnce();
+    expect(insert).not.toHaveBeenCalled();
+    expect(readStudioBg3dUnappliedDraft(host.sharedStageSessionScopeKey)).toBe(draft);
+  });
+
+  it("변경 없이 닫을 때는 묻지 않으며 캡처 중에는 닫기와 이동을 모두 차단한다", async () => {
+    const { host, editor, confirm } = reopening(false);
+    host.captureInFlightRef.current = true;
+    expect(await editor.requestUserClose()).toBeUndefined();
+    expect(host.onClose).not.toHaveBeenCalled();
+    host.captureInFlightRef.current = false;
+    expect(await editor.requestUserClose()).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(host.onClose).toHaveBeenCalledOnce();
+  });
+
+  it("미리보기가 GPU를 돌려줄 때 세션이 바뀌면 이동을 허용하지 않는다", async () => {
+    const { host, editor, confirm } = reopening(true);
+    const lease = deferredCapture<void>();
+    Object.assign(host.modelThumbnailGpuLeaseRef, { current: { released: lease.promise } });
+    const closing = editor.requestUserClose();
+    expect(host.invalidateModelThumbnailCaptures).toHaveBeenCalledOnce();
+    studioBg3dModalOperationCoordinator.endSession(host.modalAssetSessionRef.current);
+    host.modelThumbnailGpuLeaseRef.current = null;
+    lease.resolve();
+    expect(await closing).toBeUndefined();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(host.onClose).not.toHaveBeenCalled();
+  });
+
+  it("원고가 적용을 수락한 뒤 닫을 때는 변경을 버릴지 묻지 않는다", async () => {
+    const f = await beginPendingInsert();
+    const changed = vi.fn(() => true);
+    Object.assign(f.editor, { operation: "update", hasUnappliedUpdate: changed });
+    f.response.resolve(true);
+    await f.job;
+    expect(changed).not.toHaveBeenCalled();
+    expect(f.host.onClose).toHaveBeenCalledOnce();
+  });
+});
+
 describe("선화 추출을 끈 모바일 컬러 원고", () => {
   it.each(["bundled", "attachment"] as const)("%s 인물을 포함하면 대체 화면을 넣지 않고 같은 창에서 다시 캡처한다", async source => {
     const f = mobileColorInsert({ source, included: true });
@@ -196,6 +279,60 @@ describe("선화 추출을 끈 모바일 컬러 원고", () => {
     expect(f.insert).toHaveBeenCalledOnce();
     expect(f.host.setError).not.toHaveBeenCalled();
   });
+});
+
+it("원고 밖 인물을 확인할 때 취소하면 컷을 건드리지 않고 재시도에서만 같은 배치를 저장한다", async () => {
+  const { characters: [linked] } = createStudioShared3dSceneSession([{
+    elementId: "hero", label: "은솔", scene: createStudioVrmSceneDocument(),
+    stageTransform: { position: [2.5, 0, -4], rotationY: 0.3 },
+  }]);
+  if (!linked) throw new Error("원고 인물이 필요합니다.");
+  const f = fixture(false, { source: "bundled", included: true, linked }, true);
+  const { host, camera, originalProjection } = f;
+  const insert = host.handleInsert;
+  if (!insert) throw new Error("실제 삽입 핸들러가 필요합니다.");
+  const scene = new Scene(), actor = new Group(), head = new Group();
+  scene.add(camera, actor);
+  actor.position.fromArray(linked.stageTransform.position);
+  actor.rotation.y = linked.stageTransform.rotationY;
+  actor.add(head, new Mesh(new BoxGeometry(0.4, 1.7, 0.2)));
+  rememberStagePortraitRig(actor, { getRawBoneNode: key => key === "head" ? head : null });
+  const dispose = registerStudioSixPassActor(actor, linked);
+  if (dispose) disposals.push(dispose);
+  const draft = saveStudioBg3dUnappliedDraft(host.sharedStageSessionScopeKey, { document: host.sceneBaseDocument });
+  const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  vi.stubGlobal("window", { confirm });
+  try {
+    f.capture.mockImplementation(async request => f.raster(request));
+    f.worker.mockImplementation(({ width, height }: StudioBg3dCapturedRaster) => ({ width, height, layers: [{ role: "color" }] }));
+    await insert();
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/원고 밖 인물.*은솔/u));
+    expect(f.capture).not.toHaveBeenCalled();
+    expect(f.worker).not.toHaveBeenCalled();
+    expect(f.insert).not.toHaveBeenCalled();
+    expect(host.setSceneBaseDocument).not.toHaveBeenCalled();
+    expect(host.onClose).not.toHaveBeenCalled();
+    expect(readStudioBg3dUnappliedDraft(host.sharedStageSessionScopeKey)).toBe(draft);
+    expect(host.captureInFlightRef.current).toBe(false);
+    expect(host.setIsCapturing).toHaveBeenLastCalledWith(false);
+    expect(host.setLineArtPreview).toHaveBeenLastCalledWith(true);
+    expect(host.ltInsertAbortRef.current).toBeNull();
+    expect(camera.projectionMatrix.equals(originalProjection)).toBe(true);
+    expect(actor.position.toArray()).toEqual(linked.stageTransform.position);
+    await insert();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(f.capture).toHaveBeenCalledOnce();
+    expect(f.insert).toHaveBeenCalledOnce();
+    expect(f.insert.mock.calls[0]?.[0]).toMatchObject({
+      bg3dScene: host.sceneBaseDocument,
+      linkedCharacterCapture: { elementIds: ["hero"], stagePlacements: [{ elementId: "hero", transform: linked.stageTransform }] },
+    });
+    expect(camera.projectionMatrix.equals(originalProjection)).toBe(true);
+    expect(host.onClose).toHaveBeenCalledOnce();
+    expect(readStudioBg3dUnappliedDraft(host.sharedStageSessionScopeKey)).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 describe("원고 삽입 응답의 편집 세션 소유권", () => {
