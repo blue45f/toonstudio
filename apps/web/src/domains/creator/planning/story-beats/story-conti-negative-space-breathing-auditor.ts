@@ -48,7 +48,7 @@ export function auditContiNegativeSpaceBreathing(
   for (let i = 0; i < n; i += 1) {
     const c = cuts[i]!;
     const area = Math.max(0, c.rect.width * c.rect.height);
-    const inkMass = area * Math.max(0.02, Math.min(1, c.inkRatio));
+    const inkMass = area * Math.max(0.02, Math.min(1, c.inkRatio ?? 0.25));
     const base = i * 4;
     buf[base] = c.rect.x + c.rect.width * 0.5;
     buf[base + 1] = c.rect.y + c.rect.height * 0.5;
