@@ -1,3 +1,7 @@
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { STUDIO_BG3D_SKP_ORIENTATION_CHECK_MAX_TRIANGLES } from "./studio-bg3d-skp-contract";
 import { validateStudioBg3dSkpPrimitive, type StudioBg3dSkpPrimitive } from "./studio-bg3d-skp-mesh-merge";
 
@@ -57,10 +61,34 @@ function sameOrientedTriangle(primitive: StudioBg3dSkpPrimitive, left: number, r
  */
 export function removeStudioBg3dSkpDuplicateTriangles(primitive: StudioBg3dSkpPrimitive): CleanupResult {
   validateStudioBg3dSkpPrimitive(primitive);
-  const { positions, indices } = primitive;
+  const { positions, normals, uvs, indices } = primitive;
   const count = indices.length / 3;
   if (count > STUDIO_BG3D_SKP_DUPLICATE_TRIANGLE_LIMIT) return { primitive, removedTriangles: 0, skipped: true };
   if (count < 2) return { primitive, removedTriangles: 0, skipped: false };
+
+  const kernel = getReadyScene3dWasmKernel();
+  if (kernel) {
+    try {
+      const wasmResult = kernel.skpDedupOrientedTriangles(
+        positions,
+        normals,
+        uvs,
+        indices,
+        STUDIO_BG3D_SKP_DUPLICATE_TRIANGLE_LIMIT,
+      );
+      if (wasmResult.skipped) return { primitive, removedTriangles: 0, skipped: true };
+      if (wasmResult.removedTriangles === 0) return { primitive, removedTriangles: 0, skipped: false };
+      return {
+        primitive: { ...primitive, indices: wasmResult.indices },
+        removedTriangles: wasmResult.removedTriangles,
+        skipped: false,
+      };
+    } catch {
+      // WASM 인스턴스가 해제되었거나 선형 메모리 할당에 실패한 경우 결정적 JS 경로로 폴백한다.
+    }
+  } else {
+    void preloadScene3dWasmKernel();
+  }
 
   const bits = new Uint32Array(positions.buffer, positions.byteOffset, positions.length);
   // 연결 목록은 1부터 시작하며 0은 끝, -1은 결과에서 제외할 중복 면이다.

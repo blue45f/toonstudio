@@ -1,11 +1,19 @@
-import { createStudioBg3dSkpGeometryCleanup } from "./studio-bg3d-skp-geometry-cleanup";
-import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import {
+  loadScene3dWasmKernelFromBytes,
+  resetScene3dWasmKernelCache,
+  SCENE3D_WASM64_URL,
+  type Scene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { StudioBg3dSkpParseError } from "./studio-bg3d-skp-contract";
 import {
   removeStudioBg3dSkpDuplicateTriangles,
   STUDIO_BG3D_SKP_DUPLICATE_TRIANGLE_LIMIT,
 } from "./studio-bg3d-skp-duplicate-triangles";
+import { createStudioBg3dSkpGeometryCleanup } from "./studio-bg3d-skp-geometry-cleanup";
 import type { StudioBg3dSkpPrimitive } from "./studio-bg3d-skp-mesh-merge";
 
 function triangles(copies = 2): StudioBg3dSkpPrimitive {
@@ -121,5 +129,179 @@ describe("SKP 불투명 프리미티브의 중복 삼각형 정리", () => {
     expect(cleanup.removed).toBe(0);
     expect(result.primitive).toBe(input);
     expect(result.removedTriangles).toBe(0);
+  });
+});
+
+function readScene3dWasm64Bytes(): Uint8Array {
+  const fullPath = path.join(
+    path.resolve(process.cwd()),
+    "apps/web/public/wasm/studio-wasm64-scene3d-kernels-memory64.wasm",
+  );
+  expect(existsSync(fullPath)).toBe(true);
+  const raw = readFileSync(fullPath);
+  return new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+}
+
+function buildBulkSkpPrimitive(triangleCount: number): StudioBg3dSkpPrimitive {
+  // 고유 삼각형 60% + 순환 시프트된 중복 35% + 반대 방향 뒷면/퇴화 면 5% 구성
+  const uniqueTemplates = Math.max(16, Math.floor(triangleCount * 0.6));
+  const vertexCount = uniqueTemplates * 3;
+  const positions = new Float32Array(vertexCount * 3);
+  const normals = new Float32Array(vertexCount * 3);
+  const uvs = new Float32Array(vertexCount * 2);
+
+  for (let t = 0; t < uniqueTemplates; t += 1) {
+    const gx = (t % 256) * 0.5;
+    const gy = Math.floor(t / 256) * 0.5;
+    const gz = (t % 7) * 0.125;
+    const base = t * 9;
+    positions.set([gx, gy, gz, gx + 0.4, gy, gz, gx, gy + 0.4, gz], base);
+    normals.set([0, 0, 1, 0, 0, 1, 0, 0, 1], base);
+    uvs.set([0, 0, 1, 0, 0, 1], t * 6);
+  }
+
+  const indices = new Uint32Array(triangleCount * 3);
+  for (let i = 0; i < triangleCount; i += 1) {
+    const out = i * 3;
+    if (i < uniqueTemplates) {
+      const v0 = i * 3;
+      indices[out] = v0;
+      indices[out + 1] = v0 + 1;
+      indices[out + 2] = v0 + 2;
+    } else if (i % 20 === 0) {
+      // 퇴화 삼각형(면적 0)
+      const v0 = (i % uniqueTemplates) * 3;
+      indices[out] = v0;
+      indices[out + 1] = v0;
+      indices[out + 2] = v0 + 1;
+    } else if (i % 20 === 1) {
+      // 반대 방향 뒷면(보존 대상)
+      const v0 = (i % uniqueTemplates) * 3;
+      indices[out] = v0;
+      indices[out + 1] = v0 + 2;
+      indices[out + 2] = v0 + 1;
+    } else {
+      // 순환 시작점만 다른 동일 방향 중복 삼각형(제거 대상)
+      const v0 = (i % uniqueTemplates) * 3;
+      const shift = i % 3;
+      indices[out] = v0 + shift;
+      indices[out + 1] = v0 + ((shift + 1) % 3);
+      indices[out + 2] = v0 + ((shift + 2) % 3);
+    }
+  }
+
+  return {
+    positions,
+    normals,
+    uvs,
+    indices,
+    materialIndex: 1,
+    geomName: "대형건물-외벽",
+    skpTag: "구조체",
+  };
+}
+
+describe("SKP 중복 삼각형 제거 Rust WASM64(Memory64) 패리티 및 성능 검증", () => {
+  let kernel64: Scene3dWasmKernel;
+
+  beforeAll(async () => {
+    kernel64 = await loadScene3dWasmKernelFromBytes(readScene3dWasm64Bytes(), {
+      expectMemory64: true,
+      resolvedUrl: SCENE3D_WASM64_URL,
+      registerReady: false,
+    });
+  });
+
+  afterEach(() => {
+    resetScene3dWasmKernelCache(null);
+  });
+
+  afterAll(() => {
+    resetScene3dWasmKernelCache(null);
+    kernel64.dispose();
+  });
+
+  it("퇴화 삼각형·반대 방향 뒷면·첫 등장 순서·부호 있는 0·충돌 초과 skip이 TS와 100% 동일하다", () => {
+    const cases: readonly StudioBg3dSkpPrimitive[] = [
+      // 1) 순환 중복 + 뒷면 + 첫 등장 순서
+      {
+        ...triangles(3),
+        indices: new Uint32Array([1, 2, 0, 4, 3, 5, 3, 4, 5, 8, 6, 7, 0, 1, 2]),
+      },
+      // 2) 퇴화 삼각형 + 부분 겹침 + 반대 방향 뒷면
+      (() => {
+        const input = {
+          ...triangles(4),
+          indices: new Uint32Array([0, 1, 2, 3, 5, 4, 6, 7, 8, 9, 10, 11, 10, 11, 9, 0, 0, 1, 0, 0, 1]),
+        };
+        input.positions[18] = 0.25;
+        input.positions.set([0, 0, 0, 1, 0, 0, 2, 0, 0], 27);
+        return input;
+      })(),
+      // 3) 공유 버퍼 subarray + -0.0 좌표 정규화
+      (() => {
+        const input = triangles();
+        const shared = new Float32Array(input.positions.length + 8).fill(99);
+        shared.set(input.positions, 5);
+        const positions = shared.subarray(5, 5 + input.positions.length);
+        positions[9] = -0;
+        return { ...input, positions };
+      })(),
+      // 4) 충돌 후보 > 32 초과 skip (부분 변경 폐기)
+      (() => {
+        const input = triangles(40);
+        for (let i = 2; i < 40; i += 1) input.uvs[6 * i] = i;
+        return input;
+      })(),
+      // 5) 유한하지 않은 속성 보존
+      (() => {
+        const input = triangles();
+        input.uvs[0] = input.uvs[6] = Number.POSITIVE_INFINITY;
+        return input;
+      })(),
+    ];
+
+    for (const primitive of cases) {
+      resetScene3dWasmKernelCache(null);
+      const jsRes = removeStudioBg3dSkpDuplicateTriangles(primitive);
+
+      resetScene3dWasmKernelCache(kernel64);
+      const wasmRes = removeStudioBg3dSkpDuplicateTriangles(primitive);
+
+      expect(wasmRes.skipped).toBe(jsRes.skipped);
+      expect(wasmRes.removedTriangles).toBe(jsRes.removedTriangles);
+      expect(Array.from(wasmRes.primitive.indices)).toEqual(Array.from(jsRes.primitive.indices));
+      expect(wasmRes.primitive.positions).toBe(primitive.positions);
+      expect(wasmRes.primitive.normals).toBe(primitive.normals);
+      expect(wasmRes.primitive.uvs).toBe(primitive.uvs);
+      if (wasmRes.removedTriangles === 0 || wasmRes.skipped) {
+        expect(wasmRes.primitive).toBe(primitive);
+      }
+    }
+    expect(kernel64.getSlabUsedBytes()).toBe(0);
+  });
+
+  it("대량 삼각형(60,000면)에서 WASM64와 TS 결과가 100% 일치하고 처리 시간을 비교한다", () => {
+    const bulk = buildBulkSkpPrimitive(60_000);
+
+    resetScene3dWasmKernelCache(null);
+    const tJsStart = performance.now();
+    const jsRes = removeStudioBg3dSkpDuplicateTriangles(bulk);
+    const tJsMs = performance.now() - tJsStart;
+
+    resetScene3dWasmKernelCache(kernel64);
+    const tWasmStart = performance.now();
+    const wasmRes = removeStudioBg3dSkpDuplicateTriangles(bulk);
+    const tWasmMs = performance.now() - tWasmStart;
+
+    expect(wasmRes.skipped).toBe(false);
+    expect(wasmRes.removedTriangles).toBe(jsRes.removedTriangles);
+    expect(wasmRes.removedTriangles).toBeGreaterThan(20_000);
+    expect(Array.from(wasmRes.primitive.indices)).toEqual(Array.from(jsRes.primitive.indices));
+    expect(kernel64.getSlabUsedBytes()).toBe(0);
+
+    console.info(
+      `[bench][skp-dedup] 60k tris (removed=${wasmRes.removedTriangles}): WASM64=${tWasmMs.toFixed(2)}ms vs JS=${tJsMs.toFixed(2)}ms`,
+    );
   });
 });
