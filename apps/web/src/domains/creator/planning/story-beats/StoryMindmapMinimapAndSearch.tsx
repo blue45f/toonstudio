@@ -1,12 +1,18 @@
 /**
  * 마인드맵 한국어 실시간 카드 검색 · 서사 그래프 건강도 · Tarjan SCC 순환/최장 스파인 위상 진단 ·
  * 스펙트럼 그래프 라플라시안(L = D - A) 피들러 고유값(λ₂ 대수적 연결도) 4막 군집 분할 ·
+ * Brandes 최단경로 매개 중심성(O(VE)) & Hopcroft-Tarjan 단일 병목 단절점 보강 ·
  * Tutte 조화 무게중심 무겹침 임베딩 · Sugiyama 간선 교차 최소화 정렬 ·
- * Mermaid(.mmd) / OPML 2.0(.opml) / GraphML(.graphml) / JSON Canvas 1.0(.canvas) 출고 · 미니맵 레이더.
+ * Mermaid(.mmd) / OPML 2.0(.opml) / GraphML(.graphml) / JSON Canvas 1.0(.canvas) / Graphviz(.dot) 출고 · 미니맵 레이더.
  */
-import { Activity, Compass, Download, GitCommitHorizontal, LayoutGrid, Network, Search } from "lucide-react";
+import { Activity, Compass, Download, GitCommitHorizontal, LayoutGrid, Network, Search, ShieldPlus } from "lucide-react";
 import { useMemo } from "react";
 import type { SpatialBoardNode, SpatialQuickArrow } from "../studio-spatial-story-board-canvas";
+import {
+  analyzeMindmapBetweennessAndArticulation,
+  exportMindmapToGraphvizDot,
+  reinforceMindmapArticulationRedundancy,
+} from "./story-mindmap-betweenness-articulation-dot";
 import { analyzeMindmapCausalTopology } from "./story-mindmap-causal-topology";
 import {
   analyzeMindmapSpectralLaplacian,
@@ -42,6 +48,7 @@ export interface StoryMindmapMinimapAndSearchProps {
   readonly onUpdateArrowLabel: (arrowId: string, labelKo: string) => void;
   readonly onUntangleCrossings?: () => void;
   readonly onApplyHarmonicLayout?: (nextNodes: readonly SpatialBoardNode[]) => void;
+  readonly onReinforceArticulationBridges?: (nextArrows: readonly SpatialQuickArrow[]) => void;
 }
 
 const BTN =
@@ -61,10 +68,12 @@ export function StoryMindmapMinimapAndSearch({
   onUpdateArrowLabel,
   onUntangleCrossings,
   onApplyHarmonicLayout,
+  onReinforceArticulationBridges,
 }: StoryMindmapMinimapAndSearchProps) {
   const health = useMemo(() => analyzeMindmapNarrativeHealth(nodes, arrows), [nodes, arrows]);
   const topology = useMemo(() => analyzeMindmapCausalTopology(nodes, arrows), [nodes, arrows]);
   const spectral = useMemo(() => analyzeMindmapSpectralLaplacian(nodes, arrows), [nodes, arrows]);
+  const betweenness = useMemo(() => analyzeMindmapBetweennessAndArticulation(nodes, arrows), [nodes, arrows]);
   const crossingCount = useMemo(() => countMindmapEdgeCrossings(nodes, arrows), [nodes, arrows]);
   const overlapCount = useMemo(() => countSpatialCardOverlaps(nodes, 0), [nodes]);
   const spineSet = useMemo(() => new Set(topology.criticalPathNodeIds), [topology.criticalPathNodeIds]);
@@ -102,10 +111,23 @@ export function StoryMindmapMinimapAndSearch({
     triggerStoryTextDownload(`${safeSlug}.canvas`, canvasJson, "application/json;charset=utf-8");
   };
 
+  const handleExportGraphvizDot = () => {
+    const dot = exportMindmapToGraphvizDot(boardTitleKo, nodes, arrows, betweenness);
+    triggerStoryTextDownload(`${safeSlug}.dot`, dot, "text/vnd.graphviz;charset=utf-8");
+  };
+
   const handleHarmonicLayout = () => {
     if (!onApplyHarmonicLayout || nodes.length <= 1) return;
     const embedded = computeTutteHarmonicMindmapLayout(nodes, arrows, { stageWidth, stageHeight });
     onApplyHarmonicLayout(embedded.nodes);
+  };
+
+  const handleReinforceBridges = () => {
+    if (!onReinforceArticulationBridges || betweenness.articulationNodeIds.length === 0) return;
+    const reinforced = reinforceMindmapArticulationRedundancy(nodes, arrows);
+    if (reinforced.addedBridgeArrows.length > 0) {
+      onReinforceArticulationBridges(reinforced.nextArrows);
+    }
   };
 
   const spineRootId = topology.criticalPathNodeIds[0] ?? topology.hubNodeId;
@@ -173,10 +195,33 @@ export function StoryMindmapMinimapAndSearch({
             <span>λ₂={spectral.algebraicConnectivityLambda2} · 브리지 {spectral.actBridgeArrowIds.length}개</span>
           </span>
 
+          <span
+            data-testid="mindmap-betweenness-articulation-badge"
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 font-semibold tabular-nums ${
+              betweenness.articulationNodeIds.length > 0
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            <span>단절 병목 {betweenness.articulationNodeIds.length}곳 · 복원력 {betweenness.plotResilienceScore}점</span>
+          </span>
+
           {spineRootId ? (
             <button type="button" data-testid="mindmap-focus-spine-root-btn" onClick={() => onSelectNode(spineRootId)} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <Compass className="size-3.5 text-accent" aria-hidden="true" />
               <span>스파인 기점 이동</span>
+            </button>
+          ) : null}
+
+          {onReinforceArticulationBridges && betweenness.articulationNodeIds.length > 0 ? (
+            <button
+              type="button"
+              data-testid="mindmap-reinforce-articulation-btn"
+              onClick={handleReinforceBridges}
+              className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+            >
+              <ShieldPlus className="size-3.5" aria-hidden="true" />
+              <span>단절 병목 우회선 보강</span>
             </button>
           ) : null}
 
@@ -209,6 +254,11 @@ export function StoryMindmapMinimapAndSearch({
           <button type="button" data-testid="mindmap-export-jsoncanvas-btn" disabled={nodes.length === 0} onClick={handleExportJsonCanvas} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>옵시디언(.canvas)</span>
+          </button>
+
+          <button type="button" data-testid="mindmap-export-graphviz-dot-btn" disabled={nodes.length === 0} onClick={handleExportGraphvizDot} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>Graphviz(.dot)</span>
           </button>
 
           <button type="button" data-testid="mindmap-export-mermaid-btn" disabled={nodes.length === 0} onClick={handleExportMermaid} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>

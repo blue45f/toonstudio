@@ -1,10 +1,12 @@
 /**
  * 컷 부분 편집 드로어 내 직전 리비전 ΔE_OK 지각 히트맵 · 이전 컷 청·적연필 어니언스킨 투과 ·
  * Wang-Bovik OKLab-SSIM 구조 유사도 & Haar 웨이블릿 먹선 선명도 진단/복원 ·
- * 구조 텐서 3단 크로스해칭 동판화 · 한지 수묵 담채 · 셀 역광 프레넬 림라이트 & 할레이션 글로우 베이킹 바.
+ * 구조 텐서 3단 크로스해칭 동판화 · 한지 수묵 담채 · 셀 역광 프레넬 림라이트 & 할레이션 글로우 ·
+ * 아나모픽 보케 피사계 심도(CoC) 베이킹 바.
  */
-import { Droplet, Eye, Feather, Flame, ScanSearch, Sun, Wand2, X, Zap } from "lucide-react";
+import { Aperture, Droplet, Eye, Feather, Flame, ScanSearch, Sun, Wand2, X, Zap } from "lucide-react";
 import { useState } from "react";
+import { bakeCutAnamorphicBokehDofOnDevice } from "./story-anamorphic-bokeh-dof-filter";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 import { bakeCutAnimeRimLightBloomOnDevice } from "./story-cel-rimlight-bloom-filter";
 import { bakeCutCrossHatchEngravingOnDevice } from "./story-crosshatch-engraving-filter";
@@ -112,6 +114,14 @@ export function StoryCutRevisionDiffBar({
     );
   };
 
+  const handleBakeAnamorphicDof = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => bakeCutAnamorphicBokehDofOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}에 피사체 초점은 선명하게 유지하고 배경만 타원형 아나모픽 보케 심도로 정돈했어요.`,
+    );
+  };
+
   return (
     <div className="space-y-2 border-t border-line pt-2 text-xs [word-break:keep-all]">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -199,6 +209,16 @@ export function StoryCutRevisionDiffBar({
             >
               <Zap className="size-3.5 text-accent" aria-hidden="true" />
               <span>집중선·속도선 펜터치</span>
+            </button>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-anamorphic-dof-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleBakeAnamorphicDof}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Aperture className="size-3.5 text-accent" aria-hidden="true" />
+              <span>아나모픽 보케 심도</span>
             </button>
           </>
         ) : null}

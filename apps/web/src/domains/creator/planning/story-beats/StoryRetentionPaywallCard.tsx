@@ -1,11 +1,16 @@
 /**
  * 웹툰 독자 잔존율(Survival Retention) · 와이블-콕스 비례위험 & Halton 준-몬테카를로(2,048명) 4코호트 생존 퍼널 ·
  * 이산 푸리에 변환(DFT) 서사 텐션 주파수 스펙트럼 & 황금 파형 위상 리밸런서 ·
- * Ely-Frankel-Kamenica 베이지안 서스펜스/KL 반전 정보량 & 무복선 급발진(Deus Ex Machina) 보정 카드.
+ * Ely-Frankel-Kamenica 베이지안 서스펜스/KL 반전 정보량 · 체호프 복선 회수 장부(`.md`) 카드.
  */
-import { Activity, BarChart3, Flame, Sparkles, TrendingUp, Waves } from "lucide-react";
+import { Activity, BarChart3, BookCheck, FileText, Flame, Sparkles, TrendingUp, Waves } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
+import {
+  auditChekhovForeshadowingLedger,
+  exportChekhovForeshadowLedgerMarkdown,
+  weaveChekhovPayoffCallbacks,
+} from "./story-chekhov-foreshadow-payoff-ledger";
 import {
   analyzeEpisodeFourierDramaturgy,
   exportFourierDramaturgySpectrumSvg,
@@ -53,6 +58,10 @@ export function StoryRetentionPaywallCard({
     () => analyzeBayesianSuspenseAndSurpriseArc(storyDoc),
     [storyDoc],
   );
+  const chekhov = useMemo(
+    () => auditChekhovForeshadowingLedger(storyDoc),
+    [storyDoc],
+  );
 
   if (storyDoc.cuts.length === 0) return null;
 
@@ -77,6 +86,24 @@ export function StoryRetentionPaywallCard({
     onUpdateDocument(
       (prev) => plantForeshadowAndAmplifyBayesianSurprise(prev).nextDocument,
       "전반부 사전 복선 태그 식재와 평탄 구간 텐션 변주로 후반 반전의 베이지안 개연성과 카타르시스를 보강했어요.",
+    );
+  };
+
+  const handleWeaveChekhovPayoffs = () => {
+    if (disabled || chekhov.orphanUnpaidCount === 0) return;
+    onUpdateDocument(
+      (prev) => weaveChekhovPayoffCallbacks(prev).nextDocument,
+      "대사 원문은 그대로 유지한 채 미회수 떡밥·소품 단서를 후반 클라이맥스·엔딩 컷의 시각 회수 지문으로 연결했어요.",
+    );
+  };
+
+  const handleExportChekhovMd = () => {
+    if (disabled) return;
+    const md = exportChekhovForeshadowLedgerMarkdown(storyDoc.title, chekhov);
+    triggerStoryTextDownload(
+      `${safeBaseName}-chekhov-foreshadow-ledger.md`,
+      md,
+      "text/markdown;charset=utf-8",
     );
   };
 
@@ -126,9 +153,19 @@ export function StoryRetentionPaywallCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
           <Flame className="size-3.5 text-accent" aria-hidden="true" />
-          <span>독자 잔존율 · QMC 퍼널 · 푸리에(DFT) · 베이지안 반전 정보량</span>
+          <span>독자 잔존율 · QMC 퍼널 · 푸리에(DFT) · 베이지안 반전 · 체호프 복선 장부</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-chekhov-ledger-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              chekhov.orphanUnpaidCount > 0
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            복선 회수 {chekhov.closureScore}점 · 미회수 {chekhov.orphanUnpaidCount}건
+          </span>
           <span
             data-testid="story-bayesian-surprise-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -163,7 +200,7 @@ export function StoryRetentionPaywallCard({
       </div>
 
       <p className="text-fg-2 tabular-nums">
-        {weibullAb.summaryKo} · {bayesian.summaryKo}
+        {chekhov.summaryKo} · {weibullAb.summaryKo}
       </p>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -176,6 +213,20 @@ export function StoryRetentionPaywallCard({
         >
           <TrendingUp className="size-3.5" aria-hidden="true" />
           <span>오프닝·클리프행어 훅 강화</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-weave-chekhov-payoff-btn"
+          disabled={disabled || chekhov.orphanUnpaidCount === 0}
+          onClick={handleWeaveChekhovPayoffs}
+          className={`${BTN} ${
+            chekhov.orphanUnpaidCount > 0
+              ? "border-warn/50 bg-warn/10 text-warn"
+              : "border-line bg-panel text-fg-2"
+          }`}
+        >
+          <BookCheck className="size-3.5" aria-hidden="true" />
+          <span>미회수 떡밥 회수 직조</span>
         </button>
         <button
           type="button"
@@ -200,6 +251,16 @@ export function StoryRetentionPaywallCard({
         >
           <Waves className="size-3.5 text-accent" aria-hidden="true" />
           <span>푸리에 황금 파형 동기화</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-chekhov-ledger-md-btn"
+          disabled={disabled}
+          onClick={handleExportChekhovMd}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <FileText className="size-3.5 text-accent" aria-hidden="true" />
+          <span>복선 회수 장부(.md)</span>
         </button>
         <button
           type="button"

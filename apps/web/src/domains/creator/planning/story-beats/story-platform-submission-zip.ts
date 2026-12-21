@@ -20,12 +20,14 @@ import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tab
 import { exportCharacterOrthographicSheetSvg } from "./story-character-silhouette-turnaround-svg";
 import { auditCharacterWardrobeAndPropContinuity, exportCastWardrobeContinuityMatrixSvg } from "./story-character-wardrobe-continuity-matrix";
 import { exportOverheadFloorplanCameraPlotSvg } from "./story-cinematography-axis-jumpcut-director";
+import { auditChekhovForeshadowingLedger, exportChekhovForeshadowLedgerMarkdown } from "./story-chekhov-foreshadow-payoff-ledger";
 import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
 import { analyzeDialoguePageRankSociogram, exportCharacterSociogramSvg } from "./story-dialogue-pagerank-sociogram";
 import { analyzeDialogueSubtextAndConflict, exportDialogueConflictSpectrumSvg } from "./story-dialogue-subtext-conflict-analyzer";
 import { auditEpistemicKnowledgeAndIrony, exportEpistemicKnowledgeMatrixSvg } from "./story-epistemic-knowledge-auditor";
 import { analyzeBiomechanicalThumbAndFoldableBreakpoints, exportMultiFormFactorViewportMatrixSvg } from "./story-fitts-thumb-ergonomics-and-svg-slices";
 import { exportFourierDramaturgySpectrumSvg } from "./story-fourier-dramaturgy-harmonizer";
+import { compileGlobalSimulpubXliff12 } from "./story-global-localization-xliff-exporter";
 import { analyzeBayesianSuspenseAndSurpriseArc, exportBayesianSuspenseSurpriseChartSvg } from "./story-information-surprise-bayesian-arc";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
 import { analyzeAndAutoDuckTimelineDialogueMix, exportSidechainDuckingEnvelopeSvg } from "./story-itu-bs1770-dialogue-autoducker";
@@ -34,6 +36,7 @@ import { buildMovieRhubarbLipSyncJson } from "./story-korean-formant-lipsync";
 import { buildGlobalLetteringLocalizationTsv, buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
 import { exportEditorialPitchSynopsisMarkdown } from "./story-logline-beat-architecture-planner";
 import { buildEpisodeSpriteTextureAtlas } from "./story-maxrects-sprite-atlas-exporter";
+import { exportMindmapToGraphvizDot } from "./story-mindmap-betweenness-articulation-dot";
 import { exportMindmapToGraphMlXml } from "./story-mindmap-spectral-laplacian";
 import { exportMindmapToJsonCanvas10 } from "./story-mindmap-tutte-barycentric-embedder";
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
@@ -76,27 +79,10 @@ export interface WebtoonSubmissionPlatformSpec {
   readonly targetSliceHeightPx: number;
 }
 
-export const WEBTOON_SUBMISSION_PLATFORMS: Readonly<
-  Record<WebtoonSubmissionPlatformId, WebtoonSubmissionPlatformSpec>
-> = Object.freeze({
-  "naver-690": Object.freeze({
-    id: "naver-690",
-    labelKo: "네이버웹툰 출고 (690×1600)",
-    targetWidthPx: 690,
-    targetSliceHeightPx: 1600,
-  }),
-  "kakao-720": Object.freeze({
-    id: "kakao-720",
-    labelKo: "카카오페이지 출고 (720×1280)",
-    targetWidthPx: 720,
-    targetSliceHeightPx: 1280,
-  }),
-  "global-800": Object.freeze({
-    id: "global-800",
-    labelKo: "글로벌 웹툰 출고 (800×1280)",
-    targetWidthPx: 800,
-    targetSliceHeightPx: 1280,
-  }),
+export const WEBTOON_SUBMISSION_PLATFORMS: Readonly<Record<WebtoonSubmissionPlatformId, WebtoonSubmissionPlatformSpec>> = Object.freeze({
+  "naver-690": Object.freeze({ id: "naver-690", labelKo: "네이버웹툰 출고 (690×1600)", targetWidthPx: 690, targetSliceHeightPx: 1600 }),
+  "kakao-720": Object.freeze({ id: "kakao-720", labelKo: "카카오페이지 출고 (720×1280)", targetWidthPx: 720, targetSliceHeightPx: 1280 }),
+  "global-800": Object.freeze({ id: "global-800", labelKo: "글로벌 웹툰 출고 (800×1280)", targetWidthPx: 800, targetSliceHeightPx: 1280 }),
 });
 
 const CRC32_TABLE = (() => {
@@ -343,6 +329,7 @@ export function buildEpisodeSubmissionMasterZip(
     ...auditCharacterConsistencyAcrossCuts(doc.assets, doc.cuts, doc.codexEntries).profiles.slice(0, 1).map((prof) => ({ path: "bible/lead-orthographic-sheet.svg", bytes: encoder.encode(exportCharacterOrthographicSheetSvg(prof)) })),
     { path: "mindmap/story-mindmap.graphml", bytes: encoder.encode(exportMindmapToGraphMlXml(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "mindmap/story-mindmap.canvas", bytes: encoder.encode(exportMindmapToJsonCanvas10(doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
+    { path: "mindmap/story-mindmap.dot", bytes: encoder.encode(exportMindmapToGraphvizDot(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "world/world-atlas.geojson", bytes: encoder.encode(exportSubwayWorldAtlasGeoJson(doc.subwayTimeline)) },
     { path: "world/subway-anachrony-braid.svg", bytes: encoder.encode(exportGenetteAnachronyBraidSvg(doc.subwayTimeline)) },
     { path: "manifest/character-pagerank-sociogram.svg", bytes: encoder.encode(exportCharacterSociogramSvg(doc.title, analyzeDialoguePageRankSociogram(doc))) },
@@ -358,6 +345,7 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "schedule/studio-rcpsp-evm-dashboard.svg", bytes: encoder.encode(exportStudioRcpspAndEvmDashboardSvg(doc.title, solveStudioRcpspAndEarnedValue(doc, { cpmReport: cpmSchedule }))) },
     { path: "schedule/studio-callsheet.csv", bytes: encoder.encode(exportStudioCallSheetCsv(cpmSchedule)) },
     { path: "script/episode-pitch-synopsis.md", bytes: encoder.encode(exportEditorialPitchSynopsisMarkdown(doc)) },
+    { path: "script/chekhov-foreshadow-ledger.md", bytes: encoder.encode(exportChekhovForeshadowLedgerMarkdown(doc.title, auditChekhovForeshadowingLedger(doc))) },
     { path: "script/dialogue-conflict-spectrum.svg", bytes: encoder.encode(exportDialogueConflictSpectrumSvg(doc.title, analyzeDialogueSubtextAndConflict(doc))) },
     { path: "script/episode-screenplay.fountain", bytes: encoder.encode(buildEpisodeFountainScreenplay(doc.title, doc.cuts, doc.scenes)) },
     { path: "script/dubbing-cuesheet.tsv", bytes: encoder.encode(buildVoiceActorDubbingCueSheetTsv(doc)) },
@@ -373,6 +361,7 @@ export function buildEpisodeSubmissionMasterZip(
       ),
     },
     { path: "localization/lettering-translation-sheet.tsv", bytes: encoder.encode(buildGlobalLetteringLocalizationTsv(doc)) },
+    { path: "localization/episode-simulpub.xlf", bytes: encoder.encode(compileGlobalSimulpubXliff12(doc).xliffXml) },
     { path: "stage3d/blocking-stage.glb", bytes: exportThreeDBlockingStageGlbBytes(defaultStage3d, { sceneName: doc.title || "EpisodeStage", lightingMood: doc.cuts[0]?.lightingMood ?? "sunset" }) },
     { path: "stage3d/blocking-stage.usda", bytes: encoder.encode(exportThreeDStageOpenUsda(defaultStage3d, { stageName: doc.title || "EpisodeStage", lightingMood: doc.cuts[0]?.lightingMood ?? "sunset" })) },
     { path: "epub3/region-nav.xhtml", bytes: encoder.encode(buildEpub33RegionNavXhtml(doc)) },

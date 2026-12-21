@@ -1,10 +1,11 @@
 /**
  * 웹툰·애니매틱 출고용 예상 연령 등급(전체/12세/15세/19세 주의) &
  * ITU-R BT.1702 광과민성 연속 점멸 안전 프리플라이트 배지 · 1클릭 자동 완화 ·
+ * 글로벌 동시 연재(EN/JA/ES) 식자 팽창률 여유고 확보 & OASIS XLIFF 1.2(`.xlf`) 로컬라이제이션 출고 ·
  * C2PA / ISO 19566-5 JUMBF 이진 머클 창작 출처 증명서(`.jumbf`) ·
  * ISO 32000-1 PDF 1.4 스토리보드 피칭 북(`.pdf`) & ACBF 1.1/OPDS 2.0 디지털 코믹북(`.cbz`) 출고 컨트롤.
  */
-import { AlertTriangle, BookOpen, FileText, Fingerprint, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BookOpen, FileText, Fingerprint, Globe2, Languages, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -16,6 +17,12 @@ import {
   buildEpisodeComicBookCbzBytes,
   triggerStoryCbzDownload,
 } from "./story-cbz-and-opds-catalog-exporter";
+import {
+  auditGlobalSimulpubLocalization,
+  compileGlobalSimulpubXliff12,
+  prepareEpisodeGlobalSimulpubHeadroom,
+} from "./story-global-localization-xliff-exporter";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
   buildEpisodeStoryboardPdf14Bytes,
   triggerStoryPdfDownload,
@@ -44,6 +51,7 @@ export function StoryCompliancePreflightBadge({
 }: StoryCompliancePreflightBadgeProps) {
   const audit = useMemo(() => auditEpisodePlatformCompliance(storyDoc), [storyDoc]);
   const disclosure = useMemo(() => auditEpisodeAuthorshipDisclosure(storyDoc), [storyDoc]);
+  const simulpub = useMemo(() => auditGlobalSimulpubLocalization(storyDoc), [storyDoc]);
 
   const hasSanitizableIssue =
     !audit.photosensitiveSafe ||
@@ -59,6 +67,24 @@ export function StoryCompliancePreflightBadge({
     onUpdateDocument(
       (prev) => sanitizeEpisodeBroadcastCompliance(prev).nextDocument,
       "연속 플래시 광과민성 위험과 노출된 실존 상표 표기를 플랫폼 심의 안전 기준으로 완화했어요.",
+    );
+  };
+
+  const handlePrepareSimulpubHeadroom = () => {
+    if (disabled || simulpub.isSimulpubReady) return;
+    onUpdateDocument(
+      (prev) => prepareEpisodeGlobalSimulpubHeadroom(prev).nextDocument,
+      "대사 원문은 그대로 보존한 채 영문·스페인어 1.78배 식자 팽창 시 넘침 위험이 있던 컷의 여백 비중을 확장했어요.",
+    );
+  };
+
+  const handleExportSimulpubXliff = () => {
+    if (disabled || storyDoc.cuts.length === 0) return;
+    const compiled = compileGlobalSimulpubXliff12(storyDoc);
+    triggerStoryTextDownload(
+      `${safeBaseName}-simulpub-ko-en-ja.xlf`,
+      compiled.xliffXml,
+      "application/xliff+xml;charset=utf-8",
     );
   };
 
@@ -107,6 +133,16 @@ export function StoryCompliancePreflightBadge({
         >
           {disclosure.badgeLabelKo}
         </span>
+        <span
+          data-testid="story-simulpub-readiness-badge"
+          className={`rounded border px-2 py-0.5 font-semibold tabular-nums ${
+            simulpub.isSimulpubReady
+              ? "border-good/45 bg-good/10 text-good"
+              : "border-warn/45 bg-warn/10 text-warn"
+          }`}
+        >
+          글로벌 식자 {simulpub.readinessScore}점{simulpub.overflowCutNumbers.length > 0 ? ` (넘침 ${simulpub.overflowCutNumbers.length}컷)` : ""}
+        </span>
         <span className="text-fg-2 tabular-nums">{audit.summaryKo}</span>
       </div>
 
@@ -123,6 +159,30 @@ export function StoryCompliancePreflightBadge({
             <span>점멸·상표 심의 안전 자동 완화</span>
           </button>
         ) : null}
+
+        {!simulpub.isSimulpubReady ? (
+          <button
+            type="button"
+            data-testid="story-prepare-simulpub-headroom-btn"
+            disabled={disabled}
+            onClick={handlePrepareSimulpubHeadroom}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Languages className="size-3.5" aria-hidden="true" />
+            <span>글로벌 식자 여백 확장</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-simulpub-xliff-btn"
+          disabled={disabled || storyDoc.cuts.length === 0}
+          onClick={handleExportSimulpubXliff}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Globe2 className="size-3.5 text-accent" aria-hidden="true" />
+          <span>다국어 XLIFF(.xlf)</span>
+        </button>
 
         <button
           type="button"
