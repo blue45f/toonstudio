@@ -47,6 +47,11 @@ import {
   rebalanceScriveningsSceneHooksWithSnapshots,
 } from "./story-scrivenings-scene-pacing-balancer";
 import {
+  auditScenesShowDontTell,
+  exportScenesShowDontTellMarkdown,
+  externalizeStageTellsWithSnapshots,
+} from "./story-scene-show-dont-tell-externalizer";
+import {
   analyzeScriveningsStylometryAndEchoes,
   diversifyScriveningsProximityEchoes,
 } from "./story-scrivenings-stylometry-cliche";
@@ -113,6 +118,7 @@ export function PlotrScriveningsCodexView({
     () => analyzeScriveningsScenePacing(scenes),
     [scenes],
   );
+  const showDontTell = useMemo(() => auditScenesShowDontTell(scenes), [scenes]);
 
   const sceneSnapshots = useMemo(
     () =>
@@ -495,6 +501,9 @@ export function PlotrScriveningsCodexView({
               <p data-testid="scrivenings-scene-pacing-badge" className="text-xs tabular-nums text-fg-2">
                 {scenePacing.summaryKo}
               </p>
+              <p data-testid="scrivenings-show-dont-tell-badge" className="text-xs tabular-nums text-fg-2">
+                {showDontTell.summaryKo}
+              </p>
               <p className="text-xs text-fg-3">
                 고유명사와 캐릭터 대사 줄은 건드리지 않고, 지문·연출 노트만 교열 전 자동 보관본과 함께 다듬어요.
               </p>
@@ -561,6 +570,43 @@ export function PlotrScriveningsCodexView({
                 >
                   <Download className="size-3.5 text-accent" aria-hidden="true" />
                   <span>정서 리듬표(.svg)</span>
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {showDontTell.abstractTellCount > 0 ? (
+                  <button
+                    type="button"
+                    data-testid="scrivenings-externalize-tells-btn"
+                    onClick={() => {
+                      const res = externalizeStageTellsWithSnapshots(scenes, snapshots, new Date().toISOString());
+                      if (res.convertedCount > 0) {
+                        setUndoScenes(scenes);
+                        onChange({ scenes: res.nextScenes, snapshots: res.nextSnapshots });
+                        setDraftComposite(null);
+                        setStatusMessage(`대사 줄은 그대로 보존하고 추상 감정 지문 ${res.convertedCount}곳을 구체 물리 행동으로 외재화했어요.`);
+                      }
+                    }}
+                    className={`${BTN_BASE} flex-1 border-accent/50 bg-accent-soft text-accent`}
+                  >
+                    추상 감정 물리 행동 외재화 ({showDontTell.abstractTellCount}곳 · 원본 보관)
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  data-testid="scrivenings-export-showdonttell-md-btn"
+                  disabled={scenes.length === 0}
+                  onClick={() => {
+                    triggerStoryTextDownload(
+                      "scrivenings-show-dont-tell.show-dont-tell.md",
+                      exportScenesShowDontTellMarkdown("연속 대본", scenes),
+                      "text/markdown;charset=utf-8",
+                    );
+                    setStatusMessage("추상 심리 지문 시각 외재화 점검표(.md)를 내려받았어요.");
+                  }}
+                  className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+                >
+                  <Download className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>외재화 점검표(.md)</span>
                 </button>
               </div>
               {editorialAudit.codexVoiceMismatches.length > 0 ? (

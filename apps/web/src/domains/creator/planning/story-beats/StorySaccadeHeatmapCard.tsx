@@ -32,6 +32,7 @@ import {
   exportBalloonTailAttributionSvg,
   uncrossEpisodeBalloonTailPointers,
 } from "./story-balloon-tail-pointer-collision-solver";
+import { analyzePanelHeightDramaticHierarchy, exportPanelHeightHierarchySvg, orchestrateDramaticPanelHeightHierarchy } from "./story-panel-aspect-dramatic-weight-composer";
 import {
   auditEpisodeSfxLettering,
   exportEpisodeVectorSfxDecalSheetSvg,
@@ -68,6 +69,7 @@ export function StorySaccadeHeatmapCard({
   );
   const sfxAudit = useMemo(() => auditEpisodeSfxLettering(document), [document]);
   const tailAudit = useMemo(() => auditBalloonTailPointerCollisions(document), [document]);
+  const panelWeights = useMemo(() => analyzePanelHeightDramaticHierarchy(document), [document]);
   if (document.cuts.length === 0) return null;
 
   const safeBaseName = (document.title.trim() || "webtoon-episode").replace(
@@ -140,6 +142,14 @@ export function StorySaccadeHeatmapCard({
           <span>375px 시선 도약 · 엄지 관성 스크롤 여백 · EPUB 3.3 Guided View</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-panel-height-hierarchy-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              panelWeights.needsSplashHierarchy ? "border-warn/45 bg-warn/10 text-warn" : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            {panelWeights.summaryKo}
+          </span>
           <span
             data-testid="story-balloon-tail-collision-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -380,6 +390,35 @@ export function StorySaccadeHeatmapCard({
         >
           <MessageSquare className="size-3.5 text-accent" aria-hidden="true" />
           <span>말풍선 꼬리 시트(.svg)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-orchestrate-panel-weights-btn"
+          onClick={() =>
+            onUpdateDocument(
+              (prev) => orchestrateDramaticPanelHeightHierarchy(prev).nextDocument,
+              "원본 픽셀과 대사 손실 없이 클라이맥스 컷 스플래시와 리액션 컷 세로 비중 위계를 조율했어요.",
+            )
+          }
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <ArrowDownUp className="size-3.5 text-accent" aria-hidden="true" />
+          <span>세로 스플래시 위계 조율</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-panel-weights-svg-btn"
+          onClick={() =>
+            triggerStoryTextDownload(
+              `${safeBaseName}-panel-weights.panel-weights.svg`,
+              exportPanelHeightHierarchySvg(document.title, document),
+              "image/svg+xml;charset=utf-8",
+            )
+          }
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Download className="size-3.5 text-accent" aria-hidden="true" />
+          <span>스플래시 위계도(.svg)</span>
         </button>
         <button
           type="button"
