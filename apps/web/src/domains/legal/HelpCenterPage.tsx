@@ -32,6 +32,7 @@ import { SiteLinkCard } from "./public/site-link-card";
 import { SITEMAP_DIRECTORY_ENTRIES } from "./site-directory-data";
 
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -210,6 +211,20 @@ export function HelpCenterPage() {
             })}
           </p>
           {!nothingFound ? (
+            <>
+            <SurfaceTelemetryAudioHud
+              testId="help-center-telemetry-hud"
+              title={bt("통합 도움말 검색 분포", "Unified help search distribution")}
+              locale={locale}
+              className="mb-3"
+              segments={[
+                { id: "topics", label: bt("주제", "Topics"), value: filtered.length, tone: "good" },
+                { id: "screens", label: bt("관련 화면", "Screens"), value: related.length, tone: "accent" },
+                { id: "manual", label: bt("매뉴얼", "Manual"), value: manualResults.length, tone: "cool" },
+                { id: "courses", label: bt("강좌", "Courses"), value: courseResults.length, tone: "good" },
+                { id: "faq", label: bt("FAQ", "FAQ"), value: matchedQuestions.length, tone: "warn" },
+              ]}
+            />
             <nav aria-label={bt("검색 결과 바로가기", "Jump to search results")} className="help-results__jump">
               {resultGroups.map((group) => (
                 <button key={group.id} type="button" aria-controls={`${resultId}-${group.id}`} onClick={() => focusResults(group.id)}>
@@ -217,6 +232,7 @@ export function HelpCenterPage() {
                 </button>
               ))}
             </nav>
+            </>
           ) : null}
 
           {nothingFound ? (

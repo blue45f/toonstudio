@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 
 import { summarizeLearningProgress } from "./learning-backup";
@@ -67,7 +68,7 @@ export function LearningRecordsPage() {
     <div className="learn-page" lang="ko">
       <header className="learn-lesson-header">
         <h1>배운 과정도,<br />내 기록으로 남기세요.</h1>
-        <p className="learn-intro">진행률·메모·북마크를 직접 백업하고 다른 브라우저에서도 이어 가세요. 계정 동기화가 아닌 파일 기반 복원이에요.</p>
+        <p className="learn-intro">진행률·메모·북마크를 파일로 백업해 다른 브라우저에서도 이어 가세요(계정 동기화 없음).</p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <div role="group" aria-label="학습 지표 보기 필터" className="flex flex-wrap gap-1.5">
             {(
@@ -101,6 +102,18 @@ export function LearningRecordsPage() {
           </div>
         </div>
       </header>
+      <SurfaceTelemetryAudioHud
+        testId="learning-records-telemetry-hud"
+        title="내 학습 진도·노트 분포"
+        summaryBadge={hasRecords ? `활성 레슨 ${summary.activeLessons}개` : "기록 대기 중"}
+        locale="ko"
+        segments={[
+          { id: "completed", label: "완료한 레슨", value: summary.completedLessons, unit: "개", tone: "good" },
+          { id: "in-progress", label: "학습 중인 레슨", value: inProgress, unit: "개", tone: "accent" },
+          { id: "notes", label: "작성한 메모", value: summary.notes, unit: "건", tone: "cool" },
+          { id: "bookmarks", label: "북마크", value: summary.bookmarks, unit: "개", tone: "muted" },
+        ]}
+      />
       <section className="learn-mini-panels" aria-label="학습 현황 요약">
         {visibleStats.map((stat) => (
           <span key={stat.label}>
@@ -113,17 +126,22 @@ export function LearningRecordsPage() {
       {!hasRecords && (
         <section className="learn-hero-note" aria-labelledby="learning-records-empty-title">
           <h2 id="learning-records-empty-title">{learnStatusText("learn.status.records.empty", "아직 기록된 학습이 없어요")}</h2>
-          <p>레슨을 하나라도 시작하면 진행률과 메모가 이 기기에 자동 저장돼요. 먼저 배울 강좌를 골라보세요. 아래 백업 도구로 기록을 파일로 내보낼 수도 있어요.</p>
+          <p>레슨을 시작하면 진행률과 메모가 이 기기에 자동 저장돼요.</p>
           <p className="learn-actions"><Link className="learn-primary inline-flex min-h-11 items-center" to="/learn">강좌 보러 가기</Link></p>
         </section>
       )}
       <StreakRecoveryPanel hasAccount={getAuthUserId() != null} />
       <LearningRecordTools store={store} />
-      <section className="learn-caution">
-        <h2>백업 전 알아두세요</h2>
-        <p>파일에는 실습 메모가 포함돼요. 공유 링크에는 기록을 넣지 않으며, 백업 파일은 신뢰하는 기기에만 보관하세요. 브라우저 기록 삭제와 비공개 창 종료 전에 직접 백업해야 해요.</p>
-        <p>{learnStatusText("learn.status.records.multiTabNotice", "여러 탭에서 같은 메모를 동시에 편집하는 공동 작업 기능은 아니에요. 저장 실패 중 다른 탭의 변경이 감지되면 덮어쓰지 않고 확인을 요청해요.")}</p>
-      </section>
+      <details className="learn-caution">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold">
+          <span>백업 전 알아두세요</span>
+          <span className="text-xs font-normal text-fg-3">실습 메모 포함 · 다중 탭 충돌 보호</span>
+        </summary>
+        <div className="mt-2 space-y-2 text-sm">
+          <p>백업 파일에는 실습 메모가 포함되니 신뢰하는 기기에만 보관하세요(공유 링크에는 기록 미포함).</p>
+          <p>{learnStatusText("learn.status.records.multiTabNotice", "여러 탭에서 같은 메모를 동시에 편집하는 공동 작업 기능은 아니에요. 저장 실패 중 다른 탭의 변경이 감지되면 덮어쓰지 않고 확인을 요청해요.")}</p>
+        </div>
+      </details>
       <Link className="learn-back inline-flex min-h-11 items-center" to="/learn">← 강좌로 돌아가기</Link>
     </div>
   );

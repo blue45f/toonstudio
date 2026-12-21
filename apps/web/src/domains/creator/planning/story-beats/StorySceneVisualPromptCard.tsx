@@ -29,6 +29,7 @@ import {
 } from "./story-cinematography-saliency-director";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import { auditIntraSceneKelvinContinuity, exportSceneKelvinContinuityTsv, harmonizeIntraSceneKelvinContinuity } from "./story-scene-lighting-continuity-kelvin-auditor";
 import {
   composeConcreteSceneVisualPrompt,
   evaluateContiReadinessPerspectives,
@@ -265,6 +266,7 @@ export function StoryContiPerspectivesReviewCard({
   const [open, setOpen] = useState(false);
   const review = useMemo(() => evaluateContiReadinessPerspectives(document), [document]);
   const cinema = useMemo(() => auditEpisodeCinematographyAndEyeFlow(document), [document]);
+  const kelvinAudit = useMemo(() => auditIntraSceneKelvinContinuity(document), [document]);
 
   if (document.cuts.length === 0) return null;
 
@@ -316,6 +318,9 @@ export function StoryContiPerspectivesReviewCard({
           >
             시선·구도 {cinema.cinematographyScore}점
           </span>
+          <span data-testid="story-scene-kelvin-badge" className={`rounded-md border px-2 py-0.5 font-semibold tabular-nums ${kelvinAudit.isKelvinContinuous ? "border-good/45 bg-good/10 text-good" : "border-warn/45 bg-warn/10 text-warn"}`}>
+            {kelvinAudit.summaryKo}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -331,6 +336,32 @@ export function StoryContiPerspectivesReviewCard({
               <span>카메라 변주·시선 동선 자동 보정</span>
             </button>
           ) : null}
+          {onUpdateDocument && !kelvinAudit.isKelvinContinuous ? (
+            <button
+              type="button"
+              data-testid="story-harmonize-kelvin-btn"
+              disabled={disabled}
+              onClick={() => onUpdateDocument((prev) => harmonizeIntraSceneKelvinContinuity(prev).nextDocument, `동일 장소 색온도 급변 ${kelvinAudit.driftedCutIds.length}컷을 기준 광원 색온도로 동기화했어요.`)}
+              className={`${BTN_SM} border-warn/50 bg-warn/10 text-warn`}
+            >
+              <Sun className="size-3.5" aria-hidden="true" />
+              <span>색온도 연속 잠금 ({kelvinAudit.driftedCutIds.length}컷)</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid="story-export-kelvin-tsv-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              const safeName = (document.title.trim() || "story-pitch").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+              triggerStoryTextDownload(`${safeName}-kelvin.kelvin-script.tsv`, exportSceneKelvinContinuityTsv(kelvinAudit), "text/tab-separated-values;charset=utf-8");
+            }}
+            className={`${BTN_SM} border-line bg-card text-fg hover:bg-raised`}
+          >
+            <Sun className="size-3.5 text-accent" aria-hidden="true" />
+            <span>색온도 연속표(.tsv)</span>
+          </button>
           <button
             type="button"
             data-testid="story-export-pitch-reader-html-btn"

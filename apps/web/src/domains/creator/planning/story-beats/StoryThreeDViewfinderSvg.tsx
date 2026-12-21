@@ -15,6 +15,11 @@ import {
   exportThreeDBlockingStageGlbBytes,
   triggerStoryGlbDownload,
 } from "./story-three-d-glb-exporter";
+import {
+  auditThreeDHeadroomAndLeadRoom,
+  autoFrameThreeDHeadroomAndLeadRoom,
+  exportThreeDHeadroomLeadRoomGuideSvg,
+} from "./story-three-d-headroom-leadroom-composer";
 import { solveThreeDStageLightingRig } from "./story-three-d-lighting-rig";
 import {
   analyzeThreeDPhotometricRig,
@@ -94,6 +99,7 @@ export function StoryThreeDViewfinderSvg({
     [state, effectiveMood],
   );
   const rigTraj = useMemo(() => solveEpisodeCameraRigTrajectory(null, state, 4), [state]);
+  const headroom = useMemo(() => auditThreeDHeadroomAndLeadRoom(state, 240, 160), [state]);
   const { viewWidth: w, viewHeight: h } = projected;
 
   const handleExportPhotometricRigJson = () => {
@@ -186,6 +192,14 @@ export function StoryThreeDViewfinderSvg({
           }`}
         >
           Key:Fill {photometry.keyToFillRatio}:1 · 간격 {photometry.interActorDistanceUnits}u
+        </span>
+        <span
+          data-testid="story-3d-headroom-leadroom-badge"
+          className={`rounded border px-1.5 py-0.5 font-semibold ${
+            headroom.isFramingBalanced ? "border-line bg-card text-fg" : "border-warn/45 bg-warn/10 text-warn"
+          }`}
+        >
+          {headroom.summaryKo}
         </span>
       </div>
 
@@ -364,6 +378,15 @@ export function StoryThreeDViewfinderSvg({
               <MoveHorizontal className="size-3 text-accent" aria-hidden="true" />
               <span>배우 간격·중심 정렬</span>
             </button>
+            <button
+              type="button"
+              data-testid="story-3d-autoframe-headroom-btn"
+              onClick={() => onChangeState((prev) => autoFrameThreeDHeadroomAndLeadRoom(prev).nextState)}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Camera className="size-3 text-accent" aria-hidden="true" />
+              <span>헤드룸·리드룸 보정</span>
+            </button>
           </div>
         </div>
       ) : null}
@@ -398,6 +421,10 @@ export function StoryThreeDViewfinderSvg({
         <button type="button" data-testid="story-3d-export-photometric-rig-btn" onClick={handleExportPhotometricRigJson} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
           <Lightbulb className="size-3.5 text-accent" aria-hidden="true" />
           <span>3점 조명 리그(.json)</span>
+        </button>
+        <button type="button" data-testid="story-3d-export-headroom-svg-btn" onClick={() => triggerStoryTextDownload(`headroom-leadroom-${state.focalLengthMm}mm.headroom.svg`, exportThreeDHeadroomLeadRoomGuideSvg(state), "image/svg+xml;charset=utf-8")} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+          <Download className="size-3.5 text-accent" aria-hidden="true" />
+          <span>헤드룸 가이드(.svg)</span>
         </button>
       </div>
     </div>

@@ -21,6 +21,7 @@ import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-mark
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { Container } from "@/shared/components/section";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
@@ -164,8 +165,8 @@ export function MarketWishlistPage() {
           </div>
           <p className="mt-1 text-xs text-fg-3">
             {bt(
-              "이 브라우저에 저장한 찜한 소재와 프로젝트 무드보드예요. 소장이나 기기 설치와는 별개라서, 현재 공개 상태와 사용권은 소재 상세에서 확인하세요.",
-              "Saved in this browser along with your project moodboards, separately from ownership and device installation.",
+              "이 브라우저에 저장된 찜·무드보드이며 공개 상태와 사용권은 상세에서 확인해요.",
+              "Browser-saved wishlist & moodboards; check live availability and license on each item.",
             )}
           </p>
         </div>
@@ -255,6 +256,20 @@ export function MarketWishlistPage() {
               </Link>
             </div>
           </div>
+
+          <SurfaceTelemetryAudioHud
+            testId="market-wishlist-telemetry-hud"
+            audioButtonTestId="market-wishlist-audio-btn"
+            locale={isKo ? "ko" : "en"}
+            className="mt-4"
+            title={bt("찜·무드보드·메모 현황", "Wishlist & moodboard pulse")}
+            summaryBadge={bt(`${filteredIds.length}/${wishlistCount}개`, `${filteredIds.length}/${wishlistCount} items`)}
+            segments={[
+              { id: "saved", label: bt("찜 보관", "Saved items"), value: wishlistCount, tone: "accent" },
+              { id: "boards", label: bt("무드보드", "Moodboards"), value: collections.length, tone: "good" },
+              { id: "memos", label: bt("제작 메모", "Craft memos"), value: Object.values(memos).filter((m) => Boolean(m?.trim())).length, tone: "cool" },
+            ]}
+          />
 
           <MarketWishlistMoodboardPanel
             allWishlistCount={wishlistCount}

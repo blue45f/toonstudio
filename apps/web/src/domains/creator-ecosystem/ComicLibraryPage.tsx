@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { TypographicCover } from "@/shared/components/typographic-cover";
 import { api, getApiErrorMessage } from "@/platform/api";
 import { RESOURCE_LABELS } from "@/shared/lib/creator-resources";
@@ -264,11 +265,15 @@ export function ComicLibraryPage() {
   const shelfStats = useMemo(() => {
     let ownedCount = 0;
     let readCount = 0;
+    let readingCount = 0;
+    let unreadCount = 0;
     for (const item of items) {
       if (item.ownershipStatus === "owned") ownedCount += 1;
       if (item.readStatus === "read") readCount += 1;
+      else if (item.readStatus === "reading") readingCount += 1;
+      else unreadCount += 1;
     }
-    return { totalCount: items.length, ownedCount, readCount };
+    return { totalCount: items.length, ownedCount, readCount, readingCount, unreadCount };
   }, [items]);
 
   const handleExportShelfCsv = () => {
@@ -415,8 +420,8 @@ export function ComicLibraryPage() {
     <CreatorEcosystemLayout
       title={bt("만화 · 웹툰 라이브러리", "Comics · webtoon library")}
       intro={bt(
-        "국내외 도서 검색 결과를 내 책장에 저장하고, 권차와 읽음, 대여, 한정판 상태를 관리해요. ISBN-13이 있으면 도서관 정보나루에서 소장 도서관을 찾아볼 수 있어요.",
-        "Save global and domestic book search results to a personal bookshelf and track volumes, reading, lending, and limited editions. With an ISBN-13 you can look up holdings via the national library data service.",
+        "국내외 도서를 내 책장에 저장해 권차·읽음·대여와 ISBN-13 도서관 소장을 한곳에서 관리해요.",
+        "Save books to your shelf to track volumes, reading, lending, and ISBN-13 library holdings.",
       )}
     >
       {notice ? <p role="status" className="rounded-xl border border-good/30 bg-good/10 p-4 text-sm">{notice}</p> : null}
@@ -534,6 +539,23 @@ export function ComicLibraryPage() {
             </label>
           </div>
         </div>
+
+        {items.length > 0 ? (
+          <SurfaceTelemetryAudioHud
+            testId="comic-library-telemetry-hud"
+            audioButtonTestId="comic-library-audio-btn"
+            locale={bt("ko", "en") === "en" ? "en" : "ko"}
+            className="mt-4"
+            title={bt("내 책장 열람·보유 분포", "Bookshelf reading & holding split")}
+            summaryBadge={bt(`${filteredShelfItems.length}/${shelfStats.totalCount}권 표시`, `${filteredShelfItems.length}/${shelfStats.totalCount} shown`)}
+            segments={[
+              { id: "read", label: bt("완독권", "Finished"), value: shelfStats.readCount, tone: "good" },
+              { id: "reading", label: bt("열람 중", "In progress"), value: shelfStats.readingCount, tone: "accent" },
+              { id: "unread", label: bt("대기권", "Queued"), value: shelfStats.unreadCount, tone: "muted" },
+              { id: "owned", label: bt("보유권", "Owned copies"), value: shelfStats.ownedCount, tone: "cool" },
+            ]}
+          />
+        ) : null}
 
         {items.length > 0 ? (
           <div className="mt-4 flex flex-wrap items-center gap-2">

@@ -22,6 +22,7 @@ import "./hiring.css";
 import type { HiringResume, HiringResumeInput, HiringResumeVersion } from "../../../../../../packages/contracts/src/creator-hiring";
 
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -217,6 +218,20 @@ function ResumeWorkspace() {
   const version = versions?.find((item) => item.id === selected);
   function startCreate() { setEdit({ id: null, input: emptyResume() }); setVersions(null); }
   return <div className="space-y-6 text-fg"><header className="space-y-3"><h2 className="text-2xl font-bold">{bt("내 비공개 이력서", "My private resumes")}</h2><p className="text-sm text-fg-3">{bt("최대 30개 이력서와 이력서당 100개 버전을 보관해요. 공고에서 제출할 버전과 포트폴리오를 직접 선택하세요.", "Keep up to 30 resumes, 100 versions each. Choose which version and portfolio to submit per gig.")}</p><div className="flex flex-wrap items-center gap-2"><button className={collabPrimary} disabled={busy} onClick={startCreate}>{bt("새 이력서 작성", "Write a new resume")}</button>{items && items.length > 0 && <button type="button" data-testid="hiring-resume-export-csv" className={collabButton} onClick={handleExportResumesCsv}><FileSpreadsheet size={16} aria-hidden="true" />{bt("이력서 목록 CSV", "Export resumes CSV")}</button>}</div></header>
+    {items && items.length > 0 ? (
+      <SurfaceTelemetryAudioHud
+        testId="hiring-workspace-telemetry-hud"
+        audioButtonTestId="hiring-workspace-audio-btn"
+        locale={bt("ko", "en") === "en" ? "en" : "ko"}
+        title={bt("비공개 이력서 제출 준비 현황", "Resume submission readiness")}
+        summaryBadge={bt(`${visibleItems?.length ?? 0}/${items.length}건`, `${visibleItems?.length ?? 0}/${items.length} shown`)}
+        segments={[
+          { id: "ready", label: bt("제출 가능", "Ready"), value: items.filter((i) => !i.submissionBlocked).length, tone: "good" },
+          { id: "blocked", label: bt("권리 제한", "Blocked"), value: items.filter((i) => i.submissionBlocked).length, tone: "warn" },
+          { id: "visible", label: bt("필터 일치", "Filtered"), value: visibleItems?.length ?? 0, tone: "accent" },
+        ]}
+      />
+    ) : null}
     {items && items.length > 0 && (
       <section className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:items-end">
         <CollabField label={bt("이력서·필명·도구 검색", "Search title, pen name, or tools")}>

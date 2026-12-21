@@ -25,6 +25,7 @@ import { collaborationClient } from "@/platform/collaboration-client";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { NotFoundPage } from "@/shared/components/feedback/NotFoundPage";
 import { useApp } from "@/shared/lib/store";
@@ -161,7 +162,7 @@ function collaborationPreviewPost(
   return {
     ...input,
     title: input.title.trim() ? input.title : meta.titlePlaceholder,
-    details: { ...input.details, tools: input.details.tools.map((tool) => tool.trim()).filter(Boolean) },
+    details: { ...input.details, tools: [...new Set(input.details.tools.map((tool) => tool.trim()).filter(Boolean))] },
     id: meta.postId ?? "preview",
     author: { id: meta.userId, name: meta.authorName },
     status: meta.status,
@@ -272,6 +273,19 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
   const noAmount = input.payType === "volunteer" || input.payType === "revenue_share";
   return <>
     <TaskScreenNavigation label={bt("공고 작성 화면", "Gig authoring screen")} items={[{ id: "write", label: bt("공고 작성", "Write post") }, { id: "preview", label: bt("게시 전 미리보기", "Preview before publishing") }]} activeScreen={activeScreen} defaultScreen="write" />
+    <SurfaceTelemetryAudioHud
+      testId="collab-editor-telemetry-hud"
+      audioButtonTestId="collab-editor-audio-btn"
+      locale={bt("ko", "en") === "en" ? "en" : "ko"}
+      className="mb-4"
+      title={bt("공고 초안 필수 항목 달성도", "Gig draft readiness split")}
+      summaryBadge={bt(`${[input.title.trim().length >= 5, input.details.description.trim().length >= 30, input.details.compensation.trim().length >= 5, input.details.deliverables.trim().length >= 5, input.details.terms.trim().length >= 5].filter(Boolean).length}/5 완료`, `${[input.title.trim().length >= 5, input.details.description.trim().length >= 30, input.details.compensation.trim().length >= 5, input.details.deliverables.trim().length >= 5, input.details.terms.trim().length >= 5].filter(Boolean).length}/5 ready`)}
+      segments={[
+        { id: "ready", label: bt("필수 충족", "Fields ready"), value: [input.title.trim().length >= 5, input.details.description.trim().length >= 30, input.details.compensation.trim().length >= 5, input.details.deliverables.trim().length >= 5, input.details.terms.trim().length >= 5].filter(Boolean).length, tone: "good" },
+        { id: "tools", label: bt("지정 도구", "Tools set"), value: input.details.tools.map((t) => t.trim()).filter(Boolean).length, tone: "accent" },
+        { id: "confirm", label: bt("동의 확인", "Confirmed"), value: confirmed ? 1 : 0, tone: "cool" },
+      ]}
+    />
     {error && <div ref={errorRef} tabIndex={-1} className="outline-none"><CollabNotice error>{error}</CollabNotice></div>}
     {conflict && <CollaborationConflictPanel inputWarning busy={conflictBusy} onReload={() => { setConflictBusy(true); onReloadLatest(); }} onKeepEditing={() => setConflict(false)} />}
     <form hidden={activeScreen !== "write"} onSubmit={(event) => { event.preventDefault(); void submit(); }} className="space-y-5">

@@ -14,6 +14,7 @@ import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -591,6 +592,19 @@ export function CutsFeedPage() {
                     `Selected options: ${motionEngine === "rive-statemachine" ? "Interactive motion" : motionEngine === "kling-pikaframes" ? "Camera motion" : "Frame interpolation"} · ${dubbingMode === "rask-heygen-130lang" ? "Multilingual dubbing" : dubbingMode === "audio2face-rhubarb" ? "Lip-sync match" : "Auto background volume"}`,
                   )}
                 </p>
+                <SurfaceTelemetryAudioHud
+                  testId="cuts-feed-telemetry-hud"
+                  audioButtonTestId="cuts-feed-audio-btn"
+                  locale={t("ko", "en") === "en" ? "en" : "ko"}
+                  className="mt-3"
+                  title={t("컷츠 피드 클립 구성", "Cuts feed clip split")}
+                  summaryBadge={t(`${visibleClips.length}편 표시`, `${visibleClips.length} clips`)}
+                  segments={[
+                    { id: "reward", label: t("리워드 적격", "Reward ready"), value: visibleClips.filter((c) => isRewardEligibleClip(c)).length, tone: "good" },
+                    { id: "remix", label: t("리믹스 허용", "Remix open"), value: visibleClips.filter((c) => isClipRemixAllowed(c, DEMO_EPISODES, remixPolicyOverrides)).length, tone: "accent" },
+                    { id: "total", label: t("전체 보관", "Stored total"), value: clips.length, tone: "cool" },
+                  ]}
+                />
               </section>
             </details>
           </div>

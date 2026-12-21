@@ -1,15 +1,4 @@
-/**
- * 캐릭터 챗 관리 — 작가 측 승인 캐논 편집 (`/character-chat/manage`).
- *
- * 여기서 저장하는 성격·말투·세계관·금지 주제가 곧 팬 챗의 근거(승인 캐논)가
- * 된다. 저장하지 않은 설정은 챗에 쓰이지 않는다. 챗 공개는 프로필마다
- * 작가가 직접 켜는 opt-in이며, 끄면 팬 목록에서 바로 사라진다.
- *
- * 파일럿 동안 프로필은 이 브라우저에 저장된다(로그인하면 서버 미러 시도).
- * 팬 반응은 대화 내용이 아니라 활동 요약(대화 수·메시지 수·차단 횟수)으로만
- * 보여준다 — 팬의 대화를 작가가 엿보는 구조는 만들지 않는다.
- */
-
+/** 캐릭터 챗 관리 — 작가 승인 캐논 편집 및 활동 요약 (`/character-chat/manage`). */
 import { Eye, EyeOff, FileSpreadsheet, MessageCircle, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -17,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -410,8 +400,8 @@ export function CharacterChatManagePage() {
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-fg-2">
             {t(
-              "여기서 저장한 성격·말투·세계관이 팬 챗의 근거가 돼요. 저장하지 않은 설정은 챗에 쓰이지 않고, 금지한 주제는 대화에서 다뤄지지 않아요.",
-              "The personality, voice, and world you save here become the ground truth for fan chats. Unsaved canon is never used, and off-limits topics stay out of the conversation.",
+              "저장한 승인 캐논만 팬 챗에 반영되며 금지 주제는 대화에서 자동 차단돼요.",
+              "Only saved canon powers fan chats, and off-limits topics are blocked automatically.",
             )}
           </p>
         </div>
@@ -446,10 +436,7 @@ export function CharacterChatManagePage() {
 
       {!actorId ? (
         <p className="mb-5 rounded-xl border border-line bg-panel px-4 py-3 text-xs leading-relaxed text-fg-2">
-          {t(
-            "게스트로 쓰는 중이에요. 프로필은 이 브라우저에만 저장돼요. 로그인하면 계정에 동기화되어 다른 기기에서도 이어 쓸 수 있어요.",
-            "You're browsing as a guest — profiles live in this browser only. Sign in to sync with your account across devices.",
-          )}
+          {t("게스트 프로필은 이 브라우저에만 저장되며 로그인 시 계정에 동기화돼요.", "Guest profiles stay in this browser; sign in to sync across devices.")}
         </p>
       ) : null}
 
@@ -665,6 +652,22 @@ export function CharacterChatManagePage() {
             </button>
           </div>
         </form>
+      ) : null}
+
+      {(myProfiles.length > 0 || demoProfiles.length > 0) ? (
+        <SurfaceTelemetryAudioHud
+          testId="character-chat-manage-telemetry-hud"
+          audioButtonTestId="character-chat-manage-audio-btn"
+          locale={t("ko", "en") === "en" ? "en" : "ko"}
+          className="mb-4"
+          title={t("승인 캐논 공개 현황", "Approved canon status")}
+          summaryBadge={t(`총 ${myProfiles.length + demoProfiles.length}종`, `${myProfiles.length + demoProfiles.length} profiles`)}
+          segments={[
+            { id: "open", label: t("공개 캐논", "Open canon"), value: [...myProfiles, ...demoProfiles].filter((p) => p.chatEnabled).length, tone: "good" },
+            { id: "closed", label: t("비공개 초안", "Private drafts"), value: [...myProfiles, ...demoProfiles].filter((p) => !p.chatEnabled).length, tone: "muted" },
+            { id: "demo", label: t("파일럿 샘플", "Pilot samples"), value: demoProfiles.length, tone: "cool" },
+          ]}
+        />
       ) : null}
 
       {(myProfiles.length > 0 || demoProfiles.length > 0) ? (

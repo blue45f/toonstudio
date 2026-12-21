@@ -9,6 +9,7 @@ import {
   parseFandomChecklistScope,
   type FandomChecklistScope,
 } from "./fandom-credit-checklist-csv";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 import { FanCafePanel } from "@/domains/community/public/fan-cafe-panel";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -112,8 +113,8 @@ export function FandomCosplayPage() {
             </div>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
               {bt(
-                "처음부터 코스프레 유형으로 열려요. 캐릭터명, 작품명, 의상 제작, 사진가, 행사명을 태그로 남기면 검색과 크레딧 관리가 쉬워져요.",
-                "Opens on the cosplay type by default. Tagging character, work, costume maker, photographer, and event names makes search and credits easy.",
+                "코스프레 기본 필터에 캐릭터·작품·제작자·사진가·행사 태그를 달아 검색과 크레딧을 한눈에 정리해요.",
+                "Tag character, work, maker, photographer, and event on cosplay posts for clear search and credits.",
               )}
             </p>
           </div>
@@ -148,6 +149,19 @@ export function FandomCosplayPage() {
             </Link>
           </div>
         </div>
+        <SurfaceTelemetryAudioHud
+          testId="fandom-cosplay-telemetry-hud"
+          audioButtonTestId="fandom-cosplay-audio-btn"
+          locale={bt("ko", "en") === "en" ? "en" : "ko"}
+          className="mt-4"
+          title={bt("팬덤 동의·크레딧 기준 현황", "Fandom consent & credit baseline")}
+          summaryBadge={workTag.trim() ? `#${workTag.trim()}` : bt("기본 범위", "Default scope")}
+          segments={[
+            { id: "rules", label: bt("점검 항목", "Checklist rules"), value: getFandomChecklistRules(checklistScope).length, tone: "good" },
+            { id: "promises", label: bt("보호 원칙", "Core promises"), value: guide.length, tone: "accent" },
+            { id: "tag", label: bt("지정 태그", "Active tag"), value: workTag.trim() ? 1 : 0, tone: "cool" },
+          ]}
+        />
       </section>
 
       <FanCafePanel
@@ -223,8 +237,8 @@ export function FandomCosplayPage() {
             </h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {bt(
-                "행사명·날짜·장소를 태그로 남기면 같은 행사를 찾는 팬이 모여요. 오프라인 만남 전에는 공개 장소에서 만나고, 일정은 지인에게 공유해 주세요.",
-                "Tag the event name, date, and venue to gather fans heading to the same event. Meet in public places for offline meetups and share your plans with someone you trust.",
+                "행사명·날짜·장소 태그로 동행을 찾고, 오프라인 모임은 공개 장소에서 안전하게 만나세요.",
+                "Tag event name, date, and venue to find company, and keep offline meetups in public venues.",
               )}
             </p>
             <div className="mt-5 flex flex-wrap gap-3">

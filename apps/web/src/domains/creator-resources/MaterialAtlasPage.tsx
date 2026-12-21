@@ -2,6 +2,7 @@ import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior"
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useI18n } from "@/shared/lib/i18n";
 import catalogData from "./material-atlas/catalog.json";
 import {
@@ -252,7 +253,10 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
       await navigator.clipboard.writeText(url); setStatus(resourceStatusText("resources.status.atlas.linkCopied", "소재 링크를 복사했어요. 제작 메모는 링크에 포함되지 않아요."));
     } catch { setStatus(resourceStatusText("resources.status.atlas.linkCreatedFallback", "소재 링크를 만들었어요. 아래 링크 입력란에서 직접 복사하세요. 제작 메모는 포함되지 않아요.")); }
   };
-  return <ResourceLayout title="무료 배경·소품 소재 도감" intro="Poly Haven과 ambientCG의 공개 API 자료로 만든 작은 CC0 소재 카탈로그예요. 재질, 3D 소품, 빛과 환경을 한글로 찾아 장면별 소재 목록과 출처 명세서로 정리하세요.">
+  const matchedTextureCount = results.filter((asset) => asset.kind === "texture").length;
+  const matchedModelCount = results.filter((asset) => asset.kind === "model").length;
+  const matchedHdriCount = results.filter((asset) => asset.kind === "hdri").length;
+  return <ResourceLayout title="무료 배경·소품 소재 도감" intro="Poly Haven·ambientCG 공개 CC0 소재(재질·3D 소품·HDRI)를 한글로 찾고 장면별 출처 명세서로 정리하세요.">
     <MaterialAdvantageBanner assetCount={catalog.assets.length} providerCount={Object.keys(MATERIAL_PROVIDERS).length} />
     <section id="material-search" aria-labelledby="material-search-title" className="scroll-mt-24 space-y-4 rounded-2xl border border-line bg-panel p-5">
       <h2 id="material-search-title" className="break-keep text-xl font-bold">선별 카탈로그 검색</h2>
@@ -275,10 +279,22 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
           </label>
         </div>
       </div>
-      <p className="text-xs text-fg-3">팁: 초성(예: ㅂㄷ, ㄷㄹㅅ), 제외어(예: 나무 -의자), 종류 연산자(예: kind:hdri, 종류:소품)를 함께 조합할 수 있어요.</p>
+      <p className="text-xs text-fg-3">초성(ㅂㄷ), 제외어(나무 -의자), 종류 연산자(kind:hdri) 조합 가능</p>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={previews} onChange={(event) => setPreviews(event.target.checked)} className="size-5 shrink-0" />제공처 미리보기 이미지 불러오기</label>
-      <p className="text-xs leading-6 text-fg-3">기본은 이미지 요청 없음이에요. 켜면 현재 보이는 소재의 작은 이미지를 제공처에서 불러와 IP 등 접속 정보가 전달될 수 있어요. 원본 모델·텍스처·HDRI는 자동 다운로드하지 않아요.</p>
+      <p className="text-xs text-fg-3">기본은 외부 요청 없음이며, 켤 때만 작은 썸네일을 불러와요(원본 자동 다운로드 없음).</p>
     </section>
+    <SurfaceTelemetryAudioHud
+      testId="material-atlas-telemetry-hud"
+      title={pickLang("소재 유형·담은 보드 분포", "Material kind & picked board mix")}
+      summaryBadge={pickLang(`검색 ${results.length}개 · 보드 ${selected.length}/${MAX_MATERIAL_SELECTION}`, `${results.length} matched · board ${selected.length}/${MAX_MATERIAL_SELECTION}`)}
+      locale={isKo ? "ko" : "en"}
+      segments={[
+        { id: "texture", label: pickLang("텍스처", "Textures"), value: matchedTextureCount, tone: "accent" },
+        { id: "model", label: pickLang("3D 소품", "3D Props"), value: matchedModelCount, tone: "cool" },
+        { id: "hdri", label: pickLang("HDRI 환경광", "HDRI Lighting"), value: matchedHdriCount, tone: "good" },
+        { id: "picked", label: pickLang("담은 소재", "Picked"), value: selected.length, tone: "warn" },
+      ]}
+    />
     <p role="status" className="text-sm text-fg-2">검색 결과 {results.length}개 · {page}/{totalPages} 페이지 · 표시 {shown.length}개</p>
     {shown.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="소재 검색 결과">{shown.map((asset) => <MaterialCard key={asset.id} asset={asset} selected={selectedIds.includes(asset.id)} previews={previews} onToggle={() => toggleSelected(asset.id)} onSendToStudio={() => sendToStudio(asset)} />)}</div>
       : <div className="rounded-2xl border border-line bg-panel p-6"><h3 className="font-bold">{resourceStatusText("resources.status.atlas.searchEmpty", "조건에 맞는 소재가 없어요")}</h3><p className="mt-2 text-sm leading-7 text-fg-2">이 도감은 선별된 작은 목록이에요. 적용 중인 필터를 한 단계씩 풀거나 추천 검색어로 다시 찾아보세요.</p>
@@ -292,7 +308,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
     <nav className="flex flex-wrap items-center justify-center gap-3" aria-label="소재 결과 페이지"><button type="button" className={RESOURCE_BUTTON} disabled={page <= 1} onClick={() => changeParams({ page: String(page - 1) }, false)}>이전</button><span className="text-sm">{page}/{totalPages}</span><button type="button" className={RESOURCE_BUTTON} disabled={page >= totalPages} onClick={() => changeParams({ page: String(page + 1) }, false)}>다음</button></nav>
     <section id="material-board" aria-labelledby="material-board-title" className="scroll-mt-24 space-y-4 rounded-3xl border border-accent/30 bg-panel p-5 sm:p-7">
       <h2 id="material-board-title" className="break-keep text-xl font-bold">장면 소재 목록 {selected.length}/{MAX_MATERIAL_SELECTION}</h2>
-      <p className="text-sm leading-7 text-fg-2">선택 목록은 주소에 유지돼요. 메모는 현재 화면에만 있으며 새로고침·페이지 이동 시 사라져요. 보드 JSON을 내려받아 보관하면 메모와 목록을 다시 불러올 수 있어요. 계정·서버로 전송하지 않아요.</p>
+      <p className="text-sm text-fg-2">선택 목록은 주소에 유지되며, 메모는 보드 JSON 내보내기로 기기에만 보관돼요(서버 전송 없음).</p>
       {selected.length ? <ul className="space-y-2">{selected.map((asset) => <li key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3"><div className="min-w-0"><p className="break-words font-semibold">{asset.title}</p><p className="text-xs text-fg-3">{MATERIAL_PROVIDERS[asset.provider].name} · {MATERIAL_KINDS[asset.kind]} · CC0</p></div><div className="flex shrink-0 flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/studio/new" onClick={() => sendToStudio(asset)}>스튜디오로 보내기</Link><button type="button" className={RESOURCE_BUTTON} aria-label={`${asset.title} 목록에서 해제`} onClick={() => toggleSelected(asset.id)}>해제</button></div></li>)}</ul> : <p className="text-sm text-fg-3">위의 소재 담기 버튼으로 이번 장면에 필요한 자료를 모으세요.</p>}
       <label htmlFor="material-note" className="block text-sm font-semibold">내 제작 메모<textarea id="material-note" className={`${RESOURCE_INPUT} mt-2 min-h-32 resize-y`} value={note} maxLength={MAX_MATERIAL_NOTE} onChange={(event) => setNote(event.target.value)} placeholder="예: 3컷의 왼쪽 벽에 벽돌 질감, 7컷에는 같은 소품을 재사용" /></label>
       <p className="text-xs text-fg-3">{note.length}/{MAX_MATERIAL_NOTE}자 · 메모는 공유 링크에 포함되지 않아요.</p>

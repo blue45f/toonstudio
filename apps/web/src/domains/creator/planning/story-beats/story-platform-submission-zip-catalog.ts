@@ -6,7 +6,7 @@
  */
 import { exportAllenAlibiProofTableTsv, verifyEpisodeAllenAlibiTimeline } from "./story-allen-alibi-timeline-verifier";
 import { exportBalloonTailAttributionSvg } from "./story-balloon-tail-pointer-collision-solver";
-import type { PlotrDocumentState } from "./story-beat-types";
+import type { PlotrDocumentState, StoryThreeDBlockingState } from "./story-beat-types";
 import { compileEpisodeC2paJumbfManifestBytes } from "./story-c2pa-jumbf-manifest-packager";
 import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
 import { analyzeCharacterIdiolectAndTriads, exportCastIdiolectAndTriadTsv } from "./story-character-idiolect-triad-balance";
@@ -40,6 +40,7 @@ import { buildGlobalLetteringLocalizationTsv } from "./story-localization-vtt-ex
 import { exportEditorialPitchSynopsisMarkdown } from "./story-logline-beat-architecture-planner";
 import { exportMindmapToGraphvizDot } from "./story-mindmap-betweenness-articulation-dot";
 import { exportMindmapMysteryFairPlayMarkdown } from "./story-mindmap-mystery-clue-fairplay-auditor";
+import { exportMindmapBranchBalanceJson } from "./story-mindmap-narrative-entropy-pacing-balancer";
 import { compileMindmapOpml20Xml } from "./story-mindmap-opml-archetype-synthesizer";
 import { exportMindmapSmallWorldJson } from "./story-mindmap-smallworld-watts-strogatz";
 import { exportMindmapToGraphMlXml } from "./story-mindmap-spectral-laplacian";
@@ -61,8 +62,9 @@ import type { ZipArchiveInputEntry } from "./story-platform-submission-zip";
 import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
 import { exportStudioRcpspAndEvmDashboardSvg, solveStudioRcpspAndEarnedValue } from "./story-rcpsp-budget-evm-optimizer";
 import { exportCreatorPostscriptAndPollCardSvg } from "./story-reader-engagement-comment-predictor";
-import { exportVerticalScrollPacingStripSvg, simulateWebtoonThumbScrollKinematics } from "./story-scroll-velocity-gutter-director";
+import { auditIntraSceneKelvinContinuity, exportSceneKelvinContinuityTsv } from "./story-scene-lighting-continuity-kelvin-auditor";
 import { exportScenesShowDontTellMarkdown } from "./story-scene-show-dont-tell-externalizer";
+import { exportVerticalScrollPacingStripSvg, simulateWebtoonThumbScrollKinematics } from "./story-scroll-velocity-gutter-director";
 import { exportSeasonBufferRunwaySvg, simulateSeasonBufferAndErgonomics } from "./story-season-manuscript-buffer-ergonomics";
 import { auditScriptSensoryModalities, exportSensoryModalityRadarSvg } from "./story-sensory-modality-cinematic-enricher";
 import { exportCatharsisStressValveSvg } from "./story-serial-binge-fatigue-catharsis-simulator";
@@ -78,9 +80,20 @@ import { exportSubwayPowerShiftSvg } from "./story-subway-faction-power-shift-le
 import { exportSubwayWorldAtlasGeoJson } from "./story-subway-geodesic-world-atlas";
 import { exportSubwayMermaidTimelineMd } from "./story-subway-bplot-convergence-analyzer";
 import { exportTankobonCoverSpineWrapSvg, exportTankobonImpositionBlueprintJson } from "./story-tankobon-imposition-spine-planner";
+import { exportThreeDHeadroomLeadRoomGuideSvg } from "./story-three-d-headroom-leadroom-composer";
 import { exportBalloonApcaContrastJson } from "./story-wcag-apca-balloon-contrast-auditor";
 import { exportWebnovelAdaptationDiffReportMd } from "./story-webnovel-monologue-externalizer";
 import { optimizeWeibullPaywallCohortAb } from "./story-weibull-paywall-ab-optimizer";
+
+const DEFAULT_STAGE_BLOCKING: StoryThreeDBlockingState = {
+  actors: [
+    { id: "actor-a", labelKo: "주연 A", x: -0.6, z: 0.4 },
+    { id: "actor-b", labelKo: "상대 B", x: 0.7, z: -0.3 },
+  ],
+  cameraAzimuthDeg: 32,
+  cameraElevationDeg: 8,
+  focalLengthMm: 45,
+};
 
 export function buildSubmissionAnalyticCatalogEntries(
   doc: PlotrDocumentState,
@@ -89,6 +102,7 @@ export function buildSubmissionAnalyticCatalogEntries(
   const encoder = new TextEncoder();
   const epistemicAudit = auditEpistemicKnowledgeAndIrony(doc);
   const cpmSchedule = scheduleStudioCpmPipeline(doc);
+  const stage3d = doc.cuts.find((c) => c.blocking3d)?.blocking3d ?? DEFAULT_STAGE_BLOCKING;
 
   return [
     { path: "mindmap/story-mindmap.graphml", bytes: encoder.encode(exportMindmapToGraphMlXml(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
@@ -96,6 +110,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "mindmap/story-mindmap.dot", bytes: encoder.encode(exportMindmapToGraphvizDot(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "mindmap/story-mindmap-outline.opml", bytes: encoder.encode(compileMindmapOpml20Xml({ documentTitle: doc.title, nodes: doc.spatialBoard.nodes, arrows: doc.spatialBoard.arrows }).opmlXml) },
     { path: "mindmap/story-mindmap-smallworld.json", bytes: encoder.encode(exportMindmapSmallWorldJson(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
+    { path: "mindmap/story-mindmap-branch-balance.json", bytes: encoder.encode(exportMindmapBranchBalanceJson(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "mindmap/mystery-fairplay-audit.md", bytes: encoder.encode(exportMindmapMysteryFairPlayMarkdown(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "world/world-atlas.geojson", bytes: encoder.encode(exportSubwayWorldAtlasGeoJson(doc.subwayTimeline)) },
     { path: "world/subway-anachrony-braid.svg", bytes: encoder.encode(exportGenetteAnachronyBraidSvg(doc.subwayTimeline)) },
@@ -105,6 +120,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "manifest/bayesian-suspense-surprise.svg", bytes: encoder.encode(exportBayesianSuspenseSurpriseChartSvg(doc.title, analyzeBayesianSuspenseAndSurpriseArc(doc))) },
     { path: "schedule/episode-release-calendar.ics", bytes: encoder.encode(exportSubwayTimelineToIcs(doc.subwayTimeline)) },
     { path: "director/camera-floorplan-180axis.svg", bytes: encoder.encode(exportOverheadFloorplanCameraPlotSvg(doc.title, doc)) },
+    { path: "director/three-d-headroom-leadroom-guide.svg", bytes: encoder.encode(exportThreeDHeadroomLeadRoomGuideSvg(stage3d)) },
     { path: "director/scroll-kinematics-pacing.svg", bytes: encoder.encode(exportVerticalScrollPacingStripSvg(doc.title, simulateWebtoonThumbScrollKinematics(doc))) },
     { path: "director/script-supervisor-continuity.tsv", bytes: encoder.encode(exportSceneStateContinuityTableTsv(auditSpatialPropAndChronologyState(doc))) },
     { path: "director/allen-alibi-verification.tsv", bytes: encoder.encode(exportAllenAlibiProofTableTsv(verifyEpisodeAllenAlibiTimeline(doc))) },
@@ -142,6 +158,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "script/dialogue-turntaking-cadence.svg", bytes: encoder.encode(exportDialogueTurnCadenceChartSvg(doc.title, analyzeScriptTurnTakingCadence(doc.rawScript, doc.format))) },
     { path: "script/dialogue-cadence-tension.svg", bytes: encoder.encode(exportDialogueCadenceOverlapSvg(doc.title, doc)) },
     { path: "color/episode-color-script.tokens.json", bytes: encoder.encode(exportEpisodeColorScriptDtcgTokensJson(doc)) },
+    { path: "color/scene-kelvin-continuity.tsv", bytes: encoder.encode(exportSceneKelvinContinuityTsv(auditIntraSceneKelvinContinuity(doc))) },
     { path: "localization/lettering-translation-sheet.tsv", bytes: encoder.encode(buildGlobalLetteringLocalizationTsv(doc)) },
     { path: "localization/episode-simulpub.xlf", bytes: encoder.encode(compileGlobalSimulpubXliff12(doc).xliffXml) },
     { path: "nle/dialogue-sidechain-autoduck.svg", bytes: encoder.encode(exportSidechainDuckingEnvelopeSvg(doc.title, analyzeAndAutoDuckTimelineDialogueMix(timeline, { sampleRate: 11_025 }))) },

@@ -5,6 +5,7 @@ import { api } from "@/platform/api";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { Container } from "@/shared/components/section";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import type { FanCafePost } from "@/shared/lib/types";
 import Link from "@/shared/navigation/router-link";
@@ -105,7 +106,7 @@ function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: stri
           {bi("그룹 둘러보기", "Browse groups")}
         </Link>
         <h1 className="text-2xl font-bold text-fg">{bi("그룹 보드로 공유", "Share to a group board")}</h1>
-        <p className="max-w-2xl text-sm leading-6 text-fg-2">{bi("함께 볼 그룹을 고르고 게시할 내용을 확인하세요. 글 올리기를 누르기 전에는 다른 사람에게 전송되지 않아요.", "Choose your group and review the content. Nothing is sent to other people until you choose Post.")}</p>
+        <p className="max-w-2xl text-sm leading-6 text-fg-2">{bi("그룹과 내용을 확인한 뒤 글 올리기를 눌러야 게시돼요.", "Pick a group and review your draft; nothing is sent until you press Post.")}</p>
       </header>
       {!ownerId ? (
         <section className="rounded-2xl border border-line bg-panel p-5">
@@ -129,6 +130,18 @@ function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: stri
         </section>)}
           <section className="space-y-3 rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-label={bi("공유할 그룹", "Destination group")}>
             <h2 className="flex items-center gap-2 text-base font-semibold text-fg"><UsersRound size={18} aria-hidden="true" />{bi("그룹 선택", "Choose a group")}</h2>
+            <SurfaceTelemetryAudioHud
+              testId="creation-share-telemetry-hud"
+              audioButtonTestId="creation-share-audio-btn"
+              locale={bi("ko", "en") === "en" ? "en" : "ko"}
+              title={bi("공유 대상·첨부 준비 현황", "Share target & draft assets")}
+              summaryBadge={selected ? selected.name : bi("그룹 미선택", "No group")}
+              segments={[
+                { id: "groups", label: bi("게시 가능 그룹", "Postable groups"), value: cafes.filter((c) => c.canPost).length, tone: "good" },
+                { id: "images", label: bi("첨부 이미지", "Draft images"), value: (preparedDraft?.images ?? draft.images).length, tone: "accent" },
+                { id: "picked", label: bi("대상 지정", "Group picked"), value: selected ? 1 : 0, tone: "cool" },
+              ]}
+            />
             {loading ? <p role="status" className="text-sm text-fg-2">{bi("내 그룹을 불러오는 중…", "Loading your groups…")}</p>
               : failed ? <div role="alert">
                 <p className="text-sm text-fg">{bi("그룹을 불러오지 못했어요. 초안은 그대로 있어요.", "Groups could not be loaded. Your draft is still available.")}</p>

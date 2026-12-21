@@ -15,6 +15,7 @@ import { CollabNotice, collabButton } from "../collaboration-ui";
 import { api, getApiErrorMessage } from "@/platform/api";
 import { Container } from "@/shared/components/section";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { translateNow, useT } from "@/shared/lib/i18n";
@@ -221,7 +222,7 @@ export function CreatorCareerGalleryPage() {
           {translateCurrentStaticSourceText("domains.collaboration.hiring.CreatorCareerPanel", "ko", "면책 안내")}
         </summary>
         <p className="mt-2 pb-1 text-xs leading-6 text-fg-3">
-          창작자가 공개 권리를 확인하고 올린 링크예요. 경력은 본인 작성이며 검증 배지가 아니에요. 커버 이미지는 창작자가 등록한 외부 주소를 그대로 불러와 보여 주며, 이곳에 복제·저장하지 않아요.
+          본인 작성 경력이며 외부 커버 링크만 참조해요(복제·저장 없음).
         </p>
       </details>
 
@@ -330,6 +331,18 @@ export function CreatorCareerGalleryPage() {
               {bt("커리어 명세 CSV", "Export career CSV")}
             </button>
           </div>
+          <SurfaceTelemetryAudioHud
+            testId="career-gallery-telemetry-hud"
+            audioButtonTestId="career-gallery-audio-btn"
+            locale={bt("ko", "en") === "en" ? "en" : "ko"}
+            title={bt("공개 커리어 검증·진행 분포", "Career verification & status split")}
+            summaryBadge={bt(`${visibleItems.length}건 표시`, `${visibleItems.length} shown`)}
+            segments={[
+              { id: "ongoing", label: bt("진행 중", "Ongoing"), value: visibleItems.filter((i) => i.endMonth === null).length, tone: "accent" },
+              { id: "done", label: bt("완결·종료", "Completed"), value: visibleItems.filter((i) => i.endMonth !== null).length, tone: "cool" },
+              { id: "verified", label: bt("교차 확인", "Peer confirmed"), value: visibleItems.filter((i) => Boolean(confirmations[i.id])).length, tone: "good" },
+            ]}
+          />
 
           {visibleItems.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center">
