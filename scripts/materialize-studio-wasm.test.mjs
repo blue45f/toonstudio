@@ -22,7 +22,8 @@ const sourcePaths = [
   "crates/studio-wasm64-drawing-core/Cargo.toml", "crates/studio-wasm64-drawing-core/src/lib.rs",
   "crates/studio-wasm-ffi-core/Cargo.toml", "crates/studio-wasm-ffi-core/src/lib.rs",
   "crates/studio-wasm64-fast-kernels/Cargo.toml", "crates/studio-wasm64-fast-kernels/src/lib.rs",
-  "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
+  "crates/studio-wasm64-workflow-kernels/Cargo.toml", "crates/studio-wasm64-workflow-kernels/src/lib.rs",
+  "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-workflow-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
   "scripts/build-wasm64-memory64.mjs", "scripts/lib/wasm64-extended-suite-smoke.mjs",
   "scripts/lib/wasm64-memory64-abi-adapter.mjs", "scripts/lib/wasm64-slicer-audio-color-smoke.mjs",
   "packages/studio-hokusai-wasm/Cargo.toml", "packages/studio-hokusai-wasm/Cargo.lock",
@@ -117,7 +118,7 @@ const absent = (f) => f.manifest.artifacts.every(({ path }) => !existsSync(join(
 test("새 checkout에 R2 CAS의 모든 필수 파일을 생성하고 출처를 그대로 유지한다", async (t) => {
   const f = fixture(t), before = collectStudioWasmSource(f.root);
   const result = await materializeStudioWasm(f);
-  assert.equal(STUDIO_WASM_ARTIFACTS.length, 11);
+  assert.equal(STUDIO_WASM_ARTIFACTS.length, 13);
   assert.equal(result.storageKind, "cloudflare-r2-cas");
   assert.equal(result.created, STUDIO_WASM_ARTIFACTS.length);
   assert.equal(result.verified, STUDIO_WASM_ARTIFACTS.length);
@@ -210,7 +211,7 @@ test("소스 파일의 심볼릭 링크를 허용하지 않는다", (t) => {
 test("새 build.rs와 Cargo·툴체인 설정도 기존 릴리스 출처를 무효화한다", (t) => {
   const f = fixture(t);
   const paths = [
-    ...["crates/studio-engine-vello", "crates/studio-wasm64-drawing-core", "crates/studio-wasm64-fast-kernels", "packages/studio-hokusai-wasm"]
+    ...["crates/studio-engine-vello", "crates/studio-wasm64-drawing-core", "crates/studio-wasm64-fast-kernels", "crates/studio-wasm64-workflow-kernels", "packages/studio-hokusai-wasm"]
       .flatMap((path) => ["build.rs", ".cargo/config.toml", "rust-toolchain", "rust-toolchain.toml"].map((name) => `${path}/${name}`)),
     ".cargo/config.toml", "rust-toolchain", "rust-toolchain.toml", "crates/.cargo/config.toml", "crates/rust-toolchain", "crates/rust-toolchain.toml",
   ];
