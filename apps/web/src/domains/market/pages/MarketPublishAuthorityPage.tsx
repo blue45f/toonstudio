@@ -3,14 +3,13 @@ import {
   ArrowLeft,
   CheckCircle2,
   FileJson,
-  FileSpreadsheet,
   LoaderCircle,
   Palette,
   PenTool,
   ShieldCheck,
   Upload,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { MarketMultiKindManifestBuilder } from "../components/MarketMultiKindManifestBuilder";
@@ -31,6 +30,7 @@ import type {
 } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { VisualStepGuide } from "@/shared/components/VisualStepGuide";
@@ -46,20 +46,20 @@ import {
   type MarketPublishValidatorTrackId,
   buildPublishPreflightCsv,
 } from "./market-publish-preflight-csv";
+import {
+  getLicenseTierOptions,
+  getValidatorTrackOptions,
+  parseLicenseTier,
+  parseValidatorTrack,
+} from "./market-publish-authority-options";
+import {
+  MarketPublishPreflightBar,
+  MetaRow,
+  PublishAuthorityCriteriaAside,
+  PublishStepArt,
+} from "./MarketPublishAuthoritySupport";
 
 const MAX_SOURCE_FILE_BYTES = 512 * 1024;
-
-function parseValidatorTrack(raw: string | null): MarketPublishValidatorTrackId {
-  return raw === "unity-fab-package-hash" || raw === "booth-vrm-springbone" || raw === "c2pa-no-ai-royalty"
-    ? raw
-    : "csp-layer-lt-compat";
-}
-
-function parseLicenseTier(raw: string | null): MarketPublishLicenseTierId {
-  return raw === "studio-team-5seat" || raw === "enterprise-ip-unlimited"
-    ? raw
-    : "indie-single";
-}
 
 interface MarketSourceRequest {
   generation: number;
@@ -71,17 +71,6 @@ function invalidateMarketSourceRequest(request: MarketSourceRequest): number {
   request.controller?.abort();
   request.controller = null;
   return request.generation;
-}
-
-function PublishStepArt({ children }: { readonly children: ReactNode }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-20 items-center justify-center rounded-3xl border border-accent/25 bg-accent/10 text-accent sm:size-24"
-    >
-      {children}
-    </span>
-  );
 }
 
 export function MarketPublishAuthorityPage() {
@@ -139,58 +128,8 @@ export function MarketPublishAuthorityPage() {
     navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash }, { replace: true, state: location.state, preventScrollReset: true });
   };
 
-  const validatorTrackOptions: readonly { id: MarketPublishValidatorTrackId; label: string; checklist: string }[] = [
-    {
-      id: "csp-layer-lt-compat",
-      label: t("선화·브러시·레이어 호환 점검", "Line-Art, Brush & Layer Compatibility"),
-      checklist: t(
-        "브러시 필압·벡터 레이어·3D 외곽선 추출 항목을 공개 명세서와 함께 점검해요.",
-        "Checks brush dynamics, vector layers, and 3D outline extraction against the public manifest.",
-      ),
-    },
-    {
-      id: "unity-fab-package-hash",
-      label: t("3D 패키지·해시 무결성 점검", "3D Package & SHA-256 Integrity Check"),
-      checklist: t(
-        "텍스처 용량 규격과 공개 명세서의 SHA-256 해시 일치 여부를 서버 게시 시 검증해요.",
-        "Verifies texture budgets and manifest SHA-256 integrity hashes on server publish.",
-      ),
-    },
-    {
-      id: "booth-vrm-springbone",
-      label: t("VRM·캐릭터 본 리깅 점검", "VRM & Humanoid Bone Rigging Check"),
-      checklist: t(
-        "휴머노이드 본 매핑과 물리 본 관절 한계각을 게시 전 체크리스트로 확인해요.",
-        "Reviews humanoid bone mapping and secondary physics joint limits before publishing.",
-      ),
-    },
-    {
-      id: "c2pa-no-ai-royalty",
-      label: t("창작 출처·AI 표기·권리 점검", "Provenance, AI Disclosure & Rights Check"),
-      checklist: t(
-        "공개 명세서의 출처(provenance)·AI 포함 여부(containsAi)·사용권(license) 필드를 확인해요.",
-        "Reviews provenance, AI disclosure (containsAi), and license fields in the manifest.",
-      ),
-    },
-  ];
-
-  const licenseTierOptions: readonly { id: MarketPublishLicenseTierId; label: string; scope: string }[] = [
-    {
-      id: "indie-single",
-      label: t("개인·인디 작가 1인권", "Indie Single-Creator Seat"),
-      scope: t("1인 작가 상업 웹툰·단행본 무제한 연재 허용", "Unlimited commercial webtoon & print serialization for 1 creator"),
-    },
-    {
-      id: "studio-team-5seat",
-      label: t("스튜디오·어시 협업 5인권", "Studio Team 5-Seat License"),
-      scope: t("메인 작가 + 선화·채색·배경 어시스턴트 5인 공동 프로젝트 공유 허용", "Shared across main artist + up to 5 line/color/background assistants on joint projects"),
-    },
-    {
-      id: "enterprise-ip-unlimited",
-      label: t("엔터프라이즈·제작사 무제한", "Enterprise Studio Unlimited IP"),
-      scope: t("제작사 전 작품·외주 파이프라인·2차 영상화 파생 소재 무제한 사용권", "Unlimited studio-wide titles, outsource pipeline & secondary media adaptation rights"),
-    },
-  ];
+  const validatorTrackOptions = getValidatorTrackOptions(t);
+  const licenseTierOptions = getLicenseTierOptions(t);
 
   const activeValidatorTrack = validatorTrackOptions.find((item) => item.id === validatorTrack) ?? validatorTrackOptions[0]!;
   const activeLicenseTier = licenseTierOptions.find((item) => item.id === licenseTier) ?? licenseTierOptions[0]!;
@@ -316,11 +255,42 @@ export function MarketPublishAuthorityPage() {
   }
 
   return (
-    <Container size="wide" className="min-w-0 py-7 sm:py-10">
+    <Container size="wide" className="min-w-0 py-7 sm:py-10 [word-break:keep-all]">
       <header className="mb-4">
         <h1 className="text-2xl font-bold tracking-tight text-fg">{t("소재 등록", "Register an asset")}</h1>
-        <p className="mt-1 text-sm text-fg-2">{t("초안을 만들거나, 준비한 파일을 서버에 게시하세요.", "Create a draft or publish a prepared file to the server.")}</p>
       </header>
+      <div className="mb-5">
+        <AtelierPageVisualHero
+          imageSrc="/brand/atelier-page-heroes/hero-market-authority.webp"
+          imageAlt={t(
+            "소재 패키지와 명세서 검증 체크리스트가 놓인 마켓 등록 작업대 일러스트",
+            "Illustration of an asset registration desk with packages and a verification checklist",
+          )}
+          eyebrow={t("마켓 등록 · 서버 검증", "Asset publish · server verified")}
+          title={t("초안 편집부터 서버 공개까지", "From draft editing to public release")}
+          subtitle={t("작업을 선택해 초안을 다듬거나 검증된 명세서 JSON을 게시해요.", "Pick a task to edit a draft or publish a verified manifest JSON.")}
+          chips={[
+            { label: t("용량 한도", "Size limit"), value: "512KB" },
+            {
+              label: t("명세서", "Manifest"),
+              value: parsed.state === "valid"
+                ? t("검증 통과", "Valid")
+                : parsed.state === "invalid"
+                  ? t("수정 필요", "Invalid")
+                  : t("대기", "Pending"),
+            },
+            {
+              label: t("계정", "Account"),
+              value: authenticated ? t("로그인됨", "Signed in") : t("로그인 필요", "Sign in"),
+            },
+          ]}
+          disclosureLabel={t("등록·게시 안내 보기", "Registration guide")}
+          disclosureCount={2}
+        >
+          <p>{t("초안을 만들거나, 준비한 파일을 서버에 게시하세요.", "Create a draft or publish a prepared file to the server.")}</p>
+          <p>{t("워크숍 초안과 소스 패키지는 공개 릴리스가 아니며, 서버 검증을 통과한 명세서만 공개돼요.", "Workshop drafts and source packages are not public releases — only server-verified manifests go public.")}</p>
+        </AtelierPageVisualHero>
+      </div>
       <div role="group" aria-label={t("등록 작업 선택", "Choose a registration task")} className={section === "choose" ? "mb-4 grid gap-3 sm:grid-cols-2" : "mb-4 flex flex-wrap gap-2"}>
         {([ ["workshop", t("초안 만들기 · 이어서 편집", "Create or continue a draft")], ["publish", t("준비한 manifest 게시", "Publish a prepared manifest")] ] as const).map(([id, label]) => (
           <button key={id} type="button" aria-pressed={section === id} aria-controls={id === "workshop" ? "market-workshop-task" : "market-publish-task"} onClick={() => selectSection(id)} className={buttonClass({ variant: section === id ? "solid" : "outline", className: section === "choose" ? "h-auto min-h-20 justify-start whitespace-normal p-4 text-start" : "h-auto min-h-11 whitespace-normal" })}>{label}</button>
@@ -333,14 +303,14 @@ export function MarketPublishAuthorityPage() {
           <h2 id="market-authoring-workshop-heading" className="text-base font-bold text-fg">
             {t("제작 워크숍", "Authoring workshop")}
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-fg-2">
-            {t("Brush Studio와 Studio에서 전달한 저작 handoff를 여기서 이어서 편집해요. 워크숍 초안과 소스 패키지는 공개 릴리스가 아니며, 아래 서버 게시 검증을 통과해야 공개돼요.", "Continue editing the authoring handoff delivered from Brush Studio and Studio here. Workshop drafts and source packages are not public releases — they must pass the server publish verification below to go public.")}
-          </p>
-          <details className="mt-3 rounded-xl border border-line bg-card px-4 py-1">
+          <details className="mt-2 rounded-xl border border-line bg-card px-4 py-1">
             <summary className="flex min-h-11 cursor-pointer list-none items-center py-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
-              {t("어려운 용어가 있나요? 핵심 3개만 알아두세요", "Confusing terms? Just remember these three")}
+              {t("워크숍 안내 · 핵심 용어 3개 보기", "Workshop guide & 3 key terms")}
             </summary>
-            <dl className="space-y-2.5 pb-3 text-xs leading-relaxed">
+            <p className="pb-3 text-xs leading-relaxed text-fg-2">
+              {t("Brush Studio와 Studio에서 전달한 저작 handoff를 여기서 이어서 편집해요. 워크숍 초안과 소스 패키지는 공개 릴리스가 아니며, 아래 서버 게시 검증을 통과해야 공개돼요.", "Continue editing the authoring handoff delivered from Brush Studio and Studio here. Workshop drafts and source packages are not public releases — they must pass the server publish verification below to go public.")}
+            </p>
+            <dl className="space-y-2.5 border-t border-line/70 pb-3 pt-2.5 text-xs leading-relaxed">
               <div className="flex gap-2">
                 <dt className="shrink-0 font-bold text-fg">handoff</dt>
                 <dd className="text-fg-2">{t("Brush Studio·Studio에서 만든 초안을 이 워크숍으로 넘겨 이어서 편집하는 것", "Passing a draft made in Brush Studio or Studio to this workshop to continue editing")}</dd>
@@ -401,13 +371,17 @@ export function MarketPublishAuthorityPage() {
             <form onSubmit={(event) => void handleSubmit(event)} className="min-w-0 rounded-2xl border border-line bg-card p-5 shadow-sm sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="eyebrow text-accent">Server-authoritative publish</p>
-                  <h2 id="market-server-publish-heading" className="mt-1 text-2xl font-bold text-fg">
+                  <h2 id="market-server-publish-heading" className="text-2xl font-bold text-fg">
                     {t("검증된 manifest 게시", "Publish a verified manifest")}
                   </h2>
-                  <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
-                    {t("Studio 런타임 계약에 맞는 공개 manifest JSON을 불러와요. 계약 검증과 서버 게시가 모두 성공한 경우에만 공개 완료로 표시돼요.", "Load a public manifest JSON that matches the Studio runtime contract. It is marked as published only when both contract verification and server publishing succeed.")}
-                  </p>
+                  <details className="mt-2 rounded-xl border border-line bg-panel px-3">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+                      {t("서버 게시 기준 안내", "Server publish criteria")}
+                    </summary>
+                    <p className="max-w-2xl pb-3 text-sm leading-relaxed text-fg-2">
+                      {t("Studio 런타임 계약에 맞는 공개 manifest JSON을 불러와요. 계약 검증과 서버 게시가 모두 성공한 경우에만 공개 완료로 표시돼요.", "Load a public manifest JSON that matches the Studio runtime contract. It is marked as published only when both contract verification and server publishing succeed.")}
+                    </p>
+                  </details>
                 </div>
                 <Link href="/studio?assetMarket=community&communityView=share" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
                   {t("Studio에서 패키지 만들기", "Build a package in Studio")}
@@ -522,175 +496,49 @@ export function MarketPublishAuthorityPage() {
               </button>
             </form>
 
-            <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-              <section className="rounded-xl border border-line bg-card p-4">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
-                  <ShieldCheck className="size-4 text-good" aria-hidden="true" />
-                  {t("공개 성공 기준", "What counts as published")}
-                </h3>
-                <ol className="mt-3 space-y-2 text-xs leading-relaxed text-fg-2">
-                  <li>{t("1. 공개 manifest 계약 검증 통과", "1. Public manifest contract verification passes")}</li>
-                  <li>{t("2. entry·manifest 무결성 검증 통과", "2. Entry and manifest integrity verification passes")}</li>
-                  <li>{t("3. 로그인 제작자 권한 확인", "3. Logged-in creator permission confirmed")}</li>
-                  <li>{t("4. 서버가 immutable 릴리스 ID 반환", "4. Server returns an immutable release ID")}</li>
-                </ol>
-              </section>
-              <section className="rounded-xl border border-line bg-panel p-4">
-                <h3 className="text-sm font-bold text-fg">{t("초안과 공개 상태 분리", "Drafts are separate from published state")}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-fg-2">
-                  {t("워크숍 자동 저장, 소스 패키지 생성, 네트워크 실패는 공개 성공이 아니에요. 실패한 요청은 성공 화면이나 공개 상세 링크를 만들지 않아요.", "Workshop auto-save, source package creation, and network failures are not publication successes. Failed requests produce no success screen or public detail link.")}
-                </p>
-              </section>
-            </aside>
+            <PublishAuthorityCriteriaAside t={t} />
           </div>
         )}
       </section>
       <SiteDisclosure id="market-publish-preparation" defaultOpen={location.hash === "#market-publish-preparation"} title={t("게시 준비 도구 · 명세서 만들기", "Publish preparation and manifest builder")} className="mt-5">
-      <section
-        data-testid="market-publish-rea-preflight-bar"
-        aria-label={t(
-          "사전 게시 소재 무결성 및 라이선스 점검 체크리스트",
-          "Pre-Publish Asset Integrity & License Checklist",
-        )}
-        className="mt-6 rounded-2xl border border-line bg-panel p-4 sm:p-5"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold tracking-wider text-accent uppercase">
-              {t(
-                "게시 전 점검 · 소재 무결성·사용권 확인",
-                "PRE-PUBLISH CHECKLIST · ASSET INTEGRITY & LICENSE",
-              )}
-            </p>
-            <h2 className="mt-1 text-sm font-bold text-fg sm:text-base">
-              {t(
-                "사전 무결성 점검 항목 & 상업 사용권 범위 안내",
-                "Pre-Publish Integrity Checklist & Commercial Seat Scope",
-              )}
-            </h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              data-testid="market-publish-live-manifest-badge"
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs font-semibold",
-                parsed.state === "valid"
-                  ? "border-good/40 bg-good/10 text-good"
-                  : parsed.state === "invalid"
-                    ? "border-warn/40 bg-warn/10 text-warn"
-                    : "border-line bg-card text-fg-2",
-              )}
-            >
-              {parsed.state === "valid"
-                ? t("명세서 검증 통과 · 서버 게시 가능", "Manifest verified · ready to publish")
-                : parsed.state === "invalid"
-                  ? t("명세서 오류 수정 필요", "Manifest needs fixes")
-                  : t("명세서 미입력 · 검수 대기", "No manifest yet · pending review")}
-            </span>
-            <button
-              type="button"
-              data-testid="market-publish-export-preflight-csv"
-              onClick={exportPreflightCsv}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
-            >
-              <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-              {t("사전 검수 CSV", "Export preflight CSV")}
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          <div>
-            <p className="mb-1.5 text-xs font-semibold text-fg-2">
-              {t("무결성 점검 항목", "Integrity Checklist Item")}
-            </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("무결성 점검 항목", "Integrity Checklist Item")}>
-              {validatorTrackOptions.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-testid={`market-publish-rea-track-${item.id}`}
-                  aria-pressed={validatorTrack === item.id}
-                  onClick={() => {
-                    setValidatorTrack(item.id);
-                    syncPreflightParams(item.id, licenseTier);
-                  }}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
-                    validatorTrack === item.id
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <p className="mb-1.5 text-xs font-semibold text-fg-2">
-              {t("상업 사용권 라이선스 티어", "Commercial Seat License Tier")}
-            </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("상업 사용권 라이선스 티어", "Commercial Seat License Tier")}>
-              {licenseTierOptions.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-testid={`market-publish-rea-tier-${item.id}`}
-                  aria-pressed={licenseTier === item.id}
-                  onClick={() => {
-                    setLicenseTier(item.id);
-                    syncPreflightParams(validatorTrack, item.id);
-                  }}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
-                    licenseTier === item.id
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div
-          data-testid="market-publish-rea-preflight-status"
-          className="mt-3 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs leading-relaxed text-fg-2"
-        >
-          <span className="font-bold text-fg">{activeValidatorTrack.label}</span>
-          {" · "}
-          <span>{activeValidatorTrack.checklist}</span>
-          {" | "}
-          <span className="font-semibold text-accent">{activeLicenseTier.label}</span>
-          {" — "}
-          <span>{activeLicenseTier.scope}</span>
-          {" · "}
-          <span className="font-semibold text-fg">
-            {parsed.state === "valid"
-              ? t("현재 명세서 상태: 계약 검증 통과", "Manifest status: contract passed")
-              : parsed.state === "invalid"
-                ? t("현재 명세서 상태: 검증 실패(게시 불가)", "Manifest status: invalid (cannot publish)")
-                : t("현재 명세서 상태: 미검증(명세서 입력 필요)", "Manifest status: unverified (manifest required)")}
-          </span>
-        </div>
-      </section>
-
-      <VisualStepGuide
-        className="mt-8"
-        eyebrow="PUBLISH PIPELINE"
-        heading={t("게시는 5단계로 진행돼요", "Publishing takes 5 steps")}
-        steps={[
-          { illustration: <PublishStepArt><PenTool size={32} aria-hidden="true" /></PublishStepArt>, title: t("작성", "Draft"), body: t("제작 워크숍에서 소재 초안을 만들고 다듬어요.", "Create and refine your asset draft in the authoring workshop.") },
-          { illustration: <PublishStepArt><ShieldCheck size={32} aria-hidden="true" /></PublishStepArt>, title: t("계약 검증", "Contract check"), body: t("Studio 런타임 계약에 맞는지 자동으로 검사해요.", "Automatically checked against the Studio runtime contract.") },
-          { illustration: <PublishStepArt><FileJson size={32} aria-hidden="true" /></PublishStepArt>, title: t("명세서 생성", "Manifest"), body: t("공개 명세서(manifest) JSON 파일을 만들어요.", "Generate the public manifest JSON file.") },
-          { illustration: <PublishStepArt><CheckCircle2 size={32} aria-hidden="true" /></PublishStepArt>, title: t("확정", "Lock in"), body: t("서버에 게시하면 수정 불가 확정판이 돼요.", "Publishing to the server locks in an immutable release.") },
-          { illustration: <PublishStepArt><Palette size={32} aria-hidden="true" /></PublishStepArt>, title: t("Studio 검증", "Verify in Studio"), body: t("내 Studio에서 바로 불러와 결과를 확인해요.", "Load it in your Studio and check the result right away.") },
-        ]}
+      <MarketPublishPreflightBar
+        t={t}
+        validatorTrack={validatorTrack}
+        licenseTier={licenseTier}
+        validatorTrackOptions={validatorTrackOptions}
+        licenseTierOptions={licenseTierOptions}
+        activeValidatorTrack={activeValidatorTrack}
+        activeLicenseTier={activeLicenseTier}
+        manifestState={parsed.state}
+        onSelectTrack={(id) => {
+          setValidatorTrack(id);
+          syncPreflightParams(id, licenseTier);
+        }}
+        onSelectTier={(id) => {
+          setLicenseTier(id);
+          syncPreflightParams(validatorTrack, id);
+        }}
+        onExportCsv={exportPreflightCsv}
       />
+
+      <details className="mt-6 rounded-xl border border-line bg-panel px-4 py-1">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
+          {t("게시 5단계 흐름 보기", "View 5-step publish pipeline")}
+        </summary>
+        <div className="pb-4 pt-2">
+          <VisualStepGuide
+            eyebrow={t("게시 흐름", "PUBLISH PIPELINE")}
+            heading={t("게시는 5단계로 진행돼요", "Publishing takes 5 steps")}
+            steps={[
+              { illustration: <PublishStepArt><PenTool size={32} aria-hidden="true" /></PublishStepArt>, title: t("작성", "Draft"), body: t("제작 워크숍에서 소재 초안을 만들고 다듬어요.", "Create and refine your asset draft in the authoring workshop.") },
+              { illustration: <PublishStepArt><ShieldCheck size={32} aria-hidden="true" /></PublishStepArt>, title: t("계약 검증", "Contract check"), body: t("Studio 런타임 계약에 맞는지 자동으로 검사해요.", "Automatically checked against the Studio runtime contract.") },
+              { illustration: <PublishStepArt><FileJson size={32} aria-hidden="true" /></PublishStepArt>, title: t("명세서 생성", "Manifest"), body: t("공개 명세서(manifest) JSON 파일을 만들어요.", "Generate the public manifest JSON file.") },
+              { illustration: <PublishStepArt><CheckCircle2 size={32} aria-hidden="true" /></PublishStepArt>, title: t("확정", "Lock in"), body: t("서버에 게시하면 수정 불가 확정판이 돼요.", "Publishing to the server locks in an immutable release.") },
+              { illustration: <PublishStepArt><Palette size={32} aria-hidden="true" /></PublishStepArt>, title: t("Studio 검증", "Verify in Studio"), body: t("내 Studio에서 바로 불러와 결과를 확인해요.", "Load it in your Studio and check the result right away.") },
+            ]}
+          />
+        </div>
+      </details>
 
       <MarketMultiKindManifestBuilder
         publisherId={userId ?? undefined}
@@ -721,14 +569,5 @@ export function MarketPublishAuthorityPage() {
 
       </SiteDisclosure>
     </Container>
-  );
-}
-
-function MetaRow({ label, value, numeric = false }: { label: string; value: string; numeric?: boolean }) {
-  return (
-    <div className="flex items-start justify-between gap-4 py-3">
-      <dt className="text-fg-3">{label}</dt>
-      <dd className={cn("text-right font-semibold text-fg", numeric && "numeral tnum")}>{value}</dd>
-    </div>
   );
 }

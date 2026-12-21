@@ -170,3 +170,14 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | 5. 심리스 웹툰 스크린톤·한지·해칭·맷캡 8종 | `apps/web/public/assets/atelier/screentone-swatches/*.webp` + `manifest.json` | `512×512` 심리스 WebP 8종 (`538.8 KB`) | Google Colab 리소스 창에서 유료 컴퓨팅 단위 **`0 CU`**(`구독 중이 아닙니다`) 실측 확인(유료 충전 클릭 0건). 무료 절차적 베이커로 8종 심리스 타일을 생성해 `/research/materials` (`AtelierScreentoneSwatchStrip.tsx`) 1x/2x 타일 검증·저장으로 배선. |
 | 6. Gemini 웹 앱 (`Ultra`) 점검 기록 | `scratch/gemini-platform-specs.md` (Git 비추적) | 6대 플랫폼 출고 비교 시각 카드 (`PublishingPlatformVisualMatrix.tsx`) | `동영상 만들기`(10초 Veo)·`음악 만들기`는 당시 백엔드 오류 응답을 실측 확인해 중복 재시도를 중단했으며, 6대 플랫폼 출고 점검 시각 카드는 `/research/checklist` (`PublishingPage.tsx`)에 공식 공지 우선 안내와 함께 배선. |
 
+### 4.7 2026-12-22 13개 페이지 시각화 히어로 · Gemini Ultra 공정/표지 · NotebookLM 짧은 동영상 브리핑
+
+| 묶음 | 저장 경로 | 규격 / 용량 | 출처 및 배선 |
+| --- | --- | --- | --- |
+| 1. 텍스트 밀집 13개 페이지 시각화 히어로 12종 | `apps/web/public/brand/atelier-page-heroes/*.webp` + `manifest.json` | `960×540` WebP 12종 (`1.29 MiB`) | Google Flow `Nano Banana 3`(`0 cr`, 영상 잔액 `0개`·`0 AI 크레딧` 유지) 생성·연락 시트 육안 검수 통과. `AtelierPageVisualHero`로 13개 페이지 마운트. |
+| 2. 웹툰 제작 공정 일러스트 5컷 | `apps/web/public/brand/gemini-ultra-process/*.webp` + `manifest.json` | `960×540` WebP 5종 (`484.3 KiB`) | Gemini Ultra 웹 앱(`gemini.google.com/app`, `이미지 생성하기` / `Nano Banana 3`) 생성. `CreatorAudioGuideDeck` 접이식 공정 갤러리에 배선. |
+| 3. 쇼케이스 대표 표지 3종 교체 | `apps/web/public/brand/showcase-covers-20261009/*.webp` | `768×1152` WebP 3종 (`612.0 KiB`) | Gemini Ultra 웹 앱(`이미지 생성하기`) 생성(`demo-cuttoon-ep1`, `night-store-ep1`, `night-store-ep2`), 기존 비율·파일명 그대로 교체. |
+| 4. 짧은 동영상 브리핑 6편 | `apps/web/public/brand/notebooklm-video-guides/*.{mp4,webp}` + `manifest.json` | `768p` `24fps` `yuv420p/tv` H.264 High `+faststart` (`9.19 MiB`) | NotebookLM `ULTRA` 기존 6개 가이드 노트북에서 짧은 동영상 개요(`1:14–1:36`) 6편 전량 생성·추출. `CreatorAudioGuideDeck`에 클릭 재생·MP4 저장으로 배선. |
+
+물리 QC 합계: `32`파일(`11.53 MiB`), 빈 파일 `0건`, 중복 SHA-256 `0건`, 비호환 코덱 `0건`.
+
