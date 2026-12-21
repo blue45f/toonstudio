@@ -1,12 +1,18 @@
 /** 한 문장 아이디어의 AI 대본 초안을 요청한다. 후보 검토·적용 후 컷 이미지를 만든다. */
-import { Clapperboard, Compass } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { Clapperboard, Compass, Download, Flame } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   PLOTR_IDEA_QUICK_PRESETS,
   PLOTR_LIGHTING_MOOD_PRESETS,
   type PlotrIdeaQuickPreset,
 } from "./story-beat-visual-cut-renderer";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  auditOneLinePremiseKishotenketsu,
+  exportPremiseKishotenketsuBlueprintJson,
+  sharpenOneLinePremiseWithTwist,
+} from "./story-premise-kishotenketsu-hook-expander";
 import {
   StoryMultimodalComposerBar,
   type AttachedReferenceImagePayload,
@@ -44,6 +50,10 @@ export function PlotrIdeaToWebtoonBar({
   const t = useBilingual("studio.storyScript.idea");
   const [ideaInput, setIdeaInput] = useState(initialIdea);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
+  const kishotenketsu = useMemo(
+    () => auditOneLinePremiseKishotenketsu(ideaInput),
+    [ideaInput],
+  );
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -109,6 +119,44 @@ export function PlotrIdeaToWebtoonBar({
           <span>{busy ? t("대본 초안 작성 중", "Writing a script draft") : t("4컷 대본 초안 만들기", "Draft four panels")}</span>
         </button>
       </form>
+
+      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-card/80 px-2.5 py-1.5 text-xs [word-break:keep-all]">
+        <span data-testid="plotr-kishotenketsu-badge" className="font-semibold text-fg-2 tabular-nums">
+          {kishotenketsu.summaryKo}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="plotr-sharpen-kishotenketsu-btn"
+            disabled={busy}
+            onClick={() => {
+              const sharpened = sharpenOneLinePremiseWithTwist(ideaInput);
+              setIdeaInput(sharpened.sharpenedIdea);
+              if (activePresetId) setActivePresetId(null);
+            }}
+            className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+          >
+            <Flame className="size-3.5" aria-hidden="true" />
+            <span>기승전결 반전 보강</span>
+          </button>
+          <button
+            type="button"
+            data-testid="plotr-export-kishotenketsu-json-btn"
+            disabled={!ideaInput.trim()}
+            onClick={() =>
+              triggerStoryTextDownload(
+                "premise-4cut-seed.kishotenketsu.json",
+                exportPremiseKishotenketsuBlueprintJson(ideaInput),
+                "application/json;charset=utf-8",
+              )
+            }
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>4컷 시드(.json)</span>
+          </button>
+        </div>
+      </div>
 
       <StoryMultimodalComposerBar
         onAttachManuscript={(text, fileName, guard) => onAttachManuscript?.(text, fileName, guard) ?? false}
