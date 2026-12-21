@@ -3,7 +3,7 @@ ToonStudio shipped Rust/WASM third-party license bundle
 Artifact: pkg
 Target: wasm32-unknown-unknown
 Cargo features: (none)
-External crates: 91
+External crates: 89
 
 The text between every BEGIN/END marker is copied verbatim from the locally
 resolved crate archive or reviewed vendored source after CRLF-to-LF and final
@@ -2199,8 +2199,8 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ----- END LICENSE ae9791f02f2bbe0ce17b434753af97be6e5284b6f8e9f22db3c1f0f11b2e015a -----
 
-Packages: font-types@0.12.7, read-fonts@0.46.0, read-fonts@0.47.0, skrifa@0.49.0, skrifa@0.50.0
-Sources: https://crates.io/crates/font-types/0.12.7/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.41.0/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.46.0/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.47.0/source/LICENSE-APACHE, https://crates.io/crates/skrifa/0.44.0/source/LICENSE-APACHE, https://crates.io/crates/skrifa/0.49.0/source/LICENSE-APACHE, https://crates.io/crates/skrifa/0.50.0/source/LICENSE-APACHE
+Packages: font-types@0.12.7, read-fonts@0.47.0, skrifa@0.50.0
+Sources: https://crates.io/crates/font-types/0.12.7/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.41.0/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.47.0/source/LICENSE-APACHE, https://crates.io/crates/skrifa/0.44.0/source/LICENSE-APACHE, https://crates.io/crates/skrifa/0.50.0/source/LICENSE-APACHE
 ----- BEGIN LICENSE af2a770a058a22db4ef962be857b6ba70358537a932404d1e56a6e6ad7ad39aa -----
 Apache License
 
@@ -2696,8 +2696,8 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ----- END LICENSE eac3911cc3d41ffb7de705edeec755d3f83189b61839389cc9079acb54d8c5af -----
 
-Packages: font-types@0.12.7, read-fonts@0.46.0, read-fonts@0.47.0, skrifa@0.49.0, skrifa@0.50.0
-Sources: https://crates.io/crates/font-types/0.12.7/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.41.0/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.46.0/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.47.0/source/LICENSE-MIT, https://crates.io/crates/skrifa/0.44.0/source/LICENSE-MIT, https://crates.io/crates/skrifa/0.49.0/source/LICENSE-MIT, https://crates.io/crates/skrifa/0.50.0/source/LICENSE-MIT
+Packages: font-types@0.12.7, read-fonts@0.47.0, skrifa@0.50.0
+Sources: https://crates.io/crates/font-types/0.12.7/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.41.0/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.47.0/source/LICENSE-MIT, https://crates.io/crates/skrifa/0.44.0/source/LICENSE-MIT, https://crates.io/crates/skrifa/0.50.0/source/LICENSE-MIT
 ----- BEGIN LICENSE f03893164caafcc4f7c4767c3c0dd7c0763b84debde761ad80ea8af0e3af5d00 -----
 Copyright (c) 2019 Fontations Developers
 
