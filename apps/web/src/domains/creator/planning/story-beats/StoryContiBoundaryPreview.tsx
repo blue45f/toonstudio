@@ -7,6 +7,11 @@ import {
   rebalanceContiDramaticPanelHierarchy,
 } from "./story-conti-camera-framing-classifier";
 import {
+  auditContiBleedAndSafeTrimZone,
+  exportContiTrimCropMarksSvg,
+  insetContiPanelsToSafeTrimZone,
+} from "./story-conti-bleed-safezone-cropmark-auditor";
+import {
   analyzeContiFocalThirdsAndDynamicSlant,
   exportContiSlantedActionMaskSvg,
   shiftContiPanelsToGoldenRatioHierarchy,
@@ -56,6 +61,10 @@ export function StoryContiBoundaryPreview({
   const readingDag = useMemo(() => analyzeContiReadingOrderDag(page.cuts), [page.cuts]);
   const goldenSlant = useMemo(
     () => analyzeContiFocalThirdsAndDynamicSlant(page.cuts),
+    [page.cuts],
+  );
+  const safeTrim = useMemo(
+    () => auditContiBleedAndSafeTrimZone(page.cuts),
     [page.cuts],
   );
 
@@ -197,6 +206,14 @@ export function StoryContiBoundaryPreview({
           >
             {goldenSlant.summaryKo}
           </span>
+          <span
+            data-testid="conti-safe-trim-badge"
+            className={`font-semibold ${
+              safeTrim.isSafeTrimClean ? "text-good" : "text-warn"
+            }`}
+          >
+            {safeTrim.summaryKo}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {onRegularizeCuts ? (
@@ -285,6 +302,38 @@ export function StoryContiBoundaryPreview({
           >
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>사선 액션 칸틀(.svg)</span>
+          </button>
+          {onRegularizeCuts && !safeTrim.isSafeTrimClean ? (
+            <button
+              type="button"
+              data-testid="conti-inset-safe-trim-btn"
+              disabled={disabled || page.cuts.length === 0}
+              onClick={() => {
+                const res = insetContiPanelsToSafeTrimZone(page.cuts);
+                onRegularizeCuts(res.nextCuts, res.afterReport.summaryKo);
+              }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-warn/50 bg-warn/10 px-2.5 text-xs font-semibold text-warn disabled:opacity-40"
+            >
+              <Grid className="size-3.5" aria-hidden="true" />
+              <span>재단 세이프존 인셋 ({safeTrim.trimDangerCutIds.length}칸)</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid="conti-export-cropmarks-svg-btn"
+            disabled={disabled || page.cuts.length === 0}
+            onClick={() => {
+              if (disabled || page.cuts.length === 0) return;
+              triggerStoryTextDownload(
+                `${page.pageId}-b5-cropmarks.cropmarks.svg`,
+                exportContiTrimCropMarksSvg(page.fileName, page.cuts),
+                "image/svg+xml;charset=utf-8",
+              );
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-40"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>인쇄 재단 돔보(.svg)</span>
           </button>
           <button
             type="button"

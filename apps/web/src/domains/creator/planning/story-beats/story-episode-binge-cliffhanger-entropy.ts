@@ -140,10 +140,13 @@ export function anchorEndingZeigarnikMysteryLoop(doc: PlotrDocumentState): {
   const nextCuts = doc.cuts.map((cut) => {
     if (cut.id !== lastId) return cut;
     const mysteryCue =
-      "정체를 알 수 없는 봉인 단서가 어둠 속에서 반짝이며 아직 풀리지 않은 진실의 의문을 남긴다?";
-    const nextAction = cut.actionSummary.includes("풀리지 않은 진실")
-      ? cut.actionSummary
-      : `${cut.actionSummary.trim()} · ${mysteryCue}`;
+      "정체를 알 수 없는 봉인 단서와 숨긴 진실은 왜 열리지 않는가? 새로운 의문이 어둠 속에서 반짝인다?";
+    const cleanedBase = cut.actionSummary
+      .replace(CLOSURE_RESOLVE_RE, "잠시 숨을 고른")
+      .trim();
+    const nextAction = cleanedBase.includes("숨긴 진실은 왜")
+      ? cleanedBase
+      : `${cleanedBase} · ${mysteryCue}`;
     return {
       ...cut,
       actionSummary: nextAction,

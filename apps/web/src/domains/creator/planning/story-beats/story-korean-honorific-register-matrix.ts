@@ -78,13 +78,13 @@ export function classifyKoreanSpeechLevel(utteranceRaw: string): KoreanSpeechLev
   if (/(?:어요|아요|여요|예요|이에요|네요|군요|잖아요|할게요|볼게요|드릴게요|세요|시죠|죠|요)$/u.test(clean)) {
     return "haeyo";
   }
-  if (/(?:하오|겠소|있소|없소|이오|마오|보오|구려)$/u.test(clean)) {
+  if (/(?:하오|겠소|있소|없소|고맙소|좋소|맞소|그렇소|반갑소|옳소|이오|아니오|마오|보오|구려)$/u.test(clean)) {
     return "hao";
   }
   if (/(?:하게|하네|겠네|있네|없네|보게|주게|인가)$/u.test(clean)) {
     return "hage";
   }
-  if (/(?:한다|는다|았다|었다|였다|겠다|느냐|거라|어라|아라|리라|구나|도다|냐)$/u.test(clean)) {
+  if (/(?:한다|는다|았다|었다|였다|겠다|[가-힣]다|느냐|거라|어라|아라|리라|구나|도다|냐)$/u.test(clean)) {
     return "haera";
   }
   if (/[가-힣]$/u.test(clean)) {

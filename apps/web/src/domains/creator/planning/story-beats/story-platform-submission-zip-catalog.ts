@@ -14,6 +14,7 @@ import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tab
 import { auditChekhovForeshadowingLedger, exportChekhovForeshadowLedgerMarkdown } from "./story-chekhov-foreshadow-payoff-ledger";
 import { exportOverheadFloorplanCameraPlotSvg } from "./story-cinematography-axis-jumpcut-director";
 import { exportCvdDichromacyProofSheetSvg } from "./story-colorblind-cvd-accessibility-auditor";
+import { exportEpisodeIpClearanceLedgerJson } from "./story-copyright-ip-bible-clearance-ledger";
 import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
 import { analyzeDialoguePageRankSociogram, exportCharacterSociogramSvg } from "./story-dialogue-pagerank-sociogram";
 import { analyzeScriptTurnTakingCadence, exportDialogueTurnCadenceChartSvg } from "./story-dialogue-stichomythia-turntaking-solver";
@@ -33,6 +34,7 @@ import { buildGlobalLetteringLocalizationTsv } from "./story-localization-vtt-ex
 import { exportEditorialPitchSynopsisMarkdown } from "./story-logline-beat-architecture-planner";
 import { exportMindmapToGraphvizDot } from "./story-mindmap-betweenness-articulation-dot";
 import { compileMindmapOpml20Xml } from "./story-mindmap-opml-archetype-synthesizer";
+import { exportMindmapSmallWorldJson } from "./story-mindmap-smallworld-watts-strogatz";
 import { exportMindmapToGraphMlXml } from "./story-mindmap-spectral-laplacian";
 import { exportMindmapToJsonCanvas10 } from "./story-mindmap-tutte-barycentric-embedder";
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
@@ -75,6 +77,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "mindmap/story-mindmap.canvas", bytes: encoder.encode(exportMindmapToJsonCanvas10(doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "mindmap/story-mindmap.dot", bytes: encoder.encode(exportMindmapToGraphvizDot(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "mindmap/story-mindmap-outline.opml", bytes: encoder.encode(compileMindmapOpml20Xml({ documentTitle: doc.title, nodes: doc.spatialBoard.nodes, arrows: doc.spatialBoard.arrows }).opmlXml) },
+    { path: "mindmap/story-mindmap-smallworld.json", bytes: encoder.encode(exportMindmapSmallWorldJson(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "world/world-atlas.geojson", bytes: encoder.encode(exportSubwayWorldAtlasGeoJson(doc.subwayTimeline)) },
     { path: "world/subway-anachrony-braid.svg", bytes: encoder.encode(exportGenetteAnachronyBraidSvg(doc.subwayTimeline)) },
     { path: "world/subway-bplot-convergence-mermaid.md", bytes: encoder.encode(exportSubwayMermaidTimelineMd(doc.subwayTimeline)) },
@@ -127,5 +130,6 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "manifest/mobile-saccade-eye-flow.json", bytes: encoder.encode(JSON.stringify(analyzeMobileSaccadeEyeFlow(doc), null, 2)) },
     { path: "manifest/production-workload-schedule.json", bytes: encoder.encode(JSON.stringify(estimateEpisodeProductionWorkload(doc), null, 2)) },
     { path: "manifest/age-rating-compliance-audit.json", bytes: encoder.encode(JSON.stringify(auditEpisodePlatformCompliance(doc), null, 2)) },
+    { path: "manifest/ip-chain-of-title-clearance.json", bytes: encoder.encode(exportEpisodeIpClearanceLedgerJson(doc)) },
   ];
 }
