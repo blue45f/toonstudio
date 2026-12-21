@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "engine": "studio-engine-vello",
   "target": "wasm32-unknown-unknown",
-  "cargoManifestSha256": "309e59f62270fdd27b0734adb4888195c242a04b85aa1bf5e64d3a55946d6587",
-  "cargoLockSha256": "ad7e7efb1c86a59402aa2923ecf98d4d6b706616e1bb09fde2aea28904f257da",
-  "buildProvenanceSha256": "f653252f4f8f153cd82f56f21ef84c1c9b89e81b5f2dcad5ad77eeaae9ee92b4",
+  "cargoManifestSha256": "5a57351d1bdbb7221cd25a89de181faf730c8ec3b823dff14cad36f2c76b309c",
+  "cargoLockSha256": "97c1380c8dacd20a0b86ab9e525fc64d2d3b94154b05928f08c2b2767a0b5590",
+  "buildProvenanceSha256": "eb005d960b08922cf98dd10d827aeb5af91bf979738d449a1d0e205163ebc817",
   "artifacts": [
     {
       "id": "pkg",
@@ -67,10 +67,10 @@
         "quote@1.0.47",
         "read-fonts@0.46.0",
         "read-fonts@0.47.0",
-        "roxmltree@0.21.2",
-        "serde@1.0.229",
-        "serde_core@1.0.229",
-        "serde_derive@1.0.229",
+        "roxmltree@0.21.3",
+        "serde@1.0.230",
+        "serde_core@1.0.230",
+        "serde_derive@1.0.230",
         "serde_json@1.0.157",
         "simd-adler32@0.3.10",
         "skrifa@0.49.0",
@@ -109,7 +109,7 @@
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm",
-          "sha256": "35e8a54b47ddd84661ba1a3de7fdd3856c7a79cd3dd8cb568bb080558cba70d5"
+          "sha256": "5bb510a8c72b0095aeefdba39ba53885ee4c559d5e555acaa40a773233273728"
         }
       ]
     },
@@ -204,12 +204,12 @@
         "read-fonts@0.41.0",
         "read-fonts@0.46.0",
         "read-fonts@0.47.0",
-        "roxmltree@0.21.2",
+        "roxmltree@0.21.3",
         "rustc-hash@1.1.0",
         "scopeguard@1.2.0",
-        "serde@1.0.229",
-        "serde_core@1.0.229",
-        "serde_derive@1.0.229",
+        "serde@1.0.230",
+        "serde_core@1.0.230",
+        "serde_derive@1.0.230",
         "serde_json@1.0.157",
         "serde_repr@0.1.21",
         "simd-adler32@0.3.10",
@@ -274,11 +274,11 @@
       "files": [
         {
           "path": "pkg-gpu/studio_engine_vello.js",
-          "sha256": "0c44b5a8099a3b3d062e82bbd2dfa9d37a5096a8c99b98ae6481de64fea107e5"
+          "sha256": "d59b17098dc8f5f9ddd058803976395037f0afd9c7a24f335e6428bdc02bd7b7"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm",
-          "sha256": "d50536874612feb237b186e12de572e8c3fac6a56bd8db93bd79cb90df9e742b"
+          "sha256": "0daab86a18956da806eb16be10abd22f81fb1c2c6ea89baf6d92f10cb82dfaf9"
         }
       ]
     }
@@ -1350,9 +1350,9 @@
     },
     {
       "name": "roxmltree",
-      "version": "0.21.2",
+      "version": "0.21.3",
       "license": "MIT OR Apache-2.0",
-      "checksum": "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907",
+      "checksum": "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/RazrFalcon/roxmltree",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1389,9 +1389,9 @@
     },
     {
       "name": "serde",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license": "MIT OR Apache-2.0",
-      "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "checksum": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/serde-rs/serde",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1402,9 +1402,9 @@
     },
     {
       "name": "serde_core",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license": "MIT OR Apache-2.0",
-      "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "checksum": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/serde-rs/serde",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1415,9 +1415,9 @@
     },
     {
       "name": "serde_derive",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license": "MIT OR Apache-2.0",
-      "checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "checksum": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/serde-rs/serde",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -2426,9 +2426,9 @@
         "https://crates.io/crates/proc-macro2/1.0.107/source/LICENSE-MIT",
         "https://crates.io/crates/quote/1.0.47/source/LICENSE-MIT",
         "https://crates.io/crates/rustc-hash/1.1.0/source/LICENSE-MIT",
-        "https://crates.io/crates/serde/1.0.229/source/LICENSE-MIT",
-        "https://crates.io/crates/serde_core/1.0.229/source/LICENSE-MIT",
-        "https://crates.io/crates/serde_derive/1.0.229/source/LICENSE-MIT",
+        "https://crates.io/crates/serde/1.0.230/source/LICENSE-MIT",
+        "https://crates.io/crates/serde_core/1.0.230/source/LICENSE-MIT",
+        "https://crates.io/crates/serde_derive/1.0.230/source/LICENSE-MIT",
         "https://crates.io/crates/serde_json/1.0.157/source/LICENSE-MIT",
         "https://crates.io/crates/serde_repr/0.1.21/source/LICENSE-MIT",
         "https://crates.io/crates/syn/2.0.119/source/LICENSE-MIT",
@@ -2447,9 +2447,9 @@
         "proc-macro2@1.0.107",
         "quote@1.0.47",
         "rustc-hash@1.1.0",
-        "serde@1.0.229",
-        "serde_core@1.0.229",
-        "serde_derive@1.0.229",
+        "serde@1.0.230",
+        "serde_core@1.0.230",
+        "serde_derive@1.0.230",
         "serde_json@1.0.157",
         "serde_repr@0.1.21",
         "syn@2.0.119",
@@ -2807,9 +2807,9 @@
         "https://crates.io/crates/parley_engine/0.14.0/source/LICENSE-APACHE",
         "https://crates.io/crates/proc-macro2/1.0.107/source/LICENSE-APACHE",
         "https://crates.io/crates/quote/1.0.47/source/LICENSE-APACHE",
-        "https://crates.io/crates/serde/1.0.229/source/LICENSE-APACHE",
-        "https://crates.io/crates/serde_core/1.0.229/source/LICENSE-APACHE",
-        "https://crates.io/crates/serde_derive/1.0.229/source/LICENSE-APACHE",
+        "https://crates.io/crates/serde/1.0.230/source/LICENSE-APACHE",
+        "https://crates.io/crates/serde_core/1.0.230/source/LICENSE-APACHE",
+        "https://crates.io/crates/serde_derive/1.0.230/source/LICENSE-APACHE",
         "https://crates.io/crates/serde_json/1.0.157/source/LICENSE-APACHE",
         "https://crates.io/crates/serde_repr/0.1.21/source/LICENSE-APACHE",
         "https://crates.io/crates/syn/2.0.119/source/LICENSE-APACHE",
@@ -2825,9 +2825,9 @@
         "parley_engine@0.14.0",
         "proc-macro2@1.0.107",
         "quote@1.0.47",
-        "serde@1.0.229",
-        "serde_core@1.0.229",
-        "serde_derive@1.0.229",
+        "serde@1.0.230",
+        "serde_core@1.0.230",
+        "serde_derive@1.0.230",
         "serde_json@1.0.157",
         "serde_repr@0.1.21",
         "syn@2.0.119",
@@ -2871,10 +2871,10 @@
     {
       "sha256": "92f2a160c78f21187374d5c315addf57b70e80b286976b66baa62da60f6ca032",
       "sources": [
-        "https://crates.io/crates/roxmltree/0.21.2/source/LICENSE-MIT"
+        "https://crates.io/crates/roxmltree/0.21.3/source/LICENSE-MIT"
       ],
       "packages": [
-        "roxmltree@0.21.2"
+        "roxmltree@0.21.3"
       ]
     },
     {
@@ -2917,7 +2917,7 @@
         "https://crates.io/crates/parley/0.14.0/source/LICENSE-APACHE",
         "https://crates.io/crates/parley_data/0.14.0/source/LICENSE-APACHE",
         "https://crates.io/crates/png/0.18.1/source/LICENSE-APACHE",
-        "https://crates.io/crates/roxmltree/0.21.2/source/LICENSE-APACHE",
+        "https://crates.io/crates/roxmltree/0.21.3/source/LICENSE-APACHE",
         "https://crates.io/crates/rustc-hash/1.1.0/source/LICENSE-APACHE",
         "https://crates.io/crates/scopeguard/1.2.0/source/LICENSE-APACHE",
         "https://crates.io/crates/simplecss/0.2.2/source/LICENSE-APACHE",
@@ -2958,7 +2958,7 @@
         "parley@0.14.0",
         "parley_data@0.14.0",
         "png@0.18.1",
-        "roxmltree@0.21.2",
+        "roxmltree@0.21.3",
         "rustc-hash@1.1.0",
         "scopeguard@1.2.0",
         "simplecss@0.2.2",

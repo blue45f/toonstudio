@@ -15,7 +15,7 @@ export const VELLO_ARTIFACT_POLICIES = Object.freeze([
     expectedExternalPackageCount: 91,
     requiredPackages: Object.freeze([
       "vello_cpu@0.5.0", "vello_common@0.5.0", "parley@0.14.0",
-      "harfrust@0.16.2", "skrifa@0.49.0", "roxmltree@0.21.2",
+      "harfrust@0.16.2", "skrifa@0.49.0", "roxmltree@0.21.3",
       "glifo@0.6.0", "skrifa@0.50.0", "read-fonts@0.46.0", "read-fonts@0.47.0",
     ]),
   }),
@@ -26,7 +26,7 @@ export const VELLO_ARTIFACT_POLICIES = Object.freeze([
     requiredPackages: Object.freeze([
       CANONICAL_VELLO_LICENSE_PACKAGE_KEY, "vello_hybrid@0.2.0", "vello_cpu@0.5.0", "velato@0.12.0",
       "vello_svg@0.11.0", "usvg@0.48.1", "wgpu@30.0.1", "parley@0.14.0",
-      "harfrust@0.16.2", "skrifa@0.49.0", "roxmltree@0.21.2",
+      "harfrust@0.16.2", "skrifa@0.49.0", "roxmltree@0.21.3",
       "vello_common@0.2.0", "vello_common@0.5.0", "glifo@0.6.0", "skrifa@0.50.0",
       "read-fonts@0.46.0", "read-fonts@0.47.0", "vello_encoding@0.12.1", "vello_shaders@0.12.1",
     ]),
