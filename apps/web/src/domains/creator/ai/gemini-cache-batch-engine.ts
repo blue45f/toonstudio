@@ -141,7 +141,7 @@ export function estimateConservativeGeminiTokens(text: string): number {
 export function parseEpisodeScriptsInput(rawText: string): readonly GeminiEpisodeDraft[] {
   const trimmed = rawText.trim();
   if (!trimmed) return Object.freeze([]);
-  const matches = [...trimmed.matchAll(/^(?:={2,}|#{1,3}|-{3,})\s*(?:(\d+)\s*화\b[^\n]*|(.+))$/gmu)];
+  const matches = [...trimmed.matchAll(/^(?:={2,}|#{1,3}|-{3,})[^\S\r\n]*(?:(\d+)[^\S\r\n]*화(?![\p{L}\p{N}_])[^\r\n]*|.+)$/gmu)];
   if (matches.length === 0) return Object.freeze([{ episodeNumber: 1, title: "1화 원고", script: trimmed }]);
   const drafts: GeminiEpisodeDraft[] = [];
   for (let i = 0; i < matches.length && drafts.length < GEMINI_BATCH_MAX_EPISODES; i += 1) {

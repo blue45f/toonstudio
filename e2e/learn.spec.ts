@@ -122,7 +122,12 @@ test("reduced motion remains step-readable and mobile has no document overflow",
   await expect(lab.getByRole("slider").first()).toHaveValue("131");
   for (const path of ["/learn", "/learn/glossary", "/learn/studio", "/learn/lessons/lettering"]) {
     await page.goto(path);
-    await expect(page.locator(".learn-page")).toBeVisible();
+    if (path === "/learn") {
+      await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "배우기", exact: true })).toBeVisible();
+      await expect(page.getByRole("group", { name: "강의 목록", exact: true })).toBeVisible();
+    } else {
+      await expect(page.locator(".learn-page")).toBeVisible();
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
 });

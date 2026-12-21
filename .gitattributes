@@ -21,6 +21,8 @@ apps/web/src/domains/creator/assets/whisper-base-*.json -text
 /crates/studio-wasm-ffi-core/src/** -text
 /crates/studio-wasm64-fast-kernels/Cargo.toml -text
 /crates/studio-wasm64-fast-kernels/src/** -text
+/crates/studio-wasm64-workflow-kernels/Cargo.toml -text
+/crates/studio-wasm64-workflow-kernels/src/** -text
 /crates/vendor/velato/** -text
 /crates/vendor/vello-hybrid/** -text
 /crates/vendor/vello-svg/** -text
@@ -33,6 +35,7 @@ apps/web/src/domains/creator/assets/whisper-base-*.json -text
 /scripts/build-wasm64-extended-suite.mjs -text
 /scripts/build-wasm64-fast-kernels.mjs -text
 /scripts/build-wasm64-memory64.mjs -text
+/scripts/build-wasm64-workflow-kernels.mjs -text
 /scripts/lib/wasm64-extended-suite-smoke.mjs -text
 /scripts/lib/wasm64-memory64-abi-adapter.mjs -text
 /scripts/lib/wasm64-slicer-audio-color-smoke.mjs -text

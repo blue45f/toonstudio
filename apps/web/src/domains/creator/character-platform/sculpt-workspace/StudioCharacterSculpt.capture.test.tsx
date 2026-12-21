@@ -7,6 +7,7 @@ import { fixtureDocument } from "../project/character-project.test-fixture";
 import { createDefaultStudioVrmSceneDocument } from "../../contracts/studio-vrm-scene-document";
 import { STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT } from "../../workspace/local-database-ownership";
 import { CharacterAssetLibraryControls, type CharacterAssetLibraryActions } from "./CharacterAssetLibraryControls";
+import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "./character-sculpt-capability";
 import { StudioCharacterShaper } from "./StudioCharacterSculpt";
 import type { StudioVrmPoserProps } from "../../vrm/StudioVrmPoserTypes";
 
@@ -25,7 +26,8 @@ const fixture = (() => {
     }] as const;
   }));
   const host = { setError: vi.fn(), canUndo: false, activeModelId: modelId, libraryEntries: [{ id: modelId, name: "기본 모델", source: "sample" }] };
-  return { modelId, assets, saveNow, storage, authorities, host, workbench: vi.fn(), capture: vi.fn<(props: StudioVrmPoserProps) => void>() };
+  const binding = { profile: { ...EMPTY_CHARACTER_CAPABILITY_PROFILE, modelId, modelName: "기본 모델" } };
+  return { modelId, assets, saveNow, storage, authorities, host, binding, workbench: vi.fn(), capture: vi.fn<(props: StudioVrmPoserProps) => void>() };
 })();
 
 // 3D 지원 검사는 전용 가드 시험에서 다룬다. 이 시험은 지원되는 환경의 실제 편집 계약을 확인한다.
@@ -37,11 +39,11 @@ vi.mock("./character-sculpt-entry", async (importOriginal) => ({
 vi.mock("../../vrm/useStudioVrmPoserController", () => ({
   useStudioVrmPoserController: (props: StudioVrmPoserProps) => { fixture.capture(props); return fixture.host; },
 }));
-vi.mock("./useCharacterSculptBinding", () => ({ useCharacterShaperBinding: () => ({}) }));
+vi.mock("./useCharacterSculptBinding", () => ({ useCharacterShaperBinding: () => fixture.binding }));
 vi.mock("../ui/use-character-platform-workbench", () => ({
   useCharacterPlatformWorkbench: (_host: unknown, _binding: unknown, options: { documentId: string }) => {
     fixture.workbench(options);
-    return { authoring: fixture.authorities.get(options.documentId), binding: {} };
+    return { authoring: fixture.authorities.get(options.documentId), binding: fixture.binding };
   },
 }));
 vi.mock("../ui/use-character-authoring-inputs", () => ({ useCharacterAuthoringInputs: (h: unknown) => h }));

@@ -91,6 +91,30 @@ describe("gemini-cache-batch-engine", () => {
     expect(parsed[49]?.episodeNumber).toBe(50);
   });
 
+  it("번호가 건너뛴 한글 회차의 검수·번역 JSONL과 드라이런에 원래 번호를 유지한다", () => {
+    const episodes = parseEpisodeScriptsInput("=== 10화: 첫 회\r\n대사 가\r\n# 12화\r\n대사 나\r\n--- 7 화 (회상)\r\n대사 다");
+    expect(episodes.map(({ episodeNumber, script }) => [episodeNumber, script])).toEqual([
+      [10, "대사 가"], [12, "대사 나"], [7, "대사 다"],
+    ]);
+
+    const qa = makeSamplePlan({ episodes });
+    const localization = makeSamplePlan({
+      episodes, mode: "multilingual-localization", targetLanguages: ["en", "ja", "zh-TW", "es", "id", "th"],
+    });
+    expect(buildGeminiBatchJsonl(qa).entries.map(({ key }) => key)).toEqual(["ep-10-qa", "ep-12-qa", "ep-07-qa"]);
+    const { entries, jsonl } = buildGeminiBatchJsonl(localization);
+    expect(jsonl).toBe(entries.map((entry) => JSON.stringify(entry)).join("\n"));
+    expect(entries.map(({ key }) => key)).toEqual(
+      ["10", "12", "07"].flatMap((episode) => ["en", "ja", "zh-tw", "es", "id", "th"].map((lang) => `ep-${episode}-${lang}`)),
+    );
+    expect(buildSingleEpisodeDryRunPayload(qa, 1).episodeKey).toBe("ep-12-qa");
+    expect(buildSingleEpisodeDryRunPayload(localization, 2).episodeKey).toBe("ep-07-en");
+  });
+
+  it("회차 제목의 '화요일'을 회차 접미사로 해석하지 않는다", () => {
+    expect(parseEpisodeScriptsInput("# 10 화요일\n대사")).toMatchObject([{ episodeNumber: 1 }]);
+  });
+
   it("공유 접두사 >= 2,048토큰일 때 Context Cache(75% 읽기 할인) + Batch(50%) 결합 절감 배수를 정확히 계산한다", () => {
     const sampleEstimate = estimateGeminiCacheBatchPlan(makeSamplePlan({ ttlMinutes: 180, projectedEpisodeCount: 25 }));
     expect(sampleEstimate.sharedPrefixTokens).toBeGreaterThanOrEqual(GEMINI_CONTEXT_CACHE_MIN_TOKENS);

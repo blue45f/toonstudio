@@ -29,6 +29,7 @@ import {
   buildCloudflareTokenConflictGuidance,
   buildSelfHealingExecPath,
 } from "./lib/deploy-manifest-briefing.mjs";
+import { buildOptionalAssetLaneWranglerVars } from "./cloud-deploy-cloudflare.mjs";
 import { inspectReleaseCi, readGitHubMainTipSha } from "./release-required-ci.mjs";
 import { verifyCloudflareApiToken } from "./setup-deploy-auth.mjs";
 
@@ -428,12 +429,19 @@ async function main() {
     ?? (mode === "dry-run" ? "https://core.invalid" : "");
 
   const coreOrigin = parseOrigin(rawOrigin, "CLOUDFLARE_CORE_API_ORIGIN");
+  let optionalAssetLaneVariables = [];
+  try {
+    optionalAssetLaneVariables = buildOptionalAssetLaneWranglerVars(process.env);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
   const routeVariables = [
     "--var",
     `CORE_API_ORIGIN:${coreOrigin}`,
     ...publicReadOriginVariable(),
     ...OPTIONAL_SINGLE_ORIGINS.flatMap(([environmentName, workerName]) =>
       optionalOriginVariable(environmentName, workerName)),
+    ...optionalAssetLaneVariables,
   ];
 
   let productionHead = null;

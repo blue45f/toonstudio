@@ -63,10 +63,41 @@ const GROUP_SPECTRUM_DOMAINS: Readonly<Partial<Record<string, "draw" | "3d" | "c
   connect: "collab",
 };
 
+const GROUP_ATELIER_JEWEL_ICONS: Readonly<Partial<Record<string, string>>> = {
+  discover: "/brand/atelier-scenes/icon-nav-discover-cuts.webp",
+  grow: "/brand/atelier-scenes/icon-nav-learn-collab.webp",
+};
+
 /** 전체 메뉴와 사이트맵은 목적별 다층 컬러 아이콘과 분류를 공유한다. */
 export function SitePurposeGraphic({ group }: { readonly group: SiteNavigationGroup }) {
   const Icon = TASK_PICTOGRAMS[group.id] ?? LayoutGrid;
   const spectrumDomain = GROUP_SPECTRUM_DOMAINS[group.id];
+  const jewelIconSrc = GROUP_ATELIER_JEWEL_ICONS[group.id];
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
+  if (jewelIconSrc && failedSrc !== jewelIconSrc) {
+    return (
+      <span
+        className="spectrum-duotone-icon spectrum-nav-badge site-purpose-graphic overflow-hidden"
+        data-spectrum-domain={spectrumDomain}
+        data-icon-scale="md"
+        aria-hidden="true"
+      >
+        <img
+          src={jewelIconSrc}
+          alt=""
+          aria-hidden="true"
+          width={32}
+          height={32}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedSrc(jewelIconSrc)}
+          className="h-full w-full object-cover"
+        />
+      </span>
+    );
+  }
+
   return (
     <SpectrumNavIcon
       id={group.id === "stage3d" ? "bg3d" : group.id}

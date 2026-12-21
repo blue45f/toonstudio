@@ -24,6 +24,7 @@ import {
 
 import { AudioDuckingWaveformSvg } from "../components/StudioWorkflowVisualDiagrams";
 import { OperationStatus } from "./OperationStatus";
+import { WebtoonAudioCueLiveAuditionBar } from "./WebtoonAudioCueLiveAuditionBar";
 import { MAX_AUDIO_CUTS, MAX_DIALOGUE_LENGTH, MAX_SFX_PER_CUT, assertAudioCueInput } from "./audio-cue-input-contract";
 import { useClipboardOutput } from "./use-clipboard-output";
 import { useExampleNotification } from "./use-example-notification";
@@ -597,6 +598,15 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
               </div>
             )}
           </div>
+
+          {selectedScheduledCut ? (
+            <WebtoonAudioCueLiveAuditionBar
+              moodId={selectedScheduledCut.bgmMood}
+              hasDialogue={selectedScheduledCut.isDuckingActive}
+              cutLabel={selectedScheduledCut.label}
+              isEn={isEn}
+            />
+          ) : null}
 
           <BgmDuckingMatrixTable cueSheet={cueSheet} selectedCutIndex={safeSelectedIndex} isEn={isEn} onSelectCut={(cutIndex) => { setSelectedCutIndex(cutIndex); setScrubFrameIndex(0); }} />
 

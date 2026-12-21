@@ -9,6 +9,7 @@ use rustls::{
     CertificateError, ClientConfig, DigitallySignedStruct, Error as TlsError, RootCertStore,
     SignatureScheme,
 };
+use rustls_pki_types::pem::PemObject;
 use rustls_pki_types::{CertificateDer, ServerName, UnixTime};
 use std::fs::File;
 use std::io::BufReader;
@@ -174,7 +175,7 @@ fn build_rustls_config(
             for path in extra_ca_paths {
                 let f = File::open(path)?;
                 let mut reader = BufReader::new(f);
-                for cert in rustls_pemfile::certs(&mut reader) {
+                for cert in CertificateDer::pem_reader_iter(&mut reader) {
                     let c = cert.map_err(|e| ToonDbError::Io(format!("CA PEM 오류: {e}")))?;
                     roots
                         .add(c)
@@ -261,5 +262,36 @@ impl ServerCertVerifier for PinnedVerifier {
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
         self.algs.supported_schemes()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn loads_extra_pem_ca_and_rejects_malformed_pem() {
+        let ca_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../deploy/trust/supabase-prod-ca-2021.crt");
+        let ca_str = ca_path.to_string_lossy().to_string();
+        assert!(build_rustls_config(PgTlsMode::VerifyFull, &[ca_str], None).is_ok());
+
+        let bad_path = std::env::temp_dir().join(format!(
+            "toonstudio-rust-db-bad-pem-{}.pem",
+            std::process::id()
+        ));
+        std::fs::write(
+            &bad_path,
+            b"-----BEGIN CERTIFICATE-----\n@@@invalid@@@\n-----END CERTIFICATE-----\n",
+        )
+        .unwrap();
+        let err = build_rustls_config(
+            PgTlsMode::VerifyFull,
+            &[bad_path.to_string_lossy().to_string()],
+            None,
+        )
+        .unwrap_err();
+        let _ = std::fs::remove_file(&bad_path);
+        assert!(err.to_string().contains("CA PEM 오류"));
     }
 }

@@ -31,6 +31,15 @@
 
   --ts-vibrant-spring-press: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ts-vibrant-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 투명 3D 주얼 아이콘 광학 그림자 · 스펙큘러 베벨 토큰 (OKLCH 전용 · Zero-Violet) */
+  --ts-jewel-contact-shadow: oklch(0.18 0.02 68 / 0.24);
+  --ts-jewel-ambient-shadow: oklch(0.24 0.024 74 / 0.14);
+  --ts-jewel-hover-shadow: oklch(0.22 0.032 78 / 0.2);
+  --ts-jewel-rim-shadow: oklch(0.98 0.012 86 / 0.22);
+  --ts-jewel-specular-bevel: oklch(0.99 0.008 86 / 0.68);
+  --ts-jewel-plinth-bg: oklch(0.978 0.01 84);
+  --ts-jewel-plinth-border: oklch(0.84 0.022 80 / 0.85);
 }
 
 /* 1. 선라이트 아틀리에 (따뜻한 햇살 화실 종이 + 코발트·앰버 잉크) */
@@ -103,6 +112,13 @@
   --ts-vibrant-accent-rose: oklch(0.6 0.17 352);
   --ts-vibrant-accent-teal: oklch(0.55 0.15 186);
   --ts-vibrant-accent-gold: oklch(0.7 0.15 92);
+
+  --ts-jewel-contact-shadow: oklch(0.2 0.035 158 / 0.24);
+  --ts-jewel-ambient-shadow: oklch(0.26 0.04 158 / 0.14);
+  --ts-jewel-hover-shadow: oklch(0.24 0.042 158 / 0.2);
+  --ts-jewel-specular-bevel: oklch(0.988 0.012 160 / 0.66);
+  --ts-jewel-plinth-bg: oklch(0.968 0.014 160);
+  --ts-jewel-plinth-border: oklch(0.81 0.036 158 / 0.82);
 }
 
 /* 4. 미드나잇 잉크 (깊은 야간 인디고 캔버스 + 일렉트릭 시안·앰버·로즈 주얼) */
@@ -127,6 +143,28 @@
   --ts-vibrant-accent-rose: oklch(0.73 0.18 352);
   --ts-vibrant-accent-teal: oklch(0.75 0.14 194);
   --ts-vibrant-accent-gold: oklch(0.82 0.15 88);
+
+  --ts-jewel-contact-shadow: oklch(0.06 0.012 72 / 0.62);
+  --ts-jewel-ambient-shadow: oklch(0.08 0.016 74 / 0.42);
+  --ts-jewel-hover-shadow: oklch(0.05 0.014 74 / 0.56);
+  --ts-jewel-rim-shadow: oklch(0.84 0.055 82 / 0.28);
+  --ts-jewel-specular-bevel: oklch(0.86 0.045 84 / 0.2);
+  --ts-jewel-plinth-bg: oklch(0.22 0.014 72);
+  --ts-jewel-plinth-border: oklch(0.42 0.028 80 / 0.65);
+}
+
+/* 다크 표면(.dark · 글로벌 다크 테마)에서도 주얼 실루엣이 맑게 분리되도록 따뜻한 샴페인 골드 미세 림 적용 */
+.dark,
+:root[data-theme="dark"],
+:root[data-design-theme="dark"],
+:root[data-design-theme="midnight"] {
+  --ts-jewel-contact-shadow: oklch(0.06 0.012 72 / 0.62);
+  --ts-jewel-ambient-shadow: oklch(0.08 0.016 74 / 0.42);
+  --ts-jewel-hover-shadow: oklch(0.05 0.014 74 / 0.56);
+  --ts-jewel-rim-shadow: oklch(0.84 0.055 82 / 0.28);
+  --ts-jewel-specular-bevel: oklch(0.86 0.045 84 / 0.2);
+  --ts-jewel-plinth-bg: oklch(0.22 0.014 72);
+  --ts-jewel-plinth-border: oklch(0.42 0.028 80 / 0.65);
 }
 
 /* 도구별 고유 OKLCH 액센트 매핑 클래스 */
@@ -178,27 +216,165 @@
   overflow: visible;
   background: color-mix(in oklch, var(--ts-sprite-accent) 9%, var(--ts-vibrant-card));
   box-shadow:
+    inset 0 1px 0 var(--ts-jewel-specular-bevel),
     inset 0 0 0 1px color-mix(in oklch, var(--ts-sprite-accent) 34%, var(--ts-vibrant-border)),
-    0 2px 6px -2px color-mix(in oklch, var(--ts-sprite-accent) 24%, transparent);
+    0 1px 2px var(--ts-jewel-contact-shadow),
+    0 4px 10px -4px color-mix(in oklch, var(--ts-sprite-accent) 22%, var(--ts-jewel-ambient-shadow));
   transition:
     transform 150ms var(--ts-vibrant-spring-press),
     box-shadow 180ms var(--ts-vibrant-ease-out),
-    background-color 180ms var(--ts-vibrant-ease-out);
+    background-color 180ms var(--ts-vibrant-ease-out),
+    border-color 180ms var(--ts-vibrant-ease-out);
+}
+
+.ts-vibrant-sprite__img,
+.ts-vibrant-sprite-icon {
+  display: block;
+  object-fit: contain;
+  user-select: none;
+  filter:
+    drop-shadow(0 1px 1.5px var(--ts-jewel-contact-shadow))
+    drop-shadow(0 4px 8px var(--ts-jewel-ambient-shadow));
+  transition:
+    transform 150ms var(--ts-vibrant-spring-press),
+    filter 180ms var(--ts-vibrant-ease-out),
+    opacity 160ms var(--ts-vibrant-ease-out);
 }
 
 .ts-vibrant-sprite__img {
-  display: block;
   inline-size: 86%;
   block-size: 86%;
-  object-fit: contain;
-  user-select: none;
   pointer-events: none;
-  filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--ts-vibrant-fg) 18%, transparent));
-  transition: transform 150ms var(--ts-vibrant-spring-press);
 }
 
-.ts-vibrant-sprite--animated:hover .ts-vibrant-sprite__img {
+.ts-vibrant-sprite--animated:hover .ts-vibrant-sprite__img,
+.ts-vibrant-sprite--active .ts-vibrant-sprite__img,
+.ts-vibrant-sprite[data-active="true"] .ts-vibrant-sprite__img,
+.ts-vibrant-sprite-icon:hover,
+.ts-vibrant-sprite-icon[data-active="true"],
+.ts-vibrant-tool-badge:hover .ts-vibrant-sprite-icon,
+.ts-vibrant-tool-badge:hover .ts-vibrant-sprite__img,
+.ts-vibrant-tool-badge[data-active="true"] .ts-vibrant-sprite-icon,
+.ts-vibrant-tool-badge[data-active="true"] .ts-vibrant-sprite__img,
+.ts-vibrant-tool-badge[aria-pressed="true"] .ts-vibrant-sprite-icon,
+.ts-vibrant-tool-badge[aria-pressed="true"] .ts-vibrant-sprite__img,
+.ts-vibrant-emblem-disc:hover .ts-vibrant-sprite-icon,
+.ts-vibrant-emblem-disc:hover .ts-vibrant-sprite__img,
+.ts-vibrant-emblem-disc[data-active="true"] .ts-vibrant-sprite-icon,
+.ts-vibrant-emblem-disc[data-active="true"] .ts-vibrant-sprite__img {
   transform: translateY(-1px) scale(1.04);
+  filter:
+    drop-shadow(0 2px 3px var(--ts-jewel-contact-shadow))
+    drop-shadow(0 7px 13px var(--ts-jewel-hover-shadow))
+    brightness(1.03);
+}
+
+/* 투명 3D 주얼 도구 배지 · 엠블럼 디스크 프레젠테이션 */
+.ts-vibrant-tool-badge {
+  --ts-tool-badge-size: 44px;
+  --ts-sprite-accent: var(--ts-vibrant-ring);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--ts-tool-badge-size);
+  block-size: var(--ts-tool-badge-size);
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  border: 1px solid var(--ts-jewel-plinth-border);
+  background: radial-gradient(
+    circle at 32% 24%,
+    color-mix(in oklch, var(--ts-jewel-specular-bevel) 42%, var(--ts-jewel-plinth-bg)),
+    var(--ts-jewel-plinth-bg)
+  );
+  box-shadow:
+    inset 0 1px 0 var(--ts-jewel-specular-bevel),
+    0 1.5px 3px var(--ts-jewel-contact-shadow),
+    0 6px 14px -6px var(--ts-jewel-ambient-shadow);
+  isolation: isolate;
+  transition:
+    transform 150ms var(--ts-vibrant-spring-press),
+    box-shadow 180ms var(--ts-vibrant-ease-out),
+    border-color 180ms var(--ts-vibrant-ease-out),
+    background-color 180ms var(--ts-vibrant-ease-out);
+}
+
+.ts-vibrant-tool-badge:hover {
+  border-color: color-mix(in oklch, var(--ts-sprite-accent) 48%, var(--ts-jewel-plinth-border));
+  box-shadow:
+    inset 0 1px 0 var(--ts-jewel-specular-bevel),
+    0 2px 4px var(--ts-jewel-contact-shadow),
+    0 8px 18px -6px var(--ts-jewel-hover-shadow);
+}
+
+.ts-vibrant-tool-badge:active {
+  transform: scale(0.95);
+}
+
+.ts-vibrant-emblem-disc {
+  --ts-emblem-disc-size: 56px;
+  --ts-sprite-accent: var(--ts-vibrant-accent-gold);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--ts-emblem-disc-size);
+  block-size: var(--ts-emblem-disc-size);
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklch, var(--ts-sprite-accent) 34%, var(--ts-jewel-plinth-border));
+  background: radial-gradient(
+    circle at 34% 24%,
+    color-mix(in oklch, var(--ts-sprite-accent) 16%, var(--ts-jewel-plinth-bg)),
+    var(--ts-jewel-plinth-bg) 72%
+  );
+  box-shadow:
+    inset 0 1px 0 var(--ts-jewel-specular-bevel),
+    0 2px 4px var(--ts-jewel-contact-shadow),
+    0 8px 18px -6px var(--ts-jewel-ambient-shadow);
+  isolation: isolate;
+  transition:
+    transform 150ms var(--ts-vibrant-spring-press),
+    box-shadow 180ms var(--ts-vibrant-ease-out),
+    border-color 180ms var(--ts-vibrant-ease-out);
+}
+
+.ts-vibrant-emblem-disc:hover {
+  border-color: color-mix(in oklch, var(--ts-sprite-accent) 56%, var(--ts-jewel-plinth-border));
+  box-shadow:
+    inset 0 1px 0 var(--ts-jewel-specular-bevel),
+    0 3px 6px var(--ts-jewel-contact-shadow),
+    0 10px 22px -6px var(--ts-jewel-hover-shadow);
+}
+
+/* 미드나잇 잉크 · .dark 표면: 번짐 할로 없이 1px 샴페인 골드 미세 림으로 크리스털·금속 윤곽 분리 */
+:is([data-studio-vibrant-theme="midnight-ink"], .dark, :root[data-theme="dark"], :root[data-design-theme="dark"], :root[data-design-theme="midnight"])
+  :is(.ts-vibrant-sprite__img, .ts-vibrant-sprite-icon) {
+  filter:
+    drop-shadow(0 0 1px var(--ts-jewel-rim-shadow))
+    drop-shadow(0 1.5px 2px var(--ts-jewel-contact-shadow))
+    drop-shadow(0 5px 10px var(--ts-jewel-ambient-shadow));
+}
+
+:is([data-studio-vibrant-theme="midnight-ink"], .dark, :root[data-theme="dark"], :root[data-design-theme="dark"], :root[data-design-theme="midnight"])
+  :is(
+    .ts-vibrant-sprite--animated:hover .ts-vibrant-sprite__img,
+    .ts-vibrant-sprite--active .ts-vibrant-sprite__img,
+    .ts-vibrant-sprite[data-active="true"] .ts-vibrant-sprite__img,
+    .ts-vibrant-sprite-icon:hover,
+    .ts-vibrant-sprite-icon[data-active="true"],
+    .ts-vibrant-tool-badge:hover .ts-vibrant-sprite-icon,
+    .ts-vibrant-tool-badge:hover .ts-vibrant-sprite__img,
+    .ts-vibrant-tool-badge[data-active="true"] .ts-vibrant-sprite-icon,
+    .ts-vibrant-tool-badge[data-active="true"] .ts-vibrant-sprite__img,
+    .ts-vibrant-emblem-disc:hover .ts-vibrant-sprite-icon,
+    .ts-vibrant-emblem-disc:hover .ts-vibrant-sprite__img,
+    .ts-vibrant-emblem-disc[data-active="true"] .ts-vibrant-sprite-icon,
+    .ts-vibrant-emblem-disc[data-active="true"] .ts-vibrant-sprite__img
+  ) {
+  filter:
+    drop-shadow(0 0 1.25px oklch(0.86 0.065 82 / 0.34))
+    drop-shadow(0 2.5px 4px var(--ts-jewel-contact-shadow))
+    drop-shadow(0 8px 16px var(--ts-jewel-hover-shadow))
+    brightness(1.04);
 }
 
 /* 이미지 로드 실패 시 안전한 주얼 배지 폴백 */
@@ -327,13 +503,26 @@
 }
 
 [data-studio-high-contrast="true"] .ts-vibrant-sprite,
+[data-studio-high-contrast="true"] .ts-vibrant-tool-badge,
+[data-studio-high-contrast="true"] .ts-vibrant-emblem-disc,
 [data-studio-high-contrast="true"] .ts-ink-bloom-active {
   box-shadow: inset 0 0 0 2px var(--ts-vibrant-fg);
 }
 
+[data-studio-high-contrast="true"] .ts-vibrant-sprite__img,
+[data-studio-high-contrast="true"] .ts-vibrant-sprite-icon {
+  filter: none;
+}
+
 @media (prefers-contrast: more) {
-  .ts-vibrant-sprite {
+  .ts-vibrant-sprite,
+  .ts-vibrant-tool-badge,
+  .ts-vibrant-emblem-disc {
     box-shadow: inset 0 0 0 2px var(--ts-vibrant-fg);
+  }
+  .ts-vibrant-sprite__img,
+  .ts-vibrant-sprite-icon {
+    filter: none;
   }
   .ts-hc-hatch-overlay {
     background-image: repeating-linear-gradient(
@@ -346,10 +535,16 @@
 
 @media (forced-colors: active) {
   .ts-vibrant-sprite,
+  .ts-vibrant-tool-badge,
+  .ts-vibrant-emblem-disc,
   .ts-ink-bloom-active {
     border: 2px solid ButtonText;
     box-shadow: none;
     background: Canvas;
+  }
+  .ts-vibrant-sprite__img,
+  .ts-vibrant-sprite-icon {
+    filter: none;
   }
   .ts-ink-bloom-active::before,
   .ts-specular-sheen::after {
@@ -412,6 +607,9 @@
 @media (prefers-reduced-motion: reduce) {
   .ts-vibrant-sprite,
   .ts-vibrant-sprite__img,
+  .ts-vibrant-sprite-icon,
+  .ts-vibrant-tool-badge,
+  .ts-vibrant-emblem-disc,
   .ts-vibrant-pressable,
   .ts-ink-bloom-active::before,
   .ts-specular-sheen::after,
@@ -422,7 +620,22 @@
 
   .ts-vibrant-pressable:active,
   .ts-vibrant-sprite--animated:active,
-  .ts-vibrant-sprite--animated:hover .ts-vibrant-sprite__img {
+  .ts-vibrant-tool-badge:active,
+  .ts-vibrant-sprite--animated:hover .ts-vibrant-sprite__img,
+  .ts-vibrant-sprite--active .ts-vibrant-sprite__img,
+  .ts-vibrant-sprite[data-active="true"] .ts-vibrant-sprite__img,
+  .ts-vibrant-sprite-icon:hover,
+  .ts-vibrant-sprite-icon[data-active="true"],
+  .ts-vibrant-tool-badge:hover .ts-vibrant-sprite-icon,
+  .ts-vibrant-tool-badge:hover .ts-vibrant-sprite__img,
+  .ts-vibrant-tool-badge[data-active="true"] .ts-vibrant-sprite-icon,
+  .ts-vibrant-tool-badge[data-active="true"] .ts-vibrant-sprite__img,
+  .ts-vibrant-tool-badge[aria-pressed="true"] .ts-vibrant-sprite-icon,
+  .ts-vibrant-tool-badge[aria-pressed="true"] .ts-vibrant-sprite__img,
+  .ts-vibrant-emblem-disc:hover .ts-vibrant-sprite-icon,
+  .ts-vibrant-emblem-disc:hover .ts-vibrant-sprite__img,
+  .ts-vibrant-emblem-disc[data-active="true"] .ts-vibrant-sprite-icon,
+  .ts-vibrant-emblem-disc[data-active="true"] .ts-vibrant-sprite__img {
     transform: none !important;
   }
 }

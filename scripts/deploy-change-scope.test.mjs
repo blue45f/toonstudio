@@ -161,6 +161,24 @@ describe("deploy-change-scope 변경 영역 분류 및 스마트 배포 계획",
       });
       assert.equal(explicit.baseSha, SHA_BASE);
       assert.equal(explicit.source, "explicit-base-sha");
+
+      // 클라우드 배포로 라이브 build-meta.json이 로컬 원장보다 앞선 후손 SHA라면 라이브 SHA를 우선한다.
+      const cloudNewer = resolveDeployBaseSha({
+        rootDir: dir,
+        targetSha: SHA_TARGET,
+        execEnv: { TOONSPECTRUM_DEPLOY_LEDGER_DIR: ledgerDir },
+        execFileImpl(bin, args) {
+          if (bin === "curl") return JSON.stringify({ gitSha: SHA_TARGET });
+          if (bin === "git" && args[0] === "merge-base" && args[1] === "--is-ancestor") {
+            assert.equal(args[2], newerSha);
+            assert.equal(args[3], SHA_TARGET);
+            return "";
+          }
+          throw new Error(`unexpected call: ${bin} ${args.join(" ")}`);
+        },
+      });
+      assert.equal(cloudNewer.baseSha, SHA_TARGET);
+      assert.equal(cloudNewer.source, "live-web-build-meta");
     });
   });
 

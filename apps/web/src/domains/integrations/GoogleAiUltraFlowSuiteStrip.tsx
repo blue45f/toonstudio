@@ -1,0 +1,172 @@
+import { Download, Film, Mic2, Play, Radio, SlidersHorizontal, Volume2, X } from "lucide-react";
+import { useState } from "react";
+import { Link, useInRouterContext } from "react-router-dom";
+
+import {
+  FLOW_FOCUS_RADIO_8, FLOW_MUSIC_SUITE_TOTALS, FLOW_STEM_PACKS_4, FLOW_STEM_ROLE_META,
+  FLOW_STEM_ROLES, FLOW_STINGERS_12, FLOW_VOCAL_OST_12, type FlowStemRole,
+} from "@/shared/audio/flow-music-suite-catalog";
+import { useI18n } from "@/shared/lib/i18n";
+
+type SuitePackId = "vocal" | "stems" | "stingers" | "radio";
+
+interface SuiteAudioItem {
+  readonly id: string; readonly key: string; readonly src: string; readonly filename: string;
+  readonly label: string; readonly badge: string; readonly title: string; readonly meta: string;
+  readonly isStem?: boolean;
+}
+
+const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
+const TOTAL_AUDIO_TRACKS =
+  FLOW_MUSIC_SUITE_TOTALS.vocalOst + FLOW_MUSIC_SUITE_TOTALS.stemTracks +
+  FLOW_MUSIC_SUITE_TOTALS.stingersAndAmbience + FLOW_MUSIC_SUITE_TOTALS.focusRadio;
+
+const PACK_TABS: readonly { id: SuitePackId; ko: string; en: string; count: number; icon: typeof Mic2 }[] = [
+  { id: "vocal", ko: "보컬 OST", en: "Vocal OST", count: FLOW_MUSIC_SUITE_TOTALS.vocalOst, icon: Mic2 },
+  { id: "stems", ko: "4스템 팩", en: "4-Stem Packs", count: FLOW_MUSIC_SUITE_TOTALS.stemPacks, icon: SlidersHorizontal },
+  { id: "stingers", ko: "징글·환경음", en: "Stingers & Ambience", count: FLOW_MUSIC_SUITE_TOTALS.stingersAndAmbience, icon: Volume2 },
+  { id: "radio", ko: "포커스 라디오", en: "Focus Radio", count: FLOW_MUSIC_SUITE_TOTALS.focusRadio, icon: Radio },
+];
+
+const BTN_BASE =
+  "inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all] tabular-nums transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const LINK_CLASS =
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg [word-break:keep-all] tabular-nums transition-colors duration-150 hover:border-accent/60 hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+function listSuiteItems(packId: SuitePackId, stemRole: FlowStemRole, ko: boolean): readonly SuiteAudioItem[] {
+  if (packId === "vocal") {
+    return FLOW_VOCAL_OST_12.map((tr) => {
+      const label = ko ? tr.labelKo : tr.labelEn;
+      return {
+        id: tr.id, key: `vocal:${tr.id}`, src: tr.src, filename: `${tr.id}.mp3`,
+        label, badge: tr.langTag, title: label,
+        meta: `${tr.langTag} · ${tr.bpm} BPM · ${tr.durationSec}s · ${tr.lufsTarget} LUFS`,
+      };
+    });
+  }
+  if (packId === "stems") {
+    const roleMeta = FLOW_STEM_ROLE_META[stemRole];
+    const roleLabel = ko ? roleMeta.labelKo : roleMeta.labelEn;
+    const duck = roleMeta.duckWithDialogue ? ` · ${roleMeta.dialogueDuckDb} dB` : "";
+    return FLOW_STEM_PACKS_4.map((pack) => {
+      const label = ko ? pack.labelKo : pack.labelEn;
+      return {
+        id: pack.id, key: `stems:${pack.id}`, src: pack.stems[stemRole], filename: `${pack.id}-${stemRole}.mp3`,
+        label, badge: `${pack.bpm} BPM`, title: `${label} · ${roleLabel}`,
+        meta: `${pack.bpm} BPM · ${pack.durationSec}s${duck}`, isStem: true,
+      };
+    });
+  }
+  if (packId === "stingers") {
+    return FLOW_STINGERS_12.map((item) => {
+      const label = ko ? item.labelKo : item.labelEn;
+      const kind = item.kind === "stinger" ? (ko ? "징글" : "Stinger") : (ko ? "환경음" : "Ambience");
+      return {
+        id: item.id, key: `stingers:${item.id}`, src: item.src, filename: `${item.id}.mp3`,
+        label, badge: `${item.durationSec}s`, title: label, meta: `${kind} · ${item.durationSec}s · ${item.lufsTarget} LUFS`,
+      };
+    });
+  }
+  return FLOW_FOCUS_RADIO_8.map((tr) => {
+    const label = ko ? tr.labelKo : tr.labelEn;
+    const task = ko ? tr.taskKo : tr.taskEn;
+    return {
+      id: tr.id, key: `radio:${tr.id}`, src: tr.src, filename: `${tr.id}.mp3`,
+      label, badge: task, title: label, meta: `${task} · ${tr.bpm} BPM · ${tr.durationSec}s · ${tr.lufsTarget} LUFS`,
+    };
+  });
+}
+
+/** Flow Music 5팩 통합 요약·클릭 전용 오디오 미리듣기 스트립 (`img`/`iframe`/`fetch`/스토리지 쓰기 없음). */
+export function GoogleAiUltraFlowSuiteStrip() {
+  const ko = useI18n((state) => state.lang.startsWith("ko"));
+  const t = (koText: string, enText: string) => (ko ? koText : enText);
+  const inRouter = useInRouterContext();
+  const [packId, setPackId] = useState<SuitePackId>("vocal");
+  const [stemRole, setStemRole] = useState<FlowStemRole>("lead");
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+
+  const items = listSuiteItems(packId, stemRole, ko);
+  const active = activeKey ? items.find((item) => item.key === activeKey) ?? null : null;
+  const veoLabel = t(`Veo 16:9 MV ${FLOW_MUSIC_SUITE_TOTALS.veoMusicVideos}편`, `${FLOW_MUSIC_SUITE_TOTALS.veoMusicVideos} Veo 16:9 MVs`);
+
+  return (
+    <div data-testid="ultra-flow-suite-strip" className="grid gap-3 border-t border-line pt-3.5 [word-break:keep-all]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="m-0 text-xs font-bold text-fg">{t("Flow Music 5팩 스위트", "Flow Music 5-Pack Suite")}</h3>
+          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">
+            {t(`음원 ${TOTAL_AUDIO_TRACKS} · Veo MV ${FLOW_MUSIC_SUITE_TOTALS.veoMusicVideos}`, `${TOTAL_AUDIO_TRACKS} Audio · ${FLOW_MUSIC_SUITE_TOTALS.veoMusicVideos} Veo MV`)}
+          </span>
+        </div>
+        {inRouter ? (
+          <Link to="/showcase/promo" data-testid="ultra-flow-suite-veo-link" className={LINK_CLASS}><Film size={14} aria-hidden="true" /><span>{veoLabel}</span></Link>
+        ) : (
+          <a href="/showcase/promo" data-testid="ultra-flow-suite-veo-link" className={LINK_CLASS}><Film size={14} aria-hidden="true" /><span>{veoLabel}</span></a>
+        )}
+      </div>
+
+      <div role="group" aria-label={t("Flow Music 4팩 선택", "Select Flow Music pack")} className="flex flex-wrap gap-1.5">
+        {PACK_TABS.map(({ id, ko: labelKo, en: labelEn, count, icon: Icon }) => {
+          const selected = packId === id;
+          return (
+            <button key={id} type="button" data-testid={`ultra-flow-suite-pill-${id}`} aria-pressed={selected} onClick={() => { setPackId(id); setActiveKey(null); }}
+              className={`${BTN_BASE} min-w-11 justify-center rounded-xl border px-3 py-1.5 text-xs font-semibold ${selected ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent/60 hover:bg-raised"}`}>
+              <Icon size={14} aria-hidden="true" /><span>{t(labelKo, labelEn)}</span>
+              <span className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${selected ? "border border-on-accent/30 text-on-accent" : "bg-panel text-accent"}`}>{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div data-testid={`ultra-flow-suite-items-${packId}`} className="flex flex-wrap gap-1.5">
+        {items.map((item) => {
+          const isSelected = active?.key === item.key;
+          return (
+            <button key={item.key} type="button" data-testid={`ultra-flow-suite-item-${item.id}`} aria-pressed={isSelected} onClick={() => setActiveKey((prev) => (prev === item.key ? null : item.key))}
+              className={`${BTN_BASE} rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium ${isSelected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg hover:border-accent/60 hover:bg-raised"}`}>
+              <Play size={12} aria-hidden="true" className="shrink-0" /><span>{item.label}</span><span className="font-mono text-[11px] text-fg-2">{item.badge}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {active && (
+        <div data-testid="ultra-flow-suite-player" className="grid gap-2.5 rounded-xl border border-accent/50 bg-card p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <strong className="text-xs font-bold text-fg">{active.title}</strong>
+              <span className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">{active.meta}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <a href={active.src} download={active.filename} data-testid="ultra-flow-suite-download" className={LINK_CLASS}><Download size={13} aria-hidden="true" /><span>MP3</span></a>
+              <button type="button" data-testid="ultra-flow-suite-close" aria-label={t("미리듣기 닫기", "Close preview")} onClick={() => setActiveKey(null)}
+                className={`${BTN_BASE} min-w-11 justify-center rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg hover:border-accent/60 hover:bg-raised`}>
+                <X size={13} aria-hidden="true" /><span>{t("닫기", "Close")}</span>
+              </button>
+            </div>
+          </div>
+          {active.isStem && (
+            <div role="group" aria-label={t("4스템 트랙 전환", "Switch 4-stem track")} className="flex flex-wrap gap-1.5">
+              {FLOW_STEM_ROLES.map((role) => {
+                const roleMeta = FLOW_STEM_ROLE_META[role];
+                const isRole = stemRole === role;
+                return (
+                  <button key={role} type="button" data-testid={`ultra-flow-suite-stem-${role}`} aria-pressed={isRole} onClick={() => setStemRole(role)}
+                    className={`${BTN_BASE} rounded-lg border px-2.5 py-1.5 text-xs font-medium ${isRole ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent/60"}`}>
+                    <span>{t(roleMeta.labelKo, roleMeta.labelEn)}</span>
+                    {roleMeta.duckWithDialogue && <span className="font-mono text-[11px] tabular-nums">{`${roleMeta.dialogueDuckDb}dB`}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <audio key={active.src} data-testid="ultra-flow-suite-audio" controls preload="none" src={active.src}
+            aria-label={t(`${active.title} 오디오 미리듣기`, `Preview ${active.title} audio`)} className="w-full">
+            <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={ko ? "ko" : "en"} label={t("자막", "Captions")} />
+          </audio>
+        </div>
+      )}
+    </div>
+  );
+}

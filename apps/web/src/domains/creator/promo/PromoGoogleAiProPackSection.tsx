@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, Coins, Copy, Download, ExternalLink, Layers, Music, Upload, WalletCards } from "lucide-react";
+import { Check, Coins, Copy, Download, ExternalLink, Layers, Music, Play, Upload, WalletCards, X } from "lucide-react";
 import { Link, useInRouterContext } from "react-router-dom";
 
+import { listPromoFlowMusicCues } from "@/shared/audio/flow-music-cue-catalog";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -12,6 +13,7 @@ import {
   type FlowAccountBudget, type FlowBudgetPresetId,
 } from "./video-credit-budget";
 import { downloadPromoBlob } from "./promo-media";
+import { PromoFlowVeoMvGallery } from "./PromoFlowVeoMvGallery";
 import type { PromoProject } from "./promo-model";
 import type { PromoHookArchetypeId } from "./studio-promo-csv";
 
@@ -29,6 +31,16 @@ export interface PromoGoogleAiProPackSectionProps {
 const ACTION_BTN_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 [word-break:keep-all] tabular-nums transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const FIELD_CLASS = "mt-1 min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-3 text-sm text-fg";
+
+const PROMO_BGM_ORDER: readonly string[] = [
+  "trailer-hook",
+  "world-opening",
+  "boss-climax",
+  "murim-duel",
+  "citypop-night",
+  "rofan-waltz",
+  "cyber-chase",
+];
 
 const FLOW_TEAM_REFERENCE_SCENES = [
   { id: "drawing", src: "/brand/atelier-editorial/flow-team-01-drawing.webp", ko: "1. 작화 공간 (16:9·9:16)", en: "1. Drawing workspace (16:9 · 9:16)" },
@@ -52,6 +64,7 @@ export function PromoGoogleAiProPackSection({
     readonly value: boolean;
   } | null>(null);
   const [copiedPayload, setCopiedPayload] = useState<string | null>(null);
+  const [activePromoCueId, setActivePromoCueId] = useState<string | null>(null);
   const [localNotice, setLocalNotice] = useState("");
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -75,6 +88,12 @@ export function PromoGoogleAiProPackSection({
     [project, applyAtelierArtDirectionLock, includeCenter9x16SafeZone],
   );
   const musicPack = useMemo(() => buildGoogleFlowMusicPack(project, { hookArchetype }), [project, hookArchetype]);
+  const promoMusicCues = useMemo(() => {
+    const rank = new Map(PROMO_BGM_ORDER.map((cueId, index) => [cueId, index] as const));
+    return [...listPromoFlowMusicCues()].sort(
+      (left, right) => (rank.get(left.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(right.id) ?? Number.MAX_SAFE_INTEGER),
+    );
+  }, []);
   const subscription = FLOW_SUBSCRIPTION_PLANS.find((entry) => entry.id === account.plan);
   const showBalance = (value: number | null) => value === null ? bt("확인 필요", "Not checked") : String(value);
 
@@ -378,6 +397,78 @@ export function PromoGoogleAiProPackSection({
               <code>{musicPack.musicPrompt}</code>
             </pre>
           </details>
+          <div className="grid gap-2 border-t border-line pt-3" data-testid="flow-promo-bgm-preview-strip">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 className="m-0 text-xs font-bold text-fg [word-break:keep-all]">
+                {bt("트레일러 BGM 빠른 미리듣기 (Lyria 4 · -14 LUFS)", "Quick trailer BGM preview (Lyria 4 · -14 LUFS)")}
+              </h4>
+              <span className="text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+                {bt(`${promoMusicCues.length}곡 · 누를 때만 로드`, `${promoMusicCues.length} cues · loads on click`)}
+              </span>
+            </div>
+            <ul className="m-0 list-none divide-y divide-line border-y border-line p-0">
+              {promoMusicCues.map((cue) => {
+                const isOpen = activePromoCueId === cue.id;
+                const cueLabel = bt(cue.labelKo, cue.labelEn);
+                const cueGenre = bt(cue.genreKo, cue.genreEn);
+                return (
+                  <li key={cue.id} data-testid={`flow-promo-bgm-cue-${cue.id}`} className="py-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <strong className="block text-xs font-semibold text-fg [word-break:keep-all]">
+                          {cueLabel}
+                        </strong>
+                        <span className="block text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+                          {cueGenre} · {cue.bpm} BPM · {cue.durationSec}s
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          aria-pressed={isOpen}
+                          aria-label={
+                            isOpen
+                              ? bt(`${cue.labelKo} 미리듣기 닫기`, `Close ${cue.labelEn} preview`)
+                              : bt(`${cue.labelKo} 미리듣기`, `Preview ${cue.labelEn}`)
+                          }
+                          data-testid={`flow-promo-bgm-toggle-${cue.id}`}
+                          className={`${ACTION_BTN_CLASS} rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:border-line-strong ${isOpen ? "promo-primary" : ""}`}
+                          onClick={() => setActivePromoCueId((prev) => (prev === cue.id ? null : cue.id))}
+                        >
+                          {isOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                          <span>{isOpen ? bt("닫기", "Close") : bt("미리듣기", "Preview")}</span>
+                        </button>
+                        <a
+                          href={cue.src}
+                          download={`${cue.id}.mp3`}
+                          aria-label={bt(`${cue.labelKo} MP3 저장`, `Download ${cue.labelEn} MP3`)}
+                          data-testid={`flow-promo-bgm-download-${cue.id}`}
+                          className={`${ACTION_BTN_CLASS} rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:border-line-strong`}
+                        >
+                          <Download size={13} aria-hidden="true" />
+                          <span>MP3</span>
+                        </a>
+                      </div>
+                    </div>
+                    {isOpen ? (
+                      <audio
+                        key={cue.id}
+                        controls
+                        preload="none"
+                        src={cue.src}
+                        aria-label={bt(`${cue.labelKo} 오디오 미리듣기`, `${cue.labelEn} audio preview`)}
+                        data-testid={`flow-promo-bgm-audio-${cue.id}`}
+                        className="mt-2 block h-10 w-full"
+                      >
+                        <track kind="captions" label={bt("연주곡 자막 없음", "Instrumental track")} />
+                      </audio>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-fg-2 [word-break:keep-all]" data-testid="flow-ultra-hub-bridge">
             <span>
               {bt("Ultra 분리 지갑·16무드 스코어는 연동 허브에서 열어요.", "Open separate wallets and 16-mood scores in the hub.")}
@@ -403,6 +494,8 @@ export function PromoGoogleAiProPackSection({
             )}
           </div>
         </div>
+
+        <PromoFlowVeoMvGallery disabled={disabled} />
 
         <div className="grid gap-2.5 border-t border-line pt-3.5" data-testid="flow-team-reference-scenes">
           <h3 className="m-0 text-xs font-bold text-accent [word-break:keep-all]">

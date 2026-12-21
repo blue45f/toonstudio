@@ -288,6 +288,7 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=12288
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: pnpm run typecheck
   collaboration-sync:
     env:
@@ -451,6 +452,7 @@ jobs:
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           # 여유가 부족하면 기존 6MiB 단위로 검사한다.
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '6291456'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: |
           set -euo pipefail
           node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
@@ -636,6 +638,7 @@ jobs:
           # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: pnpm run typecheck:web
       - name: Scan changed source for committed secrets
         run: pnpm run quality:secrets:changed
@@ -694,6 +697,7 @@ jobs:
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: pnpm run typecheck
       - name: Recruitment, privacy and video regressions
         run: pnpm exec vitest run packages/contracts/src/collaboration.test.ts apps/api/src/modules/collaboration/collaboration.repository.test.ts apps/web/src/domains/promotion/PromotionVideo.test.tsx apps/web/src/domains/promotion/promotion-draft.test.ts apps/web/src/domains/promotion/PromotionEditorPage.test.tsx apps/api/src/session-middleware.test.ts apps/api/src/csrf-middleware.test.ts

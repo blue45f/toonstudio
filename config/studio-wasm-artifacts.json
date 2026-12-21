@@ -6,12 +6,12 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "532498b7bf122baf4b7145965ddf9fc0d2cb03ea159b41c476115375b474ab28",
+    "sha256": "bb9f24b7a2e738d41564a640a70079b7bc184f4583b3dfaf44fb821c11010297",
     "roots": [
       {
         "path": "crates/Cargo.lock",
         "files": 1,
-        "sha256": "319d59d82624576a07ead6ec6f8ca33f4908bf68cf524e38eb9c6fcd75115126"
+        "sha256": "ab5c3f30a45ff134b20a557ad32c22ff9b6117701de7b3521fcf8bb529bd7476"
       },
       {
         "path": "crates/Cargo.toml",
@@ -62,6 +62,16 @@
         "path": "crates/studio-wasm64-fast-kernels/src",
         "files": 37,
         "sha256": "b050fe2d87a1b134444fe09d47c8313299206b24539b02cf57f31f99ca592f2a"
+      },
+      {
+        "path": "crates/studio-wasm64-workflow-kernels/Cargo.toml",
+        "files": 1,
+        "sha256": "a52964a629a03c40dc154a88f89e7e809c9ee762e11480ae65a37983d9d89bcb"
+      },
+      {
+        "path": "crates/studio-wasm64-workflow-kernels/src",
+        "files": 13,
+        "sha256": "c0b17b5fbd35f1e02533c38a4afc456ff6787cdbec6b3b6c4f3473a1890dc4f7"
       },
       {
         "path": "crates/vendor/velato",
@@ -124,6 +134,11 @@
         "sha256": "83b27d1397046cf8cd3c602ff333ccdb8dc4a694d2362671f21ef65825176493"
       },
       {
+        "path": "scripts/build-wasm64-workflow-kernels.mjs",
+        "files": 1,
+        "sha256": "f527c58920169c084b8f0391aeea25d4256c61e77cdc7bb5b71d389da9ff6948"
+      },
+      {
         "path": "scripts/lib/wasm64-extended-suite-smoke.mjs",
         "files": 1,
         "sha256": "8379fa04352d4c4cb700dfdcf827bab9f35a23cf0cae341bc998c83d8d846515"
@@ -179,6 +194,18 @@
       "assetName": "studio-wasm64-fast-kernels-memory64.wasm",
       "sha256": "e52e68fa536696ebdd21c7f5db180e3cd789161ad44e0ba6efd9158bc0812263",
       "byteLength": 148077
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-workflow-kernels.wasm",
+      "assetName": "studio-wasm64-workflow-kernels.wasm",
+      "sha256": "24653d95e43bfd561e26faaaf149e86f2ecb0460a0e72854f1066eaa33ccec55",
+      "byteLength": 50919
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-workflow-kernels-memory64.wasm",
+      "assetName": "studio-wasm64-workflow-kernels-memory64.wasm",
+      "sha256": "6dab2472d61b3ab6406eb3122b6e0cbb6cbc39a321aec657a5363a463cccf8fa",
+      "byteLength": 53117
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-drawing-core.wasm",

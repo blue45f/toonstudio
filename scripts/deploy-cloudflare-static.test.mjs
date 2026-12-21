@@ -170,6 +170,10 @@ describe("Cloudflare static deployment origin contract", () => {
       CLOUDFLARE_ADMIN_API_ORIGIN: "https://admin.example.test",
       CLOUDFLARE_REALTIME_API_ORIGIN: "https://realtime.example.test",
       CLOUDFLARE_LARGE_ASSET_ORIGIN: "https://large-assets.example.test",
+      B2_PUBLIC_ASSET_ORIGIN: "https://b2.example.test/file/bucket",
+      PUBLIC_OPEN_ASSET_ORIGIN: "https://hf.example.test/datasets/open/resolve/main",
+      IMAGEKIT_ASSET_ORIGIN: "https://ik.example.test/toonstudio",
+      ASSET_LANE_ROUTING_JSON: '{"/assets/3d/":["b2-origin","r2-primary"]}',
     });
 
     expect(result.status).toBe(0);
@@ -190,6 +194,10 @@ describe("Cloudflare static deployment origin contract", () => {
       "ADMIN_API_ORIGIN:https://admin.example.test",
       "REALTIME_API_ORIGIN:https://realtime.example.test",
       "LARGE_ASSET_ORIGIN:https://large-assets.example.test",
+      "B2_PUBLIC_ASSET_ORIGIN:https://b2.example.test/file/bucket",
+      "PUBLIC_OPEN_ASSET_ORIGIN:https://hf.example.test/datasets/open/resolve/main",
+      "IMAGEKIT_ASSET_ORIGIN:https://ik.example.test/toonstudio",
+      'ASSET_LANE_ROUTING_JSON:{"/assets/3d/":["b2-origin","r2-primary"]}',
     ]));
   });
 

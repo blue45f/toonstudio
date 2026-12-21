@@ -109,6 +109,45 @@ describe("motion-webtoon-flow-music", () => {
     expect(digest).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   });
 
+  it("오른쪽에만 있는 BGM을 모노 WAV에 합치고 스테레오 위치와 길이를 보존한다", async () => {
+    const sampleRate = 22050;
+    const silence = new Float32Array(sampleRate);
+    const tone = Float32Array.from(silence, (_, i) => Math.sin((2 * Math.PI * 440 * i) / sampleRate) * 0.5);
+    const imported = await importFlowMusicAudioFile(
+      new File([new Uint8Array(makeFakeWavBytes())], "right-only.wav", { type: "audio/wav" }),
+      { decodeAudioData: async () => ({
+        sampleRate, duration: 1, numberOfChannels: 2,
+        getChannelData: (channel) => channel === 1 ? tone : silence,
+      }) },
+    );
+    const customBgmAudio = { ...imported, fadeInSec: 0, fadeOutSec: 0, gain: 1 };
+    const episode = sampleEpisode();
+    const mono = synthesizeMotionEpisodeAudio(episode, { sampleRate, customBgmAudio });
+    const stereo = synthesizeMotionEpisodeAudio(episode, { sampleRate, channels: 2, customBgmAudio });
+    const rms = (wav: Uint8Array, channelCount: number, channel: number): number => {
+      const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+      let sum = 0;
+      for (let i = sampleRate * 5; i < sampleRate * 6; i += 1) {
+        sum += (view.getInt16(44 + (i * channelCount + channel) * 2, true) / 32768) ** 2;
+      }
+      return Math.sqrt(sum / sampleRate);
+    };
+
+    expect(inspectWavHeader(mono.wavBytes).channels).toBe(1);
+    expect(inspectWavHeader(stereo.wavBytes).channels).toBe(2);
+    expect(mono.wavBytes.length).toBe(44 + sampleRate * 8 * 2);
+    expect(stereo.wavBytes.length).toBe(44 + sampleRate * 8 * 4);
+    expect(rms(stereo.wavBytes, 2, 0)).toBe(0);
+    expect(rms(stereo.wavBytes, 2, 1)).toBeGreaterThan(0.1);
+    expect(rms(mono.wavBytes, 1, 0)).toBeGreaterThan(0.1);
+    // 소프트 리미터 앞에서 평균을 내므로, 진폭을 절반으로 낮춘 모노 입력과 같다.
+    const reference = synthesizeMotionEpisodeAudio(episode, {
+      sampleRate,
+      customBgmAudio: { ...customBgmAudio, samples: tone.map((sample) => sample * 0.5), rightSamples: undefined },
+    });
+    expect(mono.wavBytes).toEqual(reference.wavBytes);
+  });
+
   it("imports audio into session memory with Rights BOM receipt and mixes under voiceover ducking in synthesizeMotionEpisodeAudio", async () => {
     const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
     const wavBytes = new Uint8Array(makeFakeWavBytes());

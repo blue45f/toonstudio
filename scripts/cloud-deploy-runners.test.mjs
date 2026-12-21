@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { parse, stringify } from "yaml";
 
 import {
+  buildOptionalAssetLaneWranglerVars,
   fetchActiveWorkerState,
   verifyLiveStaticWebSmoke,
   verifyPrebuiltStaticDist,
@@ -372,6 +373,59 @@ describe("클라우드 배포 실행기 및 정본 워크플로 정책 검증", 
       assert.match(onpodText, /onpod app update toonstudio-api --image/u);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("5-Lane 선택형 분산 오리진·라우팅 변수는 미설정 시 생략하고 설정 시 안전 검증 후 --var 인자로 전달한다", () => {
+    assert.deepEqual(buildOptionalAssetLaneWranglerVars({}), []);
+    assert.deepEqual(
+      buildOptionalAssetLaneWranglerVars({
+        B2_PUBLIC_ASSET_ORIGIN: "https://f005.backblazeb2.com/file/toonstudio-assets/",
+        PUBLIC_OPEN_ASSET_ORIGIN: "https://huggingface.co/datasets/toonstudio/resolve/main",
+        IMAGEKIT_ASSET_ORIGIN: "https://ik.imagekit.io/toonstudio/",
+        ASSET_LANE_ROUTING_JSON: ' { "/assets/3d/": ["b2-origin", "r2-primary"] } ',
+      }),
+      [
+        "--var",
+        "B2_PUBLIC_ASSET_ORIGIN:https://f005.backblazeb2.com/file/toonstudio-assets",
+        "--var",
+        "PUBLIC_OPEN_ASSET_ORIGIN:https://huggingface.co/datasets/toonstudio/resolve/main",
+        "--var",
+        "IMAGEKIT_ASSET_ORIGIN:https://ik.imagekit.io/toonstudio",
+        "--var",
+        'ASSET_LANE_ROUTING_JSON:{"/assets/3d/":["b2-origin","r2-primary"]}',
+      ],
+    );
+    assert.throws(
+      () => buildOptionalAssetLaneWranglerVars({ B2_PUBLIC_ASSET_ORIGIN: "http://b2.example.test" }),
+      /허용되지 않는 프로토콜/u,
+    );
+    assert.throws(
+      () => buildOptionalAssetLaneWranglerVars({ PUBLIC_OPEN_ASSET_ORIGIN: "https://demo.vercel.app/assets" }),
+      /허용되지 않는 프로토콜/u,
+    );
+    assert.throws(
+      () => buildOptionalAssetLaneWranglerVars({ IMAGEKIT_ASSET_ORIGIN: "https://ik.example.test/a/../b" }),
+      /허용되지 않는 상대 경로/u,
+    );
+    assert.throws(
+      () => buildOptionalAssetLaneWranglerVars({ ASSET_LANE_ROUTING_JSON: '["not-an-object"]' }),
+      /JSON 객체/u,
+    );
+    assert.throws(
+      () => buildOptionalAssetLaneWranglerVars({ ASSET_LANE_ROUTING_JSON: "{broken" }),
+      /유효한 JSON 객체/u,
+    );
+
+    const workflow = parse(readFileSync(join(ROOT, CANONICAL_CLOUD_DEPLOY_WORKFLOW), "utf8"));
+    const steps = workflow.jobs["cloudflare-web"].steps;
+    const dryRun = steps.find((step) => /cloud-deploy-cloudflare\.mjs --unit=static-web --dry-run/u.test(step.run ?? ""));
+    const live = steps.find((step) => step.id === "deploy_web");
+    for (const step of [dryRun, live]) {
+      assert.equal(step?.env?.B2_PUBLIC_ASSET_ORIGIN, "${{ vars.B2_PUBLIC_ASSET_ORIGIN }}");
+      assert.equal(step?.env?.PUBLIC_OPEN_ASSET_ORIGIN, "${{ vars.PUBLIC_OPEN_ASSET_ORIGIN }}");
+      assert.equal(step?.env?.IMAGEKIT_ASSET_ORIGIN, "${{ vars.IMAGEKIT_ASSET_ORIGIN }}");
+      assert.equal(step?.env?.ASSET_LANE_ROUTING_JSON, "${{ vars.ASSET_LANE_ROUTING_JSON }}");
     }
   });
 });

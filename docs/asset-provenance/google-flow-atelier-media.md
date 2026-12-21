@@ -20,7 +20,7 @@
 | 7. 잔여 크레딧 마스터 아카이브 | 계절 아틀리에·세로 릴·공방 질감 18개 마스터 팩 | `Omni 1.2 Flash` `720p` 15초 `x4` (16팩) + 9초 `x1` (`27`) + 8초 `x1` (`24`) | 3,951 | 0 | 3,951 | Flow 클라우드 프로젝트 보관(Git 미포함), 잔액 `0` 도달(`2026-12-20T10:38:25Z`) |
 | **합계** | **Google Flow 영상 지갑 (구독 포함분)** | **추가 구매·자동 충전 `$0`** | **8,557** | **0** | **8,557** | **갱신 예정 `2027-01-03 19:04` 전 100.00% 활용** |
 
-- **Flow Music 지갑:** `www.flowmusic.app/pricing` 공개 기준(Ultra 월 30,000 음악 크레딧, 영상 지갑과 분리)만 확인했으며 별도 로그인 상태가 아니므로 잔액은 `null (별도 로그인 필요)`로 기록한다.
+- **Flow Music 지갑 (`www.flowmusic.app` · `Lyria 4` · `Veo` 뮤직비디오):** `2026-12-20`에는 미로그인(`null`) 상태였으나, `2026-12-21` 사용자 로그인 확인 후 1차 세션에서 `30,530` → `30,375` 크레딧(`155` cr 소진)으로 16종 표준 큐(`apps/web/public/audio/flow-cues/`)를 수록했고, 이어진 2차 전량 소진 세션(`2026-12-21T07:25:02Z` 완료)에서 잔여 **`30,375` → `0` 크레딧 (`tokens_remaining: 0`, 누적 순소진 `30,530` 크레딧, `100.00%` 소진, 추가 결제 `$0`)**까지 `Lyria 4` 보컬 애니 OST 12곡·풀밴드 4스템 4팩(16트랙)·컷 징글/공간 환경음 12종·포커스 라디오 8곡·16:9 `Veo` 뮤직비디오 20편(저장소 8편 선별 수록 + 클라우드 20편 전량 보관) 및 추가 `Lyria 4` 클라우드 OST 아카이브를 생성했다(세부 내역은 아래 4.4·4.5절 기록).
 
 ---
 
@@ -111,3 +111,48 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 - `brand/promo-chapter-loops/` (18편 최적화): `-25.15 MiB`
 - `brand/beta-promo/` (2편 최적화): `portrait` `3.61 → 1.98 MiB`, `landscape` `7.18 → 3.70 MiB`
 - **검증 결과:** 6개 풀 166편 전체 `ffprobe` 전수 점검에서 `non_h264 = 0`, `page_guides_over_400kb = 0`, `PageMotionExplainerBanner.test.tsx` 16/16 통과(구 경로 `luminous-atelier-20261114` 잔여 2건도 `atelier-scenes`로 정리).
+
+### 4.3 `2026-12-21` 2·3차 전 화면 비주얼 82파일 확충 및 일일 `2K`/`1K` 무료 할당 소진 원장
+
+잠금 없는 브랜드·허브·배너·협업 이미지 풀을 대상으로 3개 병렬 워커에서 매 클릭 직전 `생성 시 0 크레딧`을 검증하며 `Nano Banana 3`(`2K`) 66개 기본 장면(2차 3장면 + 3차 63장면)을 생성하고, `crop=iw*0.97:ih*0.97` 풀블리드 크롭 후 `cwebp -m 6 -sharp_yuv`로 기존 반응형 규격에 맞춰 인코딩했다. 4장의 검수 시트 전수 육안 확인(무문자·무워터마크·풀블리드)에서 66/66 통과했으며, IR 덱 매니페스트(`toonstudio-ir-deck.manifest.json`)에 SHA-256 잠금이 걸린 `feature-captures/character-workbench.webp` 1건은 원복해 `scripts/ir-static-deck.test.ts` 5/5 통과를 보존했다(`PR #3906`, 병합 커밋 `5866026811`).
+
+| 묶음 | 저장소 경로 | 수록 파일 수 | 규격·배선 요약 |
+| :--- | :--- | :---: | :--- |
+| 신규 AI·지갑 에디토리얼 | `apps/web/public/brand/atelier-editorial/{ai-*,ultra-wallet-*}.webp` | 15파일 | 2차 3종(`1200×750`) + 8대 지갑 카드 8종·AI/공정/협업 헤더 4종(`640×400`), Ultra 허브·AI 랩·공정·협업 화면 배선 |
+| 도메인 비주얼 엠블럼 | `apps/web/public/brand/toonstudio-premium-icons/*.webp` | 14파일 | 기존 `256×256`(10–15 KB) → `512×512` 아틀리에 입체 엠블럼 교체 |
+| 아틀리에 씬·내비 아이콘 | `apps/web/public/brand/atelier-scenes/{icon,scene}-*.webp` | 11파일 | 내비·도구 엠블럼 6종(`512×512`) + 아틀리에 씬 5종(`1280×720`) |
+| 반응형 히어로 배너 | `apps/web/public/brand/hero/*.webp` | 18파일 | 8개 히어로 주제 × 기존 반응형 해상도(`800`–`2048px`) 일괄 교체 |
+| 홈 증명·피날레 비주얼 | `apps/web/public/brand/home/{finale,proof}-*.webp` | 5파일 | 세로/가로 피날레 2종 + 작화·검수·출고 증명 3종 |
+| 쇼케이스 에피소드 표지 | `apps/web/public/brand/showcase-covers-20261009/*.webp` | 3파일 | `768×1152` 세로 표지 3종(무문자) |
+| 기능 스테이지 비주얼 | `apps/web/public/brand/feature-captures/*.webp` | 3파일 | `character-workbench-720`, `storyboard-compare`, `virtual-studio-lobby` (`character-workbench.webp`는 IR 잠금 보존) |
+| 협업·승인 스테이지 | `apps/web/public/brand/collab/*.webp` | 13파일 | 7개 협업 장면 × 반응형 해상도(`640`–`2560px`) 교체 |
+| **합계 (1·2·3차 저장소 수록)** | **잠금 없는 브랜드·3D 프리뷰 풀 전체** | **111파일** | **1차 29파일 + 2차 3파일 + 3차 79파일, 영상 지갑 차감 `0`, 유료 과금 `$0`** |
+
+- **일일 무료 이미지 할당 소진 마스터 팩 (Git 비추적, Flow 클라우드 `toonstudio-atelier-refresh` 보관):**
+  - `2K` 풀(`x4`, `0` 크레딧 검증): **148장** 추가 생성(당일 `2K` 총 243장; `exhaust-2K-041..047` 연속 `GEN_TIMEOUT` 도달 후 자동 전환).
+  - `1K` 풀(`x4`, `0` 크레딧 검증): **580장** 생성(`145`개 `x4` 배치 완료, `170`개 대기열 전량 소진; 종료 시각 `2026-12-21T04:07:18Z`).
+  - **2026-12-21 0크레딧 이미지 총 생성량:** **823장**(저장소 수록 95개 기본 장면 111파일 + 클라우드 마스터 팩 728장, 추가 유료 결제 `$0`).
+  - **기타 무료 표면 실관측(`2026-12-21T02:51:40Z`):** `labs.google/fx/tools/whisk`는 `flow.google.com/?from=whisk`로 통합 확인, `aitestkitchen.withgoogle.com/tools/music-fx`는 `www.flowmusic.app/?utm_source=music-fx`로 통합 확인, Flow 영상 지갑은 `0` 크레딧 유지(과금 클릭 0건).
+
+### 4.4 `2026-12-21` Flow Music (`Lyria 4`) 16종 내장 큐 · 24종 레퍼런스 팩 · 78종 럭셔리 주얼 아이콘 고도화
+
+| 묶음 | 저장소 경로 | 수량·용량 | 생성 엔진·규격·배선 |
+| :--- | :--- | :---: | :--- |
+| Flow Music 16종 표준 큐 | `apps/web/public/audio/flow-cues/*.mp3`, `manifest.json` | 16트랙 (`8.58 MiB`) | `www.flowmusic.app` (`Lyria 4`, 시작 `30,530` → `30,385` → 종료 `30,375` cr, 순소진 `155` cr, 추가 결제 `$0`). 2-pass FFmpeg `-14 LUFS` (`TP=-1.0`, `LRA=11`, `48 kHz` 스테레오 `128 kbps` MP3, 16개 고유 SHA-256). 기존 `playlist.json`(15곡)은 무수정 보존. `/studio/motion-webtoon`, `/settings/integrations?view=guide#google-ultra-hub`, `/music`, `/showcase/promo` 4대 음악 표면에 클릭 지연 `<audio>` 미리듣기·적용 배선. |
+| Flow Music 클라우드 확장 아카이브 | Flow Music 클라우드 라이브러리 (Git 비추적) | 장편 OST 8스위트 포함 표시 77트랙 | 2분 30초 분량 웹툰 장편 OST 스위트 8편(`suite-01-hanok-palace`..`suite-08-fantasy-overture`) 등 클라우드 보관(추가 결제 `$0`, 잔액 `30,375` cr 유지). |
+| 웹툰 배경·조명 레퍼런스 24선 | `apps/web/public/brand/atelier-reference-pack/ref-01..24.webp` | 24파일 (`1.88 MiB`) | `Nano Banana 3` 0크레딧 소진 원본(`2K` 북촌 한옥 6종 + `1K` 북카페 6종·한강 다리 6종·온실/부산 해안 철길 6종)을 `720×450` WebP로 인코딩. `/research/assets` (`AtelierReferenceMoodboardGallery.tsx`) 4개 필터·원클릭 저장·프롬프트 복사·`/studio/bg3d` 이동 배선. |
+| 미참조 공개 에셋 7종 라이브 배선 | `vibrant-sprites/beginner-1..4.webp`, `atelier-scenes/icon-nav-{discover-cuts,learn-collab}.webp`, `atelier-scenes/scene-hero-living-atelier.webp` | 7파일 (고아 0건) | `BeginnerInstantComicWizard.tsx`, `SiteMenuDestinations.tsx`, `CommunityPlazaHeroStage.tsx`에 전량 연결해 미참조 생성 에셋 0건 달성. |
+| 럭셔리 3D 주얼 투명 아이콘 + 6종 스프라이트 시트 | `brand/toonstudio-premium-icons/*.webp`(14), `brand/atelier-scenes/icon-*.webp`(6), `assets/atelier/jewels/jewel-*.webp`(6), `assets/studio/vibrant-sprites/*.webp`(52 + 6시트) | 78아이콘 + 6시트 = 84파일 (`2.99 MiB`) | 당일 `flow.google.com`의 `Nano Banana 3`가 823장 소진으로 24시간 일일 한도에 도달함에 따라, Antigravity 내장 `Nano Banana`(`image-generator`, 추가 결제 `$0`)로 `1024×1024` 순백(`#FFFFFF`) 고립 3D 주얼 미니어처 78종을 생성 후 코너 BFS 알파 매팅 + 2링 화이트 헤일로 제거로 `yuva420p` 투명 WebP(`512`/`384`/`320px`) 인코딩 및 6종 스프라이트 시트 재조립 완료(`ffprobe` 84/84 `yuva420p`, `#161A22` 다크 배경 육안 검수 통과). |
+
+### 4.5 `2026-12-21` Flow Music 잔여 크레딧 전량 소진 (`30,375` → `0` cr) 및 5대 다각화 미디어 팩 배선
+
+로그인된 `www.flowmusic.app` (`MEMBER`, Google AI Ultra 월 30,000 cr + 보조 grant/daily) 지갑에서 잔여 `30,375` 크레딧(`tokens_remaining: 364,020`)을 **`0` 크레딧 (`tokens_remaining: 0`, `2026-12-21T07:25:02Z`, 추가 결제 `$0`)**까지 전량 활용했다. 정적 번들 용량 보호를 위해 저장소에는 5대 다각화 프로덕션 팩 **64개 미디어 파일(`35.95 MiB`, SHA-256 중복 `0건`) + 5개 `manifest.json`**만 경량 인코딩해 수록하고, `16:9 720p` 풀트랙 `Veo` 뮤직비디오 20편 원본 및 추가 `Lyria 4` 아카이브 트랙은 사용자의 Flow Music 클라우드 라이브러리에 보관했다. 잠금 대상인 `apps/web/public/audio/playlist.json`(15곡)과 `PromoVideoLibraryPage.tsx`(219편)는 수정하지 않았다.
+
+| 팩 | 저장소 경로 | 수량·규격 | 배선 화면 및 핵심 기능 |
+| :--- | :--- | :---: | :--- |
+| 1. 보컬 애니·웹툰 OST | `apps/web/public/audio/flow-vocal-ost/*.mp3` + `manifest.json` | 12곡 (`45s`, `-14 LUFS`, `48 kHz` `128k` MP3) | `/music` (`MusicExternalImportPanel.tsx`), `/studio/motion-webtoon` (`MotionWebtoonFlowMusicPanel.tsx`), `/settings/integrations?view=guide` (`GoogleAiUltraFlowSuiteStrip.tsx`) — 한·일·영 오리지널 OP/ED/캐릭터송 청음 및 보관함 추가 |
+| 2. 풀밴드 4스템 레이어 팩 | `apps/web/public/audio/flow-stems/<packId>/{drums,bass,harmony,lead}.mp3` + `manifest.json` | 4팩×4스템 = 16트랙 (`24s` 위상 정렬 MP3) | `/music` (`FlowMusicStemMixerDeck.tsx`) — Flow Music `Split stems` 실분리 4채널(`드럼·베이스·화성 반주·보컬/리드`) 뮤트·솔로·볼륨 페이더 및 원클릭 `대사 더킹 (-9 dB)` 청음 |
+| 3. 컷 징글·공간 환경음 | `apps/web/public/audio/flow-stingers/*.mp3` + `manifest.json` | 징글 6종(`10s`) + 공간음 6종(`22s`) = 12트랙 (`-14 LUFS`) | 웹툰 오디오 큐 디렉터(`WebtoonAudioCueLiveAuditionBar.tsx` + `StudioWebtoonAudioCuePanel.tsx`) 실음원 컷 전환·`-9 dB` 더킹 청음, `/research/assets` (`AtelierReferenceMoodboardGallery.tsx`) 24종 배경 레퍼런스 카드 원클릭 공간음 페어링, 버추얼 스튜디오 라운지 |
+| 4. 작업실 포커스 라디오 | `apps/web/public/audio/flow-radio/*.mp3` + `manifest.json` | 8곡 (`45s`, `-14 LUFS` MP3) | 버추얼 스튜디오(`StudioVirtualSpaceFlowRadioDeck.tsx` + `StudioVirtualSpaceAmbientAudio.tsx`, 허들 음성 대화 시 자동 일시정지), `/studio/motion-webtoon`, `/settings/integrations?view=guide` |
+| 5. `Veo` 16:9 OST 뮤직비디오 | `apps/web/public/brand/flow-music-videos/*.mp4` + `*-poster.webp` + `manifest.json` | 8편(`960×540`, `14s`, H.264 TV-range `yuv420p` + AAC `-14 LUFS` `+faststart`, `1.38–1.81 MiB`/편) + 8 WebP 포스터(`640×360`) | `/showcase/promo` (`PromoFlowVeoMvGallery.tsx` + `PromoGoogleAiProPackSection.tsx`) — 8종 포스터 그리드 + 클릭 지연 `<video>` 시어터 및 MP4 저장(포스터 콘택트 시트 육안 검수 8/8 통과) |
+| 6. 클라우드 전량 소진 아카이브 | Flow Music 클라우드 라이브러리 (Git 비추적) | `16:9 720p` `Veo` 뮤직비디오 20편 + `Lyria 4` 풀트랙 200+곡 | `30,375` → `0` 크레딧(`tokens_remaining: 0`, `$0` 유료 과금) 실측 완료(`2026-12-21T07:25:02Z`) |

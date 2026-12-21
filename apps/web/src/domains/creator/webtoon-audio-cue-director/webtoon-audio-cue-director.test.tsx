@@ -522,7 +522,7 @@ describe("4. StudioWebtoonAudioCuePanel UI 단독 렌더 · 인터랙션 · 코�
     }
 
     const allFiles = readdirSync(dir).filter((f) => /\.(?:ts|tsx)$/u.test(f));
-    expect(allFiles.sort()).toEqual(["OperationStatus.tsx", "StudioWebtoonAudioCuePanel.tsx", "audio-cue-boundaries.test.tsx", "audio-cue-director-engine.ts", "audio-cue-input-contract.ts", "audio-cue-output.ts", "index.ts", "use-clipboard-output.ts", "use-example-notification.ts", "webtoon-audio-cue-director.test.tsx"]);
+    expect(allFiles.sort()).toEqual(["OperationStatus.tsx", "StudioWebtoonAudioCuePanel.tsx", "WebtoonAudioCueLiveAuditionBar.test.tsx", "WebtoonAudioCueLiveAuditionBar.tsx", "audio-cue-boundaries.test.tsx", "audio-cue-director-engine.ts", "audio-cue-input-contract.ts", "audio-cue-output.ts", "index.ts", "use-clipboard-output.ts", "use-example-notification.ts", "webtoon-audio-cue-director.test.tsx"]);
 
     for (const file of allFiles) {
       const src = readFileSync(path.join(dir, file), "utf8");

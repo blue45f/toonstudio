@@ -249,8 +249,36 @@ function readLiveWebBuildMetaSha({
 }
 
 /**
+ * Git 이력 상 ancestorSha가 descendantSha의 엄격한 조상인지 확인한다.
+ * 얕은 클론·비-Git 임시 디렉터리·모의 SHA에서는 false로 안전 폴백한다.
+ */
+function isStrictGitAncestor({
+  rootDir,
+  ancestorSha,
+  descendantSha,
+  execEnv = process.env,
+  execFileImpl = execFileSync,
+} = {}) {
+  if (!SHA40_PATTERN.test(ancestorSha ?? "") || !SHA40_PATTERN.test(descendantSha ?? "")) {
+    return false;
+  }
+  if (ancestorSha === descendantSha) return false;
+  try {
+    execFileImpl("git", ["merge-base", "--is-ancestor", ancestorSha, descendantSha], {
+      cwd: rootDir,
+      env: execEnv,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * 비교 기준 SHA를 결정한다:
- * 명시 `--base-sha` > 로컬 배포 원장 > 라이브 `build-meta.json` > 대상 커밋의 직전 부모(`targetSha^1`).
+ * 명시 `--base-sha` > (로컬 원장보다 최신인 라이브 `build-meta.json` 또는 로컬 배포 원장) > 라이브 `build-meta.json` > 대상 커밋의 직전 부모(`targetSha^1`).
  */
 export function resolveDeployBaseSha({
   rootDir,
@@ -272,17 +300,29 @@ export function resolveDeployBaseSha({
     env: execEnv,
     excludeSha: targetSha,
   });
-  if (fromLedger) {
-    return { baseSha: fromLedger.sha, source: `local-deploy-ledger:${fromLedger.unit}` };
-  }
-
   const liveSha = readLiveWebBuildMetaSha({
     rootDir,
     liveBuildMetaUrl,
     execEnv,
     execFileImpl,
   });
-  if (liveSha && liveSha !== targetSha) {
+  if (fromLedger) {
+    if (
+      liveSha
+      && isStrictGitAncestor({
+        rootDir,
+        ancestorSha: fromLedger.sha,
+        descendantSha: liveSha,
+        execEnv,
+        execFileImpl,
+      })
+    ) {
+      return { baseSha: liveSha, source: "live-web-build-meta" };
+    }
+    return { baseSha: fromLedger.sha, source: `local-deploy-ledger:${fromLedger.unit}` };
+  }
+
+  if (liveSha) {
     return { baseSha: liveSha, source: "live-web-build-meta" };
   }
 

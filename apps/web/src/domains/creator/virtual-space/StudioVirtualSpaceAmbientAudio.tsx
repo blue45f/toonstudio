@@ -9,6 +9,7 @@ import {
   STUDIO_PROXIMITY_PRESETS, resolveStudioProximityPreset, selectStudioProximityPreset, setStudioProximityRadiusVisible,
   studioProximityCurveSamples, studioProximityDisplaySnapshot, subscribeStudioProximityDisplay, type StudioProximityDisplaySnapshot,
 } from "./studio-virtual-space-acoustics";
+import { StudioVirtualSpaceFlowRadioDeck } from "./StudioVirtualSpaceFlowRadioDeck";
 import { StudioVirtualSpaceSoundEngine, registerStudioSoundEngine } from "./studio-virtual-space-sound-engine";
 import type { StudioExtendedFootstepSurface } from "./studio-virtual-space-footsteps";
 import { studioFootstepSynthSpec, studioSfxSpec, type StudioSfxKind } from "./studio-virtual-space-sound-synth";
@@ -420,6 +421,7 @@ export function StudioVirtualSpaceAmbientAudio({
         </div>
       ) : null}
     </div>
+    <StudioVirtualSpaceFlowRadioDeck huddleActive={ducked} />
     <p className="text-xs"><a href={STUDIO_AMBIENT_SOURCE} target="_blank" rel="noreferrer">{bt("Ylmir의 창가 녹음", "Window recording by Ylmir")}</a>{" · "}<a href={STUDIO_AMBIENT_LICENSE} target="_blank" rel="noreferrer">CC0</a></p>
   </section>;
 }

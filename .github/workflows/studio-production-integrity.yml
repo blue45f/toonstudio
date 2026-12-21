@@ -335,6 +335,7 @@ jobs:
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
           TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: |
           set -euo pipefail
           node scripts/ci-shared-typecheck.mjs reuse-or-run 2>&1 | tee "$RUNNER_TEMP/quality-static/typecheck.log"
@@ -474,6 +475,7 @@ jobs:
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
           TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: |
           set -euo pipefail
           node scripts/ci-shared-typecheck.mjs reuse-or-run 2>&1 | tee "$RUNNER_TEMP/finishing-quality/typecheck.log"
