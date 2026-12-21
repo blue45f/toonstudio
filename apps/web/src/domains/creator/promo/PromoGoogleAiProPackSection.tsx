@@ -13,6 +13,7 @@ import {
   type FlowAccountBudget, type FlowBudgetPresetId,
 } from "./video-credit-budget";
 import { downloadPromoBlob } from "./promo-media";
+import { PromoFlowSocialHooksStrip } from "./PromoFlowSocialHooksStrip";
 import { PromoFlowVeoMvGallery } from "./PromoFlowVeoMvGallery";
 import type { PromoProject } from "./promo-model";
 import type { PromoHookArchetypeId } from "./studio-promo-csv";
@@ -461,7 +462,12 @@ export function PromoGoogleAiProPackSection({
                         data-testid={`flow-promo-bgm-audio-${cue.id}`}
                         className="mt-2 block h-10 w-full"
                       >
-                        <track kind="captions" label={bt("연주곡 자막 없음", "Instrumental track")} />
+                        <track
+                          kind="captions"
+                          src="data:text/vtt;charset=utf-8,WEBVTT"
+                          srcLang={bt("ko", "en")}
+                          label={bt("연주곡 자막 없음", "Instrumental track")}
+                        />
                       </audio>
                     ) : null}
                   </li>
@@ -496,6 +502,8 @@ export function PromoGoogleAiProPackSection({
         </div>
 
         <PromoFlowVeoMvGallery disabled={disabled} />
+
+        <PromoFlowSocialHooksStrip disabled={disabled} />
 
         <div className="grid gap-2.5 border-t border-line pt-3.5" data-testid="flow-team-reference-scenes">
           <h3 className="m-0 text-xs font-bold text-accent [word-break:keep-all]">
