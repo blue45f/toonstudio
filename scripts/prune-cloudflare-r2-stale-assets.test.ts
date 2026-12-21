@@ -104,6 +104,7 @@ describe("R2 GC 절대 보호 집합 판정", () => {
       ["assets/studio/bundle-v2/manifest.json", { size: 100, etag: "a".repeat(32) }],
       ["assets/studio/wasm-cas/abc.wasm", { size: 100, etag: "a".repeat(32) }],
       ["assets/search/catalog-range-manifest.json", { size: 100, etag: "a".repeat(32) }],
+      ["assets/virtual-studio/purchased-materials-v1/plasticine/maps/test.png", { size: 100, etag: "a".repeat(32) }],
       ["turbo-cache/task-123.tar.zst", { size: 100, etag: "a".repeat(32) }],
       ["assets/opencascade.wasm-DEAxFiks.wasm", { size: 100, etag: "a".repeat(32) }],
       ["assets/opencascade.wasm-DEAxFiks.wasm.br", { size: 80, etag: "a".repeat(32) }],
@@ -124,9 +125,9 @@ describe("R2 GC 절대 보호 집합 판정", () => {
       "assets/opencascade.wasm-oldhash.wasm",
       "assets/tag2pix-stale999.onnx",
     ]);
-    expect(plan.protectedCount).toBe(15);
+    expect(plan.protectedCount).toBe(16);
     expect(plan.protectedReasonCounts["public-file"]).toBe(2);
-    expect(plan.protectedReasonCounts["r2-protected-prefix"]).toBe(4);
+    expect(plan.protectedReasonCounts["r2-protected-prefix"]).toBe(5);
     expect(plan.protectedReasonCounts["live-manifest"]).toBe(3);
     expect(plan.protectedReasonCounts["manifest-sidecar"]).toBe(1);
     expect(plan.protectedReasonCounts["live-chunk"]).toBe(1);
@@ -136,6 +137,12 @@ describe("R2 GC 절대 보호 집합 판정", () => {
     for (const prefix of R2_PROTECTED_PREFIXES) {
       expect(plan.protectedPrefixDeleteCounts[prefix]).toBe(0);
     }
+    expect(
+      buildProtectionReasonsForKey(
+        "assets/virtual-studio/purchased-materials-v1/plasticine/maps/test.png",
+        refs,
+      ),
+    ).toContain("r2-protected-prefix");
     expect(buildProtectionReasonsForKey("assets/opencascade.wasm-DEAxFiks.wasm.gz", refs)).toContain("manifest-sidecar");
   });
 
