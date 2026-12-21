@@ -3,6 +3,7 @@
 import { Link2, UsersRound } from "lucide-react";
 import { useId } from "react";
 import type { StudioShared3dCharacterRuntimeStatus } from "../workspace/shared-3d-scene-bridge";
+import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { stageCharacterIssue, type StageCaptureActor } from "./studio-stage-character-readiness";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioBg3dSharedStageMutationKind } from "./studio-bg3d-shared-stage-editor-session";
@@ -93,12 +94,12 @@ export function StudioStageCharacterCapture({ h, busy, sceneActors = [] }: {
         {unavailable && <p>{bt(`${unavailable.label}의 모델을 불러올 수 없어요.`, `Could not load ${unavailable.label}.`)}</p>}
       </div>
       {canChange ? (
-        <button type="button" disabled={busy || (!included && hasIssue)} aria-pressed={included} aria-describedby={detailsId}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60"
+        <button type="button" disabled={busy || (!included && hasIssue)} aria-describedby={detailsId}
+          className={"inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60 " + STUDIO_FOCUS_RING}
           onClick={() => h.selectSharedStageMutation?.(included ? (h.targetHasSavedSharedScene ? "refresh" : "background-only") : "connect")}>
           <Link2 aria-hidden size={15} />
           {included
-            ? local ? bt("원고 인물만 출력에서 제외", "Exclude linked characters only") : bt("배경만 출력하기", "Output background only")
+            ? local ? bt("원고 인물만 출력에서 제외", "Exclude linked characters only") : bt("원고 인물을 출력에서 제외", "Exclude linked characters from output")
             : bt("이 배경에 인물 연결", "Link characters to this scene")}
         </button>
       ) : null}

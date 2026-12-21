@@ -12,6 +12,11 @@ export function rememberStagePortraitRig(root: Object3D, rig: Rig) {
   rigs.set(root, rig);
 }
 
+/** 밑창 측정은 현재 렌더러가 등록한 원고 골격만 사용한다. */
+export function readStagePortraitRig(root: Object3D) {
+  return rigs.get(root);
+}
+
 type Landmark = "head" | "neck" | "chest" | "hips" | "leftHand" | "rightHand" | "leftEye" | "rightEye";
 const FINGERS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
 

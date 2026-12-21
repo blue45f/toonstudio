@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { openStudioLocalDatabase, type StudioLocalDatabase } from "../workspace/local-database";
@@ -27,6 +28,7 @@ import { instantiateBg3dTemplateDocument, type Bg3dTemplateLibraryEntry } from "
 import { bindConsumerReleaseFixture, consumerReleaseFixture, isConsumerCatalogUrl } from "./studio-bg3d-bundle-release-consumer.test-fixture";
 import { findStudioBg3dBundleAssetByHash, loadStudioBg3dBundleThemePacks, resetStudioBg3dBundleThemePacksCache } from "./studio-bg3d-bundle-theme-packs";
 import { resolveStudioBg3dDeviceQuality } from "./studio-bg3d-device-quality";
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { attachStudioBg3dEditorPlacementHost } from "./studio-bg3d-editor-placement-host";
 import { disposeSharedStudioBg3dValidationWorker } from "./studio-bg3d-glb-validation-worker-client";
 import { StudioBg3dValidationWorkerTestFixture } from "./studio-bg3d-glb-validation-worker.test-fixture";
@@ -35,7 +37,7 @@ import { studioBg3dModalOperationCoordinator, StudioBg3dStaleModalOperationError
 import { getStoredBg3dModelByHashV12, resolveBg3dModelHashV12 } from "./studio-bg3d-model-library-loader";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
 import { assertStudioBg3dModelAttachmentAdmission, calculateStudioBg3dPlacedModelBytes, StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
-import { admitAndCacheStudioBg3dModel, attachmentMatchesRecord, bindModelAttachment, disposeStudioBg3dModelCache, type StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
+import { admitAndCacheStudioBg3dModel, attachmentMatchesRecord, bindModelAttachment, withStudioGeneric3dWorkflowMetadata, disposeStudioBg3dModelCache, type StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { isStudioBg3dPhysicsTransientPhase } from "./studio-bg3d-physics-ui";
 import { createSceneGlbFixture, disposeSceneGlbFixtures } from "./studio-bg3d-scene-glb.test-fixture";
 import { createDefaultStudioBg3dSceneDocument, STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS, STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, type StudioBg3dModelAttachment, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
@@ -268,6 +270,48 @@ function templateHost(value: Awaited<ReturnType<typeof storedTemplateFixture>>) 
 }
 
 describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원", () => {
+  function preparePlacement(host: ReturnType<typeof templateHost>) {
+    const placementSessionRef = { current: createStudioBg3dPlacementSession() };
+    const preview = vi.fn((asset: unknown) => { host.h.placementPreviewAsset = asset; });
+    Object.assign(host.h, {
+      deletingModelId: null, canAdmitSceneNodes: () => true, getStoredBg3dModel: getStoredBg3dModelV12,
+      createStudioBg3dModelAttachment, withStudioGeneric3dWorkflowMetadata,
+      genericModelSourceFormats: new Map(), genericModelClassifications: new Map(), mergeStudioGeneric3dWorkflowMaps,
+      normalizeStudioGeneric3dSourceFormat, normalizeStudioGeneric3dClassification, parseStudioGeneric3dWorkflowMetadata,
+      placementSessionRef, placementTokenSequenceRef: { current: 0 }, surfaceSnapArmedRef: { current: false },
+      createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession, createBgCustomModelInstance,
+      setGenericModelSourceFormats: vi.fn(), setPlacementSession: vi.fn(), setPlacementPreviewAsset: preview,
+      setSurfaceSnapStatus: vi.fn(),
+    });
+    attachStudioBg3dEditorPlacementHost(host.h as unknown as StudioBg3dEditorHostBag);
+    return { preview, confirm() {
+      // 실제 편집기에서 미리보기 상태 갱신으로 새 호스트가 연결되는 순서다.
+      attachStudioBg3dEditorPlacementHost(host.h as unknown as StudioBg3dEditorHostBag);
+      host.h.commitCustomModelPlacement?.();
+    } };
+  }
+
+  it("검수된 내장 장소는 첫 미리보기와 배치에 카탈로그 이름을 쓰고 원본 파일명과 직접 붙인 이름은 유지한다", async () => {
+    const asset = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(item => item.fileName === "botanical_glasshouse.glb");
+    if (!asset) throw new Error("유리온실 원본이 없습니다.");
+    const host = templateHost(await storedTemplateFixture());
+    const bytes = readFileSync(new URL("../../../../public" + asset.url, import.meta.url));
+    vi.stubGlobal("fetch", async (url: string) => {
+      expect(String(url)).toContain(asset.url);
+      return new Response(Uint8Array.from(bytes));
+    });
+    const { preview, confirm } = preparePlacement(host);
+    expect(await host.h.addCustomModelToScene?.(asset.id), JSON.stringify(host.setError.mock.calls)).toBe(true);
+    expect(preview).toHaveBeenCalledWith(expect.objectContaining({ modelId: asset.id, name: "햇살 드는 유리온실" }));
+    confirm();
+    expect(host.current.customModels[0]?.name).toBe("햇살 드는 유리온실 1");
+    expect(host.attachments.get(asset.id)).toMatchObject({ source: "bundled", name: asset.fileName, hash: asset.sha256 });
+    host.current.customModels[0].name = "어머니의 정원";
+    expect(await host.h.addCustomModelToScene?.(asset.id)).toBe(true);
+    confirm();
+    expect(host.current.customModels.map(model => model.name)).toEqual(["어머니의 정원", "햇살 드는 유리온실 1"]);
+  });
+
   it("같은 파일의 보관함 ID로 다시 배치할 때 임시 ID의 첨부와 렌더 캐시를 끝까지 공유한다", async () => {
     const value = await storedTemplateFixture();
     const host = templateHost(value);
@@ -282,26 +326,13 @@ describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원
     host.attachments.set(temporary.id, attachment);
     host.reverse.set(attachment.id, temporary.id);
     host.current.customModels = [createBgCustomModelInstance(temporary.id, 0)];
-    const placementSessionRef = { current: createStudioBg3dPlacementSession() };
-    const preview = vi.fn((asset: unknown) => { host.h.placementPreviewAsset = asset; });
-    Object.assign(host.h, {
-      deletingModelId: null, canAdmitSceneNodes: () => true, getStoredBg3dModel: getStoredBg3dModelV12,
-      genericModelSourceFormats: new Map(), genericModelClassifications: new Map(), mergeStudioGeneric3dWorkflowMaps,
-      normalizeStudioGeneric3dSourceFormat, normalizeStudioGeneric3dClassification, parseStudioGeneric3dWorkflowMetadata,
-      placementSessionRef, placementTokenSequenceRef: { current: 0 }, surfaceSnapArmedRef: { current: false },
-      createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession, createBgCustomModelInstance,
-      setGenericModelSourceFormats: vi.fn(), setPlacementSession: vi.fn(), setPlacementPreviewAsset: preview,
-      setSurfaceSnapStatus: vi.fn(),
-    });
-    attachStudioBg3dEditorPlacementHost(host.h as unknown as StudioBg3dEditorHostBag);
+    const { preview, confirm } = preparePlacement(host);
     expect(await host.h.addCustomModelToScene?.(value.local.id), JSON.stringify(host.setError.mock.calls)).toBe(true);
-    expect(preview).toHaveBeenCalledWith(expect.objectContaining({ modelId: temporary.id }));
+    expect(preview).toHaveBeenCalledWith(expect.objectContaining({ modelId: temporary.id, name: temporary.name }));
     expect(host.admit).toHaveBeenCalledWith(expect.objectContaining({ record: temporary, cumulativeUsedBytes: 0 }));
     expect(host.cache.has(studioBg3dModelCacheKey(temporary.id, "webgl"))).toBe(true);
     expect(host.cache.has(studioBg3dModelCacheKey(value.local.id, "webgl"))).toBe(false);
-    // 실제 편집기에서 미리보기 상태 갱신으로 새 호스트가 연결되는 순서다.
-    attachStudioBg3dEditorPlacementHost(host.h as unknown as StudioBg3dEditorHostBag);
-    host.h.commitCustomModelPlacement?.();
+    confirm();
     expect(host.current.customModels.map(model => model.modelId)).toEqual([temporary.id, temporary.id]);
     expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
     expect(host.attachments.size).toBe(1);

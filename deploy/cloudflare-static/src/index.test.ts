@@ -13,6 +13,7 @@ import {
 } from "./edge-public-read-fallback";
 import {
   CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS,
+  CLOUDFLARE_R2_BRAND_MEDIA_WORKER_FIRST_PATTERNS,
   CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS,
   cloudflareLargeAssetDescriptor,
   cloudflareSameOriginOnlyAllows,
@@ -177,6 +178,7 @@ describe("Cloudflare static gateway", () => {
       "/v8/artifacts/*",
       "/brand/toonstudio-product-tour.mp4",
       ...CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS,
+      ...CLOUDFLARE_R2_BRAND_MEDIA_WORKER_FIRST_PATTERNS,
     ]);
     // Cloudflare Static Assets는 run_worker_first 항목을 100개까지 받는다.
     expect(wrangler.assets?.run_worker_first?.length).toBeLessThanOrEqual(100);

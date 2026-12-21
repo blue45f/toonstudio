@@ -31,8 +31,11 @@ export function AdminRouter() {
   }, [targetHref]);
 
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col justify-center gap-4 px-6 py-16 [word-break:keep-all]">
-      <h1 className="text-xl font-bold text-fg">관리자 콘솔로 이동하고 있습니다</h1>
+    <section
+      aria-labelledby="admin-console-redirect-title"
+      className="mx-auto flex min-h-[60vh] max-w-lg flex-col justify-center gap-4 px-6 py-16 [word-break:keep-all]"
+    >
+      <h1 id="admin-console-redirect-title" className="text-xl font-bold text-fg">관리자 콘솔로 이동하고 있습니다</h1>
       <p className="text-sm leading-relaxed text-fg-2">
         자동으로 열리지 않으면 아래 버튼으로 독립 관리자 콘솔을 열어 주세요.
       </p>
@@ -50,6 +53,6 @@ export function AdminRouter() {
           홈으로 돌아가기
         </Link>
       </div>
-    </main>
+    </section>
   );
 }

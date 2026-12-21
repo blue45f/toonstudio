@@ -30,6 +30,10 @@ import sys
 import bpy
 from mathutils import Vector
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from studio_environment_ground import PALETTES, blender_pixels
+
 
 GENERATOR = "scripts/blender/generate_pbr_textured_environments.py"
 GENERATOR_VERSION = "5.1.0-blender-5.2"
@@ -224,34 +228,38 @@ def _create_embedded_image(name, pattern, base, accent, *, normal=False): # NOSO
         alpha=False,
         float_buffer=False,
     )
-    pixels = []
-    for y in range(TEXTURE_DIMENSION):
-        for x in range(TEXTURE_DIMENSION):
-            if normal:
-                s = _pattern_scale()
-                boundary = (
-                    (pattern == "tile" and (x % (16 * s) < 2 * s or y % (16 * s) < 2 * s))
-                    or (pattern == "platform" and (x % (32 * s) < 2 * s or y % (24 * s) < 2 * s))
-                    or (pattern == "stone" and (x % (32 * s) < 3 * s or y % (20 * s) < 2 * s))
-                )
-                nx = 0.5
-                if boundary:
-                    nx = 0.44 if x % 2 == 0 else 0.56
-                ny = 0.5
-                if boundary:
-                    ny = 0.44 if y % 2 == 0 else 0.56
-                rgb = (nx, ny, 0.985)
-            else:
-                rgb = _pattern_color(pattern, x, y, base, accent)
-            pixels.extend((*rgb, 1.0))
-    image.pixels.foreach_set(pixels)
+    # 픽셀을 쓴 뒤 색 공간을 바꾸면 Blender가 생성 이미지를 검은색으로 초기화한다.
     image.file_format = "PNG"
     image.colorspace_settings.name = "Non-Color" if normal else "sRGB"
+    surface = name.rsplit("_", 1)[0]
+    if pattern == "platform" and surface in PALETTES:
+        pixels = blender_pixels(surface, TEXTURE_DIMENSION, normal)
+    else:
+        pixels = []
+        s = _pattern_scale()
+        for y in range(TEXTURE_DIMENSION):
+            for x in range(TEXTURE_DIMENSION):
+                if normal:
+                    boundary = (
+                        (pattern == "tile" and (x % (16 * s) < 2 * s or y % (16 * s) < 2 * s))
+                        or (pattern == "platform" and (x % (32 * s) < 2 * s or y % (24 * s) < 2 * s))
+                        or (pattern == "stone" and (x % (32 * s) < 3 * s or y % (20 * s) < 2 * s))
+                    )
+                    nx = (0.44 if x % 2 == 0 else 0.56) if boundary else 0.5
+                    ny = (0.44 if y % 2 == 0 else 0.56) if boundary else 0.5
+                    rgb = (nx, ny, 0.985)
+                else:
+                    rgb = _pattern_color(pattern, x, y, base, accent)
+                pixels.extend((*rgb, 1.0))
+    image.pixels.foreach_set(pixels)
+    image.update()
     image["toonspectrum_generated"] = True
     image["toonspectrum_texture_profile"] = TEXTURE_PROFILE
     image["toonspectrum_texture_dimension"] = TEXTURE_DIMENSION
     image["toonspectrum_mobile_safe"] = TEXTURE_PROFILE == "mobile"
     image.pack()
+    if not image.packed_file:
+        raise ValueError(f"{name}의 생성 픽셀을 PNG로 넣지 못했습니다. 색 공간과 이미지 갱신 순서를 확인하세요.")
     _EMBEDDED_TEXTURE_COUNT += 1
     return image
 

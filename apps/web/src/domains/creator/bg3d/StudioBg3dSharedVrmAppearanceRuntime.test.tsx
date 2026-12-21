@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render } from "@testing-library/react";
+import { Suspense, type ReactElement } from "react";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -184,7 +185,11 @@ function sourceWithAppearance(
 function renderRuntime(
   source: StudioShared3dCharacterSource,
   onStatus = vi.fn(),
-  { head, strict = false }: { head?: THREE.Bone; strict?: boolean } = {},
+  { head, strict = false, wrap }: {
+    head?: THREE.Bone;
+    strict?: boolean;
+    wrap?: (element: ReactElement) => ReactElement;
+  } = {},
 ) {
   const scene = new THREE.Group();
   if (head) scene.add(head);
@@ -209,17 +214,17 @@ function renderRuntime(
     prepare: runtimeMocks.prepare,
     dispose: vi.fn(),
   } as never;
-  const result = render(
+  const element = (
     <StudioBg3dSharedVrmAppearanceRuntime
       vrm={vrm}
       source={source}
       runtimeOwner={runtimeOwner}
       costumeMeshes={costumeMeshes}
       onStatus={onStatus}
-    />,
-    { reactStrictMode: strict },
+    />
   );
-  return { ...result, costumeMeshes, onStatus, runtimeOwner, vrm };
+  const result = render(wrap ? wrap(element) : element, { reactStrictMode: strict });
+  return { ...result, element, costumeMeshes, onStatus, runtimeOwner, vrm };
 }
 
 function latestCommitCallback(): (frame: number) => void {
@@ -354,6 +359,46 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     act(() => commit(1));
     expect(onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
     expect((vrm as { scene: THREE.Group }).scene.visible).toBe(true);
+  });
+
+  it("같은 원고를 다시 표시할 때 소품과 의상이 새로 준비된 두 프레임만 촬영에 쓴다", async () => {
+    let resume!: () => void;
+    let blocked = false;
+    const wait = new Promise<void>(resolve => { resume = resolve; });
+    function Floor() {
+      if (blocked) throw wait;
+      return null;
+    }
+    const wrap = (actor: ReactElement) => <Suspense fallback="배경 준비">{actor}<Floor /></Suspense>;
+    const actor = renderRuntime(supportedSource(), vi.fn(), { wrap });
+    const model = (actor.vrm as { scene: THREE.Group }).scene;
+    const first = latestCommitCallback();
+    act(() => { first(0); first(1); });
+    expect(actor.onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
+    const lateProp = runtimeMocks.propCallbacks.get("shared-mug");
+    const lateTop = runtimeMocks.wardrobeCallbacks.get("top");
+
+    blocked = true;
+    actor.rerender(wrap(actor.element));
+    expect(actor.getByText("배경 준비")).toBeTruthy();
+    await act(async () => { blocked = false; resume(); await wait; });
+    expect(runtimeMocks.prepare).toHaveBeenCalledTimes(2);
+    expect(model.visible).toBe(false);
+    expect(actor.onStatus.mock.calls.at(-1)?.[1]).toBe("loading");
+    const current = latestCommitCallback();
+    expect(runtimeMocks.propCallbacks.get("shared-mug")).toBeTypeOf("function");
+    expect(runtimeMocks.wardrobeCallbacks.get("top")).toBeTypeOf("function");
+    act(() => {
+      lateProp!("shared-mug", "mug", "unavailable");
+      lateTop!("top", "shirt", "unavailable");
+      first(2);
+      current(3);
+    });
+    expect(model.visible).toBe(false);
+    expect(actor.onStatus.mock.calls.at(-1)?.[1]).toBe("loading");
+    act(() => current(4));
+    expect(actor.onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
+    expect(model.visible).toBe(true);
   });
 
   it("효과 재연결 뒤에도 얼굴형을 적용하고 실제로 닫으면 머리 비율을 복원한다", () => {

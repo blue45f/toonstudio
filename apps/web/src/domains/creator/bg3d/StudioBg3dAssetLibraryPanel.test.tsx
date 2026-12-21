@@ -140,10 +140,11 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     expect(screen.getByText("환경 · CC0")).toBeTruthy();
   });
 
-  it("추천 배경과 세부 구도를 먼저 보여 주고 구도용 모형도 필터에서 원본으로 추가한다", () => {
+  it("추천 배경과 세부 구도를 먼저 보여 주고 구도용 모형과 소형 세트의 원본을 각각 추가한다", () => {
     const entries = copyStudioBg3dBundledEnvironmentLibraryEntries();
     const model = entries.find(entry => entry.name === "웹툰 동네 버스 정류장");
-    if (!model) throw new Error("구도용 버스 정류장이 없습니다.");
+    const layout = entries.find(entry => entry.name === "웹툰 학교 옥상 설비 플랫폼");
+    if (!model || !layout) throw new Error("정류장 세트 또는 옥상 구도용 모형이 없습니다.");
     const { props } = renderPanel({ entries });
     expect(screen.getByRole("button", { name: "햇살 드는 유리온실 장면에 추가" })).toBeTruthy();
     expect(screen.getByRole("button", {
@@ -154,12 +155,19 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     fireEvent.click(types.getByRole("button", { name: "소품" }));
     expect(screen.getByText("표시 3/3개 · 데스크톱 기준")).toBeTruthy();
     expect(screen.queryByText("구도용 모형")).toBeNull();
+    expect(screen.queryByText(/소형 세트 ·/u)).toBeNull();
     fireEvent.click(types.getByRole("button", { name: "환경" }));
     const search = screen.getByRole("searchbox", { name: "3D 모델 라이브러리 검색" });
     fireEvent.change(search, { target: { value: "구도용 모형" } });
-    expect(screen.getByText("표시 12/12개 · 데스크톱 기준")).toBeTruthy();
+    expect(screen.getByText("표시 4/4개 · 데스크톱 기준")).toBeTruthy();
+    const original = screen.getByRole("button", { name: layout.name + " 장면에 추가", description: /구도용 모형/u });
+    expect(original.getAttribute("aria-describedby")).toContain("bg3d-model-rights-summary-" + layout.id);
+    fireEvent.click(original);
+    expect(props.onAdd).toHaveBeenCalledWith(layout.id);
+    fireEvent.change(search, { target: { value: "소형 세트" } });
+    expect(screen.getByText("표시 8/8개 · 데스크톱 기준")).toBeTruthy();
     fireEvent.change(search, { target: { value: "정류장" } });
-    const add = screen.getByRole("button", { name: `${model.name} 장면에 추가`, description: /구도용 모형/u });
+    const add = screen.getByRole("button", { name: `${model.name} 장면에 추가`, description: /소형 세트 · 정류장 벤치 앞/u });
     expect(add.getAttribute("aria-describedby")).toContain(`bg3d-model-rights-summary-${model.id}`);
     fireEvent.click(add);
     expect(props.onAdd).toHaveBeenCalledWith(model.id);

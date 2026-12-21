@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   CLOUDFLARE_LARGE_ASSET_CACHE_CONTROL,
+  CLOUDFLARE_R2_BRAND_MEDIA_CACHE_CONTROL,
   CLOUDFLARE_R2_MEDIA_CACHE_CONTROL,
   CLOUDFLARE_SEARCH_RANGE_MANIFEST_CACHE_CONTROL,
   CLOUDFLARE_STATIC_MAX_FILE_BYTES,
@@ -178,20 +179,30 @@ describe("Cloudflare R2 large asset synchronization", () => {
     smallFile(join(dist, "assets/3d/environments/room.glb"), "glb");
     smallFile(join(dist, "vrm/hero.vrm"), "vrm");
     smallFile(join(dist, "assets/virtual-studio/style-packs-v5/a.webp"), "webp");
+    smallFile(join(dist, "brand/route-ambient/workflow-portrait.webp"), "brand-webp");
+    smallFile(join(dist, "brand/route-ambient/workflow.mp4"), "brand-mp4");
+    smallFile(join(dist, "brand/logo.svg"), "brand-svg");
     smallFile(join(dist, "assets/studio/cc0-20260906/manifest.json"), "{}");
     smallFile(join(dist, "assets/studio/cc0-20260906/assets/pack/LICENSE.txt"), "cc0");
     smallFile(join(dist, "assets/index-abc123.js"), "code");
 
-    const keys = discoverR2LargeAssets(dist).map((asset) => asset.key);
+    const discovered = discoverR2LargeAssets(dist);
+    const keys = discovered.map((asset) => asset.key);
     expect(keys).toEqual([
       "assets/3d/environments/room.glb",
       "assets/virtual-studio/style-packs-v5/a.webp",
+      "brand/route-ambient/workflow-portrait.webp",
       "vrm/hero.vrm",
     ]);
-    const vrm = discoverR2LargeAssets(dist).find((asset) => asset.key === "vrm/hero.vrm");
+    const vrm = discovered.find((asset) => asset.key === "vrm/hero.vrm");
     expect(vrm).toMatchObject({
       contentType: "application/octet-stream",
       cacheControl: CLOUDFLARE_R2_MEDIA_CACHE_CONTROL,
+    });
+    const brandImage = discovered.find((asset) => asset.key === "brand/route-ambient/workflow-portrait.webp");
+    expect(brandImage).toMatchObject({
+      contentType: "image/webp",
+      cacheControl: CLOUDFLARE_R2_BRAND_MEDIA_CACHE_CONTROL,
     });
   });
 

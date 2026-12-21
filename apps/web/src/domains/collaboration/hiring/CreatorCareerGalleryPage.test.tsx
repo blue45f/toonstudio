@@ -86,7 +86,7 @@ describe("CreatorCareerGalleryPage", () => {
     const img = await screen.findByRole("img", { name: "파도 소나타 대표 커버" });
     expect(img.getAttribute("src")).toBe("https://images.example.com/wave.png");
     // 커버 이미지는 등록한 항목에만 있고, 커버 없는 항목은 장식용 타이포 커버(aria-hidden)를 유지한다
-    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getAllByRole("img", { name: /대표 커버$/ })).toHaveLength(1);
     expect(screen.getByText("무제 노트")).toBeTruthy();
   });
 
@@ -124,7 +124,8 @@ describe("CreatorCareerGalleryPage", () => {
     getMock.mockReturnValue(new Promise(() => {}));
     const { container } = renderGallery();
 
-    expect(screen.getByRole("heading", { level: 1, name: "창작자 커리어 갤러리" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "작가 찾기" })).toBeTruthy();
+    expect(within(heroOf(container)).getByRole("heading", { level: 2, name: "창작자 커리어 갤러리" })).toBeTruthy();
     expect(screen.queryByText("창작자 포트폴리오 링크 전시")).toBeNull();
     expect(heroOf(container)).toBeTruthy();
   });
@@ -205,7 +206,8 @@ describe("CreatorCareerGalleryPage", () => {
 
     expect(await screen.findByText("전시를 불러오지 못했어요.")).toBeTruthy();
     // 제목·히어로는 그대로 있고, 아트 자리는 스켈레톤이 아니라 아카이브 아트다
-    expect(screen.getByRole("heading", { level: 1, name: "창작자 커리어 갤러리" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "작가 찾기" })).toBeTruthy();
+    expect(within(heroOf(container)).getByRole("heading", { level: 2, name: "창작자 커리어 갤러리" })).toBeTruthy();
     expect(heroOf(container).querySelector("img")?.getAttribute("src")).toBe("/images/hero-main.webp");
   });
 

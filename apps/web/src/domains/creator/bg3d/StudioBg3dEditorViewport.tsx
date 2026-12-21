@@ -371,7 +371,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                   <StudioBg3dCompositionOverlay mode={compositionGuideMode} viewportSize={viewportBoxSize} captureFrame={ltCaptureSafeFrame} />
                 ) : null}
 
-                {!simplified && !placementActive && selectedIds.size === 1 ? (
+                {!simplified && !placementActive && (selectedIds.size === 1 || h.customModels.length === 3) ? (
                   <div data-bg3d-viewport-control="true" data-bg3d-location-shots="true"
                     className="absolute inset-x-2 bottom-2 z-10 flex flex-wrap items-end justify-center gap-1.5 pointer-events-none sm:inset-x-16 [&>button]:pointer-events-auto">
                     <StudioBg3dSelectionCamera h={h} />

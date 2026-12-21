@@ -706,6 +706,56 @@ describe("3D 캐릭터에서 같은 원고의 배경에 배치", () => {
     expect(screen.queryByText(/배치했어요/u)).toBeNull();
   });
 
+  it("상단에서 현재 인물을 기존 배경에 넘길 때 하단과 같은 장면 선택과 대기 상태를 쓴다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.startsWith("(min-width:"), addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+    try {
+      let finish: (placed: boolean) => void = () => { throw new Error("배치 대기 없음"); };
+      const place = vi.fn(() => new Promise<boolean>(resolve => { finish = resolve; }));
+      const h = makeHost({
+        handlePlaceInBackground: place, onClose: vi.fn(), dialogRef: { current: null }, closeButtonRef: { current: null },
+        stageDestinations: [{ id: "my-room", label: "내 방" }],
+      });
+      const binding = makeBinding();
+      const screenFor = (compareActive: boolean, returningToStage = false) => (
+        <CharacterShaperSessionSettingsProvider>
+          <StudioCharacterShaperDialog h={{ ...h, returningToStage }} binding={{ ...binding, compareActive }} />
+        </CharacterShaperSessionSettingsProvider>
+      );
+      const view = render(screenFor(false));
+      const header = document.querySelector<HTMLElement>("[data-character-shaper-summary]");
+      if (!header) throw new Error("작업실 상단이 없습니다.");
+      expect(header.querySelector('a[href="/studio/bg3d"]')).toBeNull();
+      const top = within(header).getByRole("button", { name: "장면에 배치" });
+      const bottom = screen.getByRole("button", { name: "3D 배경에 배치" });
+      const picker = screen.getByText("캐릭터를 놓을 장면").closest("dialog");
+      if (!picker) throw new Error("배치할 장면 선택창이 없습니다.");
+      picker.showModal = () => { picker.open = true; };
+      picker.close = () => { picker.open = false; fireEvent(picker, new Event("close")); };
+      fireEvent.click(top);
+      expect(picker.open).toBe(true);
+      expect(document.activeElement).toBe(top);
+      fireEvent.click(within(picker).getByRole("button", { name: "내 방" }));
+      expect(picker.open).toBe(false);
+      expect(top.getAttribute("aria-busy")).toBe("true");
+      expect(bottom.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(bottom);
+      expect(place).toHaveBeenCalledExactlyOnceWith("my-room");
+      await act(async () => finish(true));
+      expect(top.hasAttribute("disabled")).toBe(false);
+      view.rerender(screenFor(true));
+      expect(top.hasAttribute("disabled")).toBe(true);
+      expect(bottom.hasAttribute("disabled")).toBe(true);
+      view.rerender(screenFor(false, true));
+      expect(within(header).queryByRole("button", { name: "장면에 배치" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "3D 배경에 배치" })).toBeNull();
+      expect(h.handleInsert).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("장면 선택창에서 Esc·Tab은 브라우저가 처리하고 작업실 이력은 취소 후에만 조작한다", () => {
     const place = vi.fn();
     const binding = makeBinding();
@@ -791,7 +841,7 @@ describe("3D 캐릭터에서 같은 원고의 배경에 배치", () => {
   });
 
   it("원고가 연결되지 않은 파일 전용 화면은 배치를 약속하지 않고 파일 저장을 제공한다", () => {
-    render(<CharacterShaperOutputDock h={makeHost()} outputTarget="file" binding={makeBinding()} drawer={null}
+    render(<CharacterShaperOutputDock h={makeHost({ handlePlaceInBackground: vi.fn() })} outputTarget="file" binding={makeBinding()} drawer={null}
       onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={false} />);
     expect(screen.queryByRole("button", { name: "3D 배경에 배치" })).toBeNull();
     expect(screen.queryByRole("button", { name: "캔버스에 추가" })).toBeNull();

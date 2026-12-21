@@ -168,7 +168,7 @@ describe("Studio menu-local focus reveal", () => {
   });
 
   it("wires viewport sizing, movable window geometry, keyboard reveal and IME boundaries into the actual menu", () => {
-    expect(mainMenuSource).toContain('from "./studio-main-menu-viewport"');
+    expect(mainMenuSource).toContain('from "./main-menu-viewport"');
     expect(mainMenuSource).toContain('visualViewport?.addEventListener("resize", onReposition)');
     expect(mainMenuSource).toContain('visualViewport?.removeEventListener("scroll", onReposition)');
     expect(mainMenuSource).toContain("StudioMainMenuFloatingPanel");

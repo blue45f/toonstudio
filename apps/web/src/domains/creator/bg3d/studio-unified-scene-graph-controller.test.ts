@@ -125,6 +125,26 @@ describe("studio-unified-scene-graph-controller", () => {
     }
   });
 
+  it.each([true, false])("잠긴 소품의 순서와 무관하게 다른 손만 분리한다 · 잠긴 쪽 먼저 %s", lockedFirst => {
+    const actor = makeHost().selectedCustomModel;
+    const phone = { id: "phone", modelId: phoneId, parentId: actor.id, handGrip: { side: "left" as const } };
+    const cup = { id: "cup", modelId: "meshy-prop-iced-coffee-cup", parentId: actor.id,
+      handGrip: { side: "right" as const }, locked: true };
+    const commit = vi.fn(() => true);
+    const host = makeHost({
+      commitStageHandProp: commit, customModels: [actor, ...lockedFirst ? [cup, phone] : [phone, cup]],
+    });
+    const tree = buildUnifiedSceneGraphTree(host);
+    expect(tree.nodes[actor.id]?.locked).toBe(true);
+    expect(tree.nodes[phone.id]?.locked).toBe(false);
+    expect(gripStageHandProp(host, actor.id, cup.id, cup.modelId, "right", true)).toBe(false);
+    expect(gripStageHandProp(host, actor.id, phone.id, phoneId, "right", true)).toBe(false);
+    expect(gripStageHandProp(host, actor.id, phone.id, phoneId, "left", true)).toBe(true);
+    const locked = makeHost({ commitStageHandProp: commit, customModels: [{ ...actor, locked: true }, cup, phone] });
+    expect(gripStageHandProp(locked, actor.id, phone.id, phoneId, "left", true)).toBe(false);
+    expect(commit).toHaveBeenCalledOnce();
+  });
+
   it("관절을 확인할 수 없거나 인물이 바뀌면 추정 위치로 소품을 옮기지 않는다", () => {
     const commit = vi.fn(() => false);
     const sample = makeHost();
@@ -291,9 +311,9 @@ describe("현재 배경 안에서 인물과 소품을 일괄 배치한다", () =
     root.position.set(...room.position);
     root.add(box(7, 0.2, 6, 0, 0.1, 0), box(7, 3.2, 0.1, 0, 1.6, -2.95), box(0.65, 0.16, 2, 0.5, 0.28, 0));
     const current = new Map([[room.id, root]]);
-    const person = (id: string, x: number, y: number, offset = 0) => {
+    const person = (id: string, x: number, y: number, offset = 0, footZ = 0) => {
       const group = new Group();
-      const body = box(0.35, 1.6, 0.22, 0, 0.8 - offset, 0);
+      const body = box(0.35, 1.6, 0.22, 0, 0.8 - offset, footZ);
       group.add(body);
       group.updateMatrixWorld();
       rememberStageModelFootprint(group, new Box3().setFromObject(body, true), body);
@@ -330,6 +350,21 @@ describe("현재 배경 안에서 인물과 소품을 일괄 배치한다", () =
     expect(result.patches[0]?.position[0]).toBeCloseTo(4.475);
     expect(result.patches[0]?.position[1]).toBeCloseTo(0.96);
     expect(result.patches[1]?.position).toEqual([3.525, 1.324567, -3]);
+    expect(host.commitStageFormation).toHaveBeenCalledOnce();
+  });
+
+  it("대화 방향만 바꿔도 피벗 밖의 발이 단상 위로 오면 높이를 맞춘다", () => {
+    const { room, person, primitiveObjectsRef } = apartment();
+    const a = person("a", 4, 0.8, 0, 0.45), b = person("b", 5.6, 0.8);
+    const host = makeHost({ customModels: [a, room, b], primitiveObjectsRef });
+
+    const result = applyUnifiedSceneLayoutAction(host, "face-each-other");
+    const placement = result.patches.find(patch => patch.nodeId === a.id);
+    expect(result.ok).toBe(true);
+    expect(placement?.rotationY).toBeCloseTo(Math.PI / 2);
+    expect(placement?.position[0]).toBe(4);
+    expect(placement?.position[2]).toBe(-3);
+    expect(placement?.position[1]).toBeCloseTo(0.96);
     expect(host.commitStageFormation).toHaveBeenCalledOnce();
   });
 

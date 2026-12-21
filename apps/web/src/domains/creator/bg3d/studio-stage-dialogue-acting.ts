@@ -47,6 +47,19 @@ const listening: Angles = {
   rightUpperArm: [-14, -26, 73], rightLowerArm: [-63, 43, 130], rightHand: [1, -7, 25],
 };
 
+// 가까울 때는 손바닥을 상대에게 작게 보이고, 듣는 손은 가슴 쪽으로 올린다.
+// 사선에서는 내린 손끼리 먼저 닿으므로 양쪽 팔꿈치도 옆구리 쪽으로 당긴다.
+const quietExplanation: Angles = {
+  ...STAGE_VRM_DIALOGUE_GESTURE,
+  rightUpperArm: [-8, -21, 73], rightLowerArm: [-43, 19, 123], rightHand: [-4, -16, 16],
+  leftUpperArm: [2, -2, -70], leftLowerArm: [0, -10, -7], leftHand: [1, 2, -3],
+};
+const quietListening: Angles = {
+  spine: [3, -2, -1], chest: [-1, -2, 2],
+  rightUpperArm: [-12, -25, 73], rightLowerArm: [-80, 36, 148], rightHand: [-1, 8, 27],
+  leftUpperArm: [4, -2, -74], leftLowerArm: [0, -10, -8], leftHand: [1, 2, -3],
+};
+
 // SD 인물의 짧은 팔은 소매 밖에서 한 번 더 꺾으면 손끝이 후드 안으로 들어간다.
 const shortArms: Angles = {
   rightUpperArm: [-23, -26, 69], rightLowerArm: [-50, 41, 108], rightHand: [1, -9, 19],
@@ -58,17 +71,18 @@ const fullSkirt: Angles = {
   leftUpperArm: [-8, -7, -66], leftLowerArm: [0, -32, -9], leftHand: [0, 9, -4],
 };
 
-function upperBody(rig: readonly Joint[], actorId: string, saved: Turns, speaker: boolean, mirror: boolean) {
+function upperBody({ rig, actorId, saved, mirror }: Prepared, speaker: boolean, close: boolean) {
   if (!neutral?.webtoonStandingDeg || !gesture?.webtoonStandingDeg || !relaxed) return "blocked";
   const slots = resolveStageHumanoidJointMap(rig);
   if (slots.size !== 17) return "blocked";
   const turns = new Map(saved);
   const small = actorId.endsWith("chibi-mascot");
   const wide = small || actorId.endsWith("rofan-empress");
-  const poseFor = (speaks: boolean, flip: boolean) => {
+  if (close && wide) return "distance";
+  const poseFor = (speaks: boolean, flip: boolean, near = close) => {
     const part = speaks ? STAGE_VRM_DIALOGUE_GESTURE : small ? { ...listening, ...shortArms } : listening;
-    const webtoonStandingDeg: Angles = { ...(wide ? fullSkirt : freeArm), ...part };
-    const body = buildStageJointAngleOverrides(slots, webtoonStandingDeg)
+    const angles = near ? (speaks ? quietExplanation : quietListening) : { ...(wide ? fullSkirt : freeArm), ...part };
+    const body = buildStageJointAngleOverrides(slots, angles)
       .map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation }));
     const roll = MathUtils.degToRad((flip ? 1 : -1) * (speaks ? 1 : 6));
     return { body: new Map((flip ? reflectStageBody(slots, body) : body).map(j => [j.jointKey, j.rotationOffset])), roll };
@@ -84,9 +98,12 @@ function upperBody(rig: readonly Joint[], actorId: string, saved: Turns, speaker
   });
   const stand = neutral.webtoonStandingDeg;
   const standing = wide ? { ...stand, ...STAGE_VRM_ROOMY_SLEEVES } : stand;
+  // 대화 중 자리를 옮겨도 직전의 거리·방향·역할로 만든 자세를 알아본다.
+  const pair = (flip: boolean, near: boolean) => [poseFor(true, flip, near), poseFor(false, flip, near)].find(matches);
   const prior: Stance | undefined = matches(next) ? next : [preset(standing), { body: new Map<string, Rotation>() }].find(matches)
     ?? [poseFor(!speaker, mirror), preset(gesture.webtoonStandingDeg), ...(wide ? [preset(stand)] : [])].find(matches)
-    ?? [poseFor(true, !mirror), poseFor(false, !mirror)].find(matches);
+    ?? pair(!mirror, close)
+    ?? (wide ? undefined : pair(mirror, !close) ?? pair(!mirror, !close));
   if (!prior) return "pose";
   for (const [key, rotation] of next.body) {
     if (!wrists.has(key) || same(saved.get(key), prior.body.get(key))) turns.set(key, rotation);
@@ -100,7 +117,7 @@ function upperBody(rig: readonly Joint[], actorId: string, saved: Turns, speaker
   return { turns, roll: next.roll, previousRoll: prior.roll };
 }
 
-function prepare({ model, root, joints, contentHash }: Subject, target: BgCustomModelInstance, speaker: boolean) {
+function prepare({ model, root, joints, contentHash }: Subject, target: BgCustomModelInstance) {
   const actor = actors.get(contentHash);
   if (!actor || model.locked || model.visible === false
     || model.parentId != null || model.linkedSourceId || model.animation || model.handGrip
@@ -130,10 +147,54 @@ function prepare({ model, root, joints, contentHash }: Subject, target: BgCustom
 
   const saved: Turns = new Map(model.pose?.joints.map(j => [j.jointKey, j.rotationOffset]));
   if (saved.has(mid.key) || saved.has(hips.key)) return "pose";
-  const stance = upperBody(rig, actor.id, saved, speaker, mirror);
+  const eye = new Vector3(...left.restPosition).lerp(new Vector3(...right.restPosition), 0.5);
+  const size = eye.y * Math.max(scale.x, scale.z);
+  if (!(size > 0)) return "blocked";
+  return { model, rig, actorId: actor.id, saved, mirror, eye, size, yaw, world, inverse, head, neck, spine, chest };
+}
+
+type Prepared = Exclude<ReturnType<typeof prepare>, string>;
+
+// 손목과 손가락을 직접 편집했으면 기본 자세보다 더 뻗을 수 있다.
+// 원고나 메쉬를 움직이지 않고 기준 회전으로 각 마디의 상대 방향 깊이를 계산한다.
+function handReach({ rig, world, model, size }: Prepared, turns: Turns, axis: Vector3) {
+  const joints = new Map(rig.map(joint => [joint.key, joint]));
+  const rotations = new Map<string, Quaternion>();
+  const origin = new Vector3(...model.position), pivot = new Vector3(), point = new Vector3();
+  let reach = size * 0.17;
+  for (const joint of rig) {
+    if (!joint.name.includes("Hand")) continue;
+    point.fromArray(joint.restPosition);
+    let key = joint.parentKey;
+    for (let i = 0; key; i++) {
+      const parent = joints.get(key);
+      if (!parent || i >= rig.length) return Infinity;
+      const offset = turns.get(key);
+      if (offset) {
+        let turn = rotations.get(key);
+        if (!turn) {
+          if (!parent.restWorldRotation) return Infinity;
+          const basis = new Quaternion(...parent.restWorldRotation);
+          turn = basis.clone().multiply(new Quaternion(...offset)).multiply(basis.invert());
+          rotations.set(key, turn);
+        }
+        pivot.fromArray(parent.restPosition);
+        point.sub(pivot).applyQuaternion(turn).add(pivot);
+      }
+      key = parent.parentKey;
+    }
+    const radius = size * (joint.name.endsWith("Hand") ? 0.025 : 0.009);
+    reach = Math.max(reach, point.applyMatrix4(world).sub(origin).dot(axis) + radius);
+  }
+  return reach;
+}
+
+function direct(subject: Prepared, speaker: boolean, close: boolean) {
+  const { model, saved, eye, yaw, world, inverse, head, neck, spine, chest } = subject;
+  if (close && (Math.abs(yaw) > MathUtils.degToRad(42) || model.rotation[0] !== 0 || model.rotation[2] !== 0)) return "turn";
+  const stance = upperBody(subject, speaker, close);
   if (typeof stance === "string") return stance;
   const { turns, roll, previousRoll } = stance;
-  const eye = new Vector3(...left.restPosition).lerp(new Vector3(...right.restPosition), 0.5);
   const rotation = (joint: Joint) => new Quaternion().fromArray(turns.get(joint.key) ?? [0, 0, 0, 1]);
   const torso = rotation(spine).multiply(rotation(chest));
   const full = rotation(neck).multiply(rotation(head));
@@ -174,8 +235,7 @@ function prepare({ model, root, joints, contentHash }: Subject, target: BgCustom
     const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });
     return pose && pose.joints.length === joints.length ? { ...model, pose } : null;
   }
-  // 기본 손끝이 몸 앞으로 나오는 거리와 여백을 눈높이 비율로 환산한다.
-  return { eyes, look, result, reach: eye.y * Math.max(scale.x, scale.z) * (speaker ? 0.29 : 0.21) };
+  return { eyes, look, result, turns };
 }
 
 /** 두 사람의 팔·몸통·시선을 함께 계산한다. 배치와 이력은 호출자가 한 번에 확정한다. */
@@ -184,13 +244,23 @@ export function planStageDialogueActing(speaker: Subject, listener: Subject): Ac
   if (!a.id || !b.id || a.id === b.id || !isFiniteVec3(a.position) || !isFiniteVec3(b.position)) return "blocked";
   const gap = Math.hypot(b.position[0] - a.position[0], b.position[2] - a.position[2]);
   if (gap < 1e-4) return "distance";
-  const first = prepare(speaker, b, true);
+  const lead = prepare(speaker, b);
+  if (typeof lead === "string") return lead;
+  const partner = prepare(listener, a);
+  if (typeof partner === "string") return partner;
+  // 눈높이에 비례한 손끝 여유를 먼저 확인한다. 작은 손짓에서도 치마·발끝·내린 손까지 닿는 자리는 피한다.
+  const close = gap < lead.size * 0.29 + partner.size * 0.21;
+  if (gap < (lead.size + partner.size) * 0.18) return "distance";
+  const first = direct(lead, true, close);
   if (typeof first === "string") return first;
-  const second = prepare(listener, a, false);
+  const second = direct(partner, false, close);
   if (typeof second === "string") return second;
-  if (gap < first.reach + second.reach) return "distance";
+  if (close) {
+    const axis = new Vector3(...b.position).sub(new Vector3(...a.position)).setY(0).normalize();
+    if (gap < handReach(lead, first.turns, axis) + handReach(partner, second.turns, axis.negate())) return "distance";
+  }
   // 고개가 움직이면 눈 중심도 달라진다. 같은 시점의 두 눈을 기준으로 양쪽을 동시에 갱신한다.
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (close ? 10 : 6); i++) {
     const delta = second.eyes().sub(first.eyes());
     if (!delta.toArray().every(Number.isFinite)) return "blocked";
     const issue = first.look(delta.clone()) ?? second.look(delta.negate());

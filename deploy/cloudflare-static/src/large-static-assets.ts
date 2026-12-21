@@ -57,6 +57,27 @@ export const CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS = CLOUDFLARE_R2_MEDIA_PRE
   (prefix) => Object.keys(R2_MEDIA_CONTENT_TYPES).map((extension) => `${prefix}*.${extension}`),
 );
 
+/**
+ * `/brand/` 래스터 이미지(`webp`·`png`·`jpg`)만 별도로 R2로 이관한다(2026-12-21).
+ * 영상(`.mp4`, 약 886 MB)은 R2 버킷 경고선(8.5 GB) 여유를 지키기 위해 Static Assets에 남기고,
+ * 이미지 452개(약 42 MB)만 옮겨 배포 파일 20,000개 상한 여유를 확보한다.
+ * 해시가 없는 경로라 `immutable` 대신 이미지 협상기와 같은 1시간 캐시 + 하루 백그라운드 재검증을 쓴다.
+ */
+export const CLOUDFLARE_R2_BRAND_MEDIA_PREFIX = "/brand/";
+const R2_BRAND_MEDIA_CONTENT_TYPES: Readonly<Record<string, string>> = {
+  webp: "image/webp",
+  png: "image/png",
+  jpg: "image/jpeg",
+};
+export const CLOUDFLARE_R2_BRAND_MEDIA_CACHE_CONTROL =
+  "public, max-age=3600, stale-while-revalidate=86400";
+export const CLOUDFLARE_R2_BRAND_MEDIA_IGNORE_PATTERNS = Object.keys(
+  R2_BRAND_MEDIA_CONTENT_TYPES,
+).map((extension) => `${CLOUDFLARE_R2_BRAND_MEDIA_PREFIX.slice(1)}**/*.${extension}`);
+export const CLOUDFLARE_R2_BRAND_MEDIA_WORKER_FIRST_PATTERNS = Object.keys(
+  R2_BRAND_MEDIA_CONTENT_TYPES,
+).map((extension) => `${CLOUDFLARE_R2_BRAND_MEDIA_PREFIX}*.${extension}`);
+
 export const CLOUDFLARE_LARGE_ASSET_ENCODINGS = ["br", "gzip"] as const;
 export type CloudflareLargeAssetEncoding =
   (typeof CLOUDFLARE_LARGE_ASSET_ENCODINGS)[number];
@@ -270,6 +291,16 @@ export function cloudflareR2MediaDescriptor(
 ): CloudflareLargeAssetDescriptor | null {
   if (!R2_MEDIA_SAFE_PATH_PATTERN.test(pathname) || pathname.includes("/../") || pathname.includes("//")) {
     return null;
+  }
+  if (pathname.startsWith(CLOUDFLARE_R2_BRAND_MEDIA_PREFIX)) {
+    const contentType = R2_BRAND_MEDIA_CONTENT_TYPES[pathname.slice(pathname.lastIndexOf(".") + 1).toLowerCase()];
+    if (!contentType) return null;
+    return {
+      contentType,
+      cacheControl: CLOUDFLARE_R2_BRAND_MEDIA_CACHE_CONTROL,
+      staticFallback: true,
+      sameOriginResource: false,
+    };
   }
   if (!CLOUDFLARE_R2_MEDIA_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return null;
   const contentType = R2_MEDIA_CONTENT_TYPES[pathname.slice(pathname.lastIndexOf(".") + 1).toLowerCase()];

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -461,30 +461,32 @@ describe("4. StudioCharlabCspSurpassPanel 통합 UI 및 엄격 코드 위생 계
   });
 
   it("엄격 규칙(모든 파일 800줄 이하 · Storage/BigInt리터럴/private Map store/원시 색/props={} 0건)을 준수한다", () => {
-    const dir = path.resolve(import.meta.dirname);
+    const dir = import.meta.dirname;
+    const testFile = "charlab-illustration.test.tsx";
+    const allFiles = readdirSync(dir).filter((f) => /\.(?:ts|tsx)$/u.test(f));
     const requiredFiles = [
       "character-live-link-engine.ts",
       "vector-quickshape-wetpaint-engine.ts",
       "smartwatch-companion-engine.ts",
-      "StudioCharlabCspSurpassPanel.tsx",
+      "StudioCharlabIllustrationPanel.tsx",
+      "CharlabIllustrationDrawingTab.tsx",
+      "CharlabIllustrationWatchTab.tsx",
       "index.ts",
-      "charlab-csp-surpass.test.tsx",
+      testFile,
     ];
     for (const file of requiredFiles) {
-      expect(existsSync(path.join(dir, file))).toBe(true);
+      expect(allFiles).toContain(file);
     }
 
-    const allFiles = readdirSync(dir).filter((f) => /\.(?:ts|tsx)$/u.test(f));
     for (const file of allFiles) {
       const src = readFileSync(path.join(dir, file), "utf8");
       expect(src.split(/\r?\n/).length).toBeLessThanOrEqual(800);
-      if (file !== "charlab-csp-surpass.test.tsx") {
-        expect(src).not.toMatch(/\blocalStorage\b/u);
-        expect(src).not.toMatch(/\bsessionStorage\b/u);
-        expect(src).not.toMatch(/0x[0-9a-fA-F]+n\b/u);
-        expect(src).not.toMatch(/private\s+(?:readonly\s+)?store\s*[:=]\s*new\s+Map/u);
-      }
-      if (file.endsWith(".tsx") && file !== "charlab-csp-surpass.test.tsx") {
+      if (file === testFile) continue;
+      expect(src).not.toMatch(/\blocalStorage\b/u);
+      expect(src).not.toMatch(/\bsessionStorage\b/u);
+      expect(src).not.toMatch(/0x[0-9a-fA-F]+n\b/u);
+      expect(src).not.toMatch(/private\s+(?:readonly\s+)?store\s*[:=]\s*new\s+Map/u);
+      if (file.endsWith(".tsx")) {
         expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
         expect(src).not.toMatch(/\brgba?\s*\(/iu);
         expect(src).not.toMatch(/\bhsla?\s*\(/iu);

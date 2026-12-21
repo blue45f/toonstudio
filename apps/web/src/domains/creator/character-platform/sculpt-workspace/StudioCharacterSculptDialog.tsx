@@ -112,6 +112,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const lastAppliedGazePoseIdRef = useRef<string | null>(null);
   const previousSheetRef = useRef<"half" | "full">("half");
   const [mobileTab, setMobileTab] = useState<MobileSheetTab>("shelf");
+  const [stageActionRoot, setStageActionRoot] = useState<HTMLDivElement | null>(null);
   const [compactLibraryOpen, setCompactLibraryOpen] = useState(false);
   const activeMobileTab = mobileTab === "view" && !touchLandscape ? "shelf" : mobileTab;
   const mobileTabs: readonly { readonly id: MobileSheetTab; readonly label: string }[] = [
@@ -404,6 +405,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
 
   const summaryBar = (
     <CharacterShaperSummaryBar
+      onStageActionRoot={setStageActionRoot}
       h={h}
       binding={binding}
       advanced={ui.advanced}
@@ -621,6 +623,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
 
   const dock = (
     <CharacterShaperOutputDock
+      stageActionRoot={stageActionRoot}
       framing={outputFraming} onFramingChange={setOutputFraming}
       h={h} binding={binding}
       drawer={ui.drawer}
