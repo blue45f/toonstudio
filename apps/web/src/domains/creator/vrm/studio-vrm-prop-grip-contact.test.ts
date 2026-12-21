@@ -75,7 +75,123 @@ function phoneSkinGaps(vrm: Awaited<ReturnType<typeof load>>, side: "left" | "ri
   return gaps;
 }
 
+// 실제 배포 GLB를 기준으로 검사해 손잡이 수식과 정점 보정이 동시에 틀리는 경우도 확인한다.
+async function microphoneSurface() {
+  const data = fs.readFileSync("apps/web/public/assets/3d/atelier_microphone.glb");
+  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, "");
+  scene.updateMatrixWorld(true);
+  const faces: { triangle: THREE.Triangle; normal: THREE.Vector3 }[] = [];
+  scene.traverseVisible(mesh => {
+    if (!(mesh instanceof THREE.Mesh) || mesh.material.name !== "MicV5_SatinBody") return;
+    const geometry: THREE.BufferGeometry = mesh.geometry;
+    const vertices = geometry.getAttribute("position");
+    const point = (i: number) => new THREE.Vector3().fromBufferAttribute(vertices, geometry.index?.getX(i) ?? i)
+      .applyMatrix4(mesh.matrixWorld);
+    for (let i = 0; i + 2 < (geometry.index?.count ?? vertices.count); i += 3) {
+      const triangle = new THREE.Triangle(point(i), point(i + 1), point(i + 2));
+      const normal = triangle.getNormal(new THREE.Vector3());
+      if (normal.lengthSq()) faces.push({ triangle, normal });
+    }
+  });
+  if (!faces.length) throw new Error("마이크 손잡이 누락");
+  const nearest = new THREE.Vector3(), offset = new THREE.Vector3();
+  return (point: THREE.Vector3) => {
+    let distance = Infinity;
+    for (const { triangle, normal } of faces) {
+      triangle.closestPointToPoint(point, nearest);
+      const gap = offset.subVectors(point, nearest).length();
+      if (gap < Math.abs(distance)) distance = offset.dot(normal) < 0 ? -gap : gap;
+    }
+    return distance;
+  };
+}
+
+// 각 손가락 끝의 두 마디에 절반 이상 연결된 피부만 검사한다.
+function micPadDistances(
+  vrm: Awaited<ReturnType<typeof load>>, side: "left" | "right", fit: ReturnType<typeof resolvePropAttachment>,
+  surface: (point: THREE.Vector3) => number,
+) {
+  const wrist = vrm.humanoid.getNormalizedBoneNode(`${side}Hand`);
+  if (!wrist) throw new Error("손목 관절 누락");
+  const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(...fit.rotationDeg.map(THREE.MathUtils.degToRad)));
+  const grip = new THREE.Matrix4().compose(
+    wrist.localToWorld(new THREE.Vector3(...fit.socketPosition)),
+    wrist.getWorldQuaternion(new THREE.Quaternion()).multiply(rotation), new THREE.Vector3().setScalar(fit.scale),
+  ).invert();
+  const anchor = new THREE.Vector3(...fit.anchor.position);
+  const joints = new Map<THREE.Object3D, string>();
+  for (const name of POSER_FINGER_BONES) {
+    if (!name.startsWith(side) || !/(Intermediate|Distal|ThumbProximal)$/u.test(name)) continue;
+    const raw = vrm.humanoid.getRawBoneNode(name);
+    const digit = name.match(/Thumb|Index|Middle|Ring|Little/u)?.[0];
+    if (raw && digit) joints.set(raw, digit);
+  }
+  const gaps = new Map<string, number>();
+  const point = new THREE.Vector3();
+  vrm.scene.traverseVisible(mesh => {
+    if (!(mesh instanceof THREE.SkinnedMesh)) return;
+    const names = mesh.skeleton.bones.map(bone => joints.get(bone));
+    if (!names.some(Boolean)) return;
+    const indices = mesh.geometry.getAttribute("skinIndex"), weights = mesh.geometry.getAttribute("skinWeight");
+    const influences = new Map<string, number>();
+    for (let i = 0; i < indices.count; i++) {
+      influences.clear();
+      for (let j = 0; j < 4; j++) {
+        const digit = names[indices.getComponent(i, j)];
+        if (digit) influences.set(digit, (influences.get(digit) ?? 0) + weights.getComponent(i, j));
+      }
+      for (const [digit, influence] of influences) {
+        if (influence < 0.5) continue;
+        mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld).applyMatrix4(grip).add(anchor);
+        gaps.set(digit, Math.min(gaps.get(digit) ?? Infinity, surface(point) * fit.scale));
+      }
+    }
+  });
+  return gaps;
+}
+
 describe("VRM prop grip contact", () => {
+  it.each([["sample", "sample-vrm"], ["Sendagaya_Shibu", "shion"]])("%s의 마이크 손잡이에 양손의 모든 손가락이 닿는다", async (file, model) => {
+    const vrm = await load(`apps/web/public/vrm/${file}.vrm`);
+    vrm.update(0);
+    const idle = pickNaturalIdlePose(model);
+    applyPoseToVrm(vrm, stripFingerBones(idle.bones), idle.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+    const metrics = measureVrmPropRigMetrics(vrm);
+    const def = propDefById("mic"), item = createPropInstance("mic", "mic");
+    if (!def || !item?.rig) throw new Error("마이크 없음");
+    const pair = [item, { ...item, uid: "second", bone: "leftHand" as const }];
+    applyFingerRotations(vrm, createAutoGripFingerOverrides(pair, propDefById, metrics));
+    correctVrmHangingHandPalmTwist(vrm);
+    vrm.humanoid.update();
+    vrm.update(0);
+    vrm.scene.updateMatrixWorld(true);
+    const current = () => POSER_FINGER_BONES.map(name => vrm.humanoid.getNormalizedBoneNode(name)?.quaternion.clone());
+    const original = current();
+    expect(createStudioVrmGripContactPasses(vrm, pair, metrics, ["leftHand", "rightMiddleDistal"])).toHaveLength(4);
+    const passes = createStudioVrmGripContactPasses(vrm, pair, metrics, []);
+    expect(passes).toHaveLength(10);
+    for (const pass of passes) pass.run();
+    vrm.update(0);
+    vrm.scene.updateMatrixWorld(true);
+    const surface = await microphoneSurface();
+    for (const prop of pair) {
+      const side = prop.bone === "leftHand" ? "left" : "right";
+      const dist = micPadDistances(vrm, side, resolvePropAttachment(def, prop, metrics), surface);
+      for (const digit of ["Thumb", "Index", "Middle", "Ring", "Little"]) {
+        expect.soft(dist.get(digit), side + digit).toBeLessThan(0.003);
+        expect.soft(dist.get(digit), side + digit).toBeGreaterThan(digit === "Thumb" ? -0.0025 : -0.0035);
+      }
+    }
+    const fitted = current();
+    for (const pass of passes) pass.run();
+    expect(current()).toEqual(fitted);
+    for (const pass of passes) pass.release();
+    current().forEach((rotation, index) => {
+      const before = original[index];
+      if (rotation && before) expect(rotation.angleTo(before), POSER_FINGER_BONES[index]).toBeLessThan(1e-6);
+    });
+  });
+
   it("손바닥 두께의 잘못된 외부 값은 버리고 유효한 반대쪽 측정값은 보존한다", () => {
     for (const depth of ["0.2", -1, 0, NaN, Infinity, 0.6]) {
       const { handSockets } = sanitizeVrmPropRigMetrics({

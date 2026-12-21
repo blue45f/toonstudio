@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useInRouterContext, useLocation } from "react-router-dom";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { parseStudioWorkspaceRoute, studioDocumentToolNavigation } from "../project/workspace-route";
+import { parseStudioWorkspaceRoute, studio2dPathname, studioDocumentToolNavigation } from "../project/workspace-route";
 import { readPendingCharacterShaperHandoff } from "./studio-bg3d-character-handoff";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -11,23 +11,24 @@ import { cn } from "@/shared/lib/utils";
 
 interface CharacterLinkProps {
   readonly children: ReactNode;
-  readonly className: string;
+  readonly className?: string;
+  readonly surface?: "character" | "poser";
 }
 
 /** 새 원고로 이탈하지 않도록 작품·리믹스·초안과 원고 복귀 경로를 함께 유지한다. */
-export function Bg3dCharacterEditorLink({ children, className }: CharacterLinkProps) {
-  const classes = cn("inline-flex min-h-11 items-center rounded-lg font-semibold text-accent", STUDIO_FOCUS_RING, className);
+export function Bg3dCharacterEditorLink({ children, className, surface = "character" }: CharacterLinkProps) {
+  const classes = cn("inline-flex min-h-11 min-w-11 items-center rounded-lg font-semibold text-accent", STUDIO_FOCUS_RING, className);
   return useInRouterContext()
-    ? <CharacterDocumentLink className={classes}>{children}</CharacterDocumentLink>
-    : <a href="/studio/character" className={classes}>{children}</a>;
+    ? <CharacterDocumentLink surface={surface} className={classes}>{children}</CharacterDocumentLink>
+    : <a href={studio2dPathname(null, surface)} className={classes}>{children}</a>;
 }
 
-function CharacterDocumentLink({ children, className }: CharacterLinkProps) {
+function CharacterDocumentLink({ children, className, surface }: Required<CharacterLinkProps>) {
   const location = useLocation();
   const route = parseStudioWorkspaceRoute(location);
-  const next = route.valid ? studioDocumentToolNavigation(route, "character", location) : null;
+  const next = route.valid ? studioDocumentToolNavigation(route, surface, location) : null;
   return (
-    <Link to={next?.href ?? "/studio/character"} replace={next?.switchTool ?? false} state={next?.state} className={className}>
+    <Link to={next?.href ?? studio2dPathname(null, surface)} replace={next?.switchTool ?? false} state={next?.state} className={className}>
       {children}
     </Link>
   );

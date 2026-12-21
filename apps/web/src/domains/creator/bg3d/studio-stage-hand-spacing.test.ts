@@ -201,9 +201,16 @@ async function readDeviceSurface(kind: "phone" | "cup") {
 
 // 도훈은 검지 뿌리의 피부가 엄지 두 번째 마디와 함께 움직인다. 양손의 쥐는 폭도 다르다.
 const phoneWebContacts = [
-  ["left", 0.72], ["left", 0.75], ["left", 0.8], ["left", 0.9], ["left", 1],
-  ["left", 1.1], ["left", 1.2], ["left", 1.25], ["left", 1.3], ["left", 1.35],
-  ["right", 0.75], ["right", 0.8],
+  ["left", 0.72], ["left", 0.75], ["left", 0.751], ["left", 0.794], ["left", 0.8],
+  ["left", 0.82], ["left", 0.862], ["left", 0.9], ["left", 0.905], ["left", 0.94],
+  ["left", 0.995], ["left", 1], ["left", 1.004], ["left", 1.005], ["left", 1.03],
+  ["left", 1.031], ["left", 1.058], ["left", 1.059], ["left", 1.063], ["left", 1.07],
+  ["left", 1.083], ["left", 1.092], ["left", 1.097], ["left", 1.098],
+  ["left", 1.1], ["left", 1.104], ["left", 1.165],
+  ["left", 1.171], ["left", 1.19], ["left", 1.2], ["left", 1.25], ["left", 1.275],
+  ["left", 1.3], ["left", 1.31], ["left", 1.341], ["left", 1.35],
+  ["right", 0.75], ["right", 0.78], ["right", 0.795], ["right", 0.8], ["right", 0.82],
+  ["right", 0.838], ["right", 0.84], ["right", 1.165], ["right", 1.18], ["right", 1.195],
 ] as const;
 
 it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피 뚜껑에 손이 파고들지 않고 다섯 손가락이 닿는다", async profile => {
@@ -240,18 +247,27 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     const prefix = side === "left" ? "LeftHand" : "RightHand";
     const parts = mesh.skeleton.bones.map(bone => bone.name.split(prefix)[1]?.replace(/\d/u, ""));
     const indices = mesh.geometry.getAttribute("skinIndex"), weights = mesh.geometry.getAttribute("skinWeight");
+    const thumbTip = mesh.skeleton.bones.findIndex(bone => bone.name.endsWith(prefix + "Thumb3"));
     const v = new Vector3(), gaps = new Map<string, number>();
     for (let i = 0; i < indices.count; i++) {
       let strongest = 0;
       for (let j = 1; j < 4; j++) if (weights.getComponent(i, j) > weights.getComponent(i, strongest)) strongest = j;
-      const digit = parts[indices.getComponent(i, strongest)];
+      const bone = indices.getComponent(i, strongest), digit = parts[bone];
       if (digit === undefined) continue;
       mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).applyMatrix4(local);
       if (v.y < 0 || v.y > (kind === "phone" ? 0.155 : 0.135)) continue;
-      gaps.set(digit, Math.min(gaps.get(digit) ?? Infinity, scale * surfaces[kind](v)));
+      const gap = scale * surfaces[kind](v);
+      gaps.set(digit, Math.min(gaps.get(digit) ?? Infinity, gap));
+      if (bone === thumbTip) gaps.set("Thumb3", Math.min(gaps.get("Thumb3") ?? Infinity, gap));
     }
     const description = JSON.stringify([name, side, scale, Object.fromEntries(gaps)]);
     expect(Math.min(...gaps.values()), description).toBeGreaterThan(-0.002);
+    // 화면을 누르는 자세는 엄지 뿌리만 옆면에 닿고 끝마디가 화면에서 뜨는 경우도 확인한다.
+    if (name === "dohun" && side === "left" && scale >= 1.29) {
+      expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.002);
+    } else if (name === "dohun" && scale <= (side === "left" ? 1.19 : 0.84)) {
+      expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.005);
+    }
     for (const digit of ["Thumb", "Index", "Middle", "Ring", "Pinky"]) {
       expect(gaps.get(digit) ?? Infinity, description).toBeLessThan(0.005);
     }
@@ -281,7 +297,14 @@ it.each([
   ["harim", "left", 1, ["LeftHandThumb1", "LeftHandIndex1", "LeftHandIndex3"]],
   ["dohun", "right", 1.1, ["RightHandIndex2", "RightHandMiddle2"]],
   ["dohun", "right", 0.75, ["RightHandThumb1", "RightHandThumb2", "RightHandIndex1"]],
-  ["dohun", "left", 1.1, ["LeftHandThumb1", "LeftHandThumb2", "LeftHandIndex1", "LeftHandMiddle1", "LeftHandRing1"]],
+  ["dohun", "right", 0.82, ["RightHandThumb1", "RightHandThumb2", "RightHandIndex1", "RightHandMiddle1", "RightHandRing1"]],
+  ["dohun", "right", 1.18, ["RightHandThumb1", "RightHandThumb2", "RightHandThumb3", "RightHandMiddle1", "RightHandPinky1"]],
+  ["dohun", "left", 0.94, ["LeftHandThumb3", "LeftHandMiddle3", "LeftHandRing3", "LeftHandRing1"]],
+  ["dohun", "left", 1.031, ["LeftHandThumb3", "LeftHandMiddle1", "LeftHandMiddle3", "LeftHandRing3"]],
+  ["dohun", "left", 1.07, ["LeftHandThumb3", "LeftHandIndex1", "LeftHandMiddle3", "LeftHandRing1", "LeftHandPinky1"]],
+  ["dohun", "left", 1.171, ["LeftHandThumb3", "LeftHandMiddle1", "LeftHandMiddle2", "LeftHandMiddle3", "LeftHandRing1"]],
+  ["dohun", "left", 1.3, ["LeftHandThumb1", "LeftHandThumb2", "LeftHandThumb3", "LeftHandIndex1", "LeftHandRing1"]],
+  ["dohun", "left", 1.1, ["LeftHandThumb1", "LeftHandThumb2", "LeftHandIndex1", "LeftHandMiddle1", "LeftHandMiddle3", "LeftHandRing1"]],
   ["taeoh", "right", 0.9, ["RightHandIndex1", "RightHandRing1"]],
 ] as const)("%s 인물이 %s 손의 %s배 휴대폰을 놓으면 직접 편집했던 손가락 자세가 돌아온다", async (name, side, scale, names) => {
   const { root } = await loadStageActor(name, "desktop");

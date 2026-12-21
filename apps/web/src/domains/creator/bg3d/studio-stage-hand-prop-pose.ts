@@ -16,6 +16,7 @@ const up = new Vector3(0, 1, 0);
 
 // 소품 원점에서 쥐는 지점까지의 높이와 손바닥에 닿는 두께는 원본 미터 단위다.
 const bouquetRadius = 0.03;
+const phoneGlass = 0.00378;
 const grips = {
   phone: { height: 0.058, depth: 0.0065, reach: 1.02, bottom: 0, top: 0.155 },
   cup: { height: 0.078, depth: 0.0425, reach: 0.96, bottom: 0, top: 0.135 },
@@ -92,19 +93,21 @@ function readCharacter(root: Object3D) {
     const vertices: Array<{ vertex: number; digit: number }> = [];
     const v = new Vector3();
     const parts = bones.map(bone => bone.name.includes(hand) ? digits.findIndex(digit => bone.name.includes(hand + digit)) : -2);
-    const handIndex = bones.indexOf(wrist.bone);
+    const handIndex = bones.indexOf(wrist.bone), thumbTip = bones.indexOf(fingers[0][2].bone);
+    const thumbPad: number[] = [];
     for (let i = 0; i < indices.count; i++) {
-      let weight = 0, base = 0, strongest = 0, digit = -1;
+      let weight = 0, base = 0, strongest = 0, primary = -1;
       for (let j = 0; j < 4; j++) {
         const index = indices.getComponent(i, j);
         const value = weights.getComponent(i, j);
         if (parts[index] === -2) continue;
         weight += value;
-        if (value > strongest) { strongest = value; digit = parts[index]; }
+        if (value > strongest) { strongest = value; primary = index; }
         if (index === handIndex) base += value;
       }
       if (weight < 0.5) continue;
-      vertices.push({ vertex: i, digit });
+      if (primary === thumbTip) thumbPad.push(vertices.length);
+      vertices.push({ vertex: i, digit: parts[primary] });
       if (base < 0.6 && (!canTiltWrist || weight > 0.999)) continue;
       skin.getVertexPosition(i, v).applyMatrix4(skin.matrixWorld).sub(origin);
       const p = project(v, axes);
@@ -123,7 +126,7 @@ function readCharacter(root: Object3D) {
       edges ??= collectStageHandEdges(skin.geometry, vertices);
       return edges;
     };
-    return { shoulder, elbow, wrist, fingers, sign, keys, vertices, axes, palmAnchor, canTiltWrist, phoneEdges };
+    return { shoulder, elbow, wrist, fingers, sign, keys, vertices, thumbPad, axes, palmAnchor, canTiltWrist, phoneEdges };
   }
   return { left: arm("left"), right: arm("right"), copy, skin, controller };
 }
@@ -260,7 +263,7 @@ function measureContact(
 }
 
 function phoneSurface(x: number, z: number, scale: number) {
-  return Math.max(Math.abs(x) - 0.03618 * scale, z - 0.00378 * scale, -z - 0.00302 * scale);
+  return Math.max(Math.abs(x) - 0.03618 * scale, z - phoneGlass * scale, -z - 0.00302 * scale);
 }
 
 const fingerGap = (gaps: number[]) => Math.max(...gaps.slice(1));
@@ -325,27 +328,58 @@ type GripAdjustment = {
 };
 
 /** 검지 뿌리가 엄지 쪽에서 눌리면 두 마디에 걸친 피부를 위아래로 풀고 기기 모서리를 다시 받친다. */
-function webAdjustments(arm: Arm, surface: number[]) {
+function webAdjustments(arm: Arm, surface: number[], first: GripAdjustment | null) {
   const [thumb, index, middle, ring] = arm.fingers;
   // 손바닥 축으로 정한 회전이 중복되지 않도록 끝에 가까운 관절부터 움직인다.
-  const bend = (tilt: PalmTurn, base: PalmTurn, curl: PalmTurn, fore: PalmTurn, support = false): GripAdjustment => {
-    const turns: [Joint, number | PalmTurn][] = [[thumb[1], curl], [thumb[0], base], [index[0], fore]];
-    if (support) turns.push([middle[0], 8], [ring[0], -3]);
-    return { turns, tilt, gap: 0.003 };
-  };
+  const bend = (
+    tilt: PalmTurn, base: PalmTurn, curl: PalmTurn, fore: PalmTurn, ...support: GripAdjustment["turns"]
+  ): GripAdjustment => ({
+    turns: [...support, [thumb[1], curl], [thumb[0], base], [index[0], fore]],
+    tilt, gap: 0.003,
+  });
+  // 새끼손가락은 떠 있고 약지에 여유가 있으면 중지 끝의 굽힘을 나누고 엄지 끝으로 화면을 받친다.
+  const reach: GripAdjustment[] = [];
+  if (surface[1] < -0.001 && surface[4] > -0.0005 && surface[5] > 0.0005) {
+    const curl = surface[1] < -0.0015 && surface[3] > -0.0005 ? -5.5 : 0;
+    reach.push(bend([-4, 1, 9], [-22, 4, -0.5], [-16.5, 20, 7.5], [2.5, -10.5, -2],
+      [thumb[2], [0, 0, -21.5]], [middle[2], 18], [middle[1], 6], [middle[0], curl], [ring[0], -1]));
+  }
+  if (first) return [first, ...reach];
+  // 엄지와 약지가 함께 눌리고 새끼손가락이 들리면 엄지를 아래로 내리고 중지와 약지로 뒤를 받친다.
+  const cradle = surface[1] < 0 && surface[4] < 0 && surface[5] > 0
+    ? [bend([-6, -1.5, 6], [14.5, -0.5, 1], [8, -5, 4.5], [-3, -0.5, 2], [middle[0], -1], [ring[0], -0.5])]
+    : [];
   // 엄지도 함께 눌리면 첫 마디를 세워 폭을 확보하고 검지를 옆면에 붙인다.
-  if (surface[1] < -0.0015) return [
-    bend([-4, -1, 7], [-19, -6, 19], [-11, 16, 10], [6, -9, 5]),
-    bend([-5, -1, 5], [-20, -8, 13], [-16, -1, 16], [8, -10, -2]),
-    bend([-2, -2, 2], [-14, 7, 21], [-4, 9, 13], [-1, -9, 0]),
-  ];
-  // 약지까지 파고들면 기기를 대각선으로 기울인다.
-  if (surface[4] < -0.002) return [bend([-4, -4, 5], [-19, 1, 12], [-11, 10, 12], [0, -2, -3])];
+  if (surface[1] < -0.0015) {
+    // 엄지가 눌린 깊이보다 새끼손가락 쪽 틈이 크면 엄지 끝을 화면으로 모으고 약지로 뒷면을 받친다.
+    const across = surface[5] > -surface[1]
+      ? [bend([-0.5, -4.5, 8.5], [-20, 13, 3], [-18.5, 16.5, 11], [1.5, -11.5, 6],
+        [thumb[2], [3.5, -8.5, -26.5]], [ring[0], -1.5])]
+      : [];
+    return [
+      ...across,
+      bend([-4, -1, 7], [-19, -6, 19], [-11, 16, 10], [6, -9, 5]),
+      bend([-2, -2, 2], [-14, 7, 21], [-4, 9, 13], [-1, -9, 0]),
+      ...cradle, ...reach,
+    ];
+  }
+  // 약지 끝이 모서리를 지나며 뜨거나 눌리면 손끝 각도를 맞추고 엄지를 화면 위에 놓는다.
+  if (Math.abs(surface[4]) > 0.002) {
+    const pinched = surface[1] < 0 && surface[4] < 0;
+    return [bend([-4, -5, 7.5], [-24.5, 1, 13], [pinched ? -15.5 : -11.5, 22, -5], [-5, 0, -3],
+      [thumb[2], [4, 0, -28]], [middle[2], 6], [middle[0], pinched ? -0.5 : 0], [ring[2], surface[4] < 0 ? 18 : -8])];
+  }
   return [
     bend([-4, -1, 8], [-7, 5, 8], [-7, 4, 6], [-6, 0, 1]),
     bend([-4.5, -2, 5], [18, 0, 9], [3, -2, 11], [4, 1, 2]),
     bend([-5, -5, 7], [-13, 4, 13], [-13, 4, 13], [-3, -2, -4]),
-    bend([-4, 0, 8], [-18, 5, 7], [-14, 8, 14], [-2, -10, 4], true),
+    bend([-4, 0, 8], [-18, 5, 7], [-14, 8, 14], [-2, -10, 4], [middle[2], 3], [middle[0], 6], [ring[0], -3]),
+    // 검지 뿌리가 깊게 눌리면 엄지를 화면 안쪽으로 뻗고, 뒤에서 접힌 중지와 약지 끝을 편다.
+    surface[2] < -0.0029
+      ? bend([-4, -5, 7.5], [-23.5, 3.5, 12], [-5.5, 15, -2], [-4, 1, 1],
+        [thumb[2], [2, 0, -28]], [middle[2], 5], [ring[2], 20], [ring[0], 1])
+      : bend([-5, -1, 8.5], [-15, 4, 7], [-6.5, 8, -5], [-9.5, -3, -1.5]),
+    ...cradle, ...reach,
   ];
 }
 
@@ -423,7 +457,27 @@ function refineContact(
           touchesPhoneSide(arm, points, surface, center, scale, digit, direction, inset);
         const spread = canSpread && result === joints && onSide(0, -1) && onSide(1, 1);
         const move = phoneAdjustment(arm, surface, spread);
-        const options = move ? [move] : surface[2] < -0.002 && onSide(1, -1, 0) ? webAdjustments(arm, surface) : [];
+        const pinched = surface[2] < -0.002 && onSide(1, -1, 0);
+        const options = pinched ? webAdjustments(arm, surface, move) : move ? [move] : [];
+        // 검지 뿌리와 끝이 양쪽 모서리에 걸리면 가장 깊게 눌린 점이 바뀐다.
+        // 엄지 뿌리만 닿고 끝마디 전체가 화면에서 3cm 넘게 뜰 때 새끼손가락으로 아래쪽 모서리를 받친다.
+        if (surface[1] < 0 && Math.min(surface[2], base[2]) < -0.002 && surface[3] > 0 && surface[4] < 0 && surface[5] > 0
+          && arm.thumbPad.length > 0 && arm.thumbPad.every(i => points[3 * i + 2] - center.z > phoneGlass * scale + 0.03)) {
+          const [thumb, index, middle, ring, pinky] = arm.fingers;
+          options.unshift({
+            turns: [[thumb[2], [5.5, 0, -26]], [thumb[1], [-12.5, 24, 3]], [thumb[0], [-24.5, -3, 13]],
+              [index[0], [2, 1, -2]], [middle[2], 5], [middle[0], 2.5], [ring[0], 1], [pinky[0], 2.5]],
+            tilt: [-4, -5, 7.5], gap: 0.003,
+          });
+        }
+        // 엄지와 중지가 함께 파고들고 새끼손가락이 들리면, 끝마디에 몰린 굽힘을 나누고 아래쪽 모서리를 받친다.
+        if (surface[1] < -0.003 && surface[3] < -0.003 && surface[5] > 0.003) {
+          const [thumb, , middle, , pinky] = arm.fingers;
+          options.push({
+            turns: [[thumb[2], -32], [thumb[1], [-6, 26, -8]], [thumb[0], [-22, -10, 10]], [middle[0], 12], [pinky[0], -4]],
+            tilt: [-2, -2, 9], gap: 0.003,
+          });
+        }
         for (const { turns, tilt, gap } of options) {
           rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: result });
           const trial = adjustPhoneGrip(axes, arm.sign, result, turns);

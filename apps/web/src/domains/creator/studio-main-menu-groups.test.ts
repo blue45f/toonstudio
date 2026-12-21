@@ -725,13 +725,13 @@ describe("buildStudioMainMenuGroups", () => {
     ).toBeLessThan(vi.mocked(ui.collapseSidePanels).mock.invocationCallOrder[0]);
   });
 
-  it("집중·전체에서 간단히로 돌아오는 화면 구성 항목이 있다(메뉴·F1·⌘K 공통)", () => {
+  it("집중 작업·전체 기능에서 표준 작업으로 돌아오는 화면 구성 항목이 있다(메뉴·F1·⌘K 공통)", () => {
     const { editor, groups, ui } = buildMenu();
     const simple = menuItem(groups, "window", "density-simple");
     expect(simple.commandId).toBe("window.density-simple");
     simple.onSelect();
     expect(editor.setStudioUiDensity).toHaveBeenCalledWith("simple");
-    // 간단히는 패널을 억지로 접거나 펼치지 않는다(간단 화면이 패널을 직접 관리한다).
+    // 표준 작업에서는 패널을 일괄로 접거나 펼치지 않는다.
     expect(ui.collapseSidePanels).not.toHaveBeenCalled();
     expect(ui.expandSidePanels).not.toHaveBeenCalled();
   });
@@ -744,8 +744,8 @@ describe("buildStudioMainMenuGroups", () => {
     expect(allTools.label).toBe("All tools");
     const korean = buildMenu({}, (key, fallback) => (key === "studio.canvas.section" ? "캔버스" : fallback ?? key));
     expect(menuItem(korean.groups, "window", "all-tools").label).toBe("모든 도구 보기");
-    expect(menuItem(korean.groups, "window", "density-simple").label).toBe("간단히 레이아웃");
-    expect(menuItem(groups, "window", "density-simple").label).toBe("Simple layout");
+    expect(menuItem(korean.groups, "window", "density-simple").label).toBe("표준 작업");
+    expect(menuItem(groups, "window", "density-simple").label).toBe("Standard workspace");
     // 레일 버튼이 없는 노드 환경에서는 조용히 아무것도 하지 않는다(예외 없음).
     expect(() => allTools.onSelect()).not.toThrow();
   });

@@ -7,7 +7,8 @@ import type { StudioBg3dLocationHost as Host } from "./studio-bg3d-location-offe
 import { getStudioBg3dEnvironmentAsset, type StudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { planStudioBg3dImportBindings } from "./studio-bg3d-import-source-binding";
 import { fitStudioStageBackdrop, studioLocationSky } from "./studio-stage-setting-backdrop";
-import { placeChangedStudioLocation, planChangedStudioLocation } from "./studio-bg3d-location-layout";
+import { fitLocationToLinkedActor, placeChangedStudioLocation, planChangedStudioLocation } from "./studio-bg3d-location-layout";
+import { captureLocationActor } from "./studio-bg3d-location-linked-actor";
 import {
   combineStudioBg3dAbortSignals, studioBg3dModalOperationCoordinator,
   StudioBg3dStaleModalOperationError, type StudioBg3dModalSession,
@@ -29,6 +30,7 @@ interface Change {
   readonly room: BgCustomModelInstance;
   readonly destination: StudioBg3dEnvironmentAsset;
   readonly view: StudioBg3dCameraSettings;
+  readonly linked?: Host["sharedCharacters"][number];
   readonly cameraLocked: boolean;
   readonly session: StudioBg3dModalSession;
   readonly signal: AbortSignal;
@@ -78,6 +80,8 @@ async function readLocationRecord(id: string, signal: AbortSignal) {
 export async function changeStudioBg3dLocation(h: Host, change: Change): Promise<boolean> {
   const { live, room, destination, view, session, isCurrent, cameraLocked } = change;
   const actors = live.customModels.filter(model => model.id !== room.id);
+  const actor = change.linked && captureLocationActor(h, change.linked);
+  if (change.linked && (!actor || actors.length || !cameraLocked)) return false;
   const cache = h.modelRootCacheRef.current;
   const cached = (id: string) => readStudioBg3dModelCacheEntry(cache, id, h.materialBackend);
   const checkedSource = (model: BgCustomModelInstance) => {
@@ -131,8 +135,11 @@ export async function changeStudioBg3dLocation(h: Host, change: Change): Promise
         if (next !== cached(destination.id) || !attachmentMatchesRecord(attachment, next.record)) throw new Error("location-cache");
         const placed = placeChangedStudioLocation(room, source, next, destination,
           [previous.name, previous.fileName, source.record.name], actors);
-        const layout = placed && planChangedStudioLocation(h, live.customModels, placed, destination, next.root,
-          actor => checkedSource(actor)?.root, view, cameraLocked);
+        const contact = actor?.measure();
+        const layout = placed && (actor
+          ? contact && fitLocationToLinkedActor(placed, destination, next.root, view, contact)
+          : planChangedStudioLocation(h, live.customModels, placed, destination, next.root,
+            model => checkedSource(model)?.root, view, cameraLocked));
         if (!layout || !isFiniteStudioBg3dNavigationView(layout.camera)) throw new Error("location-layout");
         const background = fitStudioStageBackdrop(live.document, studioLocationSky(previous), studioLocationSky(destination));
         const snapshot = { ...live, document: { ...live.document, background } };
@@ -143,7 +150,7 @@ export async function changeStudioBg3dLocation(h: Host, change: Change): Promise
         combined.dispose();
       }
     }, ({ next, nextAttachmentByStorageId, nextStorageIdByAttachment, assertBindingsCurrent, checkBudget, document, layout }) => {
-      if (!isCurrent() || h.modelRootCacheRef.current !== cache || checkedSource(room) !== source || cached(destination.id) !== next) {
+      if (!isCurrent() || actor && !actor.current() || h.modelRootCacheRef.current !== cache || checkedSource(room) !== source || cached(destination.id) !== next) {
         throw new StudioBg3dStaleModalOperationError();
       }
       assertBindingsCurrent();
@@ -157,7 +164,7 @@ export async function changeStudioBg3dLocation(h: Host, change: Change): Promise
       committed = true;
       if (!cameraLocked) applyOrDeferStudioBg3dHistoryCamera(h.viewportApiRef.current, h.pendingInitialCameraRef, document.camera);
       h.setGenericModelSourceFormats(formats => formats.get(destination.id) === "glb" ? formats : new Map(formats).set(destination.id, "glb"));
-      h.setSelectedIds(new Set([room.id]));
+      if (!actor) h.setSelectedIds(new Set([room.id]));
       h.setRefTick(n => n + 1);
       h.setError(null);
     });
