@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "engine": "studio-engine-vello",
   "target": "wasm32-unknown-unknown",
-  "cargoManifestSha256": "5a57351d1bdbb7221cd25a89de181faf730c8ec3b823dff14cad36f2c76b309c",
-  "cargoLockSha256": "97c1380c8dacd20a0b86ab9e525fc64d2d3b94154b05928f08c2b2767a0b5590",
-  "buildProvenanceSha256": "eb005d960b08922cf98dd10d827aeb5af91bf979738d449a1d0e205163ebc817",
+  "cargoManifestSha256": "6748c25d732437617878b3b627b2dcf520f251ade0a9297cc50b5359312152a8",
+  "cargoLockSha256": "87a0457805facdb027e1b29c2dcc8b9bf2203182d1b459e58e14b4503f62b15c",
+  "buildProvenanceSha256": "17fd44f238ce531285b8a583fdb95ec368fabf10e8d8511fa666a5906b46cc23",
   "artifacts": [
     {
       "id": "pkg",

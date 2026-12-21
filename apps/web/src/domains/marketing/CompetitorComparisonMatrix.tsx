@@ -29,6 +29,7 @@ import {
   type CompetitorFocusGroupId,
   type CompetitorId,
 } from "./competitor-comparison-data";
+import { PeerBenchmarkVisualBriefHud } from "./components/PeerBenchmarkVisualBriefHud";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -202,8 +203,8 @@ function StatusLegend({ locale }: { readonly locale: "ko" | "en" }) {
       </dl>
       <p className="mt-2.5 text-xs leading-5 text-fg-3">
         {locale === "ko"
-          ? "ToonStudio 칸의 상태는 저장소 실측 근거와 함께 표기해요. 타사 칸의 ‘핵심 강점’은 그 도구가 원래 강한 영역이라는 뜻이지, ToonStudio보다 낫다는 순위가 아니에요."
-          : "ToonStudio cells carry repository evidence with their status. A competitor's “core strength” means that tool's native strong area, not a ranking above ToonStudio."}
+          ? "ToonStudio 상태는 저장소 실측 근거 기준이며, 타사 ‘핵심 강점’은 해당 도구의 고유 강점 영역이에요."
+          : "ToonStudio cells cite repository evidence; a rival's “core strength” marks its native focus area."}
       </p>
     </div>
   );
@@ -303,6 +304,44 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
           </h2>
         </div>
       </div>
+
+      <PeerBenchmarkVisualBriefHud
+        locale={locale}
+        testId="comparison-matrix-visual-hud"
+        buttonTestId="comparison-matrix-audio-btn"
+        className="mt-4"
+        title={
+          locale === "ko"
+            ? `${pick(activeAxis.tabLabel, locale)} · 항목 ${activeAxis.criteria.length}개 성숙도`
+            : `${pick(activeAxis.tabLabel, locale)} · ${activeAxis.criteria.length} criteria balance`
+        }
+        segments={[
+          {
+            id: "current",
+            label: locale === "ko" ? "현재 구현" : "Current",
+            count: activeAxis.criteria.filter((c) => c.toonStudioEvidence.maturity === "current").length,
+            tone: "good",
+          },
+          {
+            id: "partial",
+            label: locale === "ko" ? "전환·검증" : "Partial",
+            count: activeAxis.criteria.filter((c) => c.toonStudioEvidence.maturity === "partial").length,
+            tone: "warn",
+          },
+          {
+            id: "target",
+            label: locale === "ko" ? "향후 목표" : "Target",
+            count: activeAxis.criteria.filter((c) => c.toonStudioEvidence.maturity === "target").length,
+            tone: "accent",
+          },
+          {
+            id: "competitors",
+            label: locale === "ko" ? "비교 도구" : "Competitors",
+            count: selectedOthers.length,
+            tone: "muted",
+          },
+        ]}
+      />
 
       <StatusLegend locale={locale} />
 

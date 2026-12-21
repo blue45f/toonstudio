@@ -14,6 +14,7 @@ import {
 import type { PlanTable } from "./business-plan-data";
 import { BUSINESS_PLAN_DOCUMENT_BASIS, BUSINESS_PLAN_SECTIONS, WAVE_IMPLEMENTATION_MILESTONES } from "./business-plan-data";
 import { IR_SHARED_VERIFIED_DATE } from "./ir-bizplan-shared-facts";
+import { PeerBenchmarkVisualBriefHud } from "./components/PeerBenchmarkVisualBriefHud";
 import { IrInteractiveMoatShowcase } from "./IrInteractiveMoatShowcase";
 import {
   IrDefenseQaAccordion,
@@ -194,9 +195,7 @@ export function BusinessPlanPage() {
             {bi("사업계획서 내려받기 · A4 출력", "Download the plan · A4 print")}
           </h2>
           <p className="mt-1.5 break-keep text-sm leading-6 text-fg-2">
-            이 페이지의 PSST 본문과 같은 내용으로 PDF·DOCX 파일을 내려받는다. 파일은 누를 때
-            이 페이지의 데이터 원본에서 바로 만들며, A4·본문 12pt·줄 간격 160%·표 10pt 형식을
-            따른다. HWP는 만들 방법이 확인되지 않아 제공하지 않는다.
+            이 페이지의 PSST 원본에서 A4(본문 12pt · 표 10pt) PDF·DOCX를 즉시 생성합니다.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -314,6 +313,24 @@ export function BusinessPlanPage() {
             );
           })}
         </div>
+
+        <PeerBenchmarkVisualBriefHud
+          locale={activeLang}
+          testId="business-plan-psst-visual-hud"
+          buttonTestId="business-plan-psst-audio-btn"
+          className="ir-print-hide mt-4"
+          title={
+            bi(
+              `PSST 표시 문항 ${visibleSections.length}/${BUSINESS_PLAN_SECTIONS.length} · 실측 표·마일스톤 분포`,
+              `PSST sections ${visibleSections.length}/${BUSINESS_PLAN_SECTIONS.length} · Tables & milestones`,
+            )
+          }
+          segments={[
+            { id: "sections", label: bi("표시 문항", "Shown sections"), count: visibleSections.length, tone: "accent" },
+            { id: "tables", label: bi("근거 표", "Data tables"), count: visibleSections.reduce((sum, s) => sum + s.tables.length, 0), tone: "good" },
+            { id: "milestones", label: bi("구현 마일스톤", "Engine milestones"), count: WAVE_IMPLEMENTATION_MILESTONES.length, tone: "warn" },
+          ]}
+        />
 
         <div className="mt-6 grid gap-5">
           <IrVerifiedSnapshotStrip surface="site" lang={activeLang} />

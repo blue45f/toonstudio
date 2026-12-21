@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AdminApiError } from "../../../platform/http/admin-api";
+import { AdminOperationsPulseBar } from "../../../shared/ui/AdminOperationsPulseBar";
 import { OpsCutoverOverviewCard } from "../cutover-overview/OpsCutoverOverviewCard";
 
 import { applyOperationPolicy, loadOperationPolicy, previewOperationPolicy } from "./api/operation-policy-api";
@@ -222,9 +223,9 @@ export function OperationPolicyPanel({
       <header className="policy-header">
         <p className="admin-eyebrow">ToonStudio / 운영 설정</p>
         <h1 id="policy-title">운영 모드와 라이선스</h1>
-        <p>당분간 무료로 운영하고, 검토를 마친 뒤 유료 운영 정책으로 전환해요. 운영 모드와 실제 청구는 별개예요.</p>
+        <p>검토 완료 후 운영 정책을 전환하며 실제 청구와는 분리돼요.</p>
         <details className="policy-onboarding-guide">
-          <summary>처음 사용하는 관리자를 위한 4단계 안전 가이드 (클릭하여 열기)</summary>
+          <summary className="min-h-11">4단계 안전 변경 가이드 보기</summary>
           <div className="policy-onboarding-guide__body">
             <ol>
               <li><strong>1단계 (모드 선택)</strong>: 적용할 운영 모드(무료/유료)를 선택해요. 선택만 해서는 바로 반영되지 않아요.</li>
@@ -239,7 +240,7 @@ export function OperationPolicyPanel({
       {error && (
         <div role="alert" className="policy-alert">
           <span>{error}</span>{" "}
-          <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>
+          <button type="button" className="min-h-11" disabled={busy} onClick={() => setReload((value) => value + 1)}>
             {failureStatus === 401 || failureStatus === 403 ? "로그인·권한 다시 확인" : failureStatus === 409 ? "변경된 정책 다시 읽기" : "연결 확인 후 다시 읽기"}
           </button>
           {(failureStatus === 401 || failureStatus === 403) && <p>로그인 또는 서비스 관리자 권한이 필요해요. 웹 관리자에서 계정을 확인한 뒤 다시 시도하세요.</p>}
@@ -258,11 +259,24 @@ export function OperationPolicyPanel({
               {draftDiffCount > 0 ? `미저장 변경 ${draftDiffCount}건` : "서버 저장본과 동일"}
             </span>
             {draftDiffCount > 0 && (
-              <button type="button" className="policy-btn--subtle" disabled={busy} onClick={resetDraft}>
+              <button type="button" className="policy-btn--subtle min-h-11" disabled={busy} onClick={resetDraft}>
                 초안 되돌리기
               </button>
             )}
           </div>
+
+          <AdminOperationsPulseBar
+            testId="operation-policy-pulse-bar"
+            buttonTestId="operation-policy-pulse-btn"
+            title="운영 정책 · 라이선스 준비도 펄스"
+            alertActive={(impact?.blockedReasons.length ?? 0) > 0}
+            segments={[
+              { id: "approved", label: "승인 라이선스", count: approvedReviewCount, tone: "good" },
+              { id: "pending", label: "미검토·제한", count: Math.max(0, reviews.length - approvedReviewCount), tone: "warn" },
+              { id: "diffs", label: "초안 변경분", count: draftDiffCount, tone: draftDiffCount > 0 ? "warn" : "muted" },
+              { id: "blocked", label: "적용 차단", count: impact ? impact.blockedReasons.length : 0, tone: "bad" },
+            ]}
+          />
 
           <nav className="policy-stepper" aria-label="정책 변경 워크플로 단계">
             <ol className="policy-stepper__list">
@@ -312,7 +326,7 @@ export function OperationPolicyPanel({
                 </label>
               ))}
             </div>
-            <p>선택만으로는 저장되지 않아요. 변경 영향과 라이선스를 확인한 뒤 적용하세요.</p>
+            <p>미리보기·라이선스 검증 후에만 실제 적용돼요.</p>
           </fieldset>
 
           <section className="policy-card" aria-labelledby="profile-title">
@@ -329,10 +343,10 @@ export function OperationPolicyPanel({
               ))}
             </div>
             <div className="mode-options" role="group" aria-label="편집할 정책">
-              <button type="button" aria-pressed={tab === "free"} onClick={() => setTab("free")}>
+              <button type="button" className="min-h-11" aria-pressed={tab === "free"} onClick={() => setTab("free")}>
                 무료 구성
               </button>
-              <button type="button" aria-pressed={tab === "paid"} onClick={() => setTab("paid")}>
+              <button type="button" className="min-h-11" aria-pressed={tab === "paid"} onClick={() => setTab("paid")}>
                 유료 구성
               </button>
             </div>
@@ -380,14 +394,14 @@ export function OperationPolicyPanel({
                   onChange={(event) => updateProfile({ notice: event.target.value })}
                 />
               </label>
-              <p>한도를 넘는 기존 자료나 구성원을 자동으로 삭제하거나 추방하지 않아요. 유료 구성의 한도를 정해도 유료 가입이나 구매 권한이 자동으로 부여되지는 않아요.</p>
+              <p>기존 초과 자료·구성원은 보존되며 구매 권한은 자동 부여되지 않아요.</p>
             </fieldset>
           </section>
 
           <section className="policy-card" aria-labelledby="license-title">
             <h2 id="license-title">라이선스 검토</h2>
             <p>
-              무료로 제공해도 비상업적 이용이라는 뜻은 아니에요. 승인 근거는 실제 배포물, 용도, 버전과 일치해야 해요. 이 화면은 법률 검토를 대신하지 않아요.
+              승인 근거는 실제 배포물·버전과 일치해야 하며 법률 검토를 대신하지 않아요.
             </p>
             <p>
               배포물 fingerprint: <code className="policy-digest">{data.runtimeFingerprint ?? "미등록 — 유료 전환 차단"}</code>
@@ -396,7 +410,7 @@ export function OperationPolicyPanel({
               const review = key === "release" ? draft.releaseReview : draft.featureReviews[key];
               return (
                 <details key={key} open={key === "release"}>
-                  <summary>
+                  <summary className="min-h-11">
                     <span>
                       {reviewLabels[key]} · {review.state}
                     </span>
@@ -440,7 +454,7 @@ export function OperationPolicyPanel({
                     {data.runtimeFingerprint && review.subjectDigest !== data.runtimeFingerprint && (
                       <button
                         type="button"
-                        className="policy-btn--subtle"
+                        className="policy-btn--subtle min-h-11"
                         disabled={busy}
                         onClick={() => updateReview(key, { subjectDigest: data.runtimeFingerprint ?? "" })}
                       >
@@ -479,7 +493,7 @@ export function OperationPolicyPanel({
                 </details>
               );
             })}
-            <p>자산과 AI 기능은 검토 상태를 승인으로 바꿔도 제공자 연동이 준비되지 않으면 실행되지 않아요. 배포물을 교체하거나 승인이 만료되면 다시 검토해요.</p>
+            <p>제공자 연동 전에는 미실행되며 배포물 교체·만료 시 재검토해요.</p>
           </section>
 
           <section className="policy-card">
@@ -490,7 +504,7 @@ export function OperationPolicyPanel({
                 <button
                   key={tpl}
                   type="button"
-                  className="policy-chip-btn"
+                  className="policy-chip-btn min-h-11"
                   disabled={busy}
                   onClick={() => {
                     setReason(tpl);
@@ -517,6 +531,7 @@ export function OperationPolicyPanel({
             <div className="policy-action-row">
               <button
                 type="button"
+                className="min-h-11"
                 disabled={busy}
                 title="단축키: Alt+P"
                 onClick={() => {
@@ -550,6 +565,7 @@ export function OperationPolicyPanel({
                 </p>
                 <button
                   type="button"
+                  className="min-h-11"
                   disabled={busy || impact.blockedReasons.length > 0 || !isReasonValid}
                   onClick={() => {
                     void apply();

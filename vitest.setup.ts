@@ -100,6 +100,40 @@ function isStudioMenubarContentTest(testPath: unknown): testPath is string {
 }
 
 if (typeof document !== "undefined") {
+  // jsdom 31+는 setPointerCapture 호출 뒤에도 합성 PointerEvent에 대해 hasPointerCapture가 false를 돌려준다.
+  // 요소 인스턴스의 스파이·실패 주입 스텁은 그대로 우선하면서 프로토타입 포인터 캡처 상태만 동기화한다.
+  if (typeof Element !== "undefined" && typeof navigator !== "undefined" && navigator.userAgent.includes("jsdom")) {
+    const capturedPointers = new WeakMap<Element, Set<number>>();
+    Object.defineProperties(Element.prototype, {
+      setPointerCapture: {
+        configurable: true,
+        writable: true,
+        value(this: Element, pointerId: number): void {
+          let ids = capturedPointers.get(this);
+          if (!ids) {
+            ids = new Set<number>();
+            capturedPointers.set(this, ids);
+          }
+          ids.add(pointerId);
+        },
+      },
+      releasePointerCapture: {
+        configurable: true,
+        writable: true,
+        value(this: Element, pointerId: number): void {
+          capturedPointers.get(this)?.delete(pointerId);
+        },
+      },
+      hasPointerCapture: {
+        configurable: true,
+        writable: true,
+        value(this: Element, pointerId: number): boolean {
+          return capturedPointers.get(this)?.has(pointerId) ?? false;
+        },
+      },
+    });
+  }
+
   // Pure Node suites do not need React DOM. Keep DOM cleanup and file isolation unchanged.
   const { cleanup } = await import("@testing-library/react");
   afterEach(() => {

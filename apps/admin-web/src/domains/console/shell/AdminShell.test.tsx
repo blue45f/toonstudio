@@ -88,6 +88,17 @@ describe("AdminShell sidebar preference", () => {
 describe("관리자 모바일 탐색의 키보드와 복구", () => {
   const copy = getAdminShellCopy("ko");
 
+  beforeEach(() => {
+    // jsdom 31+는 기본 1024px 폭에서 window.matchMedia("(min-width: 1024px)")를 true로 평가하므로
+    // 모바일 탐색 테스트에서는 좁은 화면(< 1024px) 조건을 명시한다.
+    vi.stubGlobal("matchMedia", vi.fn((media: string) => ({
+      matches: false,
+      media,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+  });
+
   it("이름 있는 모달로 열리고 Escape 후 원래 버튼에 포커스를 돌린다", async () => {
     renderShell();
     const trigger = screen.getByRole("button", { name: copy.openNavigation });

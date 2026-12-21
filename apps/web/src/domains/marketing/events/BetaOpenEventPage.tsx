@@ -30,6 +30,8 @@ import {
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
 
+import { PeerBenchmarkVisualBriefHud } from "../components/PeerBenchmarkVisualBriefHud";
+
 import {
   buildBetaOpenEventCsv,
   downloadBetaOpenEventCsv,
@@ -288,7 +290,24 @@ export function BetaOpenEventPage() {
               })}
             </div>
           </div>
-          <div className="mt-9 grid gap-4 lg:grid-cols-3">
+          <PeerBenchmarkVisualBriefHud
+            locale={isKo ? "ko" : "en"}
+            testId="beta-open-visual-hud"
+            buttonTestId="beta-open-audio-btn"
+            className="mt-6 border-on-scrim/20 bg-on-scrim/10"
+            title={
+              text({
+                ko: `베타 혜택 기간 비율 · 표시 혜택 ${visibleBenefits.length}/${BETA_OPEN_EVENT.benefits.length}`,
+                en: `Beta free duration ratio · ${visibleBenefits.length}/${BETA_OPEN_EVENT.benefits.length} benefits shown`,
+              })
+            }
+            segments={[
+              { id: "signup", label: text({ ko: "가입 무료(개월)", en: "Signup months" }), count: signupMonths, tone: "accent" },
+              { id: "extended", label: text({ ko: "창작 추가 확대(개월)", en: "Creator bonus months" }), count: Math.max(0, creatorMonths - signupMonths), tone: "good" },
+              { id: "cards", label: text({ ko: "표시 혜택", en: "Shown benefits" }), count: visibleBenefits.length, tone: "warn" },
+            ]}
+          />
+          <div className="mt-8 grid gap-4 lg:grid-cols-3">
             {visibleBenefits.map((benefit) => {
               const originalIndex = BETA_OPEN_EVENT.benefits.findIndex((b) => b.id === benefit.id);
               const Icon = BENEFIT_ICONS[originalIndex] ?? BadgeCheck;
@@ -311,14 +330,19 @@ export function BetaOpenEventPage() {
               {text({ ko: "무료 혜택, 이렇게 운영해요.", en: "How the free benefit works." })}
             </h2>
           </div>
-          <ul className="grid gap-3">
-            {BETA_OPEN_EVENT.notices.map((notice) => (
-              <li key={notice.ko} className="flex gap-3 rounded-2xl border border-on-scrim/14 bg-on-scrim/[0.05] p-4 text-sm leading-7 text-on-scrim/85">
-                <BadgeCheck size={18} className="mt-1 shrink-0 text-scrim-good" aria-hidden />
-                <span>{text(notice)}</span>
-              </li>
-            ))}
-          </ul>
+          <details open className="rounded-3xl border border-on-scrim/15 bg-on-scrim/[0.04] p-4">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-on-scrim/90">
+              {text({ ko: `운영 기준 ${BETA_OPEN_EVENT.notices.length}가지 펼치기·접기`, en: `Toggle ${BETA_OPEN_EVENT.notices.length} operating rules` })}
+            </summary>
+            <ul className="mt-3 grid gap-3">
+              {BETA_OPEN_EVENT.notices.map((notice) => (
+                <li key={notice.ko} className="flex gap-3 rounded-2xl border border-on-scrim/14 bg-on-scrim/[0.05] p-4 text-sm leading-7 text-on-scrim/85">
+                  <BadgeCheck size={18} className="mt-1 shrink-0 text-scrim-good" aria-hidden />
+                  <span>{text(notice)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
 
         <section className="rounded-[2.5rem] border border-on-scrim/18 bg-on-scrim/[0.08] p-7 text-center shadow-2xl shadow-black/20 sm:p-12">

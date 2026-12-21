@@ -15,10 +15,6 @@ updates:
     groups:
       npm-minor-patch:
         update-types: ["minor", "patch"]
-    ignore:
-      # jsdom 31은 brush-lab PointerEvent·canvas 2D 테스트 계약(6파일 116건)과 호환되지 않아 29 세대를 유지한다.
-      - dependency-name: "jsdom"
-        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "cargo"
     directory: "/crates/studio-engine-vello"
@@ -26,10 +22,6 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 3
-    ignore:
-      # studio-engine-vello Cargo.toml L117의 wgpu 30 / naga 30 세대 코퍼스 핀을 유지한다.
-      - dependency-name: "naga"
-        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "cargo"
     directory: "/apps/brush-lab/wasm/sumi-kernel"

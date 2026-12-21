@@ -1,9 +1,9 @@
 'use strict';
 /**
  * skill-router-lexicon.cjs: Cross-lingual KO<->EN concept lattice, phonetic tech-loanword decoder,
- * 39-domain runtime/security/bundler/GPU/pool/auth/Stripe/OTel/BigQuery/MCP/FFmpeg/Vercel/Python/Expo/iOS/Upstash/Spark/ASan/Android/CDN/VisualDiff/GCSFuse/Composer/Zeroize/Dataflow/Dudect stacktraces,
- * 60-domain code/manifest/rules/SAST/OTel/monorepo/MCP/BigQuery/D3/Tokens/TanStack/GSAP/Pixi/R3F/SwiftUI/Rive/Upstash/DO/MV3/Fuzz/Deepgram/Compose/Algorand/RDKit/VisualDiff/CVSS/Solana/Cairo/Scanpy/Proptest ASTs,
- * 19-format envelope signatures, 40-domain CLI & docs URLs, brand/stack/phase bitmasks, negation grammar, and virtual user:* catalog.
+ * 42-domain runtime/security/bundler/GPU/pool/auth/Stripe/OTel/BigQuery/MCP/FFmpeg/Vercel/Python/Expo/iOS/Upstash/Spark/ASan/Android/CDN/VisualDiff/GCSFuse/Composer/Zeroize/Dataflow/Dudect/ChromeMCP/DWARF/FirebaseAPK stacktraces,
+ * 64-domain code/manifest/rules/SAST/OTel/monorepo/MCP/BigQuery/D3/Tokens/TanStack/GSAP/Pixi/R3F/SwiftUI/Rive/Upstash/DO/MV3/Fuzz/Deepgram/Compose/Algorand/RDKit/VisualDiff/CVSS/Solana/Cairo/Scanpy/Proptest/Cosmos/Substrate/TON/ViewTransition ASTs,
+ * 21-format envelope signatures, 44-domain CLI & docs URLs, brand/stack/phase bitmasks, negation grammar, and virtual user:* catalog.
  */
 const GEMINI_USER_SKILLS = new Set(
   'adversarial-fresh-verifier auto-skill-router blender-3d-vrm-modeling business-plan-advancement canvas-webgpu-3d-guard codebase-advancement-hardening desktop-commander desktop-commander-terminal editor-chrome-design exhaustive-e2e-qa extreme-performance-quality-swarm focus-my-energy gan-generator-evaluator generate-fresh-ideas get-more-perspectives hallmark-taste-anti-slop humanize-korean humanizer humanizer-ko impeccable-ui-critique korean-grammar-checker korean-style-guide korean-translation-polisher korean-typography loop-graph-engineer match-my-writing-style motion-micro-interactions offline-pwa-firebase-sync pilates-flow-domain-suite playwright-ux-verification postgres-drizzle-migrations prep-for-meetings production-readiness-check rea react-ts-architecture relentless-quality-harness reverse-engineer-anything service-completeness-gate spec-compliance-auditor system-architecture-planning toonstudio-domain-suite ui-ux-simplifier unslop'.split(' ')
@@ -77,6 +77,9 @@ const FILE_EXT_SIGNALS = [
   [/\.teal$/i, ['algorand', 'teal', 'pyteal', 'vulnerability']],
   [/\.cairo$/i, ['cairo', 'starknet', 'felt252', 'vulnerability']],
   [/\.h5ad$/i, ['single', 'cell', 'rna', 'scanpy', 'h5ad', 'qc']],
+  [/\.(?:fc|func)$/i, ['ton-vulnerability-scanner', 'ton', 'func', 'jetton']],
+  [/\.apk$/i, ['firebase-apk-scanner', 'firebase', 'apk', 'scanner']],
+  [/\.go$/i, ['go', 'golang']],
   [/\.py$/i, ['python']],
 ];
 const MODIFIER_ANCHORS = new Set(
@@ -229,6 +232,9 @@ const FENCED_CODE_LANG_MAP = new Map([
   ['semgrep', ['semgrep', ['semgrep', 'rule', 'creator', 'vulnerability'], 0]],
   ['teal', ['teal', ['algorand', 'teal', 'pyteal', 'vulnerability'], 0]],
   ['cairo', ['cairo', ['cairo', 'starknet', 'felt252', 'vulnerability'], 0]],
+  ['go', ['go', ['go', 'golang'], 0]],
+  ['golang', ['go', ['go', 'golang'], 0]],
+  ['func', ['func', ['ton-vulnerability-scanner', 'ton', 'func', 'jetton'], 0]],
   ['diff', ['diff', [], 0]],
   ['patch', ['diff', [], 0]],
 ]);
@@ -340,7 +346,8 @@ const KO_CONCEPT_MAP = (
   '스위프트유아이:swiftui,liquid,glass,patterns|스위프트:swift,swiftui,ios|리퀴드:liquid,glass,swiftui|글래스:glass,liquid,swiftui|업스태시:upstash,ratelimit,qstash|큐스태시:qstash,upstash,queues|라이브:rive,lottie,signature,motion|로티:lottie,bodymovin,rive,motion|듀러블오브젝트:durable,objects,cloudflare|와이제이에스:yjs,crdt,collab|스파크:spark,gcp,troubleshooting|' +
   '크롬확장:chrome,extensions,manifest|익스텐션:extensions,chrome,manifest|퍼징:fuzz,fuzzing,libfuzzer,cargo|립퍼저:libfuzzer,fuzz,fuzzing|카고퍼즈:cargo,fuzz,fuzzing,rust|딥그램:deepgram,speech,listen,voice|안드로이드:android,emulator,performance,adb|컴포즈:compose,preview,jetpack|에이디비:adb,android,emulator|유니콘엔진:unicorn,emulate,debug,reverse|뮤테이션테스트:mutation,testing,mutants|시디엔:cdn,caching,vercel,revalidate|' +
   '알고랜드:algorand,pyteal,teal,vulnerability|파이틸:pyteal,algorand,teal|화학정보학:cheminformatics,rdkit,smiles,admet|알디킷:rdkit,cheminformatics,smiles|시각회귀:visual,diff,oracle,screenshot|픽셀디프:visual,diff,pixel,screenshot|씨브이에스에스:cvss,scoring,vector,severity|지씨에스퓨즈:google,cloud,storage,fuse|클라우드스토리지:google,cloud,storage,bucket|클라우드컴포저:gcp,composer,airflow,dag|에어플로우:airflow,dag,composer|한국어린트:ko_text_lint,vale,kiwi,lint|' +
-  '솔라나:solana,anchor,cpi,pda,vulnerability|앵커프로그램:anchor,solana,cpi,pda|카이로:cairo,starknet,felt252,vulnerability|스타크넷:starknet,cairo,felt252|단일세포:single,cell,rna,scanpy,h5ad,qc|스캔파이:scanpy,scverse,single,cell,rna,h5ad|속성기반테스트:property,based,testing,proptest,hypothesis|프로프테스트:proptest,property,based,testing|제로화:zeroize,sensitive,secret,compiler|상수시간:constant,time,dudect,timecop,timing|버프스위트:burpsuite-project-parser,burpsuite,burp,proxy,parser|지엘티에프압축:threejs-asset-pipeline,gltf-transform,draco,gltfjsx,quantization|이티트레이스:ios-ettrace-performance,ettrace,ios,simulator,profile|데이터플로우:gcp-dataflow,dataflow,apache,beam,pipeline'
+  '솔라나:solana,anchor,cpi,pda,vulnerability|앵커프로그램:anchor,solana,cpi,pda|카이로:cairo,starknet,felt252,vulnerability|스타크넷:starknet,cairo,felt252|단일세포:single,cell,rna,scanpy,h5ad,qc|스캔파이:scanpy,scverse,single,cell,rna,h5ad|속성기반테스트:property,based,testing,proptest,hypothesis|프로프테스트:proptest,property,based,testing|제로화:zeroize,sensitive,secret,compiler|상수시간:constant,time,dudect,timecop,timing|버프스위트:burpsuite-project-parser,burpsuite,burp,proxy,parser|지엘티에프압축:threejs-asset-pipeline,gltf-transform,draco,gltfjsx,quantization|이티트레이스:ios-ettrace-performance,ettrace,ios,simulator,profile|데이터플로우:gcp-dataflow,dataflow,apache,beam,pipeline|' +
+  '코스모스체인:cosmos-vulnerability-scanner,cosmos,cosmwasm,ibc,consensus|코즘와즘:cosmos-vulnerability-scanner,cosmwasm,cosmos,ibc|서브스트레이트:substrate-vulnerability-scanner,substrate,polkadot,pallets,frame|폴카닷팰릿:substrate-vulnerability-scanner,polkadot,substrate,pallets,frame|톤펀씨:ton-vulnerability-scanner,ton,func,jetton,gas|뷰트랜지션:vercel-react-view-transitions,view,transition,transitions,animations|드워프디버그:dwarf-expert,dwarf,dwarfdump,readelf,debug|파이어베이스에이피케이:firebase-apk-scanner,firebase,apk,scanner,android|빅테이블:bigtable-basics,bigtable,cbt,column,hotspotting|메시클라이:meshy-cli,meshy,cli,schema|버셀방화벽:vercel-firewall,vercel,firewall,waf,ddos|크롬엠씨피:chrome-mcp-troubleshooting,chrome,mcp,extension,troubleshooting'
 ).split('|').map((row) => { const idx = row.indexOf(':'); return [row.slice(0, idx), row.slice(idx + 1).split(',')]; });
 const FILE_CONTENT_SIGNALS = [
   [/(?:navigator\.gpu|GPUDevice|@webgpu\/types|\bwgsl\b|createComputePipeline|three\/webgpu|three\/tsl)/i, ['webgpu', 'wgsl', 'shader'], 1 << 11],

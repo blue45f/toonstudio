@@ -329,9 +329,9 @@ export function WebVitalsDashboardPage() {
                 title="경로별 Core Web Vitals 판정 분포"
                 alertActive={data.alerts.length > 0}
                 segments={[
-                  { id: "pass", label: "기준 통과", count: statusCounts.pass, tone: "good" },
-                  { id: "insufficient", label: "표본 부족", count: statusCounts.insufficient, tone: "muted" },
-                  { id: "fail", label: "기준 미달", count: statusCounts.fail, tone: "bad" },
+                  { id: "pass", label: "통과 경로", count: statusCounts.pass, tone: "good" },
+                  { id: "insufficient", label: "표본 대기", count: statusCounts.insufficient, tone: "muted" },
+                  { id: "fail", label: "미달 경로", count: statusCounts.fail, tone: "bad" },
                 ]}
               />
               <section

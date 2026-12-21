@@ -167,7 +167,7 @@ describe("generated third-party notice inventory", () => {
 
   it.each(
     ["@remotion/player", "remotion"].flatMap((name) =>
-      ["4.0.545", "4.0.548", "4.0.549"].map((version) => [name, version]),
+      ["4.0.545", "4.0.548", "4.0.549", "4.0.550", "4.0.551"].map((version) => [name, version]),
     ),
   )(
     "검토한 %s %s를 허용하고 미검토 버전·메타데이터는 거부한다",
@@ -186,7 +186,7 @@ describe("generated third-party notice inventory", () => {
         author: "",
         homepage: "",
       }]);
-      for (const unreviewedVersion of ["4.0.546", "4.0.550"]) {
+      for (const unreviewedVersion of ["4.0.546", "4.0.552"]) {
         expect(() => parsePnpmLicenseInventory(JSON.stringify({
           "SEE LICENSE IN LICENSE.md": [{ ...record, versions: [unreviewedVersion] }],
         }))).toThrow(/Reviewed license metadata changed/u);

@@ -73,6 +73,7 @@ export function AnchorLabPage({ deps }: { readonly deps?: AnchorLabDeps } = {}) 
       <header className="space-y-1.5">
         <p className="text-xs font-semibold uppercase tracking-wide text-accent">{t("anchorLab.header.eyebrow")}</p>
         <h1 className="text-2xl font-bold text-fg sm:text-3xl">{t("anchorLab.header.title")}</h1>
+        <p className="max-w-3xl text-sm leading-relaxed text-fg-2">{t("anchorLab.header.lead")}</p>
       </header>
 
       <AnchorTurnaroundRadarSvg

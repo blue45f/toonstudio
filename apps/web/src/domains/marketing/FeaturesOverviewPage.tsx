@@ -35,6 +35,7 @@ import {
   type FeatureOverviewText,
 } from "./features-overview-data";
 import { CollabFigureBand } from "./collab-figure-band";
+import { FeatureMapVisualHud } from "./FeatureMapVisualHud";
 import { FeatureWorkflowStrip } from "./FeatureWorkflowStrip";
 import "./public/intro-panels.css";
 
@@ -300,6 +301,14 @@ export function FeaturesOverviewPage() {
           )}
         </div>
       </SceneHead>
+
+      <FeatureMapVisualHud
+        locale={docLocale}
+        visibleCategories={visibleCategories}
+        totalCategoryCount={FEATURE_OVERVIEW_CATEGORIES.length}
+        matchedFeatureCount={matches}
+        totalFeatureCount={totalItems}
+      />
 
       {filtering ? (
         <p role="status" className="text-sm font-semibold text-fg-2">
