@@ -21,7 +21,7 @@ huggingface-hub>=2.5.0,<3
 ftfy>=6.3.1,<7
 sentencepiece>=0.2.3,<1
 numpy>=2.5.5,<3
-imageio[ffmpeg]>=2.34,<3
+imageio[ffmpeg]>=2.38.2,<3
 opencv-python-headless>=4.10,<5
 omegaconf==2.4.0
 einops>=0.8.2,<1
