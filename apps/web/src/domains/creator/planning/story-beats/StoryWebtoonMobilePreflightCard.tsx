@@ -10,6 +10,7 @@ import { buildEpisodeDigitalComicCbz } from "./story-cbz-and-provenance-watermar
 import { triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { buildGlobalLetteringLocalizationTsv } from "./story-localization-vtt-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import { buildEpisodeMultiplaneParallaxRigJson } from "./story-multiplane-parallax-rig-exporter";
 import {
   WEBTOON_SUBMISSION_PLATFORMS,
   buildEpisodeSubmissionMasterZip,
@@ -371,6 +372,20 @@ export function StoryWebtoonMobilePreflightCard({
           <button type="button" data-testid="story-export-localization-tsv-btn" disabled={disabled} onClick={handleExportLocalizationTsv} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <Globe className="size-3.5 text-accent" aria-hidden="true" />
             <span>글로벌 식자 번역표(.tsv)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="story-export-multiplane-rig-btn"
+            disabled={disabled}
+            onClick={() => {
+              const json = buildEpisodeMultiplaneParallaxRigJson(storyDoc);
+              triggerStoryTextDownload(`${safeBaseName}-2.5d-parallax-rig.json`, json);
+              setLocalStatusKo("Spine · After Effects 호환 4평면 광학 보정 2.5D 패럴랙스 카메라 리그(.json)를 내려받았어요.");
+            }}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+          >
+            <Layers className="size-3.5 text-accent" aria-hidden="true" />
+            <span>2.5D 패럴랙스 리그(.json)</span>
           </button>
           <button type="button" data-testid="story-preflight-export-manifest-btn" disabled={disabled} onClick={handleExportSliceManifest} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <Download className="size-3.5 text-accent" aria-hidden="true" />

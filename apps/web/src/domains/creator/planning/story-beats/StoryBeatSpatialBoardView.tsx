@@ -29,6 +29,7 @@ import {
   type MindmapExpandDepth,
   type MindmapExpandDirection,
 } from "./story-mindmap-branch-expansion";
+import { layoutMindmapSugiyamaCrossingMinimized } from "./story-mindmap-sugiyama-and-interchange";
 import {
   autoLayoutSpatialMindmapBoard,
   buildCubicBezierEdgePath,
@@ -613,6 +614,7 @@ export function PlotrSpatialBoardView({
       />
 
       <StoryMindmapMinimapAndSearch
+        boardTitleKo={breadcrumbs[breadcrumbs.length - 1]?.titleKo ?? "스토리 마인드맵"}
         nodes={boardNodes}
         arrows={boardArrows}
         selectedNodeId={selectedNode?.id ?? null}
@@ -623,6 +625,12 @@ export function PlotrSpatialBoardView({
         onSearchQueryChange={setSearchQuery}
         onSelectNode={setSelectedNodeId}
         onUpdateArrowLabel={handleUpdateArrowLabel}
+        onUntangleCrossings={() => {
+          const res = layoutMindmapSugiyamaCrossingMinimized(latestDocRef.current, safeBoardId);
+          commitWithUndo(res.nextBoard);
+          setActiveGuides([]);
+          setStatusNote(`화살표 교차를 ${res.crossingsBefore}건에서 ${res.crossingsAfter}건으로 줄여 ${res.layerCount}단 계층으로 정렬했어요.`);
+        }}
       />
 
       {statusNote ? <p role="status" aria-live="polite" className="text-xs text-fg-2">{statusNote}</p> : null}

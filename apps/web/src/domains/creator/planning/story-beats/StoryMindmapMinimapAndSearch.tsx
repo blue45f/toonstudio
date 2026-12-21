@@ -1,17 +1,24 @@
 /**
  * 마인드맵 한국어 실시간 카드 검색 · 서사 그래프 건강도 · Tarjan SCC 순환/최장 스파인 위상 진단 ·
- * 화살표 인과 관계 프리셋 편집기 · 임계 경로 하이라이트 미니맵 레이더.
+ * Sugiyama 간선 교차 최소화 정렬 · Mermaid(.mmd) / OPML 2.0(.opml) 출고 · 임계 경로 미니맵 레이더.
  */
-import { Activity, Compass, GitCommitHorizontal, Search } from "lucide-react";
+import { Activity, Compass, Download, GitCommitHorizontal, Network, Search } from "lucide-react";
 import { useMemo } from "react";
 import type { SpatialBoardNode, SpatialQuickArrow } from "../studio-spatial-story-board-canvas";
 import { analyzeMindmapCausalTopology } from "./story-mindmap-causal-topology";
+import {
+  countMindmapEdgeCrossings,
+  exportMindmapToMermaidFlowchart,
+  exportMindmapToOpml2Xml,
+} from "./story-mindmap-sugiyama-and-interchange";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
   MINDMAP_ARROW_RELATION_PRESETS,
   analyzeMindmapNarrativeHealth,
 } from "./studio-infinite-mindmap-engine";
 
 export interface StoryMindmapMinimapAndSearchProps {
+  readonly boardTitleKo?: string;
   readonly nodes: readonly SpatialBoardNode[];
   readonly arrows: readonly SpatialQuickArrow[];
   readonly selectedNodeId: string | null;
@@ -22,9 +29,14 @@ export interface StoryMindmapMinimapAndSearchProps {
   readonly onSearchQueryChange: (nextQuery: string) => void;
   readonly onSelectNode: (nodeId: string) => void;
   readonly onUpdateArrowLabel: (arrowId: string, labelKo: string) => void;
+  readonly onUntangleCrossings?: () => void;
 }
 
+const BTN =
+  "plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
+
 export function StoryMindmapMinimapAndSearch({
+  boardTitleKo = "스토리 마인드맵",
   nodes,
   arrows,
   selectedNodeId,
@@ -35,13 +47,12 @@ export function StoryMindmapMinimapAndSearch({
   onSearchQueryChange,
   onSelectNode,
   onUpdateArrowLabel,
+  onUntangleCrossings,
 }: StoryMindmapMinimapAndSearchProps) {
   const health = useMemo(() => analyzeMindmapNarrativeHealth(nodes, arrows), [nodes, arrows]);
   const topology = useMemo(() => analyzeMindmapCausalTopology(nodes, arrows), [nodes, arrows]);
-  const spineSet = useMemo(
-    () => new Set(topology.criticalPathNodeIds),
-    [topology.criticalPathNodeIds],
-  );
+  const crossingCount = useMemo(() => countMindmapEdgeCrossings(nodes, arrows), [nodes, arrows]);
+  const spineSet = useMemo(() => new Set(topology.criticalPathNodeIds), [topology.criticalPathNodeIds]);
   const nodeTitleById = useMemo(() => new Map(nodes.map((n) => [n.id, n.titleKo])), [nodes]);
 
   const activeNodeOutgoingArrows = useMemo(
@@ -52,6 +63,18 @@ export function StoryMindmapMinimapAndSearch({
   const handleSearchEnter = () => {
     const firstMatchId = nodes.find((n) => matchedNodeIds.has(n.id))?.id;
     if (firstMatchId) onSelectNode(firstMatchId);
+  };
+
+  const safeSlug = (boardTitleKo.trim() || "story-mindmap").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+
+  const handleExportMermaid = () => {
+    const mmd = exportMindmapToMermaidFlowchart(boardTitleKo, nodes, arrows);
+    triggerStoryTextDownload(`${safeSlug}.mmd`, mmd, "text/plain;charset=utf-8");
+  };
+
+  const handleExportOpml = () => {
+    const opml = exportMindmapToOpml2Xml(boardTitleKo, nodes, arrows);
+    triggerStoryTextDownload(`${safeSlug}.opml`, opml, "text/x-opml;charset=utf-8");
   };
 
   const spineRootId = topology.criticalPathNodeIds[0] ?? topology.hubNodeId;
@@ -89,10 +112,7 @@ export function StoryMindmapMinimapAndSearch({
             </span>
           ) : null}
 
-          <span
-            data-testid="mindmap-narrative-health-badge"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-fg-2 tabular-nums"
-          >
+          <span data-testid="mindmap-narrative-health-badge" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-fg-2 tabular-nums">
             <Activity className="size-3.5 text-accent" aria-hidden="true" />
             <span>{health.summaryKo}</span>
           </span>
@@ -100,25 +120,41 @@ export function StoryMindmapMinimapAndSearch({
           <span
             data-testid="mindmap-topology-spine-badge"
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 font-semibold tabular-nums ${
-              topology.cycleCount > 0
-                ? "border-warn/45 bg-warn/10 text-warn"
-                : "border-line bg-panel text-fg-2"
+              topology.cycleCount > 0 ? "border-warn/45 bg-warn/10 text-warn" : "border-line bg-panel text-fg-2"
             }`}
           >
-            <span>{topology.summaryKo}</span>
+            <span>{topology.summaryKo} · 교차 {crossingCount}건</span>
           </span>
 
           {spineRootId ? (
-            <button
-              type="button"
-              data-testid="mindmap-focus-spine-root-btn"
-              onClick={() => onSelectNode(spineRootId)}
-              className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 font-semibold text-fg hover:bg-raised"
-            >
+            <button type="button" data-testid="mindmap-focus-spine-root-btn" onClick={() => onSelectNode(spineRootId)} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <Compass className="size-3.5 text-accent" aria-hidden="true" />
               <span>스파인 기점 이동</span>
             </button>
           ) : null}
+
+          {onUntangleCrossings ? (
+            <button
+              type="button"
+              data-testid="mindmap-sugiyama-untangle-btn"
+              disabled={nodes.length <= 1}
+              onClick={onUntangleCrossings}
+              className={`${BTN} border-accent/45 bg-accent-soft text-accent`}
+            >
+              <Network className="size-3.5" aria-hidden="true" />
+              <span>교차 최소화 정렬</span>
+            </button>
+          ) : null}
+
+          <button type="button" data-testid="mindmap-export-mermaid-btn" disabled={nodes.length === 0} onClick={handleExportMermaid} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>Mermaid(.mmd)</span>
+          </button>
+
+          <button type="button" data-testid="mindmap-export-opml-btn" disabled={nodes.length === 0} onClick={handleExportOpml} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>아웃라인(.opml)</span>
+          </button>
         </div>
 
         {activeNodeOutgoingArrows.length > 0 ? (
@@ -151,7 +187,6 @@ export function StoryMindmapMinimapAndSearch({
         ) : null}
       </div>
 
-      {/* 미니맵 레이더 (임계 경로 스파인 하이라이트 + 클릭 시 즉시 선택) */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-fg-3 tabular-nums">
           <span>미니맵 레이더</span>

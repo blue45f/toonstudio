@@ -1,11 +1,12 @@
 /**
- * 선택 컷의 4레이어 PSD · 구심 베지어 벡터 펜선(.svg) · 17×17×17 3D 컬러 LUT(.cube) 내보내기 ·
+ * 선택 컷의 4레이어 PSD · 구심 베지어 벡터 펜선(.svg) · 17×17×17 3D 컬러 LUT(.cube) · 탄젠트 법선 맵(.png) 내보내기 ·
  * 실픽셀 NPR 효과선 · 45° 만화 스크린톤 & 2.5D 역광 림라이트 ·
  * 구조 텐서 FDoG 결맞음 펜선화 추출 · 이방성 쿠와하라 수채/회화 필터 ·
  * 8밴드 Kubelka-Munk 분광 수채 글레이즈 · Fogra39 CMYK 인쇄 색역(TAC 300%) 안전 보정 ·
+ * Lumo 2.5D 표면 법선 셀·림라이트 동적 리라이팅 ·
  * Trapped-Ball 선화 틈새 봉합 플래팅 · 한글 SFX 조형 스탬프 · Reinhard-OKLab 장면 톤 정합 조작.
  */
-import { Brush, Droplets, FileCode2, Grid, Layers, Palette, PenTool, Printer, SlidersHorizontal, Volume2 } from "lucide-react";
+import { Brush, Compass, Droplets, FileCode2, Grid, Layers, Palette, PenTool, Printer, SlidersHorizontal, SunMedium, Volume2 } from "lucide-react";
 import { useState } from "react";
 import {
   bakeCutAnisotropicKuwaharaOnDevice,
@@ -34,6 +35,10 @@ import {
   type StoryMangaTonePresetId,
 } from "./story-manga-screentone-and-rimlight";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  bakeCutLumoNormalCelRelightOnDevice,
+  exportCutTangentNormalMapPngDataUrl,
+} from "./story-normal-map-cel-relighter";
 import { bakeCutNprEffectLinesOnDevice } from "./story-npr-effect-and-continuity";
 import { bakeCutSceneOklabColorMatchOnDevice } from "./story-oklab-episode-color-harmonizer";
 import { bakeCutPoissonSeamBlendOnDevice } from "./story-poisson-seamless-cloner";
@@ -42,8 +47,21 @@ import { bakeCutTrappedBallFlattingOnDevice } from "./story-trapped-ball-color-f
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
 
+function triggerDataUrlDownload(filename: string, dataUrl: string): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = filename;
+    link.click();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function StoryCutPsdExportButton({
-  document,
+  document: storyDoc,
   cut,
   inkThreshold,
   disabled,
@@ -54,7 +72,7 @@ export function StoryCutPsdExportButton({
   readonly disabled: boolean;
 }) {
   const [statusKo, setStatusKo] = useState<string | null>(null);
-  const safeName = `${document.title.trim() || "story"}-${cut.sceneTitle}`.replace(
+  const safeName = `${storyDoc.title.trim() || "story"}-${cut.sceneTitle}`.replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
     "-",
   );
@@ -62,7 +80,7 @@ export function StoryCutPsdExportButton({
   const handleExportPsd = async () => {
     if (disabled) return;
     try {
-      const psdBytes = await exportCutSeparatedPsdBytes(document, cut, inkThreshold);
+      const psdBytes = await exportCutSeparatedPsdBytes(storyDoc, cut, inkThreshold);
       if (triggerStoryPsdDownload(`${safeName}-4layers.psd`, psdBytes)) {
         setStatusKo(
           `${cut.sceneTitle}을 배경·셀채색·조명·선화 4레이어 PSD(${psdBytes.byteLength.toLocaleString()}B)로 내보냈어요.`,
@@ -78,7 +96,7 @@ export function StoryCutPsdExportButton({
 
   const handleExportVectorInkSvg = () => {
     if (disabled) return;
-    const vec = vectorizeCutCoherentInkToSvg(document, cut);
+    const vec = vectorizeCutCoherentInkToSvg(storyDoc, cut);
     if (triggerStoryTextDownload(`${safeName}-vector-ink.svg`, vec.svgMarkup, "image/svg+xml;charset=utf-8")) {
       setStatusKo(`${cut.sceneTitle}의 펜선을 구심 베지어 경로 ${vec.pathCount}개(제어점 ${vec.controlPointCount}개) 벡터 SVG(.svg)로 내보냈어요.`);
       return;
@@ -88,12 +106,22 @@ export function StoryCutPsdExportButton({
 
   const handleExportCubeLut = () => {
     if (disabled) return;
-    const cube = buildEpisodeOklab3dCubeLut(document, cut);
+    const cube = buildEpisodeOklab3dCubeLut(storyDoc, cut);
     if (triggerStoryTextDownload(`${safeName}-look-17x17x17.cube`, cube, "text/plain;charset=utf-8")) {
       setStatusKo(`${cut.sceneTitle}의 조명·화풍 색감을 17×17×17 3D 컬러 LUT(.cube)로 내보냈어요.`);
       return;
     }
     setStatusKo("3D 컬러 LUT(.cube)를 내려받지 못했어요.");
+  };
+
+  const handleExportNormalMapPng = () => {
+    if (disabled) return;
+    const pngUrl = exportCutTangentNormalMapPngDataUrl(storyDoc, cut);
+    if (triggerDataUrlDownload(`${safeName}-normal-map.png`, pngUrl)) {
+      setStatusKo(`${cut.sceneTitle}의 펜선 윤곽에서 부풀린 탄젠트 법선 맵(.png)을 내보냈어요.`);
+      return;
+    }
+    setStatusKo("탄젠트 법선 맵(.png)을 내려받지 못했어요.");
   };
 
   return (
@@ -109,6 +137,10 @@ export function StoryCutPsdExportButton({
       <button type="button" data-testid={`story-cut-export-cube-lut-btn-${cut.id}`} disabled={disabled} onClick={handleExportCubeLut} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
         <Palette className="size-3.5 text-accent" aria-hidden="true" />
         <span>3D 컬러 LUT(.cube)</span>
+      </button>
+      <button type="button" data-testid={`story-cut-export-normal-map-btn-${cut.id}`} disabled={disabled} onClick={handleExportNormalMapPng} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+        <Compass className="size-3.5 text-accent" aria-hidden="true" />
+        <span>법선 맵(.png)</span>
       </button>
       {statusKo ? <p role="status" className="basis-full text-fg-2">{statusKo}</p> : null}
     </>
@@ -229,6 +261,22 @@ export function StoryCutNprBakeControls({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-testid={`story-cut-bake-lumo-relight-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) => bakeCutLumoNormalCelRelightOnDevice(prev, cut.id, sourceBuffer),
+              `${cut.sceneTitle}의 윤곽 거리장으로부터 2.5D 표면 법선을 부풀려 셀 음영·림라이트를 재조명했어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <SunMedium className="size-3.5 text-accent" aria-hidden="true" />
+          <span>2.5D 법선 셀 리라이팅</span>
+        </button>
+
         <button
           type="button"
           data-testid={`story-cut-bake-fdog-ink-btn-${cut.id}`}

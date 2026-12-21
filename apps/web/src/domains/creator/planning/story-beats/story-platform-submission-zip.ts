@@ -10,22 +10,15 @@ import type { PlotrDocumentState } from "./story-beat-types";
 import { buildAnansiComicInfoXml } from "./story-anansi-comicinfo-xml";
 import { buildEpisodeOklab3dCubeLut } from "./story-anisotropic-kuwahara-and-lut";
 import { buildBpmBeatMarkerCsv } from "./story-bpm-beat-sync-director";
+import { encodeCastPaletteAdobeAseBytes } from "./story-character-ase-and-proportion";
 import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
 import { buildMovieRhubarbLipSyncJson } from "./story-korean-formant-lipsync";
-import {
-  buildGlobalLetteringLocalizationTsv,
-  buildMovieTimelineWebVtt,
-} from "./story-localization-vtt-exporter";
+import { buildGlobalLetteringLocalizationTsv, buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
-import {
-  buildMovieTimelineFromDocument,
-  buildMovieTimelineSrt,
-} from "./story-movie-timeline";
-import {
-  buildMovieTimelineCmx3600Edl,
-  buildMovieTimelineFcpxml,
-} from "./story-nle-fcpxml-edl-exporter";
+import { buildMovieTimelineFromDocument, buildMovieTimelineSrt } from "./story-movie-timeline";
+import { buildEpisodeMultiplaneParallaxRigJson } from "./story-multiplane-parallax-rig-exporter";
+import { buildMovieTimelineCmx3600Edl, buildMovieTimelineFcpxml } from "./story-nle-fcpxml-edl-exporter";
 import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio-exporter";
 import { auditEpisodePlatformCompliance } from "./story-platform-compliance-auditor";
 import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-compositor";
@@ -33,10 +26,7 @@ import { estimateEpisodeProductionWorkload } from "./story-production-workload-e
 import { exportThreeDBlockingStageGlbBytes } from "./story-three-d-glb-exporter";
 import { compositeVerticalWebtoonEpisodeStrip } from "./story-vertical-webtoon-strip-compositor";
 import { auditWebtoonMobilePreflight } from "./story-webtoon-mobile-preflight";
-import {
-  buildAnimationExposureSheet24Fps,
-  formatExposureSheetTableText,
-} from "./story-xsheet-and-contact-sheet";
+import { buildAnimationExposureSheet24Fps, formatExposureSheetTableText } from "./story-xsheet-and-contact-sheet";
 
 export type WebtoonSubmissionPlatformId = "naver-690" | "kakao-720" | "global-800";
 
@@ -332,6 +322,14 @@ export function buildEpisodeSubmissionMasterZip(
     {
       path: "nle/episode-bpm-beat-markers.csv",
       bytes: encoder.encode(buildBpmBeatMarkerCsv(timeline, 120)),
+    },
+    {
+      path: "nle/episode-2.5d-multiplane-rig.json",
+      bytes: encoder.encode(buildEpisodeMultiplaneParallaxRigJson(doc, timeline)),
+    },
+    {
+      path: "swatches/cast-palette.ase",
+      bytes: encodeCastPaletteAdobeAseBytes(doc),
     },
     {
       path: "script/episode-screenplay.fountain",

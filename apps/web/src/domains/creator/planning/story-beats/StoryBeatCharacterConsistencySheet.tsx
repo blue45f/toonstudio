@@ -1,13 +1,16 @@
 /**
  * 캐릭터 일관성 바이블 시트 · 드리프트 자동 감지 · 원클릭 동기화 ·
- * 3각도 턴어라운드 & 4표정 모델 시트 잠금 · 참조 PNG 3색 추출 & 황금각 보색 분리 패널.
+ * 3각도 턴어라운드 & 4표정 모델 시트 잠금 · 참조 PNG 3색 추출 & 황금각 보색 분리 ·
+ * Adobe Swatch Exchange(`.ase`) 바이너리 팔레트 & 등신대 신장 비교표(`.svg`) 출고 패널.
  */
 import {
   AlertTriangle,
   CheckCircle2,
   ClipboardCopy,
+  Download,
   Palette,
   RefreshCw,
+  Ruler,
   ShieldCheck,
 } from "lucide-react";
 import { useState } from "react";
@@ -19,7 +22,17 @@ import {
   updateCharacterBibleOnAsset,
   type PlotrCharacterConsistencyAudit,
 } from "./story-beat-character-sheet-model";
+import type {
+  PlotrCharacterPalette,
+  PlotrDocumentState,
+  PlotrExpressionLockId,
+} from "./story-beat-types";
 import { buildVisualContiSummaryText } from "./story-beat-visual-canvas-export";
+import {
+  buildCastHeightProportionLineupSvg,
+  encodeCastPaletteAdobeAseBytes,
+  triggerStoryAseDownload,
+} from "./story-character-ase-and-proportion";
 import {
   lockCharacterTurnaroundOnAsset,
   renderCharacterTurnaroundSheetPng,
@@ -29,16 +42,12 @@ import {
   auditCastCvdAccessibility,
   harmonizeCastPaletteForColorBlindness,
 } from "./story-cvd-accessibility-proofer";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
   auditCastColorSeparation,
   extractCharacterPaletteFromPngDataUrl,
   harmonizeCastColorSeparation,
 } from "./story-oklch-palette-harmony";
-import type {
-  PlotrCharacterPalette,
-  PlotrDocumentState,
-  PlotrExpressionLockId,
-} from "./story-beat-types";
 
 export interface PlotrCharacterConsistencySheetProps {
   readonly document: PlotrDocumentState;
@@ -58,6 +67,7 @@ export function PlotrCharacterConsistencySheet({
   onUpdateDocument,
 }: PlotrCharacterConsistencySheetProps) {
   const [sheetNoticeKo, setSheetNoticeKo] = useState<string | null>(null);
+  const safeBaseName = (document.title.trim() || "cast-bible").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
 
   const handleSyncAllCuts = () => {
     const synced = syncCharacterConsistencyAcrossCuts(document);
@@ -97,10 +107,7 @@ export function PlotrCharacterConsistencySheet({
     );
   };
 
-  const handleSelectExpression = (
-    assetId: string,
-    expressionLock: PlotrExpressionLockId,
-  ) => {
+  const handleSelectExpression = (assetId: string, expressionLock: PlotrExpressionLockId) => {
     const label = PLOTR_EXPRESSION_LOCK_META[expressionLock].labelKo;
     onUpdateDocument(
       (prev) => ({
@@ -111,9 +118,7 @@ export function PlotrCharacterConsistencySheet({
     );
   };
 
-  const handleLockTurnaroundSheet = (
-    assetId: string,
-  ): RenderedCharacterTurnaroundSheet | null => {
+  const handleLockTurnaroundSheet = (assetId: string): RenderedCharacterTurnaroundSheet | null => {
     const profile = audit.profiles.find((p) => p.assetId === assetId);
     if (!profile) return null;
     const preview = renderCharacterTurnaroundSheetPng(profile);
@@ -169,6 +174,22 @@ export function PlotrCharacterConsistencySheet({
     setSheetNoticeKo(notice);
   };
 
+  const handleExportAdobeAse = () => {
+    const aseBytes = encodeCastPaletteAdobeAseBytes(document);
+    if (triggerStoryAseDownload(`${safeBaseName}-palette.ase`, aseBytes)) {
+      setSheetNoticeKo(
+        `포토샵·클립스튜디오 호환 ASEF 바이너리 스워치 팔레트(.ase · ${aseBytes.byteLength.toLocaleString()}B)를 내려받았어요.`,
+      );
+    }
+  };
+
+  const handleExportHeightLineupSvg = () => {
+    const svg = buildCastHeightProportionLineupSvg(document);
+    if (triggerStoryTextDownload(`${safeBaseName}-height-lineup.svg`, svg, "image/svg+xml;charset=utf-8")) {
+      setSheetNoticeKo("등장인물 신장(cm) 눈금자와 등신대 해부학 분할선이 담긴 비교표(.svg)를 내려받았어요.");
+    }
+  };
+
   return (
     <section
       aria-label="캐릭터 일관성 바이블 시트"
@@ -185,24 +206,16 @@ export function PlotrCharacterConsistencySheet({
             <span
               data-testid="plotr-consistency-score"
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums ${
-                hasIssues
-                  ? "border-warn/50 bg-warn/10 text-warn"
-                  : "border-good/50 bg-good/10 text-good"
+                hasIssues ? "border-warn/50 bg-warn/10 text-warn" : "border-good/50 bg-good/10 text-good"
               }`}
             >
-              {hasIssues ? (
-                <AlertTriangle className="size-3" aria-hidden="true" />
-              ) : (
-                <CheckCircle2 className="size-3" aria-hidden="true" />
-              )}
+              {hasIssues ? <AlertTriangle className="size-3" aria-hidden="true" /> : <CheckCircle2 className="size-3" aria-hidden="true" />}
               <span>일관성 {audit.consistencyScore}%</span>
             </span>
             <span
               data-testid="plotr-cvd-safety-badge"
               className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
-                cvdReport.isUniversalSafe
-                  ? "border-good/45 bg-good/10 text-good"
-                  : "border-warn/45 bg-warn/10 text-warn"
+                cvdReport.isUniversalSafe ? "border-good/45 bg-good/10 text-good" : "border-warn/45 bg-warn/10 text-warn"
               }`}
             >
               {cvdReport.isUniversalSafe
@@ -218,17 +231,9 @@ export function PlotrCharacterConsistencySheet({
             type="button"
             data-testid="plotr-sync-character-consistency-btn"
             disabled={document.cuts.length === 0 && audit.profiles.length === 0}
-            title={
-              document.cuts.length === 0 && audit.profiles.length === 0
-                ? "먼저 아이디어나 샘플로 컷을 만들어 주세요"
-                : undefined
-            }
+            title={document.cuts.length === 0 && audit.profiles.length === 0 ? "먼저 아이디어나 샘플로 컷을 만들어 주세요" : undefined}
             onClick={handleSyncAllCuts}
-            className={`${BTN} ${
-              hasIssues
-                ? "plotr-spectrum-cta"
-                : "border-accent/50 bg-accent-soft text-accent"
-            } disabled:opacity-40`}
+            className={`${BTN} ${hasIssues ? "plotr-spectrum-cta" : "border-accent/50 bg-accent-soft text-accent"} disabled:opacity-40`}
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             <span>전 컷 일관성 동기화</span>
@@ -241,18 +246,11 @@ export function PlotrCharacterConsistencySheet({
             title={document.assets.length < 2 ? "비교할 인물·배경 소재가 2개 이상 필요해요" : undefined}
             onClick={handleHarmonizeCastColors}
             className={`${BTN} ${
-              castColorReport.collisionCount > 0
-                ? "border-warn/50 bg-warn/10 text-warn"
-                : "border-line bg-card text-fg hover:bg-raised"
+              castColorReport.collisionCount > 0 ? "border-warn/50 bg-warn/10 text-warn" : "border-line bg-card text-fg hover:bg-raised"
             } disabled:opacity-40`}
           >
             <Palette className="size-3.5" aria-hidden="true" />
-            <span>
-              인물·배경 보색 분리
-              {castColorReport.collisionCount > 0
-                ? ` (${castColorReport.collisionCount}쌍 겹침)`
-                : ""}
-            </span>
+            <span>인물·배경 보색 분리{castColorReport.collisionCount > 0 ? ` (${castColorReport.collisionCount}쌍 겹침)` : ""}</span>
           </button>
 
           <button
@@ -264,6 +262,28 @@ export function PlotrCharacterConsistencySheet({
           >
             <Palette className="size-3.5 text-accent" aria-hidden="true" />
             <span>색각 이상 안전 보정</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="plotr-export-adobe-ase-btn"
+            disabled={document.assets.length === 0}
+            onClick={handleExportAdobeAse}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>어도비·클튜 팔레트(.ase)</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="plotr-export-height-lineup-svg-btn"
+            disabled={document.assets.length === 0}
+            onClick={handleExportHeightLineupSvg}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Ruler className="size-3.5 text-accent" aria-hidden="true" />
+            <span>등신대 신장 비교표(.svg)</span>
           </button>
 
           <button
@@ -293,36 +313,21 @@ export function PlotrCharacterConsistencySheet({
       </div>
 
       {sheetNoticeKo ? (
-        <p
-          role="status"
-          aria-live="polite"
-          data-testid="plotr-consistency-sheet-notice"
-          className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg"
-        >
+        <p role="status" aria-live="polite" data-testid="plotr-consistency-sheet-notice" className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg">
           {sheetNoticeKo}
         </p>
       ) : null}
 
       {hasIssues ? (
-        <div
-          role="alert"
-          data-testid="plotr-consistency-drift-panel"
-          className="space-y-1.5 rounded-xl border border-warn/45 bg-warn/10 p-3 text-xs text-warn"
-        >
-          <p className="font-bold tabular-nums">
-            자동 감지된 캐릭터 일관성 드리프트 ({audit.issues.length}건)
-          </p>
+        <div role="alert" data-testid="plotr-consistency-drift-panel" className="space-y-1.5 rounded-xl border border-warn/45 bg-warn/10 p-3 text-xs text-warn">
+          <p className="font-bold tabular-nums">자동 감지된 캐릭터 일관성 드리프트 ({audit.issues.length}건)</p>
           <ul className="space-y-1">
             {audit.issues.slice(0, 5).map((issue) => (
-              <li key={issue.id} className="leading-relaxed [word-break:keep-all]">
-                · {issue.messageKo}
-              </li>
+              <li key={issue.id} className="leading-relaxed [word-break:keep-all]">· {issue.messageKo}</li>
             ))}
           </ul>
           {audit.issues.length > 5 ? (
-            <p className="text-xs tabular-nums">
-              외 {audit.issues.length - 5}건 더 있음: ‘전 컷 일관성 동기화’로 한 번에 해결할 수 있어요.
-            </p>
+            <p className="text-xs tabular-nums">외 {audit.issues.length - 5}건 더 있음: ‘전 컷 일관성 동기화’로 한 번에 해결할 수 있어요.</p>
           ) : null}
         </div>
       ) : null}
