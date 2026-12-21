@@ -30,6 +30,10 @@ import {
   stabilizeEpisodeForSeasonRunway,
 } from "./story-season-manuscript-buffer-ergonomics";
 import {
+  exportStudioMgRsSettlementTsv,
+  simulateStudioMgRsSettlement,
+} from "./story-studio-mg-rs-settlement-simulator";
+import {
   exportTankobonCoverSpineWrapSvg,
   exportTankobonImpositionBlueprintJson,
   planTankobonImpositionAndSpine,
@@ -65,6 +69,7 @@ export function StoryProductionScheduleCard({
   );
   const seasonRunway = useMemo(() => simulateSeasonBufferAndErgonomics(document), [document]);
   const tankobon = useMemo(() => planTankobonImpositionAndSpine(document), [document]);
+  const mgRsSettlement = useMemo(() => simulateStudioMgRsSettlement(document), [document]);
 
   const safeBaseName = (document.title.trim() || "studio-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -139,6 +144,12 @@ export function StoryProductionScheduleCard({
           <span>스튜디오 5파트 공수 · 25화 세이브 런웨이 · RCPSP/EVM 손익분기</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-mg-rs-crossover-badge"
+            className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-semibold text-accent"
+          >
+            {mgRsSettlement.summaryKo}
+          </span>
           <span
             data-testid="story-tankobon-spine-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -302,6 +313,23 @@ export function StoryProductionScheduleCard({
         >
           <BookMarked className="size-3.5 text-accent" aria-hidden="true" />
           <span>16쪽 대첩 조판표(.json)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-mg-rs-tsv-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={() => {
+            if (disabled || document.cuts.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-mg-rs-settlement.tsv`,
+              exportStudioMgRsSettlementTsv(mgRsSettlement),
+              "text/tab-separated-values;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <FileSpreadsheet className="size-3.5 text-accent" aria-hidden="true" />
+          <span>MG·RS 정산표(.tsv)</span>
         </button>
         <button
           type="button"

@@ -301,7 +301,7 @@ describe("스토리 아틀리에 180도 시선축·30도 점프컷 연출 디렉
     render(
       <StoryCompliancePreflightBadge document={liveDoc} onUpdateDocument={() => undefined} />,
     );
-    fireEvent.click(screen.getByTestId("story-export-cbz-archive-btn"));
+    fireEvent.click(screen.getByTestId("story-export-acbf-opds-cbz-btn"));
     expect(cbzDownloadSpy).toHaveBeenCalledWith(
       expect.stringMatching(/-digital-comic\.cbz$/u),
       expect.any(Uint8Array),

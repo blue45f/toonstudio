@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * skill-router (SKR4+ v5.8.0 19-Format Envelopes, 60-AST/39-Diag/40-CLI & Realized-Speedup Crit-Work-Share LPT CPM WorkPackets):
+ * skill-router (SKR4+ v5.9.0 21-Format Envelopes, 64-AST/42-Diag/44-CLI & DAG-Max-Speedup Bottleneck-Relief LPT CPM WorkPackets):
  * First-Char Bucketed Trie + O(1) Hash CSR + 31-Bit Zero-GC Sparse Bitset Arena + Bounded Top-48 Min-Heap +
- * 19-Format Envelopes (adding Pytest Console Log & Ruff/Mypy/Pyright) + Black-Box/Version-Pin/Third-Party/No-Op Gates +
- * 60-Domain ASTs + 39-Domain Diagnostics + 40-Domain CLI/Docs + Realized-Speedup & Crit-Work-Share LPT Subagent WorkPackets.
+ * 21-Format Envelopes (adding Go Test/GolangCI-Lint & Apple Crash .ips) + Air-Gap/Legacy-Shim/Code-Freeze/Maintenance-Only Gates +
+ * 64-Domain ASTs + 42-Domain Diagnostics + 44-Domain CLI/Docs + DAG-Max-Speedup & Bottleneck-Relief LPT Subagent WorkPackets.
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -148,7 +148,7 @@ function routeInternal(query, opts = {}) {
   const concurrencyCapNorm = normalizeConcurrencyCap(maxParallelAgentsOpt);
   const baseLoadedEntry = normalizeLoadedSkillsCached(opts.alreadyLoadedSkills);
   const priorRaw = opts.priorQuery ? String(opts.priorQuery).trim() : '';
-  const emptyBundle = { parallelWaves: 0, handoffBarrierCount: 0, maxConcurrency: 0, concurrencyCapApplied: concurrencyCapNorm, workerUtilizationPct: 0, workerLoadSkewPct: 0, serialFractionPct: 0, criticalPathWorkSharePct: 0, bottleneckLaneId: null, criticalPathSteps: 0, parallelSpeedup: 1, realizedSpeedup: 1, totalEstimatedContextTokens: 0, criticalPathTokens: 0, maxSlotTokens: 0, contextBudgetTokens: null, budgetUtilizationPct: null, estimatedSequentialSec: 0, estimatedWallClockSec: 0, criticalPathLanes: [], readyLanes: [], geminiSkills: [], localPaths: [], batchDirective: '', workPackets: [] };
+  const emptyBundle = { parallelWaves: 0, handoffBarrierCount: 0, maxConcurrency: 0, concurrencyCapApplied: concurrencyCapNorm, workerUtilizationPct: 0, workerLoadSkewPct: 0, serialFractionPct: 0, criticalPathWorkSharePct: 0, bottleneckLaneId: null, bottleneckReliefSec: 0, criticalPathSteps: 0, parallelSpeedup: 1, realizedSpeedup: 1, dagMaxSpeedup: 1, totalEstimatedContextTokens: 0, criticalPathTokens: 0, maxSlotTokens: 0, contextBudgetTokens: null, budgetUtilizationPct: null, estimatedSequentialSec: 0, estimatedWallClockSec: 0, criticalPathLanes: [], readyLanes: [], geminiSkills: [], localPaths: [], batchDirective: '', workPackets: [] };
   const makeEmpty = (extra = {}) => ({
     results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], envelopeFormatDetected: null,
     diagnosticsDetected: [], codeSignaturesDetected: [], cliUrlSignalsDetected: [], fencedLangsDetected: [],

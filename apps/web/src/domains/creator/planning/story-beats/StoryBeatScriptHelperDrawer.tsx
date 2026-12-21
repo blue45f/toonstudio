@@ -19,6 +19,11 @@ import {
   exportFourEpisodeMiniArcBlueprintJson,
   planFourEpisodePaidPreviewArc,
 } from "./story-multi-episode-arc-cliffhanger-planner";
+import {
+  analyzePitchTitleAndCtrPhonetics,
+  exportPlatformLaunchCtrCardJson,
+  sharpenPitchTitleAndLaunchTags,
+} from "./story-pitch-title-ctr-phonetics-optimizer";
 
 export interface PlotrScriptHelperDrawerProps {
   readonly document: PlotrDocumentState;
@@ -45,6 +50,7 @@ export function PlotrScriptHelperDrawer({
   const premiseAudit = useMemo(() => auditLoglineFivePillarPremise(doc), [doc]);
   const beatPlan = useMemo(() => planEpisodeEightBeatArchitecture(doc), [doc]);
   const miniArc = useMemo(() => planFourEpisodePaidPreviewArc(doc), [doc]);
+  const launchCtr = useMemo(() => analyzePitchTitleAndCtrPhonetics(doc), [doc]);
   const safeName = (doc.title.trim() || "story-episode").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
 
   const handleCompileBeatSkeleton = () => {
@@ -189,6 +195,16 @@ export function PlotrScriptHelperDrawer({
           <span className="font-bold text-fg">로그라인 5축 극적 전제 &amp; {beatPlan.targetCutCount}컷 8비트 설계</span>
           <div className="flex flex-wrap items-center gap-1.5">
             <span
+              data-testid="story-launch-ctr-badge"
+              className={`rounded border px-1.5 py-0.5 font-semibold ${
+                launchCtr.needsLaunchTitlePolish
+                  ? "border-warn/45 bg-warn/10 text-warn"
+                  : "border-good/45 bg-good/10 text-good"
+              }`}
+            >
+              {launchCtr.summaryKo}
+            </span>
+            <span
               data-testid="story-mini-arc-momentum-badge"
               className={`rounded border px-1.5 py-0.5 font-semibold ${
                 miniArc.needsPaywallHookBoost
@@ -322,6 +338,37 @@ export function PlotrScriptHelperDrawer({
         >
           <Layers className="size-3.5 text-accent" aria-hidden="true" />
           <span>4화 미니 아크(.json)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-sharpen-launch-ctr-btn"
+          disabled={busy}
+          onClick={() => {
+            const sharpened = sharpenPitchTitleAndLaunchTags(doc);
+            onUpdateDocument(
+              () => sharpened.nextDocument,
+              `모바일 2줄 썸네일 음절과 초성·역설 후크에 맞춰 런칭 타이틀(CTR ${sharpened.afterReport.ctrReadinessScore}점)과 태그를 다듬었어요.`,
+            );
+          }}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Flame className="size-3.5 text-accent" aria-hidden="true" />
+          <span>런칭 타이틀 CTR 다듬기</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-launch-ctr-json-btn"
+          onClick={() =>
+            triggerStoryTextDownload(
+              `${safeName}-launch-ctr-card.json`,
+              exportPlatformLaunchCtrCardJson(doc),
+              "application/json;charset=utf-8",
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <FileText className="size-3.5 text-accent" aria-hidden="true" />
+          <span>런칭 CTR 카드(.json)</span>
         </button>
         <button
           type="button"

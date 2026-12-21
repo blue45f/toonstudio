@@ -428,7 +428,20 @@ export function buildGeminiFreeVisionRequest(input: {
 }
 
 async function rasterizeSvgToPngBase64(svgMarkup: string): Promise<string | null> {
-  if (typeof document === "undefined" || typeof Image === "undefined" || typeof URL.createObjectURL !== "function") return null;
+  const isUnmockedJsdomImage =
+    typeof navigator !== "undefined"
+    && /\bjsdom\b/iu.test(navigator.userAgent)
+    && typeof Image === "function"
+    && typeof HTMLImageElement === "function"
+    && (Image === HTMLImageElement || Image.prototype === HTMLImageElement.prototype);
+  if (
+    typeof document === "undefined"
+    || typeof Image === "undefined"
+    || typeof URL.createObjectURL !== "function"
+    || isUnmockedJsdomImage
+  ) {
+    return null;
+  }
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext?.("2d") ?? null;
   if (!ctx) return null;

@@ -132,7 +132,7 @@ function fakeGpu() {
   return {
     gpu, canvas, canvas2d, fences, maximumOutstanding: () => maximumOutstanding,
     delayNextFences: (delayMs: number) => { fenceDelayMs = delayMs; },
-    lose: () => resolveLoss({ reason: "unknown", message: "fixture device loss" }),
+    lose: () => resolveLoss({ reason: "unknown", message: "fixture device loss" } as GPUDeviceLostInfo),
   };
 }
 

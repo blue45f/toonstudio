@@ -276,7 +276,9 @@ describe("EasyComicReadabilityDrawer (컷 가독성 사전 점검 서랍)", () =
     const pngFile = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "scene-05.png", { type: "image/png" });
     fireEvent.change(uploadInput, { target: { files: [pngFile] } });
 
-    expect(screen.getByTestId("easy-comic-readability-upload-preview").textContent).toContain("scene-05.png");
+    const previewContainer = screen.getByTestId("easy-comic-readability-upload-preview");
+    expect(previewContainer.textContent).toContain("scene-05.png");
+    expect(previewContainer.querySelector("img")).toBeNull();
     fireEvent.click(screen.getByTestId("easy-comic-readability-upload-vision-btn"));
 
     await waitFor(() => {
@@ -289,5 +291,74 @@ describe("EasyComicReadabilityDrawer (컷 가독성 사전 점검 서랍)", () =
     fireEvent.click(secondPin);
     expect(secondPin.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("easy-comic-upload-active-pin-fix").textContent).toContain("말풍선 테두리를 조금 더 선명하게");
+  });
+
+  it("SVG 업로드는 차단하고 안내 오류를 표시하며 blob URL을 생성하지 않는다", () => {
+    const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL");
+    const project = createStarterEasyComicProject("four-cut-grid");
+
+    render(
+      <EasyComicReadabilityDrawer
+        panel={project.panels[0]!}
+        panelIndex={0}
+        characters={project.characters}
+        formatId="four-cut-grid"
+        onUpdateBubble={vi.fn()}
+      />,
+    );
+
+    const uploadInput = screen.getByTestId("easy-comic-readability-upload-input") as HTMLInputElement;
+    const svgFile = new File(["<svg xmlns='http://www.w3.org/2000/svg'/>"], "malicious.svg", {
+      type: "image/svg+xml",
+    });
+    fireEvent.change(uploadInput, { target: { files: [svgFile] } });
+
+    expect(screen.getByTestId("easy-comic-readability-upload-error").textContent).toContain(
+      "PNG, WebP, JPEG 래스터 이미지만 올릴 수 있어요.",
+    );
+    expect(screen.queryByTestId("easy-comic-readability-upload-preview")).toBeNull();
+    expect(createObjectUrlSpy).not.toHaveBeenCalled();
+  });
+
+  it("래스터 이미지 디코딩이 가능하면 img src 대신 canvas 미리보기로 안전하게 렌더링한다", async () => {
+    const closeBitmap = vi.fn();
+    const drawImage = vi.fn();
+    const clearRect = vi.fn();
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => ({ width: 320, height: 180, close: closeBitmap }) as unknown as ImageBitmap),
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      (() => ({ drawImage, clearRect })) as unknown as typeof HTMLCanvasElement.prototype.getContext,
+    );
+    const project = createStarterEasyComicProject("four-cut-grid");
+
+    try {
+      render(
+        <EasyComicReadabilityDrawer
+          panel={project.panels[0]!}
+          panelIndex={0}
+          characters={project.characters}
+          formatId="four-cut-grid"
+          onUpdateBubble={vi.fn()}
+        />,
+      );
+
+      const uploadInput = screen.getByTestId("easy-comic-readability-upload-input") as HTMLInputElement;
+      const pngFile = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "scene-canvas.png", {
+        type: "image/png",
+      });
+      fireEvent.change(uploadInput, { target: { files: [pngFile] } });
+
+      await waitFor(() => {
+        const previewCanvas = screen.getByRole("img", { name: "업로드한 컷 미리보기 — scene-canvas.png" });
+        expect(previewCanvas.tagName).toBe("CANVAS");
+      });
+      expect(screen.getByTestId("easy-comic-readability-upload-preview").querySelector("img")).toBeNull();
+      expect(closeBitmap).toHaveBeenCalledTimes(1);
+      expect(drawImage).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

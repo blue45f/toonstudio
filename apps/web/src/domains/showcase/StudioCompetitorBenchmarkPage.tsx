@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { BenchmarkAdvantageVisualHud } from "./BenchmarkAdvantageVisualHud";
 import { BenchmarkDotPlot } from "./BenchmarkDotPlot";
 import { BenchmarkDeviceSpriteCard, type BenchmarkSpectrumDomain } from "./BenchmarkHeroVisualStage";
 import { BenchmarkVisualMatrixSection } from "./BenchmarkVisualMatrixSection";
@@ -248,6 +249,12 @@ export function StudioCompetitorBenchmarkPage() {
           </details>
         </div>
 
+        <BenchmarkAdvantageVisualHud
+          axes={visibleAxes}
+          locale={locale}
+          personaLabel={activePersona ? pick(activePersona.label, locale) : copy.personaAll}
+        />
+
         <BenchmarkDotPlot
           axes={visibleAxes}
           activeAxisId={activeAxis.id}
@@ -407,29 +414,37 @@ export function StudioCompetitorBenchmarkPage() {
                   </span>
                 </div>
               </div>
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                {probe.items.map((item) => (
-                  <div key={item.id} data-testid={`benchmark-probe-item-${item.id}`} className="rounded-2xl border border-line bg-card px-3.5 py-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="inline-flex min-w-0 items-center gap-2 text-xs font-bold leading-4 text-fg">
-                        <span className={cn("ts-probe-dot shrink-0", item.supported ? "ts-probe-dot-on" : "ts-probe-dot-fallback")} aria-hidden="true" />
-                        <span className="min-w-0">{item.name}</span>
-                      </span>
-                      <span
-                        data-testid={`benchmark-probe-status-${item.id}`}
-                        className={cn("shrink-0 whitespace-nowrap text-xs font-bold leading-4", item.supported ? "text-good" : "text-warn")}
-                      >
-                        {item.supported ? copy.probeSupported : copy.probeFallback}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 font-mono text-xs text-fg-3">{item.detail}</p>
+              <details className="rounded-xl border border-line/70 bg-panel/40 px-3 py-1">
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">
+                  <span>{ko ? "브라우저 API 8종 · 하드웨어 상세" : "8 browser APIs & hardware details"}</span>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </summary>
+                <div className="space-y-2.5 pb-2.5">
+                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                    {probe.items.map((item) => (
+                      <div key={item.id} data-testid={`benchmark-probe-item-${item.id}`} className="rounded-2xl border border-line bg-card px-3.5 py-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="inline-flex min-w-0 items-center gap-2 text-xs font-bold leading-4 text-fg">
+                            <span className={cn("ts-probe-dot shrink-0", item.supported ? "ts-probe-dot-on" : "ts-probe-dot-fallback")} aria-hidden="true" />
+                            <span className="min-w-0">{item.name}</span>
+                          </span>
+                          <span
+                            data-testid={`benchmark-probe-status-${item.id}`}
+                            className={cn("shrink-0 whitespace-nowrap text-xs font-bold leading-4", item.supported ? "text-good" : "text-warn")}
+                          >
+                            {item.supported ? copy.probeSupported : copy.probeFallback}
+                          </span>
+                        </div>
+                        <p className="mt-1 font-mono text-xs text-fg-3">{item.detail}</p>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <p className="text-xs text-fg-3">
-                {copy.probeCores} {probe.hardware.cores ?? "N/A"} · {copy.probeTouch} {probe.hardware.maxTouchPoints} ·{" "}
-                {probe.hardware.prefersReducedMotion ? copy.probeMotionReduced : copy.probeMotionNormal}
-              </p>
+                  <p className="m-0 text-xs text-fg-3">
+                    {copy.probeCores} {probe.hardware.cores ?? "N/A"} · {copy.probeTouch} {probe.hardware.maxTouchPoints} ·{" "}
+                    {probe.hardware.prefersReducedMotion ? copy.probeMotionReduced : copy.probeMotionNormal}
+                  </p>
+                </div>
+              </details>
             </section>
             <section data-testid="benchmark-device-ecosystem" aria-label={ko ? "기기" : "Devices"} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {BENCHMARK_DEVICE_CARDS.map((device) => (

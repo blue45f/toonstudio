@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { presetById } from "../../engine/presets/catalog";
 import { createCpuReferenceLane } from "../../lanes/cpu-reference-lane";
@@ -697,9 +697,14 @@ describe("LiveStrokeSession — 획 되돌리기(abortStroke) 경로", () => {
 
       await strokeDownMove(s, 100);
       expect(lane.calls.filter((c) => c === "beginStroke")).toHaveLength(2);
-      s.el.dispatchEvent(pointerEvent("pointercancel", { clientX: 9, clientY: 9, timeStamp: 120 }));
-      s.fr.tick();
-      await flush();
+      const focusSpy = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+      try {
+        s.el.dispatchEvent(pointerEvent("pointercancel", { clientX: 9, clientY: 9, timeStamp: 120 }));
+        s.fr.tick();
+        await flush();
+      } finally {
+        focusSpy.mockRestore();
+      }
 
       expect(lane.calls.filter((c) => c === "endStroke")).toHaveLength(endsBefore);
       expect(lane.calls.filter((c) => c === "abortStroke")).toHaveLength(1);

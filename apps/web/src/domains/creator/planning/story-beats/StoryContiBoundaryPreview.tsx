@@ -1,4 +1,4 @@
-import { ArrowDownRight, Download, Grid, LayoutGrid } from "lucide-react";
+import { ArrowDownRight, Compass, Download, Grid, LayoutGrid } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { SketchCutCandidate } from "../studio-sketch-storyboard";
 import {
@@ -6,6 +6,11 @@ import {
   exportContiShotScaleBlueprintSvg,
   rebalanceContiDramaticPanelHierarchy,
 } from "./story-conti-camera-framing-classifier";
+import {
+  analyzeContiFocalThirdsAndDynamicSlant,
+  exportContiSlantedActionMaskSvg,
+  shiftContiPanelsToGoldenRatioHierarchy,
+} from "./story-conti-diagonal-focal-thirds-solver";
 import {
   exportContiBlueLineLayoutGridSvg,
   regularizeContiPanelGrid,
@@ -49,6 +54,10 @@ export function StoryContiBoundaryPreview({
   const gridAudit = useMemo(() => regularizeContiPanelGrid(page.cuts), [page.cuts]);
   const equilibrium = useMemo(() => analyzeContiPageVisualEquilibrium(page.cuts), [page.cuts]);
   const readingDag = useMemo(() => analyzeContiReadingOrderDag(page.cuts), [page.cuts]);
+  const goldenSlant = useMemo(
+    () => analyzeContiFocalThirdsAndDynamicSlant(page.cuts),
+    [page.cuts],
+  );
 
   const handleCanonicalizeReadingDag = () => {
     if (disabled || page.cuts.length === 0) return;
@@ -180,6 +189,14 @@ export function StoryContiBoundaryPreview({
           <span data-testid="conti-equilibrium-badge" className="font-semibold text-fg">
             {equilibrium.summaryKo}
           </span>
+          <span
+            data-testid="conti-golden-thirds-badge"
+            className={`font-semibold ${
+              goldenSlant.needsGoldenHierarchyShift ? "text-accent" : "text-good"
+            }`}
+          >
+            {goldenSlant.summaryKo}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {onRegularizeCuts ? (
@@ -235,6 +252,39 @@ export function StoryContiBoundaryPreview({
           >
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>샷 스케일 설계도(.svg)</span>
+          </button>
+          {onRegularizeCuts ? (
+            <button
+              type="button"
+              data-testid="conti-apply-golden-ratio-btn"
+              disabled={disabled || page.cuts.length < 2}
+              onClick={() => {
+                if (disabled || page.cuts.length < 2) return;
+                const res = shiftContiPanelsToGoldenRatioHierarchy(page.cuts);
+                onRegularizeCuts(res.nextCuts, res.afterReport.summaryKo);
+              }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-40"
+            >
+              <Compass className="size-3.5 text-accent" aria-hidden="true" />
+              <span>황금비(1:1.618) 분할 보정</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid="conti-export-slanted-action-svg-btn"
+            disabled={disabled || page.cuts.length === 0}
+            onClick={() => {
+              if (disabled || page.cuts.length === 0) return;
+              triggerStoryTextDownload(
+                `${page.pageId}-slanted-golden-panels.svg`,
+                exportContiSlantedActionMaskSvg(page.fileName, page.cuts),
+                "image/svg+xml;charset=utf-8",
+              );
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-40"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>사선 액션 칸틀(.svg)</span>
           </button>
           <button
             type="button"

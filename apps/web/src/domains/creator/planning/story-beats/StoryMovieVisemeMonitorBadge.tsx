@@ -19,6 +19,10 @@ import {
 import { buildEpisodeSpriteTextureAtlas } from "./story-maxrects-sprite-atlas-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { MAX_MOVIE_AUDIO_SECONDS, triggerStoryWavDownload } from "./story-movie-audio-wav";
+import {
+  analyzeMovieBreathGroupPacing,
+  compileMovieAudioCueIndexSheet,
+} from "./story-movie-breath-pause-cue-master";
 import type { StoryMovieTimelineState } from "./story-movie-timeline";
 
 export interface StoryMovieVisemeMonitorProps {
@@ -86,6 +90,7 @@ export function StoryMovieLipSyncExportButtons({
 }) {
   const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
   const audioTooLong = totalSec > MAX_MOVIE_AUDIO_SECONDS;
+  const breathReport = analyzeMovieBreathGroupPacing(timeline, storyDoc);
 
   const handleExportLipSyncJson = () => {
     if (disabled || timeline.clips.length === 0) return;
@@ -237,6 +242,35 @@ export function StoryMovieLipSyncExportButtons({
       >
         <Compass className="size-3.5 text-accent" aria-hidden="true" />
         <span>음장 레이더(.svg)</span>
+      </button>
+      <span
+        data-testid="story-movie-breath-pacing-badge"
+        className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 text-xs font-semibold tabular-nums ${
+          breathReport.breathlessClipIds.length > 0
+            ? "border-warn/45 bg-warn/10 text-warn"
+            : "border-good/45 bg-good/10 text-good"
+        }`}
+      >
+        {breathReport.summaryKo}
+      </span>
+      <button
+        type="button"
+        data-testid="story-movie-export-dubbing-cue-btn"
+        disabled={disabled || timeline.clips.length === 0}
+        onClick={() => {
+          if (disabled || timeline.clips.length === 0) return;
+          const cue = compileMovieAudioCueIndexSheet(projectTitle, timeline, {
+            audioFileName: `${safeName}-master.wav`,
+            ...(storyDoc ? { document: storyDoc } : {}),
+          });
+          if (triggerStoryTextDownload(`${safeName}-dubbing-index.cue`, cue, "text/plain;charset=utf-8")) {
+            onStatus?.("75fps 성우 더빙 호흡 트랙 큐시트(.cue)를 내려받았어요.");
+          }
+        }}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <Mic className="size-3.5 text-accent" aria-hidden="true" />
+        <span>75fps 더빙 큐(.cue)</span>
       </button>
       {storyDoc ? (
         <button

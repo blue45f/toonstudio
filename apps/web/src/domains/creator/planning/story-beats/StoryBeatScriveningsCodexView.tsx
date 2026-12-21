@@ -42,6 +42,11 @@ import {
   exportCodexWorldbuildingCompendiumMarkdown,
 } from "./story-scrivenings-codex-continuity-resolver";
 import {
+  analyzeScriveningsScenePacing,
+  exportScriveningsSceneRhythmChartSvg,
+  rebalanceScriveningsSceneHooksWithSnapshots,
+} from "./story-scrivenings-scene-pacing-balancer";
+import {
   analyzeScriveningsStylometryAndEchoes,
   diversifyScriveningsProximityEchoes,
 } from "./story-scrivenings-stylometry-cliche";
@@ -103,6 +108,10 @@ export function PlotrScriveningsCodexView({
   const codexContinuity = useMemo(
     () => analyzeScriveningsCodexAffinityAndDrift(scenes, codexEntries),
     [scenes, codexEntries],
+  );
+  const scenePacing = useMemo(
+    () => analyzeScriveningsScenePacing(scenes),
+    [scenes],
   );
 
   const sceneSnapshots = useMemo(
@@ -483,6 +492,9 @@ export function PlotrScriveningsCodexView({
               <p data-testid="scrivenings-stylometry-badge" className="text-xs tabular-nums text-fg-2">
                 {stylometry.summaryKo}
               </p>
+              <p data-testid="scrivenings-scene-pacing-badge" className="text-xs tabular-nums text-fg-2">
+                {scenePacing.summaryKo}
+              </p>
               <p className="text-xs text-fg-3">
                 고유명사와 캐릭터 대사 줄은 건드리지 않고, 지문·연출 노트만 교열 전 자동 보관본과 함께 다듬어요.
               </p>
@@ -514,6 +526,43 @@ export function PlotrScriveningsCodexView({
                   근접 상투어 시각 변주 ({stylometry.actionableClicheSceneCount}개 장면 · 원본 자동 보관)
                 </button>
               ) : null}
+              <div className="flex flex-wrap gap-1.5">
+                {scenePacing.needsSceneHookPolish ? (
+                  <button
+                    type="button"
+                    data-testid="scrivenings-polish-scene-hooks-btn"
+                    onClick={() => {
+                      const res = rebalanceScriveningsSceneHooksWithSnapshots(scenes, snapshots, new Date().toISOString());
+                      if (res.polishedSceneCount > 0) {
+                        setUndoScenes(scenes);
+                        onChange({ scenes: res.nextScenes, snapshots: res.nextSnapshots });
+                        setDraftComposite(null);
+                        setStatusMessage(`${res.polishedSceneCount}개 장면 말미에 시각 전환 후크를 보강하고 원본을 자동 보관했어요.`);
+                      }
+                    }}
+                    className={`${BTN_BASE} flex-1 border-accent/50 bg-accent-soft text-accent`}
+                  >
+                    장면 전환 후크 보강 ({scenePacing.flatEndingSceneIds.length}곳 · 원본 보관)
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  data-testid="scrivenings-export-rhythm-svg-btn"
+                  disabled={scenes.length === 0}
+                  onClick={() => {
+                    triggerStoryTextDownload(
+                      "scrivenings-scene-rhythm.svg",
+                      exportScriveningsSceneRhythmChartSvg("연속 대본", scenePacing),
+                      "image/svg+xml;charset=utf-8",
+                    );
+                    setStatusMessage("장면 분량·정서 각성도 리듬표(.svg)를 내려받았어요.");
+                  }}
+                  className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+                >
+                  <Download className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>정서 리듬표(.svg)</span>
+                </button>
+              </div>
               {editorialAudit.codexVoiceMismatches.length > 0 ? (
                 <ul data-testid="scrivenings-codex-voice-warnings" className="space-y-1 pt-1">
                   {editorialAudit.codexVoiceMismatches.slice(0, 3).map((mismatch) => (

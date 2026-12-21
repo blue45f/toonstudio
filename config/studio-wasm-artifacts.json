@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "242c36c842703380568d16b2d5bf8b0eb1006fb1ff08fbb71c0f4e7630ed0329",
+    "sha256": "289f37e57ee7629eb6a64879feae855f48cd946be9c373a11072fa0343ddec2c",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -21,12 +21,12 @@
       {
         "path": "crates/studio-engine-vello/Cargo.lock",
         "files": 1,
-        "sha256": "25285dc1d190c58702f6909ae296659d481d7aa00c2325b197c17a5f1fe53e54"
+        "sha256": "98f0da1f1a573c1c43f85fcb29126e15c3b93e9e1be38b1e1769068c64016f0f"
       },
       {
         "path": "crates/studio-engine-vello/Cargo.toml",
         "files": 1,
-        "sha256": "367686402c3d6ae483e1b313df6e0c77955b3f3871a90d498fc870d0a0ec0177"
+        "sha256": "e55ac84e5914bb1d745cc1b16ce41fc4347888a7c91fefd3534f650490ef15a0"
       },
       {
         "path": "crates/studio-engine-vello/src",

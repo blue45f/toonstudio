@@ -14,6 +14,7 @@ export const BRUSH_LAB_SERIAL_TEST_FILES = SERIAL_TEST_FILES
 export default defineConfig({
   ...viteConfig,
   test: {
+    setupFiles: ["./src/app/testing/jsdom-pointer-setup.ts"],
     // 앱의 test 명령이 이 병렬 검사 뒤에 직렬 성능 검사를 반드시 실행한다.
     exclude: [...configDefaults.exclude, ...BRUSH_LAB_SERIAL_TEST_FILES],
   },

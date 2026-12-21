@@ -24,6 +24,7 @@ import {
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 
 import { CompetitorTrademarkDisclaimer } from "./CompetitorTrademarkDisclaimer";
+import { PeerBenchmarkVisualBriefHud } from "./PeerBenchmarkVisualBriefHud";
 import { ThreeDCompetitorChartSection } from "./ThreeDCompetitorChartSection";
 import {
   THREE_D_BENCHMARK_AXES,
@@ -357,6 +358,19 @@ export function ThreeDCompetitorBenchmarkDeck(
           </div>
         </dl>
 
+        <PeerBenchmarkVisualBriefHud
+          locale={locale}
+          testId="three-d-visual-brief-hud"
+          buttonTestId="three-d-visual-brief-btn"
+          title={locale === "ko" ? `선택 피어 ${selectedServices.length}종 · 3D 구현 성숙도` : `${selectedServices.length} active 3D peers · Implementation balance`}
+          segments={[
+            { id: "core", label: locale === "ko" ? "웹툰 3D 핵심" : "Webtoon 3D core", count: webtoonCoreCount, tone: "accent" },
+            { id: "current", label: locale === "ko" ? "현재 구현" : "Current", count: toonStudioService?.currentVsTarget?.current.length ?? 0, tone: "good" },
+            { id: "target", label: locale === "ko" ? "고도화 목표" : "Target", count: toonStudioService?.currentVsTarget?.target.length ?? 0, tone: "warn" },
+            { id: "insights", label: locale === "ko" ? "내재화 인사이트" : "Takeaways", count: THREE_D_INTERNALIZATION_TAKEAWAYS.length, tone: "muted" },
+          ]}
+        />
+
         <details data-testid="three-d-factory-honesty-banner" className="tdb-disclosure tdb-linen rounded-xl">
           <summary className="flex min-h-11 items-center justify-between gap-3 px-4 py-3">
             <span className="tdb-ink inline-flex items-center gap-2 text-xs font-bold sm:text-sm">
@@ -606,15 +620,18 @@ export function ThreeDCompetitorBenchmarkDeck(
             </div>
           </div>
 
-          <div className="tdb-linen rounded-xl p-4 space-y-2.5">
-            <p className="tdb-ink inline-flex items-center gap-1.5 text-xs font-bold">
-              <Factory size={14} className="tdb-eyebrow shrink-0" aria-hidden="true" />
-              <span>{copy.factoryHeading}</span>
-            </p>
-            <p className="tdb-muted text-xs leading-6">
-              {pickThreeDText(toonStudioService.currentVsTarget.internalFactoryPrinciple, locale)}
-            </p>
-            <div className="pt-1 space-y-1">
+          <details className="tdb-disclosure tdb-linen rounded-xl">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-3">
+              <span className="tdb-ink inline-flex items-center gap-1.5 text-xs font-bold">
+                <Factory size={14} className="tdb-eyebrow shrink-0" aria-hidden="true" />
+                <span>{copy.factoryHeading}</span>
+              </span>
+              <ChevronDown size={15} className="tdb-disclosure-chevron tdb-subtle shrink-0" aria-hidden="true" />
+            </summary>
+            <div className="border-t tdb-divider px-4 py-3 space-y-2">
+              <p className="tdb-muted text-xs leading-6">
+                {pickThreeDText(toonStudioService.currentVsTarget.internalFactoryPrinciple, locale)}
+              </p>
               <p className="tdb-subtle inline-flex items-center gap-1.5 text-xs font-bold">
                 <FileCode2 size={12} aria-hidden="true" />
                 <span>{copy.evidenceHeading}</span>
@@ -625,114 +642,53 @@ export function ThreeDCompetitorBenchmarkDeck(
                 ))}
               </ul>
             </div>
-          </div>
+          </details>
         </section>
       ) : null}
 
-      {/* TOP 6 내재화 · 고도화 인사이트 패널 */}
-      <section
-        aria-labelledby="three-d-insights-heading"
-        data-testid="three-d-internalization-insights"
-        className="space-y-5"
-      >
+      <section aria-labelledby="three-d-insights-heading" data-testid="three-d-internalization-insights" className="space-y-5">
         <div className="space-y-1.5">
           <p className="tdb-eyebrow inline-flex items-center gap-1.5 font-display text-xs font-bold">
-            <Layers size={14} aria-hidden="true" />
-            <span>{copy.insightsEyebrow}</span>
+            <Layers size={14} aria-hidden="true" /><span>{copy.insightsEyebrow}</span>
           </p>
-          <h2 id="three-d-insights-heading" className="tdb-ink text-xl font-bold tracking-tight sm:text-2xl">
-            {copy.insightsTitle}
-          </h2>
+          <h2 id="three-d-insights-heading" className="tdb-ink text-xl font-bold tracking-tight sm:text-2xl">{copy.insightsTitle}</h2>
           <p className="tdb-muted max-w-3xl text-xs leading-6 sm:text-sm">{copy.insightsSubtitle}</p>
         </div>
-
         <div className="grid gap-4 lg:grid-cols-2">
           {THREE_D_INTERNALIZATION_TAKEAWAYS.map((insight) => (
-            <article
-              key={insight.id}
-              data-testid={`three-d-insight-${insight.id}`}
-              className="tdb-card tdb-card-lift flex flex-col justify-between gap-3 rounded-2xl p-5 text-xs"
-            >
+            <article key={insight.id} data-testid={`three-d-insight-${insight.id}`} className="tdb-card tdb-card-lift flex flex-col justify-between gap-3 rounded-2xl p-5 text-xs">
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="tdb-badge tdb-badge-forest tabular-nums">
-                    TOP {insight.rank}
-                  </span>
-                  <span className="tdb-badge tdb-badge-slate">
-                    {copy.sourcePeersLabel}: {insight.sourcePeers}
-                  </span>
+                  <span className="tdb-badge tdb-badge-forest tabular-nums">TOP {insight.rank}</span>
+                  <span className="tdb-badge tdb-badge-slate">{copy.sourcePeersLabel}: {insight.sourcePeers}</span>
                 </div>
-                <h3 className="tdb-ink text-base font-bold tracking-tight">
-                  {pickThreeDText(insight.title, locale)}
-                </h3>
-                <p className="tdb-muted leading-6">
-                  <strong className="tdb-ink">{copy.mechanismLabel}: </strong>
-                  {pickThreeDText(insight.peerMechanism, locale)}
-                </p>
+                <h3 className="tdb-ink text-base font-bold tracking-tight">{pickThreeDText(insight.title, locale)}</h3>
+                <p className="tdb-muted leading-6"><strong className="tdb-ink">{copy.mechanismLabel}: </strong>{pickThreeDText(insight.peerMechanism, locale)}</p>
                 <div className="tdb-linen rounded-xl p-3 space-y-1.5 leading-5">
                   <p className="tdb-muted">{pickThreeDText(insight.currentStatus, locale)}</p>
                   <p className="tdb-muted">{pickThreeDText(insight.targetUpgrade, locale)}</p>
                 </div>
               </div>
-
               <ul className="flex flex-wrap gap-1.5 border-t tdb-divider pt-2.5 font-mono text-xs tdb-subtle">
-                {insight.evidencePaths.map((repoPath) => (
-                  <li key={repoPath} className="truncate" title={repoPath}>{repoPath}</li>
-                ))}
+                {insight.evidencePaths.map((repoPath) => (<li key={repoPath} className="truncate" title={repoPath}>{repoPath}</li>))}
               </ul>
             </article>
           ))}
         </div>
       </section>
 
-      {/* 상표권·비제휴·평가 기준 고지 */}
       <CompetitorTrademarkDisclaimer locale={locale} snapshotDate={THREE_D_BENCHMARK_SNAPSHOT_DATE} />
 
-      {/* 하단 교차 이동 내비게이션 */}
-      <nav
-        aria-label={copy.footerTitle}
-        className="tdb-shell flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5"
-      >
+      <nav aria-label={copy.footerTitle} className="tdb-shell flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
         <div className="flex items-center gap-2 text-sm font-bold tdb-ink">
-          <ShieldCheck size={18} className="tdb-eyebrow shrink-0" aria-hidden="true" />
-          <span>{copy.footerTitle}</span>
+          <ShieldCheck size={18} className="tdb-eyebrow shrink-0" aria-hidden="true" /><span>{copy.footerTitle}</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link
-            href="/about/technology/benchmarks"
-            className="tdb-outline-btn tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold"
-          >
-            <span>{copy.footerBenchmarks}</span>
-            <ArrowRight size={13} aria-hidden="true" />
-          </Link>
-          <Link
-            href="/about/technology/benchmarks/3d-studio"
-            className="tdb-outline-btn tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold"
-          >
-            <span>{copy.footerCode3d}</span>
-            <ArrowRight size={13} aria-hidden="true" />
-          </Link>
-          <Link
-            href="/about/technology/exclusive-capabilities"
-            className="tdb-outline-btn tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold"
-          >
-            <span>{copy.footerExclusive}</span>
-            <ArrowRight size={13} aria-hidden="true" />
-          </Link>
-          <Link
-            href="/studio/bg3d"
-            className="tdb-primary-btn tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold"
-          >
-            <span>{copy.footerBg3d}</span>
-            <ArrowRight size={13} aria-hidden="true" />
-          </Link>
-          <Link
-            href="/studio/poser"
-            className="tdb-outline-btn tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold"
-          >
-            <span>{copy.footerPoser}</span>
-            <ArrowRight size={13} aria-hidden="true" />
-          </Link>
+          <Link href="/about/technology/benchmarks" className="tdb-outline-btn tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold"><span>{copy.footerBenchmarks}</span><ArrowRight size={13} aria-hidden="true" /></Link>
+          <Link href="/about/technology/benchmarks/3d-studio" className="tdb-outline-btn tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold"><span>{copy.footerCode3d}</span><ArrowRight size={13} aria-hidden="true" /></Link>
+          <Link href="/about/technology/exclusive-capabilities" className="tdb-outline-btn tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold"><span>{copy.footerExclusive}</span><ArrowRight size={13} aria-hidden="true" /></Link>
+          <Link href="/studio/bg3d" className="tdb-primary-btn tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold"><span>{copy.footerBg3d}</span><ArrowRight size={13} aria-hidden="true" /></Link>
+          <Link href="/studio/poser" className="tdb-outline-btn tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold"><span>{copy.footerPoser}</span><ArrowRight size={13} aria-hidden="true" /></Link>
         </div>
       </nav>
     </div>

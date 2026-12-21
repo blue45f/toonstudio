@@ -39,6 +39,11 @@ import {
   exportDialogueConflictSpectrumSvg,
   sharpenDialogueSubtextBlocking,
 } from "./story-dialogue-subtext-conflict-analyzer";
+import {
+  analyzeEnsemblePresenceAndColdStreaks,
+  exportEnsemblePresenceTimelineMatrixSvg,
+  rebalanceEnsemblePresenceAndConfrontations,
+} from "./story-ensemble-presence-coldstreak-analyzer";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { triggerStoryWavDownload } from "./story-movie-audio-wav";
 
@@ -63,6 +68,7 @@ export function StoryDialogueNetworkCard({
   const sociogram = useMemo(() => analyzeDialoguePageRankSociogram(storyDoc), [storyDoc]);
   const subtext = useMemo(() => analyzeDialogueSubtextAndConflict(storyDoc), [storyDoc]);
   const idiolect = useMemo(() => analyzeCharacterIdiolectAndTriads(storyDoc), [storyDoc]);
+  const ensemble = useMemo(() => analyzeEnsemblePresenceAndColdStreaks(storyDoc), [storyDoc]);
 
   if (storyDoc.cuts.length === 0) return null;
 
@@ -169,6 +175,18 @@ export function StoryDialogueNetworkCard({
           <span>인물 PageRank 관계망 · 어투 지문 &amp; 삼각 갈등 · 화행 서브텍스트</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-ensemble-coldstreak-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              ensemble.needsEnsembleRebalance
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            {ensemble.needsEnsembleRebalance
+              ? `공기화 최대 ${ensemble.worstColdStreakCuts}컷 · 미조우 ${ensemble.missingLeadPairings.length}쌍`
+              : `등장 밸런스 ${ensemble.ensembleBalanceScore}점`}
+          </span>
           <span
             data-testid="story-dialogue-idiolect-triad-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -305,6 +323,41 @@ export function StoryDialogueNetworkCard({
         >
           <FileSpreadsheet className="size-3.5 text-accent" aria-hidden="true" />
           <span>성우 더빙 큐시트(.tsv)</span>
+        </button>
+        {ensemble.needsEnsembleRebalance ? (
+          <button
+            type="button"
+            data-testid="story-rebalance-ensemble-presence-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => rebalanceEnsemblePresenceAndConfrontations(prev).nextDocument,
+                "대사 원문은 보존한 채 장기 미등장 주연의 시선 리액션과 핵심 미조우 쌍 동석 구도를 연결했어요.",
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Users className="size-3.5" aria-hidden="true" />
+            <span>주연 공기화·미조우 보강</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-testid="story-export-ensemble-matrix-svg-btn"
+          disabled={disabled || ensemble.tracks.length === 0}
+          onClick={() => {
+            if (disabled || ensemble.tracks.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeName}-ensemble-presence.ensemble.svg`,
+              exportEnsemblePresenceTimelineMatrixSvg(storyDoc.title, ensemble),
+              "image/svg+xml;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Users className="size-3.5 text-accent" aria-hidden="true" />
+          <span>등장 타임바코드(.svg)</span>
         </button>
         <button
           type="button"

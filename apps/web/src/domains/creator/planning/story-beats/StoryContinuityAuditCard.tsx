@@ -22,6 +22,11 @@ import {
   repairEpistemicKnowledgeLeaks,
 } from "./story-epistemic-knowledge-auditor";
 import {
+  auditEyelineAndScreenDirection,
+  exportEyelineShotReverseDiagramSvg,
+  harmonizeEyelineReverseShotPairing,
+} from "./story-eyeline-screen-direction-auditor";
+import {
   auditEpisodeForeshadowAndContinuity,
   harmonizeEpisodeForeshadowAndContinuity,
 } from "./story-foreshadow-continuity-auditor";
@@ -54,6 +59,7 @@ export function StoryContinuityAuditCard({
   const cinema = useMemo(() => auditCinematographyAxisAndJumpCuts(document), [document]);
   const supervisor = useMemo(() => auditSpatialPropAndChronologyState(document), [document]);
   const alibi = useMemo(() => verifyEpisodeAllenAlibiTimeline(document), [document]);
+  const eyeline = useMemo(() => auditEyelineAndScreenDirection(document), [document]);
 
   const safeBaseName = (document.title.trim() || "story-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -115,6 +121,16 @@ export function StoryContinuityAuditCard({
           <span>복선 회수 · 인지 알리바이 · 180° 카메라 연출 문법</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-eyeline-match-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              eyeline.isEyelineClean
+                ? "border-good/45 bg-good/10 text-good"
+                : "border-warn/45 bg-warn/10 text-warn"
+            }`}
+          >
+            {eyeline.summaryKo}
+          </span>
           <span
             data-testid="story-allen-alibi-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -301,6 +317,43 @@ export function StoryContinuityAuditCard({
         >
           <Clock className="size-3.5 text-accent" aria-hidden="true" />
           <span>알리바이 검증표(.alibi.tsv)</span>
+        </button>
+
+        {!eyeline.isEyelineClean ? (
+          <button
+            type="button"
+            data-testid="story-harmonize-eyeline-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => harmonizeEyelineReverseShotPairing(prev).nextDocument,
+                `대화 컷 좌우 시선 방향과 고저각 ${eyeline.findings.length}건을 리버스 교차 구도로 정합했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Eye className="size-3.5" aria-hidden="true" />
+            <span>시선 방향 교차 보정 ({eyeline.findings.length}건)</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-eyeline-svg-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={() => {
+            if (disabled || document.cuts.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-eyeline-match.svg`,
+              exportEyelineShotReverseDiagramSvg(document.title, document),
+              "image/svg+xml;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Compass className="size-3.5 text-accent" aria-hidden="true" />
+          <span>시선 대응표(.svg)</span>
         </button>
 
         <button
