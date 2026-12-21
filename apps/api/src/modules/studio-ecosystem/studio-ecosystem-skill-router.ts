@@ -104,6 +104,14 @@ export type StudioSkillEnvelopeFormat =
   | "tsc-compiler-log"
   | "pytest-console-log"
   | "ruff-mypy-pyright-log"
+  | "go-test-golangci-log"
+  | "apple-crash-ips-log"
+  | "gradle-maven-build-log"
+  | "dependency-vuln-audit-json"
+  | "xcodebuild-swift-diag-log"
+  | "lighthouse-webvitals-json"
+  | "docker-buildkit-compose-log"
+  | "sentry-crashlytics-event-json"
   | null;
 
 export interface StudioSkillWorkPacket {
@@ -140,15 +148,22 @@ export interface StudioSkillActivationBundle {
   readonly parallelWaves: number;
   readonly handoffBarrierCount: number;
   readonly maxConcurrency: number;
+  readonly recommendedParallelAgents: number;
+  readonly marginalAgentGainSec: number;
+  readonly ceilingGapSec: number;
+  readonly dagSaturationPct: number;
   readonly concurrencyCapApplied: number | null;
   readonly workerUtilizationPct: number;
   readonly workerLoadSkewPct: number;
   readonly serialFractionPct: number;
   readonly criticalPathWorkSharePct: number;
   readonly bottleneckLaneId: string | null;
+  readonly bottleneckSharePct: number;
+  readonly bottleneckReliefSec: number;
   readonly criticalPathSteps: number;
   readonly parallelSpeedup: number;
   readonly realizedSpeedup: number;
+  readonly dagMaxSpeedup: number;
   readonly totalEstimatedContextTokens: number;
   readonly criticalPathTokens: number;
   readonly maxSlotTokens: number;
@@ -156,6 +171,7 @@ export interface StudioSkillActivationBundle {
   readonly budgetUtilizationPct: number | null;
   readonly estimatedSequentialSec: number;
   readonly estimatedWallClockSec: number;
+  readonly totalSlackSec: number;
   readonly criticalPathLanes: readonly string[];
   readonly readyLanes: readonly string[];
   readonly geminiSkills: readonly string[];
@@ -266,15 +282,22 @@ interface RawActivationBundle {
   readonly parallelWaves: number;
   readonly handoffBarrierCount?: number;
   readonly maxConcurrency: number;
+  readonly recommendedParallelAgents?: number;
+  readonly marginalAgentGainSec?: number;
+  readonly ceilingGapSec?: number;
+  readonly dagSaturationPct?: number;
   readonly concurrencyCapApplied?: number | null;
   readonly workerUtilizationPct?: number;
   readonly workerLoadSkewPct?: number;
   readonly serialFractionPct?: number;
   readonly criticalPathWorkSharePct?: number;
   readonly bottleneckLaneId?: string | null;
+  readonly bottleneckSharePct?: number;
+  readonly bottleneckReliefSec?: number;
   readonly criticalPathSteps?: number;
   readonly parallelSpeedup?: number;
   readonly realizedSpeedup?: number;
+  readonly dagMaxSpeedup?: number;
   readonly totalEstimatedContextTokens?: number;
   readonly criticalPathTokens?: number;
   readonly maxSlotTokens?: number;
@@ -282,6 +305,7 @@ interface RawActivationBundle {
   readonly budgetUtilizationPct?: number | null;
   readonly estimatedSequentialSec?: number;
   readonly estimatedWallClockSec?: number;
+  readonly totalSlackSec?: number;
   readonly criticalPathLanes?: readonly string[];
   readonly readyLanes?: readonly string[];
   readonly geminiSkills: readonly string[];
@@ -529,15 +553,23 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
           handoffBarrierCount:
             activationBundle.handoffBarrierCount ?? Math.max(0, activationBundle.parallelWaves - 1),
           maxConcurrency: activationBundle.maxConcurrency,
+          recommendedParallelAgents:
+            activationBundle.recommendedParallelAgents ?? activationBundle.maxConcurrency ?? 0,
+          marginalAgentGainSec: activationBundle.marginalAgentGainSec ?? 0,
+          ceilingGapSec: activationBundle.ceilingGapSec ?? 0,
+          dagSaturationPct: activationBundle.dagSaturationPct ?? 0,
           concurrencyCapApplied: activationBundle.concurrencyCapApplied ?? null,
           workerUtilizationPct: activationBundle.workerUtilizationPct ?? 0,
           workerLoadSkewPct: activationBundle.workerLoadSkewPct ?? 0,
           serialFractionPct: activationBundle.serialFractionPct ?? 0,
           criticalPathWorkSharePct: activationBundle.criticalPathWorkSharePct ?? 0,
           bottleneckLaneId: activationBundle.bottleneckLaneId ? redactText(activationBundle.bottleneckLaneId) : null,
+          bottleneckSharePct: activationBundle.bottleneckSharePct ?? 0,
+          bottleneckReliefSec: activationBundle.bottleneckReliefSec ?? 0,
           criticalPathSteps: activationBundle.criticalPathSteps ?? activationBundle.parallelWaves,
           parallelSpeedup: activationBundle.parallelSpeedup ?? 1,
           realizedSpeedup: activationBundle.realizedSpeedup ?? activationBundle.parallelSpeedup ?? 1,
+          dagMaxSpeedup: activationBundle.dagMaxSpeedup ?? activationBundle.realizedSpeedup ?? 1,
           totalEstimatedContextTokens: activationBundle.totalEstimatedContextTokens ?? 0,
           criticalPathTokens: activationBundle.criticalPathTokens ?? activationBundle.totalEstimatedContextTokens ?? 0,
           maxSlotTokens: activationBundle.maxSlotTokens ?? activationBundle.totalEstimatedContextTokens ?? 0,
@@ -545,6 +577,7 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
           budgetUtilizationPct: activationBundle.budgetUtilizationPct ?? null,
           estimatedSequentialSec: activationBundle.estimatedSequentialSec ?? 0,
           estimatedWallClockSec: activationBundle.estimatedWallClockSec ?? 0,
+          totalSlackSec: activationBundle.totalSlackSec ?? 0,
           criticalPathLanes: (activationBundle.criticalPathLanes ?? []).map((l) => redactText(l)),
           readyLanes: (activationBundle.readyLanes ?? []).map((l) => redactText(l)),
           geminiSkills: activationBundle.geminiSkills.map((g) => redactText(g)),
@@ -583,7 +616,7 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
       : undefined;
 
   return {
-    engine: "SKR4+ v5.8 19-Format-Envelopes + 60-AST/39-Diag/40-CLI + Realized-Speedup Handoff-Barrier Load-Skew LPT CPM WorkPackets",
+    engine: "SKR4+ v6.2 27-Format-Envelopes + 76-AST/51-Diag/56-CLI + Ceiling-Gap Bottleneck-Share LPT CPM WorkPackets",
     routeUs,
     inputRedacted,
     totalMatched: skills.length,

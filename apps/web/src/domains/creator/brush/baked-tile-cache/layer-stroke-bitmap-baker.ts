@@ -90,6 +90,8 @@ export function expandPixelBounds(a: PixelBounds | null, b: PixelBounds): PixelB
 }
 
 const kmCompositeScratch: [number, number, number] = [0, 0, 0];
+const BYTE_TO_UNIT = new Float64Array(256);
+for (let b = 0; b < 256; b += 1) BYTE_TO_UNIT[b] = b / 255;
 
 /**
  * 라이브 미리보기와 커밋 베이커가 공통 호출하는 단일 순수 픽셀 합성 커널.
@@ -189,39 +191,131 @@ export function compositeTileSubRectInto(
   const maxX = Math.max(minX, Math.min(BAKER_TILE_SIZE, dirtyRect.maxX | 0));
   const maxY = Math.max(minY, Math.min(BAKER_TILE_SIZE, dirtyRect.maxY | 0));
   const mode = options.mode ?? "source-over";
-  if (mode !== "kubelka-munk") {
+  const opacity = clamp01(options.opacity ?? 1);
+  if (opacity <= 0) return;
+  const srcU32 =
+    maxX - minX >= 16 && (srcTile.byteOffset & 3) === 0 && srcTile.byteLength >= BAKER_TILE_BYTES
+      ? new Uint32Array(srcTile.buffer, srcTile.byteOffset, BAKER_TILE_PIXELS)
+      : null;
+  if (mode === "source-over") {
     for (let ly = minY; ly < maxY; ly += 1) {
-      let offset = (ly * BAKER_TILE_SIZE + minX) * 4;
-      for (let lx = minX; lx < maxX; lx += 1) {
-        const sa = srcTile[offset + 3] ?? 0;
-        if (sa > 0) {
-          compositeRgbaPixelInto(dstTile, offset, srcTile[offset] ?? 0, srcTile[offset + 1] ?? 0, srcTile[offset + 2] ?? 0, sa, options);
+      let pxIdx = ly * BAKER_TILE_SIZE + minX, offset = pxIdx * 4;
+      for (let lx = minX; lx < maxX; ) {
+        if (srcU32 !== null) {
+          while (lx + 4 <= maxX && (srcU32[pxIdx]! | srcU32[pxIdx + 1]! | srcU32[pxIdx + 2]! | srcU32[pxIdx + 3]!) === 0) {
+            lx += 4; pxIdx += 4; offset += 16;
+          }
+          if (lx >= maxX) break;
         }
-        offset += 4;
+        const rawSa = srcTile[offset + 3]!;
+        if (rawSa > 0) {
+          const sa = (rawSa * opacity) / 255;
+          if (sa > 0) {
+            const daByte = dstTile[offset + 3]!;
+            if (daByte === 0) {
+              dstTile[offset] = srcTile[offset]!; dstTile[offset + 1] = srcTile[offset + 1]!;
+              dstTile[offset + 2] = srcTile[offset + 2]!; dstTile[offset + 3] = clampByte(sa * 255);
+            } else {
+              const wDst = BYTE_TO_UNIT[daByte]! * (1 - sa), outA = sa + wDst;
+              if (outA > 1e-6) {
+                const invOutA = 1 / outA;
+                dstTile[offset] = clampByte((srcTile[offset]! * sa + dstTile[offset]! * wDst) * invOutA);
+                dstTile[offset + 1] = clampByte((srcTile[offset + 1]! * sa + dstTile[offset + 1]! * wDst) * invOutA);
+                dstTile[offset + 2] = clampByte((srcTile[offset + 2]! * sa + dstTile[offset + 2]! * wDst) * invOutA);
+                dstTile[offset + 3] = clampByte(outA * 255);
+              }
+            }
+          }
+        }
+        lx += 1; pxIdx += 1; offset += 4;
+      }
+    }
+    return;
+  }
+  if (mode === "erase") {
+    for (let ly = minY; ly < maxY; ly += 1) {
+      let pxIdx = ly * BAKER_TILE_SIZE + minX, offset = pxIdx * 4;
+      for (let lx = minX; lx < maxX; ) {
+        if (srcU32 !== null) {
+          while (lx + 4 <= maxX && (srcU32[pxIdx]! | srcU32[pxIdx + 1]! | srcU32[pxIdx + 2]! | srcU32[pxIdx + 3]!) === 0) {
+            lx += 4; pxIdx += 4; offset += 16;
+          }
+          if (lx >= maxX) break;
+        }
+        const rawSa = srcTile[offset + 3]!;
+        if (rawSa > 0) {
+          const daByte = dstTile[offset + 3]!;
+          if (daByte > 0) {
+            const sa = (rawSa * opacity) / 255;
+            if (sa > 0) {
+              const outAByte = clampByte(daByte * (1 - sa));
+              if (outAByte === 0) { dstTile[offset] = 0; dstTile[offset + 1] = 0; dstTile[offset + 2] = 0; dstTile[offset + 3] = 0; }
+              else dstTile[offset + 3] = outAByte;
+            }
+          }
+        }
+        lx += 1; pxIdx += 1; offset += 4;
+      }
+    }
+    return;
+  }
+  if (mode === "marker") {
+    for (let ly = minY; ly < maxY; ly += 1) {
+      let pxIdx = ly * BAKER_TILE_SIZE + minX, offset = pxIdx * 4;
+      for (let lx = minX; lx < maxX; ) {
+        if (srcU32 !== null) {
+          while (lx + 4 <= maxX && (srcU32[pxIdx]! | srcU32[pxIdx + 1]! | srcU32[pxIdx + 2]! | srcU32[pxIdx + 3]!) === 0) {
+            lx += 4; pxIdx += 4; offset += 16;
+          }
+          if (lx >= maxX) break;
+        }
+        const rawSa = srcTile[offset + 3]!;
+        if (rawSa > 0) {
+          const sa = (rawSa * opacity) / 255;
+          if (sa > 0) {
+            const daByte = dstTile[offset + 3]!;
+            if (daByte === 0) {
+              dstTile[offset] = srcTile[offset]!; dstTile[offset + 1] = srcTile[offset + 1]!;
+              dstTile[offset + 2] = srcTile[offset + 2]!; dstTile[offset + 3] = clampByte(sa * 255);
+            } else {
+              const da = BYTE_TO_UNIT[daByte]!, wDst = da * (1 - sa), outA = sa + wDst;
+              if (outA > 1e-6) {
+                const invDenom = 1 / outA;
+                dstTile[offset] = clampByte((srcTile[offset]! * sa + dstTile[offset]! * wDst) * invDenom);
+                dstTile[offset + 1] = clampByte((srcTile[offset + 1]! * sa + dstTile[offset + 1]! * wDst) * invDenom);
+                dstTile[offset + 2] = clampByte((srcTile[offset + 2]! * sa + dstTile[offset + 2]! * wDst) * invDenom);
+                dstTile[offset + 3] = clampByte(Math.max(sa, da) * 255);
+              }
+            }
+          }
+        }
+        lx += 1; pxIdx += 1; offset += 4;
       }
     }
     return;
   }
 
-  const opacity = clamp01(options.opacity ?? 1);
   const wetStrength = clamp01(options.wetMixStrength ?? 0.85);
   const useWasmBatch = isWasmKm16PigmentMixAvailable();
   let sampleCount = 0;
   for (let ly = minY; ly < maxY; ly += 1) {
-    let offset = (ly * BAKER_TILE_SIZE + minX) * 4;
-    for (let lx = minX; lx < maxX; lx += 1) {
+    let pxIdx = ly * BAKER_TILE_SIZE + minX, offset = pxIdx * 4;
+    for (let lx = minX; lx < maxX; ) {
+      if (srcU32 !== null) {
+        while (lx + 4 <= maxX && (srcU32[pxIdx]! | srcU32[pxIdx + 1]! | srcU32[pxIdx + 2]! | srcU32[pxIdx + 3]!) === 0) {
+          lx += 4; pxIdx += 4; offset += 16;
+        }
+        if (lx >= maxX) break;
+      }
       const rawSa = srcTile[offset + 3]!;
       if (rawSa > 0) {
         const sa = (rawSa * opacity) / 255;
         const daByte = dstTile[offset + 3]!;
         if (sa > 0 && daByte === 0) {
-          dstTile[offset] = srcTile[offset]!;
-          dstTile[offset + 1] = srcTile[offset + 1]!;
-          dstTile[offset + 2] = srcTile[offset + 2]!;
-          dstTile[offset + 3] = clampByte(sa * 255);
+          dstTile[offset] = srcTile[offset]!; dstTile[offset + 1] = srcTile[offset + 1]!;
+          dstTile[offset + 2] = srcTile[offset + 2]!; dstTile[offset + 3] = clampByte(sa * 255);
         } else if (sa > 0) {
-          const da = daByte / 255;
-          const outA = sa + da * (1 - sa);
+          const da = BYTE_TO_UNIT[daByte]!, outA = sa + da * (1 - sa);
           if (outA > 1e-6) {
             const sr = srcTile[offset]!, sg = srcTile[offset + 1]!, sb = srcTile[offset + 2]!;
             if (!useWasmBatch) {
@@ -229,28 +323,17 @@ export function compositeTileSubRectInto(
             } else {
               ensureKmBatchCapacity(sampleCount + 1);
               const inOff = sampleCount * 7;
-              kmBatchInputs[inOff] = dstTile[offset]!;
-              kmBatchInputs[inOff + 1] = dstTile[offset + 1]!;
-              kmBatchInputs[inOff + 2] = dstTile[offset + 2]!;
-              kmBatchInputs[inOff + 3] = sr;
-              kmBatchInputs[inOff + 4] = sg;
-              kmBatchInputs[inOff + 5] = sb;
-              kmBatchInputs[inOff + 6] = sa / outA;
+              kmBatchInputs[inOff] = dstTile[offset]!; kmBatchInputs[inOff + 1] = dstTile[offset + 1]!; kmBatchInputs[inOff + 2] = dstTile[offset + 2]!;
+              kmBatchInputs[inOff + 3] = sr; kmBatchInputs[inOff + 4] = sg; kmBatchInputs[inOff + 5] = sb; kmBatchInputs[inOff + 6] = sa / outA;
               const meta = sampleCount * 8;
-              kmBatchMeta[meta] = offset;
-              kmBatchMeta[meta + 1] = sr;
-              kmBatchMeta[meta + 2] = sg;
-              kmBatchMeta[meta + 3] = sb;
-              kmBatchMeta[meta + 4] = sa;
-              kmBatchMeta[meta + 5] = da;
-              kmBatchMeta[meta + 6] = outA;
-              kmBatchMeta[meta + 7] = wetStrength;
+              kmBatchMeta[meta] = offset; kmBatchMeta[meta + 1] = sr; kmBatchMeta[meta + 2] = sg; kmBatchMeta[meta + 3] = sb;
+              kmBatchMeta[meta + 4] = sa; kmBatchMeta[meta + 5] = da; kmBatchMeta[meta + 6] = outA; kmBatchMeta[meta + 7] = wetStrength;
               sampleCount += 1;
             }
           }
         }
       }
-      offset += 4;
+      lx += 1; pxIdx += 1; offset += 4;
     }
   }
   if (sampleCount === 0) return;

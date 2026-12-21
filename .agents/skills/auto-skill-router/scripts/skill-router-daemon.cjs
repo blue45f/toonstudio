@@ -168,7 +168,7 @@ async function handleDaemonCmd(entryScript, sub, restArgs, routeInternal) {
 const MCP_TOOLS = [
   {
     name: 'skill_router_route',
-    description: 'Route a task query, 21-format envelope (JSON/YAML/XML/Checklist/Transcript/SARIF/HTTP/JUnit-TAP/NDJSON/GitHub-Actions/OTel-Trace/Playwright-JSON/GitLab-CI/Vitest-Jest-JSON/Cargo-Rustc-JSON/ESLint-Biome-JSON/TSC-Compiler-Log/Pytest-Console-Log/Ruff-Mypy-Pyright/Go-Test-GolangCI/Apple-Crash-IPS), CLI command, code-fence/manifest snippet, or unified git diff across 1,700+ local skills and 24 Gemini user:* skills using SKR4+ v5.9 64-AST / 42-Diag / 44-CLI + DAG-Max-Speedup Bottleneck-Relief LPT CPM WorkPackets.',
+    description: 'Route a task query, 27-format envelope (JSON/YAML/XML/Checklist/Transcript/SARIF/HTTP/JUnit-TAP/NDJSON/GitHub-Actions/OTel-Trace/Playwright-JSON/GitLab-CI/Vitest-Jest-JSON/Cargo-Rustc-JSON/ESLint-Biome-JSON/TSC-Compiler-Log/Pytest-Console-Log/Ruff-Mypy-Pyright/Go-Test-GolangCI/Apple-Crash-IPS/Gradle-Maven-Build/Dependency-Vuln-Audit/Xcodebuild-Swift-Log/Lighthouse-WebVitals-JSON/Docker-BuildKit-Compose/Sentry-Crashlytics-JSON), CLI command, code-fence/manifest snippet, or unified git diff across 1,700+ local skills and 24 Gemini user:* skills using SKR4+ v6.2 76-AST / 51-Diag / 56-CLI + Ceiling-Gap Bottleneck-Share LPT CPM WorkPackets.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -260,7 +260,7 @@ function handleMcpRequest(req, { idx, routeInternal, routeBatch }) {
       id,
       result: {
         protocolVersion: '2024-11-05',
-        serverInfo: { name: 'auto-skill-router', version: '5.9.0' },
+        serverInfo: { name: 'auto-skill-router', version: '6.2.0' },
         capabilities: { tools: {} },
       },
     };

@@ -22,6 +22,10 @@ function validateSize(size: number, samples: number): void {
   }
 }
 
+function clampSample(alpha: number): number {
+  return Number.isFinite(alpha) ? (alpha <= 0 ? 0 : alpha >= 1 ? 1 : alpha) : 0;
+}
+
 /** Integrate coverage over each texel instead of point-sampling thin fibres and cut edges. */
 export function rasterizeStudioProceduralTip(
   size: number,
@@ -32,18 +36,39 @@ export function rasterizeStudioProceduralTip(
   const bytes = new Uint8Array(size * size);
   const scale = 2 / size;
   const weight = 255 / (samples * samples);
+  const coords = new Float64Array(size * samples);
+  for (let p = 0; p < size; p++) {
+    for (let s = 0; s < samples; s++) {
+      coords[p * samples + s] = (p + (s + 0.5) / samples) * scale - 1;
+    }
+  }
+  if (samples === 2) {
+    for (let py = 0; py < size; py++) {
+      const y0 = coords[py * 2]!, y1 = coords[py * 2 + 1]!;
+      const row = py * size;
+      for (let px = 0; px < size; px++) {
+        const x0 = coords[px * 2]!, x1 = coords[px * 2 + 1]!;
+        const coverage =
+          clampSample(field(x0, y0))
+          + clampSample(field(x1, y0))
+          + clampSample(field(x0, y1))
+          + clampSample(field(x1, y1));
+        bytes[row + px] = Math.round(coverage * weight);
+      }
+    }
+    return bytes;
+  }
   for (let py = 0; py < size; py++) {
+    const row = py * size;
     for (let px = 0; px < size; px++) {
       let coverage = 0;
       for (let sy = 0; sy < samples; sy++) {
-        const y = (py + (sy + 0.5) / samples) * scale - 1;
+        const y = coords[py * samples + sy]!;
         for (let sx = 0; sx < samples; sx++) {
-          const x = (px + (sx + 0.5) / samples) * scale - 1;
-          const alpha = field(x, y);
-          coverage += Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 0;
+          coverage += clampSample(field(coords[px * samples + sx]!, y));
         }
       }
-      bytes[py * size + px] = Math.round(coverage * weight);
+      bytes[row + px] = Math.round(coverage * weight);
     }
   }
   return bytes;

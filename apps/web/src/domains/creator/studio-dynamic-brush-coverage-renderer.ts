@@ -24,8 +24,11 @@ import {
   studioBrushMovingGrainSettings,
 } from "./brush/studio-brush-grain-movement-sample";
 import {
+  createStudioBrushFootprintGrainKernel,
+  evaluateStudioBrushFootprintGrainKernel,
+} from "./brush/studio-brush-footprint-grain-kernel";
+import {
   resolveNormalizedStudioBrushDabColor,
-  resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt,
   studioBrushNormalizedColorDynamicsIsActive,
 } from "./brush/studio-brush-material-dynamics";
 import {
@@ -1388,15 +1391,16 @@ export function planStudioDynamicBrushCoverageMarks(
               )
             : 1) * paperGainFor(x, y)
         );
-    const grainAcrossFootprint = !footprintProceduralGrainActive && !paperTile
+    const footprintGrainKernel = footprintProceduralGrainActive
+      ? createStudioBrushFootprintGrainKernel(strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain)
+      : null;
+    const grainAcrossFootprint = !footprintGrainKernel && !paperTile
       ? () => 1
-      : footprintProceduralGrainActive && !paperTile
+      : footprintGrainKernel && !paperTile
         ? (x: number, y: number, radiusX: number, radiusY: number, angleRadians: number) => (
-            resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
-              x, y, radiusX, radiusY, angleRadians, strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain,
-            )
+            evaluateStudioBrushFootprintGrainKernel(footprintGrainKernel, x, y, radiusX, radiusY, angleRadians)
           )
-        : !footprintProceduralGrainActive && paperTile
+        : !footprintGrainKernel && paperTile
           ? (x: number, y: number, radiusX: number, radiusY: number, angleRadians: number) => {
               const safeAngle = Number.isFinite(angleRadians) ? angleRadians : 0;
               return paperAcrossFootprintWithTrig(x, y, radiusX, radiusY, Math.cos(safeAngle), Math.sin(safeAngle));
@@ -1405,9 +1409,8 @@ export function planStudioDynamicBrushCoverageMarks(
               const safeAngle = Number.isFinite(angleRadians) ? angleRadians : 0;
               const cosine = Math.cos(safeAngle);
               const sine = Math.sin(safeAngle);
-              return resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
-                x, y, radiusX, radiusY, angleRadians, strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain,
-                0, cosine, sine,
+              return evaluateStudioBrushFootprintGrainKernel(
+                footprintGrainKernel!, x, y, radiusX, radiusY, angleRadians, 0, cosine, sine,
               ) * paperAcrossFootprintWithTrig(x, y, radiusX, radiusY, cosine, sine);
             };
     const appendSampledTipMap = (
@@ -1640,10 +1643,9 @@ export function planStudioDynamicBrushCoverageMarks(
         }
       }
       const footprintGrain = paperFitsInsideDab && (sheetContactSeed === undefined || texturedAlphaMap !== tipAlphaMap)
-        ? (footprintProceduralGrainActive
-            ? resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
-                composedDab.x, composedDab.y, radiusX, radiusY, angleRadians,
-                strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain,
+        ? (footprintGrainKernel
+            ? evaluateStudioBrushFootprintGrainKernel(
+                footprintGrainKernel, composedDab.x, composedDab.y, radiusX, radiusY, angleRadians,
               )
             : 1)
         : grainAcrossFootprint(composedDab.x, composedDab.y, radiusX, radiusY, angleRadians);
@@ -1703,10 +1705,11 @@ export function planStudioDynamicBrushCoverageMarks(
           angleRadians,
           alpha: clampAlpha(
             depositionAlpha * (paperWasInsideDiscardedTip
-              ? resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
-                  dab.x, dab.y, radiusX, radiusY, angleRadians,
-                  strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain,
-                )
+              ? (footprintGrainKernel
+                  ? evaluateStudioBrushFootprintGrainKernel(
+                      footprintGrainKernel, dab.x, dab.y, radiusX, radiusY, angleRadians,
+                    )
+                  : 1)
               : grainAcrossFootprint(dab.x, dab.y, radiusX, radiusY, angleRadians)),
           ),
           color: dabColor,

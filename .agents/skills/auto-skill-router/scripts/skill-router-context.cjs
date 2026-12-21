@@ -396,7 +396,7 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     };
   };
   console.log(JSON.stringify({
-    engine: 'skill-router SKR4+ v5.8.0 (19-Format Envelopes + 60-AST/39-Diag/40-CLI + Realized-Speedup Crit-Work-Share LPT CPM WorkPackets)',
+    engine: 'skill-router SKR4+ v6.2.0 (27-Format Envelopes + 76-AST/51-Diag/56-CLI + Ceiling-Gap Bottleneck-Share LPT CPM WorkPackets)',
     indexedSkills: idx.N,
     virtualGeminiSkills: idx.virtualCatalog ? idx.virtualCatalog.length : 0,
     indexedTerms: idx.T,

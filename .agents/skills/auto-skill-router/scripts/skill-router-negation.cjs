@@ -2,10 +2,9 @@
 /**
  * skill-router-negation.cjs: Bilingual Scoped Noun-Phrase Negation, Contrastive Migration/Pivot Extractor,
  * Comparative Preference, Deprecation, Off-Migration, Frozen-Zone, Read-Only, Out-of-Scope, Retirement, Lock-In, Kill-Switch,
- * Shadow-Mode, Stub/Mock-Out, Quarantine & Cross-Team Ownership Gates
- * ("Keep Y in shadow mode", "Stub/Mock out Y", "Quarantine Y", "Owned by another team: Y",
- * "Y 스텁 처리하고 / 목업으로 대체하고 / 격리해 두고 / 샌드박스에 가두고 / 섀도우 모드로만 돌리고 / 타 팀 소관이라"),
- * Double-Negation Mandatory-Inclusion Guard ("빼먹지/우회하지/타협하지/소홀히 하지 말고" / "Do not skip/bypass/compromise on"),
+ * Shadow-Mode, Stub/Mock-Out, Quarantine, Split-PR, Next-Sprint, Compliance-Hold, Canary-Freeze,
+ * Icebox, Sunset-Branch, Dark-Launch, Mock-Boundary, Strangler-Fig, Feature-Tombstone, Dead-Path, Synthetic-Canary-Only & Cross-Team Ownership Gates,
+ * Chained Double-Negation Mandatory-Inclusion Polarity Guard,
  * Contrastive Aside & Colloquial Dismissal Gates, Bilingual Temporal Deferral Scope Gate, Unified Diff Deleted-Import Negation Ingestor,
  * and Defect-Prevention Polarity Guard ("<증상> 없이" / "without <symptom>").
  */
@@ -14,7 +13,6 @@ const {
   MODIFIER_ANCHORS, STOP_WORDS, TOPIC_CONTAINER_NOUNS,
   NEGATION_FAST_GUARD_RE, QUERY_NEGATION_PATTERNS, SYMPTOM_DEFECT_NOUNS, NON_NEGATED_NOUNS,
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
-
 const BOUNDARY_PREP_RE = /^(?:in|for|on|to|with|using|via|when|while|across|from|by|that|so|because|during|into|at|as|onto)$/i;
 const CLAUSE_MAIN_HEAD_RE = /^(?:use|using|migrate|migrating|implement|implementing|build|building|optimize|optimizing|audit|auditing|refactor|refactoring|design|designing|focus|focusing|add|adding|switch|switching|port|porting|move|moving|create|creating|write|writing|run|running|verify|verifying|polish|polishing|clean|cleaning|harden|hardening|fix|fixing|check|checking|update|updating|upgrade|upgrading|please|we|lets|let's|only|just|prefer|adopt|stick|stay|keep)$/i;
 const KO_CLAUSE_CONNECTOR_END_RE = /(?:하고|해서|하며|짜고|만들고|끝내고|마치고|올리고|돌리고|고치고|잡고|니까|지만|는데|면서|거나|뒤에|다음|에서|으로)$/;
@@ -136,10 +134,10 @@ function createNegationExtractor({
     if (!hasNegCue) {
       return { cleanedQuery, negTokenWeights, negRoots, negatedLabels, imeNegRecovered, fuzzyNegRecovered };
     }
-    // Bilingual Double-Negation / Mandatory-Inclusion Polarity Guard ("빼먹지/우회하지/타협하지/허투루 하지/대충 넘기지 말고", "Do not skip/bypass/compromise on/water down <X>")
+    // Bilingual Double-Negation / Mandatory-Inclusion Polarity Guard
     if (cleanedQuery.includes('말')) {
       cleanedQuery = cleanedQuery.replace(
-        /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s+){0,2}(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|을|를|도|에는|에\s*대해서는)?\s*(?:절대\s*|꼭\s*|결코\s*)?(?:빼먹지|빠뜨리지|빠트리지|누락하지|놓치지|잊지|거르지|생략하지|스킵하지|우회하지|타협하지|소홀히\s*하지|허투루\s*하지|대충\s*넘기지|축소하지)\s*말(?:고|아줘|아|며)?\s*,?/g,
+        /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s+){0,2}(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|을|를|도|에는|에\s*대해서는)?\s*(?:(?:절대\s*|꼭\s*|결코\s*)?(?:빼먹지|빠뜨리지|빠트리지|누락하지|놓치지|잊지|거르지|생략하지|스킵하지|우회하지|타협하지|소홀히\s*하지|허투루\s*하지|대충\s*넘기지|축소하지|간과하지|등한시하지|가볍게\s*넘기지|뒷전으로\s*미루지|열외로\s*두지|백버너로\s*밀어두지|후순위로\s*밀어내지|부차적인\s*걸로\s*취급하지|선택\s*사항으로\s*치부하지|출시\s*이후로\s*미뤄두지)\s*말(?:고|아줘|아|며)?\s*,?\s*)+/g,
         ' $1 '
       );
     }
@@ -151,7 +149,15 @@ function createNegationExtractor({
     }
     if (/(?:not|n't|never|cannot)/i.test(cleanedQuery)) {
       cleanedQuery = cleanedQuery.replace(
-        /\b(?:do\s+not|don't|never|must\s+not|cannot|can't)\s+(?:skip(?:\s+over)?|omit|ignore|disregard|forget|leave\s+out|drop|bypass|compromise\s+on|cut\s+corners\s+on|water\s+down|shortchange)\s+/gi,
+        /\b(?:do\s+not|don't|never|must\s+not|cannot|can't)\s+treat\s+((?:[A-Za-z0-9_.-]{2,24}\s+){1,4}?)as\s+(?:an\s+afterthought|optional)\b/gi,
+        ' $1 '
+      );
+      cleanedQuery = cleanedQuery.replace(
+        /\b(?:do\s+not|don't|never|must\s+not|cannot|can't)\s+relegate\s+((?:[A-Za-z0-9_.-]{2,24}\s+){1,4}?)to\s+post[- ]launch\b/gi,
+        ' $1 '
+      );
+      cleanedQuery = cleanedQuery.replace(
+        /\b(?:do\s+not|don't|never|must\s+not|cannot|can't)\s+(?:skip(?:\s+over)?|omit|ignore|disregard|forget|leave\s+out|drop|bypass|compromise\s+on|cut\s+corners\s+on|water\s+down|shortchange|gloss\s+over|skimp\s+on|sideline|back[- ]burner|deprioritize)\s+/gi,
         ' '
       );
     }
@@ -234,9 +240,27 @@ function createNegationExtractor({
         (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
       );
     }
-    if (/\b(?:deprecate|deprecating|phase\s+out|phasing\s+out|sunset|sunsetting|rip\s+out|ripping\s+out|retire|retiring|decommission|decommissioning|freeze|freezing|kill[- ]switch|gate\s+off|turn\s+off|disable|unplug|hands\s+off|quarantine|quarantining|stub\s+out|stubbing\s+out|mock\s+out|mocking\s+out|black[- ]box|no[- ]op\s+out)\b/i.test(cleanedQuery)) {
+    if (/\b(?:separate|follow[- ]up)\s+pr\b|\bnext\s+sprint\b|\bicebox\b|\bsunset\s+branch\b|\btech[- ]debt\s+backlog\b/i.test(cleanedQuery)) {
       cleanedQuery = cleanedQuery.replace(
-        /\b(?:deprecate|deprecating|phase\s+out|phasing\s+out|sunset|sunsetting|rip\s+out|ripping\s+out|retire|retiring|decommission|decommissioning|freeze|freezing|kill[- ]switch|gate\s+off|turn\s+off|disable|unplug|hands\s+off|quarantine|quarantining|stub\s+out|stubbing\s+out|mock\s+out|mocking\s+out|black[- ]box|no[- ]op\s+out)\s+(?:the\s+|legacy\s+|old\s+|existing\s+|current\s+)?([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+(?!\b(?:and|to|in|for|with|while|then)\b)[A-Za-z0-9_.-]{2,24}){0,2}?)(?:\s+(?:fallback|adapter|module|service))?(?=\s+(?:and\b|to\b|in\b|for\b|with\b|while\b|then\b)|[,.;)]|$)/gi,
+        /\b(?:carve\s+out|carving\s+out|split(?:\s+out)?|splitting(?:\s+out)?|move|moving|bump|bumping|push|pushing|defer|deferring|put|putting|park|parking|send|sending)\s+(?:the\s+|legacy\s+|existing\s+|current\s+)?([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24})?)(?:\s+out)?\s+(?:into|to|in|on)\s+(?:a\s+(?:separate|follow[- ]up)\s+pr|(?:the\s+)?next\s+sprint|(?:the\s+)?icebox|a\s+sunset\s+branch|(?:the\s+)?tech[- ]debt\s+backlog)(?:\s*(?:,|\band\b|\bwhile\b))?/gi,
+        (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
+      );
+    }
+    if (/\b(?:strangler[- ]fig|tombstone|dead(?:\s+code)?\s+path|synthetic[- ]canary)\b/i.test(cleanedQuery)) {
+      cleanedQuery = cleanedQuery.replace(
+        /\b(?:wrap|wrapping|put|putting|place|placing|isolate|isolating|mark|marking|prune|pruning|treat|treating|restrict|restricting)\s+(?:the\s+|legacy\s+|existing\s+|current\s+)?([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24})?)\s+(?:(?:behind|in)\s+a\s+strangler[- ]fig\s+(?:facade|router|proxy|adapter)|as\s+a\s+(?:feature\s+tombstone|dead(?:\s+code)?\s+path)|to\s+synthetic[- ]canary(?:-only)?(?:\s+traffic)?(?:\s+only)?)(?:\s*(?:,|\band\b|\bwhile\b))?/gi,
+        (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
+      );
+    }
+    if (/\b(?:deprecate|deprecating|phase\s+out|phasing\s+out|sunset[- ]branch|sunset|sunsetting|dark[- ]launch[- ]gate|icebox|iceboxing|strangler[- ]fig|tombstone|tombstoning|rip\s+out|ripping\s+out|retire|retiring|decommission|decommissioning|code[- ]freeze|code[- ]freezing|canary[- ]freeze|canary[- ]freezing|freeze|freezing|kill[- ]switch|gate\s+off|turn\s+off|disable|unplug|hands\s+off|quarantine|quarantining|stub\s+out|stubbing\s+out|mock\s+out|mocking\s+out|black[- ]box|no[- ]op\s+out|air[- ]gap|air[- ]gapping)\b/i.test(cleanedQuery)) {
+      cleanedQuery = cleanedQuery.replace(
+        /\b(?:deprecate|deprecating|phase\s+out|phasing\s+out|sunset[- ]branch|sunset|sunsetting|dark[- ]launch[- ]gate|icebox|iceboxing|strangler[- ]fig|tombstone|tombstoning|rip\s+out|ripping\s+out|retire|retiring|decommission|decommissioning|code[- ]freeze|code[- ]freezing|canary[- ]freeze|canary[- ]freezing|freeze|freezing|kill[- ]switch|gate\s+off|turn\s+off|disable|unplug|hands\s+off|quarantine|quarantining|stub\s+out|stubbing\s+out|mock\s+out|mocking\s+out|black[- ]box|no[- ]op\s+out|air[- ]gap|air[- ]gapping)\s+(?:the\s+|legacy\s+|old\s+|existing\s+|current\s+)?([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+(?!\b(?:and|to|in|for|with|while|then)\b)[A-Za-z0-9_.-]{2,24}){0,2}?)(?:\s+(?:fallback|adapter|module|service))?(?=\s+(?:and\b|to\b|in\b|for\b|with\b|while\b|then\b)|[,.;)]|$)/gi,
+        (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
+      );
+    }
+    if (/\b(?:shim|wrapper|adapter|boundary|code[- ]freeze|compliance[- ]hold|legal[- ]hold)\b/i.test(cleanedQuery)) {
+      cleanedQuery = cleanedQuery.replace(
+        /\b(?:wrap|wrapping|isolate|isolating|keep|leave|put|putting|place|placing)\s+(?:the\s+|legacy\s+|existing\s+|current\s+)?([A-Za-z0-9_.-]{2,24}(?:\s+(?:and|or)\s+[A-Za-z0-9_.-]{2,24})?)\s+(?:behind\s+a\s+(?:legacy|compat(?:ibility)?|mock)\s+(?:shim|wrapper|adapter|boundary)|under\s+(?:a\s+)?(?:code[- ]freeze|compliance[- ]hold|legal[- ]hold)|on\s+(?:compliance|legal)[- ]hold)(?:\s*(?:,|\band\b|\bwhile\b))?/gi,
         (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
       );
     }
@@ -246,9 +270,9 @@ function createNegationExtractor({
         (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
       );
     }
-    if (/\bshadow[- ]mode\b|\bshadow[- ]only\b|\bdry[- ]run\s+only\b/i.test(cleanedQuery)) {
+    if (/\bshadow[- ]mode\b|\bshadow[- ]only\b|\bdry[- ]run\s+only\b|\bmaintenance[- ]only\b/i.test(cleanedQuery)) {
       cleanedQuery = cleanedQuery.replace(
-        /\b(?:keep|leave|run|running|treat)\s+(?:the\s+|legacy\s+|existing\s+|current\s+)?([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+(?!\bin\b)[A-Za-z0-9_.-]{2,24}){0,2}?)\s+in\s+(?:shadow[- ]mode(?:\s+only)?|dry[- ]run\s+only)(?:\s*(?:,|\band\b|\bwhile\b))?/gi,
+        /\b(?:keep|leave|run|running|treat|put)\s+(?:the\s+|legacy\s+|existing\s+|current\s+)?([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+(?!\bin\b)[A-Za-z0-9_.-]{2,24}){0,2}?)\s+in\s+(?:shadow[- ]mode(?:\s+only)?|dry[- ]run\s+only|maintenance[- ]only(?:\s+mode)?)(?:\s*(?:,|\band\b|\bwhile\b))?/gi,
         (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
       );
     }
@@ -258,13 +282,13 @@ function createNegationExtractor({
         (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
       );
     }
-    if (/\b(?:out\s+of\s+scope|off[- ]limits|disabled\s+(?:feature\s+)?flag|third[- ]party|vendor[- ]owned|(?:owned|managed|maintained)\s+by\s+(?:another|external|platform|infra|upstream|third[- ]party|vendor)(?:\s+team)?)\b/i.test(cleanedQuery)) {
+    if (/\b(?:out\s+of\s+scope|off[- ]limits|disabled\s+(?:feature\s+)?flag|third[- ]party|vendor[- ]owned|maintenance[- ]only|code[- ]fr(?:eeze|ozen)|canary[- ]fr(?:eeze|ozen)|compliance[- ]hold|legal[- ]hold|separate[- ]pr|next[- ]sprint|iceboxed|parked|sunset[- ]branch|dark[- ]launched|mock[- ]boundary|strangler[- ]fig|tombstoned|dead[- ]path|synthetic[- ]canary(?:-only)?|air[- ]gapped|(?:legacy|compat(?:ibility)?)\s+shim|(?:owned|managed|maintained)\s+by\s+(?:another|external|platform|infra|upstream|third[- ]party|vendor)(?:\s+team)?)\b/i.test(cleanedQuery)) {
       cleanedQuery = cleanedQuery.replace(
-        /\b(?:out\s+of\s+scope|off[- ]limits|behind\s+a\s+disabled\s+(?:feature\s+)?flag|third[- ]party|vendor[- ]owned|(?:owned|managed|maintained)\s+by\s+(?:another|external|platform|infra|upstream|third[- ]party|vendor)(?:\s+team)?)\s*:\s*([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+(?!\b(?:and|focus|implement|build|optimize)\b)[A-Za-z0-9_.-]{2,24}){0,3}?)(?=[.;)\n]|$)/gi,
+        /\b(?:out\s+of\s+scope|off[- ]limits|behind\s+a\s+disabled\s+(?:feature\s+)?flag|third[- ]party|vendor[- ]owned|maintenance[- ]only|code[- ]fr(?:eeze|ozen)|canary[- ]fr(?:eeze|ozen)|compliance[- ]hold|legal[- ]hold|separate[- ]pr|next[- ]sprint|iceboxed|parked|sunset[- ]branch|dark[- ]launched|mock[- ]boundary|strangler[- ]fig|tombstoned|dead[- ]path|synthetic[- ]canary(?:-only)?|air[- ]gapped|(?:owned|managed|maintained)\s+by\s+(?:another|external|platform|infra|upstream|third[- ]party|vendor)(?:\s+team)?)\s*:\s*([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+(?!\b(?:and|focus|implement|build|optimize)\b)[A-Za-z0-9_.-]{2,24}){0,3}?)(?=[.;)\n]|$)/gi,
         (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
       );
       cleanedQuery = cleanedQuery.replace(
-        /\b([A-Za-z0-9_.-]{2,24}(?:\s+(?:and|or)\s+[A-Za-z0-9_.-]{2,24})?)\s+(?:is|are)\s+(?:out\s+of\s+scope|off[- ]limits|quarantined|stubbed\s+out|mocked\s+out|shadow[- ]only|black[- ]boxed|version[- ]pinned|third[- ]party|vendor[- ]owned|no[- ]opped|(?:owned|managed|maintained)\s+by\s+(?:another|external|platform|infra|upstream|third[- ]party|vendor)(?:\s+team)?)(?:\s*(?:,|\band\b|\bfor\s+now\b))?/gi,
+        /\b([A-Za-z0-9_.-]{2,24}(?:\s+(?:and|or)\s+[A-Za-z0-9_.-]{2,24})?)\s+(?:is|are)\s+(?:out\s+of\s+scope|off[- ]limits|quarantined|stubbed\s+out|mocked\s+out|shadow[- ]only|black[- ]boxed|version[- ]pinned|third[- ]party|vendor[- ]owned|no[- ]opped|air[- ]gapped|code[- ]frozen|canary[- ]frozen|iceboxed|parked|dark[- ]launched|tombstoned|dead[- ]path|synthetic[- ]canary(?:-only)?|(?:under|on)\s+(?:compliance|legal)[- ]hold|in\s+a\s+separate\s+pr|for\s+next\s+sprint|in\s+the\s+icebox|on\s+a\s+sunset\s+branch|maintenance[- ]only|in\s+maintenance[- ]only\s+mode|behind\s+a\s+(?:legacy|compat(?:ibility)?|mock|strangler[- ]fig)\s+(?:shim|wrapper|boundary|facade|router)|(?:owned|managed|maintained)\s+by\s+(?:another|external|platform|infra|upstream|third[- ]party|vendor)(?:\s+team)?)(?:\s*(?:,|\band\b|\bfor\s+now\b))?/gi,
         (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
       );
     }
@@ -277,7 +301,7 @@ function createNegationExtractor({
       (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
     );
     cleanedQuery = cleanedQuery.replace(
-      /\b(?:keep|leave)\s+(?:the\s+|existing\s+|current\s+)?([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+[A-Za-z0-9_.-]{2,24}){0,4}?)\s+(?:as[- ]is|untouched|unchanged|alone|intact|frozen|disabled|quarantined|stubbed|mocked|pinned|black[- ]boxed|no[- ]opped)(?:\s*(?:,|\band\b|\bwhile\b))?/gi,
+      /\b(?:keep|leave)\s+(?:the\s+|existing\s+|current\s+)?([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+[A-Za-z0-9_.-]{2,24}){0,4}?)\s+(?:as[- ]is|untouched|unchanged|alone|intact|frozen|code[- ]frozen|canary[- ]frozen|iceboxed|parked|dark[- ]launched|disabled|quarantined|stubbed|mocked|pinned|black[- ]boxed|no[- ]opped|air[- ]gapped|maintenance[- ]only)(?:\s*(?:,|\band\b|\bwhile\b))?/gi,
       (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
     );
     cleanedQuery = cleanedQuery.replace(
@@ -287,11 +311,11 @@ function createNegationExtractor({
     const hasOpenParen = cleanedQuery.includes('(');
     if (hasOpenParen) {
       cleanedQuery = cleanedQuery.replace(
-        /\(\s*(?:not|no|without|skip|ignore|excluding|freeze|retire|disable|quarantine|stub(?:\s+out)?|mock(?:\s+out)?|pin|black[- ]box|no[- ]op(?:\s+out)?)\s+([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\bor\b|\band\b)\s*[A-Za-z0-9_.-]{2,24}|\s+[A-Za-z0-9_.-]{2,24}){0,3}?)\s*\)/gi,
+        /\(\s*(?:not|no|without|skip|ignore|excluding|freeze|code[- ]freeze|canary[- ]freeze|icebox|park|strangler[- ]fig|tombstone|retire|disable|quarantine|stub(?:\s+out)?|mock(?:\s+out)?|pin|black[- ]box|no[- ]op(?:\s+out)?|air[- ]gap|carve\s+out|split\s+out)\s+([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\bor\b|\band\b)\s*[A-Za-z0-9_.-]{2,24}|\s+[A-Za-z0-9_.-]{2,24}){0,3}?)\s*\)/gi,
         (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
       );
       cleanedQuery = cleanedQuery.replace(
-        /\(\s*([A-Za-z0-9_.-]{2,24}(?:\s+[A-Za-z0-9_.-]{2,24}){0,2}?)\s+(?:out\s+of\s+scope|read[- ]only|off[- ]limits|disabled|quarantined|shadow[- ]only|shadow[- ]mode|stubbed(?:\s+out)?|mocked(?:\s+out)?|external[- ]team|black[- ]box(?:ed)?|version[- ]pinned|pinned|third[- ]party|vendor[- ]owned|no[- ]op(?:ped)?)\s*\)/gi,
+        /\(\s*([A-Za-z0-9_.-]{2,24}(?:\s+[A-Za-z0-9_.-]{2,24}){0,2}?)\s+(?:out\s+of\s+scope|read[- ]only|off[- ]limits|disabled|quarantined|shadow[- ]only|shadow[- ]mode|stubbed(?:\s+out)?|mocked(?:\s+out)?|external[- ]team|black[- ]box(?:ed)?|version[- ]pinned|pinned|third[- ]party|vendor[- ]owned|no[- ]op(?:ped)?|air[- ]gap(?:ped)?|(?:legacy|compat(?:ibility)?)[- ]shim|mock[- ]boundary|strangler[- ]fig|tombstoned|dead[- ]path|synthetic[- ]canary(?:-only)?|code[- ]frozen|canary[- ]frozen|compliance[- ]hold|legal[- ]hold|separate[- ]pr|next[- ]sprint|iceboxed|parked|sunset[- ]branch|dark[- ]launched|maintenance[- ]only)\s*\)/gi,
         (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
       );
     }
@@ -334,7 +358,7 @@ function createNegationExtractor({
     };
     if (hasOpenParen) {
       cleanedQuery = cleanedQuery.replace(
-        /\(\s*((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|\s+)){0,3}?(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|이|가|도|을|를)?\s*(?:접근\s*금지|적용\s*금지|범위\s*외|스코프\s*제외|읽기\s*전용|스텁\s*처리|노옵\s*처리|블랙박스|버전\s*고정|서드파티|섀도우\s*전용|타\s*팀\s*소관|외부\s*팀\s*담당|참고만(?:\s*하고)?|건드리지\s*마|손대지\s*마|비활성화|격리|제외|생략|패스|스킵|무시|논외|폐기|동결|금기|금지)\s*\)/g,
+        /\(\s*((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|\s+)){0,3}?(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|이|가|도|을|를)?\s*(?:접근\s*금지|적용\s*금지|범위\s*외|스코프\s*제외|읽기\s*전용|스텁\s*처리|노옵\s*처리|블랙박스|버전\s*고정|서드파티|에어갭\s*격리|레거시\s*심|호환성\s*래퍼|목\s*바운더리|스트랭글러\s*격리|툼스톤\s*처리|데드\s*패스|합성\s*카나리\s*전용|코드\s*동결|카나리\s*동결|컴플라이언스\s*홀드|법무\s*홀드|별도\s*PR|후속\s*PR|다음\s*스프린트|차기\s*스프린트|아이스박스|선셋\s*브랜치|파킹|다크런치|기술부채\s*백로그|유지보수\s*전용|섀도우\s*전용|타\s*팀\s*소관|외부\s*팀\s*담당|참고만(?:\s*하고)?|건드리지\s*마|손대지\s*마|비활성화|격리|제외|생략|패스|스킵|무시|논외|폐기|동결|금기|금지)\s*\)/g,
         (full, phraseGroup) => {
           const rawToks = String(phraseGroup || '').trim().split(/[\s,]+/).filter(Boolean);
           let anyHit = false;
@@ -348,7 +372,7 @@ function createNegationExtractor({
       );
     }
     cleanedQuery = cleanedQuery.replace(
-      /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|\s+)){0,5}?(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|이|가|도|을|를|에는)?\s*(?:일단\s*)?(?:(?:나중에|이따가|다음에|추후에)(?:\s*(?:하고|하자|진행하고|처리하고|살펴보고|적용하고|추가하고|돌리고))?|뒤로\s*미루고|미뤄\s*두고|미루고|보류하고|제쳐\s*두고|제쳐두고|제쳐놓고|빼놓고|폴백(?:은|을|도)?\s*걷어내(?:고|서|며)|걷어내(?:고|서|며)|폐기하(?:고|며)|덜어내(?:고|서|며)|버리(?:고|며)|탈피하(?:고|여|며)|동결하(?:고|여|며)|은퇴시키(?:고|며)|청산하(?:고|며)|비활성화하(?:고|여|며)|스텁\s*처리하(?:고|며)|노옵\s*처리하(?:고|며)|빈\s*껍데기로\s*두(?:고|며)|블랙박스로\s*(?:두고|취급하고)|블랙박스\s*취급하(?:고|며)|(?:현재\s*)?버전(?:으로)?\s*고정(?:해\s*두고|하고)|목업으로\s*대체하(?:고|며)|격리해\s*두고|격리하(?:고|며)|샌드박스에\s*가두(?:고|며)|섀도우\s*모드로(?:만)?\s*(?:돌리고|유지하고|두고)|(?:타|외부)\s*팀\s*(?:소관|담당)(?:이라|이므로|이니|라서)?|(?:서드파티|외부\s*벤더|업스트림)\s*(?:소관|관리(?:\s*대상)?)(?:이라|이므로|이니|라|라서)?|(?:피처\s*)?플래그(?:를)?\s*끄고|플러그(?:를)?\s*뽑고|접근\s*금지로\s*(?:두고|묶어\s*두고)|손대지\s*않는\s*조건으로|범위\s*(?:밖|외)(?:이라|이므로|이니|라서)?|스코프(?:에서)?\s*(?:밖(?:이라|이므로)?|제외하고|빼고)|읽기\s*전용으로\s*(?:두고|유지하고)|건드리지\s*않는\s*선에서|건너뛰고|그대로\s*(?:두고|유지하고|놔두고|둔\s*채(?:로)?)|그냥\s*(?:두고|놔두고)|놔두고|손대지\s*말고|신경\s*쓰지\s*말고|볼\s*필요\s*없(?:고|으니)|논외로\s*(?:하고|하며|치고)|패스하고|스킵하고|참고만\s*(?:하고|하며)|무시하고)\s*,?/g,
+      /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|\s+)){0,5}?(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|이|가|도|을|를|에는)?\s*(?:일단\s*)?(?:(?:나중에|이따가|다음에|추후에)(?:\s*(?:하고|하자|진행하고|처리하고|살펴보고|적용하고|추가하고|돌리고))?|뒤로\s*미루고|미뤄\s*두고|미루고|보류하고|제쳐\s*두고|제쳐두고|제쳐놓고|빼놓고|(?:별도|후속)\s*PR\s*(?:로|으로)\s*(?:분리하(?:고|며)|쪼개(?:고|며)|빼(?:고|놓고))|(?:다음|차기)\s*스프린트로\s*(?:넘기(?:고|며)|미루(?:고|며)|이관하(?:고|며))|아이스박스(?:에\s*(?:넣어\s*두고|두고)|로\s*(?:빼\s*두고|보내고))|선셋\s*브랜치로\s*(?:빼\s*두고|분리해\s*두고)|파킹해\s*두고|다크런치(?:\s*게이트\s*뒤에\s*(?:숨겨\s*두고|두고)|\s*상태로(?:만)?\s*두고)|기술부채\s*백로그로\s*(?:넘기(?:고|며)|빼\s*두고)|목\s*바운더리\s*뒤에\s*(?:격리하(?:고|며)|가두(?:고|며)|두고)|스트랭글러\s*(?:피그\s*뒤에\s*(?:가두(?:고|며)|두고)|파사드로\s*(?:감싸\s*두고|격리하고))|(?:피처\s*)?툼스톤\s*(?:처리하(?:고|며)|마킹해\s*두고)|데드\s*패스로\s*(?:치부하(?:고|며)|빼\s*두고)|죽은\s*(?:코드\s*)?경로로\s*(?:빼\s*두고|치부하(?:고|며))|합성\s*카나리\s*전용으로\s*(?:묶어\s*두고|두고)|(?:컴플라이언스|법무)\s*홀드(?:로\s*(?:묶어\s*두고|두고)|\s*걸어\s*두고)|카나리\s*(?:동결\s*상태로\s*두고|프리즈\s*걸어\s*두고)|폴백(?:은|을|도)?\s*걷어내(?:고|서|며)|걷어내(?:고|서|며)|폐기하(?:고|며)|덜어내(?:고|서|며)|버리(?:고|며)|탈피하(?:고|여|며)|동결하(?:고|여|며)|은퇴시키(?:고|며)|청산하(?:고|며)|비활성화하(?:고|여|며)|스텁\s*처리하(?:고|며)|노옵\s*처리하(?:고|며)|빈\s*껍데기로\s*두(?:고|며)|블랙박스로\s*(?:두고|취급하고)|블랙박스\s*취급하(?:고|며)|(?:현재\s*)?버전(?:으로)?\s*고정(?:해\s*두고|하고)|에어갭(?:으로)?\s*(?:격리해\s*두고|격리하(?:고|며)|분리해\s*두고)|망분리\s*격리해\s*두고|레거시\s*심\s*뒤에\s*(?:가두(?:고|며)|숨겨\s*두고|두고)|호환성\s*(?:래퍼|심)(?:로만|\s*뒤에)?\s*(?:감싸\s*두고|가두(?:고|며)|숨겨\s*두고|유지하고)|코드\s*(?:동결\s*상태로\s*두고|프리즈\s*걸어\s*두고)|유지보수\s*(?:전용으로\s*(?:묶어\s*두고|두고)|모드로만\s*(?:두고|유지하고))|목업으로\s*대체하(?:고|며)|격리해\s*두고|격리하(?:고|며)|샌드박스에\s*가두(?:고|며)|섀도우\s*모드로(?:만)?\s*(?:돌리고|유지하고|두고)|(?:타|외부)\s*팀\s*(?:소관|담당)(?:이라|이므로|이니|라서)?|(?:서드파티|외부\s*벤더|업스트림)\s*(?:소관|관리(?:\s*대상)?)(?:이라|이므로|이니|라|라서)?|(?:피처\s*)?플래그(?:를)?\s*끄고|플러그(?:를)?\s*뽑고|접근\s*금지로\s*(?:두고|묶어\s*두고)|손대지\s*않는\s*조건으로|범위\s*(?:밖|외)(?:이라|이므로|이니|라서)?|스코프(?:에서)?\s*(?:밖(?:이라|이므로)?|제외하고|빼고)|읽기\s*전용으로\s*(?:두고|유지하고)|건드리지\s*않는\s*선에서|건너뛰고|그대로\s*(?:두고|유지하고|놔두고|둔\s*채(?:로)?)|그냥\s*(?:두고|놔두고)|놔두고|손대지\s*말고|신경\s*쓰지\s*말고|볼\s*필요\s*없(?:고|으니)|논외로\s*(?:하고|하며|치고)|패스하고|스킵하고|참고만\s*(?:하고|하며)|무시하고)\s*,?/g,
       applyKoBoundedSpanExclusion
     );
     cleanedQuery = cleanedQuery.replace(

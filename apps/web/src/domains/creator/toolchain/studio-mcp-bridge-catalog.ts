@@ -11,6 +11,36 @@ export interface SkillRouterPresetEntry {
   readonly argsJson: string;
 }
 
+export const ENVELOPE_FORMAT_CHIP_KO: Readonly<Record<string, string>> = Object.freeze({
+  "json-task": "봉투 JSON 이슈",
+  "yaml-ticket": "봉투 YAML 티켓",
+  "xml-prompt": "봉투 XML 프롬프트",
+  "markdown-checklist": "봉투 체크리스트",
+  "chat-transcript": "봉투 대화록",
+  "sarif-finding": "봉투 SARIF 보안",
+  "http-exchange": "봉투 HTTP 전문",
+  "ci-test-report": "봉투 CI 테스트",
+  "jsonl-log-stream": "봉투 NDJSON 로그",
+  "github-actions-log": "봉투 GitHub Actions",
+  "otel-trace-json": "봉투 OTel 트레이스",
+  "playwright-report-json": "봉투 Playwright JSON",
+  "gitlab-ci-log": "봉투 GitLab CI",
+  "vitest-jest-json": "봉투 Vitest·Jest JSON",
+  "cargo-rustc-json": "봉투 Cargo·Rustc",
+  "eslint-biome-json": "봉투 ESLint·Biome",
+  "tsc-compiler-log": "봉투 TSC 컴파일러",
+  "pytest-console-log": "봉투 Pytest 로그",
+  "ruff-mypy-pyright-log": "봉투 Ruff·Pyright",
+  "go-test-golangci-log": "봉투 Go·GolangCI",
+  "apple-crash-ips-log": "봉투 Apple 크래시",
+  "gradle-maven-build-log": "봉투 Gradle·Maven",
+  "dependency-vuln-audit-json": "봉투 의존성 감사",
+  "xcodebuild-swift-diag-log": "봉투 Xcode·Swift",
+  "lighthouse-webvitals-json": "봉투 Lighthouse",
+  "docker-buildkit-compose-log": "봉투 Docker BuildKit",
+  "sentry-crashlytics-event-json": "봉투 Sentry·Crashlytics",
+});
+
 export const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.freeze([
   {
     id: "ime-jamo",
@@ -271,6 +301,66 @@ export const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.fr
       includePlan: true,
     }),
   },
+  {
+    id: "go-ips-dag-ceiling-relief",
+    labelKo: "Go·iOS 크래시·이론 상한",
+    argsJson: JSON.stringify({
+      query: [
+        '{"Time":"2026-12-21T12:00:00Z","Action":"run","Package":"chain/x/staking/keeper","Test":"TestKeeperConsensusIBC"}',
+        '{"Time":"2026-12-21T12:00:01Z","Action":"output","Package":"chain/x/staking/keeper","Test":"TestKeeperConsensusIBC","Output":"    x/staking/keeper/msg_server.go:88: sdk.UnwrapSDKContext(goCtx) keeper.Keeper sdk.Context Cosmos SDK consensus halt IBC\\n"}',
+        '{"Time":"2026-12-21T12:00:01Z","Action":"fail","Package":"chain/x/staking/keeper","Test":"TestKeeperConsensusIBC"}',
+      ].join("\n"),
+      topK: 3,
+      maxParallelAgents: 2,
+      includePlan: true,
+    }),
+  },
+  {
+    id: "gradle-audit-optimal-agents",
+    labelKo: "Gradle·감사·최적 워커",
+    argsJson: JSON.stringify({
+      query: [
+        "> Task :core:prisma-sync:compileKotlin UP-TO-DATE",
+        "> Task :app:compileReleaseKotlin FAILED",
+        "e: /workspace/android/app/src/main/kotlin/studio/ReaderComposeScreen.kt:42:9 Unresolved reference: rememberSaveable in Jetpack Compose recomposition scope",
+        "FAILURE: Build failed with an exception.",
+      ].join("\n"),
+      topK: 3,
+      maxParallelAgents: 2,
+      includePlan: true,
+    }),
+  },
+  {
+    id: "xcode-lighthouse-marginal-gain",
+    labelKo: "Xcode·Lighthouse·한계이득",
+    argsJson: JSON.stringify({
+      query: [
+        "Test Case '-[PrismaLegacyBridgeTests testPrismaSmoke]' passed (0.011 seconds).",
+        "/Users/dev/StudioApp/Sources/FeedCardView.swift:48:17: error: @Observable NavigationStack .glassEffect() matchedGeometryEffect invalid SwiftUI modifier chain",
+        "** BUILD FAILED **",
+      ].join("\n"),
+      topK: 3,
+      maxParallelAgents: 2,
+      includePlan: true,
+    }),
+  },
+  {
+    id: "docker-sentry-ceiling-gap",
+    labelKo: "Docker·Sentry·상한격차",
+    argsJson: JSON.stringify({
+      query: [
+        "#4 [prisma-check 1/1] RUN npx prisma --version",
+        "#4 CACHED",
+        "#7 [web-builder 3/4] RUN pnpm --filter web build",
+        "#7 1.18s apps/web/src/gpu/brush-pipeline.ts:19:5 - error: GPUDeviceLostInfo device.lost recovery handler missing in WebGPU pipeline",
+        "#7 ERROR: process \"/bin/sh -c pnpm --filter web build\" did not complete successfully: exit code: 1",
+        "ERROR: failed to solve: process \"/bin/sh -c pnpm --filter web build\" did not complete successfully: exit code: 1",
+      ].join("\n"),
+      topK: 3,
+      maxParallelAgents: 2,
+      includePlan: true,
+    }),
+  },
 ]);
 
 export const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
@@ -344,7 +434,7 @@ export const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
     name: "studio.skills.route",
     groupKo: "스킬 라우터 · DAG",
     descriptionKo:
-      "19종 구조화 봉투(Pytest·Ruff/Mypy/Pyright·ESLint/Biome·TSC 로그·Vitest/Jest·Cargo/Rustc·Playwright·GitLab CI·GitHub Actions·OTel·JUnit/TAP·NDJSON·SARIF·HTTP·JSON·YAML·XML 등)·블랙박스 및 버전 고정·서드파티·노옵 게이트·60종 코드 AST·39종 런타임 진단을 분석해 증분 직교 스킬과 실측 가속도·LPT·핸드오프 배리어 워커 패킷 DAG를 서브밀리초로 합성해요.",
+      "27종 구조화 봉투(Docker BuildKit·Sentry/Crashlytics·Xcode·Swift·Lighthouse·Gradle·Maven·의존성 감사·Go Test/GolangCI·Apple .ips·Pytest·Ruff/Pyright·ESLint/Biome·TSC·Vitest·Cargo·Playwright·GitLab CI·GitHub Actions·OTel·JUnit/TAP·NDJSON·SARIF·HTTP·JSON·YAML·XML 등)·스트랭글러 피그 및 피처 툼스톤 게이트·76종 코드 AST·51종 런타임 진단을 분석해 증분 직교 스킬과 상한 격차초·병목 점유율·한계 +1워커 절감초 LPT 워커 패킷 DAG를 서브밀리초로 합성해요.",
     sampleArgsJson: SKILL_ROUTER_PRESETS[0].argsJson,
   },
 ]);

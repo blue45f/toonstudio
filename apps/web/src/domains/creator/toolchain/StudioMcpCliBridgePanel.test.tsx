@@ -22,16 +22,16 @@ describe("StudioMcpCliBridgePanel", () => {
     expect(screen.getByText(/"TOONSTUDIO_ZERO_BILL_GUARD": "1"/u)).toBeTruthy();
   });
 
-  it("studio.skills.route 선택 시 v5.8 19종 봉투·실측 가속도·임계작업 비중·배리어·LPT 실행 DAG를 표시한다", async () => {
+  it("studio.skills.route 선택 시 v6.2 27종 봉투·상한 격차·병목 점유율·LPT 실행 DAG를 표시한다", async () => {
     const routeSpy = vi.spyOn(studioEcosystemClient, "routeSkills").mockResolvedValueOnce({
-      engine: "SKR4+ v5.8 19-Format-Envelopes + 60-AST/39-Diag/40-CLI + Realized-Speedup Handoff-Barrier Load-Skew LPT CPM WorkPackets",
+      engine: "SKR4+ v6.2 27-Format-Envelopes + 76-AST/51-Diag/56-CLI + Ceiling-Gap Bottleneck-Share LPT CPM WorkPackets",
       routeUs: 36.4,
       inputRedacted: false,
       totalMatched: 2,
       collectiveCoveragePct: 100,
       uncoveredFacets: [],
-      envelopeFormatDetected: "pytest-console-log",
-      diagnosticsDetected: ["wgsl-webgpu-validation"],
+      envelopeFormatDetected: "docker-buildkit-compose-log",
+      diagnosticsDetected: ["webgpu-device-lost-recovery-diag"],
       codeSignaturesDetected: ["ast-unified-git-diff", "ast-semgrep-sast-rule"],
       cliUrlSignalsDetected: ["cli-playwright-test"],
       fencedLangsDetected: ["mermaid"],
@@ -43,7 +43,7 @@ describe("StudioMcpCliBridgePanel", () => {
       prunedByBudgetSkills: ["hallmark-taste-anti-slop"],
       sessionCarryoverUsed: true,
       phaseLock: "readonly-audit",
-      inlineFilesDetected: ["crates/brush-engine/src/lib.rs"],
+      inlineFilesDetected: ["apps/web/src/gpu/brush-pipeline.ts"],
       diffFilesDetected: ["server/src/db/schema.ts"],
       gitFilesDetected: ["src/gpu/brush.wgsl"],
       skills: [
@@ -112,15 +112,22 @@ describe("StudioMcpCliBridgePanel", () => {
         parallelWaves: 2,
         handoffBarrierCount: 1,
         maxConcurrency: 2,
+        recommendedParallelAgents: 4,
+        marginalAgentGainSec: 35,
+        ceilingGapSec: 45,
         concurrencyCapApplied: 2,
         workerUtilizationPct: 88,
         workerLoadSkewPct: 24,
         serialFractionPct: 48,
         criticalPathWorkSharePct: 67,
         bottleneckLaneId: "W2",
+        bottleneckSharePct: 39,
+        bottleneckReliefSec: 32,
         criticalPathSteps: 2,
         parallelSpeedup: 1.5,
         realizedSpeedup: 1.39,
+        dagMaxSpeedup: 1.77,
+        dagSaturationPct: 79,
         totalEstimatedContextTokens: 1240,
         criticalPathTokens: 980,
         maxSlotTokens: 720,
@@ -128,6 +135,7 @@ describe("StudioMcpCliBridgePanel", () => {
         budgetUtilizationPct: 78,
         estimatedSequentialSec: 230,
         estimatedWallClockSec: 165,
+        totalSlackSec: 15,
         criticalPathLanes: ["W1-A", "W2"],
         readyLanes: ["W1-A", "W1-B"],
         geminiSkills: ["user:toonstudio-domain-suite", "user:playwright-ux-verification"],
@@ -201,6 +209,18 @@ describe("StudioMcpCliBridgePanel", () => {
     fireEvent.click(screen.getByRole("option", { name: /studio\.skills\.route/u }));
     expect(screen.getByTestId("skill-router-presets")).toBeTruthy();
 
+    fireEvent.click(screen.getByRole("button", { name: "Docker·Sentry·상한격차" }));
+    expect(screen.getAllByText(/brush-pipeline\.ts/u).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Xcode·Lighthouse·한계이득" }));
+    expect(screen.getAllByText(/FeedCardView\.swift/u).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Gradle·감사·최적 워커" }));
+    expect(screen.getAllByText(/ReaderComposeScreen\.kt/u).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Go·iOS 크래시·이론 상한" }));
+    expect(screen.getAllByText(/msg_server\.go/u).length).toBeGreaterThanOrEqual(2);
+
     fireEvent.click(screen.getByRole("button", { name: "Pytest·Pyright·실측 가속" }));
     expect(screen.getAllByText(/scrna_qc\.py/u).length).toBeGreaterThanOrEqual(2);
 
@@ -225,20 +245,20 @@ describe("StudioMcpCliBridgePanel", () => {
       expect(routeSpy).toHaveBeenCalledTimes(1);
       const preview = screen.getByTestId("skill-router-dag-preview");
       expect(preview.textContent).toContain("36.4 µs");
-      expect(preview.textContent).toContain("봉투 Pytest 로그");
+      expect(preview.textContent).toContain("봉투 Docker BuildKit");
       expect(preview.textContent).toContain("워커 활용 88% (불균형 24%)");
-      expect(preview.textContent).toContain("병목 W2 (직렬 48% · 임계작업 67%)");
+      expect(preview.textContent).toContain("병목 W2 (점유 39% · 직렬 48% · 임계작업 67% · 완화 -32s)");
       expect(preview.textContent).toContain("슬롯최대 ~720");
       expect(preview.textContent).toContain("슬롯 #2");
       expect(preview.textContent).toContain("슬롯 #1");
-      expect(preview.textContent).toContain("예상 ~165s (직렬 ~230s)");
+      expect(preview.textContent).toContain("예상 ~165s (직렬 ~230s) · 총여유 15s");
       expect(preview.textContent).toContain("임계 경로");
       expect(preview.textContent).toContain("여유 15s");
       expect(preview.textContent).toContain("0s→85s");
       expect(preview.textContent).toContain("100s→165s");
       expect(preview.textContent).toContain("즉시 W1-A·W1-B");
       expect(preview.textContent).toContain("예산 78%");
-      expect(preview.textContent).toContain("2웨이브 (배리어 1) · 동시 2 (상한 2에이전트) · 가속 1.5x (실측 1.39x)");
+      expect(preview.textContent).toContain("2웨이브 (배리어 1) · 동시 2 (상한 2에이전트) · 권장 4에이전트 (+1워커 -35s · 상한격차 -45s) · 가속 1.5x (실측 1.39x · 상한 1.77x · 포화 79%)");
       expect(preview.textContent).toContain("산출 gpu-render-pipeline-diff");
       expect(preview.textContent).toContain("소비 gpu-render-pipeline-diff");
       expect(preview.textContent).toContain("에스컬레이션 retry-in-isolated-worktree");

@@ -24,8 +24,8 @@ function normalizeSystemsFilePath(rawFp) {
   if (!fp) return '';
   if (fp.startsWith('file://')) fp = fp.slice(7);
   if (fp.startsWith('./')) fp = fp.slice(2);
-  if (fp.startsWith('/')) {
-    const relMatch = /\/((?:apps|packages|crates|tools|src|x|keeper|modules|pallets|contracts|Sources|App|Views|ViewModels|Services|Core|cmd|pkg|internal|e2e|tests?)\/[A-Za-z0-9_./+-]+\.[A-Za-z0-9]{1,8})$/.exec(fp);
+  if (fp.startsWith('/') || fp.startsWith('~') || fp.startsWith('[')) {
+    const relMatch = /\/((?:apps|packages|crates|tools|src|x|keeper|modules|pallets|contracts|Sources|Views|ViewModels|Services|Core|cmd|pkg|internal|e2e|tests?)\/[A-Za-z0-9_./+-]+\.[A-Za-z0-9]{1,8})$/.exec(fp);
     if (relMatch) fp = relMatch[1];
   }
   return fp;
