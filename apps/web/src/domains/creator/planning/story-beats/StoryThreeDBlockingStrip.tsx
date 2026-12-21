@@ -385,7 +385,7 @@ export function StoryThreeDBlockingStrip({
             </div>
           </div>
 
-          <StoryThreeDViewfinderSvg state={effectiveState} lightingMood={activeCut?.lightingMood ?? "sunset"} />
+          <StoryThreeDViewfinderSvg state={effectiveState} lightingMood={activeCut?.lightingMood ?? "sunset"} onChangeState={setState} />
 
           <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-line bg-card p-3 text-xs">
             <div className="space-y-2">

@@ -23,6 +23,9 @@ import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio
 import { auditEpisodePlatformCompliance } from "./story-platform-compliance-auditor";
 import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-compositor";
 import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
+import { buildSubmissionSha256ProvenanceManifest } from "./story-submission-sha256-provenance";
+import { buildMovieSubStationAlphaAss } from "./story-substation-alpha-karaoke";
+import { exportSubwayTimelineToIcs } from "./story-subway-causality-solver";
 import { exportThreeDBlockingStageGlbBytes } from "./story-three-d-glb-exporter";
 import { compositeVerticalWebtoonEpisodeStrip } from "./story-vertical-webtoon-strip-compositor";
 import { auditWebtoonMobilePreflight } from "./story-webtoon-mobile-preflight";
@@ -287,54 +290,20 @@ export function buildEpisodeSubmissionMasterZip(
       path: `slices/slice-${String(sl.sliceIndex).padStart(2, "0")}.png`,
       bytes: pngDataUrlToBinaryBytes(sl.dataUrl),
     })),
-    {
-      path: "nle/episode-24fps.fcpxml",
-      bytes: encoder.encode(buildMovieTimelineFcpxml(doc.title, timeline)),
-    },
-    {
-      path: "nle/episode-24fps.otio",
-      bytes: encoder.encode(buildMovieTimelineOpenTimelineIoJson(doc.title, timeline, doc)),
-    },
-    {
-      path: "nle/episode-cmx3600.edl",
-      bytes: encoder.encode(buildMovieTimelineCmx3600Edl(doc.title, timeline)),
-    },
-    {
-      path: "nle/episode.srt",
-      bytes: encoder.encode(buildMovieTimelineSrt(timeline)),
-    },
-    {
-      path: "nle/episode.vtt",
-      bytes: encoder.encode(buildMovieTimelineWebVtt(doc.title, timeline, doc)),
-    },
-    {
-      path: "nle/episode-24fps-xsheet.txt",
-      bytes: encoder.encode(formatExposureSheetTableText(xsheet)),
-    },
-    {
-      path: "nle/episode-lipsync-cues.json",
-      bytes: encoder.encode(buildMovieRhubarbLipSyncJson(doc.title, timeline, doc)),
-    },
-    {
-      path: "nle/episode-look-17x17x17.cube",
-      bytes: encoder.encode(buildEpisodeOklab3dCubeLut(doc)),
-    },
-    {
-      path: "nle/episode-bpm-beat-markers.csv",
-      bytes: encoder.encode(buildBpmBeatMarkerCsv(timeline, 120)),
-    },
-    {
-      path: "nle/episode-2.5d-multiplane-rig.json",
-      bytes: encoder.encode(buildEpisodeMultiplaneParallaxRigJson(doc, timeline)),
-    },
-    {
-      path: "swatches/cast-palette.ase",
-      bytes: encodeCastPaletteAdobeAseBytes(doc),
-    },
-    {
-      path: "script/episode-screenplay.fountain",
-      bytes: encoder.encode(buildEpisodeFountainScreenplay(doc.title, doc.cuts, doc.scenes)),
-    },
+    { path: "nle/episode-24fps.fcpxml", bytes: encoder.encode(buildMovieTimelineFcpxml(doc.title, timeline)) },
+    { path: "nle/episode-24fps.otio", bytes: encoder.encode(buildMovieTimelineOpenTimelineIoJson(doc.title, timeline, doc)) },
+    { path: "nle/episode-cmx3600.edl", bytes: encoder.encode(buildMovieTimelineCmx3600Edl(doc.title, timeline)) },
+    { path: "nle/episode.srt", bytes: encoder.encode(buildMovieTimelineSrt(timeline)) },
+    { path: "nle/episode.vtt", bytes: encoder.encode(buildMovieTimelineWebVtt(doc.title, timeline, doc)) },
+    { path: "nle/episode-karaoke.ass", bytes: encoder.encode(buildMovieSubStationAlphaAss(doc.title, timeline, doc)) },
+    { path: "nle/episode-24fps-xsheet.txt", bytes: encoder.encode(formatExposureSheetTableText(xsheet)) },
+    { path: "nle/episode-lipsync-cues.json", bytes: encoder.encode(buildMovieRhubarbLipSyncJson(doc.title, timeline, doc)) },
+    { path: "nle/episode-look-17x17x17.cube", bytes: encoder.encode(buildEpisodeOklab3dCubeLut(doc)) },
+    { path: "nle/episode-bpm-beat-markers.csv", bytes: encoder.encode(buildBpmBeatMarkerCsv(timeline, 120)) },
+    { path: "nle/episode-2.5d-multiplane-rig.json", bytes: encoder.encode(buildEpisodeMultiplaneParallaxRigJson(doc, timeline)) },
+    { path: "swatches/cast-palette.ase", bytes: encodeCastPaletteAdobeAseBytes(doc) },
+    { path: "schedule/episode-release-calendar.ics", bytes: encoder.encode(exportSubwayTimelineToIcs(doc.subwayTimeline)) },
+    { path: "script/episode-screenplay.fountain", bytes: encoder.encode(buildEpisodeFountainScreenplay(doc.title, doc.cuts, doc.scenes)) },
     {
       path: "ebook/ComicInfo.xml",
       bytes: encoder.encode(
@@ -409,6 +378,10 @@ export function buildEpisodeSubmissionMasterZip(
     },
   ];
 
+  files.push({
+    path: "manifest/sha256-provenance-checksums.json",
+    bytes: encoder.encode(JSON.stringify(buildSubmissionSha256ProvenanceManifest(doc, files), null, 2)),
+  });
   const zipBytes = encodePkzipStoreArchive(files);
   const entries = inspectPkzipCentralDirectory(zipBytes);
   return {

@@ -11,6 +11,7 @@ import { triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { buildGlobalLetteringLocalizationTsv } from "./story-localization-vtt-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { buildEpisodeMultiplaneParallaxRigJson } from "./story-multiplane-parallax-rig-exporter";
+import { buildStandaloneDocumentProvenanceJson } from "./story-submission-sha256-provenance";
 import {
   WEBTOON_SUBMISSION_PLATFORMS,
   buildEpisodeSubmissionMasterZip,
@@ -386,6 +387,20 @@ export function StoryWebtoonMobilePreflightCard({
           >
             <Layers className="size-3.5 text-accent" aria-hidden="true" />
             <span>2.5D 패럴랙스 리그(.json)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="story-export-sha256-provenance-btn"
+            disabled={disabled}
+            onClick={() => {
+              const json = buildStandaloneDocumentProvenanceJson(storyDoc);
+              triggerStoryTextDownload(`${safeBaseName}-sha256-provenance.json`, json);
+              setLocalStatusKo("FIPS 180-4 SHA-256 루트 해시가 서명된 콘텐츠 출처 증명 매니페스트(.json)를 내려받았어요.");
+            }}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+          >
+            <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
+            <span>SHA-256 출처 증명(.json)</span>
           </button>
           <button type="button" data-testid="story-preflight-export-manifest-btn" disabled={disabled} onClick={handleExportSliceManifest} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <Download className="size-3.5 text-accent" aria-hidden="true" />

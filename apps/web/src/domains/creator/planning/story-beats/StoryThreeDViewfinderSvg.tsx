@@ -1,9 +1,9 @@
 /**
  * 3D 블로킹 실시간 핀홀 카메라 뷰파인더 모니터 SVG
  * (3분할 구도선 · 수평선 · 1/2/3점 건축 소실점 투시 자 보조선 · 컷어웨이 고스트 벽 ·
- * 깊이 정렬 마네킹 · 얇은 렌즈 피사계 심도 보케 & 인물 가림 진단).
+ * 깊이 정렬 마네킹 · 얇은 렌즈 피사계 심도 보케 · 천문 태양 고도/색온도 & 히치콕 돌리 줌).
  */
-import { Box, Compass, Download } from "lucide-react";
+import { Box, Camera, Compass, Download, Sun } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PlotrLightingMoodId, StoryThreeDBlockingState } from "./story-beat-types";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
@@ -15,6 +15,12 @@ import { solveThreeDStageLightingRig } from "./story-three-d-lighting-rig";
 import { projectThreeDBlockingViewfinder } from "./story-three-d-perspective-camera";
 import { auditThreeDViewfinderOptics } from "./story-three-d-shot-composer";
 import {
+  DOLLY_ZOOM_LENS_PRESETS,
+  SOLAR_TIME_PRESETS,
+  solveDollyZoomBlockingState,
+  solvePhysicalSolarEphemeris,
+} from "./story-three-d-solar-and-dollyzoom";
+import {
   exportThreeDPerspectiveRulerSvg,
   solveThreeDVanishingPerspective,
   type PerspectiveAxisId,
@@ -23,6 +29,9 @@ import {
 export interface StoryThreeDViewfinderSvgProps {
   readonly state: StoryThreeDBlockingState;
   readonly lightingMood?: PlotrLightingMoodId;
+  readonly onChangeState?: (
+    updater: (prev: StoryThreeDBlockingState) => StoryThreeDBlockingState,
+  ) => void;
 }
 
 const AXIS_RULER_STROKE: Readonly<Record<PerspectiveAxisId, string>> = Object.freeze({
@@ -31,11 +40,31 @@ const AXIS_RULER_STROKE: Readonly<Record<PerspectiveAxisId, string>> = Object.fr
   y: "oklch(0.62 0.16 152)",
 });
 
+const DEFAULT_SOLAR_HOUR: Readonly<Record<PlotrLightingMoodId, number>> = Object.freeze({
+  sunny: 12.5,
+  sunset: 17.75,
+  rain: 15.5,
+  "neon-night": 22.0,
+});
+
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: StoryThreeDViewfinderSvgProps) {
+export function StoryThreeDViewfinderSvg({
+  state,
+  lightingMood = "sunset",
+  onChangeState,
+}: StoryThreeDViewfinderSvgProps) {
   const [showPerspectiveRuler, setShowPerspectiveRuler] = useState(true);
+  const [solarHourOverride, setSolarHourOverride] = useState<number | null>(null);
+  const activeSolarHour = solarHourOverride ?? DEFAULT_SOLAR_HOUR[lightingMood];
+
+  const solar = useMemo(
+    () => solvePhysicalSolarEphemeris({ solarHour: activeSolarHour }),
+    [activeSolarHour],
+  );
+  const effectiveMood = solarHourOverride !== null ? solar.recommendedMood : lightingMood;
+
   const projected = useMemo(() => projectThreeDBlockingViewfinder(state, 240, 160), [state]);
   const optics = useMemo(() => auditThreeDViewfinderOptics(state, 2.4), [state]);
   const perspective = useMemo(
@@ -43,8 +72,8 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
     [state],
   );
   const lightingRig = useMemo(
-    () => solveThreeDStageLightingRig(state, lightingMood, 240, 160),
-    [state, lightingMood],
+    () => solveThreeDStageLightingRig(state, effectiveMood, 240, 160),
+    [state, effectiveMood],
   );
   const { viewWidth: w, viewHeight: h } = projected;
 
@@ -60,7 +89,7 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
   const handleExportStageGlb = () => {
     const glbBytes = exportThreeDBlockingStageGlbBytes(state, {
       sceneName: `StoryStage_${state.focalLengthMm}mm`,
-      lightingMood,
+      lightingMood: effectiveMood,
     });
     triggerStoryGlbDownload(`blocking-stage-${state.focalLengthMm}mm.glb`, glbBytes);
   };
@@ -87,6 +116,17 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
         </span>
         {optics.isOccludedWarning ? " · 가림 주의" : ""}
       </div>
+      <div
+        data-testid="story-3d-solar-ephemeris-badge"
+        className="flex flex-wrap items-center gap-1.5 text-xs text-fg-2 tabular-nums"
+      >
+        <Sun className="size-3.5 text-accent" aria-hidden="true" />
+        <span>
+          {solar.phaseLabelKo} · 고도 {solar.solarElevationDeg}° · {solar.colorTemperatureKelvin}K · 그림자{" "}
+          {solar.groundShadowLengthRatio}x
+        </span>
+      </div>
+
       <svg
         role="img"
         aria-label={`카메라 렌즈 원근 뷰파인더: 수평 화각 ${projected.fovHorizontalDeg}도, ${perspective.modeLabelKo}`}
@@ -94,7 +134,7 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
         viewBox={`0 0 ${w} ${h}`}
         className="block aspect-[3/2] w-full overflow-hidden rounded-xl border border-line bg-panel"
       >
-        <rect x={0} y={0} width={w} height={projected.horizonY} fill="var(--color-card)" opacity={0.75} />
+        <rect x={0} y={0} width={w} height={projected.horizonY} fill={solar.skyDomeOklch} opacity={0.28} />
         <line x1={0} y1={projected.horizonY} x2={w} y2={projected.horizonY} stroke="var(--color-line)" strokeWidth={1} />
 
         {showPerspectiveRuler ? (
@@ -199,6 +239,43 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
           <line x1={0} y1={(h * 2) / 3} x2={w} y2={(h * 2) / 3} />
         </g>
       </svg>
+
+      <div role="group" aria-label="천문 태양 시각 조명 프리셋" className="flex flex-wrap items-center gap-1">
+        {SOLAR_TIME_PRESETS.map((sp) => {
+          const active = Math.abs(activeSolarHour - sp.solarHour) < 0.2;
+          return (
+            <button
+              key={sp.id}
+              type="button"
+              data-testid={`story-3d-solar-preset-${sp.id}`}
+              aria-pressed={active}
+              onClick={() => setSolarHourOverride(sp.solarHour)}
+              className={`${BTN} ${active ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:text-fg"}`}
+            >
+              {sp.labelKo}
+            </button>
+          );
+        })}
+      </div>
+
+      {onChangeState ? (
+        <div role="group" aria-label="히치콕 돌리 줌 원근 압축 프리셋" className="flex flex-wrap items-center gap-1">
+          {DOLLY_ZOOM_LENS_PRESETS.map((dz) => (
+            <button
+              key={dz.id}
+              type="button"
+              data-testid={`story-3d-dollyzoom-${dz.id}`}
+              onClick={() =>
+                onChangeState((prev) => solveDollyZoomBlockingState(prev, dz.focalLengthMm).nextState)
+              }
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Camera className="size-3 text-accent" aria-hidden="true" />
+              <span>{dz.labelKo}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-1.5">
         <button

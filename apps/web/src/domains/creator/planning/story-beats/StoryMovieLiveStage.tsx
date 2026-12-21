@@ -19,6 +19,7 @@ import { resolveMovieVisemeAtTime } from "./story-korean-formant-lipsync";
 import { buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio-exporter";
+import { buildMovieSubStationAlphaAss } from "./story-substation-alpha-karaoke";
 import {
   StoryMovieLipSyncExportButtons,
   StoryMovieVisemeMonitorBadge,
@@ -200,6 +201,15 @@ export function StoryMovieLiveStage({
     const vtt = buildMovieTimelineWebVtt(projectTitle, timeline, storyDoc);
     if (triggerStoryTextDownload(`${safeName}-subtitles.vtt`, vtt, "text/vtt;charset=utf-8")) {
       onStatus?.("화자 태그와 카메라 방향 큐 위치가 포함된 표준 WebVTT(.vtt) 자막을 내려받았어요.");
+    }
+  };
+
+  const handleExportAssKaraoke = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+    const ass = buildMovieSubStationAlphaAss(projectTitle, timeline, storyDoc);
+    if (triggerStoryTextDownload(`${safeName}-karaoke.ass`, ass, "text/x-ssa;charset=utf-8")) {
+      onStatus?.("화자별 OKLCH 컬러 스타일과 한글 센티초 노래방 타이밍(\\k)이 적용된 ASS 자막(.ass)을 내려받았어요.");
     }
   };
 
@@ -392,6 +402,10 @@ export function StoryMovieLiveStage({
           <button type="button" data-testid="story-movie-export-vtt-btn" disabled={disabled || timeline.clips.length === 0} onClick={handleExportWebVtt} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
             <Captions className="size-3.5 text-accent" aria-hidden="true" />
             <span>WebVTT 자막(.vtt)</span>
+          </button>
+          <button type="button" data-testid="story-movie-export-ass-btn" disabled={disabled || timeline.clips.length === 0} onClick={handleExportAssKaraoke} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+            <Captions className="size-3.5 text-accent" aria-hidden="true" />
+            <span>ASS 노래방 자막(.ass)</span>
           </button>
           <button type="button" data-testid="story-movie-export-otio-btn" disabled={disabled || timeline.clips.length === 0} onClick={handleExportOtio} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
             <Film className="size-3.5 text-accent" aria-hidden="true" />
