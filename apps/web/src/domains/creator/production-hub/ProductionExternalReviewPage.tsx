@@ -1,14 +1,11 @@
 import "../studio-shell/creator-workflow-surfaces.css";
 import {
-  CheckCircle2,
   Clock3,
   Download,
-  ExternalLink,
   FileCheck2,
   LoaderCircle,
   MapPin,
   MessageSquareText,
-  Search,
   ShieldCheck,
   UserRound,
   WifiOff,
@@ -18,7 +15,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useParams, useSearchParams } from "react-router-dom";
 
 import "./extreview-i18n";
-import { EvidenceImage } from "./ExternalReviewEvidenceImage";
+import {
+  ExternalReviewResponsesSection,
+  ExternalReviewSubmissionsSection,
+} from "./ExternalReviewSections";
+import { ProductionHubDisclosure } from "./ProductionHubDisclosure";
 import {
   getProductionExternalReview,
   submitProductionExternalReview,
@@ -45,10 +46,10 @@ import {
 } from "./production-external-review-csv";
 import { useProductionReviewClock } from "./use-production-review-clock";
 
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { LoadingState } from "@/shared/components/LoadingState";
-import { EmptyTeach } from "@/shared/components/library-view-empty";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { cn } from "@/shared/lib/utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -112,22 +113,6 @@ function submissionStatusLabel(t: T, status: string): string {
     .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
-}
-
-function submissionStatusTone(status: string): string {
-  if (status === "approved") return "border-good/35 bg-good/10 text-good";
-  if (status === "rejected" || status === "request-changes" || status === "changes-requested") {
-    return "border-bad/35 bg-bad/10 text-bad";
-  }
-  return "border-line bg-panel text-fg-2";
-}
-
-function isWebUrl(value: string): boolean {
-  return /^https?:\/\//iu.test(value);
-}
-
-function isImageUrl(value: string): boolean {
-  return isWebUrl(value) && /\.(png|jpe?g|gif|webp|avif|svg)(\?[^#]*)?(#.*)?$/iu.test(value);
 }
 
 function permissionSummary(t: T, permissions: readonly ("view" | "comment" | "approve" | "download")[]): string {
@@ -540,197 +525,102 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                 </button>
               </div>
             </div>
-            <div className="rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
-              <div className="flex items-center gap-2"><Clock3 className={expiringSoon ? "size-4 text-bad" : "size-4 text-warn"} aria-hidden="true" />{t("extreview.meta.expires")} {view ? formatDate(view.review.expiresAt) : ""}{expiringSoon ? t("extreview.meta.expiringSoon") : ""}</div>
-              <div className="mt-2 flex items-center gap-2"><UserRound className="size-4 text-accent" aria-hidden="true" />{t("extreview.meta.permissions")} {permissionSummary(t, view.review.permissions)}</div>
-              <div className="mt-2 flex items-center gap-2"><ShieldCheck className="size-4 text-good" aria-hidden="true" />{t("extreview.meta.scopeTitle")}</div>
-              <ul className="mt-1.5 space-y-1" aria-label={t("extreview.meta.scopeTitle")}>
-                {permissionScopeRows(view.review.permissions).map((row) => (
-                  <li key={row.permission} className="flex items-center justify-between gap-3">
-                    <span>{permissionRowLabel(t, row.permission)}</span>
-                    <span className={row.allowed ? "font-bold text-good" : "font-bold text-fg-3"}>{row.allowed ? t("extreview.meta.allowed") : t("extreview.meta.blocked")}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 border-t border-line pt-2 text-xs text-fg-3 tabular-nums [word-break:keep-all]">
-                {bt("팀 유료 좌석 0석 차감 · 편집·결제 권한 분리", "0 paid team seats used · Isolated from edit/billing")}
-              </p>
+            <div className="min-w-0 rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
+              <div className="flex items-center gap-2 tabular-nums"><Clock3 className={expiringSoon ? "size-4 shrink-0 text-bad" : "size-4 shrink-0 text-warn"} aria-hidden="true" /><span>{t("extreview.meta.expires")} {view ? formatDate(view.review.expiresAt) : ""}{expiringSoon ? t("extreview.meta.expiringSoon") : ""}</span></div>
+              <div className="mt-2 flex items-center gap-2"><UserRound className="size-4 shrink-0 text-accent" aria-hidden="true" /><span>{t("extreview.meta.permissions")} {permissionSummary(t, view.review.permissions)}</span></div>
+              <ProductionHubDisclosure
+                className="mt-2.5 bg-card"
+                label={bt("권한 범위·좌석 분리 상세", "Permission scope & seat isolation")}
+                count={permissionScopeRows(view.review.permissions).length}
+              >
+                <div className="flex items-center gap-2 font-semibold text-fg"><ShieldCheck className="size-4 text-good" aria-hidden="true" />{t("extreview.meta.scopeTitle")}</div>
+                <ul className="space-y-1" aria-label={t("extreview.meta.scopeTitle")}>
+                  {permissionScopeRows(view.review.permissions).map((row) => (
+                    <li key={row.permission} className="flex items-center justify-between gap-3">
+                      <span>{permissionRowLabel(t, row.permission)}</span>
+                      <span className={row.allowed ? "font-bold text-good" : "font-bold text-fg-3"}>{row.allowed ? t("extreview.meta.allowed") : t("extreview.meta.blocked")}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="border-t border-line pt-2 text-fg-3 tabular-nums [word-break:keep-all]">
+                  {bt("팀 유료 좌석 0석 차감 · 편집·결제 권한 분리", "0 paid team seats used · Isolated from edit/billing")}
+                </p>
+              </ProductionHubDisclosure>
             </div>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-        <section aria-label={t("extreview.entry.title")} className="rounded-3xl border border-accent/30 bg-card p-5">
-          <h2 className="text-sm font-semibold">{t("extreview.entry.title")}</h2>
-          <p className="mt-1.5 text-xs leading-6 text-fg-2">{t("extreview.entry.noSignup")}</p>
-          <ol className="mt-3 grid gap-2 text-xs font-semibold text-fg-2 sm:grid-cols-3">
-            <li className="rounded-xl border border-line bg-panel px-3 py-2.5">1. {t("extreview.entry.step1")}</li>
-            <li className="rounded-xl border border-line bg-panel px-3 py-2.5">2. {t("extreview.entry.step2")}</li>
-            <li className="rounded-xl border border-line bg-panel px-3 py-2.5">3. {t("extreview.entry.step3")}</li>
+      <div className="mx-auto max-w-6xl space-y-3 px-4 pt-6 sm:px-6">
+        <AtelierPageVisualHero
+          imageSrc="/brand/atelier-page-heroes/hero-external-review.webp"
+          imageAlt={bt("햇살이 드는 마당이 보이는 원목 책상 위에 액자에 담긴 만화 원고와 콘티 용지, 책상 스탠드, 만년필, 찻잔이 놓인 수채화 일러스트", "Watercolor desk facing a sunlit courtyard with framed comic panels, sketch sheets, a desk lamp, a fountain pen, and tea")}
+          eyebrow={bt("비가입 외부 검수", "No-signup guest review")}
+          title={bt("제출본을 한눈에 확인하고 검수하기", "Inspect submitted pages at a glance")}
+          subtitle={bt("원고 이미지를 살펴보고 핀 코멘트나 승인 상태를 기록해요.", "Inspect submitted pages and record pin comments or approval decisions.")}
+          chips={[
+            { label: bt("제출본", "Submissions"), value: String(view.submissions.length) },
+            { label: bt("응답", "Responses"), value: String(view.review.responses.length) },
+            { label: bt("유료 좌석", "Paid seats"), value: "0" },
+          ]}
+          disclosureLabel={t("extreview.entry.title")}
+          disclosureCount={3}
+        >
+          <p>{t("extreview.entry.noSignup")}</p>
+          <ol className="grid gap-2 font-semibold text-fg-2 sm:grid-cols-3">
+            <li className="rounded-xl border border-line bg-card px-3 py-2.5">1. {t("extreview.entry.step1")}</li>
+            <li className="rounded-xl border border-line bg-card px-3 py-2.5">2. {t("extreview.entry.step2")}</li>
+            <li className="rounded-xl border border-line bg-card px-3 py-2.5">3. {t("extreview.entry.step3")}</li>
           </ol>
-          {needsConnectionFallback(connectionKind) ? (
-            <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs leading-5 text-fg">
-              <WifiOff className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />
-              <p>{connectionKind === "offline" ? t("extreview.connection.offline") : t("extreview.connection.slow")}</p>
-            </div>
-          ) : null}
-          {draftRestored ? <p role="status" className="mt-3 text-xs font-semibold text-accent">{t("extreview.draft.restored")}</p> : null}
-        </section>
+        </AtelierPageVisualHero>
+        {needsConnectionFallback(connectionKind) ? (
+          <div role="status" className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs leading-5 text-fg">
+            <WifiOff className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />
+            <p>{connectionKind === "offline" ? t("extreview.connection.offline") : t("extreview.connection.slow")}</p>
+          </div>
+        ) : null}
+        {draftRestored ? <p role="status" className="rounded-xl border border-accent/30 bg-card px-4 py-2.5 text-xs font-semibold text-accent">{t("extreview.draft.restored")}</p> : null}
       </div>
 
       <div className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-4">
-          <section aria-label={t("extreview.submissions.label")} className="space-y-4">
-          {view.submissions.map((submission, index) => (
-            <article key={submission.id} className="relative overflow-hidden rounded-3xl border border-line bg-card p-5 sm:p-6">
-              {view.review.watermark ? (
-                <div
-                  data-testid="extreview-dynamic-watermark"
-                  className="pointer-events-none absolute -right-6 top-6 rotate-12 select-none text-right opacity-45"
-                  aria-hidden="true"
-                >
-                  <div className="text-4xl font-semibold tracking-wider text-fg-3">REVIEW</div>
-                  <div className="mt-0.5 font-mono text-xs font-semibold uppercase tracking-wide text-fg-3">
-                    {(reviewerName.trim() || view.projectTitle)} · {view.review.id.slice(0, 8)}
-                  </div>
-                </div>
-              ) : null}
-              <div className="relative">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-accent-soft text-accent"><FileCheck2 className="size-5" aria-hidden="true" /></span>
-                    <div><p className="text-xs font-semibold tracking-normal text-fg-3 [word-break:keep-all]">{t("extreview.submission.n", { n: index + 1 })}</p><h2 className="mt-1 text-base font-semibold">{submission.deliverable?.type ?? t("extreview.submission.noDeliverable")}</h2></div>
-                  </div>
-                  <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${submissionStatusTone(submission.status)}`}>{submissionStatusLabel(t, submission.status)}</span>
-                </div>
-                <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-3">
-                  <div className="rounded-xl border border-line bg-panel p-3"><dt className="text-fg-3">Revision</dt><dd className="mt-1 font-bold">{submission.revisionRef.lineage} r{submission.revisionRef.revision}</dd></div>
-                  <div className="rounded-xl border border-line bg-panel p-3"><dt className="text-fg-3">{t("extreview.submission.format")}</dt><dd className="mt-1 font-bold">{submission.deliverable?.expectedFormat ?? t("extreview.submission.noFormat")}</dd></div>
-                  <div className="rounded-xl border border-line bg-panel p-3"><dt className="text-fg-3">{t("extreview.submission.submittedAt")}</dt><dd className="mt-1 font-bold">{formatDate(submission.submittedAt)}</dd></div>
-                </dl>
-                {submission.deliverable?.completionCriteria.length ? (
-                  <div className="mt-4 rounded-xl border border-line bg-panel p-4"><p className="text-xs font-semibold">{t("extreview.submission.criteria")}</p><ul className="mt-2 space-y-1.5 text-xs leading-5 text-fg-2">{submission.deliverable.completionCriteria.map((criterion, criterionIndex) => <li key={`${criterion}-${criterionIndex}`} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-good" aria-hidden="true" /><span>{criterion}</span></li>)}</ul></div>
-                ) : null}
-                {submission.evidenceRefs.length ? (
-                  <div className="mt-4"><p className="text-xs font-semibold">{t("extreview.submission.evidence")}</p>
-                    {submission.evidenceRefs.some(isImageUrl) ? <div className="mt-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">{t("extreview.evidence.previewLabel")}</span>
-                        <span className="text-xs text-fg-3">{t("extreview.evidence.previewNote")}</span>
-                      </div>
-                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {submission.evidenceRefs.filter(isImageUrl).map((reference, imageIndex) => {
-                        const key = `${submission.id}:${imageIndex}`;
-                        const placingHere = pinPlacementKey === key;
-                        return (
-                        <div key={`${reference}-${imageIndex}`} className="flex flex-col overflow-hidden rounded-xl border border-line bg-panel">
-                          <div className="relative">
-                            <a href={reference} target="_blank" rel="noopener noreferrer"
-                              className="group block" aria-label={t("extreview.evidence.openOriginal", { n: imageIndex + 1 })}>
-                              <EvidenceImage reference={reference} index={imageIndex} />
-                              <span className="flex min-h-11 items-center justify-center gap-1 px-2 py-1.5 text-xs font-bold text-accent">{t("extreview.evidence.originalLabel")} <ExternalLink className="size-3" aria-hidden="true" /></span>
-                            </a>
-                            {placingHere ? (
-                              <button type="button" ref={(node) => node?.focus()} data-extreview-pin-surface={key} aria-label={formatI18nTemplate(bt("이미지 {v0} 핀 위치 선택. 방향키로 옮기고 Enter로 확정해요", "Place feedback pin on image {v0}. Move with arrow keys, confirm with Enter"), { v0: String(imageIndex + 1) })} onClick={(event) => placePinOnImage(submission.id, imageIndex, event)} onKeyDown={(event) => movePinWithKeyboard(submission.id, imageIndex, event)} className="absolute inset-0 z-20 cursor-crosshair bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" />
-                            ) : null}
-                            {parsedPins.filter((pin) => pin.imageIndex === imageIndex).map((pin) => (
-                              <span key={pin.responseId} style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }} title={`${pin.author} · ${pin.xPercent}% ${pin.yPercent}%`} className="pointer-events-none absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-card bg-warn text-xs font-bold text-on-accent tabular-nums">{pin.number}</span>
-                            ))}
-                            {selectedPin?.submissionId === submission.id && selectedPin.imageIndex === imageIndex ? (
-                              <span data-extreview-draft-pin-marker="true" style={{ left: `${selectedPin.xPercent}%`, top: `${selectedPin.yPercent}%` }} aria-hidden="true" className="pointer-events-none absolute z-20 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-dashed border-accent bg-accent text-xs font-bold text-on-accent">+</span>
-                            ) : null}
-                          </div>
-                          {mayEditDraft ? (
-                            <button type="button" aria-pressed={placingHere} onClick={() => setPinPlacementKey((currentKey) => (currentKey === key ? null : key))} className={cn("flex min-h-11 items-center justify-center gap-1 border-t border-line px-2 text-xs font-semibold transition-colors [word-break:keep-all]", placingHere ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised hover:text-fg")}>
-                              <MapPin className="size-3.5" aria-hidden="true" />
-                              {placingHere ? bt("이미지를 누르거나 방향키로 핀 이동", "Click image or use arrow keys") : formatI18nTemplate(bt("이미지 {v0} 핀 찍기", "Pin image {v0}"), { v0: String(imageIndex + 1) })}
-                            </button>
-                          ) : null}
-                        </div>
-                        );
-                      })}
-                      </div>
-                    </div> : null}
-                    {submission.evidenceRefs.some((reference) => !isImageUrl(reference)) ? <div className="mt-2 flex flex-wrap gap-2">{submission.evidenceRefs.filter((reference) => !isImageUrl(reference)).map((reference, refIndex) => isWebUrl(reference) ? <a key={`${reference}-${refIndex}`} href={reference} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("extreview.evidence.open")} <ExternalLink className="size-3.5" aria-hidden="true" /></a> : <span key={`${reference}-${refIndex}`} className="rounded-lg border border-line bg-panel px-3 py-2 font-mono text-xs text-fg-2">{reference}</span>)}</div> : null}
-                  </div>
-                ) : null}
-                {submission.protectedEvidenceCount > 0 ? (
-                  <div className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg-2">
-                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
-                    <p>{t("extreview.protected", { n: submission.protectedEvidenceCount })}</p>
-                  </div>
-                ) : null}
-                <p className="mt-4 text-xs text-fg-3">{t("extreview.submission.digest")} <span className="break-all font-mono" title={submission.revisionRef.digest}>{submission.revisionRef.digest.slice(0, 24)}…</span></p>
-              </div>
-            </article>
-          ))}
-          {view.submissions.length === 0 ? <EmptyTeach icon={FileCheck2} title={t("extreview.empty.title")} desc={t("extreview.empty.desc")} /> : null}
-          </section>
-
-          <section className="rounded-3xl border border-line bg-card p-5 sm:p-6">
-            <h2 className="text-base font-semibold">{t("extreview.responses.title")}</h2>
-            {view.review.responses.length > 0 ? (
-              <div className="mt-3">
-                <div role="group" aria-label={bt("결정 유형 필터", "Decision filter")} className="mb-2.5 flex flex-wrap gap-1.5">
-                  {([
-                    { id: "all" as const, label: bt("전체 의견", "All responses") },
-                    { id: "approve" as const, label: decisionLabel(t, "approve") },
-                    { id: "comment" as const, label: decisionLabel(t, "comment") },
-                    { id: "request-changes" as const, label: decisionLabel(t, "request-changes") },
-                  ]).map((option) => (
-                    <button key={option.id} type="button" aria-pressed={decisionFilter === option.id} onClick={() => selectDecisionFilter(option.id)} className={cn("min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors", decisionFilter === option.id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:text-fg")}>{option.label}</button>
-                  ))}
-                </div>
-                <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-fg-3">
-                  <Search className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="sr-only">{t("extreview.search.label")}</span>
-                  <input type="search" enterKeyHint="search" className="w-full bg-transparent text-sm text-fg outline-none" value={responseQuery} onChange={(event) => setResponseQuery(event.target.value)} placeholder={t("extreview.search.placeholder")} />
-                </label>
-                {responseTags.length > 0 ? (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {responseTags.map((tag) => (
-                      <button key={tag} type="button" onClick={() => setResponseQuery(`#${tag}`)} className={cn("min-h-11 rounded-full border px-3 text-xs font-bold transition-colors", responseQuery === `#${tag}` ? "border-accent/40 bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}>#{tag}</button>
-                    ))}
-                  </div>
-                ) : null}
-                <p className="mt-2 text-xs text-fg-3">{t("extreview.search.count", { n: visibleResponses.length })}</p>
-              </div>
-            ) : null}
-            <div className="mt-3 space-y-2">
-              {visibleResponses.map((response) => {
-                const parsedPin = parsePinCoordinateFromNote(response.note);
-                const bodyText = parsedPin ? parsedPin.cleanNote : response.note;
-                return (
-                <article key={response.id} className="rounded-xl border border-line bg-panel p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-xs font-semibold">{response.reviewerName}</p>
-                      {parsedPin ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
-                          <MapPin className="size-3" aria-hidden="true" />
-                          X {parsedPin.xPercent}% · Y {parsedPin.yPercent}%
-                        </span>
-                      ) : null}
-                    </div>
-                    <span className={cn("rounded-full border px-2 py-0.5 text-xs font-bold", decisionTone(response.decision))}>{decisionLabel(t, response.decision)}</span>
-                  </div>
-                  {bodyText ? <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-fg-2">{bodyText}</p> : null}
-                  <p className="mt-2 text-xs text-fg-3">{formatDate(response.createdAt)}</p>
-                </article>
-                );
-              })}
-              {view.review.responses.length === 0 ? <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">{t("extreview.responses.empty")}</p> : null}
-              {view.review.responses.length > 0 && visibleResponses.length === 0 ? <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">{t("extreview.search.noResults")}</p> : null}
-            </div>
-          </section>
+          <ExternalReviewSubmissionsSection
+            view={view}
+            reviewerName={reviewerName}
+            mayEditDraft={mayEditDraft}
+            pinPlacementKey={pinPlacementKey}
+            selectedPin={selectedPin}
+            parsedPins={parsedPins}
+            t={t}
+            bt={bt}
+            formatDate={formatDate}
+            submissionStatusLabel={submissionStatusLabel}
+            onTogglePinPlacement={(key) => setPinPlacementKey((currentKey) => (currentKey === key ? null : key))}
+            onPlacePin={placePinOnImage}
+            onMovePinWithKeyboard={movePinWithKeyboard}
+          />
+          <ExternalReviewResponsesSection
+            view={view}
+            visibleResponses={visibleResponses}
+            decisionFilter={decisionFilter}
+            responseQuery={responseQuery}
+            responseTags={responseTags}
+            t={t}
+            bt={bt}
+            formatDate={formatDate}
+            decisionLabel={decisionLabel}
+            onSelectDecisionFilter={selectDecisionFilter}
+            onChangeResponseQuery={setResponseQuery}
+          />
         </div>
 
         <aside className="lg:sticky lg:top-4 lg:self-start">
           {allowedDecisions.length === 0 ? (
             <div className="rounded-3xl border border-line bg-card p-5">
               <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-accent" aria-hidden="true" /><h2 className="text-base font-semibold">{t("extreview.readonly.title")}</h2></div>
-              <p className="mt-3 text-xs leading-6 text-fg-2">{t("extreview.readonly.desc")}</p>
+              <ProductionHubDisclosure label={bt("보기 전용 링크 안내", "About read-only links")}>
+                <p>{t("extreview.readonly.desc")}</p>
+              </ProductionHubDisclosure>
             </div>
           ) : (
           <form noValidate onSubmit={(event) => void submit(event)} className="rounded-3xl border border-accent/30 bg-card p-5">
@@ -759,7 +649,9 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
             {success ? <div role="status" className="mt-3 rounded-lg border border-good/35 bg-good/10 p-3 text-xs text-fg">{success}</div> : null}
             {error ? <div id="extreview-form-error" role="alert" className="mt-3 rounded-lg border border-bad/35 bg-bad/10 p-3 text-xs text-fg">{error}</div> : null}
             <button type="submit" className={cn(buttonClass({ className: "min-h-11" }), "mt-4 w-full")} disabled={submitting}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <FileCheck2 className="size-4" aria-hidden="true" />}{submitting ? t("extreview.form.submitting") : t("extreview.form.record", { decision: decisionLabel(t, decision) })}</button>
-            <p className="mt-3 text-xs leading-5 text-fg-3">{t("extreview.form.auditNote")}</p>
+            <ProductionHubDisclosure label={bt("기록·감사 안내", "Recording & audit note")}>
+              <p>{t("extreview.form.auditNote")}</p>
+            </ProductionHubDisclosure>
             </fieldset>
           </form>
           )}

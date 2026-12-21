@@ -17,6 +17,8 @@ import { inviteStudioTeamMember, type StudioTeamAssignableRole } from "../worksp
 import { listProductionProjects, type ProductionProjectSummary } from "./production-dashboard-api";
 import { getEffectiveOperationPolicy, commandTeamWorkspace, createTeamWorkspace, getTeamUsage, getTeamWorkspace, listTeamWorkspaces } from "./team-workspace-api";
 import { parseProductionRolePresetId, PRODUCTION_ROLE_PRESETS, productionRolePreset, type ProductionRolePreset } from "./production-manuscript-competitive-model";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { ProductionHubDisclosure } from "./ProductionHubDisclosure";
 import { MemberWorkAccessPanel } from "./MemberWorkAccessPanel";
 import { TeamAccessGuide } from "./TeamAccessGuide";
 import { TeamPeopleOverviewSkeleton, TeamPeopleOverviewStrip } from "./TeamPeopleOverview";
@@ -147,24 +149,29 @@ function roleValue(value: string): InvitableWorkspaceRole { return value === "ad
 function UsageCard({ usage }: { usage: WorkspaceUsageResponse }) {
   const bt = useBilingual("TeamWorkspacePage");
   return <Card title={bt("사용량과 공통 이용 한도", "Usage and plan limits")}><dl className="grid gap-3 sm:grid-cols-3">
-    <div><dt>{bt("소유 워크스페이스", "Owned workspaces")}</dt><dd>{usage.counters.ownedWorkspaces} / {usage.policy.ownedWorkspaces}</dd></div>
-    <div><dt>{bt("연결한 작품", "Linked projects")}</dt><dd>{usage.counters.projects} / {usage.policy.projectsPerWorkspace}</dd></div>
-    <div><dt>{bt("구성원·초대 예약", "Members & pending invites")}</dt><dd>{usage.counters.members} + {usage.counters.pendingInvites} / {usage.policy.membersPerWorkspace}</dd></div>
-  </dl><p className="mt-4 text-sm text-fg-2">{usage.operationMode === "free" ? bt("지금은 무료로 운영 중이에요.", "Currently on the free plan.") : bt("유료 운영 정책이 적용돼 있어요. 실제 결제는 아직 지원하지 않아요.", "A paid policy is in effect. Actual billing is not available yet.")} {bt("한도를 넘어도 기존 자료를 자동으로 지우지 않아요.", "Exceeding a limit never auto-deletes your existing data.")}</p>
-  <p className="mt-2 text-sm text-fg-2">{bt("원고 저장량과 서버 변환량 측정은 준비 중이에요. 측정하지 않은 사용량을 0으로 표시하지 않아요. 외부 유료 AI는 제공하지 않아요.", "Manuscript storage metering and server conversion tracking are coming soon. Unmetered usage is not shown as zero. External paid AI is not offered.")}</p>
-  <p className="mt-2 text-xs text-fg-3">{formatI18nTemplate(bt("정책 {v0} · 기준판 {v1} · 기존 작품 권한은 그대로예요.", "Policy {v0} · edition {v1} · existing project permissions are kept."), { v0: usage.policy.version, v1: usage.policyRevision })}</p></Card>;
+    <div className="rounded-xl border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{bt("소유 워크스페이스", "Owned workspaces")}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{usage.counters.ownedWorkspaces} / {usage.policy.ownedWorkspaces}</dd></div>
+    <div className="rounded-xl border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{bt("연결한 작품", "Linked projects")}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{usage.counters.projects} / {usage.policy.projectsPerWorkspace}</dd></div>
+    <div className="rounded-xl border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{bt("구성원·초대 예약", "Members & pending invites")}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{usage.counters.members} + {usage.counters.pendingInvites} / {usage.policy.membersPerWorkspace}</dd></div>
+  </dl>
+  <ProductionHubDisclosure label={bt("요금·측정 정책", "Plan & metering policy")} count={3}>
+    <p>{usage.operationMode === "free" ? bt("지금은 무료로 운영 중이에요.", "Currently on the free plan.") : bt("유료 운영 정책이 적용돼 있어요. 실제 결제는 아직 지원하지 않아요.", "A paid policy is in effect. Actual billing is not available yet.")} {bt("한도를 넘어도 기존 자료를 자동으로 지우지 않아요.", "Exceeding a limit never auto-deletes your existing data.")}</p>
+    <p>{bt("원고 저장량과 서버 변환량 측정은 준비 중이에요. 측정하지 않은 사용량을 0으로 표시하지 않아요. 외부 유료 AI는 제공하지 않아요.", "Manuscript storage metering and server conversion tracking are coming soon. Unmetered usage is not shown as zero. External paid AI is not offered.")}</p>
+    <p className="text-fg-3">{formatI18nTemplate(bt("정책 {v0} · 기준판 {v1} · 기존 작품 권한은 그대로예요.", "Policy {v0} · edition {v1} · existing project permissions are kept."), { v0: usage.policy.version, v1: usage.policyRevision })}</p>
+  </ProductionHubDisclosure></Card>;
 }
 function SignedOutTeamIntro() {
   const bt = useBilingual("TeamWorkspacePage");
   return <>
     <section aria-labelledby="team-signed-out-title" className="rounded-2xl border border-line bg-card p-5 sm:p-6">
       <h2 id="team-signed-out-title" className="text-lg font-semibold text-fg">{bt("로그인하면 팀을 만들고 사람을 초대할 수 있어요", "Sign in to create a team and invite people")}</h2>
-      <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">{bt("초대를 받았다면 초대받은 이메일로 로그인한 뒤 초대 코드로 참여하세요. 로그인 없이도 샘플 프로젝트에서 역할과 권한 화면을 둘러볼 수 있어요.", "Got an invite? Sign in with the invited email and join with the code. Without signing in, you can explore roles in the sample project.")}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className={buttonClass({ className: "min-h-11" })} onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "team-workspace", mode: "login" })}>{bt("로그인하고 팀 만들기", "Sign in to create a team")}</button>
         <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to="/team/people/join">{bt("초대 코드로 참여", "Join with an invite code")}</Link>
         <Link className={buttonClass({ variant: "ghost", className: "min-h-11" })} to="/production/projects/sample-project/settings">{bt("샘플 팀 권한 둘러보기", "Explore the sample team")}</Link>
       </div>
+      <ProductionHubDisclosure label={bt("초대 수락·샘플 체험 안내", "Invite & sample guide")}>
+        <p className="max-w-2xl">{bt("초대를 받았다면 초대받은 이메일로 로그인한 뒤 초대 코드로 참여하세요. 로그인 없이도 샘플 프로젝트에서 역할과 권한 화면을 둘러볼 수 있어요.", "Got an invite? Sign in with the invited email and join with the code. Without signing in, you can explore roles in the sample project.")}</p>
+      </ProductionHubDisclosure>
     </section>
     <TeamAccessGuide />
   </>;
@@ -315,11 +322,27 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
     setOnboardingProjectInvited(true);
     setNotice(formatI18nTemplate(bt("{v0} 님에게 {v1} 작품 권한 초대를 보냈어요.", "Sent a project-permission invite for {v1} to {v0}."), { v0: onboarding.name, v1: onboardingProject.title }));
   }
+  const heroChips = userId && detail
+    ? [
+        { label: bt("팀 인원", "Team size"), value: String(detail.workspace.memberCount) },
+        { label: bt("대기 초대", "Pending"), value: String(detail.workspace.pendingInvites) },
+        { label: bt("연결 작품", "Projects"), value: String(detail.workspace.projectCount) },
+      ]
+    : userId && !loading && items.length > 0
+      ? [
+          { label: bt("참여 팀", "Teams"), value: String(items.length) },
+          { label: bt("총 인원", "Members"), value: String(items.reduce((sum, item) => sum + item.memberCount, 0)) },
+          { label: bt("대기 초대", "Pending"), value: String(items.reduce((sum, item) => sum + item.pendingInvites, 0)) },
+        ]
+      : [
+          { label: bt("팀 역할", "Team roles"), value: "4" },
+          { label: bt("작품 권한", "Project access"), value: bt("분리", "Separate") },
+        ];
   const onboardingRouteState = onboarding ? { collaborationOnboarding: onboarding } : undefined;
   return <div data-creator-workflow="team" data-route-ready="team-workspace" className="min-h-dvh bg-canvas px-4 py-6 text-fg">
     <div className="mx-auto max-w-6xl space-y-5"><TeamAreaNavigation />
     <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
-      <div><h1 className="text-2xl font-semibold">{bt("사람·권한 관리", "People & access")}</h1><p className="mt-2 text-sm text-fg-2">{operationPolicy?.notice ?? bt("팀에 누가 있는지, 누가 어떤 작품을 열 수 있는지 정해요.", "Decide who is on the team and which projects each person can open.")}</p></div>
+      <h1 className="text-2xl font-semibold [word-break:keep-all]">{bt("사람·권한 관리", "People & access")}</h1>
       <div className="flex flex-wrap items-center gap-2">
         <nav aria-label={bt("팀 관리", "Team management")} className="flex flex-wrap gap-x-4 text-sm"><Link className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-2 hover:text-fg hover:underline" to="/team/people">{bt("전체 팀", "All teams")}</Link><Link className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-2 hover:text-fg hover:underline" to="/team/organization">{bt("조직 홈", "Organization home")}</Link><Link className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-2 hover:text-fg hover:underline" to="/team/people/join">{bt("초대 수락", "Accept invite")}</Link></nav>
         {userId ? <div className="flex flex-wrap items-center gap-2">
@@ -334,6 +357,18 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
         </div> : null}
       </div>
     </header>
+    <AtelierPageVisualHero
+      imageSrc="/brand/atelier-page-heroes/hero-team-workspace.webp"
+      imageAlt={bt("햇살이 드는 작업실의 원목 제도대 주위에 세 명의 창작자가 모여 콘티 시트를 함께 검토하는 수채화 일러스트", "Watercolor studio where three creators gather around a wooden drafting table reviewing storyboard sheets")}
+      eyebrow={bt("사람·권한", "People & access")}
+      title={bt("한곳에서 팀과 작품 권한 정리", "Organize teams and project access")}
+      subtitle={bt("팀 소속과 작품별 원고 권한을 분리해 안전하게 협업해요.", "Collaborate safely by keeping team membership separate from manuscript access.")}
+      chips={heroChips}
+      disclosureLabel={bt("팀 관리 운영 안내", "Workspace operation guide")}
+      disclosureCount={1}
+    >
+      <p>{operationPolicy?.notice ?? bt("팀에 누가 있는지, 누가 어떤 작품을 열 수 있는지 정해요.", "Decide who is on the team and which projects each person can open.")}</p>
+    </AtelierPageVisualHero>
     {error && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-bad p-4"><span>{error}</span><button type="button" className="inline-flex min-h-11 items-center px-2 underline" onClick={() => setRefresh((value) => value + 1)}>{bt("새로고침", "Refresh")}</button></div>}
     {notice && <p role="status">{notice}</p>}
     {operationPolicy && !operationPolicy.features["team-workspace"].enabled && <p role="status">{operationPolicy.features["team-workspace"].reason} {bt("기존 자료 조회와 접근 회수는 계속할 수 있어요.", "Existing data reads and access recovery remain available.")}</p>}
@@ -346,8 +381,10 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       </div></Card>}
     {loading && <p role="status">{bt("워크스페이스를 불러오는 중이에요.", "Loading the workspace…")}</p>}
     {onboarding && !workspaceId && <Card title={formatI18nTemplate(bt("{v0} 님 합류 설정", "{v0} — join setup"), { v0: onboarding.name })}>
-      <p className="text-sm leading-7 text-fg-2">{bt("합류를 확정한 지원자예요. 아래에서 들어갈 팀을 고르거나 새 워크스페이스를 만든 뒤, 팀 초대와 작품 권한을 이 화면에서 함께 설정하세요.", "This applicant confirmed joining. Pick a team below or create a workspace, then set team invites and project permissions on this screen.")}</p>
-      <p className="mt-2 text-xs text-fg-3">{formatI18nTemplate(bt("지원서 {v0} · 계정 {v1}", "Application {v0} · account {v1}"), { v0: onboarding.applicationId, v1: onboarding.userId })}</p>
+      <ProductionHubDisclosure className="mt-0" label={bt("지원자 합류 안내", "Applicant join note")} count={2}>
+        <p>{bt("합류를 확정한 지원자예요. 아래에서 들어갈 팀을 고르거나 새 워크스페이스를 만든 뒤, 팀 초대와 작품 권한을 이 화면에서 함께 설정하세요.", "This applicant confirmed joining. Pick a team below or create a workspace, then set team invites and project permissions on this screen.")}</p>
+        <p className="text-fg-3">{formatI18nTemplate(bt("지원서 {v0} · 계정 {v1}", "Application {v0} · account {v1}"), { v0: onboarding.applicationId, v1: onboarding.userId })}</p>
+      </ProductionHubDisclosure>
     </Card>}
     {!workspaceId && loading && items.length === 0 && userId && <TeamPeopleOverviewSkeleton />}
     {!workspaceId && !loading && items.length > 0 && <TeamPeopleOverviewStrip items={items} />}
@@ -388,8 +425,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
         <label className="flex flex-col gap-2">{bt("팀 이름", "Team name")}<input required maxLength={20} value={name} onChange={(event) => setName(event.target.value)} className={fieldClass} /></label>
         <button type="submit" disabled={busy || !name.trim()} className={`${buttonClass({ variant: "outline", className: "min-h-11" })} self-end`}>{bt("이름 저장", "Save name")}</button></form>}</Card>
     {manager && onboarding && <Card title={formatI18nTemplate(bt("{v0} 님 프로젝트 합류", "{v0} — project join"), { v0: onboarding.name })}>
-      <p className="text-sm leading-7 text-fg-2">{bt("채용한 사람을 팀에 넣고, 작품 권한을 주고, 첫 작업을 맡기는 순서예요. 권한은 하나씩 따로 적용되고, 이 화면에서 차례대로 끝낼 수 있어요.", "Carry hiring results into team membership, project access, and a first task. Each permission applies separately and can be completed in order on this screen.")}</p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="flex flex-col gap-2 text-sm font-semibold">{bt("초대 이메일", "Invite email")}<input type="email" className={fieldClass} value={email} maxLength={320} placeholder={bt("지원자 이메일", "Applicant email")} onChange={(event) => setEmail(event.target.value)} /></label>
         <label className="flex flex-col gap-2 text-sm font-semibold">{bt("팀 역할", "Team role")}<select className={fieldClass} value={inviteTierId} onChange={(event) => setInviteTierId(workspaceRoleTier(event.target.value).id)}>
           {WORKSPACE_ROLE_TIERS.filter((tier) => tier.id !== "admin").map((tier) => <option key={tier.id} value={tier.id}>{bt(tier.label.ko, tier.label.en)}</option>)}
@@ -405,7 +441,10 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
         {onboardingProject && <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to={`/production/projects/${onboardingProject.id}/production`}>{bt("3. 첫 작업 배정", "3. Assign first task")}</Link>}
       </div>
       {!onboarding.email && <p className="mt-3 text-xs text-warn">{bt("지원 연락처가 이메일 형식이 아니에요. 팀 초대에 쓸 이메일을 확인해서 입력해 주세요. 작품 권한 초대는 계정 ID로도 보낼 수 있어요.", "The applicant contact isn't an email address. Enter a team invite email. Project-permission invites can use the account ID.")}</p>}
-      <p className="mt-3 text-xs leading-6 text-fg-3">{bt("팀에 들어왔다고 원고 접근 권한이 생기지는 않아요. 작품 권한 초대를 수락한 뒤 제작 보드에서 실제 담당 역할과 작업을 배정하세요.", "Team membership alone doesn't grant manuscript access. After the project-permission invite is accepted, assign real roles and tasks on the production board.")}</p>
+      <ProductionHubDisclosure label={bt("합류 순서·권한 분리 안내", "Join flow & permission note")} count={2}>
+        <p>{bt("채용한 사람을 팀에 넣고, 작품 권한을 주고, 첫 작업을 맡기는 순서예요. 권한은 하나씩 따로 적용되고, 이 화면에서 차례대로 끝낼 수 있어요.", "Carry hiring results into team membership, project access, and a first task. Each permission applies separately and can be completed in order on this screen.")}</p>
+        <p className="text-fg-3">{bt("팀에 들어왔다고 원고 접근 권한이 생기지는 않아요. 작품 권한 초대를 수락한 뒤 제작 보드에서 실제 담당 역할과 작업을 배정하세요.", "Team membership alone doesn't grant manuscript access. After the project-permission invite is accepted, assign real roles and tasks on the production board.")}</p>
+      </ProductionHubDisclosure>
     </Card>}
     {detail.workspace.role !== "guest" && <Card id="team-people-members" title={bt("구성원", "Members")}>
       <div role="group" aria-label={bt("구성원 역할 필터", "Member role filter")} className="mb-3 flex flex-wrap gap-1.5">
@@ -440,15 +479,19 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
         {detail.workspace.role === "owner" && <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => { if (window.confirm(formatI18nTemplate(bt("{v0}에게 팀 소유권을 이전할까요? 작품 소유권은 바뀌지 않아요.", "Transfer team ownership to {v0}? Project ownership stays unchanged."), { v0: member.displayName }))) void run(() => command({ type: "transfer-owner", userId: member.userId })); }}>{bt("소유권 이전", "Transfer ownership")}</button>}
       </>}</li>)}</ul>
       {visibleMembers.length === 0 && <p className="rounded-lg border border-dashed border-line p-4 text-sm text-fg-2">{bt("선택한 역할에 해당하는 구성원이 없어요.", "No members match the selected role.")}</p>}
-      <p className="mt-3 text-xs text-fg-3">{bt("여기 보이는 역할은 워크스페이스 서버가 적용하는 네 단계로, 소유자, 관리자, 구성원, 게스트가 있어요. 편집자, 검수자, 뷰어 같은 세부 역할은 워크스페이스 서버에 없어서 작품별 권한에서 서버가 적용해요.", "Shown roles are the four tiers the workspace server enforces (owner, admin, member, guest). Granular roles (editor, reviewer, viewer) aren't in the workspace server contract — they're enforced per project.")}</p></Card>}
+      <ProductionHubDisclosure label={bt("역할 구분 안내", "How roles are enforced")}>
+        <p>{bt("여기 보이는 역할은 워크스페이스 서버가 적용하는 네 단계로, 소유자, 관리자, 구성원, 게스트가 있어요. 편집자, 검수자, 뷰어 같은 세부 역할은 워크스페이스 서버에 없어서 작품별 권한에서 서버가 적용해요.", "Shown roles are the four tiers the workspace server enforces (owner, admin, member, guest). Granular roles (editor, reviewer, viewer) aren't in the workspace server contract — they're enforced per project.")}</p>
+      </ProductionHubDisclosure></Card>}
     {detail.workspace.role !== "guest" && <MemberWorkAccessPanel members={detail.members} projects={detail.projects} workspaceRoleLabels={ROLE_LABELS} />}
     {manager && <Card id="team-invite" title={bt("구성원 초대", "Invite members")}><div className="mb-4 rounded-xl border border-line bg-raised p-3">
-      <p className="text-xs font-bold text-fg-2">{bt("초대 프리셋: 초대할 사람의 권한 묶음을 고르세요. 초대하기 전에 실제 워크스페이스 역할과 할 수 있는 일을 확인할 수 있어요.", "Invite preset · pick a permission bundle for the invitee. Check the actual workspace role and allowed actions before inviting.")}</p>
-      <div className="mt-2 flex gap-2 overflow-x-auto pb-1">{PRODUCTION_ROLE_PRESETS.map((preset) => <button key={preset.id} type="button" aria-pressed={invitePreset.id === preset.id} className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-bold ${invitePreset.id === preset.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`} onClick={() => { const next = new URLSearchParams(searchParams); next.set("rolePreset", preset.id); setSearchParams(next, { replace: true }); const tier = tierFromPreset(preset); setInviteTierId(tier.id); setInviteProjectRole(tier.projectRole); }}>{bt(preset.label, PRESET_LABELS_EN[preset.id])}</button>)}</div>
-      <p className="mt-2 text-xs text-fg-2">{bt("허용:", "Allowed:")} {invitePreset.allowedActions.join(" · ")}</p>
-      <p className="mt-1 text-xs text-fg-3">{bt("차단·별도 승인:", "Blocked / needs approval:")} {invitePreset.blockedActions.join(" · ")}</p>
-      <p className="mt-1 text-xs text-fg-2">{formatI18nTemplate(bt("공정 범위: {v0}", "Process scope: {v0}"), { v0: bt(PRESET_PROCESS_SCOPE[invitePreset.id].ko, PRESET_PROCESS_SCOPE[invitePreset.id].en) })} {bt("· 미리보기 전용, 서버 적용 없음", "· not server-enforced (preset preview)")}</p>
-      <p className="mt-1 text-xs text-fg-3">{bt("프리셋의 프로젝트 역할과 공정 범위는 미리보기라서 이 화면에서는 서버가 적용하지 않아요. 이 초대는 워크스페이스 역할만 적용하고, 작품별 권한을 자동으로 넓히지 않아요.", "Preset project roles and process scopes are previews and aren't enforced by the server on this screen. This invite only applies the workspace role — it doesn't widen per-project permissions.")}</p>
+      <div className="flex gap-2 overflow-x-auto pb-1">{PRODUCTION_ROLE_PRESETS.map((preset) => <button key={preset.id} type="button" aria-pressed={invitePreset.id === preset.id} className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-bold ${invitePreset.id === preset.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`} onClick={() => { const next = new URLSearchParams(searchParams); next.set("rolePreset", preset.id); setSearchParams(next, { replace: true }); const tier = tierFromPreset(preset); setInviteTierId(tier.id); setInviteProjectRole(tier.projectRole); }}>{bt(preset.label, PRESET_LABELS_EN[preset.id])}</button>)}</div>
+      <ProductionHubDisclosure className="mt-2" label={bt("프리셋 허용·차단 범위", "Preset permissions & scope")} count={4}>
+        <p className="font-semibold text-fg">{bt("초대 프리셋: 초대할 사람의 권한 묶음을 고르세요. 초대하기 전에 실제 워크스페이스 역할과 할 수 있는 일을 확인할 수 있어요.", "Invite preset · pick a permission bundle for the invitee. Check the actual workspace role and allowed actions before inviting.")}</p>
+        <p>{bt("허용:", "Allowed:")} {invitePreset.allowedActions.join(" · ")}</p>
+        <p className="text-fg-3">{bt("차단·별도 승인:", "Blocked / needs approval:")} {invitePreset.blockedActions.join(" · ")}</p>
+        <p>{formatI18nTemplate(bt("공정 범위: {v0}", "Process scope: {v0}"), { v0: bt(PRESET_PROCESS_SCOPE[invitePreset.id].ko, PRESET_PROCESS_SCOPE[invitePreset.id].en) })} {bt("· 미리보기 전용, 서버 적용 없음", "· not server-enforced (preset preview)")}</p>
+        <p className="text-fg-3">{bt("프리셋의 프로젝트 역할과 공정 범위는 미리보기라서 이 화면에서는 서버가 적용하지 않아요. 이 초대는 워크스페이스 역할만 적용하고, 작품별 권한을 자동으로 넓히지 않아요.", "Preset project roles and process scopes are previews and aren't enforced by the server on this screen. This invite only applies the workspace role — it doesn't widen per-project permissions.")}</p>
+      </ProductionHubDisclosure>
     </div><form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); void run(async () => {
         await command({ type: "invite", email, role: inviteTier.serverRole });
         if (inviteProjectWorkId) {
@@ -480,19 +523,27 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
         <option value="">{bt("프로젝트 선택", "Select a project")}</option>{detail.projects.map((project) => <option key={project.id} value={project.workId}>{project.title}</option>)}
       </select></label>}
       <button type="submit" disabled={busy || !email.trim() || (inviteEntryKind === "project-space" && !inviteProjectId)} className={buttonClass({ className: "min-h-11" })}>{bt("초대 링크 만들기", "Create invite link")}</button></form>
-      <p className="mt-3 text-sm text-fg-2">{bt("초대 링크는 7일 동안 쓸 수 있고, 대기 중인 초대도 구성원 한도에 들어가요. 같은 이메일로 다시 발급하면 이전 링크는 쓸 수 없어요. 이메일은 자동으로 보내지 않아요. 입장 안내는 도착할 곳만 알려 주고 프로젝트 권한을 새로 주지 않아요.", "Valid for 7 days; pending invites count toward the member limit. Re-issuing for the same email invalidates the old link. No email is auto-sent. The landing guide only sets the destination — it doesn't grant project permissions.")}</p>
       <ul className="mt-4 space-y-2">{detail.invites.map((invitation) => <li key={invitation.id} className="flex flex-wrap items-center gap-3"><ProductionAvatar name={invitation.email} size="sm" /><span>{invitation.email} · {bt(ROLE_LABELS[invitation.role].ko, ROLE_LABELS[invitation.role].en)} · {bt("만료", "Expires")} {new Date(invitation.expiresAt).toLocaleDateString(getCurrentUiLocale())}</span>
         <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => { if (window.confirm(formatI18nTemplate(bt("{v0} 님의 초대를 취소할까요? 발급된 링크는 쓸 수 없게 돼요. 다시 초대하면 새 링크가 발급돼요.", "Cancel the invite for {v0}? The issued link will stop working. Re-inviting creates a new link."), { v0: invitation.email }))) void run(() => command({ type: "revoke-invite", invitationId: invitation.id })); }}>{bt("초대 취소", "Cancel invite")}</button></li>)}</ul>
       {detail.invites.length === 0 && <p data-testid="team-invites-empty" className="mt-4 text-sm text-fg-2">{bt("아직 대기 중인 초대가 없어요. 위에서 초대 링크를 만들면 여기에 표시돼요.", "No pending invites yet. Invites you create above will appear here.")}</p>}
-      <p className="mt-4 border-t border-line pt-3 text-sm leading-6 text-fg-2">{bt("초대 링크를 열면 합류 시트로 이동해요. 링크를 받은 사람은 합류 시트에서 초대 코드를 확인하고 수락해요. 코드만 받은 사람은 같은 화면에서 직접 입력하면 돼요.", "Invite links open the join sheet, where recipients review the code and accept. Anyone with only a code can enter it on the same sheet.")} <Link className="inline-flex min-h-11 items-center font-semibold underline" to="/team/people/join">{bt("합류 시트 열기", "Open the join sheet")}</Link></p></Card>}
-    <Card title={bt("연결한 제작 프로젝트", "Linked projects")}><p className="mb-3 text-sm text-fg-2">{bt("팀을 연결해도 작품 열람 권한이 자동으로 생기지 않아요. 작품별 기존 구성원과 비공개 원고 권한은 그대로예요.", "Linking a team doesn't auto-grant project view permissions. Existing per-project members and private manuscript permissions are kept.")}</p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        <Link className="inline-flex min-h-11 items-center font-semibold underline" to="/team/people/join">{bt("합류 시트 열기", "Open the join sheet")}</Link>
+      </div>
+      <ProductionHubDisclosure className="mt-2" label={bt("초대 링크 유효기간·합류 안내", "Invite link rules & join sheet")} count={2}>
+        <p>{bt("초대 링크는 7일 동안 쓸 수 있고, 대기 중인 초대도 구성원 한도에 들어가요. 같은 이메일로 다시 발급하면 이전 링크는 쓸 수 없어요. 이메일은 자동으로 보내지 않아요. 입장 안내는 도착할 곳만 알려 주고 프로젝트 권한을 새로 주지 않아요.", "Valid for 7 days; pending invites count toward the member limit. Re-issuing for the same email invalidates the old link. No email is auto-sent. The landing guide only sets the destination — it doesn't grant project permissions.")}</p>
+        <p>{bt("초대 링크를 열면 합류 시트로 이동해요. 링크를 받은 사람은 합류 시트에서 초대 코드를 확인하고 수락해요. 코드만 받은 사람은 같은 화면에서 직접 입력하면 돼요.", "Invite links open the join sheet, where recipients review the code and accept. Anyone with only a code can enter it on the same sheet.")}</p>
+      </ProductionHubDisclosure></Card>}
+    <Card title={bt("연결한 제작 프로젝트", "Linked projects")}>
       <ul className="space-y-3">{detail.projects.map((project) => <li key={project.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line p-3">
         <Link className="inline-flex min-h-11 items-center font-semibold underline" to={`/production/projects/${project.id}/overview`}>{project.title}</Link>
         {manager && <button type="button" disabled={busy} onClick={() => { if (window.confirm(bt("팀 연결만 해제할까요? 작품과 작품 권한은 그대로 남아요.", "This only unlinks the team. The project and its permissions stay."))) void run(() => command({ type: "detach-project", projectId: project.id })); }} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{bt("연결 해제", "Unlink")}</button>}</li>)}</ul>
       {detail.projects.length === 0 && <p className="text-sm">{bt("열어 볼 수 있는 연결 작품이 없어요.", "No linked projects you can access.")}</p>}
       {manager && <div className="mt-4"><label className="flex flex-col gap-2">{bt("소유한 프로젝트 연결", "Link an owned project")}<select aria-label={bt("연결할 프로젝트", "Project to link")} className={fieldClass} disabled={busy} value="" onChange={(event) => { const projectId = event.target.value; if (projectId) void run(() => command({ type: "attach-project", projectId })); }}>
         <option value="">{bt("기존 프로젝트 선택", "Choose an existing project")}</option>{available.filter((item) => !detail.projects.some((project) => project.id === item.projectId)).map((project) => <option key={project.projectId} value={project.projectId}>{project.title}</option>)}</select></label>
-        <Link to="/studio" className="mt-3 inline-flex min-h-11 items-center underline">{bt("작품 라이브러리·작품별 권한 관리", "Project library & per-project permissions")}</Link></div>}</Card>
+        <Link to="/studio" className="mt-3 inline-flex min-h-11 items-center underline">{bt("작품 라이브러리·작품별 권한 관리", "Project library & per-project permissions")}</Link></div>}
+      <ProductionHubDisclosure label={bt("작품 권한 분리 안내", "Project access note")}>
+        <p>{bt("팀을 연결해도 작품 열람 권한이 자동으로 생기지 않아요. 작품별 기존 구성원과 비공개 원고 권한은 그대로예요.", "Linking a team doesn't auto-grant project view permissions. Existing per-project members and private manuscript permissions are kept.")}</p>
+      </ProductionHubDisclosure></Card>
     {usage && <UsageCard usage={usage} />}
     {detail.workspace.role !== "owner" && <button type="button" disabled={busy} className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => { if (window.confirm(bt("이 워크스페이스에서 나갈까요? 따로 받은 작품 접근 권한은 그대로예요.", "Leave this workspace? Your separate project access stays."))) void run(() => command({ type: "remove-member", userId })); }}>{bt("워크스페이스 나가기", "Leave workspace")}</button>}
     </>}</>}

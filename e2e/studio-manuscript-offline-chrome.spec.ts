@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { STUDIO_OFFLINE_AUTOMATION_EVENT } from "../apps/web/src/domains/creator/offline/studio-offline-automation";
+import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 
@@ -283,3 +284,45 @@ for (const { theme, width, height } of saveNoticeViewports) {
     });
   });
 }
+
+test("좁은 화면에서도 원고 스크롤 미리보기의 주요 조작을 누를 수 있다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.goto("/studio/draft/scroll-preview-touch-targets?language=ko", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute(
+    "data-studio-canvas-input-state", "ready", { timeout: 60_000 },
+  );
+  const file = await openStudioMainMenu(page, "file");
+  await file.locator('[data-studio-menu-item-id="project"]').click();
+  await page.getByRole("dialog", { name: "프로젝트 센터", exact: true })
+    .getByRole("button", { name: "세로 스크롤 미리보기", exact: true }).click();
+
+  const preview = page.getByRole("dialog", { name: "세로 스크롤 미리보기", exact: true });
+  const controls = [
+    ...["좁게", "보통", "넓게", "리듬 분석", "피드백 핀", "자동 스크롤 재생", "현재 페이지로", "닫기"]
+      .map((name) => preview.getByRole("button", { name, exact: true })),
+    preview.getByRole("combobox", { name: "자동 스크롤 속도" }),
+  ];
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    for (const control of controls) {
+      await control.click({ trial: true });
+      const box = await control.boundingBox();
+      if (!box) throw new Error("미리보기 조작 위치를 읽을 수 없습니다.");
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+  }
+
+  const wide = preview.getByRole("button", { name: "넓게", exact: true });
+  await wide.focus();
+  await page.keyboard.press("Enter");
+  await expect(wide).toHaveAttribute("aria-pressed", "true");
+  const rhythm = preview.getByRole("button", { name: "리듬 분석", exact: true });
+  await rhythm.click();
+  await expect(rhythm).toHaveAttribute("aria-pressed", "false");
+  await preview.getByRole("button", { name: "닫기", exact: true }).click();
+  await expect(preview).toBeHidden();
+});

@@ -317,8 +317,8 @@ describe("generated third-party notice inventory", () => {
   it("validates both Vello feature inventories and every opaque WASM provenance boundary", () => {
     const result = validateShippedEngineNotices();
 
-    expect(result.vello.cpuPackageCount).toBe(91);
-    expect(result.vello.gpuPackageCount).toBe(149);
+    expect(result.vello.cpuPackageCount).toBe(89);
+    expect(result.vello.gpuPackageCount).toBe(147);
     expect(result.opaque).toHaveLength(3);
     expect(
       result.vello.inventory.artifacts.find(({ id }) => id === "pkg-gpu"),
@@ -346,7 +346,6 @@ describe("generated third-party notice inventory", () => {
         "usvg@0.48.1",
         "parley@0.14.0",
         "harfrust@0.16.2",
-        "skrifa@0.49.0",
       ]),
     );
     expect(
@@ -627,7 +626,7 @@ describe("generated third-party notice inventory", () => {
     );
 
     expect(output).toMatch(
-      /^License audit passed \(\d+ pnpm entries, 91\/149 Vello CPU\/GPU crates, 3 opaque WASM inventories, \d+ license texts, \d+ npm packages without a root license file\)\.\n$/u,
+      /^License audit passed \(\d+ pnpm entries, 89\/147 Vello CPU\/GPU crates, 3 opaque WASM inventories, \d+ license texts, \d+ npm packages without a root license file\)\.\n$/u,
     );
   });
 

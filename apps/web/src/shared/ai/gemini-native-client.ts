@@ -247,10 +247,16 @@ export async function compressImageFileForGeminiVision(
   if (file.size > MAX_RAW_UPLOAD_BYTES) throw new Error("20MiB를 넘는 이미지는 브라우저에서 바로 압축할 수 없어요.");
 
   const safeMaxDim = Math.max(256, Math.min(2048, Math.trunc(maxDimension)));
+  const isUnmockedJsdomImage =
+    typeof navigator !== "undefined"
+    && /\bjsdom\b/iu.test(navigator.userAgent)
+    && typeof Image === "function"
+    && typeof HTMLImageElement === "function"
+    && (Image === HTMLImageElement || Image.prototype === HTMLImageElement.prototype);
   const canvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
   const ctx = canvas?.getContext?.("2d") ?? null;
 
-  if (canvas && ctx && typeof Image !== "undefined" && typeof URL.createObjectURL === "function") {
+  if (!isUnmockedJsdomImage && canvas && ctx && typeof Image !== "undefined" && typeof URL.createObjectURL === "function") {
     const objectUrl = URL.createObjectURL(file);
     try {
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {

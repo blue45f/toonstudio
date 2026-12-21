@@ -534,6 +534,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   /* ---------------------------------------------------------------------- */
 
   const profile = binding.profile;
+  const expressions = profile.expressions ?? [];
   const morphIdList = Object.keys(CHARACTER_SEMANTIC_MORPH_LABELS) as AvatarForgeSemanticFaceMorphId[];
   const missingMorphs = morphIdList.filter((id) => profile.semanticMorphs?.[id] == null);
   const capabilityLines: readonly { readonly label: string; readonly value: string; readonly ok: boolean }[] = [
@@ -549,8 +550,8 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     },
     {
       label: "표정",
-      value: profile.expressions.length > 0 ? `${profile.expressions.length}개` : "없음",
-      ok: profile.expressions.length > 0,
+      value: expressions.length > 0 ? `${expressions.length}개` : "없음",
+      ok: expressions.length > 0,
     },
     {
       label: "눈동자 틴트",

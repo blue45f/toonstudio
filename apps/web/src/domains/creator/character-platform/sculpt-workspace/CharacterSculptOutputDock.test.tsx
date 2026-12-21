@@ -10,6 +10,7 @@ import { characterFramedExportSize, DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./c
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmGripSettlement } from "../../vrm/studio-vrm-grip-settlement";
+import { DEFAULT_AVATAR_FORGE_STATE } from "../../vrm/studio-vrm-avatar-forge";
 import { CHARACTER_SLOT_KINDS } from "./character-sculpt-contract";
 import { CharacterShaperOutputDock } from "./CharacterSculptOutputDock";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterSculptSessionSettingsProvider";
@@ -23,7 +24,6 @@ import { CharacterShaperCameraControls, CharacterShaperGazeSelect } from "./Char
 import { StudioCharacterShaperDialog } from "./StudioCharacterSculptDialog";
 
 import type {
-  CharacterCapabilityProfile,
   CharacterHostSnapshot,
   CharacterRecipe,
   CharacterSlotAvailability,
@@ -73,11 +73,32 @@ function makeRecipe(): CharacterRecipe {
   };
 }
 
+const DEFAULT_HOST_SNAPSHOT = {
+  forgeFace: { ...DEFAULT_AVATAR_FORGE_STATE.face },
+  semanticMorphs: {},
+  hairStyle: "none",
+  hairBangStyle: "full",
+  hairReplaceOriginal: false,
+  hairBaseColor: "#2b2320",
+  hairTipColor: "#4a3b33",
+  proportionPresetId: null,
+  bodyPresetId: "balanced",
+  wardrobe: {},
+  propIds: [],
+  activePoseId: null,
+  activeExpressionId: null,
+  expressionWeights: {},
+  customColors: {},
+  irisColor: null,
+  handSide: "both",
+  lastHandPoseType: null,
+} satisfies CharacterHostSnapshot;
+
 function makeBinding(overrides: Partial<CharacterShaperBinding> = {}): CharacterShaperBinding {
   return {
     catalog: { version: 1, slots: [], entries: [] },
-    profile: {} as CharacterCapabilityProfile,
-    snapshot: {} as CharacterHostSnapshot,
+    profile: EMPTY_CHARACTER_CAPABILITY_PROFILE,
+    snapshot: DEFAULT_HOST_SNAPSHOT,
     recipe: makeRecipe(),
     baselineRecipe: makeRecipe(),
     history: { canUndo: false, canRedo: false, recentLabels: [], length: 0 },

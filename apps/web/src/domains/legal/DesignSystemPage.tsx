@@ -10,6 +10,7 @@ import {
 import { PrintSpecimen } from "./design-print/PrintSpecimen";
 import { DocumentToneSurface } from "./document-tone-surface";
 
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CountUp } from "@/shared/components/count-up";
 import { Container } from "@/shared/components/section";
 import { Button } from "@/shared/components/ui/button";
@@ -191,19 +192,14 @@ export function DesignSystemPage() {
 
   return (
     <DocumentToneSurface kind="explanation">
-      <Container size="wide" className="py-10 sm:py-14 [&_button]:min-h-11 [&_button]:min-w-11">
+      <Container size="wide" className="py-10 sm:py-14 [word-break:keep-all] [&_button]:min-h-11 [&_button]:min-w-11">
         {/* ── 헤더 ── */}
-        <header data-own-control-size="" className="flex flex-col gap-5 border-b border-line pb-8 sm:flex-row sm:items-end sm:justify-between">
+        <header data-own-control-size="" className="flex flex-col gap-5 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-[60ch]">
             <p className="eyebrow text-accent">{bi("툰스튜디오 · DESIGN SYSTEM", "ToonStudio · DESIGN SYSTEM")}</p>
             <h1 className="mt-2 text-balance font-display text-4xl font-bold tracking-[-0.04em] text-fg sm:text-5xl">
               {bi("활자와 스펙트럼", "Type and spectrum")}
             </h1>
-            <p className="mt-3 text-pretty text-sm leading-relaxed text-fg-2">
-              따뜻한 잉크-블랙 위의 에디토리얼 다크. 이 페이지는 실제 토큰과 실제 컴포넌트를 그대로
-              전시하는 살아있는 가이드입니다. 값은 <code className="font-display text-fg">getComputedStyle</code>로
-              현재 테마에서 직접 읽어옵니다.
-            </p>
           </div>
           <button
             type="button"
@@ -218,6 +214,42 @@ export function DesignSystemPage() {
             {isDark ? bi("야간 모드", "Night mode") : bi("주간 모드", "Day mode")}
           </button>
         </header>
+
+        <div className="mt-6">
+          <AtelierPageVisualHero
+            imageSrc="/brand/atelier-page-heroes/hero-design-system.webp"
+            imageAlt={bi("OKLCH 색상 스와치와 활자 견본이 놓인 디자인 시스템 작업대 일러스트", "Illustration of a design system studio desk with OKLCH swatches and type specimens")}
+            eyebrow={bi("디자인 시스템 · OKLCH", "DESIGN SYSTEM · OKLCH")}
+            title={bi("실제 토큰과 컴포넌트를 한눈에 봅니다", "Live tokens and components at a glance")}
+            subtitle={bi("현재 테마의 계산된 CSS 변수를 그대로 표시합니다.", "Displays computed CSS variables directly from the active theme.")}
+            chips={[
+              { label: bi("색상", "Colors"), value: `${NEUTRALS.length + ACCENTS.length + TEXTS.length + SEMANTICS.length}` },
+              { label: bi("서체", "Fonts"), value: "3" },
+              { label: bi("테마", "Theme"), value: isDark ? bi("야간", "Dark") : bi("주간", "Light") },
+            ]}
+            disclosureLabel={bi("설계 원칙과 출처 안내", "Principles and source guide")}
+            disclosureCount={3}
+          >
+            <p className="text-pretty leading-relaxed text-fg-2">
+              {bi(
+                "따뜻한 잉크-블랙 위의 에디토리얼 다크입니다. 이 페이지는 실제 토큰과 실제 컴포넌트를 그대로 전시하는 살아있는 가이드이며, 값은 getComputedStyle로 현재 테마에서 직접 읽어옵니다.",
+                "Editorial dark over warm ink-black. This page exhibits live tokens and components read directly from getComputedStyle.",
+              )}
+            </p>
+            <p className="leading-relaxed text-fg-2">
+              {bi(
+                "중립은 따뜻한 잉크(hue ≈ 64–70)에만 둡니다. 순수 검정·흰색 HEX 리터럴 사용을 금지합니다. persimmon 악센트는 라이브, 액티브, 프라이머리 신호 전용입니다.",
+                "Neutrals stay in warm ink (hue 64-70). Pure black/white HEX literals are forbidden. Persimmon accent is reserved for live, active, and primary signals.",
+              )}
+            </p>
+            <p className="text-fg-3">
+              {bi(
+                "이 페이지는 src/styles/globals.css와 DESIGN.md를 단일 출처로 합니다. 디자인 변경은 토큰에서 시작합니다.",
+                "This page treats src/styles/globals.css and DESIGN.md as its single source of truth. Design changes start in tokens.",
+              )}
+            </p>
+          </AtelierPageVisualHero>
+        </div>
 
         {/* ── 인-페이지 스티키 내비 ── */}
         <nav
@@ -239,10 +271,6 @@ export function DesignSystemPage() {
         {/* ── 파운데이션: 색 ── */}
         <section id="foundations" className="scroll-mt-20 pt-14">
           <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("색 · OKLCH 토큰", "Color · OKLCH tokens")}</h2>
-          <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-fg-2">
-            중립은 따뜻한 잉크(hue ≈ 64–70)에만 둡니다. 순수 검정·흰색 HEX 리터럴 사용을 금지합니다.
-            persimmon 악센트는 라이브, 액티브, 프라이머리 신호 전용입니다.
-          </p>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/60 px-3.5 py-2.5">
             <label className="relative flex min-w-[200px] flex-1 items-center">
@@ -285,197 +313,235 @@ export function DesignSystemPage() {
             ))}
           </div>
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-            <div className="rounded-2xl border border-line bg-card/40 p-5">
-              <p className="eyebrow text-fg-3">악센트 · PERSIMMON</p>
-              <div className="mt-3 flex flex-wrap items-stretch gap-3">
-                <div
-                  className="grid h-20 flex-1 min-w-[8rem] place-items-center rounded-xl text-sm font-semibold"
-                  style={{ backgroundColor: "var(--color-accent)", color: "var(--color-on-accent)" }}
-                >
-                  accent · on-accent
+          <details
+            open={normalizedQuery ? true : undefined}
+            className="mt-6 rounded-2xl border border-line bg-panel/60 px-4 py-1"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
+              <span>{bi("악센트 · 텍스트 · 시맨틱 토큰 보기", "View accent, text, and semantic tokens")}</span>
+              <span className="font-display text-xs text-fg-3 tabular-nums">
+                {visibleAccents.length + visibleTexts.length + visibleSemantics.length}
+              </span>
+            </summary>
+            <div className="space-y-6 pb-5 pt-3">
+              <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+                <div className="rounded-2xl border border-line bg-card/40 p-5">
+                  <p className="eyebrow text-fg-3">{bi("악센트 · PERSIMMON", "ACCENT · PERSIMMON")}</p>
+                  <div className="mt-3 flex flex-wrap items-stretch gap-3">
+                    <div
+                      className="grid h-20 flex-1 min-w-[8rem] place-items-center rounded-xl text-sm font-semibold"
+                      style={{ backgroundColor: "var(--color-accent)", color: "var(--color-on-accent)" }}
+                    >
+                      accent · on-accent
+                    </div>
+                    <div className="grid h-20 flex-1 min-w-[8rem] place-items-center rounded-xl bg-accent-soft text-sm font-semibold text-accent">
+                      accent-soft
+                    </div>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3">
+                    {visibleAccents.map((item) => (
+                      <Swatch key={item.token} token={item.token} label={item.label} ring={item.token === "--color-accent"} />
+                    ))}
+                  </div>
                 </div>
-                <div className="grid h-20 flex-1 min-w-[8rem] place-items-center rounded-xl bg-accent-soft text-sm font-semibold text-accent">
-                  accent-soft
+
+                <div className="rounded-2xl border border-line bg-card/40 p-5">
+                  <p className="eyebrow text-fg-3">{bi("텍스트", "TEXT")}</p>
+                  <div className="mt-3 grid gap-3">
+                    {visibleTexts.map((s) => (
+                      <Swatch key={s.token} {...s} />
+                    ))}
+                  </div>
                 </div>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3">
-                {visibleAccents.map((item) => (
-                  <Swatch key={item.token} token={item.token} label={item.label} ring={item.token === "--color-accent"} />
-                ))}
+
+              <div>
+                <p className="eyebrow text-fg-3">{bi("시맨틱", "SEMANTIC")}</p>
+                <div className="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {visibleSemantics.map((s) => (
+                    <Swatch key={s.token} {...s} />
+                  ))}
+                </div>
               </div>
             </div>
-
-            <div className="rounded-2xl border border-line bg-card/40 p-5">
-              <p className="eyebrow text-fg-3">텍스트</p>
-              <div className="mt-3 grid gap-3">
-                {visibleTexts.map((s) => (
-                  <Swatch key={s.token} {...s} />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6">
-            <p className="eyebrow text-fg-3">시맨틱</p>
-            <div className="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-              {visibleSemantics.map((s) => (
-                <Swatch key={s.token} {...s} />
-              ))}
-            </div>
-          </div>
+          </details>
         </section>
 
         {/* ── 타이포그래피 ── */}
         <section id="typography" className="scroll-mt-20 pt-16">
           <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("타이포그래피", "Typography")}</h2>
-          <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-fg-2">
-            grotesque = 데이터/인덱스 voice, serif = 문학 voice, sans = UI·한국어. 세 패밀리는 대비
-            축에서만 짝지웁니다.
-          </p>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-line bg-card/40 p-5">
               <p className="font-display text-3xl font-bold tracking-tight">Aa 한글 042</p>
               <p className="mt-3 text-sm font-medium text-fg">Space Grotesk</p>
-              <p className="text-xs text-fg-3">데이터·인덱스 넘버럴·영문 라벨</p>
             </div>
             <div className="rounded-2xl border border-line bg-card/40 p-5">
               <p className="text-3xl font-bold tracking-tight">Aa 가나다 042</p>
               <p className="mt-3 text-sm font-medium text-fg">Pretendard Variable</p>
-              <p className="text-xs text-fg-3">모든 한국어 본문, UI, 라벨</p>
             </div>
             <div className="rounded-2xl border border-line bg-card/40 p-5">
               <p className="font-serif text-3xl font-bold">Aa 가나다 042</p>
               <p className="mt-3 text-sm font-medium text-fg">Nanum Myeongjo</p>
-              <p className="text-xs text-fg-3">웹소설 인용·문학 hero (절제)</p>
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-line bg-card/40 p-5 sm:p-6">
-            {TYPE_SCALE.map((t) => (
-              <div key={t.label} className="flex flex-col gap-1 border-b border-line/50 pb-4 last:border-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                <span className={cn("min-w-0 text-balance", t.cls)}>{t.sample}</span>
-                <code className="shrink-0 font-display text-xs text-fg-3">{t.label}</code>
+          <details className="mt-4 rounded-2xl border border-line bg-panel/60 px-4 py-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
+              {bi("서체 역할 · 타입 스케일 · 본문 행폭 견본 보기", "View font roles, type scale, and reading measure")}
+            </summary>
+            <div className="space-y-5 pb-5 pt-3">
+              <p className="max-w-[65ch] text-sm leading-relaxed text-fg-2">
+                {bi(
+                  "grotesque는 데이터와 인덱스 넘버럴에, serif는 문학 인용에, sans는 한국어 본문과 UI에 사용합니다. 세 패밀리는 대비 축에서만 짝짓습니다.",
+                  "Use grotesque for data/index numerals, serif for editorial quotes, and sans for UI and Korean body text.",
+                )}
+              </p>
+              <div className="flex flex-col gap-4 rounded-2xl border border-line bg-card/40 p-5 sm:p-6">
+                {TYPE_SCALE.map((t) => (
+                  <div key={t.label} className="flex flex-col gap-1 border-b border-line/50 pb-4 last:border-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                    <span className={cn("min-w-0 text-balance", t.cls)}>{t.sample}</span>
+                    <code className="shrink-0 font-display text-xs text-fg-3">{t.label}</code>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-
-          <figure className="mt-6 rounded-2xl border border-line bg-panel/40 p-5 sm:p-6">
-            <figcaption className="eyebrow text-fg-3">본문 행폭 65–75ch</figcaption>
-            <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-fg-2">
-              툰스튜디오는 작품을 직접 서비스하지 않습니다. 대신 네이버, 카카오, 리디를 비롯한 국내
-              웹툰·웹소설 플랫폼을 가로질러 고르는 단계를 책임지는 통합 인덱스입니다. 흩어진 작품을
-              하나로 묶고, 어디서 가장 좋게 볼 수 있는지 알려주며, 믿을 수 있는 데이터로 순위를
-              매깁니다. 본문은 한 줄에 65–75자 사이를 유지해 눈의 회귀 부담을 줄입니다.
-            </p>
-            <blockquote className="mt-4 max-w-[60ch] border-l-2 border-accent/50 pl-4 font-serif text-lg leading-relaxed text-fg">
-              “새벽 1시, 폰으로 다음 정주행작을 고르는 순간을 위해.”
-            </blockquote>
-          </figure>
+              <figure className="rounded-2xl border border-line bg-panel/40 p-5 sm:p-6">
+                <figcaption className="eyebrow text-fg-3">{bi("본문 행폭 65–75ch", "Body measure 65–75ch")}</figcaption>
+                <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-fg-2">
+                  툰스튜디오는 작품을 직접 서비스하지 않습니다. 대신 국내 웹툰·웹소설 플랫폼을 가로질러
+                  고르는 단계를 책임지는 통합 인덱스입니다. 흩어진 작품을 하나로 묶고, 어디서 가장 좋게
+                  볼 수 있는지 알려주며, 믿을 수 있는 데이터로 순위를 매깁니다. 본문은 한 줄에 65–75자
+                  사이를 유지해 눈의 회귀 부담을 줄입니다.
+                </p>
+                <blockquote className="mt-4 max-w-[60ch] border-l-2 border-accent/50 pl-4 font-serif text-lg leading-relaxed text-fg">
+                  “새벽 1시, 폰으로 다음 정주행작을 고르는 순간을 위해.”
+                </blockquote>
+              </figure>
+            </div>
+          </details>
         </section>
 
         {/* ── 여백·반경·깊이 ── */}
         <section id="spacing" className="scroll-mt-20 pt-16">
           <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("여백 · 반경 · 깊이", "Spacing · radius · depth")}</h2>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-line bg-card/40 p-5">
-              <p className="eyebrow text-fg-3">스페이싱 스케일</p>
-              <div className="mt-4 flex flex-col gap-2.5">
-                {[
-                  ["1", "0.25rem"],
-                  ["2", "0.5rem"],
-                  ["3", "0.75rem"],
-                  ["4", "1rem"],
-                  ["6", "1.5rem"],
-                  ["10", "2.5rem"],
-                ].map(([step, rem]) => (
-                  <div key={step} className="flex items-center gap-3">
-                    <span className="tnum w-8 shrink-0 text-right text-xs text-fg-3">{step}</span>
-                    <span className="h-3 rounded bg-accent/80" style={{ width: rem }} />
-                    <code className="font-display text-xs text-fg-3">{rem}</code>
-                  </div>
-                ))}
+          <details className="mt-4 rounded-2xl border border-line bg-panel/60 px-4 py-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
+              {bi("스페이싱 스케일 · 반경 · 표면 깊이 견본 보기", "View spacing scale, radius, and surface depth")}
+            </summary>
+            <div className="grid gap-6 pb-5 pt-3 lg:grid-cols-2">
+              <div className="rounded-2xl border border-line bg-card/40 p-5">
+                <p className="eyebrow text-fg-3">{bi("스페이싱 스케일", "SPACING SCALE")}</p>
+                <div className="mt-4 flex flex-col gap-2.5">
+                  {[
+                    ["1", "0.25rem"],
+                    ["2", "0.5rem"],
+                    ["3", "0.75rem"],
+                    ["4", "1rem"],
+                    ["6", "1.5rem"],
+                    ["10", "2.5rem"],
+                  ].map(([step, rem]) => (
+                    <div key={step} className="flex items-center gap-3">
+                      <span className="tnum w-8 shrink-0 text-right text-xs text-fg-3">{step}</span>
+                      <span className="h-3 rounded bg-accent/80" style={{ width: rem }} />
+                      <code className="font-display text-xs text-fg-3">{rem}</code>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="rounded-2xl border border-line bg-card/40 p-5">
-              <p className="eyebrow text-fg-3">반경 & 깊이</p>
-              <div className="mt-4 flex flex-wrap gap-4">
-                {[
-                  ["rounded-lg", "--radius-lg · 0.875rem"],
-                  ["rounded-xl", "--radius-xl · 1.1rem"],
-                  ["rounded-2xl", "--radius-2xl · 1.4rem"],
-                  ["rounded-section", "--radius-section · 1.75rem"],
-                  ["rounded-4xl", "--radius-4xl · 2rem"],
-                ].map(([cls, label]) => (
-                  <div key={cls} className="flex flex-col items-center gap-1.5">
-                    <span className={cn("size-16 border border-line bg-raised surface-hl", cls)} />
-                    <code className="font-display text-xs text-fg-3">{label}</code>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-5 eyebrow text-fg-3">표면 깊이 (보더 우선 · 그림자 절제)</p>
-              <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs text-fg-3">
-                {["canvas", "panel", "card", "raised"].map((surf) => (
-                  <div key={surf} className="flex flex-col items-center gap-1.5">
-                    <span
-                      className="size-12 rounded-lg border border-line surface-hl"
-                      style={{ backgroundColor: `var(--color-${surf})` }}
-                    />
-                    {surf}
-                  </div>
-                ))}
+              <div className="rounded-2xl border border-line bg-card/40 p-5">
+                <p className="eyebrow text-fg-3">{bi("반경 & 깊이", "RADIUS & DEPTH")}</p>
+                <div className="mt-4 flex flex-wrap gap-4">
+                  {[
+                    ["rounded-lg", "--radius-lg · 0.875rem"],
+                    ["rounded-xl", "--radius-xl · 1.1rem"],
+                    ["rounded-2xl", "--radius-2xl · 1.4rem"],
+                    ["rounded-section", "--radius-section · 1.75rem"],
+                    ["rounded-4xl", "--radius-4xl · 2rem"],
+                  ].map(([cls, label]) => (
+                    <div key={cls} className="flex flex-col items-center gap-1.5">
+                      <span className={cn("size-16 border border-line bg-raised surface-hl", cls)} />
+                      <code className="font-display text-xs text-fg-3">{label}</code>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-5 eyebrow text-fg-3">{bi("표면 깊이 (보더 우선 · 그림자 절제)", "Surface depth (border first)")}</p>
+                <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs text-fg-3">
+                  {["canvas", "panel", "card", "raised"].map((surf) => (
+                    <div key={surf} className="flex flex-col items-center gap-1.5">
+                      <span
+                        className="size-12 rounded-lg border border-line surface-hl"
+                        style={{ backgroundColor: `var(--color-${surf})` }}
+                      />
+                      {surf}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
+          </details>
         </section>
 
         {/* ── 모션 ── */}
         <section id="motion" className="scroll-mt-20 pt-16">
           <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("모션", "Motion")}</h2>
-          <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-fg-2">
-            150–250ms, ease-out-expo. 상태 전달 전용. 모든 데모는{" "}
-            <code className="font-display text-fg">prefers-reduced-motion</code>을 존중합니다(전역 base 레이어가
-            애니메이션을 무력화).
-          </p>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card/40 p-5">
-              <p className="eyebrow text-fg-3">shimmer · 스켈레톤</p>
-              <div className="skeleton h-4 w-3/4" />
-              <div className="skeleton h-4 w-1/2" />
-              <div className="skeleton aspect-[3/4] w-full rounded-xl" />
-            </div>
+          <details className="mt-4 rounded-2xl border border-line bg-panel/60 px-4 py-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
+              {bi("모션 데모 · reduced-motion 안내 보기", "View motion demos and reduced-motion note")}
+            </summary>
+            <div className="space-y-4 pb-5 pt-3">
+              <p className="max-w-[65ch] text-sm leading-relaxed text-fg-2">
+                {bi(
+                  "150–250ms, ease-out-expo로 상태 전달에만 사용합니다. 모든 데모는 prefers-reduced-motion을 존중하며 전역 base 레이어가 애니메이션을 멈춥니다.",
+                  "150–250ms ease-out-expo strictly for state feedback. All demos honor prefers-reduced-motion.",
+                )}
+              </p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card/40 p-5">
+                  <p className="eyebrow text-fg-3">shimmer · 스켈레톤</p>
+                  <div className="skeleton h-4 w-3/4" />
+                  <div className="skeleton h-4 w-1/2" />
+                  <div className="skeleton aspect-[3/4] w-full rounded-xl" />
+                </div>
 
-            <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card/40 p-5">
-              <p className="eyebrow text-fg-3">pulse-soft · 라이브</p>
-              <div className="flex items-center gap-2 text-sm text-fg">
-                <span className="size-2.5 animate-pulse-soft motion-reduce:animate-none rounded-full bg-accent" aria-hidden />
-                연재중 · LIVE
+                <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card/40 p-5">
+                  <p className="eyebrow text-fg-3">pulse-soft · 라이브</p>
+                  <div className="flex items-center gap-2 text-sm text-fg">
+                    <span className="size-2.5 animate-pulse-soft motion-reduce:animate-none rounded-full bg-accent" aria-hidden />
+                    연재중 · LIVE
+                  </div>
+                  <p className="mt-auto eyebrow text-fg-3">count-up · 수치</p>
+                  <span className="numeral text-4xl text-accent">
+                    <CountUp value={30412} />
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card/40 p-5">
+                  <p className="eyebrow text-fg-3">fill-in · 스펙트럼 바</p>
+                  <DistributionBars dist={DEMO_DIST} />
+                  <MeterBar value={86} label="완독률" suffix="%" className="mt-2" />
+                </div>
               </div>
-              <p className="mt-auto eyebrow text-fg-3">count-up · 수치</p>
-              <span className="numeral text-4xl text-accent">
-                <CountUp value={30412} />
-              </span>
             </div>
-
-            <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card/40 p-5">
-              <p className="eyebrow text-fg-3">fill-in · 스펙트럼 바</p>
-              <DistributionBars dist={DEMO_DIST} />
-              <MeterBar value={86} label="완독률" suffix="%" className="mt-2" />
-            </div>
-          </div>
+          </details>
         </section>
 
         {/* ── 컴포넌트 갤러리 ── */}
         <section id="components" data-own-control-size="" className="scroll-mt-20 pt-16 [&_button]:min-h-11 [&_button]:min-w-11">
           <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("컴포넌트", "Components")}</h2>
-          <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-fg-2">
-            <code className="font-display text-fg">components/ui/*</code>의 실제 프리미티브입니다. 상태 캡션을
-            달아 default / hover / active / disabled를 함께 보여줍니다.
-          </p>
+          <details className="mt-2 rounded-2xl border border-line bg-panel/60 px-4">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+              {bi("컴포넌트 상태 기준 안내", "Component state guidelines")}
+            </summary>
+            <p className="max-w-[65ch] pb-3 text-sm leading-relaxed text-fg-2">
+              {bi(
+                "components/ui/*의 실제 프리미티브입니다. 상태 캡션을 달아 default, hover, active, disabled 상태를 함께 보여줍니다.",
+                "Live primitives from components/ui/* displayed with default, hover, active, and disabled states.",
+              )}
+            </p>
+          </details>
 
           <div className="mt-6 grid gap-3 md:grid-cols-2">
             <StateRow caption="Button · variants">
@@ -603,12 +669,6 @@ export function DesignSystemPage() {
         </section>
 
         <PrintSpecimen />
-
-        <p className="mt-16 border-t border-line pt-6 text-xs text-fg-3">
-          이 페이지는 <code className="font-display text-fg-2">src/styles/globals.css</code>와{" "}
-          <code className="font-display text-fg-2">DESIGN.md</code>를 단일 출처로 합니다. 디자인 변경은
-          토큰에서 시작합니다.
-        </p>
       </Container>
     </DocumentToneSurface>
   );

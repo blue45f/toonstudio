@@ -19,6 +19,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -138,13 +139,36 @@ export function AssetPointsWalletPage() {
   };
 
   if (!userId) {
+    const liveRules = Object.values(ASSET_POINT_EARN_RULES).filter((rule) => rule.status === "live");
     return (
       <Container size="prose" className="py-10 sm:py-16">
-        <div data-own-control-size="">
+        <div data-own-control-size="" className="space-y-5 [word-break:keep-all]">
           <SceneHead scene="shells" size="strip" title={t("조개", "Shells")} titleId="points-title" />
-          <section aria-label={t("포인트 안내", "About points")} className="mt-6 rounded-3xl border border-line bg-panel p-5">
-            <h2 className="text-sm font-bold text-fg">{t("포인트로 할 수 있는 일", "What points do")}</h2>
-            <ul className="mt-3 space-y-2 text-sm leading-6 text-fg-2">
+          <AtelierPageVisualHero
+            imageSrc="/brand/atelier-page-heroes/hero-asset-points.webp"
+            imageAlt={t("따뜻한 조개 토큰과 브러시 소재가 놓인 아틀리에 지갑 일러스트", "Illustration of an atelier wallet desk with shell tokens and brush assets")}
+            eyebrow={t("조개 지갑", "Shells wallet")}
+            title={t("쌓은 조개로 소재 교환", "Trade earned shells for assets")}
+            subtitle={t("로그인하면 오늘의 보너스부터 쌓여 마켓 브러시·배경과 바꿀 수 있어요.", "Sign in to earn today's bonus and swap shells for market brushes and backgrounds.")}
+            chips={[
+              { label: t("유효기간", "Validity"), value: t("365일", "365d") },
+              { label: t("적립 경로", "Earn rules"), value: `${liveRules.length}${t("종", "")}` },
+            ]}
+            actions={
+              <button
+                type="button"
+                onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "asset-points-wallet", mode: "login" })}
+                className={buttonClass({
+                  className: "min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                })}
+              >
+                {t("로그인하기", "Sign in")}
+              </button>
+            }
+            disclosureLabel={t("포인트로 할 수 있는 일", "What points do")}
+            disclosureCount={3}
+          >
+            <ul className="m-0 list-none space-y-2 p-0 text-sm leading-6 text-fg-2">
               <li className="flex gap-2">
                 <Coins size={16} className="mt-1 shrink-0 text-accent" aria-hidden />
                 {t("쌓은 포인트는 마켓에서 브러시나 배경 같은 소재로 바꿀 수 있어요.", "Exchange earned points for market assets such as brushes and materials.")}
@@ -158,28 +182,17 @@ export function AssetPointsWalletPage() {
                 {t("포인트는 현금이 아니며 충전할 수 없어요. 지급일로부터 365일 동안 유효하며, 만료가 가까운 포인트부터 자동 차감돼요.", "Points are not cash and cannot be purchased. They stay valid for 365 days and spend oldest-expiring first.")}
               </li>
             </ul>
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {Object.values(ASSET_POINT_EARN_RULES)
-                .filter((rule) => rule.status === "live")
-                .map((rule) => (
-                  <span
-                    key={rule.key}
-                    className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-1.5 text-xs font-semibold text-fg-2"
-                  >
-                    {t(rule.labelKo, rule.labelEn)} +{rule.points}P
-                  </span>
-                ))}
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {liveRules.map((rule) => (
+                <span
+                  key={rule.key}
+                  className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-1.5 text-xs font-semibold text-fg-2 tabular-nums"
+                >
+                  {t(rule.labelKo, rule.labelEn)} +{rule.points}P
+                </span>
+              ))}
             </div>
-          </section>
-          <button
-            type="button"
-            onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "asset-points-wallet", mode: "login" })}
-            className={buttonClass({
-              className: "mt-6 min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-            })}
-          >
-            {t("로그인하기", "Sign in")}
-          </button>
+          </AtelierPageVisualHero>
         </div>
       </Container>
     );
@@ -202,10 +215,34 @@ export function AssetPointsWalletPage() {
 
   return (
     <Container className="py-8 sm:py-14">
-      <div data-own-control-size="">
+      <div data-own-control-size="" className="[word-break:keep-all]">
         <SceneHead scene="shells" size="strip" title={t("조개", "Shells")} titleId="points-title"
           action={{ label: t("모으기", "Earn"), icon: Compass, to: "/studio" }} />
-        <p className="mt-2 text-xs text-fg-3">{t("포인트는 현금이 아니에요 · 충전·환전·양도 불가", "Points aren't cash · no top-up, cash-out, or transfer")}</p>
+
+        <div className="mt-5">
+          <AtelierPageVisualHero
+            imageSrc="/brand/atelier-page-heroes/hero-asset-points.webp"
+            imageAlt={t("따뜻한 조개 토큰과 브러시 소재가 놓인 아틀리에 지갑 일러스트", "Illustration of an atelier wallet desk with shell tokens and brush assets")}
+            eyebrow={t("조개 지갑", "Shells wallet")}
+            title={t("쌓은 조개로 소재 교환", "Trade earned shells for assets")}
+            subtitle={t("잔액과 만료 일정을 확인하고 마켓 브러시·배경으로 바꿔요.", "Check your balance and expiry, then swap for market brushes and backgrounds.")}
+            chips={[
+              { label: t("사용 가능", "Available"), value: `${number.format(summary.balance)}P` },
+              { label: t("30일 만료", "30-day expiry"), value: `${number.format(summary.expiringSoonPoints)}P` },
+              { label: t("교환 소재", "Assets"), value: `${number.format(ownedSpends.length)}${t("개", "")}` },
+            ]}
+            disclosureLabel={t("포인트 유효기간(365일) · 차감 규칙 안내", "365-day validity & FIFO deduction rules")}
+            disclosureCount={2}
+          >
+            <p className="text-xs leading-6 text-fg-3">{t("포인트는 현금이 아니에요 · 충전·환전·양도 불가", "Points aren't cash · no top-up, cash-out, or transfer")}</p>
+            <p className="text-xs leading-6 text-fg-3">
+              {t(
+                "현금성 재화가 아니므로 충전·환전·양도·환불되지 않으며, 지급 후 365일 유효·만료 임박순으로 차감돼요.",
+                "Non-cash reward: no top-up, cash-out, transfer, or refund; valid 365 days and deducted earliest-expiry first.",
+              )}
+            </p>
+          </AtelierPageVisualHero>
+        </div>
 
         {loginBonusPoints !== null ? (
           <div
@@ -232,42 +269,48 @@ export function AssetPointsWalletPage() {
           <article className="rounded-3xl border border-line bg-panel p-6">
             <Wallet size={20} className="text-accent" aria-hidden />
             <p className="mt-4 text-xs font-bold text-fg-3">{t("사용 가능 포인트", "Available points")}</p>
-            <p className="mt-1 text-3xl font-bold text-fg">
+            <p className="mt-1 text-3xl font-bold text-fg tabular-nums">
               {number.format(summary.balance)}
               <span className="ml-1 text-base font-bold text-fg-3">P</span>
             </p>
-            <p className="mt-2 text-xs text-fg-3">
-              {t(
-                `누적 적립 ${number.format(summary.lifetimeEarned)}P · 누적 사용 ${number.format(summary.lifetimeSpent)}P`,
-                `Lifetime earned ${number.format(summary.lifetimeEarned)}P · spent ${number.format(summary.lifetimeSpent)}P`,
-              )}
-            </p>
+            <details className="mt-2 rounded-xl border border-line bg-card/60 px-3">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-3 [&::-webkit-details-marker]:hidden">{t("누적 내역 보기", "Totals")}</summary>
+              <p className="pb-2.5 text-xs text-fg-3 tabular-nums">
+                {t(
+                  `누적 적립 ${number.format(summary.lifetimeEarned)}P · 누적 사용 ${number.format(summary.lifetimeSpent)}P`,
+                  `Lifetime earned ${number.format(summary.lifetimeEarned)}P · spent ${number.format(summary.lifetimeSpent)}P`,
+                )}
+              </p>
+            </details>
           </article>
 
           <article className="rounded-3xl border border-line bg-panel p-6">
             <CalendarClock size={20} className="text-accent" aria-hidden />
             <p className="mt-4 text-xs font-bold text-fg-3">{t("만료 예정", "Expiring soon")}</p>
-            <p className="mt-1 text-3xl font-bold text-fg">
+            <p className="mt-1 text-3xl font-bold text-fg tabular-nums">
               {number.format(summary.expiringSoonPoints)}
               <span className="ml-1 text-base font-bold text-fg-3">P</span>
             </p>
-            <p className="mt-2 text-xs leading-5 text-fg-3">
-              {summary.nextExpiryAt
-                ? t(
-                    `30일 안에 만료되는 포인트예요. 가장 빠른 만료: ${new Date(summary.nextExpiryAt).toLocaleDateString(locale)}`,
-                    `Points expiring within 30 days. Earliest expiry: ${new Date(summary.nextExpiryAt).toLocaleDateString(locale)}`,
-                  )
-                : t(
-                    "30일 안에 만료되는 포인트가 없어요. 포인트는 지급일로부터 365일 동안 유효해요.",
-                    "No points expire within 30 days. Points stay valid for 365 days from the grant date.",
-                  )}
-            </p>
+            <details className="mt-2 rounded-xl border border-line bg-card/60 px-3">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-3 [&::-webkit-details-marker]:hidden">{t("만료 기준 보기", "Expiry details")}</summary>
+              <p className="pb-2.5 text-xs leading-5 text-fg-3">
+                {summary.nextExpiryAt
+                  ? t(
+                      `30일 안에 만료되는 포인트예요. 가장 빠른 만료: ${new Date(summary.nextExpiryAt).toLocaleDateString(locale)}`,
+                      `Points expiring within 30 days. Earliest expiry: ${new Date(summary.nextExpiryAt).toLocaleDateString(locale)}`,
+                    )
+                  : t(
+                      "30일 안에 만료되는 포인트가 없어요. 포인트는 지급일로부터 365일 동안 유효해요.",
+                      "No points expire within 30 days. Points stay valid for 365 days from the grant date.",
+                    )}
+              </p>
+            </details>
           </article>
 
           <article className="rounded-3xl border border-line bg-panel p-6">
             <ShoppingBag size={20} className="text-accent" aria-hidden />
             <p className="mt-4 text-xs font-bold text-fg-3">{t("포인트로 산 소재", "Assets bought with points")}</p>
-            <p className="mt-1 text-3xl font-bold text-fg">
+            <p className="mt-1 text-3xl font-bold text-fg tabular-nums">
               {number.format(ownedSpends.length)}
               <span className="ml-1 text-base font-bold text-fg-3">{t("개", "")}</span>
             </p>
@@ -289,8 +332,8 @@ export function AssetPointsWalletPage() {
               : "border-accent/30 bg-accent-soft/40"
           }`}
         >
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-fg">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-bold text-fg tabular-nums">
               {summary.expiringSoonPoints > 0
                 ? t(
                     `만료 예정 ${number.format(summary.expiringSoonPoints)}P부터 사용하세요`,
@@ -303,22 +346,25 @@ export function AssetPointsWalletPage() {
                     )
                   : t("아직 쓸 포인트가 없어요", "No points to spend yet")}
             </h2>
-            <p className="mt-1 text-sm leading-6 text-fg-2">
-              {summary.expiringSoonPoints > 0
-                ? t(
-                    "포인트는 만료가 가까운 순서대로 차감돼요. 만료 전에 마켓 소재로 교환하세요.",
-                    "Points closest to expiry are spent first. Exchange them for market assets before they lapse.",
-                  )
-                : summary.balance > 0
+            <details className="mt-2 rounded-xl border border-line bg-card/60 px-3">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">{t("사용 안내 보기", "Usage note")}</summary>
+              <p className="pb-2.5 text-sm leading-6 text-fg-2">
+                {summary.expiringSoonPoints > 0
                   ? t(
-                      "마켓에서 포인트로 살 수 있는 소재를 확인하고, 산 소재는 내 소재에서 관리하세요.",
-                      "Browse assets you can buy with points in the market, and manage purchases under My assets.",
+                      "포인트는 만료가 가까운 순서대로 차감돼요. 만료 전에 마켓 소재로 교환하세요.",
+                      "Points closest to expiry are spent first. Exchange them for market assets before they lapse.",
                     )
-                  : t(
-                      "오늘의 로그인 보너스와 작품 활동으로 첫 포인트를 쌓을 수 있어요. 아래 적립 방법을 확인하세요.",
-                      "Earn your first points with today's login bonus and creative activity. See how to earn below.",
-                    )}
-            </p>
+                  : summary.balance > 0
+                    ? t(
+                        "마켓에서 포인트로 살 수 있는 소재를 확인하고, 산 소재는 내 소재에서 관리하세요.",
+                        "Browse assets you can buy with points in the market, and manage purchases under My assets.",
+                      )
+                    : t(
+                        "오늘의 로그인 보너스와 작품 활동으로 첫 포인트를 쌓을 수 있어요. 아래 적립 방법을 확인하세요.",
+                        "Earn your first points with today's login bonus and creative activity. See how to earn below.",
+                      )}
+              </p>
+            </details>
           </div>
           {summary.balance > 0 ? (
             <Link
@@ -357,32 +403,40 @@ export function AssetPointsWalletPage() {
                   <div key={rule.key} className="rounded-2xl border border-line bg-card/45 p-4">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-sm font-bold text-fg">{t(rule.labelKo, rule.labelEn)}</span>
-                      <span className="text-xs font-bold text-accent">+{rule.points}P</span>
+                      <span className="text-xs font-bold text-accent tabular-nums">+{rule.points}P</span>
                     </div>
-                    <p className="mt-1 text-xs text-fg-3">
-                      {rule.status === "live"
-                        ? t(
-                            `하루 ${rule.dailyLimit}회까지 · 오늘 ${remaining}회 남음`,
-                            `Up to ${rule.dailyLimit} a day · ${remaining} left today`,
-                          )
-                        : t("연결 준비 중이에요.", "Coming soon.")}
-                    </p>
+                    <details className="mt-1">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-3 [&::-webkit-details-marker]:hidden">{t("일일 한도 보기", "Daily limit")}</summary>
+                      <p className="pb-1 text-xs text-fg-3 tabular-nums">
+                        {rule.status === "live"
+                          ? t(
+                              `하루 ${rule.dailyLimit}회까지 · 오늘 ${remaining}회 남음`,
+                              `Up to ${rule.dailyLimit} a day · ${remaining} left today`,
+                            )
+                          : t("연결 준비 중이에요.", "Coming soon.")}
+                      </p>
+                    </details>
                   </div>
                 );
               })}
             </div>
-            <p className="mt-4 text-xs leading-5 text-fg-3">
-              {t(
-                "작품 공개·댓글 같은 활동 포인트는 서버 멤버십 지갑에 따로 쌓여요.",
-                "Activity points for publishing and comments are tracked separately in the server membership wallet.",
-              )}{" "}
+            <div className="mt-4 space-y-2">
+              <details className="rounded-xl border border-line bg-card/60 px-3">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-3 [&::-webkit-details-marker]:hidden">{t("활동 포인트 분리 안내", "Activity points note")}</summary>
+                <p className="pb-2.5 text-xs leading-5 text-fg-3">
+                  {t(
+                    "작품 공개·댓글 같은 활동 포인트는 서버 멤버십 지갑에 따로 쌓여요.",
+                    "Activity points for publishing and comments are tracked separately in the server membership wallet.",
+                  )}
+                </p>
+              </details>
               <Link
                 to="/membership/usage"
-                className="inline-flex min-h-11 items-center rounded-lg px-1.5 font-bold text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 items-center rounded-lg px-1.5 text-xs font-bold text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {t("멤버십 이용 내역에서 보기", "See membership usage")}
               </Link>
-            </p>
+            </div>
           </section>
 
           <section aria-labelledby="points-history-title" className="rounded-3xl border border-line bg-panel p-6">
@@ -514,18 +568,6 @@ export function AssetPointsWalletPage() {
           </section>
         </div>
 
-        <details className="mt-6 rounded-2xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">
-            <Info className="shrink-0 text-fg-3" size={15} aria-hidden />
-            {t("포인트 유효기간(365일) · 차감 규칙 안내", "365-day validity & FIFO deduction rules")}
-          </summary>
-          <p className="mt-2 leading-6 text-fg-3">
-            {t(
-              "현금성 재화가 아니므로 충전·환전·양도·환불되지 않으며, 지급 후 365일 유효·만료 임박순으로 차감돼요.",
-              "Non-cash reward: no top-up, cash-out, transfer, or refund; valid 365 days and deducted earliest-expiry first.",
-            )}
-          </p>
-        </details>
       </div>
     </Container>
   );

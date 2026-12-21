@@ -63,12 +63,15 @@ export function CreatorSupportApplicationSection({
         <h2 id="creator-support-apply-title" className="text-2xl font-bold text-fg">
           {t("creatorSupport.apply.title")}
         </h2>
-        <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
-          {t("creatorSupport.apply.description")}
-        </p>
+        <details className="legal-fold mt-2">
+          <summary>{t("creatorSupport.apply.overviewSummary")}</summary>
+          <p className="legal-doc-fold__body max-w-3xl text-sm leading-7 text-fg-2">
+            {t("creatorSupport.apply.description")}
+          </p>
+        </details>
 
         {sessionStatus === "authenticated" ? (
-          <form onSubmit={submitApplication} className="mt-6 grid gap-4 sm:grid-cols-2">
+          <form noValidate onSubmit={submitApplication} className="mt-6 grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold text-fg">
               {t("creatorSupport.apply.category")}
               <select
@@ -263,9 +266,12 @@ export function CreatorSupportApplicationSection({
             <h3 className="mt-3 text-lg font-bold text-fg">
               {t("creatorSupport.apply.guestTitle")}
             </h3>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
-              {t("creatorSupport.apply.guestBody")}
-            </p>
+            <details className="legal-fold mt-2">
+              <summary>{t("creatorSupport.apply.guestSummary")}</summary>
+              <p className="legal-doc-fold__body max-w-2xl text-sm leading-6 text-fg-2">
+                {t("creatorSupport.apply.guestBody")}
+              </p>
+            </details>
             <button
               type="button"
               onClick={() =>
@@ -287,16 +293,18 @@ export function CreatorSupportApplicationSection({
         )}
       </section>
 
-      <section className="ux-deferred-section mt-6 rounded-3xl border border-line bg-panel/55 p-6 sm:p-7">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-card text-accent">
-            <ShieldCheck size={19} aria-hidden="true" />
-          </span>
-          <div>
-            <h2 className="text-lg font-bold text-fg">{t("creatorSupport.safety.title")}</h2>
-            <p className="mt-2 text-sm leading-7 text-fg-2">{t("creatorSupport.safety.body")}</p>
-            <p className="mt-3 text-sm leading-7 text-fg-3">{t("creatorSupport.safety.money")}</p>
-            <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
+      <section className="ux-deferred-section mt-6">
+        <details className="legal-fold">
+          <summary>
+            <span className="inline-flex items-center gap-2.5">
+              <ShieldCheck size={18} className="shrink-0 text-accent" aria-hidden="true" />
+              <span>{t("creatorSupport.safety.title")}</span>
+            </span>
+          </summary>
+          <div className="legal-doc-fold__body space-y-3">
+            <p className="text-sm leading-7 text-fg-2">{t("creatorSupport.safety.body")}</p>
+            <p className="text-sm leading-7 text-fg-3">{t("creatorSupport.safety.money")}</p>
+            <div className="flex flex-wrap gap-4 pt-1 text-sm font-semibold">
               <Link href="/privacy" className="text-accent hover:underline">{t("creatorSupport.safety.privacy")}</Link>
               <Link href="/business?type=sponsorship" className="text-accent hover:underline">
                 <BriefcaseBusiness size={14} className="mr-1 inline" aria-hidden="true" />
@@ -304,7 +312,7 @@ export function CreatorSupportApplicationSection({
               </Link>
             </div>
           </div>
-        </div>
+        </details>
       </section>
     </>
   );

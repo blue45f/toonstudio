@@ -7,28 +7,28 @@ const SCRIPT_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = resolve(SCRIPT_DIRECTORY, "..");
 const CANONICAL_VELLO_LICENSE_PACKAGE_KEY = "vello@0.12.1";
 
-// 2026-12-14 실제 --locked wasm32 cargo tree. GPU의 네 vendored crate도 외부 고지 대상이다.
+// 2026-12-21 실제 --locked wasm32 cargo tree(skrifa 0.50 단일 수렴). GPU의 네 vendored crate도 외부 고지 대상이다.
 export const VELLO_ARTIFACT_POLICIES = Object.freeze([
   Object.freeze({
     id: "pkg",
     features: Object.freeze([]),
-    expectedExternalPackageCount: 91,
+    expectedExternalPackageCount: 89,
     requiredPackages: Object.freeze([
       "vello_cpu@0.5.0", "vello_common@0.5.0", "parley@0.14.0",
-      "harfrust@0.16.2", "skrifa@0.49.0", "roxmltree@0.21.3",
-      "glifo@0.6.0", "skrifa@0.50.0", "read-fonts@0.46.0", "read-fonts@0.47.0",
+      "harfrust@0.16.2", "roxmltree@0.21.3",
+      "glifo@0.6.0", "skrifa@0.50.0", "read-fonts@0.47.0",
     ]),
   }),
   Object.freeze({
     id: "pkg-gpu",
     features: Object.freeze(["hybrid", "lottie", "svg"]),
-    expectedExternalPackageCount: 149,
+    expectedExternalPackageCount: 147,
     requiredPackages: Object.freeze([
       CANONICAL_VELLO_LICENSE_PACKAGE_KEY, "vello_hybrid@0.2.0", "vello_cpu@0.5.0", "velato@0.12.0",
       "vello_svg@0.11.0", "usvg@0.48.1", "wgpu@30.0.1", "parley@0.14.0",
-      "harfrust@0.16.2", "skrifa@0.49.0", "roxmltree@0.21.3",
+      "harfrust@0.16.2", "roxmltree@0.21.3",
       "vello_common@0.2.0", "vello_common@0.5.0", "glifo@0.6.0", "skrifa@0.50.0",
-      "read-fonts@0.46.0", "read-fonts@0.47.0", "vello_encoding@0.12.1", "vello_shaders@0.12.1",
+      "read-fonts@0.47.0", "vello_encoding@0.12.1", "vello_shaders@0.12.1",
     ]),
   }),
 ]);

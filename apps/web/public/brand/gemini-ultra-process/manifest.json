@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "createdOn": "2026-12-22",
+  "source": "Gemini Ultra Web App (이미지 생성하기 / Nano Banana 3)",
+  "totalBytes": 495910,
+  "assets": [
+    {
+      "file": "step-01-plan.webp",
+      "src": "/brand/gemini-ultra-process/step-01-plan.webp",
+      "titleKo": "스토리보드 기획",
+      "width": 960,
+      "height": 540,
+      "bytes": 77986,
+      "sha256": "c8062433e7459f68029447028c428870262900fe3d77ff6d1c8cc85d52c3d17e"
+    },
+    {
+      "file": "step-02-thumbnail.webp",
+      "src": "/brand/gemini-ultra-process/step-02-thumbnail.webp",
+      "titleKo": "세로 컷 콘티",
+      "width": 960,
+      "height": 540,
+      "bytes": 66910,
+      "sha256": "c27412c06083e914a546b8b4d74f271de0622daee4d0a417da0756cc07741c28"
+    },
+    {
+      "file": "step-03-stage3d.webp",
+      "src": "/brand/gemini-ultra-process/step-03-stage3d.webp",
+      "titleKo": "3D 공간 모형",
+      "width": 960,
+      "height": 540,
+      "bytes": 112374,
+      "sha256": "6f1f1676174589b5111983d3b94454f85d161540ce061f51a7895c16d99aab6d"
+    },
+    {
+      "file": "step-04-color.webp",
+      "src": "/brand/gemini-ultra-process/step-04-color.webp",
+      "titleKo": "채색·질감 마감",
+      "width": 960,
+      "height": 540,
+      "bytes": 124496,
+      "sha256": "267e4e5ecb961738aaa0d131a5846a28c0abcb0aa846ef7cfe875f28fbc36bb1"
+    },
+    {
+      "file": "step-05-publish.webp",
+      "src": "/brand/gemini-ultra-process/step-05-publish.webp",
+      "titleKo": "단행본·연재 출고",
+      "width": 960,
+      "height": 540,
+      "bytes": 114144,
+      "sha256": "f00469a46891c582572cc2d48ddc85bdf542acf98ea3e61587e4521811fbcf65"
+    }
+  ]
+}

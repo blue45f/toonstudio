@@ -156,3 +156,28 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | 4. 작업실 포커스 라디오 | `apps/web/public/audio/flow-radio/*.mp3` + `manifest.json` | 8곡 (`45s`, `-14 LUFS` MP3) | 버추얼 스튜디오(`StudioVirtualSpaceFlowRadioDeck.tsx` + `StudioVirtualSpaceAmbientAudio.tsx`, 허들 음성 대화 시 자동 일시정지), `/studio/motion-webtoon`, `/settings/integrations?view=guide` |
 | 5. `Veo` 16:9 OST 뮤직비디오 | `apps/web/public/brand/flow-music-videos/*.mp4` + `*-poster.webp` + `manifest.json` | 8편(`960×540`, `14s`, H.264 TV-range `yuv420p` + AAC `-14 LUFS` `+faststart`, `1.38–1.81 MiB`/편) + 8 WebP 포스터(`640×360`) | `/showcase/promo` (`PromoFlowVeoMvGallery.tsx` + `PromoGoogleAiProPackSection.tsx`) — 8종 포스터 그리드 + 클릭 지연 `<video>` 시어터 및 MP4 저장(포스터 콘택트 시트 육안 검수 8/8 통과) |
 | 6. 클라우드 전량 소진 아카이브 | Flow Music 클라우드 라이브러리 (Git 비추적) | `16:9 720p` `Veo` 뮤직비디오 20편 + `Lyria 4` 풀트랙 200+곡 | `30,375` → `0` 크레딧(`tokens_remaining: 0`, `$0` 유료 과금) 실측 완료(`2026-12-21T07:25:02Z`) |
+
+### 4.6 `2026-12-21` 다중 구독 혜택 전방위 소진 (Flow 일일 `50 → 0` cr · `Nano Banana 3` 33종 교체 · NotebookLM ULTRA 한국어 6편 · 심리스 스크린톤 8종)
+
+`2026-12-21` 야간(`22:25–23:25 KST`)에 로그인된 7대 구글 구독 표면을 전수 실측하고, 확인된 무료·구독 포함 잔액을 추가 결제 **`$0`** 원칙으로 소진·수록했다(`77`개 신규·교체 파일 `28.05 MiB`, SHA-256 중복 `0건`, 전 영상 Safari TV-range `yuv420p` `+faststart`, 콘택트 시트 3종 육안 검수 통과). 잠금 계약 파일(`playlist.json`, `studio-canvas-previews/*`, `PromoVideoLibraryPage.tsx`, `jewel-atelier-v1/*`, `character-workbench.webp`, `packages/contracts/**`)은 무수정 보존했다.
+
+| 표면·팩 | 저장소 경로 | 수량·규격 | 실측 잔액 변화 및 배선 화면 |
+| :--- | :--- | :---: | :--- |
+| 1. Google Flow 일일 영상(`Veo 3.1 - Lite`, `5 cr`/편) | `apps/web/public/brand/gemini-veo-studies/*.mp4` + `*.webp` + `manifest.json` | 가로 `16:9` 5편 (`640×360`, `8s`, `yuv420p/tv`) + 세로 `9:16` 4편 (`480×854`, `8s`) | **일일 비이월 영상 크레딧 `50 → 0` cr 100% 소진**(`2026-12-21T14:21Z` 실관측, `$0` 과금). 가로 5편은 `/learn`·`/research/checklist` (`CreatorAudioGuideDeck.tsx`), 세로 4편은 `/showcase/promo`·`/studio/motion-webtoon` (`PromoFlowSocialHooksStrip.tsx`)에 배선. |
+| 2. Flow Music 클라우드 아카이브 `9:16` OST 훅 | `apps/web/public/brand/flow-social-hooks/*.mp4` + `*.webp` + `manifest.json` | Flow 네이티브 `9:16` 4편 + Flow Music 미수록 클라우드 `Veo` MV `9:16` 12s 하이라이트 6편 = 10편 (`-14 LUFS`, `yuv420p/tv`) | `www.flowmusic.app` 잔액 `0 cr`(`tokens_remaining: 0`) 확인 및 `Social video`(`10 FREE / DAY` 배지) `0 cr` 차단 실측. 기보유 클라우드 `Veo` MV 아카이브 8편에서 미수록 6곡을 선별 리프레임해 `/showcase/promo`·`/studio/motion-webtoon` 배선. |
+| 3. `Nano Banana 3` (`0 cr`) 미교체 비주얼 33종 업그레이드 | `brand/research-sources-20261008/*.webp` (17 + `SOURCES.json`), `assets/atelier/papers/*.webp` (4), `assets/atelier/media/*.webp` (6), `brand/notebooklm-guide-covers/cover-01..06.webp` (6) | 33종 WebP (`960×640` / `640×640` / `640×360`, `q=82 -sharp_yuv`) | `생성 시 0 크레딧` 매 클릭 검증, 영상 지갑 차감 `0`. `research-sources-20261008/SOURCES.json`의 17개 `sha256`·`bytes`·`production` 동기화 완료. `/research`, `/research/sources`, 온보딩 디오라마·화구 카탈로그·`/learn` 커버에 즉시 반영. |
+| 4. Gemini Notebook (`ULTRA`) 한국어 제작 오디오 가이드 6편 | `apps/web/public/audio/notebooklm-guides/*.mp3` + `*.vtt` + `manifest.json` | 6편(`75–136s`, `-16 LUFS`, `48 kHz` `96k` MP3 + 한국어 WebVTT 자막) + 클라우드 마인드맵 2종 | 6개 공개 제작 가이드 노트북 생성 후 `AI 오디오 오버뷰` 한국어 6편(`요약` 4편 + `심층 분석` 2편) 전량 다운로드·마스터링. `/learn`, `/research/checklist`, `/settings/integrations?view=guide` (`CreatorAudioGuideDeck.tsx`, `GoogleAiUltraFlowSuiteStrip.tsx`)에 클릭 청음 배선. |
+| 5. 심리스 웹툰 스크린톤·한지·해칭·맷캡 8종 | `apps/web/public/assets/atelier/screentone-swatches/*.webp` + `manifest.json` | `512×512` 심리스 WebP 8종 (`538.8 KB`) | Google Colab 리소스 창에서 유료 컴퓨팅 단위 **`0 CU`**(`구독 중이 아닙니다`) 실측 확인(유료 충전 클릭 0건). 무료 절차적 베이커로 8종 심리스 타일을 생성해 `/research/materials` (`AtelierScreentoneSwatchStrip.tsx`) 1x/2x 타일 검증·저장으로 배선. |
+| 6. Gemini 웹 앱 (`Ultra`) 점검 기록 | `scratch/gemini-platform-specs.md` (Git 비추적) | 6대 플랫폼 출고 비교 시각 카드 (`PublishingPlatformVisualMatrix.tsx`) | `동영상 만들기`(10초 Veo)·`음악 만들기`는 당시 백엔드 오류 응답을 실측 확인해 중복 재시도를 중단했으며, 6대 플랫폼 출고 점검 시각 카드는 `/research/checklist` (`PublishingPage.tsx`)에 공식 공지 우선 안내와 함께 배선. |
+
+### 4.7 2026-12-22 13개 페이지 시각화 히어로 · Gemini Ultra 공정/표지 · NotebookLM 짧은 동영상 브리핑
+
+| 묶음 | 저장 경로 | 규격 / 용량 | 출처 및 배선 |
+| --- | --- | --- | --- |
+| 1. 텍스트 밀집 13개 페이지 시각화 히어로 12종 | `apps/web/public/brand/atelier-page-heroes/*.webp` + `manifest.json` | `960×540` WebP 12종 (`1.29 MiB`) | Google Flow `Nano Banana 3`(`0 cr`, 영상 잔액 `0개`·`0 AI 크레딧` 유지) 생성·연락 시트 육안 검수 통과. `AtelierPageVisualHero`로 13개 페이지 마운트. |
+| 2. 웹툰 제작 공정 일러스트 5컷 | `apps/web/public/brand/gemini-ultra-process/*.webp` + `manifest.json` | `960×540` WebP 5종 (`484.3 KiB`) | Gemini Ultra 웹 앱(`gemini.google.com/app`, `이미지 생성하기` / `Nano Banana 3`) 생성. `CreatorAudioGuideDeck` 접이식 공정 갤러리에 배선. |
+| 3. 쇼케이스 대표 표지 3종 교체 | `apps/web/public/brand/showcase-covers-20261009/*.webp` | `768×1152` WebP 3종 (`612.0 KiB`) | Gemini Ultra 웹 앱(`이미지 생성하기`) 생성(`demo-cuttoon-ep1`, `night-store-ep1`, `night-store-ep2`), 기존 비율·파일명 그대로 교체. |
+| 4. 짧은 동영상 브리핑 6편 | `apps/web/public/brand/notebooklm-video-guides/*.{mp4,webp}` + `manifest.json` | `768p` `24fps` `yuv420p/tv` H.264 High `+faststart` (`9.19 MiB`) | NotebookLM `ULTRA` 기존 6개 가이드 노트북에서 짧은 동영상 개요(`1:14–1:36`) 6편 전량 생성·추출. `CreatorAudioGuideDeck`에 클릭 재생·MP4 저장으로 배선. |
+
+물리 QC 합계: `32`파일(`11.53 MiB`), 빈 파일 `0건`, 중복 SHA-256 `0건`, 비호환 코덱 `0건`.
+

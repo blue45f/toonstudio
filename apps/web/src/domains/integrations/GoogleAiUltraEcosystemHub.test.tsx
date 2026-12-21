@@ -227,4 +227,79 @@ describe("GoogleAiUltraEcosystemHub", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(setItemSpy).not.toHaveBeenCalled();
   });
+
+  it("auditions all 6 NotebookLM audio guides via click-only audio with real .vtt captions and deep-link pills without img/iframe/storage writes", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+
+    const { container } = renderHub();
+    fireEvent.click(screen.getByTestId("ultra-hub-tab-flow-music"));
+    expect(container.querySelector("audio")).toBeNull();
+
+    const hooksLink = screen.getByTestId("ultra-flow-suite-link-hooks");
+    const guidesLink = screen.getByTestId("ultra-flow-suite-link-guides");
+    const screentonesLink = screen.getByTestId("ultra-flow-suite-link-screentones");
+    expect(hooksLink.getAttribute("href")).toBe("/showcase/promo");
+    expect(guidesLink.getAttribute("href")).toBe("/learn?view=today#learn-audio-guides");
+    expect(screentonesLink.getAttribute("href")).toBe("/research/materials");
+    for (const link of [hooksLink, guidesLink, screentonesLink]) {
+      expect(link.className).toContain("min-h-11");
+    }
+
+    const guidesTab = screen.getByTestId("ultra-flow-suite-pill-guides");
+    expect(guidesTab.textContent).toContain("오디오 가이드");
+    expect(guidesTab.textContent).toContain("6");
+    fireEvent.click(guidesTab);
+    expect(guidesTab.getAttribute("aria-pressed")).toBe("true");
+
+    const guideButtons = within(screen.getByTestId("ultra-flow-suite-items-guides")).getAllByRole("button");
+    expect(guideButtons).toHaveLength(6);
+    for (const btn of guideButtons) {
+      expect(btn.className).toContain("min-h-11");
+    }
+    expect(container.querySelector("audio")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("ultra-flow-suite-item-guide-platform-preflight"));
+    const audio = screen.getByTestId("ultra-flow-suite-audio");
+    expect(audio.getAttribute("src")).toBe("/audio/notebooklm-guides/guide-platform-preflight.mp3");
+    expect(audio.getAttribute("preload")).toBe("none");
+    expect(audio.hasAttribute("controls")).toBe(true);
+    const track = audio.querySelector("track");
+    expect(track?.getAttribute("kind")).toBe("captions");
+    expect(track?.getAttribute("src")).toBe("/audio/notebooklm-guides/guide-platform-preflight.vtt");
+    expect(track?.getAttribute("srclang")).toBe("ko");
+
+    const player = screen.getByTestId("ultra-flow-suite-player");
+    for (const summary of [...player.querySelectorAll<HTMLElement>("summary")]) {
+      expect(summary.className).toContain("min-h-11");
+    }
+    expect(screen.getByTestId("ultra-flow-suite-download").getAttribute("download")).toBe("guide-platform-preflight.mp3");
+
+    fireEvent.click(screen.getByTestId("ultra-flow-suite-close"));
+    expect(container.querySelector("audio")).toBeNull();
+    expect(container.querySelector("input[type=password], iframe, img")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
+  it("renders the NotebookLM audio guides tab and deep-link pills without Hangul in English mode", () => {
+    useI18n.setState({ lang: "en" });
+    const { container } = renderHub();
+    const hub = screen.getByTestId("google-ultra-ecosystem-hub");
+
+    fireEvent.click(screen.getByTestId("ultra-hub-tab-flow-music"));
+    expect(screen.getByTestId("ultra-flow-suite-link-hooks").textContent).toBe("10 Vertical Hooks");
+    expect(screen.getByTestId("ultra-flow-suite-link-guides").textContent).toBe("6 Audio Guides");
+    expect(screen.getByTestId("ultra-flow-suite-link-screentones").textContent).toBe("8 Screentones");
+
+    fireEvent.click(screen.getByTestId("ultra-flow-suite-pill-guides"));
+    fireEvent.click(screen.getByTestId("ultra-flow-suite-item-guide-live-ink-pipeline"));
+    const track = screen.getByTestId("ultra-flow-suite-audio").querySelector("track");
+    expect(track?.getAttribute("src")).toBe("/audio/notebooklm-guides/guide-live-ink-pipeline.vtt");
+    expect(track?.getAttribute("srclang")).toBe("ko");
+    expect(track?.getAttribute("label")).toBe("Korean captions");
+    expect(hub.textContent).not.toMatch(/[가-힣]/u);
+    expect(container.querySelector("input[type=password], iframe, img")).toBeNull();
+  });
 });

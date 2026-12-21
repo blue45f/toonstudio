@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-21",
+  "generator": "Colab Free Runtime (0 paid CUs verified) + deterministic Python/Pillow procedural seamless tile baker",
+  "colabPaidComputeUnitsObserved": 0,
+  "swatches": [
+    {
+      "id": "tone-cross-hatch",
+      "file": "tone-cross-hatch.webp",
+      "src": "/assets/atelier/screentone-swatches/tone-cross-hatch.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 127118,
+      "sha256": "bb91d22ca34d3e37947d949755abd793a21435c57376ceb6cba990c727a2577f"
+    },
+    {
+      "id": "tone-gradient-dot",
+      "file": "tone-gradient-dot.webp",
+      "src": "/assets/atelier/screentone-swatches/tone-gradient-dot.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 143566,
+      "sha256": "5d4a62e67f1759661c6114a8ba171f5eef133ba2e444bb370f817f4b5c86cff4"
+    },
+    {
+      "id": "tone-halftone-60lpi",
+      "file": "tone-halftone-60lpi.webp",
+      "src": "/assets/atelier/screentone-swatches/tone-halftone-60lpi.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 128288,
+      "sha256": "12c855d5eeaaaa6a32ac4271f1b21fb37bdbb8b9120a875d8f49322faa4621f6"
+    },
+    {
+      "id": "tone-hanji-fiber",
+      "file": "tone-hanji-fiber.webp",
+      "src": "/assets/atelier/screentone-swatches/tone-hanji-fiber.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 8224,
+      "sha256": "952b5a5e020695135f8788f1b10889b0ac6329d048ac0eea4467686a80acc350"
+    },
+    {
+      "id": "tone-ink-wash",
+      "file": "tone-ink-wash.webp",
+      "src": "/assets/atelier/screentone-swatches/tone-ink-wash.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 3448,
+      "sha256": "91584c16cefccc05984503b206f1dcebce7d4e3e474688246c882f66f1357600"
+    },
+    {
+      "id": "tone-npr-cel-matcap",
+      "file": "tone-npr-cel-matcap.webp",
+      "src": "/assets/atelier/screentone-swatches/tone-npr-cel-matcap.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 6152,
+      "sha256": "175743e40f2fc3bf1976a016ba1a45b14286195bf6607d3f18c140b77ca8912c"
+    },
+    {
+      "id": "tone-sand-stipple",
+      "file": "tone-sand-stipple.webp",
+      "src": "/assets/atelier/screentone-swatches/tone-sand-stipple.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 131632,
+      "sha256": "820be7835af17a9699f4d100e4fbc67a1621db7c070a170a12564a9130ae82ea"
+    },
+    {
+      "id": "tone-vertical-speedlines",
+      "file": "tone-vertical-speedlines.webp",
+      "src": "/assets/atelier/screentone-swatches/tone-vertical-speedlines.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 3330,
+      "sha256": "ed16bfb84fdf869ca742fb49fe263f250fcfbb2bf8acb0b7432c79a2d86784b7"
+    }
+  ]
+}

@@ -12,17 +12,17 @@
     "wasmBindgenBinarySha256": "6528865c149da887f7606d8684d5aba9323724679257c722e6365dab5796a108"
   },
   "source": {
-    "sha256": "09aa701eb526e39ca434f6dc8bb6b145331456f7c3cc0ba181a3ce6f0885851a",
+    "sha256": "e346ea9f3c237bcb601f99404810887de692225651303f5a97ef1419606ea713",
     "roots": [
       {
         "path": "crates/studio-engine-vello/Cargo.lock",
         "files": 1,
-        "sha256": "98f0da1f1a573c1c43f85fcb29126e15c3b93e9e1be38b1e1769068c64016f0f"
+        "sha256": "c8712be20387eb4d8df1bddbc3dfdf4221dec74b5f48532f9a7571beff63c0f3"
       },
       {
         "path": "crates/studio-engine-vello/Cargo.toml",
         "files": 1,
-        "sha256": "e55ac84e5914bb1d745cc1b16ce41fc4347888a7c91fefd3534f650490ef15a0"
+        "sha256": "4545128c469f1906a04fc02bfc9bd9693362607354f313f5a518e4736052e4f0"
       },
       {
         "path": "crates/studio-engine-vello/src",
@@ -135,7 +135,6 @@
         "potential_utf@0.1.5",
         "proc-macro2@1.0.107",
         "quote@1.0.47",
-        "read-fonts@0.46.0",
         "read-fonts@0.47.0",
         "roxmltree@0.21.3",
         "serde@1.0.230",
@@ -143,7 +142,6 @@
         "serde_derive@1.0.230",
         "serde_json@1.0.157",
         "simd-adler32@0.3.10",
-        "skrifa@0.49.0",
         "skrifa@0.50.0",
         "smallvec@1.16.5",
         "stable_deref_trait@1.2.1",
@@ -187,7 +185,7 @@
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm",
-          "sha256": "5bb510a8c72b0095aeefdba39ba53885ee4c559d5e555acaa40a773233273728"
+          "sha256": "50ec4d383ee7377ad6afadeda3b7ccf2c9db2e6866491b25977a58831ab319d0"
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm.d.ts",
@@ -300,7 +298,6 @@
         "quote@1.0.47",
         "raw-window-handle@0.6.2",
         "read-fonts@0.41.0",
-        "read-fonts@0.46.0",
         "read-fonts@0.47.0",
         "roxmltree@0.21.3",
         "rustc-hash@1.1.0",
@@ -314,7 +311,6 @@
         "simplecss@0.2.2",
         "siphasher@1.0.3",
         "skrifa@0.44.0",
-        "skrifa@0.49.0",
         "skrifa@0.50.0",
         "slab@0.4.12",
         "slotmap@1.1.1",
@@ -376,19 +372,19 @@
         },
         {
           "path": "pkg-gpu/studio_engine_vello.d.ts",
-          "sha256": "885e7b7747024d1eaeb9bb370afcb750db59e4053c4bda294dda39019ec897d9"
+          "sha256": "b0a65f10682fab90babbf2f8d280cb784f42b3615ebd97052cc4e795d1eb5a0a"
         },
         {
           "path": "pkg-gpu/studio_engine_vello.js",
-          "sha256": "d59b17098dc8f5f9ddd058803976395037f0afd9c7a24f335e6428bdc02bd7b7"
+          "sha256": "8bb2139fa9e3febe0b9ae1ea8605ff9cb866b61f7b959883497c8c644a53e446"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm",
-          "sha256": "0daab86a18956da806eb16be10abd22f81fb1c2c6ea89baf6d92f10cb82dfaf9"
+          "sha256": "8bda2f9bd060efd399cf742163304756e4fdae2063a3c9197c3a6d432ae029ac"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm.d.ts",
-          "sha256": "5f0b9e39a2accfea011c5dbef2ad5525253aed4052017f4dcdae2cac04fb9442"
+          "sha256": "ad88ad1dd8e5c378d666b174672dfd69cdd65a36d56e56386b1f7b7f77e40a32"
         }
       ]
     }

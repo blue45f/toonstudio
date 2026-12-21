@@ -20,6 +20,7 @@ import { SiteRail } from "@/domains/legal/public/site-rail";
 import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { useShowMore } from "@/domains/legal/public/site-show-more";
 import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageIntro } from "@/shared/components/page-intro";
 import { RevealOnScroll } from "@/shared/components/reveal-on-scroll";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
@@ -28,6 +29,7 @@ import { defineBilingualText, useBilingualI18nRevision } from "@/shared/lib/i18n
 import { LEARN_CURRICULUM_ROADMAP_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
 import { LESSONS, TERMS } from "./learning-content";
+import { CreatorAudioGuideDeck } from "./CreatorAudioGuideDeck";
 import { LearningBottleneckSprintBar } from "./LearningBottleneckSprintBar";
 import { PathCard, SkillCard } from "./LearningHomeCards";
 import { LearningFeaturedLesson } from "./LearningFeaturedLesson";
@@ -75,6 +77,8 @@ const LazyCreatorMentorChatPanel = lazyRetry(
 );
 
 const NEXT_TOOLS_LABEL = defineBilingualText("learnHome", "nextTools", "배운 것을 자료와 작업으로 잇기", "Continue with references and practice");
+const AUDIO_GUIDES_LABEL = defineBilingualText("learnHome", "audioGuides", "오디오 브리핑 · 연출 영상 스터디", "Creator audio briefings & motion studies");
+const AUDIO_GUIDES_BADGE = defineBilingualText("learnHome", "audioGuidesBadge", "오디오 6 · 영상 5", "6 audio · 5 clips");
 const SINGLE_LESSON_NOTE = defineBilingualText("learnHome", "singleLesson", "오늘은 이 강좌 하나에 집중해 보세요.", "Focus on this one lesson today.");
 const CHANGE_GOAL_LABEL = defineBilingualText("learnHome", "changeGoal", "다른 목표로 배우기", "Choose another learning goal");
 
@@ -267,11 +271,28 @@ export function LearningHome() {
 
       <header className="learn-classroom-heading">
         <div>
-          <p className="learn-kicker">추천 학습 경로</p>
           <h1>{recommendedPath.title}</h1>
         </div>
-        <p className="learn-small">로그인 없이 시작 · 기록은 이 브라우저에 저장</p>
       </header>
+
+      <div className="mb-6">
+        <AtelierPageVisualHero
+          imageSrc="/brand/atelier-page-heroes/hero-webtoon-process.webp"
+          imageAlt="스케치에서 선화와 채색으로 이어지는 웹툰 제작 작업대 일러스트"
+          title="콘티부터 연재까지 한눈에"
+          subtitle="로그인 없이 오늘 한 강좌부터 바로 실습해요."
+          disclosureLabel="학습 홈 이용 안내"
+          disclosureCount={2}
+          chips={[
+            { label: "추천 경로", value: `${recommendedStats.completed}/${recommendedStats.total}` },
+            { label: "학습 경로", value: `${LEARNING_PATHS.length}개` },
+            { label: "전체 완료", value: `${overallPercent}%` },
+          ]}
+        >
+          <p className="m-0">추천 학습 경로를 기준으로 오늘 이어갈 강좌를 제안해요.</p>
+          <p className="m-0">로그인 없이 시작할 수 있고 기록은 이 브라우저에 저장돼요.</p>
+        </AtelierPageVisualHero>
+      </div>
 
       <section id={LEARN_TAB_PREFIX} className="learn-hub-tabs" aria-label="학습 영역">
         <LearnUnderlineTabs tabs={hubTabs} value={activeTab} onChange={selectTab} label="학습 영역" idPrefix={LEARN_TAB_PREFIX} />
@@ -304,24 +325,34 @@ export function LearningHome() {
               <div className="learn-session-heading">
                 <div>
                   <h3 className="tabular-nums">{profile.sessionMinutes}분 안에 이어갈 학습</h3>
-                  <p className="learn-small tabular-nums">{recommendedStats.completed === recommendedStats.total ? "경로를 완료해 복습 강좌를 제안해요" : `추천 경로의 남은 시간 약 ${recommendedStats.remainingMinutes}분`}</p>
                 </div>
                 <button type="button" className="learn-secondary" aria-expanded={planOpen} aria-controls="learn-plan" onClick={editPlan}>학습 설정 바꾸기</button>
               </div>
-              {sessionLessons.length > 1 ? (
-                <ol className="learn-session-list" start={2}>
-                  {sessionLessons.slice(1).map((lesson, index) => {
-                    const state = getLessonState(store.progress, lesson.id);
-                    return (
-                      <li key={lesson.id}>
-                        <span className="learn-session-number tabular-nums">{index + 2}</span>
-                        <div><span className="tabular-nums">{STATUS_LABELS[state]} · 약 {lesson.minutes}분</span><h3>{lesson.title}</h3><p>{getLessonMeta(lesson.id).outcome}</p></div>
-                        <Link className="ink-arrow" to={lessonUrlInPath(lesson.id, recommendedPath.id)}>{state === "completed" ? "복습" : state === "in-progress" ? "계속" : "시작"}<ArrowRight size={14} aria-hidden="true" /></Link>
-                      </li>
-                    );
-                  })}
-                </ol>
-              ) : <p className="learn-session-focus-note">{t(SINGLE_LESSON_NOTE)}</p>}
+              <details className="learn-classroom-roadmap" data-learn-disclosure="next-sessions">
+                <summary className="learn-roadmap-summary min-h-11 [word-break:keep-all]">
+                  <span>다음 이어갈 강좌 순서</span>
+                  <span className="learn-disclosure-badge tabular-nums">
+                    {sessionLessons.length > 1 ? `${sessionLessons.length - 1}개 강좌` : "오늘 1강좌"}
+                  </span>
+                </summary>
+                <div className="pb-3 pt-1">
+                  <p className="learn-small mb-2 tabular-nums">{recommendedStats.completed === recommendedStats.total ? "경로를 완료해 복습 강좌를 제안해요" : `추천 경로의 남은 시간 약 ${recommendedStats.remainingMinutes}분`}</p>
+                  {sessionLessons.length > 1 ? (
+                    <ol className="learn-session-list" start={2}>
+                      {sessionLessons.slice(1).map((lesson, index) => {
+                        const state = getLessonState(store.progress, lesson.id);
+                        return (
+                          <li key={lesson.id}>
+                            <span className="learn-session-number tabular-nums">{index + 2}</span>
+                            <div><span className="tabular-nums">{STATUS_LABELS[state]} · 약 {lesson.minutes}분</span><h3>{lesson.title}</h3><p>{getLessonMeta(lesson.id).outcome}</p></div>
+                            <Link className="ink-arrow" to={lessonUrlInPath(lesson.id, recommendedPath.id)}>{state === "completed" ? "복습" : state === "in-progress" ? "계속" : "시작"}<ArrowRight size={14} aria-hidden="true" /></Link>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  ) : <p className="learn-session-focus-note">{t(SINGLE_LESSON_NOTE)}</p>}
+                </div>
+              </details>
             </section>
 
             <LearningPlanDisclosure
@@ -341,15 +372,24 @@ export function LearningHome() {
             <RevealOnScroll>
               <section id="learning-paths" aria-labelledby="learning-paths-title">
                 <div className="learn-section-heading">
-                  <div><p className="learn-eyebrow">단계별 커리큘럼</p><h2 id="learning-paths-title">목표까지 길을 잃지 않는 학습 경로</h2></div>
-                  <p className="learn-small">강좌를 건너뛰어도 막지 않으며, 필요한 부분만 골라 학습할 수 있어요</p>
+                  <h2 id="learning-paths-title">목표까지 길을 잃지 않는 학습 경로</h2>
                 </div>
                 <SiteRail label="학습 경로 목록" className={activeTab === "paths" ? "learn-path-rail ink-cascade" : "learn-path-rail"} columns="sm:grid-cols-2 xl:grid-cols-3">
                   {LEARNING_PATHS.map((path) => <PathCard key={path.id} path={path} store={store} recommended={path.id === recommendedPath.id} />)}
                 </SiteRail>
               </section>
             </RevealOnScroll>
-            <RevealOnScroll variant="fade"><LearningProcessStudy /></RevealOnScroll>
+            <details className="learn-classroom-roadmap mt-6" data-learn-disclosure="paths-guide">
+              <summary className="learn-roadmap-summary min-h-11 [word-break:keep-all]">
+                <span>장면 제작 흐름 참고</span>
+                <span className="learn-disclosure-badge">안내</span>
+              </summary>
+              <div className="grid gap-3 pb-4 pt-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                <p className="m-0 font-semibold text-accent">단계별 커리큘럼</p>
+                <p className="m-0">강좌를 건너뛰어도 막지 않으며, 필요한 부분만 골라 학습할 수 있어요.</p>
+                <RevealOnScroll variant="fade"><LearningProcessStudy /></RevealOnScroll>
+              </div>
+            </details>
           </div>
         </SiteTabPanel>
 
@@ -457,6 +497,21 @@ export function LearningHome() {
             </Suspense>
           </div>
         ) : null}
+      </details>
+
+      <details
+        id="learn-audio-guides"
+        className="learn-classroom-roadmap"
+        data-testid="learn-audio-guides-disclosure"
+        open={hash === "#learn-audio-guides" || undefined}
+      >
+        <summary className="learn-roadmap-summary min-h-11 [word-break:keep-all]">
+          <span>{t(AUDIO_GUIDES_LABEL)}</span>
+          <span className="learn-disclosure-badge tabular-nums">{t(AUDIO_GUIDES_BADGE)}</span>
+        </summary>
+        <div className="pb-4 pt-3">
+          <CreatorAudioGuideDeck />
+        </div>
       </details>
 
       <details className="learn-classroom-roadmap" data-learn-disclosure="next-steps">
@@ -583,12 +638,21 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
             ? <section><p className="learn-eyebrow">경로 완료</p><h2>이 경로를 모두 마쳤어요</h2><p>결과물을 실제 작품으로 이어 가거나, 다른 경로로 실력을 넓혀 보세요.</p><Link className="learn-primary ink-arrow" to="/create">첫 회차 만들기<ArrowRight size={15} aria-hidden="true" /></Link></section>
             : <section><p className="learn-eyebrow">다음 수업</p><h2>{nextLesson.title}</h2><p>{getLessonMeta(nextLesson.id).outcome}</p><Link className="learn-primary ink-arrow" to={lessonUrlInPath(nextLesson.id, path.id)}>다음 강좌 열기<ArrowRight size={15} aria-hidden="true" /></Link></section>}
           <section><h2>이 경로가 다루는 역량</h2><div className="learn-card-skills">{[...new Set(lessons.flatMap((lesson) => getLessonMeta(lesson.id).skills))].map((skillId) => <span key={skillId}>{SKILLS.find((skill) => skill.id === skillId)?.label}</span>)}</div></section>
-          <section><h2>기억할 점</h2><p>경로는 권장 순서예요. 이미 아는 강좌는 건너뛰고, 필요한 강좌만 골라 학습해도 기록은 정상적으로 저장돼요.</p></section>
         </aside>
       </div>
 
-      <section className="learn-banner"><div><p className="learn-eyebrow">결과물 중심 학습</p><h2>설명보다 결과물로 확인하세요</h2><p>각 강좌의 체크리스트는 스스로 작업을 검수하기 위한 도구예요. 자동 채점이나 작품 품질 인증으로 사용하지 않아요.</p></div><Link className="learn-secondary ink-arrow" to="/learn/records">내 학습 기록 보기<ArrowRight size={15} aria-hidden="true" /></Link></section>
-      <footer className="learn-local-footer"><p>학습 경로와 진행률은 현재 브라우저에서 계산돼요. 계정·다른 기기로 자동 동기화되지 않아요.</p></footer>
+      <details className="group mt-6 rounded-2xl border border-line bg-panel px-4 py-1 [word-break:keep-all]">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span>경로 이용 안내 · 로컬 저장</span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="grid gap-3 border-t border-line py-3 text-xs leading-relaxed text-fg-2">
+          <p className="m-0"><strong className="text-fg">기억할 점:</strong> 경로는 권장 순서예요. 이미 아는 강좌는 건너뛰고, 필요한 강좌만 골라 학습해도 기록은 정상적으로 저장돼요.</p>
+          <p className="m-0"><strong className="text-fg">결과물 중심 학습:</strong> 각 강좌의 체크리스트는 스스로 작업을 검수하기 위한 도구예요. 자동 채점이나 작품 품질 인증으로 사용하지 않아요.</p>
+          <p className="m-0"><strong className="text-fg">로컬 저장:</strong> 학습 경로와 진행률은 현재 브라우저에서 계산돼요. 계정·다른 기기로 자동 동기화되지 않아요.</p>
+          <Link className="learn-secondary ink-arrow min-h-11 w-fit" to="/learn/records">내 학습 기록 보기<ArrowRight size={15} aria-hidden="true" /></Link>
+        </div>
+      </details>
     </div>
   );
 }
