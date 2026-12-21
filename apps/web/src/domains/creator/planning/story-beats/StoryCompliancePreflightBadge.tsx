@@ -215,7 +215,7 @@ export function StoryCompliancePreflightBadge({
 
         <button
           type="button"
-          data-testid="story-export-cbz-archive-btn"
+          data-testid="story-export-acbf-opds-cbz-btn"
           disabled={disabled || storyDoc.cuts.length === 0}
           onClick={handleExportComicCbz}
           className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
