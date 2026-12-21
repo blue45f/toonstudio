@@ -9,12 +9,14 @@
 import type { PlotrDocumentState } from "./story-beat-types";
 import { buildAnansiComicInfoXml } from "./story-anansi-comicinfo-xml";
 import { buildEpisodeOklab3dCubeLut } from "./story-anisotropic-kuwahara-and-lut";
+import { buildEpub33RegionNavXhtml } from "./story-balloon-spring-and-guided-epub";
 import { buildBpmBeatMarkerCsv } from "./story-bpm-beat-sync-director";
 import { encodeCastPaletteAdobeAseBytes } from "./story-character-ase-and-proportion";
 import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
 import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tableread";
 import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
 import { auditEpistemicKnowledgeAndIrony, exportEpistemicKnowledgeMatrixSvg } from "./story-epistemic-knowledge-auditor";
+import { exportFourierDramaturgySpectrumSvg } from "./story-fourier-dramaturgy-harmonizer";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
 import { buildMovieRhubarbLipSyncJson } from "./story-korean-formant-lipsync";
 import { buildGlobalLetteringLocalizationTsv, buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
@@ -30,6 +32,7 @@ import { estimateEpisodeProductionWorkload } from "./story-production-workload-e
 import { buildSubmissionSha256ProvenanceManifest } from "./story-submission-sha256-provenance";
 import { buildMovieSubStationAlphaAss } from "./story-substation-alpha-karaoke";
 import { exportSubwayTimelineToIcs } from "./story-subway-causality-solver";
+import { buildBlenderFourPythonStageScript } from "./story-three-d-camera-rig-blender";
 import { exportThreeDBlockingStageGlbBytes } from "./story-three-d-glb-exporter";
 import { compositeVerticalWebtoonEpisodeStrip } from "./story-vertical-webtoon-strip-compositor";
 import { auditWebtoonMobilePreflight } from "./story-webtoon-mobile-preflight";
@@ -353,8 +356,11 @@ export function buildEpisodeSubmissionMasterZip(
         { sceneName: doc.title || "EpisodeStage", lightingMood: doc.cuts[0]?.lightingMood ?? "sunset" },
       ),
     },
+    { path: "epub3/region-nav.xhtml", bytes: encoder.encode(buildEpub33RegionNavXhtml(doc)) },
+    { path: "stage3d/blender4-camera-rig.py", bytes: encoder.encode(buildBlenderFourPythonStageScript(doc.cuts.find((c) => c.blocking3d)?.blocking3d ?? { actors: [{ id: "actor-a", labelKo: doc.assets[0]?.name ?? "주인공", x: 118, z: 74 }, { id: "actor-b", labelKo: doc.assets[1]?.name ?? "상대역", x: 242, z: 74 }], cameraAzimuthDeg: -28, cameraElevationDeg: 8, focalLengthMm: 50, roomPreset: "room-studio", hiddenSurfaces: ["south"] }, { document: doc })) },
     { path: "atlas/episode-sprite-atlas.png", bytes: pngDataUrlToBinaryBytes(spriteAtlas.atlasPngDataUrl) },
     { path: "atlas/episode-sprite-atlas.json", bytes: encoder.encode(spriteAtlas.atlasJson) },
+    { path: "manifest/fourier-dramaturgy-spectrum.svg", bytes: encoder.encode(exportFourierDramaturgySpectrumSvg(doc.title, doc)) },
     { path: "manifest/epistemic-knowledge-matrix.svg", bytes: encoder.encode(exportEpistemicKnowledgeMatrixSvg(doc.title, epistemicAudit)) },
     { path: "manifest/weibull-paywall-ab-report.json", bytes: encoder.encode(JSON.stringify(optimizeWeibullPaywallCohortAb(doc), null, 2)) },
     {

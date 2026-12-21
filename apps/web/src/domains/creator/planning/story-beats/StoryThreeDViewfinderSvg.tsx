@@ -3,10 +3,14 @@
  * (3분할 구도선 · 수평선 · 1/2/3점 건축 소실점 투시 자 보조선 · 컷어웨이 고스트 벽 ·
  * 깊이 정렬 마네킹 · 얇은 렌즈 피사계 심도 보케 · 천문 태양 고도/색온도 & 히치콕 돌리 줌).
  */
-import { Box, Camera, Compass, Download, Sun } from "lucide-react";
+import { Box, Camera, Compass, Download, FileCode2, Sun } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PlotrLightingMoodId, StoryThreeDBlockingState } from "./story-beat-types";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  buildBlenderFourPythonStageScript,
+  solveEpisodeCameraRigTrajectory,
+} from "./story-three-d-camera-rig-blender";
 import {
   exportThreeDBlockingStageGlbBytes,
   triggerStoryGlbDownload,
@@ -75,6 +79,7 @@ export function StoryThreeDViewfinderSvg({
     () => solveThreeDStageLightingRig(state, effectiveMood, 240, 160),
     [state, effectiveMood],
   );
+  const rigTraj = useMemo(() => solveEpisodeCameraRigTrajectory(null, state, 4), [state]);
   const { viewWidth: w, viewHeight: h } = projected;
 
   const handleExportRulerSvg = () => {
@@ -92,6 +97,18 @@ export function StoryThreeDViewfinderSvg({
       lightingMood: effectiveMood,
     });
     triggerStoryGlbDownload(`blocking-stage-${state.focalLengthMm}mm.glb`, glbBytes);
+  };
+
+  const handleExportBlenderPy = () => {
+    const py = buildBlenderFourPythonStageScript(state, {
+      lightingMood: effectiveMood,
+      solarHour: activeSolarHour,
+    });
+    triggerStoryTextDownload(
+      `blender4-camera-rig-${state.focalLengthMm}mm.py`,
+      py,
+      "text/x-python;charset=utf-8",
+    );
   };
 
   return (
@@ -295,6 +312,10 @@ export function StoryThreeDViewfinderSvg({
         <button type="button" data-testid="story-3d-export-stage-glb-btn" onClick={handleExportStageGlb} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
           <Box className="size-3.5 text-accent" aria-hidden="true" />
           <span>3D 무대(.glb)</span>
+        </button>
+        <button type="button" data-testid="story-3d-export-blender-py-btn" onClick={handleExportBlenderPy} title={`배우 최소 유격 ${rigTraj.minActorClearanceMeters}m`} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+          <FileCode2 className="size-3.5 text-accent" aria-hidden="true" />
+          <span>블렌더 리그(.py)</span>
         </button>
       </div>
     </div>
