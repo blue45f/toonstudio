@@ -25,6 +25,11 @@ import {
   solvePhysicalSolarEphemeris,
 } from "./story-three-d-solar-and-dollyzoom";
 import {
+  ANALYTIC_THREE_D_SHOT_PRESETS,
+  exportThreeDStageOpenUsda,
+  solveAnalyticShotBlockingPreset,
+} from "./story-three-d-scene-usda-exporter";
+import {
   exportThreeDPerspectiveRulerSvg,
   solveThreeDVanishingPerspective,
   type PerspectiveAxisId,
@@ -108,6 +113,18 @@ export function StoryThreeDViewfinderSvg({
       `blender4-camera-rig-${state.focalLengthMm}mm.py`,
       py,
       "text/x-python;charset=utf-8",
+    );
+  };
+
+  const handleExportOpenUsda = () => {
+    const usda = exportThreeDStageOpenUsda(state, {
+      stageName: `StoryStage_${state.focalLengthMm}mm`,
+      lightingMood: effectiveMood,
+    });
+    triggerStoryTextDownload(
+      `blocking-stage-${state.focalLengthMm}mm.usda`,
+      usda,
+      "text/plain;charset=utf-8",
     );
   };
 
@@ -276,21 +293,39 @@ export function StoryThreeDViewfinderSvg({
       </div>
 
       {onChangeState ? (
-        <div role="group" aria-label="히치콕 돌리 줌 원근 압축 프리셋" className="flex flex-wrap items-center gap-1">
-          {DOLLY_ZOOM_LENS_PRESETS.map((dz) => (
-            <button
-              key={dz.id}
-              type="button"
-              data-testid={`story-3d-dollyzoom-${dz.id}`}
-              onClick={() =>
-                onChangeState((prev) => solveDollyZoomBlockingState(prev, dz.focalLengthMm).nextState)
-              }
-              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-            >
-              <Camera className="size-3 text-accent" aria-hidden="true" />
-              <span>{dz.labelKo}</span>
-            </button>
-          ))}
+        <div className="space-y-1">
+          <div role="group" aria-label="해석적 OTS 및 투샷 카메라 구도 프리셋" className="flex flex-wrap items-center gap-1">
+            {ANALYTIC_THREE_D_SHOT_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                data-testid={`story-3d-analytic-shot-${preset.id}`}
+                onClick={() =>
+                  onChangeState((prev) => solveAnalyticShotBlockingPreset(prev, preset.id).nextState)
+                }
+                className={`${BTN} border-accent/40 bg-accent-soft text-accent`}
+              >
+                <Camera className="size-3" aria-hidden="true" />
+                <span>{preset.labelKo}</span>
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label="히치콕 돌리 줌 원근 압축 프리셋" className="flex flex-wrap items-center gap-1">
+            {DOLLY_ZOOM_LENS_PRESETS.map((dz) => (
+              <button
+                key={dz.id}
+                type="button"
+                data-testid={`story-3d-dollyzoom-${dz.id}`}
+                onClick={() =>
+                  onChangeState((prev) => solveDollyZoomBlockingState(prev, dz.focalLengthMm).nextState)
+                }
+                className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+              >
+                <Camera className="size-3 text-accent" aria-hidden="true" />
+                <span>{dz.labelKo}</span>
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
 
@@ -312,6 +347,10 @@ export function StoryThreeDViewfinderSvg({
         <button type="button" data-testid="story-3d-export-stage-glb-btn" onClick={handleExportStageGlb} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
           <Box className="size-3.5 text-accent" aria-hidden="true" />
           <span>3D 무대(.glb)</span>
+        </button>
+        <button type="button" data-testid="story-3d-export-openusda-btn" onClick={handleExportOpenUsda} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+          <Box className="size-3.5 text-accent" aria-hidden="true" />
+          <span>OpenUSD(.usda)</span>
         </button>
         <button type="button" data-testid="story-3d-export-blender-py-btn" onClick={handleExportBlenderPy} title={`배우 최소 유격 ${rigTraj.minActorClearanceMeters}m`} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
           <FileCode2 className="size-3.5 text-accent" aria-hidden="true" />

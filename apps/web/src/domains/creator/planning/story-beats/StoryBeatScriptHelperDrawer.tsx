@@ -1,10 +1,19 @@
 /**
- * Plotr 대본 도우미 드로어(작품 제목·분위기·분량·로그라인·세계관·트렌드 태그·초안 작성).
+ * Plotr 대본 도우미 드로어(작품 제목·분위기·분량·로그라인·세계관·트렌드 태그·
+ * 5축 극적 전제 매트릭스 진단·8비트 서사 척추 대본 골격 생성·기획 시놉시스 출고).
  */
-import { Compass } from "lucide-react";
+import { Compass, FileText, Sparkles } from "lucide-react";
+import { useMemo } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { PLOTR_TREND_TAGS } from "./story-beat-genre-templates";
 import type { PlotrDocumentState } from "./story-beat-types";
+import {
+  auditLoglineFivePillarPremise,
+  compileStructuredBeatScriptSkeleton,
+  exportEditorialPitchSynopsisMarkdown,
+  planEpisodeEightBeatArchitecture,
+} from "./story-logline-beat-architecture-planner";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 
 export interface PlotrScriptHelperDrawerProps {
   readonly document: PlotrDocumentState;
@@ -28,6 +37,23 @@ export function PlotrScriptHelperDrawer({
   busy = false,
 }: PlotrScriptHelperDrawerProps) {
   const t = useBilingual("studio.storyScript.helper");
+  const premiseAudit = useMemo(() => auditLoglineFivePillarPremise(doc), [doc]);
+  const beatPlan = useMemo(() => planEpisodeEightBeatArchitecture(doc), [doc]);
+
+  const handleCompileBeatSkeleton = () => {
+    const compiled = compileStructuredBeatScriptSkeleton(doc);
+    onUpdateDocument(
+      () => compiled.nextDocument,
+      `5축 로그라인 전제를 보강하고 ${compiled.beatPlan.targetCutCount}컷 8비트 대본 골격을 설계했어요.`,
+    );
+  };
+
+  const handleExportPitchSynopsis = () => {
+    const safeName = (doc.title.trim() || "story-episode").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+    const md = exportEditorialPitchSynopsisMarkdown(doc);
+    triggerStoryTextDownload(`${safeName}-pitch-synopsis.md`, md, "text/markdown;charset=utf-8");
+  };
+
   return (
     <div
       data-testid="plotr-script-helper-drawer"
@@ -135,6 +161,39 @@ export function PlotrScriptHelperDrawer({
           className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
         />
       </label>
+
+      <div
+        data-testid="story-logline-premise-audit-card"
+        className="space-y-1.5 rounded-lg border border-line bg-card p-2.5 text-xs [word-break:keep-all]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-1.5 tabular-nums">
+          <span className="font-bold text-fg">로그라인 5축 극적 전제 &amp; {beatPlan.targetCutCount}컷 8비트 설계</span>
+          <span
+            data-testid="story-logline-premise-score-badge"
+            className={`font-semibold ${
+              premiseAudit.missingPillarIds.length === 0 ? "text-good" : "text-accent"
+            }`}
+          >
+            전제 {premiseAudit.completenessScore}점 ({premiseAudit.presentCount}/5축) · 엔딩 텐션 {beatPlan.endingHookTension}점
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {premiseAudit.pillars.map((pillar) => (
+            <span
+              key={pillar.id}
+              className={`rounded border px-1.5 py-0.5 font-medium ${
+                pillar.present
+                  ? "border-accent/40 bg-accent-soft text-accent"
+                  : "border-line bg-panel text-fg-3"
+              }`}
+            >
+              {pillar.present ? "✓ " : "+ "}
+              {pillar.labelKo}
+            </span>
+          ))}
+        </div>
+      </div>
+
       <label className="block text-xs font-semibold text-fg-2">
         작품 설정 (시대·세계관: 웹소설 원고 분석 시 먼저 반영)
         <input
@@ -197,12 +256,31 @@ export function PlotrScriptHelperDrawer({
         </button>
         <button
           type="button"
+          data-testid="story-compile-beat-skeleton-btn"
+          disabled={busy}
+          onClick={handleCompileBeatSkeleton}
+          className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+        >
+          <Sparkles className="size-3.5" aria-hidden="true" />
+          <span>5축 전제 보강 &amp; {beatPlan.targetCutCount}컷 비트 골격</span>
+        </button>
+        <button
+          type="button"
           onClick={onExtractCharacters}
           disabled={!doc.rawScript.trim()}
           title={!doc.rawScript.trim() ? "먼저 대본을 적어 주세요" : undefined}
           className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
         >
           대본에서 인물·배경 뽑기
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-pitch-synopsis-md-btn"
+          onClick={handleExportPitchSynopsis}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <FileText className="size-3.5 text-accent" aria-hidden="true" />
+          <span>기획 시놉시스(.md)</span>
         </button>
       </div>
     </div>

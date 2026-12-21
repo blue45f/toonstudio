@@ -1,9 +1,18 @@
 /**
  * 등장인물 대사 관계망(점유율 · 연결 중심성) · 마르코프 PageRank 주도권 & Brandes 매개 브로커 소시오그램(`.svg`) ·
- * 관계 방향별(A -> B) 존댓말/반말 화계 이탈 자동 교정 ·
+ * 6분류 화행 엔트로피 & 서브텍스트 갈등 줄다리기(`.svg`) · 관계 방향별(A -> B) 존댓말/반말 화계 이탈 자동 교정 ·
  * 다중 배역 Fujisaki 억양 대본 리딩(`.wav`) · 성우 더빙 큐시트(`.tsv`) & `.fountain` 시나리오 내보내기 카드.
  */
-import { AudioLines, FileSpreadsheet, FileText, MessageCircleWarning, Network, Users } from "lucide-react";
+import {
+  Activity,
+  AudioLines,
+  FileSpreadsheet,
+  FileText,
+  MessageCircleWarning,
+  Network,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -19,6 +28,11 @@ import {
   analyzeDialoguePageRankSociogram,
   exportCharacterSociogramSvg,
 } from "./story-dialogue-pagerank-sociogram";
+import {
+  analyzeDialogueSubtextAndConflict,
+  exportDialogueConflictSpectrumSvg,
+  sharpenDialogueSubtextBlocking,
+} from "./story-dialogue-subtext-conflict-analyzer";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { triggerStoryWavDownload } from "./story-movie-audio-wav";
 
@@ -41,10 +55,12 @@ export function StoryDialogueNetworkCard({
 }: StoryDialogueNetworkCardProps) {
   const report = useMemo(() => analyzeCharacterDialogueNetwork(storyDoc), [storyDoc]);
   const sociogram = useMemo(() => analyzeDialoguePageRankSociogram(storyDoc), [storyDoc]);
+  const subtext = useMemo(() => analyzeDialogueSubtextAndConflict(storyDoc), [storyDoc]);
 
   if (storyDoc.cuts.length === 0) return null;
 
   const driftCount = report.registerDriftFindings.length;
+  const flatSubtextCount = subtext.flatAgreementCutNumbers.length;
   const safeName = (storyDoc.title.trim() || "story-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
     "-",
@@ -55,6 +71,24 @@ export function StoryDialogueNetworkCard({
     onUpdateDocument(
       (prev) => harmonizePairwiseKoreanRegisterDrifts(prev).nextDocument,
       `등장인물 관계 방향별 말투(존댓말↔반말) 이탈 ${driftCount}건을 평소 화계에 맞춰 정돈했어요.`,
+    );
+  };
+
+  const handleSharpenSubtext = () => {
+    if (disabled || flatSubtextCount === 0) return;
+    onUpdateDocument(
+      (prev) => sharpenDialogueSubtextBlocking(prev).nextDocument,
+      `대사 원문은 그대로 보존하고 평면 대사 ${flatSubtextCount}컷에 시선·침묵·소품 서브텍스트 지문을 보강했어요.`,
+    );
+  };
+
+  const handleExportSubtextSvg = () => {
+    if (disabled) return;
+    const svg = exportDialogueConflictSpectrumSvg(storyDoc.title, subtext);
+    triggerStoryTextDownload(
+      `${safeName}-dialogue-conflict-spectrum.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
     );
   };
 
@@ -106,7 +140,7 @@ export function StoryDialogueNetworkCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
           <Users className="size-3.5 text-accent" aria-hidden="true" />
-          <span>인물 PageRank 관계망 · 다중 배역 리딩 · 화계 일관성</span>
+          <span>인물 PageRank 관계망 · 화행 서브텍스트 · 화계 일관성</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
           <span
@@ -114,6 +148,14 @@ export function StoryDialogueNetworkCard({
             className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-semibold text-accent"
           >
             주도권 {sociogram.nodes[0]?.pageRankPct ?? 0}% · 지니 {sociogram.agencyGiniCoefficient}
+          </span>
+          <span
+            data-testid="story-dialogue-subtext-badge"
+            className={`rounded border border-line bg-panel px-1.5 py-0.5 font-semibold ${
+              flatSubtextCount > 0 ? "text-warn" : "text-fg"
+            }`}
+          >
+            화행 {subtext.speechActEntropyBits}bit · 서브텍스트 {subtext.meanSubtextFrictionScore}점
           </span>
           <span
             data-testid="story-dialogue-register-badge"
@@ -125,7 +167,7 @@ export function StoryDialogueNetworkCard({
       </div>
 
       <p className="text-fg-2 tabular-nums">
-        {report.summaryKo} · {sociogram.summaryKo}
+        {report.summaryKo} · {subtext.summaryKo}
       </p>
 
       {report.characters.length > 0 ? (
@@ -142,6 +184,18 @@ export function StoryDialogueNetworkCard({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-1.5">
+        {flatSubtextCount > 0 ? (
+          <button
+            type="button"
+            data-testid="story-sharpen-subtext-blocking-btn"
+            disabled={disabled}
+            onClick={handleSharpenSubtext}
+            className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+          >
+            <Sparkles className="size-3.5" aria-hidden="true" />
+            <span>서브텍스트 행동 지문 보강 ({flatSubtextCount}컷)</span>
+          </button>
+        ) : null}
         {driftCount > 0 ? (
           <button
             type="button"
@@ -154,6 +208,16 @@ export function StoryDialogueNetworkCard({
             <span>관계별 존댓말·반말 자동 정합 ({driftCount}건)</span>
           </button>
         ) : null}
+        <button
+          type="button"
+          data-testid="story-export-subtext-conflict-svg-btn"
+          disabled={disabled}
+          onClick={handleExportSubtextSvg}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Activity className="size-3.5 text-accent" aria-hidden="true" />
+          <span>대사 갈등 파형(.svg)</span>
+        </button>
         <button
           type="button"
           data-testid="story-export-sociogram-svg-btn"

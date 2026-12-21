@@ -2,7 +2,7 @@
  * 회차 C1 스플라인 텐션 디렉터 · 서사 페이싱 프리셋 · 컬러 스크립트 조명 그레이딩 ·
  * 모바일 스크롤 여백/인지 피로도 시뮬레이터 · 작품 공통 화풍 패널.
  */
-import { Palette, Smartphone, SlidersHorizontal, TrendingUp } from "lucide-react";
+import { Download, Palette, Smartphone, SlidersHorizontal, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PLOTR_ART_STYLE_PRESETS } from "./story-beat-consistency-and-batch";
 import type { PlotrArtStyleDna, PlotrDocumentState } from "./story-beat-types";
@@ -15,6 +15,12 @@ import {
   updateCutTensionScoreWithStaging,
   type StoryPacingRhythmPresetId,
 } from "./story-color-script-and-pacing";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  auditOklchColorScriptHarmony,
+  exportColorScriptBibleTapestrySvg,
+  exportEpisodeColorScriptDtcgTokensJson,
+} from "./story-oklch-color-script-bible-exporter";
 import {
   analyzeEpisodeScrollTempo,
   equalizeEpisodeScrollTempo,
@@ -48,7 +54,9 @@ export function PlotrTensionAndStylePanel({
 
   const chart = useMemo(() => buildSmoothTensionChartGeometry(document.cuts), [document.cuts]);
   const colorScript = useMemo(() => analyzeEpisodeColorScript(document), [document]);
+  const hkHarmony = useMemo(() => auditOklchColorScriptHarmony(document), [document]);
   const scrollTempo = useMemo(() => analyzeEpisodeScrollTempo(document), [document]);
+  const safeName = (document.title.trim() || "story-episode").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
   const clampedIndex =
     document.cuts.length > 0 ? Math.min(activeCutIndex, document.cuts.length - 1) : 0;
   const activeCut = document.cuts[clampedIndex] ?? null;
@@ -249,8 +257,13 @@ export function PlotrTensionAndStylePanel({
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-fg-2">{colorScript.summaryKo}</p>
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+              <p className="text-fg-2">{colorScript.summaryKo}</p>
+              <span data-testid="story-color-script-hk-badge" className="font-semibold text-fg tabular-nums">
+                {hkHarmony.summaryKo}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 data-testid="story-apply-color-script-arc-btn"
@@ -260,6 +273,38 @@ export function PlotrTensionAndStylePanel({
               >
                 <SlidersHorizontal className="size-3.5" aria-hidden="true" />
                 <span>감정 조명 자동 배분</span>
+              </button>
+              <button
+                type="button"
+                data-testid="story-export-color-bible-svg-btn"
+                disabled={document.cuts.length === 0}
+                onClick={() =>
+                  triggerStoryTextDownload(
+                    `${safeName}-color-script-bible.svg`,
+                    exportColorScriptBibleTapestrySvg(document.title, hkHarmony),
+                    "image/svg+xml;charset=utf-8",
+                  )
+                }
+                className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+              >
+                <Download className="size-3.5 text-accent" aria-hidden="true" />
+                <span>컬러 바이블(.svg)</span>
+              </button>
+              <button
+                type="button"
+                data-testid="story-export-dtcg-tokens-btn"
+                disabled={document.cuts.length === 0}
+                onClick={() =>
+                  triggerStoryTextDownload(
+                    `${safeName}-color-script.tokens.json`,
+                    exportEpisodeColorScriptDtcgTokensJson(document),
+                    "application/json;charset=utf-8",
+                  )
+                }
+                className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+              >
+                <Download className="size-3.5 text-accent" aria-hidden="true" />
+                <span>컬러 토큰(.tokens.json)</span>
               </button>
             </div>
           </div>
