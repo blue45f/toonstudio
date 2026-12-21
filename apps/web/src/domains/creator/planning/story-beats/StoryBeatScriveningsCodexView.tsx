@@ -9,12 +9,13 @@ import {
   AlertTriangle,
   BookOpen,
   Camera,
+  Compass,
+  Download,
   GitCompare,
   Layers,
   RotateCcw,
   Scissors,
   ShieldCheck,
-  Compass,
   Undo2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -34,6 +35,12 @@ import {
   type SceneSnapshotRecord,
   type ScriptSceneCard,
 } from "../../writer-room/studio-scrivenings-snapshot-codex";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  analyzeScriveningsCodexAffinityAndDrift,
+  canonicalizeScriveningsLoreWithSnapshots,
+  exportCodexWorldbuildingCompendiumMarkdown,
+} from "./story-scrivenings-codex-continuity-resolver";
 import {
   analyzeScriveningsStylometryAndEchoes,
   diversifyScriveningsProximityEchoes,
@@ -92,6 +99,10 @@ export function PlotrScriveningsCodexView({
   const stylometry = useMemo(
     () => analyzeScriveningsStylometryAndEchoes(scenes),
     [scenes],
+  );
+  const codexContinuity = useMemo(
+    () => analyzeScriveningsCodexAffinityAndDrift(scenes, codexEntries),
+    [scenes, codexEntries],
   );
 
   const sceneSnapshots = useMemo(
@@ -517,11 +528,55 @@ export function PlotrScriveningsCodexView({
               ) : null}
             </section>
 
-            {/* 실시간 Codex 별칭 감지 */}
+            {/* 실시간 Codex 별칭 감지 · PPMI 친화도 · 폐기 설정 정본화 */}
             <section className="space-y-2 rounded-xl border border-line bg-card p-3">
-              <h4 className="text-xs font-bold text-fg tabular-nums">
-                대본 속 설정 자동 감지 ({codexMatches.length}건)
-              </h4>
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <h4 className="text-xs font-bold text-fg tabular-nums">
+                  대본 속 설정 자동 감지 ({codexMatches.length}건)
+                </h4>
+                <button
+                  type="button"
+                  data-testid="scrivenings-export-codex-compendium-btn"
+                  disabled={codexEntries.length === 0}
+                  onClick={() => {
+                    const md = exportCodexWorldbuildingCompendiumMarkdown("세계관 코덱스", scenes, codexEntries);
+                    triggerStoryTextDownload("worldbuilding-codex-compendium.md", md, "text/markdown;charset=utf-8");
+                    setStatusMessage("세계관 코덱스 백과와 PPMI 결속 표(.md)를 내려받았어요.");
+                  }}
+                  className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+                >
+                  <Download className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>설정 백과(.md)</span>
+                </button>
+              </div>
+              <p data-testid="scrivenings-codex-ppmi-badge" className="text-xs tabular-nums text-fg-2">
+                {codexContinuity.summaryKo}
+              </p>
+              {codexContinuity.actionableSceneIds.length > 0 ? (
+                <button
+                  type="button"
+                  data-testid="scrivenings-canonicalize-codex-btn"
+                  onClick={() => {
+                    const res = canonicalizeScriveningsLoreWithSnapshots(
+                      scenes,
+                      snapshots,
+                      codexEntries,
+                      new Date().toISOString(),
+                    );
+                    if (res.migratedMentionCount > 0) {
+                      setUndoScenes(scenes);
+                      onChange({ scenes: res.nextScenes, snapshots: res.nextSnapshots });
+                      setDraftComposite(null);
+                      setStatusMessage(
+                        `폐기 설정 및 지문 별칭 혼용 ${res.migratedMentionCount}건을 조사 호응에 맞춰 정본화하고 원본을 자동 보관했어요.`,
+                      );
+                    }
+                  }}
+                  className={`${BTN_BASE} w-full border-accent/50 bg-accent-soft text-accent`}
+                >
+                  폐기 설정·별칭 자동 정본화 ({codexContinuity.actionableSceneIds.length}개 장면 · 원본 보관)
+                </button>
+              ) : null}
               {codexMatches.length === 0 ? (
                 <p className="text-xs text-fg-3">
                   등록된 인물·장소 이름이나 별칭을 대본에 적으면 자동으로 인식해 표시해요.

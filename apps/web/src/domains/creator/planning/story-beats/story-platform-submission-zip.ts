@@ -10,11 +10,13 @@ import type { PlotrDocumentState } from "./story-beat-types";
 import { buildAnansiComicInfoXml } from "./story-anansi-comicinfo-xml";
 import { buildEpisodeOklab3dCubeLut } from "./story-anisotropic-kuwahara-and-lut";
 import { buildEpub33RegionNavXhtml } from "./story-balloon-spring-and-guided-epub";
+import { auditCharacterConsistencyAcrossCuts } from "./story-beat-character-sheet-model";
 import { buildBpmBeatMarkerCsv } from "./story-bpm-beat-sync-director";
 import { compileEpisodeC2paJumbfManifestBytes } from "./story-c2pa-jumbf-manifest-packager";
 import { encodeCastPaletteAdobeAseBytes } from "./story-character-ase-and-proportion";
 import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
 import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tableread";
+import { exportCharacterOrthographicSheetSvg } from "./story-character-silhouette-turnaround-svg";
 import { auditCharacterWardrobeAndPropContinuity, exportCastWardrobeContinuityMatrixSvg } from "./story-character-wardrobe-continuity-matrix";
 import { exportOverheadFloorplanCameraPlotSvg } from "./story-cinematography-axis-jumpcut-director";
 import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
@@ -44,12 +46,14 @@ import { auditEpisodePlatformCompliance } from "./story-platform-compliance-audi
 import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-compositor";
 import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
 import { exportStudioRcpspAndEvmDashboardSvg, solveStudioRcpspAndEarnedValue } from "./story-rcpsp-budget-evm-optimizer";
+import { exportCodexWorldbuildingCompendiumMarkdown } from "./story-scrivenings-codex-continuity-resolver";
 import { exportVerticalScrollPacingStripSvg, simulateWebtoonThumbScrollKinematics } from "./story-scroll-velocity-gutter-director";
 import { auditScriptSensoryModalities, exportSensoryModalityRadarSvg } from "./story-sensory-modality-cinematic-enricher";
 import { buildSmpteRp219LeaderSlateSvg, compileMovieTimelineLottieJson } from "./story-smpte-bars-and-lottie-exporter";
 import { buildSubmissionSha256ProvenanceManifest } from "./story-submission-sha256-provenance";
 import { buildMovieSubStationAlphaAss } from "./story-substation-alpha-karaoke";
 import { exportSubwayTimelineToIcs } from "./story-subway-causality-solver";
+import { exportGenetteAnachronyBraidSvg } from "./story-subway-crossing-minimization-optimizer";
 import { exportSubwayWorldAtlasGeoJson } from "./story-subway-geodesic-world-atlas";
 import { buildBlenderFourPythonStageScript } from "./story-three-d-camera-rig-blender";
 import { exportThreeDBlockingStageGlbBytes } from "./story-three-d-glb-exporter";
@@ -330,9 +334,12 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "web-motion/episode-animatic.lottie.json", bytes: encoder.encode(compileMovieTimelineLottieJson(doc.title, timeline, doc)) },
     { path: "swatches/cast-palette.ase", bytes: encodeCastPaletteAdobeAseBytes(doc) },
     { path: "bible/cast-wardrobe-continuity.svg", bytes: encoder.encode(exportCastWardrobeContinuityMatrixSvg(doc.title, auditCharacterWardrobeAndPropContinuity(doc))) },
+    { path: "bible/worldbuilding-codex-compendium.md", bytes: encoder.encode(exportCodexWorldbuildingCompendiumMarkdown(doc.title, doc.scenes, doc.codexEntries)) },
+    ...auditCharacterConsistencyAcrossCuts(doc.assets, doc.cuts, doc.codexEntries).profiles.slice(0, 1).map((prof) => ({ path: "bible/lead-orthographic-sheet.svg", bytes: encoder.encode(exportCharacterOrthographicSheetSvg(prof)) })),
     { path: "mindmap/story-mindmap.graphml", bytes: encoder.encode(exportMindmapToGraphMlXml(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "mindmap/story-mindmap.canvas", bytes: encoder.encode(exportMindmapToJsonCanvas10(doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
     { path: "world/world-atlas.geojson", bytes: encoder.encode(exportSubwayWorldAtlasGeoJson(doc.subwayTimeline)) },
+    { path: "world/subway-anachrony-braid.svg", bytes: encoder.encode(exportGenetteAnachronyBraidSvg(doc.subwayTimeline)) },
     { path: "manifest/character-pagerank-sociogram.svg", bytes: encoder.encode(exportCharacterSociogramSvg(doc.title, analyzeDialoguePageRankSociogram(doc))) },
     { path: "manifest/bayesian-suspense-surprise.svg", bytes: encoder.encode(exportBayesianSuspenseSurpriseChartSvg(doc.title, analyzeBayesianSuspenseAndSurpriseArc(doc))) },
     { path: "schedule/episode-release-calendar.ics", bytes: encoder.encode(exportSubwayTimelineToIcs(doc.subwayTimeline)) },

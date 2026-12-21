@@ -1,6 +1,11 @@
-import { Download, Grid } from "lucide-react";
+import { Download, Grid, LayoutGrid } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { SketchCutCandidate } from "../studio-sketch-storyboard";
+import {
+  analyzeContiPageVisualEquilibrium,
+  exportContiShotScaleBlueprintSvg,
+  rebalanceContiDramaticPanelHierarchy,
+} from "./story-conti-camera-framing-classifier";
 import {
   exportContiBlueLineLayoutGridSvg,
   regularizeContiPanelGrid,
@@ -37,6 +42,23 @@ export function StoryContiBoundaryPreview({
   const selectedIndex = page.cuts.findIndex((cut) => cut.id === selectedCutId);
   const selectedCut = page.cuts[selectedIndex];
   const gridAudit = useMemo(() => regularizeContiPanelGrid(page.cuts), [page.cuts]);
+  const equilibrium = useMemo(() => analyzeContiPageVisualEquilibrium(page.cuts), [page.cuts]);
+
+  const handleRebalanceHierarchy = () => {
+    if (disabled || page.cuts.length === 0) return;
+    const res = rebalanceContiDramaticPanelHierarchy(page.cuts);
+    onRegularizeCuts?.(res.nextCuts, res.afterReport.summaryKo);
+  };
+
+  const handleExportShotBlueprintSvg = () => {
+    if (disabled || page.cuts.length === 0) return;
+    const svg = exportContiShotScaleBlueprintSvg(page.fileName, page.cuts);
+    triggerStoryTextDownload(
+      `${page.pageId}-shot-equilibrium.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
+    );
+  };
 
   const redetect = () => {
     setConfirmRedetect(false);
@@ -121,27 +143,51 @@ export function StoryContiBoundaryPreview({
           ))}
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs [word-break:keep-all]">
-        <span
-          data-testid="conti-grid-alignment-badge"
-          className="font-semibold text-fg-2 tabular-nums"
-        >
-          Z-플로우 {gridAudit.rowCount}단 · 변 오차 {gridAudit.beforeEdgeJitterPct}%
-          {gridAudit.beforeOverlapRatio > 0 ? ` · 겹침 ${(gridAudit.beforeOverlapRatio * 100).toFixed(1)}%` : ""}
-        </span>
+      <div className="space-y-1.5 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs [word-break:keep-all]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 tabular-nums">
+          <span data-testid="conti-grid-alignment-badge" className="font-semibold text-fg-2">
+            Z-플로우 {gridAudit.rowCount}단 · 변 오차 {gridAudit.beforeEdgeJitterPct}%
+            {gridAudit.beforeOverlapRatio > 0 ? ` · 겹침 ${(gridAudit.beforeOverlapRatio * 100).toFixed(1)}%` : ""}
+          </span>
+          <span data-testid="conti-equilibrium-badge" className="font-semibold text-fg">
+            {equilibrium.summaryKo}
+          </span>
+        </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {onRegularizeCuts ? (
-            <button
-              type="button"
-              data-testid="conti-regularize-grid-btn"
-              disabled={disabled || page.cuts.length === 0}
-              onClick={handleRegularizeGrid}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-2.5 text-xs font-semibold text-accent disabled:opacity-40"
-            >
-              <Grid className="size-3.5" aria-hidden="true" />
-              <span>칸 여백·정렬 자동 규격화</span>
-            </button>
+            <>
+              <button
+                type="button"
+                data-testid="conti-regularize-grid-btn"
+                disabled={disabled || page.cuts.length === 0}
+                onClick={handleRegularizeGrid}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-2.5 text-xs font-semibold text-accent disabled:opacity-40"
+              >
+                <Grid className="size-3.5" aria-hidden="true" />
+                <span>칸 여백·정렬 자동 규격화</span>
+              </button>
+              <button
+                type="button"
+                data-testid="conti-rebalance-hierarchy-btn"
+                disabled={disabled || page.cuts.length < 2}
+                onClick={handleRebalanceHierarchy}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-40"
+              >
+                <LayoutGrid className="size-3.5 text-accent" aria-hidden="true" />
+                <span>클라이맥스 대컷 강약 조율</span>
+              </button>
+            </>
           ) : null}
+          <button
+            type="button"
+            data-testid="conti-export-shot-blueprint-svg-btn"
+            disabled={disabled || page.cuts.length === 0}
+            onClick={handleExportShotBlueprintSvg}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-40"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>샷 스케일 설계도(.svg)</span>
+          </button>
           <button
             type="button"
             data-testid="conti-export-blueline-svg-btn"

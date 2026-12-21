@@ -26,6 +26,10 @@ import {
   solveSubwayTimelineCausality,
 } from "./story-subway-causality-solver";
 import {
+  exportGenetteAnachronyBraidSvg,
+  optimizeSubwayTrackLaneOrdering,
+} from "./story-subway-crossing-minimization-optimizer";
+import {
   auditSubwayWorldTravelPhysics,
   exportSubwayWorldAtlasGeoJson,
   relaxSubwayImpossibleTravelDelays,
@@ -72,6 +76,10 @@ export function PlotrDualSubwayTimelineView({
     [document, axisMode],
   );
   const causality = useMemo(() => analyzeNarrativeCausality(document), [document]);
+  const crossingAudit = useMemo(
+    () => optimizeSubwayTrackLaneOrdering(document, axisMode),
+    [document, axisMode],
+  );
   const travelPhysics = useMemo(() => auditSubwayWorldTravelPhysics(document), [document]);
   const visiblePins = useMemo(
     () => filterWorldMapPinsByEra(document.mapPins, eraCursor),
@@ -421,6 +429,48 @@ export function PlotrDualSubwayTimelineView({
           <p className="mt-1 text-xs tabular-nums text-fg-2">
             회상 점프 {causality.flashbackCount}건 · 연대기 모순 {causality.paradoxCount}건 · 미복선 경고 {causality.spoilerCount}건
           </p>
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 text-xs tabular-nums">
+            <span data-testid="subway-crossing-kendall-badge" className="font-semibold text-fg-2">
+              {crossingAudit.summaryKo}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {(crossingAudit.beforeCrossings > crossingAudit.afterCrossings ||
+                crossingAudit.beforeDetourScore > crossingAudit.afterDetourScore + 0.01) ? (
+                <button
+                  type="button"
+                  data-testid="subway-optimize-lane-crossings-btn"
+                  onClick={() => {
+                    onChange(crossingAudit.nextDocument);
+                    setCanvasFeedback(
+                      `노선 레인 배치를 최적화해 선로 교차를 ${crossingAudit.beforeCrossings}건에서 ${crossingAudit.afterCrossings}건으로 줄였어요.`,
+                    );
+                  }}
+                  className={`${BTN_BASE} border-accent/50 bg-accent-soft text-accent`}
+                >
+                  <GitMerge className="size-3.5" aria-hidden="true" />
+                  <span>선로 교차 최소화</span>
+                </button>
+              ) : null}
+              <button
+                type="button"
+                data-testid="subway-export-anachrony-braid-svg-btn"
+                disabled={document.events.length === 0}
+                onClick={() => {
+                  const safeTitle = (document.title.trim() || "subway-timeline").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+                  triggerStoryTextDownload(
+                    `${safeTitle}-anachrony-braid.svg`,
+                    exportGenetteAnachronyBraidSvg(document),
+                    "image/svg+xml;charset=utf-8",
+                  );
+                  setCanvasFeedback("연대기↔연재순 주네트 시간 착시 브레이드(.svg)를 내려받았어요.");
+                }}
+                className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+              >
+                <Download className="size-3.5 text-accent" aria-hidden="true" />
+                <span>시간 착시 브레이드(.svg)</span>
+              </button>
+            </div>
+          </div>
           {causality.findings.length > 0 ? (
             <ul className="mt-2 space-y-1.5 text-xs">
               {causality.findings.slice(0, 4).map((item, idx) => (

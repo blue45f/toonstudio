@@ -2,14 +2,20 @@
  * 개별 인물 일관성 바이블 카드 (OKLCH 3색 팔레트 · 4종 표정 락 · 시그니처 소품/실루엣 ·
  * 온디바이스 3각도 턴어라운드 & 4표정 모델 시트 PNG 생성·참조 잠금).
  */
-import { Download, Pipette, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { Contrast, Download, Pipette, SlidersHorizontal } from "lucide-react";
+import { useMemo, useState } from "react";
 import {
   PLOTR_CHARACTER_PALETTE_PRESETS,
   PLOTR_EXPRESSION_LOCK_META,
   PLOTR_EXPRESSION_LOCK_ORDER,
   type PlotrCharacterBibleProfile,
 } from "./story-beat-character-sheet-model";
+import {
+  auditCharacterSilhouetteAndProportion,
+  exportCharacterOrthographicSheetSvg,
+  optimizeCharacterThumbnailContrastPalette,
+} from "./story-character-silhouette-turnaround-svg";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import type { RenderedCharacterTurnaroundSheet } from "./story-character-turnaround-sheet";
 import type { PlotrCharacterPalette, PlotrExpressionLockId } from "./story-beat-types";
 
@@ -65,6 +71,10 @@ export function StoryCharacterBibleCardItem({
   onExtractPaletteFromImage,
 }: StoryCharacterBibleCardItemProps) {
   const [turnaroundSheet, setTurnaroundSheet] = useState<RenderedCharacterTurnaroundSheet | null>(null);
+  const silhouetteSpec = useMemo(
+    () => auditCharacterSilhouetteAndProportion(profile),
+    [profile],
+  );
   const isClean = profile.consistencyScore === 100;
   const activePreviewUrl = turnaroundSheet?.dataUrl ?? null;
 
@@ -182,6 +192,13 @@ export function StoryCharacterBibleCardItem({
         </label>
       </div>
 
+      <p
+        data-testid={`plotr-char-silhouette-audit-${profile.assetId}`}
+        className={`text-xs tabular-nums ${silhouetteSpec.thumbnailSilhouetteReadable ? "text-fg-2" : "font-semibold text-warn"}`}
+      >
+        {silhouetteSpec.summaryKo}
+      </p>
+
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -195,6 +212,38 @@ export function StoryCharacterBibleCardItem({
           >
             <SlidersHorizontal className="size-3.5" aria-hidden="true" />
             <span>3각도 턴어라운드·4표정 시트 생성 &amp; 참조 잠금</span>
+          </button>
+          {!silhouetteSpec.thumbnailSilhouetteReadable ? (
+            <button
+              type="button"
+              data-testid={`plotr-char-contrast-fix-btn-${profile.assetId}`}
+              onClick={() =>
+                onSelectPalette(
+                  profile.assetId,
+                  optimizeCharacterThumbnailContrastPalette(profile.palette),
+                )
+              }
+              className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-warn/50 bg-warn/10 px-2.5 text-xs font-semibold text-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Contrast className="size-3.5" aria-hidden="true" />
+              <span>원거리 명도비 보정</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid={`plotr-char-orthographic-svg-btn-${profile.assetId}`}
+            onClick={() => {
+              const safeName = (profile.name.trim() || profile.assetId).replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+              triggerStoryTextDownload(
+                `${safeName}-orthographic-sheet.svg`,
+                exportCharacterOrthographicSheetSvg(profile),
+                "image/svg+xml;charset=utf-8",
+              );
+            }}
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>벡터 설정화(.svg)</span>
           </button>
           {onExtractPaletteFromImage ? (
             <button
