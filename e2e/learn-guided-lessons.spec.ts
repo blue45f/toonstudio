@@ -141,11 +141,11 @@ test("the learning hub resumes a later active lesson before untouched earlier st
   }, { key: GUEST_STORAGE_KEY, lessonId: active.id });
 
   await page.goto("/learn");
-  // 진행 중 수업은 별도 요약/목록 대신 첫 실습 카드에서 바로 이어 간다.
-  const nextPractice = page.locator(".learn-classroom-feature");
-  await expect(nextPractice.getByRole("heading", { level: 2 })).toHaveText(active.title);
-  await expect(nextPractice).toContainText("학습 중");
-  const resume = nextPractice.getByRole("link", { name: "계속하기", exact: true });
+  // 장면형 학습 홈에서 진행 중인 수업과 이어서 링크를 함께 확인한다.
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1, name: "이어 배우기", exact: true })).toBeVisible();
+  await expect(main.locator(".learn-scene-next__title")).toHaveText(active.title);
+  const resume = main.getByRole("link", { name: "이어서", exact: true });
   await expect(resume).toBeVisible();
   await expect(resume).toHaveAttribute("href", `/learn/lessons/${encodeURIComponent(active.id)}?from=${encodeURIComponent(path.id)}`);
   await resume.click();
