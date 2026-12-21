@@ -1,8 +1,13 @@
 import { ChevronDown, Download, Film, Headphones, Play, X } from "lucide-react";
 import { useState } from "react";
 
-import { GEMINI_VEO_STUDIES_5, NOTEBOOKLM_AUDIO_GUIDES_6 } from "@/shared/audio/google-ultra-media-packs";
+import {
+  GEMINI_VEO_STUDIES_5,
+  NOTEBOOKLM_AUDIO_GUIDES_6,
+} from "@/shared/audio/google-ultra-media-packs";
 import { useI18n } from "@/shared/lib/i18n";
+
+import { CreatorBriefingExtras } from "./CreatorBriefingExtras";
 
 const COMPACT_GUIDE_COUNT = 4;
 
@@ -225,6 +230,8 @@ export function CreatorAudioGuideDeck({ compact = false }: CreatorAudioGuideDeck
           })}
         </div>
       </details>
+
+      <CreatorBriefingExtras ko={ko} focusClass={FOCUS} actionBtnClass={ACTION_BTN} downloadLinkClass={DOWNLOAD_LINK} buildCaptionVtt={buildStudyCaptionVtt} />
     </div>
   );
 }

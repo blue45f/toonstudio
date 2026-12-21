@@ -425,9 +425,44 @@ export const ATELIER_SCREENTONE_SWATCHES_8: readonly AtelierScreentoneSwatchItem
   },
 ]);
 
+export interface NotebookLmVideoGuideEntry {
+  readonly id: string;
+  readonly titleKo: string;
+  readonly titleEn: string;
+  readonly durationLabel: string;
+  readonly videoSrc: string;
+  readonly posterSrc: string;
+}
+
+export const NOTEBOOKLM_VIDEO_GUIDES_6: readonly NotebookLmVideoGuideEntry[] = Object.freeze([
+  { id: "live-ink-pipeline", titleKo: "3D 작화 파이프라인 4단계", titleEn: "4-Stage 3D Live Ink Pipeline", durationLabel: "1:23", videoSrc: "/brand/notebooklm-video-guides/live-ink-pipeline.mp4", posterSrc: "/brand/notebooklm-video-guides/live-ink-pipeline.webp" },
+  { id: "global-lettering", titleKo: "글로벌 웹툰 필수 식자 원칙", titleEn: "Global Webtoon Lettering Essentials", durationLabel: "1:14", videoSrc: "/brand/notebooklm-video-guides/global-lettering.mp4", posterSrc: "/brand/notebooklm-video-guides/global-lettering.webp" },
+  { id: "crdt-collab", titleKo: "웹툰 팀 실시간 CRDT 협업", titleEn: "Realtime CRDT Team Collaboration", durationLabel: "1:19", videoSrc: "/brand/notebooklm-video-guides/crdt-collab.mp4", posterSrc: "/brand/notebooklm-video-guides/crdt-collab.webp" },
+  { id: "rights-c2pa", titleKo: "저작권·Rights BOM 보호", titleEn: "Copyright & Rights BOM Protection", durationLabel: "1:28", videoSrc: "/brand/notebooklm-video-guides/rights-c2pa.mp4", posterSrc: "/brand/notebooklm-video-guides/rights-c2pa.webp" },
+  { id: "platform-preflight", titleKo: "플랫폼 출고 프리플라이트", titleEn: "Platform Preflight Checklist", durationLabel: "1:31", videoSrc: "/brand/notebooklm-video-guides/platform-preflight.mp4", posterSrc: "/brand/notebooklm-video-guides/platform-preflight.webp" },
+  { id: "storyboard-pacing", titleKo: "세로 스크롤 연출 4원칙", titleEn: "4 Vertical Scroll Pacing Secrets", durationLabel: "1:36", videoSrc: "/brand/notebooklm-video-guides/storyboard-pacing.mp4", posterSrc: "/brand/notebooklm-video-guides/storyboard-pacing.webp" },
+]);
+
+export interface GeminiUltraProcessStepEntry {
+  readonly id: string;
+  readonly titleKo: string;
+  readonly titleEn: string;
+  readonly src: string;
+}
+
+export const GEMINI_ULTRA_PROCESS_STEPS_5: readonly GeminiUltraProcessStepEntry[] = Object.freeze([
+  { id: "step-01-plan", titleKo: "스토리보드 기획", titleEn: "Storyboard Planning", src: "/brand/gemini-ultra-process/step-01-plan.webp" },
+  { id: "step-02-thumbnail", titleKo: "세로 컷 콘티", titleEn: "Vertical Panel Thumbnails", src: "/brand/gemini-ultra-process/step-02-thumbnail.webp" },
+  { id: "step-03-stage3d", titleKo: "3D 공간 모형", titleEn: "3D Spatial Maquette", src: "/brand/gemini-ultra-process/step-03-stage3d.webp" },
+  { id: "step-04-color", titleKo: "채색·질감 마감", titleEn: "Color & Paper Finish", src: "/brand/gemini-ultra-process/step-04-color.webp" },
+  { id: "step-05-publish", titleKo: "단행본·연재 출고", titleEn: "Print & Serial Release", src: "/brand/gemini-ultra-process/step-05-publish.webp" },
+]);
+
 export const GOOGLE_ULTRA_MEDIA_PACK_TOTALS = Object.freeze({
   socialHooks: FLOW_SOCIAL_HOOKS_10.length,
   veoStudies: GEMINI_VEO_STUDIES_5.length,
   audioGuides: NOTEBOOKLM_AUDIO_GUIDES_6.length,
+  videoGuides: NOTEBOOKLM_VIDEO_GUIDES_6.length,
+  processSteps: GEMINI_ULTRA_PROCESS_STEPS_5.length,
   screentoneSwatches: ATELIER_SCREENTONE_SWATCHES_8.length,
 });

@@ -48,6 +48,7 @@ import {
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getApiErrorMessage } from "@/platform/api";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
@@ -357,6 +358,26 @@ export function CreatorSupportPage() {
         />
       </PictureGrid>
 
+      <div className="mt-5">
+        <AtelierPageVisualHero
+          imageSrc="/brand/atelier-page-heroes/hero-creator-support.webp"
+          imageAlt={t("creatorSupport.visual.imageAlt")}
+          eyebrow={t("creatorSupport.visual.eyebrow")}
+          title={t("creatorSupport.visual.title")}
+          subtitle={t("creatorSupport.visual.subtitle")}
+          chips={[
+            { label: t("creatorSupport.visual.projectsChip"), value: `${visibleProjects.length}` },
+            { label: t("creatorSupport.visual.filterChip"), value: filter ? t(`creatorSupport.filters.${filter}`) : t("creatorSupport.filters.all") },
+            { label: t("creatorSupport.visual.payoutChip"), value: t("creatorSupport.visual.payoutStatus") },
+          ]}
+          disclosureLabel={t("creatorSupport.visual.guideLabel")}
+          disclosureCount={2}
+        >
+          <p>{t("creatorSupport.visual.guideNote")}</p>
+          <p>{t("creatorSupport.safety.money")}</p>
+        </AtelierPageVisualHero>
+      </div>
+
       <section
         id="creator-support-projects"
         className="mt-6"
@@ -442,9 +463,21 @@ export function CreatorSupportPage() {
                   </div>
                   <h3 className="mt-4 text-xl font-bold text-fg">{project.title}</h3>
                   <p className="mt-1 text-sm font-semibold text-accent">{project.creatorName}</p>
-                  <p className="mt-3 line-clamp-4 text-sm leading-7 text-fg-2">
-                    {project.story}
-                  </p>
+                  <details className="legal-fold mt-3">
+                    <summary>{t("creatorSupport.project.detailsSummary")}</summary>
+                    <div className="legal-doc-fold__body space-y-3">
+                      <p className="line-clamp-4 text-sm leading-7 text-fg-2">
+                        {project.story}
+                      </p>
+                      <p className="rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-5 text-fg-3">
+                        {t(
+                          project.monetarySupportEnabled
+                            ? "creatorSupport.project.moneyReady"
+                            : "creatorSupport.project.moneyPending",
+                        )}
+                      </p>
+                    </div>
+                  </details>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {project.supportNeeds.map((need) => (
                       <span key={need} className="rounded-full bg-panel px-3 py-1 text-xs text-fg-2">
@@ -453,18 +486,11 @@ export function CreatorSupportPage() {
                     ))}
                   </div>
                   {project.estimatedBudgetWon > 0 ? (
-                    <p className="mt-4 text-sm text-fg-3">
+                    <p className="mt-4 text-sm text-fg-3 tabular-nums">
                       {t("creatorSupport.project.budget")} ·{" "}
                       <strong className="text-fg">{formatWon(project.estimatedBudgetWon)}</strong>
                     </p>
                   ) : null}
-                  <p className="mt-3 rounded-xl border border-line bg-panel/60 px-4 py-3 text-xs leading-5 text-fg-3">
-                    {t(
-                      project.monetarySupportEnabled
-                        ? "creatorSupport.project.moneyReady"
-                        : "creatorSupport.project.moneyPending",
-                    )}
-                  </p>
                   <div className="mt-5 flex flex-wrap gap-3">
                     <button
                       type="button"
@@ -501,7 +527,10 @@ export function CreatorSupportPage() {
             <div>
               <h2 className="mt-1 text-xl font-bold text-fg">{t("creatorSupport.offer.title")}</h2>
               <p className="mt-2 text-sm text-fg-2">{selected.title} · {selected.creatorName}</p>
-              <p className="mt-1 text-xs leading-5 text-fg-3">{t("creatorSupport.offer.description")}</p>
+              <details className="legal-fold mt-2">
+                <summary>{t("creatorSupport.offer.guideSummary")}</summary>
+                <p className="legal-doc-fold__body text-xs leading-5 text-fg-3">{t("creatorSupport.offer.description")}</p>
+              </details>
             </div>
             <button
               type="button"
@@ -603,9 +632,12 @@ export function CreatorSupportPage() {
           <h2 id="creator-support-my-title" className="text-2xl font-bold text-fg">
             {t("creatorSupport.mine.title")}
           </h2>
-          <p className="mt-2 text-sm leading-7 text-fg-2">
-            {t("creatorSupport.mine.description")}
-          </p>
+          <details className="legal-fold mt-2">
+            <summary>{t("creatorSupport.mine.guideSummary")}</summary>
+            <p className="legal-doc-fold__body text-sm leading-7 text-fg-2">
+              {t("creatorSupport.mine.description")}
+            </p>
+          </details>
           {privateLoading ? (
             <p className="mt-5 text-sm text-fg-3">{t("creatorSupport.mine.loading")}</p>
           ) : privateError ? (
@@ -687,8 +719,11 @@ export function CreatorSupportPage() {
           )}
         </section>
       ) : (
-        <section className="mt-8 rounded-3xl border border-line bg-panel/55 p-6">
-          <p className="text-sm leading-6 text-fg-2">{t("creatorSupport.mine.signIn")}</p>
+        <section className="mt-8">
+          <details className="legal-fold">
+            <summary>{t("creatorSupport.mine.title")}</summary>
+            <p className="legal-doc-fold__body text-sm leading-6 text-fg-2">{t("creatorSupport.mine.signIn")}</p>
+          </details>
         </section>
       )}
 

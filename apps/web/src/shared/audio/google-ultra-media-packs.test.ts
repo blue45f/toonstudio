@@ -6,9 +6,11 @@ import { describe, expect, it } from "vitest";
 import {
   ATELIER_SCREENTONE_SWATCHES_8,
   FLOW_SOCIAL_HOOKS_10,
+  GEMINI_ULTRA_PROCESS_STEPS_5,
   GEMINI_VEO_STUDIES_5,
   GOOGLE_ULTRA_MEDIA_PACK_TOTALS,
   NOTEBOOKLM_AUDIO_GUIDES_6,
+  NOTEBOOKLM_VIDEO_GUIDES_6,
 } from "./google-ultra-media-packs";
 
 const PUBLIC_ROOT = new URL("../../../public", import.meta.url);
@@ -27,15 +29,19 @@ describe("google-ultra-media-packs 정본 카탈로그 및 실물 파일 계약"
       socialHooks: 10,
       veoStudies: 5,
       audioGuides: 6,
+      videoGuides: 6,
+      processSteps: 5,
       screentoneSwatches: 8,
     });
     expect(new Set(FLOW_SOCIAL_HOOKS_10.map((i) => i.id)).size).toBe(10);
     expect(new Set(GEMINI_VEO_STUDIES_5.map((i) => i.id)).size).toBe(5);
     expect(new Set(NOTEBOOKLM_AUDIO_GUIDES_6.map((i) => i.id)).size).toBe(6);
+    expect(new Set(NOTEBOOKLM_VIDEO_GUIDES_6.map((i) => i.id)).size).toBe(6);
+    expect(new Set(GEMINI_ULTRA_PROCESS_STEPS_5.map((i) => i.id)).size).toBe(5);
     expect(new Set(ATELIER_SCREENTONE_SWATCHES_8.map((i) => i.id)).size).toBe(8);
   });
 
-  it("모든 9:16 훅 MP4·포스터, 16:9 스터디 MP4·포스터, 오디오 가이드 MP3·VTT·커버, 스크린톤 WebP가 디스크에 존재한다", () => {
+  it("모든 9:16 훅 MP4·포스터, 16:9 스터디 MP4·포스터, 오디오 가이드 MP3·VTT·커버, 영상 가이드 MP4·포스터, 공정 WebP, 스크린톤 WebP가 디스크에 존재한다", () => {
     for (const hook of FLOW_SOCIAL_HOOKS_10) {
       assertPublicAsset(hook.src);
       assertPublicAsset(hook.poster);
@@ -49,6 +55,13 @@ describe("google-ultra-media-packs 정본 카탈로그 및 실물 파일 계약"
       assertPublicAsset(guide.cover);
       const vttPath = fileURLToPath(new URL(`../../../public${guide.captionsSrc}`, import.meta.url));
       expect(existsSync(vttPath), `Missing captions VTT: ${guide.captionsSrc}`).toBe(true);
+    }
+    for (const vg of NOTEBOOKLM_VIDEO_GUIDES_6) {
+      assertPublicAsset(vg.videoSrc);
+      assertPublicAsset(vg.posterSrc);
+    }
+    for (const ps of GEMINI_ULTRA_PROCESS_STEPS_5) {
+      assertPublicAsset(ps.src);
     }
     for (const swatch of ATELIER_SCREENTONE_SWATCHES_8) {
       assertPublicAsset(swatch.src);

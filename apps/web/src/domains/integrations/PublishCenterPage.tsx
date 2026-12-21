@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { getApiErrorMessage } from "@/platform/api";
 import { useI18n } from "@/shared/lib/i18n";
 import { useApp } from "@/shared/lib/store";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/container";
 import { PublishSurfaceGuide } from "@/shared/components/publish-surface-guide";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -223,11 +224,42 @@ function PublishCenterSession() {
   const stageCurrent = stage?.states.find((state) => state.status === "current") ?? null;
   const fieldError = validationField ? (ko ? "필수 정보를 확인해 주세요. 입력한 내용은 유지돼요." : "Check the required information. Your input is retained.") : null;
 
-  return <Container size="standard" className="publish-center py-6 sm:py-8" style={{ maxWidth: "74rem" }}>
-    <header className="mb-5">
-      <h1 className="text-[length:var(--site-task-heading-size)] font-bold leading-[1.2] tracking-[-0.025em] text-fg">{ko ? "게시 정보 파일 준비" : "Prepare publication information"}</h1>
-      <p className="mt-2 text-base leading-6 text-fg-2">{ko ? "제목·주소·채널 정보를 JSON으로 준비해요. 실제 게시는 연재처에서 진행해요." : "Prepare a JSON metadata file with your title, URL, and channels."}</p>
+  return <Container size="standard" className="publish-center py-6 sm:py-8 [word-break:keep-all]" style={{ maxWidth: "74rem" }}>
+    <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h1 className="text-[length:var(--site-task-heading-size)] font-bold leading-[1.2] tracking-[-0.025em] text-fg">
+        {ko ? "게시 정보 파일 준비" : "Prepare publication information"}
+      </h1>
+      <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold tabular-nums text-fg-2">
+        {ko ? `${stepIndex + 1} / 3 단계` : `Step ${stepIndex + 1} / 3`}
+      </span>
     </header>
+
+    <div className="mb-5">
+      <AtelierPageVisualHero
+        imageSrc="/brand/atelier-page-heroes/hero-publish-center.webp"
+        imageAlt={ko ? "햇빛이 비치는 창가 작업대에 리본으로 묶은 원고와 봉인 도장이 놓인 출고 준비 일러스트" : "Illustration of ribbon-tied manuscript bundles, wax seals, and comic pages on a sunlit window desk"}
+        eyebrow={ko ? "게시 준비" : "Publish prep"}
+        title={ko ? "연재처 전달용 JSON 준비" : "JSON handoff for release channels"}
+        subtitle={ko ? "제목·주소·채널 정보를 JSON 파일로 정리해요." : "Pack your title, URL, and channels into JSON."}
+        chips={[
+          { label: ko ? "단계" : "Step", value: `${stepIndex + 1} / 3` },
+          { label: ko ? "준비 완료" : "Ready", value: `${completedReadinessCount} / 4` },
+          { label: ko ? "채널" : "Channels", value: `${channels.length}` },
+        ]}
+        disclosureLabel={ko ? "준비 절차 안내" : "Preparation notes"}
+      >
+        <p className="m-0">
+          {ko ? "실제 게시·업로드·예약은 선택한 연재처에서 직접 진행해요." : "Actual upload, publishing, and scheduling happen in each destination channel."}
+        </p>
+        <p className="m-0">
+          {ko ? "이전 단계로 돌아가도 입력한 내용과 채널 선택은 유지돼요." : "Your details and channel selections stay when returning to a previous step."}
+        </p>
+        <p className="m-0">
+          {ko ? "작품을 먼저 고르면 게시 정보 입력과 파일 준비를 이어갈 수 있어요." : "Choose a production project first to enter details and prepare files."}
+        </p>
+      </AtelierPageVisualHero>
+    </div>
+
     <nav aria-label={ko ? "게시 정보 준비 단계" : "Publication preparation steps"} className="publish-center__steps mb-5">
       {STEPS.map((item, index) => {
         const stepDisabledReason = busy
@@ -236,7 +268,7 @@ function PublishCenterSession() {
             ? (ko ? "정보와 채널 확인 단계에서 파일을 먼저 준비하면 열 수 있어요." : "Prepare files in the details step first to open this step.")
             : undefined;
         return <button key={item} type="button" disabled={Boolean(stepDisabledReason)} title={stepDisabledReason} data-unavailable-reason={stepDisabledReason} aria-label={`${index + 1}. ${stepNames[index]}`} aria-current={step === item ? "step" : undefined} onClick={() => goToStep(item)} className="publish-center__step break-keep text-fg-2 focus-visible:outline-2 focus-visible:outline-cool disabled:cursor-not-allowed">
-          <span className="publish-center__step-number" aria-hidden>{index + 1}</span><span className="min-w-0 truncate">{stepNames[index]}</span>
+          <span className="publish-center__step-number tabular-nums" aria-hidden>{index + 1}</span><span className="min-w-0 truncate">{stepNames[index]}</span>
         </button>;
       })}
     </nav>
@@ -248,30 +280,48 @@ function PublishCenterSession() {
       <div className="publish-center__body min-w-0 rounded-2xl border border-line bg-panel p-4 sm:p-5">
         <section hidden={step !== "project"} aria-labelledby="publish-step-heading-project">
           <h2 id="publish-step-heading-project" tabIndex={-1} className="text-lg font-bold text-fg">{ko ? "어떤 작품의 정보를 준비할까요?" : "Which work should the file describe?"}</h2>
-          {projectVerified ? <div className="mt-4 flex items-center gap-3 rounded-xl border border-line bg-card p-4"><CheckCircle2 size={20} aria-hidden className="shrink-0 text-cool" /><div className="min-w-0"><p className="break-words font-bold text-fg">{projectTitle}</p><p className="mt-1 text-xs text-fg-2">{ko ? "선택한 제작 프로젝트 · 정보 입력을 이어갈 수 있어요" : "Selected production project · Continue with its details"}</p></div></div> : null}
-          <details id="publish-project-selection" open={projectChoicesOpen || !projectVerified} onToggle={(event) => setProjectChoicesOpen(event.currentTarget.open)} className="mt-4 rounded-xl border border-line px-3">
+          {projectVerified ? <div className="mt-4 flex items-center gap-3 rounded-xl border border-line bg-card p-4"><CheckCircle2 size={20} aria-hidden className="shrink-0 text-cool" /><div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2"><strong className="break-words font-bold text-fg">{projectTitle}</strong><span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-accent">{ko ? "확인됨" : "Verified"}</span></div></div> : null}
+          <details
+            id="publish-project-selection"
+            open={projectChoicesOpen || !projectVerified}
+            onToggle={(event) => {
+              if (!projectVerified && event.currentTarget.open) return;
+              setProjectChoicesOpen(event.currentTarget.open);
+            }}
+            className="mt-4 rounded-xl border border-line px-3"
+          >
             <summary className="flex min-h-12 cursor-pointer items-center text-base font-semibold text-fg-2">{projectVerified ? (ko ? "다른 제작 프로젝트 선택" : "Choose another production project") : (ko ? "제작 프로젝트" : "Production project")}</summary>
-          <div id="publish-project-choice" tabIndex={-1} className="rounded-xl pb-3 focus-visible:outline-2 focus-visible:outline-accent"><SerialCenterOverview ko={ko} selectionMode selectionDisabled={busy} onSelectProject={(project) => {
-            if (busy) return;
-            setProjectChoicesOpen(false);
-            if (project.projectId === projectId) { goToStep("details"); return; }
-            const projectParams = new URLSearchParams(searchParams);
-            projectParams.set("projectId", project.projectId); projectParams.set("step", "project");
-            projectParams.delete("title"); projectParams.delete("canonicalUrl");
-            setPreparationSearch(projectParams, true);
-            const detailsParams = new URLSearchParams(projectParams); detailsParams.set("step", "details");
-            setPreparationSearch(detailsParams);
-          }} /></div></details>
-          {!projectId ? <p className="mt-4 text-sm leading-6 text-fg-2" role="status">{ko ? "작품을 고르면 게시 정보를 입력할 수 있어요." : "Choose a work to continue with its publication details."}</p> : null}
+            <div id="publish-project-choice" tabIndex={-1} className="rounded-xl pb-3 focus-visible:outline-2 focus-visible:outline-accent"><SerialCenterOverview ko={ko} selectionMode selectionDisabled={busy} onSelectProject={(project) => {
+              if (busy) return;
+              setProjectChoicesOpen(false);
+              if (project.projectId === projectId) { goToStep("details"); return; }
+              const projectParams = new URLSearchParams(searchParams);
+              projectParams.set("projectId", project.projectId); projectParams.set("step", "project");
+              projectParams.delete("title"); projectParams.delete("canonicalUrl");
+              setPreparationSearch(projectParams, true);
+              const detailsParams = new URLSearchParams(projectParams); detailsParams.set("step", "details");
+              setPreparationSearch(detailsParams);
+            }} /></div></details>
+          {!projectId ? <details className="mt-4 rounded-xl border border-line bg-card/70 px-3" role="status"><summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">{ko ? "작품 선택 안내" : "Project selection note"}<ChevronDown size={14} aria-hidden /></summary><p className="pb-3 text-xs leading-5 text-fg-2">{ko ? "작품을 고르면 게시 정보를 입력할 수 있어요." : "Choose a work to continue with its publication details."}</p></details> : null}
         </section>
         <section hidden={step !== "details"} aria-labelledby="publish-step-heading-details">
           <h2 id="publish-step-heading-details" tabIndex={-1} className="text-lg font-bold text-fg">{ko ? "정보와 채널 확인" : "Check details and channels"}</h2>
-          <p className="mt-2 break-words text-sm text-fg-2">{projectTitle || (ko ? "작품 선택 단계에서 제작 프로젝트를 고르세요." : "Choose a production project in the first step.")}</p>
+          {projectTitle ? (
+            <span className="mt-2 inline-flex rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">{projectTitle}</span>
+          ) : (
+            <details className="mt-2 rounded-xl border border-line bg-card/70 px-3">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">{ko ? "프로젝트 미선택 안내" : "No project selected"}<ChevronDown size={14} aria-hidden /></summary>
+              <p className="pb-3 text-xs leading-5 text-fg-2">{ko ? "작품 선택 단계에서 제작 프로젝트를 고르세요." : "Choose a production project in the first step."}</p>
+            </details>
+          )}
           <label htmlFor="publish-title" className="mt-5 block text-sm font-semibold text-fg">{ko ? "제목" : "Title"}</label>
           <input id="publish-title" required maxLength={200} disabled={busy} aria-invalid={validationField === "publish-title" || undefined} value={title} onChange={(event) => { setTitle(event.currentTarget.value); clearPreparedFiles(); }} className={fieldClass} />
           <label htmlFor="publish-canonical-url" className="mt-4 block text-sm font-semibold text-fg">{ko ? "작품 대표 주소" : "Work's main URL"}</label>
           <input id="publish-canonical-url" required type="url" maxLength={2048} aria-describedby="publish-canonical-help" aria-invalid={validationField === "publish-canonical-url" || undefined} disabled={busy} value={canonicalUrl} onChange={(event) => { setCanonicalUrl(event.currentTarget.value); clearPreparedFiles(); }} className={fieldClass} />
-          <p id="publish-canonical-help" className="mt-2 text-xs leading-5 text-fg-2">{ko ? "독자가 실제로 작품을 볼 수 있는 주소를 입력하세요." : "Enter the actual address where readers can view this work."}</p>
+          <details className="mt-2 rounded-xl border border-line bg-card/70 px-3">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">{ko ? "대표 주소 안내" : "Main URL help"}<ChevronDown size={14} aria-hidden /></summary>
+            <p id="publish-canonical-help" className="pb-3 text-xs leading-5 text-fg-2">{ko ? "독자가 실제로 작품을 볼 수 있는 주소를 입력하세요." : "Enter the actual address where readers can view this work."}</p>
+          </details>
           {loading ? <div className="mt-5"><IntegrationLoading /></div> : null}
           {error ? <div className="mt-5"><IntegrationError message={error} onRetry={refresh} /></div> : null}
           <fieldset id="publish-channel-list" tabIndex={-1} aria-describedby="publish-channel-help" aria-invalid={validationField === "publish-channel-list" || undefined} className="mt-5 space-y-2 rounded-xl focus-visible:outline-2 focus-visible:outline-accent">
@@ -301,8 +351,8 @@ function PublishCenterSession() {
       <aside className="min-w-0 space-y-4" aria-label={ko ? "준비 중인 내용" : "Preparation summary"}>
         <div data-testid="publish-readiness-checklist" className="rounded-2xl border border-line bg-panel p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-fg sm:text-lg break-keep">{ko ? "준비 중인 내용" : "Preparation summary"}</h2>
-            <span data-testid="publish-readiness-progress" className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-accent">
+            <h2 className="break-keep text-base font-bold text-fg sm:text-lg">{ko ? "준비 중인 내용" : "Preparation summary"}</h2>
+            <span data-testid="publish-readiness-progress" className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold tabular-nums text-accent">
               {ko ? `${completedReadinessCount} / 4 준비 완료` : `${completedReadinessCount} / 4 ready`}
             </span>
           </div>
@@ -320,7 +370,7 @@ function PublishCenterSession() {
           </dl>
           <ul className="mt-3 space-y-2 text-xs sm:text-sm" aria-label={ko ? "필수 준비 체크리스트" : "Required readiness checklist"}>
             {readinessItems.map((item) => (
-              <li key={item.id} data-testid={`publish-readiness-item-${item.id}`} data-ready={item.done ? "true" : "false"} className="flex items-center gap-2 text-fg-2 break-keep">
+              <li key={item.id} data-testid={`publish-readiness-item-${item.id}`} data-ready={item.done ? "true" : "false"} className="flex items-center gap-2 break-keep text-fg-2">
                 {item.done ? <CheckCircle2 size={16} aria-hidden className="shrink-0 text-cool" /> : <Circle size={16} aria-hidden className="shrink-0 text-fg-3" />}
                 <span className={item.done ? "font-semibold text-fg" : "text-fg-2"}>{item.label}</span>
               </li>
@@ -356,8 +406,8 @@ function PublishCenterSession() {
         </nav>
       </aside>
     </div>
-    {step !== "project" || projectVerified ? <div data-publish-preparation-actions="true" className="publish-center__actions sticky bottom-[var(--site-float-base,calc(5.75rem+env(safe-area-inset-bottom)))] z-20 mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3 min-[1180px]:bottom-0 sm:p-4">
-      <p className="mr-auto hidden text-xs text-fg-2 sm:block break-keep">{stepIndex + 1} / 3 · {ko ? "이전 단계로 돌아가도 입력과 선택 유지" : "Details and selections stay when returning to a step"}</p>
+    {step !== "project" || projectVerified ? <div data-publish-preparation-actions="true" className="publish-center__actions sticky bottom-[var(--site-float-base,calc(5.75rem+env(safe-area-inset-bottom)))] z-20 mt-5 flex flex-wrap items-center justify-end gap-2 rounded-xl border border-line bg-panel p-3 min-[1180px]:bottom-0 sm:p-4">
+      <span className="mr-auto hidden rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-semibold tabular-nums text-fg-2 sm:inline-flex">{`${stepIndex + 1} / 3`}</span>
       {step !== "project" ? <button type="button" disabled={busy} title={busy ? (ko ? "작업을 처리하는 중이에요." : "Processing your request.") : undefined} data-unavailable-reason={busy ? (ko ? "작업을 처리하는 중이에요." : "Processing your request.") : undefined} onClick={() => goToStep(step === "files" ? "details" : "project")} className={quietButton}><ArrowLeft size={15} aria-hidden />{step === "files" ? (ko ? "입력 내용 수정" : "Edit details") : (ko ? "작품 선택" : "Choose work")}</button> : null}
       {step === "project" ? <button type="button" disabled={busy || !projectVerified} title={!projectVerified ? (ko ? "제작 프로젝트를 먼저 선택하면 다음 단계로 이동할 수 있어요." : "Choose a production project first.") : undefined} data-unavailable-reason={!projectVerified ? (ko ? "제작 프로젝트를 먼저 선택하면 다음 단계로 이동할 수 있어요." : "Choose a production project first.") : undefined} onClick={() => goToStep("details")} className={primaryButton}>{ko ? "정보와 채널 확인" : "Check details and channels"}<ArrowRight size={15} aria-hidden /></button> : step === "details" ? <button type="button" disabled={busy || !projectVerified || !catalog || publishingProviders.length === 0} title={busy ? (ko ? "파일을 준비하는 중이에요." : "Preparing file.") : !projectVerified ? (ko ? "제작 프로젝트를 먼저 선택하세요." : "Choose a production project first.") : !catalog || publishingProviders.length === 0 ? (ko ? "게시 채널 목록을 불러온 뒤 파일 준비가 가능해요." : "Wait for publication channels to load.") : undefined} data-unavailable-reason={busy ? (ko ? "파일을 준비하는 중이에요." : "Preparing file.") : !projectVerified ? (ko ? "제작 프로젝트를 먼저 선택하세요." : "Choose a production project first.") : !catalog || publishingProviders.length === 0 ? (ko ? "게시 채널 목록을 불러온 뒤 파일 준비가 가능해요." : "Wait for publication channels to load.") : undefined} onClick={() => void buildPackage()} className={primaryButton}><FileCheck2 size={16} aria-hidden />{busy ? (ko ? "준비 중" : "Preparing") : (ko ? "파일 준비하기" : "Prepare file")}</button> : result ? <button type="button" onClick={() => downloadPreparedPublication(result)} className={primaryButton}><Download size={15} aria-hidden />{ko ? "게시 정보 파일 받기" : "Download information file"}</button> : feedResult ? <button type="button" onClick={() => downloadPreparedRss(feedResult)} className={primaryButton}><Download size={15} aria-hidden />RSS</button> : null}
     </div> : null}

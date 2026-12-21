@@ -1,5 +1,5 @@
 import "../studio-shell/creator-workflow-surfaces.css";
-import { BookOpen, Download, Link2, MailOpen, UserRound, Users } from "lucide-react";
+import { Download, Link2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { TeamWorkspaceRole, TeamWorkspaceSummary } from "@toonstudio/contracts/production-workspace";
@@ -16,11 +16,14 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getApiErrorMessage } from "@/platform/api";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
 import { copyText } from "@/shared/lib/copy-text";
 import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { listTeamWorkspaces } from "./team-workspace-api";
 import { OrganizationBackupPanel } from "./OrganizationBackupPanel";
+import { OrganizationRoleMatrixCard, OrganizationRollupCard, OrganizationServerRoadmapCard } from "./OrganizationRoleCards";
+import { ProductionHubDisclosure } from "./ProductionHubDisclosure";
 import { CorporateBillingPanel } from "./CorporateBillingPanel";
 import { CorporateQuotationPanel } from "./CorporateQuotationPanel";
 import { TeamSubscriptionPanel } from "./TeamSubscriptionPanel";
@@ -47,7 +50,6 @@ import {
   organizationRoleCan,
   summarizeOrganizationRollup,
   type LocalOrganizationState,
-  type OrganizationAction,
   type OrganizationKind,
   type OrganizationRole,
 } from "./organization-model";
@@ -59,13 +61,6 @@ const WORKSPACE_ROLE_LABELS: Record<TeamWorkspaceRole, { readonly ko: string; re
   guest: { ko: "게스트", en: "Guest" },
 };
 
-const ACTION_LABELS: Record<OrganizationAction, { readonly ko: string; readonly en: string }> = {
-  "edit-profile": { ko: "프로필 편집", en: "Edit profile" },
-  "manage-links": { ko: "팀 연결 관리", en: "Manage team links" },
-  "post-notice": { ko: "공지 작성", en: "Post notices" },
-  "view-rollup": { ko: "조직 현황 열람", en: "View rollup" },
-};
-const ACTIONS: readonly OrganizationAction[] = ["edit-profile", "manage-links", "post-notice", "view-rollup"];
 const ROLES: readonly OrganizationRole[] = ["owner", "admin", "manager", "member", "guest"];
 const INVITABLE_ROLES: readonly InvitableOrganizationRole[] = ["admin", "manager", "member", "guest"];
 
@@ -364,15 +359,26 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
     </form>
   );
 
+  const heroChips = userId && profile && rollup && canRollup
+    ? [
+        { label: bt("소속 팀", "Teams"), value: String(rollup.teams.length) },
+        { label: bt("작품", "Projects"), value: String(rollup.projectCount) },
+        { label: bt("대기 초대", "Pending"), value: String(rollup.pendingInvites) },
+      ]
+    : [
+        { label: bt("조직 역할", "Org roles"), value: "5" },
+        { label: bt("원고 권한", "Manuscript access"), value: bt("분리", "Separate") },
+      ];
+
   return (
     <div data-creator-workflow="organization" data-route-ready="organization-home" className="min-h-dvh bg-canvas px-4 py-6 text-fg">
       <div className="mx-auto max-w-6xl space-y-5">
         <TeamAreaNavigation />
-        <header className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
+        <header className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="eyebrow text-accent">{bt("조직 · 회사·스튜디오", "ORGANIZATION · Company & Studio")}</p>
-              <h1 className="mt-2 text-2xl font-bold">{bt("조직", "Organization")} · {screens.find((screen) => screen.id === activeScreen)?.label}</h1>
+              <h1 className="mt-2 text-2xl font-bold [word-break:keep-all]">{bt("조직", "Organization")} · {screens.find((screen) => screen.id === activeScreen)?.label}</h1>
             </div>
             {userId ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -387,15 +393,26 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               </div>
             ) : null}
           </div>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {bt("회사나 스튜디오 단위로 팀과 작품 현황을 모아 봐요. 조직은 기존 팀(워크스페이스)을 묶기만 하고, 팀과 작품 권한은 바꾸지 않아요.",
-              "See your teams and projects rolled up at company or studio level. An organization only links existing teams (workspaces) — team and project permission contracts stay exactly as they are.")}
-          </p>
           <nav aria-label={bt("조직 관련 화면", "Organization screens")} className="mt-3 flex flex-wrap gap-2 text-sm">
             <Link className="inline-flex min-h-11 items-center rounded-lg px-2.5 font-medium underline underline-offset-4 transition-colors hover:bg-raised" to="/team/people">{bt("사람·권한 관리", "People & access")}</Link>
             <Link className="inline-flex min-h-11 items-center rounded-lg px-2.5 font-medium underline underline-offset-4 transition-colors hover:bg-raised" to="/team">{bt("협업 홈", "Collaboration home")}</Link>
           </nav>
         </header>
+        <AtelierPageVisualHero
+          imageSrc="/brand/atelier-page-heroes/hero-organization-home.webp"
+          imageAlt={bt("위층 제도실과 아래층 서재 회의실이 한 지붕 아래 놓인 2층 한옥풍 스튜디오 단면 수채화 일러스트", "Cutaway watercolor of a two-story hanok-inspired studio linking an upper drawing floor with a lower library meeting room")}
+          eyebrow={bt("회사·스튜디오", "Company & studio")}
+          title={bt("여러 팀을 한 지붕 아래로", "One roof for your studio teams")}
+          subtitle={bt("조직은 팀을 묶어 보기만 하고 원고 권한은 건드리지 않아요.", "Group teams without changing project permissions.")}
+          chips={heroChips}
+          disclosureLabel={bt("조직 범위·권한 안내", "Organization scope & permissions")}
+          disclosureCount={1}
+        >
+          <p>
+            {bt("회사나 스튜디오 단위로 팀과 작품 현황을 모아 봐요. 조직은 기존 팀(워크스페이스)을 묶기만 하고, 팀과 작품 권한은 바꾸지 않아요.",
+              "See your teams and projects rolled up at company or studio level. An organization only links existing teams (workspaces) — team and project permission contracts stay exactly as they are.")}
+          </p>
+        </AtelierPageVisualHero>
         <TaskScreenNavigation label={bt("조직 작업 선택", "Organization task")} items={screens} activeScreen={activeScreen} defaultScreen="teams" />
 
         {error && (
@@ -407,20 +424,26 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
         {notice && <p role="status">{notice}</p>}
 
         {!userId ? (
-          <section aria-labelledby="organization-signed-out-title" className="rounded-3xl border border-accent/30 bg-gradient-to-br from-accent-soft via-card to-card p-5 sm:p-6">
-            <h2 id="organization-signed-out-title" className="text-lg font-bold text-fg">{bt("로그인하면 조직을 만들고 팀을 묶을 수 있어요", "Sign in to create an organization and group your teams")}</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">{bt("조직은 회사나 스튜디오별로 팀을 묶어요. 먼저 팀을 만든 뒤 이 화면에서 조직에 연결하세요.", "An organization groups things at company or studio level. Create a team first, then link it here.")}</p>
+          <section aria-labelledby="organization-signed-out-title" className="rounded-2xl border border-accent/30 bg-card p-5 sm:p-6">
+            <h2 id="organization-signed-out-title" className="text-lg font-bold text-fg [word-break:keep-all]">{bt("로그인하면 조직을 만들고 팀을 묶을 수 있어요", "Sign in to create an organization and group your teams")}</h2>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className={buttonClass({ className: "min-h-11" })} onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "organization-home", mode: "login" })}>{bt("로그인하고 조직 만들기", "Sign in to create an organization")}</button>
               <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to="/team/people">{bt("팀 먼저 둘러보기", "Explore teams first")}</Link>
             </div>
+            <ProductionHubDisclosure label={bt("조직 만들기 안내", "About creating an organization")}>
+              <p className="max-w-2xl">{bt("조직은 회사나 스튜디오별로 팀을 묶어요. 먼저 팀을 만든 뒤 이 화면에서 조직에 연결하세요.", "An organization groups things at company or studio level. Create a team first, then link it here.")}</p>
+            </ProductionHubDisclosure>
           </section>
         ) : (
           <>
-            <p hidden={activeScreen !== "settings"} className="rounded-xl border border-line bg-raised p-4 text-sm leading-6 text-fg-2">
-              {bt("조직 프로필, 연결, 구성원, 공지는 서버에 저장돼서 로그인한 기기 어디서나 똑같이 보여요. 조직 역할 권한은 서버가 직접 확인해요. 조직에 소속돼도 원고 접근 권한은 생기지 않아요. 작품 권한은 지금처럼 작품마다 따로 줘요.",
-                "The organization profile, links, members, and notices live on the server, so they look the same on every signed-in device. Organization roles are enforced by the server. Belonging to an organization never grants manuscript access — project permissions are still granted per project, as today.")}
-            </p>
+            <div hidden={activeScreen !== "settings"}>
+              <ProductionHubDisclosure className="mt-0" label={bt("저장 위치·원고 권한 분리 안내", "Storage & manuscript access note")}>
+                <p>
+                  {bt("조직 프로필, 연결, 구성원, 공지는 서버에 저장돼서 로그인한 기기 어디서나 똑같이 보여요. 조직 역할 권한은 서버가 직접 확인해요. 조직에 소속돼도 원고 접근 권한은 생기지 않아요. 작품 권한은 지금처럼 작품마다 따로 줘요.",
+                    "The organization profile, links, members, and notices live on the server, so they look the same on every signed-in device. Organization roles are enforced by the server. Belonging to an organization never grants manuscript access — project permissions are still granted per project, as today.")}
+                </p>
+              </ProductionHubDisclosure>
+            </div>
 
             {loading && <p role="status">{bt("조직 정보를 불러오는 중이에요.", "Loading organization…")}</p>}
 
@@ -462,16 +485,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
             </Card>
 
             {profile && rollup && canRollup && (
-              <Card hidden={activeScreen !== "teams"} title={bt("조직 현황", "Organization rollup")}>
-                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="min-w-0 rounded-lg border border-line bg-panel p-3"><dt className="flex flex-wrap items-center gap-1.5 text-sm text-fg-2"><Users className="size-4 text-accent" aria-hidden="true" />{bt("연결한 팀", "Linked teams")}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{rollup.teams.length}</dd></div>
-                  <div className="min-w-0 rounded-lg border border-line bg-panel p-3"><dt className="flex flex-wrap items-center gap-1.5 text-sm text-fg-2"><BookOpen className="size-4 text-accent" aria-hidden="true" />{bt("연결 작품", "Linked projects")}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{rollup.projectCount}</dd></div>
-                  <div className="min-w-0 rounded-lg border border-line bg-panel p-3"><dt className="flex flex-wrap items-center gap-1.5 text-sm text-fg-2"><UserRound className="size-4 text-accent" aria-hidden="true" />{bt("팀별 구성원 합", "Members across teams")}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{rollup.memberSlotCount}</dd></div>
-                  <div className="min-w-0 rounded-lg border border-line bg-panel p-3"><dt className="flex flex-wrap items-center gap-1.5 text-sm text-fg-2"><MailOpen className="size-4 text-accent" aria-hidden="true" />{bt("대기 초대", "Pending invites")}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{rollup.pendingInvites}</dd></div>
-                </dl>
-                <p className="mt-3 text-xs leading-6 text-fg-3">{bt("숫자는 연결한 팀들이 서버에 보고한 값을 더한 거예요. 구성원 수는 팀별로 더해서, 같은 사람이 여러 팀에 있으면 중복으로 세어져요.", "Figures are sums of the counters your linked teams report to the server. Member counts are per-team sums, so a person in several teams is counted more than once.")}</p>
-                {rollup.missingCount > 0 && <p className="mt-2 text-sm text-warn">{formatI18nTemplate(bt("연결한 팀 중 {v0}개는 지금 팀 목록에 없어서 합계에서 뺐어요. 나갔거나 삭제된 팀일 수 있어요.", "{v0} linked team(s) aren't in your current team list and were left out of the totals. They may be teams you left or that were deleted."), { v0: rollup.missingCount })}</p>}
-              </Card>
+              <OrganizationRollupCard hidden={activeScreen !== "teams"} rollup={rollup} />
             )}
 
             {profile && detail && canRollup && (
@@ -516,7 +530,9 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                     );
                   })}
                 </ul>
-                <p className="mt-3 text-xs leading-6 text-fg-3">{bt("연결은 조직 홈에서 모아 볼 범위만 정해요. 팀의 소유자, 구성원, 작품 권한은 바뀌지 않아요.", "Linking only sets what this organization home rolls up. Team ownership, members, and project permissions don't change.")}</p>
+                <ProductionHubDisclosure label={bt("팀 연결 범위 안내", "Team linking scope")}>
+                  <p>{bt("연결은 조직 홈에서 모아 볼 범위만 정해요. 팀의 소유자, 구성원, 작품 권한은 바뀌지 않아요.", "Linking only sets what this organization home rolls up. Team ownership, members, and project permissions don't change.")}</p>
+                </ProductionHubDisclosure>
               </Card>
             )}
 
@@ -680,21 +696,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               )}
             </Card>
 
-            <Card hidden={activeScreen !== "settings"} title={bt("조직 역할", "Organization roles")}>
-              <ul className="space-y-3">
-                {ROLES.map((role) => (
-                  <li key={role} className="flex flex-wrap items-center gap-2 rounded-lg border border-line p-3">
-                    <strong className="mr-auto">{bt(ORGANIZATION_ROLE_LABELS[role].ko, ORGANIZATION_ROLE_LABELS[role].en)}</strong>
-                    {ACTIONS.map((action) => (
-                      <span key={action} className={`rounded-full border px-2 py-1 text-xs ${organizationRoleCan(role, action) ? "border-accent/45 bg-accent-soft text-fg" : "border-line text-fg-3"}`}>
-                        {bt(ACTION_LABELS[action].ko, ACTION_LABELS[action].en)}{organizationRoleCan(role, action) ? "" : bt(" 불가", " — no")}
-                      </span>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-xs leading-6 text-fg-3">{bt("조직 역할은 조직 화면(프로필, 연결, 공지, 현황)을 다루는 권한이에요. 워크스페이스나 작품에 들어가는 권한은 아니에요. 구성원 초대와 역할 변경은 서버가 같은 역할 표로 확인해요. 직군 프리셋은 화면 편의 설정이라 이 권한과 상관없어요.", "Organization roles govern organization surfaces (profile, links, notices, rollup) only — they are not workspace or project access rights. Member invites and role changes are enforced by the server with this same role table. Role presets for jobs are usability settings and are unrelated to this permission model.")}</p>
-            </Card>
+            <OrganizationRoleMatrixCard hidden={activeScreen !== "settings"} />
 
             {profile && detail && canRollup && (
               <Card hidden={activeScreen !== "notices"} title={bt("조직 공지", "Organization notices")}>
@@ -717,17 +719,13 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                       )}>{bt("삭제", "Delete")}</button>}
                     </li>
                   ))}</ul>}
-                <p className="mt-3 text-xs leading-6 text-fg-3">{bt("공지는 서버에 저장돼 조직 구성원 모두에게 똑같이 보여요.", "Notices are stored on the server and shown identically to every organization member.")}</p>
+                <ProductionHubDisclosure label={bt("공지 저장 안내", "Notice storage note")}>
+                  <p>{bt("공지는 서버에 저장돼 조직 구성원 모두에게 똑같이 보여요.", "Notices are stored on the server and shown identically to every organization member.")}</p>
+                </ProductionHubDisclosure>
               </Card>
             )}
 
-            <Card hidden={activeScreen !== "settings"} title={bt("서버 작업이 더 필요한 조직 기능", "Organization features that need a server contract")}>
-              <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-fg-2">
-                <li>{bt("조직 포인트 풀: 포인트 원장이 개인 단위라서, 조직 지갑과 배분을 하려면 서버 원장이 있어야 해요. 현금 결제와 충전은 만들지 않아요.", "Organization point pool — the point ledger is per-person today, so an organization wallet and distribution need a server ledger. No cash payments or top-ups will be added.")}</li>
-                <li>{bt("조직 공용 라이브러리: 스튜디오가 함께 쓰는 소재, 폰트, 템플릿을 두려면 서버에서 라이브러리 공유 범위를 먼저 정해야 해요.", "Shared organization library — studio-wide assets, fonts, and templates need a library scope contract.")}</li>
-                <li>{bt("조직 사용량 정책: 지금 무료 한도는 워크스페이스마다 따로 정해져 있어서, 조직 전체 한도를 두려면 서버 정책을 넓혀야 해요.", "Organization usage policy — current free limits are per-workspace, so organization-level limits need a server policy extension.")}</li>
-              </ul>
-            </Card>
+            <OrganizationServerRoadmapCard hidden={activeScreen !== "settings"} />
           </>
         )}
       </div>

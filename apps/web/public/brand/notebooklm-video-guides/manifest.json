@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "createdOn": "2026-12-22",
+  "codec": "h264 yuv420p tv-range + aac 48kHz + faststart",
+  "totalBytes": 9640787,
+  "assets": [
+    {
+      "id": "live-ink-pipeline",
+      "titleKo": "3D 작화 파이프라인 4단계",
+      "titleEn": "4-Stage 3D Live Ink Pipeline",
+      "durationLabel": "1:23",
+      "videoSrc": "/brand/notebooklm-video-guides/live-ink-pipeline.mp4",
+      "posterSrc": "/brand/notebooklm-video-guides/live-ink-pipeline.webp",
+      "bytes": 1724127,
+      "posterBytes": 91170,
+      "sha256": "c4da5f2eef60b50b5eec6f90ce3345e3d175ba6b2fbc6d3160f3ac40ec15f9b8",
+      "source": "NotebookLM ULTRA Short Video Overview"
+    },
+    {
+      "id": "global-lettering",
+      "titleKo": "글로벌 웹툰 필수 식자 원칙",
+      "titleEn": "Global Webtoon Lettering Essentials",
+      "durationLabel": "1:14",
+      "videoSrc": "/brand/notebooklm-video-guides/global-lettering.mp4",
+      "posterSrc": "/brand/notebooklm-video-guides/global-lettering.webp",
+      "bytes": 1267879,
+      "posterBytes": 84874,
+      "sha256": "f746a08b775999cbf71f787ec2bea3380ef2d18c0210345efcfa40fd8ee61e84",
+      "source": "NotebookLM ULTRA Short Video Overview"
+    },
+    {
+      "id": "crdt-collab",
+      "titleKo": "웹툰 팀 실시간 CRDT 협업",
+      "titleEn": "Realtime CRDT Team Collaboration",
+      "durationLabel": "1:19",
+      "videoSrc": "/brand/notebooklm-video-guides/crdt-collab.mp4",
+      "posterSrc": "/brand/notebooklm-video-guides/crdt-collab.webp",
+      "bytes": 1260157,
+      "posterBytes": 98016,
+      "sha256": "b332f09f31c83fd1bd92f334a58319731dd2045b95d4bf3f0ac8166f47597455",
+      "source": "NotebookLM ULTRA Short Video Overview"
+    },
+    {
+      "id": "rights-c2pa",
+      "titleKo": "저작권·Rights BOM 보호",
+      "titleEn": "Copyright & Rights BOM Protection",
+      "durationLabel": "1:28",
+      "videoSrc": "/brand/notebooklm-video-guides/rights-c2pa.mp4",
+      "posterSrc": "/brand/notebooklm-video-guides/rights-c2pa.webp",
+      "bytes": 1567037,
+      "posterBytes": 105438,
+      "sha256": "1e5834c88741fef92190a0de98af50ba4ef5502b357428c70bcc2d6477f4504f",
+      "source": "NotebookLM ULTRA Short Video Overview"
+    },
+    {
+      "id": "platform-preflight",
+      "titleKo": "플랫폼 출고 프리플라이트",
+      "titleEn": "Platform Preflight Checklist",
+      "durationLabel": "1:31",
+      "videoSrc": "/brand/notebooklm-video-guides/platform-preflight.mp4",
+      "posterSrc": "/brand/notebooklm-video-guides/platform-preflight.webp",
+      "bytes": 1437930,
+      "posterBytes": 102204,
+      "sha256": "bfac4838961964c6299e189c4320ce8b96da160f53c076af7b793c4a3129eb51",
+      "source": "NotebookLM ULTRA Short Video Overview"
+    },
+    {
+      "id": "storyboard-pacing",
+      "titleKo": "세로 스크롤 연출 4원칙",
+      "titleEn": "4 Vertical Scroll Pacing Secrets",
+      "durationLabel": "1:36",
+      "videoSrc": "/brand/notebooklm-video-guides/storyboard-pacing.mp4",
+      "posterSrc": "/brand/notebooklm-video-guides/storyboard-pacing.webp",
+      "bytes": 1815729,
+      "posterBytes": 86226,
+      "sha256": "f35bc80db9a1b5499e8b79a2fc86aa938a720a8af108e2ba887177b788997e9f",
+      "source": "NotebookLM ULTRA Short Video Overview"
+    }
+  ]
+}
