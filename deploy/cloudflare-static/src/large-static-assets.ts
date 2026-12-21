@@ -78,6 +78,17 @@ export const CLOUDFLARE_R2_BRAND_MEDIA_WORKER_FIRST_PATTERNS = Object.keys(
   R2_BRAND_MEDIA_CONTENT_TYPES,
 ).map((extension) => `${CLOUDFLARE_R2_BRAND_MEDIA_PREFIX}*.${extension}`);
 
+/**
+ * 단일 로케일 번들(`i18n/{app,studio,admin}/*.json`, 225개)이 전체 키를 담고 있으므로
+ * 중복 네임스페이스 분할 JSON(7,520개)을 Static Assets 업로드에서 제외한다.
+ * 원본 정본 파일은 `apps/web/public/i18n/`에 그대로 유지하며 20,000 파일 상한 여유를 확보한다.
+ */
+export const CLOUDFLARE_I18N_REDUNDANT_NAMESPACE_IGNORE_PATTERNS = [
+  "i18n/app/*/*.json",
+  "i18n/studio/*/*.json",
+  "i18n/admin/*/*.json",
+] as const;
+
 export const CLOUDFLARE_LARGE_ASSET_ENCODINGS = ["br", "gzip"] as const;
 export type CloudflareLargeAssetEncoding =
   (typeof CLOUDFLARE_LARGE_ASSET_ENCODINGS)[number];
