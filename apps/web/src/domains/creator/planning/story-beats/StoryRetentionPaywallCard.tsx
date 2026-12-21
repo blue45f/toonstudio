@@ -12,6 +12,11 @@ import {
   weaveChekhovPayoffCallbacks,
 } from "./story-chekhov-foreshadow-payoff-ledger";
 import {
+  analyzeZeigarnikBingeOpenLoops,
+  anchorEndingZeigarnikMysteryLoop,
+  exportZeigarnikOpenLoopChartSvg,
+} from "./story-episode-binge-cliffhanger-entropy";
+import {
   analyzeEpisodeFourierDramaturgy,
   exportFourierDramaturgySpectrumSvg,
   rebalanceEpisodeFourierPacing,
@@ -31,6 +36,7 @@ import {
   boostEpisodeRetentionAndCliffhanger,
   simulateEpisodeRetentionAndPaywall,
 } from "./story-retention-paywall-simulator";
+import { exportCatharsisStressValveSvg, injectMicroCatharsisBreathingValve, simulateReaderCatharsisAndFatigue } from "./story-serial-binge-fatigue-catharsis-simulator";
 import {
   exportWeibullRetentionFunnelSvg,
   optimizeWeibullPaywallCohortAb,
@@ -71,6 +77,11 @@ export function StoryRetentionPaywallCard({
     () => predictEpisodeCommentVirality(storyDoc),
     [storyDoc],
   );
+  const zeigarnik = useMemo(
+    () => analyzeZeigarnikBingeOpenLoops(storyDoc),
+    [storyDoc],
+  );
+  const catharsis = useMemo(() => simulateReaderCatharsisAndFatigue(storyDoc), [storyDoc]);
 
   if (storyDoc.cuts.length === 0) return null;
 
@@ -165,6 +176,24 @@ export function StoryRetentionPaywallCard({
           <span>독자 잔존율 · QMC 퍼널 · 푸리에(DFT) · 베이지안 반전 · 체호프 복선 장부</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-catharsis-valve-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              catharsis.needsCatharsisValve ? "border-warn/45 bg-warn/10 text-warn" : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            {catharsis.summaryKo}
+          </span>
+          <span
+            data-testid="story-zeigarnik-openloop-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              zeigarnik.prematureClosureDetected
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            오픈루프 {zeigarnik.endingActiveOpenLoops}개 · 차화 {zeigarnik.nextEpisodeSwipeImpulsePct}%
+          </span>
           <span
             data-testid="story-comment-virality-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -333,6 +362,70 @@ export function StoryRetentionPaywallCard({
         >
           <MessageCircle className="size-3.5 text-accent" aria-hidden="true" />
           <span>작가의 말·투표 카드(.svg)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-anchor-zeigarnik-loop-btn"
+          disabled={disabled}
+          onClick={() => {
+            if (disabled) return;
+            onUpdateDocument(
+              (prev) => anchorEndingZeigarnikMysteryLoop(prev).nextDocument,
+              "대사 원문은 보존한 채 엔딩 컷에 미해결 자이가르닉 미스터리 단서를 고정해 차화 스와이프 견인력을 높였어요.",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Flame className="size-3.5 text-accent" aria-hidden="true" />
+          <span>엔딩 미해결 궁금증 고정</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-zeigarnik-svg-btn"
+          disabled={disabled}
+          onClick={() => {
+            if (disabled) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-zeigarnik-openloops.svg`,
+              exportZeigarnikOpenLoopChartSvg(storyDoc.title, zeigarnik),
+              "image/svg+xml;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Activity className="size-3.5 text-accent" aria-hidden="true" />
+          <span>오픈루프 곡선(.svg)</span>
+        </button>
+        {catharsis.needsCatharsisValve ? (
+          <button
+            type="button"
+            data-testid="story-inject-catharsis-valve-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => injectMicroCatharsisBreathingValve(prev).nextDocument,
+                `대사 손실 없이 압박 과부하 ${catharsis.overloadCutIds.length}컷에 주인공 주도권 반격 카타르시스 밸브를 부여했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Flame className="size-3.5" aria-hidden="true" />
+            <span>카타르시스 숨통 밸브 ({catharsis.overloadCutIds.length}컷)</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-testid="story-export-catharsis-svg-btn"
+          disabled={disabled}
+          onClick={() => {
+            if (disabled) return;
+            triggerStoryTextDownload(`${safeBaseName}-catharsis-valve.catharsis.svg`, exportCatharsisStressValveSvg(storyDoc.title, storyDoc), "image/svg+xml;charset=utf-8");
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Activity className="size-3.5 text-accent" aria-hidden="true" />
+          <span>카타르시스 곡선(.svg)</span>
         </button>
         <button
           type="button"

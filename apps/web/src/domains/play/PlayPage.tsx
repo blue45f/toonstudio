@@ -16,6 +16,7 @@ import { recordVisit, usePlayJournal } from "./lab/play-storage";
 import "./play-lab.css";
 
 import { Container } from "@/shared/components/section";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { claimMembershipActivity } from "@/platform/membership-wallet-client";
 import { SharePageButton } from "@/shared/components/share-page-button";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
@@ -108,6 +109,10 @@ export function PlayPage() {
   });
   const todayResults = journal.results.filter((result) => result.day === today);
   const dailyDone = todayResults.some((result) => result.game === "sketch-sprint" && result.label === daily[0]);
+  const drawGameCount = filtered.filter((game) => game.collection === "draw").length;
+  const storyGameCount = filtered.filter((game) => game.collection === "story").length;
+  const senseGameCount = filtered.filter((game) => game.collection === "sense").length;
+  const arcadeGameCount = filtered.filter((game) => (game.collection ?? "arcade") === "arcade").length;
 
   const handleCopyPlayUrl = async () => {
     const suffix = params.toString();
@@ -243,6 +248,19 @@ export function PlayPage() {
           ) : null}
         </label>
       </div>
+      <SurfaceTelemetryAudioHud
+        testId="play-library-telemetry-hud"
+        title="창작 놀이터 분야 분포"
+        summaryBadge={`표시 ${filtered.length}종 · 오늘 완료 ${todayResults.length}건`}
+        locale="ko"
+        className="my-3"
+        segments={[
+          { id: "draw", label: "드로잉", value: drawGameCount, unit: "종", tone: "accent" },
+          { id: "story", label: "스토리", value: storyGameCount, unit: "종", tone: "cool" },
+          { id: "sense", label: "색감", value: senseGameCount, unit: "종", tone: "good" },
+          { id: "arcade", label: "아케이드", value: arcadeGameCount, unit: "종", tone: "warn" },
+        ]}
+      />
       {warning && <p className="play-warning" role="status">{warning}</p>}
       <p className="sr-only" role="status">{filtered.length}개 콘텐츠</p>
       <ul className="play-card-grid">{filtered.map((game, index) => <li key={game.id} {...introItemProps(index)}><article className="play-content-card">
@@ -252,7 +270,7 @@ export function PlayPage() {
       {!filtered.length && <div className="play-empty"><Search size={28} /><h3>{tab === "favorites" ? playStatusText("play.status.page.favoritesEmpty", "좋아하는 콘텐츠를 모아 보세요.") : playStatusText("play.status.page.searchEmpty", "검색한 콘텐츠가 없어요.")}</h3><p>{tab === "favorites" ? "카드의 하트 버튼을 누르면 여기에 모여요." : "다른 검색어나 분류로 새 놀이를 찾아 보세요."}</p><button type="button" className="play-button min-h-11" onClick={() => { setTab("all"); setQuery(""); const next = new URLSearchParams(params); next.delete("tab"); next.delete("q"); next.delete("game"); setParams(next, { replace: true }); }}>전체 콘텐츠 보기</button></div>}
     </section>
     <section className="play-next-step"><div><h2>마음에 드는 낙서 하나,<br />다음 작품의 첫 컷으로.</h2><p>스케치는 PNG·SVG, 팔레트는 CSS, 콘티는 수정 가능한 파일로.<br />놀이의 결과를 작업 자료로 남기고 전문 스튜디오로 이어가세요.</p></div><div className="play-actions"><Link href="/studio" className="play-button large min-h-11">드로잉 스튜디오 열기 <ArrowRight size={17} /></Link><Link href="/learn" className="play-text-link min-h-11 inline-flex items-center px-1" style={{ minHeight: "44px" }}>배우며 이어가기 ↗</Link></div></section>
-    <footer className="play-footer"><div><p>{playStatusText("play.status.page.footerLoadingNote", "새 창작 콘텐츠는 로딩 후 서버·AI API 호출 없이 실행돼요. 첫 방문과 아직 열지 않은 도구의 로딩에는 인터넷이 필요해요. 브라우저 데이터 삭제 시 로컬 초안과 기록도 사라지므로 결과 파일을 보관해 주세요.")}</p><p>기존 웹툰 게임은 공개 카탈로그 메타데이터를 사용해요. 표지는 출처·성인 제외·비표시 정책을 따르며 일부 인기 지표는 추정값(≈)이에요. 카드 그림은 오리지널 기능 안내 일러스트예요.</p></div><SharePageButton path="/play" text="ToonStudio 창작 놀이터 — 드로잉·색감·스토리 실험" label="놀이터 공유" /></footer>
+    <footer className="play-footer"><details className="min-w-0 flex-1"><summary className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">로컬 실행·카탈로그 데이터 기준 안내</summary><div className="mt-2 space-y-1.5"><p>{playStatusText("play.status.page.footerLoadingNote", "새 창작 콘텐츠는 로딩 후 서버·AI API 호출 없이 실행돼요. 첫 방문과 아직 열지 않은 도구의 로딩에는 인터넷이 필요해요. 브라우저 데이터 삭제 시 로컬 초안과 기록도 사라지므로 결과 파일을 보관해 주세요.")}</p><p>웹툰 미니게임은 공개 카탈로그 메타데이터(성인 제외·추정 지표 ≈ 표기)와 자체 안내 일러스트를 사용해요.</p></div></details><SharePageButton path="/play" text="ToonStudio 창작 놀이터 — 드로잉·색감·스토리 실험" label="놀이터 공유" /></footer>
   </Container>;
 }
 export default PlayPage;

@@ -10,8 +10,10 @@ import { ArrowLeft, ArrowRight, Check, Clapperboard, Coins, Copy, Shuffle, Uploa
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import Link from "@/shared/navigation/router-link";
+import { useI18n } from "@/shared/lib/i18n-core";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { awardCutsClipPublished } from "@/domains/account/public/asset-points";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
@@ -105,8 +107,8 @@ function RemixPolicySettings() {
       <h2>{t("작가 설정: 팬 리믹스 허용", "Creator settings — fan remix permission")}</h2>
       <p>
         {t(
-          "허용을 켠 작품은 팬이 내 회차로 새 컷츠를 만들 수 있어요. 만든 클립에는 원작 표시가 자동으로 붙고 지울 수 없어요.",
-          "Titles you allow can be remixed by fans into new Cuts. Original credit is attached automatically and cannot be removed.",
+          "허용 시 팬 리믹스가 열리며, 원작 출처 표시는 자동 고정돼요.",
+          "Allowed titles open to fan remixes with locked automatic original credit.",
         )}
       </p>
       {DEMO_EPISODES.map((episode) => {
@@ -151,8 +153,8 @@ function RewardFundLink() {
       <h2>{t("리워드 펀드 정산", "Reward fund settlement")}</h2>
       <p>
         {t(
-          "컷츠 조회가 쌓이면 월간 펀드에서 내 몫이 계산돼요. 팬 리믹스가 번 조회도 원작자에게 30%가 돌아와요.",
-          "Views on your Cuts earn a share of the monthly fund. Views earned by fan remixes also pay 30% back to you.",
+          "유효 조회 지분과 팬 리믹스 원작 귀속분(30%)을 월간 펀드에서 합산해요.",
+          "Monthly fund payouts combine your clip views plus 30% from fan remixes.",
         )}
       </p>
       <Link href="/cuts/rewards" className="cuts-button cuts-button--ghost">
@@ -253,6 +255,8 @@ function ClipPreview({
 
 export function CutsStudioPage() {
   const t = useBilingual("cuts");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const actorId = useAuthActorId();
@@ -344,6 +348,8 @@ export function CutsStudioPage() {
 
   const publishedClip = clips.find((clip) => clip.id === publishedId) ?? null;
   const publishedRemix = publishedClip?.remix;
+  const remixEnabledEpisodes = DEMO_EPISODES.filter((ep) => resolveRemixAllowed(ep, remixPolicyOverrides)).length;
+  const activeDraftShots = draft?.shots.length ?? 0;
 
   const handleSelect = (episode: EpisodeSource) => {
     setSelected(episode);
@@ -401,6 +407,19 @@ export function CutsStudioPage() {
       </p>
 
       <Stepper step={step} />
+
+      <SurfaceTelemetryAudioHud
+        testId="cuts-studio-telemetry-hud"
+        title={t("클립 변환 준비·리믹스 현황", "Clip conversion & remix readiness")}
+        summaryBadge={t(`보유 클립 ${clips.length}편`, `${clips.length} clips in feed`)}
+        locale={isKo ? "ko" : "en"}
+        className="my-3"
+        segments={[
+          { id: "episodes", label: t("변환 가능 회차", "Source episodes"), value: DEMO_EPISODES.length, tone: "accent" },
+          { id: "remix", label: t("리믹스 허용", "Remix allowed"), value: remixEnabledEpisodes, tone: "good" },
+          { id: "shots", label: t("현재 클립 컷", "Active clip shots"), value: activeDraftShots, tone: "cool" },
+        ]}
+      />
 
       {remixParamInvalid ? (
         <p className="cuts-studio__notice" role="note">

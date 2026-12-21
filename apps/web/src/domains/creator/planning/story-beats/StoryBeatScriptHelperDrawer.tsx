@@ -20,6 +20,11 @@ import {
   planFourEpisodePaidPreviewArc,
 } from "./story-multi-episode-arc-cliffhanger-planner";
 import {
+  analyzeGenreTropeFreshness,
+  exportGenreTropeFreshnessJson,
+  weaveGenreExpectationTwistIntoHelper,
+} from "./story-genre-trope-subversion-freshness-planner";
+import {
   analyzePitchTitleAndCtrPhonetics,
   exportPlatformLaunchCtrCardJson,
   sharpenPitchTitleAndLaunchTags,
@@ -51,6 +56,7 @@ export function PlotrScriptHelperDrawer({
   const beatPlan = useMemo(() => planEpisodeEightBeatArchitecture(doc), [doc]);
   const miniArc = useMemo(() => planFourEpisodePaidPreviewArc(doc), [doc]);
   const launchCtr = useMemo(() => analyzePitchTitleAndCtrPhonetics(doc), [doc]);
+  const tropeFreshness = useMemo(() => analyzeGenreTropeFreshness(doc), [doc]);
   const safeName = (doc.title.trim() || "story-episode").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
 
   const handleCompileBeatSkeleton = () => {
@@ -194,6 +200,16 @@ export function PlotrScriptHelperDrawer({
         <div className="flex flex-wrap items-center justify-between gap-1.5 tabular-nums">
           <span className="font-bold text-fg">로그라인 5축 극적 전제 &amp; {beatPlan.targetCutCount}컷 8비트 설계</span>
           <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              data-testid="story-trope-freshness-badge"
+              className={`rounded border px-1.5 py-0.5 font-semibold ${
+                tropeFreshness.needsSubversionTwist
+                  ? "border-warn/45 bg-warn/10 text-warn"
+                  : "border-good/45 bg-good/10 text-good"
+              }`}
+            >
+              {tropeFreshness.summaryKo}
+            </span>
             <span
               data-testid="story-launch-ctr-badge"
               className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -369,6 +385,37 @@ export function PlotrScriptHelperDrawer({
         >
           <FileText className="size-3.5 text-accent" aria-hidden="true" />
           <span>런칭 CTR 카드(.json)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-weave-trope-twist-btn"
+          disabled={busy}
+          onClick={() => {
+            const woven = weaveGenreExpectationTwistIntoHelper(doc);
+            onUpdateDocument(
+              () => woven.nextDocument,
+              `장르 왕도 쾌감은 유지한 채 클리셰 피로를 뒤집는 전복 제약 규칙을 보강했어요(참신성 ${woven.afterReport.hedonicFreshnessScore}점).`,
+            );
+          }}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Flame className="size-3.5 text-accent" aria-hidden="true" />
+          <span>클리셰 전복 규칙 보강</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-trope-matrix-json-btn"
+          onClick={() =>
+            triggerStoryTextDownload(
+              `${safeName}-trope-freshness.trope-matrix.json`,
+              exportGenreTropeFreshnessJson(doc),
+              "application/json;charset=utf-8",
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <FileText className="size-3.5 text-accent" aria-hidden="true" />
+          <span>참신성 매트릭스(.json)</span>
         </button>
         <button
           type="button"

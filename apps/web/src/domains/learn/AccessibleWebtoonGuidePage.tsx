@@ -12,6 +12,7 @@ import {
 import { Fragment, useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
@@ -292,10 +293,23 @@ function ChecklistSection({
       </h2>
       <p className="mt-2 max-w-3xl leading-7 text-fg-2">
         {t(
-          "작품을 게시하기 전에 하나씩 확인해 보세요. 체크 표시는 저장되지 않고 이 화면을 떠나면 사라져요.",
-          "Go through these before you publish. Your ticks are not saved and disappear when you leave this page.",
+          "게시 전 항목을 확인해 보세요(체크는 이 화면에서만 유지돼요).",
+          "Review each check before publishing (ticks reset when leaving this page).",
         )}
       </p>
+      <SurfaceTelemetryAudioHud
+        testId="accessible-guide-telemetry-hud"
+        audioButtonTestId="accessible-guide-audio-btn"
+        locale={t("ko", "en") === "en" ? "en" : "ko"}
+        className="mt-4"
+        title={t("게시 전 접근성 점검 진행도", "Pre-publish accessibility progress")}
+        summaryBadge={`${checked.size}/${total}`}
+        segments={[
+          { id: "done", label: t("점검 완료", "Checked"), value: checked.size, tone: "good" },
+          { id: "left", label: t("미점검", "Unchecked"), value: Math.max(0, total - checked.size), tone: "warn" },
+          { id: "areas", label: t("안내 구역", "Guide areas"), value: GUIDE_SECTIONS.length, tone: "accent" },
+        ]}
+      />
       <fieldset className="mt-5 min-w-0 border-0 p-0">
         <legend className="sr-only">{t("게시 전 점검 항목", "Pre-publish checks")}</legend>
         <ul className="grid gap-3">

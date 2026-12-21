@@ -13,6 +13,7 @@ import { useSearchParams } from "react-router-dom";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -109,8 +110,8 @@ export function MyNewslettersPage() {
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-fg-2">
             {t(
-              "구독 목록과 해지는 내 계정에 묶여 있어요. 둘러보기는 로그인 없이 계속할 수 있어요.",
-              "Your subscription list is tied to your account. You can keep browsing without signing in.",
+              "구독·해지는 계정에 연동되며 작품 둘러보기는 로그인 없이 가능해요.",
+              "Subscriptions sync to your account; browsing works without signing in.",
             )}
           </p>
           <button
@@ -139,6 +140,17 @@ export function MyNewslettersPage() {
         />
       ) : (
         <div className="space-y-4">
+          <SurfaceTelemetryAudioHud
+            testId="my-newsletters-telemetry-hud"
+            title={t("구독 발송 주기 분포", "Subscription cadence mix")}
+            summaryBadge={t(`구독 ${mySubscriptions.length}명`, `${mySubscriptions.length} authors`)}
+            locale={isKo ? "ko" : "en"}
+            segments={[
+              { id: "weekly", label: t("주 1회 묶음", "Weekly digest"), value: weeklyCount, tone: "good" },
+              { id: "instant", label: t("새 화마다 바로", "Every new episode"), value: instantCount, tone: "accent" },
+              { id: "shown", label: t("필터 표시", "Filtered"), value: filteredSubscriptions.length, tone: "cool" },
+            ]}
+          />
           <div className="rounded-2xl border border-line bg-panel/50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div role="group" aria-label={t("발송 주기 필터", "Filter by cadence")} className="flex flex-wrap gap-1.5">

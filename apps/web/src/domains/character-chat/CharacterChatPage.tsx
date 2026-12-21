@@ -15,6 +15,7 @@ import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -204,8 +205,8 @@ export function CharacterChatPage() {
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {t(
-                "캐릭터 토크는 등록한 AI 키로 동작해요. 키를 등록하면 바로 대화를 시작할 수 있고, 등록 전에는 캐릭터와 인사말까지만 볼 수 있어요.",
-                "Character Talk runs on your own registered AI key. Register a key to start chatting — until then, you can still meet the characters and read their greetings.",
+                "등록한 AI 키로 대화가 열리며, 등록 전에는 캐릭터 프로필과 인사말을 둘러볼 수 있어요.",
+                "Runs on your registered AI key; browse characters and greetings freely before setup.",
               )}
             </p>
           </div>
@@ -466,6 +467,19 @@ export function CharacterChatPage() {
             {pickLang("작가이신가요? 캐릭터 챗 열기", "Are you an author? Open a character chat")}
           </Link>
         </div>
+
+      <SurfaceTelemetryAudioHud
+        testId="character-chat-telemetry-hud"
+        title={pickLang("캐릭터 디렉터리·안전 가드 현황", "Character directory & canon guard mix")}
+        summaryBadge={pickLang(`공개 ${filteredProfiles.length}명`, `${filteredProfiles.length} open`)}
+        locale={isKo ? "ko" : "en"}
+        className="mb-4"
+        segments={[
+          { id: "open", label: pickLang("표시 캐릭터", "Listed"), value: filteredProfiles.length, tone: "accent" },
+          { id: "author", label: pickLang("작가 공개", "Author live"), value: filteredProfiles.filter((item) => !item.isDemo).length, tone: "good" },
+          { id: "guard", label: pickLang("금지 주제 가드", "Off-limit rules"), value: selectedProfile?.forbiddenTopics.length ?? 0, tone: "warn" },
+        ]}
+      />
 
       <section
         data-testid="character-chat-rea-lorebook-bar"

@@ -16,6 +16,7 @@ import { PostLikeButton } from "./components/post-like-button";
 import { PostReportForm } from "./components/post-report-form";
 import { MemberBlockButton } from "./components/member-block-button";
 import { Container } from "@/shared/components/section";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { COMMUNITY_SCOPE_LABEL, getCommunityScopeTargetLink } from "@/shared/lib/community-ui";
 import {
   canShareCommunityPost,
@@ -289,6 +290,19 @@ export function CommunityPostPage() {
           </button>
         </div>
       </article>
+
+      <SurfaceTelemetryAudioHud
+        testId="community-post-telemetry-hud"
+        audioButtonTestId="community-post-audio-btn"
+        className="mt-4"
+        title={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "토론 스레드 반응·첨부 분포")}
+        summaryBadge={`${displayReplyCount}`}
+        segments={[
+          { id: "likes", label: translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "공감 수"), value: post.likeCount ?? 0, tone: "good" },
+          { id: "replies", label: translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "답글 수"), value: displayReplyCount, tone: "accent" },
+          { id: "assets", label: translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "이미지·태그"), value: post.images.length + post.tags.length, tone: "cool" },
+        ]}
+      />
 
       {userId && <PostReportForm postId={post.id} sessionToken={sessionToken} />}
 

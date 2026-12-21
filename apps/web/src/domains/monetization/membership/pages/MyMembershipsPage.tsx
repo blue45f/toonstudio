@@ -17,6 +17,7 @@ import { defineBilingualText, useBilingual } from "@/shared/lib/i18n-bilingual-c
 import { cn } from "@/shared/lib/utils";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { Container } from "@/shared/components/section";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -194,6 +195,19 @@ export function MyMembershipsPage() {
               )}
             </p>
           </div>
+
+          <SurfaceTelemetryAudioHud
+            testId="my-memberships-telemetry-hud"
+            audioButtonTestId="my-memberships-audio-btn"
+            locale={isKo ? "ko" : "en"}
+            title={bt("멤버십 상태 분포", "Membership status split")}
+            summaryBadge={bt(`총 ${summary.total}건`, `${summary.total} total`)}
+            segments={[
+              { id: "active", label: bt("유효 구독", "Active subs"), value: summary.activeCount, tone: "good" },
+              { id: "cancelled", label: bt("해지 대기", "Cancelling"), value: summary.cancelledCount, tone: "warn" },
+              { id: "expired", label: bt("만료 이력", "Expired"), value: summary.expiredCount, tone: "muted" },
+            ]}
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div role="group" aria-label={bt("구독 상태 필터", "Filter by subscription status")} className="flex flex-wrap gap-1.5">

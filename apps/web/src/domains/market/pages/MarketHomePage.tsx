@@ -64,6 +64,7 @@ import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { SceneAction } from "@/shared/components/scene/SceneAction";
 import { Container } from "@/shared/components/section";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -475,6 +476,20 @@ export function MarketHomePage() {
       {section === "explore" ? (
         <>
           <Container size="wide" className="pt-4">
+            <SurfaceTelemetryAudioHud
+              testId="market-home-explore-telemetry-hud"
+              audioButtonTestId="market-home-explore-audio-btn"
+              locale={isKo ? "ko" : "en"}
+              className="mb-4"
+              title={t("소재 탐색 카탈로그 분포", "Material catalog explore pulse")}
+              summaryBadge={t(`최근 ${latest.items.length}종`, `${latest.items.length} recent`)}
+              segments={[
+                { id: "3d", label: t("3D 에셋", "3D assets"), value: materials3D.length, tone: "accent" },
+                { id: "noai", label: t("No-AI 소재", "No-AI assets"), value: latest.items.filter((i) => i.containsAi === false).length, tone: "good" },
+                { id: "pubs", label: t("주요 제작사", "Top creators"), value: featuredPublishers.length, tone: "cool" },
+                { id: "tags", label: t("인기 태그", "Popular tags"), value: popularTags.length, tone: "muted" },
+              ]}
+            />
             <MarketMaterialPreview />
           </Container>
           <MarketHomeExploreBand

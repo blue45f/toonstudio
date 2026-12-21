@@ -17,6 +17,7 @@ import type { CreatorRoleNotificationEvent } from "@/shared/lib/creator-role-wor
 
 import Link from "@/shared/navigation/router-link";
 import { SitePageArt } from "@/domains/legal/public/site-page-art";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
@@ -122,8 +123,7 @@ function RoleNotificationSummary() {
         <div className="min-w-0">
           <h2 className="text-sm font-bold text-fg">직군 알림 (제작 알림에 함께 적용)</h2>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">
-            종류별 설정과 직군 알림은 함께 적용돼요. 어느 한쪽에서 끈 알림은 목록과 알림 뱃지에서 숨겨지고,
-            저장된 알림은 삭제되지 않아요.
+            종류별·직군 설정 중 한쪽이라도 끄면 목록과 뱃지에서 숨겨져요(저장 알림 유지).
           </p>
         </div>
         <Link
@@ -196,6 +196,10 @@ export function NotificationSettingsPage() {
   const enabledCategoryCount = NOTIFICATION_CATEGORY_ORDER.filter(
     (category) => categorySettings[category] !== false,
   ).length;
+  const disabledCategoryCount = NOTIFICATION_CATEGORY_ORDER.length - enabledCategoryCount;
+  const essentialEnabledCount = NOTIFICATION_CATEGORY_ORDER.filter(
+    (category) => ESSENTIAL_CATEGORIES.has(category) && categorySettings[category] !== false,
+  ).length;
 
   const visibleCategories = useMemo(() => {
     const needle = categoryQuery.trim().toLowerCase();
@@ -254,9 +258,7 @@ export function NotificationSettingsPage() {
             <p className="eyebrow text-accent">알림 설정</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">알림 설정</h1>
             <p className="mt-3 text-sm leading-7 text-fg-2">
-              어떤 알림을 받을지 종류별로 정해요. 여기서 끈 종류는 알림 센터 목록과 알림 뱃지에서
-              숨겨지지만, 이미 받은 알림이 삭제되지는 않아요. 제작 알림에는 아래 직군 알림 설정도
-              함께 적용돼요.
+              어떤 알림을 받을지 종류별로 정해요. 끈 종류는 목록·뱃지에서만 숨겨지며 기존 알림은 유지돼요.
             </p>
           </div>
           <div className="hidden w-full max-w-sm shrink-0 lg:block">
@@ -326,6 +328,19 @@ export function NotificationSettingsPage() {
             </button>
           </div>
         </div>
+
+        <SurfaceTelemetryAudioHud
+          testId="notification-settings-telemetry-hud"
+          title="알림 수신 채널 분포"
+          summaryBadge={`전체 ${NOTIFICATION_CATEGORY_ORDER.length}종`}
+          locale="ko"
+          className="mt-3"
+          segments={[
+            { id: "on", label: "수신 켜짐", value: enabledCategoryCount, unit: "종", tone: "good" },
+            { id: "essential", label: "핵심 활성", value: essentialEnabledCount, unit: "종", tone: "accent" },
+            { id: "off", label: "수신 꺼짐", value: disabledCategoryCount, unit: "종", tone: "muted" },
+          ]}
+        />
 
         <div className="mt-3 max-w-xs">
           <label className="relative block">

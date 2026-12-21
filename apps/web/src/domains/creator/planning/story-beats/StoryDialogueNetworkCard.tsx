@@ -31,6 +31,11 @@ import {
   synthesizeEpisodeTableReadWavBytes,
 } from "./story-character-prosody-tableread";
 import {
+  analyzeDialogueInterruptionAndOverlap,
+  exportDialogueCadenceOverlapSvg,
+  orchestrateHighTensionOverlapCues,
+} from "./story-dialogue-interruption-overlap-orchestrator";
+import {
   analyzeDialoguePageRankSociogram,
   exportCharacterSociogramSvg,
 } from "./story-dialogue-pagerank-sociogram";
@@ -69,6 +74,7 @@ export function StoryDialogueNetworkCard({
   const subtext = useMemo(() => analyzeDialogueSubtextAndConflict(storyDoc), [storyDoc]);
   const idiolect = useMemo(() => analyzeCharacterIdiolectAndTriads(storyDoc), [storyDoc]);
   const ensemble = useMemo(() => analyzeEnsemblePresenceAndColdStreaks(storyDoc), [storyDoc]);
+  const overlap = useMemo(() => analyzeDialogueInterruptionAndOverlap(storyDoc), [storyDoc]);
 
   if (storyDoc.cuts.length === 0) return null;
 
@@ -175,6 +181,16 @@ export function StoryDialogueNetworkCard({
           <span>인물 PageRank 관계망 · 어투 지문 &amp; 삼각 갈등 · 화행 서브텍스트</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-dialogue-overlap-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              overlap.needsOverlapActingCues
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            {overlap.summaryKo}
+          </span>
           <span
             data-testid="story-ensemble-coldstreak-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -358,6 +374,41 @@ export function StoryDialogueNetworkCard({
         >
           <Users className="size-3.5 text-accent" aria-hidden="true" />
           <span>등장 타임바코드(.svg)</span>
+        </button>
+        {overlap.needsOverlapActingCues ? (
+          <button
+            type="button"
+            data-testid="story-orchestrate-overlap-cues-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => orchestrateHighTensionOverlapCues(prev).nextDocument,
+                `대사 원문은 그대로 보존하고 고긴장 평면 호흡 ${overlap.flatHighTensionCutIds.length}컷에 말 끊기·오버랩 연기 호흡을 보강했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <AudioLines className="size-3.5" aria-hidden="true" />
+            <span>고긴장 오버랩 호흡 보강 ({overlap.flatHighTensionCutIds.length}컷)</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-testid="story-export-overlap-svg-btn"
+          disabled={disabled}
+          onClick={() => {
+            if (disabled) return;
+            triggerStoryTextDownload(
+              `${safeName}-dialogue-overlap.overlap.svg`,
+              exportDialogueCadenceOverlapSvg(storyDoc.title, storyDoc),
+              "image/svg+xml;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Activity className="size-3.5 text-accent" aria-hidden="true" />
+          <span>대사 호흡 텐션(.svg)</span>
         </button>
         <button
           type="button"

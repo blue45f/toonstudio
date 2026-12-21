@@ -4,6 +4,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 import { buildEducationDirectoryCsv, parseEducationKindParam } from "./education-directory-csv";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -183,8 +184,8 @@ export function EducationHubPage() {
     <CreatorEcosystemLayout
       title={bt("성장 · 교육", "Growth")}
       intro={bt(
-        "학과·학원·공공 교육을 한곳에서 비교하고, 지원사업과 공모 일정까지 창작 경로로 이어가요. 교육기관 정보는 공식 출처 확인일을 함께 표시해요.",
-        "Compare departments, academies, and public programs in one place, and connect subsidies and contest schedules into your creative path. Each institution shows when its official source was verified.",
+        "대학·학원·공공 교육과 지원사업을 공식 출처 확인일 기준으로 한눈에 비교해요.",
+        "Compare universities, academies, public programs, and grants with verified official dates.",
       )}
       action={{ label: bt("지원사업", "Grants"), to: "/opportunities?q=웹툰", icon: Compass }}
       more={more}
@@ -220,6 +221,20 @@ export function EducationHubPage() {
             </button>
           ))}
         </div>
+        {items.length > 0 ? (
+          <SurfaceTelemetryAudioHud
+            testId="education-hub-telemetry-hud"
+            audioButtonTestId="education-hub-audio-btn"
+            locale={bt("ko", "en") === "en" ? "en" : "ko"}
+            title={bt("교육 과정 유형 분포", "Institution type split")}
+            summaryBadge={bt(`${items.length}개 기관`, `${items.length} listed`)}
+            segments={[
+              { id: "univ", label: bt("대학 과정", "University"), value: items.filter((i) => i.kind === "university").length, tone: "good" },
+              { id: "pub", label: bt("공공·직업", "Public & academy"), value: items.filter((i) => i.kind === "public" || i.kind === "academy").length, tone: "accent" },
+              { id: "online", label: bt("혼합·AI", "Hybrid & AI"), value: items.filter((i) => i.kind === "online").length, tone: "cool" },
+            ]}
+          />
+        ) : null}
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">

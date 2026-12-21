@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { LazyContractReviewChecklist } from "@/shared/components/contract-review/LazyContractReviewChecklist";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -107,10 +108,10 @@ export function LearningContractChecklistPage() {
             </button>
           </div>
         </div>
-        <p className="mt-4 text-base leading-8 text-fg-2">
+        <p className="mt-4 text-sm leading-7 text-fg-2">
           {bt(
-            "서명하기 전에 내 계약서를 문화체육관광부 표준계약서가 다루는 항목과 하나씩 맞춰 보세요. 마감 지연에 따른 금전적 부담, 2차 저작(영상화·게임화) 권리, 수익 배분(RS), 정산 주기, 해지와 권리 반환까지 — 항목마다 표준계약서의 설명과 내 계약서에서 볼 점을 함께 보여 줘요.",
-            "Before you sign, compare your contract item by item with the topics covered by the Ministry of Culture, Sports and Tourism's standard contracts: money owed for late delivery, secondary-works rights (film, games), revenue share (RS), settlement cycle, termination and getting rights back. Each item shows how the standard contract treats it and what to look for in yours.",
+            "서명 전 내 계약서의 지체상금·2차 저작물·RS·정산·권리 반환 조항을 문체부 표준계약서와 1:1로 대조해요.",
+            "Compare late-delivery, secondary IP, RS, settlement, and rights-reversion clauses against the MCST standard contract.",
           )}
         </p>
         <p className="mt-3 text-sm leading-relaxed text-fg-3">
@@ -176,6 +177,18 @@ export function LearningContractChecklistPage() {
           </div>
         </div>
       </section>
+      <SurfaceTelemetryAudioHud
+        testId="contract-checklist-telemetry-hud"
+        audioButtonTestId="contract-checklist-audio-btn"
+        locale={bt("ko", "en") === "en" ? "en" : "ko"}
+        title={bt("선택 RS 배분 비율 시각화", "Selected RS split visualization")}
+        summaryBadge={`RS ${rsSplitRatio.replace("-", ":")}`}
+        segments={[
+          { id: "creator", label: bt("작가 배분", "Creator share"), value: Number(rsSplitRatio.split("-")[0] ?? 70), unit: "%", tone: "good" },
+          { id: "platform", label: bt("플랫폼 배분", "Platform share"), value: Number(rsSplitRatio.split("-")[1] ?? 30), unit: "%", tone: "accent" },
+          { id: "clauses", label: bt("시뮬레이션 축", "Clause tracks"), value: 3, tone: "cool" },
+        ]}
+      />
       <LazyContractReviewChecklist headingLevel={2} />
     </section>
   );

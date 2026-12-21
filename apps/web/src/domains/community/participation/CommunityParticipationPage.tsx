@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Mail, PenLine, Share2, U
 import { Link, useSearchParams } from "react-router-dom";
 
 import { Container } from "@/shared/components/container";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { ShareDialog } from "@/shared/components/share-dialog";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -79,14 +80,27 @@ export function CommunityParticipationPage() {
       </div>
       <p className="text-sm font-semibold text-accent">{t("함께 만드는 다음 이야기", "Help shape the next story")}</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t("당신의 경험을 들려주세요", "Tell us about your experience")}</h1>
-      <p className="mt-3 text-base leading-7 text-fg-2">{t("독자와 작가의 목소리로 참여 공간을 준비해요. 모든 질문은 건너뛸 수 있고, 마지막에 직접 보내기 전에는 서버에 전송하지 않아요.", "Help shape a space for readers and creators. Every question can be skipped. Nothing is sent to the server until you choose to submit at the end.")}</p>
-      <p className="mt-2 text-sm leading-6 text-fg-2">{t("작성 중인 내용은 이 화면의 메모리에만 남아요. 역할을 바꾸거나 닫아도 이어갈 수 있지만, 페이지를 벗어나거나 새로고침하면 사라져요.", "Drafts stay in this page’s memory. You can switch roles or close a form and resume here, but leaving or reloading the page clears them.")}</p>
+      <p className="mt-3 text-sm leading-6 text-fg-2">{t("모든 질문은 건너뛸 수 있으며 직접 보내기 전에는 이 화면 메모리에만 보관돼요(새로고침 시 초기화).", "Every question can be skipped; drafts stay in page memory only until you submit.")}</p>
     </header>
 
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-raised/50 px-4 py-3">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-raised/50 px-4 py-3">
       <p role="status" className="text-sm">{model.availability === "loading" ? t("접수 서버를 확인하고 있어요…", "Checking the submission service…") : model.availability === "available" ? t("서버 접수를 이용할 수 있어요", "The submission service is available") : t("접수를 잠시 이용할 수 없어요. 답변 작성은 계속할 수 있어요.", "Submissions are temporarily unavailable. You can keep drafting your answers.")}</p>
       {model.availability === "unavailable" && <button type="button" className={PARTICIPATION_BUTTON} onClick={model.refreshAvailability}>{t("서버 상태 다시 확인", "Check service again")}</button>}
     </div>
+
+    <SurfaceTelemetryAudioHud
+      testId="community-participation-telemetry-hud"
+      audioButtonTestId="community-participation-audio-btn"
+      locale={t("ko", "en") === "en" ? "en" : "ko"}
+      className="mb-6"
+      title={t("참여 트랙·철회증 현황", "Participation tracks & receipts")}
+      summaryBadge={model.availability === "available" ? t("접수 가능", "Online") : t("확인 필요", "Standby")}
+      segments={[
+        { id: "tracks", label: t("참여 경로", "Open tracks"), value: 4, tone: "accent" },
+        { id: "drafts", label: t("작성 중", "Active drafts"), value: (["reader", "creator", "updates"] as const).filter((r) => model.drafts[r].step > 0 || model.submissions[r].pending).length, tone: "cool" },
+        { id: "receipts", label: t("보관 철회증", "Saved receipts"), value: model.receipts.length, tone: "good" },
+      ]}
+    />
 
     {!role && !teamFocusOpen && <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" aria-label={t("참여 방식 선택", "Choose how to participate")}>
       {ROLE_CARDS.map(({ role: cardRole, icon: Icon, ko, en, detailKo, detailEn }) => <article key={cardRole} className="flex flex-col rounded-2xl border border-line bg-card p-5">

@@ -13,6 +13,8 @@ import {
 } from "@/shared/lib/webtoon-production-onboarding";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+
 import { LearningReferenceLayout } from "./LearningReferenceLayout";
 import { buildWebtoonProcessCsv, downloadWebtoonProcessCsv, parseProcessGuideViewParam, parseProductionModelParam, type ProcessGuideView } from "./webtoon-process-csv";
 import { WebtoonProcessToolchain } from "./WebtoonProcessToolchain";
@@ -465,6 +467,19 @@ export function WebtoonProcessPage() {
           ))}
         </div>
       </section>
+
+      <SurfaceTelemetryAudioHud
+        testId="webtoon-process-telemetry-hud"
+        audioButtonTestId="webtoon-process-audio-btn"
+        title="웹툰 제작 파이프라인 전체 구성"
+        summaryBadge={GUIDE_VIEWS.find((v) => v.id === activeView)?.label ?? "작품 생애주기"}
+        segments={[
+          { id: "lifecycle", label: "생애주기", value: WEBTOON_LIFECYCLE_PHASES.length, unit: "단계", tone: "accent" },
+          { id: "episode", label: "회차 공정", value: WEBTOON_EPISODE_PIPELINE.length, unit: "단계", tone: "good" },
+          { id: "gates", label: "승인 게이트", value: WEBTOON_APPROVAL_GATES.length, unit: "종", tone: "cool" },
+          { id: "rolling", label: "롤링 보드", value: WEBTOON_ROLLING_PIPELINE.length, unit: "회차", tone: "warn" },
+        ]}
+      />
 
       <ProductionModelSelector selected={productionModel} onSelect={selectModel} />
 

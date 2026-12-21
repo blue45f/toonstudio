@@ -10,6 +10,7 @@ import {
   type EducationAssignment,
   type EducationLtiDeepLinkingLaunch,
 } from "@/platform/education-client";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -190,10 +191,7 @@ export function LtiDeepLinkingPage() {
         <p className="learn-eyebrow">{bt("LMS 연동", "LMS integration")}</p>
         <h1 id="lti-deep-linking-title">{bt("LMS에 연결할 과제 고르기", "Choose an assignment to link in the LMS")}</h1>
         <p className="learn-intro">
-          {bt(
-            "고른 과제가 LMS 강좌에 링크로 놓여요. 학생이 LMS에서 그 링크를 누르면 같은 과제로 들어옵니다.",
-            "The assignment you choose will be placed as a link in the LMS course. When a student clicks it in the LMS, they arrive at the same assignment.",
-          )}
+          {bt("선택한 과제를 LMS 강좌의 바로가기 링크로 연결해요.", "Links the selected assignment directly into your LMS course.")}
         </p>
       </header>
 
@@ -232,6 +230,19 @@ export function LtiDeepLinkingPage() {
               {bt("반·과제 목록 CSV", "Export assignments CSV")}
             </button>
           </div>
+          <SurfaceTelemetryAudioHud
+            testId="lti-deep-linking-telemetry-hud"
+            audioButtonTestId="lti-deep-linking-audio-btn"
+            locale={bt("ko", "en") === "en" ? "en" : "ko"}
+            className="my-3"
+            title={bt("LMS 딥링킹 반·과제 현황", "LMS class & assignment status")}
+            summaryBadge={bt(`${launch.classes.length}개 반`, `${launch.classes.length} classes`)}
+            segments={[
+              { id: "classes", label: bt("개설 반", "Classes"), value: launch.classes.length, tone: "accent" },
+              { id: "assignments", label: bt("표시 과제", "Assignments"), value: visibleAssignments.length, tone: "good" },
+              { id: "selected", label: bt("연결 선택", "Selected"), value: selectedAssignment ? 1 : 0, tone: "cool" },
+            ]}
+          />
           <label htmlFor="lti-deep-linking-class">
             {bt("반", "Class")}
             <select

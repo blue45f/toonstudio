@@ -1,15 +1,4 @@
-/**
- * 작가 뉴스레터 작성·발송 페이지(`/newsletter/compose`).
- *
- * 필명(작가 이름) 단위로 구독자 수를 확인하고, 제목·본문을 써서 임시 저장하거나
- * 발송한다. 발송 전 미리보기로 실제 메일 형태를 확인한다.
- *
- * 발송은 어댑터가 정한다: 통합 API 키 허브에 Resend 키를 등록하면 서버 릴레이를
- * 거쳐 실제 메일이 나가고, 키가 없으면 로컬 기록 전용으로 상태 전이 + 이력만
- * 남는다. 화면의 발송 상태 문구가 어느 쪽인지 그대로 표시한다
- * (`newsletter-mail-adapter.ts`, `newsletter-mail-resend.ts` 참조).
- */
-
+/** 작가 뉴스레터 작성·미리보기·발송 페이지(`/newsletter/compose`). */
 import { CheckCircle2, Clock3, Eye, History, Mail, PenLine, Plus, Save, Send, Trash2, Users } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
@@ -17,6 +6,7 @@ import { Link } from "react-router-dom";
 import { getAuthSession } from "@/domains/auth/public/session/auth-session-state";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { Container } from "@/shared/components/section";
@@ -324,10 +314,7 @@ export function NewsletterComposePage() {
             {t("뉴스레터 보내기", "Send a newsletter")}
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-fg-2">
-            {t(
-              "새 화가 나오면 구독자에게 이메일 한 통으로 소식을 전하세요. 발송은 주 1회 묶음을 기본으로 안내해요.",
-              "Tell your subscribers about a new episode with one email. Subscribers are guided to a weekly digest by default.",
-            )}
+            {t("새 화 알림을 주 1회 기본 요약 메일로 구독자에게 전해요.", "Share episode updates with subscribers via a weekly-default email.")}
           </p>
         </div>
         <nav aria-label={t("뉴스레터 메뉴", "Newsletter navigation")} className="flex flex-wrap gap-2">
@@ -604,6 +591,19 @@ export function NewsletterComposePage() {
                 {pickLang("미리보기 확인", "Open preview")}
               </button>
             </div>
+            <SurfaceTelemetryAudioHud
+              testId="newsletter-compose-telemetry-hud"
+              audioButtonTestId="newsletter-compose-audio-btn"
+              locale={isKo ? "ko" : "en"}
+              className="mt-3"
+              title={pickLang("발송 준비·수신 현황", "Compose readiness & reach")}
+              summaryBadge={pickLang(`준비 ${readyCount}/3`, `Ready ${readyCount}/3`)}
+              segments={[
+                { id: "ready", label: pickLang("체크 완료", "Checks done"), value: readyCount, tone: "good" },
+                { id: "subs", label: pickLang("수신 독자", "Subscribers"), value: subscriberCount, tone: "accent" },
+                { id: "sent", label: pickLang("누적 발송", "Sent count"), value: myHistory.length, tone: "cool" },
+              ]}
+            />
 
             {notice && (
               <p

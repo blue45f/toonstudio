@@ -25,6 +25,7 @@ import { getApiErrorMessage } from "@/platform/api";
 import { isNotFoundError } from "@/platform/api-error";
 import { NotFoundPage } from "@/shared/components/feedback/NotFoundPage";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -187,6 +188,19 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
         <p>{bt("첫 독자에게 작품의 매력과 만나러 갈 곳을 알려주세요.", "Tell your first readers what makes your work special and where to find it.")}</p>
       </header>
       <TaskScreenNavigation label={bt("홍보 작성 화면", "Promotion authoring screen")} items={[{ id: "write", label: bt("작품 소개 작성", "Write introduction") }, { id: "preview", label: bt("게시 전 미리보기", "Preview before publishing") }]} activeScreen={activeScreen} defaultScreen="write" />
+      <SurfaceTelemetryAudioHud
+        testId="promotion-editor-telemetry-hud"
+        audioButtonTestId="promotion-editor-audio-btn"
+        locale={bt("ko", "en") === "en" ? "en" : "ko"}
+        className="mt-3"
+        title={bt("홍보 초안 입력 현황", "Promotion draft readiness")}
+        summaryBadge={bt(`${[draft.seriesTitle.trim().length >= 2, draft.title.trim().length >= 3, draft.description.trim().length >= 20, Boolean(draft.cover)].filter(Boolean).length}/4 준비`, `${[draft.seriesTitle.trim().length >= 2, draft.title.trim().length >= 3, draft.description.trim().length >= 20, Boolean(draft.cover)].filter(Boolean).length}/4 ready`)}
+        segments={[
+          { id: "fields", label: bt("핵심 입력", "Core fields"), value: [draft.seriesTitle.trim().length >= 2, draft.title.trim().length >= 3, draft.description.trim().length >= 20, Boolean(draft.cover)].filter(Boolean).length, tone: "good" },
+          { id: "tags", label: bt("등록 태그", "Tags"), value: tags.split(",").map((t) => t.trim()).filter(Boolean).length, tone: "accent" },
+          { id: "rights", label: bt("권리 확인", "Rights check"), value: draft.rightsConfirmed ? 1 : 0, tone: "cool" },
+        ]}
+      />
       {!id && (
         <aside className="pc-notice" aria-label={bt("홍보 초안 저장 안내", "Draft saving notice")}>
           {recovery?.status === "restored" && <p>{bt("이 탭에 임시 저장한 초안을 불러왔어요. 게시 권한은 공개 전에 다시 확인해 주세요.", "Restored your auto-saved draft from this tab. Re-check publishing rights before posting.")}</p>}
@@ -236,7 +250,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
               <label>{bt("홍보 영상 주소", "Promo video URL")}
                 <input className="min-h-11" type="url" required={draft.kind === "trailer"} maxLength={1000} value={draft.videoUrl} onChange={(event) => field("videoUrl", event.target.value)} placeholder={bt("YouTube·Shorts 또는 공개 Vimeo 영상 링크", "YouTube · Shorts or public Vimeo link")} />
               </label>
-              <p className="pc-notice [word-break:keep-all]">{bt("영상 파일을 직접 저장하지 않고 링크로 연결해요. YouTube·Vimeo에서 공개 상태와 외부 페이지 재생 허용 여부를 확인해 주세요. 파일 업로드·영상 변환은 이 화면에서 제공하지 않아요.", "Videos are linked by URL, not stored directly. Check public visibility and external playback permissions on YouTube or Vimeo. File upload and video conversion aren't offered here.")}</p>
+              <p className="pc-notice [word-break:keep-all]">{bt("영상은 URL 링크로만 연결되며 YouTube·Vimeo의 외부 재생 허용 여부를 확인해 주세요.", "Videos connect by URL only; check public embed permissions on YouTube or Vimeo.")}</p>
               <PromotionVideo url={draft.videoUrl} title={draft.seriesTitle || bt("미리보기", "Preview")} />
             </section>
             <section aria-labelledby="pc-form-cover-title">
@@ -252,7 +266,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
               </label>
               <div className="pc-notice">
                 <strong>{bt("공개 전에 확인해 주세요", "Before you publish")}</strong>
-                <p>{bt("본인이 창작했거나 게시 허락을 받은 작품만 소개해 주세요. 무단 복제·성인물·개인정보 노출·도배는 허용하지 않아요. 최근 24시간 5개, 계정당 총 100개까지 등록할 수 있어요.", "Only introduce works you created or have permission to share. Plagiarism, adult content, personal data exposure, and flooding are not allowed. Up to 5 posts per 24 hours and 100 per account.")}</p>
+                <p>{bt("권리를 보유한 작품만 게시 가능하며 24시간 5건·계정당 최대 100건까지 등록돼요.", "Publish only works you hold rights to (up to 5 per 24h, 100 per account).")}</p>
               </div>
               <label className="pc-check min-h-11">
                 <input type="checkbox" checked={draft.rightsConfirmed} onChange={(event) => field("rightsConfirmed", event.target.checked)} required />

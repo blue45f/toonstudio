@@ -6,6 +6,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { UnifiedAiSettings } from "@/shared/ai/UnifiedAiSettings";
 import { AssistConnectionCard } from "@/shared/ai/assist/AssistConnectionCard";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import "./ai-settings-page.css";
@@ -201,6 +202,19 @@ export function AiSettingsPage() {
           <p>{t("웹 구독과 API 사용료는 별도로 청구될 수 있어요.", "API usage may be billed separately from a web subscription.")}</p>
         </div>
       </div>
+      <SurfaceTelemetryAudioHud
+        testId="ai-settings-telemetry-hud"
+        audioButtonTestId="ai-settings-audio-btn"
+        locale={t("ko", "en") === "en" ? "en" : "ko"}
+        className="mb-3"
+        title={t("AI 설정 구역 현황", "AI configuration focus")}
+        summaryBadge={activeSection === "assist" ? t("어시스턴트", "Assistant") : t("모델·키", "Models & keys")}
+        segments={[
+          { id: "unified", label: t("모델·키 구역", "Models & keys"), value: activeSection === "unified" ? 1 : 0, tone: "good" },
+          { id: "assist", label: t("어시스턴트 구역", "Assistant bridge"), value: activeSection === "assist" ? 1 : 0, tone: "accent" },
+          { id: "return", label: t("복귀 연결", "Return target"), value: 1, tone: "cool" },
+        ]}
+      />
       <Suspense
         fallback={
           <LoadingState
