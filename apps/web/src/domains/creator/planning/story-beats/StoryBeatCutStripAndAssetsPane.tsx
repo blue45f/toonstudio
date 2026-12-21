@@ -67,6 +67,7 @@ import {
 import { applyAiCutScenePromptRewrite } from "./story-ai-cut-prompt-rewrite";
 import { StoryContiPerspectivesReviewCard } from "./StorySceneVisualPromptCard";
 import { StoryCutCardItem } from "./StoryCutCardItem";
+import { StoryEpisodeShotVarietyToolbar } from "./StoryEpisodeShotVarietyToolbar";
 
 export interface PlotrCutStripAndAssetsPaneProps {
   readonly document: PlotrDocumentState;
@@ -467,6 +468,11 @@ function ProjectCutStripAndAssetsPane({
                 </div>
               </details>
             </div>
+            <StoryEpisodeShotVarietyToolbar
+              document={document}
+              disabled={readOnly || images.busy}
+              onUpdateDocument={onUpdateDocument}
+            />
           </section>
 
           <StorySceneBatchControls

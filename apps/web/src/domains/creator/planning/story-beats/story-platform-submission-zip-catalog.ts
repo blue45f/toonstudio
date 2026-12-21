@@ -28,11 +28,13 @@ import { analyzeDialogueSubtextAndConflict, exportDialogueConflictSpectrumSvg } 
 import { analyzeEnsemblePresenceAndColdStreaks, exportEnsemblePresenceTimelineMatrixSvg } from "./story-ensemble-presence-coldstreak-analyzer";
 import { auditEpistemicKnowledgeAndIrony, exportEpistemicKnowledgeMatrixSvg } from "./story-epistemic-knowledge-auditor";
 import { analyzeZeigarnikBingeOpenLoops, exportZeigarnikOpenLoopChartSvg } from "./story-episode-binge-cliffhanger-entropy";
+import { exportEpisodeShotVarietyMatrixTsv } from "./story-episode-shot-rhythm-variety-director";
 import { exportEyelineShotReverseDiagramSvg } from "./story-eyeline-screen-direction-auditor";
 import { analyzeBiomechanicalThumbAndFoldableBreakpoints, exportMultiFormFactorViewportMatrixSvg } from "./story-fitts-thumb-ergonomics-and-svg-slices";
 import { exportFoaAmbixSoundfieldRadarSvg, synthesizeFoaAmbixTimelineWav } from "./story-foa-ambix-spatial-audio-synthesizer";
 import { exportFoleySpottingSheetTsv, extractFoleySpottingCues } from "./story-foley-footstep-cloth-cue-synthesizer";
 import { exportPlatformUploadSlicePlanJson } from "./story-format-platform-upload-slice-planner";
+import { exportFormatDwellMonetizationJson } from "./story-format-reading-dwell-slot-planner";
 import { exportFourierDramaturgySpectrumSvg } from "./story-fourier-dramaturgy-harmonizer";
 import { exportGenreTropeFreshnessJson } from "./story-genre-trope-subversion-freshness-planner";
 import { compileGlobalSimulpubXliff12 } from "./story-global-localization-xliff-exporter";
@@ -72,6 +74,7 @@ import { exportStudioRcpspAndEvmDashboardSvg, solveStudioRcpspAndEarnedValue } f
 import { exportCreatorPostscriptAndPollCardSvg } from "./story-reader-engagement-comment-predictor";
 import { auditIntraSceneKelvinContinuity, exportSceneKelvinContinuityTsv } from "./story-scene-lighting-continuity-kelvin-auditor";
 import { exportScenesShowDontTellMarkdown } from "./story-scene-show-dont-tell-externalizer";
+import { exportScriveningsInMediasResMarkdown } from "./story-scrivenings-in-medias-res-trimmer";
 import { exportScriveningsMruAuditMarkdown } from "./story-scrivenings-mru-stimulus-reaction-fixer";
 import { exportVerticalScrollPacingStripSvg, simulateWebtoonThumbScrollKinematics } from "./story-scroll-velocity-gutter-director";
 import { exportSeasonBufferRunwaySvg, simulateSeasonBufferAndErgonomics } from "./story-season-manuscript-buffer-ergonomics";
@@ -87,6 +90,7 @@ import { exportSubwayTimelineToIcs } from "./story-subway-causality-solver";
 import { exportGenetteAnachronyBraidSvg } from "./story-subway-crossing-minimization-optimizer";
 import { exportSubwayEpisodeCurtainDropsSvg } from "./story-subway-episode-curtain-cliffhanger-planner";
 import { exportSubwayPowerShiftSvg } from "./story-subway-faction-power-shift-ledger";
+import { exportSubwayTrackPresenceHeatmapSvg } from "./story-subway-track-absence-gap-reweaver";
 import { exportSubwayWorldAtlasGeoJson } from "./story-subway-geodesic-world-atlas";
 import { exportSubwayMermaidTimelineMd } from "./story-subway-bplot-convergence-analyzer";
 import { exportTankobonCoverSpineWrapSvg, exportTankobonImpositionBlueprintJson } from "./story-tankobon-imposition-spine-planner";
@@ -127,6 +131,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "world/subway-bplot-convergence-mermaid.md", bytes: encoder.encode(exportSubwayMermaidTimelineMd(doc.subwayTimeline)) },
     { path: "world/subway-track-power-shift.svg", bytes: encoder.encode(exportSubwayPowerShiftSvg(doc.subwayTimeline)) },
     { path: "world/subway-episode-curtain-drops.svg", bytes: encoder.encode(exportSubwayEpisodeCurtainDropsSvg(doc.subwayTimeline)) },
+    { path: "world/subway-track-presence-heatmap.svg", bytes: encoder.encode(exportSubwayTrackPresenceHeatmapSvg(doc.subwayTimeline)) },
     { path: "manifest/character-pagerank-sociogram.svg", bytes: encoder.encode(exportCharacterSociogramSvg(doc.title, analyzeDialoguePageRankSociogram(doc))) },
     { path: "manifest/bayesian-suspense-surprise.svg", bytes: encoder.encode(exportBayesianSuspenseSurpriseChartSvg(doc.title, analyzeBayesianSuspenseAndSurpriseArc(doc))) },
     { path: "schedule/episode-release-calendar.ics", bytes: encoder.encode(exportSubwayTimelineToIcs(doc.subwayTimeline)) },
@@ -145,6 +150,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "director/eyeline-shot-reverse-diagram.svg", bytes: encoder.encode(exportEyelineShotReverseDiagramSvg(doc.title, doc)) },
     { path: "director/panel-transition-taxonomy.svg", bytes: encoder.encode(exportPanelTransitionTaxonomySvg(doc.title, analyzePanelTransitionTaxonomy(doc))) },
     { path: "director/panel-height-hierarchy.svg", bytes: encoder.encode(exportPanelHeightHierarchySvg(doc.title, doc)) },
+    { path: "director/episode-shot-variety-matrix.tsv", bytes: encoder.encode(exportEpisodeShotVarietyMatrixTsv(doc)) },
     { path: "director/cross-format-aspect-safe-guide.svg", bytes: encoder.encode(exportCrossFormatSafeReticleSvg(doc.format)) },
     { path: "director/multiform-foldable-viewport-qa.svg", bytes: encoder.encode(exportMultiFormFactorViewportMatrixSvg(doc.title, analyzeBiomechanicalThumbAndFoldableBreakpoints(doc))) },
     { path: "lettering/episode-vector-sfx-sheet.svg", bytes: encoder.encode(exportEpisodeVectorSfxDecalSheetSvg(doc)) },
@@ -163,6 +169,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "script/episode-pitch-synopsis.md", bytes: encoder.encode(exportEditorialPitchSynopsisMarkdown(doc)) },
     { path: "script/scenes-show-dont-tell.md", bytes: encoder.encode(exportScenesShowDontTellMarkdown(doc.title, doc.scenes)) },
     { path: "script/scrivenings-mru-causality-audit.md", bytes: encoder.encode(exportScriveningsMruAuditMarkdown(doc.title, doc.scenes)) },
+    { path: "script/scrivenings-in-medias-res-audit.md", bytes: encoder.encode(exportScriveningsInMediasResMarkdown(doc.title, doc.scenes)) },
     { path: "script/webnovel-adaptation-audit.md", bytes: encoder.encode(exportWebnovelAdaptationDiffReportMd(doc.title, doc.rawScript, doc.format)) },
     { path: "script/chekhov-foreshadow-ledger.md", bytes: encoder.encode(exportChekhovForeshadowLedgerMarkdown(doc.title, auditChekhovForeshadowingLedger(doc))) },
     { path: "script/cast-idiolect-triad-matrix.tsv", bytes: encoder.encode(exportCastIdiolectAndTriadTsv(analyzeCharacterIdiolectAndTriads(doc))) },
@@ -204,5 +211,6 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "manifest/ip-chain-of-title-clearance.json", bytes: encoder.encode(exportEpisodeIpClearanceLedgerJson(doc)) },
     { path: "manifest/episode-spoiler-preview-audit.json", bytes: encoder.encode(exportPublicPreviewSpoilerAuditJson(doc)) },
     { path: "manifest/platform-upload-slice-budget.json", bytes: encoder.encode(exportPlatformUploadSlicePlanJson(doc.format, Math.max(1, doc.cuts.length))) },
+    { path: "manifest/format-dwell-monetization-plan.json", bytes: encoder.encode(exportFormatDwellMonetizationJson(doc.format, Math.max(1, doc.cuts.length))) },
   ];
 }
