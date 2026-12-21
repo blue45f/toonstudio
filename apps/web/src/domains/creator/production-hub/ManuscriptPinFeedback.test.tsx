@@ -574,9 +574,9 @@ describe("ManuscriptPinFeedback 추가 기능", () => {
   it("화살표 키로 캔버스를 패닝한다", () => {
     const { container } = renderFeedback();
     const canvas = container.querySelector(".manuscript-pin-canvas") as HTMLElement;
-    expect(canvas.style.transform).toContain("translate(0px, 0px)");
+    expect(canvas.style.transform).toMatch(/translate\(0px(?:,\s*0px)?\)/u);
     fireEvent.keyDown(canvas, { key: "ArrowLeft" });
-    expect(canvas.style.transform).toContain("translate(40px, 0px)");
+    expect(canvas.style.transform).toMatch(/translate\(40px(?:,\s*0px)?\)/u);
     fireEvent.keyDown(canvas, { key: "ArrowDown" });
     expect(canvas.style.transform).toContain("translate(40px, -40px)");
   });
@@ -585,7 +585,7 @@ describe("ManuscriptPinFeedback 추가 기능", () => {
     const { container } = renderFeedback();
     const canvas = container.querySelector(".manuscript-pin-canvas") as HTMLElement;
     fireEvent.keyDown(canvas, { key: "a" });
-    expect(canvas.style.transform).toContain("translate(0px, 0px)");
+    expect(canvas.style.transform).toMatch(/translate\(0px(?:,\s*0px)?\)/u);
   });
 
   it("기존 핀 근처에 꽂으면 겹침 경고를 보여준다", () => {

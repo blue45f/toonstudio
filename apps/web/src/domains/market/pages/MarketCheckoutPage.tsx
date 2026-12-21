@@ -7,7 +7,6 @@ import {
   FileSpreadsheet,
   Link2,
   Loader2,
-  ShieldCheck,
   WalletCards,
 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -27,7 +26,7 @@ import { MarketResourceCover } from "../components/MarketResourceCover";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { marketLicenseMeta } from "../models/market-kind";
-import { isMarketQuoteForRecord, paymentMethodLabel } from "../models/market-quote";
+import { isMarketQuoteForRecord } from "../models/market-quote";
 
 import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
@@ -37,12 +36,14 @@ import {
   resolveCreatorMarketplaceCloudLibraryAcquisitionTarget,
 } from "@/platform/creator-marketplace-client";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { loadTossPaymentsSdk } from "@/platform/toss-payments-sdk";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 import { buildCheckoutQuoteCsv } from "./market-checkout-quote-csv";
+import { MarketCheckoutPolicyDetails } from "./MarketCheckoutPolicyDetails";
 
 function formatKrw(value: number): string {
   return new Intl.NumberFormat("ko-KR", {
@@ -391,6 +392,17 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
   const license = record ? marketLicenseMeta(record.license) : null;
   const loading = quoteLoading || resourceLoading;
 
+  const heroChips = record && quote
+    ? [
+        { label: t("정책", "Policy"), value: quote.operationMode === "free" ? t("무료", "Free") : t("유료", "Paid") },
+        { label: t("결제수단", "Methods"), value: quote.checkoutRequired ? `${quote.paymentMethods.length}${t("종", "")}` : t("없음", "None") },
+        { label: t("버전", "Version"), value: `v${record.resourceVersion}` },
+      ]
+    : [
+        { label: t("검증", "Check"), value: t("서버 재확인", "Server verified") },
+        { label: t("권한", "Access"), value: t("계정 귀속", "Account-linked") },
+      ];
+
   return (
     <Container size="wide" className="py-7 sm:py-10">
       <MarketNavHeader />
@@ -431,19 +443,29 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
         ) : null}
       </div>
 
-      <div className="mx-auto mt-4 max-w-3xl">
-        <div className="rounded-2xl border border-line bg-card p-5 shadow-sm sm:p-7">
-          <div className="flex items-start gap-3 border-b border-line pb-5">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-              <WalletCards className="size-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-fg">{t("마켓 결제", "Market checkout")}</h1>
-              <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                {t("서버에서 상품과 금액을 다시 검증한 뒤 결제를 승인하고 계정 이용 권한을 부여해요.", "The server re-validates the product and amount, then approves the payment and grants usage rights to your account.")}
-              </p>
-            </div>
+      <div className="mx-auto mt-4 max-w-3xl space-y-4 [word-break:keep-all]">
+        <header className="flex items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+            <WalletCards className="size-5" aria-hidden="true" />
           </div>
+          <h1 className="m-0 text-xl font-bold text-fg sm:text-2xl">{t("마켓 결제", "Market checkout")}</h1>
+        </header>
+
+        <AtelierPageVisualHero
+          imageSrc="/brand/atelier-page-heroes/hero-market-checkout.webp"
+          imageAlt={t("소재 라이선스와 결제 내역을 차분하게 확인하는 아틀리에 결제 창구 일러스트", "Illustration of a calm atelier checkout desk showing an asset license and order summary")}
+          eyebrow={t("마켓 결제 · 서버 검증", "Market checkout · server verified")}
+          title={t("가격 확인 뒤 안전하게 결제", "Verify price, then pay securely")}
+          subtitle={t("결제 금액과 라이선스를 확인하고 내 소재로 받아요.", "Review the price and license, then add the asset to your library.")}
+          chips={heroChips}
+          disclosureLabel={t("서버 검증·권한 부여 안내", "Server verification & access guide")}
+          disclosureCount={2}
+        >
+          <p className="m-0">{t("서버에서 상품과 금액을 다시 검증한 뒤 결제를 승인하고 계정 이용 권한을 부여해요.", "The server re-validates the product and amount, then approves the payment and grants usage rights to your account.")}</p>
+          <p className="m-0">{t("결제와 획득이 끝나면 계정에 권한이 기록되어 다른 기기에서도 바로 다시 받을 수 있어요.", "Once completed, access is saved to your account so you can download it again on other devices.")}</p>
+        </AtelierPageVisualHero>
+
+        <div className="rounded-2xl border border-line bg-card p-5 shadow-sm sm:p-7">
 
           {loading ? (
             <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-fg-3">
@@ -520,68 +542,33 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
               </div>
             </div>
           ) : (
-            <div className="space-y-5 pt-5">
+            <div className="space-y-4">
               <section className="rounded-xl border border-line bg-panel p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div aria-hidden="true" className="relative hidden aspect-[16/10] w-28 shrink-0 overflow-hidden rounded-lg border border-line/70 sm:block">
                     <MarketResourceCover record={record} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-fg">{record.name}</p>
-                    <p className="mt-1 text-xs text-fg-3">
+                    <h3 className="m-0 text-sm font-bold text-fg">{record.name}</h3>
+                    <span className="mt-1 block text-xs text-fg-3 tabular-nums">
                       {record.publisher.name} · v{record.resourceVersion}
-                    </p>
+                    </span>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-fg-3">
                       {t("이용 비용", "Price")}
-                    </p>
-                    <p className="mt-0.5 text-lg font-extrabold text-fg">
+                    </span>
+                    <span className="mt-0.5 block text-lg font-extrabold text-fg tabular-nums">
                       {quote.checkoutRequired ? formatKrw(quote.amount) : t("무료", "Free")}
-                    </p>
+                    </span>
                   </div>
                 </div>
-                {license ? (
-                  <div className="mt-3 border-t border-line pt-3 text-xs text-fg-2">
-                    <p className="flex items-center gap-1.5 font-semibold">
-                      <ShieldCheck className="size-3.5 text-good" aria-hidden="true" />
-                      {license.label}
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                      {license.summary}
-                    </p>
-                  </div>
-                ) : null}
               </section>
 
-              <section className="rounded-xl border border-accent/25 bg-accent/5 p-4">
-                <p className="text-xs font-semibold text-fg">
-                  {t("현재 운영 정책", "Current operation policy")} · {quote.operationMode === "free" ? t("무료", "Free") : t("유료", "Paid")}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-fg-2">
-                  {quote.policyNotice}
-                </p>
-              </section>
+              <MarketCheckoutPolicyDetails license={license} quote={quote} />
 
               {quote.checkoutRequired ? (
                 <>
-                  <section>
-                    <p className="mb-2 text-xs font-semibold text-fg">{t("지원 결제수단", "Supported payment methods")}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {quote.paymentMethods.map((method) => (
-                        <span
-                          key={method}
-                          className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-2"
-                        >
-                          {paymentMethodLabel(method, t)}
-                        </span>
-                      ))}
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-fg-3">
-                      {t("실제 표시되는 간편결제는 PG 계약, 브라우저·기기, 카드사 지원 여부에 따라 달라질 수 있어요.", "The express payment options actually shown may vary depending on the PG contract, browser/device, and card issuer support.")}
-                    </p>
-                  </section>
-
                   {!authenticated ? (
                     <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-fg">
                       {t("결제와 구매 권한을 계정에 연결하려면 먼저 로그인해 주세요.", "Please sign in first to link the payment and purchase rights to your account.")}

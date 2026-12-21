@@ -65,7 +65,7 @@ describe("표현 실습", () => {
     render(<DirectionExpressionLab mode="color" />);
     const slider = screen.getByRole("slider", { name: /명도 비교 경계/u });
     fireEvent.change(slider, { target: { value: "85" } });
-    expect(document.querySelector<HTMLElement>(".direction-color-overlay")?.style.clipPath).toBe("inset(0 15% 0 0)");
+    expect(document.querySelector<HTMLElement>(".direction-color-overlay")?.style.clipPath).toMatch(/^inset\(0(?:px)? 15% 0(?:px)? 0(?:px)?\)$/u);
     const bright = screen.getByRole("tab", { name: "밝은 조명" });
     fireEvent.keyDown(bright, { key: "End" });
     expect(screen.getByRole("tab", { name: "어두운 조명" }).getAttribute("aria-selected")).toBe("true");

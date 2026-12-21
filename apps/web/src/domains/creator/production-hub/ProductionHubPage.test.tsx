@@ -170,54 +170,68 @@ describe("webtoon production collaboration UI", () => {
   });
 
   it("shows the project nav as seven stage groups plus a management group", async () => {
-    await renderProduction(
-      <MemoryRouter initialEntries={["/production/projects/sample-project/overview"]}>
-        <Routes>
-          <Route path="/production/projects/:projectId/overview" element={<ProductionProjectPage surface="overview" />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    await screen.findByRole("heading", { name: "전체 진행률" });
-    const nav = screen.getByRole("navigation", { name: "프로젝트 메뉴" });
-    const menu = nav.querySelector<HTMLDetailsElement>("[data-production-task-menu]");
-    expect(menu?.open).toBe(false);
-    const summary = menu?.querySelector("summary");
-    if (!summary) throw new Error("화면 전환 메뉴가 필요합니다.");
-    fireEvent.click(summary);
-    expect(menu?.open).toBe(true);
-    // 내비 그룹은 회차 단계 7개 + 관리다. 개요는 그룹 밖 최상단 고정 링크다.
-    for (const groupLabel of ["기획", "콘티", "작화", "식자·연출", "검수", "게시", "운영", "관리"]) {
-      expect(within(nav).getByRole("group", { name: groupLabel })).toBeTruthy();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    try {
+      await renderProduction(
+        <MemoryRouter initialEntries={["/production/projects/sample-project/overview"]}>
+          <Routes>
+            <Route path="/production/projects/:projectId/overview" element={<ProductionProjectPage surface="overview" />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await screen.findByRole("heading", { name: "전체 진행률" });
+      const nav = screen.getByRole("navigation", { name: "프로젝트 메뉴" });
+      const menu = nav.querySelector<HTMLDetailsElement>("[data-production-task-menu]");
+      expect(menu?.open).toBe(false);
+      const summary = menu?.querySelector("summary");
+      if (!summary) throw new Error("화면 전환 메뉴가 필요합니다.");
+      fireEvent.click(summary);
+      expect(menu?.open).toBe(true);
+      // 내비 그룹은 회차 단계 7개 + 관리다. 개요는 그룹 밖 최상단 고정 링크다.
+      for (const groupLabel of ["기획", "콘티", "작화", "식자·연출", "검수", "게시", "운영", "관리"]) {
+        expect(within(nav).getByRole("group", { name: groupLabel })).toBeTruthy();
+      }
+      expect(within(nav).queryByText("더보기")).toBeNull();
+      // 링크 순서는 단계 여정을 따른다. 식자·게시는 전용 표면이 없어 주 행동 링크로 닿는다
+      // (식자 → 원고 표면, 게시 → 게시 명령 센터). 원고 href가 두 번 나오는 것이 그 증거다.
+      expect(within(nav).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+        "/production/projects/sample-project/overview",
+        "/production/projects/sample-project/planning",
+        "/production/projects/sample-project/production",
+        "/production/projects/sample-project/manuscripts",
+        "/production/projects/sample-project/manuscripts",
+        "/production/projects/sample-project/review",
+        "/production/projects/sample-project/handoff",
+        "/studio/publish",
+        "/production/projects/sample-project/episodes",
+        "/production/projects/sample-project/control",
+        "/production/projects/sample-project/activity",
+        "/production/projects/sample-project/schedule",
+        "/production/projects/sample-project/procurement",
+        "/production/projects/sample-project/rights",
+        "/production/projects/sample-project/settings",
+      ]);
+      // 두 링크의 라벨은 단계 정의(EPISODE_STAGES)의 primaryAction 라벨이 정본이다.
+      expect(within(nav).getByRole("link", { name: /원고 확인하기/u })).toBeTruthy();
+      expect(within(nav).getByRole("link", { name: /회차 게시 설정/u })).toBeTruthy();
+      // 시작 상태에서는 그룹 하나(현재 단계 그룹)만 펼쳐진다. 관리는 아래에 접혀 있다.
+      const groups = Array.from(nav.querySelectorAll("details[aria-label]"));
+      expect(groups).toHaveLength(8);
+      expect(groups.filter((group) => (group as HTMLDetailsElement).open)).toHaveLength(1);
+      const overviewLink = within(nav).getAllByRole("link")[0];
+      expect(overviewLink?.getAttribute("aria-current")).toBe("page");
+    } finally {
+      vi.unstubAllGlobals();
     }
-    expect(within(nav).queryByText("더보기")).toBeNull();
-    // 링크 순서는 단계 여정을 따른다. 식자·게시는 전용 표면이 없어 주 행동 링크로 닿는다
-    // (식자 → 원고 표면, 게시 → 게시 명령 센터). 원고 href가 두 번 나오는 것이 그 증거다.
-    expect(within(nav).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/production/projects/sample-project/overview",
-      "/production/projects/sample-project/planning",
-      "/production/projects/sample-project/production",
-      "/production/projects/sample-project/manuscripts",
-      "/production/projects/sample-project/manuscripts",
-      "/production/projects/sample-project/review",
-      "/production/projects/sample-project/handoff",
-      "/studio/publish",
-      "/production/projects/sample-project/episodes",
-      "/production/projects/sample-project/control",
-      "/production/projects/sample-project/activity",
-      "/production/projects/sample-project/schedule",
-      "/production/projects/sample-project/procurement",
-      "/production/projects/sample-project/rights",
-      "/production/projects/sample-project/settings",
-    ]);
-    // 두 링크의 라벨은 단계 정의(EPISODE_STAGES)의 primaryAction 라벨이 정본이다.
-    expect(within(nav).getByRole("link", { name: /원고 확인하기/u })).toBeTruthy();
-    expect(within(nav).getByRole("link", { name: /회차 게시 설정/u })).toBeTruthy();
-    // 시작 상태에서는 그룹 하나(현재 단계 그룹)만 펼쳐진다. 관리는 아래에 접혀 있다.
-    const groups = Array.from(nav.querySelectorAll("details[aria-label]"));
-    expect(groups).toHaveLength(8);
-    expect(groups.filter((group) => (group as HTMLDetailsElement).open)).toHaveLength(1);
-    const overviewLink = within(nav).getAllByRole("link")[0];
-    expect(overviewLink?.getAttribute("aria-current")).toBe("page");
   });
 
   it("keeps role perspective and canonical production data separate", async () => {
