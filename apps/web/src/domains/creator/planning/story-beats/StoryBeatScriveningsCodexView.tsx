@@ -34,6 +34,10 @@ import {
   type SceneSnapshotRecord,
   type ScriptSceneCard,
 } from "../../writer-room/studio-scrivenings-snapshot-codex";
+import {
+  analyzeScriveningsStylometryAndEchoes,
+  diversifyScriveningsProximityEchoes,
+} from "./story-scrivenings-stylometry-cliche";
 import "./story-beat-story-atelier.css";
 
 export interface PlotrScriveningsCodexViewProps {
@@ -84,6 +88,10 @@ export function PlotrScriveningsCodexView({
   const editorialAudit = useMemo(
     () => auditScriveningsKoreanEditorial(scenes, codexEntries),
     [scenes, codexEntries],
+  );
+  const stylometry = useMemo(
+    () => analyzeScriveningsStylometryAndEchoes(scenes),
+    [scenes],
   );
 
   const sceneSnapshots = useMemo(
@@ -461,6 +469,9 @@ export function PlotrScriveningsCodexView({
                   </span>
                 </span>
               </div>
+              <p data-testid="scrivenings-stylometry-badge" className="text-xs tabular-nums text-fg-2">
+                {stylometry.summaryKo}
+              </p>
               <p className="text-xs text-fg-3">
                 고유명사와 캐릭터 대사 줄은 건드리지 않고, 지문·연출 노트만 교열 전 자동 보관본과 함께 다듬어요.
               </p>
@@ -472,6 +483,24 @@ export function PlotrScriveningsCodexView({
                   className={`${BTN_BASE} w-full border-accent bg-accent-soft text-accent hover:bg-raised`}
                 >
                   지문·연출노트 3단계 교열 반영 ({editorialAudit.actionableSceneCount}개 장면 · 원본 자동 보관)
+                </button>
+              ) : null}
+              {stylometry.actionableClicheSceneCount > 0 ? (
+                <button
+                  type="button"
+                  data-testid="scrivenings-diversify-echoes-btn"
+                  onClick={() => {
+                    const res = diversifyScriveningsProximityEchoes(scenes, snapshots, new Date().toISOString());
+                    if (res.replacedCount > 0) {
+                      setUndoScenes(scenes);
+                      onChange({ scenes: res.nextScenes, snapshots: res.nextSnapshots });
+                      setDraftComposite(null);
+                      setStatusMessage(`지문 속 근접 상투어 반복 ${res.replacedCount}곳을 시각 행동 묘사로 변주하고 원본을 자동 보관했어요.`);
+                    }
+                  }}
+                  className={`${BTN_BASE} w-full border-line bg-panel text-fg hover:bg-raised`}
+                >
+                  근접 상투어 시각 변주 ({stylometry.actionableClicheSceneCount}개 장면 · 원본 자동 보관)
                 </button>
               ) : null}
               {editorialAudit.codexVoiceMismatches.length > 0 ? (
