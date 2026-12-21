@@ -23,6 +23,7 @@ import { StoryContinuityAuditCard } from "./StoryContinuityAuditCard";
 import { StoryDialogueNetworkCard } from "./StoryDialogueNetworkCard";
 import { StoryProductionScheduleCard } from "./StoryProductionScheduleCard";
 import { StoryRetentionPaywallCard } from "./StoryRetentionPaywallCard";
+import { StorySaccadeHeatmapCard } from "./StorySaccadeHeatmapCard";
 import { ArtStyleVisualCards } from "./StoryVisualControlCards";
 
 export interface PlotrTensionAndStylePanelProps {
@@ -295,6 +296,11 @@ export function PlotrTensionAndStylePanel({
               </button>
             </div>
           </div>
+
+          <StorySaccadeHeatmapCard
+            document={document}
+            onUpdateDocument={onUpdateDocument}
+          />
 
           <StoryRetentionPaywallCard
             document={document}

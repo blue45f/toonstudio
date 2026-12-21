@@ -2,9 +2,10 @@
  * 선택 컷의 4레이어 PSD · 구심 베지어 벡터 펜선(.svg) · 17×17×17 3D 컬러 LUT(.cube) 내보내기 ·
  * 실픽셀 NPR 효과선 · 45° 만화 스크린톤 & 2.5D 역광 림라이트 ·
  * 구조 텐서 FDoG 결맞음 펜선화 추출 · 이방성 쿠와하라 수채/회화 필터 ·
+ * 8밴드 Kubelka-Munk 분광 수채 글레이즈 · Fogra39 CMYK 인쇄 색역(TAC 300%) 안전 보정 ·
  * Trapped-Ball 선화 틈새 봉합 플래팅 · 한글 SFX 조형 스탬프 · Reinhard-OKLab 장면 톤 정합 조작.
  */
-import { Brush, FileCode2, Grid, Layers, Palette, PenTool, SlidersHorizontal, Volume2 } from "lucide-react";
+import { Brush, Droplets, FileCode2, Grid, Layers, Palette, PenTool, Printer, SlidersHorizontal, Volume2 } from "lucide-react";
 import { useState } from "react";
 import {
   bakeCutAnisotropicKuwaharaOnDevice,
@@ -21,6 +22,12 @@ import { vectorizeCutCoherentInkToSvg } from "./story-coherent-lineart-vectorize
 import type { NormalizedRegionRect, RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import { exportCutSeparatedPsdBytes, triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { bakeCutKoreanSfxStampOnDevice } from "./story-korean-sfx-lettering-raster";
+import {
+  SPECTRAL_GLAZE_PRESETS,
+  bakeCutCmykPrintSafeGamutOnDevice,
+  bakeCutKubelkaMunkSpectralGlazeOnDevice,
+  type SpectralGlazePresetId,
+} from "./story-kubelka-munk-glaze-and-cmyk";
 import {
   STORY_MANGA_TONE_LABELS,
   bakeCutMangaToneOrRimOnDevice,
@@ -126,6 +133,7 @@ export function StoryCutNprBakeControls({
     cut.effectLine !== "none" ? cut.effectLine : "focus",
   );
   const [mangaTone, setMangaTone] = useState<StoryMangaTonePresetId>("dot-60lpi");
+  const [spectralGlaze, setSpectralGlaze] = useState<SpectralGlazePresetId>("golden-sunset");
 
   return (
     <div className="space-y-2 border-t border-line pt-2">
@@ -189,6 +197,37 @@ export function StoryCutNprBakeControls({
         </button>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <select
+          aria-label={`${cut.sceneTitle} 8밴드 분광 수채 글레이즈 종류`}
+          data-testid={`story-cut-spectral-glaze-select-${cut.id}`}
+          disabled={disabled}
+          value={spectralGlaze}
+          onChange={(e) => setSpectralGlaze(e.target.value as SpectralGlazePresetId)}
+          className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+        >
+          {(Object.keys(SPECTRAL_GLAZE_PRESETS) as SpectralGlazePresetId[]).map((gid) => (
+            <option key={gid} value={gid}>{SPECTRAL_GLAZE_PRESETS[gid].labelKo}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          data-testid={`story-cut-bake-spectral-glaze-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) =>
+                bakeCutKubelkaMunkSpectralGlazeOnDevice(prev, cut.id, spectralGlaze, sourceBuffer),
+              `${cut.sceneTitle}에 '${SPECTRAL_GLAZE_PRESETS[spectralGlaze].labelKo}' 물리 분광 수채 글레이즈를 입혔어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Droplets className="size-3.5 text-accent" aria-hidden="true" />
+          <span>분광 수채 글레이즈</span>
+        </button>
+      </div>
+
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
@@ -196,8 +235,7 @@ export function StoryCutNprBakeControls({
           disabled={disabled}
           onClick={() =>
             onBake(
-              (prev, sourceBuffer) =>
-                bakeCutCoherentLineArtOnDevice(prev, cut.id, sourceBuffer),
+              (prev, sourceBuffer) => bakeCutCoherentLineArtOnDevice(prev, cut.id, sourceBuffer),
               `${cut.sceneTitle}에서 구조 텐서 접선 흐름(FDoG) 기반으로 끊김 없는 만화 펜선화를 추출했어요.`,
             )
           }
@@ -213,8 +251,7 @@ export function StoryCutNprBakeControls({
           disabled={disabled}
           onClick={() =>
             onBake(
-              (prev, sourceBuffer) =>
-                bakeCutAnisotropicKuwaharaOnDevice(prev, cut.id, sourceBuffer),
+              (prev, sourceBuffer) => bakeCutAnisotropicKuwaharaOnDevice(prev, cut.id, sourceBuffer),
               `${cut.sceneTitle}의 먹선을 보존한 채 배경·채색 면을 이방성 쿠와하라 수채·회화 터치로 정제했어요.`,
             )
           }
@@ -226,12 +263,27 @@ export function StoryCutNprBakeControls({
 
         <button
           type="button"
+          data-testid={`story-cut-bake-cmyk-proof-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={() =>
+            onBake(
+              (prev, sourceBuffer) => bakeCutCmykPrintSafeGamutOnDevice(prev, cut.id, sourceBuffer),
+              `${cut.sceneTitle}의 단행본 CMYK 인쇄 색역 이탈과 총 잉크량(TAC 300% 이하)을 Fogra39 규격으로 보정했어요.`,
+            )
+          }
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Printer className="size-3.5 text-accent" aria-hidden="true" />
+          <span>CMYK 인쇄 안전 보정(TAC 300%)</span>
+        </button>
+
+        <button
+          type="button"
           data-testid={`story-cut-bake-flatting-btn-${cut.id}`}
           disabled={disabled}
           onClick={() =>
             onBake(
-              (prev, sourceBuffer) =>
-                bakeCutTrappedBallFlattingOnDevice(prev, cut.id, 2.6, sourceBuffer),
+              (prev, sourceBuffer) => bakeCutTrappedBallFlattingOnDevice(prev, cut.id, 2.6, sourceBuffer),
               `${cut.sceneTitle}의 열린 선화 틈새를 봉합하고 캐릭터 바이블 팔레트로 누수 없이 밑색을 채웠어요.`,
             )
           }
@@ -264,8 +316,7 @@ export function StoryCutNprBakeControls({
           disabled={disabled}
           onClick={() =>
             onBake(
-              (prev, sourceBuffer) =>
-                bakeCutSceneOklabColorMatchOnDevice(prev, cut.id, sourceBuffer),
+              (prev, sourceBuffer) => bakeCutSceneOklabColorMatchOnDevice(prev, cut.id, sourceBuffer),
               `${cut.sceneTitle}의 노출·화이트밸런스를 동일 장면 기준 OKLab 톤으로 정합했어요.`,
             )
           }
@@ -281,8 +332,7 @@ export function StoryCutNprBakeControls({
           disabled={disabled}
           onClick={() =>
             onBake(
-              (prev, sourceBuffer) =>
-                bakeCutPoissonSeamBlendOnDevice(prev, cut.id, region, sourceBuffer),
+              (prev, sourceBuffer) => bakeCutPoissonSeamBlendOnDevice(prev, cut.id, region, sourceBuffer),
               `${cut.sceneTitle}의 선택 영역 경계 단차를 푸아송 조화 막 솔버로 매끄럽게 정합했어요.`,
             )
           }

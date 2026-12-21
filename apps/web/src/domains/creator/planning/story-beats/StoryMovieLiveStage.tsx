@@ -1,8 +1,9 @@
 /**
  * 무비 타임라인 실시간 애니매틱 프리뷰 모니터 · 48바 스테레오 파형 스크럽 ·
- * ITU-R BS.1770 `-16 LUFS` 대사 자동 덕킹 마스터링 WAV · 순수 GIF89a 루프 애니매틱 릴 내보내기.
+ * ITU-R BS.1770 `-16 LUFS` 대사 자동 덕킹 마스터링 WAV ·
+ * Woodworth 3D 바이노럴 공간음향(ITD/ILD) WAV · 순수 GIF89a 루프 애니매틱 릴 내보내기.
  */
-import { Captions, Film, Music, Pause, Play, RotateCcw } from "lucide-react";
+import { Captions, Film, Headphones, Music, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -13,6 +14,7 @@ import {
   masterMovieTimelineWavBroadcastLufs,
   measureWavLoudnessLufs,
 } from "./story-audio-loudness-mastering";
+import { synthesizeBinauralSpatialMovieWavBytes } from "./story-binaural-foley-spatializer";
 import { resolveMovieVisemeAtTime } from "./story-korean-formant-lipsync";
 import { buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
@@ -75,10 +77,7 @@ export function StoryMovieLiveStage({
   );
   const previewAnalysis = useMemo(() => {
     if (audioTooLong || totalSec <= 0) {
-      return {
-        bars: Array.from({ length: WAVE_BAR_COUNT }, () => 0.1),
-        lufs: -70,
-      };
+      return { bars: Array.from({ length: WAVE_BAR_COUNT }, () => 0.1), lufs: -70 };
     }
     const previewWav = synthesizeMovieTimelineWavBytes(timeline, 8_000);
     return {
@@ -165,6 +164,23 @@ export function StoryMovieLiveStage({
     onStatus?.("사운드트랙(.wav)을 내려받지 못했어요.");
   };
 
+  const handleExportBinauralWav = () => {
+    if (disabled || audioTooLong || totalSec <= 0) return;
+    try {
+      const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+      const spatial = synthesizeBinauralSpatialMovieWavBytes(timeline, storyDoc);
+      if (triggerStoryWavDownload(`${safeName}-3d-binaural.wav`, spatial.wavBytes)) {
+        onStatus?.(
+          `3D 무대 방위각·거리 기반 Woodworth 바이노럴 공간음향 사운드트랙(.wav · 클립 ${spatial.clipCues.length}개)을 내려받았어요.`,
+        );
+        return;
+      }
+    } catch {
+      // Fall through to honest failure notice.
+    }
+    onStatus?.("바이노럴 공간음향(.wav)을 내려받지 못했어요.");
+  };
+
   const handleExportAnimatedGif = () => {
     if (disabled || !storyDoc || timeline.clips.length === 0) return;
     const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
@@ -208,9 +224,7 @@ export function StoryMovieLiveStage({
       data-testid="story-movie-live-stage"
       className="grid gap-3 rounded-xl border border-line bg-card p-3 md:grid-cols-[auto_minmax(0,1fr)]"
     >
-      <div
-        className={`relative mx-auto w-full overflow-hidden rounded-xl border border-line bg-panel ${aspectClass}`}
-      >
+      <div className={`relative mx-auto w-full overflow-hidden rounded-xl border border-line bg-panel ${aspectClass}`}>
         {frame.outgoingClip?.imageDataUrl && frame.dissolveOutgoingOpacity > 0 ? (
           <img
             src={frame.outgoingClip.imageDataUrl}
@@ -232,15 +246,10 @@ export function StoryMovieLiveStage({
             className="relative h-full w-full object-cover"
           />
         ) : (
-          <div
-            style={{ opacity: frame.opacity }}
-            className="flex h-full min-h-32 flex-col items-center justify-center p-4 text-center text-fg-2"
-          >
+          <div style={{ opacity: frame.opacity }} className="flex h-full min-h-32 flex-col items-center justify-center p-4 text-center text-fg-2">
             <strong className="text-fg">{frame.activeClip?.labelKo ?? "클립 없음"}</strong>
             <span className="mt-1 text-fg-3">
-              {frame.activeClip
-                ? `${MOVIE_CAMERA_MOTION_LABELS[frame.activeClip.cameraMotion]} · ${MOVIE_SFX_PRESET_LABELS[frame.activeClip.sfxPresetId]}`
-                : ""}
+              {frame.activeClip ? `${MOVIE_CAMERA_MOTION_LABELS[frame.activeClip.cameraMotion]} · ${MOVIE_SFX_PRESET_LABELS[frame.activeClip.sfxPresetId]}` : ""}
             </span>
           </div>
         )}
@@ -251,13 +260,9 @@ export function StoryMovieLiveStage({
             className="pointer-events-none absolute inset-x-2 bottom-2 space-y-1 rounded-lg border border-line bg-panel/90 px-2.5 py-1.5 text-center text-xs"
           >
             {frame.activeGlobalSubtitles.map((gsub, idx) => (
-              <p key={idx} className="font-semibold text-accent">
-                {gsub}
-              </p>
+              <p key={idx} className="font-semibold text-accent">{gsub}</p>
             ))}
-            {frame.cutSubtitleKo ? (
-              <p className="font-medium text-fg">{frame.cutSubtitleKo}</p>
-            ) : null}
+            {frame.cutSubtitleKo ? <p className="font-medium text-fg">{frame.cutSubtitleKo}</p> : null}
           </div>
         ) : null}
       </div>
@@ -283,9 +288,7 @@ export function StoryMovieLiveStage({
               카메라: {MOVIE_CAMERA_MOTION_LABELS[frame.activeClip.cameraMotion]} (배율 {frame.scale.toFixed(2)}x) · 사운드:{" "}
               {MOVIE_SFX_PRESET_LABELS[frame.activeClip.sfxPresetId]}
               {" · 패닝 "}
-              {(frame.activeClip.stereoPan ?? 0) >= 0
-                ? `+${(frame.activeClip.stereoPan ?? 0).toFixed(2)}`
-                : (frame.activeClip.stereoPan ?? 0).toFixed(2)}
+              {(frame.activeClip.stereoPan ?? 0) >= 0 ? `+${(frame.activeClip.stereoPan ?? 0).toFixed(2)}` : (frame.activeClip.stereoPan ?? 0).toFixed(2)}
             </p>
           ) : null}
         </div>
@@ -361,52 +364,27 @@ export function StoryMovieLiveStage({
         </label>
 
         {audioTooLong ? (
-          <p className="text-fg-2">
-            사운드트랙은 {MAX_MOVIE_AUDIO_SECONDS}초 이하에서 지원해요. 이 타임라인은 영상만 미리 볼 수 있어요.
-          </p>
+          <p className="text-fg-2">사운드트랙은 {MAX_MOVIE_AUDIO_SECONDS}초 이하에서 지원해요. 이 타임라인은 영상만 미리 볼 수 있어요.</p>
         ) : null}
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            data-testid="story-movie-play-toggle-btn"
-            disabled={disabled || totalSec <= 0}
-            onClick={handleTogglePlay}
-            className={`${BTN} border-accent bg-accent text-on-accent`}
-          >
+          <button type="button" data-testid="story-movie-play-toggle-btn" disabled={disabled || totalSec <= 0} onClick={handleTogglePlay} className={`${BTN} border-accent bg-accent text-on-accent`}>
             {playing ? <Pause className="size-3.5" aria-hidden="true" /> : <Play className="size-3.5" aria-hidden="true" />}
             <span>{playing ? "일시정지" : "미리보기 재생"}</span>
           </button>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => {
-              setPlaying(false);
-              audioRef.current?.pause();
-              setPlayheadSec(0);
-            }}
-            className={`${BTN} border-line bg-panel text-fg-2 hover:text-fg`}
-          >
+          <button type="button" disabled={disabled} onClick={() => { setPlaying(false); audioRef.current?.pause(); setPlayheadSec(0); }} className={`${BTN} border-line bg-panel text-fg-2 hover:text-fg`}>
             <RotateCcw className="size-3.5" aria-hidden="true" />
             <span>처음으로</span>
           </button>
-          <button
-            type="button"
-            data-testid="story-movie-export-wav-btn"
-            disabled={disabled || audioTooLong || totalSec <= 0}
-            onClick={handleExportWav}
-            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
-          >
+          <button type="button" data-testid="story-movie-export-wav-btn" disabled={disabled || audioTooLong || totalSec <= 0} onClick={handleExportWav} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
             <Music className="size-3.5 text-accent" aria-hidden="true" />
             <span>사운드트랙(.wav) 내려받기</span>
           </button>
+          <button type="button" data-testid="story-movie-export-binaural-wav-btn" disabled={disabled || audioTooLong || totalSec <= 0} onClick={handleExportBinauralWav} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+            <Headphones className="size-3.5 text-accent" aria-hidden="true" />
+            <span>3D 바이노럴 공간음향(.wav)</span>
+          </button>
           {storyDoc ? (
-            <button
-              type="button"
-              data-testid="story-movie-export-gif-btn"
-              disabled={disabled || timeline.clips.length === 0}
-              onClick={handleExportAnimatedGif}
-              className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
-            >
+            <button type="button" data-testid="story-movie-export-gif-btn" disabled={disabled || timeline.clips.length === 0} onClick={handleExportAnimatedGif} className={`${BTN} border-accent/50 bg-accent-soft text-accent`}>
               <Film className="size-3.5" aria-hidden="true" />
               <span>애니매틱 GIF(.gif)</span>
             </button>

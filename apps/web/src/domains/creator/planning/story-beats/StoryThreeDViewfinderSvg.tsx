@@ -3,10 +3,14 @@
  * (3분할 구도선 · 수평선 · 1/2/3점 건축 소실점 투시 자 보조선 · 컷어웨이 고스트 벽 ·
  * 깊이 정렬 마네킹 · 얇은 렌즈 피사계 심도 보케 & 인물 가림 진단).
  */
-import { Compass, Download } from "lucide-react";
+import { Box, Compass, Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PlotrLightingMoodId, StoryThreeDBlockingState } from "./story-beat-types";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  exportThreeDBlockingStageGlbBytes,
+  triggerStoryGlbDownload,
+} from "./story-three-d-glb-exporter";
 import { solveThreeDStageLightingRig } from "./story-three-d-lighting-rig";
 import { projectThreeDBlockingViewfinder } from "./story-three-d-perspective-camera";
 import { auditThreeDViewfinderOptics } from "./story-three-d-shot-composer";
@@ -53,6 +57,14 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
     );
   };
 
+  const handleExportStageGlb = () => {
+    const glbBytes = exportThreeDBlockingStageGlbBytes(state, {
+      sceneName: `StoryStage_${state.focalLengthMm}mm`,
+      lightingMood,
+    });
+    triggerStoryGlbDownload(`blocking-stage-${state.focalLengthMm}mm.glb`, glbBytes);
+  };
+
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-fg-2 tabular-nums">
@@ -83,14 +95,7 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
         className="block aspect-[3/2] w-full overflow-hidden rounded-xl border border-line bg-panel"
       >
         <rect x={0} y={0} width={w} height={projected.horizonY} fill="var(--color-card)" opacity={0.75} />
-        <line
-          x1={0}
-          y1={projected.horizonY}
-          x2={w}
-          y2={projected.horizonY}
-          stroke="var(--color-line)"
-          strokeWidth={1}
-        />
+        <line x1={0} y1={projected.horizonY} x2={w} y2={projected.horizonY} stroke="var(--color-line)" strokeWidth={1} />
 
         {showPerspectiveRuler ? (
           <g data-testid="story-3d-perspective-ruler-overlay" opacity={0.62}>
@@ -129,13 +134,7 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
             y1={ln.y1}
             x2={ln.x2}
             y2={ln.y2}
-            stroke={
-              ln.kind === "eyeline"
-                ? "var(--color-accent)"
-                : ln.kind === "grid"
-                  ? "var(--color-line)"
-                  : "var(--color-fg-2)"
-            }
+            stroke={ln.kind === "eyeline" ? "var(--color-accent)" : ln.kind === "grid" ? "var(--color-line)" : "var(--color-fg-2)"}
             strokeWidth={ln.kind === "wall" && !ln.ghosted ? 1.7 : 0.9}
             strokeDasharray={ln.ghosted || ln.kind === "eyeline" ? "3 3" : undefined}
             opacity={ln.ghosted ? 0.45 : ln.kind === "grid" ? 0.5 : 0.85}
@@ -170,23 +169,9 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
               opacity={isFocused ? 1 : Math.max(0.68, 1 - optics.backgroundBokehRadiusPx * 0.03)}
             >
               {!isFocused && optics.backgroundBokehRadiusPx >= 1.2 ? (
-                <circle
-                  cx={actor.headX}
-                  cy={actor.headY}
-                  r={actor.headRadiusPx + optics.backgroundBokehRadiusPx}
-                  fill={fill}
-                  opacity={0.2}
-                />
+                <circle cx={actor.headX} cy={actor.headY} r={actor.headRadiusPx + optics.backgroundBokehRadiusPx} fill={fill} opacity={0.2} />
               ) : null}
-              <line
-                x1={actor.hipX}
-                y1={actor.hipY}
-                x2={actor.footX}
-                y2={actor.footY}
-                stroke={fill}
-                strokeWidth={Math.max(2, actor.headRadiusPx * 0.42)}
-                strokeLinecap="round"
-              />
+              <line x1={actor.hipX} y1={actor.hipY} x2={actor.footX} y2={actor.footY} stroke={fill} strokeWidth={Math.max(2, actor.headRadiusPx * 0.42)} strokeLinecap="round" />
               <rect
                 x={actor.headX - actor.shoulderHalfWidthPx}
                 y={torsoTopY}
@@ -198,30 +183,9 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
                 stroke="var(--color-card)"
                 strokeWidth={1.2}
               />
-              <circle
-                cx={actor.headX}
-                cy={actor.headY}
-                r={actor.headRadiusPx}
-                fill={fill}
-                stroke={isFocused ? "var(--color-accent)" : "var(--color-card)"}
-                strokeWidth={isFocused ? 1.8 : 1.4}
-              />
-              <line
-                x1={actor.headX}
-                y1={actor.headY}
-                x2={actor.gazeTargetX}
-                y2={actor.gazeTargetY}
-                stroke="var(--color-fg)"
-                strokeWidth={1.3}
-              />
-              <text
-                x={actor.headX}
-                y={actor.headY + 3.2}
-                textAnchor="middle"
-                fill="var(--plotr-svg-overlay-fg)"
-                fontSize={Math.max(8, Math.min(12, actor.headRadiusPx * 0.9))}
-                fontWeight={700}
-              >
+              <circle cx={actor.headX} cy={actor.headY} r={actor.headRadiusPx} fill={fill} stroke={isFocused ? "var(--color-accent)" : "var(--color-card)"} strokeWidth={isFocused ? 1.8 : 1.4} />
+              <line x1={actor.headX} y1={actor.headY} x2={actor.gazeTargetX} y2={actor.gazeTargetY} stroke="var(--color-fg)" strokeWidth={1.3} />
+              <text x={actor.headX} y={actor.headY + 3.2} textAnchor="middle" fill="var(--plotr-svg-overlay-fg)" fontSize={Math.max(8, Math.min(12, actor.headRadiusPx * 0.9))} fontWeight={700}>
                 {actor.tag}
               </text>
             </g>
@@ -247,14 +211,13 @@ export function StoryThreeDViewfinderSvg({ state, lightingMood = "sunset" }: Sto
           <Compass className="size-3.5" aria-hidden="true" />
           <span>소실점 투시 자</span>
         </button>
-        <button
-          type="button"
-          data-testid="story-3d-export-perspective-svg-btn"
-          onClick={handleExportRulerSvg}
-          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-        >
+        <button type="button" data-testid="story-3d-export-perspective-svg-btn" onClick={handleExportRulerSvg} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
           <Download className="size-3.5 text-accent" aria-hidden="true" />
           <span>투시 자(.svg)</span>
+        </button>
+        <button type="button" data-testid="story-3d-export-stage-glb-btn" onClick={handleExportStageGlb} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+          <Box className="size-3.5 text-accent" aria-hidden="true" />
+          <span>3D 무대(.glb)</span>
         </button>
       </div>
     </div>

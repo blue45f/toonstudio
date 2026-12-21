@@ -17,6 +17,7 @@ import {
   buildGlobalLetteringLocalizationTsv,
   buildMovieTimelineWebVtt,
 } from "./story-localization-vtt-exporter";
+import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
 import {
   buildMovieTimelineFromDocument,
   buildMovieTimelineSrt,
@@ -29,6 +30,7 @@ import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio
 import { auditEpisodePlatformCompliance } from "./story-platform-compliance-auditor";
 import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-compositor";
 import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
+import { exportThreeDBlockingStageGlbBytes } from "./story-three-d-glb-exporter";
 import { compositeVerticalWebtoonEpisodeStrip } from "./story-vertical-webtoon-strip-compositor";
 import { auditWebtoonMobilePreflight } from "./story-webtoon-mobile-preflight";
 import {
@@ -356,6 +358,27 @@ export function buildEpisodeSubmissionMasterZip(
     {
       path: "localization/lettering-translation-sheet.tsv",
       bytes: encoder.encode(buildGlobalLetteringLocalizationTsv(doc)),
+    },
+    {
+      path: "stage3d/blocking-stage.glb",
+      bytes: exportThreeDBlockingStageGlbBytes(
+        doc.cuts.find((c) => c.blocking3d)?.blocking3d ?? {
+          actors: [
+            { id: "actor-a", labelKo: doc.assets[0]?.name ?? "주인공", x: 118, z: 74 },
+            { id: "actor-b", labelKo: doc.assets[1]?.name ?? "상대역", x: 242, z: 74 },
+          ],
+          cameraAzimuthDeg: -28,
+          cameraElevationDeg: 8,
+          focalLengthMm: 50,
+          roomPreset: "room-studio",
+          hiddenSurfaces: ["south"],
+        },
+        { sceneName: doc.title || "EpisodeStage", lightingMood: doc.cuts[0]?.lightingMood ?? "sunset" },
+      ),
+    },
+    {
+      path: "manifest/mobile-saccade-eye-flow.json",
+      bytes: encoder.encode(JSON.stringify(analyzeMobileSaccadeEyeFlow(doc), null, 2)),
     },
     {
       path: "manifest/production-workload-schedule.json",
