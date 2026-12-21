@@ -22,10 +22,8 @@ import { useT } from "../../../shared/lib/i18n";
 import { getCurrentUiLocale, translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 import { cn } from "../../../shared/lib/utils";
 import Link from "../../../shared/ui/primitives";
-import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
-const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
-  translateBilingualValueForActiveLocale("CreatorMarketplaceModerationBoard", ko, en);
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 import type {
   CreatorMarketplaceResourceModerationAction,
@@ -33,6 +31,9 @@ import type {
   CreatorMarketplaceResourceModerationQueuePage,
   CreatorMarketplaceResourceReportReason,
 } from "@toonstudio/contracts/creator-marketplace-resource-contract";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("CreatorMarketplaceModerationBoard", ko, en);
 
 
 type Translate = ReturnType<typeof useT>;

@@ -17,7 +17,6 @@ import {
 import { useT } from "../../../shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
-import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import {
   AdminEmptyState,
   AdminNotice,
@@ -25,6 +24,7 @@ import {
   Field,
   adminInputClass,
 } from "./admin-ui";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("AdminCampaigns", ko, en);

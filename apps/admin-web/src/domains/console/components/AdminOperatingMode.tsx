@@ -7,8 +7,8 @@ import { useI18n, useT } from "../../../shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "../../../shared/lib/utils";
 
-import { AdminConsoleVisualHud, type AdminVisualSegment } from "./AdminConsoleVisualHud";
 import { AdminSpinner } from "./admin-ui";
+import { AdminConsoleVisualHud, type AdminVisualSegment } from "./AdminConsoleVisualHud";
 
 import type { LicenseReview, OperationPolicyAdminView, OperationPolicyDraft, OperationPolicyPreview, OperatingMode } from "@toonstudio/contracts/operation-policy";
 

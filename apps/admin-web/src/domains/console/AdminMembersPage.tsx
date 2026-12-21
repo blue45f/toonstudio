@@ -47,8 +47,8 @@ import {
 import { loadAdminI18nLocale } from "./admin-i18n-loader";
 import { type MemberDetails, type MemberListResponse, type MemberRow, type PendingMemberAction } from "./components/admin-members-types";
 import { AdminEmptyState, AdminGateFallback } from "./components/admin-ui";
-import { AdminMemberDialogs } from "./components/AdminMemberDialogs";
 import { AdminConsoleVisualHud } from "./components/AdminConsoleVisualHud";
+import { AdminMemberDialogs } from "./components/AdminMemberDialogs";
 import { AdminMemberTable } from "./components/AdminMemberTable";
 import { AdminMemberTestAccountBadge, AdminMemberTestAccountPanel } from "./components/AdminMemberTestAccountPanel";
 import { AdminToastProvider } from "./components/AdminToast";

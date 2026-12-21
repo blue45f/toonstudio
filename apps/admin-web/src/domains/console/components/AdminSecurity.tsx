@@ -5,8 +5,8 @@ import { adminButtonClass, adminFetch, formatDate } from "../../../platform/http
 import { useT } from "../../../shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
-import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminDialog, AdminEmptyState, AdminSpinner } from "./admin-ui";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("AdminSecurity", ko, en);

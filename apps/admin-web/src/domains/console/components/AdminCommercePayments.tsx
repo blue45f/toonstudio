@@ -18,8 +18,8 @@ import { listCreatorMarketplaceResources } from "../../../platform/http/admin-cr
 import { useT } from "../../../shared/lib/i18n";
 import { getCurrentUiLocale, useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 
-import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminCard, AdminSpinner } from "./admin-ui";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 import type {
   CommerceOrderPublicEntry,

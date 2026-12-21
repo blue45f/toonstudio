@@ -26,7 +26,8 @@ import { MotionWebtoonEpisodeMasterQaBar } from "./MotionWebtoonEpisodeMasterQaB
 import { MotionWebtoonExportPanel, type MotionWebtoonExportPanelProps } from "./MotionWebtoonExportPanel";
 import { MotionWebtoonPlayer } from "./MotionWebtoonPlayer";
 import { MotionWebtoonStudioSeedBanner } from "./MotionWebtoonStudioSeedBanner";
-import { MotionVoiceAuditionButton, useMotionVoiceAudition } from "./MotionWebtoonVoiceAudition";
+import { MotionVoiceAuditionButton } from "./MotionWebtoonVoiceAudition";
+import { useMotionVoiceAudition } from "./use-motion-voice-audition";
 import { duplicateEpisodeCut, moveEpisodeCut } from "./motion-webtoon-episode-ops";
 import { DEFAULT_MOTION_ASPECT_RATIO, type MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import { DEFAULT_CAPTION_STYLE, type CaptionStyle } from "./motion-webtoon-captions";

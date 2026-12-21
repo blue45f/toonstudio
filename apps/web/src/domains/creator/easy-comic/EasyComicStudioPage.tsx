@@ -36,7 +36,8 @@ import {
 import { addComicPanel, assembleStoryToComic, buildEasyComicPromptBundle, buildPromoHandoffUrl, buildProStudioHandoffUrl, duplicateComicPanel, exportEasyComicJson, loadSavedEasyComicCast, moveComicPanel, recommendEmotionDirection, regenerateLocalizedComicBubble, removeComicPanel, renderComicStripPngBlob, saveEasyComicCastToCanon, splitComicPanelVertically, stageEasyComicMotionSeed, stageEasyComicProHandoff, switchProjectFormat, updateComicCharacter } from "./easy-comic-director";
 import { EasyComicInspector } from "./EasyComicInspector";
 import { EasyComicPanelCanvas } from "./EasyComicPanelCanvas";
-import { EasyComicFormatDiagramSvg, useEasyComicCutRehearsal } from "./EasyComicVisualGlyphs";
+import { EasyComicFormatDiagramSvg } from "./EasyComicVisualGlyphs";
+import { useEasyComicCutRehearsal } from "./use-easy-comic-cut-rehearsal";
 import type { EasyComicQaCanvasOverlay } from "./easy-comic-readability-qa";
 import { getEasyComicVfxPreset } from "./easy-comic-vfx";
 

@@ -1,8 +1,4 @@
-import { useEffect, useState } from "react";
-
-import { playSfx } from "@/shared/fx";
-
-import type { EasyComicFormatId, EasyComicPanel } from "./easy-comic-catalog";
+import type { EasyComicFormatId } from "./easy-comic-catalog";
 
 export function EasyComicFormatDiagramSvg({
   formatId,
@@ -76,47 +72,4 @@ export function EasyComicBubbleStyleGlyph({ styleId }: { readonly styleId: strin
       <path d="M10 2.2C5.6 2.2 2.2 4.6 2.2 7.6C2.2 9.4 3.4 11 5.4 12L4.4 14.5L8 12.8C8.6 12.9 9.3 13 10 13C14.4 13 17.8 10.6 17.8 7.6C17.8 4.6 14.4 2.2 10 2.2Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   );
-}
-
-export function useEasyComicCutRehearsal(
-  panels: readonly EasyComicPanel[],
-  selectedIndex: number,
-  onFallbackNotice: (message: string) => void,
-) {
-  const [rehearsing, setRehearsing] = useState(false);
-  const [rehearsalPulse, setRehearsalPulse] = useState(0);
-
-  useEffect(() => () => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  }, []);
-
-  const toggleCutRehearsal = () => {
-    setRehearsalPulse((prev) => prev + 1);
-    playSfx("confirm", 0.32);
-    if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-      setRehearsing((prev) => !prev);
-      onFallbackNotice(`${selectedIndex + 1}번 컷 리허설 사운드를 재생했어요.`);
-      return;
-    }
-    if (rehearsing) {
-      window.speechSynthesis.cancel();
-      setRehearsing(false);
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const script = panels
-      .map((item, idx) => `${idx + 1}컷. ${item.sfxText ? `${item.sfxText}. ` : ""}${item.bubble.text || item.caption}`)
-      .join(" ");
-    const utterance = new SpeechSynthesisUtterance(script);
-    utterance.lang = "ko-KR";
-    utterance.rate = 1.04;
-    utterance.onend = () => setRehearsing(false);
-    utterance.onerror = () => setRehearsing(false);
-    setRehearsing(true);
-    window.speechSynthesis.speak(utterance);
-  };
-
-  return { rehearsing, rehearsalPulse, toggleCutRehearsal };
 }

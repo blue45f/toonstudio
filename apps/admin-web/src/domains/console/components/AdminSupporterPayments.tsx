@@ -17,8 +17,8 @@ import {
   translateBilingualValueForActiveLocale,
 } from "../../../shared/lib/i18n-bilingual-copy";
 
-import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminCard, AdminEmptyState, AdminSpinner, AdminTableWrap, StatusBadge } from "./admin-ui";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("AdminSupporterPayments", ko, en);

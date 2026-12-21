@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useI18n } from "../../../shared/lib/i18n";
+
 import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 const initialI18n = useI18n.getState();

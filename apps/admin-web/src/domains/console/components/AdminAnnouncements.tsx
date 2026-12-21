@@ -21,6 +21,7 @@ import {
 import { adminButtonClass, adminFetch, formatDate } from "../../../platform/http/admin-console-client";
 import { useAdminToast } from "../../../platform/http/admin-gate-state";
 import { useI18n, useT } from "../../../shared/lib/i18n";
+import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 import { cn } from "../../../shared/lib/utils";
 import {
   getAdminAdvancedCopy,
@@ -28,14 +29,13 @@ import {
   type AnnouncementOperationalStatus,
 } from "../admin-console-model";
 
-import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
-import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminDialog, AdminEmptyState } from "./admin-ui";
+import { AdminAnnouncementEditorDialog, ANNOUNCEMENT_LEVEL_TONE, type AnnouncementDraft, type AnnouncementItem } from "./AdminAnnouncementEditorDialog";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("AdminAnnouncements", ko, en);
-import { AdminAnnouncementEditorDialog, ANNOUNCEMENT_LEVEL_TONE, type AnnouncementDraft, type AnnouncementItem } from "./AdminAnnouncementEditorDialog";
 
 interface AdminAnnouncementsProps {
   userId: string;

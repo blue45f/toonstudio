@@ -42,8 +42,8 @@ import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n
 import { cn } from "../../../shared/lib/utils";
 import { WebVitalsDashboardPage } from "../traffic/WebVitalsDashboardPage";
 
-import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminCard, AdminEmptyState, AdminNotice, AdminSpinner } from "./admin-ui";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import {
   AdminTrafficSharing, TrafficBreakdownList, TrafficMetricCard,
   TrafficRecentStream, TrafficSourceList, TrafficTopPages,

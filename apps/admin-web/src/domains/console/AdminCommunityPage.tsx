@@ -25,8 +25,8 @@ import {
   type CommunityVisibilityFilter,
 } from "./admin-console-model";
 import { loadAdminI18nLocale } from "./admin-i18n-loader";
-import { AdminConsoleVisualHud } from "./components/AdminConsoleVisualHud";
 import { AdminDialog, AdminEmptyState, AdminGateFallback } from "./components/admin-ui";
+import { AdminConsoleVisualHud } from "./components/AdminConsoleVisualHud";
 import { CreatorMarketplaceModerationBoard } from "./components/CreatorMarketplaceModerationBoard";
 import {
   ParticipationCollaborationReview,
