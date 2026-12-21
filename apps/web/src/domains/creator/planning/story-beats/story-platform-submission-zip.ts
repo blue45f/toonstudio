@@ -32,6 +32,7 @@ import { analyzeScriptTurnTakingCadence, exportDialogueTurnCadenceChartSvg } fro
 import { analyzeDialogueSubtextAndConflict, exportDialogueConflictSpectrumSvg } from "./story-dialogue-subtext-conflict-analyzer";
 import { analyzeEnsemblePresenceAndColdStreaks, exportEnsemblePresenceTimelineMatrixSvg } from "./story-ensemble-presence-coldstreak-analyzer";
 import { auditEpistemicKnowledgeAndIrony, exportEpistemicKnowledgeMatrixSvg } from "./story-epistemic-knowledge-auditor";
+import { exportEyelineShotReverseDiagramSvg } from "./story-eyeline-screen-direction-auditor";
 import { analyzeBiomechanicalThumbAndFoldableBreakpoints, exportMultiFormFactorViewportMatrixSvg } from "./story-fitts-thumb-ergonomics-and-svg-slices";
 import { exportFoaAmbixSoundfieldRadarSvg, synthesizeFoaAmbixTimelineWav } from "./story-foa-ambix-spatial-audio-synthesizer";
 import { exportFourierDramaturgySpectrumSvg } from "./story-fourier-dramaturgy-harmonizer";
@@ -49,6 +50,7 @@ import { compileMindmapOpml20Xml } from "./story-mindmap-opml-archetype-synthesi
 import { exportMindmapToGraphMlXml } from "./story-mindmap-spectral-laplacian";
 import { exportMindmapToJsonCanvas10 } from "./story-mindmap-tutte-barycentric-embedder";
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
+import { compileMovieAudioCueIndexSheet } from "./story-movie-breath-pause-cue-master";
 import { compileKenBurnsWaapiKeyframes } from "./story-movie-kenburns-roaming-camera";
 import { compileMovieLeitmotifMidiBytes } from "./story-movie-leitmotif-midi-composer";
 import { buildMovieTimelineFromDocument, buildMovieTimelineSrt } from "./story-movie-timeline";
@@ -73,6 +75,7 @@ import { auditScriptSensoryModalities, exportSensoryModalityRadarSvg } from "./s
 import { exportEpisodeVectorSfxDecalSheetSvg } from "./story-sfx-vector-lettering-composer";
 import { buildSmpteRp219LeaderSlateSvg, compileMovieTimelineLottieJson } from "./story-smpte-bars-and-lottie-exporter";
 import { auditSpatialPropAndChronologyState, exportSceneStateContinuityTableTsv } from "./story-spatial-continuity-prop-tracker";
+import { exportStudioMgRsSettlementTsv, simulateStudioMgRsSettlement } from "./story-studio-mg-rs-settlement-simulator";
 import { buildSubmissionSha256ProvenanceManifest } from "./story-submission-sha256-provenance";
 import { buildMovieSubStationAlphaAss } from "./story-substation-alpha-karaoke";
 import { exportSubwayMermaidTimelineMd } from "./story-subway-bplot-convergence-analyzer";
@@ -351,6 +354,7 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "director/scroll-kinematics-pacing.svg", bytes: encoder.encode(exportVerticalScrollPacingStripSvg(doc.title, simulateWebtoonThumbScrollKinematics(doc))) },
     { path: "director/script-supervisor-continuity.tsv", bytes: encoder.encode(exportSceneStateContinuityTableTsv(auditSpatialPropAndChronologyState(doc))) },
     { path: "director/allen-alibi-verification.tsv", bytes: encoder.encode(exportAllenAlibiProofTableTsv(verifyEpisodeAllenAlibiTimeline(doc))) },
+    { path: "director/eyeline-shot-reverse-diagram.svg", bytes: encoder.encode(exportEyelineShotReverseDiagramSvg(doc.title, doc)) },
     { path: "director/multiform-foldable-viewport-qa.svg", bytes: encoder.encode(exportMultiFormFactorViewportMatrixSvg(doc.title, analyzeBiomechanicalThumbAndFoldableBreakpoints(doc))) },
     { path: "lettering/episode-vector-sfx-sheet.svg", bytes: encoder.encode(exportEpisodeVectorSfxDecalSheetSvg(doc)) },
     { path: "print/tankobon-cover-spine-template.svg", bytes: encoder.encode(exportTankobonCoverSpineWrapSvg(doc)) },
@@ -361,6 +365,7 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "schedule/studio-pert-risk-scurve.svg", bytes: encoder.encode(exportPertRiskSCurveSvg(doc.title, simulateStudioPertDeadlineRisk(doc, { cpmReport: cpmSchedule }))) },
     { path: "schedule/studio-rcpsp-evm-dashboard.svg", bytes: encoder.encode(exportStudioRcpspAndEvmDashboardSvg(doc.title, solveStudioRcpspAndEarnedValue(doc, { cpmReport: cpmSchedule }))) },
     { path: "schedule/studio-callsheet.csv", bytes: encoder.encode(exportStudioCallSheetCsv(cpmSchedule)) },
+    { path: "schedule/studio-mg-rs-settlement.tsv", bytes: encoder.encode(exportStudioMgRsSettlementTsv(simulateStudioMgRsSettlement(doc))) },
     { path: "script/episode-pitch-synopsis.md", bytes: encoder.encode(exportEditorialPitchSynopsisMarkdown(doc)) },
     { path: "script/webnovel-adaptation-audit.md", bytes: encoder.encode(exportWebnovelAdaptationDiffReportMd(doc.title, doc.rawScript, doc.format)) },
     { path: "script/chekhov-foreshadow-ledger.md", bytes: encoder.encode(exportChekhovForeshadowLedgerMarkdown(doc.title, auditChekhovForeshadowingLedger(doc))) },
@@ -383,6 +388,7 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "nle/dialogue-sidechain-autoduck.svg", bytes: encoder.encode(exportSidechainDuckingEnvelopeSvg(doc.title, analyzeAndAutoDuckTimelineDialogueMix(timeline, { sampleRate: 11_025 }))) },
     { path: "nle/episode-soundfield-ambix-radar.svg", bytes: encoder.encode(exportFoaAmbixSoundfieldRadarSvg(doc.title, synthesizeFoaAmbixTimelineWav(timeline, doc, 8_000).clipCues)) },
     { path: "nle/episode-leitmotif-tempscore.mid", bytes: compileMovieLeitmotifMidiBytes(timeline, { bpm: 120, document: doc }) },
+    { path: "nle/episode-dubbing-index.cue", bytes: encoder.encode(compileMovieAudioCueIndexSheet(doc.title, timeline, { audioFileName: "episode-master-mix.wav", document: doc })) },
     { path: "script/dialogue-turntaking-cadence.svg", bytes: encoder.encode(exportDialogueTurnCadenceChartSvg(doc.title, analyzeScriptTurnTakingCadence(doc.rawScript, doc.format))) },
     { path: "mindmap/story-mindmap-outline.opml", bytes: encoder.encode(compileMindmapOpml20Xml({ documentTitle: doc.title, nodes: doc.spatialBoard.nodes, arrows: doc.spatialBoard.arrows }).opmlXml) },
     { path: "manifest/cast-ensemble-presence-matrix.svg", bytes: encoder.encode(exportEnsemblePresenceTimelineMatrixSvg(doc.title, analyzeEnsemblePresenceAndColdStreaks(doc))) },
