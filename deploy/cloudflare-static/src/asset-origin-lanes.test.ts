@@ -232,9 +232,9 @@ describe("5-Lane distributed asset gateway integration", () => {
 
   it("falls back across external lane errors (429/403/5xx/network) to r2-primary and static-assets", async () => {
     const fetchSpy = vi.fn<typeof fetch>(async (input) => {
-      const url = input instanceof Request ? input.url : String(input);
-      if (url.startsWith("https://hf.example.test")) return new Response("rate-limited", { status: 429 });
-      if (url.startsWith("https://b2.example.test")) throw new Error("network reset");
+      const { origin } = new URL(input instanceof Request ? input.url : String(input));
+      if (origin === "https://hf.example.test") return new Response("rate-limited", { status: 429 });
+      if (origin === "https://b2.example.test") throw new Error("network reset");
       return new Response("unexpected", { status: 500 });
     });
     const r2Get = vi.fn(async () => null);
