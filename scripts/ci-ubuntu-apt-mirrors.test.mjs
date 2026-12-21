@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { constants } from 'node:fs';
+import { constants, readFileSync } from 'node:fs';
 import {
   MICROSOFT_APT_SOURCE_PATHS,
   MIRROR_PATH,
@@ -9,6 +9,13 @@ import {
 } from './ci-ubuntu-apt-mirrors.mjs';
 
 const { test } = process.env.VITEST ? await import('vitest') : await import('node:test');
+
+test('학습 브라우저 검사는 APT 미러가 지원하는 Ubuntu 24.04 러너를 고정한다', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/learning-quality.yml', import.meta.url), 'utf8');
+  const learningJob = workflow.split(/^ {2}learning-quality:$/mu)[1]?.split(/^ {2}[a-z][a-z0-9-]*:$/mu)[0] ?? '';
+  assert.match(learningJob, /^ {4}runs-on: ubuntu-24\.04$/mu);
+  assert.match(learningJob, /scripts\/ci-ubuntu-apt-mirrors\.mjs/);
+});
 
 const aws = 'http://us-east-2.ec2.archive.ubuntu.com/ubuntu/\tpriority:1\n';
 const canonical = 'https://archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:3\n';

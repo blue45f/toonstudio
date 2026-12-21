@@ -76,7 +76,8 @@ jobs:
   learning-quality:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'learning-quality') }}
-    runs-on: ubuntu-latest
+    # APT 미러 검증은 호스팅 Ubuntu 24.04만 허용한다.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
