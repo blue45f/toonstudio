@@ -31,6 +31,8 @@ pub const IPC_TRAILER_BYTES: usize = 4;
 pub const IPC_MIN_PACKET_BYTES: usize = IPC_HEADER_BYTES + IPC_TRAILER_BYTES;
 /// 제어·메타데이터 페이로드 최대 크기(64 KiB).
 pub const IPC_MAX_PAYLOAD_BYTES: usize = 65_536;
+/// 3D 멀티샷 LT·GLB 프리플라이트 배치 패킷 전용 최대 페이로드 크기(16 MiB).
+pub const IPC_MAX_BATCH3D_PAYLOAD_BYTES: usize = 16 * 1024 * 1024;
 
 /// 패킷 플래그 비트 정의.
 pub const FLAG_ZERO_COPY_SHM: u32 = 1 << 0;
@@ -108,6 +110,10 @@ pub enum IpcPacketKind {
     PsoPrewarmHint = 5,
     Heartbeat = 6,
     ErrorNotice = 7,
+    Batch3dLtBakeRequest = 8,
+    Batch3dLtBakeResponse = 9,
+    Batch3dGlbPreflightRequest = 10,
+    Batch3dGlbPreflightResponse = 11,
 }
 
 impl IpcPacketKind {
@@ -124,7 +130,29 @@ impl IpcPacketKind {
             5 => Some(Self::PsoPrewarmHint),
             6 => Some(Self::Heartbeat),
             7 => Some(Self::ErrorNotice),
+            8 => Some(Self::Batch3dLtBakeRequest),
+            9 => Some(Self::Batch3dLtBakeResponse),
+            10 => Some(Self::Batch3dGlbPreflightRequest),
+            11 => Some(Self::Batch3dGlbPreflightResponse),
             _ => None,
+        }
+    }
+
+    pub const fn is_batch3d(self) -> bool {
+        matches!(
+            self,
+            Self::Batch3dLtBakeRequest
+                | Self::Batch3dLtBakeResponse
+                | Self::Batch3dGlbPreflightRequest
+                | Self::Batch3dGlbPreflightResponse
+        )
+    }
+
+    pub const fn max_payload_bytes(self) -> usize {
+        if self.is_batch3d() {
+            IPC_MAX_BATCH3D_PAYLOAD_BYTES
+        } else {
+            IPC_MAX_PAYLOAD_BYTES
         }
     }
 }
@@ -183,9 +211,10 @@ pub fn encode_ipc_packet(packet: &IpcFramePacket) -> Result<Vec<u8>, BridgeError
             sequence: packet.sequence,
         });
     }
-    if packet.payload.len() > IPC_MAX_PAYLOAD_BYTES {
+    let max_payload = packet.kind.max_payload_bytes();
+    if packet.payload.len() > max_payload {
         return Err(BridgeError::PayloadTooLarge {
-            max_bytes: IPC_MAX_PAYLOAD_BYTES,
+            max_bytes: max_payload,
             actual_bytes: packet.payload.len(),
         });
     }
@@ -257,14 +286,21 @@ pub fn decode_ipc_packet(bytes: &[u8]) -> Result<IpcFramePacket, BridgeError> {
     let actual_latency_us = u32::from_le_bytes([bytes[40], bytes[41], bytes[42], bytes[43]]);
     let payload_len = u32::from_le_bytes([bytes[44], bytes[45], bytes[46], bytes[47]]) as usize;
 
-    if payload_len > IPC_MAX_PAYLOAD_BYTES {
+    let max_payload = kind.max_payload_bytes();
+    if payload_len > max_payload {
         return Err(BridgeError::PayloadTooLarge {
-            max_bytes: IPC_MAX_PAYLOAD_BYTES,
+            max_bytes: max_payload,
             actual_bytes: payload_len,
         });
     }
 
-    let expected_len = IPC_HEADER_BYTES + payload_len + IPC_TRAILER_BYTES;
+    let expected_len = IPC_HEADER_BYTES
+        .checked_add(payload_len)
+        .and_then(|n| n.checked_add(IPC_TRAILER_BYTES))
+        .ok_or(BridgeError::PayloadTooLarge {
+            max_bytes: max_payload,
+            actual_bytes: payload_len,
+        })?;
     if bytes.len() != expected_len {
         return Err(BridgeError::PacketLengthMismatch {
             expected_bytes: expected_len,
@@ -390,5 +426,68 @@ impl FrameLatencyBudgetGuard {
 
     pub const fn total_overruns(&self) -> u64 {
         self.total_overruns
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch3d_packet_kinds_preserve_wire_ids_crc32_and_extended_payload_budget() {
+        let kinds = [
+            (IpcPacketKind::Batch3dLtBakeRequest, 8u8),
+            (IpcPacketKind::Batch3dLtBakeResponse, 9u8),
+            (IpcPacketKind::Batch3dGlbPreflightRequest, 10u8),
+            (IpcPacketKind::Batch3dGlbPreflightResponse, 11u8),
+        ];
+        for (kind, wire_id) in kinds {
+            assert_eq!(kind.to_wire_id(), wire_id);
+            assert_eq!(IpcPacketKind::from_wire_id(wire_id), Some(kind));
+            assert!(kind.is_batch3d());
+            assert_eq!(kind.max_payload_bytes(), IPC_MAX_BATCH3D_PAYLOAD_BYTES);
+
+            let pkt = IpcFramePacket {
+                version: IPC_PROTOCOL_VERSION,
+                kind,
+                vendor: GpuVendor::Apple,
+                sequence: u64::from(wire_id),
+                shm: SharedMemoryHandleMeta::default(),
+                flags: 0,
+                frame_budget_us: 16_666,
+                actual_latency_us: 420,
+                payload: vec![wire_id; 128],
+            };
+            let encoded = encode_ipc_packet(&pkt).expect("Batch3d 패킷 인코딩");
+            let decoded = decode_ipc_packet(&encoded).expect("Batch3d 패킷 디코딩");
+            assert_eq!(decoded, pkt);
+        }
+        assert_eq!(IpcPacketKind::from_wire_id(12), None);
+
+        // 기존 제어 패킷은 64KiB 상한을 유지하고, Batch3d 패킷은 64KiB 초과 페이로드를 허용한다.
+        let oversized_legacy = IpcFramePacket {
+            version: IPC_PROTOCOL_VERSION,
+            kind: IpcPacketKind::Heartbeat,
+            vendor: GpuVendor::WebGpuFallback,
+            sequence: 1,
+            shm: SharedMemoryHandleMeta::default(),
+            flags: 0,
+            frame_budget_us: 8_333,
+            actual_latency_us: 0,
+            payload: vec![0xAA; IPC_MAX_PAYLOAD_BYTES + 1],
+        };
+        assert!(matches!(
+            encode_ipc_packet(&oversized_legacy),
+            Err(BridgeError::PayloadTooLarge { max_bytes: IPC_MAX_PAYLOAD_BYTES, .. })
+        ));
+
+        let large_batch = IpcFramePacket {
+            kind: IpcPacketKind::Batch3dLtBakeRequest,
+            payload: vec![0x55; IPC_MAX_PAYLOAD_BYTES + 1024],
+            ..oversized_legacy
+        };
+        let encoded_large = encode_ipc_packet(&large_batch).expect("확장 Batch3d 인코딩");
+        let decoded_large = decode_ipc_packet(&encoded_large).expect("확장 Batch3d 디코딩");
+        assert_eq!(decoded_large.payload.len(), IPC_MAX_PAYLOAD_BYTES + 1024);
     }
 }
