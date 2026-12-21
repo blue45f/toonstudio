@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM rust:1.97.0-bookworm AS rust-builder
+FROM rust:1.97.0-bookworm@sha256:8fa55b2f3ddf97471ab6a767bfa3f37e6bad0986ba823e75fea57e2a2a5c3073 AS rust-builder
 WORKDIR /build
 # The image context can omit the workspace root. Match server-release, not
 # panic=abort: http_server isolates handler panics at the request boundary.
@@ -79,7 +79,7 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
   && strip /build/target/release/toonstudio-core-api-server \
   && install -m 0755 /build/target/release/toonstudio-core-api-server /usr/local/bin/toonstudio-core-api-server
 
-FROM node:24.16.0-bookworm-slim AS runtime
+FROM node:24.16.0-bookworm-slim@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203 AS runtime
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl \
   && rm -rf /var/lib/apt/lists/*
