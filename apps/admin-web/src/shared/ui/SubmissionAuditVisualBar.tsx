@@ -1,8 +1,8 @@
 import { Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "../../shared/lib/i18n-bilingual-copy";
-import { cn } from "../../shared/lib/utils";
+import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "../lib/i18n-bilingual-copy";
+import { cn } from "../lib/utils";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("SubmissionAuditVisualBar", ko, en);

@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import "../admin-i18n-loader";
 import { adminButtonClass, adminFetch, type AdminApiError } from "../../../platform/http/admin-console-client";
 import { useT } from "../../../shared/lib/i18n";
-import { getCurrentUiLocale } from "../../../shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 import { formatNumber } from "../../../shared/lib/utils";
 
 import {
@@ -20,6 +20,7 @@ import {
   AdminSpinner,
   adminInputClass,
 } from "./admin-ui";
+import { AdminOperationsPulseBar } from "./AdminOperationsPulseBar";
 
 
 interface PaidOperationsState {
@@ -130,7 +131,7 @@ export function AdminPaidOperationsToggle({ uid }: { uid: string }) {
             disabled={busy}
             onClick={() => void toggle()}
             className={
-              "min-h-10 rounded-full border px-4 text-sm font-bold "
+              "min-h-11 rounded-full border px-4 text-sm font-bold "
               + (enabled
                 ? "border-accent bg-accent-soft text-accent"
                 : "border-line bg-card text-fg-2")
@@ -227,6 +228,7 @@ export function AdminMembershipPolicy({
   paidOperationsSlot?: ReactNode;
 }) {
   const t = useT();
+  const bt = useBilingual("AdminMembershipPolicy");
   const [policy, setPolicy] = useState<PolicyState | null>(null);
   const [policyError, setPolicyError] = useState<string | null>(null);
   const [targetUserId, setTargetUserId] = useState("");
@@ -403,6 +405,27 @@ export function AdminMembershipPolicy({
         </div>
       ) : null}
       {policy ? (
+        <>
+        <AdminOperationsPulseBar
+          className="mt-4"
+          title={bt("멤버십 경제 게이트·보상 규칙 분포", "Membership economy gates & rewards mix")}
+          alertActive={!policy.economy.paymentsEnabled}
+          segments={[
+            {
+              id: "gates",
+              label: bt("활성 게이트", "Enabled gates"),
+              count: [
+                policy.economy.paymentsEnabled,
+                policy.economy.studioCreditsEnabled,
+                policy.economy.membershipCreditsEnabled,
+                policy.economy.creditPurchasesEnabled,
+              ].filter(Boolean).length,
+              tone: "good",
+            },
+            { id: "rewards", label: bt("보상 규칙", "Reward rules"), count: policy.activityRewards.length, tone: "warn" },
+            { id: "overrides", label: bt("오버라이드", "Active overrides"), count: policy.overrides.filter((o) => o.active).length, tone: "muted" },
+          ]}
+        />
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
           <article className="rounded-2xl border border-line bg-panel/55 p-4">
             <ShieldCheck size={18} className="text-accent" />
@@ -446,6 +469,7 @@ export function AdminMembershipPolicy({
             </div>
           </article>
         </div>
+        </>
       ) : null}
 
       <div className="mt-5">

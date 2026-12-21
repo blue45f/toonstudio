@@ -4,7 +4,10 @@
  * LRU 캐싱하고, 16파장(400~700nm) 5안료 Kubelka-Munk 광학 혼색을 제공한다.
  */
 
-import { tryWasmKm16PigmentMixBatch } from "../../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
+import {
+  isWasmHotpathAcceleratorReady,
+  tryWasmKm16PigmentMixBatch,
+} from "../../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
 
 export const TIP_ATLAS_BASE_SIZE = 128 as const;
 export const TIP_ATLAS_MIP_SIZES = [128, 64, 32, 16] as const;
@@ -532,60 +535,107 @@ function srgbToLinear(u: number): number { const c = clamp01(u); return c <= 0.0
 function linearToSrgb(u: number): number { const c = clamp01(u); return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
 
 const SRGB_BYTE_TO_LINEAR = new Float64Array(256);
-for (let byte = 0; byte < 256; byte += 1) {
-  SRGB_BYTE_TO_LINEAR[byte] = srgbToLinear(byte / 255);
+const SRGB_LINEAR_THRESHOLDS = new Float64Array(256);
+const SRGB_COARSE_BINS = 4096;
+const SRGB_COARSE_MIN = new Uint8Array(SRGB_COARSE_BINS + 1);
+const SRGB_COARSE_MAX = new Uint8Array(SRGB_COARSE_BINS + 1);
+(() => {
+  for (let byte = 0; byte < 256; byte += 1) SRGB_BYTE_TO_LINEAR[byte] = srgbToLinear(byte / 255);
+  const dv = new DataView(new ArrayBuffer(8));
+  dv.setFloat64(0, 1, false);
+  const oneH = dv.getUint32(0, false), oneL = dv.getUint32(4, false);
+  for (let b = 1; b < 256; b += 1) {
+    let loH = 0, loL = 0, hiH = oneH, hiL = oneL;
+    while (loH < hiH || (loH === hiH && loL < hiL)) {
+      const sumL = loL + hiL;
+      const carry = sumL > 0xffffffff ? 1 : 0;
+      const sumH = loH + hiH + carry;
+      const midH = sumH >>> 1;
+      const midL = ((sumH & 1) * 0x80000000 + ((sumL >>> 0) >>> 1)) >>> 0;
+      dv.setUint32(0, midH, false);
+      dv.setUint32(4, midL, false);
+      if (clampByte(linearToSrgb(dv.getFloat64(0, false)) * 255) >= b) {
+        hiH = midH; hiL = midL;
+      } else {
+        const nextL = (midL + 1) >>> 0;
+        loH = nextL === 0 ? midH + 1 : midH;
+        loL = nextL;
+      }
+    }
+    dv.setUint32(0, loH, false);
+    dv.setUint32(4, loL, false);
+    SRGB_LINEAR_THRESHOLDS[b] = dv.getFloat64(0, false);
+  }
+  for (let bin = 0; bin <= SRGB_COARSE_BINS; bin += 1) {
+    SRGB_COARSE_MIN[bin] = clampByte(linearToSrgb(bin / SRGB_COARSE_BINS) * 255);
+    SRGB_COARSE_MAX[bin] = clampByte(linearToSrgb(Math.min(1, (bin + 1) / SRGB_COARSE_BINS)) * 255);
+  }
+})();
+
+/** 0-ULP IEEE-754 exact replacement for `clampByte(linearToSrgb(u) * 255)` with 0 `Math.pow` calls. */
+export function linearToSrgbByteExact(u: number): number {
+  if (Number.isNaN(u)) return NaN;
+  if (u <= 0) return 0;
+  if (u >= 1) return 255;
+  const bin = (u * SRGB_COARSE_BINS) | 0;
+  let lo = SRGB_COARSE_MIN[bin]!;
+  let hi = SRGB_COARSE_MAX[bin]!;
+  if (lo === hi) return lo;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >>> 1;
+    if (u >= SRGB_LINEAR_THRESHOLDS[mid]!) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
 }
 
-interface PigmentConcEntry {
-  readonly c0: number; readonly c1: number; readonly c2: number; readonly c3: number; readonly c4: number;
-  readonly baseR: number; readonly baseG: number; readonly baseB: number;
-}
-
-const KM_CONC_CACHE_LIMIT = 4096;
-const kmConcCache = new Map<number, PigmentConcEntry>();
+const KM_MANIFOLD_CELLS = 32768;
+const kmManifoldReady = new Uint8Array(KM_MANIFOLD_CELLS);
+const kmManifoldData = new Float64Array(KM_MANIFOLD_CELLS * 8);
+const kmSolveScratchC = new Float64Array(5);
 const scratchLin = new Float64Array(3);
+const kmCompositeScratch: [number, number, number] = [0, 0, 0];
 
 function evalPigmentsToLinear(c0: number, c1: number, c2: number, c3: number, c4: number, out: Float64Array): void {
   const invS = 1 / Math.max(1e-6, c0 * S0 + c1 * S1 + c2 * S2 + c3 * S3 + c4 * S4);
-  let r = 0; let g = 0; let b = 0;
+  let r = 0, g = 0, b = 0;
   for (let i = 0; i < KM_BANDS; i += 1) {
-    const u = (c0 * (K0[i] ?? 0) + c1 * (K1[i] ?? 0) + c2 * (K2[i] ?? 0) + c3 * (K3[i] ?? 0) + c4 * (K4[i] ?? 0)) * invS;
+    const u = (c0 * K0[i]! + c1 * K1[i]! + c2 * K2[i]! + c3 * K3[i]! + c4 * K4[i]!) * invS;
     const refl = 1 + u - Math.sqrt(u * u + 2 * u + 1e-12);
-    r += (SPEC_TO_LIN_R[i] ?? 0) * refl; g += (SPEC_TO_LIN_G[i] ?? 0) * refl; b += (SPEC_TO_LIN_B[i] ?? 0) * refl;
+    r += SPEC_TO_LIN_R[i]! * refl; g += SPEC_TO_LIN_G[i]! * refl; b += SPEC_TO_LIN_B[i]! * refl;
   }
   out[0] = r; out[1] = g; out[2] = b;
 }
 
-function resolvePigmentConc(ri: number, gi: number, bi: number): PigmentConcEntry {
-  // 5비트 양자화(32³ 셀)로 부드러운 안료 농도 매니폴드를 고속 캐싱하고, 정확한 선형 잔차는 호출 측에서 보정한다.
-  const qr = ri >> 3; const qg = gi >> 3; const qb = bi >> 3;
+function resolvePigmentConcSlot(ri: number, gi: number, bi: number): number {
+  // 5비트 양자화(32³ 셀) 평탄 SoA 매니폴드로 객체 할당·Map 해시·LRU 축출을 모두 제거한다.
+  const qr = ri >> 3, qg = gi >> 3, qb = bi >> 3;
   const key = (qr << 10) | (qg << 5) | qb;
-  const cached = kmConcCache.get(key);
-  if (cached) return cached;
+  const slot = key << 3;
+  if (kmManifoldReady[key] !== 0) return slot;
 
-  const cr255 = Math.min(255, (qr << 3) + 4);
-  const cg255 = Math.min(255, (qg << 3) + 4);
-  const cb255 = Math.min(255, (qb << 3) + 4);
-  const tr = SRGB_BYTE_TO_LINEAR[cr255]!; const tg = SRGB_BYTE_TO_LINEAR[cg255]!; const tb = SRGB_BYTE_TO_LINEAR[cb255]!;
-  const r = cr255 / 255; const g = cg255 / 255; const b = cb255 / 255;
-  const mn = Math.min(r, g, b); const mx = Math.max(r, g, b);
-  const cr = r - mn; const cg = g - mn; const cb = b - mn;
+  const cr255 = Math.min(255, (qr << 3) + 4), cg255 = Math.min(255, (qg << 3) + 4), cb255 = Math.min(255, (qb << 3) + 4);
+  const tr = SRGB_BYTE_TO_LINEAR[cr255]!, tg = SRGB_BYTE_TO_LINEAR[cg255]!, tb = SRGB_BYTE_TO_LINEAR[cb255]!;
+  const r = cr255 / 255, g = cg255 / 255, b = cb255 / 255;
+  const mn = Math.min(r, g, b), mx = Math.max(r, g, b);
+  const cr = r - mn, cg = g - mn, cb = b - mn;
   const yel = Math.min(cr, cg) + Math.max(0, cg - cr) * 0.6;
   const red = Math.max(0, cr - cg);
   const blu = cb + Math.max(0, cg - cr) * 0.6;
   const sum = blu + yel + red + mn * 0.5 + (1 - mx) * 0.4 + 1e-9;
-  const c = [blu / sum, yel / sum, red / sum, (mn * 0.5) / sum, ((1 - mx) * 0.4) / sum];
+  const c = kmSolveScratchC;
+  c[0] = blu / sum; c[1] = yel / sum; c[2] = red / sum; c[3] = (mn * 0.5) / sum; c[4] = ((1 - mx) * 0.4) / sum;
 
   const lossOf = (): number => {
-    evalPigmentsToLinear(c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, c[3] ?? 0, c[4] ?? 0, scratchLin);
-    const d0 = (scratchLin[0] ?? 0) - tr; const d1 = (scratchLin[1] ?? 0) - tg; const d2 = (scratchLin[2] ?? 0) - tb;
+    evalPigmentsToLinear(c[0]!, c[1]!, c[2]!, c[3]!, c[4]!, scratchLin);
+    const d0 = scratchLin[0]! - tr, d1 = scratchLin[1]! - tg, d2 = scratchLin[2]! - tb;
     return d0 * d0 + d1 * d1 + d2 * d2;
   };
   let bestLoss = lossOf();
   for (let delta = 0.25; delta >= 0.007 && bestLoss >= 2e-5; delta *= 0.5) {
     for (let i = 0; i < 5; i += 1) {
       for (let j = i + 1; j < 5; j += 1) {
-        const ci = c[i] ?? 0; const cj = c[j] ?? 0;
+        const ci = c[i]!, cj = c[j]!;
         const dPlus = Math.min(delta, cj);
         if (dPlus > 1e-6) {
           c[i] = ci + dPlus; c[j] = cj - dPlus;
@@ -603,41 +653,62 @@ function resolvePigmentConc(ri: number, gi: number, bi: number): PigmentConcEntr
       }
     }
   }
-  evalPigmentsToLinear(c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, c[3] ?? 0, c[4] ?? 0, scratchLin);
-  const entry: PigmentConcEntry = {
-    c0: c[0] ?? 0, c1: c[1] ?? 0, c2: c[2] ?? 0, c3: c[3] ?? 0, c4: c[4] ?? 0,
-    baseR: scratchLin[0] ?? 0, baseG: scratchLin[1] ?? 0, baseB: scratchLin[2] ?? 0,
-  };
-  if (kmConcCache.size >= KM_CONC_CACHE_LIMIT) {
-    const oldest = kmConcCache.keys().next().value;
-    if (oldest !== undefined) kmConcCache.delete(oldest);
-  }
-  kmConcCache.set(key, entry);
-  return entry;
+  evalPigmentsToLinear(c[0]!, c[1]!, c[2]!, c[3]!, c[4]!, scratchLin);
+  kmManifoldData[slot] = c[0]!; kmManifoldData[slot + 1] = c[1]!; kmManifoldData[slot + 2] = c[2]!;
+  kmManifoldData[slot + 3] = c[3]!; kmManifoldData[slot + 4] = c[4]!;
+  kmManifoldData[slot + 5] = scratchLin[0]!; kmManifoldData[slot + 6] = scratchLin[1]!; kmManifoldData[slot + 7] = scratchLin[2]!;
+  kmManifoldReady[key] = 1;
+  return slot;
+}
+
+export function isWasmKm16PigmentMixAvailable(): boolean {
+  return isWasmHotpathAcceleratorReady();
 }
 
 export function mixPigmentsKubelkaMunkFast(
   r1: number, g1: number, b1: number, r2: number, g2: number, b2: number, ratio: number, out: [number, number, number],
 ): void {
   const t = clamp01(ratio);
-  const ri1 = clampByte(r1); const gi1 = clampByte(g1); const bi1 = clampByte(b1);
+  const ri1 = clampByte(r1), gi1 = clampByte(g1), bi1 = clampByte(b1);
   if (t <= 0) { out[0] = ri1; out[1] = gi1; out[2] = bi1; return; }
-  const ri2 = clampByte(r2); const gi2 = clampByte(g2); const bi2 = clampByte(b2);
+  const ri2 = clampByte(r2), gi2 = clampByte(g2), bi2 = clampByte(b2);
   if (t >= 1) { out[0] = ri2; out[1] = gi2; out[2] = bi2; return; }
   if (ri1 === ri2 && gi1 === gi2 && bi1 === bi2) { out[0] = ri1; out[1] = gi1; out[2] = bi1; return; }
-  const l1 = resolvePigmentConc(ri1, gi1, bi1);
-  const l2 = resolvePigmentConc(ri2, gi2, bi2);
+  const s1 = resolvePigmentConcSlot(ri1, gi1, bi1), s2 = resolvePigmentConcSlot(ri2, gi2, bi2);
   const w1 = 1 - t;
-  const resR1 = SRGB_BYTE_TO_LINEAR[ri1]! - l1.baseR;
-  const resG1 = SRGB_BYTE_TO_LINEAR[gi1]! - l1.baseG;
-  const resB1 = SRGB_BYTE_TO_LINEAR[bi1]! - l1.baseB;
-  const resR2 = SRGB_BYTE_TO_LINEAR[ri2]! - l2.baseR;
-  const resG2 = SRGB_BYTE_TO_LINEAR[gi2]! - l2.baseG;
-  const resB2 = SRGB_BYTE_TO_LINEAR[bi2]! - l2.baseB;
-  evalPigmentsToLinear(w1 * l1.c0 + t * l2.c0, w1 * l1.c1 + t * l2.c1, w1 * l1.c2 + t * l2.c2, w1 * l1.c3 + t * l2.c3, w1 * l1.c4 + t * l2.c4, scratchLin);
-  out[0] = clampByte(linearToSrgb((scratchLin[0] ?? 0) + w1 * resR1 + t * resR2) * 255);
-  out[1] = clampByte(linearToSrgb((scratchLin[1] ?? 0) + w1 * resG1 + t * resG2) * 255);
-  out[2] = clampByte(linearToSrgb((scratchLin[2] ?? 0) + w1 * resB1 + t * resB2) * 255);
+  const resR1 = SRGB_BYTE_TO_LINEAR[ri1]! - kmManifoldData[s1 + 5]!;
+  const resG1 = SRGB_BYTE_TO_LINEAR[gi1]! - kmManifoldData[s1 + 6]!;
+  const resB1 = SRGB_BYTE_TO_LINEAR[bi1]! - kmManifoldData[s1 + 7]!;
+  const resR2 = SRGB_BYTE_TO_LINEAR[ri2]! - kmManifoldData[s2 + 5]!;
+  const resG2 = SRGB_BYTE_TO_LINEAR[gi2]! - kmManifoldData[s2 + 6]!;
+  const resB2 = SRGB_BYTE_TO_LINEAR[bi2]! - kmManifoldData[s2 + 7]!;
+  evalPigmentsToLinear(
+    w1 * kmManifoldData[s1]! + t * kmManifoldData[s2]!,
+    w1 * kmManifoldData[s1 + 1]! + t * kmManifoldData[s2 + 1]!,
+    w1 * kmManifoldData[s1 + 2]! + t * kmManifoldData[s2 + 2]!,
+    w1 * kmManifoldData[s1 + 3]! + t * kmManifoldData[s2 + 3]!,
+    w1 * kmManifoldData[s1 + 4]! + t * kmManifoldData[s2 + 4]!,
+    scratchLin,
+  );
+  out[0] = linearToSrgbByteExact(scratchLin[0]! + w1 * resR1 + t * resR2);
+  out[1] = linearToSrgbByteExact(scratchLin[1]! + w1 * resG1 + t * resG2);
+  out[2] = linearToSrgbByteExact(scratchLin[2]! + w1 * resB1 + t * resB2);
+}
+
+export function mixPigmentsKubelkaMunkCompositePixelInto(
+  dst: Uint8ClampedArray, offset: number, sr: number, sg: number, sb: number,
+  sa: number, da: number, outA: number, wetStrength: number,
+): void {
+  const dr = dst[offset]!, dg = dst[offset + 1]!, db = dst[offset + 2]!;
+  mixPigmentsKubelkaMunkFast(dr, dg, db, sr, sg, sb, sa / outA, kmCompositeScratch);
+  const invOutA = 1 / outA, wDst = da * (1 - sa);
+  const pdR = (sr * sa + dr * wDst) * invOutA;
+  const pdG = (sg * sa + dg * wDst) * invOutA;
+  const pdB = (sb * sa + db * wDst) * invOutA;
+  dst[offset] = clampByte(pdR + (kmCompositeScratch[0] - pdR) * wetStrength);
+  dst[offset + 1] = clampByte(pdG + (kmCompositeScratch[1] - pdG) * wetStrength);
+  dst[offset + 2] = clampByte(pdB + (kmCompositeScratch[2] - pdB) * wetStrength);
+  dst[offset + 3] = clampByte(outA * 255);
 }
 
 /** 여러 혼색을 한 번에 계산한다. WASM 배치가 준비되지 않으면 기존 TypeScript 경로로 되돌린다. */
@@ -650,18 +721,17 @@ export function mixPigmentsKubelkaMunkFastBatch(inputs7: Float64Array, outputs3:
     outputs3.set(accelerated);
     return;
   }
-  const scratch: [number, number, number] = [0, 0, 0];
   for (let i = 0; i < sampleCount; i += 1) {
     const base = i * 7;
     mixPigmentsKubelkaMunkFast(
       inputs7[base] ?? 0, inputs7[base + 1] ?? 0, inputs7[base + 2] ?? 0,
       inputs7[base + 3] ?? 0, inputs7[base + 4] ?? 0, inputs7[base + 5] ?? 0,
-      inputs7[base + 6] ?? 0, scratch,
+      inputs7[base + 6] ?? 0, kmCompositeScratch,
     );
     const out = i * 3;
-    outputs3[out] = scratch[0];
-    outputs3[out + 1] = scratch[1];
-    outputs3[out + 2] = scratch[2];
+    outputs3[out] = kmCompositeScratch[0];
+    outputs3[out + 1] = kmCompositeScratch[1];
+    outputs3[out + 2] = kmCompositeScratch[2];
   }
 }
 

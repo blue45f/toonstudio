@@ -2,7 +2,7 @@
  * Plotr 대본 도우미 드로어(작품 제목·분위기·분량·로그라인·세계관·트렌드 태그·
  * 5축 극적 전제 매트릭스 진단·8비트 서사 척추 대본 골격 생성·4화 유료 미리보기 미니 아크·기획 시놉시스 출고).
  */
-import { Compass, FileText, Flame, Layers, Sparkles } from "lucide-react";
+import { Compass, FileText, Flame, Layers, PenTool } from "lucide-react";
 import { useMemo } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { PLOTR_TREND_TAGS } from "./story-beat-genre-templates";
@@ -292,7 +292,7 @@ export function PlotrScriptHelperDrawer({
           onClick={handleCompileBeatSkeleton}
           className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
         >
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <PenTool className="size-3.5" aria-hidden="true" />
           <span>5축 전제 보강 &amp; {beatPlan.targetCutCount}컷 비트 골격</span>
         </button>
         <button

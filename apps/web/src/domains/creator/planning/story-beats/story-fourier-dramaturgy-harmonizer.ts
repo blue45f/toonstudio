@@ -299,7 +299,7 @@ export function rebalanceEpisodeFourierPacing(
   const nextCuts = doc.cuts.map((cut, idx) => {
     const u = n <= 1 ? 1 : idx / (n - 1);
     const idealScore = spec.evalNormalized(u) * 100;
-    // 원작 의도를 28% 보존하고 황금 아키타입 위상을 72% 주입하여 위상 상관도 극대화
+    // 원작 의도를 28% 보존하고 황금 아키타입 위상을 72% 주입하여 위상 상관도를 최대로 높임
     const blendedTension = Math.max(
       22,
       Math.min(98, Math.round(cut.tensionScore * 0.28 + idealScore * 0.72)),

@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api, getApiErrorMessage } from "../../../platform/http/web-api";
 import { useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 
+import { AdminOperationsPulseBar } from "./AdminOperationsPulseBar";
+
 import type { SupportAdminAiStatus } from "@toonstudio/contracts/customer-support";
 
 type AiState = "running" | "limit" | "missing_key" | "disabled";
@@ -176,6 +178,15 @@ export function AdminSupportAiStatus() {
 
       {!loading && !error && snapshot && (
         <>
+          <AdminOperationsPulseBar
+            title={t("AI 상담 공급자 가용성 분포", "AI support provider availability mix")}
+            alertActive={state !== "running" || snapshot.freeChat.blockedCloudCount > 0}
+            segments={[
+              { id: "active", label: t("활성 클라우드", "Active cloud"), count: snapshot.freeChat.activeCloudCount, tone: "good" },
+              { id: "fallback", label: t("로컬 폴백", "Local fallback"), count: snapshot.freeChat.localFallbackReady ? 1 : 0, tone: "warn" },
+              { id: "blocked", label: t("차단 공급자", "Blocked"), count: snapshot.freeChat.blockedCloudCount, tone: "bad" },
+            ]}
+          />
           <div className="grid gap-3 sm:grid-cols-2">
             <UsageBar label={t("오늘 요청", "Requests today")} used={snapshot.premium.daily.requests} limit={snapshot.premium.daily.requestsLimit} />
             <UsageBar label={t("이번 달 요청", "Requests this month")} used={snapshot.premium.monthly.requests} limit={snapshot.premium.monthly.requestsLimit} />

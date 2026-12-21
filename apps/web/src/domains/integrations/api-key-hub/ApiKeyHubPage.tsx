@@ -1,4 +1,4 @@
-import { Images, KeyRound, Layers, Mail, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { Images, KeyRound, Layers, Mail, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -81,7 +81,7 @@ function useSessionKeyPresence(): { unsplash: boolean; resend: boolean; fal: boo
 const KEY_GUIDE = [
   {
     id: "api-key-ai",
-    icon: Sparkles,
+    icon: KeyRound,
     name: { ko: "AI API 키", en: "AI API keys" },
     unlocks: {
       ko: "글·이미지·영상 생성을 내 AI 계정으로 실행해요. 키가 없어도 기본 무료 AI가 먼저 동작하고, 연결하면 모델 선택과 한도가 내 계정 기준으로 넓어져요.",

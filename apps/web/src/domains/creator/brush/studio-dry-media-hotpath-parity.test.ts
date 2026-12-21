@@ -11,6 +11,7 @@ import {
   resolveStudioBrushDynamicsForNormalizedSettings,
   studioBrushDynamicsSettingsForBrushId,
   type MutableStudioBrushDynamicsRecipe,
+  type StudioDynamicBrushDab,
 } from "./studio-brush-dynamics";
 import {
   STUDIO_DRY_MEDIA_ANISOTROPIC_PRESETS_V1,
@@ -25,6 +26,23 @@ import {
   studioDryMediaKernelStrokeToothMultiplierAt,
   studioDryMediaKernelTipCacheSizeForTests,
 } from "./studio-dry-media-kernel-tip";
+import {
+  bridgeStudioDynamicDabVariationToDryMediaV1,
+  createStudioDryMediaMutableDabScratch,
+  resolveStudioDynamicBrushMaterialIdentity,
+  streamStudioDryMediaVariationDabsV1,
+} from "./studio-dry-media-dynamic-bridge";
+import { materializeStudioBrushPackDynamics } from "./studio-brush-pack-runtime";
+import {
+  decodeStudioBrushTipAlphaMapBase64,
+  encodeStudioBrushTipAlphaMapBase64,
+  studioBrushTipUsesSolidEllipse,
+} from "./studio-brush-tip-stamp";
+import {
+  linearToSrgbByteExact,
+  mixPigmentsKubelkaMunkCompositePixelInto,
+  mixPigmentsKubelkaMunkFastBatch,
+} from "./baked-tile-cache/real-media-tip-atlas";
 import {
   acquireStudioPaperGranulationTile,
   createStudioPaperContactToothDabKernel,
@@ -278,5 +296,134 @@ describe("dry-media, dynamics, and paper contact-tooth hot-path parity", () => {
       );
       expect(fast).toEqual(reference);
     }
+  });
+
+  it("streams dry-media anisotropic lane dabs bit-for-bit identically to materialized bridge arrays", () => {
+    const baseDabs: StudioDynamicBrushDab[] = [];
+    for (let i = 0; i < 18; i += 1) {
+      baseDabs.push({
+        index: i,
+        progress: i / 17,
+        sourceX: i * 5.25,
+        sourceY: Math.sin(i * 0.4) * 14,
+        x: i * 5.25,
+        y: Math.sin(i * 0.4) * 14,
+        size: 14 + (i % 5),
+        opacity: 0.85,
+        flow: 0.62,
+        spacing: 2.1,
+        scatter: 0,
+        angle: (i * 19) % 360,
+        roundness: 0.72,
+      });
+    }
+    const scratch = createStudioDryMediaMutableDabScratch();
+    for (const brushId of ["crayon", "chalk", "charcoal", "pastel", "oil-pastel"] as const) {
+      const identity = resolveStudioDynamicBrushMaterialIdentity(brushId, brushId);
+      expect(identity).not.toBeNull();
+      const materialized = bridgeStudioDynamicDabVariationToDryMediaV1({
+        materialIdentity: identity!,
+        seed: 0x51c7_2026,
+        variation: baseDabs,
+      });
+      expect(materialized.ok).toBe(true);
+      if (!materialized.ok) continue;
+      const expectedDabs = Array.isArray(materialized.variation)
+        ? materialized.variation
+        : (materialized.variation as { readonly segments: readonly (readonly StudioDynamicBrushDab[])[] }).segments.flat();
+
+      const streamed: StudioDynamicBrushDab[] = [];
+      const streamRes = streamStudioDryMediaVariationDabsV1(identity!, 0x51c7_2026, baseDabs, scratch, (dab) => {
+        streamed.push({ ...dab });
+        return "ok";
+      });
+      expect(streamRes).toEqual({ ok: true, stop: "ok" });
+      expect(streamed).toEqual(expectedDabs);
+    }
+  });
+
+  it("preserves table-driven Base64 tip codec parity and detached pack-dynamics template isolation", () => {
+    const raw = new Uint8Array(4096);
+    for (let i = 0; i < raw.length; i += 1) raw[i] = (i * 73 + 19) & 0xff;
+    const encoded = encodeStudioBrushTipAlphaMapBase64(raw);
+    const wrapped = `  ${encoded.slice(0, 120)}\n\t${encoded.slice(120)}  `;
+    expect(decodeStudioBrushTipAlphaMapBase64(encoded)).toEqual(raw);
+    expect(decodeStudioBrushTipAlphaMapBase64(wrapped)).toEqual(raw);
+    expect(decodeStudioBrushTipAlphaMapBase64("not-valid-base64$$$")).toBeNull();
+    expect(studioBrushTipUsesSolidEllipse({ shape: "hard", softness: 0, alphaMapBase64: encoded, alphaMapSize: 64 })).toBe(false);
+    expect(studioBrushTipUsesSolidEllipse({ shape: "round", softness: 0, alphaMapBase64: null, alphaMapSize: 128 })).toBe(true);
+
+    const first = materializeStudioBrushPackDynamics("pixel-square");
+    const second = materializeStudioBrushPackDynamics("pixel-square");
+    expect(first).not.toBeNull();
+    expect(second).toEqual(first);
+    expect(second).not.toBe(first);
+    expect(second!.tip).not.toBe(first!.tip);
+    first!.width.base = 999;
+    first!.tip.softness = 0.99;
+    const third = materializeStudioBrushPackDynamics("pixel-square");
+    expect(third!.width.base).toBe(second!.width.base);
+    expect(third!.tip.softness).toBe(second!.tip.softness);
+  });
+
+  it("guarantees 0-ULP linearToSrgbByteExact parity and bit-identical single-pass KM pixel composite", () => {
+    const refLinearToSrgbByte = (u: number): number => {
+      if (Number.isNaN(u)) return NaN;
+      const c = u <= 0 ? 0 : u >= 1 ? 1 : u;
+      const s = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+      const v = s * 255;
+      return v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v);
+    };
+    expect(Number.isNaN(linearToSrgbByteExact(Number.NaN))).toBe(true);
+    expect(linearToSrgbByteExact(-0.5)).toBe(0);
+    expect(linearToSrgbByteExact(0)).toBe(0);
+    expect(linearToSrgbByteExact(1)).toBe(255);
+    expect(linearToSrgbByteExact(1.5)).toBe(255);
+
+    for (let i = 0; i <= 65536; i += 1) {
+      const u = i / 65536;
+      expect(linearToSrgbByteExact(u)).toBe(refLinearToSrgbByte(u));
+    }
+    // Check exact IEEE-754 ±8 ULP neighborhoods around all 255 byte transition regions
+    const dv = new DataView(new ArrayBuffer(8));
+    for (let b = 1; b < 256; b += 1) {
+      const approxS = (b - 0.5) / 255;
+      const approxU = approxS <= 0.04045 ? approxS / 12.92 : Math.pow((approxS + 0.055) / 1.055, 2.4);
+      dv.setFloat64(0, Math.max(0, Math.min(1, approxU)), false);
+      const centerH = dv.getUint32(0, false);
+      const centerL = dv.getUint32(4, false);
+      for (let delta = -8; delta <= 8; delta += 1) {
+        let nextH = centerH;
+        let nextL = centerL + delta;
+        if (nextL < 0) { nextH -= 1; nextL += 0x1_0000_0000; }
+        else if (nextL > 0xffffffff) { nextH += 1; nextL -= 0x1_0000_0000; }
+        if (nextH < 0) continue;
+        dv.setUint32(0, nextH >>> 0, false);
+        dv.setUint32(4, nextL >>> 0, false);
+        const candidate = dv.getFloat64(0, false);
+        if (candidate >= 0 && candidate <= 1) {
+          expect(linearToSrgbByteExact(candidate)).toBe(refLinearToSrgbByte(candidate));
+        }
+      }
+    }
+
+    const dstSingle = new Uint8ClampedArray([218, 174, 52, 180]);
+    const dstBatch = new Uint8ClampedArray(dstSingle);
+    const sr = 34, sg = 92, sb = 214, sa = 0.62, da = 180 / 255;
+    const outA = sa + da * (1 - sa), wet = 0.85;
+    mixPigmentsKubelkaMunkCompositePixelInto(dstSingle, 0, sr, sg, sb, sa, da, outA, wet);
+
+    const in7 = Float64Array.of(dstBatch[0]!, dstBatch[1]!, dstBatch[2]!, sr, sg, sb, sa / outA);
+    const out3 = new Float64Array(3);
+    mixPigmentsKubelkaMunkFastBatch(in7, out3);
+    const invOutA = 1 / outA, wDst = da * (1 - sa);
+    const pdR = (sr * sa + dstBatch[0]! * wDst) * invOutA;
+    const pdG = (sg * sa + dstBatch[1]! * wDst) * invOutA;
+    const pdB = (sb * sa + dstBatch[2]! * wDst) * invOutA;
+    dstBatch[0] = Math.round(pdR + (out3[0]! - pdR) * wet);
+    dstBatch[1] = Math.round(pdG + (out3[1]! - pdG) * wet);
+    dstBatch[2] = Math.round(pdB + (out3[2]! - pdB) * wet);
+    dstBatch[3] = Math.round(outA * 255);
+    expect(Array.from(dstSingle)).toEqual(Array.from(dstBatch));
   });
 });

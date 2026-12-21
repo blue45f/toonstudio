@@ -386,7 +386,7 @@ describe("StudioEcosystemService skill router (SKR4+ v5.8)", () => {
           success: false,
           testResults: [
             {
-              name: "/workspace/apps/web/src/StudioPanel.test.tsx",
+              name: "/workspace/client/src/StudioPanel.test.tsx",
               status: "failed",
               assertionResults: [
                 { title: "Prisma smoke", status: "passed", failureMessages: [] },
@@ -407,7 +407,7 @@ describe("StudioEcosystemService skill router (SKR4+ v5.8)", () => {
       actor,
     );
     expect(vitestJson.envelopeFormatDetected).toBe("vitest-jest-json");
-    expect(vitestJson.inlineFilesDetected).toContain("apps/web/src/StudioPanel.test.tsx");
+    expect(vitestJson.inlineFilesDetected).toContain("client/src/StudioPanel.test.tsx");
 
     const cargoJson = service.routeStudioSkills(
       {
@@ -442,7 +442,7 @@ describe("StudioEcosystemService skill router (SKR4+ v5.8)", () => {
             warningCount: 0,
           },
           {
-            filePath: "/workspace/apps/web/src/StudioToolbar.tsx",
+            filePath: "/workspace/client/src/StudioToolbar.tsx",
             messages: [
               {
                 ruleId: "jsx-a11y/aria-props",
@@ -461,19 +461,19 @@ describe("StudioEcosystemService skill router (SKR4+ v5.8)", () => {
       actor,
     );
     expect(eslintJson.envelopeFormatDetected).toBe("eslint-biome-json");
-    expect(eslintJson.inlineFilesDetected).toContain("apps/web/src/StudioToolbar.tsx");
+    expect(eslintJson.inlineFilesDetected).toContain("client/src/StudioToolbar.tsx");
 
     const tscLog = service.routeStudioSkills(
       {
         query:
-          "apps/web/src/StudioHeader.tsx(42,9): error TS2322: Type 'string | undefined' is not assignable to type 'string' in React props.",
+          "client/src/StudioHeader.tsx(42,9): error TS2322: Type 'string | undefined' is not assignable to type 'string' in React props.",
         topK: 2,
         includePlan: true,
       },
       actor,
     );
     expect(tscLog.envelopeFormatDetected).toBe("tsc-compiler-log");
-    expect(tscLog.inlineFilesDetected).toContain("apps/web/src/StudioHeader.tsx");
+    expect(tscLog.inlineFilesDetected).toContain("client/src/StudioHeader.tsx");
 
     const pytestLog = service.routeStudioSkills(
       {

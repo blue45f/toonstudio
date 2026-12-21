@@ -84,7 +84,7 @@ function InquiryCard({
             value={item.status}
             disabled={disabled}
             onChange={(event) => void onStatusChange(item.id, event.target.value as BusinessInquiryStatus)}
-            className="min-h-10 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent disabled:opacity-60"
+            className="min-h-11 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent disabled:opacity-60"
           >
             {BUSINESS_INQUIRY_STATUSES.map((status) => (
               <option key={status} value={status}>{BUSINESS_INQUIRY_STATUS_LABELS[status]}</option>
@@ -162,7 +162,7 @@ export function AdminBusinessInquiries() {
             {translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "ko", "상태 필터")}<select
               value={status}
               onChange={(event) => setStatus(event.target.value as BusinessInquiryStatus | "all")}
-              className="min-h-10 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent"
+              className="min-h-11 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent"
             >
               <option value="all">{translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "ko", "전체 (")}{page.total})</option>
               {BUSINESS_INQUIRY_STATUSES.map((item) => (
@@ -174,13 +174,26 @@ export function AdminBusinessInquiries() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg-2 hover:border-accent/50 hover:text-accent disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg-2 hover:border-accent/50 hover:text-accent disabled:opacity-60"
           >
             <RefreshCw size={15} className={loading ? translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "en", "animate-spin") : ""} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "ko", "새로고침")}</button>
         </div>
       </div>
 
       {error ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p> : null}
+
+      {!loading && page.items.length > 0 ? (
+        <AdminOperationsPulseBar
+          title={translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "ko", "비즈니스 문의 처리 파이프라인")}
+          alertActive={page.items.some((item) => item.status === BUSINESS_INQUIRY_STATUSES[0])}
+          segments={BUSINESS_INQUIRY_STATUSES.map((st, idx) => ({
+            id: st,
+            label: BUSINESS_INQUIRY_STATUS_LABELS[st],
+            count: page.items.filter((item) => item.status === st).length,
+            tone: idx === 0 ? "bad" : idx === 1 ? "warn" : "good",
+          }))}
+        />
+      ) : null}
 
       {loading && page.items.length === 0 ? (
         <AdminSpinner />
@@ -406,6 +419,17 @@ export function AdminCustomerSupport() {
           <span>{Math.floor(offset / SUPPORT_PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(page.total / SUPPORT_PAGE_SIZE))}</span>
           <button type="button" disabled={loading || busy || offset + SUPPORT_PAGE_SIZE >= page.total} onClick={() => setOffset((value) => value + SUPPORT_PAGE_SIZE)} className="min-h-11 rounded-xl border border-line px-3 text-fg disabled:opacity-60">{t("고객 상담 다음 페이지", "Next customer support page")}</button>
         </nav>
+        {!loading && page.items.length > 0 ? (
+          <AdminOperationsPulseBar
+            title={t("1:1 고객 상담 대기열 분포", "Customer support queue mix")}
+            alertActive={page.items.some((item) => item.status === "waiting")}
+            segments={[
+              { id: "waiting", label: stateLabel("waiting"), count: page.items.filter((i) => i.status === "waiting").length, tone: "bad" },
+              { id: "open", label: stateLabel("open"), count: page.items.filter((i) => i.status === "open").length, tone: "warn" },
+              { id: "resolved", label: stateLabel("closed"), count: page.items.filter((i) => i.status === "closed" || i.status === "ai").length, tone: "good" },
+            ]}
+          />
+        ) : null}
         <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(200px,1fr)_minmax(0,2fr)]">
           <ul aria-label={t("고객 상담 목록", "Customer conversations")} className="max-h-[34rem] space-y-2 overflow-y-auto">
             {page.items.map((item) => <li key={item.id}><button type="button" disabled={busy} aria-pressed={selectedId === item.id} onClick={() => selectConversation(item.id)} className="grid min-h-14 w-full gap-1 break-words rounded-xl border border-line bg-panel p-3 text-left text-sm text-fg hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent aria-pressed:border-accent disabled:opacity-60">

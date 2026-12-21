@@ -5,7 +5,12 @@
  * LRU 무손실 RLE 압축/회수 + 버퍼 재사용 풀로 메모리 누수 0 bytes와 < 2ms 커밋을 보장한다.
  */
 
-import { mixPigmentsKubelkaMunkFast, mixPigmentsKubelkaMunkFastBatch } from "./real-media-tip-atlas.ts";
+import {
+  isWasmKm16PigmentMixAvailable,
+  mixPigmentsKubelkaMunkCompositePixelInto,
+  mixPigmentsKubelkaMunkFast,
+  mixPigmentsKubelkaMunkFastBatch,
+} from "./real-media-tip-atlas.ts";
 
 export const BAKER_TILE_SIZE = 256 as const;
 export const BAKER_TILE_PIXELS = BAKER_TILE_SIZE * BAKER_TILE_SIZE;
@@ -200,6 +205,7 @@ export function compositeTileSubRectInto(
 
   const opacity = clamp01(options.opacity ?? 1);
   const wetStrength = clamp01(options.wetMixStrength ?? 0.85);
+  const useWasmBatch = isWasmKm16PigmentMixAvailable();
   let sampleCount = 0;
   for (let ly = minY; ly < maxY; ly += 1) {
     let offset = (ly * BAKER_TILE_SIZE + minX) * 4;
@@ -217,28 +223,30 @@ export function compositeTileSubRectInto(
           const da = daByte / 255;
           const outA = sa + da * (1 - sa);
           if (outA > 1e-6) {
-            ensureKmBatchCapacity(sampleCount + 1);
-            const sr = srcTile[offset]!;
-            const sg = srcTile[offset + 1]!;
-            const sb = srcTile[offset + 2]!;
-            const inOff = sampleCount * 7;
-            kmBatchInputs[inOff] = dstTile[offset]!;
-            kmBatchInputs[inOff + 1] = dstTile[offset + 1]!;
-            kmBatchInputs[inOff + 2] = dstTile[offset + 2]!;
-            kmBatchInputs[inOff + 3] = sr;
-            kmBatchInputs[inOff + 4] = sg;
-            kmBatchInputs[inOff + 5] = sb;
-            kmBatchInputs[inOff + 6] = sa / outA;
-            const meta = sampleCount * 8;
-            kmBatchMeta[meta] = offset;
-            kmBatchMeta[meta + 1] = sr;
-            kmBatchMeta[meta + 2] = sg;
-            kmBatchMeta[meta + 3] = sb;
-            kmBatchMeta[meta + 4] = sa;
-            kmBatchMeta[meta + 5] = da;
-            kmBatchMeta[meta + 6] = outA;
-            kmBatchMeta[meta + 7] = wetStrength;
-            sampleCount += 1;
+            const sr = srcTile[offset]!, sg = srcTile[offset + 1]!, sb = srcTile[offset + 2]!;
+            if (!useWasmBatch) {
+              mixPigmentsKubelkaMunkCompositePixelInto(dstTile, offset, sr, sg, sb, sa, da, outA, wetStrength);
+            } else {
+              ensureKmBatchCapacity(sampleCount + 1);
+              const inOff = sampleCount * 7;
+              kmBatchInputs[inOff] = dstTile[offset]!;
+              kmBatchInputs[inOff + 1] = dstTile[offset + 1]!;
+              kmBatchInputs[inOff + 2] = dstTile[offset + 2]!;
+              kmBatchInputs[inOff + 3] = sr;
+              kmBatchInputs[inOff + 4] = sg;
+              kmBatchInputs[inOff + 5] = sb;
+              kmBatchInputs[inOff + 6] = sa / outA;
+              const meta = sampleCount * 8;
+              kmBatchMeta[meta] = offset;
+              kmBatchMeta[meta + 1] = sr;
+              kmBatchMeta[meta + 2] = sg;
+              kmBatchMeta[meta + 3] = sb;
+              kmBatchMeta[meta + 4] = sa;
+              kmBatchMeta[meta + 5] = da;
+              kmBatchMeta[meta + 6] = outA;
+              kmBatchMeta[meta + 7] = wetStrength;
+              sampleCount += 1;
+            }
           }
         }
       }
@@ -358,11 +366,27 @@ export class LayerStrokeBitmapBaker {
   private compressionCount = 0;
   private decompressionCount = 0;
   private committedStrokeCount = 0;
+  private mruLayerId = "";
+  private mruTx = 0;
+  private mruTy = 0;
+  private mruHotKey = "";
+  private mruHotTile: HotTileEntry | null = null;
 
   constructor(options: LayerStrokeBitmapBakerOptions = {}) {
     this.maxMemoryBytes = Math.max(BAKER_TILE_BYTES * 2, options.maxMemoryBytes ?? DEFAULT_BAKER_MAX_MEMORY_BYTES);
     const maxPoolByBudget = Math.max(1, Math.floor(this.maxMemoryBytes / (BAKER_TILE_BYTES * 8)));
     this.pool = new TileBufferPool(Math.min(options.maxPoolBuffers ?? DEFAULT_POOL_MAX_BUFFERS, maxPoolByBudget));
+  }
+
+  private setMruHot(entry: HotTileEntry): void {
+    this.mruLayerId = entry.layerId; this.mruTx = entry.tx; this.mruTy = entry.ty;
+    this.mruHotKey = entry.key; this.mruHotTile = entry;
+  }
+
+  private clearMruHotIfMatches(key?: string): void {
+    if (key === undefined || key === this.mruHotKey) {
+      this.mruLayerId = ""; this.mruHotKey = ""; this.mruHotTile = null;
+    }
   }
 
   private getTrackedBytes(): number {
@@ -385,6 +409,7 @@ export class LayerStrokeBitmapBaker {
       }
       if (candidateHot) {
         this.hotTiles.delete(candidateHot.key);
+        this.clearMruHotIfMatches(candidateHot.key);
         const compressed = compressTileRgbaRle(candidateHot.data);
         if (compressed && compressed.byteLength < BAKER_TILE_BYTES * 0.75 && this.getTrackedBytes() + compressed.byteLength <= this.maxMemoryBytes) {
           this.compressedTiles.set(candidateHot.key, {
@@ -432,11 +457,15 @@ export class LayerStrokeBitmapBaker {
   }
 
   private getOrActivateHotTile(layerId: string, tx: number, ty: number): HotTileEntry {
+    if (this.mruHotTile !== null && this.mruLayerId === layerId && this.mruTx === tx && this.mruTy === ty) {
+      return this.mruHotTile;
+    }
     const key = makeBakerTileKey(layerId, tx, ty);
     const hot = this.hotTiles.get(key);
     if (hot) {
       this.hotTiles.delete(key);
       this.hotTiles.set(key, hot);
+      this.setMruHot(hot);
       return hot;
     }
 
@@ -450,6 +479,7 @@ export class LayerStrokeBitmapBaker {
       const restored: HotTileEntry = { key, layerId, tx, ty, data: buffer };
       this.hotTiles.set(key, restored);
       this.ensureRoomForBytes(0, key);
+      this.setMruHot(restored);
       this.recordPeak();
       return restored;
     }
@@ -458,6 +488,7 @@ export class LayerStrokeBitmapBaker {
     const created: HotTileEntry = { key, layerId, tx, ty, data: buffer };
     this.hotTiles.set(key, created);
     this.ensureRoomForBytes(0, key);
+    this.setMruHot(created);
     this.recordPeak();
     return created;
   }
@@ -511,6 +542,7 @@ export class LayerStrokeBitmapBaker {
         const hot = this.hotTiles.get(key);
         if (hot) {
           this.hotTiles.delete(key);
+          this.clearMruHotIfMatches(key);
           if (this.getTrackedBytes() + BAKER_TILE_BYTES <= this.maxMemoryBytes) this.pool.release(hot.data);
           removed = true;
         }
@@ -537,6 +569,7 @@ export class LayerStrokeBitmapBaker {
     for (const [key, entry] of [...this.hotTiles.entries()]) {
       if (entry.layerId !== layerId) continue;
       this.hotTiles.delete(key);
+      this.clearMruHotIfMatches(key);
       if (this.getTrackedBytes() + BAKER_TILE_BYTES <= this.maxMemoryBytes) this.pool.release(entry.data);
       count += 1;
     }
@@ -668,6 +701,7 @@ export class LayerStrokeBitmapBaker {
 
   dispose(): void {
     this.hotTiles.clear();
+    this.clearMruHotIfMatches();
     this.compressedTiles.clear();
     this.layerStrokes.clear();
     this.pool.clear();

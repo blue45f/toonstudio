@@ -1,6 +1,8 @@
 import { createWorkspaceRecord, freezeWorkspaceDocument, updateWorkspaceRecord, WORKSPACE_MODULES, workspaceFreshness, workspacePreflight, workspaceDuplicateGroups, assessWorkspaceEvidenceSet } from "@toonstudio/contracts/admin-workspace";
 import { useEffect, useState } from "react";
 
+import { SubmissionAuditVisualBar } from "../../shared/ui/SubmissionAuditVisualBar";
+
 import { useAdminWorkspace, workspaceId } from "./useAdminWorkspace";
 import { downloadWorkspace, workspaceDate, WorkspaceBadge, WorkspaceDialog, WorkspaceFormError } from "./workspace-ui";
 import { WorkspaceAccessManager } from "./WorkspaceAccessManager";
@@ -12,7 +14,6 @@ import { WorkspaceDuplicateNotice } from "./WorkspaceEvidencePanel";
 import { WorkspaceRecordEditor } from "./WorkspaceRecordEditor";
 import { WorkspaceRecords } from "./WorkspaceRecords";
 import { WorkspaceApprovals, WorkspaceReview, WorkspaceReviewEditor } from "./WorkspaceReview";
-import { SubmissionAuditVisualBar } from "../submission-review/SubmissionAuditVisualBar";
 
 import type { WorkspaceActor } from "./useAdminWorkspace";
 import type { ReviewTarget } from "./WorkspaceReview";

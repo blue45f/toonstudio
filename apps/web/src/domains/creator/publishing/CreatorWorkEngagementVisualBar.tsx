@@ -1,4 +1,4 @@
-import { Sparkles, Volume2 } from "lucide-react";
+import { BarChart3, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
@@ -128,7 +128,7 @@ export function CreatorWorkEngagementVisualBar({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-bold text-fg tabular-nums">
-            <Sparkles size={14} className="text-accent" aria-hidden="true" />
+            <BarChart3 size={14} className="text-accent" aria-hidden="true" />
             {bt(`${pageCount}컷 · 반응률 ${engagementRate}%`, `${pageCount} cuts · ${engagementRate}% reaction`)}
           </span>
           <span className="rounded-full bg-panel px-2.5 py-0.5 font-medium text-fg-2">

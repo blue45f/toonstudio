@@ -7,6 +7,8 @@ import {
 } from "@toonstudio/contracts/final-submission";
 import { useState } from "react";
 
+import { SubmissionAuditVisualBar } from "../../shared/ui/SubmissionAuditVisualBar";
+
 import {
   COORDINATION_OPERATIONS_URL,
   COORDINATION_SUBMISSION_URL,
@@ -15,7 +17,6 @@ import {
   coordinationSuggestions,
 } from "./coordination-sources";
 import { SubmissionBadge, SubmissionDialog, SubmissionError, SubmissionLink, submissionDate } from "./final-submission-ui";
-import { SubmissionAuditVisualBar } from "./SubmissionAuditVisualBar";
 import { SubmissionCoordinationEditor } from "./SubmissionCoordinationEditor";
 import { SubmissionCoordinationImport } from "./SubmissionCoordinationImport";
 import { useCoordinationOperations } from "./use-coordination-operations";

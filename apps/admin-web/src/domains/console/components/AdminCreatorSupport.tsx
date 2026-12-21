@@ -7,9 +7,10 @@ import { useCallback, useEffect, useState } from "react";
 
 import { adminButtonClass, adminFetch, type AdminApiError } from "../../../platform/http/admin-console-client";
 import { useT } from "../../../shared/lib/i18n";
-import { getCurrentUiLocale } from "../../../shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 
 import { AdminEmptyState, AdminSpinner } from "./admin-ui";
+import { AdminOperationsPulseBar } from "./AdminOperationsPulseBar";
 
 
 type ReviewStatus = "submitted" | "reviewing" | "approved" | "rejected" | "on_hold";
@@ -67,6 +68,7 @@ const formatWon = (amount: number) => `₩${amount.toLocaleString(getCurrentUiLo
 
 export function AdminCreatorSupport({ uid }: { uid: string }) {
   const t = useT();
+  const bt = useBilingual("AdminCreatorSupport");
   const [filter, setFilter] = useState<ReviewStatus | "all">("submitted");
   const [data, setData] = useState<CreatorSupportAdminResponse | null>(null);
   const [error, setError] = useState("");
@@ -169,7 +171,7 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
               key={value}
               type="button"
               onClick={() => setFilter(value)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+              className={`min-h-11 rounded-full border px-3 py-1 text-xs font-semibold ${
                 filter === value
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-3"
@@ -198,6 +200,16 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
       ) : data.items.length === 0 ? (
         <AdminEmptyState title={t("admin.creatorSupport.empty")} />
       ) : (
+        <>
+        <AdminOperationsPulseBar
+          title={bt("창작자 지원 신청 심사 분포", "Creator support review mix")}
+          alertActive={data.items.some((i) => i.status === "submitted" || i.status === "on_hold")}
+          segments={[
+            { id: "approved", label: bt("승인 완료", "Approved"), count: data.items.filter((i) => i.status === "approved").length, tone: "good" },
+            { id: "reviewing", label: bt("접수·검토 중", "In review"), count: data.items.filter((i) => i.status === "submitted" || i.status === "reviewing").length, tone: "warn" },
+            { id: "hold-rejected", label: bt("보류·반려", "Hold / Rejected"), count: data.items.filter((i) => i.status === "on_hold" || i.status === "rejected").length, tone: "bad" },
+          ]}
+        />
         <div className="grid gap-4">
           {data.items.map((item) => {
             const draft = drafts[item.id];
@@ -263,7 +275,7 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
                         onChange={(event) =>
                           patchDraft(item.id, { status: event.target.value as ReviewStatus })
                         }
-                        className="mt-1 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
+                        className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
                       >
                         {STATUS_FILTERS.filter((value) => value !== "all").map((value) => (
                           <option key={value} value={value}>{value}</option>
@@ -277,7 +289,7 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
                         onChange={(event) =>
                           patchDraft(item.id, { payoutStatus: event.target.value as PayoutStatus })
                         }
-                        className="mt-1 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
+                        className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
                       >
                         {PAYOUT_OPTIONS.map((value) => (
                           <option key={value} value={value}>{value}</option>
@@ -335,6 +347,7 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
             );
           })}
         </div>
+        </>
       )}
     </div>
   );

@@ -44,7 +44,7 @@ describe("StudioMcpCliBridgePanel", () => {
       sessionCarryoverUsed: true,
       phaseLock: "readonly-audit",
       inlineFilesDetected: ["crates/brush-engine/src/lib.rs"],
-      diffFilesDetected: ["apps/api/src/db/schema.ts"],
+      diffFilesDetected: ["server/src/db/schema.ts"],
       gitFilesDetected: ["src/gpu/brush.wgsl"],
       skills: [
         {

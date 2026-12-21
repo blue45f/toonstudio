@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { useI18n } from "../../shared/lib/i18n";
+import { useI18n } from "../lib/i18n";
 
 import { SubmissionAuditVisualBar } from "./SubmissionAuditVisualBar";
 

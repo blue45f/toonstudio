@@ -3,8 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 
 import { api, getApiErrorMessage } from "../../../platform/http/web-api";
 import { useT } from "../../../shared/lib/i18n";
+import { useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 
 import { AdminEmptyState, AdminSpinner } from "./admin-ui";
+import { AdminOperationsPulseBar } from "./AdminOperationsPulseBar";
 
 import type { BusinessVerificationStatus } from "@toonstudio/contracts/types";
 
@@ -32,6 +34,7 @@ const STATUS_KEYS: Record<BusinessVerificationStatus, string> = {
 
 export function AdminBusinessVerifications() {
   const t = useT();
+  const bt = useBilingual("AdminBusinessVerifications");
   const [status, setStatus] = useState<BusinessVerificationStatus | "all">("pending");
   const [items, setItems] = useState<BusinessVerificationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,7 +100,7 @@ export function AdminBusinessVerifications() {
             <select
               value={status}
               onChange={(event) => setStatus(event.target.value as BusinessVerificationStatus | "all")}
-              className="min-h-10 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg"
+              className="min-h-11 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg"
             >
               <option value="all">{t("admin.verifications.all")}</option>
               {Object.entries(STATUS_KEYS).map(([value, labelKey]) => (
@@ -109,7 +112,7 @@ export function AdminBusinessVerifications() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg-2 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg-2 disabled:opacity-60"
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
             {t("admin.verifications.refresh")}
@@ -124,6 +127,18 @@ export function AdminBusinessVerifications() {
       ) : null}
 
       {loading && items.length === 0 ? <AdminSpinner /> : null}
+
+      {!loading && items.length > 0 ? (
+        <AdminOperationsPulseBar
+          title={bt("기업 인증 심사 분포", "Business verification review mix")}
+          alertActive={items.some((i) => i.profile.verificationStatus === "pending" || i.profile.verificationStatus === "rejected")}
+          segments={[
+            { id: "verified", label: t(STATUS_KEYS.verified), count: items.filter((i) => i.profile.verificationStatus === "verified").length, tone: "good" },
+            { id: "pending", label: t(STATUS_KEYS.pending), count: items.filter((i) => i.profile.verificationStatus === "pending").length, tone: "warn" },
+            { id: "rejected", label: t(STATUS_KEYS.rejected), count: items.filter((i) => i.profile.verificationStatus === "rejected" || i.profile.verificationStatus === "draft").length, tone: "bad" },
+          ]}
+        />
+      ) : null}
 
       <div className="grid gap-4">
         {items.map(({ profile, userName, userEmail }) => (
@@ -164,7 +179,7 @@ export function AdminBusinessVerifications() {
                   type="button"
                   disabled={updating === profile.userId}
                   onClick={() => void review(profile.userId, "verified")}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-good/40 bg-good/10 px-3 text-sm font-bold disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-good/40 bg-good/10 px-3 text-sm font-bold disabled:opacity-60"
                 >
                   <BadgeCheck size={15} aria-hidden="true" /> {t("admin.verifications.approve")}
                 </button>
@@ -172,7 +187,7 @@ export function AdminBusinessVerifications() {
                   type="button"
                   disabled={updating === profile.userId}
                   onClick={() => void review(profile.userId, "rejected")}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line px-3 text-sm font-bold disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-bold disabled:opacity-60"
                 >
                   <ShieldAlert size={15} aria-hidden="true" /> {t("admin.verifications.reject")}
                 </button>

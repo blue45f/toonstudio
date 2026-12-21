@@ -8,6 +8,8 @@
 
 import {
   RealMediaTipAtlasCache,
+  isWasmKm16PigmentMixAvailable,
+  mixPigmentsKubelkaMunkCompositePixelInto,
   mixPigmentsKubelkaMunkFastBatch,
   selectTipMipLevel,
   type RealMediaTipId,
@@ -134,22 +136,16 @@ function paperHash2d(ix: number, iy: number, seed: number): number {
 }
 
 /** 비주기적 황금비 회전 지터가 적용된 냉압 종이결(격자 무늬 0건). */
-function samplePaperTooth(wx: number, wy: number, seed: number): number {
-  const rx = wx * 0.24 + wy * 0.11;
-  const ry = -wx * 0.11 + wy * 0.24;
-  const ix = Math.floor(rx);
-  const iy = Math.floor(ry);
-  const fx = rx - ix;
-  const fy = ry - iy;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uy = fy * fy * (3 - 2 * fy);
-  const a = paperHash2d(ix, iy, seed);
-  const b = paperHash2d(ix + 1, iy, seed);
-  const c = paperHash2d(ix, iy + 1, seed);
-  const d = paperHash2d(ix + 1, iy + 1, seed);
+function samplePaperToothRow(wx: number, wyInt: number, wy011: number, wy024: number, seed: number): number {
+  const rx = wx * 0.24 + wy011;
+  const ry = -wx * 0.11 + wy024;
+  const ix = Math.floor(rx), iy = Math.floor(ry);
+  const fx = rx - ix, fy = ry - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = paperHash2d(ix, iy, seed), b = paperHash2d(ix + 1, iy, seed);
+  const c = paperHash2d(ix, iy + 1, seed), d = paperHash2d(ix + 1, iy + 1, seed);
   const coarse = (a + (b - a) * ux) * (1 - uy) + (c + (d - c) * ux) * uy;
-  const fine = paperHash2d(wx | 0, wy | 0, seed + 131);
-  return coarse * 0.68 + fine * 0.32;
+  return coarse * 0.68 + paperHash2d(wx | 0, wyInt, seed + 131) * 0.32;
 }
 
 function packTileCoord(tx: number, ty: number): number {
@@ -316,13 +312,10 @@ export class IncrementalDeltaStrokeBuffer {
             const dy = (py + 0.5 - cy) * invRadius;
             const v = dy * 0.5 + 0.5;
             if (v < 0 || v > 1) continue;
-            const fy = v * mipMax;
-            const iy0 = fy | 0;
-            const iy1 = iy0 < mipMax ? iy0 + 1 : iy0;
-            const tyFrac = fy - iy0;
-            const r0 = iy0 * mipSize;
-            const r1 = iy1 * mipSize;
+            const fy = v * mipMax, iy0 = fy | 0, iy1 = iy0 < mipMax ? iy0 + 1 : iy0;
+            const tyFrac = fy - iy0, r0 = iy0 * mipSize, r1 = iy1 * mipSize;
             const rowBase = (py - originY) * BAKER_TILE_SIZE;
+            const pyInt = py | 0, py011 = py * 0.11, py024 = py * 0.24;
             for (let px = pxStart; px < pxEnd; px += 1) {
               const off = (rowBase + (px - originX)) * 4;
               const prevAByte = tileData[off + 3]!;
@@ -331,21 +324,16 @@ export class IncrementalDeltaStrokeBuffer {
               const u = dx * 0.5 + 0.5;
               if (u < 0 || u > 1) continue;
 
-              const fx = u * mipMax;
-              const ix0 = fx | 0;
-              const ix1 = ix0 < mipMax ? ix0 + 1 : ix0;
-              const txFrac = fx - ix0;
-              const m00 = mipData[r0 + ix0]!;
-              const m10 = mipData[r1 + ix0]!;
+              const fx = u * mipMax, ix0 = fx | 0, ix1 = ix0 < mipMax ? ix0 + 1 : ix0, txFrac = fx - ix0;
+              const m00 = mipData[r0 + ix0]!, m10 = mipData[r1 + ix0]!;
               const top = m00 + (mipData[r0 + ix1]! - m00) * txFrac;
               const bot = m10 + (mipData[r1 + ix1]! - m10) * txFrac;
               let maskVal = top + (bot - top) * tyFrac;
               if (maskVal <= 0.004) continue;
 
               if (useGrain) {
-                const tooth = samplePaperTooth(px, py, grainSeed);
-                const catchFactor = clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
-                maskVal *= catchFactor;
+                const tooth = samplePaperToothRow(px, pyInt, py011, py024, grainSeed);
+                maskVal *= clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
                 if (maskVal <= 0.004) continue;
               }
 
@@ -363,10 +351,9 @@ export class IncrementalDeltaStrokeBuffer {
           }
         } else {
           for (let py = pyStart; py < pyEnd; py += 1) {
-            const dy = (py + 0.5 - cy) * invRadius;
-            const dySinR = dy * sinR;
-            const dyCosR = dy * cosR;
+            const dy = (py + 0.5 - cy) * invRadius, dySinR = dy * sinR, dyCosR = dy * cosR;
             const rowBase = (py - originY) * BAKER_TILE_SIZE;
+            const pyInt = py | 0, py011 = py * 0.11, py024 = py * 0.24;
             for (let px = pxStart; px < pxEnd; px += 1) {
               const off = (rowBase + (px - originX)) * 4;
               const prevAByte = tileData[off + 3]!;
@@ -377,27 +364,18 @@ export class IncrementalDeltaStrokeBuffer {
               const v = (dx * sinR + dyCosR) * 0.5 + 0.5;
               if (v < 0 || v > 1) continue;
 
-              const fx = u * mipMax;
-              const fy = v * mipMax;
-              const ix0 = fx | 0;
-              const iy0 = fy | 0;
-              const ix1 = ix0 < mipMax ? ix0 + 1 : ix0;
-              const iy1 = iy0 < mipMax ? iy0 + 1 : iy0;
-              const txFrac = fx - ix0;
-              const tyFrac = fy - iy0;
-              const r0 = iy0 * mipSize;
-              const r1 = iy1 * mipSize;
-              const m00 = mipData[r0 + ix0]!;
-              const m10 = mipData[r1 + ix0]!;
+              const fx = u * mipMax, fy = v * mipMax, ix0 = fx | 0, iy0 = fy | 0;
+              const ix1 = ix0 < mipMax ? ix0 + 1 : ix0, iy1 = iy0 < mipMax ? iy0 + 1 : iy0;
+              const txFrac = fx - ix0, tyFrac = fy - iy0, r0 = iy0 * mipSize, r1 = iy1 * mipSize;
+              const m00 = mipData[r0 + ix0]!, m10 = mipData[r1 + ix0]!;
               const top = m00 + (mipData[r0 + ix1]! - m00) * txFrac;
               const bot = m10 + (mipData[r1 + ix1]! - m10) * txFrac;
               let maskVal = top + (bot - top) * tyFrac;
               if (maskVal <= 0.004) continue;
 
               if (useGrain) {
-                const tooth = samplePaperTooth(px, py, grainSeed);
-                const catchFactor = clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
-                maskVal *= catchFactor;
+                const tooth = samplePaperToothRow(px, pyInt, py011, py024, grainSeed);
+                maskVal *= clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
                 if (maskVal <= 0.004) continue;
               }
 
@@ -537,39 +515,28 @@ export class IncrementalDeltaStrokeBuffer {
 
     const compOpts = this.resolveCompositeOptions();
     const kmMode = (compOpts.mode ?? "source-over") === "kubelka-munk";
+    const useWasmKmBatch = kmMode && isWasmKm16PigmentMixAvailable();
     const opacity = Math.max(0, Math.min(1, compOpts.opacity ?? 1));
     const wetStrength = Math.max(0, Math.min(1, compOpts.wetMixStrength ?? 0.85));
     let kmCount = 0;
 
     for (const tile of this.liveTiles.values()) {
       if (tile.maxX <= tile.minX || tile.maxY <= tile.minY) continue;
-      const originX = tile.tx * BAKER_TILE_SIZE;
-      const originY = tile.ty * BAKER_TILE_SIZE;
-      const minPx = Math.max(x0, originX + tile.minX);
-      const minPy = Math.max(y0, originY + tile.minY);
-      const maxPx = Math.min(x0 + w, originX + tile.maxX);
-      const maxPy = Math.min(y0 + h, originY + tile.maxY);
+      const originX = tile.tx * BAKER_TILE_SIZE, originY = tile.ty * BAKER_TILE_SIZE;
+      const minPx = Math.max(x0, originX + tile.minX), minPy = Math.max(y0, originY + tile.minY);
+      const maxPx = Math.min(x0 + w, originX + tile.maxX), maxPy = Math.min(y0 + h, originY + tile.maxY);
       if (minPx >= maxPx || minPy >= maxPy) continue;
 
       const tileData = tile.data;
       for (let py = minPy; py < maxPy; py += 1) {
-        const ly = py - originY;
-        const dstRow = (py - y0) * w;
+        const ly = py - originY, dstRow = (py - y0) * w;
         let srcOff = (ly * BAKER_TILE_SIZE + (minPx - originX)) * 4;
         let dstOff = (dstRow + (minPx - x0)) * 4;
         for (let px = minPx; px < maxPx; px += 1) {
           const rawSa = tileData[srcOff + 3]!;
           if (rawSa > 0) {
             if (!kmMode) {
-              compositeRgbaPixelInto(
-                preview,
-                dstOff,
-                tileData[srcOff]!,
-                tileData[srcOff + 1]!,
-                tileData[srcOff + 2]!,
-                rawSa,
-                compOpts,
-              );
+              compositeRgbaPixelInto(preview, dstOff, tileData[srcOff]!, tileData[srcOff + 1]!, tileData[srcOff + 2]!, rawSa, compOpts);
             } else {
               const sa = (rawSa * opacity) / 255;
               const daByte = preview[dstOff + 3]!;
@@ -579,33 +546,22 @@ export class IncrementalDeltaStrokeBuffer {
                 preview[dstOff + 2] = tileData[srcOff + 2]!;
                 preview[dstOff + 3] = Math.round(sa * 255);
               } else if (sa > 0) {
-                const da = daByte / 255;
-                const outA = sa + da * (1 - sa);
+                const da = daByte / 255, outA = sa + da * (1 - sa);
                 if (outA > 1e-6) {
-                  this.ensureKmPreviewCapacity(kmCount + 1);
-                  const kmInputs = this.kmPreviewInputs;
-                  const kmMeta = this.kmPreviewMeta;
-                  const sr = tileData[srcOff]!;
-                  const sg = tileData[srcOff + 1]!;
-                  const sb = tileData[srcOff + 2]!;
-                  const inOff = kmCount * 7;
-                  kmInputs[inOff] = preview[dstOff]!;
-                  kmInputs[inOff + 1] = preview[dstOff + 1]!;
-                  kmInputs[inOff + 2] = preview[dstOff + 2]!;
-                  kmInputs[inOff + 3] = sr;
-                  kmInputs[inOff + 4] = sg;
-                  kmInputs[inOff + 5] = sb;
-                  kmInputs[inOff + 6] = sa / outA;
-                  const meta = kmCount * 8;
-                  kmMeta[meta] = dstOff;
-                  kmMeta[meta + 1] = sr;
-                  kmMeta[meta + 2] = sg;
-                  kmMeta[meta + 3] = sb;
-                  kmMeta[meta + 4] = sa;
-                  kmMeta[meta + 5] = da;
-                  kmMeta[meta + 6] = outA;
-                  kmMeta[meta + 7] = wetStrength;
-                  kmCount += 1;
+                  const sr = tileData[srcOff]!, sg = tileData[srcOff + 1]!, sb = tileData[srcOff + 2]!;
+                  if (!useWasmKmBatch) {
+                    mixPigmentsKubelkaMunkCompositePixelInto(preview, dstOff, sr, sg, sb, sa, da, outA, wetStrength);
+                  } else {
+                    this.ensureKmPreviewCapacity(kmCount + 1);
+                    const kmInputs = this.kmPreviewInputs, kmMeta = this.kmPreviewMeta;
+                    const inOff = kmCount * 7;
+                    kmInputs[inOff] = preview[dstOff]!; kmInputs[inOff + 1] = preview[dstOff + 1]!; kmInputs[inOff + 2] = preview[dstOff + 2]!;
+                    kmInputs[inOff + 3] = sr; kmInputs[inOff + 4] = sg; kmInputs[inOff + 5] = sb; kmInputs[inOff + 6] = sa / outA;
+                    const meta = kmCount * 8;
+                    kmMeta[meta] = dstOff; kmMeta[meta + 1] = sr; kmMeta[meta + 2] = sg; kmMeta[meta + 3] = sb;
+                    kmMeta[meta + 4] = sa; kmMeta[meta + 5] = da; kmMeta[meta + 6] = outA; kmMeta[meta + 7] = wetStrength;
+                    kmCount += 1;
+                  }
                 }
               }
             }

@@ -1,4 +1,4 @@
-import { ShieldAlert, Sparkles, Star, Volume2 } from "lucide-react";
+import { Activity, ShieldAlert, Star, Volume2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { ReviewFeedItem } from "@/shared/lib/types";
@@ -157,7 +157,7 @@ export function ReviewsSentimentVisualHud({
             )}
           >
             {spoilerHidden ? (
-              <Sparkles size={12} aria-hidden="true" />
+              <Activity size={12} aria-hidden="true" />
             ) : (
               <ShieldAlert size={12} aria-hidden="true" />
             )}

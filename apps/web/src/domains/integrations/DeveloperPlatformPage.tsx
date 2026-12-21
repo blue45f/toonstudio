@@ -92,7 +92,7 @@ function DeveloperStartGuide({ ko }: { ko: boolean }) {
         </div>
         <figure className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card">
           <figcaption className="flex items-center justify-between border-b border-line px-5 py-3">
-            <span className="text-xs font-bold uppercase tracking-[0.15em] text-fg-2">
+            <span className="text-xs font-bold uppercase tracking-[0.08em] text-fg-2">
               {ko ? "첫 요청 · 계약 불러오기" : "First request · load the contract"}
             </span>
             <Code2 size={14} aria-hidden />
@@ -503,7 +503,7 @@ export function DeveloperPlatformPage() {
                   </summary>
                   <figure className="mt-2 overflow-hidden rounded-xl border border-line bg-canvas">
                     <figcaption className="flex items-center justify-between border-b border-line px-4 py-2.5">
-                      <span className="text-xs font-bold uppercase tracking-[0.15em] text-fg-2">
+                      <span className="text-xs font-bold uppercase tracking-[0.08em] text-fg-2">
                         {ko ? "웹훅 계약 JSON" : "Webhook contract JSON"}
                       </span>
                       <Code2 size={14} aria-hidden />

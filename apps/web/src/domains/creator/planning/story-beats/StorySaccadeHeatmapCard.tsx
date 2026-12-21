@@ -3,7 +3,7 @@
  * 엄지 관성 스크롤 운동학(ODE) & 812px 뷰포트 클라이맥스 조기 노출(Spoiler Peek) 차단 여백 조율 ·
  * 힘 기반 말풍선 얼굴 회피·Z-Flow 청사진(`.svg`) 및 W3C EPUB 3.3 Guided View(`region-nav.xhtml`) 카드.
  */
-import { ArrowDownUp, BookOpen, Download, Eye, Hand, MessageSquare, Sparkles, TabletSmartphone } from "lucide-react";
+import { ArrowDownUp, BookOpen, Download, Eye, Hand, MessageSquare, TabletSmartphone } from "lucide-react";
 import { useMemo } from "react";
 import {
   buildEpub33RegionNavXhtml,
@@ -316,7 +316,7 @@ export function StorySaccadeHeatmapCard({
           }
           className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
         >
-          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <Eye className="size-3.5 text-accent" aria-hidden="true" />
           <span>의성어 음향 아크 조율</span>
         </button>
         <button
@@ -331,7 +331,7 @@ export function StorySaccadeHeatmapCard({
           }
           className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
         >
-          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <Eye className="size-3.5 text-accent" aria-hidden="true" />
           <span>의성어 벡터 시트(.sfx.svg)</span>
         </button>
         <button

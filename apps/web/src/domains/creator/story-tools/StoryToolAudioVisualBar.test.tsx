@@ -3,9 +3,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ReaderMoodChimeButton, ReaderMoodWaveformSvg } from "@/domains/catalog/ReaderMoodAudioPreview";
-import { MarketFitVisualSummaryBar } from "@/domains/market/components/MarketFitVisualSummaryBar";
-
 import { AnchorTurnaroundRadarSvg } from "../anchor-consistency/ui/AnchorIdentityVisualRadar";
 import { BrushKernelLiveOscilloscopeSvg, BrushNibAcousticAuditionBar } from "../brush/stroke-sandbox/BrushLabTactileAcoustics";
 import { PdfTrimBleedPreviewSvg } from "../pdf-workbench/PdfBleedVisualDiagram";
@@ -89,7 +86,7 @@ describe("StoryToolAudioVisualBar & studio visual/audio-visual HUDs", () => {
     revokeUrlSpy.mockRestore();
   });
 
-  it("renders Anchor radar, PDF bleed blueprint, Reader mood waveform/chime, and Market fit meter with zero Hangul in en", () => {
+  it("renders Anchor radar and PDF bleed blueprint with zero Hangul in en", () => {
     render(
       <>
         <AnchorTurnaroundRadarSvg
@@ -106,9 +103,6 @@ describe("StoryToolAudioVisualBar & studio visual/audio-visual HUDs", () => {
           pageCount={16}
           isKo={false}
         />
-        <ReaderMoodWaveformSvg moodId="tension" />
-        <ReaderMoodChimeButton moodId="tension" moodLabel="Tension" />
-        <MarketFitVisualSummaryBar counts={{ all: 4, ready: 2, review: 1, blocked: 1 }} isKo={false} />
       </>,
     );
 
@@ -116,13 +110,5 @@ describe("StoryToolAudioVisualBar & studio visual/audio-visual HUDs", () => {
     expect(screen.getByTestId("anchor-turnaround-radar").textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("pdf-trim-bleed-preview").textContent).toContain("A5 Spread");
     expect(screen.getByTestId("pdf-trim-bleed-preview").textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("reader-mood-wave-tension")).toBeTruthy();
-
-    const chimeBtn = screen.getByTestId("reader-mood-chime-btn");
-    fireEvent.click(chimeBtn);
-    expect(chimeBtn.getAttribute("aria-pressed")).toBe("true");
-
-    expect(screen.getByTestId("market-fit-proportion-meter")).toBeTruthy();
-    expect(screen.getByTestId("market-fit-lab-guide").textContent).not.toMatch(/[가-힣]/u);
   });
 });

@@ -3,7 +3,7 @@
  * 이산 푸리에 변환(DFT) 서사 텐션 주파수 스펙트럼 & 황금 파형 위상 리밸런서 ·
  * Ely-Frankel-Kamenica 베이지안 서스펜스/KL 반전 정보량 · 체호프 복선 회수 장부(`.md`) 카드.
  */
-import { Activity, BarChart3, BookCheck, FileText, Flame, MessageCircle, Sparkles, TrendingUp, Waves } from "lucide-react";
+import { Activity, BarChart3, BookCheck, FileText, Flame, MessageCircle, TrendingUp, Waves } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -258,7 +258,7 @@ export function StoryRetentionPaywallCard({
               : "border-line bg-panel text-fg-2"
           }`}
         >
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <TrendingUp className="size-3.5" aria-hidden="true" />
           <span>복선 식재·개연성 보강</span>
         </button>
         <button
@@ -288,7 +288,7 @@ export function StoryRetentionPaywallCard({
           onClick={handleExportBayesianSvg}
           className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
         >
-          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <TrendingUp className="size-3.5 text-accent" aria-hidden="true" />
           <span>반전 정보량(.svg)</span>
         </button>
         <button

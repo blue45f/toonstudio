@@ -15,6 +15,7 @@ import {
   type Plan,
 } from "../../../platform/http/admin-console-client";
 import { useT } from "../../../shared/lib/i18n";
+import { useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 
 import {
   AdminEmptyState,
@@ -28,6 +29,7 @@ import {
   AdminMembershipPolicy,
   AdminPaidOperationsToggle,
 } from "./AdminMembershipPolicy";
+import { AdminOperationsPulseBar } from "./AdminOperationsPulseBar";
 
 const planFormSchema = z.object({
   code: z.string().trim().min(1, "Code & name are required."),
@@ -68,6 +70,7 @@ export function AdminPlans({ uid }: { uid: string }) {
   const [editing, setEditing] = useState<{ id?: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const t = useT();
+  const bt = useBilingual("AdminPlans");
 
   const {
     register,
@@ -165,7 +168,7 @@ export function AdminPlans({ uid }: { uid: string }) {
             >
               <div className="flex items-center justify-between sm:col-span-2">
                 <h3 className="text-sm font-semibold text-fg">{editing.id ? t("admin.plans.edit") : t("admin.plans.new")}</h3>
-                <button type="button" aria-label="Close" className="text-fg-3 hover:text-fg" onClick={close}>
+                <button type="button" aria-label="Close" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-fg-3 hover:text-fg" onClick={close}>
                   <X size={16} />
                 </button>
               </div>
@@ -212,7 +215,17 @@ export function AdminPlans({ uid }: { uid: string }) {
               </button>
             </AdminEmptyState>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-line">
+            <>
+              <AdminOperationsPulseBar
+                title={bt("요금제 카탈로그 활성 분포", "Plan catalog status mix")}
+                alertActive={plans.every((p) => !p.isActive)}
+                segments={[
+                  { id: "active", label: bt("활성 플랜", "Active"), count: plans.filter((p) => p.isActive).length, tone: "good" },
+                  { id: "paid", label: bt("유료 과금", "Paid"), count: plans.filter((p) => p.priceCents > 0).length, tone: "warn" },
+                  { id: "inactive", label: bt("비활성", "Inactive"), count: plans.filter((p) => !p.isActive).length, tone: "muted" },
+                ]}
+              />
+              <div className="overflow-x-auto rounded-2xl border border-line">
               <table className="w-full text-sm">
               <thead className="bg-raised/50 text-left text-xs text-fg-3">
                 <tr>
@@ -249,7 +262,8 @@ export function AdminPlans({ uid }: { uid: string }) {
                 ))}
               </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </>
       )}

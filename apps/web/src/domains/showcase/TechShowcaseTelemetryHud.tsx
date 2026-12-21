@@ -93,7 +93,7 @@ export function TechShowcaseTelemetryHud({
     setSpeaking(true);
 
     const script = ko
-      ? `기술 아키텍처 ${archTotal}개 축 중 현재 구현 ${currentArchCount}개, 확장 중 ${expandingArchCount}개이며, 브라우저 차세대 API ${totalApis}개 중 ${supportedApis}개가 지원됩니다.`
+      ? `기술 아키텍처 ${archTotal}개 축 중 현재 구현 ${currentArchCount}개, 확장 중 ${expandingArchCount}개이며, 최신 브라우저 API ${totalApis}개 중 ${supportedApis}개가 지원됩니다.`
       : `${currentArchCount} of ${archTotal} architecture pillars live (${expandingArchCount} expanding), with ${supportedApis} of ${totalApis} browser APIs supported on ${activeTab}.`;
 
     if (

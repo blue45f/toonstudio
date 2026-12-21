@@ -1,6 +1,8 @@
 import { STATUSES } from "@toonstudio/contracts/final-submission";
 import { useState } from "react";
 
+import { SubmissionAuditVisualBar } from "../../shared/ui/SubmissionAuditVisualBar";
+
 import { downloadSubmission, SubmissionBadge, SubmissionDialog, SubmissionError, SubmissionLink, SubmissionPanel, submissionCsv, submissionDate } from "./final-submission-ui";
 import { FinalSubmissionDocumentEditor } from "./FinalSubmissionDocumentEditor";
 import { FinalSubmissionDocuments } from "./FinalSubmissionDocuments";
@@ -8,7 +10,6 @@ import { FinalSubmissionImport } from "./FinalSubmissionImport";
 import { createSubmissionSource, FinalSubmissionSourceEditor } from "./FinalSubmissionSourceEditor";
 import { FinalSubmissionTaskEditor } from "./FinalSubmissionTaskEditor";
 import { FinalSubmissionTasks } from "./FinalSubmissionTasks";
-import { SubmissionAuditVisualBar } from "./SubmissionAuditVisualBar";
 import { useFinalSubmission } from "./use-final-submission";
 
 import type { DocumentRecord, Source, Task } from "@toonstudio/contracts/final-submission";

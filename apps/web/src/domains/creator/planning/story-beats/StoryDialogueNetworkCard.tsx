@@ -12,7 +12,6 @@ import {
   Fingerprint,
   MessageCircleWarning,
   Network,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { useMemo } from "react";
@@ -241,7 +240,7 @@ export function StoryDialogueNetworkCard({
             onClick={handleSharpenSubtext}
             className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
           >
-            <Sparkles className="size-3.5" aria-hidden="true" />
+            <Network className="size-3.5" aria-hidden="true" />
             <span>서브텍스트 행동 지문 보강 ({flatSubtextCount}컷)</span>
           </button>
         ) : null}

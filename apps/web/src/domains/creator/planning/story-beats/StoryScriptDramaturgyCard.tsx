@@ -4,7 +4,7 @@
  * 웹소설 원작 각색 내면 독백(캡션 벽) 인서트 시각 연기 외현화(`.md`),
  * 5감각 영화적 묘사(하얀 방 증후군 진단·대사 보존 다감각 지문 보강·5축 레이더 `.svg`) 및 `[컷 N]` 구조화 카드.
  */
-import { Activity, BookOpenCheck, Clapperboard, Download, Eye, Radar, Scissors, Sparkles } from "lucide-react";
+import { Activity, BookOpenCheck, Clapperboard, Download, Eye, Radar, Scissors } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrOutputFormat } from "./story-beat-types";
 import {
@@ -225,7 +225,7 @@ export function StoryScriptDramaturgyCard({
             onClick={handleEnrichSensoryDirections}
             className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
           >
-            <Sparkles className="size-3.5" aria-hidden="true" />
+            <BookOpenCheck className="size-3.5" aria-hidden="true" />
             <span>5감각 연출 지문 보강 ({whiteRoomCount}컷)</span>
           </button>
         ) : null}
