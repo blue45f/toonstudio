@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { runInNewContext } from "node:vm";
@@ -90,17 +90,69 @@ describe("번역 JSON 빌드 복사본의 공백 압축", () => {
       expect(await readFile(path.join(outDir, relative), "utf8")).toBe(LOCALE_SOURCE);
     }
     expect(await readFile(path.join(directory, "source/public/i18n/app/en.json"), "utf8")).toBe(LOCALE_SOURCE);
-    expect((await readdir(outDir, { recursive: true })).sort()).toEqual(pathsBefore);
+    expect((await readdir(outDir, { recursive: true })).sort()).toEqual([...pathsBefore, "i18n/admin/ko.json"].sort());
+    const mergedAdminKo = JSON.stringify(
+      Object.fromEntries(
+        Object.entries(JSON.parse(LOCALE_SOURCE) as Record<string, string>)
+          .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
+      ),
+    );
+    expect(await readFile(path.join(outDir, "i18n/admin/ko.json"), "utf8")).toBe(mergedAdminKo);
     const browser = { window: {} };
     runInNewContext(await readFile(path.join(outDir, "bootstrap-compat.js"), "utf8"), browser);
     runInNewContext(await readFile(path.join(outDir, "bootstrap-theme.js"), "utf8"), browser);
     expect(browser.window).toEqual({ compat: { needed: true }, theme: "light" });
 
     expect(await compactI18nAssets(outDir)).toEqual({
-      files: 3,
-      beforeBytes: Buffer.byteLength(LOCALE_COMPACT, "utf8") * 3,
-      afterBytes: Buffer.byteLength(LOCALE_COMPACT, "utf8") * 3,
+      files: 4,
+      beforeBytes: Buffer.byteLength(LOCALE_COMPACT, "utf8") * 3 + Buffer.byteLength(mergedAdminKo, "utf8"),
+      afterBytes: Buffer.byteLength(LOCALE_COMPACT, "utf8") * 3 + Buffer.byteLength(mergedAdminKo, "utf8"),
     });
+  });
+
+  it("네임스페이스 파일을 정렬 병합해 단일 로케일 번들을 만들고, 동일하면 재작성하지 않으며, 다르면 갱신한다", async () => {
+    const { outDir } = await fixture();
+    await writeFixture(outDir, "i18n/app/zeta/ko.json", '{\n  "z.b": "나",\n  "z.a": "가"\n}\n');
+    await writeFixture(outDir, "i18n/app/alpha/ko.json", '{"a.x": "다"}');
+    await writeFixture(outDir, "i18n/app/alpha/en.json", '{"a.x":"X"}');
+    await writeFixture(outDir, "i18n/app/en.json", '{"a.x":"X"}');
+
+    const enPath = path.join(outDir, "i18n/app/en.json");
+    const fixedTime = new Date("2025-01-01T00:00:00.000Z");
+    await utimes(enPath, fixedTime, fixedTime);
+
+    await compactI18nAssets(outDir);
+
+    const koBundlePath = path.join(outDir, "i18n/app/ko.json");
+    expect(await readFile(koBundlePath, "utf8")).toBe('{"a.x":"다","z.a":"가","z.b":"나"}');
+    expect((await stat(enPath)).mtimeMs).toBe(fixedTime.getTime());
+    expect(await readFile(path.join(outDir, "i18n/app/zeta/ko.json"), "utf8")).toBe('{"z.b":"나","z.a":"가"}');
+
+    await writeFixture(outDir, "i18n/app/alpha/ko.json", '{"a.x":"새값","a.y":"추가"}');
+    await compactI18nAssets(outDir);
+    expect(await readFile(koBundlePath, "utf8")).toBe('{"a.x":"새값","a.y":"추가","z.a":"가","z.b":"나"}');
+  });
+
+  it("네임스페이스 폴더가 없는 영역은 기존 평면 파일만 압축하고 추가 번들을 만들지 않는다", async () => {
+    const { outDir } = await fixture();
+    await writeFixture(outDir, "i18n/studio/ko.json", LOCALE_SOURCE);
+    await compactI18nAssets(outDir);
+    expect((await readdir(outDir, { recursive: true })).sort()).toEqual(["i18n", "i18n/studio", "i18n/studio/ko.json"]);
+    expect(await readFile(path.join(outDir, "i18n/studio/ko.json"), "utf8")).toBe(LOCALE_COMPACT);
+  });
+
+  it("기존 단일 로케일 번들이 네임스페이스 키 순서만 달라도 값이 같으면 재작성을 생략한다", async () => {
+    const { outDir } = await fixture();
+    await writeFixture(outDir, "i18n/app/ns/ko.json", '{"a":"1","b":"2"}');
+    const koBundlePath = path.join(outDir, "i18n/app/ko.json");
+    await writeFixture(outDir, "i18n/app/ko.json", '{"b":"2","a":"1"}');
+    const fixedTime = new Date("2025-01-02T00:00:00.000Z");
+    await utimes(koBundlePath, fixedTime, fixedTime);
+
+    await compactI18nAssets(outDir);
+
+    expect(await readFile(koBundlePath, "utf8")).toBe('{"b":"2","a":"1"}');
+    expect((await stat(koBundlePath)).mtimeMs).toBe(fixedTime.getTime());
   });
 
   it("번역 영역이 없는 빌드에는 파일을 만들지 않는다", async () => {

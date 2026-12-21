@@ -19,7 +19,6 @@ import { engineeringTalkCiTargetCount } from "./config/vite-engineering-talk-ci-
 import { adminQualityEntryPlugin } from "./config/vite-admin-quality-entry";
 import { studioFoleyImportHashPlugin, studioFoleyPreloads } from "./config/vite-studio-foley-preload";
 import { studioHeaderWarmup } from "./config/vite-studio-header-warmup";
-import { STUDIO_I18N_NAMESPACES } from "./src/shared/lib/i18n-asset-manifest";
 import {
   resolveStudioServiceWorkerStaticCriticalUrls,
   planStudioServiceWorkerPrecache,
@@ -361,9 +360,10 @@ function studioCrossOriginIsolationPlugin(): Plugin {
  * chunk, so the route cannot commit until they resolve.
  */
 
-const STUDIO_SERVICE_WORKER_WARM_URLS = STUDIO_I18N_NAMESPACES.flatMap((namespace) =>
-  ["ko", "en"].map((locale) => `/i18n/studio/${namespace}/${locale}.json`),
-);
+const STUDIO_SERVICE_WORKER_WARM_URLS = [
+  "/i18n/studio/ko.json",
+  "/i18n/studio/en.json",
+] as const;
 
 /**
  * Compiles `src/app/service-worker/studio-service-worker-entry.ts` into
