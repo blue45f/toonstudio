@@ -191,6 +191,55 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           expect(await sceneObjects(picker, 6)).toEqual(furnished);
         });
 
+        await test.step("원고 인물과 상대역을 각각 자기 스툴과 함께 옮기고 한 번에 되돌린다", async () => {
+          const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
+          const options = await sceneObjects(picker, 6);
+          const takeSeat = assistant.locator("[data-stage-seating]");
+          const undo = assistant.getByRole("button", { name: "장면 실행 취소" });
+          const redo = assistant.getByRole("button", { name: "장면 다시 실행" });
+          const locate = assistant.getByRole("button", { name: "화면에서 발 위치 찍기", exact: true });
+          const floor = assistant.getByRole("button", { name: "발 위치 지정", exact: true });
+          const offset = assistant.getByRole("group", { name: "가로", exact: true }).locator("strong");
+          const choose = async (name: string) => {
+            const id = options.find(option => option.name?.includes(name))?.id;
+            if (!id) throw new Error("장면에서 인물을 찾지 못했습니다. " + name);
+            if (await picker.inputValue() !== id) await picker.selectOption(id);
+            await expect(picker).toHaveValue(id);
+            await expect(locate).toBeEnabled({ timeout: PREPARE });
+            if (!id.startsWith("linked:")) {
+              const fine = assistant.locator("details").filter({ has: page.locator("summary").filter({ hasText: "조금씩 이동" }) });
+              if (!await fine.evaluate(node => node.hasAttribute("open"))) await activate(fine.locator("summary"));
+            }
+            await expect(offset).toHaveText(/^-?\d+ cm$/u);
+          };
+          for (const [name, arrow, screen] of [["원고 인물", "ArrowLeft", "lead-seat"], ["카시안", "ArrowRight", "guest-seat"]] as const) {
+            await choose(name);
+            const before = await offset.innerText();
+            await activate(locate);
+            await expect(floor).toBeFocused();
+            await floor.press(arrow);
+            await expect(floor).toBeHidden();
+            await expect(offset).not.toHaveText(before);
+            const after = await offset.innerText();
+            expect(Math.abs(parseInt(after, 10) - parseInt(before, 10))).toBeGreaterThanOrEqual(7);
+            // 10cm 떨어진 스툴을 그대로 두면 겹침 오류다. 두 좌판이 모두 정확히 따라올 때만 '이미 있음'이다.
+            if (!await takeSeat.evaluate(el => el.hasAttribute("open"))) await activate(takeSeat.locator("summary"));
+            await activate(takeSeat.getByRole("button", { name: "의자만 놓기" }));
+            await expect(takeSeat.getByRole("status")).toHaveText("이 자리에는 이미 가구가 있어요.");
+            expect(await sceneObjects(picker, 6)).toEqual(options);
+            await capture(screen);
+            await activate(undo);
+            await choose(name);
+            await expect(offset).toHaveText(before);
+            await activate(redo);
+            await choose(name);
+            await expect(offset).toHaveText(after);
+            await activate(undo);
+            await choose(name);
+            await expect(offset).toHaveText(before);
+          }
+        });
+
         await test.step("원고와 프로젝트에 같은 카페 장면과 편집 가능한 인물이 남는다", async () => {
           const primary = assistant.locator(".scene-assistant__primary");
           for (const step of ["frame", "finish"]) {

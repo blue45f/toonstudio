@@ -12,6 +12,7 @@ import {
 import { scheduleStudioBg3dSceneHistoryCheckpoint } from "./studio-bg3d-scene-history-checkpoint";
 import { createStudioBg3dInitialRestoreState } from "./studio-bg3d-initial-restore-state";
 import { recoverStudioBg3dRendererModels } from "./studio-bg3d-renderer-model-recovery";
+import { createStudioBg3dReopenedSceneCheck } from "./studio-bg3d-reopened-scene";
 
 const MODEL_RECOVERY_ERROR = "일부 3D 모델의 원본 또는 무결성을 확인하지 못했어요. 기존 PNG를 보존하기 위해 업데이트를 막았어요.";
 
@@ -152,6 +153,7 @@ export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
     setPhysicsError(null);
     setFailedCloneIds(new Set());
     setReadyCloneIds(new Set());
+    h.hasUnappliedUpdate = undefined;
     clearStudioBg3dCommandHistory(commandHistoryRefs);
     setCanUndo(false);
     setCanRedo(false);
@@ -262,6 +264,7 @@ export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
         );
         setPrimitives(hydrated.primitives);
         setCustomModels(hydrated.customModels);
+        if (h.operation === "update") h.hasUnappliedUpdate = createStudioBg3dReopenedSceneCheck(h);
         const restoredWorkflow = readGenericWorkflowMapsFromAttachments(
           attachmentByStorageModelIdRef.current,
         );
@@ -299,6 +302,7 @@ export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
       );
       setPrimitives(nextPrimitives);
       setCustomModels(nextModels);
+      if (h.operation === "update") h.hasUnappliedUpdate = createStudioBg3dReopenedSceneCheck(h);
 
       let recoveryFailed = false;
       if (nextModels.length > 0) {

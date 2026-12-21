@@ -86,6 +86,23 @@ describe("studio-vrm-authored-hair-geometry", () => {
     geometry.dispose();
   });
 
+  it("모근은 짙게 남고 밝은 끝색이 중간부터 드러난다", () => {
+    const geometry = createStudioVrmAuthoredHairClumpGeometry({
+      ...CLUMP, baseColor: "#11101e", tipColor: "#f7f9ff", shine: 0,
+    });
+    try {
+      const colors = geometry.getAttribute("color");
+      // 앞면 9열 중 능선과 가장자리 사이에서 화면에 표시될 sRGB 밝기를 비교한다.
+      const tone = (row: number) => new THREE.Color().fromBufferAttribute(colors, row * 9 + 2).convertLinearToSRGB().r;
+      expect(tone(0)).toBeLessThan(0.12);
+      expect(tone(6)).toBeLessThan(0.3);
+      expect(tone(12)).toBeGreaterThan(tone(6));
+      expect(tone(24)).toBeGreaterThan(0.52);
+    } finally {
+      geometry.dispose();
+    }
+  });
+
   it("pins the root and bounds extreme thin-part waves during style changes", () => {
     const extreme: AvatarForgeHairPart = {
       ...CLUMP,

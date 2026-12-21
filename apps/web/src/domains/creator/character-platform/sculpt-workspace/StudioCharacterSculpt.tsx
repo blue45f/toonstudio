@@ -375,7 +375,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   );
 
   return (
-    <CharacterShaperSessionSettingsProvider gazeAvailable={Boolean(h.vrm?.lookAt) && !h.webcamActive}
+    <CharacterShaperSessionSettingsProvider modelId={binding.profile.modelId} gazeAvailable={Boolean(h.vrm?.lookAt) && !h.webcamActive}
       primaryMouseOrbit={canOrbitCharacterWithLeftMouse(h, controller.surfaceInk?.active)}
       locked={advanced || Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing)}>
       <CharacterShaperMaterialSyncBridge h={h} />

@@ -470,6 +470,9 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                   ) : null}
                   {vrm ? (
                     <StudioVrmAvatarForge
+                      facePreviewKey={stillPreview && presentation === "shaper" && status === "ready" && viewportBudget.visible
+                        && !captureActive && !h.vrmContextLost && !webcamActive && !h.webcamLoading && !avatarForgeReferencePreviewActive
+                        ? `${activeCameraId}:${framingPoseId}:${viewResetNonce}:${h.vrmCanvasRecoveryGeneration}` : undefined}
                       thumbnailHair={h.thumbnailHair}
                       vrm={vrm}
                       state={avatarForgeReferencePreviewActive?.state ?? avatarForgeState}

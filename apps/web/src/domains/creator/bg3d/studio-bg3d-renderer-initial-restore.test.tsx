@@ -4,20 +4,22 @@ import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { encodeBg3dSceneWithModelsHash } from "../workspace/background-3d-model";
+import { captureStudioBg3dShot } from "../contracts/studio-bg3d-scene-document-shots";
+import { createStudioShared3dSceneSession, studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-bridge";
+import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { normalizeStudioBg3dSceneDocument, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { createSceneGlbFixture, deferredSceneGlb, disposeSceneGlbFixtures } from "./studio-bg3d-scene-glb.test-fixture";
 import { useStudioBg3dEditorRestoreEffects } from "./useStudioBg3dEditorRestoreEffects";
+import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
 import { commitStudioBg3dMeasurementEditorDocument, type StudioBg3dMeasurementEditorHost } from "./studio-bg3d-measurement-editor-host";
 import { setStudioBg3dMeasurementUnit } from "./studio-bg3d-measurement";
 import { readStudioBg3dSceneMeasurements } from "./studio-bg3d-scene-measurements";
 
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
-import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { Bg3dModelHashResolution } from "./bg3d-model-library";
 import type { StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
-import type { StudioBg3dPrimitiveEditRuntime } from "./studio-bg3d-primitive-edit-source";
 import type { StudioBg3dModelAttachment, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dMeasurementCommandHost } from "./studio-bg3d-measurement-command";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
@@ -49,8 +51,9 @@ interface RestoreProps { readonly renderer: object; readonly session: object; re
 
 /** 실제 hook·canonical parser·hydrate·binding·history를 쓰고 저장/renderer admission만 대기시킨다. */
 function useRestoreFixture(props: RestoreProps) {
-  const [primitives, setPrimitives] = useState<BgPrimitive[]>([]), [customModels, setCustomModels] = useState<BgCustomModelInstance[]>([]);
-  const [base, setSceneBaseDocument] = useState(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT), [busy, setBusy] = useState(true), [error, setError] = useState<string | null>(null);
+  const { primitives, setPrimitives, customModels, setCustomModels, sceneBaseDocument: base, setSceneBaseDocument,
+    liveSceneRef: live } = useStudioBg3dCanonicalDocumentState({ initialDocument: props.initialScene ?? DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT });
+  const [busy, setBusy] = useState(true), [error, setError] = useState<string | null>(null);
   const [canUndo, setCanUndo] = useState(false), [, setCanRedo] = useState(false), [, setSelectedIds] = useState(new Set<string>()), [, setRefTick] = useState(0);
   const history = useRef(historyRefs()).current, session = useRef(props.session); session.current = props.session;
   const cache = useRef(new Map<string, StudioBg3dModelRootCacheEntry>()), pending = useRef(new Map<string, unknown>());
@@ -58,13 +61,12 @@ function useRestoreFixture(props: RestoreProps) {
   const restoreAbort = useRef<AbortController | null>(null), cameraPending = useRef<unknown>(null), viewport = useRef({ applyView: () => true, readView: () => base.camera });
   const adapted = tryAdaptStudioBg3dRuntimeToDocument({ primitives, customModels, baseDocument: base, attachmentByStorageModelId: attachments.current });
   const document = adapted.ok ? adapted.value.document : base;
-  const live = useRef<StudioBg3dPrimitiveEditRuntime>({ primitives, customModels, document }); live.current = { primitives, customModels, document };
   const host = useRef<Record<string, unknown>>({ physicsGenerationRef: { current: 0 }, physicsAbortRef: { current: null }, physicsAnimationFrameRef: { current: null },
     physicsSessionRef: { current: null }, latestPhysicsSamplesRef: { current: [] }, physicsPhaseRef: { current: "idle" },
     setPhysicsPhase: vi.fn(), setPhysicsProgress: vi.fn(), setPhysicsCurrentSeconds: vi.fn(), setPhysicsError: vi.fn(), setFailedCloneIds: vi.fn(), setReadyCloneIds: vi.fn(),
     setGenericModelSourceFormats: vi.fn(), setGenericModelClassifications: vi.fn(), viewportHostRef: { current: null },
     captureInFlightRef: { current: false }, cameraLensGestureBeforeViewRef: { current: null } });
-  Object.assign(host.current, { open: true, modelRenderer: props.renderer, initialScene: props.initialScene, initialDataUrl: props.initialDataUrl,
+  Object.assign(host.current, { open: true, operation: "update", modelRenderer: props.renderer, initialScene: props.initialScene, initialDataUrl: props.initialDataUrl,
     recoveryQuality: { active: props.recoveryCeiling === true },
     modalAssetSessionRef: session, sceneRestoreAbortRef: restoreAbort, isModalAssetSessionCurrent: (candidate: object) => candidate === session.current,
     ...history, modelRootCacheRef: cache, modelLoadPendingRef: pending, attachmentByStorageModelIdRef: attachments, storageModelIdByAttachmentIdRef: storageIds,
@@ -72,8 +74,10 @@ function useRestoreFixture(props: RestoreProps) {
     primitives, customModels, sceneBaseDocument: document, isRestoringScene: busy, isBatchRenderingShots: false,
     setPrimitives, setCustomModels, setSceneBaseDocument, setIsRestoringScene: setBusy, setSceneRecoveryError: setError, setError: vi.fn(),
     setSelectedIds, setCanUndo, setCanRedo, setRefTick });
-  useStudioBg3dEditorRestoreEffects(host.current as unknown as StudioBg3dEditorHostBag);
+  const editor = host.current as unknown as StudioBg3dEditorHostBag;
+  useStudioBg3dEditorRestoreEffects(editor);
   return { primitives, customModels, document, base, busy, error, canUndo, history, restoreAbort, attachments,
+    editor, viewport, cameraPending, changed: () => editor.hasUnappliedUpdate?.(), setSceneBaseDocument, setPrimitives,
     editX(x: number) {
       setPrimitives((current) => current.map((primitive, index) => index === 0 ? { ...primitive, position: [x, primitive.position[1], primitive.position[2]] } : primitive));
       setSceneBaseDocument(normalizeStudioBg3dSceneDocument({ ...document,
@@ -119,6 +123,73 @@ describe("실제 restore hook의 초기 renderer 교체", () => {
         expect(quality?.shadows).toBe(false);
       }
     }
+  });
+
+  it("재개방 직후와 편집을 되돌린 뒤에는 묻지 않고, GPU 교체 중에는 실제 변경을 잊지 않는다", async () => {
+    const { initialScene } = await fourNodeFixture(), session = {};
+    const view = renderHook(useRestoreFixture, { initialProps: { renderer: {}, session, initialScene } });
+    await flush();
+    const before = view.result.current;
+    expect(before.changed()).toBe(false);
+    act(() => before.editX(7));
+    expect(before.changed()).toBe(true);
+    view.rerender({ renderer: {}, session, initialScene });
+    await flush();
+    expect(view.result.current.changed()).toBe(true);
+    act(() => {
+      before.setPrimitives(before.primitives.map(item => ({ ...item })));
+      before.setSceneBaseDocument({ ...before.base });
+    });
+    expect(view.result.current.changed()).toBe(false);
+    act(() => before.setSceneBaseDocument({ ...before.base, output: { ...before.base.output, exportAspectRatio: 9 / 16 } }));
+    expect(view.result.current.changed()).toBe(true);
+    view.rerender({ renderer: {}, session: {}, initialScene });
+    await flush();
+    expect(view.result.current.changed()).toBe(false);
+  });
+
+  it("뷰포트 초기화와 패널·선택 변경은 무시하고 실제 카메라와 저장 구도는 보호한다", async () => {
+    const initialScene = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+    const view = renderHook(useRestoreFixture, { initialProps: { renderer: {}, session: {}, initialScene } });
+    await flush();
+    const f = view.result.current, camera = f.base.camera;
+    const state = { ready: false, restoring: false };
+    Object.assign(f.editor, { cameraNavigation: { state }, selectedIds: new Set(["desk"]), activePanelTab: "models" });
+    f.viewport.current.readView = () => ({ ...camera, zoom: 2 });
+    expect(f.changed()).toBe(false);
+    state.ready = true;
+    f.cameraPending.current = camera;
+    expect(f.changed()).toBe(false);
+    f.cameraPending.current = null;
+    expect(f.changed()).toBe(true);
+    f.viewport.current.readView = () => ({ ...camera, fovDegrees: camera.fovDegrees + 1e-12 });
+    expect(f.changed()).toBe(false);
+    const shot = captureStudioBg3dShot(f.base, { id: "next", name: "다음 컷" }, "camera");
+    if (!shot) throw new Error("구도를 저장하지 못했어요.");
+    act(() => f.setSceneBaseDocument(shot));
+    expect(f.changed()).toBe(true);
+    act(() => f.setSceneBaseDocument(f.base));
+    expect(f.changed()).toBe(false);
+  });
+
+  it("원고 캐릭터 연결이 늦어져도 실제 배치를 바꾼 동안에만 확인한다", async () => {
+    const initialScene = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+    const view = renderHook(useRestoreFixture, { initialProps: { renderer: {}, session: {}, initialScene } });
+    await flush();
+    const f = view.result.current;
+    const cast = createStudioShared3dSceneSession([{
+      elementId: "hero", label: "주인공", stageId: "greenhouse", scene: createStudioVrmSceneDocument(),
+      stageTransform: { position: [0, 0, 0], rotationY: 0 },
+    }]);
+    const hero = cast.characters[0];
+    if (!hero) throw new Error("연결 인물이 필요해요.");
+    Object.assign(f.editor, { sharedSceneSession: cast, sharedCharacters: [hero] });
+    expect(f.changed()).toBe(false);
+    const moved = { ...hero.stageTransform, position: [1, 0, 0] as const };
+    Object.assign(f.editor, { sharedCharacters: [{ ...hero, stageTransform: moved, placementHash: studioShared3dCharacterStageTransformHash(moved) }] });
+    expect(f.changed()).toBe(true);
+    Object.assign(f.editor, { sharedCharacters: [hero] });
+    expect(f.changed()).toBe(false);
   });
 
   it("renderer 재생성 완료 뒤 자기 복원 잠금을 해제해 실제 측정 단위 명령을 커밋한다", async () => {

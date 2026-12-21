@@ -50,7 +50,8 @@ describe("Shaper-inspired character workshop product boundary", () => {
     expect(hairRenderer).toContain("ToonStudioAvatarForgeHairOutline_AuthoredMerged");
     expect(hairRenderer).toContain("mergeStudioVrmAuthoredHairGeometry(");
     expect(customPartMaterial).toContain("export function createStudioVrmHairMToonMaterials(");
-    expect(customPartMaterial).toContain("new MToonMaterial({");
+    expect(customPartMaterial).toContain('import { StudioMToonMaterial } from "../mesh-materials/studio-mtoon-webgl-runtime"');
+    expect(customPartMaterial).toContain("new StudioMToonMaterial({");
     expect(customPartMaterial).toContain("isOutline: true");
     expect(customPartMaterial).toContain("side: THREE.BackSide");
     expect(customPartMaterial).toContain("depthWrite: true");

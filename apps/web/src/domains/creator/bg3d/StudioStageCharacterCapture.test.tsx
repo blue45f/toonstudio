@@ -16,6 +16,19 @@ const host: StudioStageCharacterCaptureHost = {
 afterEach(cleanup);
 
 describe("배경과 인물의 출력 상태", () => {
+  it("준비된 한 명의 이름과 출력 설정만 한 줄에 모으고 안내가 필요할 때는 펼친다", () => {
+    const solo = { ...host, sharedCharacters: [{ elementId: "a", label: "주연" }], selectSharedStageMutation: vi.fn(),
+      sharedCharacterCaptureElementIds: ["a"] };
+    const view = render(<StudioStageCharacterCapture h={solo} busy={false} />);
+    const panel = screen.getByRole("region", { name: "원고 인물과 배경 출력" });
+    expect(panel.hasAttribute("data-stage-single-output")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "원고 인물을 출력에서 제외" }));
+    expect(solo.selectSharedStageMutation).toHaveBeenCalledExactlyOnceWith("background-only");
+    view.rerender(<StudioStageCharacterCapture h={{ ...solo, sharedCharacterCaptureElementIds: [] }} busy={false} />);
+    expect(panel.hasAttribute("data-stage-single-output")).toBe(false);
+    expect(screen.getByRole("status").textContent).toBe("인물 준비 중 0/1");
+  });
+
   it("순서가 달라도 정확히 같은 두 명이 준비됐을 때만 포함으로 표시한다", () => {
     const view = render(<StudioStageCharacterCapture h={host} busy={false} />);
     expect(screen.getByRole("status").textContent).toBe("원고 인물 2명 포함");

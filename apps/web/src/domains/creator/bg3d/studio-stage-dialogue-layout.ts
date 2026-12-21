@@ -1,4 +1,5 @@
 import { isFiniteVec3, isWithinWorldBounds } from "./studio-bg3d-inference-math";
+import { stageScreenRight } from "./studio-stage-floor-axis";
 import { nearestStageLateralOffset } from "./studio-stage-scene-offset";
 import type { resolveStageCast, StageDialogueActor } from "./studio-stage-dialogue-pair";
 import type { StageFormationPatch } from "./studio-stage-formation";
@@ -49,24 +50,11 @@ export function planStageDialogueTurn({ pair }: ReturnType<typeof resolveStageCa
   return { patches } as const;
 }
 
-/** 화면의 가로축을 바닥에 투영한다. 위에서 수직으로 볼 때는 기존 두 자리의 축을 유지한다. */
-function floorAxis(first: Point, second: Point, view: View | undefined) {
-  if (!view) return { x: 1, z: 0 };
-  let x = view.position[2] - view.target[2], z = view.target[0] - view.position[0];
-  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
-  if (Math.hypot(x, z) < 0.001) {
-    x = second[0] - first[0];
-    z = second[2] - first[2];
-  }
-  const length = Math.hypot(x, z);
-  return length < 0.001 ? { x: 1, z: 0 } : { x: x / length, z: z / length };
-}
-
 export function planStageDialogueLayout(cast: ReturnType<typeof resolveStageCast>, spacing: StageDialogueSpacing) {
   const [first, second] = cast.pair;
   const { metres, turn, view } = spacing;
   if (!first || !second || !Number.isFinite(metres) || !Number.isFinite(turn) || turn < 0 || turn > 90) return null;
-  const axis = floorAxis(first.position, second.position, view);
+  const axis = view ? stageScreenRight(view, [first.position, second.position]) : { x: 1, z: 0 };
   if (!axis) return null;
   const half = Math.max(0.5, Math.min(4, metres)) / 2;
   const midpointX = (first.position[0] + second.position[0]) / 2;

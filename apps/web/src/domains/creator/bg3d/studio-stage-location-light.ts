@@ -45,6 +45,11 @@ const softInterior: LocationLight = {
 const LOCATION_LIGHTS = new Map<string, LocationLight>([
   ["ts-bg3d-webtoon_one_room_furniture_cluster-authored-v1", softInterior],
   ["ts-bg3d-webtoon_apartment_lobby_module-authored-v1", softInterior],
+  ["ts-bg3d-webtoon_convenience_store_fixture_cluster-authored-v1", {
+    ambient: ["#dfeaff", 1.57],
+    key: ["#fff0dc", 2.75, [0.32, 1, 0.53]],
+    fill: ["#fff4ea", 1.88, [-0.74, 0.42, -0.88]],
+  }],
   ["ts-bg3d-fashion_boutique-expansion-v2", {
     ambient: ["#fff3ec", 1.35],
     key: ["#ffe3b4", 2.59, [0.48, 0.73, 1]],

@@ -1,4 +1,4 @@
-import { MToonMaterial } from "@pixiv/three-vrm";
+import { StudioMToonMaterial } from "../../mesh-materials/studio-mtoon-webgl-runtime";
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh } from "three";
 
 import { validateCharacterGeometryStrokeDocument } from "../surface-ink/character-geometry-stroke";
@@ -71,7 +71,7 @@ export class CharacterGeometryStrokeThreeRuntime {
         const opacity = stroke.style.opacity * alpha;
         const baseColor = new Color(stroke.style.color.slice(0, 7));
         const shadeColor = baseColor.clone().multiply(new Color("#cfd6ee")).multiplyScalar(0.68);
-        const material = new MToonMaterial({
+        const material = new StudioMToonMaterial({
           color: baseColor,
           shadeColorFactor: shadeColor,
           shadingToonyFactor: 0.86,

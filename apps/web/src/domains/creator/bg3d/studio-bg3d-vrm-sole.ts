@@ -25,7 +25,7 @@ function isDrawn(material: Material | undefined) {
 }
 
 /** drawRange와 재질 그룹이 겹치는 완전한 삼각형의 정점만 한 번씩 방문한다. */
-function visitDrawnVertices(mesh: Mesh, visit: (vertex: number) => void) {
+export function visitStudioBg3dDrawnVertices(mesh: Mesh, visit: (vertex: number) => void) {
   const { geometry, material } = mesh;
   const positions = geometry.getAttribute("position");
   if (!positions || positions.itemSize !== 3) return;
@@ -101,7 +101,7 @@ export function measureStudioBg3dVrmSoles(vrm: StudioBg3dVrmSoleTarget, includeP
     const shoe = projectedShoeRoot(mesh);
     const influence = mesh instanceof SkinnedMesh ? footInfluence(mesh, sides) : null;
     if (mesh instanceof SkinnedMesh && !influence) return;
-    visitDrawnVertices(mesh, vertex => {
+    visitStudioBg3dDrawnVertices(mesh, vertex => {
       const side = influence?.(vertex);
       if (side === "invalid") return;
       mesh.getVertexPosition(vertex, point).applyMatrix4(mesh.matrixWorld);

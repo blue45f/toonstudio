@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MToonMaterial, type VRM } from "@pixiv/three-vrm";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { useRef } from "react";
 import * as THREE from "three";
@@ -12,7 +13,6 @@ import { addAvatarForgeHairParts, disposeAvatarForgeObject } from "./studio-vrm-
 import { createStudioVrmHairMToonMaterials, STUDIO_VRM_ACTIVE_MATERIAL_FX_KEY } from "./studio-vrm-custom-part-material";
 import { readStudioVrmHairPreviewSource } from "./studio-vrm-hair-preview-source";
 
-import type { VRM } from "@pixiv/three-vrm";
 
 const drawCard = vi.hoisted(() => vi.fn(async () => "blob:thumbnail"));
 vi.mock("../character-platform/sculpt-workspace/character-sculpt-hair-thumbnail", () => ({ renderCharacterHairThumbnail: drawCard }));
@@ -24,7 +24,7 @@ vi.mock("./studio-vrm-avatar-forge-hair-object", async (original) => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 describe("셰이퍼 얼굴·헤어 표면의 수명", () => {
-  it("그라데이션은 정점색만, 광택과 팔레트는 같은 메시의 재질까지 바꾼다", () => {
+  it("그라데이션과 염색에서 재질을 유지하고 윤기가 달라진 텍스처만 바꾼다", () => {
     const scene = new THREE.Group(), head = new THREE.Bone();
     scene.add(head);
     const getHead = (name: string) => name === "head" ? head : null;
@@ -47,7 +47,8 @@ describe("셰이퍼 얼굴·헤어 표면의 수명", () => {
     if (!(normal instanceof THREE.BufferAttribute && color instanceof THREE.BufferAttribute)) throw new Error("헤어 속성이 없습니다.");
     const normalVersion = normal.version, colorVersion = color.version;
     const before = color.array.slice();
-    const releaseTextures = [original.map, original.normalMap, original.matcapTexture].map(texture => {
+    const textures = [original.map, original.normalMap, original.matcapTexture];
+    const releaseTextures = textures.map(texture => {
       if (!texture) throw new Error("헤어 텍스처가 없습니다.");
       return vi.spyOn(texture, "dispose");
     });
@@ -66,11 +67,30 @@ describe("셰이퍼 얼굴·헤어 표면의 수명", () => {
     view.rerender(draw(state.hair));
     expect(color.array.every((v, i) => v === before[i])).toBe(true);
 
-    const dyed = { ...state.hair, shine: 0.91, baseColor: "#192840", tipColor: "#2a919e", shadowColor: "#101432" };
+    scene.userData[STUDIO_VRM_ACTIVE_MATERIAL_FX_KEY] = { rimColor: null, rimIntensity: 0 };
+    const palette = { ...state.hair, baseColor: "#192840", tipColor: "#2a919e", shadowColor: "#101432" };
+    const version = original.version;
+    view.rerender(draw(palette));
+    expect(mesh.material).toBe(original);
+    expect(outline.material).toBe(originalOutline);
+    expect(original.version).toBe(version);
+    expect(original.map).toBe(textures[0]);
+    expect(original.normalMap).toBe(textures[1]);
+    expect(original.matcapTexture).toBe(textures[2]);
+    expect(color.array.some((v, i) => v !== before[i])).toBe(true);
+    for (const dispose of releaseTextures) expect(dispose).not.toHaveBeenCalled();
+
+    const dyed = { ...palette, shine: 0.91 };
     view.rerender(draw(dyed));
     const expected = createStudioVrmHairMToonMaterials(dyed);
     try {
-      expect(mesh.material).not.toBe(original);
+      expect(mesh.material).toBe(original);
+      expect(outline.material).toBe(originalOutline);
+      expect(original.version).toBe(version);
+      expect(original.map === textures[0]).toBe(false);
+      expect(original.normalMap).toBe(textures[1]);
+      expect(original.matcapTexture === textures[2]).toBe(false);
+      expect(releaseTextures.map(spy => spy.mock.calls.length)).toEqual([1, 0, 1]);
       expect(mesh.material.matcapFactor.equals(expected.main.matcapFactor)).toBe(true);
       expect(mesh.material.parametricRimColorFactor.equals(expected.main.parametricRimColorFactor)).toBe(true);
       expect(mesh.material.shadeColorFactor.equals(expected.main.shadeColorFactor)).toBe(true);
@@ -94,6 +114,42 @@ describe("셰이퍼 얼굴·헤어 표면의 수명", () => {
     view.unmount();
     expect(layers).toHaveLength(0);
     for (const dispose of [...release, ...releaseTextures, releaseMaterial]) expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it("원래 헤어의 임시 숨김이 첫 염색의 명암을 바꾸지 않고 원래 감춘 머리는 제외한다", () => {
+    const scene = new THREE.Group(), head = new THREE.Bone();
+    scene.add(head);
+    const authored = new THREE.Mesh(new THREE.BufferGeometry(), new MToonMaterial({ shadingToonyFactor: 0.89 }));
+    authored.name = authored.material.name = "Hair";
+    const hidden = new THREE.Mesh(new THREE.BufferGeometry(), new MToonMaterial({ shadingToonyFactor: 0.61 }));
+    hidden.name = hidden.material.name = "HairFront";
+    hidden.visible = false;
+    scene.add(authored, hidden);
+    const getHead = (name: string) => name === "head" ? head : null;
+    const vrm = { scene, humanoid: { getRawBoneNode: getHead, getNormalizedBoneNode: getHead } } as unknown as VRM;
+    const controller = createStudioVrmAvatarForgeFaceController();
+    const state = createAvatarForgeState("pop-twin");
+    const draw = (baseColor: string) => (
+      <StudioVrmAvatarForge vrm={vrm} state={{ ...state, hair: { ...state.hair, replaceOriginal: true, baseColor } }}
+        rigRevision={0} faceController={controller} />
+    );
+    const view = render(draw("#59243e"));
+    const result = vi.mocked(addAvatarForgeHairParts).mock.results[0];
+    if (result?.type !== "return" || !result.value) throw new Error("헤어 편집 표면이 없습니다.");
+    const { mesh } = result.value;
+    const first = mesh.material;
+    expect(first.shadingToonyFactor).toBe(0.89);
+    expect(authored.visible).toBe(false);
+    view.rerender(draw("#a1467f"));
+    expect(mesh.material === first).toBe(true);
+    expect(mesh.material.shadingToonyFactor).toBe(0.89);
+    view.unmount();
+    expect(authored.visible).toBe(true);
+    expect(hidden.visible).toBe(false);
+    for (const hair of [authored, hidden]) {
+      hair.geometry.dispose();
+      hair.material.dispose();
+    }
   });
 
   it("앞머리 드래그는 정점만 교체하고 썸네일은 최종 확정 때 한 번 발행한다", async () => {
@@ -152,12 +208,12 @@ describe("셰이퍼 얼굴·헤어 표면의 수명", () => {
     expect(readStudioVrmHairPreviewSource().hair?.fringe).toBe(1.09);
     await waitFor(() => expect(drawCard).toHaveBeenCalledTimes(1));
     view.rerender(draw(1.09, 1.09, "#a45492"));
-    expect(currentMesh(main).material).not.toBe(materials[0]);
-    for (const release of releaseMaterials) expect(release).toHaveBeenCalledOnce();
-    expect(releaseMap).toHaveBeenCalledOnce();
-    const finalRelease = vi.spyOn(currentMesh(main).material, "dispose");
+    expect(currentMesh(main).material).toBe(materials[0]);
+    expect(currentMesh(outline).material).toBe(materials[1]);
+    for (const release of releaseMaterials) expect(release).not.toHaveBeenCalled();
+    expect(releaseMap).not.toHaveBeenCalled();
     view.unmount();
-    expect(finalRelease).toHaveBeenCalledOnce();
+    for (const release of releaseMaterials) expect(release).toHaveBeenCalledOnce();
     expect(releaseMap).toHaveBeenCalledOnce();
   });
 

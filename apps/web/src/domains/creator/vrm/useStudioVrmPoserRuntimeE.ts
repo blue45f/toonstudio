@@ -3,7 +3,7 @@
  * The caller passes one host object; this hook destructures the original local names.
  */
 import { studioVrmPresetSelection } from "@toonstudio/contracts/studio-vrm-scene-fields";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 
 import { createStudioVrmAuthoredFingerSnapshot } from "./studio-vrm-auto-grip-authority";
 import { serializeAvatarForgeState } from "./studio-vrm-avatar-forge";
@@ -296,32 +296,33 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
   }
 
   /* ── 물리(스프링본) 핸들러 ──────────────────────────────────────── */
+  const { vrm, invalidateViewport } = h;
+  const { motionStiffness, motionGravity, motionDrag } = avatarForgeState.hair;
+  // 탭이 닫혀 있어도 문서 재생·실행 취소에 맞춰 모델을 갱신한다. 모양·색 변경은 재정착하지 않는다.
+  useLayoutEffect(() => {
+    if (!vrm || vrmRef.current !== vrm) return;
+    const motion = { motionStiffness, motionGravity, motionDrag };
+    if (!applyVrmSpringBonePhysics(vrm, vrmPhysics, motion, "changed-hair")) return;
+    if (!physicsPreview) settleVrmPhysics(vrm);
+    invalidateViewport();
+  }, [vrm, vrmRef, vrmPhysics, motionStiffness, motionGravity, motionDrag, physicsPreview, invalidateViewport]);
+
+  function applyPhysics(settings: VrmPhysicsSettings, settle = true) {
+    const current = vrmRef.current;
+    if (!current) return;
+    const applied = applyVrmSpringBonePhysics(current, settings, avatarForgeState.hair);
+    if (settle && applied > 0) settleVrmPhysics(current);
+  }
   function updatePhysics(patch: Partial<VrmPhysicsSettings>) {
     const next = parseVrmPhysicsSettings({ ...vrmPhysics, ...patch });
     setVrmPhysics(next);
-    const current = vrmRef.current;
-    if (current && countSpringBoneJoints(current) > 0) {
-      applyVrmSpringBonePhysics(current, next);
-      if (!physicsPreview) settleVrmPhysics(current);
-    }
+    applyPhysics(next, !physicsPreview);
   }
-
-  function resettlePhysics() {
-    const current = vrmRef.current;
-    if (current && countSpringBoneJoints(current) > 0) {
-      applyVrmSpringBonePhysics(current, vrmPhysics);
-      settleVrmPhysics(current);
-    }
-  }
-
+  const resettlePhysics = () => applyPhysics(vrmPhysics);
   function resetPhysics() {
     setVrmPhysics(DEFAULT_VRM_PHYSICS);
     setPhysicsPreview(false);
-    const current = vrmRef.current;
-    if (current && countSpringBoneJoints(current) > 0) {
-      applyVrmSpringBonePhysics(current, DEFAULT_VRM_PHYSICS);
-      settleVrmPhysics(current);
-    }
+    applyPhysics(DEFAULT_VRM_PHYSICS);
   }
 
   /* ── 본 부착 소품 핸들러 ────────────────────────────────────────── */
@@ -791,7 +792,6 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
       })();
     });
   }
-
 
   return Object.assign(h, {
     updateCostume,

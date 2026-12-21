@@ -91,6 +91,59 @@ describe("studio-vrm-semantic-face-morph", () => {
     releaseMissing();
   });
 
+  it("직접 움직인 얼굴과 모델 고유의 키를 모두 유지해야 장면에 내보낸다", () => {
+    const vrm = vrmWithMorphs(["eyeSizeBig"]);
+    const mesh = firstMorphMesh(vrm);
+    const original = mesh.geometry;
+    const ref: { current: (() => boolean) | null } = { current: null };
+    const release = applyStudioVrmSemanticFaceMorphs(vrm, { eyeSize: 0.6, mouthWidth: 0.5 }, ref);
+    const check = ref.current;
+    const shaped = mesh.geometry;
+    expect(check?.()).toBe(true);
+    mesh.morphTargetInfluences = [0];
+    expect(check?.()).toBe(false);
+    mesh.morphTargetInfluences = [0.6];
+    expect(check?.()).toBe(true);
+    mesh.geometry = original;
+    expect(check?.()).toBe(false);
+    mesh.geometry = shaped;
+    const points = shaped.getAttribute("position");
+    points.needsUpdate = true;
+    expect(check?.()).toBe(false);
+    release();
+    expect(mesh.geometry).toBe(original);
+    expect(ref.current).toBeNull();
+    expect(check?.()).toBe(false);
+  });
+
+  it("고유 키가 붙은 메시가 바뀌거나 모델이 사라지면 이전 확인 결과를 다시 쓰지 않는다", () => {
+    const vrm = vrmWithMorphs(["eyeSizeBig"]);
+    const mesh = firstMorphMesh(vrm);
+    const ref: { current: (() => boolean) | null } = { current: null };
+    const release = applyStudioVrmSemanticFaceMorphs(vrm, { eyeSize: 0.3 }, ref);
+    expect(ref.current?.()).toBe(true);
+    mesh.removeFromParent();
+    expect(ref.current?.()).toBe(false);
+    vrm.scene.add(mesh);
+    mesh.morphTargetDictionary = { anotherTarget: 0 };
+    expect(ref.current?.()).toBe(false);
+    mesh.morphTargetDictionary = { eyeSizeBig: 0 };
+    expect(ref.current?.()).toBe(true);
+    applyStudioVrmSemanticFaceMorphs(null, {}, ref);
+    expect(ref.current).toBeNull();
+    release();
+  });
+
+  it("표현할 수 없는 홍채나 한쪽 방향의 키를 다른 부위의 변형으로 대체하지 않는다", () => {
+    const vrm = vrmWithMorphs(["eyeSizeBig"]);
+    for (const extra of [{ irisSize: 0.3 }, { eyeSize: -0.2 }]) {
+      const ref: { current: (() => boolean) | null } = { current: null };
+      const release = applyStudioVrmSemanticFaceMorphs(vrm, { mouthWidth: 0.5, ...extra }, ref);
+      expect(ref.current?.()).toBe(false);
+      release();
+    }
+  });
+
   it("reports one-sided native ranges without inventing the missing direction", () => {
     const positiveOnly = inspectStudioVrmSemanticFaceMorphProfile(
       vrmWithMorphs(["avatarMouthWidthWide"]),

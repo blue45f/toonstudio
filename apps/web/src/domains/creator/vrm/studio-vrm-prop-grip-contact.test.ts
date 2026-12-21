@@ -106,7 +106,7 @@ async function microphoneSurface() {
   };
 }
 
-// 각 손가락 끝의 두 마디에 절반 이상 연결된 피부만 검사한다.
+// 끝의 두 마디와 손등 쪽 첫 마디에 각각 절반 이상 연결된 피부를 따로 검사한다.
 function micPadDistances(
   vrm: Awaited<ReturnType<typeof load>>, side: "left" | "right", fit: ReturnType<typeof resolvePropAttachment>,
   surface: (point: THREE.Vector3) => number,
@@ -121,10 +121,10 @@ function micPadDistances(
   const anchor = new THREE.Vector3(...fit.anchor.position);
   const joints = new Map<THREE.Object3D, string>();
   for (const name of POSER_FINGER_BONES) {
-    if (!name.startsWith(side) || !/(Intermediate|Distal|ThumbProximal)$/u.test(name)) continue;
+    if (!name.startsWith(side) || name.endsWith("ThumbMetacarpal")) continue;
     const raw = vrm.humanoid.getRawBoneNode(name);
     const digit = name.match(/Thumb|Index|Middle|Ring|Little/u)?.[0];
-    if (raw && digit) joints.set(raw, digit);
+    if (raw && digit) joints.set(raw, digit !== "Thumb" && name.endsWith("Proximal") ? name : digit);
   }
   const gaps = new Map<string, number>();
   const point = new THREE.Vector3();
@@ -147,7 +147,7 @@ function micPadDistances(
       }
     }
   });
-  return gaps;
+  return { gaps, grip };
 }
 
 describe("VRM prop grip contact", () => {
@@ -176,10 +176,36 @@ describe("VRM prop grip contact", () => {
     const surface = await microphoneSurface();
     for (const prop of pair) {
       const side = prop.bone === "leftHand" ? "left" : "right";
-      const dist = micPadDistances(vrm, side, resolvePropAttachment(def, prop, metrics), surface);
+      const { gaps: dist, grip } = micPadDistances(vrm, side, resolvePropAttachment(def, prop, metrics), surface);
       for (const digit of ["Thumb", "Index", "Middle", "Ring", "Little"]) {
         expect.soft(dist.get(digit), side + digit).toBeLessThan(0.003);
         expect.soft(dist.get(digit), side + digit).toBeGreaterThan(digit === "Thumb" ? -0.0025 : -0.0035);
+      }
+      // 손잡이에 닿으면서도 중지와 약지가 벌어지거나 약지와 소지가 교차하지 않아야 한다.
+      let previous: number[] | undefined;
+      for (const digit of ["Index", "Middle", "Ring", "Little"] as const) {
+        const finger = `${side}${digit}` as const;
+        expect.soft(dist.get(`${finger}Proximal`), finger).toBeGreaterThan(-0.0035);
+        const positions = (["Proximal", "Intermediate", "Distal"] as const).map(part => {
+          const joint = vrm.humanoid.getRawBoneNode(`${finger}${part}`);
+          if (!joint) throw new Error(`${finger}${part} 관절 누락`);
+          return joint.getWorldPosition(new THREE.Vector3()).applyMatrix4(grip).y;
+        });
+        if (previous) {
+          const spacing = previous[0]! - positions[0]!;
+          for (const index of [1, 2]) {
+            const gap = previous[index]! - positions[index]!;
+            expect.soft(gap, finger).toBeGreaterThan(spacing * 0.65);
+            expect.soft(gap, finger).toBeLessThan(spacing * 1.45);
+          }
+        }
+        previous = positions;
+        const middle = vrm.humanoid.getNormalizedBoneNode(`${finger}Intermediate`);
+        const tip = vrm.humanoid.getNormalizedBoneNode(`${finger}Distal`);
+        if (!middle || !tip) throw new Error(`${finger} 굽힘 관절 누락`);
+        const ratio = tip.rotation.z / middle.rotation.z;
+        expect.soft(ratio, finger).toBeGreaterThan(0.35);
+        expect.soft(ratio, finger).toBeLessThan(0.9);
       }
     }
     const fitted = current();

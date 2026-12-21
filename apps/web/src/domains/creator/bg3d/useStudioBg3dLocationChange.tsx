@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import type { StudioBg3dInitialLocation } from "./studio-bg3d-location-offer";
 
 export interface StudioBg3dLocationChange {
   readonly key: string;
@@ -11,19 +12,23 @@ export interface StudioBg3dLocationChange {
   readonly replace: (modelId: string, signal: AbortSignal) => Promise<boolean>;
 }
 
-/** 두 목록의 검색·사진·원본 선택은 그대로 두고 카드의 명시적인 교체 모드만 공유한다. */
+/** 원고 인물에 맞춘 첫 배치와 선택한 장소 교체는 요청을 한 번에 하나만 받는다. */
 export function useStudioBg3dLocationChange(
   offer: StudioBg3dLocationChange | undefined,
   busy: boolean,
-  onChanged?: () => void,
+  onChanged?: (first: boolean) => void,
+  initial?: StudioBg3dInitialLocation,
 ) {
   const bt = useBilingual("StudioBg3dLocationChange");
   const [selected, setSelected] = useState<string | null>(null);
-  const [loading, setLoading] = useState<string | null>(null);
+  const [manual, setManual] = useState(false);
+  const [loading, setLoading] = useState<{ name: string; first: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
   const request = useRef<AbortController | null>(null);
   const active = selected !== null;
   const current = active && offer?.key === selected ? offer : undefined;
+  const starter = !active && !offer ? initial : undefined;
+  const action = current ?? (manual ? undefined : starter);
 
   useEffect(() => () => { request.current?.abort(); }, []);
 
@@ -36,17 +41,18 @@ export function useStudioBg3dLocationChange(
   }
 
   async function select(id: string, name: string) {
-    if (busy || request.current || !current?.accepts(id)) return;
+    if (busy || request.current || !action?.accepts(id)) return;
     const controller = new AbortController();
     request.current = controller;
-    setLoading(name);
+    const first = "place" in action;
+    setLoading({ name, first });
     setFailed(false);
     try {
-      const changed = await current.replace(id, controller.signal);
+      const changed = first ? await action.place(id, controller.signal) : await action.replace(id, controller.signal);
       if (controller.signal.aborted) return;
       if (changed) {
         setSelected(null);
-        onChanged?.();
+        onChanged?.(first);
       } else setFailed(true);
     } catch {
       if (!controller.signal.aborted) setFailed(true);
@@ -66,7 +72,30 @@ export function useStudioBg3dLocationChange(
   const camera = current?.keepLinkedActor ? "" : current?.cameraLocked
     ? bt("잠긴 카메라는 그대로 둬요.", "The locked camera will stay in place.")
     : bt("카메라는 추천 구도로 바뀌어요.", "The camera will use the suggested framing.");
-  const controls = (offer || active) && (
+  const fitting = !!starter && !manual;
+  const controls = starter || loading?.first ? (
+    <div className="mb-2 space-y-2 text-xs leading-relaxed text-fg [word-break:keep-all]">
+      <div role="group" aria-label={bt("장소 배치 방식", "Location placement")}
+        className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-card p-1">
+        {[false, true].map(direct => <button type="button" key={String(direct)}
+          className="min-h-11 rounded-lg border border-transparent px-2 font-bold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
+          aria-pressed={manual === direct} disabled={!loading && busy}
+          onClick={() => { if (manual !== direct) { cancel(); setManual(direct); } }}>
+          {direct ? bt("직접 놓기", "Place manually") : bt("인물에 맞춤", "Fit to character")}
+        </button>)}
+      </div>
+      {loading ? <div className="flex items-center justify-between gap-2">
+        <span role="status">{bt(`${loading.name} 맞추는 중…`, `Fitting ${loading.name}…`)}</span>
+        <button type="button" className="min-h-11 min-w-11 rounded-lg border border-line bg-card px-2"
+          onClick={cancel}>{bt("취소", "Cancel")}</button>
+      </div> : failed ? <p role="alert">{bt(
+        "인물을 그대로 두었어요. 다른 장소를 고르거나 직접 놓아 주세요.",
+        "The character is unchanged. Try another location or place it manually.",
+      )}</p> : <p>{manual
+        ? bt("장소를 고른 뒤 화면을 눌러 위치를 정해요.", "Choose a location, then tap the scene to place it.")
+        : bt("장소를 고르면 인물의 양발에 바닥을 맞춰요.", "Select a location to fit the ground to both feet.")}</p>}
+    </div>
+  ) : (offer || active) && (
     <div className="my-2 space-y-1 text-xs leading-relaxed text-fg [word-break:keep-all]">
       <button type="button" aria-pressed={active} disabled={!active && busy}
         className="min-h-11 w-full rounded-lg border border-line bg-card px-2 py-2 font-bold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 aria-pressed:border-accent aria-pressed:bg-accent-soft"
@@ -75,7 +104,7 @@ export function useStudioBg3dLocationChange(
       </button>
       {active && <p role="status">
         {!current ? bt("선택이 바뀌었어요. 취소한 뒤 다시 선택해 주세요.", "Selection changed. Cancel and select the location again.")
-          : loading ? bt(`${loading} 불러오는 중…`, `Loading ${loading}…`)
+          : loading ? bt(`${loading.name} 불러오는 중…`, `Loading ${loading.name}…`)
             : [bt(`${current.name} 대신 쓸 장소를 골라 주세요.`, `Pick a replacement for ${current.name}.`), movement, camera].filter(Boolean).join(" ")}
       </p>}
       {failed && <p role="alert">{current?.keepLinkedActor
@@ -83,5 +112,9 @@ export function useStudioBg3dLocationChange(
         : bt("장소를 바꾸지 못했어요. 다시 시도하거나 취소한 뒤 일반 추가를 이용하세요.", "Could not change the location. Retry or cancel to add normally.")}</p>}
     </div>
   );
-  return { active, controls, select, cancel, pending: !!loading, disabled: (id: string) => active && (busy || !!loading || !current?.accepts(id)) };
+  return {
+    active, controls, select, cancel, fitting, pending: !!loading,
+    fits: (id: string) => starter?.accepts(id) === true,
+    disabled: (id: string) => !!loading || ((active || fitting) && (busy || !action?.accepts(id))),
+  };
 }

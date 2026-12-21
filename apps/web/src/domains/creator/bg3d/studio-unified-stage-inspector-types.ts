@@ -1,3 +1,4 @@
+import type { StudioBg3dLtStylePatch } from "./studio-bg3d-lt-style-edit";
 import {
   Box,
   Camera,
@@ -115,7 +116,7 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike, 
   readonly primitiveObjectsRef?: { readonly current: ReadonlyMap<string, Object3D> };
   readonly captureRef?: { readonly current: { readonly camera: ThreeCamera | null } | null };
   readonly viewportApiRef?: { readonly current: Pick<BgViewportApi, "readFramingState"> | null };
-  readonly updateCameraLens?: (updater: (prev: StageCameraLensState) => StageCameraLensState) => boolean | void;
+  readonly updateCameraLens?: (updater: (prev: StageCameraLensState) => StageCameraLensState, exportAspectRatio?: number | null) => boolean | void;
   readonly captureCurrentShot?: () => void;
   readonly applyCameraPreset?: (presetId: string) => void;
   readonly savedShots?: readonly StageSavedShotSummary[];
@@ -123,6 +124,7 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike, 
   readonly lineArtPreview?: boolean;
   readonly ltLineSettings?: { readonly enabled?: boolean; readonly widthPx?: number; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
   readonly ltToneSettings?: { readonly mode?: string; readonly type?: string; readonly opacity?: number };
+  readonly updateLtStyle?: (patch: StudioBg3dLtStylePatch) => void;
   readonly updateLtLineSettings?: (settings: Record<string, unknown>) => void;
   readonly updateLtToneSettings?: (settings: Record<string, unknown>) => void;
   readonly transformMode?: "translate" | "rotate" | "scale";

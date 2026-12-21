@@ -3,6 +3,7 @@ import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-hi
 import {
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   normalizeStudioBg3dSceneDocument,
+  type StudioBg3dCameraSettings,
   type StudioBg3dModelAttachment,
   type StudioBg3dSceneDocument,
 } from "./studio-bg3d-scene-document";
@@ -229,6 +230,7 @@ export interface StudioBg3dUnappliedDraftHostSnapshot extends DraftSource {
   readonly modelRenderer?: unknown;
   readonly sceneBaseDocument?: StudioBg3dSceneDocument;
   readonly viewportApiRef?: { readonly current: Pick<BgViewportApi, "readView"> | null };
+  readonly readOpeningCamera?: () => StudioBg3dCameraSettings | undefined;
   readonly attachmentByStorageModelIdRef?: {
     readonly current: ReadonlyMap<string, StudioBg3dModelAttachment>;
   };
@@ -272,10 +274,12 @@ export function persistStudioBg3dUnappliedDraftFromHost(
   if (host.attachmentByStorageModelIdRef && hasTemporaryStudioModels(customModels, host.attachmentByStorageModelIdRef.current)) return "blocked";
   const lineArtPreview = Boolean(host.lineArtPreview);
   const currentView = host.viewportApiRef?.current?.readView() ?? host.sceneBaseDocument.camera;
+  const opening = host.readOpeningCamera?.();
   // 대화 컷은 화면이나 배우를 움직이지 않고도 저장되므로 빈 배경으로 간주하면 안 된다.
   const hasFraming = Boolean(host.sceneBaseDocument.shots?.length) || (
     Boolean(scope.sharedSceneSession?.characters.length)
     && !sameStudioBg3dNavigationView(currentView, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera)
+    && !(opening && sameStudioBg3dNavigationView(currentView, opening, 1e-14))
   );
   const cast = captureCast(scope, host.sharedCharacters ?? [], hasFraming);
   if (cast === null) return "blocked";

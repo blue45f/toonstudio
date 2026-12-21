@@ -283,7 +283,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     const detail = modifiers?.mirrorPose && entry.apply.kind === "pose" ? bt(" · 좌우 반전", " · Mirrored")
       : modifiers?.preserveColor ? bt(" · 색상 유지", " · Color kept") : "";
     const label = entry.labelEn ? bt(entry.label, entry.labelEn) : entry.label;
-    setCommitNotice({ ok: true, text: `${label} ${bt("적용됨", "applied")}${detail}` });
+    const appliedTo = entry.apply.kind !== "hand-pose" ? "" : binding.handSide === "both" ? bt("양손 · ", "Both hands · ")
+      : binding.handSide === "left" ? bt("왼손 · ", "Left hand · ") : bt("오른손 · ", "Right hand · ");
+    setCommitNotice({ ok: true, text: `${appliedTo}${label} ${bt("적용됨", "applied")}${detail}` });
   };
 
   const setQuery = (query: string) => dispatch({ type: "set-query", query });
@@ -408,6 +410,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       onStageActionRoot={setStageActionRoot}
       h={h}
       binding={binding}
+      handDetail={detail.handDetail}
       advanced={ui.advanced}
       onToggleAdvanced={toggleAdvanced}
       onClose={requestClose}
@@ -561,12 +564,12 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
         <CharacterBackplateLayer backplate={backplate} framing={outputFraming} suspended={suspendCut} />
         <CharacterViewport h={h} presentation="shaper" framingPoseId={activePoseId ?? undefined}
-          stillPreview={!paintActive && !ui.drawer && !binding.previewEntryId && !busyReason} />
+          stillPreview={!paintActive && !ui.drawer && !busyReason && (!binding.previewEntryId || (detail.handDetail && binding.compareActive))} />
         <CharacterShaperCompositionGuide framing={outputFraming} />
         <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} suspendGuides={suspendCut} />
       </div>
       {!paintActive && !touchLandscape ? (
-        <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
+        <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onHandNotice={setCommitNotice} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
           onShowGuide={layout === "mobile" ? gestureGuide.show : undefined} />
       ) : null}
       {layout === "mobile" && gestureGuide.open && !paintActive ? <CharacterShaperGestureGuide brief={!gestureGuide.requested} onDismiss={gestureGuide.dismiss} /> : null}
@@ -669,7 +672,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
               {activeMobileTab === "shelf" ? shelfContent : activeMobileTab === "view" ? (
                 <div data-character-shaper-view-tools="true" className="relative min-h-0">
                   <CharacterShaperCameraControls h={h} detail={detail} slot={ui.activeSlot} frontLight={frontLight} compact />
-                  <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onInsertLtLayers={onInsertLtLayers} compact onShowGuide={gestureGuide.show} />
+                  <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onHandNotice={setCommitNotice} onInsertLtLayers={onInsertLtLayers} compact onShowGuide={gestureGuide.show} />
                 </div>
               ) : <div className="h-full overflow-y-auto overscroll-contain">{inspector}</div>}
             </div>

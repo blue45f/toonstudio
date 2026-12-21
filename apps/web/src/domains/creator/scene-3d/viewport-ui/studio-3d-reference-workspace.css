@@ -338,6 +338,12 @@
   }
   [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]):has([data-character-shaper-sheet="collapsed"], [data-character-hud-tools][data-compact-tools-open="false"]) [data-character-shaper-hud] > [data-character-hud-status="true"] {
     position: absolute; inset: auto auto 8px 8px; max-width: 70%; pointer-events: auto;
+    /* 손 비교 중에는 문구 너비가 바뀌어도 버튼이 손가락 쪽으로 밀려나지 않는다. */
+    &:has([data-character-raise-hand]) {
+      right: 8px;
+      max-width: none;
+      pointer-events: none;
+    }
   }
   [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]):has([data-character-shaper-sheet="collapsed"]) [data-character-hud-tools="true"][data-compact-tools-open="true"] {
     display: grid; grid-template-columns: repeat(2, 62px); gap: 5px; padding: 6px;

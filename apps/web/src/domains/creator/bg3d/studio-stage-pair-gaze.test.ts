@@ -1,8 +1,10 @@
-import { Group, MathUtils, Vector3 } from "three";
+import { Group, MathUtils, Object3D, PerspectiveCamera, Quaternion, Scene, Vector3 } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { describe, expect, it, vi } from "vitest";
 
+import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import {
@@ -10,10 +12,13 @@ import {
   type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
+import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
+import { planStageGuestGaze } from "./studio-stage-guest-gaze";
 import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
@@ -102,9 +107,149 @@ function setup(a: Subject, b: Subject, extra: BgCustomModelInstance[] = []) {
     }),
   };
   const subject = ({ model, contentHash }: Subject) => ({ id: model.id, modelId: model.modelId, contentHash });
-  const request: StagePairGazeRequest = { actors: [subject(a), subject(b)] };
+  const request = { actors: [subject(a), subject(b)] } satisfies StagePairGazeRequest;
   return { host, request, original, refs, commit, live: physicsRuntimeSourceRef };
 }
+
+async function linkedScene() {
+  const guest = await dialogueActor("academy-male", 0);
+  guest.model.rotation[1] = MathUtils.degToRad(52);
+  const other = await dialogueActor("romance-female", 1);
+  const { host, request, ...history } = setup(guest, other, [createBgCustomModelInstance("bus-stop", 2)]);
+  const [actor] = createStudioShared3dSceneSession([{
+    elementId: "lead", label: "루미", scene: createStudioVrmSceneDocument(),
+    stageTransform: { position: [0.4, 0.1, 0], rotationY: -1 },
+  }]).characters;
+  const lead = { ...actor, placementAuthority: "stage-override" as const };
+  const scene = new Scene(), camera = new PerspectiveCamera(), root = new Group();
+  scene.add(camera, root);
+  root.userData.studioShared3dCharacterElementId = lead.elementId;
+  root.position.fromArray(lead.stageTransform.position);
+  root.rotation.y = lead.stageTransform.rotationY;
+  const leftEye = new Object3D(), rightEye = new Object3D();
+  leftEye.position.set(-0.035, 1.23, 0.06);
+  rightEye.position.set(0.035, 1.23, 0.06);
+  root.add(leftEye, rightEye);
+  rememberStagePortraitRig(root, { getRawBoneNode: slot => slot === "leftEye" ? leftEye : slot === "rightEye" ? rightEye : null });
+  const unregister = registerStudioSixPassActor(root, lead);
+  const statuses = { [lead.runtimeKey]: "ready" as const };
+  const linkedHost = {
+    captureRef: { current: { adapter: null, camera } }, sharedCharacters: [lead], sharedCharacterStatuses: statuses,
+    sharedCharacterCaptureStatusFenceRef: { current: statuses }, sharedCharacterCaptureElementIds: [lead.elementId],
+  };
+  const { elementId, placementHash, sourceHash } = lead;
+  const action = { mode: "linked", actors: [request.actors[0]], target: { elementId, placementHash, sourceHash } } satisfies StagePairGazeRequest;
+  return {
+    ...history, guest, lead, camera, root, unregister, action,
+    host: { ...host, linkedHost, readyCloneIds: new Set([guest.model.id]) },
+  };
+}
+
+describe("원고 인물을 바라보는 객원", () => {
+  it("첫 배치에서만 키 차이가 크면 위아래 각도를 제한하고 상대를 향하는 좌우 방향은 보존한다", async () => {
+    const guest = await dialogueActor("academy-male", 0);
+    guest.model.position = [0, 0, 0];
+    guest.model.rotation = [0, 0, 0];
+    guest.model.pose = undefined;
+    const controller = createStudioBg3dThreePoseController(guest.root);
+    const head = guest.root.getObjectByName("mixamorigHead"), left = guest.root.getObjectByName("TS_EyeL");
+    const right = guest.root.getObjectByName("TS_EyeR");
+    if (!head || !left || !right) throw new Error("머리와 눈 관절이 필요합니다.");
+    for (const y of [-3, 5]) {
+      const target = new Vector3(0.6, y, 0.95);
+      expect(planStageGuestGaze(guest, target.toArray())).toBe("distance");
+      const placed = planStageGuestGaze(guest, target.toArray(), { clampPitch: true });
+      if (typeof placed === "string") throw new Error(placed);
+      controller.applyFromRestPose(placed.pose);
+      const eyes = left.getWorldPosition(new Vector3()).lerp(right.getWorldPosition(new Vector3()), 0.5)
+        .multiply(new Vector3(...placed.scale));
+      const sight = new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new Quaternion()));
+      expect(MathUtils.radToDeg(Math.asin(sight.y))).toBeCloseTo(Math.sign(y) * 38, 3);
+      expect(MathUtils.radToDeg(sight.setY(0).angleTo(target.sub(eyes).setY(0)))).toBeLessThan(0.1);
+      controller.restoreRestPose();
+    }
+    expect(planStageGuestGaze(guest, [0.5, 5, -1], { clampPitch: true })).toBe("turn");
+  });
+
+  it("고개만 한 번 기록하고 되돌리기·다시 실행에서도 원고와 나머지 배역·장소·카메라를 지킨다", async () => {
+    const { host, action, guest, lead, camera, original, refs, live, commit } = await linkedScene();
+    const previous = structuredClone(original.customModels), source = structuredClone(lead);
+    const cameraMatrix = camera.matrix.clone();
+    expect(commitStagePairGaze(host, action)).toBe("applied");
+    const placed = live.current.customModels;
+    const turns = new Set(guest.joints.filter(j => /(?:Neck|Head)$/u.test(j.name)).map(j => j.key));
+    const untouched = (model: BgCustomModelInstance) => model.pose?.joints.filter(j => !turns.has(j.jointKey));
+    expect(placed[0].pose).not.toEqual(previous[0].pose);
+    expect(untouched(placed[0])).toEqual(untouched(previous[0]));
+    expect({ ...placed[0], pose: previous[0].pose }).toEqual(previous[0]);
+    expect(placed[1]).toBe(original.customModels[1]);
+    expect(placed[2]).toBe(original.customModels[2]);
+    expect(commitStagePairGaze(host, action)).toBe("unchanged");
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit.mock.calls[0][4]?.commandId).toBe("studio.bg3d.guest.gaze");
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels).toEqual(previous);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(placed);
+    expect(original.customModels).toEqual(previous);
+    expect(live.current.document).toBe(original.document);
+    expect(camera.matrix).toEqual(cameraMatrix);
+    expect(lead).toEqual(source);
+  });
+
+  it("원본·배치·실제 등록 골격, 로딩 상태와 촬영 여부 중 하나라도 바뀌면 중단한다", async () => {
+    const { host, action, lead, root, unregister, commit } = await linkedScene();
+    const changed = { [lead.runtimeKey]: "loading" as const };
+    type Linked = NonNullable<Parameters<typeof commitStagePairGaze>[0]["linkedHost"]>;
+    for (const patch of [
+      { sharedCharacters: [] }, { sharedCharacters: [lead, lead] }, { sharedCharacters: [{ ...lead, locked: true }] },
+      { sharedCharacters: [{ ...lead, runtimeKey: "stale" }] },
+      { sharedCharacters: [{ ...lead, stageTransform: { ...lead.stageTransform, rotationY: 0 } }] },
+      { sharedCharacterCaptureElementIds: [] }, { sharedCharacterStatuses: changed },
+      { sharedCharacterCaptureStatusFenceRef: { current: changed } },
+      { captureRef: { current: { adapter: null, camera: null } } },
+    ] satisfies Partial<Linked>[]) {
+      expect(commitStagePairGaze({ ...host, linkedHost: { ...host.linkedHost, ...patch } }, action)).toBe("blocked");
+    }
+    for (const patch of [{ elementId: "switched" }, { placementHash: "stale" }, { sourceHash: "stale" }]) {
+      expect(commitStagePairGaze(host, { ...action, target: { ...action.target, ...patch } })).toBe("blocked");
+    }
+    root.visible = false;
+    expect(commitStagePairGaze(host, action)).toBe("blocked");
+    root.visible = true;
+    unregister?.();
+    expect(commitStagePairGaze(host, action)).toBe("blocked");
+    registerStudioSixPassActor(root, { ...lead, sourceHash: "sha256:stale" });
+    expect(commitStagePairGaze(host, action)).toBe("blocked");
+    registerStudioSixPassActor(root, { ...lead, placementHash: "sha256:stale" });
+    expect(commitStagePairGaze(host, action)).toBe("blocked");
+    expect(commit).not.toHaveBeenCalled();
+    expect(host.replaceCanonicalDocumentState).not.toHaveBeenCalled();
+  });
+
+  it("잠금·미준비·편집 중이거나 고개를 과하게 꺾어야 할 때는 다른 관절이나 이력을 건드리지 않는다", async () => {
+    const { host, action, live, original, guest, root, commit } = await linkedScene();
+    expect(commitStagePairGaze({ ...host, blocked: true }, action)).toBe("blocked");
+    expect(commitStagePairGaze({ ...host, readyCloneIds: new Set() }, action)).toBe("blocked");
+    expect(commitStagePairGaze({ ...host, failedCloneIds: host.readyCloneIds }, action)).toBe("blocked");
+    for (const patch of [
+      { locked: true }, { visible: false }, { linkedSourceId: "source" }, { modelId: "swapped" },
+      { parentId: "bus-stop" }, { animation: DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK }, { scale: [1, 0, 1] }, { billboard: "camera" },
+    ] satisfies Partial<BgCustomModelInstance>[]) {
+      live.current = { ...original, customModels: [{ ...guest.model, ...patch }] };
+      expect(commitStagePairGaze(host, action)).toBe("blocked");
+    }
+    live.current = { ...original, customModels: [{ ...guest.model, rotation: [0, -1.2, 0] }] };
+    expect(commitStagePairGaze(host, action)).toBe("turn");
+    live.current = { ...original, customModels: [{ ...guest.model, pose: { enabled: true, weight: 0.02, joints: [] } }] };
+    expect(commitStagePairGaze(host, action)).toBe("pose");
+    live.current = original;
+    root.position.y = 4;
+    expect(commitStagePairGaze(host, action)).toBe("distance");
+    root.position.y = Number.NaN;
+    expect(commitStagePairGaze(host, action)).toBe("blocked");
+    expect(commit).not.toHaveBeenCalled();
+    expect(host.replaceCanonicalDocumentState).not.toHaveBeenCalled();
+  });
+});
 
 describe("대화 역할을 함께 바꾸는 명령", () => {
   it("인물 두 명의 팔·손끝·시선을 한 번에 기록하고 배역을 바꿔도 배경과 발 위치를 지킨다", async () => {

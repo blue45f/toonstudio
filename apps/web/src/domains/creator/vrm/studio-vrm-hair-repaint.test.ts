@@ -12,6 +12,37 @@ import type { StudioVrmHeadFit } from "./studio-vrm-head-fit";
 const partsOf = (hair: AvatarForgeHairParams) => buildAvatarForgeHairParts(hair, expandAvatarForgeHairPartsForRender);
 
 describe("생성 헤어의 정점색 편집", () => {
+  it("색이 다른 뒷머리도 정수리와 맞닿는 곳에서만 이어지고 아래에는 선택한 색이 남는다", () => {
+    const hair: AvatarForgeHairParams = {
+      ...applyAvatarForgeHairStyleRecipe(createAvatarForgeState(), "wavy").hair,
+      baseColor: "#fa180d", backPart: "back-long-wave", backTint: "#0724fe", tipColor: "#1624ec",
+      shadowColor: "#121322", shine: 0, accentMode: undefined,
+    };
+    const parts = partsOf(hair), layers: StudioVrmHairColorLayer[] = [];
+    const current = new THREE.Group();
+    try {
+      const live = addAvatarForgeHairParts(current, hair, {
+        source: "mesh", center: [0, 0.09, 0], radiusX: 0.1, radiusY: 0.13, radiusZ: 0.115,
+        frontSign: 1, eyeCenter: [0, 0.06, 0.08], faceFront: 0.1, torsoRatio: 0.92, backClearance: 0.35, collarClearance: 0.12, collarTop: 0.8,
+      }, undefined, undefined, { parts, layers });
+      if (!live) throw new Error("뒷머리를 만들지 못했습니다.");
+      const colors = live.mesh.geometry.getAttribute("color");
+      let roots = 0, ends = 0;
+      for (const { source, roots: samples, offset } of layers) {
+        if (!samples || parts[source].role !== "back") continue;
+        for (let i = 0; i < samples.length; i += 4) {
+          const index = offset + samples[i], weight = samples[i + 3];
+          if (weight > 0.9 && colors.getX(index) > colors.getZ(index)) roots++;
+          if (weight < 0.1 && colors.getZ(index) > colors.getX(index)) ends++;
+        }
+      }
+      expect(roots).toBeGreaterThan(100);
+      expect(ends).toBeGreaterThan(20);
+    } finally {
+      disposeAvatarForgeObject(current);
+    }
+  });
+
   for (const [style, frontSign] of [["wavy", 1], ["twintail", -1], ["twin-braid", 1], ["pixie", -1], ["comma", 1], ["crop", -1], ["quiff", 1]] as const) {
     it(`${style}의 염색과 복원이 새로 만든 메시의 정점색과 일치한다`, () => {
       const fit: StudioVrmHeadFit = {

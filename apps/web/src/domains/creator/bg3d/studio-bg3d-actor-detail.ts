@@ -1,11 +1,13 @@
 import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three";
 
-import { createStageActorDetailFit } from "./studio-bg3d-actor-detail-fit";
-import type { StageCameraHost } from "./studio-bg3d-camera-composition";
+import { createStageActorDetailFit, type StageHandAngle } from "./studio-bg3d-actor-detail-fit";
+import { stageSubjectObject, type StageCameraHost } from "./studio-bg3d-camera-composition";
 import { isStudioBg3dRendererHelper } from "./studio-bg3d-capture-exclusion";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
-import type { StudioStageModel } from "./studio-stage-dialogue-pair";
+import { resolveStageCameraSubjects, type StudioStageModel } from "./studio-stage-dialogue-pair";
+import { readStageHandViewDirection } from "./studio-stage-hand-view";
+import { measureStageVrmDetail } from "./studio-stage-vrm-details";
 import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 
 export type StageActorDetailShot = "figure" | "headshot" | "leftHand" | "rightHand";
@@ -15,7 +17,11 @@ export type StageActorDetailResult =
 
 type Host = StageCameraHost & Pick<StudioStageSpawnerHostLike,
   "getCustomModels" | "getSelectedCustomModel" | "selectedIdsRef"
-> & { readonly effectivelyVisibleLayerIds?: ReadonlySet<string> };
+> & {
+  readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
+  readonly sharedCharacterCaptureElementIds?: readonly string[];
+  readonly includeSharedCharactersInCapture?: boolean;
+};
 type Detail = Exclude<StageActorDetailShot, "figure">;
 type Regions = Record<Detail, number[]>;
 
@@ -149,8 +155,52 @@ function actorSkin(h: Host, root: Object3D) {
   return skin;
 }
 
+interface DetailOptions {
+  readonly handView: boolean;
+  readonly previous?: StageHandAngle;
+}
+
+function detailFit(h: Host, shot: StageActorDetailShot, body: Object3D, options?: DetailOptions) {
+  const side = shot === "leftHand" ? "left" : shot === "rightHand" ? "right" : null;
+  const direction = options?.handView && side ? readStageHandViewDirection(body, side) : null;
+  return createStageActorDetailFit(h, shot === "figure" ? 1.12 : 1.2, direction, options?.previous);
+}
+
+/** 원고 연결과 렌더된 몸의 원본 및 배치가 모두 같을 때만 확대한다. */
+function resolveLinkedDetail(h: Host, shot: StageActorDetailShot, options?: DetailOptions): StageActorDetailResult {
+  const source = h.effectiveSelectedSharedCharacter;
+  if (!source || h.effectiveSelectedSharedCharacterElementId !== source.elementId || h.selectedPrimitive
+    || h.selectedCustomModel || h.selectedIds?.size || h.selectedIdsRef?.current.size) return { ok: false, reason: "selection" };
+  const actors = resolveStageCameraSubjects(h, []).actors.filter(actor => actor.linked?.elementId === source.elementId);
+  const [actor] = actors;
+  if (actors.length !== 1 || !actor?.linked || actor.linked.runtimeKey !== source.runtimeKey
+    || actor.linked.sourceHash !== source.sourceHash || actor.linked.placementHash !== source.placementHash) {
+    return { ok: false, reason: "selection" };
+  }
+  if (actor.previewOnly || h.includeSharedCharactersInCapture === false
+    || !h.sharedCharacterCaptureElementIds?.includes(source.elementId)) return { ok: false, reason: "hidden" };
+  if (actor.status === "unavailable") return { ok: false, reason: "unavailable" };
+  if (h.sharedCharacterStatuses?.[source.runtimeKey] !== "ready") return { ok: false, reason: "loading" };
+  const root = stageSubjectObject(h, actor);
+  if (!root) return { ok: false, reason: "loading" };
+  try {
+    root.parent?.updateWorldMatrix(true, false);
+    root.updateMatrixWorld(true);
+    const fit = detailFit(h, shot, root, options);
+    if (!fit) return { ok: false, reason: "framing" };
+    const reason = measureStageVrmDetail(root, shot, fit.include, mesh => rendered(h, mesh));
+    if (reason) return { ok: false, reason };
+    const camera = fit.camera();
+    return camera ? { ok: true, camera, original: fit.original } : { ok: false, reason: "framing" };
+  } catch {
+    // 포즈 적용 중 원고가 교체되어 스킨이나 관절 연결이 사라졌다면 카메라는 그대로 둔다.
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 /** 구도 버튼을 누른 시점의 한 명만 측정한다. 선택·문서·카메라를 직접 바꾸지 않는다. */
-export function resolveStageActorDetail(h: Host, shot: StageActorDetailShot): StageActorDetailResult {
+export function resolveStageActorDetail(h: Host, shot: StageActorDetailShot, options?: DetailOptions): StageActorDetailResult {
+  if (!h.selectedIds?.size && h.effectiveSelectedSharedCharacter) return resolveLinkedDetail(h, shot, options);
   const selected = h.selectedCustomModel;
   const ids = h.selectedIdsRef?.current ?? h.selectedIds;
   if (!selected?.modelId || h.selectedPrimitive || ids && (ids.size !== 1 || !ids.has(selected.id))) {
@@ -168,8 +218,6 @@ export function resolveStageActorDetail(h: Host, shot: StageActorDetailShot): St
   if (!stageWebtoonActorForHash(identity.contentHash)) return { ok: false, reason: "selection" };
   const root = registeredObject(h, actor);
   if (typeof root === "string") return { ok: false, reason: root };
-  const fit = createStageActorDetailFit(h, shot === "figure" ? 1.12 : 1.2);
-  if (!fit) return { ok: false, reason: "framing" };
   const skin = actorSkin(h, root);
   if (!skin) return { ok: false, reason: skin === null ? "joint" : "loading" };
   if (!rendered(h, skin)) return { ok: false, reason: "hidden" };
@@ -186,6 +234,8 @@ export function resolveStageActorDetail(h: Host, shot: StageActorDetailShot): St
   // SkinnedMesh는 updateMatrixWorld에서 부착 모드의 역바인드 행렬도 갱신한다.
   root.parent?.updateWorldMatrix(true, false);
   root.updateMatrixWorld(true);
+  const fit = detailFit(h, shot, skin, options);
+  if (!fit) return { ok: false, reason: "framing" };
   try {
     if (!measureActor(skin, shot, fit.include)) return { ok: false, reason: "joint" };
     for (const prop of held.values()) {

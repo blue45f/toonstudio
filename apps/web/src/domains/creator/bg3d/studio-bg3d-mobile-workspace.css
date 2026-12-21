@@ -505,6 +505,34 @@
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"]:not([data-sheet-state="peek"]) .scene-assistant__viewport {
     bottom: var(--assistant-mobile-panel-height);
   }
+  /* 장소를 찾는 동안에도 상단에 인물의 전신을 남겨 배치 결과와 비교한다. */
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-sheet-state="full"][data-step="choose"]:has([data-stage-location-browser]) {
+    --assistant-mobile-panel-height: min(70%, 34rem);
+  }
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-sheet-state="full"][data-step="choose"]:has([data-stage-location-browser]) .scene-assistant__panel {
+    height: var(--assistant-mobile-panel-height);
+  }
+  /* 평면도와 이동 버튼을 한 화면에 두고 위쪽에는 실제 구도를 남긴다. */
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-step="arrange"]:not([data-sheet-state="peek"]):has([data-stage-overhead-plan]) {
+    --assistant-mobile-panel-height: min(72%, 35rem);
+
+    & .scene-assistant__panel {
+      height: var(--assistant-mobile-panel-height);
+    }
+  }
+  [data-studio-bg3d-workspace] .scene-assistant [data-stage-single-output] {
+    grid-template-columns: minmax(0, 1fr) minmax(7rem, 44%);
+    align-items: center;
+    column-gap: 0.5rem;
+    row-gap: 0.125rem;
+    margin-block: 0.25rem;
+    padding: 0.5rem;
+    font-size: 0.75rem;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant [data-stage-single-output] > button {
+    grid-area: 1 / 2 / span 2 / 3;
+    line-height: 1.35;
+  }
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"]:not([data-sheet-state="peek"]) [data-bg3d-viewport-frame] {
     padding-bottom: 0.5rem;
   }
@@ -569,7 +597,11 @@
     padding: 0.5rem 0.75rem 1rem;
     gap: 0.625rem;
   }
-  [data-studio-bg3d-workspace] .scene-assistant__step-body[data-step="choose"] > .scene-assistant__section-title.compact {
+  [data-studio-bg3d-workspace] .scene-assistant__step-body[data-step="choose"] > .scene-assistant__section-title.compact:has(> button) {
+    margin-bottom: 0;
+    word-break: keep-all;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant__step-body[data-step="choose"] > .scene-assistant__section-title.compact:not(:has(> button)) {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -22,6 +22,7 @@ import {
 import {
   applyStudioBg3dProjectionAwareZoom,
   applyStudioBg3dViewToThreeCamera,
+  readStudioBg3dCameraFovDegrees,
   type BgViewportApi,
 } from "./studio-bg3d-camera-application";
 import {
@@ -158,7 +159,7 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
     };
     const readView = (): StudioBg3dCameraSettings => {
       const target = controls?.target ?? new THREE.Vector3(...DEFAULT_CAMERA_TARGET);
-      const fovDegrees = camera instanceof THREE.PerspectiveCamera ? camera.fov : 50;
+      const fovDegrees = readStudioBg3dCameraFovDegrees(camera);
       const position = camera.position.toArray() as [number, number, number];
       const targetTuple = target.toArray() as [number, number, number];
       const up = resolveStudioBg3dCameraUpVector({

@@ -14,6 +14,9 @@ import { captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-r
 import { validateCharacterDocumentV3 } from "../document/character-document-document";
 import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
 import { projectCharacterFingerAuthoringEdits } from "../runtime/character-finger-authoring-projection";
+import { HAND_COMPARISON_PREFIX } from "../pose-document/character-hand-comparison";
+import { resolveStudioVrmFingerAuthority } from "../../vrm/studio-vrm-auto-grip-authority";
+import { createAutoGripFingerOverrides } from "../../vrm/studio-vrm-prop-rig";
 
 import type { CharacterDocumentV3 } from "../document/character-document-document";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
@@ -126,6 +129,11 @@ export function useCharacterAuthoringInputs(
     }
   }, [enabled, tracking, authoring.hydrated, source, pose, fallback, bt]);
   const { fingers } = projection;
+  const comparingFingers = authoring.snapshot.previewCommandId?.startsWith(HAND_COMPARISON_PREFIX) === true;
+  // 비교값은 뷰포트에서만 사용한다. 원고로 저장하는 호스트의 손과 소품의 자동 그립을 보존한다.
+  const effectiveFingerEdits = useMemo(() => comparingFingers && fingers
+    ? resolveStudioVrmFingerAuthority(fingers, createAutoGripFingerOverrides(h.vrmPropItems ?? [], undefined, h.effectivePropRigMetrics))
+    : h.effectiveFingerEdits, [comparingFingers, fingers, h.vrmPropItems, h.effectivePropRigMetrics, h.effectiveFingerEdits]);
   const editFingers = (
     kind: "curl" | "spread", side: "left" | "right", degrees: number, finger?: StudioVrmFingerName,
   ): void => {
@@ -208,16 +216,16 @@ export function useCharacterAuthoringInputs(
   const setJointHandleStatus: unknown = h.setJointHandleStatus;
   useEffect(() => {
     if (projection.error && typeof setJointHandleStatus === "function") setJointHandleStatus(projection.error);
-    if (!fingers || typeof setFingerEdits !== "function" || JSON.stringify(h.fingerEdits ?? {}) === JSON.stringify(fingers)) return;
+    if (comparingFingers || !fingers || typeof setFingerEdits !== "function" || JSON.stringify(h.fingerEdits ?? {}) === JSON.stringify(fingers)) return;
     setFingerEdits(fingers);
-  }, [fingers, projection.error, setFingerEdits, setJointHandleStatus, h.fingerEdits]);
+  }, [comparingFingers, fingers, projection.error, setFingerEdits, setJointHandleStatus, h.fingerEdits]);
   const canUpdateFingerSpread = (side: "left" | "right", finger: StudioVrmFingerName) => {
     const { bone } = studioVrmFingerSpreadControl(side, finger);
     return isStudioHumanoidBoneName(bone) && source instanceof VRM && !!source.humanoid.getNormalizedBoneNode(bone)
       && !h.lockedPoseBones?.includes(bone) && !pose.fixedControllers.some(pin => pin.lockRotation && pin.bone === bone);
   };
   return enabled ? {
-    ...h, fingerEdits: fingers ?? h.fingerEdits, fingerEditOwner: authoring.authority,
+    ...h, fingerEdits: fingers ?? h.fingerEdits, effectiveFingerEdits, fingerEditOwner: authoring.authority,
     updateFingerCurl: (side: "left" | "right", degrees: number, finger?: StudioVrmFingerName) => editFingers("curl", side, degrees, finger),
     updateFingerSpread: (side: "left" | "right", degrees: number, finger: StudioVrmFingerName) => editFingers("spread", side, degrees, finger),
     canUpdateFingerSpread, handlePhotoPoseApply: photo, handleCapturePose: capture,

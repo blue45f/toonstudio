@@ -10,6 +10,7 @@
  */
 import { MToonMaterial, type VRM, type VRMHumanBoneName } from "@pixiv/three-vrm";
 import * as THREE from "three";
+import { isStudioMToonRasterMaterial } from "../mesh-materials/studio-mtoon-raster-scope";
 import { describe, expect, it, vi } from "vitest";
 
 import { executeCharacterAuthoringTask } from "../character-platform/runtime/character-authoring-worker-runtime";
@@ -669,6 +670,13 @@ describe("3D 커스터마이징 품질 회귀 검증 (헤어 · 의상 · 소품
     const profile = sampleStudioVrmBodyMtoonProfile(vrm);
 
     const assertPatchedMToon = (material: MToonMaterial, label: string) => {
+      expect(isStudioMToonRasterMaterial(material, "webgl"), label).toBe(true);
+      const duplicate = material.clone();
+      try {
+        expect(isStudioMToonRasterMaterial(duplicate, "webgl"), label).toBe(true);
+      } finally {
+        duplicate.dispose();
+      }
       expect(material.fragmentShader, `${label}: raw *= vColor;`).not.toMatch(/\*=\s*vColor\s*;/u);
       expect(material.fragmentShader, `${label}: diffuseColor vColor.rgb`).toContain("diffuseColor.rgb *= vColor.rgb;");
       expect(material.fragmentShader, `${label}: shadeColor vColor.rgb`).toContain("material.shadeColor.rgb *= vColor.rgb;");

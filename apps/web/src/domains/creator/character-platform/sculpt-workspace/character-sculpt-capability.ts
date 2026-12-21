@@ -103,16 +103,18 @@ function detectExpressions(vrm: VRM): string[] {
   }
 }
 
-function detectSemanticMorphs(vrm: VRM): Record<AvatarForgeSemanticFaceMorphId, StudioVrmSemanticFaceMorphProvider | null> {
+function detectSemanticMorphs(vrm: VRM) {
   const next = emptySemanticMorphs();
+  const limits: Partial<Record<AvatarForgeSemanticFaceMorphId, { minimum: -1 | 0; maximum: 0 | 1 }>> = {};
   try {
     for (const control of inspectStudioVrmSemanticFaceMorphProfile(vrm).controls) {
       next[control.id] = control.provider;
+      limits[control.id] = { minimum: control.minimum, maximum: control.maximum };
     }
   } catch {
     // No shape keys / no face mesh: every id stays null and the entries report it honestly.
   }
-  return next;
+  return { semanticMorphs: Object.freeze(next), semanticMorphLimits: Object.freeze(limits) };
 }
 
 function detectCostumeSlots(vrm: VRM): CostumeSlot[] {
@@ -164,7 +166,7 @@ export function createCharacterCapabilityProfile(input: CreateCharacterCapabilit
   return Object.freeze({
     ...base,
     humanoid,
-    semanticMorphs: Object.freeze(detectSemanticMorphs(input.vrm)),
+    ...detectSemanticMorphs(input.vrm),
     expressions: Object.freeze(detectExpressions(input.vrm)),
     costumeSlots: Object.freeze(detectCostumeSlots(input.vrm)),
     propsReady: humanoid,

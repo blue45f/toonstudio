@@ -4,9 +4,10 @@ import { Scan } from "lucide-react";
 import { useId, useState, type RefObject } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { StudioStagePortraitReview } from "./StudioStagePortraitReview";
 import type { StageActorFraming } from "./StudioStageDialogueShots";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
-import { fitStageCast, resolveStageCameraShot } from "./studio-bg3d-camera-composition";
+import { fitStageCast, readPortraitReview, resolveStageCameraShot } from "./studio-bg3d-camera-composition";
 import { resolveStageCast, type StageDialogueSelection } from "./studio-stage-dialogue-pair";
 import {
   matchStudioBg3dCaptureAspectPreset,
@@ -91,13 +92,22 @@ export function StudioBg3dAssistantCrop({
       setNotice({ framing, text: changed });
       return;
     }
-    const camera = fitStageCast(h, actors);
+    const subjects = actors.length === 1 ? resolveStageCast(h) : null;
+    const shot = subjects?.pair.length === 1 && subjects.pair[0]?.key === actors[0]?.key
+      ? resolveStageCameraShot(h, subjects, "figure") : null;
+    const camera = shot ? shot.camera : fitStageCast(h, actors);
     if (!camera || h.updateCameraLens(current => ({ ...current, ...camera })) === false) {
       setNotice({ framing, text: unavailable });
       return;
     }
-    onApplied();
-    setNotice({ text: bt("지금 보이는 인물을 전신으로 담았어요.", "Framed the full cast in view.") });
+    const review = shot && readPortraitReview(shot, h.readLocationAlignment);
+    if (review) {
+      onApplied({ choice: "figure", actorKeys: actors.map(actor => actor.key), aspectRatio, review });
+      setNotice(null);
+    } else {
+      onApplied();
+      setNotice({ text: bt("지금 보이는 인물을 전신으로 담았어요.", "Framed the full cast in view.") });
+    }
   };
   const refit = () => {
     if (!pending || disabled || busy || h.isTransforming || !h.updateCameraLens) return;
@@ -115,7 +125,7 @@ export function StudioBg3dAssistantCrop({
       setNotice({ framing: pending, text: bt("카메라 작업이 끝나면 다시 시도해 주세요.", "Try again once the camera is ready.") });
       return;
     }
-    const next = { ...pending, aspectRatio };
+    const next = { ...pending, aspectRatio, review: readPortraitReview(shot, h.readLocationAlignment) };
     onApplied(next);
     setNotice({ framing: next, text: shot.usedFullBodyFallback
       ? bt("양손의 위치를 확인할 수 없어 전신으로 담았어요.", "Couldn’t locate both hands. Showing the whole actor.")
@@ -180,6 +190,14 @@ export function StudioBg3dAssistantCrop({
             {bt("이 비율에 다시 맞추기", "Refit to this ratio")}
           </button>
         </>
+      )}
+      {!pending && framing?.review && readSubjects(framing) && (
+        <StudioStagePortraitReview h={h} review={framing.review} disabled={disabled || busy || Boolean(h.isTransforming)}
+          onMoved={() => {
+            const next = { ...framing, review: undefined };
+            onApplied(next);
+            setNotice({ framing: next, text: bt("인물과 구도를 유지하고 장소만 옮겼어요.", "Moved only the set, keeping the actor and camera in place.") });
+          }} />
       )}
       <p aria-live="polite" className="text-xs leading-relaxed text-fg-2 empty:hidden [word-break:keep-all]">
         {pending && !subjects ? changed : pending && !ready ? unavailable

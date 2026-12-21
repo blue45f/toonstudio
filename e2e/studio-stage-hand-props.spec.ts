@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
@@ -135,6 +136,33 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await selectActor(editor, 3);
           await expect(right).toContainText("휴대폰");
           await expect(editor.getByRole("button", { name: "손 모양 왼손" })).toBeVisible();
+        });
+        await test.step("휴대폰만 따로 움직이지 않고 평면도에서 손과 소품을 함께 이동", async () => {
+          const overhead = editor.getByRole("button", { name: "위에서 배치" });
+          await activate(overhead);
+          const plan = editor.getByRole("group", { name: "위에서 본 장면" });
+          const move = plan.getByRole("button", { name: "화면 오른쪽으로 10 cm" });
+          const device = plan.getByRole("button", { name: "평면에서 손 소품 스마트폰 1 선택" });
+          await expect(device).toBeEnabled({ timeout: PREPARE });
+          await activate(device);
+          await expect(device).toHaveAttribute("aria-pressed", "true");
+          await expect(move).toBeDisabled();
+          await expect(plan.getByText(/손에서 분리/u)).toBeVisible();
+          await activate(editor.getByRole("button", { name: "여러 개 선택" }));
+          const list = editor.getByRole("group", { name: "함께 편집할 물체" });
+          await activate(list.getByRole("checkbox", { name: /시안/u }));
+          await activate(overhead);
+          await expect(plan.getByRole("button", { name: /^평면에서/u, pressed: true })).toHaveCount(2);
+          await expect(plan.getByText("2개 함께 · 10 cm씩")).toBeVisible();
+          await expect(move).toBeEnabled();
+          await activate(move);
+          await expect(move).toBeInViewport({ ratio: 0.98 });
+          await page.screenshot({ path: info.outputPath("move-grip.png") });
+          await checkStageAssistantLayout(page, info, "move-grip");
+          await undo(editor);
+          await activate(overhead);
+          await selectActor(editor, 3);
+          await expect(right).toContainText("휴대폰");
         });
         await test.step("왼손으로 바꾸고 오른손에는 컵을 든 채 연기 포즈 적용", async () => {
           await activate(panel.getByRole("button", { name: "왼손으로 옮기기" }));
@@ -324,6 +352,12 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.12);
         await page.screenshot({ path: info.outputPath("flowers.png") });
         await checkStageAssistantLayout(page, info, "close-up");
+        await openStudioBg3dProfessionalMode(dialog, PREPARE);
+        await expect(editor).toHaveCount(0);
+        await activate(dialog.getByRole("button", { name: mobile ? "간편" : "장면 도우미", exact: true }));
+        await waitForStageAssistant(dialog, activate);
+        await expect(back).toBeEnabled();
+        await expect(picker).toHaveValue(id);
         await activate(back);
         await expect(back).toHaveCount(0);
         await expect.poll(async () => changedArea(start, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);

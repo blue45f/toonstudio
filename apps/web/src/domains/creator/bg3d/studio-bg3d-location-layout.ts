@@ -1,12 +1,14 @@
 import { Euler, Group, Raycaster, Vector3, type Object3D } from "three";
-import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
+import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
+import { computeStageCameraMatrixTransform } from "./studio-bg3d-camera-matrix";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { frameStudioBg3dPlacedEnvironmentCamera } from "./studio-bg3d-environment-camera";
 import type { StudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { studioBg3dPositionAtContact } from "./studio-bg3d-import-placement";
 import { nameNewStudioBg3dCustomModel, splitStudioBg3dInstanceNameStem } from "./studio-bg3d-instance-naming";
 import { measureStudioBg3dPlacementAsset } from "./studio-bg3d-model-metric-placement";
-import { copyStudioBg3dMetricInstanceScale } from "./studio-bg3d-model-metric-policy";
+import { copyStudioBg3dMetricInstanceScale, resolveStudioBg3dMetricInstanceScale } from "./studio-bg3d-model-metric-policy";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import { getStageLocationMarks } from "./studio-stage-actor-marks";
@@ -22,6 +24,41 @@ type Point = readonly [number, number, number];
 
 function contactOffset(local: Point, scale: Point, rotation: Point) {
   return new Vector3(...local).multiply(new Vector3(...scale)).applyEuler(new Euler(...rotation));
+}
+
+/** 발을 잴 때 확인한 머리카락·손끝까지 내보내기 영역 안에 둔다. */
+export function frameInitialLocationActor(
+  actor: LocationActorContact, yaw: number, view: StudioBg3dCameraSettings,
+  viewportAspect: number, exportAspectRatio?: number | null,
+) {
+  const { bounds, subject } = actor;
+  const pose = computeStageCameraMatrixTransform({
+    shotId: "full", angleId: "eye-level", orbitId: "front", lensId: "standard",
+    subjectCenter: subject.feet.toArray(), subjectHeightMeters: bounds.max[1] - bounds.min[1], subjectYawRadians: yaw,
+  });
+  return fitStudioBg3dCameraToBounds({
+    camera: { ...view, ...pose }, bounds, viewportAspect, exportAspectRatio, padding: 1.12,
+  });
+}
+
+/** 첫 장소만 원고 구도 쪽으로 돌린다. 이미 놓인 방을 바꿀 때는 사용자가 돌린 각도를 유지한다. */
+export function placeInitialStudioLocation(
+  destination: StudioBg3dEnvironmentAsset, source: Source, view: StudioBg3dCameraSettings, actor: LocationActorContact,
+) {
+  const mark = getStageLocationMarks(destination.fileName)?.wide.solo;
+  if (!mark) return;
+  const scale = resolveStudioBg3dMetricInstanceScale("authored-metres", source);
+  const { size } = measureStudioBg3dPlacementAsset(source.root);
+  if (size.some((length, axis) => length * scale[axis] > 10_000)) return;
+  const model = createBgCustomModelInstance(destination.id, 0, scale);
+  const camera = destination.camera.position;
+  const { feet } = actor.subject;
+  const direction = view.projection === "orthographic"
+    ? new Vector3(...view.position).sub(new Vector3(...view.target))
+    : new Vector3(...view.position).sub(feet);
+  const yaw = Math.atan2(direction.x, direction.z) - Math.atan2(camera[0] - mark[0], camera[2] - mark[2]);
+  model.rotation[1] = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+  return nameNewStudioBg3dCustomModel(model, destination.name, { primitives: [], customModels: [] });
 }
 
 /** 모델 원점이 아닌 사용자가 놓은 바닥 중앙을 유지한다. 양쪽 경계는 루트 정규화가 이미 적용된 값이다. */

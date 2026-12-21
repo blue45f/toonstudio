@@ -4,7 +4,8 @@ import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createDefaultStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { planStudioBg3dSelectionNudge } from "./studio-bg3d-selection-nudge";
-import { stageLiveSelectionIssue } from "./studio-stage-selection";
+import { stageScreenRight, stageTowardCamera } from "./studio-stage-floor-axis";
+import { stageHeldPropNudgeIssue, stageLiveSelectionIssue } from "./studio-stage-selection";
 
 function stage() {
   const table: BgPrimitive = {
@@ -47,6 +48,28 @@ describe("함께 고른 물체의 미세 배치", () => {
     expect(group?.primitives[0].position).toEqual([1, 0.8, -0.1]);
   });
 
+  it.each(["left", "right"] as const)("%s 손에 고정된 컵은 팔과 함께만 옮기고 손에서 놓은 뒤에는 따로 조절한다", side => {
+    const scene = stage();
+    const actor: BgCustomModelInstance = {
+      id: "actor", modelId: "guest", position: [0, 0, 0], rotation: [0, 0.5, 0], scale: [1, 1, 1],
+    };
+    const cup = { ...scene.customModels[0], parentId: actor.id, handGrip: { side, before: [] } };
+    const holding = { ...scene, customModels: [actor, cup] };
+    const group = new Set([actor.id, cup.id]);
+    expect(stageHeldPropNudgeIssue(holding.customModels, group)).toBeNull();
+    expect(stageHeldPropNudgeIssue(holding.customModels, new Set([cup.id]))).toBe("held-prop");
+    for (const axis of ["x", "z", "turn", { x: 0.6, z: 0.8 }] as const) {
+      expect(planStudioBg3dSelectionNudge(holding, new Set([cup.id]), axis, 1)).toBeNull();
+      expect(planStudioBg3dSelectionNudge(holding, both, axis, 1)).toBeNull();
+      const together = planStudioBg3dSelectionNudge(holding, group, axis, 1);
+      const person = planStudioBg3dSelectionNudge(holding, new Set([actor.id]), axis, 1);
+      expect(together?.customModels[1]).toBe(cup);
+      expect(together?.customModels[0]).not.toEqual(actor);
+      expect(together).toEqual(person);
+      expect(planStudioBg3dSelectionNudge(scene, new Set([cup.id]), axis, 1)).not.toBeNull();
+    }
+  });
+
   it("비균일 부모 아래에서 회전 시 왜곡되거나 저장 범위를 넘으면 전부 유지한다", () => {
     const scene = stage();
     scene.primitives[0].scale[2] = 1;
@@ -54,6 +77,49 @@ describe("함께 고른 물체의 미세 배치", () => {
     expect(planStudioBg3dSelectionNudge(scene, new Set(["cup"]), "turn", 1)).toBeNull();
     scene.primitives[0].position[0] = 10_000;
     expect(planStudioBg3dSelectionNudge(scene, both, "x", 1)).toBeNull();
+  });
+
+  it("화면에서 45도 비스듬한 촬영축을 따라 두 물체를 한 번에 옮기고 원래 위치로 돌린다", () => {
+    const scene = stage();
+    const right = stageScreenRight({ position: [4, 2, 4], target: [0, 1, 0] });
+    if (!right) throw new Error("화면 축 누락");
+    const closer = stageTowardCamera(right);
+    expect(right.x).toBeCloseTo(Math.SQRT1_2, 10);
+    expect(right.z).toBeCloseTo(-Math.SQRT1_2, 10);
+    const moved = planStudioBg3dSelectionNudge(scene, both, closer, 1);
+    if (!moved) throw new Error("카메라 기준 이동 실패");
+    const [x, y, z] = moved.primitives[0].position;
+    expect(Math.hypot(x - 1, z)).toBeCloseTo(0.1, 8);
+    expect(x - 1).toBeCloseTo(Math.SQRT1_2 * 0.1, 8);
+    expect(z).toBeCloseTo(x - 1, 8);
+    expect(y).toBe(0.8);
+    expect(x - moved.customModels[0].position[0]).toBeCloseTo(2, 8);
+    expect(moved.customModels[0].rotation).toEqual(scene.customModels[0].rotation);
+    const restored = planStudioBg3dSelectionNudge({ ...scene, ...moved }, both, closer, -1);
+    expect(restored?.customModels[0].position[0]).toBeCloseTo(-1, 8);
+    expect(restored?.customModels[0].position[2]).toBeCloseTo(0, 8);
+    expect(scene.primitives[0].position).toEqual([1, 0.8, 0]);
+  });
+
+  it("수직 시점이나 잘못된 바닥축에는 이동을 제안하지 않는다", () => {
+    expect(stageScreenRight({ position: [1, 8, 1], target: [1, 0, 1] })).toBeNull();
+    expect(stageScreenRight({ position: [1, 8, 1], target: [1, 0, NaN] })).toBeNull();
+    for (const axis of [{ x: 0, z: 0 }, { x: 1, z: 1 }, { x: NaN, z: 0 }]) {
+      expect(planStudioBg3dSelectionNudge(stage(), both, axis, 1)).toBeNull();
+    }
+  });
+
+  it("평면도에서 반전한 가로축은 깊이를 바꾸지 않고, 부모와 자식을 함께 골라도 한 번만 이동한다", () => {
+    const scene = stage();
+    scene.customModels[0].parentId = "table";
+    const drag = { kind: "plan", right: { x: -1, z: 0 }, toward: { x: 0, z: 1 }, across: 4, depth: -3 } as const;
+    const moved = planStudioBg3dSelectionNudge(scene, both, drag, 1);
+    expect(moved?.primitives[0].position).toEqual([expect.closeTo(0.6), 0.8, expect.closeTo(-0.3)]);
+    expect(moved?.customModels[0]).toBe(scene.customModels[0]);
+    for (const invalid of [{ across: 0, depth: 0 }, { across: 1.5 }, { depth: Infinity },
+      { toward: drag.right }, { right: { x: 2, z: 0 } }, { right: { x: 1, z: NaN } }]) {
+      expect(planStudioBg3dSelectionNudge(scene, both, { ...drag, ...invalid }, 1)).toBeNull();
+    }
   });
 
   it("태그·부모 숨김과 잠금 및 깨진 참조를 구분하고 보이는 물체만 따로 움직이지 않는다", () => {

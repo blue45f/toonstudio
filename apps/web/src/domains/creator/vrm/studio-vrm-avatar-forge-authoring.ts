@@ -20,6 +20,7 @@ import {
   sanitizeStudioVrmHairSwayAuthoring,
   type StudioVrmHairSwayAuthoring,
 } from "./studio-vrm-generate-hair-sway";
+import { HAIR_MOTION_KEYS, sanitizeHairMotion } from "./studio-vrm-hair-motion";
 import { sanitizeStudioVrmOutfitAuthoring, type StudioVrmOutfitAuthoring } from "./studio-vrm-generate-outfit";
 
 import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
@@ -77,7 +78,9 @@ export function withAvatarForgeVrmAuthoring(
 /** 저작 설정을 뺀 외형 서명. 표정·흔들림만 바꿨을 때 외형에서 나오는 계산(헤어 체인 등)을 다시 하지 않게 한다. */
 export function avatarForgeAppearanceSignature(state: AvatarForgeState): string {
   const { authoring: _authoring, ...appearance } = state;
-  return JSON.stringify(appearance);
+  const hair = { ...appearance.hair };
+  for (const key of HAIR_MOTION_KEYS) delete hair[key];
+  return JSON.stringify({ ...appearance, hair });
 }
 
 /**
@@ -85,6 +88,7 @@ export function avatarForgeAppearanceSignature(state: AvatarForgeState): string 
  * 이전 상태의 저작 설정을 새 상태로 옮긴다. 새 상태가 이미 자기 설정을 가졌다면 그쪽이 이긴다.
  */
 export function carryAvatarForgeVrmAuthoring(next: AvatarForgeState, previous: AvatarForgeState): AvatarForgeState {
-  if (next.authoring || !previous.authoring) return next;
-  return { ...next, authoring: previous.authoring };
+  const authored = next.authoring || !previous.authoring ? next : { ...next, authoring: previous.authoring };
+  const motion = sanitizeHairMotion(previous.hair);
+  return Object.keys(motion).length ? { ...authored, hair: { ...motion, ...authored.hair } } : authored;
 }

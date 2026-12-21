@@ -7,7 +7,8 @@
  *   `dispose()` 호출 시 생성 GPU 자원을 전량 폐기하고 타깃 원본 헤어 가시성을 100% 원복한다.
  */
 
-import { MToonMaterial, type VRM } from "@pixiv/three-vrm";
+import type { MToonMaterial, VRM } from "@pixiv/three-vrm";
+import { StudioMToonMaterial } from "../mesh-materials/studio-mtoon-webgl-runtime";
 import * as THREE from "three";
 
 import {
@@ -274,7 +275,7 @@ function buildHarmonizedHairMaterial(
   }
 
   const main = patchStudioVrmMToonVertexColorShader(
-    new MToonMaterial({
+    new StudioMToonMaterial({
       color: harmonizedBaseColor,
       ...(harmony.preserveOriginalTextures && info.map ? { map: info.map } : {}),
       ...(harmony.preserveOriginalTextures && info.normalMap ? { normalMap: info.normalMap } : {}),
@@ -309,7 +310,7 @@ function buildHarmonizedHairMaterial(
   let outline: MToonMaterial | null = null;
   if (harmony.enableOutlineMesh && !info.transparent && profile.outlineWidthMode !== "none") {
     outline = patchStudioVrmMToonVertexColorShader(
-      new MToonMaterial({
+      new StudioMToonMaterial({
         color: new THREE.Color(0xffffff),
         isOutline: true,
         side: THREE.BackSide,

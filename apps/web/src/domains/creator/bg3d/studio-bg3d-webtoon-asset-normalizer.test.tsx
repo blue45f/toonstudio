@@ -76,8 +76,7 @@ function createAssistantHost(
     zoomCameraBy: vi.fn(),
     setTransformMode: vi.fn(),
     setLineArtPreview: vi.fn(),
-    updateLtLineSettings: vi.fn(),
-    updateLtToneSettings: vi.fn(),
+    updateLtStyle: vi.fn(),
     applyWebtoonAtmospherePreset: vi.fn(),
     groundSelectedEntity: vi.fn(),
     focusSelectedEntity: vi.fn(),
@@ -260,18 +259,16 @@ describe("웹툰 연출 카메라(더치앵글·오버더숄더) · 장면 도�
     details.open = true;
     fireEvent(details, new Event("toggle"));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("studio-3d-webtoon-pro-panel")).toBeDefined();
-    });
+    // 편집기에서 처음 여는 시점에 프로 랩 청크를 불러온다.
+    expect(await screen.findByTestId("studio-3d-webtoon-pro-panel", {}, { timeout: 8_000 })).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: /장면에 선화·명암 통일 적용/ }));
     expect(host.setLineArtPreview).toHaveBeenCalledWith(true);
-    expect(host.updateLtToneSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: "cel", levels: 3 }),
-    );
-    expect(host.updateLtLineSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ enabled: true, widthPx: 1.6 }),
-    );
+    expect(host.updateLtStyle).toHaveBeenCalledOnce();
+    expect(host.updateLtStyle).toHaveBeenCalledWith({
+      tone: expect.objectContaining({ mode: "cel", levels: 3 }),
+      line: expect.objectContaining({ enabled: true, widthPx: 1.6 }),
+    });
 
     const placeButtons = screen.getAllByRole("button", { name: "장면에 배치" });
     fireEvent.click(placeButtons[0]!);

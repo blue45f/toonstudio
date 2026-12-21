@@ -67,6 +67,7 @@ export function StudioStageCharacterCapture({ h, busy, sceneActors = [] }: {
     && h.sharedStageMutationKind !== "unlink" && h.sharedStageMutationKind !== "relink";
   return (
     <section className="my-2 grid min-w-0 gap-2 rounded-xl border border-line bg-card p-3 text-sm text-fg [word-break:keep-all]"
+      data-stage-single-output={canChange && included && !hasIssue && !local && total === 1 && ready === 1 ? true : undefined}
       aria-label={bt("원고 인물과 배경 출력", "Page characters in output")} data-stage-character-capture={included ? "included" : "excluded"}>
       <div className="flex min-w-0 items-center gap-2 font-semibold" role="status" aria-describedby={hasIssue || local ? detailsId : undefined}>
         <UsersRound size={16} aria-hidden className="shrink-0 text-accent" />{outputStatus()}

@@ -13,6 +13,7 @@ import {
 } from "./character-pose-runtime-adapter";
 
 import { useCharacterNormalizedFingers } from "./use-character-normalized-fingers";
+import { HAND_COMPARISON_PREFIX } from "./character-hand-comparison";
 
 interface PendingPoseEcho {
   readonly request: PoseRuntimeRequest;
@@ -72,8 +73,11 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
   const source = readCharacterPoseRuntimeSource(h.vrm);
   const capability = inspectCharacterPoseRuntime(source);
   const previewing = authoring.snapshot.previewCommandId?.startsWith("pose-v3:") ?? false;
-  const pose = (authoring.snapshot.previewDocument ?? authoring.snapshot.document).pose;
-  useCharacterNormalizedFingers({ vrm: h.vrm, pose, enabled: authoring.hydrated, tracking: Boolean(h.webcamActive) });
+  const displayedPose = (authoring.snapshot.previewDocument ?? authoring.snapshot.document).pose;
+  // 손가락만 비교할 때 전신을 다시 적용하면 팔과 머리카락이 움직이고 손이 확대 구도를 벗어난다.
+  const pose = authoring.snapshot.previewCommandId?.startsWith(HAND_COMPARISON_PREFIX)
+    ? authoring.snapshot.document.pose : displayedPose;
+  useCharacterNormalizedFingers({ vrm: h.vrm, pose: displayedPose, enabled: authoring.hydrated, tracking: Boolean(h.webcamActive) });
   // 같은 관절값을 쓰는 프리셋도 원고에서 선택한 이름으로 다시 열려야 한다.
   const poseKey = JSON.stringify({ selected: pose.source === "preset" ? pose.poseId : null, root: pose.root, bones: Object.entries(pose.bones).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) });
   const poseRef = useRef(pose); poseRef.current = pose;

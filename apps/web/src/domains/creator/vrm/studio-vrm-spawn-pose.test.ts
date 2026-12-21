@@ -11,7 +11,8 @@ import { createEmptyCharacterRecipe } from "../character-platform/sculpt-workspa
 import { isStudioHumanoidBoneName } from "./humanoid-bones";
 import { NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { createStudioVrmGenerateRecipe, exportStudioVrmFromGenerateRecipe } from "./studio-vrm-generate-recipe";
-import { buildStudioVrmSpawnPose } from "./studio-vrm-poser-helpers";
+import { createRestingHand, createStudioVrmHandPose } from "./studio-vrm-hand-poses";
+import { buildStudioVrmSpawnPose, extractStudioVrmFingerRotations } from "./studio-vrm-poser-helpers";
 import { applyPoserVisualState } from "./studio-vrm-poser-utils";
 
 async function mintBob() {
@@ -37,6 +38,7 @@ it("생성 캐릭터의 모든 시작 자세에서 지원하는 관절과 손가
     idles.add(spawn.id);
     expect(spawn.bones.leftUpperArm).toBeDefined();
     expect(spawn.fingerEdits.leftIndexProximal).toBeDefined();
+    expect(spawn.fingerEdits).toEqual({ ...createRestingHand("left"), ...createRestingHand("right") });
     const names = [...Object.keys(spawn.bones), ...Object.keys(spawn.fingerEdits)];
     expect(names.filter(name => !isStudioHumanoidBoneName(name) || !vrm.humanoid.getNormalizedBoneNode(name))).toEqual([]);
 
@@ -49,12 +51,25 @@ it("생성 캐릭터의 모든 시작 자세에서 지원하는 관절과 손가
     const saved = parseCharacterDocumentV3(JSON.parse(serializeCharacterDocumentV3({ ...base, pose })));
     vrm.humanoid.resetNormalizedPose();
     applyCharacterPoseRuntimeV3(vrm, saved.pose);
-    expect(captureCharacterPoseRuntimeV3({ source: vrm, poseId: spawn.id, generationId: index, includeFingers: true }).bones.leftUpperArm)
-      .toEqual(saved.pose.bones.leftUpperArm);
+    const restored = captureCharacterPoseRuntimeV3({ source: vrm, poseId: spawn.id, generationId: index, includeFingers: true });
+    expect(restored.bones.leftUpperArm).toEqual(saved.pose.bones.leftUpperArm);
+    expect(restored.bones.leftLittleProximal).toEqual(saved.pose.bones.leftLittleProximal);
+    expect(restored.bones.rightThumbDistal).toEqual(saved.pose.bones.rightThumbDistal);
     expect(() => applyCharacterPoseRuntimeV3(vrm, { ...saved.pose, bones: { ...saved.pose.bones, chest: [0, 0, 0, 1] } }))
       .toThrow("chest: 현재 모델에 저장된 관절이 없어요");
   }
   expect(idles).toEqual(new Set(NATURAL_IDLE_POSES.map(pose => pose.id)));
+});
+
+it("저장 포즈의 수동 회전·벌림, 전신 동작에 지정한 기본 손과 소품 잡기는 생성용 손으로 대체하지 않는다", () => {
+  const custom = { leftIndexProximal: { rotation: [0.1, -0.15, -0.34] as const } };
+  expect(extractStudioVrmFingerRotations(custom, "selfie")).toEqual({ leftIndexProximal: custom.leftIndexProximal.rotation });
+  expect(extractStudioVrmFingerRotations({}, "wave")).toEqual({
+    ...createStudioVrmHandPose("left", "relaxed"), ...createStudioVrmHandPose("right", "open"),
+  });
+  expect(extractStudioVrmFingerRotations({}, "selfie")).toEqual({
+    ...createStudioVrmHandPose("left", "peace"), ...createStudioVrmHandPose("right", "phoneGrip"),
+  });
 });
 
 it("외부 모델의 선택 관절을 개별 판정해 있는 가슴을 유지하고 누락된 손가락만 생략한다", async () => {

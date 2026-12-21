@@ -70,6 +70,7 @@ describe("첫 장소의 주변 풍경", () => {
   });
 
   it.each([
+    ["webtoon_convenience_store_fixture_cluster", "sky-preset"],
     ["fashion_boutique", "sky-preset"],
     ["police_interview_room", "sky-preset"],
     ["classroom_art_studio", "sky-preset"],
@@ -395,6 +396,18 @@ describe("웹툰 장면의 첫 구도", () => {
     expect(narrowExport?.position[2]).toBeCloseTo(6 * (960 / 612) / (9 / 16));
     expect(fitStudioStageInitialCamera(camera, 1, 2)?.position[2]).toBeCloseTo(12);
     expect(fitStudioStageInitialCamera(camera, 16 / 9)).toMatchObject(camera);
+  });
+
+  it("처음 잡힌 전신 구도에서 추천 카메라를 허용하되 직접 움직인 시점은 보존한다", () => {
+    const { ctx, viewport } = makeHost();
+    const view = { ...document.camera, fovDegrees: 40 };
+    const scene = { ...empty, document: { ...document, camera: view } };
+    const stageCamera = { ...ctx.stageCamera, readOpeningCamera: () => view };
+    viewport.readFramingState.mockReturnValue({ view, viewportAspect: 1 });
+    expect(readUneditedStudioStageView(stageCamera, scene)?.view).toEqual(view);
+    expect(readUneditedStudioStageView(ctx.stageCamera, scene)).toBeNull();
+    viewport.readFramingState.mockReturnValue({ view: { ...view, zoom: 1 + 1e-12 }, viewportAspect: 1 });
+    expect(readUneditedStudioStageView(stageCamera, scene)).toBeNull();
   });
 
   it("준비 중에 사용자가 직접 이동한 카메라를 보존하고 모델만 추가한다", () => {

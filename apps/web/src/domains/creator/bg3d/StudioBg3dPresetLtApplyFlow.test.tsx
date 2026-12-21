@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createPrimitive, type BgPrimitive } from "../studio-background-3d-primitives";
 
+import { patchStudioBg3dLtStyle, type StudioBg3dLtStylePatch } from "./studio-bg3d-lt-style-edit";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
 import {
   StudioBg3dSceneAssistantWorkspace,
@@ -65,6 +66,7 @@ describe("BG3D isolated local dummy-data preset > LT preview > safe 2D return > 
       genericModelClassifications: new Map(),
       transformMode: "translate",
       lineArtPreview,
+      ltLineSettings: sceneDoc.output.line,
       ltToneSettings: sceneDoc.output.tone,
       readinessState,
       engineRuntime: {
@@ -98,17 +100,8 @@ describe("BG3D isolated local dummy-data preset > LT preview > safe 2D return > 
       setLineArtPreview: vi.fn((next: boolean | ((current: boolean) => boolean)) => {
         lineArtPreview = typeof next === "function" ? next(lineArtPreview) : next;
       }),
-      updateLtToneSettings: vi.fn((patch) => {
-        sceneDoc = {
-          ...sceneDoc,
-          output: {
-            ...sceneDoc.output,
-            tone: {
-              ...sceneDoc.output.tone,
-              ...patch,
-            },
-          },
-        };
+      updateLtStyle: vi.fn((patch: StudioBg3dLtStylePatch) => {
+        sceneDoc = patchStudioBg3dLtStyle(sceneDoc, patch);
       }),
       groundSelectedEntity: vi.fn(),
       focusSelectedEntity: vi.fn(),
@@ -197,7 +190,8 @@ describe("BG3D isolated local dummy-data preset > LT preview > safe 2D return > 
     );
     fireEvent.click(screen.getByRole("button", { name: "4. 작화 적용" }));
     fireEvent.click(screen.getByRole("button", { name: /톤 배경/ }));
-    expect(sceneDoc.output.tone.type).toBe("grayscale");
+    expect(sceneDoc.output.tone).toMatchObject({ type: "grayscale", mode: "cel" });
+    expect(sceneDoc.output.line).toMatchObject({ enabled: true, depthEnabled: true, textureLineEnabled: false });
     expect(onInsert).not.toHaveBeenCalled();
 
     // 4. 명시적 적용 전 2D 원고로 안전 복귀 -> 2D 원고 미변경 & 미적용 초안 보존

@@ -69,8 +69,11 @@ describe("characterHandGlyphCurls", () => {
     const relaxed = characterHandGlyphCurls("relaxed");
     for (const curl of relaxed) {
       expect(curl).toBeGreaterThan(0);
-      expect(curl).toBeLessThan(0.4);
+      expect(curl).toBeLessThan(0.46);
     }
+    expect(relaxed[1]).toBeLessThan(relaxed[2]);
+    expect(relaxed[2]).toBeLessThan(relaxed[3]);
+    expect(relaxed[3]).toBeLessThan(relaxed[4]);
   });
 
   it("uses the runtime curves for every pose rather than a duplicate glyph angle table", () => {

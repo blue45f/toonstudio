@@ -189,20 +189,25 @@ export async function checkStageAssistantLayout(page: Page, info: TestInfo, step
 }
 
 /** WebGL 캔버스가 같은 위치에서 다른 화면을 실제로 그렸는지 검사한다. */
-export async function frameSample(canvas: Locator) {
+export async function frameSample(canvas: Locator, region: "full" | "center" = "full") {
   const bytes = await canvas.screenshot();
-  return canvas.evaluate(async (_, encoded) => {
+  return canvas.evaluate(async (_, { encoded, region }) => {
     const png = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
     const image = await createImageBitmap(new Blob([png], { type: "image/png" }));
     try {
       const context = new OffscreenCanvas(48, 32).getContext("2d");
       if (!context) throw new Error("화면을 비교할 수 없습니다.");
-      context.drawImage(image, 0, 0, 48, 32);
+      if (region === "center") {
+        // 확대 대상만 비교하고 화면 가장자리의 선택 표시와 단축키는 제외한다.
+        context.drawImage(image, image.width / 4, image.height / 8, image.width / 2, image.height * 3 / 4, 0, 0, 48, 32);
+      } else {
+        context.drawImage(image, 0, 0, 48, 32);
+      }
       return Array.from(context.getImageData(0, 0, 48, 32).data);
     } finally {
       image.close();
     }
-  }, bytes.toString("base64"));
+  }, { encoded: bytes.toString("base64"), region });
 }
 
 /** 모델을 바꾸며 표면을 다시 만드는 단색 프레임은 원고 비교 기준으로 삼지 않는다. */

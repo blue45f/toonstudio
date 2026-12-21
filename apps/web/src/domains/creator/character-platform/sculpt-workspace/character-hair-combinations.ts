@@ -74,6 +74,7 @@ export function currentHairPalette(
   hair: AvatarForgeHairParams,
   original: CharacterOriginalHairColors | null | undefined,
   custom: string | null | undefined,
+  selectedTip?: string | null,
 ): Palette | null {
   const {
     baseColor, tipColor, shadowColor, shine, frontTint, sideTint, backTint,
@@ -82,7 +83,10 @@ export function currentHairPalette(
   const colors = { baseColor, tipColor, shadowColor, shine, frontTint, sideTint, backTint,
     accentMode, accentColor, gradientPosition, gradientSoftness };
   if (hair.style !== "none" || hair.replaceOriginal) return colors;
-  if (custom) return { ...colors, baseColor: custom, tipColor: custom };
+  if (custom || selectedTip) return {
+    ...colors, baseColor: custom ?? original?.baseColor ?? baseColor,
+    tipColor: selectedTip ?? custom ?? tipColor,
+  };
   if (!isUntintedOriginalHair(hair)) return colors;
   return original ? { ...colors, baseColor: original.baseColor, tipColor: original.tipColor } : null;
 }

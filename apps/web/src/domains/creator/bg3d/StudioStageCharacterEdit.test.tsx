@@ -10,7 +10,7 @@ import {
   type StudioBg3dCameraSettings,
 } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
-import { StageCharacterEditProvider, StudioStageCharacterEdit } from "./StudioStageCharacterEdit";
+import { StageCharacterEditProvider, StudioStageCharacterEdit, StudioStageSourceRefresh } from "./StudioStageCharacterEdit";
 import type { EditStageCharacter } from "../runtime-leaves/studio-character-stage-edit";
 
 const initialLanguage = useI18n.getState().lang;
@@ -64,6 +64,62 @@ function fixture() {
 }
 
 describe("저장한 장면의 원본 편집 버튼", () => {
+  it("이전 모습이 남은 컷만 다시 적용하도록 안내하고, 원본을 다시 열거나 다른 컷에 적용하지 않는다", () => {
+    const { host, actor, edit } = fixture();
+    const updated = {
+      ...host,
+      sharedStageResolution: {
+        ...host.sharedStageResolution, phase: "live-update" as const, updatedCharacterElementIds: [actor.elementId],
+      },
+    };
+    const apply = vi.fn();
+    const draw = () => <StageCharacterEditProvider value={{ host: updated, edit }}>
+      <StudioStageSourceRefresh disabled={false} onApply={apply} />
+      <StudioStageCharacterEdit actor={actor} busy={false} />
+    </StageCharacterEditProvider>;
+    const screenView = render(draw());
+    expect(screen.getByText("원고에는 아직 이전 모습이 남아 있어요.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "원본 캐릭터 편집" })).toHaveProperty("disabled", true);
+    expect(screen.queryByText(/먼저 인물 배치/u)).toBeNull();
+    const action = screen.getByRole("button", { name: "현재 컷에 다시 적용" });
+    fireEvent.click(action);
+    expect(apply).toHaveBeenCalledTimes(1);
+    updated.isCapturing = true;
+    fireEvent.click(action);
+    updated.isCapturing = false;
+    updated.sharedStageResolution = { ...updated.sharedStageResolution, backgroundElementId: "other" };
+    fireEvent.click(action);
+    expect(apply).toHaveBeenCalledTimes(1);
+    updated.sharedCharacterCaptureElementIds = [actor.elementId + "-other"];
+    screenView.rerender(draw());
+    expect(action).toHaveProperty("disabled", true);
+    screenView.rerender(<StageCharacterEditProvider value={{ host, edit }}>
+      <StudioStageSourceRefresh disabled={false} onApply={apply} />
+    </StageCharacterEditProvider>);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("작화 적용 단계에서는 안내만 보여주고 분리할 컷은 재촬영을 권하지 않는다", () => {
+    const { host, actor } = fixture();
+    useI18n.setState({ lang: "en" });
+    const updated = {
+      ...host,
+      sharedStageResolution: {
+        ...host.sharedStageResolution, phase: "live-update" as const, updatedCharacterElementIds: [actor.elementId],
+      },
+    };
+    const result = render(<StageCharacterEditProvider value={{ host: updated }}>
+      <StudioStageSourceRefresh disabled={false} />
+    </StageCharacterEditProvider>);
+    expect(screen.getByRole("status").textContent).toContain("previous version");
+    expect(screen.queryByRole("button")).toBeNull();
+    result.rerender(<StageCharacterEditProvider value={{ host: { ...updated, sharedStageMutationKind: "unlink" } }}>
+      <StudioStageSourceRefresh disabled={false} onApply={vi.fn()} />
+    </StageCharacterEditProvider>);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("장면을 복원한 뒤 선택한 캐릭터 문서에만 명령을 열고 다른 장면에 주는 영향을 알린다", () => {
     const { edit, guest, actor, draw, read } = fixture();
     const view = render(draw(guest));

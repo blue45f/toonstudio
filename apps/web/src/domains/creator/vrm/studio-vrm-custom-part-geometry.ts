@@ -42,7 +42,8 @@ export function smoothStudioVrmCoincidentNormals(
   const fullWeld = creaseAngleDeg >= 179.9;
   const cosThreshold = fullWeld ? -2 : Math.cos(THREE.MathUtils.degToRad(creaseAngleDeg));
 
-  const buckets = new Map<string, number[]>();
+  // 일반 두상 좌표는 축마다 17비트 안에 든다. 벗어나는 값은 기존 문자열을 사용해 충돌을 막는다.
+  const buckets = new Map<number | string, number | number[]>();
   let cx = 0;
   let cy = 0;
   let cz = 0;
@@ -53,10 +54,16 @@ export function smoothStudioVrmCoincidentNormals(
     cx += px;
     cy += py;
     cz += pz;
-    const key = `${Math.round(px * invTol)},${Math.round(py * invTol)},${Math.round(pz * invTol)}`;
+    const x = Math.round(px * invTol);
+    const y = Math.round(py * invTol);
+    const z = Math.round(pz * invTol);
+    const key = Math.abs(x) < 65536 && Math.abs(y) < 65536 && Math.abs(z) < 65536
+      ? (x * 131072 + y) * 131072 + z
+      : `${x},${y},${z}`;
     const group = buckets.get(key);
-    if (group) group.push(index);
-    else buckets.set(key, [index]);
+    if (group === undefined) buckets.set(key, index);
+    else if (typeof group === "number") buckets.set(key, [group, index]);
+    else group.push(index);
   }
   cx /= position.count;
   cy /= position.count;
@@ -95,7 +102,7 @@ export function smoothStudioVrmCoincidentNormals(
   }
 
   for (const group of buckets.values()) {
-    if (group.length < 2) continue;
+    if (typeof group === "number") continue;
     if (fullWeld) {
       let sx = 0;
       let sy = 0;

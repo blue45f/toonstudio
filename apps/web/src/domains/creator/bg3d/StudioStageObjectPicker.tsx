@@ -1,12 +1,14 @@
 "use no memo";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ListChecks, LockKeyhole, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ListChecks, LockKeyhole, Map as MapIcon, X } from "lucide-react";
+import { lazy, Suspense, useId, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { createStageSelectionCheck } from "./studio-stage-selection";
 import { stageCharacterIssue } from "./studio-stage-character-readiness";
+
+const StudioStageOverheadPlan = lazy(() => import("./StudioStageOverheadPlan"));
 
 interface Props {
   readonly h: StudioBg3dSceneAssistantHost;
@@ -39,8 +41,10 @@ function distinguishNames<T extends { readonly name: string }>(items: readonly T
 export function StudioStageObjectPicker({ h, busy }: Props) {
   const bt = useBilingual("StudioStageObjectPicker");
   const [expanded, setExpanded] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const picker = useRef<HTMLSelectElement>(null);
   const listId = useId();
+  const planId = useId();
   const choose = h.selectSceneEntity;
   const chooseCharacter = h.setSelectedSharedCharacterElementId;
   const clearObjects = h.setSelectedIds;
@@ -63,7 +67,7 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
   const linked = distinguishNames(cast.map(actor => {
     let id = "linked:" + actor.elementId;
     while (objects.some(node => node.id === id)) id = ":" + id;
-    return { id, name: actor.label + bt(" · 원고 인물", " · Linked character"), locked: actor.locked,
+    return { id, linkedId: actor.elementId, name: actor.label + bt(" · 원고 인물", " · Linked character"), locked: actor.locked,
       active: !objectCount && h.effectiveSelectedSharedCharacterElementId === actor.elementId,
       choose: () => {
         clearObjects?.(new Set());
@@ -72,10 +76,10 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
   }));
   const nodes = [
     ...(choose ? visible.map(node => ({ id: node.id, name: node.name, locked: node.locked,
-      active: objectCount === 1 && h.selectedIds?.has(node.id), choose: () => choose(node.id, false) })) : []),
+      active: h.selectedIds?.has(node.id), choose: () => choose(node.id, false) })) : []),
     ...linked,
   ];
-  const active = nodes.findIndex(node => node.active);
+  const active = objectCount > 1 ? -1 : nodes.findIndex(node => node.active);
   const count = objectCount || (active >= 0 ? 1 : 0);
   const pick = (id: string) => {
     if (!busy) nodes.find(node => node.id === id)?.choose();
@@ -114,7 +118,13 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
         {nodes.length > 1 && <button type="button" aria-label={bt("다음 물체 선택", "Next object")}
           className={navClass} disabled={busy} onClick={() => cycle(1)}><ChevronRight size={17} aria-hidden /></button>}
       </div>}
-      {(multiple || (count > 0 && clearObjects)) && <div className="flex min-w-0 flex-wrap items-center gap-1 text-xs font-semibold">
+      {(nodes.length > 0 || (count > 0 && clearObjects)) && <div className="flex min-w-0 flex-wrap items-center gap-1 text-xs font-semibold">
+        {nodes.length > 0 && <button type="button" aria-controls={planId} aria-expanded={planOpen}
+          className={"inline-flex min-h-11 min-w-11 items-center gap-1 rounded-lg px-1.5 text-fg hover:bg-raised aria-expanded:bg-accent-soft " + STUDIO_FOCUS_RING}
+          onClick={() => { setExpanded(false); setPlanOpen(open => !open); }}>
+          <MapIcon size={16} aria-hidden />{bt("위에서 배치", "Overhead plan")}
+          <ChevronDown size={14} aria-hidden className={planOpen ? "rotate-180" : undefined} />
+        </button>}
         {shortcut && <button type="button" disabled={busy}
           className={"inline-flex min-h-11 min-w-11 items-center rounded-lg bg-accent-soft px-2 text-fg hover:bg-raised disabled:opacity-50 " + STUDIO_FOCUS_RING}
           onClick={() => {
@@ -123,7 +133,7 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
           }}>{bt("내 인물 조정", "Adjust my character")}</button>}
         {multiple && <button type="button" disabled={busy} aria-controls={listId} aria-expanded={expanded}
           className={"inline-flex min-h-11 min-w-11 items-center gap-1 rounded-lg px-1.5 text-fg hover:bg-raised aria-expanded:bg-accent-soft " + STUDIO_FOCUS_RING}
-          onClick={() => setExpanded(open => !open)}>
+          onClick={() => { setPlanOpen(false); setExpanded(open => !open); }}>
           <ListChecks size={16} aria-hidden />{bt("여러 개 선택", "Select multiple")}
           <ChevronDown size={14} aria-hidden className={expanded ? "rotate-180" : undefined} />
         </button>}
@@ -134,6 +144,11 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
             clearObjects(new Set());
             chooseCharacter?.(null);
           }}><X size={14} aria-hidden />{bt("선택 해제", "Clear selection")}</button>}
+      </div>}
+      {nodes.length > 0 && <div id={planId} hidden={!planOpen} className="min-w-0">
+        {planOpen && <Suspense fallback={<span role="status" className="text-xs text-fg">{bt("평면도 준비 중…", "Preparing plan…")}</span>}>
+          <StudioStageOverheadPlan h={h} nodes={nodes} onPick={pick} busy={busy} />
+        </Suspense>}
       </div>}
       {multiple && <div id={listId} hidden={!expanded} role="group" aria-label={bt("함께 편집할 물체", "Objects to edit together")}
         className="max-h-48 overflow-y-auto overscroll-contain rounded-lg bg-panel p-1">

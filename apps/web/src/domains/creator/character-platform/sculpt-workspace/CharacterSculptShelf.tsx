@@ -140,6 +140,8 @@ function CharacterShaperShelfContent({
   const equipped = multi ? slotEntries.filter((entry) => selectedSet.has(entry.id)) : [];
   const featured = slotEntries.filter((entry) => entry.featured && entry.apply.kind !== "wardrobe");
   const lockReason = binding.busyReason ?? (binding.compareActive ? "처음 상태 비교를 마친 뒤에 적용해 주세요." : null);
+  // 손을 비교할 때는 HUD에서 상태를 안내한다. 카드마다 오류 사유를 붙이면 선반 높이가 달라진다.
+  const comparingHands = slot === "hand-pose" && binding.compareActive && !binding.busyReason;
   const focusedIndex = focusedId ? visible.findIndex((entry) => entry.id === focusedId) : -1;
   const rovingIndex = focusedIndex >= 0 ? focusedIndex : Math.max(0, visible.findIndex((entry) => selectedSet.has(entry.id)));
 
@@ -215,7 +217,7 @@ function CharacterShaperShelfContent({
   };
   const presentAvailability = (entry: CharacterSlotEntry): CharacterSlotAvailability => {
     const actual = availability.get(entry.id) ?? binding.evaluate(entry);
-    return lockReason ? { ...actual, status: "unavailable", reason: lockReason } : actual;
+    return lockReason && !comparingHands ? { ...actual, status: "unavailable", reason: lockReason } : actual;
   };
   const tagLabel = (genre: CharacterGenreTag): string => CHARACTER_GENRE_TAG_LABELS[genre] ?? genre;
   const posePicker = slot === "pose" ? (
@@ -478,7 +480,7 @@ function CharacterShaperShelfContent({
               className={cn("min-h-11 rounded-lg text-xs font-semibold transition-colors disabled:opacity-45 motion-reduce:transition-none", STUDIO_FOCUS_RING, binding.handSide === option.value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg")}>{option.label}</button>)}
           </div>
         ) : null}
-        {lockReason ? <p role="status" className="m-3 rounded-lg border border-warn/45 bg-warn/10 p-2 text-xs text-warn">{lockReason}</p> : null}
+        {lockReason && !comparingHands ? <p role="status" className="m-3 rounded-lg border border-warn/45 bg-warn/10 p-2 text-xs text-warn">{lockReason}</p> : null}
         {binding.previewEntryId && binding.catalog.entries.some(entry => entry.id === binding.previewEntryId) ? (
           <p role="status" className="mx-3 mt-2 rounded-xl border border-accent/45 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent">
             실제 3D 화면에서 후보를 미리 보는 중이에요. 클릭하면 한 번만 기록되고, Esc로 원래 상태로 돌아가요.
@@ -520,7 +522,7 @@ function CharacterShaperShelfContent({
                 const status = presentAvailability(entry);
                 const selected = isCharacterEntrySelected(binding.recipe, entry);
                 return <FeaturedCharacterSlotCard key={entry.id} handSide={binding.handSide} entry={entry} display={clipCopy(entry)} availability={status} selected={selected}
-                  onCommit={commitEntry} onHover={onHoverEntry} onFocus={onHoverEntry}
+                  temporarilyLocked={comparingHands} onCommit={commitEntry} onHover={onHoverEntry} onFocus={onHoverEntry}
                   onPreviewStart={startAudition} onPreviewEnd={endAudition} />;
               })}
             </div>
@@ -546,7 +548,7 @@ function CharacterShaperShelfContent({
                 <div key={entry.id} className="group/card relative min-w-0">
                   {!phone && entry.apply.kind === "wardrobe" ? <p className="mb-1 text-xs font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
                   <CharacterSlotCard handSide={binding.handSide} entry={entry} display={clip} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
-                    previewed={binding.previewEntryId === entry.id} compact={compact}
+                    temporarilyLocked={comparingHands} previewed={binding.previewEntryId === entry.id} compact={compact}
                     tabIndex={index === rovingIndex ? 0 : -1} onCommit={commitEntry} onHover={onHoverEntry}
                     onFocus={(id) => { setFocusedId(id); onHoverEntry(id); }}
                     onPreviewStart={startAudition} onPreviewEnd={endAudition}
@@ -596,9 +598,9 @@ function CharacterShaperShelfContent({
 }
 
 function FeaturedCharacterSlotCard({
-  entry, display, availability, selected, handSide, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
+  entry, display, availability, selected, handSide, temporarilyLocked, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
 }: Omit<CharacterSlotCardProps, "tabIndex" | "onKeyNavigate">) {
-  const unavailable = availability.status === "unavailable";
+  const unavailable = temporarilyLocked || availability.status === "unavailable";
   const interaction = useCharacterPresetInteraction({
     entry, unavailable, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
   });

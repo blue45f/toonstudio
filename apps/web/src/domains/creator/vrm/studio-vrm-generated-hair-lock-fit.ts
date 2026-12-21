@@ -1,9 +1,10 @@
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 import { cropPixieHairPart, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
+import { lowBunSurface } from "./studio-vrm-low-bun";
 import { shortHairSampler } from "./studio-vrm-short-hair-fit";
 import { addGeneratedPonytail } from "./studio-vrm-generated-ponytail";
 import { studioVrmHairStrandSpine, type StudioVrmHairPartTransform } from "./studio-vrm-hair-rig";
-import { createStudioVrmScalpLockSampler, sampleStudioVrmHairDrape } from "./studio-vrm-hair-surface-fit";
+import { createStudioVrmScalpLockSampler, sampleStudioVrmHairDrape, taperedHairWidth, tuckedEarCurve } from "./studio-vrm-hair-surface-fit";
 import {
   applyTrs, meshClamp, meshLerp, type MeshSkinBinding, type MeshUvRect, type MeshVec3, type SurfaceBuilder,
 } from "./studio-vrm-humanoid-mesh-geometry";
@@ -125,17 +126,18 @@ function strandFit(
     const root = Math.min(t / 0.2, 1);
     const emergence = meshLerp(0.035, 1, root * root * (3 - 2 * root));
     // 히메컷의 단단한 끝과 웨이브의 좁아지는 끝을 모두 보존한다.
-    const taper = part.taper <= 0.1
+    const taper = part.sectionCut ? taperedHairWidth(t, part.taper, true) : part.taper <= 0.1
       ? 1 - 0.4 * t ** 8
       : Math.max(0.02, (1 - t ** 1.85) ** (0.64 + part.taper * 0.68));
     const width = emergence * taper;
+    const curve = tuckedEarCurve(part, t);
     return {
       center: offset(curlX * halfWidth, curlZ * thickness),
       at(u, inner) {
         const side = u * 2 - 1;
         const ridge = 0.045 + 0.955 * Math.max(0, 1 - side * side) ** 0.72;
         const depth = width * (0.24 + 0.08 * (1 - t)) * ridge;
-        return offset((curlX + side * width) * halfWidth, (curlZ + (inner ? -0.42 : 1) * depth) * thickness);
+        return offset((curlX + side * width) * halfWidth, (curlZ + (inner ? -0.42 : 1) * depth - curve * side * side) * thickness);
       },
     };
   }, 8);
@@ -143,6 +145,7 @@ function strandFit(
 
 /** 파츠와 본의 이름·개수는 유지하고 작업실의 커트별 폭과 길이를 적용한다. */
 export function shapeGeneratedLock(part: AvatarForgeHairPart, wave = 0): AvatarForgeHairPart {
+  if (part.sectionCut === "low-bun") return part.role === "cap" ? refineBasePartForRender(part) : part;
   if (part.id === "wavy-back") return { ...part, wave: Math.min(1, 0.45 + 0.55 * wave) };
   if (part.id.startsWith("pixie-")) return cropPixieHairPart(part, false);
   if (part.role === "side" || part.id.startsWith("wolf-nape-")) return refineBasePartForRender(part);
@@ -224,9 +227,35 @@ function twinTail(
   };
 }
 
+/** 캡과 매듭은 머리 본에 고정하고 미리보기와 같은 정점·감김·면 순서로 내보낸다. */
+function lowBunFit(cap: boolean, transform: StudioVrmHairPartTransform): StudioVrmGeneratedHairFit {
+  const { translation, rotation, scale } = transform;
+  return {
+    spineAt: () => translation,
+    write(builder, skin, [u0, v0, u1, v1]) {
+      const { positions, uvs, indices } = lowBunSurface(cap);
+      const offset = builder.vertexCount;
+      const binding = skin(0);
+      for (let i = 0; i < positions.length; i += 3) {
+        const uv = i / 3 * 2;
+        builder.vertex(
+          applyTrs([positions[i], positions[i + 1], positions[i + 2]], translation, rotation, scale),
+          [meshLerp(u0, u1, uvs[uv]), meshLerp(v0, v1, 1 - uvs[uv + 1])], binding,
+        );
+      }
+      for (let i = 0; i < indices.length; i += 3) {
+        builder.triangle(offset + indices[i], offset + indices[i + 1], offset + indices[i + 2]);
+      }
+    },
+  };
+}
+
 export function fitStudioVrmGeneratedHairLock(
   part: AvatarForgeHairPart, transform: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit, scalpFit = false,
 ): StudioVrmGeneratedHairFit | undefined {
+  if (part.sectionCut === "low-bun" && (part.role === "cap" || part.role === "bun")) {
+    return lowBunFit(part.role === "cap", transform);
+  }
   if (part.shortLock) return strandFit(part, transform, head, scalpFit);
   if (scalpFit && part.role === "ahoge") return crownCurl(part, transform, head);
   if (scalpFit && (part.id === "twin-left" || part.id === "twin-right")) return twinTail(part, transform, head);
