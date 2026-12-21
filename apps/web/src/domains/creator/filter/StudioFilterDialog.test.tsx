@@ -882,12 +882,12 @@ describe("StudioFilterDialog", () => {
       band.className.includes("backdrop-blur-sm"),
     );
     expect(bands).toHaveLength(4);
-    // 캔버스 사각형(300,200 ~ 1200,700)이 어느 밴드에도 칠해지지 않는다.
-    expect(bands.map((band) => band.getAttribute("style"))).toEqual([
-      "top: 0px; left: 0px; right: 0px; height: 200px;",
-      "top: 700px; left: 0px; right: 0px; bottom: 0px;",
-      "top: 200px; left: 0px; width: 300px; height: 500px;",
-      "top: 200px; left: 1200px; right: 0px; height: 500px;",
+    // inset 축약 여부와 무관하게 캔버스 사각형(300,200 ~ 1200,700)을 비워 둔다.
+    expect(bands.map(({ style: { top, left, right, bottom, width, height } }) =>
+      [top, left, right, bottom, width, height],
+    )).toEqual([
+      ["0px", "0px", "0px", "", "", "200px"], ["700px", "0px", "0px", "0px", "", ""],
+      ["200px", "0px", "", "", "300px", "500px"], ["200px", "1200px", "0px", "", "", "500px"],
     ]);
     // 클릭 캐처는 여전히 화면 전체 하나 — 바깥 클릭 해제 동작은 그대로다.
     expect(scrim.className).toContain("absolute inset-0");
