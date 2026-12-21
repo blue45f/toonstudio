@@ -795,6 +795,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=12288
           # 12MiB 샤드가 메모리 한도로 재시도됐을 때 성공한 절반 크기로 시작한다.
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '6291456'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: |
           set -euo pipefail
           node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"

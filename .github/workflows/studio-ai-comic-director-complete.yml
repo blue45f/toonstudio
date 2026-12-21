@@ -199,6 +199,7 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=12288
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: pnpm run typecheck
       - name: Validate architecture (manual diagnostic)
         if: ${{ github.event_name == 'workflow_dispatch' }}

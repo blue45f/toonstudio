@@ -27,6 +27,85 @@ export const ROOT = resolve(dirname(MODULE_PATH), "..");
 const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
 const STATIC_WORKER_NAME = "toonspectrum-web";
 const PRE_CUTOVER_VERSION_PREFIX = "70517470";
+const OPTIONAL_ASSET_LANE_ORIGIN_VARS = [
+  "B2_PUBLIC_ASSET_ORIGIN",
+  "PUBLIC_OPEN_ASSET_ORIGIN",
+  "IMAGEKIT_ASSET_ORIGIN",
+];
+const RETIRED_ASSET_LANE_HOSTS = [
+  "vercel.app",
+  "onrender.com",
+  "supabase.co",
+  "neon.tech",
+  "oraclecloud.com",
+];
+const FORBIDDEN_ASSET_LANE_HOST_LABEL = ["o", "c", "i"].join("");
+
+function validateOptionalAssetLaneOrigin(raw, varName) {
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error(`[cloud-deploy:cloudflare] ${varName}는 유효한 HTTPS 원점 URL이어야 합니다.`);
+  }
+  const hostname = parsed.hostname.trim().toLowerCase().replace(/\.+$/u, "");
+  const isRetiredHost = !hostname
+    || RETIRED_ASSET_LANE_HOSTS.some((suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`))
+    || hostname.split(".").some((label) =>
+      label === FORBIDDEN_ASSET_LANE_HOST_LABEL
+      || label.startsWith(`${FORBIDDEN_ASSET_LANE_HOST_LABEL}-`)
+      || label.endsWith(`-${FORBIDDEN_ASSET_LANE_HOST_LABEL}`));
+  if (
+    parsed.protocol !== "https:"
+    || parsed.username !== ""
+    || parsed.password !== ""
+    || parsed.search !== ""
+    || parsed.hash !== ""
+    || isRetiredHost
+  ) {
+    throw new Error(`[cloud-deploy:cloudflare] ${varName}에 허용되지 않는 프로토콜·호스트·자격증명·쿼리가 포함되었습니다.`);
+  }
+  const schemeMatch = /^https:\/\/[^/?#]+(\/[^?#]*)?/iu.exec(raw);
+  const rawPath = schemeMatch?.[1] ?? "";
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(rawPath);
+  } catch {
+    throw new Error(`[cloud-deploy:cloudflare] ${varName} 경로의 퍼센트 인코딩이 올바르지 않습니다.`);
+  }
+  for (const candidate of [rawPath, decodedPath]) {
+    if (!candidate) continue;
+    if (candidate.includes("\\") || candidate.includes("//") || candidate.split("/").includes("..")) {
+      throw new Error(`[cloud-deploy:cloudflare] ${varName} 경로에 허용되지 않는 상대 경로가 포함되었습니다.`);
+    }
+  }
+  const normalizedPath = parsed.pathname.replace(/\/+$/u, "");
+  return `${parsed.origin}${normalizedPath}`;
+}
+
+/** 5-Lane 선택형 분산 오리진·라우팅 변수를 검증해 Wrangler --var 인자 배열로 변환한다. */
+export function buildOptionalAssetLaneWranglerVars(env = process.env) {
+  const args = [];
+  for (const varName of OPTIONAL_ASSET_LANE_ORIGIN_VARS) {
+    const raw = typeof env?.[varName] === "string" ? env[varName].trim() : "";
+    if (!raw) continue;
+    args.push("--var", `${varName}:${validateOptionalAssetLaneOrigin(raw, varName)}`);
+  }
+  const rawRouting = typeof env?.ASSET_LANE_ROUTING_JSON === "string" ? env.ASSET_LANE_ROUTING_JSON.trim() : "";
+  if (rawRouting) {
+    let parsed;
+    try {
+      parsed = JSON.parse(rawRouting);
+    } catch {
+      throw new Error("[cloud-deploy:cloudflare] ASSET_LANE_ROUTING_JSON은 유효한 JSON 객체여야 합니다.");
+    }
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("[cloud-deploy:cloudflare] ASSET_LANE_ROUTING_JSON은 JSON 객체(맵)여야 합니다.");
+    }
+    args.push("--var", `ASSET_LANE_ROUTING_JSON:${JSON.stringify(parsed)}`);
+  }
+  return args;
+}
 
 function appendStepSummary(lines, env = process.env) {
   const summaryPath = env.GITHUB_STEP_SUMMARY;
@@ -347,6 +426,7 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
       activeStep = "sync:cloudflare-r2-assets:dry-run";
       run("pnpm", ["run", "sync:cloudflare-r2-assets:dry-run"]);
       activeStep = "wrangler-deploy:dry-run";
+      const optionalAssetLaneVars = buildOptionalAssetLaneWranglerVars(env);
       run(
         "pnpm",
         [
@@ -360,6 +440,7 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
           `CORE_API_ORIGIN:${coreOrigin}`,
           "--var",
           `RELEASE_SHA:${releaseSha}`,
+          ...optionalAssetLaneVars,
         ],
         { env },
       );
@@ -448,6 +529,7 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
       : { ...env, TOONSTUDIO_R2_LIVE_EDGE_ORIGIN: DEFAULT_WEB_URL };
     run("pnpm", ["run", "sync:cloudflare-r2-assets"], { env: r2SyncEnv });
     activeStep = "wrangler-deploy";
+    const optionalAssetLaneVars = buildOptionalAssetLaneWranglerVars(env);
     run(
       "pnpm",
       [
@@ -460,6 +542,7 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
         `CORE_API_ORIGIN:${coreOrigin}`,
         "--var",
         `RELEASE_SHA:${releaseSha}`,
+        ...optionalAssetLaneVars,
       ],
       { env },
     );

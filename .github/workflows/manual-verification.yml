@@ -436,6 +436,7 @@ jobs:
       - name: Require type safety and architecture
         env:
           NODE_OPTIONS: --max-old-space-size=12288
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: |
           set -euo pipefail
           pnpm run typecheck | tee "$RUNNER_TEMP/throughput/typecheck.log"

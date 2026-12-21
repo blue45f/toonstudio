@@ -526,6 +526,7 @@ jobs:
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: node scripts/ci-shared-typecheck.mjs reuse-or-run
       - name: Production bundle and CSP
         env:

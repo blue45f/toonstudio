@@ -620,6 +620,7 @@ jobs:
       - name: Typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=12288
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: pnpm run typecheck
       - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
         shell: bash

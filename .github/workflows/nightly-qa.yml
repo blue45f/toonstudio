@@ -47,6 +47,7 @@ jobs:
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       CI: "1"
+      TOONSTUDIO_TSGO_PINNED_STABLE: '1'
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'main-full-qa-fast-diagnostics') }}
     name: Static · ${{ matrix.gate }}
