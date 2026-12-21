@@ -27,7 +27,9 @@ import { exportOverheadFloorplanCameraPlotSvg } from "./story-cinematography-axi
 import { auditChekhovForeshadowingLedger, exportChekhovForeshadowLedgerMarkdown } from "./story-chekhov-foreshadow-payoff-ledger";
 import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
 import { analyzeDialoguePageRankSociogram, exportCharacterSociogramSvg } from "./story-dialogue-pagerank-sociogram";
+import { analyzeScriptTurnTakingCadence, exportDialogueTurnCadenceChartSvg } from "./story-dialogue-stichomythia-turntaking-solver";
 import { analyzeDialogueSubtextAndConflict, exportDialogueConflictSpectrumSvg } from "./story-dialogue-subtext-conflict-analyzer";
+import { analyzeEnsemblePresenceAndColdStreaks, exportEnsemblePresenceTimelineMatrixSvg } from "./story-ensemble-presence-coldstreak-analyzer";
 import { auditEpistemicKnowledgeAndIrony, exportEpistemicKnowledgeMatrixSvg } from "./story-epistemic-knowledge-auditor";
 import { analyzeBiomechanicalThumbAndFoldableBreakpoints, exportMultiFormFactorViewportMatrixSvg } from "./story-fitts-thumb-ergonomics-and-svg-slices";
 import { exportFoaAmbixSoundfieldRadarSvg, synthesizeFoaAmbixTimelineWav } from "./story-foa-ambix-spatial-audio-synthesizer";
@@ -42,6 +44,7 @@ import { buildGlobalLetteringLocalizationTsv, buildMovieTimelineWebVtt } from ".
 import { exportEditorialPitchSynopsisMarkdown } from "./story-logline-beat-architecture-planner";
 import { buildEpisodeSpriteTextureAtlas } from "./story-maxrects-sprite-atlas-exporter";
 import { exportMindmapToGraphvizDot } from "./story-mindmap-betweenness-articulation-dot";
+import { compileMindmapOpml20Xml } from "./story-mindmap-opml-archetype-synthesizer";
 import { exportMindmapToGraphMlXml } from "./story-mindmap-spectral-laplacian";
 import { exportMindmapToJsonCanvas10 } from "./story-mindmap-tutte-barycentric-embedder";
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
@@ -291,17 +294,11 @@ export interface EpisodeSubmissionMasterZipResult {
  */
 export function buildEpisodeSubmissionMasterZip(
   doc: PlotrDocumentState,
-  options?: {
-    readonly platformId?: WebtoonSubmissionPlatformId;
-    readonly previewScaleFactor?: number;
-  },
+  options?: { readonly platformId?: WebtoonSubmissionPlatformId; readonly previewScaleFactor?: number },
 ): EpisodeSubmissionMasterZipResult {
   const platform = WEBTOON_SUBMISSION_PLATFORMS[options?.platformId ?? "naver-690"];
   const scaleFactor = options?.previewScaleFactor ?? Math.min(1, platform.targetWidthPx / 800) * 0.45;
-  const strip = compositeVerticalWebtoonEpisodeStrip(doc, {
-    scaleFactor,
-    targetSliceHeightPx: platform.targetSliceHeightPx,
-  });
+  const strip = compositeVerticalWebtoonEpisodeStrip(doc, { scaleFactor, targetSliceHeightPx: platform.targetSliceHeightPx });
   const preflight = auditWebtoonMobilePreflight(doc);
   const thumbPack = compositeEpisodePlatformThumbnails(doc);
   const timeline = buildMovieTimelineFromDocument(doc, 4);
@@ -385,6 +382,9 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "nle/dialogue-sidechain-autoduck.svg", bytes: encoder.encode(exportSidechainDuckingEnvelopeSvg(doc.title, analyzeAndAutoDuckTimelineDialogueMix(timeline, { sampleRate: 11_025 }))) },
     { path: "nle/episode-soundfield-ambix-radar.svg", bytes: encoder.encode(exportFoaAmbixSoundfieldRadarSvg(doc.title, synthesizeFoaAmbixTimelineWav(timeline, doc, 8_000).clipCues)) },
     { path: "nle/episode-leitmotif-tempscore.mid", bytes: compileMovieLeitmotifMidiBytes(timeline, { bpm: 120, document: doc }) },
+    { path: "script/dialogue-turntaking-cadence.svg", bytes: encoder.encode(exportDialogueTurnCadenceChartSvg(doc.title, analyzeScriptTurnTakingCadence(doc.rawScript, doc.format))) },
+    { path: "mindmap/story-mindmap-outline.opml", bytes: encoder.encode(compileMindmapOpml20Xml({ documentTitle: doc.title, nodes: doc.spatialBoard.nodes, arrows: doc.spatialBoard.arrows }).opmlXml) },
+    { path: "manifest/cast-ensemble-presence-matrix.svg", bytes: encoder.encode(exportEnsemblePresenceTimelineMatrixSvg(doc.title, analyzeEnsemblePresenceAndColdStreaks(doc))) },
     { path: "accessibility/cast-cvd-dichromacy-proof.svg", bytes: encoder.encode(exportCvdDichromacyProofSheetSvg(doc)) },
     { path: "engagement/creator-postscript-poll-card.svg", bytes: encoder.encode(exportCreatorPostscriptAndPollCardSvg(doc)) },
     { path: "manifest/episode-provenance.c2pa.jumbf", bytes: compileEpisodeC2paJumbfManifestBytes(doc).jumbfBytes },

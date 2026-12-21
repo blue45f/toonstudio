@@ -4,9 +4,14 @@
  * 웹소설 원작 각색 내면 독백(캡션 벽) 인서트 시각 연기 외현화(`.md`),
  * 5감각 영화적 묘사(하얀 방 증후군 진단·대사 보존 다감각 지문 보강·5축 레이더 `.svg`) 및 `[컷 N]` 구조화 카드.
  */
-import { Activity, BookOpenCheck, Clapperboard, Download, Eye, Radar, Scissors } from "lucide-react";
+import { Activity, BookOpenCheck, Clapperboard, Download, Eye, MessageSquareCode, Radar, Scissors } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrOutputFormat } from "./story-beat-types";
+import {
+  analyzeScriptTurnTakingCadence,
+  exportDialogueTurnCadenceChartSvg,
+  interleaveCounterReactionBeatsInMonologues,
+} from "./story-dialogue-stichomythia-turntaking-solver";
 import {
   analyzeKoreanReadabilityAndExposition,
   exportKoreanReadingPaceCueMarkdown,
@@ -58,6 +63,10 @@ export function StoryScriptDramaturgyCard({
   );
   const monologue = useMemo(
     () => auditWebnovelMonologueDensity(rawScript, format),
+    [rawScript, format],
+  );
+  const turnCadence = useMemo(
+    () => analyzeScriptTurnTakingCadence(rawScript, format),
     [rawScript, format],
   );
 
@@ -201,6 +210,17 @@ export function StoryScriptDramaturgyCard({
         >
           시각 외현화 {monologue.showDontTellScore}점{captionWallCount > 0 ? ` (캡션 벽 ${captionWallCount})` : ""}
         </span>
+        <span
+          data-testid="story-turntaking-cadence-badge"
+          className={`rounded-md border px-2 py-0.5 font-semibold tabular-nums ${
+            turnCadence.needsTurnPacingBreak
+              ? "border-warn/45 bg-warn/10 text-warn"
+              : "border-good/45 bg-good/10 text-good"
+          }`}
+        >
+          티키타카 {turnCadence.stichomythiaScore}점
+          {turnCadence.needsTurnPacingBreak ? ` (독점 ${turnCadence.monologueStreaks.length})` : ""}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -274,6 +294,45 @@ export function StoryScriptDramaturgyCard({
         >
           <Download className="size-3.5 text-accent" aria-hidden="true" />
           <span>식자·낭독 호흡표(.md)</span>
+        </button>
+
+        {turnCadence.needsTurnPacingBreak ? (
+          <button
+            type="button"
+            data-testid="story-break-monologue-streak-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              const res = interleaveCounterReactionBeatsInMonologues(rawScript, format);
+              if (res.insertedReactionCount === 0) return;
+              onApplyStructuredScript(
+                res.transformedScript,
+                `대사 원문은 100% 보존하고 연속 독점 발화 구간에 상대 리액션 비트 ${res.insertedReactionCount}개를 교차 삽입했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <MessageSquareCode className="size-3.5" aria-hidden="true" />
+            <span>독점 발화 리액션 교차</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-turntaking-svg-btn"
+          disabled={disabled || turnCadence.turns.length === 0}
+          onClick={() => {
+            if (disabled || turnCadence.turns.length === 0) return;
+            triggerStoryTextDownload(
+              `script-turntaking-cadence-${format}.turntaking.svg`,
+              exportDialogueTurnCadenceChartSvg("회차 대본", turnCadence),
+              "image/svg+xml;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <MessageSquareCode className="size-3.5 text-accent" aria-hidden="true" />
+          <span>대사 티키타카 파형(.svg)</span>
         </button>
 
         {needsVisualStructuring ? (
