@@ -91,7 +91,6 @@ patchedDependencies:
   node-gyp@12.4.0: d58f9c76edac5db5937ba13516be3354657dca43ee3f027b021ac789ab0b3056
   p5.brush@2.2.1: 6b307bc36f52c10edfb448c81f93799eeba30e77015abf4031960ce9907a78cb
   temp@0.9.4: 12e7def51bb355f154be9843463fa05a279d27f66237646ea44121e6229ab012
-  vitest@4.1.12: 12bf8621bd6452c486e691da6c23234985b27d006569ccf5f44d2414d8226f99
 
 importers:
 
@@ -574,7 +573,7 @@ importers:
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(patch_hash=12bf8621bd6452c486e691da6c23234985b27d006569ccf5f44d2414d8226f99)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
       wesl:
         specifier: ^0.7.31
         version: 0.7.31
@@ -653,7 +652,7 @@ importers:
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(patch_hash=12bf8621bd6452c486e691da6c23234985b27d006569ccf5f44d2414d8226f99)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   apps/api:
     dependencies:
@@ -826,7 +825,7 @@ importers:
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(patch_hash=12bf8621bd6452c486e691da6c23234985b27d006569ccf5f44d2414d8226f99)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   apps/desktop:
     dependencies:
@@ -1034,7 +1033,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(patch_hash=12bf8621bd6452c486e691da6c23234985b27d006569ccf5f44d2414d8226f99)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
       yjs:
         specifier: ^13.6.33
         version: 13.6.33
@@ -10314,7 +10313,7 @@ snapshots:
       cjs-module-lexer: 1.2.3
       esbuild: 0.28.2
       miniflare: 5.20261217.0(@types/node@26.6.12)
-      vitest: 4.1.12(patch_hash=12bf8621bd6452c486e691da6c23234985b27d006569ccf5f44d2414d8226f99)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
       zod: 4.6.7
     transitivePeerDependencies:
       - '@types/node'
@@ -10346,7 +10345,7 @@ snapshots:
       dotenv: 16.3.1
       undici: 7.30.1
     optionalDependencies:
-      vitest: 4.1.12(patch_hash=12bf8621bd6452c486e691da6c23234985b27d006569ccf5f44d2414d8226f99)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   '@commitlint/cli@21.3.0(conventional-commits-parser@7.1.4)(typescript@6.0.3)':
     dependencies:
@@ -13234,7 +13233,7 @@ snapshots:
       obug: 2.1.3
       std-env: 4.1.0
       tinyrainbow: 3.1.0
-      vitest: 4.1.12(patch_hash=12bf8621bd6452c486e691da6c23234985b27d006569ccf5f44d2414d8226f99)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/expect@4.1.12':
     dependencies:
@@ -18411,7 +18410,7 @@ snapshots:
       tsx: 4.23.16
       yaml: 2.9.1
 
-  vitest@4.1.12(patch_hash=12bf8621bd6452c486e691da6c23234985b27d006569ccf5f44d2414d8226f99)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)):
+  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
       '@vitest/expect': 4.1.12
       '@vitest/mocker': 4.1.12(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))

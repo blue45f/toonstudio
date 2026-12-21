@@ -218,7 +218,3 @@ patchedDependencies:
   manifold-3d@3.5.1: patches/manifold-3d@3.5.1.patch
   p5.brush@2.2.1: patches/p5.brush@2.2.1.patch
   temp@0.9.4: patches/temp@0.9.4.patch
-  # vitest 4.1.12의 jsdom 환경 어댑터가 jsdom 30 이하의 Symbol(impl)._buffer만 가정하므로,
-  # jsdom 31의 webidl2js-internals implForWrapper(blob)._bytes를 함께 지원한다.
-  # Vitest가 jsdom 31 Blob/FormData 네이티브 호환을 공식 반영하면 이 패치를 제거한다.
-  vitest@4.1.12: patches/vitest@4.1.12.patch
