@@ -2,6 +2,7 @@ import { ChevronDown, Cpu, Download, Link2 } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
+import { GEMINI_GROUNDING_FILES_ANCHOR } from "@/shared/ai/gemini-native-tools-files";
 import { useUnifiedAiAuxSettings } from "@/shared/ai/unified-ai-settings";
 import { setUserAiConfiguration, useUserAi } from "@/shared/ai/user-ai-store";
 import type { UserAiConfiguration, UserAiConnection } from "@/shared/ai/user-ai-types";
@@ -52,9 +53,23 @@ const GeminiCacheBatchWorkbench = lazyRetry(
   () => import("./GeminiCacheBatchWorkbench"),
   "GeminiCacheBatchWorkbench",
 );
+const GeminiGroundedResearchAndFilePanel = lazyRetry(
+  () => import("./GeminiGroundedResearchAndFilePanel"),
+  "GeminiGroundedResearchAndFilePanel",
+);
 
 const GENERATION_SETTINGS_ANCHOR = "ai-generation-settings";
-const HUB_ANCHORS: readonly string[] = [AI_DIRECTOR_ANCHOR, "ai-credit-cascade", CREDIT_PLAYBOOK_ANCHOR, GEMINI_CACHE_BATCH_ANCHOR, "ai-stage-workbench", "ai-tools", AI_RUNTIME_ANCHOR, GENERATION_SETTINGS_ANCHOR];
+const HUB_ANCHORS: readonly string[] = [
+  AI_DIRECTOR_ANCHOR,
+  "ai-credit-cascade",
+  CREDIT_PLAYBOOK_ANCHOR,
+  GEMINI_CACHE_BATCH_ANCHOR,
+  GEMINI_GROUNDING_FILES_ANCHOR,
+  "ai-stage-workbench",
+  "ai-tools",
+  AI_RUNTIME_ANCHOR,
+  GENERATION_SETTINGS_ANCHOR,
+];
 /** 이 해시로 들어오면 접어 둔 "내 AI 런타임"을 먼저 펼친다(접힌 안쪽은 화면에 없어 스크롤할 곳이 없다). */
 const RUNTIME_HASHES: readonly string[] = [`#${AI_RUNTIME_ANCHOR}`, `#${GENERATION_SETTINGS_ANCHOR}`];
 const AI_LAB_SIMPLE_PREFS_STORAGE_KEY = "toonstudio:ai-lab:simple-preferences:v1";
@@ -128,8 +143,8 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
     badge: { ko: "STEP 1 · 서사 설계", en: "STEP 1 · Story Design" },
     title: { ko: "로그라인, 인물 관계도, 회차 비트 보조", en: "Logline, Character Arc & Beat Sheet Assist" },
     description: {
-      ko: "원작 소설이나 기획 메모에서 회차별 클리프행어와 대사 호흡을 정리해 스토리랩 보드로 바로 넘겨요.",
-      en: "Turns story notes or novel chapters into episodic cliffhangers and dialogue pacing for Story Lab.",
+      ko: "회차 클리프행어와 대사 호흡을 스토리랩으로 넘겨요.",
+      en: "Send episode beats and pacing straight to Story Lab.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-planning-storylab-640.webp",
     href: "/story-lab",
@@ -141,8 +156,8 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
     badge: { ko: "STEP 2 · 세로 스크롤 연출", en: "STEP 2 · Scroll Pacing" },
     title: { ko: "모바일 시선 유도, 컷 간격, 말풍선 배치 보조", en: "Mobile Eye-Flow, Cut Spacing & Balloon Assist" },
     description: {
-      ko: "대사가 몰리는 구간을 감지하고 감정 고조 컷 직전 여백과 말풍선 읽기 순서를 제안해요.",
-      en: "Detects dialogue-heavy zones and suggests scroll whitespace and balloon reading order before climax cuts.",
+      ko: "컷 간격 여백과 말풍선 읽기 순서를 제안해요.",
+      en: "Suggests cut spacing and balloon reading order.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-workflow-bridge-640.webp",
     href: "/studio/new?lane=blank",
@@ -154,8 +169,8 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
     badge: { ko: "STEP 3 · 작화와 채색", en: "STEP 3 · Line & Cel Color" },
     title: { ko: "선화 틈새 보정, 밑색 채우기, 조명 림라이트 보조", en: "Gap-Closed Flats, Cel Shading & Rim-Light Assist" },
     description: {
-      ko: "캐릭터 파츠별 컬러 팔레트를 유지하면서 닫히지 않은 선화 틈을 보정해 밑색과 그림자 레이어를 분리해요.",
-      en: "Preserves character color sheets while sealing line gaps and separating flat colors from shadow layers.",
+      ko: "선화 틈을 메우고 밑색·그림자 레이어를 나눠요.",
+      en: "Seals line gaps and splits flat and shadow layers.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-create-canvas-640.webp",
     href: "/studio",
@@ -167,8 +182,8 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
     badge: { ko: "STEP 4 · 3D 공간을 2D로 변환", en: "STEP 4 · 3D Stage to 2D" },
     title: { ko: "3D 배경 · 캐릭터 구도 캡처 및 만화풍 2D 변환", en: "3D Stage Capture & Comic 2D Style Conversion" },
     description: {
-      ko: "복잡한 실내·거리 3D 세트의 카메라 화각과 역광을 맞춘 뒤 웹툰 선화·음영 톤으로 자연스럽게 변환해요.",
-      en: "Matches lens FOV and rim lighting on 3D stages, then converts captures into webtoon line and cel tones.",
+      ko: "3D 세트 화각·역광을 웹툰 선화·음영으로 바꿔요.",
+      en: "Converts 3D camera angles into webtoon line and cel tones.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp",
     href: "/studio/generate",
@@ -180,8 +195,8 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
     badge: { ko: "STEP 5 · 소재 톤 매칭", en: "STEP 5 · Asset Tone Match" },
     title: { ko: "배경, 브러시, 식자 소재를 작품 톤에 자동으로 맞추기", en: "Background, Brush & SFX Tone Matching" },
     description: {
-      ko: "내 원고의 선 굵기, 채도, 시대 배경에 어울리는 3D 소품과 효과음 세트를 추천하고 라이선스를 검증해요.",
-      en: "Recommends 3D props and SFX sets that match your manuscript's line weight and palette with license checks.",
+      ko: "원고 톤에 맞는 3D 소품·효과음을 추천해요.",
+      en: "Matches 3D props and SFX to your line weight and palette.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-market-atelier-640.webp",
     href: "/market",
@@ -193,8 +208,8 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
     badge: { ko: "STEP 6 · 마감 검수와 예고편", en: "STEP 6 · Preflight & Promo" },
     title: { ko: "누락 채색 · 오탈자 검수 및 무빙툰 예고편 제작", en: "Preflight Diff Check & Moving-Toon Promo Reel" },
     description: {
-      ko: "연재 업로드 전 레이어 누락, 해상도, 식자 가독성을 점검하고 핵심 컷으로 숏폼 홍보 영상을 조합해요.",
-      en: "Checks uncolored gaps, resolution, and lettering legibility before upload, and builds short promo reels.",
+      ko: "누락 채색·식자를 검수하고 숏폼 예고편을 묶어요.",
+      en: "Runs preflight checks and builds short promo reels.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-production-control-640.webp",
     href: "/production",
@@ -406,7 +421,7 @@ export function PersonalInferencePage() {
           current="director"
           eyebrow={bt("AI 창작 허브", "AI Creative Hub")}
           title={bt("AI와 함께, 아이디어를 장면으로", "Turn ideas into scenes with AI")}
-          lede={bt("루나에게 제안을 받고, 필요하면 영상·3D 변환까지 이어가세요. 무엇을 할 수 있는지와 비용·키·데이터 조건을 먼저 보여 드려요.", "Get ideas from Luna, then continue into video or 3D conversion. Every tool shows what it does and its cost, key and data conditions up front.")}
+          lede={bt("루나 제안부터 3D·영상 변환까지, 비용·키 조건을 먼저 확인해요.", "From Luna ideas to 3D and video, with clear cost and key terms up front.")}
           introMotif="spark"
         />
 
@@ -427,8 +442,8 @@ export function PersonalInferencePage() {
               <Cpu className="size-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 [word-break:keep-all]">
                 {bt(
-                  "초보자용 1초 AI 설정: 품질 좋은 무료 토큰부터 쓰고, 다 쓰면 내 키를 연결해요",
-                  "1-Second Simple AI Setup · Quality-First Free Token Waterfall · BYOK Guide",
+                  "1초 AI 설정 · 무료 토큰 우선 → 내 키 연결",
+                  "1-Second AI Setup · Free Pool → BYOK",
                 )}
               </span>
             </span>
@@ -524,6 +539,20 @@ export function PersonalInferencePage() {
           <GeminiCacheBatchWorkbench />
         </Suspense>
 
+        <Suspense
+          fallback={
+            <section
+              id={GEMINI_GROUNDING_FILES_ANCHOR}
+              aria-busy="true"
+              className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 text-sm text-fg-2"
+            >
+              {bt("Gemini 고증 검색·원고 검수 패널을 불러오는 중이에요...", "Loading Gemini research and manuscript audit panel...")}
+            </section>
+          }
+        >
+          <GeminiGroundedResearchAndFilePanel />
+        </Suspense>
+
         <section id="ai-stage-workbench" aria-labelledby="ai-stage-workbench-title" className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
@@ -535,10 +564,7 @@ export function PersonalInferencePage() {
                 {bt("공정별 스마트 AI 창작 보조 워크벤치", "Smart AI Assist Workbench by Creation Stage")}
               </h2>
               <p className="mt-1.5 text-sm leading-6 text-fg-2">
-                {bt(
-                  "기획·콘티부터 선화·밑색, 3D 구도 변환, 연재 전 마감 검수까지 필요한 공정만 골라 AI 보조 도구를 바로 호출하세요.",
-                  "Filter by creation stage—from storyboarding and cel coloring to 3D staging and preflight QA—and launch the right AI assistant.",
-                )}
+                {bt("필요한 공정만 골라 AI 보조 도구를 바로 열어요.", "Pick a stage to launch the matching AI assistant.")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -630,7 +656,7 @@ export function PersonalInferencePage() {
                 {bt("AI로 할 수 있는 일 · 사용 조건", "What AI can do · conditions")}
               </h2>
               <p className="mt-1 text-xs leading-5 text-fg-2">
-                {bt("어느 화면이든 결과를 작품에 자동 반영하지 않고, 준비되지 않은 기능은 가짜 결과 대신 이유와 대안을 보여줘요.", "No screen applies results to your work automatically, and anything not ready shows the reason and an alternative instead of a fake result.")}
+                {bt("자동 반영 없이 조건과 대안을 먼저 보여 드려요.", "Never edits your work automatically; shows clear conditions first.")}
               </p>
             </div>
             <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform group-open/ai-tools:rotate-180 motion-reduce:transition-none" />
@@ -653,7 +679,7 @@ export function PersonalInferencePage() {
             <span className="min-w-0 flex-1">
               <span className="block text-base font-bold text-fg">{bt("내 AI 런타임 · 고급", "My AI runtime · advanced")}</span>
               <span className="mt-0.5 block text-sm leading-6 text-fg-2">
-                {bt("내가 연결한 클라우드 런타임으로 영상·3D를 변환해요. 처음이라면 건너뛰어도 괜찮아요.", "Convert video and 3D on a cloud runtime you connect yourself. Safe to skip if you're just starting.")}
+                {bt("연결한 클라우드 런타임으로 영상·3D를 변환해요.", "Convert video and 3D on your own cloud runtime.")}
               </span>
             </span>
             <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" />

@@ -33,9 +33,24 @@ describe("google-ultra-ecosystem-hub", () => {
       "ondevice-nano-notebooklm",
     ]);
 
+    const expectedVisualPaths = [
+      "/brand/atelier-editorial/ultra-wallet-flow-video.webp",
+      "/brand/atelier-editorial/ultra-wallet-flow-image.webp",
+      "/brand/atelier-editorial/ultra-wallet-flow-music.webp",
+      "/brand/atelier-editorial/ultra-wallet-ai-studio.webp",
+      "/brand/atelier-editorial/ultra-wallet-gdp-cloud.webp",
+      "/brand/atelier-editorial/ultra-wallet-gemini-cli.webp",
+      "/brand/atelier-editorial/ultra-wallet-colab-gpu.webp",
+      "/brand/atelier-editorial/ultra-wallet-nano-notebooklm.webp",
+    ];
+    expect(GOOGLE_ULTRA_WALLETS.map((w) => w.visualPath)).toEqual(expectedVisualPaths);
+
     for (const wallet of GOOGLE_ULTRA_WALLETS) {
       expect(wallet.officialUrl.startsWith("https://")).toBe(true);
       expect(wallet.docsUrl.startsWith("https://")).toBe(true);
+      expect(wallet.visualPath).toMatch(/^\/brand\/atelier-editorial\/ultra-wallet-[a-z-]+\.webp$/u);
+      expect(wallet.toonstudioUseKo.length).toBeLessThanOrEqual(38);
+      expect(wallet.toonstudioUseEn.length).toBeLessThanOrEqual(55);
       const enText = [wallet.nameEn, wallet.allowanceBadgeEn, wallet.isolationRuleEn, wallet.toonstudioUseEn, wallet.ctaEn, wallet.docsLabelEn].join(" ");
       expect(enText).not.toMatch(/[가-힣]/u);
     }
@@ -60,6 +75,9 @@ describe("google-ultra-ecosystem-hub", () => {
   it("generates valid nbformat 4.5 .ipynb notebooks and runnable .py scripts for all 4 Colab recipes with zero hardcoded secrets", () => {
     expect(COLAB_NOTEBOOK_RECIPES).toHaveLength(4);
     for (const recipe of COLAB_NOTEBOOK_RECIPES) {
+      expect(recipe.summaryKo.length).toBeLessThanOrEqual(38);
+      expect(recipe.summaryEn.length).toBeLessThanOrEqual(55);
+      expect(recipe.summaryEn).not.toMatch(/[가-힣]/u);
       const bundle = buildColabNotebookDownload(recipe.id);
       expect(bundle.filename).toMatch(/\.ipynb$/u);
       expect(bundle.pythonFilename).toMatch(/\.py$/u);

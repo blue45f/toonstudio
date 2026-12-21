@@ -1,6 +1,7 @@
 import {
   ArrowUpRight,
   Check,
+  ChevronDown,
   Copy,
   Music,
   ShieldAlert,
@@ -75,7 +76,11 @@ export function MotionWebtoonFlowMusicPanel({
     return () => globalThis.clearTimeout(timer);
   }, [statusMessage, copiedKey]);
 
-  const scorePlan = useMemo(() => buildMotionEpisodeFlowMusicPrompt(episode), [episode]);
+  const localizedEpisode = useMemo<MotionEpisode>(
+    () => (ko ? episode : { ...episode, titleKo: episode.titleEn || "Motion Webtoon" }),
+    [episode, ko],
+  );
+  const scorePlan = useMemo(() => buildMotionEpisodeFlowMusicPrompt(localizedEpisode), [localizedEpisode]);
 
   const handleCopy = async (key: string, payload: string, okKo: string, okEn: string) => {
     const ok = await copyText(payload);
@@ -84,10 +89,7 @@ export function MotionWebtoonFlowMusicPanel({
     setStatusMessage(
       ok
         ? t(okKo, okEn)
-        : t(
-            "클립보드 복사가 막혀 있어요. 아래 프롬프트를 직접 선택해 복사해 주세요.",
-            "Clipboard copy was blocked. Select and copy the prompt below manually.",
-          ),
+        : t("클립보드 복사가 차단됐어요. 아래 원문을 직접 복사하세요.", "Clipboard blocked. Copy the prompt below manually."),
     );
   };
 
@@ -101,14 +103,14 @@ export function MotionWebtoonFlowMusicPanel({
       onCustomBgmChange(decoded);
       setStatusMessage(
         t(
-          `Flow Music 트랙(${decoded.receipt.fileName})을 세션 메모리에 불러왔어요. WAV·MP4·WebM 내보내기 시 대사 덕킹 커브 아래에 자동 믹스돼요.`,
-          `Loaded Flow Music track (${decoded.receipt.fileName}) into session memory. It will mix under the voiceover ducking curve on export.`,
+          `세션 BGM(${decoded.receipt.fileName})을 불러왔어요.`,
+          `Loaded session BGM (${decoded.receipt.fileName}).`,
         ),
       );
     } catch (reason) {
       if (!mountedRef.current) return;
       setErrorMessage(
-        reason instanceof Error
+        ko && reason instanceof Error
           ? reason.message
           : t("오디오 파일을 디코딩하지 못했어요.", "Could not decode the audio file."),
       );
@@ -127,36 +129,57 @@ export function MotionWebtoonFlowMusicPanel({
       data-testid="motion-flow-music-panel"
       data-execution-mode={scorePlan.executionMode}
       data-account-verified={String(scorePlan.accountVerified)}
-      className="mx-auto mt-4 max-w-[80rem] rounded-2xl border border-line bg-card px-4 py-1 [word-break:keep-all]"
+      className="group mx-auto mt-4 max-w-[80rem] rounded-2xl border border-line bg-card px-4 py-1 [word-break:keep-all]"
     >
-      <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-2 py-2.5 text-sm font-bold text-fg">
+      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 py-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
         <span className="inline-flex items-center gap-2">
           <Music size={16} className="shrink-0 text-accent" aria-hidden="true" />
-          <span>{t("Flow Music (Lyria 4) 씬 스코어 생성 · 커스텀 BGM 임포트", "Flow Music (Lyria 4) Scene Score & Custom BGM Import")}</span>
+          <span>{t("Flow Music 씬 스코어 · 커스텀 BGM", "Flow Music Score & Custom BGM")}</span>
         </span>
-        <span className="rounded-full bg-panel px-2.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
-          {customBgmAudio
-            ? t(`세션 BGM 적용됨 · ${customBgmAudio.durationSec.toFixed(1)}초`, `Session BGM active · ${customBgmAudio.durationSec.toFixed(1)}s`)
-            : t(`${scorePlan.bpmRange.label} · ${scorePlan.totalDurationSec.toFixed(1)}초`, `${scorePlan.bpmRange.label} · ${scorePlan.totalDurationSec.toFixed(1)}s`)}
+        <span className="inline-flex items-center gap-1.5">
+          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
+            {t("Flow 음악 큐", "Flow Music Cue")}
+          </span>
+          <span className="rounded-full bg-panel px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">
+            {customBgmAudio
+              ? t(`BGM 적용 · ${customBgmAudio.durationSec.toFixed(1)}초`, `BGM Active · ${customBgmAudio.durationSec.toFixed(1)}s`)
+              : `${scorePlan.bpmRange.label} · ${scorePlan.totalDurationSec.toFixed(1)}s`}
+          </span>
+          <ChevronDown size={15} className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </span>
       </summary>
 
-      <div className="grid gap-4 border-t border-line py-4 text-xs">
+      <div className="grid gap-3 border-t border-line py-3.5 text-xs">
+        <span
+          aria-hidden="true"
+          data-testid="motion-flow-music-banner"
+          className="mb-3 block h-28 w-full rounded-2xl bg-raised bg-cover bg-center sm:h-32"
+          style={{ backgroundImage: "url('/brand/atelier-editorial/ai-mode-flow-music-cue.webp')" }}
+        />
+
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <ul
-            aria-label={t("회차 씬 스코어 요약", "Episode scene score summary")}
-            className="m-0 flex list-none flex-wrap gap-1.5 p-0 tabular-nums"
-          >
-            <li className="rounded-lg border border-line bg-panel px-2.5 py-1 font-semibold text-fg">
-              {t(`대표 무드: ${scorePlan.dominantMood}`, `Dominant mood: ${scorePlan.dominantMood}`)}
-            </li>
-            <li className="rounded-lg border border-line bg-panel px-2.5 py-1 font-semibold text-fg-2">
-              {scorePlan.bpmRange.label} · {scorePlan.totalDurationSec.toFixed(1)}s
-            </li>
-            <li className="rounded-lg border border-line bg-panel px-2.5 py-1 font-semibold text-fg-2">
-              {t(`대사 덕킹 구간 ${scorePlan.duckingWindows.length}곳`, `${scorePlan.duckingWindows.length} dialogue ducking windows`)}
-            </li>
-          </ul>
+          <div className="min-w-0 space-y-1.5">
+            <p className="m-0 text-sm font-semibold text-fg">
+              {t("회차 무드에 맞춰 프롬프트를 복사하고 오디오를 믹스해요.", "Copy a mood-matched prompt and mix your local audio.")}
+            </p>
+            <ul
+              aria-label={t("회차 씬 스코어 요약", "Episode scene score summary")}
+              className="m-0 flex list-none flex-wrap gap-1.5 p-0 tabular-nums"
+            >
+              <li className="rounded-full bg-accent-soft px-2.5 py-0.5 font-bold text-accent">
+                {t("Flow 음악 큐", "Flow Music Cue")}
+              </li>
+              <li className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-semibold text-fg">
+                {scorePlan.dominantMood}
+              </li>
+              <li className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-semibold text-fg-2">
+                {scorePlan.bpmRange.label} · {scorePlan.totalDurationSec.toFixed(1)}s
+              </li>
+              <li className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-semibold text-fg-2">
+                {t(`덕킹 ${scorePlan.duckingWindows.length}구간`, `${scorePlan.duckingWindows.length} duck cues`)}
+              </li>
+            </ul>
+          </div>
           <a
             href={scorePlan.musicUrl}
             target="_blank"
@@ -164,28 +187,12 @@ export function MotionWebtoonFlowMusicPanel({
             referrerPolicy="no-referrer"
             className={BTN_CLASS}
           >
-            <span>{t("Flow Music 웹 이동", "Go to Flow Music web")}</span>
+            <span>{t("Flow Music 웹 이동", "Open Flow Music")}</span>
             <ArrowUpRight size={14} aria-hidden="true" />
           </a>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-4" data-testid="motion-flow-music-arc-grid">
-          {scorePlan.arcSegments.map((seg) => (
-            <div key={seg.stage} className="rounded-xl border border-line bg-panel/60 p-2.5 tabular-nums">
-              <strong className="block text-fg">{t(seg.labelKo, seg.labelEn)} · {seg.startSec.toFixed(1)}–{seg.endSec.toFixed(1)}s</strong>
-              <span className="mt-0.5 block font-mono text-[11px] text-fg-2">{seg.mood}</span>
-            </div>
-          ))}
-        </div>
-
-        <pre
-          data-testid="motion-flow-music-prompt-preview"
-          className="m-0 overflow-x-auto rounded-xl border border-line bg-panel/60 p-3 font-mono text-[11px] leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]"
-        >
-          <code>{scorePlan.promptEn}</code>
-        </pre>
-
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             data-testid="motion-flow-music-copy-btn"
@@ -193,132 +200,146 @@ export function MotionWebtoonFlowMusicPanel({
               void handleCopy(
                 "scene-score",
                 scorePlan.clipboardText,
-                "회차 맞춤 Flow Music (Lyria 4) 씬 스코어 프롬프트를 복사했어요.",
-                "Copied the tailored Flow Music (Lyria 4) scene-score prompt.",
+                "씬 스코어 프롬프트를 복사했어요.",
+                "Copied the scene-score prompt.",
               )
             }
             className={PRIMARY_BTN_CLASS}
           >
             {copiedKey === "scene-score" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-            <span>{t("회차 씬 스코어 프롬프트 복사", "Copy episode score prompt")}</span>
+            <span>{t("씬 스코어 프롬프트 복사", "Copy Score Prompt")}</span>
           </button>
+
+          <input
+            ref={fileInputRef}
+            id={`${baseId}-audio-input`}
+            data-testid="motion-flow-music-file-input"
+            type="file"
+            accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,.mp3,.wav,.ogg,.m4a"
+            disabled={importing}
+            className="sr-only"
+            aria-label={t("Flow Music 로컬 오디오 파일 선택", "Choose local Flow Music audio file")}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              void handleFileChange(file);
+            }}
+          />
           <button
             type="button"
-            data-testid="motion-flow-music-copy-ffmpeg-btn"
-            onClick={() =>
-              void handleCopy(
-                "ffmpeg",
-                scorePlan.ffmpegMasteringCommand,
-                "-14 LUFS 2-pass FFmpeg 마스터링 명령을 복사했어요.",
-                "Copied the -14 LUFS 2-pass FFmpeg mastering command.",
-              )
-            }
+            data-testid="motion-flow-music-upload-btn"
+            disabled={importing}
+            onClick={() => fileInputRef.current?.click()}
             className={BTN_CLASS}
           >
-            {copiedKey === "ffmpeg" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-            <span>{t("-14 LUFS FFmpeg 명령 복사", "Copy -14 LUFS FFmpeg")}</span>
+            <Upload size={14} aria-hidden="true" />
+            <span>{importing ? t("분석 중…", "Decoding…") : t("오디오 불러오기", "Import Audio")}</span>
           </button>
+
+          {customBgmAudio ? (
+            <button
+              type="button"
+              data-testid="motion-flow-music-clear-btn"
+              onClick={() => {
+                onCustomBgmChange(null);
+                setErrorMessage("");
+                setStatusMessage(t("세션 BGM을 해제했어요.", "Removed custom session BGM."));
+              }}
+              className={BTN_CLASS}
+            >
+              <Trash2 size={14} aria-hidden="true" />
+              <span>{t("BGM 해제", "Remove BGM")}</span>
+            </button>
+          ) : null}
         </div>
 
-        <div className="grid gap-3 rounded-xl border border-line bg-panel/40 p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0 space-y-0.5">
-              <strong className="block text-sm text-fg">
-                {t("완성된 Flow Music 오디오 불러오기 (세션 메모리 전용)", "Import finished Flow Music track (session memory only)")}
-              </strong>
-              <p className="m-0 text-fg-2">
-                {t(
-                  "MP3·WAV·OGG·M4A (20MB / 300초 이하). 브라우저 세션 메모리에만 보관하며 localStorage에 오디오를 저장하지 않아요.",
-                  "MP3, WAV, OGG, or M4A (<= 20 MB, <= 300s). Kept in browser session memory only; never written to localStorage.",
-                )}
-              </p>
+        {customBgmAudio ? (
+          <div data-testid="motion-flow-music-receipt" className="grid gap-2.5 rounded-xl border border-line bg-panel/60 p-3 tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-fg">{customBgmAudio.receipt.fileName}</strong>
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">
+                <ShieldAlert size={12} aria-hidden="true" />
+                {t("Rights BOM · 상업 권리 확인 필요", "Rights BOM · Commercial check required")}
+              </span>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <dl className="m-0 grid gap-1.5 text-[11px] text-fg-2 sm:grid-cols-2 lg:grid-cols-4">
+              <div><dt className="inline font-semibold text-fg">{t("출처: ", "Provider: ")}</dt><dd className="inline m-0 font-mono">{customBgmAudio.receipt.provider} / {customBgmAudio.receipt.model}</dd></div>
+              <div><dt className="inline font-semibold text-fg">{t("규격: ", "Specs: ")}</dt><dd className="inline m-0 font-mono">{customBgmAudio.durationSec.toFixed(1)}s · {customBgmAudio.sampleRate}Hz · {customBgmAudio.receipt.channels}ch · {formatBytes(customBgmAudio.receipt.byteLength)}</dd></div>
+              <div className="sm:col-span-2"><dt className="inline font-semibold text-fg">SHA-256: </dt><dd className="inline m-0 font-mono">{customBgmAudio.receipt.sha256Hex.slice(0, 24)}…</dd></div>
+            </dl>
+            <label htmlFor={`${baseId}-gain`} className="flex flex-wrap items-center gap-3 text-xs font-semibold text-fg">
+              <span>{t(`BGM 볼륨 (${Math.round(customBgmAudio.gain * 100)}%)`, `BGM Level (${Math.round(customBgmAudio.gain * 100)}%)`)}</span>
               <input
-                ref={fileInputRef}
-                id={`${baseId}-audio-input`}
-                data-testid="motion-flow-music-file-input"
-                type="file"
-                accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,.mp3,.wav,.ogg,.m4a"
-                disabled={importing}
-                className="sr-only"
-                aria-label={t("Flow Music 로컬 오디오 파일 선택", "Choose local Flow Music audio file")}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  void handleFileChange(file);
-                }}
+                id={`${baseId}-gain`}
+                data-testid="motion-flow-music-gain-slider"
+                type="range"
+                min={5}
+                max={100}
+                step={5}
+                value={Math.round(customBgmAudio.gain * 100)}
+                onChange={(event) => handleGainChange(Number(event.target.value) / 100)}
+                className="min-h-11 w-44 accent-accent"
               />
+            </label>
+          </div>
+        ) : null}
+
+        <details data-testid="motion-flow-music-details" className="group/spec rounded-xl border border-line bg-panel/60">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden">
+            <span>{t("프롬프트 원문 · 4구간 무드 · FFmpeg · 오디오 규격", "Raw Prompt · Mood Arc · FFmpeg · Audio Specs")}</span>
+            <ChevronDown size={14} className="shrink-0 text-fg-3 transition-transform group-open/spec:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>
+          <div className="grid gap-3 border-t border-line p-3">
+            <div className="grid gap-2 sm:grid-cols-4" data-testid="motion-flow-music-arc-grid">
+              {scorePlan.arcSegments.map((seg) => (
+                <div key={seg.stage} className="rounded-xl border border-line bg-card p-2 tabular-nums">
+                  <strong className="block text-fg">{t(seg.labelKo, seg.labelEn)} · {seg.startSec.toFixed(1)}–{seg.endSec.toFixed(1)}s</strong>
+                  <span className="mt-0.5 block font-mono text-[11px] text-fg-2">{seg.mood}</span>
+                </div>
+              ))}
+            </div>
+
+            <pre
+              data-testid="motion-flow-music-prompt-preview"
+              className="m-0 overflow-x-auto rounded-xl border border-line bg-card p-3 font-mono text-[11px] leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]"
+            >
+              <code>{scorePlan.promptEn}</code>
+            </pre>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
-                data-testid="motion-flow-music-upload-btn"
-                disabled={importing}
-                onClick={() => fileInputRef.current?.click()}
-                className={PRIMARY_BTN_CLASS}
+                data-testid="motion-flow-music-copy-ffmpeg-btn"
+                onClick={() =>
+                  void handleCopy(
+                    "ffmpeg",
+                    scorePlan.ffmpegMasteringCommand,
+                    "-14 LUFS FFmpeg 명령을 복사했어요.",
+                    "Copied the -14 LUFS FFmpeg command.",
+                  )
+                }
+                className={BTN_CLASS}
               >
-                <Upload size={14} aria-hidden="true" />
-                <span>{importing ? t("오디오 분석 중…", "Decoding audio…") : t("오디오 파일 불러오기", "Import audio file")}</span>
+                {copiedKey === "ffmpeg" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                <span>{t("-14 LUFS FFmpeg 복사", "Copy -14 LUFS FFmpeg")}</span>
               </button>
-              {customBgmAudio && (
-                <button
-                  type="button"
-                  data-testid="motion-flow-music-clear-btn"
-                  onClick={() => {
-                    onCustomBgmChange(null);
-                    setErrorMessage("");
-                    setStatusMessage(t("세션 커스텀 BGM을 해제하고 기본 합성 패드로 돌아왔어요.", "Removed custom session BGM and restored default synth bed."));
-                  }}
-                  className={BTN_CLASS}
-                >
-                  <Trash2 size={14} aria-hidden="true" />
-                  <span>{t("커스텀 BGM 해제", "Remove custom BGM")}</span>
-                </button>
-              )}
+              <span className="text-[11px] text-fg-2 tabular-nums">
+                {t("MP3·WAV·OGG·M4A (20MB / 300초 · 세션 메모리 전용)", "MP3/WAV/OGG/M4A (<= 20 MB / 300s · session memory only)")}
+              </span>
             </div>
           </div>
+        </details>
 
-          {customBgmAudio && (
-            <div data-testid="motion-flow-music-receipt" className="grid gap-2.5 rounded-xl border border-line bg-card p-3 tabular-nums">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong className="text-fg">{customBgmAudio.receipt.fileName}</strong>
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">
-                  <ShieldAlert size={12} aria-hidden="true" />
-                  {t("Rights BOM · 상업 권리 확인 필요", "Rights BOM · Commercial check required")}
-                </span>
-              </div>
-              <dl className="m-0 grid gap-1.5 text-[11px] text-fg-2 sm:grid-cols-2 lg:grid-cols-4">
-                <div><dt className="inline font-semibold text-fg">{t("출처: ", "Provider: ")}</dt><dd className="inline m-0 font-mono">{customBgmAudio.receipt.provider} / {customBgmAudio.receipt.model}</dd></div>
-                <div><dt className="inline font-semibold text-fg">{t("규격: ", "Specs: ")}</dt><dd className="inline m-0 font-mono">{customBgmAudio.durationSec.toFixed(1)}s · {customBgmAudio.sampleRate}Hz · {customBgmAudio.receipt.channels}ch · {formatBytes(customBgmAudio.receipt.byteLength)}</dd></div>
-                <div className="sm:col-span-2"><dt className="inline font-semibold text-fg">SHA-256: </dt><dd className="inline m-0 font-mono">{customBgmAudio.receipt.sha256Hex.slice(0, 24)}…</dd></div>
-              </dl>
-              <label htmlFor={`${baseId}-gain`} className="flex flex-wrap items-center gap-3 text-xs font-semibold text-fg">
-                <span>{t(`내보내기 BGM 믹스 볼륨 (${Math.round(customBgmAudio.gain * 100)}%)`, `Export BGM mix level (${Math.round(customBgmAudio.gain * 100)}%)`)}</span>
-                <input
-                  id={`${baseId}-gain`}
-                  data-testid="motion-flow-music-gain-slider"
-                  type="range"
-                  min={5}
-                  max={100}
-                  step={5}
-                  value={Math.round(customBgmAudio.gain * 100)}
-                  onChange={(event) => handleGainChange(Number(event.target.value) / 100)}
-                  className="min-h-11 w-44 accent-accent"
-                />
-              </label>
-            </div>
-          )}
-
-          {errorMessage && (
-            <p role="alert" data-testid="motion-flow-music-error" className="m-0 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 font-semibold text-danger">
-              {errorMessage}
-            </p>
-          )}
-          {statusMessage && (
-            <p role="status" aria-live="polite" data-testid="motion-flow-music-status" className="m-0 rounded-xl border border-line bg-card px-3 py-2 font-semibold text-accent">
-              {statusMessage}
-            </p>
-          )}
-        </div>
+        {errorMessage ? (
+          <p role="alert" data-testid="motion-flow-music-error" className="m-0 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 font-semibold text-danger">
+            {errorMessage}
+          </p>
+        ) : null}
+        {statusMessage ? (
+          <p role="status" aria-live="polite" data-testid="motion-flow-music-status" className="m-0 rounded-xl border border-line bg-panel px-3 py-2 font-semibold text-accent">
+            {statusMessage}
+          </p>
+        ) : null}
       </div>
     </details>
   );

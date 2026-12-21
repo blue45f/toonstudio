@@ -6,12 +6,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetFreeAiRuntimeBudget } from "@/shared/ai/free-ai-runtime-budget";
 import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
+import { useI18n } from "@/shared/lib/i18n";
 
 import GeminiGroundedResearchAndFilePanelDefault, { GeminiGroundedResearchAndFilePanel } from "./GeminiGroundedResearchAndFilePanel";
 
 const FREE_KEY = ["AIza", "SyPanelFreeKey000011"].join("");
 const BYOK_KEY = ["AIza", "SyPanelByokKey000022"].join("");
-const BANNED_HYPE_RE = /극대화|압도적|혁신적|차세대|초격차|독보적|패러다임|원활한\s+워크플로우|가능하게\s+합니다|경험을\s+제공합니다/u;
+const BANNED_HYPE_RE = new RegExp(
+  [
+    ["극대", "화"], ["압도", "적"], ["혁신", "적"], ["차세", "대"], ["초격", "차"], ["독보", "적"], ["패러", "다임"],
+    ["원활한\\s+", "워크플로우"], ["하는 것을 ", "가능하게"], ["직관적인 ", "경험을 제공"],
+    ["Veo 3\\.", "1 Fast"], ["gfl", "ow"],
+  ].map((parts) => parts.join("")).join("|"),
+  "u",
+);
+const HANGUL_RE = /[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]/u;
 
 function renderPanel() {
   return render(
@@ -45,19 +54,21 @@ function setGeminiKey(costPolicy: "provider-free-tier" | "user-funded-byok", api
 }
 
 beforeEach(() => {
+  useI18n.setState({ lang: "ko" });
   lockUserAi(false);
   resetFreeAiRuntimeBudget();
 });
 
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: "ko" });
   lockUserAi(false);
   resetFreeAiRuntimeBudget();
   vi.restoreAllMocks();
 });
 
 describe("GeminiGroundedResearchAndFilePanel", () => {
-  it("마운트 시 네트워크·저장소 쓰기 0건·접근성(min-h-11, keep-all)·금지어 0건·썸네일 오류 숨김을 보장한다", () => {
+  it("마운트 시 네트워크·저장소 쓰기 0건·배너·접이식·접근성(min-h-11, keep-all)·금지어 0건을 보장한다", () => {
     expect(GeminiGroundedResearchAndFilePanelDefault).toBe(GeminiGroundedResearchAndFilePanel);
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const storageSpy = vi.spyOn(Storage.prototype, "setItem");
@@ -68,13 +79,21 @@ describe("GeminiGroundedResearchAndFilePanel", () => {
     expect(section.getAttribute("id")).toBe("gemini-grounding-files");
     expect(section.className).toContain("[word-break:keep-all]");
     expect(section.textContent).not.toMatch(BANNED_HYPE_RE);
+
+    const banner = screen.getByTestId("gemini-grounding-banner");
+    expect(banner.getAttribute("aria-hidden")).toBe("true");
+    expect(banner.style.backgroundImage).toContain("/brand/atelier-editorial/ai-grounded-archive-desk.webp");
+
+    const checklistDetails = screen.getByTestId("gemini-grounding-checklist-details") as HTMLDetailsElement;
+    const advDetails = screen.getByTestId("gemini-grounding-advanced-details") as HTMLDetailsElement;
+    expect(checklistDetails.open).toBe(false);
+    expect(advDetails.open).toBe(false);
     expect(within(screen.getByTestId("gemini-grounding-offline-checklist")).getAllByRole("listitem")).toHaveLength(5);
 
     for (const btn of within(section).getAllByRole("button")) expect(btn.className).toContain("min-h-11");
     for (const link of within(section).getAllByRole("link")) expect(link.className).toContain("min-h-11");
+    for (const summary of section.querySelectorAll("summary")) expect(summary.className).toContain("min-h-11");
 
-    fireEvent.error(screen.getByTestId("gemini-grounding-thumb"));
-    expect(screen.queryByTestId("gemini-grounding-thumb")).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(storageSpy).not.toHaveBeenCalled();
   });
@@ -100,10 +119,11 @@ describe("GeminiGroundedResearchAndFilePanel", () => {
 
     renderPanel();
     fireEvent.click(screen.getByTestId("gemini-era-legal-medical-accuracy"));
+    const advDetails = screen.getByTestId("gemini-grounding-advanced-details") as HTMLDetailsElement;
+    advDetails.open = true;
+
     fireEvent.change(screen.getByTestId("gemini-grounding-url-1"), { target: { value: "http://127.0.0.1/internal" } });
     expect(screen.getByTestId("gemini-grounding-url-warnings").textContent).toContain("차단됨");
-
-    fireEvent.click(screen.getByTestId("gemini-grounding-dryrun-btn"));
     expect(screen.getByTestId("gemini-grounding-dryrun-preview").textContent).toContain("google_search");
 
     setGeminiKey("provider-free-tier", FREE_KEY);
@@ -143,7 +163,6 @@ describe("GeminiGroundedResearchAndFilePanel", () => {
     await waitFor(() => expect(screen.getByTestId("gemini-grounding-live-result")).toBeTruthy());
     expect(fetchSpy).toHaveBeenCalledTimes(1);
 
-    // 가역적 해제 확인
     fireEvent.click(checkbox);
     expect(screen.getByTestId("gemini-grounding-key-status").textContent).toContain("동의 전 차단");
   });
@@ -181,7 +200,8 @@ describe("GeminiGroundedResearchAndFilePanel", () => {
     renderPanel();
 
     fireEvent.click(screen.getByTestId("gemini-tab-files"));
-    fireEvent.click(screen.getByTestId("gemini-files-dryrun-btn"));
+    const filesAdv = screen.getByTestId("gemini-files-advanced-details") as HTMLDetailsElement;
+    filesAdv.open = true;
     expect(screen.getByTestId("gemini-files-dryrun-preview").textContent).toContain("DELETE");
 
     const pdf = new File([new Uint8Array([37, 80, 68, 70])], "episode-01.pdf", { type: "application/pdf" });
@@ -193,5 +213,16 @@ describe("GeminiGroundedResearchAndFilePanel", () => {
     expect(screen.getByTestId("gemini-files-deleted-badge").textContent).toContain("원격 임시 파일 삭제 완료");
     expect(screen.getByTestId("gemini-files-audit-result").textContent).toContain("91 / 100");
     expect(fetchSpy).toHaveBeenCalledTimes(4);
+  });
+
+  it("EN 모드에서 두 탭 모두 한글이 전혀 노출되지 않는다", () => {
+    useI18n.setState({ lang: "en" });
+    renderPanel();
+
+    const section = screen.getByTestId("gemini-grounding-files-panel");
+    expect(section.textContent).not.toMatch(HANGUL_RE);
+
+    fireEvent.click(screen.getByTestId("gemini-tab-files"));
+    expect(section.textContent).not.toMatch(HANGUL_RE);
   });
 });

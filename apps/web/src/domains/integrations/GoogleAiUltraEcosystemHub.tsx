@@ -2,6 +2,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Check,
+  ChevronDown,
   Copy,
   Cpu,
   Download,
@@ -40,6 +41,8 @@ const PRIMARY_BTN_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-accent bg-accent px-3.5 py-2 text-xs font-bold text-on-accent [word-break:keep-all] tabular-nums transition-[background-color,border-color,color,transform] duration-150 hover:opacity-95 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const LINK_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg underline-offset-4 hover:border-accent/60 hover:text-accent [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const SUMMARY_CLASS =
+  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [word-break:keep-all] [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function triggerLocalTextDownload(content: string, filename: string, mimeType: string): void {
   if (typeof URL.createObjectURL !== "function") return;
@@ -173,36 +176,62 @@ export function GoogleAiUltraEcosystemHub() {
               {t("계정 미확인 · 계획 전용", "Account unverified · Plan only")}
             </span>
           </div>
-          <h2 id={`${baseId}-heading`} className="text-lg font-extrabold tracking-tight text-fg">
-            {t("Google AI Ultra 생태계 분리 지갑 & 로컬 생성기", "Google AI Ultra Separate Wallets & Local Generators")}
+          <h2 id={`${baseId}-heading`} className="text-lg font-extrabold tracking-tight text-fg [text-wrap:balance]">
+            {t("Google AI Ultra 8개 분리 지갑 & 생성기", "Google AI Ultra 8 Wallets & Local Generators")}
           </h2>
-          <p className="max-w-3xl text-sm leading-relaxed text-fg-2">{t(GOOGLE_ULTRA_HUB_POLICY.noteKo, GOOGLE_ULTRA_HUB_POLICY.noteEn)}</p>
+          <p className="m-0 text-sm text-fg-2">
+            {t("공개 한도 참고와 로컬 설정·노트북 생성만 지원해요.", "Published limits and local generators only.")}
+          </p>
         </div>
         <span className="rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-xs text-fg-2 tabular-nums">
-          {t(`공개 기준 확인: ${GOOGLE_ULTRA_HUB_POLICY.checkedOn}`, `Checked: ${GOOGLE_ULTRA_HUB_POLICY.checkedOn}`)}
+          {t(`기준 ${GOOGLE_ULTRA_HUB_POLICY.checkedOn}`, `As of ${GOOGLE_ULTRA_HUB_POLICY.checkedOn}`)}
         </span>
       </div>
 
+      <details className="group mt-3 rounded-xl border border-line bg-panel/40 px-3">
+        <summary className={SUMMARY_CLASS}>
+          <span>{t("계획 전용 · 과금 분리 원칙 자세히 보기", "Plan-only & billing scope details")}</span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <p className="m-0 pb-3 text-xs leading-relaxed text-fg-2">
+          {t(GOOGLE_ULTRA_HUB_POLICY.noteKo, GOOGLE_ULTRA_HUB_POLICY.noteEn)}
+        </p>
+      </details>
+
       <ul data-testid="ultra-hub-wallet-grid" aria-label={t("Google AI Ultra 8개 분리 지갑 목록", "Google AI Ultra 8 separate wallets")} className="mt-4 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {GOOGLE_ULTRA_WALLETS.map((wallet) => (
-          <li key={wallet.id} data-testid={`ultra-wallet-${wallet.id}`} className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-panel/60 p-3.5">
-            <div className="space-y-1.5">
-              <h3 className="text-sm font-bold text-fg">{t(wallet.nameKo, wallet.nameEn)}</h3>
+          <li key={wallet.id} data-testid={`ultra-wallet-${wallet.id}`} className="flex flex-col justify-between gap-2.5 rounded-2xl border border-line bg-panel/60 p-3">
+            <div className="space-y-2">
+              <span
+                aria-hidden="true"
+                data-wallet-visual={wallet.visualPath}
+                className="mb-3 block h-28 w-full rounded-xl bg-raised bg-cover bg-center outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                style={{ backgroundImage: `url(${wallet.visualPath})` }}
+              />
+              <h3 className="m-0 text-sm font-bold text-fg [text-wrap:balance]">{t(wallet.nameKo, wallet.nameEn)}</h3>
               <p className="m-0 rounded-lg bg-card px-2.5 py-1.5 font-mono text-xs font-semibold text-accent tabular-nums">
                 {t(wallet.allowanceBadgeKo, wallet.allowanceBadgeEn)}
               </p>
-              <p className="m-0 text-xs leading-relaxed text-fg-2">{t(wallet.isolationRuleKo, wallet.isolationRuleEn)}</p>
-              <p className="m-0 text-xs font-medium text-fg">{t(`ToonStudio 활용: ${wallet.toonstudioUseKo}`, `In ToonStudio: ${wallet.toonstudioUseEn}`)}</p>
+              <p className="m-0 text-xs font-medium text-fg">{t(wallet.toonstudioUseKo, wallet.toonstudioUseEn)}</p>
             </div>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <a href={wallet.officialUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={LINK_CLASS}>
+            <div className="grid gap-2 pt-1">
+              <a href={wallet.officialUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={`${LINK_CLASS} w-full`}>
                 <span>{t(wallet.ctaKo, wallet.ctaEn)}</span>
                 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
-              <a href={wallet.docsUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={LINK_CLASS}>
-                <span>{t(wallet.docsLabelKo, wallet.docsLabelEn)}</span>
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
+              <details className="group rounded-xl border border-line/70 bg-card/80 px-2.5">
+                <summary className={SUMMARY_CLASS}>
+                  <span>{t("분리 규칙 · 공식 문서", "Isolation rule & docs")}</span>
+                  <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="space-y-2 pb-2.5">
+                  <p className="m-0 text-xs leading-relaxed text-fg-2">{t(wallet.isolationRuleKo, wallet.isolationRuleEn)}</p>
+                  <a href={wallet.docsUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={`${LINK_CLASS} w-full`}>
+                    <span>{t(wallet.docsLabelKo, wallet.docsLabelEn)}</span>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                </div>
+              </details>
             </div>
           </li>
         ))}
@@ -225,22 +254,30 @@ export function GoogleAiUltraEcosystemHub() {
         {activeTab === "colab" && (
           <div data-testid="ultra-hub-panel-colab" className="mt-4 grid gap-3 sm:grid-cols-2">
             {COLAB_NOTEBOOK_RECIPES.map((recipe) => (
-              <article key={recipe.id} data-testid={`ultra-colab-card-${recipe.id}`} className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-panel/50 p-3.5">
+              <article key={recipe.id} data-testid={`ultra-colab-card-${recipe.id}`} className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-panel/50 p-3.5">
                 <div className="space-y-1.5">
-                  <h3 className="text-sm font-bold text-fg">{t(recipe.titleKo, recipe.titleEn)}</h3>
-                  <p className="m-0 text-xs leading-relaxed text-fg-2">{t(recipe.summaryKo, recipe.summaryEn)}</p>
+                  <h3 className="m-0 text-sm font-bold text-fg [text-wrap:balance]">{t(recipe.titleKo, recipe.titleEn)}</h3>
+                  <p className="m-0 text-xs text-fg-2">{t(recipe.summaryKo, recipe.summaryEn)}</p>
                   <p className="m-0 font-mono text-[11px] text-accent">{t(recipe.runtimeHintKo, recipe.runtimeHintEn)}</p>
-                  <p className="m-0 font-mono text-[11px] text-fg-2 [overflow-wrap:anywhere]">{recipe.repoPath}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" data-testid={`ultra-colab-ipynb-${recipe.id}`} onClick={() => handleDownloadColab(recipe.id, "ipynb")} className={PRIMARY_BTN_CLASS}>
-                    <Download size={14} aria-hidden="true" />
-                    <span>{t(".ipynb 저장", "Save .ipynb")}</span>
-                  </button>
-                  <button type="button" data-testid={`ultra-colab-py-${recipe.id}`} onClick={() => handleDownloadColab(recipe.id, "py")} className={BTN_CLASS}>
-                    <FileCode2 size={14} aria-hidden="true" />
-                    <span>{t(".py 저장", "Save .py")}</span>
-                  </button>
+                <div className="grid gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" data-testid={`ultra-colab-ipynb-${recipe.id}`} onClick={() => handleDownloadColab(recipe.id, "ipynb")} className={PRIMARY_BTN_CLASS}>
+                      <Download size={14} aria-hidden="true" />
+                      <span>{t(".ipynb 저장", "Save .ipynb")}</span>
+                    </button>
+                    <button type="button" data-testid={`ultra-colab-py-${recipe.id}`} onClick={() => handleDownloadColab(recipe.id, "py")} className={BTN_CLASS}>
+                      <FileCode2 size={14} aria-hidden="true" />
+                      <span>{t(".py 저장", "Save .py")}</span>
+                    </button>
+                  </div>
+                  <details className="group rounded-xl border border-line/70 bg-card/70 px-2.5">
+                    <summary className={SUMMARY_CLASS}>
+                      <span>{t("저장소 경로 보기", "Repository path")}</span>
+                      <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                    </summary>
+                    <p className="m-0 pb-2.5 font-mono text-[11px] text-fg-2 [overflow-wrap:anywhere]">{recipe.repoPath}</p>
+                  </details>
                 </div>
               </article>
             ))}
@@ -248,7 +285,7 @@ export function GoogleAiUltraEcosystemHub() {
         )}
 
         {activeTab === "notebooklm" && (
-          <div data-testid="ultra-hub-panel-notebooklm" className="mt-4 grid gap-4 rounded-xl border border-line bg-panel/50 p-4">
+          <div data-testid="ultra-hub-panel-notebooklm" className="mt-4 grid gap-4 rounded-2xl border border-line bg-panel/50 p-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <label htmlFor={`${baseId}-story-title`} className="grid gap-1 text-xs font-semibold text-fg">
                 <span>{t("작품 제목 (선택)", "Project title (optional)")}</span>
@@ -273,20 +310,23 @@ export function GoogleAiUltraEcosystemHub() {
                 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             </div>
-            <pre className="m-0 max-h-48 overflow-auto rounded-lg border border-line bg-card p-3 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
-              <code>{ko ? storyBiblePack.audioOverviewPromptKo : storyBiblePack.audioOverviewPromptEn}</code>
-            </pre>
+            <details className="group rounded-xl border border-line bg-card px-3">
+              <summary className={SUMMARY_CLASS}>
+                <span>{t("Audio Overview 프롬프트 미리보기", "Preview Audio Overview prompt")}</span>
+                <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <pre className="m-0 max-h-48 overflow-auto pb-3 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <code>{ko ? storyBiblePack.audioOverviewPromptKo : storyBiblePack.audioOverviewPromptEn}</code>
+              </pre>
+            </details>
           </div>
         )}
 
         {activeTab === "research" && (
-          <div data-testid="ultra-hub-panel-research" className="mt-4 grid gap-3 rounded-xl border border-line bg-panel/50 p-4">
-            <p className="m-0 text-xs leading-relaxed text-fg-2">
-              {t("Clip Studio Paint·Krita·ibisPaint·Photoshop·Procreate의 공식 릴리스 노트만 대조해 /compare/studio 업데이트 브리프를 점검하는 Deep Research 요청문입니다.", "Deep Research prompt to audit official release notes for Clip Studio Paint, Krita, ibisPaint, Photoshop, and Procreate before updating /compare/studio.")}
+          <div data-testid="ultra-hub-panel-research" className="mt-4 grid gap-3 rounded-2xl border border-line bg-panel/50 p-4">
+            <p className="m-0 text-xs text-fg-2">
+              {t("5개 그림 도구 공식 릴리스만 대조하는 프롬프트예요.", "Audits official release notes for 5 drawing tools.")}
             </p>
-            <pre className="m-0 max-h-52 overflow-auto rounded-lg border border-line bg-card p-3 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
-              <code>{ko ? deepResearchPrompt.promptKo : deepResearchPrompt.promptEn}</code>
-            </pre>
             <div className="flex flex-wrap gap-2">
               <button type="button" data-testid="ultra-deep-research-copy" onClick={() => void handleCopy("deep-research", ko ? deepResearchPrompt.promptKo : deepResearchPrompt.promptEn, "Deep Research 비교 감사 프롬프트를 복사했어요.", "Copied the Deep Research comparison audit prompt.")} className={PRIMARY_BTN_CLASS}>
                 {copiedId === "deep-research" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
@@ -302,11 +342,20 @@ export function GoogleAiUltraEcosystemHub() {
                 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             </div>
+            <details className="group rounded-xl border border-line bg-card px-3">
+              <summary className={SUMMARY_CLASS}>
+                <span>{t("비교 감사 프롬프트 전문 보기", "View full audit prompt")}</span>
+                <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <pre className="m-0 max-h-52 overflow-auto pb-3 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <code>{ko ? deepResearchPrompt.promptKo : deepResearchPrompt.promptEn}</code>
+              </pre>
+            </details>
           </div>
         )}
 
         {activeTab === "flow-music" && (
-          <div data-testid="ultra-hub-panel-flow-music" className="mt-4 grid gap-3.5 rounded-xl border border-line bg-panel/50 p-4">
+          <div data-testid="ultra-hub-panel-flow-music" className="mt-4 grid gap-3.5 rounded-2xl border border-line bg-panel/50 p-4">
             <div className="grid gap-3 sm:grid-cols-3">
               <label htmlFor={`${baseId}-mood`} className="grid gap-1 text-xs font-semibold text-fg sm:col-span-2">
                 <span>{t("16종 스튜디오·웹툰 스코어 무드 (Lyria 4)", "16 Studio & Webtoon Score Moods (Lyria 4)")}</span>
@@ -323,14 +372,8 @@ export function GoogleAiUltraEcosystemHub() {
             </div>
             <label htmlFor={`${baseId}-headroom`} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg">
               <input id={`${baseId}-headroom`} type="checkbox" checked={voiceoverHeadroom} onChange={(e) => setVoiceoverHeadroom(e.target.checked)} />
-              <span>{t("한국어 대사·내레이션 덕킹용 중역대 여백(300Hz-2.5kHz) 유지", "Keep 300Hz-2.5kHz voiceover headroom for dialogue ducking")}</span>
+              <span>{t("대사 덕킹용 중역대 여백(300Hz-2.5kHz) 유지", "Keep 300Hz-2.5kHz dialogue headroom")}</span>
             </label>
-            <pre className="m-0 overflow-x-auto rounded-lg border border-line bg-card p-3 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
-              <code>{flowMusicResult.promptEn}</code>
-            </pre>
-            <pre data-testid="ultra-flow-music-ffmpeg-cmd" className="m-0 overflow-x-auto rounded-lg border border-line bg-card p-3 font-mono text-[11px] leading-relaxed text-fg-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
-              <code>{flowMusicResult.ffmpegTwoPassCommand}</code>
-            </pre>
             <div className="flex flex-wrap gap-2">
               <button type="button" data-testid="ultra-flow-music-copy-prompt" onClick={() => void handleCopy("flow-music-prompt", flowMusicResult.clipboardText, "Flow Music(Lyria 4) 프롬프트와 -14 LUFS 명령을 복사했어요.", "Copied the Flow Music (Lyria 4) prompt and -14 LUFS command.")} className={PRIMARY_BTN_CLASS}>
                 {copiedId === "flow-music-prompt" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
@@ -345,24 +388,49 @@ export function GoogleAiUltraEcosystemHub() {
                 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             </div>
+            <details className="group rounded-xl border border-line bg-card px-3">
+              <summary className={SUMMARY_CLASS}>
+                <span>{t("스코어 프롬프트 · -14 LUFS FFmpeg 미리보기", "Preview score prompt & -14 LUFS FFmpeg")}</span>
+                <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="grid gap-2 pb-3">
+                <pre className="m-0 overflow-x-auto rounded-lg border border-line bg-panel/50 p-2.5 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <code>{flowMusicResult.promptEn}</code>
+                </pre>
+                <pre data-testid="ultra-flow-music-ffmpeg-cmd" className="m-0 overflow-x-auto rounded-lg border border-line bg-panel/50 p-2.5 font-mono text-[11px] leading-relaxed text-fg-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <code>{flowMusicResult.ffmpegTwoPassCommand}</code>
+                </pre>
+              </div>
+            </details>
           </div>
         )}
 
         {activeTab === "cli-gdp" && (
           <div data-testid="ultra-hub-panel-cli-gdp" className="mt-4 grid gap-4 lg:grid-cols-2">
-            <div className="grid gap-3 rounded-xl border border-line bg-panel/50 p-4">
-              <div className="space-y-1">
-                <h3 className="m-0 text-sm font-bold text-fg">
-                  {t("Gemini CLI · Antigravity(agy) + ToonStudio MCP 설정", "Gemini CLI · Antigravity (agy) + ToonStudio MCP")}
+            <div className="grid content-between gap-3 rounded-2xl border border-line bg-panel/50 p-4">
+              <div className="space-y-2">
+                <h3 className="m-0 text-sm font-bold text-fg [text-wrap:balance]">
+                  {t("Gemini CLI · Antigravity + MCP 설정", "Gemini CLI · Antigravity + MCP")}
                 </h3>
-                <p className="m-0 text-xs leading-relaxed text-fg-2">{cliMcpPack.note}</p>
+                <p className="m-0 text-xs text-fg-2">
+                  {t("로컬 STDIO 연결과 useG1Credits: false 설정을 생성해요.", "Generates local STDIO MCP & useG1Credits: false setup.")}
+                </p>
+                <details className="group rounded-xl border border-line bg-card px-3">
+                  <summary className={SUMMARY_CLASS}>
+                    <span>{t(".gemini/settings.json · 적용 안내 보기", "View .gemini/settings.json & setup notes")}</span>
+                    <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                  </summary>
+                  <div className="grid gap-2 pb-3">
+                    <p className="m-0 text-xs leading-relaxed text-fg-2">{cliMcpPack.note}</p>
+                    <pre data-testid="ultra-cli-mcp-json" className="m-0 max-h-56 overflow-auto rounded-lg border border-line bg-panel/50 p-2.5 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      <code>{cliMcpPack.jsonText}</code>
+                    </pre>
+                    <pre data-testid="ultra-cli-agy-cmd" className="m-0 overflow-x-auto rounded-lg border border-line bg-panel/50 p-2 font-mono text-[11px] text-fg-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      <code>{cliMcpPack.agyVerifyCommand}</code>
+                    </pre>
+                  </div>
+                </details>
               </div>
-              <pre data-testid="ultra-cli-mcp-json" className="m-0 max-h-56 overflow-auto rounded-lg border border-line bg-card p-3 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
-                <code>{cliMcpPack.jsonText}</code>
-              </pre>
-              <pre data-testid="ultra-cli-agy-cmd" className="m-0 overflow-x-auto rounded-lg border border-line bg-card p-2.5 font-mono text-[11px] text-fg-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                <code>{cliMcpPack.agyVerifyCommand}</code>
-              </pre>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -384,20 +452,28 @@ export function GoogleAiUltraEcosystemHub() {
               </div>
             </div>
 
-            <div className="grid content-between gap-3 rounded-xl border border-line bg-panel/50 p-4">
-              <div className="space-y-2.5">
-                <h3 className="m-0 text-sm font-bold text-fg">{gdpChecklist.title}</h3>
+            <div className="grid content-between gap-3 rounded-2xl border border-line bg-panel/50 p-4">
+              <div className="space-y-2">
+                <h3 className="m-0 text-sm font-bold text-fg [text-wrap:balance]">{gdpChecklist.title}</h3>
                 <p className="m-0 rounded-lg bg-card px-2.5 py-1.5 font-mono text-xs font-semibold text-accent tabular-nums">
                   {gdpChecklist.tiersSummary}
                 </p>
-                <ol className="m-0 grid list-none gap-1.5 p-0 text-xs leading-relaxed text-fg">
-                  {gdpChecklist.steps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
-                <p data-testid="ultra-gdp-warning" className="m-0 rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg-2">
-                  {gdpChecklist.warning}
-                </p>
+                <details className="group rounded-xl border border-line bg-card px-3">
+                  <summary className={SUMMARY_CLASS}>
+                    <span>{t("수령 단계 4건 · 주의사항 보기", "View 4 claim steps & notice")}</span>
+                    <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                  </summary>
+                  <div className="space-y-2 pb-3">
+                    <ol className="m-0 grid list-none gap-1.5 p-0 text-xs leading-relaxed text-fg">
+                      {gdpChecklist.steps.map((step) => (
+                        <li key={step}>{step}</li>
+                      ))}
+                    </ol>
+                    <p data-testid="ultra-gdp-warning" className="m-0 rounded-lg border border-line bg-panel/50 px-3 py-2 text-xs leading-relaxed text-fg-2">
+                      {gdpChecklist.warning}
+                    </p>
+                  </div>
+                </details>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button

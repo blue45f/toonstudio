@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp, Bookmark, BriefcaseBusiness, Check, ChevronDown, CloudOff, Compass, FileText, LayoutList, Paintbrush, PenLine, Plus, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, Table2, UsersRound } from "lucide-react";
+import { ArrowRight, ArrowUp, Bookmark, Check, ChevronDown, CloudOff, Compass, FileText, LayoutList, Paintbrush, PenLine, Plus, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, Table2, UsersRound } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import type { CSSProperties } from "react";
@@ -34,15 +34,17 @@ import { collaborationClient } from "@/platform/collaboration-client";
 import { getApiErrorMessage } from "@/platform/api";
 import { Container } from "@/shared/components/section";
 import { HorizontalScrollRail } from "@/shared/components/HorizontalScrollRail";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
 const SCOPE = "domains.collaboration.CollaborationBoardPage";
 
 const categories = [
-  { type: "team", label: "팀원 모집", enLabel: "Hire teammates", description: "이야기를 오래 함께 만들 동료", enDescription: "Long-term creative partners", icon: UsersRound },
-  { type: "commission", label: "작업 의뢰", enLabel: "Commission work", description: "이번 회차에 필요한 전문 작업", enDescription: "Specialist help for this episode", icon: BriefcaseBusiness },
-  { type: "available", label: "작업자 홍보", enLabel: "Promote yourself", description: "나의 작업 스타일과 가능 일정", enDescription: "Your style and availability", icon: Paintbrush },
+  { type: "team", label: "팀원 모집", enLabel: "Hire teammates", scene: "crew" },
+  { type: "commission", label: "작업 의뢰", enLabel: "Commission work", scene: "baton" },
+  { type: "available", label: "작업자 홍보", enLabel: "Promote yourself", scene: "brushes" },
 ] as const;
 const templates = [
   { kind: "ink", label: "선화 보조 의뢰", enLabel: "Line-art help" },
@@ -265,30 +267,62 @@ export function CollaborationBoardPage() {
     </button>
   );
   return <Container size="wide" className="gig-board py-6 sm:py-8">
-    <SiteContextualSubNav pathnameOverride="/collaborate" className="mb-5" />
-    <header className="gig-masthead">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{bt("구인·의뢰", "Gigs & commissions")}</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">{isPlazaView
-          ? bt("대화는 광장 전체 또는 공고에 공개돼요.", "Messages are visible to the whole plaza or the listing.")
-          : bt("함께할 작가를 찾거나 내 작업을 소개하세요. 등록과 지원은 무료예요.", "Find a collaborator or share your work. Posting and applying are free.")}</p>
+    <SiteContextualSubNav pathnameOverride="/collaborate" className="mb-4" />
+    <header className="mb-5 space-y-4">
+      <span
+        aria-hidden="true"
+        className="block h-32 w-full rounded-2xl bg-raised bg-cover bg-center sm:h-40"
+        style={{ backgroundImage: "url('/brand/atelier-editorial/ai-mode-collab-stage.webp')" }}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 id="collaboration-title" className="text-2xl font-bold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{bt("구인", "Gigs")}</h1>
+          <p className="mt-1 text-sm text-fg-2 [word-break:keep-all]">{isPlazaView
+            ? bt("대화는 광장 전체 또는 공고에 공개돼요.", "Messages are visible to the whole plaza or the listing.")
+            : bt("팀원·외주·작업자 홍보를 무료로 등록해요.", "Post team, gig, or promo listings free.")}</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {isPlazaView ? (
+            <Link href="/studio" className={collabButton}>
+              {bt("프로젝트 작업실 찾기", "Find a project studio")}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          ) : (
+            <Link href="/collaborate/new" data-testid="collab-hero-post-btn" className={collabPrimary}>
+              <Plus size={17} aria-hidden="true" />
+              {bt("올리기", "Post")}
+            </Link>
+          )}
+          <MoreMenu
+            label={bt("더보기", "More")}
+            items={[
+              ...(isPlazaView
+                ? [
+                    { label: bt("공고 둘러보기", "Browse posts"), icon: Search, onSelect: handleBrowsePosts },
+                    { label: bt("올리기", "Post"), icon: Plus, to: "/collaborate/new" },
+                  ]
+                : [{ label: bt("구인 광장", "Plaza"), icon: Compass, onSelect: handleOpenPlazaView }]),
+              { label: bt("조건 검색", "Advanced search"), icon: SlidersHorizontal, to: "/collaborate/positions" },
+              { label: bt("구인 관리", "Recruiting"), icon: UsersRound, to: "/team/recruiting" },
+              { label: bt("작가 찾기", "Portfolios"), icon: Paintbrush, to: "/collaborate/gallery" },
+              { label: bt("창작 쇼케이스", "Creator showcase"), icon: ArrowRight, to: "/showcase" },
+            ]}
+          />
+        </div>
       </div>
-      <div className="gig-masthead-actions">
-        <Link href="/collaborate/new" data-testid="collab-hero-post-btn" className={isPlazaView ? collabButton : collabPrimary}><Plus size={17} aria-hidden="true" />{bt("공고 올리기", "Post a gig")}</Link>
-        {isPlazaView ? (
-          <button type="button" onClick={handleBrowsePosts} className={collabButton}><Search size={17} aria-hidden="true" />{bt("공고 둘러보기", "Browse posts")}</button>
-        ) : (
-          <button type="button" data-testid="collab-hero-plaza-btn" onClick={handleOpenPlazaView} className={collabButton}><Compass size={17} aria-hidden="true" />{bt("구인 광장 보기", "Open recruiting plaza")}</button>
-        )}
-      </div>
-      <nav aria-label={bt("구인·의뢰 보조 메뉴", "Gigs auxiliary menu")} className="gig-links">
-        <Link href="/collaborate/positions" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("조건 상세 검색", "Advanced search")}</Link>
-        <Link href="/team/recruiting" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("인재·지원 관리", "Talent & applications")}</Link>
-        {isPlazaView ? <Link href="/studio" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("프로젝트 작업실 찾기", "Find a project studio")}</Link> : null}
-        <Link href="/collaborate/gallery" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("포트폴리오 전시", "Portfolio gallery")}</Link>
-        <Link href="/showcase" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("창작 쇼케이스", "Creator showcase")}<ArrowRight size={16} aria-hidden="true" /></Link>
-      </nav>
-      <p className="gig-privacy"><ShieldCheck size={15} aria-hidden="true" />{bt("지원 연락처 비공개 · 보수 조건 명시 · 결제 중개 없음", "Application contacts stay private · pay terms required · no payment brokering")}</p>
+      <details data-testid="collab-guidelines-disclosure" className="group border-t border-line pt-2">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-semibold text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck size={15} aria-hidden="true" className="shrink-0 text-accent" />
+            {bt("안전 약속 · 협업 수칙", "Safety & workflow rules")}
+          </span>
+          <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="space-y-3 pb-1 pt-2">
+          <p className="gig-privacy [word-break:keep-all]"><ShieldCheck size={15} aria-hidden="true" />{bt("지원 연락처 비공개 · 보수 조건 명시 · 결제 중개 없음", "Application contacts stay private · pay terms required · no payment brokering")}</p>
+          <CollaborationSafety />
+        </div>
+      </details>
     </header>
     <section id="collaboration-results" className="mt-6 scroll-mt-24" aria-label={isPlazaView ? bt("구인·의뢰 보기", "Gigs views") : bt("공고 검색과 필터", "Post search and filters")}>
       {visibleViews.length > 1 ? (
@@ -311,20 +345,18 @@ export function CollaborationBoardPage() {
         <div id={PLAZA_VIEW_ID} data-testid="collab-plaza-view" className="mt-3" style={PLAZA_VIEW_STYLE}><div id="plaza"><MmorpgRecruitmentPlazaPanel /></div></div>
       ) : (
         <>
-          <div className="gig-types overflow-x-auto" role="group" aria-label={bt("공고 종류", "Post type")}>
-            {categories.map(({ type: category, label, enLabel, description, enDescription, icon: Icon }) => (
-              <button
+          <PictureGrid flow="row" min="7rem" label={bt("공고 종류", "Post type")} className="gig-types-tiles mt-3">
+            {categories.map(({ type: category, label, enLabel, scene }) => (
+              <PictureTile
                 key={category}
-                type="button"
-                className={type === category ? "border-accent" : "border-line"}
-                aria-pressed={type === category}
-                onClick={() => change("type", type === category ? "all" : category)}
-              >
-                <Icon size={19} aria-hidden="true" />
-                <span>{bt(label, enLabel)}<small>{bt(description, enDescription)}</small></span>
-              </button>
+                scene={scene}
+                ratio="wide"
+                label={bt(label, enLabel)}
+                selected={type === category}
+                onSelect={() => change("type", type === category ? "all" : category)}
+              />
             ))}
-          </div>
+          </PictureGrid>
           <form role="search" className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); change("q", String(new FormData(event.currentTarget).get("q") || "").trim()); }}>
             <label className="relative min-w-0 flex-1"><span className="sr-only">{bt("공고 검색어", "Post search keyword")}</span><Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" /><input key={params.get("q") || ""} name="q" type="search" maxLength={100} defaultValue={params.get("q") || ""} placeholder={bt("제목·작업 소개 검색", "Search titles and descriptions")} className={cn(collabInput, "mt-0 pl-9")} /></label>
             <button className={cn(collabButton, "w-11 shrink-0 px-0")} type="submit" aria-label={bt("검색", "Search")}><ArrowRight size={17} aria-hidden="true" /></button>
@@ -383,7 +415,19 @@ export function CollaborationBoardPage() {
         {COLLABORATION_ADVANCED_SUITES.map((suite) => suite.id === "recruitment-plaza" ? renderPlazaSuiteRow(suite) : renderSuiteDisclosure(suite))}
       </div>
     </section>
-    <div className="mt-10 grid gap-5 lg:grid-cols-2"><CollaborationSafety /><section className="rounded-2xl border border-line bg-panel p-5"><h2 className="text-lg font-semibold text-fg">{bt("함께 만든 뒤에", "After you team up")}</h2><p className="mt-3 text-sm leading-7 text-fg-2">{bt("갤러리에서 작업 스타일을 확인하고, 공고에서 범위와 조건을 합의하세요. 지원만으로 스튜디오의 비공개 작업 권한이 생기지는 않아요.", "Check styles in the gallery, agree on scope and terms in posts. Applying doesn't grant private studio access.")}</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/studio" className={collabButton}>{bt("내 작업", "My work")}</Link><Link href="/production" className={collabButton}>{bt("연재 관리", "Manage series")}</Link><Link href="/market" className={collabButton}>{bt("마켓", "Asset market")}</Link><Link href="/community" className={collabButton}>{bt("커뮤니티", "Community")}</Link><Link href="/opportunities" className={collabButton}>{bt("공모·기회", "Contests")}</Link></div></section></div>
+    <section className="mt-10 border-t border-line pt-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-base font-semibold text-fg [word-break:keep-all]">{bt("다음 작업", "Next steps")}</h2>
+        <p className="text-xs text-fg-3 [word-break:keep-all]">{bt("합의 후 작업실과 연재 관리로 이어집니다.", "Continue in studio and production.")}</p>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2.5">
+        <Link href="/studio" className={collabButton}>{bt("내 작업", "My work")}</Link>
+        <Link href="/production" className={collabButton}>{bt("연재 관리", "Manage series")}</Link>
+        <Link href="/market" className={collabButton}>{bt("마켓", "Asset market")}</Link>
+        <Link href="/community" className={collabButton}>{bt("커뮤니티", "Community")}</Link>
+        <Link href="/opportunities" className={collabButton}>{bt("공모·기회", "Contests")}</Link>
+      </div>
+    </section>
   </Container>;
 }
 function TemplateLinks() {
@@ -403,7 +447,7 @@ function CollaborationUnavailable({ message, onRetry }: { message: string; onRet
       <button type="button" onClick={onRetry} className={collabButton}><RefreshCw size={16} aria-hidden="true" />{bt("다시 불러오기", "Reload")}</button>
     </div>
     <div className="mt-6 border-t border-line pt-5">
-      <p className="mb-3 text-sm text-fg-2">{bt("기다리는 동안 공고 초안을 써 둘 수 있어요.", "You can draft a post meanwhile.")}</p>
+      <p className="mb-3 text-sm text-fg-2 [word-break:keep-all]">{bt("공고 초안을 먼저 써 둘 수 있어요.", "Draft a post while waiting.")}</p>
       <TemplateLinks />
     </div>
   </section>;

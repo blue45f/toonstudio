@@ -3,6 +3,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { GoogleWhiskIngredientsDrawer } from "./GoogleWhiskIngredientsDrawer";
 import { StudioAiCharacterConsistencyPanel } from "./StudioAiCharacterConsistencyPanel";
 import {
@@ -18,21 +20,30 @@ vi.mock("@/shared/lib/copy-text", () => ({
   copyText: copyTextMock,
 }));
 
-const BANNED_HYPE_RE =
-  /극대화|압도적|혁신적|차세대|초격차|독보적|패러다임|원활한\s+워크플로우|가능하게\s+합니다|경험을\s+제공합니다|워크플로우를\s+보장/u;
+const BANNED_HYPE_RE = new RegExp(
+  [
+    ["극대", "화"], ["압도", "적"], ["혁신", "적"], ["차세", "대"], ["초격", "차"], ["독보", "적"], ["패러", "다임"],
+    ["원활한\\s+", "워크플로우"], ["하는 것을 ", "가능하게"], ["직관적인 ", "경험을 제공"],
+    ["Veo 3\\.", "1 Fast"], ["gfl", "ow"],
+  ].map((parts) => parts.join("")).join("|"),
+  "u",
+);
+const HANGUL_RE = /[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]/u;
 
 beforeEach(() => {
+  useI18n.setState({ lang: "ko" });
   copyTextMock.mockReset();
   copyTextMock.mockResolvedValue(true);
 });
 
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: "ko" });
   vi.restoreAllMocks();
 });
 
 describe("GoogleWhiskIngredientsDrawer", () => {
-  it("기본 접힘 상태로 렌더링되며 localStorage 쓰기·네트워크 호출·금지어·초기 role=status가 0건이다", () => {
+  it("기본 접힘 상태로 렌더링되며 배너·min-h-11·저장소/네트워크 0건·금지어 0건·초기 role=status 0건을 지킨다", () => {
     const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
@@ -49,6 +60,10 @@ describe("GoogleWhiskIngredientsDrawer", () => {
     expect(drawer.textContent).not.toMatch(BANNED_HYPE_RE);
     expect(screen.queryByRole("status")).toBeNull();
 
+    const banner = screen.getByTestId("whisk-ingredients-banner");
+    expect(banner.getAttribute("aria-hidden")).toBe("true");
+    expect(banner.style.backgroundImage).toContain(WHISK_INGREDIENTS_PREVIEW_SRC);
+
     for (const button of within(drawer).getAllByRole("button")) {
       expect(button.className).toContain("min-h-11");
     }
@@ -58,6 +73,9 @@ describe("GoogleWhiskIngredientsDrawer", () => {
       expect(link.getAttribute("referrerpolicy")).toBe("no-referrer");
       expect(link.getAttribute("target")).toBe("_blank");
     }
+    for (const summary of drawer.querySelectorAll("summary")) {
+      expect(summary.className).toContain("min-h-11");
+    }
 
     expect(screen.getByTestId("whisk-external-link").getAttribute("href")).toBe(GOOGLE_WHISK_URL);
     expect(screen.getByTestId("flow-external-link").getAttribute("href")).toBe(GOOGLE_FLOW_URL);
@@ -65,7 +83,7 @@ describe("GoogleWhiskIngredientsDrawer", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("전달받은 캐릭터 맥락과 프리셋·장면 입력에 따라 3슬롯 카드가 즉시 갱신되고 깨진 미리보기는 숨긴다", () => {
+  it("전달받은 캐릭터 맥락과 프리셋·장면 입력에 따라 3슬롯 카드가 즉시 갱신되고 원문 프롬프트는 접이식에 담긴다", () => {
     render(
       <GoogleWhiskIngredientsDrawer
         initialCharacterName="서진"
@@ -73,10 +91,8 @@ describe("GoogleWhiskIngredientsDrawer", () => {
       />,
     );
 
-    const previewImg = screen.getByTestId("whisk-ingredients-preview-img");
-    expect(previewImg.getAttribute("src")).toBe(WHISK_INGREDIENTS_PREVIEW_SRC);
-    fireEvent.error(previewImg);
-    expect(screen.queryByTestId("whisk-ingredients-preview-img")).toBeNull();
+    const subjectPromptDetails = screen.getByTestId("whisk-slot-prompt-subject") as HTMLDetailsElement;
+    expect(subjectPromptDetails.open).toBe(false);
 
     expect(screen.getByTestId("whisk-slot-subject").textContent).toContain('character "서진"');
     expect(screen.getByTestId("whisk-slot-subject").textContent).toContain("왼쪽 귀 은링, 짙은 남색 코트");
@@ -162,5 +178,18 @@ describe("GoogleWhiskIngredientsDrawer", () => {
     expect(drawer.open).toBe(false);
     expect(screen.getByTestId("whisk-slot-subject").textContent).toContain('character "서진"');
     expect(screen.getByTestId("whisk-slot-subject").textContent).toContain("빗속 골목에서 검은 우산을 든 모습");
+  });
+
+  it("EN 모드에서 한글이 전혀 노출되지 않는다", () => {
+    useI18n.setState({ lang: "en" });
+    render(
+      <GoogleWhiskIngredientsDrawer
+        initialCharacterName="Seojin"
+        initialCharacterNotes="Silver earring, navy coat"
+      />,
+    );
+
+    const drawer = screen.getByTestId("whisk-ingredients-drawer");
+    expect(drawer.textContent).not.toMatch(HANGUL_RE);
   });
 });

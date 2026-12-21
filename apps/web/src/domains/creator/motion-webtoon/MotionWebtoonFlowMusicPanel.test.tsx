@@ -16,6 +16,16 @@ vi.mock("@/shared/lib/copy-text", () => ({
   copyText: copyTextMock,
 }));
 
+const BANNED_HYPE_RE = new RegExp(
+  [
+    ["극대", "화"], ["압도", "적"], ["혁신", "적"], ["차세", "대"], ["초격", "차"], ["독보", "적"], ["패러", "다임"],
+    ["원활한\\s+", "워크플로우"], ["하는 것을 ", "가능하게"], ["직관적인 ", "경험을 제공"],
+    ["Veo 3\\.", "1 Fast"], ["gfl", "ow"],
+  ].map((parts) => parts.join("")).join("|"),
+  "u",
+);
+const HANGUL_RE = /[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]/u;
+
 function sampleEpisode(): MotionEpisode {
   return {
     id: "ep-panel-test",
@@ -89,6 +99,18 @@ describe("MotionWebtoonFlowMusicPanel & ExportPanel context wiring", () => {
     panel.setAttribute("open", "");
     expect(panel.getAttribute("data-execution-mode")).toBe("plan-only");
     expect(panel.getAttribute("data-account-verified")).toBe("false");
+    expect(panel.textContent).not.toMatch(BANNED_HYPE_RE);
+
+    const banner = screen.getByTestId("motion-flow-music-banner");
+    expect(banner.getAttribute("aria-hidden")).toBe("true");
+    expect(banner.style.backgroundImage).toContain("/brand/atelier-editorial/ai-mode-flow-music-cue.webp");
+
+    const details = screen.getByTestId("motion-flow-music-details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    for (const summary of panel.querySelectorAll("summary")) {
+      expect(summary.className).toContain("min-h-11");
+    }
+
     expect(screen.getByTestId("motion-flow-music-prompt-preview").textContent).toContain("달빛 서고");
 
     const externalLink = screen.getByRole("link", { name: /Flow Music 웹 이동/u });
@@ -127,5 +149,20 @@ describe("MotionWebtoonFlowMusicPanel & ExportPanel context wiring", () => {
     expect(screen.queryByTestId("motion-flow-music-receipt")).toBeNull();
     expect(screen.queryByTestId("mw-export-custom-bgm-badge")).toBeNull();
     expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
+  it("renders zero Hangul in EN mode", () => {
+    useI18n.setState({ lang: "en" });
+    render(
+      <MotionWebtoonFlowMusicPanel
+        episode={sampleEpisode()}
+        customBgmAudio={null}
+        onCustomBgmChange={vi.fn()}
+      />,
+    );
+
+    const panel = screen.getByTestId("motion-flow-music-panel");
+    panel.setAttribute("open", "");
+    expect(panel.textContent).not.toMatch(HANGUL_RE);
   });
 });

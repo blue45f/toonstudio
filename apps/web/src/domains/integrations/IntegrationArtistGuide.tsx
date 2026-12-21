@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { copyText } from "@/shared/lib/copy-text";
+import { useI18n } from "@/shared/lib/i18n";
 import { useSaveData } from "@/shared/lib/use-save-data";
 
 import { GoogleAiUltraEcosystemHub } from "./GoogleAiUltraEcosystemHub";
@@ -58,26 +59,47 @@ function OfficialLink({ to, children, primary = false }: {
   );
 }
 
+function splitLeadSentence(copy: string): { lead: string; rest: string } {
+  const splitAt = copy.indexOf(". ");
+  if (splitAt === -1) return { lead: copy, rest: "" };
+  return { lead: copy.slice(0, splitAt + 1), rest: copy.slice(splitAt + 2) };
+}
+
 function PromptSample({ prompt }: { prompt: string }) {
   const text = useIntegrationCopy();
+  const ko = useI18n((state) => state.lang.startsWith("ko"));
   const [copied, setCopied] = useState<boolean | null>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  const handleCopy = async () => {
+    const ok = await copyText(prompt);
+    setCopied(ok);
+    if (!ok) setExpanded(true);
+  };
+
   return (
     <div className="integration-guide-sample">
       <div className="integration-guide-copy">
         <strong>{text("sample")}</strong>
-        <button type="button" onClick={async () => setCopied(await copyText(prompt))}>
+        <button type="button" onClick={handleCopy}>
           {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
           <span aria-live="polite">{text(copied ? "copied" : "copy")}</span>
         </button>
       </div>
-      <p>{prompt}</p>
       {copied === false && <p role="status">{text("manualCopy")}</p>}
+      <details open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
+        <summary>
+          {ko ? "예시 원문 보기" : "View sample prompt"}
+          <ChevronDown size={18} aria-hidden />
+        </summary>
+        <p>{prompt}</p>
+      </details>
     </div>
   );
 }
 
 // 공개 한도만 보여 준다. 선택한 작업이나 요금제에서 개인 잔액을 계산하지 않는다.
-function Allowance({ task }: { task: Scene["id"] }) {
+function Allowance({ task, extraNote }: { task: Scene["id"]; extraNote?: string }) {
   const text = useIntegrationCopy();
   const isStudio = task === "board";
   const isImage = task === "backdrop";
@@ -88,6 +110,7 @@ function Allowance({ task }: { task: Scene["id"] }) {
         <ChevronDown size={18} aria-hidden />
       </summary>
       <p>{text(isStudio ? "webRule" : isImage ? "imageRule" : "videoRule")}</p>
+      {extraNote && <p>{extraNote}</p>}
       {isImage && (
         <table aria-label={text("imageLimits")}>
           <thead><tr><th scope="col">{text("tier")}</th><th scope="col">1K</th><th scope="col">2K</th></tr></thead>
@@ -129,13 +152,17 @@ export function IntegrationArtistGuide({ status }: { status: ReactNode }) {
   const studio = scene.id === "board";
   const prompt = text(scene.prompt);
   const art = "/brand/ink-tide/" + scene.art;
+  const privacy = splitLeadSentence(text("privacy"));
+  const hint = splitLeadSentence(text(scene.hint));
+  const safety = splitLeadSentence(text("safetyRule"));
+  const extraAllowanceNote = [hint.rest, text(studio ? "studioWhere" : "flowWhere")].filter(Boolean).join(" ");
   return (
     <>
       <section className="integration-guide" aria-labelledby="integration-google-title">
         <div className="integration-guide-head">
           <div>
             <h2 id="integration-google-title">{text("external")}</h2>
-            <p>{text("privacy")}</p>
+            <p>{privacy.rest || privacy.lead}</p>
           </div>
           <div role="group" aria-label={text("choose")} className="integration-guide-picker">
             {scenes.map((item) => (
@@ -158,7 +185,7 @@ export function IntegrationArtistGuide({ status }: { status: ReactNode }) {
             <div aria-live="polite" aria-atomic="true">
               <strong>{scene.service}</strong>
               <h3>{text(scene.title)}</h3>
-              <p>{text(scene.hint)} {text(studio ? "studioWhere" : "flowWhere")}</p>
+              <p>{hint.lead}</p>
             </div>
             <div className="integration-guide-links">
               <OfficialLink to={studio ? "studio" : "flow"} primary>
@@ -168,7 +195,7 @@ export function IntegrationArtistGuide({ status }: { status: ReactNode }) {
                 {text(studio ? "plans" : "activity")}
               </OfficialLink>
             </div>
-            <Allowance key={scene.id} task={scene.id} />
+            <Allowance key={scene.id} task={scene.id} extraNote={extraAllowanceNote} />
           </div>
           <PromptSample key={prompt} prompt={prompt} />
         </div>
@@ -180,9 +207,10 @@ export function IntegrationArtistGuide({ status }: { status: ReactNode }) {
         </section>
         <div>
           <h2><ShieldCheck size={18} aria-hidden /> {text("safety")}</h2>
-          <p>{text("safetyRule")}</p>
+          <p>{safety.lead}</p>
           <details>
             <summary><KeyRound size={17} aria-hidden /> {text("keyDetails")}<ChevronDown size={18} aria-hidden /></summary>
+            {safety.rest && <p>{safety.rest}</p>}
             <p>{text("privateKey")}</p>
             <div className="integration-guide-links">
               <Link to="/settings/api-keys" className="integration-guide-link">{text("keys")}</Link>

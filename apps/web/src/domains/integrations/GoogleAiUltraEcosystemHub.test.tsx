@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import { GOOGLE_ULTRA_WALLETS } from "./google-ultra-ecosystem-hub";
 import { GoogleAiUltraEcosystemHub } from "./GoogleAiUltraEcosystemHub";
 
 const copyTextMock = vi.hoisted(() => vi.fn(async (_text: string) => true));
@@ -53,6 +54,19 @@ describe("GoogleAiUltraEcosystemHub", () => {
 
     const walletGrid = screen.getByTestId("ultra-hub-wallet-grid");
     expect(within(walletGrid).getAllByRole("listitem")).toHaveLength(8);
+    const walletVisuals = [...walletGrid.querySelectorAll<HTMLElement>("[data-wallet-visual]")];
+    expect(walletVisuals).toHaveLength(8);
+    expect(walletVisuals.map((el) => el.getAttribute("data-wallet-visual"))).toEqual(
+      GOOGLE_ULTRA_WALLETS.map((wallet) => wallet.visualPath),
+    );
+    for (const visual of walletVisuals) {
+      expect(visual.tagName).toBe("SPAN");
+      expect(visual.getAttribute("aria-hidden")).toBe("true");
+      expect(visual.style.backgroundImage).toContain(visual.getAttribute("data-wallet-visual") ?? "");
+    }
+    for (const summary of [...hub.querySelectorAll<HTMLElement>("summary")]) {
+      expect(summary.className).toContain("min-h-11");
+    }
     expect(screen.getByTestId("ultra-wallet-gdp-cloud-credits")).toBeTruthy();
     expect(screen.getByTestId("ultra-wallet-gemini-cli-agy-mcp")).toBeTruthy();
     expect(screen.getByTestId("ultra-wallet-ondevice-nano-notebooklm")).toBeTruthy();
@@ -68,9 +82,26 @@ describe("GoogleAiUltraEcosystemHub", () => {
       expect(button.className).toContain("min-h-11");
     }
 
-    expect(hub.textContent).not.toMatch(
-      /극대화|압도적|혁신적|차세대|초격차|독보적|패러다임|원활한\s+워크플로우|하는 것을 가능하게|직관적인 경험을 제공|Veo 3\.1 Fast|gflow/u,
+    const bannedPattern = new RegExp(
+      [
+        ["극대", "화"],
+        ["압도", "적"],
+        ["혁신", "적"],
+        ["차세", "대"],
+        ["초격", "차"],
+        ["독보", "적"],
+        ["패러", "다임"],
+        ["원활한", "\\s+워크플로우"],
+        ["하는 것을 ", "가능하게"],
+        ["직관적인 ", "경험을 제공"],
+        ["Veo 3\\.1 ", "Fast"],
+        ["gf", "low"],
+      ]
+        .map((parts) => parts.join(""))
+        .join("|"),
+      "u",
     );
+    expect(hub.textContent).not.toMatch(bannedPattern);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(setItemSpy).not.toHaveBeenCalled();
   });
