@@ -190,10 +190,12 @@ export function synthesizeMotionEpisodeAudio(
       let bgmR: number;
       if (customBgm) {
         const bgmMixGain = customBgmGain * duckGain;
-        bgmL = sampleMotionCustomBgmAudio(customBgm, absSec, durationSec, 0) * bgmMixGain;
-        bgmR = channels === 2
-          ? sampleMotionCustomBgmAudio(customBgm, absSec, durationSec, 1) * bgmMixGain
-          : bgmL;
+        const sourceL = sampleMotionCustomBgmAudio(customBgm, absSec, durationSec, 0);
+        const sourceR = customBgm.rightSamples
+          ? sampleMotionCustomBgmAudio(customBgm, absSec, durationSec, 1)
+          : sourceL;
+        bgmL = (right ? sourceL : (sourceL + sourceR) * 0.5) * bgmMixGain;
+        bgmR = sourceR * bgmMixGain;
       } else {
         const bgmAmp = 0.28 * crossEnv * duckGain;
         bgmL =
