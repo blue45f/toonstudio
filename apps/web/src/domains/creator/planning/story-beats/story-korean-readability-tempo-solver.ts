@@ -399,6 +399,13 @@ function formatPaceTimestamp(sec: number): string {
   return `${String(mins).padStart(2, "0")}:${rem}`;
 }
 
+function escapeMarkdownTableCell(value: string): string {
+  return value
+    .replace(/\\/gu, "\\\\")
+    .replace(/\|/gu, "\\|")
+    .replace(/\r?\n/gu, " ");
+}
+
 /**
  * 성우 테이블리딩 및 웹툰 식자(레터링) 줄바꿈 검수용 한국어 모라 호흡 큐시트(`.md`)를 출고한다.
  */
@@ -429,9 +436,10 @@ export function exportKoreanReadingPaceCueMarkdown(
     if (turn.isOverloadedBalloon) flags.push("말풍선 과밀");
     if (turn.isExpositionDump) flags.push("설명 과부하");
     const statusLabel = flags.length > 0 ? flags.join("·") : "적정 호흡";
-    const escapedPreview = turn.suggestedBubbleBreaksKo.replace(/\|/gu, "\\|");
+    const escapedSpeaker = escapeMarkdownTableCell(turn.speaker);
+    const escapedPreview = escapeMarkdownTableCell(turn.suggestedBubbleBreaksKo);
     rows.push(
-      `| ${startLabel} | ${turn.speaker} | ${turn.syllableCount}자 (${turn.moraicWeight}m) | ${statusLabel} | ${escapedPreview} |`,
+      `| ${startLabel} | ${escapedSpeaker} | ${turn.syllableCount}자 (${turn.moraicWeight}m) | ${statusLabel} | ${escapedPreview} |`,
     );
   }
 
