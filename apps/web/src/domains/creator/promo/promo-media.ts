@@ -243,7 +243,8 @@ export async function recordPromoVideo(project: PromoProject, { signal, onProgre
       })
       : recorded;
     if (signal.aborted) throw new DOMException("취소했어요.", "AbortError");
-    onProgress(1);
+    try { onProgress(1); }
+    catch (cause) { throw new Error("영상 파일을 마무리하지 못했어요.", { cause }); }
     return output;
   } finally {
     try { if (recorder && recorder.state !== "inactive") recorder.stop(); }
