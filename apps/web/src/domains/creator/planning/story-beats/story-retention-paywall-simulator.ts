@@ -108,7 +108,7 @@ export function simulateEpisodeRetentionAndPaywall(
   }
   const openingHookScore = Math.round(openAcc / openSpan);
 
-  // 후반 55%..100% 구간에서 잔존율 * 호기심 갭을 극대화하는 미리보기 절단 컷 탐색
+  // 후반 55%..100% 구간에서 잔존율 * 호기심 갭을 최대로 높이는 미리보기 절단 컷 탐색
   const searchStart = Math.max(0, Math.floor((n - 1) * 0.55));
   let bestIdx = n - 1;
   let bestPaywallUtility = -1;

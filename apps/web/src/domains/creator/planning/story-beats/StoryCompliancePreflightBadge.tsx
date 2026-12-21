@@ -2,7 +2,7 @@
  * 웹툰·애니매틱 출고용 예상 연령 등급(전체/12세/15세/19세 주의) &
  * ITU-R BT.1702 광과민성 연속 점멸 안전 프리플라이트 배지 및 1클릭 자동 완화 컨트롤.
  */
-import { AlertTriangle, ShieldAlert, Sparkles } from "lucide-react";
+import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -73,7 +73,7 @@ export function StoryCompliancePreflightBadge({
           onClick={handleSanitize}
           className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
         >
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <ShieldCheck className="size-3.5" aria-hidden="true" />
           <span>점멸·상표 심의 안전 자동 완화</span>
         </button>
       ) : null}
