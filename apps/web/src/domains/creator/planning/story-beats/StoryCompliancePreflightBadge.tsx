@@ -1,10 +1,15 @@
 /**
  * 웹툰·애니매틱 출고용 예상 연령 등급(전체/12세/15세/19세 주의) &
- * ITU-R BT.1702 광과민성 연속 점멸 안전 프리플라이트 배지 및 1클릭 자동 완화 컨트롤.
+ * ITU-R BT.1702 광과민성 연속 점멸 안전 프리플라이트 배지 · 1클릭 자동 완화 및
+ * 무외부의존성 ISO 32000-1 PDF 1.4 다중 페이지 스토리보드 피칭 북(`.pdf`) 출고 컨트롤.
  */
-import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertTriangle, FileText, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
+import {
+  buildEpisodeStoryboardPdf14Bytes,
+  triggerStoryPdfDownload,
+} from "./story-pdf14-storyboard-exporter";
 import {
   auditEpisodePlatformCompliance,
   sanitizeEpisodeBroadcastCompliance,
@@ -33,12 +38,23 @@ export function StoryCompliancePreflightBadge({
     !audit.photosensitiveSafe ||
     audit.findings.some((f) => f.category === "trademark-quote");
 
+  const safeBaseName = (storyDoc.title.trim() || "webtoon-episode").replace(
+    /[^가-힣A-Za-z0-9_-]+/gu,
+    "-",
+  );
+
   const handleSanitize = () => {
     if (disabled) return;
     onUpdateDocument(
       (prev) => sanitizeEpisodeBroadcastCompliance(prev).nextDocument,
       "연속 플래시 광과민성 위험과 노출된 실존 상표 표기를 플랫폼 심의 안전 기준으로 완화했어요.",
     );
+  };
+
+  const handleExportStoryboardPdf = () => {
+    if (disabled || storyDoc.cuts.length === 0) return;
+    const pdfBytes = buildEpisodeStoryboardPdf14Bytes(storyDoc);
+    triggerStoryPdfDownload(`${safeBaseName}-storyboard-pitch.pdf`, pdfBytes);
   };
 
   return (
@@ -65,18 +81,31 @@ export function StoryCompliancePreflightBadge({
         <span className="text-fg-2 tabular-nums">{audit.summaryKo}</span>
       </div>
 
-      {hasSanitizableIssue ? (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {hasSanitizableIssue ? (
+          <button
+            type="button"
+            data-testid="story-compliance-sanitize-btn"
+            disabled={disabled}
+            onClick={handleSanitize}
+            className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+          >
+            <ShieldCheck className="size-3.5" aria-hidden="true" />
+            <span>점멸·상표 심의 안전 자동 완화</span>
+          </button>
+        ) : null}
+
         <button
           type="button"
-          data-testid="story-compliance-sanitize-btn"
-          disabled={disabled}
-          onClick={handleSanitize}
-          className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+          data-testid="story-export-storyboard-pdf14-btn"
+          disabled={disabled || storyDoc.cuts.length === 0}
+          onClick={handleExportStoryboardPdf}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
         >
-          <ShieldCheck className="size-3.5" aria-hidden="true" />
-          <span>점멸·상표 심의 안전 자동 완화</span>
+          <FileText className="size-3.5 text-accent" aria-hidden="true" />
+          <span>스토리보드 연출 북(.pdf)</span>
         </button>
-      ) : null}
+      </div>
     </div>
   );
 }

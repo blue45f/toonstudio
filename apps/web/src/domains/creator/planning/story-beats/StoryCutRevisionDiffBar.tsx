@@ -1,10 +1,12 @@
 /**
  * 컷 부분 편집 드로어 내 직전 리비전 ΔE_OK 지각 히트맵 · 이전 컷 청·적연필 어니언스킨 투과 ·
- * Wang-Bovik OKLab-SSIM 구조 유사도 & Haar 웨이블릿 먹선 선명도 진단/복원 바.
+ * Wang-Bovik OKLab-SSIM 구조 유사도 & Haar 웨이블릿 먹선 선명도 진단/복원 ·
+ * 구조 텐서 3단 크로스해칭 동판 에칭 베이킹 바.
  */
-import { Eye, Flame, ScanSearch, Wand2, X } from "lucide-react";
+import { Eye, Feather, Flame, ScanSearch, Wand2, X } from "lucide-react";
 import { useState } from "react";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
+import { bakeCutCrossHatchEngravingOnDevice } from "./story-crosshatch-engraving-filter";
 import type { RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import {
   inspectCutRevisionOrOnionSkin,
@@ -75,6 +77,14 @@ export function StoryCutRevisionDiffBar({
     );
   };
 
+  const handleBakeCrossHatch = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => bakeCutCrossHatchEngravingOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}에 구조 텐서 주방향 3단 펜화 크로스해칭 동판 에칭을 입혔어요.`,
+    );
+  };
+
   return (
     <div className="space-y-2 border-t border-line pt-2 text-xs [word-break:keep-all]">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -112,16 +122,28 @@ export function StoryCutRevisionDiffBar({
         </button>
 
         {onRunRasterEdit ? (
-          <button
-            type="button"
-            data-testid={`story-cut-sharpen-ink-btn-${cut.id}`}
-            disabled={disabled}
-            onClick={handleSharpenInk}
-            className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
-          >
-            <Wand2 className="size-3.5" aria-hidden="true" />
-            <span>흐린 먹선 선명도 복원</span>
-          </button>
+          <>
+            <button
+              type="button"
+              data-testid={`story-cut-sharpen-ink-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleSharpenInk}
+              className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+            >
+              <Wand2 className="size-3.5" aria-hidden="true" />
+              <span>흐린 먹선 선명도 복원</span>
+            </button>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-crosshatch-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleBakeCrossHatch}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Feather className="size-3.5 text-accent" aria-hidden="true" />
+              <span>3단 크로스해칭 동판화</span>
+            </button>
+          </>
         ) : null}
 
         {(report || ssimAudit) ? (

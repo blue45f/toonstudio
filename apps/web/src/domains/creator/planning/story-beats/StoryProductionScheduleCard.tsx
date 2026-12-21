@@ -1,8 +1,9 @@
 /**
  * 웹툰 스튜디오 5개 공정별 예상 공수(M/H) · 주경로법(CPM) 5인 분업 병렬 임계경로 스케줄러 ·
+ * 준-몬테카를로 PERT(1,024회) 주간 마감 확률 & P95 안전 버퍼 S-Curve(`.svg`) ·
  * 수영레인 간트 공정표(`.svg`) & 어시스턴트 파트 배정 콜시트(`.csv`) 출고 카드.
  */
-import { CalendarClock, Clock, Download, FileSpreadsheet } from "lucide-react";
+import { CalendarClock, Clock, Download, FileSpreadsheet, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -11,6 +12,10 @@ import {
   scheduleStudioCpmPipeline,
 } from "./story-cpm-gantt-pipeline-scheduler";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  exportPertRiskSCurveSvg,
+  simulateStudioPertDeadlineRisk,
+} from "./story-pert-deadline-monte-carlo";
 import {
   balanceEpisodeWorkloadForDeadline,
   estimateEpisodeProductionWorkload,
@@ -35,6 +40,10 @@ export function StoryProductionScheduleCard({
 }: StoryProductionScheduleCardProps) {
   const report = useMemo(() => estimateEpisodeProductionWorkload(document), [document]);
   const cpm = useMemo(() => scheduleStudioCpmPipeline(document), [document]);
+  const pert = useMemo(
+    () => simulateStudioPertDeadlineRisk(document, { cpmReport: cpm }),
+    [document, cpm],
+  );
 
   const safeBaseName = (document.title.trim() || "studio-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -69,6 +78,16 @@ export function StoryProductionScheduleCard({
     );
   };
 
+  const handleExportPertSCurveSvg = () => {
+    if (disabled || cpm.tasks.length === 0) return;
+    const svg = exportPertRiskSCurveSvg(document.title, pert);
+    triggerStoryTextDownload(
+      `${safeBaseName}-pert-risk-scurve.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
+    );
+  };
+
   const badgeTone =
     report.scheduleRisk === "overloaded"
       ? "text-warn"
@@ -84,9 +103,15 @@ export function StoryProductionScheduleCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
           <Clock className="size-3.5 text-accent" aria-hidden="true" />
-          <span>스튜디오 5파트 공수(M/H) · 병렬 CPM 임계경로</span>
+          <span>스튜디오 5파트 공수 · 병렬 CPM · PERT 마감 리스크</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-pert-p95-badge"
+            className="rounded border border-line bg-panel px-1.5 py-0.5 font-semibold text-fg-2"
+          >
+            P95 {pert.p95MakespanH}h · 정시 {pert.onTimeProbabilityPct}%
+          </span>
           <span
             data-testid="story-cpm-makespan-badge"
             className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-semibold text-accent"
@@ -103,10 +128,7 @@ export function StoryProductionScheduleCard({
       </div>
 
       <p className="text-fg-2 tabular-nums">
-        {cpm.summaryKo}
-        {report.bottleneckCutNumbers.length > 0
-          ? ` · 고부하 컷 #${report.bottleneckCutNumbers.join(", #")}`
-          : ""}
+        {cpm.summaryKo} · {pert.summaryKo}
       </p>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -129,6 +151,16 @@ export function StoryProductionScheduleCard({
         >
           <Download className="size-3.5 text-accent" aria-hidden="true" />
           <span>간트 공정표(.svg)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-pert-scurve-svg-btn"
+          disabled={disabled || cpm.tasks.length === 0}
+          onClick={handleExportPertSCurveSvg}
+          className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+        >
+          <TrendingUp className="size-3.5" aria-hidden="true" />
+          <span>PERT 마감 S-Curve(.svg)</span>
         </button>
         <button
           type="button"

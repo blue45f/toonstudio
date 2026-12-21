@@ -1,11 +1,16 @@
 /**
  * 마인드맵 한국어 실시간 카드 검색 · 서사 그래프 건강도 · Tarjan SCC 순환/최장 스파인 위상 진단 ·
- * Sugiyama 간선 교차 최소화 정렬 · Mermaid(.mmd) / OPML 2.0(.opml) 출고 · 임계 경로 미니맵 레이더.
+ * 스펙트럼 그래프 라플라시안(L = D - A) 피들러 고유값(λ₂ 대수적 연결도) 4막 군집 분할 ·
+ * Sugiyama 간선 교차 최소화 정렬 · Mermaid(.mmd) / OPML 2.0(.opml) / GraphML(.graphml) 출고 · 임계 경로 미니맵 레이더.
  */
 import { Activity, Compass, Download, GitCommitHorizontal, Network, Search } from "lucide-react";
 import { useMemo } from "react";
 import type { SpatialBoardNode, SpatialQuickArrow } from "../studio-spatial-story-board-canvas";
 import { analyzeMindmapCausalTopology } from "./story-mindmap-causal-topology";
+import {
+  analyzeMindmapSpectralLaplacian,
+  exportMindmapToGraphMlXml,
+} from "./story-mindmap-spectral-laplacian";
 import {
   countMindmapEdgeCrossings,
   exportMindmapToMermaidFlowchart,
@@ -51,6 +56,7 @@ export function StoryMindmapMinimapAndSearch({
 }: StoryMindmapMinimapAndSearchProps) {
   const health = useMemo(() => analyzeMindmapNarrativeHealth(nodes, arrows), [nodes, arrows]);
   const topology = useMemo(() => analyzeMindmapCausalTopology(nodes, arrows), [nodes, arrows]);
+  const spectral = useMemo(() => analyzeMindmapSpectralLaplacian(nodes, arrows), [nodes, arrows]);
   const crossingCount = useMemo(() => countMindmapEdgeCrossings(nodes, arrows), [nodes, arrows]);
   const spineSet = useMemo(() => new Set(topology.criticalPathNodeIds), [topology.criticalPathNodeIds]);
   const nodeTitleById = useMemo(() => new Map(nodes.map((n) => [n.id, n.titleKo])), [nodes]);
@@ -75,6 +81,11 @@ export function StoryMindmapMinimapAndSearch({
   const handleExportOpml = () => {
     const opml = exportMindmapToOpml2Xml(boardTitleKo, nodes, arrows);
     triggerStoryTextDownload(`${safeSlug}.opml`, opml, "text/x-opml;charset=utf-8");
+  };
+
+  const handleExportGraphMl = () => {
+    const gml = exportMindmapToGraphMlXml(boardTitleKo, nodes, arrows);
+    triggerStoryTextDownload(`${safeSlug}.graphml`, gml, "application/graphml+xml;charset=utf-8");
   };
 
   const spineRootId = topology.criticalPathNodeIds[0] ?? topology.hubNodeId;
@@ -126,6 +137,13 @@ export function StoryMindmapMinimapAndSearch({
             <span>{topology.summaryKo} · 교차 {crossingCount}건</span>
           </span>
 
+          <span
+            data-testid="mindmap-spectral-lambda2-badge"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-2.5 font-semibold text-accent tabular-nums"
+          >
+            <span>λ₂={spectral.algebraicConnectivityLambda2} · 브리지 {spectral.actBridgeArrowIds.length}개</span>
+          </span>
+
           {spineRootId ? (
             <button type="button" data-testid="mindmap-focus-spine-root-btn" onClick={() => onSelectNode(spineRootId)} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
               <Compass className="size-3.5 text-accent" aria-hidden="true" />
@@ -154,6 +172,11 @@ export function StoryMindmapMinimapAndSearch({
           <button type="button" data-testid="mindmap-export-opml-btn" disabled={nodes.length === 0} onClick={handleExportOpml} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>아웃라인(.opml)</span>
+          </button>
+
+          <button type="button" data-testid="mindmap-export-graphml-btn" disabled={nodes.length === 0} onClick={handleExportGraphMl} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>GraphML(.graphml)</span>
           </button>
         </div>
 
