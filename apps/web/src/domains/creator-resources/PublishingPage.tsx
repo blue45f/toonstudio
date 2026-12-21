@@ -14,12 +14,15 @@ import {
   type PublishingStatusFilter,
 } from "./publishing-checklist-csv";
 import { LocalSaveNotice, ResourceLayout } from "./ResourceLayout";
+import { PublishingPlatformVisualMatrix } from "./PublishingPlatformVisualMatrix";
 import { downloadText, useCreatorWorkspace } from "./workspace";
 
+import { CreatorAudioGuideDeck } from "@/domains/learn/public/creator-audio-guide-deck";
 import { copyText } from "@/shared/lib/copy-text";
 import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
+  useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -28,6 +31,7 @@ const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "
 
 export function PublishingPage() {
   useBilingualI18nRevision();
+  const bt = useBilingual(SCOPE);
   const [searchParams, setSearchParams] = useSearchParams();
   const [copiedLink, setCopiedLink] = useState(false);
   const { workspace, update, error, ready, saving, writable } = useCreatorWorkspace();
@@ -250,6 +254,24 @@ export function PublishingPage() {
           })}
         </div>
       )}
+
+      <PublishingPlatformVisualMatrix />
+
+      <details
+        id="publishing-audio-guides"
+        data-testid="publishing-audio-guides-disclosure"
+        className="rounded-2xl border border-line bg-panel"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-5 py-3 text-sm font-semibold text-fg [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+          <span>{bt("출고 전 오디오 브리핑 · 연출 스터디", "Pre-Export Audio Briefings & Motion Studies")}</span>
+          <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
+            {bt("오디오 4+2 · 영상 5", "4+2 audio · 5 clips")}
+          </span>
+        </summary>
+        <div className="border-t border-line p-4">
+          <CreatorAudioGuideDeck compact />
+        </div>
+      </details>
 
       <LocalSaveNotice error={error} writable={writable} saving={saving} />
     </ResourceLayout>
