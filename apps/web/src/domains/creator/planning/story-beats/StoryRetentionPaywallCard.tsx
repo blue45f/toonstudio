@@ -3,7 +3,7 @@
  * 이산 푸리에 변환(DFT) 서사 텐션 주파수 스펙트럼 & 황금 파형 위상 리밸런서 ·
  * Ely-Frankel-Kamenica 베이지안 서스펜스/KL 반전 정보량 · 체호프 복선 회수 장부(`.md`) 카드.
  */
-import { Activity, BarChart3, BookCheck, FileText, Flame, Sparkles, TrendingUp, Waves } from "lucide-react";
+import { Activity, BarChart3, BookCheck, FileText, Flame, MessageCircle, Sparkles, TrendingUp, Waves } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -22,6 +22,11 @@ import {
   plantForeshadowAndAmplifyBayesianSurprise,
 } from "./story-information-surprise-bayesian-arc";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  exportCreatorPostscriptAndPollCardSvg,
+  predictEpisodeCommentVirality,
+  sharpenEndingForCommentDebate,
+} from "./story-reader-engagement-comment-predictor";
 import {
   boostEpisodeRetentionAndCliffhanger,
   simulateEpisodeRetentionAndPaywall,
@@ -60,6 +65,10 @@ export function StoryRetentionPaywallCard({
   );
   const chekhov = useMemo(
     () => auditChekhovForeshadowingLedger(storyDoc),
+    [storyDoc],
+  );
+  const virality = useMemo(
+    () => predictEpisodeCommentVirality(storyDoc),
     [storyDoc],
   );
 
@@ -156,6 +165,16 @@ export function StoryRetentionPaywallCard({
           <span>독자 잔존율 · QMC 퍼널 · 푸리에(DFT) · 베이지안 반전 · 체호프 복선 장부</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-comment-virality-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              virality.needsEndingDebateHook
+                ? "border-line bg-panel text-fg-2"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            댓글 화력 {virality.viralityScore}점 · {virality.predictedCommentRatePer1kViews}/천뷰
+          </span>
           <span
             data-testid="story-chekhov-ledger-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -281,6 +300,39 @@ export function StoryRetentionPaywallCard({
         >
           <BarChart3 className="size-3.5 text-accent" aria-hidden="true" />
           <span>4코호트 생존 퍼널(.svg)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-sharpen-ending-debate-btn"
+          disabled={disabled}
+          onClick={() => {
+            if (disabled) return;
+            onUpdateDocument(
+              (prev) => sharpenEndingForCommentDebate(prev).nextDocument,
+              "대사 원문은 보존한 채 엔딩 컷에 시선 클로즈업·집중선·떡밥 회수 태그를 부여해 댓글 추리 화력을 높였어요.",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <MessageCircle className="size-3.5 text-accent" aria-hidden="true" />
+          <span>베댓 유발 엔딩 각성</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-postscript-poll-svg-btn"
+          disabled={disabled}
+          onClick={() => {
+            if (disabled) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-creator-postscript.postscript.svg`,
+              exportCreatorPostscriptAndPollCardSvg(storyDoc, virality),
+              "image/svg+xml;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <MessageCircle className="size-3.5 text-accent" aria-hidden="true" />
+          <span>작가의 말·투표 카드(.svg)</span>
         </button>
         <button
           type="button"

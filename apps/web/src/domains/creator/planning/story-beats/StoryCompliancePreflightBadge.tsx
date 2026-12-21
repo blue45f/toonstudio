@@ -5,7 +5,7 @@
  * C2PA / ISO 19566-5 JUMBF 이진 머클 창작 출처 증명서(`.jumbf`) ·
  * ISO 32000-1 PDF 1.4 스토리보드 피칭 북(`.pdf`) & ACBF 1.1/OPDS 2.0 디지털 코믹북(`.cbz`) 출고 컨트롤.
  */
-import { AlertTriangle, BookOpen, FileText, Fingerprint, Globe2, Languages, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BookOpen, Eye, FileText, Fingerprint, Globe2, Languages, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -17,6 +17,11 @@ import {
   buildEpisodeComicBookCbzBytes,
   triggerStoryCbzDownload,
 } from "./story-cbz-and-opds-catalog-exporter";
+import {
+  auditEpisodeColorblindAccessibility,
+  daltonizeConfusableCharacterSwatches,
+  exportCvdDichromacyProofSheetSvg,
+} from "./story-colorblind-cvd-accessibility-auditor";
 import {
   auditGlobalSimulpubLocalization,
   compileGlobalSimulpubXliff12,
@@ -52,6 +57,7 @@ export function StoryCompliancePreflightBadge({
   const audit = useMemo(() => auditEpisodePlatformCompliance(storyDoc), [storyDoc]);
   const disclosure = useMemo(() => auditEpisodeAuthorshipDisclosure(storyDoc), [storyDoc]);
   const simulpub = useMemo(() => auditGlobalSimulpubLocalization(storyDoc), [storyDoc]);
+  const cvd = useMemo(() => auditEpisodeColorblindAccessibility(storyDoc), [storyDoc]);
 
   const hasSanitizableIssue =
     !audit.photosensitiveSafe ||
@@ -143,6 +149,18 @@ export function StoryCompliancePreflightBadge({
         >
           글로벌 식자 {simulpub.readinessScore}점{simulpub.overflowCutNumbers.length > 0 ? ` (넘침 ${simulpub.overflowCutNumbers.length}컷)` : ""}
         </span>
+        <span
+          data-testid="story-cvd-accessibility-badge"
+          className={`rounded border px-2 py-0.5 font-semibold tabular-nums ${
+            cvd.isCvdAccessible
+              ? "border-good/45 bg-good/10 text-good"
+              : "border-warn/45 bg-warn/10 text-warn"
+          }`}
+        >
+          {cvd.isCvdAccessible
+            ? `색각 배리어프리 ${cvd.cvdAccessibilityScore}점`
+            : `색약 혼동 ${cvd.confusablePairs.length}쌍`}
+        </span>
         <span className="text-fg-2 tabular-nums">{audit.summaryKo}</span>
       </div>
 
@@ -204,6 +222,43 @@ export function StoryCompliancePreflightBadge({
         >
           <BookOpen className="size-3.5 text-accent" aria-hidden="true" />
           <span>디지털 코믹북(.cbz)</span>
+        </button>
+
+        {!cvd.isCvdAccessible ? (
+          <button
+            type="button"
+            data-testid="story-daltonize-cvd-palette-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => daltonizeConfusableCharacterSwatches(prev).nextDocument,
+                "적·녹·청색맹 독자도 모든 등장인물을 뚜렷이 구별할 수 있도록 명도 계단과 안전 색상각으로 분리했어요.",
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Eye className="size-3.5" aria-hidden="true" />
+            <span>색각 안전 명도·색상 분리</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-cvd-proof-svg-btn"
+          disabled={disabled || storyDoc.assets.length === 0}
+          onClick={() => {
+            if (disabled || storyDoc.assets.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-cvd-dichromacy-proof.cvd.svg`,
+              exportCvdDichromacyProofSheetSvg(storyDoc),
+              "image/svg+xml;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Eye className="size-3.5 text-accent" aria-hidden="true" />
+          <span>색각 시뮬레이션(.cvd.svg)</span>
         </button>
 
         <button

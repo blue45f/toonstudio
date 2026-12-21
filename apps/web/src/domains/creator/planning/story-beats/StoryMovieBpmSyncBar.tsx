@@ -30,6 +30,10 @@ import {
   compileKenBurnsWaapiKeyframes,
 } from "./story-movie-kenburns-roaming-camera";
 import {
+  compileMovieLeitmotifMidiBytes,
+  triggerStoryMidiDownload,
+} from "./story-movie-leitmotif-midi-composer";
+import {
   totalMovieTimelineDurationSec,
   type StoryMovieTimelineState,
 } from "./story-movie-timeline";
@@ -157,6 +161,15 @@ export function StoryMovieBpmSyncBar({
     );
   };
 
+  const handleExportLeitmotifMidi = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const midiBytes = compileMovieLeitmotifMidiBytes(timeline, {
+      bpm: activeBpm,
+      document: storyDoc,
+    });
+    triggerStoryMidiDownload(`${safeBaseName}-${activeBpm}bpm-leitmotif.mid`, midiBytes);
+  };
+
   return (
     <div
       data-testid="story-movie-bpm-sync-bar"
@@ -263,6 +276,16 @@ export function StoryMovieBpmSyncBar({
         >
           <Activity className="size-3.5 text-accent" aria-hidden="true" />
           <span>EBU R128·트루피크 QC(.svg)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-movie-export-leitmotif-midi-btn"
+          disabled={disabled || timeline.clips.length === 0}
+          onClick={handleExportLeitmotifMidi}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Music2 className="size-3.5 text-accent" aria-hidden="true" />
+          <span>라이트모티프 스코어(.mid)</span>
         </button>
         <button
           type="button"

@@ -20,6 +20,7 @@ import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-netwo
 import { analyzeCharacterIdiolectAndTriads, exportCastIdiolectAndTriadTsv } from "./story-character-idiolect-triad-balance";
 import { exportCharacterLightingConstancySheetSvg } from "./story-character-lighting-constancy-matrix";
 import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tableread";
+import { exportCvdDichromacyProofSheetSvg } from "./story-colorblind-cvd-accessibility-auditor";
 import { exportCharacterOrthographicSheetSvg } from "./story-character-silhouette-turnaround-svg";
 import { auditCharacterWardrobeAndPropContinuity, exportCastWardrobeContinuityMatrixSvg } from "./story-character-wardrobe-continuity-matrix";
 import { exportOverheadFloorplanCameraPlotSvg } from "./story-cinematography-axis-jumpcut-director";
@@ -45,6 +46,7 @@ import { exportMindmapToGraphMlXml } from "./story-mindmap-spectral-laplacian";
 import { exportMindmapToJsonCanvas10 } from "./story-mindmap-tutte-barycentric-embedder";
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
 import { compileKenBurnsWaapiKeyframes } from "./story-movie-kenburns-roaming-camera";
+import { compileMovieLeitmotifMidiBytes } from "./story-movie-leitmotif-midi-composer";
 import { buildMovieTimelineFromDocument, buildMovieTimelineSrt } from "./story-movie-timeline";
 import { exportFourEpisodeMiniArcBlueprintJson } from "./story-multi-episode-arc-cliffhanger-planner";
 import { buildEpisodeMultiplaneParallaxRigJson } from "./story-multiplane-parallax-rig-exporter";
@@ -57,6 +59,7 @@ import { auditEpisodePlatformCompliance } from "./story-platform-compliance-audi
 import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-compositor";
 import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
 import { exportStudioRcpspAndEvmDashboardSvg, solveStudioRcpspAndEarnedValue } from "./story-rcpsp-budget-evm-optimizer";
+import { exportCreatorPostscriptAndPollCardSvg } from "./story-reader-engagement-comment-predictor";
 import { exportCodexWorldbuildingCompendiumMarkdown } from "./story-scrivenings-codex-continuity-resolver";
 import { exportVerticalScrollPacingStripSvg, simulateWebtoonThumbScrollKinematics } from "./story-scroll-velocity-gutter-director";
 import { exportSeasonBufferRunwaySvg, simulateSeasonBufferAndErgonomics } from "./story-season-manuscript-buffer-ergonomics";
@@ -381,6 +384,9 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "script/sensory-modality-radar.svg", bytes: encoder.encode(exportSensoryModalityRadarSvg(doc.title, auditScriptSensoryModalities(doc.rawScript, doc.format))) },
     { path: "nle/dialogue-sidechain-autoduck.svg", bytes: encoder.encode(exportSidechainDuckingEnvelopeSvg(doc.title, analyzeAndAutoDuckTimelineDialogueMix(timeline, { sampleRate: 11_025 }))) },
     { path: "nle/episode-soundfield-ambix-radar.svg", bytes: encoder.encode(exportFoaAmbixSoundfieldRadarSvg(doc.title, synthesizeFoaAmbixTimelineWav(timeline, doc, 8_000).clipCues)) },
+    { path: "nle/episode-leitmotif-tempscore.mid", bytes: compileMovieLeitmotifMidiBytes(timeline, { bpm: 120, document: doc }) },
+    { path: "accessibility/cast-cvd-dichromacy-proof.svg", bytes: encoder.encode(exportCvdDichromacyProofSheetSvg(doc)) },
+    { path: "engagement/creator-postscript-poll-card.svg", bytes: encoder.encode(exportCreatorPostscriptAndPollCardSvg(doc)) },
     { path: "manifest/episode-provenance.c2pa.jumbf", bytes: compileEpisodeC2paJumbfManifestBytes(doc).jumbfBytes },
     { path: "manifest/fourier-dramaturgy-spectrum.svg", bytes: encoder.encode(exportFourierDramaturgySpectrumSvg(doc.title, doc)) },
     { path: "manifest/epistemic-knowledge-matrix.svg", bytes: encoder.encode(exportEpistemicKnowledgeMatrixSvg(doc.title, epistemicAudit)) },
@@ -392,13 +398,7 @@ export function buildEpisodeSubmissionMasterZip(
   ];
   files.push({ path: "manifest/sha256-provenance-checksums.json", bytes: encoder.encode(JSON.stringify(buildSubmissionSha256ProvenanceManifest(doc, files), null, 2)) });
   const zipBytes = encodePkzipStoreArchive(files);
-  const entries = inspectPkzipCentralDirectory(zipBytes);
-  return {
-    platform,
-    zipBytes,
-    entries,
-    sliceCount: strip.slices.length,
-  };
+  return { platform, zipBytes, entries: inspectPkzipCentralDirectory(zipBytes), sliceCount: strip.slices.length };
 }
 
 export function triggerStoryZipDownload(filename: string, zipBytes: Uint8Array): boolean {
