@@ -11,6 +11,7 @@ use rustls::crypto::{verify_tls12_signature, verify_tls13_signature, WebPkiSuppo
 use rustls::{
     CertificateError, DigitallySignedStruct, Error as TlsError, RootCertStore, SignatureScheme,
 };
+use rustls_pki_types::pem::PemObject;
 use rustls_pki_types::{CertificateDer, ServerName, UnixTime};
 use url::{Host, Url};
 
@@ -376,7 +377,7 @@ pub fn load_root_cert_store(extra_ca_paths: &[&str]) -> Result<RootCertStore, St
             File::open(trimmed).map_err(|e| format!("failed to open CA bundle {trimmed}: {e}"))?;
         let mut reader = BufReader::new(file);
         let mut added = 0_usize;
-        for cert_res in rustls_pemfile::certs(&mut reader) {
+        for cert_res in CertificateDer::pem_reader_iter(&mut reader) {
             let cert = cert_res
                 .map_err(|e| format!("failed to parse PEM certificate in {trimmed}: {e}"))?;
             roots
@@ -639,5 +640,33 @@ mod tests {
         let err = build_tls_client_config(PgTlsMode::Disable, &[], Some([0x11; 32])).unwrap_err();
         assert!(err.contains("RUST_PG_TLS_CERT_SHA256"));
         assert!(err.contains("sslmode=disable"));
+    }
+
+    #[test]
+    fn loads_pem_ca_bundle_and_rejects_empty_or_malformed_pem() {
+        let baseline = load_root_cert_store(&[]).unwrap().len();
+        let ca_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../deploy/trust/supabase-prod-ca-2021.crt");
+        let ca_str = ca_path.to_string_lossy().to_string();
+        let with_ca = load_root_cert_store(&[ca_str.as_str()]).unwrap();
+        assert_eq!(with_ca.len(), baseline + 1);
+
+        let pid = std::process::id();
+        let empty_path = std::env::temp_dir().join(format!("toonstudio-pg-tls-empty-{pid}.pem"));
+        let bad_path = std::env::temp_dir().join(format!("toonstudio-pg-tls-bad-{pid}.pem"));
+        std::fs::write(&empty_path, b"not a pem certificate\n").unwrap();
+        std::fs::write(
+            &bad_path,
+            b"-----BEGIN CERTIFICATE-----\n@@@invalid@@@\n-----END CERTIFICATE-----\n",
+        )
+        .unwrap();
+
+        let empty_err = load_root_cert_store(&[empty_path.to_str().unwrap()]).unwrap_err();
+        let bad_err = load_root_cert_store(&[bad_path.to_str().unwrap()]).unwrap_err();
+        let _ = std::fs::remove_file(&empty_path);
+        let _ = std::fs::remove_file(&bad_path);
+
+        assert!(empty_err.contains("contains no PEM certificates"));
+        assert!(bad_err.contains("failed to parse PEM certificate"));
     }
 }
