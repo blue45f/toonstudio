@@ -1,8 +1,9 @@
 /**
  * 홍보 쇼츠 · 트레일러용 BPM 음악 정박 그리드 자동 동기화 · Premiere/Audition 박자 마커(.csv) ·
- * 방송 표준 EBU R128 게이팅 라우드니스(LUFS/LRA) & 4x 폴리페이즈 트루피크(dBTP) 음향 QC 리포트(.svg) 출고 바.
+ * 방송 표준 EBU R128 게이팅 라우드니스(LUFS/LRA) & 4x 폴리페이즈 트루피크(dBTP) 음향 QC 리포트(.svg) ·
+ * Bodymovin/Lottie v5.7 모션 웹툰(`.lottie.json`) & SMPTE RP 219 컬러바 리더 슬레이트(`.svg`) 출고 바.
  */
-import { Activity, Download, Music2 } from "lucide-react";
+import { Activity, Download, Film, Music2, Tv } from "lucide-react";
 import { useState } from "react";
 import { masterMovieTimelineWavBroadcastLufs } from "./story-audio-loudness-mastering";
 import type { PlotrDocumentState } from "./story-beat-types";
@@ -22,6 +23,10 @@ import {
   totalMovieTimelineDurationSec,
   type StoryMovieTimelineState,
 } from "./story-movie-timeline";
+import {
+  buildSmpteRp219LeaderSlateSvg,
+  compileMovieTimelineLottieJson,
+} from "./story-smpte-bars-and-lottie-exporter";
 
 export interface StoryMovieBpmSyncBarProps {
   readonly document: PlotrDocumentState;
@@ -80,6 +85,29 @@ export function StoryMovieBpmSyncBar({
     );
   };
 
+  const handleExportLottieJson = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const lottieJson = compileMovieTimelineLottieJson(storyDoc.title, timeline, storyDoc, {
+      frameRate: 24,
+      includeRasterAssets: true,
+    });
+    triggerStoryTextDownload(
+      `${safeBaseName}-animatic.lottie.json`,
+      lottieJson,
+      "application/json;charset=utf-8",
+    );
+  };
+
+  const handleExportSmpteSlateSvg = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const slateSvg = buildSmpteRp219LeaderSlateSvg(storyDoc.title, timeline, storyDoc);
+    triggerStoryTextDownload(
+      `${safeBaseName}-smpte-rp219-slate.svg`,
+      slateSvg,
+      "image/svg+xml;charset=utf-8",
+    );
+  };
+
   return (
     <div
       data-testid="story-movie-bpm-sync-bar"
@@ -105,6 +133,26 @@ export function StoryMovieBpmSyncBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-testid="story-movie-export-lottie-json-btn"
+          disabled={disabled || timeline.clips.length === 0}
+          onClick={handleExportLottieJson}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Film className="size-3.5 text-accent" aria-hidden="true" />
+          <span>Lottie 모션(.lottie.json)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-movie-export-smpte-slate-svg-btn"
+          disabled={disabled || timeline.clips.length === 0}
+          onClick={handleExportSmpteSlateSvg}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Tv className="size-3.5 text-accent" aria-hidden="true" />
+          <span>SMPTE 컬러바 리더(.svg)</span>
+        </button>
         <button
           type="button"
           data-testid="story-movie-export-ebur128-qc-svg-btn"

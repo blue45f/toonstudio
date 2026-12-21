@@ -395,6 +395,11 @@ export function StoryHandDrawnContiDrawer({
               onSelectCut={setSelectedCutId}
               onNudgeBoundary={nudgeBoundary}
               onRedetect={(sensitivity) => redetectPage(activePage, sensitivity)}
+              onRegularizeCuts={(nextCuts, summaryKo) => {
+                setPages((prev) => prev.map((it) => (it.pageId === activePage.pageId ? { ...it, cuts: nextCuts } : it)));
+                setEditedPageIds((prev) => (prev.includes(activePage.pageId) ? prev : [...prev, activePage.pageId]));
+                setStatusMessage(summaryKo);
+              }}
             />
 
             <ol aria-label="감지된 손그림 컷 후보 목록" data-testid="conti-drawer-detected-cuts" className="grid gap-2 sm:grid-cols-2">

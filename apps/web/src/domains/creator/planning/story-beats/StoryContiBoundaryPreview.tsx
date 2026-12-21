@@ -1,8 +1,13 @@
-import { useId, useState } from "react";
-
-import { storyImageText as t } from "./story-image-copy";
-
+import { Download, Grid } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import type { SketchCutCandidate } from "../studio-sketch-storyboard";
+import {
+  exportContiBlueLineLayoutGridSvg,
+  regularizeContiPanelGrid,
+} from "./story-conti-panel-grid-regularizer";
 import type { HandDrawnContiPageDraft } from "./story-hand-drawn-conti-analysis";
+import { storyImageText as t } from "./story-image-copy";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 
 export function StoryContiBoundaryPreview({
   page,
@@ -12,6 +17,7 @@ export function StoryContiBoundaryPreview({
   onRedetect,
   onSelectCut,
   onNudgeBoundary,
+  onRegularizeCuts,
 }: {
   readonly page: HandDrawnContiPageDraft;
   readonly selectedCutId: string | null;
@@ -20,16 +26,41 @@ export function StoryContiBoundaryPreview({
   readonly onRedetect: (sensitivity: number) => void;
   readonly onSelectCut: (id: string) => void;
   readonly onNudgeBoundary: (axis: "width" | "height", amount: number) => void;
+  readonly onRegularizeCuts?: (
+    regularizedCuts: readonly SketchCutCandidate[],
+    summaryKo: string,
+  ) => void;
 }) {
   const [sensitivity, setSensitivity] = useState(page.sensitivity);
   const [confirmRedetect, setConfirmRedetect] = useState(false);
   const helpId = useId();
   const selectedIndex = page.cuts.findIndex((cut) => cut.id === selectedCutId);
   const selectedCut = page.cuts[selectedIndex];
+  const gridAudit = useMemo(() => regularizeContiPanelGrid(page.cuts), [page.cuts]);
+
   const redetect = () => {
     setConfirmRedetect(false);
     onRedetect(sensitivity);
   };
+
+  const handleRegularizeGrid = () => {
+    if (disabled || page.cuts.length === 0) return;
+    onRegularizeCuts?.(gridAudit.regularizedCuts, gridAudit.summaryKo);
+  };
+
+  const handleExportBlueLineSvg = () => {
+    if (disabled || page.cuts.length === 0) return;
+    const svg = exportContiBlueLineLayoutGridSvg(page.fileName, page.cuts, {
+      pagePreset: "b5-manga",
+      regularizeFirst: true,
+    });
+    triggerStoryTextDownload(
+      `${page.pageId}-blueline-grid.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
+    );
+  };
+
   return (
     <div className="space-y-2">
       <figure className="m-0 grid justify-items-center gap-2">
@@ -90,6 +121,39 @@ export function StoryContiBoundaryPreview({
           ))}
         </div>
       )}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs [word-break:keep-all]">
+        <span
+          data-testid="conti-grid-alignment-badge"
+          className="font-semibold text-fg-2 tabular-nums"
+        >
+          Z-플로우 {gridAudit.rowCount}단 · 변 오차 {gridAudit.beforeEdgeJitterPct}%
+          {gridAudit.beforeOverlapRatio > 0 ? ` · 겹침 ${(gridAudit.beforeOverlapRatio * 100).toFixed(1)}%` : ""}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onRegularizeCuts ? (
+            <button
+              type="button"
+              data-testid="conti-regularize-grid-btn"
+              disabled={disabled || page.cuts.length === 0}
+              onClick={handleRegularizeGrid}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-2.5 text-xs font-semibold text-accent disabled:opacity-40"
+            >
+              <Grid className="size-3.5" aria-hidden="true" />
+              <span>칸 여백·정렬 자동 규격화</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid="conti-export-blueline-svg-btn"
+            disabled={disabled || page.cuts.length === 0}
+            onClick={handleExportBlueLineSvg}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-40"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>청색 칸틀 원고지(.svg)</span>
+          </button>
+        </div>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <label className="inline-flex min-h-11 items-center gap-2 text-xs text-fg-2">
           <span>{t("선 감지 민감도", "Line detection sensitivity")}</span>
