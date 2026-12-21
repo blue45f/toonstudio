@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { FeedbackComment, FeedbackEntry } from "@toonstudio/contracts/feedback";
 
-const unavailableMessage = "일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.";
 // 읽기(GET) 실패 문구에는 입력 보존 문장이 없다. 그 문장은 쓰기 실패이거나 보내지 않은 글이 있을 때만 붙는다.
 const readUnavailableMessage = "일부 온라인 기능을 일시적으로 사용할 수 없어요.";
 const keptInputSentence = "입력한 내용은 그대로 유지돼요.";
@@ -141,7 +140,8 @@ test("failed comments retain text and report errors; Enter in textarea does not 
   const field = page.getByRole("textbox", { name: "공개 댓글", exact: true }); await field.fill("저도 같은 증상을 겪었어요."); await field.press("Enter");
   expect(state.writes).toHaveLength(0);
   await page.getByRole("button", { name: "댓글 등록", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText(unavailableMessage);
+  await expect(page.getByRole("alert")).toContainText(readUnavailableMessage);
+  await expect(page.getByRole("alert")).toContainText(keptInputSentence);
   await expect(page.getByRole("alert")).not.toContainText("댓글 전송 실패");
   await expect(field).toHaveValue("저도 같은 증상을 겪었어요.\n");
   await expect(page.getByText("댓글을 등록했어요.", { exact: true })).toHaveCount(0);

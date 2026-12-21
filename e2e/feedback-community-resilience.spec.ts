@@ -42,7 +42,8 @@ test("failed refresh and recovery keep the same inline comment draft mounted", a
   await expect(page.getByText("아직 댓글이 없어요.", { exact: false })).toBeVisible();
   refreshUnavailable = true;
   await page.getByRole("button", { name: "제보 목록 새로고침" }).click();
-  await expect(page.getByRole("alert")).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.");
+  await expect(page.getByRole("alert")).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없어요.");
+  await expect(page.getByRole("alert")).toContainText("입력한 내용은 그대로 유지돼요.");
   await expect(page.getByRole("alert")).not.toContainText("새로고침 일시 실패");
   expect(failedReads).toBe(3);
   expect(listReads).toBe(4);
