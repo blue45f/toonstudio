@@ -3,7 +3,7 @@
 상태: **current**. 승인된 소스 변경을 담당하는 저장소 유지보수자가 빌드·자산
 게시·PR 검증을 수행한다. 운영 배포 승인과 성공 기준은 마지막 절의 별도 절차를 따른다.
 
-Studio가 직접 빌드하는 드로잉·빠른 커널·Vello·Hokusai 엔진의 WASM 11개는
+Studio가 직접 빌드하는 드로잉·빠른 커널·워크플로우 커널·Vello·Hokusai 엔진의 WASM 13개는
 Git 태그나 GitHub Releases 대신 Cloudflare R2 콘텐츠 주소 지정 저장소(CAS,
 `https://www.toonstudio.cloud/assets/studio/wasm-cas/<sha256>.wasm`)로 배포한다.
 Git에는 Rust 소스, 잠금 파일, JS 바인딩·타입, 라이선스 고지,
@@ -57,6 +57,7 @@ node scripts/build-wasm64-drawing-core.mjs
 node scripts/build-wasm64-extended-suite.mjs
 node scripts/build-wasm64-memory64.mjs
 node scripts/build-wasm64-fast-kernels.mjs
+node scripts/build-wasm64-workflow-kernels.mjs
 ```
 
 Vello CPU/GPU 빌드는 기존의 깨끗한 target 디렉터리, `--locked`, 기능 목록,
@@ -100,7 +101,7 @@ node scripts/materialize-studio-wasm.mjs --check
 env -u CLOUDFLARE_API_TOKEN node scripts/publish-studio-wasm-cas.mjs --wrangler-oauth
 ```
 
-`publish-studio-wasm-cas.mjs`는 11개 `.wasm` 원본과 Brotli Q11(`.wasm.br`)
+`publish-studio-wasm-cas.mjs`는 13개 `.wasm` 원본과 Brotli Q11(`.wasm.br`)
 사이드카를 R2 버킷(`toonspectrum-public-assets`)의 `assets/studio/wasm-cas/<sha256>.wasm{,.br}`
 경로에 멱등 업로드하며, 기존 동일 해시 객체는 건드리지 않는다. Git 태그는
 만들지 않는다.

@@ -82,12 +82,14 @@ jobs:
             /crates/rust-toolchain.toml
             /crates/studio-wasm64-drawing-core/
             /crates/studio-wasm64-fast-kernels/
+            /crates/studio-wasm64-workflow-kernels/
             /crates/studio-wasm-ffi-core/
             /packages/studio-hokusai-wasm/
             /config/studio-wasm-artifacts.json
             /scripts/materialize-studio-wasm.mjs
             /scripts/materialize-studio-wasm.test.mjs
             /scripts/build-wasm64-fast-kernels.mjs
+            /scripts/build-wasm64-workflow-kernels.mjs
             /scripts/build-wasm64-drawing-core.mjs
             /scripts/build-wasm64-extended-suite.mjs
             /scripts/build-wasm64-memory64.mjs
