@@ -14,7 +14,11 @@ function concat(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
 const uint = (id: number, value: number, length?: number) => ebmlElement(id, ebmlUintBytes(value, length));
 
 /** Finalize MediaRecorder's streaming WebM without re-encoding either media track. */
-export async function finalizeStudioAnimaticRecordedWebm(blob: Blob, durationMs: number): Promise<Blob> {
+export async function finalizeStudioAnimaticRecordedWebm(
+  blob: Blob,
+  durationMs: number,
+  { minVideoTimestampMs }: { minVideoTimestampMs?: number } = {},
+): Promise<Blob> {
   if (blob.size < 12 || blob.size > MAX_VIDEO_BYTES || !Number.isFinite(durationMs) || durationMs <= 0 || durationMs > 601000) throw new Error("영상의 크기 또는 재생 길이가 올바르지 않아요.");
   const bytes = new Uint8Array(await blob.arrayBuffer());
   function vint(offset: number, keepMarker = false): { value: number; length: number; unknown: boolean } {
@@ -88,6 +92,7 @@ export async function finalizeStudioAnimaticRecordedWebm(blob: Blob, durationMs:
   const headLength = seekHead(0, 0, 0).length;
   const parts: BlobPart[] = [];
   const cues: Uint8Array[] = [];
+  let lastVideoTimestampMs = Number.NEGATIVE_INFINITY;
   let offset = headLength, infoPosition = 0, tracksPosition = 0;
   for (const item of content) {
     // Their offsets and checksums refer to the old streaming layout.
@@ -101,12 +106,21 @@ export async function finalizeStudioAnimaticRecordedWebm(blob: Blob, durationMs:
     if (item.id === EBML_ID.cluster) {
       const clusterChildren = children(item);
       const timestamp = value(clusterChildren.find((child) => child.id === EBML_ID.timestamp));
-      for (const block of clusterChildren.filter((child) => child.id === EBML_ID.simpleBlock)) {
+      const blocks = clusterChildren.flatMap((child) => {
+        if (child.id === EBML_ID.simpleBlock) return [child];
+        if (child.id === EBML_ID.blockGroup && minVideoTimestampMs !== undefined) {
+          return children(child).filter((entry) => entry.id === EBML_ID.block);
+        }
+        return [];
+      });
+      for (const block of blocks) {
         const track = vint(block.data);
         const at = block.data + track.length;
         if (at + 3 > block.end) throw new Error("영상 블록이 잘렸어요.");
-        if (track.value !== videoTrack || !(bytes[at + 2]! & 0x80)) continue;
+        if (track.value !== videoTrack) continue;
         const relative = new DataView(bytes.buffer, at, 2).getInt16(0, false);
+        lastVideoTimestampMs = Math.max(lastVideoTimestampMs, (timestamp + relative) * scale / 1_000_000);
+        if (block.id !== EBML_ID.simpleBlock || !(bytes[at + 2]! & 0x80)) continue;
         cues.push(ebmlElement(EBML_ID.cuePoint, concat([
           uint(EBML_ID.cueTime, Math.max(0, timestamp + relative)),
           ebmlElement(EBML_ID.cueTrackPositions, concat([uint(EBML_ID.cueTrack, videoTrack), uint(EBML_ID.cueClusterPosition, offset)])),
@@ -117,6 +131,9 @@ export async function finalizeStudioAnimaticRecordedWebm(blob: Blob, durationMs:
     const elementHeader = concat([ebmlIdBytes(item.id), encodeVint(item.end - item.data)]);
     parts.push(elementHeader, blob.slice(item.data, item.end));
     offset += elementHeader.length + item.end - item.data;
+  }
+  if (minVideoTimestampMs !== undefined && lastVideoTimestampMs < minVideoTimestampMs) {
+    throw new Error("끝 장면이 영상에 담기지 않았어요. 다시 녹화하거나 Remotion 프로젝트로 내보내 주세요.");
   }
   const finalizedCues = ebmlElement(EBML_ID.cues, concat(cues));
   const finalizedHead = seekHead(infoPosition, tracksPosition, offset);

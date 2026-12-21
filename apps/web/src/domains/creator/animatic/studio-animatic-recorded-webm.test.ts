@@ -7,7 +7,7 @@ const join = (...parts: Uint8Array[]) => new Uint8Array(Buffer.concat(parts));
 const uint = (id: number, value: number) => ebmlElement(id, ebmlUintBytes(value));
 const text = (id: number, value: string) => ebmlElement(id, new TextEncoder().encode(value));
 const unknown = Uint8Array.of(0x01, 255, 255, 255, 255, 255, 255, 255);
-function streamingFixture() {
+function streamingFixture(lastVideoMs = 1000, lastAudioMs = lastVideoMs, blockGroupEnding = false) {
   const header = ebmlElement(EBML_ID.ebml, text(EBML_ID.docType, "webm"));
   const info = ebmlElement(EBML_ID.info, uint(EBML_ID.timestampScale, 1000000));
   const tracks = ebmlElement(EBML_ID.tracks, join(
@@ -16,8 +16,14 @@ function streamingFixture() {
   ));
   const video = ebmlElement(EBML_ID.simpleBlock, Uint8Array.of(0x81, 0, 0, 0x80, 91, 92, 93));
   const audio = ebmlElement(EBML_ID.simpleBlock, Uint8Array.of(0x82, 0, 0, 0x80, 81, 82, 83));
-  const cluster = (at: number) => join(ebmlIdBytes(EBML_ID.cluster), unknown, uint(EBML_ID.timestamp, at), video, audio);
-  return { blob: new Blob([join(header, ebmlIdBytes(EBML_ID.segment), unknown, info, tracks, cluster(0), cluster(1000))], { type: "video/webm;codecs=vp9,opus" }), video, audio };
+  const cluster = (at: number, ...packets: Uint8Array[]) => join(ebmlIdBytes(EBML_ID.cluster), unknown, uint(EBML_ID.timestamp, at), ...packets);
+  const lastVideo = blockGroupEnding
+    ? ebmlElement(EBML_ID.blockGroup, ebmlElement(EBML_ID.block, Uint8Array.of(0x81, 0, 0, 0, 91, 92, 93)))
+    : video;
+  const tail = lastAudioMs === lastVideoMs
+    ? cluster(lastVideoMs, lastVideo, audio)
+    : join(cluster(lastVideoMs, lastVideo), cluster(lastAudioMs, audio));
+  return { blob: new Blob([join(header, ebmlIdBytes(EBML_ID.segment), unknown, info, tracks, cluster(0, video, audio), tail)], { type: "video/webm;codecs=vp9,opus" }), video, audio };
 }
 
 describe("finalizing recorded storyboard video", () => {
@@ -42,6 +48,14 @@ describe("finalizing recorded storyboard video", () => {
     expect(output.type).toBe(fixture.blob.type);
     const again = await finalizeStudioAnimaticRecordedWebm(output, 2400);
     expect(Buffer.from(await again.arrayBuffer())).toEqual(bytes);
+  });
+  it("rejects a short video track even when the audio and declared duration reach the ending", async () => {
+    const { blob } = streamingFixture(1000, 2400);
+    await expect(finalizeStudioAnimaticRecordedWebm(blob, 2400, { minVideoTimestampMs: 1900 })).rejects.toThrow("끝 장면");
+  });
+  it.each([false, true])("accepts a real ending video packet (BlockGroup=%s)", async (blockGroupEnding) => {
+    const { blob } = streamingFixture(2380, 2400, blockGroupEnding);
+    await expect(finalizeStudioAnimaticRecordedWebm(blob, 2400, { minVideoTimestampMs: 1900 })).resolves.toBeInstanceOf(Blob);
   });
   it("rejects truncated containers and invalid duration before publishing corrupt exports", async () => {
     const { blob } = streamingFixture();

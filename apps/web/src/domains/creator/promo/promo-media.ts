@@ -56,7 +56,9 @@ export async function recordPromoVideo(project: PromoProject, { signal, onProgre
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
   canvas.height = size.height;
-  const ctx = canvas.getContext("2d", { alpha: false });
+  // The recorder reads back each painted frame. A software-backed canvas avoids the
+  // compositor readback backlog that can drop seconds of video under SwiftShader.
+  const ctx = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
   if (!ctx) throw new Error("영상 캔버스를 만들지 못했어요.");
   let stream: MediaStream | null = null;
   let audioContext: AudioContext | null = null;
@@ -152,7 +154,7 @@ export async function recordPromoVideo(project: PromoProject, { signal, onProgre
         if (failure) reject(failure);
         else if (!finished || !chunks.length) reject(new Error("영상 녹화가 예상보다 일찍 종료되었어요. 다시 시도해 주세요."));
         else {
-          try { onProgress(1); resolve(new Blob(chunks, { type: activeRecorder.mimeType || mimeType })); }
+          try { resolve(new Blob(chunks, { type: activeRecorder.mimeType || mimeType })); }
           catch { reject(new Error("영상 파일을 마무리하지 못했어요.")); }
         }
       };
@@ -235,9 +237,13 @@ export async function recordPromoVideo(project: PromoProject, { signal, onProgre
     // MediaRecorder emits a streaming WebM: add duration, seek head and keyframe cues
     // without transcoding either track so downloaded files can be scrubbed reliably.
     const output = recorded.type.includes("webm")
-      ? await finalizeStudioAnimaticRecordedWebm(recorded, project.seconds * 1000)
+      ? await finalizeStudioAnimaticRecordedWebm(recorded, project.seconds * 1000, {
+        // Duration metadata alone cannot detect a recorder that emitted audio past its last video frame.
+        minVideoTimestampMs: project.seconds * 1000 - 500,
+      })
       : recorded;
     if (signal.aborted) throw new DOMException("취소했어요.", "AbortError");
+    onProgress(1);
     return output;
   } finally {
     try { if (recorder && recorder.state !== "inactive") recorder.stop(); }
