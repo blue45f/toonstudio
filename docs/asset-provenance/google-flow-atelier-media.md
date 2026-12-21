@@ -111,3 +111,25 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 - `brand/promo-chapter-loops/` (18편 최적화): `-25.15 MiB`
 - `brand/beta-promo/` (2편 최적화): `portrait` `3.61 → 1.98 MiB`, `landscape` `7.18 → 3.70 MiB`
 - **검증 결과:** 6개 풀 166편 전체 `ffprobe` 전수 점검에서 `non_h264 = 0`, `page_guides_over_400kb = 0`, `PageMotionExplainerBanner.test.tsx` 16/16 통과(구 경로 `luminous-atelier-20261114` 잔여 2건도 `atelier-scenes`로 정리).
+
+### 4.3 `2026-12-21` 2·3차 전 화면 비주얼 82파일 확충 및 일일 `2K`/`1K` 무료 할당 소진 원장
+
+잠금 없는 브랜드·허브·배너·협업 이미지 풀을 대상으로 3개 병렬 워커에서 매 클릭 직전 `생성 시 0 크레딧`을 검증하며 `Nano Banana 3`(`2K`) 66개 기본 장면(2차 3장면 + 3차 63장면)을 생성하고, `crop=iw*0.97:ih*0.97` 풀블리드 크롭 후 `cwebp -m 6 -sharp_yuv`로 기존 반응형 규격에 맞춰 인코딩했다. 4장의 검수 시트 전수 육안 확인(무문자·무워터마크·풀블리드)에서 66/66 통과했으며, IR 덱 매니페스트(`toonstudio-ir-deck.manifest.json`)에 SHA-256 잠금이 걸린 `feature-captures/character-workbench.webp` 1건은 원복해 `scripts/ir-static-deck.test.ts` 5/5 통과를 보존했다(`PR #3906`, 병합 커밋 `5866026811`).
+
+| 묶음 | 저장소 경로 | 수록 파일 수 | 규격·배선 요약 |
+| :--- | :--- | :---: | :--- |
+| 신규 AI·지갑 에디토리얼 | `apps/web/public/brand/atelier-editorial/{ai-*,ultra-wallet-*}.webp` | 15파일 | 2차 3종(`1200×750`) + 8대 지갑 카드 8종·AI/공정/협업 헤더 4종(`640×400`), Ultra 허브·AI 랩·공정·협업 화면 배선 |
+| 도메인 비주얼 엠블럼 | `apps/web/public/brand/toonstudio-premium-icons/*.webp` | 14파일 | 기존 `256×256`(10–15 KB) → `512×512` 아틀리에 입체 엠블럼 교체 |
+| 아틀리에 씬·내비 아이콘 | `apps/web/public/brand/atelier-scenes/{icon,scene}-*.webp` | 11파일 | 내비·도구 엠블럼 6종(`512×512`) + 아틀리에 씬 5종(`1280×720`) |
+| 반응형 히어로 배너 | `apps/web/public/brand/hero/*.webp` | 18파일 | 8개 히어로 주제 × 기존 반응형 해상도(`800`–`2048px`) 일괄 교체 |
+| 홈 증명·피날레 비주얼 | `apps/web/public/brand/home/{finale,proof}-*.webp` | 5파일 | 세로/가로 피날레 2종 + 작화·검수·출고 증명 3종 |
+| 쇼케이스 에피소드 표지 | `apps/web/public/brand/showcase-covers-20261009/*.webp` | 3파일 | `768×1152` 세로 표지 3종(무문자) |
+| 기능 스테이지 비주얼 | `apps/web/public/brand/feature-captures/*.webp` | 3파일 | `character-workbench-720`, `storyboard-compare`, `virtual-studio-lobby` (`character-workbench.webp`는 IR 잠금 보존) |
+| 협업·승인 스테이지 | `apps/web/public/brand/collab/*.webp` | 13파일 | 7개 협업 장면 × 반응형 해상도(`640`–`2560px`) 교체 |
+| **합계 (1·2·3차 저장소 수록)** | **잠금 없는 브랜드·3D 프리뷰 풀 전체** | **111파일** | **1차 29파일 + 2차 3파일 + 3차 79파일, 영상 지갑 차감 `0`, 유료 과금 `$0`** |
+
+- **일일 무료 이미지 할당 소진 마스터 팩 (Git 비추적, Flow 클라우드 `toonstudio-atelier-refresh` 보관):**
+  - `2K` 풀(`x4`, `0` 크레딧 검증): **148장** 추가 생성(당일 `2K` 총 243장; `exhaust-2K-041..047` 연속 `GEN_TIMEOUT` 도달 후 자동 전환).
+  - `1K` 풀(`x4`, `0` 크레딧 검증): **580장** 생성(`145`개 `x4` 배치 완료, `170`개 대기열 전량 소진; 종료 시각 `2026-12-21T04:07:18Z`).
+  - **2026-12-21 0크레딧 이미지 총 생성량:** **823장**(저장소 수록 95개 기본 장면 111파일 + 클라우드 마스터 팩 728장, 추가 유료 결제 `$0`).
+  - **기타 무료 표면 실관측(`2026-12-21T02:51:40Z`):** `labs.google/fx/tools/whisk`는 `flow.google.com/?from=whisk`로 통합 확인, `aitestkitchen.withgoogle.com/tools/music-fx`는 `www.flowmusic.app/?utm_source=music-fx`(미로그인 `null`) 확인, Flow 영상 지갑은 `0` 크레딧 유지(과금 클릭 0건).
