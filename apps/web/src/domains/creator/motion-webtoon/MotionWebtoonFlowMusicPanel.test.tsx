@@ -4,6 +4,11 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FLOW_MUSIC_16_CUES, type FlowMusicCueTrack } from "@/shared/audio/flow-music-cue-catalog";
+import {
+  FLOW_FOCUS_RADIO_8,
+  FLOW_STINGERS_12,
+  FLOW_VOCAL_OST_12,
+} from "@/shared/audio/flow-music-suite-catalog";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { MotionWebtoonExportPanel } from "./MotionWebtoonExportPanel";
@@ -262,5 +267,143 @@ describe("MotionWebtoonFlowMusicPanel & ExportPanel context wiring", () => {
     );
     expect(screen.getByTestId("motion-flow-music-applied-cue").textContent).toContain("-14 LUFS");
     expect(panel.textContent).not.toMatch(HANGUL_RE);
+  });
+
+  it("switches across all 4 Flow Music categories with lazy captioned <audio>, normalized onApplyCue, and zero storage/fetch side effects", () => {
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const onApplyCue = vi.fn<(cue: FlowMusicCueTrack) => void>();
+
+    render(
+      <MotionWebtoonFlowMusicPanel
+        episode={sampleEpisode()}
+        customBgmAudio={null}
+        onCustomBgmChange={vi.fn()}
+        onApplyCue={onApplyCue}
+      />,
+    );
+
+    const panel = screen.getByTestId("motion-flow-music-panel");
+    panel.setAttribute("open", "");
+
+    const catCues = screen.getByTestId("motion-flow-cat-cues");
+    const catVocal = screen.getByTestId("motion-flow-cat-vocal");
+    const catStingers = screen.getByTestId("motion-flow-cat-stingers");
+    const catRadio = screen.getByTestId("motion-flow-cat-radio");
+
+    for (const btn of [catCues, catVocal, catStingers, catRadio]) {
+      expect(btn.className).toContain("min-h-11");
+    }
+    expect(catCues.getAttribute("aria-pressed")).toBe("true");
+    expect(catVocal.getAttribute("aria-pressed")).toBe("false");
+    expect(catCues.textContent).toContain("장면 BGM 16");
+    expect(catVocal.textContent).toContain("보컬 OST 12");
+    expect(catStingers.textContent).toContain("징글·환경음 12");
+    expect(catRadio.textContent).toContain("포커스 라디오 8");
+
+    const cueSelect = screen.getByTestId("motion-flow-music-cue-select") as HTMLSelectElement;
+
+    // 보컬 OST 12: 칩 선택만으로는 <audio>를 마운트하지 않는다.
+    fireEvent.click(catVocal);
+    expect(catVocal.getAttribute("aria-pressed")).toBe("true");
+    expect(catCues.getAttribute("aria-pressed")).toBe("false");
+    expect(cueSelect.options).toHaveLength(FLOW_VOCAL_OST_12.length);
+    fireEvent.click(screen.getByTestId("motion-flow-music-cue-chip-seoul-midnight-citypop"));
+    expect(cueSelect.value).toBe("seoul-midnight-citypop");
+    expect(panel.querySelector("audio")).toBeNull();
+
+    // 미리듣기 클릭 시에만 <audio controls preload="none"> + <track kind="captions"> 마운트
+    fireEvent.click(screen.getByTestId("motion-flow-music-preview-btn"));
+    const vocalAudio = screen.getByTestId("motion-flow-music-preview-audio") as HTMLAudioElement;
+    expect(vocalAudio.getAttribute("preload")).toBe("none");
+    expect(vocalAudio.getAttribute("src")).toBe("/audio/flow-vocal-ost/seoul-midnight-citypop.mp3");
+    const vocalTrack = vocalAudio.querySelector("track");
+    expect(vocalTrack?.getAttribute("kind")).toBe("captions");
+    expect(vocalTrack?.getAttribute("src")).toBe("data:text/vtt;charset=utf-8,WEBVTT");
+    expect(vocalTrack?.getAttribute("srclang")).toBe("ko");
+    expect(vocalTrack?.getAttribute("label")).toBe("자막");
+
+    fireEvent.click(screen.getByTestId("motion-flow-music-apply-cue-btn"));
+    expect(onApplyCue).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        id: "seoul-midnight-citypop",
+        src: "/audio/flow-vocal-ost/seoul-midnight-citypop.mp3",
+        labelKo: "한강 야경 시티팝",
+        labelEn: "Amber Bridge City Pop",
+        bpm: "114",
+        durationSec: 45,
+        lufsTarget: -14,
+      }),
+    );
+
+    // 징글·환경음 12
+    fireEvent.click(catStingers);
+    expect(cueSelect.options).toHaveLength(FLOW_STINGERS_12.length);
+    fireEvent.click(screen.getByTestId("motion-flow-music-cue-chip-bukchon-hanok-windchimes"));
+    expect(screen.getByTestId("motion-flow-music-preview-audio").getAttribute("src")).toBe(
+      "/audio/flow-stingers/bukchon-hanok-windchimes.mp3",
+    );
+    fireEvent.click(screen.getByTestId("motion-flow-music-apply-cue-btn"));
+    expect(onApplyCue).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        id: "bukchon-hanok-windchimes",
+        src: "/audio/flow-stingers/bukchon-hanok-windchimes.mp3",
+        bpm: "AMB",
+        durationSec: 22,
+        lufsTarget: -14,
+      }),
+    );
+
+    // 포커스 라디오 8
+    fireEvent.click(catRadio);
+    expect(cueSelect.options).toHaveLength(FLOW_FOCUS_RADIO_8.length);
+    fireEvent.click(screen.getByTestId("motion-flow-music-cue-chip-night-deadline-synthwave"));
+    expect(screen.getByTestId("motion-flow-music-preview-audio").getAttribute("src")).toBe(
+      "/audio/flow-radio/night-deadline-synthwave.mp3",
+    );
+    fireEvent.click(screen.getByTestId("motion-flow-music-apply-cue-btn"));
+    expect(onApplyCue).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        id: "night-deadline-synthwave",
+        src: "/audio/flow-radio/night-deadline-synthwave.mp3",
+        bpm: "108",
+        durationSec: 45,
+        lufsTarget: -14,
+      }),
+    );
+
+    expect(panel.textContent).not.toMatch(BANNED_HYPE_RE);
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("keeps all 4 categories and caption track Hangul-free in EN mode", () => {
+    useI18n.setState({ lang: "en" });
+    render(
+      <MotionWebtoonFlowMusicPanel
+        episode={sampleEpisode()}
+        customBgmAudio={null}
+        onCustomBgmChange={vi.fn()}
+      />,
+    );
+
+    const panel = screen.getByTestId("motion-flow-music-panel");
+    panel.setAttribute("open", "");
+
+    expect(screen.getByTestId("motion-flow-cat-cues").textContent).toContain("Scene BGM 16");
+    expect(screen.getByTestId("motion-flow-cat-vocal").textContent).toContain("Vocal OST 12");
+    expect(screen.getByTestId("motion-flow-cat-stingers").textContent).toContain("Stingers & Ambience 12");
+    expect(screen.getByTestId("motion-flow-cat-radio").textContent).toContain("Focus Radio 8");
+
+    fireEvent.click(screen.getByTestId("motion-flow-music-preview-btn"));
+    for (const catId of ["cues", "vocal", "stingers", "radio"] as const) {
+      fireEvent.click(screen.getByTestId(`motion-flow-cat-${catId}`));
+      fireEvent.click(screen.getByTestId("motion-flow-music-apply-cue-btn"));
+      expect(panel.textContent).not.toMatch(HANGUL_RE);
+      expect(panel.textContent).not.toMatch(BANNED_HYPE_RE);
+      const track = screen.getByTestId("motion-flow-music-preview-audio").querySelector("track");
+      expect(track?.getAttribute("srclang")).toBe("en");
+      expect(track?.getAttribute("label")).toBe("Captions");
+    }
   });
 });

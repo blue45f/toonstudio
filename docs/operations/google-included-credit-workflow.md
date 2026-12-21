@@ -2,7 +2,7 @@
 
 검토 기준: 2026-12-21
 
-상태: `current` — 계정별 혜택 확인 기준, 수동 제작 팩·가져오기 경로, `2026-12-20` Flow 영상 크레딧 소진·검수 기록, 및 `2026-12-21` Google AI Ultra 8대 지갑 통합 허브·온디바이스 Gemini Nano·Search Grounding/Files API·Whisk 3슬롯 팩·Colab 오프로드 노트북 4종·`Nano Banana 3` 0크레딧 저장소 수록 111개 WebP + 24종 웹툰 레퍼런스 팩·Flow Music(`Lyria 4`) 16종 `-14 LUFS` 내장 큐 및 클라우드 확장 스위트·78종 투명 주얼 아이콘 + 6종 스프라이트 시트 고도화 반영(`PR #3906` 병합 `5866026811` 후속). `target` — 잔여 Flow Music 크레딧(`30,375 cr`)은 향후 시즌 트레일러·스템 분리·Veo 뮤직비디오 제작에 순차 활용한다.
+상태: `current` — 계정별 혜택 확인 기준, 수동 제작 팩·가져오기 경로, `2026-12-20` Flow 영상 크레딧(`8,557 → 0`) 소진·검수 기록, `2026-12-21` Google AI Ultra 8대 지갑 통합 허브·`Nano Banana 3` 0크레딧 111개 WebP + 24종 레퍼런스 팩·78종 투명 주얼 아이콘, 및 **Flow Music(`Lyria 4` · `Split stems` · `Veo` 뮤직비디오) 잔여 크레딧 전량 소진(`30,530 → 30,375 → 0 cr`, `tokens_remaining: 0`, 추가 결제 `$0`)과 5대 다각화 미디어 팩(64파일 `35.95 MiB`) 전 화면 배선**을 반영했다. `target` — 다음 월간 갱신 주기(`2027-01`) 이후 추가 시즌 OST·트레일러 제작 시 동일 무과금 절차를 재사용한다.
 
 이 문서는 실행 정책과 제작 순서다. 문서·프롬프트·CLI 설치·API 키 존재는 계정 검증이나 실제 생성 증거가 아니다. [Google Flow 제작 명세](google-flow-production-brief.md)의 6개 장면은 `2026-12-20` 실제 생성·시각 검수·코드 반영을 완료했으며, 전체 출처와 잔액 변화는 [Google Flow 아틀리에 미디어 원장](../asset-provenance/google-flow-atelier-media.md)에 기록한다.
 
@@ -147,3 +147,6 @@ API 모델 지원과 가격은 Flow 웹의 모델 목록과 따로 확인한다.
     - 로컬 0크레딧 `Nano Banana 3` 소진 마스터에서 선별한 24종 배경·조명 스터디(`apps/web/public/brand/atelier-reference-pack/ref-01..24.webp`, `1.88 MiB`)를 `/research/assets` (`AtelierReferenceMoodboardGallery.tsx`)에 4분류 필터·원클릭 다운로드·프롬프트 복사·3D 무대 진입 버튼과 함께 배선했다.
     - 미참조 상태였던 공개 에셋 7종(`beginner-1..4.webp`, `icon-nav-discover-cuts.webp`, `icon-nav-learn-collab.webp`, `scene-hero-living-atelier.webp`)을 실제 UI에 전량 연결해 미참조 생성 에셋 0건을 달성했다.
     - `flow.google.com`의 `Nano Banana 3` 일일 할당 소진 이후, Antigravity 내장 `Nano Banana`(`image-generator`, 추가 과금 `$0`)로 잠금 없는 78종 아이콘 전체를 3D 럭셔리 주얼 미니어처로 재생성·코너 BFS 투명 알파 매팅(`yuva420p`, `512`/`384`/`320px`)하고 6종 스프라이트 시트를 재조립했다(`84`파일 `2.99 MiB`, OKLCH 광학 입체 CSS 보강 포함).
+  - **Flow Music 잔여 크레딧 전량 소진 (`30,375` → `0` cr, `2026-12-21T07:25:02Z`, `$0` 추가 결제) 및 5대 미디어 팩 전역 배선:**
+    - `www.flowmusic.app` (`MEMBER`, Google AI Ultra) 잔액 `30,375` 크레딧(`tokens_remaining: 364,020`)을 `16:9 720p` `Veo` 뮤직비디오 20편(`12.5 cr/sec`, 편당 `1,125–1,870 cr`), 풀밴드 4스템 분리(`Split stems`) 4팩, 신규 `Lyria 4` 오디오 팩 및 클라우드 OST 아카이브 생성으로 정확히 **`0` 크레딧 (`tokens_remaining: 0`, 누적 `30,530` cr `100.00%` 소진, 유료 결제·충전 클릭 `0건`)**까지 활용했다.
+    - 저장소에는 5대 다각화 팩 64개 고유 파일(`35.95 MiB`, SHA-256 중복 `0건`)을 수록하고, `flow-music-suite-catalog.ts`를 통해 `/music`(보컬 OST 12 · 4스템 인터랙티브 믹서 & `-9 dB` 대사 더킹), 웹툰 오디오 큐 디렉터(실음원 컷 전환·더킹 청음), `/showcase/promo`(8편 `Veo` `16:9` 뮤직비디오 시어터), `/settings/integrations?view=guide`(5팩 스위트 스트립), `/research/assets`(24종 배경 레퍼런스 공간음 원클릭 페어링), 버추얼 스튜디오(작업실 포커스 라디오 8곡 · 허들 자동 일시정지), `/studio/motion-webtoon`(멀티 카테고리 스위처)에 전량 연결했다.

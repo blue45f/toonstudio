@@ -35,6 +35,7 @@ import {
   GOOGLE_ULTRA_WALLETS,
   type ColabRecipeId,
 } from "./google-ultra-ecosystem-hub";
+import { GoogleAiUltraFlowSuiteStrip } from "./GoogleAiUltraFlowSuiteStrip";
 
 type HubToolTab = "colab" | "notebooklm" | "research" | "flow-music" | "cli-gdp";
 
@@ -431,7 +432,6 @@ export function GoogleAiUltraEcosystemHub() {
                     <span>{t("MP3 저장", "Save MP3")}</span>
                   </a>
                 </div>
-                {/* eslint-disable-next-line jsx-a11y/media-has-caption -- Instrumental Lyria 4 soundtrack cue without speech or lyrics. */}
                 <audio
                   key={selectedFlowCue.id}
                   data-testid="ultra-flow-music-audio"
@@ -443,7 +443,14 @@ export function GoogleAiUltraEcosystemHub() {
                     `Preview ${selectedFlowCue.labelEn} -14 LUFS track`,
                   )}
                   className="w-full"
-                />
+                >
+                  <track
+                    kind="captions"
+                    src="data:text/vtt;charset=utf-8,WEBVTT"
+                    srcLang={ko ? "ko" : "en"}
+                    label={t("자막", "Captions")}
+                  />
+                </audio>
                 <p className="m-0 text-[11px] text-fg-2 [word-break:keep-all]">
                   {t(selectedFlowCue.instrumentsKo, selectedFlowCue.instrumentsEn)}
                 </p>
@@ -463,6 +470,7 @@ export function GoogleAiUltraEcosystemHub() {
                 </pre>
               </div>
             </details>
+            <GoogleAiUltraFlowSuiteStrip />
           </div>
         )}
 

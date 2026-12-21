@@ -1,0 +1,216 @@
+{
+  "generator": "Google Flow Music (Lyria 4)",
+  "pack": "flow-stems",
+  "generatedAt": "2026-12-21T06:33:58.971Z",
+  "count": 4,
+  "items": [
+    {
+      "id": "shonen-sky-stems",
+      "sourceTitle": "Beyond The Sky",
+      "sourceClipId": "25a2be3f-b474-4eac-b5c4-f55f22b3eaa1",
+      "durationSec": 24,
+      "stems": {
+        "drums": {
+          "file": "drums.mp3",
+          "publicPath": "/audio/flow-stems/shonen-sky-stems/drums.mp3",
+          "flowMusicClipId": "cc669144-961c-426a-9bd4-c2a6923fc3a6",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "dd4782c2ee53dd8301e42aeded8aceda60fa316ca03a1514222263742ce63c2c"
+        },
+        "bass": {
+          "file": "bass.mp3",
+          "publicPath": "/audio/flow-stems/shonen-sky-stems/bass.mp3",
+          "flowMusicClipId": "b0e6ca1e-7957-4d6e-a466-861e67a9c29b",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "2f0a50d9cc35b363adcbfde7ca54c186d8634f43f3696fcc6b4981a3597fbd65"
+        },
+        "harmony": {
+          "file": "harmony.mp3",
+          "publicPath": "/audio/flow-stems/shonen-sky-stems/harmony.mp3",
+          "flowMusicClipId": "a2402a3f-dc59-43e6-bc77-ccb155ddd178",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "c605e3e07a8042719e59ae405fdae8af36d8db6b4ad71894ce623809ef014808"
+        },
+        "lead": {
+          "file": "lead.mp3",
+          "publicPath": "/audio/flow-stems/shonen-sky-stems/lead.mp3",
+          "flowMusicClipId": "696f0676-a5be-43a0-966f-457537751c10",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "d0dc6cea376fa2fa2dbd309ed0842177d1c1d926aefcfd76a4bfe8cf68873de6"
+        }
+      }
+    },
+    {
+      "id": "seoul-citypop-stems",
+      "sourceTitle": "Amber Bridge",
+      "sourceClipId": "0212b6cb-c8bb-4d04-a9f9-4d2dbb590afa",
+      "durationSec": 24,
+      "stems": {
+        "drums": {
+          "file": "drums.mp3",
+          "publicPath": "/audio/flow-stems/seoul-citypop-stems/drums.mp3",
+          "flowMusicClipId": "2c7a2052-b7ac-47cc-b3a8-e78f4e6e78ee",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "5c1f6791b6ffb06c619cc6194c09b4c7521a50634f630594c855742e4872d99a"
+        },
+        "bass": {
+          "file": "bass.mp3",
+          "publicPath": "/audio/flow-stems/seoul-citypop-stems/bass.mp3",
+          "flowMusicClipId": "e4920173-2d5d-4149-aba8-4fac804ac479",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "2c015804f291f8fdb4816d57b8bb2f6e17869a2e24507a76fdbaa583de6be519"
+        },
+        "harmony": {
+          "file": "harmony.mp3",
+          "publicPath": "/audio/flow-stems/seoul-citypop-stems/harmony.mp3",
+          "flowMusicClipId": "28c1bfe1-4174-4c09-a4dc-0ec3e2877f33",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "7b7da65af4465d4fad37e3c02d46404946d6da6ff74cc683683662122cdec2a4"
+        },
+        "lead": {
+          "file": "lead.mp3",
+          "publicPath": "/audio/flow-stems/seoul-citypop-stems/lead.mp3",
+          "flowMusicClipId": "fa1e3e5d-581b-4f13-b811-4773a6773400",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "74612c827b2783f65679f66f90c65774fc5e53d5c6f4edc2f154c15fad67e903"
+        }
+      }
+    },
+    {
+      "id": "murim-moonblade-stems",
+      "sourceTitle": "Blade of Moonlight",
+      "sourceClipId": "bae49a7f-d012-4fcd-a39a-d838441400c9",
+      "durationSec": 24,
+      "stems": {
+        "drums": {
+          "file": "drums.mp3",
+          "publicPath": "/audio/flow-stems/murim-moonblade-stems/drums.mp3",
+          "flowMusicClipId": "5f81d7fc-5712-452d-aaaa-4e84ef6c334c",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "b1b864702526a5fd5fbcd0a3c798f7697b40c3789e944910e1c99006c97b82b1"
+        },
+        "bass": {
+          "file": "bass.mp3",
+          "publicPath": "/audio/flow-stems/murim-moonblade-stems/bass.mp3",
+          "flowMusicClipId": "e361037c-1459-49d4-9c81-ae623936b22c",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "6ee7f8b85acf64095fb680b91313a57370d0a79f397f48a06be58888e8327c53"
+        },
+        "harmony": {
+          "file": "harmony.mp3",
+          "publicPath": "/audio/flow-stems/murim-moonblade-stems/harmony.mp3",
+          "flowMusicClipId": "2d45d5e0-bdae-48dd-ac86-69a0690cbfcc",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "1038ae80ce44289920375e9056ccad86b7535d69068031fdbfcd503175202063"
+        },
+        "lead": {
+          "file": "lead.mp3",
+          "publicPath": "/audio/flow-stems/murim-moonblade-stems/lead.mp3",
+          "flowMusicClipId": "54b1f677-b33f-470c-b447-0e3394431268",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "17d1e3616ec94bb529cc573e0c774e95ea0d6bc824f05c530c2e520bef01c186"
+        }
+      }
+    },
+    {
+      "id": "cyber-overdrive-stems",
+      "sourceTitle": "Neon Firewall",
+      "sourceClipId": "7ba349a8-080e-4e25-a310-52221f95c382",
+      "durationSec": 24,
+      "stems": {
+        "drums": {
+          "file": "drums.mp3",
+          "publicPath": "/audio/flow-stems/cyber-overdrive-stems/drums.mp3",
+          "flowMusicClipId": "51b13d05-e001-4574-b75e-181d5205d927",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "aa98ee293669690aee0c06731a2ca917c5f3618766fb6e957c250d93f293360e"
+        },
+        "bass": {
+          "file": "bass.mp3",
+          "publicPath": "/audio/flow-stems/cyber-overdrive-stems/bass.mp3",
+          "flowMusicClipId": "8498001c-434d-4529-a5c5-6ba022eba297",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "8dbe398d16e4487224099e23783494ffe6e88facf502d5ecb37583519010054b"
+        },
+        "harmony": {
+          "file": "harmony.mp3",
+          "publicPath": "/audio/flow-stems/cyber-overdrive-stems/harmony.mp3",
+          "flowMusicClipId": "b7be12e9-700b-44d2-bdd7-a140e982294a",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "48f1eca7476c36b024825b57dbf9c9d752189032f91d4b0211a79d443db7d5b7"
+        },
+        "lead": {
+          "file": "lead.mp3",
+          "publicPath": "/audio/flow-stems/cyber-overdrive-stems/lead.mp3",
+          "flowMusicClipId": "4229df27-e1a4-4263-a7a2-1003436b582b",
+          "durationSec": 24,
+          "bytes": 384911,
+          "codec": "mp3",
+          "sampleRate": 48000,
+          "channels": 2,
+          "sha256": "5ff4c7a8d6bd927d7d63ef32cc65ba9d0157447f8205f3728cc8e6cf5266e7c1"
+        }
+      }
+    }
+  ]
+}

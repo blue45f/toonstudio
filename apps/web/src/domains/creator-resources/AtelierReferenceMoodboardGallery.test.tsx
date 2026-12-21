@@ -10,6 +10,7 @@ import {
 } from "./atelier-reference-pack-data";
 import { AtelierReferenceMoodboardGallery } from "./AtelierReferenceMoodboardGallery";
 
+import { getFlowAmbienceForReferenceCategory } from "@/shared/audio/flow-music-suite-catalog";
 import { useI18n } from "@/shared/lib/i18n";
 
 vi.mock("@/shared/lib/i18n-runtime-translation", async (importOriginal) => {
@@ -147,5 +148,62 @@ describe("AtelierReferenceMoodboardGallery", () => {
       expect(HANGUL.test(item.cameraEn)).toBe(false);
       expect(HANGUL.test(item.prompt)).toBe(false);
     }
+
+    const enAudioBtn = screen.getByTestId("atelier-ref-audio-btn-ref-01");
+    expect(enAudioBtn.textContent).toContain("Ambience");
+    fireEvent.click(enAudioBtn);
+    expect(HANGUL.test(container.textContent ?? "")).toBe(false);
+    const track = document.querySelector("audio track");
+    expect(track?.getAttribute("label")).toBe("Captions");
+  });
+
+  it("초기 마운트 시 오디오를 생성하지 않고 공간음 버튼 클릭 시에만 해당 카테고리 루프를 지연 마운트한다", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+
+    renderGallery();
+
+    expect(document.querySelectorAll("audio")).toHaveLength(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const samples = [
+      { id: "ref-01", category: "hanok", expectedLabel: "북촌 한옥 처마 풍경" },
+      { id: "ref-07", category: "cafe", expectedLabel: "성수 원목 북카페 공기" },
+      { id: "ref-13", category: "bridge", expectedLabel: "한강 대교 야경 강바람" },
+      { id: "ref-19", category: "greenhouse-coast", expectedLabel: "해안 유리온실 파도결" },
+    ] as const;
+
+    for (const sample of samples) {
+      const btn = screen.getByTestId(`atelier-ref-audio-btn-${sample.id}`);
+      expect(btn.getAttribute("aria-pressed")).toBe("false");
+      expect(btn.className).toContain("min-h-11");
+      expect(btn.className).not.toContain("transition-all");
+
+      fireEvent.click(btn);
+      expect(btn.getAttribute("aria-pressed")).toBe("true");
+
+      const audios = document.querySelectorAll("audio");
+      expect(audios).toHaveLength(1);
+
+      const expectedTrack = getFlowAmbienceForReferenceCategory(sample.category);
+      const player = screen.getByTestId(`atelier-ref-audio-player-${sample.id}`) as HTMLAudioElement;
+      expect(player.getAttribute("src")).toBe(expectedTrack.src);
+      expect(player.getAttribute("preload")).toBe("none");
+      expect(player.hasAttribute("controls")).toBe(true);
+      expect(player.hasAttribute("loop")).toBe(true);
+
+      const captionTrack = player.querySelector('track[kind="captions"]');
+      expect(captionTrack).toBeTruthy();
+      expect(captionTrack?.getAttribute("src")).toBe("data:text/vtt;charset=utf-8,WEBVTT");
+
+      const panel = screen.getByTestId(`atelier-ref-audio-panel-${sample.id}`);
+      expect(panel.textContent).toContain(sample.expectedLabel);
+    }
+
+    const lastBtn = screen.getByTestId("atelier-ref-audio-btn-ref-19");
+    fireEvent.click(lastBtn);
+    expect(lastBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(document.querySelectorAll("audio")).toHaveLength(0);
+    expect(setItemSpy).not.toHaveBeenCalled();
   });
 });

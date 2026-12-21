@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FLOW_MUSIC_16_CUES } from "@/shared/audio/flow-music-cue-catalog";
+import { FLOW_STINGERS_12, FLOW_VOCAL_OST_12 } from "@/shared/audio/flow-music-suite-catalog";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { defaultMusicBrief } from "@toonstudio/contracts/studio-music";
@@ -202,5 +203,65 @@ describe("MusicExternalImportPanel Flow Music (Lyria 4) 16-cue deck", () => {
     const deck = screen.getByTestId("flow-music-cue-deck");
     fireEvent.click(screen.getByTestId("flow-cue-audition-btn"));
     expect(deck.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(screen.getByTestId("flow-library-tab-vocal"));
+    expect(deck.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(screen.getByTestId("flow-library-tab-stingers"));
+    expect(deck.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(screen.getByTestId("flow-library-tab-stems"));
+    expect(deck.textContent).not.toMatch(/[가-힣]/u);
+  });
+
+  it("auditions and imports Vocal OST 12 and Stingers/Ambience 12 through importFlowCue with captions tracks", async () => {
+    const mp3Buffer = createValidMp3Buffer();
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => mp3Buffer,
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container, onImport } = renderPanel();
+
+    // Vocal OST 12 tab
+    fireEvent.click(screen.getByTestId("flow-library-tab-vocal"));
+    expect(within(screen.getByTestId("flow-vocal-list")).getAllByRole("listitem")).toHaveLength(
+      FLOW_VOCAL_OST_12.length,
+    );
+    expect(container.querySelector("audio")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("flow-vocal-option-tokyo-twilight-op"));
+    fireEvent.click(screen.getByTestId("flow-cue-audition-btn"));
+    const vocalAudio = screen.getByTestId("flow-cue-audition-audio") as HTMLAudioElement;
+    expect(vocalAudio.getAttribute("src")).toBe("/audio/flow-vocal-ost/tokyo-twilight-op.mp3");
+    expect(vocalAudio.getAttribute("preload")).toBe("none");
+    expect(vocalAudio.querySelector("track")?.getAttribute("kind")).toBe("captions");
+
+    fireEvent.click(screen.getByTestId("flow-cue-add-btn"));
+    await waitFor(() => expect(onImport).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith("/audio/flow-vocal-ost/tokyo-twilight-op.mp3");
+    expect(onImport.mock.calls[0]?.[0]?.metadata.brief.vocals).toBe(true);
+    expect(onImport.mock.calls[0]?.[0]?.metadata.brief.seconds).toBe(45);
+    expect(onImport.mock.calls[0]?.[0]?.metadata.brief.lyricsLanguage).toBe("ja");
+
+    // Stingers & Ambience 12 tab (unmounts open audio cleanly on tab switch)
+    fireEvent.click(screen.getByTestId("flow-library-tab-stingers"));
+    expect(container.querySelector("audio")).toBeNull();
+    expect(within(screen.getByTestId("flow-stinger-list")).getAllByRole("listitem")).toHaveLength(
+      FLOW_STINGERS_12.length,
+    );
+
+    fireEvent.click(screen.getByTestId("flow-stinger-filter-stinger"));
+    expect(within(screen.getByTestId("flow-stinger-list")).getAllByRole("listitem")).toHaveLength(6);
+    fireEvent.click(screen.getByTestId("flow-stinger-option-quest-clear-fanfare"));
+    fireEvent.click(screen.getByTestId("flow-cue-add-btn"));
+    await waitFor(() => expect(onImport).toHaveBeenCalledTimes(2));
+    expect(fetchMock).toHaveBeenCalledWith("/audio/flow-stingers/quest-clear-fanfare.mp3");
+    expect(onImport.mock.calls[1]?.[0]?.metadata.brief.seconds).toBe(15);
+    expect(onImport.mock.calls[1]?.[0]?.metadata.brief.vocals).toBe(false);
+
+    // 4-Stem Mixer tab
+    fireEvent.click(screen.getByTestId("flow-library-tab-stems"));
+    expect(screen.getByTestId("flow-stem-mixer-deck")).toBeTruthy();
+    expect(container.querySelector("audio")).toBeNull();
   });
 });
