@@ -1,9 +1,9 @@
 /**
  * 웹툰 독자 잔존율(Survival Retention) · 와이블-콕스 비례위험 & Halton 준-몬테카를로(2,048명) 4코호트 생존 퍼널 ·
  * 이산 푸리에 변환(DFT) 서사 텐션 주파수 스펙트럼 & 황금 파형 위상 리밸런서 ·
- * 반사실적 A/B 최적 유료 미리보기 절단점(Paywall Cut) 시뮬레이터 및 1클릭 오프닝/엔딩 훅 부스터 카드.
+ * Ely-Frankel-Kamenica 베이지안 서스펜스/KL 반전 정보량 & 무복선 급발진(Deus Ex Machina) 보정 카드.
  */
-import { Activity, BarChart3, Flame, TrendingUp, Waves } from "lucide-react";
+import { Activity, BarChart3, Flame, Sparkles, TrendingUp, Waves } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -11,6 +11,11 @@ import {
   exportFourierDramaturgySpectrumSvg,
   rebalanceEpisodeFourierPacing,
 } from "./story-fourier-dramaturgy-harmonizer";
+import {
+  analyzeBayesianSuspenseAndSurpriseArc,
+  exportBayesianSuspenseSurpriseChartSvg,
+  plantForeshadowAndAmplifyBayesianSurprise,
+} from "./story-information-surprise-bayesian-arc";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
   boostEpisodeRetentionAndCliffhanger,
@@ -44,6 +49,10 @@ export function StoryRetentionPaywallCard({
     () => analyzeEpisodeFourierDramaturgy(storyDoc, "webtoon-3wave"),
     [storyDoc],
   );
+  const bayesian = useMemo(
+    () => analyzeBayesianSuspenseAndSurpriseArc(storyDoc),
+    [storyDoc],
+  );
 
   if (storyDoc.cuts.length === 0) return null;
 
@@ -51,12 +60,23 @@ export function StoryRetentionPaywallCard({
     /[^가-힣A-Za-z0-9_-]+/gu,
     "-",
   );
+  const hasBayesianRisk =
+    bayesian.deusExMachinaCutNumbers.length > 0 ||
+    bayesian.predictableFlatCutNumbers.length > 0;
 
   const handleBoostHooks = () => {
     if (disabled) return;
     onUpdateDocument(
       (prev) => boostEpisodeRetentionAndCliffhanger(prev).nextDocument,
       `오프닝 훅과 엔딩 클리프행어(#${storyDoc.cuts.length}컷 아이 클로즈업·여백)를 강화해 독자 완독·유료 전환 견인력을 높였어요.`,
+    );
+  };
+
+  const handleAmplifyBayesianSurprise = () => {
+    if (disabled) return;
+    onUpdateDocument(
+      (prev) => plantForeshadowAndAmplifyBayesianSurprise(prev).nextDocument,
+      "전반부 사전 복선 태그 식재와 평탄 구간 텐션 변주로 후반 반전의 베이지안 개연성과 카타르시스를 보강했어요.",
     );
   };
 
@@ -88,6 +108,16 @@ export function StoryRetentionPaywallCard({
     );
   };
 
+  const handleExportBayesianSvg = () => {
+    if (disabled) return;
+    const svg = exportBayesianSuspenseSurpriseChartSvg(storyDoc.title, bayesian);
+    triggerStoryTextDownload(
+      `${safeBaseName}-bayesian-surprise.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
+    );
+  };
+
   return (
     <div
       data-testid="story-retention-paywall-card"
@@ -96,9 +126,19 @@ export function StoryRetentionPaywallCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
           <Flame className="size-3.5 text-accent" aria-hidden="true" />
-          <span>독자 완독 잔존율 · QMC 4코호트 A/B · 푸리에(DFT) 호흡</span>
+          <span>독자 잔존율 · QMC 퍼널 · 푸리에(DFT) · 베이지안 반전 정보량</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-bayesian-surprise-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              bayesian.deusExMachinaCutNumbers.length > 0
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            카타르시스 {bayesian.catharsisScore}점 · {bayesian.totalSurpriseBits}bits
+          </span>
           <span
             data-testid="story-fourier-dramaturgy-badge"
             className="rounded border border-line bg-panel px-1.5 py-0.5 font-semibold text-fg-2"
@@ -109,7 +149,7 @@ export function StoryRetentionPaywallCard({
             data-testid="story-weibull-ab-badge"
             className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-semibold text-accent"
           >
-            기대 전환 {weibullAb.variantAExpectedConversionPct}% → {weibullAb.variantBExpectedConversionPct}%
+            전환 {weibullAb.variantAExpectedConversionPct}% → {weibullAb.variantBExpectedConversionPct}%
           </span>
           <span
             data-testid="story-retention-paywall-badge"
@@ -117,13 +157,13 @@ export function StoryRetentionPaywallCard({
               report.sagCutNumbers.length > 0 ? "text-warn" : "text-good"
             }`}
           >
-            완독 {report.predictedCompletionPct}% · 절단 추천 #{weibullAb.optimalPaywallCutNumber}컷
+            완독 {report.predictedCompletionPct}% · 절단 #{weibullAb.optimalPaywallCutNumber}컷
           </span>
         </div>
       </div>
 
       <p className="text-fg-2 tabular-nums">
-        {weibullAb.summaryKo} · {fourier.summaryKo}
+        {weibullAb.summaryKo} · {bayesian.summaryKo}
       </p>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -139,6 +179,20 @@ export function StoryRetentionPaywallCard({
         </button>
         <button
           type="button"
+          data-testid="story-amplify-bayesian-surprise-btn"
+          disabled={disabled || !hasBayesianRisk}
+          onClick={handleAmplifyBayesianSurprise}
+          className={`${BTN} ${
+            hasBayesianRisk
+              ? "border-warn/50 bg-warn/10 text-warn"
+              : "border-line bg-panel text-fg-2"
+          }`}
+        >
+          <Sparkles className="size-3.5" aria-hidden="true" />
+          <span>복선 식재·개연성 보강</span>
+        </button>
+        <button
+          type="button"
           data-testid="story-rebalance-fourier-pacing-btn"
           disabled={disabled}
           onClick={handleRebalanceFourier}
@@ -146,6 +200,16 @@ export function StoryRetentionPaywallCard({
         >
           <Waves className="size-3.5 text-accent" aria-hidden="true" />
           <span>푸리에 황금 파형 동기화</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-bayesian-surprise-svg-btn"
+          disabled={disabled}
+          onClick={handleExportBayesianSvg}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <span>반전 정보량(.svg)</span>
         </button>
         <button
           type="button"

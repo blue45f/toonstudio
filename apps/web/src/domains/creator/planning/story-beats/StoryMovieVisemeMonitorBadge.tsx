@@ -1,10 +1,11 @@
 /**
  * 24fps 실시간 조음 동화(Co-Articulation) 한국어 비젬(Viseme) 입모양 SVG 모니터 배지 ·
- * Rhubarb/Live2D 립싱크 JSON · 한국어 2-포먼트 가이드 보컬 WAV ·
- * MaxRects-BSSF Power-of-Two 스프라이트 텍스처 아틀라스(`.json` + `.png`) 내보내기 컨트롤.
+ * 조음 동화 립싱크 JSON · 2D 메쉬 리깅 8채널 페이셜 `.motion3.json` ·
+ * 한국어 2-포먼트 가이드 보컬 WAV · MaxRects-BSSF 스프라이트 텍스처 아틀라스(`.json` + `.png`) 컨트롤.
  */
-import { AudioWaveform, LayoutGrid, Mic } from "lucide-react";
+import { AudioWaveform, LayoutGrid, Mic, Smile } from "lucide-react";
 import type { PlotrDocumentState } from "./story-beat-types";
+import { compileFacialRigMotion3Json } from "./story-facial-motion3-curve-exporter";
 import {
   buildMovieRhubarbLipSyncJson,
   synthesizeKoreanFormantGuideWavBytes,
@@ -85,7 +86,25 @@ export function StoryMovieLipSyncExportButtons({
     if (disabled || timeline.clips.length === 0) return;
     const json = buildMovieRhubarbLipSyncJson(projectTitle, timeline, storyDoc);
     if (triggerStoryTextDownload(`${safeName}-lipsync-cues.json`, json, "application/json;charset=utf-8")) {
-      onStatus?.("Live2D · Spine · Blender 호환 24fps 한국어 조음 동화 립싱크(.json)를 내려받았어요.");
+      onStatus?.("2D/3D 캐릭터 리깅 호환 24fps 한국어 조음 동화 립싱크(.json)를 내려받았어요.");
+    }
+  };
+
+  const handleExportFacialMotion3 = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const motion3Json = compileFacialRigMotion3Json(projectTitle, timeline, storyDoc, {
+      fps: 24,
+    });
+    if (
+      triggerStoryTextDownload(
+        `${safeName}-facial.motion3.json`,
+        motion3Json,
+        "application/json;charset=utf-8",
+      )
+    ) {
+      onStatus?.(
+        "2D 메쉬 리깅 호환 8채널 입모양·눈깜빡임·눈썹·고개 운율 모션(.motion3.json)을 내려받았어요.",
+      );
     }
   };
 
@@ -128,6 +147,16 @@ export function StoryMovieLipSyncExportButtons({
       >
         <Mic className="size-3.5 text-accent" aria-hidden="true" />
         <span>립싱크(.json)</span>
+      </button>
+      <button
+        type="button"
+        data-testid="story-movie-export-facial-motion3-btn"
+        disabled={disabled || timeline.clips.length === 0}
+        onClick={handleExportFacialMotion3}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <Smile className="size-3.5 text-accent" aria-hidden="true" />
+        <span>2D 페이셜 모션(.motion3.json)</span>
       </button>
       <button
         type="button"

@@ -1,9 +1,9 @@
 /**
  * 375px 모바일 시선 도약(Saccade) 궤적 SVG 미니맵 · 우하단 엄지 가림 회피 ·
- * 힘 기반(Spring-Damper) 말풍선 얼굴 회피·Z-Flow 읽기 순서 청사진(`.svg`) 및
- * W3C EPUB 3.3 Guided View(`region-nav.xhtml`) 탭 투 줌 내비게이션 출고 카드.
+ * 엄지 관성 스크롤 운동학(ODE) & 812px 뷰포트 클라이맥스 조기 노출(Spoiler Peek) 차단 여백 조율 ·
+ * 힘 기반 말풍선 얼굴 회피·Z-Flow 청사진(`.svg`) 및 W3C EPUB 3.3 Guided View(`region-nav.xhtml`) 카드.
  */
-import { BookOpen, Eye, Hand, MessageSquare } from "lucide-react";
+import { ArrowDownUp, BookOpen, Download, Eye, Hand, MessageSquare } from "lucide-react";
 import { useMemo } from "react";
 import {
   buildEpub33RegionNavXhtml,
@@ -17,6 +17,11 @@ import {
   reflowEpisodeForThumbSafeEyeFlow,
 } from "./story-mobile-saccade-heatmap";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  calibrateEpisodeVerticalScrollPacing,
+  exportVerticalScrollPacingStripSvg,
+  simulateWebtoonThumbScrollKinematics,
+} from "./story-scroll-velocity-gutter-director";
 
 export interface StorySaccadeHeatmapCardProps {
   readonly document: PlotrDocumentState;
@@ -38,6 +43,10 @@ export function StorySaccadeHeatmapCard({
     () => solveEpisodeBalloonAndGuidedEpub(document),
     [document],
   );
+  const scrollKinematics = useMemo(
+    () => simulateWebtoonThumbScrollKinematics(document),
+    [document],
+  );
   if (document.cuts.length === 0) return null;
 
   const safeBaseName = (document.title.trim() || "webtoon-episode").replace(
@@ -54,11 +63,30 @@ export function StorySaccadeHeatmapCard({
     .join(" ");
 
   const hasIssues = report.whiplashJumpCount > 0 || report.thumbOcclusionCount > 0;
+  const hasScrollPacingIssues =
+    scrollKinematics.spoilerPeekViolationCount > 0 ||
+    scrollKinematics.rushedTransitionCount > 0;
 
   const handleReflow = () => {
     onUpdateDocument(
       (prev) => reflowEpisodeForThumbSafeEyeFlow(prev).nextDocument,
       "우하단 엄지 가림 구역과 급격한 좌우 시선 도약을 S자 안전 동선으로 정돈했어요.",
+    );
+  };
+
+  const handleCalibrateScrollPacing = () => {
+    onUpdateDocument(
+      (prev) => calibrateEpisodeVerticalScrollPacing(prev).nextDocument,
+      "812px 모바일 뷰포트 하단 클라이맥스 스포일러 노출을 차단하고 장소·회상 여백 호흡을 조율했어요.",
+    );
+  };
+
+  const handleExportScrollPacingSvg = () => {
+    const svg = exportVerticalScrollPacingStripSvg(document.title, scrollKinematics);
+    triggerStoryTextDownload(
+      `${safeBaseName}-scroll-kinematics.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
     );
   };
 
@@ -88,9 +116,22 @@ export function StorySaccadeHeatmapCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1.5 font-bold text-fg">
           <Eye className="size-3.5 text-accent" aria-hidden="true" />
-          <span>375px 시선 도약 · 말풍선 얼굴 회피 · EPUB 3.3 Guided View</span>
+          <span>375px 시선 도약 · 엄지 관성 스크롤 여백 · EPUB 3.3 Guided View</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-scroll-kinematics-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              hasScrollPacingIssues
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            스크롤 {scrollKinematics.totalScrollDurationSec}초 ·{" "}
+            {scrollKinematics.spoilerPeekViolationCount > 0
+              ? `스포일러 노출 ${scrollKinematics.spoilerPeekViolationCount}곳`
+              : "스포일러 격리"}
+          </span>
           <span
             data-testid="story-balloon-zflow-badge"
             className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-semibold text-accent"
@@ -149,7 +190,7 @@ export function StorySaccadeHeatmapCard({
       </svg>
 
       <p className="text-fg-2 tabular-nums">
-        {report.summaryKo} · {balloonReport.summaryKo}
+        {report.summaryKo} · {scrollKinematics.summaryKo}
       </p>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -161,6 +202,28 @@ export function StorySaccadeHeatmapCard({
         >
           <Hand className="size-3.5 text-accent" aria-hidden="true" />
           <span>엄지 회피 · S자 시선 정돈</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-calibrate-scroll-pacing-btn"
+          onClick={handleCalibrateScrollPacing}
+          className={`${BTN} ${
+            hasScrollPacingIssues
+              ? "border-warn/50 bg-warn/10 text-warn"
+              : "border-line bg-panel text-fg hover:bg-raised"
+          }`}
+        >
+          <ArrowDownUp className="size-3.5 text-accent" aria-hidden="true" />
+          <span>스크롤 여백·스포일러 조율</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-scroll-pacing-svg-btn"
+          onClick={handleExportScrollPacingSvg}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Download className="size-3.5 text-accent" aria-hidden="true" />
+          <span>스크롤 호흡도(.svg)</span>
         </button>
         <button
           type="button"

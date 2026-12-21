@@ -1,9 +1,10 @@
 /**
  * 마인드맵 한국어 실시간 카드 검색 · 서사 그래프 건강도 · Tarjan SCC 순환/최장 스파인 위상 진단 ·
  * 스펙트럼 그래프 라플라시안(L = D - A) 피들러 고유값(λ₂ 대수적 연결도) 4막 군집 분할 ·
- * Sugiyama 간선 교차 최소화 정렬 · Mermaid(.mmd) / OPML 2.0(.opml) / GraphML(.graphml) 출고 · 임계 경로 미니맵 레이더.
+ * Tutte 조화 무게중심 무겹침 임베딩 · Sugiyama 간선 교차 최소화 정렬 ·
+ * Mermaid(.mmd) / OPML 2.0(.opml) / GraphML(.graphml) / JSON Canvas 1.0(.canvas) 출고 · 미니맵 레이더.
  */
-import { Activity, Compass, Download, GitCommitHorizontal, Network, Search } from "lucide-react";
+import { Activity, Compass, Download, GitCommitHorizontal, LayoutGrid, Network, Search } from "lucide-react";
 import { useMemo } from "react";
 import type { SpatialBoardNode, SpatialQuickArrow } from "../studio-spatial-story-board-canvas";
 import { analyzeMindmapCausalTopology } from "./story-mindmap-causal-topology";
@@ -16,6 +17,11 @@ import {
   exportMindmapToMermaidFlowchart,
   exportMindmapToOpml2Xml,
 } from "./story-mindmap-sugiyama-and-interchange";
+import {
+  computeTutteHarmonicMindmapLayout,
+  countSpatialCardOverlaps,
+  exportMindmapToJsonCanvas10,
+} from "./story-mindmap-tutte-barycentric-embedder";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
   MINDMAP_ARROW_RELATION_PRESETS,
@@ -35,6 +41,7 @@ export interface StoryMindmapMinimapAndSearchProps {
   readonly onSelectNode: (nodeId: string) => void;
   readonly onUpdateArrowLabel: (arrowId: string, labelKo: string) => void;
   readonly onUntangleCrossings?: () => void;
+  readonly onApplyHarmonicLayout?: (nextNodes: readonly SpatialBoardNode[]) => void;
 }
 
 const BTN =
@@ -53,11 +60,13 @@ export function StoryMindmapMinimapAndSearch({
   onSelectNode,
   onUpdateArrowLabel,
   onUntangleCrossings,
+  onApplyHarmonicLayout,
 }: StoryMindmapMinimapAndSearchProps) {
   const health = useMemo(() => analyzeMindmapNarrativeHealth(nodes, arrows), [nodes, arrows]);
   const topology = useMemo(() => analyzeMindmapCausalTopology(nodes, arrows), [nodes, arrows]);
   const spectral = useMemo(() => analyzeMindmapSpectralLaplacian(nodes, arrows), [nodes, arrows]);
   const crossingCount = useMemo(() => countMindmapEdgeCrossings(nodes, arrows), [nodes, arrows]);
+  const overlapCount = useMemo(() => countSpatialCardOverlaps(nodes, 0), [nodes]);
   const spineSet = useMemo(() => new Set(topology.criticalPathNodeIds), [topology.criticalPathNodeIds]);
   const nodeTitleById = useMemo(() => new Map(nodes.map((n) => [n.id, n.titleKo])), [nodes]);
 
@@ -86,6 +95,17 @@ export function StoryMindmapMinimapAndSearch({
   const handleExportGraphMl = () => {
     const gml = exportMindmapToGraphMlXml(boardTitleKo, nodes, arrows);
     triggerStoryTextDownload(`${safeSlug}.graphml`, gml, "application/graphml+xml;charset=utf-8");
+  };
+
+  const handleExportJsonCanvas = () => {
+    const canvasJson = exportMindmapToJsonCanvas10(nodes, arrows);
+    triggerStoryTextDownload(`${safeSlug}.canvas`, canvasJson, "application/json;charset=utf-8");
+  };
+
+  const handleHarmonicLayout = () => {
+    if (!onApplyHarmonicLayout || nodes.length <= 1) return;
+    const embedded = computeTutteHarmonicMindmapLayout(nodes, arrows, { stageWidth, stageHeight });
+    onApplyHarmonicLayout(embedded.nodes);
   };
 
   const spineRootId = topology.criticalPathNodeIds[0] ?? topology.hubNodeId;
@@ -138,6 +158,15 @@ export function StoryMindmapMinimapAndSearch({
           </span>
 
           <span
+            data-testid="mindmap-harmonic-overlap-badge"
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 font-semibold tabular-nums ${
+              overlapCount > 0 ? "border-warn/45 bg-warn/10 text-warn" : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            <span>카드 겹침 {overlapCount}건</span>
+          </span>
+
+          <span
             data-testid="mindmap-spectral-lambda2-badge"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-2.5 font-semibold text-accent tabular-nums"
           >
@@ -163,6 +192,24 @@ export function StoryMindmapMinimapAndSearch({
               <span>교차 최소화 정렬</span>
             </button>
           ) : null}
+
+          {onApplyHarmonicLayout ? (
+            <button
+              type="button"
+              data-testid="mindmap-tutte-harmonic-btn"
+              disabled={nodes.length <= 1}
+              onClick={handleHarmonicLayout}
+              className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+            >
+              <LayoutGrid className="size-3.5 text-accent" aria-hidden="true" />
+              <span>조화 무겹침 정렬</span>
+            </button>
+          ) : null}
+
+          <button type="button" data-testid="mindmap-export-jsoncanvas-btn" disabled={nodes.length === 0} onClick={handleExportJsonCanvas} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>옵시디언(.canvas)</span>
+          </button>
 
           <button type="button" data-testid="mindmap-export-mermaid-btn" disabled={nodes.length === 0} onClick={handleExportMermaid} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
             <Download className="size-3.5 text-accent" aria-hidden="true" />
