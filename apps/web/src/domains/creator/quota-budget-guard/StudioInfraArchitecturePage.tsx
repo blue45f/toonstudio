@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  ChevronDown,
   Cpu,
   Database,
   HardDrive,
@@ -23,6 +24,7 @@ import {
 import { StudioInfraArchitectureDiagram } from "./StudioInfraArchitectureDiagrams";
 import { StudioInfraHomeOffloadAndSimulator } from "./StudioInfraHomeOffloadAndSimulator";
 
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageShell } from "@/shared/components/layout/PageShell";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -111,24 +113,24 @@ export function StudioInfraArchitecturePage({
   );
 
   const content = (
-    <article className="infra-atelier grid min-w-0 w-full gap-8 p-4 sm:p-8 lg:p-10">
-      {/* 상단 기술 자료 헤더 */}
-      <header className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 w-full gap-6 [word-break:keep-all]">
+      {/* 상단 기술 자료 헤더 + 시각 우선 히어로 */}
+      <header className="grid min-w-0 gap-3 px-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="infra-atelier__eyebrow min-w-0 text-xs font-extrabold uppercase [word-break:keep-all]">
+          <span className="min-w-0 text-xs font-extrabold uppercase tracking-[0.06em] text-accent">
             TOONSTUDIO TECHNICAL ARCHITECTURE · INFRASTRUCTURE BLUEPRINT
-          </p>
+          </span>
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/about/technology/architecture"
-              className="infra-atelier__btn inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               전체 구조 해설
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
             <Link
               href="/tech"
-              className="infra-atelier__btn inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               기술 쇼케이스
               <ArrowRight size={14} aria-hidden="true" />
@@ -136,33 +138,44 @@ export function StudioInfraArchitecturePage({
           </div>
         </div>
 
-        <h1 className="max-w-4xl text-2xl font-bold tracking-tight [text-wrap:balance] [word-break:keep-all] sm:text-4xl">
+        <h1 className="max-w-4xl text-2xl font-bold tracking-tight text-fg [text-wrap:balance] sm:text-4xl">
           초저지연 분산 아키텍처와 창작자 데이터 주권·예산 보호 구성도
         </h1>
-        <p className="infra-atelier__muted max-w-4xl text-sm leading-7 [word-break:keep-all] sm:text-base">
+      </header>
+
+      <AtelierPageVisualHero
+        testId="hero-infra-arch"
+        imageSrc="/brand/atelier-page-heroes/hero-infra-arch.webp"
+        imageAlt="분산 서버 구성도와 예산 보호 경계를 그린 아키텍처 작업대 일러스트"
+        eyebrow="글로벌 분산 인프라 · 아키텍처"
+        title="안전한 분산 인프라 구성도"
+        subtitle="로컬 저장부터 무료 확장·과금 차단까지 봅니다."
+        chips={[
+          { label: "로컬 저장 지연", value: "0.2ms" },
+          { label: "엣지 흡수율", value: "96%+" },
+          { label: "TURN 차단 상한", value: "850 GiB" },
+        ]}
+        disclosureLabel="아키텍처 개요와 핵심 지표"
+        disclosureCount={ARCHITECTURE_INVARIANTS.length}
+      >
+        <p className="m-0 leading-relaxed text-fg-2">
           브라우저 OPFS 로컬 정본, 암호화 WebRTC P2P 내 집 데스크톱 GPU 오프로드, 글로벌 엣지
           6-레인 분산, 콜드스타트 허용 상업용 무료 확장 링, 그리고 85%·95% Fail-Closed 과금 차단
           경계를 시각적 벡터 구성도로 정리했습니다. 각 다이어그램의 노드를 선택하면 트래픽 오프로드
           비율, 지연 목표, 과금 상한과 폴백 경로를 바로 확인할 수 있습니다.
         </p>
-
-        <ul className="mt-2 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="m-0 grid min-w-0 list-none gap-2.5 pl-0 sm:grid-cols-2 lg:grid-cols-4">
           {ARCHITECTURE_INVARIANTS.map((metric) => (
-            <li key={metric.labelKo} className="infra-atelier__card grid min-w-0 gap-1 rounded-2xl p-4">
-              <span className="infra-atelier__subtle text-xs font-bold [word-break:keep-all]">
-                {metric.labelKo}
-              </span>
-              <span className="text-2xl font-bold tracking-tight tabular-nums">
-                {metric.value}
-              </span>
-              <span className="infra-atelier__muted text-xs leading-5 [word-break:keep-all]">
-                {metric.captionKo}
-              </span>
+            <li key={metric.labelKo} className="grid min-w-0 gap-1 rounded-xl border border-line bg-card p-3">
+              <span className="text-xs font-bold text-fg-3">{metric.labelKo}</span>
+              <span className="text-xl font-bold tracking-tight text-fg tabular-nums">{metric.value}</span>
+              <span className="text-xs leading-5 text-fg-2">{metric.captionKo}</span>
             </li>
           ))}
         </ul>
-      </header>
+      </AtelierPageVisualHero>
 
+      <article className="infra-atelier grid min-w-0 w-full gap-8 p-4 sm:p-8 lg:p-10">
       {/* 4대 인터랙티브 SVG 구성도 섹션 (P1-10 & P2: 모든 탭패널 마운트 + hidden + aria-live) */}
       <section aria-labelledby="infra-diagrams-heading" className="grid min-w-0 gap-5">
         <div className="grid min-w-0 gap-2">
@@ -173,10 +186,16 @@ export function StudioInfraArchitecturePage({
             <Network size={20} className="shrink-0" aria-hidden="true" />
             <span>인터랙티브 인프라 구성도 (4종)</span>
           </h2>
-          <p className="infra-atelier__muted text-sm leading-6 [word-break:keep-all]">
-            아래 4개 탭을 화살표·Home·End 키나 클릭으로 전환하고, SVG 구성도의 노드를 선택해 세부
-            설계 규칙을 점검하세요.
-          </p>
+          <details className="group infra-atelier__surface-linen rounded-xl px-3 py-0.5">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold [&::-webkit-details-marker]:hidden">
+              <span>구성도 조작 안내</span>
+              <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <p className="infra-atelier__muted m-0 border-t border-line/50 py-2.5 text-sm leading-6 [word-break:keep-all]">
+              아래 4개 탭을 화살표·Home·End 키나 클릭으로 전환하고, SVG 구성도의 노드를 선택해 세부
+              설계 규칙을 점검할 수 있습니다.
+            </p>
+          </details>
         </div>
 
         <div
@@ -228,9 +247,15 @@ export function StudioInfraArchitecturePage({
                       <h3 className="text-lg font-bold [word-break:keep-all] sm:text-xl">
                         {diagram.titleKo}
                       </h3>
-                      <p className="infra-atelier__muted text-sm leading-6 [word-break:keep-all]">
-                        {diagram.subtitleKo}
-                      </p>
+                      <details className="group infra-atelier__surface-linen rounded-xl px-3 py-0.5">
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold [&::-webkit-details-marker]:hidden">
+                          <span>구성도 설명 보기</span>
+                          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                        </summary>
+                        <p className="infra-atelier__muted m-0 border-t border-line/50 py-2.5 text-sm leading-6 [word-break:keep-all]">
+                          {diagram.subtitleKo}
+                        </p>
+                      </details>
                     </div>
 
                     <StudioInfraArchitectureDiagram
@@ -328,19 +353,13 @@ export function StudioInfraArchitecturePage({
       {/* 콜드스타트 허용 상업용 무료 확장 링 */}
       <section aria-labelledby="infra-rings-heading" className="grid min-w-0 gap-4">
         <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-          <div className="grid min-w-0 gap-1">
-            <h2
-              id="infra-rings-heading"
-              className="flex items-center gap-2 text-xl font-bold tracking-tight [word-break:keep-all] sm:text-2xl"
-            >
-              <Database size={20} className="shrink-0" aria-hidden="true" />
-              <span>콜드스타트 허용 상업용 무료 확장 링 (과금 안전 등급별)</span>
-            </h2>
-            <p className="infra-atelier__muted text-sm leading-6 [word-break:keep-all]">
-              카드 불필요 하드캡형과 카드 연동 85% 차단형을 명확히 분리하고, 퇴역 공급자(Vercel·Render·Neon·Supabase·Oracle),
-              2026-12-21 종료 예정인 Aiven Free MySQL, AGPL 제한 라이선스(MinIO 등)를 allowlist 검증으로 배제합니다.
-            </p>
-          </div>
+          <h2
+            id="infra-rings-heading"
+            className="flex items-center gap-2 text-xl font-bold tracking-tight [word-break:keep-all] sm:text-2xl"
+          >
+            <Database size={20} className="shrink-0" aria-hidden="true" />
+            <span>콜드스타트 허용 상업용 무료 확장 링 (과금 안전 등급별)</span>
+          </h2>
           <div role="group" aria-label="과금 안전 등급 필터" className="flex flex-wrap gap-2">
             {SAFETY_FILTERS.map((filter) => (
               <button
@@ -356,34 +375,55 @@ export function StudioInfraArchitecturePage({
           </div>
         </div>
 
-        <ul className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {filteredProviders.map((provider) => (
-            <li key={provider.id} className="infra-atelier__card flex min-w-0 flex-col gap-2.5 rounded-2xl p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="infra-badge" data-kind={provider.billingSafetyTier}>
-                  {BILLING_BADGE_LABELS_KO[provider.billingSafetyTier]}
-                </span>
-                <span className="infra-atelier__subtle text-xs font-bold tabular-nums">
-                  {provider.state === "current" ? "현재 가동" : provider.state === "migration" ? "이관 진행" : "확장 레인"}
-                  {provider.coldStartAllowed ? " · 콜드스타트 허용" : ""}
-                </span>
-              </div>
-              <h3 className="text-base font-bold [word-break:keep-all]">{provider.name}</h3>
-              <p className="infra-atelier__muted text-xs leading-5 [word-break:keep-all]">
-                {provider.roleKo}
-              </p>
-              <div className="infra-atelier__surface-linen mt-auto grid min-w-0 gap-1 rounded-xl p-3 text-xs leading-5 [word-break:keep-all]">
-                <p className="font-bold">한도: {provider.freeQuotaSummary}</p>
-                <p className="infra-atelier__muted">차단 가드: {provider.hardGuardSummary}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <details
+          key={safetyFilter}
+          open={safetyFilter !== "all" || undefined}
+          className="group infra-atelier__surface-linen rounded-2xl px-4 py-1"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex items-center gap-2">
+              <span>공급자 카탈로그 펼쳐 보기</span>
+              <span className="infra-atelier__card rounded-md px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums">
+                {filteredProviders.length}
+              </span>
+            </span>
+            <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="grid gap-4 border-t border-line/50 py-4">
+            <p className="infra-atelier__muted m-0 text-sm leading-6 [word-break:keep-all]">
+              카드 불필요 하드캡형과 카드 연동 85% 차단형을 명확히 분리하고, 퇴역 공급자(Vercel·Render·Neon·Supabase·Oracle),
+              2026-12-21 종료 예정인 Aiven Free MySQL, AGPL 제한 라이선스(MinIO 등)를 allowlist 검증으로 배제합니다.
+            </p>
+            <ul className="m-0 grid min-w-0 list-none gap-3 pl-0 md:grid-cols-2 xl:grid-cols-3">
+              {filteredProviders.map((provider) => (
+                <li key={provider.id} className="infra-atelier__card flex min-w-0 flex-col gap-2.5 rounded-2xl p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="infra-badge" data-kind={provider.billingSafetyTier}>
+                      {BILLING_BADGE_LABELS_KO[provider.billingSafetyTier]}
+                    </span>
+                    <span className="infra-atelier__subtle text-xs font-bold tabular-nums">
+                      {provider.state === "current" ? "현재 가동" : provider.state === "migration" ? "이관 진행" : "확장 레인"}
+                      {provider.coldStartAllowed ? " · 콜드스타트 허용" : ""}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold [word-break:keep-all]">{provider.name}</h3>
+                  <p className="infra-atelier__muted text-xs leading-5 [word-break:keep-all]">
+                    {provider.roleKo}
+                  </p>
+                  <div className="infra-atelier__surface-linen mt-auto grid min-w-0 gap-1 rounded-xl p-3 text-xs leading-5 [word-break:keep-all]">
+                    <p className="font-bold">한도: {provider.freeQuotaSummary}</p>
+                    <p className="infra-atelier__muted">차단 가드: {provider.hardGuardSummary}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </details>
       </section>
 
       {/* 보유 ₩1,000,000 Onpod 크레딧 전용 3대 초고부하 GPU 버스트 */}
       <section aria-labelledby="infra-burst-heading" className="grid min-w-0 gap-4">
-        <div className="grid min-w-0 gap-1">
+        <div className="grid min-w-0 gap-2">
           <h2
             id="infra-burst-heading"
             className="flex items-center gap-2 text-xl font-bold tracking-tight [word-break:keep-all] sm:text-2xl"
@@ -391,17 +431,23 @@ export function StudioInfraArchitecturePage({
             <Cpu size={20} className="shrink-0" aria-hidden="true" />
             <span>보유 ₩100만 크레딧 보존 정책 — 초고부하 GPU 버스트 3종 전용</span>
           </h2>
-          <p className="infra-atelier__muted text-sm leading-6 [word-break:keep-all]">
-            Onpod Core API(free)와 PG17(dev)은 콜드스타트를 허용하며 월 정기 유료 지출 ₩0/월을
-            유지합니다. 보유 크레딧은 무료 티어·로컬 WebGPU·홈 P2P로 수행할 수 없는 아래 3종
-            작업에만 일회성 승인 토큰·월 기본 크레딧(사업자 등록 전 모드: 매월 리셋·현금 구매 불가·커뮤니티
-            활동 제한 적립·향후 어드민 패널에서 유료 구독/충전 즉시 전환)·단일 유저 월 5% 독점 방지 한도 안에서 격리 투입합니다.
-          </p>
+          <details className="group infra-atelier__surface-linen rounded-xl px-3 py-0.5">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold [&::-webkit-details-marker]:hidden">
+              <span>크레딧 보존·격리 정책 안내</span>
+              <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <p className="infra-atelier__muted m-0 border-t border-line/50 py-2.5 text-sm leading-6 [word-break:keep-all]">
+              Onpod Core API(free)와 PG17(dev)은 콜드스타트를 허용하며 월 정기 유료 지출 ₩0/월을
+              유지합니다. 보유 크레딧은 무료 티어·로컬 WebGPU·홈 P2P로 수행할 수 없는 아래 3종
+              작업에만 일회성 승인 토큰·월 기본 크레딧(사업자 등록 전 모드: 매월 리셋·현금 구매 불가·커뮤니티
+              활동 제한 적립·향후 어드민 패널에서 유료 구독/충전 즉시 전환)·단일 유저 월 5% 독점 방지 한도 안에서 격리 투입합니다.
+            </p>
+          </details>
         </div>
 
-        <ol className="grid min-w-0 gap-3 md:grid-cols-3">
+        <ol className="m-0 grid min-w-0 list-none gap-3 pl-0 md:grid-cols-3">
           {ONPOD_CREDIT_BURST_ONLY_WORKLOADS.map((workload, index) => (
-            <li key={workload.id} className="infra-atelier__card grid min-w-0 gap-2 rounded-2xl p-4">
+            <li key={workload.id} className="infra-atelier__card grid min-w-0 gap-2.5 rounded-2xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="infra-badge" data-kind="credit-burst-only">
                   전용 버스트 #{index + 1}
@@ -411,12 +457,20 @@ export function StudioInfraArchitecturePage({
                 </span>
               </div>
               <h3 className="text-base font-bold [word-break:keep-all]">{workload.titleKo}</h3>
-              <p className="infra-atelier__muted text-xs leading-5 [word-break:keep-all]">
-                {workload.whyLocalOrFreeInsufficientKo}
-              </p>
-              <p className="infra-atelier__subtle text-xs leading-5 [word-break:keep-all]">
-                보호 규칙: {workload.privacyRuleKo}
-              </p>
+              <details className="group infra-atelier__surface-linen rounded-xl px-3 py-0.5">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold [&::-webkit-details-marker]:hidden">
+                  <span>선정 이유·보호 규칙</span>
+                  <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="grid gap-1.5 border-t border-line/50 py-2.5">
+                  <p className="infra-atelier__muted m-0 text-xs leading-5 [word-break:keep-all]">
+                    {workload.whyLocalOrFreeInsufficientKo}
+                  </p>
+                  <p className="infra-atelier__subtle m-0 text-xs leading-5 [word-break:keep-all]">
+                    보호 규칙: {workload.privacyRuleKo}
+                  </p>
+                </div>
+              </details>
             </li>
           ))}
         </ol>
@@ -431,27 +485,39 @@ export function StudioInfraArchitecturePage({
           <ShieldAlert size={20} className="shrink-0" aria-hidden="true" />
           <span>정직한 기술 경계와 대안 채택 근거</span>
         </h2>
-        <div className="grid min-w-0 gap-3 md:grid-cols-2">
-          {HONEST_ARCHITECTURE_BOUNDARIES.map((boundary) => (
-            <div key={boundary.id} className="infra-atelier__card grid min-w-0 gap-2 rounded-2xl p-4">
-              <div className="flex items-center gap-2 text-xs font-bold">
-                <HardDrive size={14} className="shrink-0" aria-hidden="true" />
-                <span className="infra-atelier__subtle">배제한 접근: {boundary.rejectedPattern}</span>
+        <details className="group infra-atelier__surface-linen rounded-2xl px-4 py-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex items-center gap-2">
+              <span>배제한 접근·채택 근거 보기</span>
+              <span className="infra-atelier__card rounded-md px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums">
+                {HONEST_ARCHITECTURE_BOUNDARIES.length}
+              </span>
+            </span>
+            <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="grid min-w-0 gap-3 border-t border-line/50 py-4 md:grid-cols-2">
+            {HONEST_ARCHITECTURE_BOUNDARIES.map((boundary) => (
+              <div key={boundary.id} className="infra-atelier__card grid min-w-0 gap-2 rounded-2xl p-4">
+                <div className="flex items-center gap-2 text-xs font-bold">
+                  <HardDrive size={14} className="shrink-0" aria-hidden="true" />
+                  <span className="infra-atelier__subtle">배제한 접근: {boundary.rejectedPattern}</span>
+                </div>
+                <p className="m-0 text-sm font-bold [word-break:keep-all]">
+                  채택 구조: {boundary.adoptedArchitecture}
+                </p>
+                <p className="infra-atelier__muted m-0 text-xs leading-5 [word-break:keep-all]">
+                  이유: {boundary.reasonKo}
+                </p>
+                <p className="infra-atelier__subtle m-0 text-xs leading-5 [word-break:keep-all]">
+                  근거: {boundary.verificationBasisKo}
+                </p>
               </div>
-              <p className="text-sm font-bold [word-break:keep-all]">
-                채택 구조: {boundary.adoptedArchitecture}
-              </p>
-              <p className="infra-atelier__muted text-xs leading-5 [word-break:keep-all]">
-                이유: {boundary.reasonKo}
-              </p>
-              <p className="infra-atelier__subtle text-xs leading-5 [word-break:keep-all]">
-                근거: {boundary.verificationBasisKo}
-              </p>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </details>
       </section>
-    </article>
+      </article>
+    </div>
   );
 
   if (embedded) return content;

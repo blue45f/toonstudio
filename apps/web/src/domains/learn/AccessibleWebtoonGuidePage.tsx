@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   Download,
   ExternalLink,
@@ -12,6 +13,7 @@ import {
 import { Fragment, useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
@@ -195,14 +197,20 @@ function GuideSectionBlock({ section }: { readonly section: GuideSection }) {
       </div>
       <p className="mt-3 max-w-3xl leading-7 text-fg-2">{t(section.summary.ko, section.summary.en)}</p>
 
-      <ul className="mt-6 grid gap-4 md:grid-cols-2">
-        {section.points.map((point) => (
-          <li key={point.id} className={CARD}>
-            <h3 className="font-bold text-fg">{t(point.title.ko, point.title.en)}</h3>
-            <p className="mt-2 text-sm leading-7 text-fg-2">{t(point.body.ko, point.body.en)}</p>
-          </li>
-        ))}
-      </ul>
+      <details className="group mt-5 rounded-2xl border border-line bg-canvas/70 px-3 py-1">
+        <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg-2 [&::-webkit-details-marker]:hidden [word-break:keep-all]", FOCUS_RING)}>
+          <span className="tabular-nums">{t(`세부 안내 ${section.points.length}개 보기`, `View ${section.points.length} details`)}</span>
+          <ChevronDown size={16} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <ul className="mb-3 mt-2 grid gap-4 border-t border-line/70 pt-4 md:grid-cols-2">
+          {section.points.map((point) => (
+            <li key={point.id} className={CARD}>
+              <h3 className="font-bold text-fg">{t(point.title.ko, point.title.en)}</h3>
+              <p className="mt-2 text-sm leading-7 text-fg-2">{t(point.body.ko, point.body.en)}</p>
+            </li>
+          ))}
+        </ul>
+      </details>
 
       {section.id === "keyboard" ? <ShortcutTable /> : null}
       {section.id === "dictation" ? <DictationMessageTable /> : null}
@@ -239,14 +247,20 @@ function LimitsSection() {
           </p>
         </div>
       </div>
-      <ul className="mt-6 grid gap-4 md:grid-cols-2">
-        {GUIDE_LIMITS.map((limit) => (
-          <li key={limit.id} className={CARD}>
-            <h3 className="font-bold text-fg">{t(limit.title.ko, limit.title.en)}</h3>
-            <p className="mt-2 text-sm leading-7 text-fg-2">{t(limit.body.ko, limit.body.en)}</p>
-          </li>
-        ))}
-      </ul>
+      <details className="group mt-5 rounded-2xl border border-line bg-canvas/70 px-3 py-1">
+        <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg-2 [&::-webkit-details-marker]:hidden [word-break:keep-all]", FOCUS_RING)}>
+          <span className="tabular-nums">{t(`한계 항목 ${GUIDE_LIMITS.length}개 보기`, `View ${GUIDE_LIMITS.length} limits`)}</span>
+          <ChevronDown size={16} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <ul className="mb-3 mt-2 grid gap-4 border-t border-line/70 pt-4 md:grid-cols-2">
+          {GUIDE_LIMITS.map((limit) => (
+            <li key={limit.id} className={CARD}>
+              <h3 className="font-bold text-fg">{t(limit.title.ko, limit.title.en)}</h3>
+              <p className="mt-2 text-sm leading-7 text-fg-2">{t(limit.body.ko, limit.body.en)}</p>
+            </li>
+          ))}
+        </ul>
+      </details>
       <div className="mt-6">
         <Link to="/feedback?type=bug&tag=accessibility" className={TEXT_LINK}>
           {t("접근성 문제 제보", "Report an accessibility problem")}
@@ -529,50 +543,58 @@ export function AccessibleWebtoonGuidePage() {
       className="mx-auto max-w-5xl space-y-8 px-4 py-8 text-fg sm:px-6 sm:py-12"
       data-own-control-size=""
     >
-      <header className="rounded-3xl border border-line bg-panel p-6 sm:p-10">
-        <h1 id={titleId} className="mt-4 max-w-3xl text-3xl font-bold leading-tight sm:text-5xl">
+      <header className="rounded-3xl border border-line bg-panel p-6 sm:p-8 [word-break:keep-all]">
+        <h1 id={titleId} className="max-w-3xl text-3xl font-bold leading-tight sm:text-5xl">
           {t("접근성 있는 웹툰 만들기", "Making webtoons accessible")}
         </h1>
-        <p className="mt-5 max-w-3xl text-base leading-8 text-fg-2 sm:text-lg">
+        <div className="mt-5">
+          <h2 className="text-sm font-bold text-fg">{t("상태 표시", "Status labels")}</h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {statuses.map((status) => (
+              <li key={status}><StatusChip status={status} /></li>
+            ))}
+          </ul>
+        </div>
+        <nav aria-label={t("이 안내의 목차", "On this page")} className="mt-5">
+          <ol className="flex flex-wrap gap-2">
+            {toc.map((entry) => (
+              <li key={entry.id}><a href={`#${entry.id}`} className={cn(TEXT_LINK, "py-1.5")}>{entry.label}</a></li>
+            ))}
+          </ol>
+        </nav>
+      </header>
+
+      <AtelierPageVisualHero
+        testId="accessible-guide-visual-hero"
+        imageSrc="/brand/atelier-page-heroes/hero-a11y-guide.webp"
+        imageAlt={t("다양한 독자가 편안하게 웹툰을 읽는 접근성 안내 일러스트", "Illustration of accessible webtoon reading for every reader")}
+        eyebrow={t("접근성 제작 안내", "ACCESSIBILITY GUIDE")}
+        title={t("모두가 읽는 웹툰 만들기", "Making webtoons readable for everyone")}
+        subtitle={t("키보드·음성·대체 텍스트와 점검표까지 한눈에 확인해요.", "Review keyboard, dictation, alt text, and the checklist at a glance.")}
+        chips={[
+          { label: t("안내 구간", "Sections"), value: String(GUIDE_SECTIONS.length) },
+          { label: t("점검 항목", "Checks"), value: String(GUIDE_CHECKLIST.length) },
+          { label: t("참고 기준", "Ref"), value: "WCAG 2.2" },
+        ]}
+        disclosureLabel={t("안내 범위·확인 기준", "Scope & verification notes")}
+        disclosureCount={2}
+      >
+        <p className="m-0 leading-6 text-fg-2">
           {t(
             "키보드로 작업하고, 말로 대사를 넣고, 보기 편한 화면을 고르고, 이미지를 볼 수 없는 독자도 이야기를 따라올 수 있게 만드는 방법을 ToonStudio 기능과 함께 정리했어요.",
             "How to work from the keyboard, put dialogue in by voice, choose a comfortable display, and let readers follow the story even if they cannot see the images — mapped to ToonStudio features.",
           )}
         </p>
-
-        <div role="note" className="mt-6 flex items-start gap-3 rounded-2xl border border-line bg-canvas p-4 text-sm leading-6 text-fg-2">
-          <Info size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-          <p>
+        <div role="note" className="flex items-start gap-2.5 rounded-xl border border-line bg-canvas p-3 text-xs leading-6 text-fg-2">
+          <Info size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+          <p className="m-0">
             {t(
               `${ACCESSIBLE_WEBTOON_GUIDE_VERIFIED_AT} 기준으로 ToonStudio 화면과 코드에서 확인한 내용만 적었어요. 아직 화면에 연결되지 않은 기능은 ‘준비 중’, 브라우저나 기기에 따라 달라지는 기능은 ‘일부만’으로 표시했어요. 이 안내는 접근성 기준을 참고할 뿐, 어떤 작품이나 화면이 특정 기준을 충족한다고 보증하지 않아요.`,
               `Only what we verified in ToonStudio's screens and code as of ${ACCESSIBLE_WEBTOON_GUIDE_VERIFIED_AT} is listed. Features not yet wired into a screen are marked Coming soon, and ones that depend on your browser or device are marked Partly. This guide draws on accessibility standards but does not guarantee that any work or screen meets a given standard.`,
             )}
           </p>
         </div>
-
-        <div className="mt-6">
-          <h2 className="text-sm font-bold text-fg">{t("상태 표시", "Status labels")}</h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {statuses.map((status) => (
-              <li key={status}>
-                <StatusChip status={status} />
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <nav aria-label={t("이 안내의 목차", "On this page")} className="mt-6">
-          <ol className="flex flex-wrap gap-2">
-            {toc.map((entry) => (
-              <li key={entry.id}>
-                <a href={`#${entry.id}`} className={cn(TEXT_LINK, "py-1.5")}>
-                  {entry.label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      </header>
+      </AtelierPageVisualHero>
 
       <section
         data-own-control-size=""
@@ -680,7 +702,7 @@ export function AccessibleWebtoonGuidePage() {
         className="grid gap-5 rounded-3xl border border-line bg-panel p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
       >
         <div>
-          <p className="text-xs font-bold tracking-wide text-accent">LEARN → MAKE</p>
+          <span className="text-xs font-bold tracking-wide text-accent">LEARN → MAKE</span>
           <h2 className="mt-2 text-2xl font-bold">{t("직접 해 보세요", "Try it yourself")}</h2>
           <p className="mt-2 max-w-3xl leading-7 text-fg-2">
             {t(
