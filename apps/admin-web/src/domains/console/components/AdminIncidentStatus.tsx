@@ -10,6 +10,7 @@ import { adminFetch } from "../../../platform/http/admin-console-client";
 import { getApiErrorMessage } from "../../../platform/http/web-api";
 
 import { AdminNotice, AdminSpinner } from "./admin-ui";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 
 type ServiceStatus = "ok" | "degraded" | "down";
@@ -269,6 +270,33 @@ export function AdminIncidentStatus({ uid }: { uid: string }) {
         <UptimeBar label="최근 7일" summary={snapshot.uptime7d} />
       </div>
 
+      {capabilityEntries.length > 0 ? (
+        <AdminConsoleVisualHud
+          title="핵심 서비스 기능 가동 분포"
+          alertActive={snapshot.status !== "ok" || snapshot.openIncidents.length > 0}
+          segments={[
+            {
+              id: "available",
+              label: "정상",
+              count: capabilityEntries.filter(([, s]) => s === "available").length,
+              tone: "good",
+            },
+            {
+              id: "degraded",
+              label: "느림",
+              count: capabilityEntries.filter(([, s]) => s === "degraded").length,
+              tone: "warn",
+            },
+            {
+              id: "unavailable",
+              label: "멈춤",
+              count: capabilityEntries.filter(([, s]) => s === "unavailable").length,
+              tone: "bad",
+            },
+          ]}
+        />
+      ) : null}
+
       {/* 기능별 상태 */}
       {capabilityEntries.length > 0 && (
         <div>
@@ -338,7 +366,7 @@ export function AdminIncidentStatus({ uid }: { uid: string }) {
                     type="button"
                     onClick={() => void acknowledge(incident.id)}
                     disabled={acting}
-                    className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+                    className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
                   >
                     확인했어요
                   </button>
@@ -377,13 +405,9 @@ export function AdminIncidentStatus({ uid }: { uid: string }) {
 
       {/* 감시 설정 + 동작 */}
       <p className="text-xs leading-relaxed text-fg-3">
-        감시: {snapshot.enabled ? "켜짐" : "꺼짐"} · 알림 발송:{" "}
-        {snapshot.senderKind === "resend" ? "Resend 메일" : "로그만 기록"} ·{" "}
-        대표 메일: {snapshot.alertEmailConfigured ? "설정됨" : "미설정"}
-        {!snapshot.enabled &&
-          " · 감시가 꺼져 있으면 점검 기록만 남기고 알림을 보내지 않아요."}
-        {snapshot.senderKind === "log" &&
-          " · 메일로 받으려면 Resend 키와 대표 메일을 설정해 주세요."}
+        감시 {snapshot.enabled ? "켜짐" : "꺼짐"} · 발송{" "}
+        {snapshot.senderKind === "resend" ? "Resend 메일" : "로그 기록"} · 대표 메일{" "}
+        {snapshot.alertEmailConfigured ? "설정됨" : "미설정"}
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -391,7 +415,7 @@ export function AdminIncidentStatus({ uid }: { uid: string }) {
           type="button"
           onClick={() => void runCheck()}
           disabled={acting}
-          className="inline-flex min-h-10 items-center rounded-lg border border-line bg-card px-4 py-2 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 py-2 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
         >
           지금 점검
         </button>
@@ -399,7 +423,7 @@ export function AdminIncidentStatus({ uid }: { uid: string }) {
           type="button"
           onClick={() => void sendTestAlert()}
           disabled={acting}
-          className="inline-flex min-h-10 items-center rounded-lg border border-line bg-card px-4 py-2 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 py-2 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
         >
           테스트 알림 보내기
         </button>
@@ -407,7 +431,7 @@ export function AdminIncidentStatus({ uid }: { uid: string }) {
           type="button"
           onClick={() => void load()}
           disabled={acting}
-          className="inline-flex min-h-10 items-center rounded-lg border border-line bg-card px-4 py-2 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 py-2 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
         >
           새로고침
         </button>

@@ -13,6 +13,7 @@ import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { MarketFitScenePreview } from "../components/MarketFitScenePreview";
+import { MarketFitVisualSummaryBar } from "../components/MarketFitVisualSummaryBar";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketProductionProfileEditor } from "../components/MarketProductionProfileEditor";
 import { MarketResourceCard } from "../components/MarketResourceCard";
@@ -219,10 +220,10 @@ export function MarketFitLabPage() {
             <h1 className="mt-2 text-pretty text-2xl font-semibold leading-tight text-fg [word-break:keep-all] sm:text-3xl">
               {t("제작 적합성 랩", "Production Fit Lab")}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+            <p className="mt-1.5 max-w-2xl text-sm text-fg-2 [word-break:keep-all]">
               {t(
-                "리소스를 획득하기 전에 현재 제작 조건과 실제 서버 manifest를 대조하세요. 조건 일치, 확인 필요, 차단 순으로 정렬하며 근거가 없는 평점이나 호환성을 만들지 않아요.",
-                "Compare your current production conditions against the real server manifest before acquiring a resource. Results are sorted by match, needs-review, and blocked — no invented ratings or compatibility claims.",
+                "내 원고 환경과 서버 manifest를 대조해 조건 일치 · 확인 필요 · 차단 순으로 검증해요.",
+                "Verify resources against your studio environment and server manifest before importing.",
               )}
             </p>
           </Container>
@@ -230,54 +231,7 @@ export function MarketFitLabPage() {
       </section>
 
       <Container size="wide" className="py-6 sm:py-8">
-        <section
-          aria-label={t("제작 적합성 3단계 점검 가이드", "3-step production fit check guide")}
-          data-testid="market-fit-lab-guide"
-          className="mb-5 grid gap-3 rounded-[14px] border border-line bg-panel p-4 sm:grid-cols-3"
-        >
-          <div className="rounded-[10px] border border-line bg-card p-3.5">
-            <span className="text-xs font-medium tabular-nums text-accent">
-              {t("1단계 · 조건 지정", "Step 1 · Set rules")}
-            </span>
-            <strong className="mt-1 block text-xs font-semibold text-fg [word-break:keep-all]">
-              {t("내 원고 환경·사용권 기준 입력", "Set your studio & license rules")}
-            </strong>
-            <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-              {t(
-                "Studio 버전, 렌더러(Canvas2D/WebGPU), 상업 연재 여부와 AI 포함 허용 기준을 맞춰요.",
-                "Configure Studio version, renderer, commercial use, and AI policy.",
-              )}
-            </p>
-          </div>
-          <div className="rounded-[10px] border border-line bg-card p-3.5">
-            <span className="text-xs font-medium tabular-nums text-accent">
-              {t("2단계 · 장면 합성", "Step 2 · Scene layer")}
-            </span>
-            <strong className="mt-1 block text-xs font-semibold text-fg [word-break:keep-all]">
-              {t("실제 컷 위에서 올려보기", "Preview on a live webtoon cut")}
-            </strong>
-            <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-              {t(
-                "카드의 올려보기 버튼을 눌러 내 원고 구도와 색감에 어울리는지 즉시 대조해요.",
-                "Click Preview on any card to inspect composition and color harmony.",
-              )}
-            </p>
-          </div>
-          <div className="rounded-[10px] border border-line bg-card p-3.5">
-            <span className="text-xs font-medium tabular-nums text-accent">
-              {t("3단계 · 안심 도입", "Step 3 · Apply safely")}
-            </span>
-            <strong className="mt-1 block text-xs font-semibold text-fg [word-break:keep-all]">
-              {t("조건 일치 소재만 선별 적용", "Filter by Matches & apply")}
-            </strong>
-            <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-              {t(
-                "서버 manifest 검증을 통과한 소재만 골라 버전 충돌이나 저작권 위험 없이 작업실로 가져가요.",
-                "Import verified resources into Studio without version or license surprises.",
-              )}
-            </p>
-          </div>
-        </section>
+        <MarketFitVisualSummaryBar counts={counts} isKo={isKo} />
 
         <MarketProductionProfileEditor
           profile={profile}

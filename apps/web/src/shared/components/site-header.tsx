@@ -16,6 +16,7 @@ import {
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
+import { AudioSpectrumMeter } from "./AudioSpectrumMeter";
 import { DesktopHeaderNavigation } from "./site-header-desktop-nav";
 import { VIRTUAL_STUDIO_PATTERN, headerSectionForPath } from "./site-header-navigation";
 import {
@@ -275,8 +276,9 @@ export function SiteHeader({
             {authMenuSlot}
 
             {/* 배경 음악이 실제로 재생 중일 때만 보인다(표시 조건: mobile-first-shell.css의 [data-site-ost-enabled]). */}
-            <span data-site-menu-music-enabled="true" role="img" aria-label={bi("배경 음악 재생 중", "Background music playing")} title={bi("배경 음악 재생 중", "Background music playing")} className="shrink-0 items-center justify-center px-1 text-fg-3">
-              <Music2 size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span data-site-menu-music-enabled="true" role="img" aria-label={bi("배경 음악 재생 중", "Background music playing")} title={bi("배경 음악 재생 중", "Background music playing")} className="shrink-0 items-center justify-center gap-1 px-1.5 text-accent">
+              <Music2 size={15} strokeWidth={1.75} aria-hidden="true" />
+              <AudioSpectrumMeter active bars={3} size="compact" mode="ost" />
             </span>
 
             <button

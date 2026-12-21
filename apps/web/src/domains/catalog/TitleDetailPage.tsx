@@ -17,6 +17,7 @@ import { SiteSectionTabs, SiteTabPanel, type SiteSectionTab } from "@/domains/le
 import { TitleDetailBreadcrumb } from "./TitleDetailBreadcrumb";
 import { TitleDetailCreationBridgeCard } from "./TitleDetailCreationBridgeCard";
 import { TitleDetailHero } from "./TitleDetailHero";
+import { TitleSynopsisAudioBar } from "./TitleSynopsisAudioBar";
 import { TitleVisualSummaryStrip } from "./TitleVisualSummaryStrip";
 import { TitleDetailQuickDecisionRibbon } from "./discovery-ribbons/TitleDetailQuickDecisionRibbon";
 import { TitleEpisodeSection } from "./TitleEpisodeSection";
@@ -96,11 +97,7 @@ interface TitleDetailResponse {
   reviewCount: number;
   generatedAt: string;
   source: string;
-  /**
-   * 작가가 공개한 공식 설정 위키(경계 회차로 이미 잘린 공개 뷰).
-   * 서버 게시 계약이 붙기 전에는 오지 않으며, 없으면 섹션 자체를 렌더하지 않는다.
-   * 숨긴 설정은 이 페이로드에 문자열로도 포함되지 않는 것이 모델의 보장이다.
-   */
+  /** 작가가 공개한 공식 설정 위키(경계 회차로 잘린 공개 뷰; 없으면 섹션 비노출). */
   worldWiki?: StudioPublicWiki | null;
 }
 
@@ -141,17 +138,8 @@ export function TitleDetailPage() {
     : "/explore";
   const canonicalUrl = `${SITE_URL}${canonicalPath}`;
   const shareDescription = metaDesc || "웹툰과 웹소설 작품 정보, 작가, 장르와 감상 경로를 확인해 보세요.";
-  usePageSocialMeta({
-    canonicalPath,
-    title: t?.title ?? "작품 정보",
-    description: shareDescription,
-    type: "article",
-    image: t?.coverImage,
-    imageAlt: t ? `${t.title} 표지` : "작품 표지",
-  });
-  useMetaRobots(
-    notFound || t?.ageRating === "19" ? NOINDEX_PRIVATE_ROBOTS : null,
-  );
+  usePageSocialMeta({ canonicalPath, title: t?.title ?? "작품 정보", description: shareDescription, type: "article", image: t?.coverImage, imageAlt: t ? `${t.title} 표지` : "작품 표지" });
+  useMetaRobots(notFound || t?.ageRating === "19" ? NOINDEX_PRIVATE_ROBOTS : null);
   useJsonLd(buildTitleDetailJsonLd(t, canonicalUrl, shareDescription));
 
   const addRecentlyViewed = useApp((s) => s.addRecentlyViewed);
@@ -198,21 +186,7 @@ export function TitleDetailPage() {
   useEffect(() => {
     const revealSection = (requestedHash: string) => {
       const id = requestedHash.slice(1);
-      if (
-        ![
-          "episodes",
-          "title-episodes-anchor",
-          "title-introduction",
-          "title-reviews",
-          "title-availability",
-          "title-detail-secondary-tools",
-          "title-detail-related-tools",
-          "metrics",
-          "title-character-talk",
-        ].includes(id)
-      ) {
-        return;
-      }
+      if (!["episodes", "title-episodes-anchor", "title-introduction", "title-reviews", "title-availability", "title-detail-secondary-tools", "title-detail-related-tools", "metrics", "title-character-talk"].includes(id)) return;
       openDetailsByAnchor(id);
     };
     const revealWindowHash = () => revealSection(window.location.hash);
@@ -325,32 +299,14 @@ export function TitleDetailPage() {
     <PageEntrance variant="pop">
     <Container size="wide" className="relative py-8 lg:py-10">
       <TitleDetailBreadcrumb title={title.title} />
-      <TitleDetailHero
-        title={title}
-        reviewAvg={reviewAvg}
-        reviewCount={reviewCount}
-        estimated={estimated}
-        showSynopsis={showSynopsis}
-        showAvailability={showAvailability}
-        firstEpisodeHref={firstEpisodeHref}
-        trustSeal={trustSeal}
-      />
+      <TitleDetailHero title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} showSynopsis={showSynopsis} showAvailability={showAvailability} firstEpisodeHref={firstEpisodeHref} trustSeal={trustSeal} />
       <PersonalContentPreferenceNotice title={title} />
       <TitleEarlyAccessNotice titleId={title.id} />
 
-      {/* 표지·제목·이어 보기 다음은 모두 펼쳐서 본다: 한눈에 보기 도식, 결정 띠, 어디서 봐·3컷 시작. */}
       <details id="title-at-a-glance" data-testid="title-at-a-glance" className="title-purpose-section">
-        <summary>
-          <span>{bi("한눈에 보기", "At a glance")}</span>
-        </summary>
+        <summary><span>{bi("한눈에 보기", "At a glance")}</span></summary>
       <TitleVisualSummaryStrip title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} remixBlueprint={remixBlueprint} />
-      <TitleDetailQuickDecisionRibbon
-        title={title}
-        episodes={episodes}
-        showAvailability={showAvailability}
-        firstEpisodeHref={firstEpisodeHref}
-        remixBlueprint={remixBlueprint}
-      />
+      <TitleDetailQuickDecisionRibbon title={title} episodes={episodes} showAvailability={showAvailability} firstEpisodeHref={firstEpisodeHref} remixBlueprint={remixBlueprint} />
 
       {/* DESIGN.md 정본: '어디서 봐' 플랫폼 비교와 '이 연출 템플릿으로 3컷 시작' CTA를 접이식 밖 핵심 영역에 승격한다. */}
       {(() => {
@@ -419,7 +375,12 @@ export function TitleDetailPage() {
           ) : null}
         </summary>
         <div className="title-introduction-body">
-          {showSynopsis && title.synopsis ? <p>{title.synopsis}</p> : <p className="text-fg-2">{bi("현재 제공되는 작품 소개가 없어요.", "A synopsis isn't available right now.")}</p>}
+          {showSynopsis && title.synopsis ? (
+            <>
+              <TitleSynopsisAudioBar titleName={title.title} synopsis={title.synopsis} genres={title.genres} />
+              <p>{title.synopsis}</p>
+            </>
+          ) : <p className="text-fg-2">{bi("현재 제공되는 작품 소개가 없어요.", "A synopsis isn't available right now.")}</p>}
           <dl className="title-introduction-facts">
             {title.altTitles && title.altTitles.length > 0 && <div><dt>{bi("다른 제목", "Other titles")}</dt><dd>{title.altTitles.join(" · ")}</dd></div>}
             <div><dt>{bi("장르", "Genres")}</dt><dd>{title.genres.join(" · ") || bi("미정", "Unspecified")}</dd></div>

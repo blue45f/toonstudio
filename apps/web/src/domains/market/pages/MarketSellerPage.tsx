@@ -19,6 +19,7 @@ import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
 import { MarketSellerDashboard } from "../components/MarketSellerDashboard";
 import { MarketSellerListingCard } from "../components/MarketSellerListingCard";
 import { MarketplaceSellerSettlementPanel } from "../components/MarketplaceSellerSettlementPanel";
+import { SellerSettlementVisualWaterfall } from "../components/SellerSettlementVisualWaterfall";
 import { useMarketGroupBuy } from "../hooks/use-market-group-buy";
 import { useMarketSeller } from "../hooks/use-market-seller";
 import {
@@ -376,8 +377,8 @@ export function MarketSellerPage() {
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-3">
             {bt(
-              "참여하면 포인트가 예약 차감되고, 목표 인원이 모이면 그 자리에서 확정돼요. 마감까지 미달이면 예약 포인트는 전액 자동 환불돼요.",
-              "Joining reserves your points; the buy confirms as soon as the target is reached. If it ends below target, reserved points are fully refunded.",
+              "참여 시 포인트 예약 → 목표 달성 즉시 확정(미달 시 100% 자동 환불).",
+              "Points reserve on join → auto-confirms at target (100% refund if unmet).",
             )}
           </p>
           {groupBuy.campaigns.length === 0 ? (
@@ -418,8 +419,8 @@ export function MarketSellerPage() {
               </div>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-3">
                 {bt(
-                  "현재 기본 운영은 무료·활동 포인트 체제예요. 향후 유료 마켓 전환 시 플랫폼 수수료, PG 결제대행 수수료(3.3%), 원천징수 세액(3.3%)을 투명하게 반영한 예상 실수령액을 미리 시뮬레이션할 수 있어요.",
-                  "Default operation currently uses free and activity-point exchange. Simulate net creator payouts after platform fee, 3.3% PG fee, and 3.3% withholding tax when paid mode is enabled.",
+                  "현재는 활동 포인트 체제이며, 유료 전환 시 플랫폼·PG(3.3%)·원천징수(3.3%) 공제 후 실수령액을 계산해요.",
+                  "Currently point-based; simulates net payout after platform fee, 3.3% PG fee, and 3.3% withholding tax.",
                 )}
               </p>
             </div>
@@ -544,6 +545,7 @@ export function MarketSellerPage() {
               </dd>
             </div>
           </dl>
+          <SellerSettlementVisualWaterfall breakdown={settlementBreakdown} isKo={isKo} />
         </section>
       </div>
 

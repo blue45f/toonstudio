@@ -40,6 +40,7 @@ import {
 import { AGE_BAND_LABEL, GROWTH_SECTIONS, type GrowthSectionId } from "./growth-ip-labels";
 import { bi, biLabel, GROWTH_BUTTON, type GrowthSectionProps } from "./growth-ip-shared";
 import { growthPanelId, growthSectionCounts, growthTabId, useGrowthSectionHash } from "./growth-section-nav";
+import { GrowthIpVisualJourneyBar } from "./GrowthIpVisualJourneyBar";
 import { GrowthSectionTabs, GrowthStepFooter } from "./GrowthSectionTabs";
 import { AgePolicySection, DiscoverySupportSection } from "./sections/GrowthCareSections";
 import { EducationSection, EnvironmentSection, RightsInquirySection, SocialShareSection } from "./sections/GrowthExpansionSections";
@@ -71,6 +72,36 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
+function playGrowthGuideCue(): void {
+  if (typeof window === "undefined") return;
+  const AudioCtx =
+    window.AudioContext ??
+    (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [440, 554.37, 659.25].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.065);
+      gain.gain.exponentialRampToValueAtTime(0.05, now + idx * 0.065 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.065 + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.065);
+      osc.stop(now + idx * 0.065 + 0.18);
+    });
+    window.setTimeout(() => {
+      void ctx.close().catch(() => undefined);
+    }, 460);
+  } catch {
+    // Web Audio 미지원 환경 무시
+  }
+}
+
 export function CreatorGrowthIpPage() {
   useBilingualI18nRevision();
   useDocumentTitle(bi("작가 성장·IP 확장", "Creator growth & IP"));
@@ -78,6 +109,7 @@ export function CreatorGrowthIpPage() {
   const [notice, setNotice] = useState<PageNotice | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [guideSpeaking, setGuideSpeaking] = useState(false);
+  const [guidePulseKey, setGuidePulseKey] = useState(0);
   const speechAdapter = useMemo(() => createBrowserDialogueSpeechAdapter(), []);
   const panelsRef = useRef<HTMLDivElement>(null);
 
@@ -123,9 +155,11 @@ export function CreatorGrowthIpPage() {
       setNotice({ section: "page", message: bi("음성 안내를 중지했어요.", "Stopped voice guidance.") });
       return;
     }
+    playGrowthGuideCue();
+    setGuidePulseKey((prev) => prev + 1);
     const copy = bi(
-      "이 작업대에서는 연령 정책 확인, 신인 작가 지원, 업무 보조 인력 소싱, 웹소설과 웹툰 기획, 음성 대사, 판권 제안, SNS 공유, 앱 설치와 사용 환경 점검, 교육 과정을 한곳에서 관리할 수 있어요. 계약과 결제는 자동 실행하지 않아요.",
-      "This workspace brings age policy, creator support, assistant sourcing, web novel and webtoon planning, voice dialogue, rights inquiries, social sharing, app installation, environment checks and education together. Contracts and payments are never automatic.",
+      "이 작업대에서는 연령 정책, 신인 지원, 어시스트 소싱, 각색·음성 대사, 판권·공유, 환경·교육 9단계를 관리하며 계약·결제는 자동 실행하지 않아요.",
+      "Manage all 9 steps from age policy and support to adaptation, voice, IP rights, sharing, environment and education; contracts and payments never run automatically.",
     );
     const locale = bi("ko-KR", "en-US");
     const voice = choosePreferredDialogueVoice(speechAdapter.getVoices(), { lang: locale }, locale);
@@ -160,8 +194,8 @@ export function CreatorGrowthIpPage() {
         <h1 className="mt-2 max-w-4xl text-balance break-keep text-2xl font-semibold leading-[1.2] tracking-[-0.02em] text-fg sm:text-4xl lg:text-5xl">
           {bi("신인 발굴부터 연재·협업·판권 확장까지", "From creator discovery to publishing, collaboration and IP expansion")}
         </h1>
-        <p className="mt-2.5 max-w-3xl text-pretty break-keep text-sm leading-[1.65] tracking-[-0.01em] text-fg-2 sm:mt-3 sm:text-base sm:leading-7">
-          {bi("필요한 단계만 탭으로 열어 쓰세요. 위에서 아래 순서(연령 정책 → 발굴·지원 → 제작 → 판권·공유 → 환경·교육)대로 진행하면 가장 자연스러워요.", "Open only the step you need. Following the tabs in order — age policy → support → production → rights & sharing → environment & education — is the smoothest path.")}
+        <p className="mt-2 max-w-3xl text-pretty break-keep text-sm leading-[1.65] tracking-[-0.01em] text-fg-2 sm:text-base">
+          {bi("필요한 단계만 골라 진행하세요 (연령 보호 → 발굴 → 제작 → 판권 → 환경·교육).", "Jump straight to any stage across protection, support, production, IP rights, and learning.")}
         </p>
         <div className="mt-4 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button type="button" className={`${GROWTH_BUTTON} shrink-0 whitespace-nowrap`} aria-pressed={guideSpeaking} onClick={speakGuide}>
@@ -180,10 +214,17 @@ export function CreatorGrowthIpPage() {
           <Link to="/creator/revenue" className={`${GROWTH_BUTTON} shrink-0 whitespace-nowrap`}>{bi("창작자 수익·멤버십", "Creator revenue")}</Link>
           <Link to="/studio/support" className={`${GROWTH_BUTTON} shrink-0 whitespace-nowrap`}>{bi("작가 지원 센터", "Creator support")}</Link>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs leading-[1.6] tracking-[-0.01em] text-fg-2 sm:text-sm sm:leading-6">
+        <GrowthIpVisualJourneyBar
+          activeSection={active}
+          counts={counts}
+          guideSpeaking={guideSpeaking}
+          pulseKey={guidePulseKey}
+          onSelectSection={openSection}
+        />
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs leading-[1.6] tracking-[-0.01em] text-fg-2 sm:text-sm sm:leading-6">
           <span className="inline-flex items-start gap-1.5">
             <HardDrive size={14} strokeWidth={1.5} aria-hidden className="mt-1 shrink-0 text-accent" />
-            {bi("작업 내용은 이 브라우저에만 저장돼요. 공개·계약·고용·결제는 직접 확인하기 전까지 실행하지 않아요.", "Work stays in this browser. Publishing, contracts, hiring and payments never run without your explicit confirmation.")}
+            {bi("브라우저 로컬 저장 · 공개·계약·결제는 직접 승인 전 실행되지 않아요.", "Saved locally in browser · publishing, contracts and payments require explicit confirmation.")}
           </span>
           <button
             type="button"

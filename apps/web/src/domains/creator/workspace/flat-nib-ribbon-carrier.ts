@@ -252,6 +252,13 @@ function resolvedCatalogId(
   return candidate as StudioFlatNibRibbonCatalogId;
 }
 
+export function studioFlatNibRibbonCarrierOwnsMaterial(
+  materialIdentity: StudioDynamicBrushMaterialIdentity | undefined,
+  dynamics: NormalizedStudioBrushDynamicsSettings,
+): boolean {
+  return resolvedCatalogId(materialIdentity, dynamics) !== null;
+}
+
 function transformedSupport(
   support: readonly LocalPoint[],
   mark: StudioFlatNibRibbonSourceMark,

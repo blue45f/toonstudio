@@ -1,37 +1,13 @@
-import {
-  formatI18nTemplate,
-  translateCurrentStaticSourceText,
-  useBilingual,
-} from "@/shared/lib/i18n-bilingual-copy";
-import {
-  ArrowLeft,
-  Headphones,
-  Music4,
-  Compass,
-  Square,
-  Layers,
-  X,
-} from "lucide-react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-} from "react";
+import { formatI18nTemplate, translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { ArrowLeft, Headphones, Music4, Compass, Square, Layers, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { SectionArt } from "@/shared/components/section-art";
-
 import { StudioMusicPageError } from "./studio-music-page-error";
 import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 import { MusicOstFlow } from "./MusicOstFlow";
-import {
-  StudioMusicAlternativesSection,
-  StudioMusicLibrarySection,
-  StudioMusicModeAndStarterSections,
-} from "./StudioMusicPageSections";
+import { StudioMusicAlternativesSection, StudioMusicLibrarySection, StudioMusicModeAndStarterSections, StudioMusicTempoArcPreview } from "./StudioMusicPageSections";
 import { ANIME_OST_STARTERS } from "./studio-anime-ost-presets";
 import { generateMusic, getMusicStatus } from "./studio-music-client";
 import { deleteMusicTrack, loadMusicTracks, saveMusicTrack } from "./studio-music-library";
@@ -437,8 +413,8 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
             <h1 className="text-[1.75rem] font-bold leading-tight sm:text-4xl">
               {bt("웹툰을 한 편의 애니처럼,", "Score your webtoon like an anime,")}<br className="sm:hidden" /> {bt("나만의 보컬 OST로.", "with your own vocal OST.")}
             </h1>
-            <p className="mt-3 max-w-3xl break-keep text-[0.9375rem] leading-7 text-fg-2 sm:text-base">
-              {bt("오프닝·엔딩·캐릭터 송부터 장면 BGM까지, 작품의 세계관과 장면 감정에 맞는 오리지널 애니풍 OST를 만드세요. 기존 곡은 흉내 내지 않아요.", "From openings and endings to character songs and scene BGM — build an original anime-style OST that fits your world and scene emotion, never imitating existing songs.")}
+            <p className="mt-2 max-w-2xl break-keep text-sm leading-6 text-fg-2 sm:text-base">
+              {bt("오프닝·엔딩 보컬부터 장면 BGM까지 작품 감정에 맞는 오리지널 OST를 설계하세요.", "Design an original vocal OST or scene BGM matched to your webtoon's emotion.")}
             </p>
           </div>
           <div>
@@ -572,6 +548,8 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
                   {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "템포 · ")}{brief.bpm} {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "en", "BPM")}<input type="range" min={60} max={180} step={1} className="mt-3 w-full accent-[var(--color-accent)]" value={brief.bpm} onChange={(event) => patch({ bpm: Number(event.target.value) })} />
                 </label>
               </div>
+
+              <StudioMusicTempoArcPreview bpm={brief.bpm} seconds={brief.seconds} arc={brief.arc} busy={busy} />
 
               <fieldset>
                 <legend className="mb-2 text-sm font-medium">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "주요 악기 ")}<span className="text-xs font-normal text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "1–4개")}</span></legend>
@@ -721,7 +699,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
                 <Square size={14} aria-hidden />{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "취소")}</button>
             ) : null}
           </div>
-          <p className="text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "중복 클릭은 한 번만 접수해요. 취소·시간 초과 후에도 공급자 처리분은 과금될 수 있어요. 생성 요청을 자동 재시도하지 않아요.")}</p>
+          <p className="text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "중복 클릭은 1회만 접수되며 자동 재시도하지 않아요.")}</p>
         </form>
 
         <StudioMusicLibrarySection

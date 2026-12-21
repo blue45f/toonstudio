@@ -15,6 +15,8 @@ import {
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { cn } from "@/shared/lib/utils";
 
+import { CompareAxisVisualRadar } from "./CompareAxisVisualRadar";
+
 const SCOPE = "domains.catalog.ComparePage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
 
@@ -207,7 +209,7 @@ export function ComparePage() {
             {bt("기존 AI·제작 도구와 툰스튜디오의 협업·승인 비교를 찾으셨나요?", "Looking to compare ToonStudio's collaboration & approval against existing AI and drawing tools?")}
           </p>
           <p className="mt-0.5 text-xs text-fg-2">
-            {bt("아래는 독자용 작품 맞대보기예요. 제작팀용 30초 협업·승인 체험관과 7종 도구 비교표로 바로 이동할 수 있어요.", "Below is the reader story-vs-story view. Jump straight to the 30-second AI tool collaboration comparison or the 7-tool benchmark.")}
+            {bt("독자용 작품 비교 화면이에요 — 제작팀용 30초 협업·승인 체험과 7종 도구 비교로 바로 이동하세요.", "Reader story comparison — jump straight to the 30-second collaboration demo or 7-tool benchmark.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -319,6 +321,13 @@ export function ComparePage() {
             </div>
           </div>
         </div>
+
+        <CompareAxisVisualRadar
+          lens={compareLens}
+          cohort={cohortWindow}
+          lensLabel={activeLens.label}
+          cohortLabel={activeCohort.label}
+        />
 
         <p
           data-testid="compare-rea-multi-axis-status"

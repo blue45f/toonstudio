@@ -26,6 +26,7 @@ import {
 import {
   resolveNormalizedStudioBrushDabColor,
   resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt,
+  studioBrushNormalizedColorDynamicsIsActive,
 } from "./brush/studio-brush-material-dynamics";
 import {
   composeStudioBrushR8TipPaperAlphaMap,
@@ -68,6 +69,8 @@ import {
 } from "./brush/studio-brush-tip-stamp";
 import {
   bridgeStudioDynamicDabVariationToDryMediaV1,
+  createStudioDryMediaMutableDabScratch,
+  streamStudioDryMediaVariationDabsV1,
   studioDryMediaDynamicBridgeMarkMultiplier,
   type StudioDynamicBrushMaterialIdentity,
 } from "./brush/studio-dry-media-dynamic-bridge";
@@ -75,7 +78,7 @@ import {
   linearizeStudioDryMediaKernelDepositionAlpha,
   resolveStudioDryMediaKernelTipAlphaMap,
   studioDryMediaKernelDabPathOwnsMaterial,
-  studioDryMediaKernelStrokeToothMultiplier,
+  studioDryMediaKernelStrokeToothMultiplierAt,
 } from "./brush/studio-dry-media-kernel-tip";
 import {
   planStudioDryMediaUnionRibbonCarrier,
@@ -84,9 +87,11 @@ import {
 } from "./brush/studio-dry-media-union-ribbon-carrier";
 import {
   acquireStudioPaperGranulationTile,
+  createStudioPaperContactToothDabKernel,
+  prepareStudioPaperContactToothDabKernel,
   resolveStudioDocumentPaperSurface,
-  resolveStudioPaperContactToothAlphaMultiplierAt,
   resolveStudioPaperGranulationAlphaMultiplierAt,
+  sampleStudioPaperContactToothDabKernelAt,
   studioPaperGranulationIsActive,
   type StudioPaperGranulationSettings,
   type StudioPaperGranulationTile,
@@ -109,6 +114,7 @@ import {
 } from "./workspace/competitor-specialty-ribbon-carrier";
 import {
   planStudioFlatNibRibbonCarrier,
+  studioFlatNibRibbonCarrierOwnsMaterial,
   type StudioFlatNibRibbonPolygon,
 } from "./workspace/flat-nib-ribbon-carrier";
 import {
@@ -433,16 +439,12 @@ function studioDynamicBrushDabVariationFirst(
   return undefined;
 }
 
-function* studioDynamicBrushDabsInVariation(
+function studioDynamicBrushDabSegments(
   variation: StudioDynamicBrushDabVariation,
-): Generator<StudioDynamicBrushDab, void> {
-  if (!isStudioDynamicBrushSegmentedDabVariation(variation)) {
-    yield* variation;
-    return;
-  }
-  for (const segment of variation.segments) {
-    yield* segment;
-  }
+): readonly (readonly StudioDynamicBrushDab[])[] {
+  return isStudioDynamicBrushSegmentedDabVariation(variation)
+    ? variation.segments
+    : [variation];
 }
 
 function studioDynamicBrushDabVariationPrefix(
@@ -1164,9 +1166,24 @@ export function planStudioDynamicBrushCoverageMarks(
         )
       ))
     : dabVariations;
+  const flatNibRibbonAuthority = studioFlatNibRibbonCarrierOwnsMaterial(
+    input.materialIdentity,
+    dynamics,
+  );
+  const anyRibbonCarrierAuthority =
+    r8GrainSampler !== null
+    || paintRollerRibbonAuthority
+    || competitorSpecialtyRibbonAuthority
+    || professionalShelfRibbonAuthority
+    || dryMediaUnionRibbonAuthority
+    || flatNibRibbonAuthority;
+  const streamDryMediaInPlace =
+    !anyRibbonCarrierAuthority
+    && input.materialIdentity !== undefined;
   let materialDabVariations = acceptedDabVariations;
   if (
     input.materialIdentity
+    && !streamDryMediaInPlace
     && !paintRollerRibbonAuthority
     && !competitorSpecialtyRibbonAuthority
     && !professionalShelfRibbonAuthority
@@ -1295,140 +1312,140 @@ export function planStudioDynamicBrushCoverageMarks(
    */
   const paperContactTooth = studioPaperUsesContactTooth(paperModel) && paperTile !== null;
   const paperMedium = paperContactTooth ? input.paper?.medium ?? null : null;
-  /**
-   * 지금 찍는 dab의 필압. `opacity × flow`는 이 파일이 이미 "RAW pressure-resolved alpha"라고
-   * 부르는 값이다(아래 kernel tip 밴드 폭이 같은 값을 쓴다). dab 루프가 grainAt 클로저보다
-   * 안쪽이라 인자로 넘길 수 없어, `paperCompositionDabIndex`와 같은 방식으로 가변 변수를 쓴다.
-   */
+  const contactToothKernel = paperContactTooth ? createStudioPaperContactToothDabKernel() : null;
   let paperContactPressure = STUDIO_PAPER_SUBSTRATE_FALLBACK_PRESSURE;
-  const paperMultiplierAt = (x: number, y: number): number => (
-    paperContactTooth
-      ? resolveStudioPaperContactToothAlphaMultiplierAt(
-          paperTile,
-          x,
-          y,
-          paperScale,
-          paperMedium,
-          paperContactPressure,
-        )
-      : resolveStudioPaperGranulationAlphaMultiplierAt(paperTile, x, y, paperScale)
-  );
-  /*
-   * 커널 팁 품질 하한(ADR 0010 손맛 우선): contact-tooth granulation이 깊은 종이 골에서
-   * multiplier≈0을 반환하면 짧은 획의 소수 dab이 전부 스킵 구간에 빠져 mark.alpha가
-   * 가시 임계 아래로 떨어지고, 저장 문서에서 획 자체가 사라진다(실측 간헐 실패 —
-   * 패리티 리포트 §단획 간헐 실패). STUDIO_KERNEL_TIP_MIN_VISIBLE_SIZE 크기 하한은
-   * 알파 스킵을 막지 못하므로, 커널 팁 재질의 스칼라 종이 이득에만 최소치를 보장한다.
-   * 라이브·커밋·내보내기가 같은 플래너를 공유하므로 세 표면이 함께 이동해 재생 일관성은 유지된다.
-   */
+  let preparedContactPressure = Number.NaN;
+  const paperMultiplierAt = (x: number, y: number): number => {
+    if (!paperContactTooth) {
+      return resolveStudioPaperGranulationAlphaMultiplierAt(paperTile, x, y, paperScale);
+    }
+    if (paperContactPressure !== preparedContactPressure) {
+      preparedContactPressure = paperContactPressure;
+      prepareStudioPaperContactToothDabKernel(
+        paperTile, paperScale, paperMedium, paperContactPressure, contactToothKernel!,
+      );
+    }
+    return contactToothKernel!.active
+      ? sampleStudioPaperContactToothDabKernelAt(contactToothKernel!, x, y)
+      : 1;
+  };
   const kernelTipPaperGainFloor = dryMediaKernelTipMaterial !== null ? 0.35 : 0;
-  const paperGainFor = (x: number, y: number): number => (
-    Math.max(paperMultiplierAt(x, y), kernelTipPaperGainFloor)
-  );
-  /**
-   * 종이 결이 dab **안쪽**까지 들어가는 마지막 dab 인덱스(배타).
-   *
-   * 예산을 "이번 호출에서 남은 바이트"로 잡으면 라이브 증분 계획과 전체 재생이 서로 다른
-   * 지점에서 예산을 소진해 같은 획이 두 경로에서 다른 픽셀이 된다. 그래서 한도를 **dab
-   * 인덱스**로 고정한다 — 인덱스는 스트로크 안에서 안정적이라 접미사만 계획하든 전체를
-   * 계획하든 같은 dab이 같은 결정을 받는다.
-   */
+  const paperGainFor = (x: number, y: number): number => Math.max(paperMultiplierAt(x, y), kernelTipPaperGainFloor);
   const paperTipCompositionDabCeiling = paperTile
     ? Math.floor(STUDIO_PAPER_TIP_COMPOSITION_BYTE_BUDGET / PAPER_TIP_MAP_BYTES_ESTIMATE)
     : 0;
-  /** 지금 처리 중인 dab의 스트로크 내 인덱스. 위 한도와 비교하는 유일한 값이다. */
   let paperCompositionDabIndex = 0;
-  /**
-   * 캐리어 전체를 한 스칼라로 눌러야 하는 마크(솔리드 타원·해석적 falloff·전체 텍스처)용
-   * 종이 이득. 중심 한 점만 읽으면 dab이 종이 셀을 지날 때마다 캐리어 전체가 밝아졌다
-   * 어두워져 원형 격자가 드러나므로, 기존 절차적 grain과 같은 9탭 사분면 적분을 쓴다.
-   */
-  const paperAcrossFootprint = (
-    x: number,
-    y: number,
-    radiusX: number,
-    radiusY: number,
-    angleRadians: number,
+  const paperAcrossFootprintWithTrig = (
+    x: number, y: number, radiusX: number, radiusY: number, cosine: number, sine: number,
   ): number => {
     if (!paperTile) return 1;
-    const cosine = Math.cos(angleRadians);
-    const sine = Math.sin(angleRadians);
-    let weighted = 0;
-    let totalWeight = 0;
-    for (const [unitX, unitY, weight] of STUDIO_PAPER_FOOTPRINT_QUADRATURE) {
-      const localX = unitX * radiusX;
-      const localY = unitY * radiusY;
-      weighted += paperMultiplierAt(
-        x + localX * cosine - localY * sine,
-        y + localX * sine + localY * cosine,
-      ) * weight;
-      totalWeight += weight;
+    let weighted = 0, totalWeight = 0;
+    for (let qIdx = 0; qIdx < STUDIO_PAPER_FOOTPRINT_QUADRATURE.length; qIdx += 1) {
+      const tap = STUDIO_PAPER_FOOTPRINT_QUADRATURE[qIdx]!;
+      const localX = tap[0] * radiusX, localY = tap[1] * radiusY;
+      weighted += paperMultiplierAt(x + localX * cosine - localY * sine, y + localX * sine + localY * cosine) * tap[2];
+      totalWeight += tap[2];
     }
     return Math.max(weighted / totalWeight, kernelTipPaperGainFloor);
   };
 
+  // Every caller validates `markIsValid(mark)` beforehand to distinguish `invalid-mark` from `mark-budget`.
   const appendMark = (mark: StudioDynamicBrushCoverageMark): boolean => {
-    if (!markIsValid(mark)) return false;
     if (mark.alpha <= 0) return true;
     if (marks.length >= boundedMarkBudget) return false;
     marks.push(mark);
     return true;
   };
+  const colorDynamicsActive = studioBrushNormalizedColorDynamicsIsActive(dynamics.colorDynamics);
+  const footprintProceduralGrainActive = dynamics.grain.amount > 0 || dynamics.grain.texture !== undefined;
+  const physicalMediaActive = isPhysicalMediaBridgePin(input.physicalMediaProgram);
+  const strokeColorValid = typeof stroke === "string" && stroke.length > 0;
+  const hasTipLayers =
+    !professionalShelfRibbonAuthority
+    && !competitorSpecialtyRibbonAuthority
+    && dynamics.tipLayers.length > 0;
+  const dryMediaStreamScratch = streamDryMediaInPlace
+    ? createStudioDryMediaMutableDabScratch()
+    : null;
 
-  for (const [variationIndex, dabs] of materialDabVariations.entries()) {
+  for (let variationIndex = 0; variationIndex < materialDabVariations.length; variationIndex += 1) {
+    const dabs = materialDabVariations[variationIndex]!;
     const variationMarksStart = marks.length;
-    const visiblePrimaryDabs: StudioDynamicBrushDab[] = [];
-    const visiblePrimaryMarks: StudioDynamicBrushCoverageMark[] = [];
+    const visiblePrimaryDabs: StudioDynamicBrushDab[] | null = anyRibbonCarrierAuthority ? [] : null;
+    const visiblePrimaryMarks: StudioDynamicBrushCoverageMark[] | null = anyRibbonCarrierAuthority ? [] : null;
     const suppliedOrigin = input.strokeOrigins?.[variationIndex];
     const firstDab = studioDynamicBrushDabVariationFirst(dabs);
     const strokeOriginX = suppliedOrigin?.x ?? firstDab?.sourceX ?? firstDab?.x ?? 0;
     const strokeOriginY = suppliedOrigin?.y ?? firstDab?.sourceY ?? firstDab?.y ?? 0;
-    // 절차적 grain(브러시가 들고 다니는 결)과 종이 결(캔버스에 붙어 있는 결)은 서로 독립이라
-    // 곱으로 합성한다. 둘 다 꺼져 있으면 상수 1 클로저라 호출 비용도 없다.
     const proceduralGrainActive = dynamics.grain.amount > 0;
-    // 그레인 움직임(studio-brush-grain-movement-sample): 점이 속한 dab 중심을 받아 굴리기 결도 이 경로에서 따른다.
     const movingGrain = studioBrushMovingGrainSettings(dynamics.grain);
     const grainAt = !proceduralGrainActive && !paperTile
       ? () => 1
       : (x: number, y: number, centerX: number, centerY: number) => (
           (proceduralGrainActive
             ? resolveStudioBrushGrainAlphaAtDabSample(
-                x,
-                y,
-                centerX,
-                centerY,
-                strokeOriginX,
-                strokeOriginY,
-                dynamicSeed,
-                dynamics.grain,
-                movingGrain,
+                x, y, centerX, centerY, strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain, movingGrain,
               )
-            : 1)
-          * paperGainFor(x, y)
+            : 1) * paperGainFor(x, y)
         );
-    const grainAcrossFootprint = (
-      x: number,
-      y: number,
-      radiusX: number,
-      radiusY: number,
-      angleRadians: number,
-    ) => (
-      resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
-        x,
-        y,
-        radiusX,
-        radiusY,
-        angleRadians,
-        strokeOriginX,
-        strokeOriginY,
-        dynamicSeed,
-        dynamics.grain,
-      ) * paperAcrossFootprint(x, y, radiusX, radiusY, angleRadians)
-    );
+    const grainAcrossFootprint = !footprintProceduralGrainActive && !paperTile
+      ? () => 1
+      : footprintProceduralGrainActive && !paperTile
+        ? (x: number, y: number, radiusX: number, radiusY: number, angleRadians: number) => (
+            resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
+              x, y, radiusX, radiusY, angleRadians, strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain,
+            )
+          )
+        : !footprintProceduralGrainActive && paperTile
+          ? (x: number, y: number, radiusX: number, radiusY: number, angleRadians: number) => {
+              const safeAngle = Number.isFinite(angleRadians) ? angleRadians : 0;
+              return paperAcrossFootprintWithTrig(x, y, radiusX, radiusY, Math.cos(safeAngle), Math.sin(safeAngle));
+            }
+          : (x: number, y: number, radiusX: number, radiusY: number, angleRadians: number) => {
+              const safeAngle = Number.isFinite(angleRadians) ? angleRadians : 0;
+              const cosine = Math.cos(safeAngle);
+              const sine = Math.sin(safeAngle);
+              return resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
+                x, y, radiusX, radiusY, angleRadians, strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain,
+                0, cosine, sine,
+              ) * paperAcrossFootprintWithTrig(x, y, radiusX, radiusY, cosine, sine);
+            };
+    const appendSampledTipMap = (
+      sampledDab: StudioBrushComposableDab,
+      alphaMap: StudioBrushTipAlphaMap,
+      tipChannel: number,
+      dabOrdinal: number,
+      depositionAlpha: number,
+      dabColor: string,
+    ): "ok" | "invalid-mark" | "mark-budget" => {
+      let failure: "invalid-mark" | "mark-budget" | null = null;
+      let sampleOrdinal = 0;
+      visitStudioBrushTipStampSamples(
+        sampledDab,
+        alphaMap,
+        (dx, dy, alpha, radius) => {
+          if (failure) return;
+          const antiGrid = computeStudioBrushAntiGridSampleJitter({
+            seed: dynamicSeed, dabOrdinal, tipIndex: tipChannel, sampleOrdinal,
+            stampGrid, sampleRadius: radius, dabSize: sampledDab.size, dabRoundness: sampledDab.roundness,
+          });
+          sampleOrdinal += 1;
+          const sampleX = sampledDab.x + dx + antiGrid.jitterX;
+          const sampleY = sampledDab.y + dy + antiGrid.jitterY;
+          const sampledMark: StudioDynamicBrushCoverageMark = {
+            x: sampleX, y: sampleY, radiusX: antiGrid.radius, radiusY: antiGrid.radius,
+            angleRadians: 0,
+            alpha: clampAlpha(depositionAlpha * alpha * grainAt(sampleX, sampleY, sampledDab.x, sampledDab.y)),
+            color: dabColor,
+          };
+          if (!markIsValid(sampledMark)) failure = "invalid-mark";
+          else if (!appendMark(sampledMark)) failure = "mark-budget";
+        },
+        { grid: stampGrid },
+      );
+      return failure ?? "ok";
+    };
     const appendTipDab = (
-      // Kernel-authority primary dabs carry their causal identity (index, arc distance); composed
-      // layer dabs do not — and the kernel material is gated to tipIndex 0, so the fallbacks below
-      // are type-level only (typecheck fix, runtime-identical).
       composedDab: StudioBrushComposableDab & Readonly<{
         index?: number;
         distanceFromStrokeStart?: number;
@@ -1437,20 +1454,13 @@ export function planStudioDynamicBrushCoverageMarks(
       tipIndex: number,
       dabColor: string
     ): "ok" | "invalid-mark" | "mark-budget" => {
-      /*
-       * Kernel dab authority (T1): the primary dry-media tip is a verified OSS material bake
-       * resolved per dab. The stable expanded dab index rotates a small immutable variant set, so
-       * live suffix planning, pointer-up replay and SVG export select identical maps while
-       * neighbouring fibres never tile the same grain orientation. The deposition alpha is
-       * linearized per material so the overlapping fibre lanes reach the historical dry-media bed
-       * density instead of reading as a lighter half-tone of it.
-       */
       const kernelTipMaterial = tipIndex === 0 ? dryMediaKernelTipMaterial : null;
-      paperContactPressure = clampAlpha(composedDab.opacity * composedDab.flow);
+      const rawPressureAlpha = clampAlpha(composedDab.opacity * composedDab.flow);
+      paperContactPressure = rawPressureAlpha;
       let depositionAlpha = kernelTipMaterial
         ? clampAlpha(linearizeStudioDryMediaKernelDepositionAlpha(kernelTipMaterial, composedDab.opacity * composedDab.flow))
-        : clampAlpha(composedDab.opacity * composedDab.flow);
-      if (isPhysicalMediaBridgePin(input.physicalMediaProgram)) {
+        : rawPressureAlpha;
+      if (physicalMediaActive) {
         const mediaId = input.materialIdentity?.brushCatalogId ?? input.materialIdentity?.brushId ?? "pencil-grain";
         const rt = getPhysicalMediaBridgeRuntime();
         if (rt) {
@@ -1462,92 +1472,33 @@ export function planStudioDynamicBrushCoverageMarks(
         }
       }
       if (depositionAlpha <= 0) return "ok";
-      // Tip flip (studio-brush-tip-flip): every bitmap path below draws the dab's mirrored map.
-      const tipAlphaMap = flipStudioBrushTipAlphaMap(kernelTipMaterial
+      const baseTipMap = kernelTipMaterial
         ? resolveStudioDryMediaKernelTipAlphaMap(
-            kernelTipMaterial,
-            dynamics.tip,
-            // The resolver's own non-safe-integer fallback is 0, so the type-level default is
-            // behavior-identical (primary kernel dabs always carry their causal index).
-            composedDab.index ?? 0,
-            // Band width follows the RAW pressure-resolved alpha (the union carrier's
-            // coverageHalfWidth input), not the linearized deposition alpha.
-            clampAlpha(composedDab.opacity * composedDab.flow),
-            // Aspect-compensated grain: the bake pre-compresses its noise along map X by this
-            // stamp's stretch ratio band, so the ellipse stamp lands isotropic pigment grain
-            // instead of travel-aligned streaks. Banded wax ignores it by contract.
-            composedDab.roundness,
+            kernelTipMaterial, dynamics.tip, composedDab.index ?? 0, rawPressureAlpha, composedDab.roundness,
           )
-        : tipAlphaMaps[tipIndex] ?? null, composedDab);
+        : tipAlphaMaps[tipIndex] ?? null;
+      const tipAlphaMap = composedDab.flipX || composedDab.flipY
+        ? flipStudioBrushTipAlphaMap(baseTipMap, composedDab)
+        : baseTipMap;
       if (r8GrainSampler) {
         if (!tipAlphaMap) return "invalid-mark";
         const radiusX = Math.max(0.25, composedDab.size / 2);
         const radiusY = radiusX * composedDab.roundness;
         const angleRadians = composedDab.angle * Math.PI / 180;
         const composedAlphaMap = composeStudioBrushR8TipPaperAlphaMap({
-          tip: tipAlphaMap,
-          sampler: r8GrainSampler,
-          grain: dynamics.grain,
-          centerX: composedDab.x,
-          centerY: composedDab.y,
-          radiusX,
-          radiusY,
-          angleRadians,
-          strokeOriginX,
-          strokeOriginY,
-          strokeSeed: dynamicSeed,
-          erasing: input.erasing === true,
+          tip: tipAlphaMap, sampler: r8GrainSampler, grain: dynamics.grain,
+          centerX: composedDab.x, centerY: composedDab.y, radiusX, radiusY, angleRadians,
+          strokeOriginX, strokeOriginY, strokeSeed: dynamicSeed, erasing: input.erasing === true,
         });
         if (!composedAlphaMap) return "invalid-mark";
         const mark: StudioDynamicBrushCoverageMark = {
-          x: composedDab.x,
-          y: composedDab.y,
-          radiusX,
-          radiusY,
-          angleRadians,
-          alpha: depositionAlpha,
-          color: dabColor,
-          texture: {
-            kind: "alpha-map",
-            alphaMap: composedAlphaMap,
-          },
+          x: composedDab.x, y: composedDab.y, radiusX, radiusY, angleRadians,
+          alpha: depositionAlpha, color: dabColor,
+          texture: { kind: "alpha-map", alphaMap: composedAlphaMap },
         };
         if (!markIsValid(mark)) return "invalid-mark";
         return appendMark(mark) ? "ok" : "mark-budget";
       }
-      const appendSampledTipMap = (
-        sampledDab: StudioBrushComposableDab,
-        alphaMap: StudioBrushTipAlphaMap,
-        tipChannel = tipIndex,
-      ): "ok" | "invalid-mark" | "mark-budget" => {
-        let failure: "invalid-mark" | "mark-budget" | null = null;
-        let sampleOrdinal = 0;
-        const dabOrdinal = composedDab.index ?? paperCompositionDabIndex;
-        visitStudioBrushTipStampSamples(
-          sampledDab,
-          alphaMap,
-          (dx, dy, alpha, radius) => {
-            if (failure) return;
-            const antiGrid = computeStudioBrushAntiGridSampleJitter({
-              seed: dynamicSeed, dabOrdinal, tipIndex: tipChannel, sampleOrdinal,
-              stampGrid, sampleRadius: radius, dabSize: sampledDab.size, dabRoundness: sampledDab.roundness,
-            });
-            sampleOrdinal += 1;
-            const sampleX = sampledDab.x + dx + antiGrid.jitterX;
-            const sampleY = sampledDab.y + dy + antiGrid.jitterY;
-            const sampledMark: StudioDynamicBrushCoverageMark = {
-              x: sampleX, y: sampleY, radiusX: antiGrid.radius, radiusY: antiGrid.radius,
-              angleRadians: 0,
-              alpha: clampAlpha(depositionAlpha * alpha * grainAt(sampleX, sampleY, sampledDab.x, sampledDab.y)),
-              color: dabColor,
-            };
-            if (!markIsValid(sampledMark)) failure = "invalid-mark";
-            else if (!appendMark(sampledMark)) failure = "mark-budget";
-          },
-          { grid: stampGrid },
-        );
-        return failure ?? "ok";
-      };
       if (
         !tipAlphaMap
         || (
@@ -1635,172 +1586,106 @@ export function planStudioDynamicBrushCoverageMarks(
           secondaryDab,
           decomposedLegacyScreenDual.alphaMap,
           tipIndex + 16,
+          composedDab.index ?? paperCompositionDabIndex,
+          depositionAlpha,
+          dabColor,
         );
       }
 
       if (!fullTextureAuthority) {
-        return appendSampledTipMap(composedDab, tipAlphaMap);
+        return appendSampledTipMap(
+          composedDab,
+          tipAlphaMap,
+          tipIndex,
+          composedDab.index ?? paperCompositionDabIndex,
+          depositionAlpha,
+          dabColor,
+        );
       }
 
       const radiusX = Math.max(0.25, composedDab.size / 2);
       const radiusY = radiusX * composedDab.roundness;
       const angleRadians = composedDab.angle * Math.PI / 180;
-      /*
-       * 종이 결은 dab보다 잔 구조라 캐리어 스칼라로는 표현되지 않는다 — 알파맵 안으로 넣는다.
-       *
-       * 스칼라 하나만 곱하면 dab이 종이 골을 지날 때 *통째로* 진해졌다 옅어질 뿐 획 내부는
-       * 그대로 매끈하다. R8 페이퍼 에셋 경로가 같은 이유로 같은 자리에서 맵을 합성하며,
-       * 여기서는 절차적 종이 타일로 같은 일을 한다. 합성이 예산을 넘어가면(아주 긴 획)
-       * 아래 캐리어 스칼라로 내려앉아 질감만 약해지고 획은 그대로 남는다.
-       */
+      const geometryAndMapValid = Number.isFinite(composedDab.x) && Number.isFinite(composedDab.y)
+        && finitePositive(radiusX) && finitePositive(radiusY) && Number.isFinite(angleRadians)
+        && (dabColor === stroke ? strokeColorValid : typeof dabColor === "string" && dabColor.length > 0)
+        && (kernelTipMaterial !== null || studioBrushTextureAlphaMapIsValid(tipAlphaMap));
+      if (!geometryAndMapValid) return "invalid-mark";
+      const strokeToothMultiplier = kernelTipMaterial
+        ? studioDryMediaKernelStrokeToothMultiplierAt(
+            kernelTipMaterial, composedDab.index ?? 0, composedDab.x, composedDab.y,
+            composedDab.distanceFromStrokeStart, strokeOriginX, strokeOriginY,
+            dynamicSeed, sheetContactSeed, depositionAlpha,
+          )
+        : 1;
+      const minVisibleFloor = kernelTipMaterial
+        ? STUDIO_KERNEL_TIP_MIN_VISIBLE_ALPHA * Math.max(
+            strokeToothMultiplier,
+            1 - (composedDab.distanceFromStrokeStart ?? 0) / STUDIO_KERNEL_TIP_TAP_FLOOR_REACH_PX,
+          )
+        : 0;
+      if (strokeToothMultiplier <= 0 && minVisibleFloor <= 0) return "ok";
       let texturedAlphaMap = tipAlphaMap;
-      // dab이 종이 셀 하나보다 작으면 맵 안에 결이 한 마루도 들어오지 않는다. 그 구간에서는
-      // 캐리어 스칼라가 수학적으로 같은 답이면서 텍셀 루프를 통째로 아낀다.
       const paperFitsInsideDab = paperTile !== null
         && 2 * Math.min(radiusX, radiusY) >= STUDIO_PAPER_MIN_FOOTPRINT_TEXELS * paperScale;
       if (paperTile && paperFitsInsideDab && paperCompositionDabIndex < paperTipCompositionDabCeiling) {
         const composed = composeStudioPaperTipAlphaMap({
-          tip: tipAlphaMap,
-          tile: paperTile,
-          scale: paperScale,
-          centerX: composedDab.x,
-          centerY: composedDab.y,
-          radiusX,
-          radiusY,
-          angleRadians,
-          medium: paperMedium,
-          pressure: paperContactPressure,
-          gainFloor: kernelTipPaperGainFloor,
+          tip: tipAlphaMap, tile: paperTile, scale: paperScale,
+          centerX: composedDab.x, centerY: composedDab.y, radiusX, radiusY, angleRadians,
+          medium: paperMedium, pressure: paperContactPressure, gainFloor: kernelTipPaperGainFloor,
         });
-        if (composed) texturedAlphaMap = composed;
+        if (composed) {
+          if (!studioBrushTextureAlphaMapIsValid(composed)) return "invalid-mark";
+          texturedAlphaMap = composed;
+        }
       }
-      const strokeToothMultiplier = kernelTipMaterial
-        ? studioDryMediaKernelStrokeToothMultiplier(
-            kernelTipMaterial,
-            {
-              index: composedDab.index ?? 0,
-              x: composedDab.x,
-              y: composedDab.y,
-              ...(composedDab.distanceFromStrokeStart !== undefined
-                ? {
-                    distanceFromStrokeStart:
-                      composedDab.distanceFromStrokeStart,
-                  }
-                : {}),
-            },
-            strokeOriginX,
-            strokeOriginY,
-            dynamicSeed,
-            sheetContactSeed,
-            depositionAlpha,
-          )
-        : 1;
-      /*
-       * 커널 팁 가시 알파 하한(ADR 0010): 선형화된 침착 알파에 stroke-anchored tooth 승수를
-       * 곱하면 단일 dab(탭·빠른 짧은 터치)이 0.03 수준까지 내려가 저장 문서에서 획이
-       * 사라진다(실측 — 패리티 리포트 §단획 실피 재정성). 겹침 코어는 이미 하한 위라
-       * 무영향이고, 어떤 prefix 길이에서도 같은 값이라 라이브/커밋이 함께 이동한다.
-       *
-       * 하한은 tooth 계약과 충돌하지 않게 획 진행에 따라 pore를 따라간다: tooth 필드의 완전
-       * pore는 "커버리지 플로어 아래로 내려가 종이로 읽힌다"가 명시 계약인데, 획 전체에
-       * 평평한 0.12 하한을 두면 겹치는 fibre 5–7개가 pore 구간을 0.35–0.5 중간톤으로 메워
-       * 측정 tooth 분산이 union 캐리어 아래로 떨어진다(픽셀 게이트 실측). 탭·짧은 터치의
-       * 가시성은 획 시작 램프가 그대로 보장하고(시작 8px 안에서는 하한 전액), 그 너머의
-       * 완전 pore만 하한이 tooth 배율로 줄어 종이가 실제로 드러난다. dab 정체성만의 순수
-       * 함수이므로 prefix 길이와 무관하게 같은 값이다(라이브/커밋 동시 이동).
-       */
-      const texturedMarkAlpha = clampAlpha(
-        Math.max(
-          depositionAlpha
-            * (paperFitsInsideDab && (sheetContactSeed === undefined || texturedAlphaMap !== tipAlphaMap)
-              ? resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
-                  composedDab.x,
-                  composedDab.y,
-                  radiusX,
-                  radiusY,
-                  angleRadians,
-                  strokeOriginX,
-                  strokeOriginY,
-                  dynamicSeed,
-                  dynamics.grain,
-                )
-              : grainAcrossFootprint(
-                  composedDab.x,
-                  composedDab.y,
-                  radiusX,
-                  radiusY,
-                  angleRadians,
-                ))
-            * strokeToothMultiplier,
-          kernelTipMaterial
-            ? STUDIO_KERNEL_TIP_MIN_VISIBLE_ALPHA * Math.max(
-                strokeToothMultiplier,
-                1 - (composedDab.distanceFromStrokeStart ?? 0)
-                  / STUDIO_KERNEL_TIP_TAP_FLOOR_REACH_PX,
+      const footprintGrain = paperFitsInsideDab && (sheetContactSeed === undefined || texturedAlphaMap !== tipAlphaMap)
+        ? (footprintProceduralGrainActive
+            ? resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
+                composedDab.x, composedDab.y, radiusX, radiusY, angleRadians,
+                strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain,
               )
-            : 0,
-        ),
+            : 1)
+        : grainAcrossFootprint(composedDab.x, composedDab.y, radiusX, radiusY, angleRadians);
+      const texturedMarkAlpha = clampAlpha(
+        Math.max(depositionAlpha * footprintGrain * strokeToothMultiplier, minVisibleFloor),
       );
+      if (!Number.isFinite(texturedMarkAlpha)) return "invalid-mark";
+      if (texturedMarkAlpha <= 0) return "ok";
       const texturedMark: StudioDynamicBrushCoverageMark = {
         x: composedDab.x,
         y: composedDab.y,
         radiusX,
         radiusY,
         angleRadians,
-        // Canvas and SVG consume the same footprint-integrated grain scalar. This removes the
-        // carrier-wide light/dark pulses caused by one centre sample while a future R8 shader
-        // evolves the same deterministic grain into per-fragment paper tooth.
-        // 종이 이득이 알파맵 텍셀마다 들어가는 마크에서는 캐리어에 한 번 더 곱하지 않는다 —
-        // 두 번 곱하면 같은 물리를 제곱해 획이 근거 없이 어두워진다. 판정 기준은 "합성이
-        // 성공했는가"로 정한다. 새 건식 커널은 예산 뒤에도 문서 좌표의 9점 종이 접촉을
-        // 이어가고 기존 획은 과거의 footprint 크기 판정을 보존한다.
         alpha: texturedMarkAlpha,
         color: dabColor,
-        texture: {
-          kind: "alpha-map",
-          alphaMap: texturedAlphaMap,
-        },
+        texture: { kind: "alpha-map", alphaMap: texturedAlphaMap },
       };
-      if (!markIsValid(texturedMark)) return "invalid-mark";
       return appendMark(texturedMark) ? "ok" : "mark-budget";
     };
 
-    // 커널 팁 가시성 하한: 커널 팁은 텍스처 알파맵이라 dab이 서브픽셀이면 커버리지가 0으로
-    // 무너진다(빠른 짧은 터치가 완전 투명 획이 되는 실패 모드 — 패밀리 형제인 솔리드 캐리어는
-    // 같은 크기에서도 보인다). 크기만의 순수 함수로 적용한다 — dab 수 조건을 붙이면 라이브
-    // prefix(적은 dab)와 커밋 플랜(전체 dab)이 다른 플로어를 적용해 live→released 무게중심이
-    // 흔들린다. dab당 결정적이므로 어떤 prefix 길이에서도 같은 마크가 나온다.
     const kernelTipVisibilityFloor = dryMediaKernelTipMaterial !== null
       ? STUDIO_KERNEL_TIP_MIN_VISIBLE_SIZE
       : null;
+    let firstProcessedDab: StudioDynamicBrushDab | undefined = firstDab;
+    let recordedFirstProcessedDab = !streamDryMediaInPlace;
 
-    for (const dab of studioDynamicBrushDabsInVariation(dabs)) {
+    const processVariationDab = (
+      dab: StudioDynamicBrushDab,
+    ): "ok" | "invalid-mark" | "mark-budget" => {
+      if (!recordedFirstProcessedDab) {
+        recordedFirstProcessedDab = true;
+        firstProcessedDab = dab === dryMediaStreamScratch ? { ...dab } : dab;
+      }
       paperCompositionDabIndex = dab.index;
-      // appendTipDab 안쪽은 합성 dab으로 다시 덮어쓴다. 여기 값은 그 경로를 타지 않는
-      // 직결 union/폴백 dab이 읽는 필압이다.
       paperContactPressure = clampAlpha(dab.opacity * dab.flow);
-      const dabColor = resolveNormalizedStudioBrushDabColor(
-        stroke,
-        dab.index,
-        dynamicSeed,
-        dynamics.colorDynamics, dab
-      );
+      const dabColor = !colorDynamicsActive && dab.subColorMix === undefined && dab.strokeColorShift === undefined
+        ? stroke
+        : resolveNormalizedStudioBrushDabColor(stroke, dab.index, dynamicSeed, dynamics.colorDynamics, dab);
       if (dryMediaUnionRibbonAuthority || competitorDirectFootprint) {
-        /*
-         * The connected dry-media carrier consumes only the pressure-resolved footprint,
-         * deposition alpha and colour. It deliberately discards the transient per-dab bitmap tip
-         * after turning its five causal fibres into one non-zero union. Building and retaining a
-         * full texture mark for every fibre before immediately throwing it away made a 2k input
-         * stroke allocate tens of thousands of short-lived objects and blocked the pointer thread.
-         *
-         * Lower the exact same authoritative channels directly into the union source mark. This
-         * is not a lower-quality approximation: the old path's texture/falloff fields never
-         * reached the union result, and radius/alpha/colour use the identical equations below.
-         * Asset-backed R8 paper is excluded by the authority gate above because its per-fragment
-         * bytes must remain authoritative rather than being collapsed to a scalar.
-         */
         const depositionAlpha = clampAlpha(dab.opacity * dab.flow);
-        if (depositionAlpha <= 0) continue;
+        if (depositionAlpha <= 0) return "ok";
         const radiusX = Math.max(0.25, dab.size / 2);
         const radiusY = radiusX * dab.roundness;
         const angleRadians = dab.angle * Math.PI / 180;
@@ -1826,79 +1711,95 @@ export function planStudioDynamicBrushCoverageMarks(
           ),
           color: dabColor,
         };
-        if (!markIsValid(directMark)) {
-          return { ok: false, reason: "invalid-mark" };
-        }
-        // The old primary-tip path admitted no geometry when its scalar alpha was zero.
-        if (competitorDirectFootprint && directMark.alpha <= 0) continue;
-        if (!appendMark(directMark)) {
-          return { ok: false, reason: "mark-budget" };
-        }
-        visiblePrimaryDabs.push(dab);
-        visiblePrimaryMarks.push(directMark);
-        continue;
+        if (!markIsValid(directMark)) return "invalid-mark";
+        if (competitorDirectFootprint && directMark.alpha <= 0) return "ok";
+        if (!appendMark(directMark)) return "mark-budget";
+        visiblePrimaryDabs!.push(dab);
+        visiblePrimaryMarks!.push(directMark);
+        return "ok";
       }
       const primaryMarkStart = marks.length;
-      const primaryResult = appendTipDab(
-        kernelTipVisibilityFloor !== null && dab.size < kernelTipVisibilityFloor
-          ? { ...dab, size: kernelTipVisibilityFloor }
-          : dab,
-        dynamics.tip,
-        0,
-        dabColor,
-      );
-      if (primaryResult !== "ok") return { ok: false, reason: primaryResult };
-      if (marks.length >= primaryMarkStart + 1) {
-        visiblePrimaryDabs.push(dab);
-        visiblePrimaryMarks.push(marks[primaryMarkStart]!);
+      let primaryResult: "ok" | "invalid-mark" | "mark-budget";
+      if (kernelTipVisibilityFloor !== null && dab.size < kernelTipVisibilityFloor) {
+        if (dab === dryMediaStreamScratch) {
+          const savedSize = dab.size;
+          dab.size = kernelTipVisibilityFloor;
+          primaryResult = appendTipDab(dab, dynamics.tip, 0, dabColor);
+          dab.size = savedSize;
+        } else {
+          primaryResult = appendTipDab({ ...dab, size: kernelTipVisibilityFloor }, dynamics.tip, 0, dabColor);
+        }
+      } else {
+        primaryResult = appendTipDab(dab, dynamics.tip, 0, dabColor);
       }
-      if (
-        !professionalShelfRibbonAuthority
-        && !competitorSpecialtyRibbonAuthority
-      ) {
-        for (const [layerIndex, layer] of dynamics.tipLayers.entries()) {
+      if (primaryResult !== "ok") return primaryResult;
+      if (anyRibbonCarrierAuthority && marks.length >= primaryMarkStart + 1) {
+        visiblePrimaryDabs!.push(dab);
+        visiblePrimaryMarks!.push(marks[primaryMarkStart]!);
+      }
+      if (hasTipLayers) {
+        const tipLayers = dynamics.tipLayers;
+        for (let layerIndex = 0; layerIndex < tipLayers.length; layerIndex += 1) {
+          const layer = tipLayers[layerIndex]!;
           const composedDab = composeNormalizedStudioBrushTipLayerDab(dab, layer);
           if (!composedDab) continue;
-          const layerResult = appendTipDab(
-            composedDab,
-            layer.tip,
-            layerIndex + 1,
-            dabColor
+          const layerResult = appendTipDab(composedDab, layer.tip, layerIndex + 1, dabColor);
+          if (layerResult !== "ok") return layerResult;
+        }
+      }
+      return "ok";
+    };
+
+    if (streamDryMediaInPlace) {
+      const streamed = streamStudioDryMediaVariationDabsV1(
+        input.materialIdentity!,
+        dynamicSeed,
+        dabs,
+        dryMediaStreamScratch!,
+        processVariationDab,
+      );
+      if (!streamed.ok) return { ok: false, reason: "dry-media-bridge" };
+      if (streamed.stop !== "ok") {
+        for (let remIdx = variationIndex + 1; remIdx < materialDabVariations.length; remIdx += 1) {
+          const check = streamStudioDryMediaVariationDabsV1(
+            input.materialIdentity!,
+            dynamicSeed,
+            materialDabVariations[remIdx]!,
+            dryMediaStreamScratch!,
+            () => "ok",
           );
-          if (layerResult !== "ok") return { ok: false, reason: layerResult };
+          if (!check.ok) return { ok: false, reason: "dry-media-bridge" };
+        }
+        return { ok: false, reason: streamed.stop };
+      }
+    } else {
+      const dabSegments = studioDynamicBrushDabSegments(dabs);
+      for (let segIdx = 0; segIdx < dabSegments.length; segIdx += 1) {
+        const dabSegment = dabSegments[segIdx]!;
+        for (let dabIdx = 0; dabIdx < dabSegment.length; dabIdx += 1) {
+          const stepResult = processVariationDab(dabSegment[dabIdx]!);
+          if (stepResult !== "ok") return { ok: false, reason: stepResult };
         }
       }
     }
     const originAnchor = planStudioSplatterOriginAnchorDab(
       input.materialIdentity,
-      firstDab,
+      firstProcessedDab,
     );
     if (originAnchor) {
-      // 앵커도 자기 인덱스로 판정한다. 위 루프가 남긴 "마지막 dab 인덱스"를 물려받으면
-      // 접미사만 계획하는 라이브와 전체를 계획하는 재생이 서로 다른 값을 보게 되고,
-      // 같은 앵커가 경로마다 다른 종이 결을 받는다.
       paperCompositionDabIndex = originAnchor.index;
       const anchorColor = resolveNormalizedStudioBrushDabColor(
-        stroke,
-        originAnchor.index,
-        dynamicSeed,
-        dynamics.colorDynamics, originAnchor,
+        stroke, originAnchor.index, dynamicSeed, dynamics.colorDynamics, originAnchor,
       );
-      const anchorResult = appendTipDab(
-        originAnchor,
-        dynamics.tip,
-        0,
-        anchorColor,
-      );
-      if (anchorResult !== "ok") {
-        return { ok: false, reason: anchorResult };
-      }
+      const anchorResult = appendTipDab(originAnchor, dynamics.tip, 0, anchorColor);
+      if (anchorResult !== "ok") return { ok: false, reason: anchorResult };
     }
+    if (!anyRibbonCarrierAuthority) continue;
     const variationMarks = marks.slice(variationMarksStart);
     const competitorSpecialtyRibbonPlan =
       planStudioCompetitorSpecialtyRibbonCarrier({
-        dabs: visiblePrimaryDabs,
-        marks: visiblePrimaryMarks,
+        dabs: visiblePrimaryDabs!,
+        marks: visiblePrimaryMarks!,
         materialIdentity: input.materialIdentity,
         dynamics,
       });
@@ -1915,8 +1816,8 @@ export function planStudioDynamicBrushCoverageMarks(
     }
     const professionalShelfRibbonPlan =
       planStudioProfessionalShelfRibbonCarrier({
-        dabs: visiblePrimaryDabs,
-        marks: visiblePrimaryMarks,
+        dabs: visiblePrimaryDabs!,
+        marks: visiblePrimaryMarks!,
         materialIdentity: input.materialIdentity,
         dynamics,
       });
@@ -1932,7 +1833,7 @@ export function planStudioDynamicBrushCoverageMarks(
       return { ok: false, reason: "professional-shelf-carrier" };
     }
     const dryMediaRibbonPlan = planStudioDryMediaUnionRibbonCarrier({
-      dabs: visiblePrimaryDabs,
+      dabs: visiblePrimaryDabs!,
       marks: variationMarks,
       materialIdentity: input.materialIdentity,
       dynamics,
@@ -1955,12 +1856,10 @@ export function planStudioDynamicBrushCoverageMarks(
       continue;
     }
     if (dryMediaUnionRibbonAuthority) {
-      // A core dry medium must never degrade back to visible circular carriers. The runtime can
-      // retain the previous frame and report its existing fail-closed material-plan result.
       return { ok: false, reason: "dry-media-bridge" };
     }
     const ribbonPlan = planStudioFlatNibRibbonCarrier({
-      dabs: visiblePrimaryDabs,
+      dabs: visiblePrimaryDabs!,
       marks: variationMarks,
       materialIdentity: input.materialIdentity,
       dynamics,
@@ -1974,7 +1873,7 @@ export function planStudioDynamicBrushCoverageMarks(
       continue;
     }
     const paintRollerPlan = planStudioPaintRollerRibbonCarrier({
-      dabs: visiblePrimaryDabs,
+      dabs: visiblePrimaryDabs!,
       marks: variationMarks,
       materialIdentity: input.materialIdentity,
       dynamics,

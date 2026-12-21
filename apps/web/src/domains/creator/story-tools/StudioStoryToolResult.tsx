@@ -2,9 +2,15 @@ import { useId, useState } from "react";
 import { downloadTextFile } from "@/shared/components/contract-review/contract-review-export";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getStoryToolDefinition } from "./story-tool-catalog";
 import { STORY_TOOL_COMPOSE_TEXT_LIMIT } from "./story-tool-compose-handoff";
+import {
+  StoryDraftVisualMeter,
+  StoryDraftVoiceAuditionButton,
+  StoryToolEmptyVisualPipeline,
+} from "./StoryToolAudioVisualBar";
 import { STORY_TOOL_CONTROL_CLASS } from "./StudioStoryToolFields";
 import type { StoryToolRunner, StoryToolRunnerState } from "./story-tool-runner";
 import { StudioComicWorldDraftButton } from "../ai/world/StudioComicWorldDraftButton";
@@ -16,39 +22,45 @@ export function StudioStoryToolResult({ state, runner, onOpenComposer, currentDr
   readonly currentDraftAction?: { readonly disabled: boolean; readonly onPreview: () => void };
 }) {
   const bt = useBilingual("StudioStoryToolResult");
+  const isKo = useI18n((s) => s.lang).startsWith("ko");
   const heading = useId();
   const output = useId();
   const [actionMessage, setActionMessage] = useState("");
   const result = state.result;
   if (!result) return <section aria-labelledby={heading} className="rounded-2xl border border-line bg-card p-5">
     <h2 id={heading} className="text-lg font-bold text-fg">{bt("초안이 만들어질 자리", "Your draft will appear here")}</h2>
-    <p className="mt-2 text-sm leading-relaxed text-fg-2">{bt("도구와 출력 언어를 고르고 내용을 입력한 뒤 생성하세요. 실제 응답이 오면 제공자·모델과 함께 표시해요.", "Choose a tool and output language, enter a brief, then generate. The actual response will include its provider and model.")}</p>
+    <StoryToolEmptyVisualPipeline isKo={isKo} />
   </section>;
   const definition = getStoryToolDefinition(result.input.presetId);
   const edited = state.draftText !== result.content;
   const composeTooLong = state.draftText.length > STORY_TOOL_COMPOSE_TEXT_LIMIT;
   const blocked = state.phase === "generating" || state.composeSaving;
   const actionClass = buttonClass({ variant: "outline", className: "h-auto min-h-11 whitespace-normal px-3 py-2" });
-  return <section aria-labelledby={heading} className="min-w-0 space-y-4 rounded-2xl border border-line bg-card p-4 sm:p-5">
-    <header className="space-y-1.5">
-      <h2 id={heading} className="text-lg font-bold text-fg">{bt("생성한 초안", "Generated draft")}</h2>
-      <p className="text-sm font-semibold text-fg">{definition ? bt(definition.nameKo, definition.nameEn) : result.input.presetId}</p>
-      <p className="text-xs leading-relaxed text-fg-2 [overflow-wrap:anywhere]">
+  return <section aria-labelledby={heading} className="min-w-0 space-y-3.5 rounded-2xl border border-line bg-card p-4 sm:p-5">
+    <header className="flex flex-wrap items-start justify-between gap-2">
+      <div className="space-y-1">
+        <h2 id={heading} className="text-lg font-bold text-fg">{bt("생성한 초안", "Generated draft")}</h2>
+        <p className="text-sm font-semibold text-fg">{definition ? bt(definition.nameKo, definition.nameEn) : result.input.presetId}</p>
+      </div>
+      <p className="rounded-lg bg-panel px-2.5 py-1 font-mono text-xs text-fg-2 [overflow-wrap:anywhere]">
         {bt("생성 제공자", "Generation provider")}: {result.provider} · {result.model}
-        {result.requestId && <><br />{bt("요청 ID", "Request ID")}: {result.requestId}</>}
+        {result.requestId && <> · {bt("요청 ID", "Request ID")}: {result.requestId}</>}
       </p>
     </header>
+    <StoryDraftVisualMeter text={state.draftText} limit={STORY_TOOL_COMPOSE_TEXT_LIMIT} isKo={isKo} />
     <label htmlFor={output} className="block text-sm font-semibold text-fg">
       {edited ? bt("편집 중인 원고", "Edited draft") : bt("생성 원문 · 편집 가능", "Original response · editable")}
     </label>
-    <textarea id={output} value={state.draftText} rows={18} disabled={blocked}
+    <textarea id={output} value={state.draftText} rows={16} disabled={blocked}
       className={`${STORY_TOOL_CONTROL_CLASS} resize-y whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]`}
       onChange={(event) => { runner.updateDraftText(event.target.value); setActionMessage(""); }} />
-    <p className="text-xs leading-relaxed text-fg-2">
-      {bt("최근 기록은 생성 원문을 보관해요. 여기서 편집한 내용은 복사·파일 저장·새 코믹에 전달돼요.", "Recent history keeps the original response. Your edits are used when copying, downloading or opening a new comic.")}
-      {" "}{state.draftText.length.toLocaleString()} {bt("자", "characters")}
-    </p>
     <div className="flex flex-wrap gap-2">
+      <StoryDraftVoiceAuditionButton
+        text={state.draftText}
+        language={result.input.language}
+        disabled={blocked}
+        isKo={isKo}
+      />
       <button type="button" className={actionClass} onClick={async () => {
         const copied = await copyText(state.draftText);
         setActionMessage(copied ? bt("원고를 복사했어요.", "Draft copied.") : bt("복사하지 못했어요. 원고를 직접 선택해 복사해 주세요.", "Copy failed. Select the text and copy it manually."));
@@ -68,11 +80,9 @@ export function StudioStoryToolResult({ state, runner, onOpenComposer, currentDr
     {definition?.categoryId === "places-locations" && <StudioComicWorldDraftButton disabled={blocked} source={{
       id: result.id, description: state.draftText, originalText: result.content,
     }} label={bt("이 장소를 자료실에 저장", "Review this place for the library")} />}
-    <p className="text-xs leading-relaxed text-fg-2">{definition?.id === "anime-script"
-      ? bt("애니메이션 대본은 새 세션에서 만화 컷으로 구성하는 추가 AI 단계가 필요해요.", "Animation scripts need an additional AI composition step to become comic panels.")
-      : definition?.categoryId === "comic-scripts"
-        ? bt("구조가 맞는 대본은 새 세션에서 원문 가져오기를 선택할 수 있어요. 기기에 저장한 뒤 이동해요.", "A script with valid panel headers can be imported in the new session. The draft is saved on this device before opening.")
-        : bt("새 세션에서 이 원문을 바탕으로 만화 컷을 구성할 수 있어요. 기기에 저장한 뒤 이동해요.", "The new session can compose comic panels from this text. The draft is saved on this device before opening.")}</p>
+    {definition?.id === "anime-script" ? (
+      <p className="text-xs text-fg-2">{bt("애니메이션 대본은 새 세션에서 만화 컷으로 구성하는 추가 AI 단계가 필요해요.", "Animation scripts need an additional AI composition step to become comic panels.")}</p>
+    ) : null}
     {composeTooLong && <p role="alert" className="text-sm leading-relaxed text-fg">{bt("새 코믹 대본은 12,000자까지예요. 위 편집창에서 원하는 부분을 직접 나누어 주세요. 생성 원문은 그대로 유지돼요.", "A comic draft supports up to 12,000 characters. Split your draft explicitly in the editor above. The generated original is preserved.")}</p>}
     {state.composeError && <p role="alert" className="text-sm leading-relaxed text-fg">{bt(state.composeError.ko, state.composeError.en)}</p>}
     {actionMessage && <p role="status" className="text-sm leading-relaxed text-fg">{actionMessage}</p>}

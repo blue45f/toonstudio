@@ -72,6 +72,12 @@ const HUB_ANCHORS: readonly string[] = [
 ];
 /** 이 해시로 들어오면 접어 둔 "내 AI 런타임"을 먼저 펼친다(접힌 안쪽은 화면에 없어 스크롤할 곳이 없다). */
 const RUNTIME_HASHES: readonly string[] = [`#${AI_RUNTIME_ANCHOR}`, `#${GENERATION_SETTINGS_ANCHOR}`];
+const CREDIT_WORKBENCH_HASHES: readonly string[] = [
+  "#ai-credit-cascade",
+  `#${CREDIT_PLAYBOOK_ANCHOR}`,
+  `#${GEMINI_CACHE_BATCH_ANCHOR}`,
+  `#${GEMINI_GROUNDING_FILES_ANCHOR}`,
+];
 const AI_LAB_SIMPLE_PREFS_STORAGE_KEY = "toonstudio:ai-lab:simple-preferences:v1";
 
 type ServerAiStatusWithPremium = StudioServerAiStatus & {
@@ -235,6 +241,7 @@ export function PersonalInferencePage() {
   const runtimeConnected = Boolean(aux.settings.creatorRuntimeBaseUrl && aux.settings.creatorRuntimeToken);
   const [runtimeOpen, setRuntimeOpen] = useState(() => runtimeConnected || RUNTIME_HASHES.includes(hash));
   const [toolsOpen, setToolsOpen] = useState(() => hash === "#ai-tools");
+  const [creditWorkbenchOpen, setCreditWorkbenchOpen] = useState(() => CREDIT_WORKBENCH_HASHES.includes(hash));
   const [simpleAiSetupOpen, setSimpleAiSetupOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [serverAiStatus, setServerAiStatus] = useState<ServerAiStatusWithPremium | null>(null);
@@ -248,6 +255,7 @@ export function PersonalInferencePage() {
   useEffect(() => {
     if (RUNTIME_HASHES.includes(hash)) setRuntimeOpen(true);
     if (hash === "#ai-tools") setToolsOpen(true);
+    if (CREDIT_WORKBENCH_HASHES.includes(hash)) setCreditWorkbenchOpen(true);
   }, [hash]);
 
   useEffect(() => {
@@ -437,7 +445,7 @@ export function PersonalInferencePage() {
           className="group/simple-ai rounded-2xl border border-line bg-card"
           onToggle={(event) => setSimpleAiSetupOpen(event.currentTarget.open)}
         >
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 items-center gap-2.5">
               <Cpu className="size-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 [word-break:keep-all]">
@@ -447,10 +455,37 @@ export function PersonalInferencePage() {
                 )}
               </span>
             </span>
-            <ChevronDown
-              className="size-4 shrink-0 text-fg-3 transition-transform group-open/simple-ai:rotate-180 motion-reduce:transition-none"
-              aria-hidden="true"
-            />
+            <span className="flex items-center gap-2">
+              <span
+                data-testid="ai-waterfall-tier-meter"
+                aria-hidden="true"
+                className="hidden items-center gap-1 text-[11px] font-semibold sm:inline-flex"
+              >
+                {[
+                  { id: "pool", ko: "공용", en: "Pool", active: serverPoolConnected && !simplePreferences.preferOfflineZeroCost },
+                  { id: "router", ko: "라우터", en: "Router", active: Boolean(serverAiStatus?.configured) && !simplePreferences.preferOfflineZeroCost },
+                  { id: "byok", ko: "내 키", en: "BYOK", active: Boolean(activeUserByok?.configured) && !simplePreferences.preferOfflineZeroCost },
+                  { id: "local", ko: "로컬 ₩0", en: "Local ₩0", active: Boolean(simplePreferences.preferOfflineZeroCost) || (!serverPoolConnected && !activeUserByok?.configured) },
+                ].map((tier, idx) => (
+                  <span key={tier.id} className="inline-flex items-center gap-1">
+                    {idx > 0 ? <span className="text-fg-3">→</span> : null}
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full px-2 py-0.5",
+                        tier.active ? "bg-accent-soft text-accent ring-1 ring-accent/35" : "bg-raised/70 text-fg-3",
+                      )}
+                    >
+                      <span className={cn("size-1.5 rounded-full", tier.active ? "bg-good" : "bg-fg-3/50")} />
+                      {bt(tier.ko, tier.en)}
+                    </span>
+                  </span>
+                ))}
+              </span>
+              <ChevronDown
+                className="size-4 shrink-0 text-fg-3 transition-transform group-open/simple-ai:rotate-180 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
+            </span>
           </summary>
           {simpleAiSetupOpen ? (
             <div className="space-y-3 border-t border-line p-3 sm:p-4">
@@ -512,47 +547,6 @@ export function PersonalInferencePage() {
 
         <AiCreativeDirectorPanel />
 
-        <CreditCascadePriorityPanel
-          userByok={cascadeUserByok}
-          serverPoolConnected={serverPoolConnected}
-          localOllamaConnected={localOllamaConnected}
-          localComfyUiConnected={localComfyUiConnected}
-          onOpenSimpleByokSetup={() => setSimpleAiSetupOpen(true)}
-        />
-
-        <CreditUtilizationPlaybookSection
-          activeUserByokProvider={activeUserByok?.configured ? activeUserByok.providerId : null}
-          serverPoolConnected={serverPoolConnected}
-        />
-
-        <Suspense
-          fallback={
-            <section
-              id={GEMINI_CACHE_BATCH_ANCHOR}
-              aria-busy="true"
-              className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 text-sm text-fg-2"
-            >
-              {bt("Gemini 캐시·배치 워크벤치를 불러오는 중이에요...", "Loading Gemini cache and batch workbench...")}
-            </section>
-          }
-        >
-          <GeminiCacheBatchWorkbench />
-        </Suspense>
-
-        <Suspense
-          fallback={
-            <section
-              id={GEMINI_GROUNDING_FILES_ANCHOR}
-              aria-busy="true"
-              className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 text-sm text-fg-2"
-            >
-              {bt("Gemini 고증 검색·원고 검수 패널을 불러오는 중이에요...", "Loading Gemini research and manuscript audit panel...")}
-            </section>
-          }
-        >
-          <GeminiGroundedResearchAndFilePanel />
-        </Suspense>
-
         <section id="ai-stage-workbench" aria-labelledby="ai-stage-workbench-title" className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
@@ -563,9 +557,6 @@ export function PersonalInferencePage() {
               <h2 id="ai-stage-workbench-title" className="mt-1 text-2xl font-bold tracking-[-0.03em] text-fg">
                 {bt("공정별 스마트 AI 창작 보조 워크벤치", "Smart AI Assist Workbench by Creation Stage")}
               </h2>
-              <p className="mt-1.5 text-sm leading-6 text-fg-2">
-                {bt("필요한 공정만 골라 AI 보조 도구를 바로 열어요.", "Pick a stage to launch the matching AI assistant.")}
-              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div role="group" aria-label={bt("창작 공정 필터", "Creation stage filter")} className="flex flex-wrap gap-1.5">
@@ -640,6 +631,67 @@ export function PersonalInferencePage() {
             ))}
           </ul>
         </section>
+
+        <details
+          open={creditWorkbenchOpen}
+          onToggle={(event) => setCreditWorkbenchOpen(event.currentTarget.open)}
+          data-testid="ai-advanced-credit-workbenches"
+          className="group/credit-workbench rounded-2xl border border-line bg-panel/60"
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">
+              <span className="block text-xs font-bold uppercase tracking-[0.16em] text-accent">
+                {bt("크레딧 · 캐시 · 고증 워크벤치", "Credits · Cache · Grounding")}
+              </span>
+              <span className="mt-0.5 block text-base font-bold text-fg">
+                {bt("크레딧 우선순위 · 컨텍스트 캐시 배치 · 고증 원고 검수", "Credit Cascade · Context Cache Batch · Grounded Audit")}
+              </span>
+            </span>
+            <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform group-open/credit-workbench:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="space-y-5 border-t border-line p-4 sm:p-5">
+            <CreditCascadePriorityPanel
+              userByok={cascadeUserByok}
+              serverPoolConnected={serverPoolConnected}
+              localOllamaConnected={localOllamaConnected}
+              localComfyUiConnected={localComfyUiConnected}
+              onOpenSimpleByokSetup={() => setSimpleAiSetupOpen(true)}
+            />
+
+            <CreditUtilizationPlaybookSection
+              activeUserByokProvider={activeUserByok?.configured ? activeUserByok.providerId : null}
+              serverPoolConnected={serverPoolConnected}
+            />
+
+            <Suspense
+              fallback={
+                <section
+                  id={GEMINI_CACHE_BATCH_ANCHOR}
+                  aria-busy="true"
+                  className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 text-sm text-fg-2"
+                >
+                  {bt("Gemini 캐시·배치 워크벤치를 불러오는 중이에요...", "Loading Gemini cache and batch workbench...")}
+                </section>
+              }
+            >
+              <GeminiCacheBatchWorkbench />
+            </Suspense>
+
+            <Suspense
+              fallback={
+                <section
+                  id={GEMINI_GROUNDING_FILES_ANCHOR}
+                  aria-busy="true"
+                  className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 text-sm text-fg-2"
+                >
+                  {bt("Gemini 고증 검색·원고 검수 패널을 불러오는 중이에요...", "Loading Gemini research and manuscript audit panel...")}
+                </section>
+              }
+            >
+              <GeminiGroundedResearchAndFilePanel />
+            </Suspense>
+          </div>
+        </details>
 
         <details
           id="ai-tools"

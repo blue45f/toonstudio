@@ -7,6 +7,7 @@ import type { StudioScopedWritePolicy, StudioScopedWriteManagementCommand } from
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { roleTypeLabel, taskStatusLabel } from "./production-labels";
+import { RolePipelineStageVisualBar } from "./RolePipelineStageVisualBar";
 
 type Command = StudioScopedWriteManagementCommand["command"];
 const FIELD = "mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2 text-sm text-fg";
@@ -50,10 +51,20 @@ export function ProductionRolePipelinePanel({ policy, aggregate, disabled, onCom
       return [...previous.filter((mapping) => mapping.groupId !== groupId), ...(chosen.size ? [{ groupId, targetIds: [...chosen] }] : [])];
     });
   };
+  const activeStageIndex = Math.max(0, STUDIO_ROLE_PIPELINE_STAGES.findIndex((stage) => stage.id === pipeline?.activeStageId));
   return <section aria-label={bt("실제 직군별 원고 보호", "Actual role-based manuscript protection")} className="space-y-3 rounded-xl border border-accent/30 p-3">
     <h3 className="font-bold">{bt("프로젝트 직군별 원고 보호", "Project role-based manuscript protection")}</h3>
     <p role="status" className="text-sm">{pipeline?.enabled ? bt("이 프로젝트의 원고 보호 켜짐", "Protection enabled for this project") : bt("이 프로젝트의 원고 보호 꺼짐 (기본값)", "Protection disabled for this project (default)")}</p>
-    <p className="text-sm text-fg-2">{bt("아래에서 연결한 실제 원고만 보호해요. 켜면 전체 편집자도 현재 직군 배정 없이 수정할 수 없으며, 인계·승인된 범위는 새 제작 작업으로 재개해야 해요. 개인 작업 모드와 분업 계획은 권한을 부여하지 않아요.", "Only explicitly mapped manuscripts are protected. Full editors also need a current role assignment; handed-off or approved scopes require new production tasks. Personal modes and planning previews never grant access.")}</p>
+    <RolePipelineStageVisualBar
+      enabled={Boolean(pipeline?.enabled)}
+      activeStageIndex={activeStageIndex}
+      frozenCount={pipeline?.frozenStageIds.length ?? 0}
+      bindingCount={bindings.length}
+      mappedGroupCount={mappings.length}
+      stageTaskCount={tasks.length}
+      approved={Boolean(pipeline?.approvedAt)}
+    />
+    <p className="text-xs text-fg-2">{bt("명시 매핑된 원고만 직군 배정 기준으로 잠그며, 인계·승인 후에는 재작업으로만 열려요.", "Locks explicitly mapped manuscripts to assigned roles; handed-off scopes reopen only via rework.")}</p>
     {pipeline?.enabled ? <div className="space-y-2 rounded-lg border border-line p-2 text-sm">
       <p>{bt("현재 실제 공정", "Current actual stage")}: {stageLabel(pipeline.activeStageId)}</p>
       <p>{pipeline.approvedAt ? bt("최종 승인 잠금: 재작업으로만 재개", "Final approval lock — restart through rework") : formatI18nTemplate(bt("인계 완료 {v0}단계", "{v0} stage(s) handed off"), { v0: pipeline.frozenStageIds.length })}</p>

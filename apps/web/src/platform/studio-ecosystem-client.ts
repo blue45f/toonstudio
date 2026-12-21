@@ -156,13 +156,40 @@ export interface StudioSkillExecutionStepView {
 export interface StudioSkillWorkPacketView {
   readonly laneId: string;
   readonly wave: number;
+  readonly assignedWorkerSlot?: number;
   readonly executionMode: "parallel" | "sequential";
   readonly isolationMode?: "readonly-shared" | "disjoint-files" | "cow-worktree" | "sequential-main";
+  readonly conflictRisk?: "none" | "low" | "high";
+  readonly mergeGate?: "no-merge-needed" | "direct-fast-forward" | "three-way-ast-merge";
+  readonly rollbackStrategy?:
+    | "none"
+    | "git-worktree-drop"
+    | "scoped-file-checkout"
+    | "git-stash-checkpoint";
+  readonly escalationPolicy?:
+    | "report-blocker-only"
+    | "retry-in-isolated-worktree"
+    | "targeted-repair-and-reverify"
+    | "rollback-and-replan";
+  readonly recommendedRole?:
+    | "architect-planner"
+    | "core-implementer"
+    | "ux-prose-polisher"
+    | "readonly-verifier";
+  readonly verifyCommand?: string;
+  readonly producesArtifacts?: readonly string[];
+  readonly consumesArtifacts?: readonly string[];
   readonly dependsOnLanes: readonly string[];
   readonly phaseId: string;
   readonly readOnlyAudit: boolean;
   readonly skill: string;
   readonly activation: string;
+  readonly estimatedContextTokens?: number;
+  readonly estimatedDurationSec?: number;
+  readonly startOffsetSec?: number;
+  readonly endOffsetSec?: number;
+  readonly slackSec?: number;
+  readonly onCriticalPath?: boolean;
   readonly scopedFacets: readonly string[];
   readonly scopedFiles?: readonly string[];
   readonly gateCheckKo: string;
@@ -170,9 +197,26 @@ export interface StudioSkillWorkPacketView {
 
 export interface StudioSkillActivationBundleView {
   readonly parallelWaves: number;
+  readonly handoffBarrierCount?: number;
   readonly maxConcurrency: number;
+  readonly concurrencyCapApplied?: number | null;
+  readonly workerUtilizationPct?: number;
+  readonly workerLoadSkewPct?: number;
+  readonly serialFractionPct?: number;
+  readonly criticalPathWorkSharePct?: number;
+  readonly bottleneckLaneId?: string | null;
   readonly criticalPathSteps?: number;
   readonly parallelSpeedup?: number;
+  readonly realizedSpeedup?: number;
+  readonly totalEstimatedContextTokens?: number;
+  readonly criticalPathTokens?: number;
+  readonly maxSlotTokens?: number;
+  readonly contextBudgetTokens?: number | null;
+  readonly budgetUtilizationPct?: number | null;
+  readonly estimatedSequentialSec?: number;
+  readonly estimatedWallClockSec?: number;
+  readonly criticalPathLanes?: readonly string[];
+  readonly readyLanes?: readonly string[];
   readonly geminiSkills: readonly string[];
   readonly localPaths: readonly string[];
   readonly batchDirective: string;
@@ -186,13 +230,37 @@ export interface StudioSkillRouteResultView {
   readonly totalMatched: number;
   readonly collectiveCoveragePct?: number;
   readonly uncoveredFacets?: readonly string[];
+  readonly envelopeFormatDetected?:
+    | "json-task"
+    | "yaml-ticket"
+    | "xml-prompt"
+    | "markdown-checklist"
+    | "chat-transcript"
+    | "sarif-finding"
+    | "http-exchange"
+    | "ci-test-report"
+    | "jsonl-log-stream"
+    | "github-actions-log"
+    | "otel-trace-json"
+    | "playwright-report-json"
+    | "gitlab-ci-log"
+    | "vitest-jest-json"
+    | "cargo-rustc-json"
+    | "eslint-biome-json"
+    | "tsc-compiler-log"
+    | "pytest-console-log"
+    | "ruff-mypy-pyright-log"
+    | null;
   readonly diagnosticsDetected?: readonly string[];
   readonly codeSignaturesDetected?: readonly string[];
   readonly cliUrlSignalsDetected?: readonly string[];
   readonly fencedLangsDetected?: readonly string[];
+  readonly completedTasksDetected?: readonly string[];
+  readonly transcriptTurnsDetected?: number;
   readonly negatedTargets?: readonly string[];
   readonly pinnedSkills?: readonly string[];
   readonly dedupedLoadedSkills?: readonly string[];
+  readonly prunedByBudgetSkills?: readonly string[];
   readonly sessionCarryoverUsed?: boolean;
   readonly phaseLock?: "readonly-audit" | "architecture-only" | null;
   readonly inlineFilesDetected?: readonly string[];
@@ -455,6 +523,8 @@ export const studioEcosystemClient = {
     readonly priorQuery?: string;
     readonly alreadyLoadedSkills?: string | readonly string[];
     readonly topK?: number;
+    readonly maxContextTokens?: number;
+    readonly maxParallelAgents?: number;
     readonly files?: string;
     readonly includeVirtual?: boolean;
     readonly includePlan?: boolean;

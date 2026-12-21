@@ -7,14 +7,13 @@ import {
   appendFxLuminousSections,
   createFxLuminousPlanState,
   planStudioFxLuminousRibbonPass,
+  resolveFxLuminousHaloWeight,
   resolveFxLuminousPassConfig,
   sealFxLuminousRibbonPassPlan,
-  type FxLuminousSegmentResponse,
   type StudioFxLuminousBrushId,
   type StudioFxLuminousRibbonPassPlan,
 } from "./studio-fx-brush-luminous-geometry";
 import {
-  resolveStudioFxPressurePassResponse,
   type StudioFxPressurePathPlan,
   type StudioFxPressurePathSegment,
   type StudioIncrementalFxPressurePathBuilder,
@@ -48,13 +47,16 @@ export interface StudioIncrementalFxLuminousRibbonBuilder {
 
 /** 라이브 드래프트용 증분 발광 리본 빌더. */
 export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncrementalFxLuminousRibbonBuilder {
-  const state = createFxLuminousPlanState();
-  const responses: FxLuminousSegmentResponse[] = [];
+  const state = createFxLuminousPlanState(32);
+  let responseWidths = new Float64Array(32);
+  let responseOpacities = new Float64Array(32);
+  let responseCount = 0;
   let configBrushId: StudioFxLuminousBrushId | null = null;
   let configBaseWidth = Number.NaN;
   let configPassWidthScale = Number.NaN;
   let configPassOpacity = Number.NaN;
   let configLuminousCore = false;
+  let configHaloWeight = 0;
   let producerGeneration = -1;
   let consumedSegmentCount = 0;
   let lastConsumedSegment: StudioFxPressurePathSegment | null = null;
@@ -67,15 +69,27 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
   let poisoned = false;
   let rebuildGeneration = 0;
 
+  const ensureResponseCapacity = (needed: number): void => {
+    if (responseWidths.length >= needed) return;
+    let nextCap = Math.max(32, responseWidths.length * 2);
+    while (nextCap < needed) nextCap *= 2;
+    const nextWidths = new Float64Array(nextCap);
+    const nextOpacities = new Float64Array(nextCap);
+    nextWidths.set(responseWidths.subarray(0, responseCount));
+    nextOpacities.set(responseOpacities.subarray(0, responseCount));
+    responseWidths = nextWidths;
+    responseOpacities = nextOpacities;
+  };
+
   const reset = (): void => {
-    state.sections.length = 0;
+    state.sectionCount = 0;
     state.polygons.length = 0;
     state.openRunStart = 0;
     state.bodyJoinCount = 0;
     state.capped = false;
     state.weightedOpacity = 0;
     state.totalLength = 0;
-    responses.length = 0;
+    responseCount = 0;
     consumedSegmentCount = 0;
     lastConsumedSegment = null;
     stableResponseCount = 0;
@@ -90,7 +104,7 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
 
   /** 지난 프레임의 휘발 꼬리를 걷어내고 워터마크 상태로 되돌린다. */
   const rewindToWatermark = (): void => {
-    state.sections.length = stableSections;
+    state.sectionCount = stableSections;
     state.openRunStart = stableOpenRunStart;
     state.bodyJoinCount = stableBodyJoinCount;
     state.weightedOpacity = stableWeightedOpacity;
@@ -101,6 +115,7 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
     append(input) {
       const config = resolveFxLuminousPassConfig(input);
       const segments = input.pressurePath.segments;
+      const segLen = segments.length;
       const producerGenerationNow = input.producer.generation();
       const reusable = configBrushId === input.brushId
         && Object.is(configBaseWidth, config.baseWidth)
@@ -108,10 +123,16 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
         && Object.is(configPassOpacity, config.passOpacity)
         && configLuminousCore === config.luminousCore
         && producerGeneration === producerGenerationNow
-        && segments.length >= consumedSegmentCount
+        && segLen >= consumedSegmentCount
         && (consumedSegmentCount === 0
           || segments[consumedSegmentCount - 1] === lastConsumedSegment);
-      if (!reusable) reset();
+      if (!reusable) {
+        reset();
+        configHaloWeight = resolveFxLuminousHaloWeight(
+          config.passWidthScale,
+          config.luminousCore,
+        );
+      }
       configBrushId = input.brushId;
       configBaseWidth = config.baseWidth;
       configPassWidthScale = config.passWidthScale;
@@ -129,17 +150,24 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
       );
       const stableSegmentCount = Math.min(
         input.producer.stableSegmentCount(),
-        segments.length,
+        segLen,
       );
       const flattenLimit = Math.max(0, stableSegmentCount - 1);
 
-      responses.length = Math.min(responses.length, stableResponseCount);
-      for (let index = responses.length; index < segments.length; index += 1) {
-        responses.push(resolveStudioFxPressurePassResponse(
-          segments[index]!,
-          config.passWidthScale,
-          config.luminousCore,
-        ));
+      responseCount = Math.min(responseCount, stableResponseCount);
+      if (segLen > responseCount) {
+        ensureResponseCapacity(segLen);
+        const haloWeight = configHaloWeight;
+        const isCore = config.luminousCore;
+        for (let index = responseCount; index < segLen; index += 1) {
+          const seg = segments[index]!;
+          responseWidths[index] =
+            seg.widthScale + (seg.haloScale - seg.widthScale) * haloWeight;
+          responseOpacities[index] = isCore
+            ? Math.sqrt(seg.opacityScale)
+            : seg.opacityScale;
+        }
+        responseCount = segLen;
       }
       stableResponseCount = stableSegmentCount;
 
@@ -149,7 +177,8 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
           state,
           input.pressurePath,
           passWidth,
-          responses,
+          responseWidths,
+          responseOpacities,
           consumedSegmentCount,
           flattenLimit,
         );
@@ -158,8 +187,8 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
           poisoned = true;
           return planStudioFxLuminousRibbonPass(input);
         }
-        appendFxLuminousRunPolygons(state, stableSections);
-        stableSections = state.sections.length;
+        appendFxLuminousRunPolygons(state, stableSections, false);
+        stableSections = state.sectionCount;
         stableOpenRunStart = state.openRunStart;
         stableBodyJoinCount = state.bodyJoinCount;
         stableWeightedOpacity = state.weightedOpacity;
@@ -171,16 +200,17 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
         state,
         input.pressurePath,
         passWidth,
-        responses,
+        responseWidths,
+        responseOpacities,
         consumedSegmentCount,
-        segments.length,
+        segLen,
       );
       if (state.capped) {
         reset();
         poisoned = true;
         return planStudioFxLuminousRibbonPass(input);
       }
-      appendFxLuminousRunPolygons(state, stableSections);
+      appendFxLuminousRunPolygons(state, stableSections, false);
       return sealFxLuminousRibbonPassPlan(
         input.brushId,
         input.pressurePath,

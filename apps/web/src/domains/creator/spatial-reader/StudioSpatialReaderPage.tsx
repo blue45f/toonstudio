@@ -19,6 +19,7 @@ import { createSampleSpatialBook, type SpatialSampleCopy } from "./spatial-sampl
 import { SpatialReaderEditPanel } from "./SpatialReaderEditPanel";
 import { SpatialReaderIntro } from "./SpatialReaderIntro";
 import { SpatialReaderViewer, type SpatialView, type XrMode, type XrSupport } from "./SpatialReaderViewer";
+import { SpatialAutoAudioPulseBar, SpatialCurvaturePreviewSvg } from "./SpatialReaderVisualGlyphs";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -466,20 +467,14 @@ export function StudioSpatialReaderPage() {
       <section
         data-testid="spatial-reader-rea-webxr-fov-bar"
         aria-label={pickLang("공간 보기 설정", "Spatial view settings")}
-        className="relative overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-accent/10 via-panel/90 to-card p-4 shadow-sm sm:p-5"
+        className="rounded-2xl border border-line bg-card p-4 sm:p-5"
       >
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-accent via-cool to-accent-2" />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <SpatialCurvaturePreviewSvg curvature={curvatureMode} gaze={gazeFocus} />
             <h2 className="text-base font-semibold text-fg">
               {pickLang("공간 보기 설정", "Spatial view settings")}
             </h2>
-            <p className="mt-2 text-xs font-semibold text-fg">
-              {pickLang(
-                "공간 보기에서 컷의 곡면과 강조 방식을 선택하세요. 마우스로 가리키거나 VR에서 고개를 돌려 컷을 강조할 수 있어요.",
-                "Choose a panel surface and focus mode for spatial view. Point with the mouse or turn your head in VR to highlight a panel.",
-              )}
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2" data-testid="spatial-reader-studio-bridge">
             <button
@@ -691,6 +686,13 @@ export function StudioSpatialReaderPage() {
             </div>
           ) : null}
 
+          <SpatialAutoAudioPulseBar
+            panelIndex={index}
+            panelCount={viewerBook.panels.length}
+            auto={auto}
+            hasAudio={Boolean(book.audio)}
+            isKo={isKo}
+          />
           <div
             data-testid="spatial-reader-viewer-stage"
             className="[&_#spatial-reader-book-title]:whitespace-normal [&_#spatial-reader-book-title]:break-words [&_#spatial-reader-book-title]:[overflow-wrap:anywhere] [&_#spatial-reader-book-title]:text-clip"

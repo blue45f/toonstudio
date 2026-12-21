@@ -46,7 +46,7 @@ import {
   createStudioIncrementalFxPressurePathBuilder,
   planOilBrushDabs,
   planOilBrushDabsIncremental,
-  releaseOilBrushDabDraftPlanners,
+  releaseOilBrushDabDraftPlanners, releaseGlitterBrushDraftPlanners,
   planPastelBrushDabs,
   resolveStudioFxBrushTapPressureResponse,
 } from "../workspace/fx-brush";
@@ -528,7 +528,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
   // 두 해제 모두 다른 초안이 이미 자리를 차지했으면 no-op 이라 순서에 안전하다.
   if (durableDocumentRender) {
     releaseStudioOilRibbonDraftPlanners(el.id);
-    releaseOilBrushDabDraftPlanners(el.id);
+    releaseOilBrushDabDraftPlanners(el.id); releaseGlitterBrushDraftPlanners(el.id);
   }
   useEffect(() => {
     if (!activeDraft) return undefined;
@@ -538,7 +538,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
     const luminousPasses = fxLuminousRetainedPassesRef;
     return () => {
       releaseStudioOilRibbonDraftPlanners(el.id);
-      releaseOilBrushDabDraftPlanners(el.id);
+      releaseOilBrushDabDraftPlanners(el.id); releaseGlitterBrushDraftPlanners(el.id);
       luminousPasses.current = null;
     };
   }, [activeDraft, el.id]);
@@ -1921,7 +1921,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               el,
               points,
               renderSampleDistance,
-              aliasStrokeWidth,
+              aliasStrokeWidth, incremental: oilDraftPlannersRetained ? { draftId: el.id, variationIndex: index } : undefined,
             });
             return (
               <Shape
@@ -2027,7 +2027,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                     });
                     return;
                   }
-                  paintStudioOilCommitConsistent(context, paintInput, dabs.reduce((maxR, dab) => Math.max(maxR, Math.hypot(dab.radiusX, dab.radiusY)), 0));
+                  paintStudioOilCommitConsistent(context, paintInput, paintInput.paddingRadiusPx);
                 }}
                 hitFunc={(context, shape) => {
                   paintStudioOilRibbonHit(context, carrier, shape);

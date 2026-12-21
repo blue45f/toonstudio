@@ -362,6 +362,37 @@ export function CreateStartPage() {
             <ArrowRight size={16} strokeWidth={1.6} aria-hidden />
           </Link>
         </div>
+        <div
+          data-testid="create-start-story-flow-visual"
+          aria-label={bt("내 이야기 4단계 흐름 시각화", "4-step story-to-panel flow visual")}
+          className="mt-4 rounded-xl border border-line bg-card/70 px-3 py-2.5"
+        >
+          <svg viewBox="0 0 360 44" aria-hidden="true" className="h-auto w-full max-w-xl">
+            <line x1="45" y1="16" x2="315" y2="16" stroke="var(--color-line)" strokeWidth="2" strokeLinecap="round" />
+            {([
+              [45, bt("1. 주제", "1. Topic")],
+              [135, bt("2. 질문 6~8", "2. 6-8 Qs")],
+              [225, bt("3. 4·8컷 대본", "3. 4/8-cut")],
+              [315, bt("4. 캔버스", "4. Canvas")],
+            ] as const).map(([cx, label], idx) => (
+              <g key={cx} transform={`translate(${cx}, 0)`}>
+                <circle
+                  cx={0}
+                  cy={16}
+                  r={9}
+                  fill={idx === 0 ? "var(--color-accent)" : "var(--color-panel)"}
+                  fillOpacity={idx === 0 ? 0.2 : 1}
+                  stroke={idx === 0 ? "var(--color-accent)" : "var(--color-fg-3)"}
+                  strokeWidth="1.8"
+                />
+                <circle cx={0} cy={16} r={3} fill={idx === 0 ? "var(--color-accent)" : "var(--color-fg-3)"} />
+                <text x={0} y={37} textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5" fontWeight="700">
+                  {label}
+                </text>
+              </g>
+            ))}
+          </svg>
+        </div>
         <ul aria-label={bt("이야기 주제 바로 고르기", "Pick a story topic directly")} className="ink-cascade mt-4 flex flex-wrap gap-2">
           {MY_STORY_TEMPLATE_IDS.map((topicId) => (
             <li key={topicId}>

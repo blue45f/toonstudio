@@ -12,6 +12,13 @@ import {
   type StudioSoftFalloffLinearProgramPin,
 } from "./studio-brush-dynamics-program-pins";
 import {
+  normalizeStudioBrushDynamicsSample,
+  resolveNormalizedStudioBrushDynamics,
+  resolveStudioBrushDynamicsForCausalSampleInto,
+  resolveStudioBrushDynamicsForNormalizedSettings,
+  type MutableStudioBrushDynamicsRecipe,
+} from "./studio-brush-dynamics-evaluate";
+import {
   MAX_POINTER_SPEED,
   STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS,
   STUDIO_BRUSH_DYNAMICS_RATIO_LIMITS,
@@ -20,7 +27,6 @@ import {
   type NormalizedStudioBrushDynamicsJitter,
   type NormalizedStudioBrushDynamicsMapping,
   type NormalizedStudioBrushDynamicsProperty,
-  type NormalizedStudioBrushDynamicsSample,
   type NormalizedStudioBrushDynamicsSettings,
   type NormalizedStudioBrushTaperSettings,
   type StudioBrushDynamicsMappingMode,
@@ -52,30 +58,8 @@ import {
 const MAX_MAPPING_COUNT = 24;
 const MAX_ADDITIVE_MAPPING = 8192;
 const MAX_UINT32 = 0xffff_ffff;
-const TAU = Math.PI * 2;
 
 type DynamicsPropertyName = keyof typeof STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS;
-
-const PROPERTY_NAMES: readonly DynamicsPropertyName[] = [
-  "width",
-  "opacity",
-  "flow",
-  "spacing",
-  "scatter",
-  "angle",
-  "roundness",
-];
-
-const PROPERTY_SALTS: Record<DynamicsPropertyName, number> = {
-  width: 0x91e1_0da5,
-  opacity: 0x6a09_e667,
-  flow: 0xbb67_ae85,
-  spacing: 0x3c6e_f372,
-  scatter: 0xa54f_f53a,
-  angle: 0x510e_527f,
-  roundness: 0x9b05_688c,
-};
-const STROKE_RANDOM_SALT = 0x1f83_d9ab; // "stroke-random" source, mixed with the property salt
 
 const INTERNAL_DEFAULT_TAPER: NormalizedStudioBrushTaperSettings = {
   enabled: false,
@@ -152,9 +136,7 @@ export function normalizeUnsignedDegrees(value: number): number {
   return ((value % 360) + 360) % 360;
 }
 
-function normalizedAngle(value: number): number {
-  return ((value % 360) + 360) % 360 / 360;
-}
+
 
 export function uint32(value: unknown, fallback: number): number {
   return Math.trunc(clamp(finiteNumber(value, fallback), 0, MAX_UINT32));
@@ -573,219 +555,22 @@ export function studioBrushDynamicsSettingsEqual(left?: unknown, right?: unknown
   return serializeStudioBrushDynamicsSettingsCanonical(left) === serializeStudioBrushDynamicsSettingsCanonical(right);
 }
 
-/** Normalizes browser/serialized pointer data without mutating the source object. */
-export function normalizeStudioBrushDynamicsSample(
-  sample?: StudioBrushDynamicsSample | null,
-  options?: Pick<StudioBrushDynamicsSettings, "fallbackPressure" | "maxSpeed"> | null
-): NormalizedStudioBrushDynamicsSample {
-  const fallbackPressure = clamp01(finiteNumber(options?.fallbackPressure, 0.5));
-  const maxSpeed = clamp(finiteNumber(options?.maxSpeed, 1.6), 0.01, MAX_POINTER_SPEED);
-  const pressure = clamp01(finiteNumber(sample?.pressure, fallbackPressure));
-  const tangentialPressure = clamp(finiteNumber(sample?.tangentialPressure, 0), -1, 1);
-  const speed = clamp(finiteNumber(sample?.speed, 0), 0, MAX_POINTER_SPEED);
-  const tiltX = clamp(finiteNumber(sample?.tiltX, 0), -90, 90);
-  const tiltY = clamp(finiteNumber(sample?.tiltY, 0), -90, 90);
-  const tiltMagnitude = clamp01(Math.sqrt(tiltX * tiltX + tiltY * tiltY) / 90);
-  const hasTilt = tiltMagnitude > Number.EPSILON;
-  const rawDirection = finiteNumber(sample?.direction, Number.NaN);
-  const hasDirection = Number.isFinite(rawDirection);
-
-  return {
-    pressure,
-    tangentialPressure,
-    tangentialPressureNormalized: (tangentialPressure + 1) / 2,
-    speed,
-    speedNormalized: clamp01(speed / maxSpeed),
-    tiltX,
-    tiltY,
-    tiltMagnitude,
-    tiltAzimuth: hasTilt ? normalizeSignedDegrees(Math.atan2(tiltY, tiltX) * 180 / Math.PI) : 0,
-    twist: clamp(finiteNumber(sample?.twist, 0), 0, 359),
-    direction: hasDirection ? normalizeSignedDegrees(rawDirection) : 0,
-    hasTilt,
-    hasDirection,
-    stampIndex: uint32(sample?.stampIndex, 0),
-  };
-}
-
-function sourceValue(
-  source: Exclude<StudioBrushDynamicsSource, "stroke-random">,
-  sample: NormalizedStudioBrushDynamicsSample
-): { value: number; active: boolean } {
-  switch (source) {
-    case "pressure":
-      return { value: sample.pressure, active: true };
-    case "tangential-pressure":
-      return { value: sample.tangentialPressureNormalized, active: true };
-    case "speed":
-      return { value: sample.speedNormalized, active: true };
-    case "tilt":
-    case "tilt-magnitude":
-      return { value: sample.tiltMagnitude, active: true };
-    case "tilt-azimuth":
-      return { value: normalizedAngle(sample.tiltAzimuth), active: sample.hasTilt };
-    case "twist":
-      return { value: sample.twist / 360, active: true };
-    case "direction":
-      return { value: normalizedAngle(sample.direction), active: sample.hasDirection };
-  }
-}
-
-/** Stable unsigned hash converted to [0, 1); intentionally independent of Math.random. */
-function seededUnit(seed: number, stampIndex: number, salt: number): number {
-  let value = (seed ^ Math.imul((stampIndex + 1) >>> 0, 0x9e37_79b1) ^ salt) >>> 0;
-  value ^= value >>> 16;
-  value = Math.imul(value, 0x7feb_352d);
-  value ^= value >>> 15;
-  value = Math.imul(value, 0x846c_a68b);
-  value ^= value >>> 16;
-  return (value >>> 0) / 0x1_0000_0000;
-}
-
-function resolveProperty(
-  property: NormalizedStudioBrushDynamicsProperty,
-  propertyName: DynamicsPropertyName,
-  sample: NormalizedStudioBrushDynamicsSample,
-  seed: number
-): number {
-  let value = property.base;
-  for (const mapping of property.mappings) {
-    const source = mapping.source, input = source === "stroke-random" // stampIndex 0: one draw per stroke
-      ? { value: seededUnit(seed, 0, STROKE_RANDOM_SALT ^ PROPERTY_SALTS[propertyName]), active: true }
-      : sourceValue(source, sample);
-    if (!input.active || mapping.amount <= 0) continue;
-    const linearResponse = mapping.invert ? 1 - input.value : input.value;
-    const clampedLinear = clamp01(linearResponse);
-    let response: number;
-    if (mapping.curveMode === "bezier" && mapping.curveLUT) {
-      const idx = Math.round(clampedLinear * 255);
-      response = mapping.curveLUT[idx];
-    } else {
-      response = Math.pow(clampedLinear, mapping.curve);
-    }
-    const target = mapping.from + (mapping.to - mapping.from) * response;
-    if (mapping.mode === "multiply") value *= 1 + (target - 1) * mapping.amount;
-    else value += target * mapping.amount;
-  }
-
-  if (property.jitter) {
-    const signedRandom = seededUnit(seed, sample.stampIndex, PROPERTY_SALTS[propertyName]) * 2 - 1;
-    if (property.jitter.mode === "multiply") value *= 1 + signedRandom * property.jitter.amount;
-    else value += signedRandom * property.jitter.amount;
-  }
-
-  if (!Number.isFinite(value)) value = property.base;
-  if (propertyName === "angle") value = normalizeSignedDegrees(value);
-  return clamp(value, property.min, property.max);
-}
-
-/**
- * Reusable scratch property backing the per-dab spacing/scatter ratio rebase below.
- *
- * `resolveProperty` reads the property synchronously and only returns a plain number, so it never
- * retains the object; the planner hot loop can therefore rebase ratio-driven properties without
- * allocating a spread copy for every emitted dab. All five fields are rewritten before each use
- * and the object never escapes `resolveNormalizedStudioBrushDynamics`.
- */
-const RATIO_SCRATCH_PROPERTY: {
-  base: number;
-  min: number;
-  max: number;
-  mappings: NormalizedStudioBrushDynamicsProperty["mappings"];
-  jitter: NormalizedStudioBrushDynamicsProperty["jitter"];
-} = { base: 0, min: 0, max: 0, mappings: [], jitter: null };
-
-function ratioRebasedProperty(
-  property: NormalizedStudioBrushDynamicsProperty,
-  tipWidth: number,
-  ratio: number
-): NormalizedStudioBrushDynamicsProperty {
-  RATIO_SCRATCH_PROPERTY.base = clamp(tipWidth * ratio, property.min, property.max);
-  RATIO_SCRATCH_PROPERTY.min = property.min;
-  RATIO_SCRATCH_PROPERTY.max = property.max;
-  RATIO_SCRATCH_PROPERTY.mappings = property.mappings;
-  RATIO_SCRATCH_PROPERTY.jitter = property.jitter;
-  return RATIO_SCRATCH_PROPERTY;
-}
-
-export function resolveNormalizedStudioBrushDynamics(
-  sample: NormalizedStudioBrushDynamicsSample,
-  settings: NormalizedStudioBrushDynamicsSettings
-): StudioBrushDynamicsRecipe {
-  const values = {} as Record<DynamicsPropertyName, number>;
-  for (const propertyName of PROPERTY_NAMES) {
-    let property = settings[propertyName];
-    // Ratio mode follows the pressure/jitter-adjusted tip size of this exact dab, not only the
-    // nominal toolbar width. Property mappings then remain available for extra speed/pressure
-    // modulation on top of that physical ratio.
-    if (propertyName === "spacing" && settings.spacingRatio !== null) {
-      property = ratioRebasedProperty(property, values.width, settings.spacingRatio);
-    } else if (propertyName === "scatter" && settings.scatterRatio !== null) {
-      property = ratioRebasedProperty(property, values.width, settings.scatterRatio);
-    }
-    values[propertyName] = resolveProperty(property, propertyName, sample, settings.seed);
-  }
-
-  if (values.scatter <= 0) {
-    return {
-      size: values.width,
-      width: values.width,
-      opacity: values.opacity,
-      flow: values.flow,
-      spacing: values.spacing,
-      scatter: 0,
-      scatterOffsetX: 0,
-      scatterOffsetY: 0,
-      scatterAngle: 0,
-      angle: values.angle,
-      roundness: values.roundness,
-    };
-  }
-
-  const scatterAngleRadians = seededUnit(settings.seed, sample.stampIndex, 0x243f_6a88) * TAU;
-  // sqrt gives a spatially uniform disk rather than clustering particles at its centre.
-  const scatterDistance = Math.sqrt(seededUnit(settings.seed, sample.stampIndex, 0x85a3_08d3)) * values.scatter;
-  return {
-    size: values.width,
-    width: values.width,
-    opacity: values.opacity,
-    flow: values.flow,
-    spacing: values.spacing,
-    scatter: values.scatter,
-    scatterOffsetX: Math.cos(scatterAngleRadians) * scatterDistance,
-    scatterOffsetY: Math.sin(scatterAngleRadians) * scatterDistance,
-    scatterAngle: normalizeSignedDegrees(scatterAngleRadians * 180 / Math.PI),
-    angle: values.angle,
-    roundness: values.roundness,
-  };
-}
+export {
+  normalizeStudioBrushDynamicsSample,
+  resolveNormalizedStudioBrushDynamics,
+  resolveStudioBrushDynamicsForCausalSampleInto,
+  resolveStudioBrushDynamicsForNormalizedSettings,
+  type MutableStudioBrushDynamicsRecipe,
+};
 
 /** Resolves one normalized, finite dab recipe from a pointer sample and serializable settings. */
 export function resolveStudioBrushDynamics(
   sample?: StudioBrushDynamicsSample | null,
-  settings?: StudioBrushDynamicsSettings | null
+  settings?: StudioBrushDynamicsSettings | null,
 ): StudioBrushDynamicsRecipe {
   const normalizedSettings = normalizeStudioBrushDynamicsSettings(settings);
   const normalizedSample = normalizeStudioBrushDynamicsSample(sample, normalizedSettings);
   return resolveNormalizedStudioBrushDynamics(normalizedSample, normalizedSettings);
-}
-
-/**
- * Hot planner path for settings that already crossed the normalization boundary.
- *
- * `normalizeStudioBrushDynamicsSettings` is a byte-level fixpoint on its own output, so this
- * produces the exact recipe `resolveStudioBrushDynamics` would while skipping the per-dab re-walk
- * of every mapping/tip/grain/tip-layer field. The causal deposit walker resolves one recipe per
- * emitted dab, where that redundant re-normalization dominated whole-stroke planning cost.
- */
-export function resolveStudioBrushDynamicsForNormalizedSettings(
-  sample: StudioBrushDynamicsSample | null | undefined,
-  settings: NormalizedStudioBrushDynamicsSettings
-): StudioBrushDynamicsRecipe {
-  return resolveNormalizedStudioBrushDynamics(
-    normalizeStudioBrushDynamicsSample(sample, settings),
-    settings,
-  );
 }
 
 /** Stable FNV-1a seed for document/stroke ids. */

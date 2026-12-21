@@ -3,8 +3,13 @@ import { useState, useEffect, useCallback, useRef } from "react";
 
 import { adminButtonClass, adminFetch, formatDate } from "../../../platform/http/admin-console-client";
 import { useT } from "../../../shared/lib/i18n";
+import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminDialog, AdminEmptyState, AdminSpinner } from "./admin-ui";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("AdminPromos", ko, en);
 
 
 export interface PromoItem {
@@ -181,101 +186,136 @@ export function AdminPromos({ userId }: AdminPromosProps) {
           </button>
         </AdminEmptyState>
       ) : (
-        <div className="bg-card border border-line rounded-2xl overflow-x-auto">
-          <table className="w-full text-left text-sm text-fg-2">
-            <thead className="bg-panel text-fg-3 font-medium uppercase text-xs border-b border-line">
-              <tr>
-                <th scope="col" className="p-4">{t("admin.promos.thCode")}</th>
-                <th scope="col" className="p-4">{t("admin.promos.thBenefit")}</th>
-                <th scope="col" className="p-4">{t("admin.promos.thUsage")}</th>
-                <th scope="col" className="p-4">{t("admin.plans.tableHeaderStatus")}</th>
-                <th scope="col" className="p-4">{t("admin.campaigns.endsAt")}</th>
-                <th scope="col" className="p-4 text-right">{t("admin.plans.tableHeaderAction")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line/60">
-              {promos.map((item) => (
-                <tr key={item.id} className="hover:bg-raised/30 transition-colors">
-                  <td className="p-4 font-mono font-bold text-accent">{item.code}</td>
-                  <td className="p-4 font-semibold text-fg">
-                    {item.discountType === "percent"
-                      ? `${item.discountValue}%`
-                      : `₩${item.discountValue.toLocaleString()}`}
-                  </td>
-                  <td className="p-4 text-fg-2">
-                    {item.usedCount} / {item.maxUses}
-                  </td>
-                  <td className="p-4">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                        item.isActive
-                          ? "bg-good/20 text-good border border-good/30"
-                          : "bg-raised text-fg-3 border border-line-strong"
-                      }`}
-                    >
-                      {item.isActive ? t("admin.plans.statusActive") : t("admin.plans.statusInactive")}
-                    </span>
-                  </td>
-                  <td className="p-4 text-fg-3 text-xs font-mono">
-                    {item.expiresAt ? formatDate(item.expiresAt) : "Unlimited"}
-                  </td>
-                  <td className="p-4 text-right">
-                    {confirmingDeleteId === item.id ? (
-                      <div
-                        role="alert"
-                        className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-bad/30 bg-bad/10 p-2"
-                      >
-                        <span className="text-xs text-bad">
-                          {t("admin.promos.confirmDelete")}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(item.id)}
-                          disabled={deleting}
-                          className="min-h-11 px-3 py-1.5 bg-bad hover:bg-bad/90 disabled:opacity-60 text-on-scrim font-medium rounded-lg text-xs transition-colors"
-                        >
-                          {t("admin.promos.confirmDeleteButton")}
-                        </button>
-                        <button
-                          type="button"
-                          ref={cancelDeleteRef}
-                          onClick={() => setConfirmingDeleteId(null)}
-                          disabled={deleting}
-                          className="min-h-11 px-3 py-1.5 bg-raised hover:bg-raised/80 text-fg-2 rounded-lg text-xs font-medium transition-colors"
-                        >
-                          {t("admin.plans.cancel")}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => void handleToggle(item.id)}
-                          aria-label={item.isActive ? t("admin.promos.toggleDeactivate") : t("admin.promos.toggleActivate")}
-                          className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-3 hover:text-fg rounded-lg hover:bg-raised transition-colors"
-                        >
-                          {item.isActive ? (
-                            <ToggleRight className="w-5 h-5 text-good" aria-hidden="true" />
-                          ) : (
-                            <ToggleLeft className="w-5 h-5 text-fg-3" aria-hidden="true" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmingDeleteId(item.id)}
-                          className="inline-flex min-h-11 min-w-11 items-center justify-center text-bad hover:bg-bad/10 rounded-lg transition-colors"
-                          aria-label={t("admin.promos.confirmDelete")}
-                        >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                      </div>
-                    )}
-                  </td>
+        <>
+          {(() => {
+            let activeCount = 0;
+            let exhaustedCount = 0;
+            let inactiveCount = 0;
+            for (const item of promos) {
+              if (item.usedCount >= item.maxUses) exhaustedCount += 1;
+              else if (item.isActive) activeCount += 1;
+              else inactiveCount += 1;
+            }
+            return (
+              <AdminConsoleVisualHud
+                title={bi("프로모션 코드 소진·활성 분포", "Promo code usage & status mix")}
+                alertActive={exhaustedCount > 0}
+                segments={[
+                  { id: "active", label: bi("활성", "Active"), count: activeCount, tone: "good" },
+                  { id: "exhausted", label: bi("한도 소진", "Exhausted"), count: exhaustedCount, tone: "warn" },
+                  { id: "inactive", label: bi("비활성", "Inactive"), count: inactiveCount, tone: "muted" },
+                ]}
+              />
+            );
+          })()}
+          <div className="bg-card border border-line rounded-2xl overflow-x-auto">
+            <table className="w-full text-left text-sm text-fg-2">
+              <thead className="bg-panel text-fg-3 font-medium uppercase text-xs border-b border-line">
+                <tr>
+                  <th scope="col" className="p-4">{t("admin.promos.thCode")}</th>
+                  <th scope="col" className="p-4">{t("admin.promos.thBenefit")}</th>
+                  <th scope="col" className="p-4">{t("admin.promos.thUsage")}</th>
+                  <th scope="col" className="p-4">{t("admin.plans.tableHeaderStatus")}</th>
+                  <th scope="col" className="p-4">{t("admin.campaigns.endsAt")}</th>
+                  <th scope="col" className="p-4 text-right">{t("admin.plans.tableHeaderAction")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-line/60">
+                {promos.map((item) => {
+                  const usagePct = Math.min(100, Math.round((item.usedCount / Math.max(1, item.maxUses)) * 100));
+                  const isExhausted = item.usedCount >= item.maxUses;
+                  return (
+                    <tr key={item.id} className="hover:bg-raised/30 transition-colors">
+                      <td className="p-4 font-mono font-bold text-accent">{item.code}</td>
+                      <td className="p-4 font-semibold text-fg">
+                        {item.discountType === "percent"
+                          ? `${item.discountValue}%`
+                          : `₩${item.discountValue.toLocaleString()}`}
+                      </td>
+                      <td className="p-4 text-fg-2">
+                        <div className="min-w-24 space-y-1">
+                          <span className="block tabular-nums">{item.usedCount} / {item.maxUses}</span>
+                          <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-panel">
+                            <div
+                              className={isExhausted ? "h-full rounded-full bg-warn" : "h-full rounded-full bg-accent"}
+                              style={{ width: `${usagePct}%` }}
+                            />
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                            item.isActive
+                              ? "bg-good/20 text-good border border-good/30"
+                              : "bg-raised text-fg-3 border border-line-strong"
+                          }`}
+                        >
+                          {item.isActive ? t("admin.plans.statusActive") : t("admin.plans.statusInactive")}
+                        </span>
+                      </td>
+                      <td className="p-4 text-fg-3 text-xs font-mono">
+                        {item.expiresAt ? formatDate(item.expiresAt) : "Unlimited"}
+                      </td>
+                      <td className="p-4 text-right">
+                        {confirmingDeleteId === item.id ? (
+                          <div
+                            role="alert"
+                            className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-bad/30 bg-bad/10 p-2"
+                          >
+                            <span className="text-xs text-bad">
+                              {t("admin.promos.confirmDelete")}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleDelete(item.id)}
+                              disabled={deleting}
+                              className="min-h-11 px-3 py-1.5 bg-bad hover:bg-bad/90 disabled:opacity-60 text-on-scrim font-medium rounded-lg text-xs transition-colors"
+                            >
+                              {t("admin.promos.confirmDeleteButton")}
+                            </button>
+                            <button
+                              type="button"
+                              ref={cancelDeleteRef}
+                              onClick={() => setConfirmingDeleteId(null)}
+                              disabled={deleting}
+                              className="min-h-11 px-3 py-1.5 bg-raised hover:bg-raised/80 text-fg-2 rounded-lg text-xs font-medium transition-colors"
+                            >
+                              {t("admin.plans.cancel")}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => void handleToggle(item.id)}
+                              aria-label={item.isActive ? t("admin.promos.toggleDeactivate") : t("admin.promos.toggleActivate")}
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-3 hover:text-fg rounded-lg hover:bg-raised transition-colors"
+                            >
+                              {item.isActive ? (
+                                <ToggleRight className="w-5 h-5 text-good" aria-hidden="true" />
+                              ) : (
+                                <ToggleLeft className="w-5 h-5 text-fg-3" aria-hidden="true" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmingDeleteId(item.id)}
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center text-bad hover:bg-bad/10 rounded-lg transition-colors"
+                              aria-label={t("admin.promos.confirmDelete")}
+                            >
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <AdminDialog

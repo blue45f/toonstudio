@@ -30,6 +30,7 @@ import {
 } from "../admin-console-model";
 
 import { AdminDialog, AdminEmptyState } from "./admin-ui";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 export interface ContentReportItem {
   id: string;
@@ -359,7 +360,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
               onChange={(event) => setQuery(event.target.value)}
               maxLength={120}
               placeholder={copy.reports.searchPlaceholder}
-              className="h-10 w-full rounded-xl border border-line bg-canvas pl-9 pr-3 text-sm text-fg outline-none focus:border-accent/60"
+              className="min-h-11 w-full rounded-xl border border-line bg-canvas pl-9 pr-3 text-sm text-fg outline-none focus:border-accent/60"
             />
           </label>
 
@@ -368,7 +369,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
             <select
               value={targetFilter}
               onChange={(event) => setTargetFilter(event.target.value)}
-              className="h-10 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-fg outline-none focus:border-accent/60"
+              className="min-h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-fg outline-none focus:border-accent/60"
             >
               <option value="all">{copy.reports.targetAll}</option>
               {targetTypes.map((targetType) => (
@@ -388,7 +389,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
               aria-pressed={statusFilter === filter.value}
               onClick={() => setStatusFilter(filter.value)}
               className={cn(
-                "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors",
+                "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors",
                 statusFilter === filter.value
                   ? "border-accent/50 bg-accent/10 text-accent"
                   : "border-line bg-panel/40 text-fg-3 hover:text-fg",
@@ -403,8 +404,20 @@ export function AdminReports({ userId }: AdminReportsProps) {
         </div>
       </section>
 
+      {!loading && reports.length > 0 ? (
+        <AdminConsoleVisualHud
+          title={t("admin.reports.title")}
+          alertActive={counts.pending > 0}
+          segments={[
+            { id: "pending", label: statusLabels.pending, count: counts.pending, tone: "warn" },
+            { id: "resolved", label: statusLabels.resolved, count: counts.resolved, tone: "good" },
+            { id: "dismissed", label: statusLabels.dismissed, count: counts.dismissed, tone: "muted" },
+          ]}
+        />
+      ) : null}
+
       <div className="flex flex-col gap-2 rounded-xl border border-line bg-card/50 px-3 py-2 sm:flex-row sm:items-center">
-        <label className="inline-flex min-h-10 items-center gap-2 text-xs text-fg-2">
+        <label className="inline-flex min-h-11 items-center gap-2 text-xs text-fg-2">
           <input
             type="checkbox"
             checked={allVisibleSelected}

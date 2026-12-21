@@ -110,6 +110,13 @@ const TONE_CLASS: Record<ActionCardProps["tone"], string> = {
   accent: "border-accent/35 bg-accent/5 text-accent",
 };
 
+const TONE_BAR_CLASS: Record<ActionCardProps["tone"], string> = {
+  warn: "w-2/3 bg-warn",
+  bad: "w-full bg-bad",
+  good: "w-1/4 bg-good",
+  accent: "w-1/2 bg-accent",
+};
+
 function ActionCard({
   icon,
   title,
@@ -120,7 +127,7 @@ function ActionCard({
   onClick,
 }: ActionCardProps) {
   return (
-    <article className="flex min-h-44 flex-col rounded-2xl border border-line bg-card p-5">
+    <article className="flex min-h-40 flex-col rounded-2xl border border-line bg-card p-4">
       <div className="flex items-start justify-between gap-4">
         <span
           className={cn(
@@ -132,7 +139,10 @@ function ActionCard({
         </span>
         <span className="numeral text-2xl font-semibold text-fg">{value}</span>
       </div>
-      <h3 className="mt-4 text-sm font-semibold text-fg">{title}</h3>
+      <span aria-hidden="true" className="mt-3 block h-1.5 w-full overflow-hidden rounded-full bg-panel">
+        <span className={cn("block h-full rounded-full", TONE_BAR_CLASS[tone])} />
+      </span>
+      <h3 className="mt-3 text-sm font-semibold text-fg">{title}</h3>
       <p className="mt-1 flex-1 text-xs leading-relaxed text-fg-3">
         {description}
       </p>
@@ -302,7 +312,7 @@ function AdminDashboardContent({
             >
               <RefreshCw
                 size={14}
-                className={refreshing ? "animate-spin" : undefined}
+                className={refreshing ? "animate-spin motion-reduce:animate-none" : undefined}
               />
               {refreshing
                 ? copy.dashboard.refreshing

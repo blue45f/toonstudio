@@ -168,12 +168,14 @@ async function handleDaemonCmd(entryScript, sub, restArgs, routeInternal) {
 const MCP_TOOLS = [
   {
     name: 'skill_router_route',
-    description: 'Route a task query, multi-turn follow-up, CLI command, docs URL, code-fence/manifest snippet, or unified git diff across 1,700+ local skills and 24 Gemini user:* skills using SKR4+ v4.8 Zero-GC Scratch Arena + Contrastive Retention + 12-Domain CLI/URL Decoder + File-Scoped WorkPackets.',
+    description: 'Route a task query, 19-format envelope (JSON/YAML/XML/Checklist/Transcript/SARIF/HTTP/JUnit-TAP/NDJSON/GitHub-Actions/OTel-Trace/Playwright-JSON/GitLab-CI/Vitest-Jest-JSON/Cargo-Rustc-JSON/ESLint-Biome-JSON/TSC-Compiler-Log/Pytest-Console-Log/Ruff-Mypy-Pyright), CLI command, code-fence/manifest snippet, or unified git diff across 1,700+ local skills and 24 Gemini user:* skills using SKR4+ v5.8 60-AST / 39-Diag / 40-CLI + Realized-Speedup Crit-Work-Share LPT CPM WorkPackets.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Task description, multi-turn follow-up, code/manifest snippet, unified git diff, or stacktrace' },
+        query: { type: 'string', description: 'Task description, 19-format envelope, multi-turn follow-up, code/manifest snippet, unified git diff, or stacktrace' },
         topK: { type: 'number', description: 'Max orthogonal skills to return (default 3)' },
+        maxContextTokens: { type: 'number', description: 'Optional context-token budget cap (keeps Top-1 and prunes excess skills into prunedByBudgetSkills)' },
+        maxParallelAgents: { type: 'number', description: 'Optional worker-slot concurrency cap (1..8) for CPM wave scheduling' },
         cwd: { type: 'string', description: 'Active workspace or subdirectory path' },
         files: { type: 'string', description: 'Comma-separated active file paths (e.g. src/brush.wgsl,crates/lib.rs)' },
         priorQuery: { type: 'string', description: 'Optional prior-turn query for resolving elliptical/anaphoric follow-ups' },
@@ -191,12 +193,14 @@ const MCP_TOOLS = [
   },
   {
     name: 'skill_router_plan',
-    description: 'Synthesize a deterministic 4-phase Execution DAG (01 Architecture/Schema -> 02 Core Engine -> 03 UX/Prose Polish -> 04 Verification/Audit) with subagent workPackets, phase gate checkpoints, parallel speedup, and collective coverage.',
+    description: 'Synthesize a deterministic 4-phase Execution DAG (01 Architecture/Schema -> 02 Core Engine -> 03 UX/Prose Polish -> 04 Verification/Audit) with subagent workPackets, CPM timeline offsets, slack float, concurrency caps, escalation policies, handoff artifact contracts, token budget utilization, and collective coverage.',
     inputSchema: {
       type: 'object',
       properties: {
         query: { type: 'string', description: 'Multi-step task, follow-up request, or unified git diff' },
         topK: { type: 'number', description: 'Max orthogonal skills to sequence (default 4)' },
+        maxContextTokens: { type: 'number', description: 'Optional context-token budget cap' },
+        maxParallelAgents: { type: 'number', description: 'Optional worker-slot concurrency cap (1..8)' },
         cwd: { type: 'string' },
         files: { type: 'string' },
         priorQuery: { type: 'string' },
@@ -216,6 +220,8 @@ const MCP_TOOLS = [
         queries: { type: 'array', items: { type: 'string' }, description: 'List of 1..16 task queries to route' },
         chainSession: { type: 'boolean', description: 'Accumulate loaded skills & prior query across batch items (default false)' },
         topK: { type: 'number' },
+        maxContextTokens: { type: 'number' },
+        maxParallelAgents: { type: 'number' },
         cwd: { type: 'string' },
         files: { type: 'string' },
         alreadyLoadedSkills: { oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
@@ -254,7 +260,7 @@ function handleMcpRequest(req, { idx, routeInternal, routeBatch }) {
       id,
       result: {
         protocolVersion: '2024-11-05',
-        serverInfo: { name: 'auto-skill-router', version: '4.8.0' },
+        serverInfo: { name: 'auto-skill-router', version: '5.8.0' },
         capabilities: { tools: {} },
       },
     };
@@ -268,6 +274,8 @@ function handleMcpRequest(req, { idx, routeInternal, routeBatch }) {
       const t0 = process.hrtime.bigint();
       const items = routeBatch(queries, {
         topK: Math.max(1, Math.min(10, Number(args.topK) || 3)),
+        maxContextTokens: args.maxContextTokens !== undefined ? Number(args.maxContextTokens) : undefined,
+        maxParallelAgents: args.maxParallelAgents !== undefined ? Number(args.maxParallelAgents) : undefined,
         cwd: args.cwd ? String(args.cwd) : null,
         files: args.files ? String(args.files) : null,
         alreadyLoadedSkills: args.alreadyLoadedSkills ?? null,
@@ -290,6 +298,8 @@ function handleMcpRequest(req, { idx, routeInternal, routeBatch }) {
     const t0 = process.hrtime.bigint();
     const out = routeInternal(String(args.query || ''), {
       topK: Math.max(1, Math.min(10, Number(args.topK) || defaultTopK)),
+      maxContextTokens: args.maxContextTokens !== undefined ? Number(args.maxContextTokens) : undefined,
+      maxParallelAgents: args.maxParallelAgents !== undefined ? Number(args.maxParallelAgents) : undefined,
       cwd: args.cwd ? String(args.cwd) : null,
       files: args.files ? String(args.files) : null,
       priorQuery: args.priorQuery ? String(args.priorQuery) : null,

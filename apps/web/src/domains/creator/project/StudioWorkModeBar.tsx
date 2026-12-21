@@ -98,6 +98,17 @@ export function StudioWorkModeBar({
         aria-hidden="true"
         className="spectrum-editorial-hairline pointer-events-none absolute inset-x-0 top-0"
       />
+      {meta.pipelineStep != null ? (
+        <span aria-hidden="true" className="mb-1.5 grid grid-cols-6 gap-1">
+          {([1, 2, 3, 4, 5, 6] as const).map((step) => (
+            <span
+              key={step}
+              className={step <= meta.pipelineStep! ? "h-1 rounded-full opacity-95" : "h-1 rounded-full bg-line/70"}
+              style={step <= meta.pipelineStep! ? { backgroundColor: "var(--spectrum-domain-pigment, var(--color-accent))" } : undefined}
+            />
+          ))}
+        </span>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label={lang === "ko" ? "도구 모드" : "Tool mode"} className="flex flex-wrap gap-1.5">
           {STUDIO_WORK_MODES.map((candidate) => {

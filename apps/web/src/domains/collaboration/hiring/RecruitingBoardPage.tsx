@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { APPLICATION_STATUS } from "@toonstudio/contracts/collaboration";
 
 import { HiringWorkspacePage } from "./HiringWorkspacePage";
+import { RecruitingFunnelVisualHud } from "./RecruitingFunnelVisualHud";
 import "./recruiting-board.css";
 
 import type { ApplicationStatus, CollaborationApplication } from "@toonstudio/contracts/collaboration";
@@ -230,6 +231,7 @@ function Board({ actor }: { readonly actor: string }) {
     <section aria-labelledby="recruiting-board-title" className="recruit-board" aria-busy={pending}>
       {incompleteNote}
       {error ? <p role="alert" className="recruit-board__note">{error}</p> : null}
+      <RecruitingFunnelVisualHud cards={cards} />
       <p className="sr-only" aria-live="assertive">{said}</p>
       <div className="recruit-board__columns">
         {BOARD_COLUMNS.map((column) => {

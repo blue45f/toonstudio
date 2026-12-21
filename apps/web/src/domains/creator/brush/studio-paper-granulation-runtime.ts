@@ -19,7 +19,12 @@
  *    종이 골 쪽으로 재배치된다. 획의 형태·굵기·필압 응답을 만드는 기하는 건드리지 않는다.
  */
 
-import { resolveStudioPaperDepositScaleForHeightV1 } from "./studio-paper-media-profile";
+import {
+  STUDIO_PAPER_MEDIA_INTERACTION_V1,
+  STUDIO_PAPER_MEDIA_MODULATION_BOUNDS_V1,
+  isStudioPaperMediumV1,
+  resolveStudioPaperDepositScaleForHeightV1,
+} from "./studio-paper-media-profile";
 import {
   STUDIO_PAPER_SUBSTRATE_DETILE_COS_V2,
   STUDIO_PAPER_SUBSTRATE_DETILE_OFFSET_V2,
@@ -43,7 +48,10 @@ import {
   type PaperHeightField,
 } from "./studio-paper-texture";
 
-import type { StudioPaperMediumV1 } from "./studio-paper-media-profile";
+import type {
+  StudioPaperMediaInteractionModeV1,
+  StudioPaperMediumV1,
+} from "./studio-paper-media-profile";
 
 /** 문서 px ↔ 종이 텍셀 배율의 허용 범위. 1이면 종이 1텍셀 = 문서 1px. */
 export const STUDIO_PAPER_GRANULATION_LIMITS = {
@@ -299,10 +307,23 @@ function bilinearWrapped(values: Float32Array, size: number, u: number, v: numbe
   const y0 = Math.floor(v);
   const tx = u - x0;
   const ty = v - y0;
-  const xa = wrapIndex(x0, size);
-  const xb = wrapIndex(x0 + 1, size);
-  const ya = wrapIndex(y0, size);
-  const yb = wrapIndex(y0 + 1, size);
+  let xa: number, xb: number, ya: number, yb: number;
+  if (
+    (size & (size - 1)) === 0
+    && x0 >= -0x4000_0000 && x0 < 0x4000_0000
+    && y0 >= -0x4000_0000 && y0 < 0x4000_0000
+  ) {
+    const mask = size - 1;
+    xa = x0 & mask;
+    xb = (x0 + 1) & mask;
+    ya = y0 & mask;
+    yb = (y0 + 1) & mask;
+  } else {
+    xa = wrapIndex(x0, size);
+    xb = wrapIndex(x0 + 1, size);
+    ya = wrapIndex(y0, size);
+    yb = wrapIndex(y0 + 1, size);
+  }
   const rowA = ya * size;
   const rowB = yb * size;
   const n00 = values[rowA + xa]!;
@@ -398,96 +419,222 @@ export function resolveStudioPaperGranulationAlphaMultiplierAt(
  * `sqrt(1 + w²)`로 나눠 두 독립 조회의 합이 원래 RMS를 보존한다 — 이게 없으면 de-tiling이
  * 방금 정규화한 amplitude 대비를 다시 무너뜨린다.
  */
-export function sampleStudioPaperDetiledHeightAt(
-  tile: StudioPaperGranulationTile,
-  x: number,
-  y: number,
-  scale: number
+const DETILE_NORMALIZER_V2 = Math.sqrt(
+  1 + STUDIO_PAPER_SUBSTRATE_DETILE_WEIGHT_V2 * STUDIO_PAPER_SUBSTRATE_DETILE_WEIGHT_V2,
+);
+
+function sampleDetiledHeightWithScales(
+  values: Float32Array,
+  size: number,
+  px: number,
+  py: number,
+  safeScale: number,
+  fineScale: number,
 ): number {
-  const safeScale = clamp(
-    finiteNumber(scale, 1),
-    STUDIO_PAPER_GRANULATION_LIMITS.scale.min,
-    STUDIO_PAPER_GRANULATION_LIMITS.scale.max
-  );
-  const px = finiteNumber(x, 0);
-  const py = finiteNumber(y, 0);
   const primaryX = px * STUDIO_PAPER_SUBSTRATE_DETILE_PRIMARY_COS_V2
     - py * STUDIO_PAPER_SUBSTRATE_DETILE_PRIMARY_SIN_V2;
   const primaryY = px * STUDIO_PAPER_SUBSTRATE_DETILE_PRIMARY_SIN_V2
     + py * STUDIO_PAPER_SUBSTRATE_DETILE_PRIMARY_COS_V2;
-  const primary = bilinearWrapped(
-    tile.field.values,
-    tile.size,
-    primaryX / safeScale,
-    primaryY / safeScale
-  );
-  const fineScale = safeScale * STUDIO_PAPER_SUBSTRATE_DETILE_RATIO_V2;
+  const primary = bilinearWrapped(values, size, primaryX / safeScale, primaryY / safeScale);
   const rotatedX = px * STUDIO_PAPER_SUBSTRATE_DETILE_COS_V2
     - py * STUDIO_PAPER_SUBSTRATE_DETILE_SIN_V2;
   const rotatedY = px * STUDIO_PAPER_SUBSTRATE_DETILE_SIN_V2
     + py * STUDIO_PAPER_SUBSTRATE_DETILE_COS_V2;
   const secondary = bilinearWrapped(
-    tile.field.values,
-    tile.size,
+    values,
+    size,
     rotatedX / fineScale + STUDIO_PAPER_SUBSTRATE_DETILE_OFFSET_V2,
-    rotatedY / fineScale + STUDIO_PAPER_SUBSTRATE_DETILE_OFFSET_V2
+    rotatedY / fineScale + STUDIO_PAPER_SUBSTRATE_DETILE_OFFSET_V2,
   );
   const combined = (primary - 0.5)
     + STUDIO_PAPER_SUBSTRATE_DETILE_WEIGHT_V2 * (secondary - 0.5);
-  const normalizer = Math.sqrt(
-    1 + STUDIO_PAPER_SUBSTRATE_DETILE_WEIGHT_V2 * STUDIO_PAPER_SUBSTRATE_DETILE_WEIGHT_V2
-  );
-  return clamp(0.5 + combined / normalizer, 0, 1);
+  return clamp(0.5 + combined / DETILE_NORMALIZER_V2, 0, 1);
 }
 
-/**
- * 종이별 span을 걷어낸 표준화 높이.
- *
- * `contrast: "shaped-v2"` 필드는 선언된 amplitude를 **그대로 span으로** 쓰므로, 매끈한 종이
- * (marker-pad, amplitude 0.08)의 높이는 0.46..0.54에 갇힌다. `STUDIO_PAPER_MEDIA_INTERACTION_V1`의
- * 접촉 문턱(연필 0.84↔0.18)은 0..1 전폭에 맞춰 보정된 값이라, span을 걷어내지 않으면
- * 매끈한 종이에서는 어떤 필압에서도 문턱을 못 넘어 침착이 항상 0이 된다.
- *
- * 종이가 얼마나 거친가는 여기서가 아니라 **강도 축**(`granulation × toothGain`)으로 도달한다 —
- * 표준화는 "접촉면이 이 종이 이빨 분포의 몇 분위에 앉는가"라는 물리적으로 옳은 진술이다.
- */
+export function sampleStudioPaperDetiledHeightAt(
+  tile: StudioPaperGranulationTile,
+  x: number,
+  y: number,
+  scale: number,
+): number {
+  const safeScale = clamp(
+    finiteNumber(scale, 1),
+    STUDIO_PAPER_GRANULATION_LIMITS.scale.min,
+    STUDIO_PAPER_GRANULATION_LIMITS.scale.max,
+  );
+  return sampleDetiledHeightWithScales(
+    tile.field.values,
+    tile.size,
+    finiteNumber(x, 0),
+    finiteNumber(y, 0),
+    safeScale,
+    safeScale * STUDIO_PAPER_SUBSTRATE_DETILE_RATIO_V2,
+  );
+}
+
 function standardizeSubstrateHeight(height: number, amplitude: number): number {
   if (!(amplitude > 1e-6)) return 0.5;
   return clamp(0.5 + (height - 0.5) / amplitude, 0, 1);
 }
 
-/**
- * contact-tooth-v2 알파 배수 — 매체별 극성 + 필압 결합.
- *
- * 침착 수학 자체는 여기 없다. `resolveStudioPaperDepositScaleForHeightV1`에 위임하므로
- * 건식=peak-catch / 수채=valley-settle / 유화=weave-reveal 사본이 트리에 두 벌 생기지 않고,
- * 이 런타임과 스탬프 엔진 W7 레인이 **같은 침착 권위**를 공유한다.
- *
- * `medium`이 null(기술펜·톤·픽셀)이면 정확한 항등 1이다.
- */
 export function resolveStudioPaperContactToothAlphaMultiplierAt(
   tile: StudioPaperGranulationTile | null,
   x: number,
   y: number,
   scale: number,
   medium: StudioPaperMediumV1 | null,
-  pressure: number
+  pressure: number,
 ): number {
   if (!tile || !medium) return 1;
   const height = standardizeSubstrateHeight(
     sampleStudioPaperDetiledHeightAt(tile, x, y, scale),
-    tile.field.params.amplitude
+    tile.field.params.amplitude,
   );
   const deposit = resolveStudioPaperDepositScaleForHeightV1(
     medium,
     clamp(finiteNumber(pressure, 1), 0, 1),
-    // 강도는 아래 mix 한 곳에서만 적용한다. affinity까지 강도를 곱하면 이중 계상이 된다.
     1,
-    height
+    height,
   );
-  // staining 만큼은 지형과 무관하게 섬유에 물든다 — 그 몫이 항등 1로 남는 이유다.
   const strength = studioPaperGranulationEffectiveStrength(tile.settings);
   const multiplier = 1 + strength * (deposit - 1);
+  if (!(multiplier > 0)) return 0;
+  return multiplier > STUDIO_PAPER_GRANULATION_MAX_MULTIPLIER
+    ? STUDIO_PAPER_GRANULATION_MAX_MULTIPLIER
+    : multiplier;
+}
+
+export interface StudioPaperContactToothDabKernel {
+  active: boolean;
+  values: Float32Array | null;
+  size: number;
+  safeScale: number;
+  fineScale: number;
+  amplitude: number;
+  strength: number;
+  mode: StudioPaperMediaInteractionModeV1;
+  edge0: number;
+  edge1: number;
+  depositDepth: number;
+  reveal: number;
+}
+
+export function createStudioPaperContactToothDabKernel(): StudioPaperContactToothDabKernel {
+  return {
+    active: false,
+    values: null,
+    size: 0,
+    safeScale: 1,
+    fineScale: 1,
+    amplitude: 0,
+    strength: 0,
+    mode: "peak-catch",
+    edge0: 0,
+    edge1: 1,
+    depositDepth: 0,
+    reveal: 0,
+  };
+}
+
+/**
+ * dab 단위(16,384 텍셀 또는 9탭 사분면 적분)에서 고정된 `Math.pow(pressure, curve)`,
+ * `safeScale`, `fineScale`, `amplitude`, `strength`, 접촉 임계(`edge0`, `edge1`)를 사전 계산한다.
+ * `sampleStudioPaperContactToothDabKernelAt`과 짝을 이뤄 `resolveStudioPaperContactToothAlphaMultiplierAt`과
+ * 비트 단위로 동일한 IEEE-754 부동소수점 결과를 반환한다.
+ */
+export function prepareStudioPaperContactToothDabKernel(
+  tile: StudioPaperGranulationTile | null,
+  scale: number,
+  medium: StudioPaperMediumV1 | null,
+  pressure: number,
+  out: StudioPaperContactToothDabKernel,
+): boolean {
+  if (!tile || !medium || !isStudioPaperMediumV1(medium)) {
+    out.active = false;
+    out.values = null;
+    return false;
+  }
+  const profile = STUDIO_PAPER_MEDIA_INTERACTION_V1[medium];
+  const clampedPressure = clamp(finiteNumber(pressure, 1), 0, 1);
+  const flood = Math.pow(clampedPressure, profile.pressureCurve);
+  const safeScale = clamp(
+    finiteNumber(scale, 1),
+    STUDIO_PAPER_GRANULATION_LIMITS.scale.min,
+    STUDIO_PAPER_GRANULATION_LIMITS.scale.max,
+  );
+  out.active = true;
+  out.values = tile.field.values;
+  out.size = tile.size;
+  out.safeScale = safeScale;
+  out.fineScale = safeScale * STUDIO_PAPER_SUBSTRATE_DETILE_RATIO_V2;
+  out.amplitude = tile.field.params.amplitude;
+  out.strength = studioPaperGranulationEffectiveStrength(tile.settings);
+  out.mode = profile.mode;
+  out.depositDepth = profile.depositDepth;
+  if (profile.mode === "peak-catch") {
+    const threshold = profile.contactThresholdLight
+      + (profile.contactThresholdHeavy - profile.contactThresholdLight) * flood;
+    out.edge0 = threshold - profile.contactFeather;
+    out.edge1 = threshold + profile.contactFeather;
+    out.reveal = 0;
+  } else if (profile.mode === "weave-reveal") {
+    const thinness = Math.min(1, Math.max(0, 1 - clampedPressure));
+    out.reveal = thinness * profile.thinnessReveal;
+    out.edge0 = 0;
+    out.edge1 = 0;
+  } else {
+    out.edge0 = 0;
+    out.edge1 = 0;
+    out.reveal = 0;
+  }
+  return true;
+}
+
+export function sampleStudioPaperContactToothDabKernelAt(
+  kernel: StudioPaperContactToothDabKernel,
+  x: number,
+  y: number,
+): number {
+  if (!kernel.active || !kernel.values) return 1;
+  const rawHeight = sampleDetiledHeightWithScales(
+    kernel.values,
+    kernel.size,
+    finiteNumber(x, 0),
+    finiteNumber(y, 0),
+    kernel.safeScale,
+    kernel.fineScale,
+  );
+  const height = standardizeSubstrateHeight(rawHeight, kernel.amplitude);
+  const h = height <= 0 ? 0 : height >= 1 ? 1 : height;
+  let deposit: number;
+  switch (kernel.mode) {
+    case "peak-catch": {
+      if (kernel.edge1 <= kernel.edge0) {
+        deposit = h < kernel.edge0 ? 0 : 1;
+      } else {
+        const rawT = (h - kernel.edge0) / (kernel.edge1 - kernel.edge0);
+        const t = rawT <= 0 ? 0 : rawT >= 1 ? 1 : rawT;
+        deposit = t * t * (3 - 2 * t);
+      }
+      break;
+    }
+    case "valley-settle": {
+      const valley = 1 - h;
+      deposit = clamp(
+        1 + kernel.depositDepth * 1 * (valley - 0.5),
+        STUDIO_PAPER_MEDIA_MODULATION_BOUNDS_V1.depositScale.min,
+        STUDIO_PAPER_MEDIA_MODULATION_BOUNDS_V1.depositScale.max,
+      );
+      break;
+    }
+    case "weave-reveal":
+      deposit = 1 + kernel.reveal * (h - 1);
+      break;
+    case "neutral-light":
+      deposit = 1 + kernel.depositDepth * (h - 0.5) * 2;
+      break;
+  }
+  const multiplier = 1 + kernel.strength * (deposit - 1);
   if (!(multiplier > 0)) return 0;
   return multiplier > STUDIO_PAPER_GRANULATION_MAX_MULTIPLIER
     ? STUDIO_PAPER_GRANULATION_MAX_MULTIPLIER

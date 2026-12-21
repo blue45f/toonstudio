@@ -27,10 +27,8 @@ import {
   type StudioBrushDynamicsMappingSettings,
   type StudioBrushDynamicsSettings,
 } from "./studio-brush-dynamics";
-import {
-  applyStudioBrushPackExpansionTuning,
-  studioBrushPackExpansionTuningById,
-} from "./studio-brush-pack-expansion";
+import { getOrBuildStudioBrushPackDynamics, memoizeStudioBrushPackCustomTipBase64 } from "./studio-brush-pack-dynamics-cache";
+import { applyStudioBrushPackExpansionTuning, studioBrushPackExpansionTuningById } from "./studio-brush-pack-expansion";
 import { STUDIO_BRUSH_PACK_CATALOG_IDS, type StudioBrushPackCatalogId } from "./studio-brush-pack-id";
 import {
   STUDIO_BRUSH_PACK_DESCRIPTORS,
@@ -646,16 +644,10 @@ function distanceToSegment(
   return Math.hypot(x - (startX + segmentX * amount), y - (startY + segmentY * amount));
 }
 
-function customTipAlpha(
-  motif: StudioBrushPackCustomTipMotif,
-  x: number,
-  y: number,
-  variant: number
-): number {
-  const absX = Math.abs(x);
-  const absY = Math.abs(y);
-  const radius = Math.hypot(x, y);
-  const phase = (variant % 11) * 0.17;
+function customTipAlpha(motif: StudioBrushPackCustomTipMotif, x: number, y: number, variant: number): number {
+  const absX = Math.abs(x), absY = Math.abs(y), phase = (variant % 11) * 0.17;
+  let cachedRadius = -1;
+  const radiusOf = (): number => (cachedRadius >= 0 ? cachedRadius : (cachedRadius = Math.hypot(x, y)));
 
   switch (motif) {
     case "square": {
@@ -728,12 +720,12 @@ function customTipAlpha(
         const strandWidth = 0.018 + ((strand + variant) % 3) * 0.009;
         alpha = Math.max(alpha, smoothEdge(Math.abs(x - targetX), strandWidth * 0.25, strandWidth));
       }
-      return alpha * smoothEdge(radius, 0.82, 1);
+      return alpha * smoothEdge(radiusOf(), 0.82, 1);
     }
     case "stripe": {
+      const radius = radiusOf();
       if (radius >= 1) return 0;
-      const count = 3 + (variant % 5);
-      const position = ((x + 0.9) / 1.8) * count;
+      const count = 3 + (variant % 5), position = ((x + 0.9) / 1.8) * count;
       const stripeDistance = Math.abs(position - Math.round(position));
       const roughness = 0.82 + hashUnit(Math.round(x * 31), Math.round(y * 31), variant + 71) * 0.18;
       return smoothEdge(stripeDistance, 0.08, 0.2) * smoothEdge(radius, 0.82, 1) * roughness;
@@ -825,7 +817,7 @@ function customTipAlpha(
         alpha = Math.max(alpha, smoothEdge(distance, width * 0.28, width));
       }
       const ferrule = rotatedEllipseAlpha(x, y, 0, 0.66, 0.28, 0.16, 0);
-      return clamp01(Math.max(alpha, ferrule * 0.7) * smoothEdge(radius, 0.9, 1.04));
+      return clamp01(Math.max(alpha, ferrule * 0.7) * smoothEdge(radiusOf(), 0.9, 1.04));
     }
     case "knife-edge": {
       const angle = -0.24 + (variant % 4) * 0.025;
@@ -880,13 +872,11 @@ function customTipAlpha(
           smoothEdge(Math.min(horizontal, vertical, diagonal), 0.012, 0.04)
         );
       }
-      return alpha * smoothEdge(radius, 0.84, 1);
+      return alpha * smoothEdge(radiusOf(), 0.84, 1);
     }
     case "bloom-ring": {
-      const angle = Math.atan2(y, x);
-      const irregularRadius = 0.62
-        + Math.sin(angle * (5 + variant % 3) + phase) * 0.08
-        + Math.sin(angle * 3 - phase) * 0.035;
+      const radius = radiusOf(), angle = Math.atan2(y, x);
+      const irregularRadius = 0.62 + Math.sin(angle * (5 + variant % 3) + phase) * 0.08 + Math.sin(angle * 3 - phase) * 0.035;
       const ring = smoothEdge(Math.abs(radius - irregularRadius), 0.025, 0.11);
       const pigmentPool = smoothEdge(radius, 0.05, irregularRadius * 0.88) * 0.18;
       const brokenEdge = 0.72 + hashUnit(
@@ -919,7 +909,7 @@ function customTipAlpha(
         const inner = rotatedEllipseAlpha(x, y, centerX, centerY, 0.26, 0.105, linkAngle);
         alpha = Math.max(alpha, outer * (1 - inner * 0.96));
       }
-      return alpha * smoothEdge(radius, 0.86, 1.04);
+      return alpha * smoothEdge(radiusOf(), 0.86, 1.04);
     }
     case "lace-scallop": {
       let alpha = smoothEdge(Math.abs(y + 0.34), 0.018, 0.05)
@@ -1035,11 +1025,10 @@ function customTipAlpha(
       return clamp01(Math.max(body * smoothEdge(absY, 0.78, 0.98), inner, spark));
     }
     case "bokeh-ring": {
-      const irregularity = Math.sin(Math.atan2(y, x) * 6 + phase) * 0.015;
+      const radius = radiusOf(), irregularity = Math.sin(Math.atan2(y, x) * 6 + phase) * 0.015;
       const ring = smoothEdge(Math.abs(radius - 0.64 - irregularity), 0.035, 0.11);
       const highlight = rotatedEllipseAlpha(x, y, -0.3, -0.34, 0.11, 0.07, -0.4) * 0.7;
-      const centerGlow = smoothEdge(radius, 0, 0.54) * 0.1;
-      return clamp01(Math.max(ring, highlight, centerGlow));
+      return clamp01(Math.max(ring, highlight, smoothEdge(radius, 0, 0.54) * 0.1));
     }
     case "flower-petal": {
       let alpha = 0;
@@ -1059,8 +1048,7 @@ function customTipAlpha(
           )
         );
       }
-      const center = smoothEdge(radius, 0.08, 0.2);
-      return clamp01(Math.max(alpha * 0.86, center));
+      return clamp01(Math.max(alpha * 0.86, smoothEdge(radiusOf(), 0.08, 0.2)));
     }
     case "rock-shard": {
       const skewX = x + y * 0.22;
@@ -1110,13 +1098,10 @@ function customTipAlpha(
         const unwrappedAngle = polarAngle + turn * Math.PI * 2;
         const targetRadius = 0.12 + unwrappedAngle / (Math.PI * 2 * turns) * 0.76;
         if (targetRadius < 0 || targetRadius > 0.96) continue;
-        alpha = Math.max(
-          alpha,
-          smoothEdge(Math.abs(radius - targetRadius), 0.018, 0.055)
-        );
+        alpha = Math.max(alpha, smoothEdge(Math.abs(radiusOf() - targetRadius), 0.018, 0.055));
       }
       const tail = smoothEdge(distanceToSegment(x, y, 0.72, -0.2, 0.88, -0.72), 0.016, 0.05);
-      return Math.max(alpha, tail) * smoothEdge(radius, 0.88, 1);
+      return Math.max(alpha, tail) * smoothEdge(radiusOf(), 0.88, 1);
     }
     case "sesame": {
       let alpha = 0;
@@ -1139,7 +1124,7 @@ function customTipAlpha(
           )
         );
       }
-      return alpha * smoothEdge(radius, 0.88, 1);
+      return alpha * smoothEdge(radiusOf(), 0.88, 1);
     }
     case "focus-ray": {
       let alpha = 0;
@@ -1159,7 +1144,7 @@ function customTipAlpha(
         const width = 0.012 + (ray % 3) * 0.006;
         alpha = Math.max(alpha, smoothEdge(distance, width * 0.25, width));
       }
-      return alpha * smoothEdge(radius, 0.86, 1);
+      return alpha * smoothEdge(radiusOf(), 0.86, 1);
     }
     case "footstep": {
       let alpha = 0;
@@ -1189,7 +1174,7 @@ function customTipAlpha(
       const hy = -(y + 0.08) * 1.06;
       const implicit = Math.pow(hx * hx + hy * hy - 0.58, 3) - hx * hx * hy * hy * hy;
       if (implicit > 0.04) return 0;
-      return smoothEdge(implicit, -0.08, 0.04) * smoothEdge(radius, 0.86, 1.02);
+      return smoothEdge(implicit, -0.08, 0.04) * smoothEdge(radiusOf(), 0.86, 1.02);
     }
   }
 }
@@ -1210,22 +1195,14 @@ function buildCustomTipBytes(
 
 /** Materialize a deterministic procedural/custom alpha tip without any external image asset. */
 export function materializeStudioBrushPackTipSettings(
-  motif: StudioBrushPackTipMotif,
-  variant = 0,
-  softness = 0.2
+  motif: StudioBrushPackTipMotif, variant = 0, softness = 0.2
 ): NormalizedStudioBrushTipSettings {
-  if (!CUSTOM_MOTIF_SET.has(motif)) {
-    return normalizeStudioBrushTipSettings({ shape: motif, softness });
-  }
+  if (!CUSTOM_MOTIF_SET.has(motif)) return normalizeStudioBrushTipSettings({ shape: motif, softness });
   const customMotif = motif as StudioBrushPackCustomTipMotif;
-  return normalizeStudioBrushTipSettings({
-    shape: "hard",
-    softness,
-    alphaMapSize: CUSTOM_TIP_SIZE,
-    alphaMapBase64: encodeStudioBrushTipAlphaMapBase64(
-      buildCustomTipBytes(customMotif, variant)
-    ),
-  });
+  const alphaMapBase64 = memoizeStudioBrushPackCustomTipBase64(customMotif, variant, CUSTOM_TIP_SIZE, () =>
+    encodeStudioBrushTipAlphaMapBase64(buildCustomTipBytes(customMotif, variant)),
+  );
+  return { shape: "hard", softness: clamp01(Number.isFinite(softness) ? softness : 0.2), alphaMapBase64, alphaMapSize: CUSTOM_TIP_SIZE };
 }
 
 function profileSoftness(descriptor: StudioBrushPackDescriptor, index: number): number {
@@ -1455,17 +1432,16 @@ function tipLayersFor(
 }
 
 /** Expand one compact catalogue row into a detached, finite, renderer-ready settings snapshot. */
-export function materializeStudioBrushPackDynamics(
-  value: unknown
-): NormalizedStudioBrushDynamicsSettings | null {
+export function materializeStudioBrushPackDynamics(value: unknown): NormalizedStudioBrushDynamicsSettings | null {
   const descriptor = studioBrushPackDescriptorById(value);
   if (!descriptor) return null;
+  return getOrBuildStudioBrushPackDynamics(descriptor.catalogId, () => buildStudioBrushPackDynamicsUncached(descriptor));
+}
+
+function buildStudioBrushPackDynamicsUncached(descriptor: StudioBrushPackDescriptor): NormalizedStudioBrushDynamicsSettings {
   const material = studioMaterialBrushDefinition(descriptor.catalogId);
-  if (material) {
-    return materializeStudioMaterialBrushDynamics(material, descriptor.defaultWidth);
-  }
-  const index = STUDIO_BRUSH_PACK_CATALOG_IDS.indexOf(descriptor.catalogId);
-  const profile = COMPACT_PROFILE_ROWS[index]!;
+  if (material) return materializeStudioMaterialBrushDynamics(material, descriptor.defaultWidth);
+  const index = STUDIO_BRUSH_PACK_CATALOG_IDS.indexOf(descriptor.catalogId), profile = COMPACT_PROFILE_ROWS[index]!;
   const motif = profile[0];
   const flags = profile[5];
   const tuning = studioBrushPackExpansionTuningById(descriptor.catalogId);

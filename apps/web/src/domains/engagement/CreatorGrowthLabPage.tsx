@@ -18,6 +18,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { buildGrowthExperimentsCsv } from "./creator-growth-csv";
 import { CreatorGrowthFiveLensPanel } from "./CreatorGrowthFiveLensPanel";
+import { GrowthVariantVisualCompare } from "./GrowthVariantVisualCompare";
 import { ReaderInsightSimulatorPanel } from "./ReaderInsightSimulatorPanel";
 import {
   assessGrowthExperiment,
@@ -106,12 +107,12 @@ function AudienceFunnel({ experiment }: { readonly experiment: GrowthExperiment 
   const maximum = Math.max(1, totals.impressions);
   return (
     <section className="rounded-2xl border border-line bg-panel p-4">
-      <div className="flex items-start gap-2">
-        <UsersRound className="mt-0.5 size-4 text-accent" aria-hidden="true" />
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <UsersRound className="size-4 text-accent" aria-hidden="true" />
           <h3 className="text-sm font-bold text-fg [word-break:keep-all]">독자 흐름 · 단계별 집계</h3>
-          <p className="mt-1 text-xs leading-5 text-fg-3 [word-break:keep-all]">개별 독자 식별정보 없이 5단계 전환 흐름(도달→구독) 수만 집계해요.</p>
         </div>
+        <span className="text-xs text-fg-3">5단계 익명 전환 (도달 → 구독)</span>
       </div>
       <div className="mt-3 rounded-xl border border-line/70 bg-card/70 px-3 py-2">
         <svg viewBox="0 0 600 84" className="h-auto w-full text-fg-2" aria-hidden="true">
@@ -153,19 +154,14 @@ function AudienceFunnel({ experiment }: { readonly experiment: GrowthExperiment 
           })}
         </svg>
       </div>
-      <div className="mt-4 space-y-2.5">
+      <ul className="mt-2.5 flex flex-wrap gap-2 text-xs">
         {rows.map(([label, count]) => (
-          <div key={label}>
-            <div className="mb-1 flex items-center justify-between gap-3 text-xs">
-              <span className="font-semibold text-fg-2">{label}</span>
-              <span className="numeral text-fg">{count.toLocaleString("ko-KR")}</span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-line">
-              <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, (count / maximum) * 100))}%` }} />
-            </div>
-          </div>
+          <li key={label} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1">
+            <span className="font-semibold text-fg-2">{label}</span>
+            <strong className="numeral text-fg">{count.toLocaleString("ko-KR")}</strong>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
@@ -296,6 +292,12 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
         <p className="mt-1 text-xs leading-5 text-fg-2">{assessment.reason}</p>
       </div>
 
+      <GrowthVariantVisualCompare
+        experiment={experiment}
+        assessment={assessment}
+        metricLabel={METRIC_LABELS[experiment.primaryMetric]}
+      />
+
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         {assessment.results.map((result) => {
           const variant = experiment.variants.find((item) => item.id === result.variantId)!;
@@ -337,7 +339,6 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
               {metricDisabledReason ? (
                 <p className="mt-2 text-xs text-warn [word-break:keep-all]">{metricDisabledReason}</p>
               ) : null}
-              <p className="mt-3 text-xs leading-5 text-fg-3">현재는 수동·연동 테스트용 집계예요. 실제 노출 시스템을 연결할 때에도 사용자별 원시 식별자는 이 화면에 노출하지 않아요.</p>
             </section>
           );
         })}
@@ -461,9 +462,8 @@ export function CreatorGrowthLabPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl">성장 실험과 독자 전환 흐름</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-              썸네일·제목·소개문 변형을 비교하되, 충분한 표본과 통계적 차이가 있기 전에는 승자를 선언하지 않아요.
-              실험 기록은 이 브라우저에 저장돼요.
-              {linkedProjectId ? <> 연결된 작품: <strong className="font-semibold text-fg">{linkedProjectId}</strong></> : null}
+              표본과 통계적 차이가 충분할 때만 방향성을 판정하며 이 브라우저에 저장돼요.
+              {linkedProjectId ? <> · 작품 <strong className="font-semibold text-fg">{linkedProjectId}</strong></> : null}
             </p>
           </div>
           {experiments.length > 0 ? (
@@ -548,7 +548,7 @@ export function CreatorGrowthLabPage() {
           <label className="mt-3 block text-xs font-bold text-fg-2">변형별 최소 노출<input type="number" required min="20" max="1000000" step="1" value={minimumSample} onChange={(event) => { setMinimumSample(event.target.value); if (formError) setFormError(null); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
           {formError ? <p role="alert" data-testid="growth-form-error" className="mt-3 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-xs font-semibold text-bad [word-break:keep-all]">{formError}</p> : null}
           <button type="submit" className={buttonClass({ className: "mt-5 min-h-11 w-full gap-1.5" })}><Plus size={15} aria-hidden="true" /> 실험 만들기</button>
-          <div className="mt-4 rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg-3"><BarChart3 className="mb-2 size-4 text-accent" aria-hidden="true" />클릭률만 높고 완독·구독이 낮은 변형을 자동 채택하지 않아요. 최종 선택은 작품의 품질과 브랜드 맥락을 함께 검토해요.</div>
+          <p className="mt-3 flex items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-3"><BarChart3 className="size-3.5 shrink-0 text-accent" aria-hidden="true" />클릭률 단독 자동 채택 없음 · 완독·구독 동시 검토</p>
         </form>
 
         <div className="space-y-5">

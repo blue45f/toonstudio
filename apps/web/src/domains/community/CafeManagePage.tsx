@@ -60,6 +60,7 @@ import {
   CAFE_VISIBILITY_LABEL_KEYS,
 } from "./community-cafe-labels";
 import { buildCafeModerationLogsCsv } from "./cafe-moderation-log-csv";
+import { CafeModerationVisualHud } from "./CafeModerationVisualHud";
 
 /**
  * 카페 운영 콘솔의 한영 카피. 카페 분류 라벨(유형·공개·가입·작성·역할)은
@@ -577,6 +578,14 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
           ))}
         </nav>
 
+        <CafeModerationVisualHud
+          staffCount={members.filter((m) => m.role !== "member").length}
+          regularMemberCount={members.filter((m) => m.role === "member").length}
+          pendingRequestCount={requests.length}
+          activeInviteCount={listedInvites.length}
+          banCount={bans.length}
+        />
+
         {(notice || error) && <div role={error ? "alert" : "status"} className={`mb-5 rounded-xl border px-4 py-3 text-sm ${error ? "border-bad/30 bg-bad/10 text-bad" : "border-good/30 bg-good/10 text-good"}`}>{error ?? notice}</div>}
 
         <div className="space-y-6">
@@ -592,7 +601,15 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
                 <label className="text-xs text-fg-3">{t(COPY.formVisibility)}<select value={visibility} onChange={(event) => setVisibility(event.target.value as CommunityCafeVisibility)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg">{Object.keys(CAFE_VISIBILITY_LABEL_KEYS).map((value) => <option key={value} value={value}>{t(CAFE_VISIBILITY_LABEL_KEYS[value as CommunityCafeVisibility])}</option>)}</select></label>
                 <label className="text-xs text-fg-3">{t(COPY.formJoinPolicy)}<select value={joinPolicy} onChange={(event) => setJoinPolicy(event.target.value as CommunityCafeJoinPolicy)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg">{Object.keys(CAFE_JOIN_POLICY_LABEL_KEYS).map((value) => <option key={value} value={value}>{t(CAFE_JOIN_POLICY_LABEL_KEYS[value as CommunityCafeJoinPolicy])}</option>)}</select></label>
                 <label className="text-xs text-fg-3 sm:col-span-2">{t(COPY.formPostingPolicy)}<select value={postingPolicy} onChange={(event) => setPostingPolicy(event.target.value as CommunityCafePostingPolicy)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg">{Object.keys(CAFE_POSTING_POLICY_LABEL_KEYS).map((value) => <option key={value} value={value}>{t(CAFE_POSTING_POLICY_LABEL_KEYS[value as CommunityCafePostingPolicy])}</option>)}</select></label>
-                <label className="text-xs text-fg-3 sm:col-span-2">{t(COPY.formRules)} <span className="text-fg-3/70">{t(COPY.formRulesHint)}</span><textarea value={rules} onChange={(event) => setRules(event.target.value)} rows={4} className="mt-1 w-full resize-none rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg" /></label>
+                <details className="rounded-xl border border-line bg-canvas/45 px-3 py-2 sm:col-span-2">
+                  <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-medium text-fg-2">
+                    <span>{t(COPY.formRules)} <span className="text-fg-3/70">{t(COPY.formRulesHint)}</span></span>
+                  </summary>
+                  <label className="mt-2 block text-xs text-fg-3">
+                    <span className="sr-only">{t(COPY.formRules)} {t(COPY.formRulesHint)}</span>
+                    <textarea value={rules} onChange={(event) => setRules(event.target.value)} rows={4} className="mt-1 w-full resize-none rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg" />
+                  </label>
+                </details>
               </div>
               <button type="button" onClick={() => void saveSettings()} disabled={Boolean(busyKey)} className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-on-accent disabled:opacity-45"><Save size={14} />{t(COPY.saveSettings)}</button>
             </section>

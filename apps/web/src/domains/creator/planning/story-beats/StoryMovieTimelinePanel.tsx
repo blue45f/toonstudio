@@ -2,7 +2,7 @@
  * 다중 컷 무비 · 애니매틱 타임라인 편집기
  * (실시간 애니매틱 모니터 · 4초/8초 일괄 길이 · 자르기/붙이기 · 속도·역방향·페이드 · 전역 자막 · 효과음 WAV · SRT/패키지 출력).
  */
-import { ArrowDown, ArrowUp, Clapperboard, Download, FileCode2, FileSpreadsheet, Film, LayoutGrid, Merge, Plus, Scissors, Subtitles, Trash2, Volume2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Clapperboard, Download, FileCode2, FileSpreadsheet, Film, LayoutGrid, Merge, Plus, Scissors, SlidersHorizontal, Subtitles, Trash2, Volume2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { hasSpeechSynthesisSupport } from "./story-browser-speech";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
@@ -170,10 +170,10 @@ export function StoryMovieTimelinePanel({
         <div>
           <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-fg">
             <Film className="size-4 text-accent" aria-hidden="true" />
-            <span>무비 타임라인 · 전역 자막 · 사운드 믹스</span>
+            <span>무비 타임라인 · 사운드 믹스</span>
           </h3>
           <p className="mt-0.5 text-fg-2 tabular-nums">
-            클립 {timeline.clips.length}개(이미지 준비 {readyImageClips}개) · 총 {totalSec}초 · 화면비 {timeline.aspectRatio}
+            클립 {timeline.clips.length}개(작화 {readyImageClips}개) · 총 {totalSec}초 · {timeline.aspectRatio}
           </p>
         </div>
 
@@ -190,8 +190,8 @@ export function StoryMovieTimelinePanel({
             }
             className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg"
           >
-            <option value="16:9">16:9 가로 영상</option>
-            <option value="9:16">9:16 세로 쇼츠</option>
+            <option value="16:9">16:9 가로</option>
+            <option value="9:16">9:16 쇼츠</option>
             <option value="1:1">1:1 정사각</option>
           </select>
           {([4, 8] as const).map((sec) => (
@@ -205,7 +205,7 @@ export function StoryMovieTimelinePanel({
             className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
           >
             <Volume2 className="size-3.5 text-accent" aria-hidden="true" />
-            <span>대사 음성 리허설</span>
+            <span>음성 리허설</span>
           </button>
         </div>
       </header>
@@ -229,6 +229,23 @@ export function StoryMovieTimelinePanel({
         }}
       />
 
+      {/* 비례 길이 시각 타임라인 트랙 */}
+      <div className="flex items-center gap-1 rounded-xl bg-card p-2" aria-hidden="true">
+        {timeline.clips.map((clip, index) => {
+          const sec = effectiveClipDurationSec(clip);
+          return (
+            <div
+              key={clip.id}
+              style={{ flexGrow: Math.max(1, Math.round(sec * 10)) }}
+              className="flex min-w-0 items-center justify-between gap-1 rounded-md bg-accent-soft px-2 py-1 text-xs font-semibold tabular-nums text-accent"
+            >
+              <span className="truncate">#{index + 1}</span>
+              <span className="shrink-0">{sec}s</span>
+            </div>
+          );
+        })}
+      </div>
+
       <ol aria-label="무비 타임라인 클립 목록" data-testid="story-movie-clip-list" className="grid gap-2">
         {timeline.clips.map((clip, idx) => (
           <li
@@ -246,7 +263,7 @@ export function StoryMovieTimelinePanel({
               ) : null}
               <div className="min-w-0">
                 <p className="truncate font-bold text-fg tabular-nums">
-                  {clip.labelKo} · 실재생 {effectiveClipDurationSec(clip)}초
+                  {clip.labelKo} · {effectiveClipDurationSec(clip)}초
                 </p>
                 {clip.cutSubtitleKo ? <p className="truncate text-fg-2">{clip.cutSubtitleKo}</p> : null}
               </div>
@@ -261,19 +278,6 @@ export function StoryMovieTimelinePanel({
                 className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg"
               >
                 {[2, 4, 6, 8].map((sec) => <option key={sec} value={sec}>{sec}초</option>)}
-              </select>
-
-              <select
-                aria-label={`${clip.labelKo} 재생 속도`}
-                disabled={disabled}
-                value={String(clip.speed)}
-                onChange={(e) => setTimeline((prev) => updateMovieClip(prev, clip.id, { speed: Number(e.target.value) }))}
-                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg"
-              >
-                <option value="0.5">0.5x 느리게</option>
-                <option value="1">1.0x 기본</option>
-                <option value="1.5">1.5x 빠르게</option>
-                <option value="2">2.0x 배속</option>
               </select>
 
               <select
@@ -300,101 +304,88 @@ export function StoryMovieTimelinePanel({
                 ))}
               </select>
 
-              <button
-                type="button"
-                aria-pressed={clip.reversed}
-                disabled={disabled}
-                onClick={() => setTimeline((prev) => updateMovieClip(prev, clip.id, { reversed: !clip.reversed }))}
-                className={`${BTN} ${clip.reversed ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2"}`}
-              >
-                역방향
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={clip.fadeIn || clip.fadeOut}
-                disabled={disabled}
-                onClick={() => setTimeline((prev) => updateMovieClip(prev, clip.id, { fadeIn: !clip.fadeIn, fadeOut: !clip.fadeOut }))}
-                className={`${BTN} ${clip.fadeIn || clip.fadeOut ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2"}`}
-              >
-                페이드
-              </button>
-
-              <button
-                type="button"
-                disabled={disabled || clip.durationSec < 1.5}
-                data-testid={`story-movie-split-${clip.id}`}
-                onClick={() => setTimeline((prev) => splitMovieClipAtMidpoint(prev, clip.id))}
-                className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
-              >
-                <Scissors className="size-3.5" aria-hidden="true" />
-                <span>자르기</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={disabled || idx >= timeline.clips.length - 1}
-                data-testid={`story-movie-merge-${clip.id}`}
-                onClick={() => setTimeline((prev) => mergeMovieClipWithNext(prev, clip.id))}
-                className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
-              >
-                <Merge className="size-3.5" aria-hidden="true" />
-                <span>붙이기</span>
-              </button>
-
-              <button type="button" aria-label={`${clip.labelKo} 앞으로 이동`} disabled={disabled || idx === 0} onClick={() => setTimeline((prev) => moveMovieClip(prev, clip.id, -1))} className={`${BTN} min-w-11 border-line bg-panel text-fg-2`}><ArrowUp className="size-3.5" aria-hidden="true" /></button>
-              <button type="button" aria-label={`${clip.labelKo} 뒤로 이동`} disabled={disabled || idx >= timeline.clips.length - 1} onClick={() => setTimeline((prev) => moveMovieClip(prev, clip.id, 1))} className={`${BTN} min-w-11 border-line bg-panel text-fg-2`}><ArrowDown className="size-3.5" aria-hidden="true" /></button>
+              <details className="rounded-lg border border-line bg-panel">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 px-2.5 text-xs font-semibold text-fg-2 hover:text-fg">
+                  <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>편집</span>
+                </summary>
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-line p-2">
+                  <select
+                    aria-label={`${clip.labelKo} 재생 속도`}
+                    disabled={disabled}
+                    value={String(clip.speed)}
+                    onChange={(e) => setTimeline((prev) => updateMovieClip(prev, clip.id, { speed: Number(e.target.value) }))}
+                    className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs tabular-nums text-fg"
+                  >
+                    <option value="0.5">0.5x 느리게</option>
+                    <option value="1">1.0x 기본</option>
+                    <option value="1.5">1.5x 빠르게</option>
+                    <option value="2">2.0x 배속</option>
+                  </select>
+                  <button type="button" aria-pressed={clip.reversed} disabled={disabled} onClick={() => setTimeline((prev) => updateMovieClip(prev, clip.id, { reversed: !clip.reversed }))} className={`${BTN} ${clip.reversed ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`}>역방향</button>
+                  <button type="button" aria-pressed={clip.fadeIn || clip.fadeOut} disabled={disabled} onClick={() => setTimeline((prev) => updateMovieClip(prev, clip.id, { fadeIn: !clip.fadeIn, fadeOut: !clip.fadeOut }))} className={`${BTN} ${clip.fadeIn || clip.fadeOut ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`}>페이드</button>
+                  <button type="button" disabled={disabled || clip.durationSec < 1.5} data-testid={`story-movie-split-${clip.id}`} onClick={() => setTimeline((prev) => splitMovieClipAtMidpoint(prev, clip.id))} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}><Scissors className="size-3.5" aria-hidden="true" /><span>자르기</span></button>
+                  <button type="button" disabled={disabled || idx >= timeline.clips.length - 1} data-testid={`story-movie-merge-${clip.id}`} onClick={() => setTimeline((prev) => mergeMovieClipWithNext(prev, clip.id))} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}><Merge className="size-3.5" aria-hidden="true" /><span>붙이기</span></button>
+                  <button type="button" aria-label={`${clip.labelKo} 앞으로 이동`} disabled={disabled || idx === 0} onClick={() => setTimeline((prev) => moveMovieClip(prev, clip.id, -1))} className={`${BTN} min-w-11 border-line bg-card text-fg-2`}><ArrowUp className="size-3.5" aria-hidden="true" /></button>
+                  <button type="button" aria-label={`${clip.labelKo} 뒤로 이동`} disabled={disabled || idx >= timeline.clips.length - 1} onClick={() => setTimeline((prev) => moveMovieClip(prev, clip.id, 1))} className={`${BTN} min-w-11 border-line bg-card text-fg-2`}><ArrowDown className="size-3.5" aria-hidden="true" /></button>
+                </div>
+              </details>
             </div>
           </li>
         ))}
       </ol>
 
-      <div className="space-y-2 rounded-xl border border-line bg-card p-3">
-        <div className="flex items-center gap-1.5 font-bold text-fg">
-          <Subtitles className="size-3.5 text-accent" aria-hidden="true" />
-          <span>전역 자막 (여러 컷에 걸쳐 이어지는 내레이션·자막)</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <input type="number" min={0} step={0.5} aria-label="전역 자막 시작 초" value={globalStart} onChange={(e) => setGlobalStart(e.target.value)} className="min-h-11 w-20 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg" />
-          <span className="text-fg-3">~</span>
-          <input type="number" min={0.5} step={0.5} aria-label="전역 자막 종료 초" value={globalEnd} onChange={(e) => setGlobalEnd(e.target.value)} className="min-h-11 w-20 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg" />
-          <input
-            type="text"
-            data-testid="story-movie-global-sub-input"
-            value={globalText}
-            onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return;
-              if (e.key === "Enter" && globalText.trim()) {
-                e.preventDefault();
-                handleAddGlobalSub();
-              }
-            }}
-            onChange={(e) => setGlobalText(e.target.value)}
-            placeholder="예: 그날 밤, 두 사람의 시계는 서로 다른 방향으로 돌기 시작했다"
-            aria-label="전역 자막 문구"
-            className="min-h-11 min-w-[12rem] flex-1 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
-          />
-          <button type="button" data-testid="story-movie-add-global-sub-btn" disabled={disabled || !globalText.trim()} onClick={handleAddGlobalSub} className={`${BTN} border-accent bg-accent text-on-accent`}>
-            <Plus className="size-3.5" aria-hidden="true" />
-            <span>전역 자막 추가</span>
-          </button>
-        </div>
+      <details className="rounded-xl border border-line bg-card p-3">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-bold text-fg">
+          <span className="inline-flex items-center gap-1.5">
+            <Subtitles className="size-3.5 text-accent" aria-hidden="true" />
+            <span>전역 자막 · 내레이션 ({timeline.globalSubtitles.length}건)</span>
+          </span>
+          <ChevronDown className="size-3.5 text-fg-3" aria-hidden="true" />
+        </summary>
+        <div className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <input type="number" min={0} step={0.5} aria-label="전역 자막 시작 초" value={globalStart} onChange={(e) => setGlobalStart(e.target.value)} className="min-h-11 w-20 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg" />
+            <span className="text-fg-3">~</span>
+            <input type="number" min={0.5} step={0.5} aria-label="전역 자막 종료 초" value={globalEnd} onChange={(e) => setGlobalEnd(e.target.value)} className="min-h-11 w-20 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg" />
+            <input
+              type="text"
+              data-testid="story-movie-global-sub-input"
+              value={globalText}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Enter" && globalText.trim()) {
+                  e.preventDefault();
+                  handleAddGlobalSub();
+                }
+              }}
+              onChange={(e) => setGlobalText(e.target.value)}
+              placeholder="예: 그날 밤, 두 사람의 시계는 서로 다른 방향으로 돌기 시작했다"
+              aria-label="전역 자막 문구"
+              className="min-h-11 min-w-[12rem] flex-1 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
+            />
+            <button type="button" data-testid="story-movie-add-global-sub-btn" disabled={disabled || !globalText.trim()} onClick={handleAddGlobalSub} className={`${BTN} border-accent bg-accent text-on-accent`}>
+              <Plus className="size-3.5" aria-hidden="true" />
+              <span>자막 추가</span>
+            </button>
+          </div>
 
-        {timeline.globalSubtitles.length > 0 ? (
-          <ul className="space-y-1">
-            {timeline.globalSubtitles.map((gsub) => (
-              <li key={gsub.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5">
-                <span className="tabular-nums text-fg">
-                  <strong>{gsub.startSec}s–{gsub.endSec}s</strong> · {gsub.textKo}
-                </span>
-                <button type="button" aria-label={`${gsub.textKo} 전역 자막 삭제`} onClick={() => setTimeline((prev) => removeGlobalMovieSubtitle(prev, gsub.id))} className="min-h-11 rounded-md px-2 text-fg-2 hover:text-fg">
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
+          {timeline.globalSubtitles.length > 0 ? (
+            <ul className="space-y-1">
+              {timeline.globalSubtitles.map((gsub) => (
+                <li key={gsub.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5">
+                  <span className="tabular-nums text-fg">
+                    <strong>{gsub.startSec}s–{gsub.endSec}s</strong> · {gsub.textKo}
+                  </span>
+                  <button type="button" aria-label={`${gsub.textKo} 전역 자막 삭제`} onClick={() => setTimeline((prev) => removeGlobalMovieSubtitle(prev, gsub.id))} className="min-h-11 rounded-md px-2 text-fg-2 hover:text-fg">
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </details>
 
       {contactSheet ? (
         <figure data-testid="story-movie-contact-sheet-preview" className="space-y-1.5 rounded-xl border border-line bg-card p-2.5">
@@ -407,31 +398,41 @@ export function StoryMovieTimelinePanel({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-        <div className="flex flex-wrap gap-1.5">
-          <button type="button" data-testid="story-movie-export-srt-btn" disabled={disabled} onClick={handleExportSrt} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
-            <Download className="size-3.5 text-accent" aria-hidden="true" />
-            <span>통합 자막(.srt) 내려받기</span>
-          </button>
-          <button type="button" data-testid="story-movie-export-xsheet-btn" disabled={disabled} onClick={handleExportXSheet} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
-            <FileSpreadsheet className="size-3.5 text-accent" aria-hidden="true" />
-            <span>24fps 한글 립싱크 X-Sheet</span>
-          </button>
-          <button type="button" data-testid="story-movie-render-contact-sheet-btn" disabled={disabled} onClick={handleRenderContactSheet} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
-            <LayoutGrid className="size-3.5 text-accent" aria-hidden="true" />
-            <span>콘택트 시트(.png) 생성</span>
-          </button>
-          <button type="button" data-testid="story-movie-export-fcpxml-btn" disabled={disabled} onClick={handleExportFcpxml} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
-            <FileCode2 className="size-3.5 text-accent" aria-hidden="true" />
-            <span>FCPXML(.fcpxml)</span>
-          </button>
-          <button type="button" data-testid="story-movie-export-edl-btn" disabled={disabled} onClick={handleExportEdl} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
-            <Clapperboard className="size-3.5 text-accent" aria-hidden="true" />
-            <span>CMX3600(.edl)</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" data-testid="story-movie-export-bundle-btn" disabled={disabled} onClick={handleExportTimelineBundle} className={`${BTN} border-accent bg-accent text-on-accent`}>
             <Film className="size-3.5" aria-hidden="true" />
-            <span>무비 타임라인 패키지 내보내기</span>
+            <span>무비 타임라인 패키지</span>
           </button>
+          <button type="button" data-testid="story-movie-export-srt-btn" disabled={disabled} onClick={handleExportSrt} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>자막(.srt)</span>
+          </button>
+
+          <details className="rounded-lg border border-line bg-card">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-3 text-xs font-semibold text-fg-2 hover:text-fg">
+              <Clapperboard className="size-3.5 text-accent" aria-hidden="true" />
+              <span>전문 편집기 포맷 (FCPXML · EDL · X-Sheet)</span>
+              <ChevronDown className="size-3.5" aria-hidden="true" />
+            </summary>
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-line p-2">
+              <button type="button" data-testid="story-movie-export-xsheet-btn" disabled={disabled} onClick={handleExportXSheet} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+                <FileSpreadsheet className="size-3.5 text-accent" aria-hidden="true" />
+                <span>24fps X-Sheet</span>
+              </button>
+              <button type="button" data-testid="story-movie-render-contact-sheet-btn" disabled={disabled} onClick={handleRenderContactSheet} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+                <LayoutGrid className="size-3.5 text-accent" aria-hidden="true" />
+                <span>콘택트 시트(.png)</span>
+              </button>
+              <button type="button" data-testid="story-movie-export-fcpxml-btn" disabled={disabled} onClick={handleExportFcpxml} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+                <FileCode2 className="size-3.5 text-accent" aria-hidden="true" />
+                <span>FCPXML(.fcpxml)</span>
+              </button>
+              <button type="button" data-testid="story-movie-export-edl-btn" disabled={disabled} onClick={handleExportEdl} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+                <Clapperboard className="size-3.5 text-accent" aria-hidden="true" />
+                <span>CMX3600(.edl)</span>
+              </button>
+            </div>
+          </details>
         </div>
         {statusKo ? <p role="status" className="text-fg-2">{statusKo}</p> : null}
       </div>

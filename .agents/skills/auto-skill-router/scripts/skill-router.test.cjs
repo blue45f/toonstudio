@@ -647,3 +647,67 @@ test('gates bilingual contrastive retentions, decodes CLI commands, and partitio
   assert.equal(roPlan.activationBundle.workPackets[0]?.isolationMode, 'readonly-shared');
 });
 
+test('splits markdown checklist polarity and pasted multi-turn transcripts, and assigns mergeGate/role/token budgets', (t) => {
+  const f = fixture(t);
+  f.add('postgres-drizzle-migrations', skill('postgres-drizzle-migrations', 'postgresql drizzle schema rls migration sql'));
+  f.add('prisma-orm-legacy', skill('prisma-orm-legacy', 'prisma client schema migration'));
+  f.add('unslop', skill('unslop', 'unslop vibecoded ui slop declutter spacing'));
+  f.add('webgpu-impl-performance', skill('webgpu-impl-performance', 'webgpu wgsl shader rendering performance bottleneck'));
+  f.add('offline-pwa-firebase-sync', skill('offline-pwa-firebase-sync', 'offline pwa opfs sqlite sync firestore rules'));
+  f.add('playwright-ux-verification', skill('playwright-ux-verification', 'playwright e2e accessibility verification'));
+  for (let i = 0; i < 8; i++) f.add(`filler-v49-${i}`, skill(`filler-v49-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 14);
+
+  // 1. Markdown Checklist Polarity: - [x] completed domains excluded from active Top-K
+  const checklist = JSON.parse(
+    f.command(
+      'plan',
+      '- [x] PostgreSQL Drizzle 스키마 마이그레이션 완료\n- [ ] 바이브코딩 UI 슬롭 정돈\n- [ ] 플레이라이트 접근성 검증',
+      '--top',
+      '2',
+      '--json',
+    ).stdout,
+  );
+  assert.equal(checklist.completedTasksDetected?.length, 1);
+  assert.equal(checklist.results.some((r) => r.folder === 'postgres-drizzle-migrations'), false);
+  assert.ok(checklist.results.some((r) => r.folder === 'unslop'));
+  assert.ok(checklist.results.some((r) => r.folder === 'playwright-ux-verification'));
+
+  // 2. All-completed checklist abstains cleanly
+  const allDone = JSON.parse(
+    f.command('plan', '- [x] PostgreSQL Drizzle 스키마 완료\n- [X] 플레이라이트 접근성 검증 완료', '--json').stdout,
+  );
+  assert.deepEqual(allDone.results, []);
+  assert.equal(allDone.completedTasksDetected?.length, 2);
+
+  // 3. Pasted multi-turn User:/Assistant: transcript auto-splits prior turn & scrubs Assistant noise
+  const transcript = JSON.parse(
+    f.command(
+      'plan',
+      'User: 웹툰 WebGPU WGSL 브러시 셰이더 파이프라인 구현\nAssistant: Prisma 예시를 참고해 기본 뼈대를 작성했어요.\nUser: 방금 짠 거 렌더링 병목 최적화해줘',
+      '--json',
+    ).stdout,
+  );
+  assert.equal(transcript.transcriptTurnsDetected, 2);
+  assert.equal(transcript.sessionCarryoverUsed, true);
+  assert.equal(transcript.results[0]?.folder, 'webgpu-impl-performance');
+  assert.equal(transcript.results.some((r) => r.folder === 'prisma-orm-legacy'), false);
+
+  // 4. WorkPacket mergeGate, recommendedRole & token budget on shared CoW worktree
+  const shared = JSON.parse(
+    f.command(
+      'plan',
+      'WebGPU WGSL 셰이더 최적화와 오프라인 OPFS 동기화 구현',
+      '--files',
+      'apps/web/src/core/runtime-bridge.ts',
+      '--top',
+      '2',
+      '--json',
+    ).stdout,
+  );
+  assert.ok(shared.activationBundle.totalEstimatedContextTokens >= 360);
+  assert.ok(shared.activationBundle.workPackets.every((p) => p.mergeGate === 'three-way-ast-merge'));
+  assert.ok(shared.activationBundle.workPackets.every((p) => p.recommendedRole === 'core-implementer'));
+});
+
+

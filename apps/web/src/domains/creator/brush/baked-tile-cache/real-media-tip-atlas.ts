@@ -531,6 +531,11 @@ const SPEC_TO_LIN_B = new Float64Array(KM_BANDS);
 function srgbToLinear(u: number): number { const c = clamp01(u); return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 function linearToSrgb(u: number): number { const c = clamp01(u); return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
 
+const SRGB_BYTE_TO_LINEAR = new Float64Array(256);
+for (let byte = 0; byte < 256; byte += 1) {
+  SRGB_BYTE_TO_LINEAR[byte] = srgbToLinear(byte / 255);
+}
+
 interface PigmentConcEntry {
   readonly c0: number; readonly c1: number; readonly c2: number; readonly c3: number; readonly c4: number;
   readonly baseR: number; readonly baseG: number; readonly baseB: number;
@@ -561,7 +566,7 @@ function resolvePigmentConc(ri: number, gi: number, bi: number): PigmentConcEntr
   const cr255 = Math.min(255, (qr << 3) + 4);
   const cg255 = Math.min(255, (qg << 3) + 4);
   const cb255 = Math.min(255, (qb << 3) + 4);
-  const tr = srgbToLinear(cr255 / 255); const tg = srgbToLinear(cg255 / 255); const tb = srgbToLinear(cb255 / 255);
+  const tr = SRGB_BYTE_TO_LINEAR[cr255]!; const tg = SRGB_BYTE_TO_LINEAR[cg255]!; const tb = SRGB_BYTE_TO_LINEAR[cb255]!;
   const r = cr255 / 255; const g = cg255 / 255; const b = cb255 / 255;
   const mn = Math.min(r, g, b); const mx = Math.max(r, g, b);
   const cr = r - mn; const cg = g - mn; const cb = b - mn;
@@ -623,12 +628,12 @@ export function mixPigmentsKubelkaMunkFast(
   const l1 = resolvePigmentConc(ri1, gi1, bi1);
   const l2 = resolvePigmentConc(ri2, gi2, bi2);
   const w1 = 1 - t;
-  const resR1 = srgbToLinear(ri1 / 255) - l1.baseR;
-  const resG1 = srgbToLinear(gi1 / 255) - l1.baseG;
-  const resB1 = srgbToLinear(bi1 / 255) - l1.baseB;
-  const resR2 = srgbToLinear(ri2 / 255) - l2.baseR;
-  const resG2 = srgbToLinear(gi2 / 255) - l2.baseG;
-  const resB2 = srgbToLinear(bi2 / 255) - l2.baseB;
+  const resR1 = SRGB_BYTE_TO_LINEAR[ri1]! - l1.baseR;
+  const resG1 = SRGB_BYTE_TO_LINEAR[gi1]! - l1.baseG;
+  const resB1 = SRGB_BYTE_TO_LINEAR[bi1]! - l1.baseB;
+  const resR2 = SRGB_BYTE_TO_LINEAR[ri2]! - l2.baseR;
+  const resG2 = SRGB_BYTE_TO_LINEAR[gi2]! - l2.baseG;
+  const resB2 = SRGB_BYTE_TO_LINEAR[bi2]! - l2.baseB;
   evalPigmentsToLinear(w1 * l1.c0 + t * l2.c0, w1 * l1.c1 + t * l2.c1, w1 * l1.c2 + t * l2.c2, w1 * l1.c3 + t * l2.c3, w1 * l1.c4 + t * l2.c4, scratchLin);
   out[0] = clampByte(linearToSrgb((scratchLin[0] ?? 0) + w1 * resR1 + t * resR2) * 255);
   out[1] = clampByte(linearToSrgb((scratchLin[1] ?? 0) + w1 * resG1 + t * resG2) * 255);

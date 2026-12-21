@@ -1,11 +1,5 @@
 /**
  * 캐릭터 앵커 연구실 — 3D 캐릭터의 정/반측 턴테이블 앵커 세트를 만들고, 후보 이미지를 앵커와 견주어 보는 Labs 화면.
- *
- * 상태: experimental(Labs). 편집기 호스트에는 연결되어 있지 않다. 3D 스테이지에서 바로 캡처하는 대신 3D 에서 저장한 이미지를
- * 각도별로 끌어다 놓아 세트를 만든다(docs/features/anchor-consistency.md "현재와 목표").
- *
- * 경계: 이미지는 이 기기 안에서만 처리한다(네트워크 없음, 얼굴 인식·생체 정보 추출 없음). 점수는 휴리스틱 참고 값이며 같은
- * 캐릭터인지 판정하거나 일관성을 보장하지 않는다. 상태는 훅 세 개(세트·샷·후보)가 각각 소유하고 이 파일은 조립만 한다.
  */
 import { useMemo, useState } from "react";
 
@@ -26,6 +20,7 @@ import {
 import { AnchorCandidatePanel } from "./AnchorCandidatePanel";
 import { AnchorExportPanel } from "./AnchorExportPanel";
 import { AnchorIdentityPanel } from "./AnchorIdentityPanel";
+import { AnchorTurnaroundRadarSvg } from "./AnchorIdentityVisualRadar";
 import { AnchorLimitsNotice } from "./AnchorLimitsNotice";
 import { AnchorSetPanel } from "./AnchorSetPanel";
 import { useAnchorCandidates } from "./use-anchor-candidates";
@@ -34,7 +29,6 @@ import { useAnchorSetBuilder } from "./use-anchor-set-builder";
 import { useAnchorShots } from "./use-anchor-shots";
 import { useObjectUrls } from "./use-object-urls";
 
-/** 시험에서 브라우저 의존(이미지 디코딩·ZIP·내려받기)을 갈아 끼우는 주입점. 운영에서는 비워 둔다. */
 export interface AnchorLabDeps {
   readonly candidates?: AnchorCandidateDeps;
   readonly export?: AnchorExportDeps;
@@ -75,124 +69,129 @@ export function AnchorLabPage({ deps }: { readonly deps?: AnchorLabDeps } = {}) 
   const anchorPreviewUrls = useObjectUrls(anchorPreviewEntries);
 
   return (
-    <Container size="wide" className="space-y-6 break-keep py-6 sm:space-y-8 sm:py-10 lg:py-12">
-      <header className="space-y-2">
+    <Container size="wide" className="space-y-5 break-keep py-6 sm:space-y-7 sm:py-10">
+      <header className="space-y-1.5">
         <p className="text-xs font-semibold uppercase tracking-wide text-accent">{t("anchorLab.header.eyebrow")}</p>
         <h1 className="text-2xl font-bold text-fg sm:text-3xl">{t("anchorLab.header.title")}</h1>
-        <p className="max-w-3xl text-sm leading-relaxed text-fg-2 sm:text-base">{t("anchorLab.header.lead")}</p>
       </header>
 
-      <details className="shrink-0 rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{pickLang("앵커 비교 고급 설정", "Advanced anchor comparison")}</summary><section
-        data-testid="anchor-lab-rea-identity-lock-bar"
-        aria-label={pickLang("캐릭터 일관성 앵커 잠금 워크벤치", "Character Identity Lock Workbench")}
-        className="mb-5 rounded-2xl border border-line bg-card p-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+      <AnchorTurnaroundRadarSvg
+        anglePreset={anglePreset}
+        driftGuard={driftGuard}
+        frameCount={builder.frames.length}
+        shotCount={shots.frames.length}
+        simScore={activeAngle.sim}
+        isKo={isKo}
+      />
+
+      <details className="shrink-0 rounded-2xl border border-line bg-card px-4">
+        <summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">
+          {pickLang("앵커 비교 고급 설정", "Advanced anchor comparison")}
+        </summary>
+        <section
+          data-testid="anchor-lab-rea-identity-lock-bar"
+          aria-label={pickLang("캐릭터 일관성 앵커 잠금 워크벤치", "Character Identity Lock Workbench")}
+          className="mb-4 border-t border-line pt-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-mono text-xs font-semibold text-accent">
               {pickLang("캐릭터 앵커 잠금 · 일관성 가드", "CHARACTER IDENTITY LOCK · CONSISTENCY GUARD")}
             </p>
-            <p className="mt-2 text-xs font-semibold text-fg">
-              {pickLang(
-                "다각도 턴어라운드 시트와 코사인·팔레트 드리프트 가드로 컷 간 얼굴·의상 흔들림을 차단해요.",
-                "Lock multi-angle turnaround sheets and cosine/palette drift guards across panels.",
-              )}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2">
+                KomikoAI · Dashtoon · Scenario · Midjourney --cref
+              </span>
+              <button
+                type="button"
+                data-testid="anchor-lab-copy-link"
+                onClick={() => {
+                  const href = buildAnchorLabShareHref(
+                    window.location.origin,
+                    window.location.pathname,
+                    anglePreset,
+                    driftGuard,
+                  );
+                  void navigator.clipboard?.writeText?.(href);
+                  setCopiedPresetLink(true);
+                }}
+                className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 hover:border-accent/60 hover:text-fg"
+              >
+                {copiedPresetLink
+                  ? pickLang("프리셋 링크 복사됨", "Preset link copied")
+                  : pickLang("프리셋 링크 복사", "Copy preset link")}
+              </button>
+              <button
+                type="button"
+                data-testid="anchor-lab-export-csv"
+                onClick={() =>
+                  downloadAnchorLabPresetsCsv({
+                    activeAngle: anglePreset,
+                    activeGuard: driftGuard,
+                    frameCount: builder.frames.length,
+                    shotCount: shots.frames.length,
+                    isKo,
+                  })
+                }
+                className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 hover:border-accent/60 hover:text-fg"
+              >
+                {pickLang("앵커 가드 규격 CSV", "Anchor Guard CSV")}
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2">
-              KomikoAI · Dashtoon · Scenario · Midjourney --cref
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-fg-2">
+              {pickLang("앵글 시트:", "Angle Preset:")}
             </span>
-            <button
-              type="button"
-              data-testid="anchor-lab-copy-link"
-              onClick={() => {
-                const href = buildAnchorLabShareHref(
-                  window.location.origin,
-                  window.location.pathname,
-                  anglePreset,
-                  driftGuard,
-                );
-                void navigator.clipboard?.writeText?.(href);
-                setCopiedPresetLink(true);
-              }}
-              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 hover:border-accent/60 hover:text-fg"
-            >
-              {copiedPresetLink
-                ? pickLang("프리셋 링크 복사됨", "Preset link copied")
-                : pickLang("프리셋 링크 복사", "Copy preset link")}
-            </button>
-            <button
-              type="button"
-              data-testid="anchor-lab-export-csv"
-              onClick={() =>
-                downloadAnchorLabPresetsCsv({
-                  activeAngle: anglePreset,
-                  activeGuard: driftGuard,
-                  frameCount: builder.frames.length,
-                  shotCount: shots.frames.length,
-                  isKo,
-                })
-              }
-              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 hover:border-accent/60 hover:text-fg"
-            >
-              {pickLang("앵커 가드 규격 CSV", "Anchor Guard CSV")}
-            </button>
+            {ANCHOR_ANGLE_PRESETS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`anchor-lab-rea-angle-${item.id}`}
+                aria-pressed={anglePreset === item.id}
+                onClick={() => setAnglePreset(item.id)}
+                className={
+                  anglePreset === item.id
+                    ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2"
+                }
+              >
+                {pickLang(item.ko, item.en)}
+              </button>
+            ))}
           </div>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-fg-2">
-            {pickLang("앵글 시트:", "Angle Preset:")}
-          </span>
-          {ANCHOR_ANGLE_PRESETS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`anchor-lab-rea-angle-${item.id}`}
-              aria-pressed={anglePreset === item.id}
-              onClick={() => setAnglePreset(item.id)}
-              className={
-                anglePreset === item.id
-                  ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"
-                  : "inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2"
-              }
-            >
-              {pickLang(item.ko, item.en)}
-            </button>
-          ))}
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-fg-2">
-            {pickLang("드리프트 가드:", "Drift Guard:")}
-          </span>
-          {ANCHOR_DRIFT_GUARDS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`anchor-lab-rea-drift-${item.id}`}
-              aria-pressed={driftGuard === item.id}
-              onClick={() => setDriftGuard(item.id)}
-              className={
-                driftGuard === item.id
-                  ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"
-                  : "inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2"
-              }
-            >
-              {pickLang(item.ko, item.en)}
-            </button>
-          ))}
-        </div>
-        <p
-          data-testid="anchor-lab-rea-status"
-          aria-live="polite"
-          className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2"
-        >
-          {pickLang(
-            `앵글: ${activeAngle.ko} (${anglePreset}) · 가드: ${activeDrift.ko} (${driftGuard}) · 코사인 유사도 cos=${activeAngle.sim}`,
-            `Angle: ${activeAngle.en} (${anglePreset}) · Guard: ${activeDrift.en} (${driftGuard}) · Cosine similarity cos=${activeAngle.sim}`,
-          )}
-        </p>
-      </section></details>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-fg-2">
+              {pickLang("드리프트 가드:", "Drift Guard:")}
+            </span>
+            {ANCHOR_DRIFT_GUARDS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`anchor-lab-rea-drift-${item.id}`}
+                aria-pressed={driftGuard === item.id}
+                onClick={() => setDriftGuard(item.id)}
+                className={
+                  driftGuard === item.id
+                    ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2"
+                }
+              >
+                {pickLang(item.ko, item.en)}
+              </button>
+            ))}
+          </div>
+          <p
+            data-testid="anchor-lab-rea-status"
+            aria-live="polite"
+            className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2"
+          >
+            {pickLang(
+              `앵글: ${activeAngle.ko} (${anglePreset}) · 가드: ${activeDrift.ko} (${driftGuard}) · 코사인 유사도 cos=${activeAngle.sim}`,
+              `Angle: ${activeAngle.en} (${anglePreset}) · Guard: ${activeDrift.en} (${driftGuard}) · Cosine similarity cos=${activeAngle.sim}`,
+            )}
+          </p>
+        </section>
+      </details>
 
       <AnchorLimitsNotice />
       <AnchorIdentityPanel builder={builder} />

@@ -6,6 +6,7 @@
  */
 import {
   AlertTriangle,
+  ChevronDown,
   Image as ImageIcon,
   MessageSquare,
   Paintbrush,
@@ -346,6 +347,8 @@ function ProjectCutStripAndAssetsPane({
   const sceneNames = new Map(storyProductionScenes(document).map((scene) => [scene.id, scene.titleKo || "이름 없는 장면"]));
   const emptyCutCount = storyEmptyCutsForBatch(document.cuts).length;
   const selectedEmptyCutCount = storyEmptyCutsForBatch(document.cuts, validSelectedIds).length;
+  const readyCutCount = document.cuts.length - emptyCutCount;
+  const completionPct = document.cuts.length > 0 ? Math.round((readyCutCount / document.cuts.length) * 100) : 0;
   const activeRefCount = selectedAssetIds.length;
   const hasCuts = document.cuts.length > 0;
   const hasAssets = document.assets.length > 0;
@@ -383,67 +386,87 @@ function ProjectCutStripAndAssetsPane({
 
       {showCutsSection && hasCuts ? (
         <>
-          <section aria-label="컷 일괄 작업 도구" className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3">
-            <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-2">
-              <span className="font-semibold text-fg">생성에 쓸 화풍</span>
-              <span className="min-w-0 break-words">{document.artStyle.labelKo}</span>
-              <span>· 화풍 참조 {document.artStyle.referenceImages?.length ?? 0}장</span>
+          <section aria-label="컷 일괄 작업 도구" className="space-y-2.5 rounded-xl border border-line bg-panel p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex min-w-0 flex-wrap items-center gap-2 text-fg-2">
+                <span className="rounded-md bg-card px-2 py-0.5 font-semibold text-fg">{document.artStyle.labelKo}</span>
+                <span className="tabular-nums">참조 {document.artStyle.referenceImages?.length ?? 0}장</span>
+              </div>
+              <div className="flex items-center gap-2 tabular-nums text-fg-2">
+                <span>작화 {readyCutCount}/{document.cuts.length}컷</span>
+                <span aria-hidden="true" className="h-1.5 w-20 overflow-hidden rounded-full bg-card">
+                  <span style={{ width: `${completionPct}%` }} className="block h-full rounded-full bg-accent" />
+                </span>
+              </div>
             </div>
 
-            <button type="button" data-testid="story-batch-scene-prompts-btn" onClick={handleBatchGenerateScenePrompts} disabled={readOnly || images.busy} className={`${BTN} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}>
-              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-              <span className="tabular-nums">장면별 프롬프트 일괄 생성 ({document.cuts.length}컷)</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-testid="plotr-batch-assemble-btn" onClick={() => { void images.generateAll(); }} disabled={readOnly || images.busy || emptyCutCount === 0} className={`${BTN} border-accent bg-accent text-on-accent disabled:opacity-40`}>
+                  <Play className="size-3.5" aria-hidden="true" />
+                  <span className="tabular-nums">빈 컷 이미지 생성 ({emptyCutCount}컷)</span>
+                </button>
 
-            <button type="button" data-testid="plotr-batch-assemble-btn" onClick={() => { void images.generateAll(); }} disabled={readOnly || images.busy || emptyCutCount === 0} className={`${BTN} border-accent bg-accent text-on-accent disabled:opacity-40`}>
-              <Play className="size-3.5" aria-hidden="true" />
-              <span className="tabular-nums">빈 컷 이미지 생성 ({emptyCutCount}컷)</span>
-            </button>
+                <button type="button" data-testid="story-batch-local-render-btn" onClick={handleBatchRenderEmptyLocalConti} disabled={readOnly || images.busy || emptyCutCount === 0} title={emptyCutCount === 0 ? "렌더링할 빈 컷이 없어요" : undefined} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
+                  <ImageIcon className="size-3.5 text-accent" aria-hidden="true" />
+                  <span className="tabular-nums">로컬 콘티 ({emptyCutCount}컷)</span>
+                </button>
 
-            <button type="button" data-testid="story-batch-local-render-btn" onClick={handleBatchRenderEmptyLocalConti} disabled={readOnly || images.busy || emptyCutCount === 0} title={emptyCutCount === 0 ? "렌더링할 빈 컷이 없어요" : undefined} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
-              <ImageIcon className="size-3.5 text-accent" aria-hidden="true" />
-              <span className="tabular-nums">빈 컷 로컬 콘티 렌더링 ({emptyCutCount}컷)</span>
-            </button>
+                <button type="button" data-testid="story-batch-autocolor-btn" onClick={handleBatchAutoColorAllCuts} disabled={readOnly || images.busy || batchColor.busy} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
+                  <Paintbrush className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>전체 선화 채색</span>
+                </button>
 
-            <button type="button" data-testid="story-batch-autocolor-btn" onClick={handleBatchAutoColorAllCuts} disabled={readOnly || images.busy || batchColor.busy} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
-              <Paintbrush className="size-3.5 text-accent" aria-hidden="true" />
-              <span className="tabular-nums">전체 컷 선화 셀 채색</span>
-            </button>
+                <button type="button" data-testid="plotr-batch-bubbles-btn" onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: batchToggleCutBubbles(prev.cuts, true) }), "모든 컷에 대사·나레이션 말풍선을 올렸어요(수정한 대사는 그대로 유지돼요).")} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
+                  <MessageSquare className="size-3.5" aria-hidden="true" />
+                  <span>말풍선 올리기</span>
+                </button>
+              </div>
 
-            <button type="button" data-testid="story-batch-continuity-harmonize-btn" onClick={handleBatchHarmonizeContinuity} disabled={readOnly || images.busy || document.cuts.length < 2} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
-              <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
-              <span>동일 장소 색감 연속성 보정</span>
-            </button>
+              <details className="rounded-lg border border-line bg-card">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-3 text-xs font-semibold text-fg-2 hover:text-fg">
+                  <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>일괄 다듬기 더보기</span>
+                  <ChevronDown className="size-3.5" aria-hidden="true" />
+                </summary>
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-line p-2">
+                  <button type="button" data-testid="story-batch-scene-prompts-btn" onClick={handleBatchGenerateScenePrompts} disabled={readOnly || images.busy} className={`${BTN} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}>
+                    <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+                    <span className="tabular-nums">프롬프트 일괄 생성 ({document.cuts.length}컷)</span>
+                  </button>
 
-            {document.cuts.length > 1 ? (
-              <button type="button" aria-pressed={multiSelectCuts} onClick={() => { if (multiSelectCuts) setSelectedCutIds((ids) => ids.slice(0, 1)); setMultiSelectCuts(!multiSelectCuts); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft`}>
-                여러 컷 선택
-              </button>
-            ) : null}
-            {validSelectedIds.length > 0 ? (
-              <button type="button" onClick={() => { void images.generateEmptyCuts(validSelectedIds); }} disabled={readOnly || images.busy || selectedEmptyCutCount === 0} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
-                <Play className="size-3.5" aria-hidden="true" />
-                선택한 빈 컷만 생성 ({selectedEmptyCutCount}컷)
-              </button>
-            ) : null}
+                  <button type="button" data-testid="story-batch-continuity-harmonize-btn" onClick={handleBatchHarmonizeContinuity} disabled={readOnly || images.busy || document.cuts.length < 2} className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}>
+                    <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
+                    <span>동일 장소 색감 연속성 보정</span>
+                  </button>
 
-            <button type="button" data-testid="plotr-batch-bubbles-btn" onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: batchToggleCutBubbles(prev.cuts, true) }), "모든 컷에 대사·나레이션 말풍선을 올렸어요(수정한 대사는 그대로 유지돼요).")} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
-              <MessageSquare className="size-3.5" aria-hidden="true" />
-              <span>말풍선 올리기</span>
-            </button>
+                  <button type="button" data-testid="plotr-clear-bubbles-btn" onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: batchToggleCutBubbles(prev.cuts, false) }), "전체 말풍선을 지웠어요(수정해 둔 원본 대사와 효과선·효과음은 보존돼요).")} className={`${BTN} border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40`}>
+                    말풍선 지우기
+                  </button>
 
-            <button type="button" data-testid="plotr-clear-bubbles-btn" onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: batchToggleCutBubbles(prev.cuts, false) }), "전체 말풍선을 지웠어요(수정해 둔 원본 대사와 효과선·효과음은 보존돼요).")} className={`${BTN} border-line bg-card text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40`}>
-              말풍선 지우기
-            </button>
+                  {document.cuts.length > 1 ? (
+                    <button type="button" aria-pressed={multiSelectCuts} onClick={() => { if (multiSelectCuts) setSelectedCutIds((ids) => ids.slice(0, 1)); setMultiSelectCuts(!multiSelectCuts); }} className={`${BTN} border-line bg-panel text-fg hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft`}>
+                      여러 컷 선택
+                    </button>
+                  ) : null}
+                  {validSelectedIds.length > 0 ? (
+                    <button type="button" onClick={() => { void images.generateEmptyCuts(validSelectedIds); }} disabled={readOnly || images.busy || selectedEmptyCutCount === 0} className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}>
+                      <Play className="size-3.5" aria-hidden="true" />
+                      선택한 빈 컷 생성 ({selectedEmptyCutCount}컷)
+                    </button>
+                  ) : null}
 
-            {expertMode ? (
-              <label className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-3 text-xs text-fg-2">
-                <input type="checkbox" checked={document.panelBorderEnabled} onChange={(e) => onUpdateDocument((prev) => ({ ...prev, panelBorderEnabled: e.target.checked, cuts: applyGlobalPanelBorder(prev.cuts, e.target.checked, prev.panelBorderWidthPx) }))} />
-                <span>컷선</span>
-                <input type="range" min={1} max={8} value={document.panelBorderWidthPx} aria-label="컷선 굵기" onChange={(e) => { const widthPx = Number(e.target.value); onUpdateDocument((prev) => ({ ...prev, panelBorderWidthPx: widthPx, cuts: applyGlobalPanelBorder(prev.cuts, prev.panelBorderEnabled, widthPx) })); }} className="w-16 accent-accent" />
-                <span className="tabular-nums">{document.panelBorderWidthPx}px</span>
-              </label>
-            ) : null}
+                  {expertMode ? (
+                    <label className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs text-fg-2">
+                      <input type="checkbox" checked={document.panelBorderEnabled} onChange={(e) => onUpdateDocument((prev) => ({ ...prev, panelBorderEnabled: e.target.checked, cuts: applyGlobalPanelBorder(prev.cuts, e.target.checked, prev.panelBorderWidthPx) }))} />
+                      <span>컷선</span>
+                      <input type="range" min={1} max={8} value={document.panelBorderWidthPx} aria-label="컷선 굵기" onChange={(e) => { const widthPx = Number(e.target.value); onUpdateDocument((prev) => ({ ...prev, panelBorderWidthPx: widthPx, cuts: applyGlobalPanelBorder(prev.cuts, prev.panelBorderEnabled, widthPx) })); }} className="w-16 accent-accent" />
+                      <span className="tabular-nums">{document.panelBorderWidthPx}px</span>
+                    </label>
+                  ) : null}
+                </div>
+              </details>
+            </div>
           </section>
 
           <StorySceneBatchControls
@@ -518,7 +541,7 @@ function ProjectCutStripAndAssetsPane({
       {showCutsSection ? (
         !hasCuts ? (
           <p className="rounded-xl border border-dashed border-line bg-card px-4 py-8 text-center text-xs text-fg-2">
-            아직 나뉜 컷이 없어요. 위에서 장르 샘플을 고르거나 대본·손그림 콘티를 넣어 컷을 나눠 보세요.
+            장르 샘플을 고르거나 대본을 넣어 첫 컷을 나눠 보세요.
           </p>
         ) : (
           <ol aria-label="스토리보드 컷 목록" data-testid="plotr-cut-strip-list" className="grid gap-3 md:grid-cols-2">

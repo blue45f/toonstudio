@@ -25,6 +25,7 @@ import {
   filterExclusiveCapabilities,
   type ExclusiveCapabilityDomainId,
 } from "./exclusive-capabilities-data";
+import { ExclusiveMaturityVisualHud } from "./ExclusiveMaturityVisualHud";
 
 import { OrgScale3dEcosystemSection } from "@/domains/marketing/public/org-scale-3d-ecosystem";
 import { PageShell } from "@/shared/components/layout/PageShell";
@@ -311,6 +312,14 @@ export function ExclusiveCapabilitiesPage(
               <dd className="eb-ink font-display text-2xl font-bold tabular-nums">{uniqueEvidenceCount}</dd>
             </div>
           </dl>
+
+          <ExclusiveMaturityVisualHud
+            locale={locale}
+            currentCount={currentCount}
+            progressCount={progressCount}
+            targetCount={targetCount}
+            filteredCount={filteredItems.length}
+          />
         </header>
 
         <section aria-labelledby="exclusive-architecture-heading" className="eb-shell rounded-2xl p-5 sm:p-6 space-y-4">
@@ -420,11 +429,18 @@ export function ExclusiveCapabilitiesPage(
                   <h3 className="eb-ink text-base font-bold tracking-tight sm:text-lg">{pick(item.title, locale)}</h3>
                   <div className="space-y-2.5 leading-6">
                     <p className="eb-muted"><strong className="eb-eyebrow">{copy.whyUniqueLabel}: </strong>{pick(item.whyUnique, locale)}</p>
-                    <p className="eb-muted"><strong className="eb-ink">{copy.legacyGapLabel}: </strong>{pick(item.legacyFragmentation, locale)}</p>
-                    <p className="eb-muted"><strong className="eb-ink">{copy.coreLabel}: </strong>{pick(item.technicalCore, locale)}</p>
-                    <div className="eb-linen rounded-xl px-3.5 py-2.5">
-                      <p className="eb-muted"><strong className="eb-ink">{copy.limitLabel}: </strong>{pick(item.honestLimit, locale)}</p>
-                    </div>
+                    <details className="rounded-xl border border-line/60 bg-panel/45 px-3 py-1.5">
+                      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold eb-subtle">
+                        {locale === "en" ? "Technical core & limits" : "기존 분절·구현 핵심·한계 보기"}
+                      </summary>
+                      <div className="space-y-2 pb-1.5 pt-1">
+                        <p className="eb-muted"><strong className="eb-ink">{copy.legacyGapLabel}: </strong>{pick(item.legacyFragmentation, locale)}</p>
+                        <p className="eb-muted"><strong className="eb-ink">{copy.coreLabel}: </strong>{pick(item.technicalCore, locale)}</p>
+                        <div className="eb-linen rounded-xl px-3.5 py-2.5">
+                          <p className="eb-muted"><strong className="eb-ink">{copy.limitLabel}: </strong>{pick(item.honestLimit, locale)}</p>
+                        </div>
+                      </div>
+                    </details>
                   </div>
                 </div>
                 <div className="space-y-3 border-t eb-divider pt-3">

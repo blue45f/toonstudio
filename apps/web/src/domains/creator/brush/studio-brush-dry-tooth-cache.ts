@@ -11,11 +11,12 @@
 
 import {
   STUDIO_OSS_TIP_WAX_LATTICE_SCALE,
-  studioOssDirectionalWaxSample,
+  studioOssDirectionalWaxSampleWithTrigInto,
   studioOssKlecksChalkCoverage,
   studioOssSprayTipCoverage,
   studioOssValueNoise2d,
   studioOssWatercolorTipCoverage,
+  type StudioOssDirectionalWaxScratch,
 } from "../studio-oss-brush-kernels";
 
 export type StudioStampBrushKind =
@@ -46,6 +47,9 @@ export const STUDIO_STAMP_TIP_PHASE_COUNT = 4 as const;
 export const STUDIO_STAMP_DAB_TIP_CACHE_MAX_SIZE = 512 as const;
 
 const OSS_TIP_DIRECTION_RADIANS = -Math.PI / 5;
+const OSS_TIP_DIR_COS = Math.cos(OSS_TIP_DIRECTION_RADIANS);
+const OSS_TIP_DIR_SIN = Math.sin(OSS_TIP_DIRECTION_RADIANS);
+const OSS_WAX_SAMPLE_SCRATCH: StudioOssDirectionalWaxScratch = { wax: 0, scrape: 0, grit: 0 };
 const PHASE_ROTATION_RADIANS = Object.freeze([
   0,
   Math.PI * 0.5 + 0.41,
@@ -209,12 +213,14 @@ export function studioStampOssTipCoverage(
 
   if (kind === "crayon") {
     if (radial >= 1.14) return 0;
-    const wax = studioOssDirectionalWaxSample(
+    const wax = studioOssDirectionalWaxSampleWithTrigInto(
       normalizedX * STUDIO_OSS_TIP_WAX_LATTICE_SCALE,
       normalizedY * STUDIO_OSS_TIP_WAX_LATTICE_SCALE,
-      OSS_TIP_DIRECTION_RADIANS,
+      OSS_TIP_DIR_COS,
+      OSS_TIP_DIR_SIN,
       seed,
       stretch,
+      OSS_WAX_SAMPLE_SCRATCH,
     );
     const rawRidge =
       studioOssValueNoise2d(sx * 8.5, sy * 8.5, seed ^ 0x71) * 0.54
@@ -241,12 +247,14 @@ export function studioStampOssTipCoverage(
 
   if (kind === "charcoal") {
     if (radial >= 1.12) return 0;
-    const wax = studioOssDirectionalWaxSample(
+    const wax = studioOssDirectionalWaxSampleWithTrigInto(
       normalizedX * STUDIO_OSS_TIP_WAX_LATTICE_SCALE,
       normalizedY * STUDIO_OSS_TIP_WAX_LATTICE_SCALE,
-      OSS_TIP_DIRECTION_RADIANS,
+      OSS_TIP_DIR_COS,
+      OSS_TIP_DIR_SIN,
       seed ^ 0xc4,
       stretch,
+      OSS_WAX_SAMPLE_SCRATCH,
     );
     const chalkPowder = studioOssKlecksChalkCoverage(normalizedX, normalizedY, seed ^ 0xa1, stretch);
     const rawTooth =

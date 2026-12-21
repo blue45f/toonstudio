@@ -1,4 +1,8 @@
-import type { StudioOilRibbonBristleLane, StudioOilRibbonPath } from "./studio-oil-ribbon-carrier-types";
+import type {
+  OilCarrierStation,
+  StudioOilRibbonBristleLane,
+  StudioOilRibbonPath,
+} from "./studio-oil-ribbon-carrier-types";
 import { tryWasmOilBandRuns } from "../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
 
 export interface FixedAnchorBristleRunInput { readonly points: readonly number[]; readonly load: number; readonly width: number; readonly bristleIndex: number; readonly runIndex: number; }
@@ -55,7 +59,7 @@ export function planFixedAnchorBristleLanesFast<TRun extends FixedAnchorBristleR
 interface HairFixedBucketState<TRun extends FixedAnchorBristleRunInput> {
   settledRuns: number;
   heldBand: number;
-  readonly completedByBucket: Map<number, StudioOilRibbonPath[]>;
+  readonly completedByBucket: (StudioOilRibbonPath[] | undefined)[];
   openKey: number;
   openPrevRun: TRun | null;
   openWeldLen: number;
@@ -63,20 +67,33 @@ interface HairFixedBucketState<TRun extends FixedAnchorBristleRunInput> {
   openMembers: number;
 }
 
+interface VolatileBucketSlice {
+  totalCount: number;
+  readonly byHair: (StudioOilRibbonPath[] | undefined)[];
+}
+
 /**
  * Incremental O(delta) fixed-anchor bristle lane planner.
  *
- * Because `planFixedAnchorBristleLanesFast` processes hairs `0..H-1` independently into buckets
- * `0..count-1` and welds only within each hair (`prev.bristleIndex === run.bristleIndex`),
- * retaining each hair's settled `completedByBucket` paths + open weld state up to `reusableByHair[h]`
- * produces an output 100% bit-identical to `planFixedAnchorBristleLanesFast` without rescanning
- * the 26,000 settled runs on every move!
+ * Caches frozen `StudioOilRibbonBristleLane` instances (`cachedCleanLanes[k]`) for every bucket `k`
+ * that receives zero newly settled runs and zero volatile tail runs on a pointer move, avoiding
+ * `O(N)` path-reference copying and `Object.freeze` traversal on ~12–14 untouched buckets per move.
  */
 export class StudioFixedAnchorBristleLanePlanner<TRun extends FixedAnchorBristleRunInput> {
   private hairs: HairFixedBucketState<TRun>[] = [];
+  private bucketCount = 0;
+  private lastDryLiftoff = Number.NaN;
+  private lastHysteresis = Number.NaN;
+  private settledBucketCounts = new Int32Array(0);
+  private cachedCleanLanes: (StudioOilRibbonBristleLane | undefined)[] = [];
 
   reset(): void {
     this.hairs = [];
+    this.bucketCount = 0;
+    this.lastDryLiftoff = Number.NaN;
+    this.lastHysteresis = Number.NaN;
+    this.settledBucketCounts = new Int32Array(0);
+    this.cachedCleanLanes = [];
   }
 
   plan(
@@ -85,13 +102,24 @@ export class StudioFixedAnchorBristleLanePlanner<TRun extends FixedAnchorBristle
     config: FixedAnchorPlannerConfig<TRun>,
   ): readonly StudioOilRibbonBristleLane[] {
     const hairCount = runsByHair.length;
-    if (this.hairs.length !== hairCount) {
+    const count = config.loadBands * WIDTH_BUCKETS;
+    if (
+      this.hairs.length !== hairCount
+      || this.bucketCount !== count
+      || !Object.is(this.lastDryLiftoff, config.dryLiftoff)
+      || !Object.is(this.lastHysteresis, config.hysteresis)
+    ) {
+      this.bucketCount = count;
+      this.lastDryLiftoff = config.dryLiftoff;
+      this.lastHysteresis = config.hysteresis;
+      this.settledBucketCounts = new Int32Array(count);
+      this.cachedCleanLanes = new Array<StudioOilRibbonBristleLane | undefined>(count);
       this.hairs = new Array(hairCount);
       for (let h = 0; h < hairCount; h += 1) {
         this.hairs[h] = {
           settledRuns: 0,
           heldBand: -1,
-          completedByBucket: new Map(),
+          completedByBucket: new Array<StudioOilRibbonPath[] | undefined>(count),
           openKey: -1,
           openPrevRun: null,
           openWeldLen: 0,
@@ -101,9 +129,10 @@ export class StudioFixedAnchorBristleLanePlanner<TRun extends FixedAnchorBristle
       }
     }
 
-    const count = config.loadBands * WIDTH_BUCKETS;
     const inv = 1 / FIXED_MAX_LOAD;
-    const finalPaths = new Array<StudioOilRibbonPath[] | undefined>(count);
+    const settledCounts = this.settledBucketCounts;
+    const cleanLanes = this.cachedCleanLanes;
+    const volSlices = new Array<VolatileBucketSlice | undefined>(count);
 
     for (let h = 0; h < hairCount; h += 1) {
       const hair = runsByHair[h]!;
@@ -111,9 +140,16 @@ export class StudioFixedAnchorBristleLanePlanner<TRun extends FixedAnchorBristle
       const targetSettled = Math.max(0, Math.min(reusableByHair[h] ?? 0, hair.length));
 
       if (targetSettled < st.settledRuns) {
+        for (let k = 0; k < count; k += 1) {
+          const list = st.completedByBucket[k];
+          if (list && list.length > 0) {
+            settledCounts[k] -= list.length;
+            st.completedByBucket[k] = undefined;
+            cleanLanes[k] = undefined;
+          }
+        }
         st.settledRuns = 0;
         st.heldBand = -1;
-        st.completedByBucket.clear();
         st.openKey = -1;
         st.openPrevRun = null;
         st.openWeldLen = 0;
@@ -154,16 +190,19 @@ export class StudioFixedAnchorBristleLanePlanner<TRun extends FixedAnchorBristle
           st.openMembers += 1;
         } else {
           if (st.openPrevRun !== null && st.openKey >= 0) {
-            let list = st.completedByBucket.get(st.openKey);
+            const prevKey = st.openKey;
+            let list = st.completedByBucket[prevKey];
             if (!list) {
               list = [];
-              st.completedByBucket.set(st.openKey, list);
+              st.completedByBucket[prevKey] = list;
             }
             list.push(
               st.openMembers === 1
                 ? config.quantizedPathOf(st.openPrevRun)
                 : Object.freeze({ points: Object.freeze(st.openWeldBuffer.slice(0, st.openWeldLen)) }),
             );
+            settledCounts[prevKey] += 1;
+            cleanLanes[prevKey] = undefined;
           }
           st.openKey = key;
           st.openPrevRun = run;
@@ -174,7 +213,7 @@ export class StudioFixedAnchorBristleLanePlanner<TRun extends FixedAnchorBristle
       }
       st.settledRuns = targetSettled;
 
-      // Now clone only the active open weld tail + run volatile suffix [targetSettled .. hair.length)
+      // Run volatile suffix [targetSettled .. hair.length)
       let volHeld = st.heldBand;
       let volOpenKey = st.openKey;
       let volOpenPrev = st.openPrevRun;
@@ -182,34 +221,24 @@ export class StudioFixedAnchorBristleLanePlanner<TRun extends FixedAnchorBristle
       let volWeldBuf: number[] | null =
         volOpenMembers > 1 ? st.openWeldBuffer.slice(0, st.openWeldLen) : null;
 
-      // Copy settled completed paths for this hair into finalPaths[key] in exact hair order!
-      for (const [bKey, cList] of st.completedByBucket) {
-        let dst = finalPaths[bKey];
-        if (!dst) {
-          dst = [];
-          finalPaths[bKey] = dst;
-        }
-        for (let i = 0; i < cList.length; i += 1) dst.push(cList[i]!);
-      }
-
-      // Note: Wait! What if in `planFixedAnchorBristleLanesFast`, a hair emitted into bucket K BEFORE `openKey`,
-      // AND THEN in the volatile suffix it switches AWAY from `openKey` (flushing `openKey`) and ALSO emits into bucket K again?!
-      // Within ONE hair `h`, `completedByBucket.get(K)` contains all runs of hair `h` in bucket K closed BEFORE `targetSettled`.
-      // `volOpenKey` is currently open at `targetSettled`, so its flush happens AFTER all `completedByBucket` entries of hair `h`,
-      // and any further volatile runs of hair `h` happen AFTER that! Because `planFixedAnchorBristleLanesFast` only ever appends to `buckets[key].paths`
-      // as it walks `r = 0..hair.length-1` for hair `h`, the per-bucket order within hair `h` AND across hairs `0..H-1` is 100% IDENTICAL!
       const flushVolOpen = (): void => {
         if (volOpenPrev === null || volOpenKey < 0) return;
-        let dst = finalPaths[volOpenKey];
-        if (!dst) {
-          dst = [];
-          finalPaths[volOpenKey] = dst;
+        let slice = volSlices[volOpenKey];
+        if (!slice) {
+          slice = { totalCount: 0, byHair: new Array<StudioOilRibbonPath[] | undefined>(hairCount) };
+          volSlices[volOpenKey] = slice;
         }
-        dst.push(
+        let hList = slice.byHair[h];
+        if (!hList) {
+          hList = [];
+          slice.byHair[h] = hList;
+        }
+        hList.push(
           volOpenMembers === 1 || volWeldBuf === null
             ? config.quantizedPathOf(volOpenPrev)
             : Object.freeze({ points: Object.freeze(volWeldBuf) }),
         );
+        slice.totalCount += 1;
         volOpenKey = -1;
         volOpenPrev = null;
         volWeldBuf = null;
@@ -256,8 +285,45 @@ export class StudioFixedAnchorBristleLanePlanner<TRun extends FixedAnchorBristle
 
     const lanes: StudioOilRibbonBristleLane[] = [];
     for (let k = 0; k < count; k += 1) {
-      const paths = finalPaths[k];
-      if (!paths || paths.length === 0) continue;
+      const settledLen = settledCounts[k]!;
+      const volSlice = volSlices[k];
+      if (!volSlice) {
+        if (settledLen === 0) continue;
+        let lane = cleanLanes[k];
+        if (!lane) {
+          const paths = new Array<StudioOilRibbonPath>(settledLen);
+          let cursor = 0;
+          for (let h = 0; h < hairCount; h += 1) {
+            const cList = this.hairs[h]!.completedByBucket[k];
+            if (!cList) continue;
+            for (let i = 0; i < cList.length; i += 1) paths[cursor++] = cList[i]!;
+          }
+          const band = Math.floor(k / WIDTH_BUCKETS);
+          const wb = k % WIDTH_BUCKETS;
+          lane = Object.freeze({
+            runs: Object.freeze(paths),
+            lineWidth: config.quantize((wb + 0.5) * WIDTH_BUCKET),
+            opacity: config.quantize(config.bandDepositOpacity(band)),
+            loadBand: band,
+          });
+          cleanLanes[k] = lane;
+        }
+        lanes.push(lane);
+        continue;
+      }
+
+      const paths = new Array<StudioOilRibbonPath>(settledLen + volSlice.totalCount);
+      let cursor = 0;
+      for (let h = 0; h < hairCount; h += 1) {
+        const cList = this.hairs[h]!.completedByBucket[k];
+        if (cList) {
+          for (let i = 0; i < cList.length; i += 1) paths[cursor++] = cList[i]!;
+        }
+        const vList = volSlice.byHair[h];
+        if (vList) {
+          for (let i = 0; i < vList.length; i += 1) paths[cursor++] = vList[i]!;
+        }
+      }
       const band = Math.floor(k / WIDTH_BUCKETS);
       const wb = k % WIDTH_BUCKETS;
       lanes.push(Object.freeze({
@@ -269,4 +335,118 @@ export class StudioFixedAnchorBristleLanePlanner<TRun extends FixedAnchorBristle
     }
     return Object.freeze(lanes);
   }
+}
+
+const RIGHT_BASE_COMPACT_THRESHOLD_STATIONS = 128;
+
+export interface IncrementalOilBodyCache {
+  settledLen: number;
+  baseRightLen: number;
+  readonly leftPoints: number[];
+  readonly rightForwardTail: number[];
+  rightBaseRev: number[];
+}
+
+export function createIncrementalOilBodyCache(): IncrementalOilBodyCache {
+  return {
+    settledLen: 0,
+    baseRightLen: 0,
+    leftPoints: [],
+    rightForwardTail: [],
+    rightBaseRev: [],
+  };
+}
+
+export function resetIncrementalOilBodyCache(cache: IncrementalOilBodyCache): void {
+  cache.settledLen = 0;
+  cache.baseRightLen = 0;
+  cache.leftPoints.length = 0;
+  cache.rightForwardTail.length = 0;
+  cache.rightBaseRev = [];
+}
+
+export function assembleIncrementalOilBodyPath(
+  stations: readonly OilCarrierStation[],
+  settledStations: number,
+  cache: IncrementalOilBodyCache,
+  quantize: (v: number) => number,
+  bodyCapLength: (s: OilCarrierStation) => number,
+  capShoulder: number,
+  capShoulderWidth: number,
+): StudioOilRibbonPath {
+  if (settledStations < cache.settledLen || settledStations < 1) {
+    resetIncrementalOilBodyCache(cache);
+  }
+  if (settledStations > cache.settledLen) {
+    for (let i = cache.settledLen; i < settledStations; i += 1) {
+      const st = stations[i]!;
+      cache.leftPoints.push(
+        quantize(st.x + st.normalX * st.radiusY),
+        quantize(st.y + st.normalY * st.radiusY),
+      );
+      cache.rightForwardTail.push(
+        quantize(st.x - st.normalX * st.radiusY),
+        quantize(st.y - st.normalY * st.radiusY),
+      );
+    }
+    cache.settledLen = settledStations;
+    if (settledStations - cache.baseRightLen >= RIGHT_BASE_COMPACT_THRESHOLD_STATIONS) {
+      const tail = cache.rightForwardTail;
+      const revChunk: number[] = [];
+      for (let i = tail.length - 2; i >= 0; i -= 2) {
+        revChunk.push(tail[i]!, tail[i + 1]!);
+      }
+      cache.rightBaseRev = cache.rightBaseRev.length > 0 ? revChunk.concat(cache.rightBaseRev) : revChunk;
+      tail.length = 0;
+      cache.baseRightLen = settledStations;
+    }
+  }
+
+  const sLen = stations.length;
+  const first = stations[0]!;
+  const last = stations[sLen - 1]!;
+  const firstCap = bodyCapLength(first);
+  const lastCap = bodyCapLength(last);
+  const lastShoulder = lastCap * capShoulder;
+  const lastShoulderWidth = last.radiusY * capShoulderWidth;
+
+  const head = [
+    quantize(first.x - first.tangentX * firstCap),
+    quantize(first.y - first.tangentY * firstCap),
+    quantize(first.x - first.tangentX * firstCap * capShoulder + first.normalX * first.radiusY * capShoulderWidth),
+    quantize(first.y - first.tangentY * firstCap * capShoulder + first.normalY * first.radiusY * capShoulderWidth),
+  ];
+  const mid: number[] = [];
+  for (let i = settledStations; i < sLen; i += 1) {
+    const st = stations[i]!;
+    mid.push(
+      quantize(st.x + st.normalX * st.radiusY),
+      quantize(st.y + st.normalY * st.radiusY),
+    );
+  }
+  mid.push(
+    quantize(last.x + last.tangentX * lastShoulder + last.normalX * lastShoulderWidth),
+    quantize(last.y + last.tangentY * lastShoulder + last.normalY * lastShoulderWidth),
+    quantize(last.x + last.tangentX * lastCap),
+    quantize(last.y + last.tangentY * lastCap),
+    quantize(last.x + last.tangentX * lastShoulder - last.normalX * lastShoulderWidth),
+    quantize(last.y + last.tangentY * lastShoulder - last.normalY * lastShoulderWidth),
+  );
+  for (let i = sLen - 1; i >= settledStations; i -= 1) {
+    const st = stations[i]!;
+    mid.push(
+      quantize(st.x - st.normalX * st.radiusY),
+      quantize(st.y - st.normalY * st.radiusY),
+    );
+  }
+  const rTail = cache.rightForwardTail;
+  for (let i = rTail.length - 2; i >= 0; i -= 2) {
+    mid.push(rTail[i]!, rTail[i + 1]!);
+  }
+  const endCap = [
+    quantize(first.x - first.tangentX * firstCap * capShoulder - first.normalX * first.radiusY * capShoulderWidth),
+    quantize(first.y - first.tangentY * firstCap * capShoulder - first.normalY * first.radiusY * capShoulderWidth),
+  ];
+  const bodyPts = head.concat(cache.leftPoints, mid, cache.rightBaseRev, endCap);
+  return { points: bodyPts };
 }

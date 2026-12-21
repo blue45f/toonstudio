@@ -105,24 +105,31 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
   const Surface = embedded ? "section" : "main";
   const Heading = embedded ? "h3" : "h1";
   return <Surface className="min-w-0 break-keep [overflow-wrap:anywhere]" data-story-tools="">
-    <Container size="wide" className={embedded ? "space-y-5 py-2" : "space-y-6 py-6 sm:py-10"}>
-      <header className="space-y-3">
+    <Container size="wide" className={embedded ? "space-y-4 py-2" : "space-y-5 py-6 sm:py-10"}>
+      <header className="space-y-2.5">
         {!embedded && <nav aria-label={bt("집필 도구 이동", "Writing tool navigation")} className="flex flex-wrap gap-2">
           <Link href="/studio/ai-lab" className={retryClass}>{bt("AI 창작 허브", "AI creative hub")}</Link>
           <Link href="/studio/compose/new" className={retryClass}>{bt("코믹 제작 열기", "Open comic creator")}</Link>
           <Link href="/studio/compose/new?tools=images" className={retryClass}>{bt("이미지·페이지 도구", "Image and page tools")}</Link>
         </nav>}
-        <p className="text-sm font-semibold text-fg-2">{bt(`${STORY_TOOL_PRESETS.length}가지 작업 · ${STORY_TOOL_LANGUAGES.length}개 출력 언어`, `${STORY_TOOL_PRESETS.length} writing tasks · ${STORY_TOOL_LANGUAGES.length} output languages`)}</p>
-        <Heading className={embedded ? "text-lg font-bold text-fg" : "text-3xl font-bold tracking-tight text-fg"}>{bt("집필 도구", "Writing tools")}</Heading>
-        <p className="max-w-3xl text-sm leading-relaxed text-fg-2">{embedded
-          ? bt("집필 결과를 검토한 뒤 현재 대본에 사용할 수 있어요. 생성은 현재 통합 AI 설정의 연결·비용 조건을 사용해요.", "Review a writing result before using it in the current manuscript. Generation follows your current unified AI connection and cost settings.")
-          : bt("아이디어, 캐릭터, 장소, 제목과 대사를 작성하고 새 코믹으로 이어가세요. 생성은 현재 통합 AI 설정의 연결·비용 조건을 사용해요.", "Develop ideas, characters, places, titles and dialogue, then continue in a new comic. Generation follows your current unified AI connection and cost settings.")}</p>
-        <Link href="/studio/ai-settings" className="inline-flex min-h-11 items-center text-sm font-semibold text-fg underline underline-offset-4">{bt("AI 연결과 비용 설정 확인", "Review AI connection and cost settings")}</Link>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-accent">{bt(`${STORY_TOOL_PRESETS.length}가지 작업 · ${STORY_TOOL_LANGUAGES.length}개 출력 언어`, `${STORY_TOOL_PRESETS.length} writing tasks · ${STORY_TOOL_LANGUAGES.length} output languages`)}</p>
+            <Heading className={embedded ? "mt-0.5 text-lg font-bold text-fg" : "mt-1 text-3xl font-bold tracking-tight text-fg"}>{bt("집필 도구", "Writing tools")}</Heading>
+          </div>
+          <Link href="/studio/ai-settings" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg">{bt("AI 연결과 비용 설정 확인", "Review AI connection and cost settings")}</Link>
+        </div>
       </header>
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <div className="min-w-0 space-y-5">
-          <section aria-labelledby={pickerHeading} className="space-y-4 rounded-2xl border border-line bg-card p-4 sm:p-5">
+          <section aria-labelledby={pickerHeading} className="space-y-3.5 rounded-2xl border border-line bg-card p-4 sm:p-5">
             <h2 id={pickerHeading} className="text-lg font-bold text-fg">{bt("작성할 도구 선택", "Choose a writing tool")}</h2>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("빠른 작업 분류 선택", "Quick category filter")}>
+              <button type="button" onClick={() => setCategoryId("all")} aria-pressed={categoryId === "all"} className={`min-h-11 rounded-full px-3 text-xs font-semibold transition-colors ${categoryId === "all" ? "bg-accent text-on-accent" : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg"}`}>{bt("전체", "All")}</button>
+              {STORY_TOOL_CATEGORIES.map((category) => (
+                <button key={category.id} type="button" onClick={() => setCategoryId(category.id)} aria-pressed={categoryId === category.id} className={`min-h-11 rounded-full px-3 text-xs font-semibold transition-colors ${categoryId === category.id ? "bg-accent text-on-accent" : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg"}`}>{bt(category.nameKo, category.nameEn)}</button>
+              ))}
+            </div>
             <label className="block space-y-1.5 text-sm font-semibold text-fg">
               <span>{bt("도구 검색", "Search tools")}</span>
               <input className={STORY_TOOL_CONTROL_CLASS} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -152,9 +159,9 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
             if (busy) return;
             void runner.run(definition.id, { values, language });
           }}>
-            <header className="space-y-1.5">
+            <header className="space-y-1">
               <h2 className="text-lg font-bold text-fg">{bt(definition.nameKo, definition.nameEn)}</h2>
-              <p className="text-sm leading-relaxed text-fg-2">{bt(definition.descriptionKo, definition.descriptionEn)}</p>
+              <p className="text-xs leading-relaxed text-fg-2">{bt(definition.descriptionKo, definition.descriptionEn)}</p>
             </header>
             {requestedId && !getStoryToolDefinition(requestedId) && <p role="alert" className="text-sm text-fg">{bt("요청한 도구를 찾지 못했어요. 사용할 도구를 다시 골라 주세요.", "The requested tool was not found. Choose a writing tool.")}</p>}
             <label className="block space-y-1.5 text-sm font-semibold text-fg">
@@ -185,10 +192,10 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
             void runner.prepareCompose().then((href) => { if (href) navigate(href); });
           }} />
           <section aria-labelledby={historyHeading} className="space-y-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
-            <h2 id={historyHeading} className="text-lg font-bold text-fg">{bt("최근 생성 기록 10개", "Last 10 generated drafts")}</h2>
-            <p className="text-xs leading-relaxed text-fg-2">{signedIn
-              ? bt("이 기기에서 현재 계정별로 보관해요. 다른 계정이나 게스트 기록과 섞지 않아요.", "Saved on this device for the current account, separately from other accounts and guests.")
-              : bt("게스트 기록은 이 기기에만 보관해요. 로그인한 계정으로 자동 이동하지 않아요.", "Guest history stays on this device and is not automatically moved into an account.")}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id={historyHeading} className="text-lg font-bold text-fg">{bt("최근 생성 기록 10개", "Last 10 generated drafts")}</h2>
+              <span className="rounded-full bg-panel px-2.5 py-0.5 text-xs text-fg-3">{signedIn ? bt("계정별 기기 보관", "Per-account local") : bt("게스트 기기 보관", "Guest local")}</span>
+            </div>
             {state.historyError && <div role="alert" className="space-y-2 text-sm leading-relaxed text-fg">
               <p>{bt(state.historyError.ko, state.historyError.en)}</p>
               <div className="flex flex-wrap gap-2">

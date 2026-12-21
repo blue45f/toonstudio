@@ -333,16 +333,21 @@ export function studioOssApplyMaterialColorChannel(
 /** Tip-normalized [-1, 1] coordinates scaled into directional wax lattice texel space (knee = 10). */
 export const STUDIO_OSS_TIP_WAX_LATTICE_SCALE = 10;
 
-export function studioOssDirectionalWaxSample(
+export interface StudioOssDirectionalWaxScratch {
+  wax: number;
+  scrape: number;
+  grit: number;
+}
+
+export function studioOssDirectionalWaxSampleWithTrigInto(
   x: number,
   y: number,
-  directionRadians: number,
+  tangentX: number,
+  tangentY: number,
   seed: number,
-  grainStretch: number = 1,
-): Readonly<{ wax: number; scrape: number; grit: number }> {
-  const dir = finite(directionRadians);
-  const tangentX = Math.cos(dir);
-  const tangentY = Math.sin(dir);
+  grainStretch: number,
+  out: StudioOssDirectionalWaxScratch,
+): StudioOssDirectionalWaxScratch {
   const stretch = Math.max(0.25, Math.min(8, finite(grainStretch, 1)));
   const warpedX = finite(x) * stretch;
   const warpedY = finite(y);
@@ -365,12 +370,29 @@ export function studioOssDirectionalWaxSample(
   );
   // 종이 산·골 대비와 방향성 왁스 긁힘을 살리는 비선형 대비 보정(연속 코어 보존).
   const waxRaw = broad * 0.16 + fine * 0.24 + fibre * 0.6;
-  const wax = clamp01(0.5 + (waxRaw - 0.5) * 1.24);
-  return {
-    wax,
-    scrape: clamp01(Math.max(0, fibre - 0.4 + (fine - 0.5) * 0.15) * 1.12),
-    grit: clamp01(Math.max(0, fine - 0.52) * 1.2),
-  };
+  out.wax = clamp01(0.5 + (waxRaw - 0.5) * 1.24);
+  out.scrape = clamp01(Math.max(0, fibre - 0.4 + (fine - 0.5) * 0.15) * 1.12);
+  out.grit = clamp01(Math.max(0, fine - 0.52) * 1.2);
+  return out;
+}
+
+export function studioOssDirectionalWaxSample(
+  x: number,
+  y: number,
+  directionRadians: number,
+  seed: number,
+  grainStretch: number = 1,
+): Readonly<{ wax: number; scrape: number; grit: number }> {
+  const dir = finite(directionRadians);
+  return studioOssDirectionalWaxSampleWithTrigInto(
+    x,
+    y,
+    Math.cos(dir),
+    Math.sin(dir),
+    seed,
+    grainStretch,
+    { wax: 0, scrape: 0, grit: 0 },
+  );
 }
 
 /**

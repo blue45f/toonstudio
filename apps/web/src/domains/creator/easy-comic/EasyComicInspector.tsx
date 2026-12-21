@@ -3,48 +3,21 @@
  * 한눈에 두고, 캐릭터 외형 맞춤·세부 효과·AI 프롬프트 묶음은 접힘 영역으로 정리한다.
  */
 
-import { ChevronDown, Copy, Music2, Palette, SlidersHorizontal, Wand2 } from "lucide-react";
+import { ChevronDown, Copy, Globe, Music2, Palette, SlidersHorizontal, Wand2 } from "lucide-react";
 import { useState } from "react";
 
+import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
+import { playSfx } from "@/shared/fx";
 import { copyText } from "@/shared/lib/copy-text";
 
-import {
-  EASY_COMIC_ACCESSORIES,
-  EASY_COMIC_BACKGROUNDS,
-  EASY_COMIC_BUBBLE_STYLES,
-  EASY_COMIC_EFFECTS,
-  EASY_COMIC_HAIR_SWATCHES,
-  EASY_COMIC_OUTFIT_SWATCHES,
-  EASY_COMIC_SFX_STAMPS,
-  type EasyComicAccessoryId,
-  type EasyComicBackgroundId,
-  type EasyComicBubbleStyleId,
-  type EasyComicCharacter,
-  type EasyComicEffectId,
-  type EasyComicFormatId,
-  type EasyComicPanel,
-  type EasyComicPromptItem,
-  type EasyComicSpeakerSlot,
-} from "./easy-comic-catalog";
-import {
-  DEFAULT_INSTANT_IMAGE_FILTERS,
-  INSTANT_IMAGE_FILTER_SPECS,
-  buildInstantCssFilterString,
-  normalizeInstantImageFilterValues,
-} from "../filter/studio-instant-image-filters";
-import {
-  WEBTOON_SFX_10_CATEGORIES,
-  webtoonSfxByCategory10,
-  type WebtoonSfx10CategoryId,
-} from "../studio-sfx-presets";
-import {
-  EASY_COMIC_VFX_PRESETS,
-  getEasyComicVfxPreset,
-  type EasyComicVfxId,
-} from "./easy-comic-vfx";
+import { EASY_COMIC_ACCESSORIES, EASY_COMIC_BACKGROUNDS, EASY_COMIC_BUBBLE_STYLES, EASY_COMIC_EFFECTS, EASY_COMIC_HAIR_SWATCHES, EASY_COMIC_OUTFIT_SWATCHES, EASY_COMIC_SFX_STAMPS, type EasyComicAccessoryId, type EasyComicBackgroundId, type EasyComicBubbleStyleId, type EasyComicCharacter, type EasyComicEffectId, type EasyComicFormatId, type EasyComicPanel, type EasyComicPromptItem, type EasyComicSpeakerSlot } from "./easy-comic-catalog";
+import { DEFAULT_INSTANT_IMAGE_FILTERS, INSTANT_IMAGE_FILTER_SPECS, buildInstantCssFilterString, normalizeInstantImageFilterValues } from "../filter/studio-instant-image-filters";
+import { WEBTOON_SFX_10_CATEGORIES, webtoonSfxByCategory10, type WebtoonSfx10CategoryId } from "../studio-sfx-presets";
+import { EASY_COMIC_VFX_PRESETS, getEasyComicVfxPreset, type EasyComicVfxId } from "./easy-comic-vfx";
 import { EasyComicReadabilityDrawer } from "./EasyComicReadabilityDrawer";
 import type { EasyComicQaCanvasOverlay } from "./easy-comic-readability-qa";
 import { EasyComicCastQuickDials } from "./EasyComicCastQuickDials";
+import { EasyComicBubbleStyleGlyph } from "./EasyComicVisualGlyphs";
 
 export interface EasyComicInspectorProps {
   readonly panel: EasyComicPanel;
@@ -76,26 +49,14 @@ const SPEAKER_SLOTS: readonly { readonly id: EasyComicSpeakerSlot; readonly labe
 ];
 
 export function EasyComicInspector({
-  panel,
-  panelIndex,
-  formatId = "four-cut-grid",
-  characters,
-  promptBundle,
-  onUpdatePanel,
-  onUpdateBubble,
-  onReadabilityAutoFixNotice,
-  activeQaPinId,
-  onQaOverlayChange,
-  onUpdateCastMember,
-  onSetCastCount,
-  onApplyEmotionDirection,
-  onUpdateCharacter,
-  onRegenerateLocalizedBubble,
-  onSaveCastCanon,
-  onLoadCastCanon,
+  panel, panelIndex, formatId = "four-cut-grid", characters, promptBundle,
+  onUpdatePanel, onUpdateBubble, onReadabilityAutoFixNotice, activeQaPinId, onQaOverlayChange,
+  onUpdateCastMember, onSetCastCount, onApplyEmotionDirection, onUpdateCharacter,
+  onRegenerateLocalizedBubble, onSaveCastCanon, onLoadCastCanon,
 }: EasyComicInspectorProps) {
   const [editingSlotIndex, setEditingSlotIndex] = useState(0);
   const [bubbleLocale, setBubbleLocale] = useState<"ko" | "en" | "ja" | "es">("en");
+  const [bgmPulse, setBgmPulse] = useState(0);
   const [customizingCharacterId, setCustomizingCharacterId] = useState(
     () => panel.cast[0]?.characterId ?? characters[0]?.id ?? "char-haneul",
   );
@@ -131,13 +92,20 @@ export function EasyComicInspector({
         <h2 className="text-base font-bold text-fg [word-break:keep-all]">
           <span className="tabular-nums">{panelIndex + 1}</span>번 컷 다듬기
         </h2>
-        <span
+        <button
+          type="button"
           data-testid="easy-comic-bgm-badge"
-          className="inline-flex items-center gap-1 rounded-full bg-raised px-2.5 py-1 text-xs font-medium text-fg-2"
+          title="컷 배경음 분위기 청음"
+          onClick={() => {
+            setBgmPulse((prev) => prev + 1);
+            playSfx("confirm", 0.32);
+          }}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <Music2 size={13} aria-hidden="true" />
-          {panel.bgmMood}
-        </span>
+          <Music2 size={13} aria-hidden="true" className="text-accent" />
+          <span>{panel.bgmMood}</span>
+          <AudioSpectrumMeter mode="ost" size="compact" bars={4} pulseKey={bgmPulse} />
+        </button>
       </div>
 
       {/* 1. 대사 & 스마트 말풍선 + 원클릭 감정 자동 연출 */}
@@ -197,13 +165,14 @@ export function EasyComicInspector({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onUpdateBubble({ style: style.id as EasyComicBubbleStyleId })}
-                  className={`min-h-11 shrink-0 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] ${
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] ${
                     active
                       ? "border-accent bg-accent/15 font-semibold text-accent"
                       : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg"
                   }`}
                 >
-                  {style.labelKo}
+                  <EasyComicBubbleStyleGlyph styleId={style.id} />
+                  <span>{style.labelKo}</span>
                 </button>
               );
             })}
@@ -221,27 +190,36 @@ export function EasyComicInspector({
         </button>
 
         {onRegenerateLocalizedBubble ? (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-panel p-2">
-            <select
-              aria-label="다국어 말풍선 언어"
-              value={bubbleLocale}
-              onChange={(event) => setBubbleLocale(event.target.value as "ko" | "en" | "ja" | "es")}
-              className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg"
-            >
-              <option value="en">영어(EN)</option>
-              <option value="ja">일본어(JA)</option>
-              <option value="es">스페인어(ES)</option>
-              <option value="ko">한국어(KO)</option>
-            </select>
-            <button
-              type="button"
-              data-testid="easy-comic-localize-bubble-btn"
-              onClick={() => onRegenerateLocalizedBubble(bubbleLocale)}
-              className="min-h-11 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg transition-colors hover:border-accent/50"
-            >
-              다국어 말풍선 재생성 (겹침 자동 회피)
-            </button>
-          </div>
+          <details className="group/localize mt-2.5 border-t border-line/60 pt-2">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-1.5">
+                <Globe size={13} aria-hidden="true" className="text-accent" />
+                <span>다국어 말풍선 변환</span>
+              </span>
+              <ChevronDown size={14} aria-hidden="true" className="transition-transform group-open/localize:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <select
+                aria-label="다국어 말풍선 언어"
+                value={bubbleLocale}
+                onChange={(event) => setBubbleLocale(event.target.value as "ko" | "en" | "ja" | "es")}
+                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-medium text-fg"
+              >
+                <option value="en">영어(EN)</option>
+                <option value="ja">일본어(JA)</option>
+                <option value="es">스페인어(ES)</option>
+                <option value="ko">한국어(KO)</option>
+              </select>
+              <button
+                type="button"
+                data-testid="easy-comic-localize-bubble-btn"
+                onClick={() => onRegenerateLocalizedBubble(bubbleLocale)}
+                className="min-h-11 flex-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg transition-colors hover:border-accent/50"
+              >
+                다국어 말풍선 재생성
+              </button>
+            </div>
+          </details>
         ) : null}
       </section>
 
@@ -621,7 +599,10 @@ export function EasyComicInspector({
                   key={stamp || "none"}
                   type="button"
                   aria-pressed={panel.sfxText === stamp}
-                  onClick={() => onUpdatePanel({ sfxText: stamp })}
+                  onClick={() => {
+                    if (stamp) playSfx("pop", 0.28);
+                    onUpdatePanel({ sfxText: stamp });
+                  }}
                   className={`min-h-11 rounded-lg border px-3 text-xs font-bold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     panel.sfxText === stamp
                       ? "border-accent bg-accent text-on-accent"
@@ -664,7 +645,10 @@ export function EasyComicInspector({
                   key={sfx.id}
                   type="button"
                   aria-pressed={panel.sfxText === sfx.text}
-                  onClick={() => onUpdatePanel({ sfxText: sfx.text })}
+                  onClick={() => {
+                    playSfx("pop", 0.28);
+                    onUpdatePanel({ sfxText: sfx.text });
+                  }}
                   className={`min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors duration-150 ${
                     panel.sfxText === sfx.text
                       ? "border-accent bg-accent text-on-accent"

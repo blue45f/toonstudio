@@ -51,12 +51,12 @@ const VIEW_LABELS: Readonly<Record<LibraryView, BilingualText>> = {
 };
 
 const VIEW_DESCRIPTIONS: Readonly<Record<LibraryView, BilingualText>> = {
-  active: { ko: "최근 작업을 이어가거나 새 작품을 시작하세요. 작업은 이 기기에 자동 저장돼요.", en: "Continue recent work or start something new. Work is saved automatically on this device." },
-  storage: { ko: "프로젝트 파일과 연결한 개인 드라이브 백업을 관리해요.", en: "Manage project files and backups in your connected personal drives." },
-  exports: { ko: "플랫폼 제출용 파일과 최근 내보내기를 확인해요.", en: "Review files prepared for platforms and your recent exports." },
-  publications: { ko: "게시한 작품과 공개 상태를 관리해요.", en: "Manage published work and its visibility." },
-  archived: { ko: "잠시 보관한 작업을 다시 내 작업으로 옮길 수 있어요.", en: "Move archived work back into My work whenever you need it." },
-  trash: { ko: "삭제한 작업을 복원하거나 완전히 삭제해요.", en: "Restore deleted work or remove it permanently." },
+  active: { ko: "최근 작업을 이어가세요 · 이 기기 자동 저장", en: "Continue recent work · Auto-saved on this device" },
+  storage: { ko: "로컬 파일과 개인 드라이브 백업", en: "Local files and personal drive backups" },
+  exports: { ko: "플랫폼 규격 내보내기와 제출 기록", en: "Platform presets and export history" },
+  publications: { ko: "게시 작품과 공개 범위 관리", en: "Published work and visibility" },
+  archived: { ko: "보관한 작업 복원", en: "Restore archived work" },
+  trash: { ko: "삭제한 작업 복원 또는 영구 삭제", en: "Restore or permanently delete" },
 };
 
 function localeFromLanguage(language: string): "ko" | "en" {
@@ -570,36 +570,39 @@ export function StudioSaveFirstProjectLibraryPage({
                           <p className="mt-0.5 break-words">{resumeTarget.summary}</p>
                         </div>
                       ) : null}
-                      <div className="mt-4 grid grid-cols-1 gap-2 rounded-xl bg-panel/60 p-3 text-xs sm:grid-cols-2">
-                        <div className="min-w-0"><p className="font-semibold text-fg-3">{bt("마지막 저장", "Last save")}</p><p className="mt-1 break-words font-bold text-fg">{dateLabel(profile.lastManualSaveAt, locale, bt)}</p></div>
-                        <div className="min-w-0"><p className="font-semibold text-fg-3">{bt("배포", "Distribution")}</p><p className="mt-1 break-words font-bold text-fg">{distributionLabel(profile, bt)}</p></div>
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-fg-2">
+                        <span className="rounded-full bg-panel px-2.5 py-1">
+                          {bt("저장", "Save")} · <strong className="font-semibold text-fg">{dateLabel(profile.lastManualSaveAt, locale, bt)}</strong>
+                        </span>
+                        <span className="rounded-full bg-panel px-2.5 py-1">
+                          {bt("배포", "Dist")} · <strong className="font-semibold text-fg">{distributionLabel(profile, bt)}</strong>
+                        </span>
                       </div>
-                      <details className="mt-3 rounded-xl border border-line bg-panel/55">
-                        <summary className="cursor-pointer list-none px-3 py-2.5 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden">{bt("저장 위치 관리", "Manage storage")}</summary>
-                        <div className="border-t border-line p-3">
-                          <div className="space-y-2">
+                      <details className="mt-3 border-t border-line/70 pt-2">
+                        <summary className="cursor-pointer list-none py-1.5 text-xs font-bold text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">{bt("저장 위치 관리", "Manage storage")}</summary>
+                        <div className="mt-2 space-y-2.5">
+                          <div className="divide-y divide-line/60">
                             {profile.bindings.map((binding) => (
-                              <div key={binding.id} className="rounded-lg bg-card px-2.5 py-2">
+                              <div key={binding.id} className="py-2 first:pt-0 last:pb-0">
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
                                     <p className="truncate text-xs font-bold text-fg-2">{binding.label}</p>
-                                    <p className="mt-1 text-xs text-fg-3">
+                                    <p className="mt-0.5 text-xs text-fg-3">
                                       {binding.lastSyncedAt ? `${bt("마지막 저장", "Last saved")} ${dateLabel(binding.lastSyncedAt, locale, bt)}` : binding.connectionRequired ? bt("계정 연결 필요", "Account connection required") : bt("작업 사본", "Working copy")}
                                     </p>
                                   </div>
-                                  <span className={cn("shrink-0 rounded-full px-2 py-1 text-xs font-bold", binding.syncState === "synced" ? "bg-success-soft/20 text-success" : binding.syncState === "error" || binding.syncState === "conflict" ? "bg-danger-soft/20 text-danger" : "bg-warning-soft/20 text-warning")}>
+                                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-bold", binding.syncState === "synced" ? "bg-success-soft/20 text-success" : binding.syncState === "error" || binding.syncState === "conflict" ? "bg-danger-soft/20 text-danger" : "bg-warning-soft/20 text-warning")}>
                                     {binding.syncState === "synced" ? bt("저장됨", "Saved") : binding.syncState === "syncing" ? bt("저장 중", "Saving") : binding.syncState === "conflict" ? bt("충돌", "Conflict") : binding.syncState === "error" ? bt("오류", "Error") : bt("대기", "Pending")}
                                   </span>
                                 </div>
-                                {binding.error ? <p className="mt-2 text-xs leading-4 text-danger">{binding.error}</p> : null}
-                                {binding.webUrl ? <a href={binding.webUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-accent">{bt("원격 파일 열기", "Open remote file")}<ExternalLink size={11} aria-hidden="true" /></a> : null}
+                                {binding.error ? <p className="mt-1.5 text-xs leading-4 text-danger">{binding.error}</p> : null}
+                                {binding.webUrl ? <a href={binding.webUrl} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-accent">{bt("원격 파일 열기", "Open remote file")}<ExternalLink size={11} aria-hidden="true" /></a> : null}
                               </div>
                             ))}
                           </div>
-                          <div className="mt-3 border-t border-line pt-3">
+                          <div className="border-t border-line/60 pt-2.5">
                             <PersonalCloudUploadActions locale={legacyLocale} connections={cloud.connections} busyProvider={cloudUpload?.projectId === project.id ? cloudUpload.provider : cloud.busyProvider} progress={cloudUpload?.projectId === project.id ? cloudUpload : null} disabled={Boolean(busyProjectId && busyProjectId !== project.id)} onAction={(provider) => { void connectOrUpload(project, provider); }} />
                           </div>
-                          <p className="mt-3 text-xs leading-4 text-fg-3">{bt("WebDAV·S3 직접 연결은 자격 증명 보관 방식을 선택한 뒤 별도 설정에서 제공해요. 연결되지 않은 저장소를 백업 완료로 표시하지 않아요.", "WebDAV and S3 direct connections remain in advanced settings. Unconnected storage is never shown as a completed backup.")}</p>
                         </div>
                       </details>
                       <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">

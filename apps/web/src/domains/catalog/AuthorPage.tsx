@@ -9,6 +9,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 
 import type { PlatformId, Title } from "@/shared/lib/types";
 
+import { AuthorPortfolioVisualHud } from "./AuthorPortfolioVisualHud";
 import { FanCafePanel } from "@/domains/community/public/fan-cafe-panel";
 import { NewsletterSubscribeButton } from "@/domains/newsletter/public/newsletter-subscribe-button";
 import { AuthorNoticeSection } from "@/domains/author-notices/public/author-notices";
@@ -296,6 +297,17 @@ export function AuthorPage() {
           </div>
         </dl>
       </header>
+
+      {!loading && !error && works.length > 0 ? (
+        <AuthorPortfolioVisualHud
+          author={author}
+          works={works}
+          avgRating={avg}
+          totalViews={totalViews}
+          genres={genres}
+          isKo={isKo}
+        />
+      ) : null}
 
       <AuthorNoticeSection authorName={author} className="mb-8" />
 

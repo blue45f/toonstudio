@@ -91,11 +91,13 @@ export {
   normalizeStudioBrushDynamicsSample,
   normalizeStudioBrushDynamicsSettings,
   resolveStudioBrushDynamics,
+  resolveStudioBrushDynamicsForCausalSampleInto,
   resolveStudioBrushDynamicsForNormalizedSettings,
   serializeStudioBrushDynamicsSettingsCanonical,
   studioBrushDynamicsSeedFromKey,
   studioBrushDynamicsSettingsEqual,
   studioBrushTaperFactors,
+  type MutableStudioBrushDynamicsRecipe,
 } from "./studio-brush-dynamics-normalize";
 
 export {

@@ -12,6 +12,7 @@ import {
   type PromotionReaHookWindowId,
 } from "./promotion-board-csv";
 import { PromotionCard } from "./PromotionCard";
+import { PromotionTeaserAudioPreview } from "./PromotionTeaserAudioPreview";
 import { GENRE_EN, KIND_EN, STAGE_EN } from "./promotion-labels";
 import { usePromotionFeed } from "./use-promotion-feed";
 import "./promotion-community.css";
@@ -448,6 +449,13 @@ export function PromotionBoardPage() {
           </span>
           {")"}
         </div>
+
+        <PromotionTeaserAudioPreview
+          channel={promoChannel}
+          hookWindow={hookWindow}
+          postCount={publicPosts.length}
+          isKo={isKo}
+        />
       </section>
       <section aria-labelledby="pc-discover-title">
         <div className="pc-heading">

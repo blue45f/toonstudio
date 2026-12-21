@@ -42,6 +42,7 @@ import {
   type WorkFxSettings,
 } from "./timeline/motion-fx";
 
+import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { CoverImage } from "@/shared/components/cover-image";
 import { cn } from "@/shared/lib/utils";
 
@@ -327,6 +328,7 @@ function FxControlBar({
   const stingerRef = useRef<SfxStingerPlayer | null>(null);
   const sfxLastAtRef = useRef(0); // 마지막 스팅어 발화 시각(ms) — 연타 방지 쿨다운
   const [soundOn, setSoundOn] = useState(false);
+  const [stingerPulse, setStingerPulse] = useState(0);
   const [volume, setVolume] = useState(fx.bgmVolume);
   const [autoPlay, setAutoPlay] = useState(false);
   const rafRef = useRef(0);
@@ -370,6 +372,7 @@ function FxControlBar({
         const now = Date.now();
         if (now - sfxLastAtRef.current < SFX_COOLDOWN_MS) return;
         sfxLastAtRef.current = now;
+        setStingerPulse((prev) => prev + 1);
         const player = playerRef.current;
         if (player?.playStinger) {
           player.playStinger(preset, volume); // BGM 컨텍스트 재사용
@@ -440,7 +443,7 @@ function FxControlBar({
         title={autoPlay ? "자동 재생 멈춤" : hasSound ? "자동 재생 — 효과와 소리와 함께 스스로 스크롤" : "자동 재생 — 효과와 함께 스스로 스크롤"}
       >
         {autoPlay ? <Pause size={13} /> : <Play size={13} />}
-        {hasSound ? "자동 재생 (소리 포함)" : "자동 재생"}
+        자동 스크롤
       </button>
       {hasSound && (
         <>
@@ -456,9 +459,10 @@ function FxControlBar({
             title={soundOn ? "소리 끄기 (배경음악·컷 효과음)" : "소리 켜기 (배경음악·컷 효과음)"}
           >
             <Music size={13} />
-            {moodLabel}
+            <span>{moodLabel}</span>
+            <AudioSpectrumMeter mode="ost" size="compact" bars={4} active={soundOn} pulseKey={stingerPulse} />
           </button>
-          <label className="flex items-center gap-1.5 text-fg-3" title="소리 음량">
+          <label className="flex min-h-11 items-center gap-1.5 text-fg-3" title="소리 음량">
             <Volume2 size={13} />
             <input
               type="range"

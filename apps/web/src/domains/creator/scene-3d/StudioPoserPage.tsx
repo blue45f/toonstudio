@@ -537,7 +537,7 @@ export function StudioPoserPage(): ReactElement {
             <p
               data-testid="studio-poser-rea-status"
               aria-live="polite"
-              className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs tabular-nums text-fg-2 [word-break:keep-all]"
+              className="sr-only"
             >
               {pickLang(
                 `카메라: ${activeLens.ko} · 관절 보정: ${activeSolver.ko}`,

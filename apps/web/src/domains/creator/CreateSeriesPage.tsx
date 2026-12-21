@@ -25,6 +25,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { AuthorAvatar, SeriesForm } from "./creator-community-ui";
 import { StudioPageIntro } from "./page-intro/StudioPageIntro";
+import { SeriesEpisodeCadenceVisualHud } from "./publishing/SeriesEpisodeCadenceVisualHud";
 import { buildSeriesEpisodesCsv, parseSeriesEpisodeSortOrder, type SeriesEpisodeSortOrder } from "./publishing/series-episodes-csv";
 import {
   creatorProfileHref,
@@ -548,6 +549,12 @@ export function CreateSeriesPage() {
             </div>
           )}
         </div>
+        {series.episodeList.length > 0 ? (
+          <SeriesEpisodeCadenceVisualHud
+            seriesTitle={series.title}
+            episodes={visibleEpisodes.length > 0 ? visibleEpisodes : series.episodeList}
+          />
+        ) : null}
         {series.episodeList.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-dashed border-line bg-card/40 p-10 text-center">
             <PenLine size={24} className="mx-auto mb-2.5 text-fg-3" />

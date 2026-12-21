@@ -5,8 +5,8 @@ const {
   MODIFIER_ANCHORS, STOP_WORDS, KO_SUFFIXES, KO_CONCEPT_MAP, NON_NEGATED_NOUNS, RAW_WORD_RE,
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
 const {
-  analyzeUnifiedDiffPatch, detectPhaseLockIntent, detectQueryDiagnostics,
-  sanitizeCodeSnippetNoise, extractInlinePromptSignals, normalizeLoadedSkillSet, hasAnaphoricFollowUp,
+  analyzeStructuredPromptEnvelope, analyzeUnifiedDiffPatch, detectPhaseLockIntent, detectQueryDiagnostics,
+  sanitizeCodeSnippetNoise, extractInlinePromptSignals, normalizeLoadedSkillsCached, normalizeLoadedSkillSet, hasAnaphoricFollowUp,
 } = require(path.join(__dirname, 'skill-router-diag.cjs'));
 const { extractTrigrams } = require(path.join(__dirname, 'skill-router-indexer.cjs'));
 const {
@@ -157,8 +157,8 @@ function isAllowedCompatQwerty(raw, qw) {
   if (/^[ㄱ-ㅎ]{2}$/.test(raw) && !VALID_2CHAR_IME.has(qw)) return false;
   return true;
 }
-function tryDecodeImeTarget(rawToken) {
-  if (!rawToken || rawToken.length < 2) return null;
+const IME_TARGET_DECODE_CACHE = new Map();
+function tryDecodeImeTargetUncached(rawToken) {
   if (isPureChoseongToken(rawToken)) {
     const csHit = matchKoreanChoseong(rawToken);
     if (csHit) return { word: csHit, kind: 'ime' };
@@ -187,6 +187,14 @@ function tryDecodeImeTarget(rawToken) {
     }
   }
   return null;
+}
+function tryDecodeImeTarget(rawToken) {
+  if (!rawToken || rawToken.length < 2) return null;
+  const hit = IME_TARGET_DECODE_CACHE.get(rawToken);
+  if (hit !== undefined) return hit;
+  const res = tryDecodeImeTargetUncached(rawToken);
+  if (rawToken.length <= 32 && IME_TARGET_DECODE_CACHE.size < 1024) IME_TARGET_DECODE_CACHE.set(rawToken, res);
+  return res;
 }
 function decomposeWord(rawWord) {
   const primary = [], sub = [];
@@ -345,13 +353,18 @@ const KO_PURE_PARTICLES = new Set([
   '으로부터', '에서는', '에서도', '으로는', '이랑은', '에게서', '처럼은', '으로', '에서', '에게',
   '까지', '부터', '처럼', '이랑', '이나', '에는', '에도', '만을', '만은', '이고', '이며', '보다', '보다는', '없이',
 ]);
-function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null, hasCodeAst = false) {
-  const sanitizedInput = (hasCodeAst || (query && (query.includes('```') || query.includes('http')))) ? sanitizeCodeSnippetNoise(query, hasCodeAst) : query;
-  const normalizedQuery = splitMixedScriptGlue(sanitizedInput)
-    .replace(/\bType\s+['"`]?[A-Za-z0-9_|<>\[\]\s]+['"`]?\s+is\s+not\s+assignable\s+to\s+(?:parameter\s+of\s+)?type\s+['"`]?[A-Za-z0-9_|<>\[\]]+['"`]?/gi, 'typescript typecheck')
-    .replace(/\bserver\s+rendered\s+HTML\s+didn'?t\s+match\s+the\s+client\b/gi, 'ssr mismatch')
-    .replace(/\bserver\s+rendered\s+HTML\b/gi, 'ssr')
-    .replace(/\btam[\s,/-]+sam[\s,/-]+som\b/gi, 'tamsamsom');
+function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null, hasCodeSignal = false, hasRawAst = hasCodeSignal, sigGroups = null) {
+  const sanitizedInput = (hasRawAst || (query && (query.includes('```') || query.includes('http')))) ? sanitizeCodeSnippetNoise(query, hasRawAst) : query;
+  let normalizedQuery = splitMixedScriptGlue(sanitizedInput);
+  if (/(?:assignable|Component|importing|HTML|tam)/i.test(normalizedQuery)) {
+    normalizedQuery = normalizedQuery
+      .replace(/\bType\s+['"`]?[A-Za-z0-9_|<>\[\]\s]+['"`]?\s+is\s+not\s+assignable\s+to\s+(?:parameter\s+of\s+)?type\s+['"`]?[A-Za-z0-9_|<>\[\]]+['"`]?/gi, 'typescript typecheck')
+      .replace(/\bEvent\s+handlers\s+cannot\s+be\s+passed\s+to\s+Client\s+Component\s+props\b/gi, 'nextjs ssr hydration')
+      .replace(/\bYou'?re\s+importing\s+a\s+component\s+that\s+needs\s+`?(?:useState|useEffect|useRef)`?\b/gi, 'nextjs ssr')
+      .replace(/\bserver\s+rendered\s+HTML\s+didn'?t\s+match\s+the\s+client\b/gi, 'ssr mismatch')
+      .replace(/\bserver\s+rendered\s+HTML\b/gi, 'ssr')
+      .replace(/\btam[\s,/-]+sam[\s,/-]+som\b/gi, 'tamsamsom');
+  }
   const facets = [];
   const rawMatches = normalizedQuery.match(RAW_WORD_RE) || [];
   const expandedInputs = [];
@@ -447,8 +460,13 @@ function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null,
       facets.push({ label: bg, rawWord: bg, imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: true, isModifier: false, isContext: false, tokens: [[bg, 1.24, bHi, bLo]] });
     }
   }
-  if (diagTokens && diagTokens.length > 0) {
-    facets.push({ label: hasCodeAst ? '@code-ast' : '@diagnostics', rawWord: hasCodeAst ? '@code-ast' : '@diagnostics', imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: false, isModifier: !hasCodeAst, isContext: !hasCodeAst, tokens: diagTokens });
+  if (sigGroups && sigGroups.length >= 2) {
+    for (let g = 0; g < sigGroups.length; g += 1) {
+      const [gLabel, gToks, isCodeSig] = sigGroups[g];
+      facets.push({ label: gLabel, rawWord: gLabel, imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: false, isModifier: !isCodeSig, isContext: !isCodeSig, tokens: gToks });
+    }
+  } else if (diagTokens && diagTokens.length > 0) {
+    facets.push({ label: hasCodeSignal ? '@code-ast' : '@diagnostics', rawWord: hasCodeSignal ? '@code-ast' : '@diagnostics', imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: false, isModifier: !hasCodeSignal, isContext: !hasCodeSignal, tokens: diagTokens });
   }
   if (extraContextTokens && extraContextTokens.length > 0) {
     facets.push({ label: '@context', rawWord: '@context', imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: false, isModifier: true, isContext: true, tokens: extraContextTokens });
@@ -629,8 +647,8 @@ function readCapsuleOnDemand(filePath) {
 }
 module.exports = {
   hash64, popcount32, isTechAcronym, splitMixedScriptGlue,
-  analyzeUnifiedDiffPatch, detectPhaseLockIntent, detectQueryDiagnostics,
-  extractInlinePromptSignals, normalizeLoadedSkillSet, hasAnaphoricFollowUp,
+  analyzeStructuredPromptEnvelope, analyzeUnifiedDiffPatch, detectPhaseLockIntent, detectQueryDiagnostics,
+  extractInlinePromptSignals, normalizeLoadedSkillsCached, normalizeLoadedSkillSet, hasAnaphoricFollowUp,
   lightEnglishStem, stemKorean, segmentKoreanCompound,
   segmentKoreanCompoundRich, matchKoreanJamoFuzzy, matchKoreanChoseong, decomposeWord,
   tokenizeDocumentZone, expandConceptTokens, extractQueryNegations, analyzeQueryFacets,

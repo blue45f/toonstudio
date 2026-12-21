@@ -40,6 +40,10 @@ import {
   type KernelModeId,
   type StylusCurveId,
 } from "./BrushLabVisualPreviews";
+import {
+  BrushKernelLiveOscilloscopeSvg,
+  BrushNibAcousticAuditionBar,
+} from "./BrushLabTactileAcoustics";
 import { StudioBrushIntegratedWorkbench } from "./StudioBrushIntegratedWorkbench";
 import { StudioBrushLabLiveStrokePad } from "./StudioBrushLabLiveStrokePad";
 import { StudioBrushProductCataloguePanel } from "./StudioBrushProductCataloguePanel";
@@ -421,17 +425,9 @@ export function StudioBrushLabPage() {
         className="mt-3 mb-4 rounded-2xl border border-line bg-card p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="font-mono text-xs font-semibold text-accent">
-              {pickLang("브러시 엔진 · 습식 혼색 & 스타일러스 커브", "BRUSH ENGINE · WET-MIX & STYLUS CURVE")}
-            </p>
-            <p className="mt-2 text-xs font-semibold text-fg">
-              {pickLang(
-                "듀얼 팁·습식 안료 커널과 필압·기울기 응답 곡선을 조합해 실제 획감을 조율해요.",
-                "Tune dual-tip and wet-pigment kernels with stylus pressure and tilt curves.",
-              )}
-            </p>
-          </div>
+          <p className="font-mono text-xs font-semibold text-accent">
+            {pickLang("브러시 엔진 · 습식 혼색 & 스타일러스 커브", "BRUSH ENGINE · WET-MIX & STYLUS CURVE")}
+          </p>
           <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2">
             {pickLang(
               "듀얼 팁 합성 · 습식 안료 확산 · 외부 브러시 파일 호환",
@@ -491,11 +487,14 @@ export function StudioBrushLabPage() {
             }}
           />
         </div>
+        <div className="mt-3">
+          <BrushKernelLiveOscilloscopeSvg kernelMode={kernelMode} stylusCurve={stylusCurve} isKo={isKo} />
+        </div>
         <p
           data-testid="brush-lab-rea-status"
           aria-live="polite"
           aria-atomic="true"
-          className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2"
+          className="mt-2.5 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2"
         >
           {pickLang(
             `커널: ${activeKernel.ko} · 곡선: ${activeCurve.ko}`,
@@ -513,20 +512,12 @@ export function StudioBrushLabPage() {
         className="mb-5 rounded-2xl border border-line bg-card p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-mono text-xs font-semibold text-accent">
-              {pickLang(
-                "드로잉 캔버스 직결 · 곡률 적응 스탬프 & 서브픽셀 필선 보정",
-                "LIVE CANVAS READY · ADAPTIVE CURVATURE STAMP & SUBPIXEL AA",
-              )}
-            </p>
-            <p className="mt-1 text-xs text-fg-2">
-              {pickLang(
-                "아래 대표 브러시 6종은 원고 드로잉 캔버스와 브러시 스튜디오에 함께 등록되어 바로 사용할 수 있어요.",
-                "These 6 flagship recipes run natively in both Brush Studio and the live drawing canvas.",
-              )}
-            </p>
-          </div>
+          <p className="font-mono text-xs font-semibold text-accent">
+            {pickLang(
+              "드로잉 캔버스 직결 · 곡률 적응 스탬프 & 서브픽셀 필선 보정",
+              "LIVE CANVAS READY · ADAPTIVE CURVATURE STAMP & SUBPIXEL AA",
+            )}
+          </p>
           <svg
             viewBox="0 0 212 48"
             className="h-11 w-52 shrink-0 rounded-xl border border-line bg-panel/80"
@@ -622,11 +613,12 @@ export function StudioBrushLabPage() {
             </span>
           ) : null}
         </div>
+        <BrushNibAcousticAuditionBar recipeId={flagshipRecipeId} isKo={isKo} />
         <p
           data-testid="brush-lab-wave37-metrics"
           aria-live="polite"
           aria-atomic="true"
-          className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2"
+          className="mt-2.5 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2"
         >
           {pickLang(
             `레시피: ${activeFlagshipRecipe.ko} · 적응 스탬프 ${flagshipRefinement.stamps.length}개 · 코너 꺾임 감소 -${(flagshipRefinement.kinkReductionRatio01 * 100).toFixed(1)}% · 콩알자국 이득 -${(flagshipRefinement.scallopReductionGain01 * 100).toFixed(1)}% · 출필 끝선 반경 ${flagshipRefinement.terminalTaperRadiusPx.toFixed(2)}px`,
@@ -653,15 +645,9 @@ export function StudioBrushLabPage() {
               <p className="text-xs font-bold uppercase tracking-wide text-accent">
                 {pickLang("질감 · 톤 실험실", "TEXTURE · TONE LAB")}
               </p>
-              <h2 className="mt-2 text-xl font-bold tracking-tight text-fg sm:text-2xl">
+              <h2 className="mt-1 text-xl font-bold tracking-tight text-fg sm:text-2xl">
                 {pickLang("질감·톤 실험실", "Texture & Tone Lab")}
               </h2>
-              <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
-                {pickLang(
-                  "브러시에 종이결을 입히고, 만화 톤을 붙이고, 색감을 한 번에 바꾸는 실험실이에요. 이중 브러시·스크린톤·그라데이션 맵을 실시간 캔버스 프리뷰로 시험해 보세요.",
-                  "Layer paper grain onto brushes, apply manga screentones, and remap color palettes in one place. Test dual brushes, screentones, and gradient maps live.",
-                )}
-              </p>
             </div>
             <div className="mt-5">
               <Suspense fallback={<p role="status" className="text-xs text-fg-2">{pickLang("질감·톤 실험실을 불러오는 중…", "Loading Texture & Tone Lab…")}</p>}>

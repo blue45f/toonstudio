@@ -2,6 +2,7 @@ import { Archive, ArchiveRestore, ArrowRight, ArrowUpCircle, Check, Cloud, Copy,
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { CloudLibraryHealthVisualBar } from "../components/CloudLibraryHealthVisualBar";
 import { MarketAccountEntryActions } from "../components/MarketAccountEntryActions";
 import { MarketDeviceInstallStatus } from "../components/MarketDeviceInstallStatus";
 import { MarketLibraryExplorerToolbar } from "../components/MarketLibraryExplorerToolbar";
@@ -369,7 +370,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
             <h1 className="text-3xl font-bold tracking-tight text-fg sm:text-4xl">{t("내 소재", "My assets")}</h1>
           </div>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
-            {t("찾아둔 재료를 다음 작품으로 이어가세요. 소재를 검색하고 정리한 뒤, 종류에 맞는 Studio 작업 공간에서 사용할 수 있어요.", "Carry the materials you've found into your next work. Search and organize materials, then use them in the Studio workspace that fits their kind.")}
+            {t("소장 소재를 정리하고 종류에 맞는 Studio 작업 공간에서 바로 여세요.", "Organize owned assets and open them straight in the matching Studio workspace.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -482,6 +483,12 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                 onLayoutChange={setLayout}
               />
               {visibleItems.length > 0 ? (
+                <>
+                <CloudLibraryHealthVisualBar
+                  items={visibleItems}
+                  newerReleaseCount={newerReleaseCount}
+                  view={view}
+                />
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
@@ -505,6 +512,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                     </span>
                   </button>
                 </div>
+                </>
               ) : null}
             </>
           ) : null}

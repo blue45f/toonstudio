@@ -62,6 +62,7 @@ import { StudioDestructiveConfirmHost } from "./workspace/StudioDestructiveConfi
 import { WorkFxPanel } from "./WorkFxPanel";
 import { spatialShowcaseObjects } from "./workspace/spatial-showcase-placement";
 import { downloadCreateWorkMetadataCsv } from "./publishing/create-work-csv";
+import { CreatorWorkEngagementVisualBar } from "./publishing/CreatorWorkEngagementVisualBar";
 
 import { CoverImage } from "@/shared/components/cover-image";
 import { Container } from "@/shared/components/section";
@@ -442,6 +443,17 @@ export function CreateWorkPage() {
               {work.challenge.title} {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "챌린지 참여작")}</Link>
           )}
         </div>
+
+        {!readerView ? (
+          <CreatorWorkEngagementVisualBar
+            title={work.title}
+            pageCount={Math.max(1, work.pages.length)}
+            likes={work.likes}
+            bookmarks={work.bookmarks ?? 0}
+            views={work.views}
+            remixAllowed={publicationPolicy.remixAllowed}
+          />
+        ) : null}
 
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
           <button

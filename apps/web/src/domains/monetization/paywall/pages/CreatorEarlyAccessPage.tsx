@@ -43,6 +43,7 @@ import {
   upsertEarlyAccessPolicy,
 } from "../models/paywall-store";
 import { EarlyAccessReaderPreview } from "../components/EarlyAccessReaderPreview";
+import { EarlyAccessTimelineVisualBar } from "../components/EarlyAccessTimelineVisualBar";
 import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav";
 import { buildEarlyAccessPoliciesCsv } from "./early-access-policies-csv";
 
@@ -344,11 +345,13 @@ export function CreatorEarlyAccessPage() {
                 />
                 <p className="mt-1 text-xs text-fg-3">
                   {isKo
-                    ? `${PREVIEW_CUT_COUNT_MIN}~${PREVIEW_CUT_COUNT_MAX}컷 (일반 독자에게 무료 공개 후 구분선 표시)`
-                    : `${PREVIEW_CUT_COUNT_MIN}–${PREVIEW_CUT_COUNT_MAX} cuts shown free before supporter divider`}
+                    ? `${PREVIEW_CUT_COUNT_MIN}~${PREVIEW_CUT_COUNT_MAX}컷 무료 후 구분선`
+                    : `${PREVIEW_CUT_COUNT_MIN}–${PREVIEW_CUT_COUNT_MAX} free cuts before divider`}
                 </p>
               </div>
             </div>
+
+            <EarlyAccessTimelineVisualBar daysRaw={days} previewCutsRaw={previewCuts} />
 
             {saveFailed && (
               <p role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-fg">

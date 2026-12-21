@@ -114,19 +114,22 @@ const WORKFLOW_STAGES: readonly { readonly id: StoryWorkflowStageFilter; readonl
   ]);
 
 function resolveBeginnerGuideStep(doc: PlotrDocumentState): {
+  readonly stepIndex: 1 | 2 | 3 | 4 | 5;
   readonly stepLabel: string;
   readonly messageKo: string;
 } {
   if (!doc.rawScript.trim() && doc.cuts.length === 0) {
     return {
-      stepLabel: "1단계 · 시작하기",
-      messageKo: "장르 샘플을 누르거나 대본·손그림 콘티·마인드맵 중 편한 방식으로 바로 시작해 보세요.",
+      stepIndex: 1,
+      stepLabel: "1단계 · 시작",
+      messageKo: "장르 샘플을 고르거나 대본·손그림 콘티를 넣어 보세요.",
     };
   }
   if (doc.cuts.length === 0) {
     return {
-      stepLabel: "2단계 · 대본/콘티 분석",
-      messageKo: "‘대본을 컷으로 나누기’나 ‘손그림 콘티 분석’을 누르면 컷과 장면 프롬프트가 자동 생성돼요.",
+      stepIndex: 2,
+      stepLabel: "2단계 · 컷 나누기",
+      messageKo: "‘대본을 컷으로 나누기’를 누르면 장면 구도가 자동 생성돼요.",
     };
   }
   const emptyAssets = doc.assets.filter(
@@ -134,20 +137,23 @@ function resolveBeginnerGuideStep(doc: PlotrDocumentState): {
   ).length;
   if (emptyAssets > 0) {
     return {
-      stepLabel: "3단계 · 인물·소품 고정",
-      messageKo: `비어 있는 소재(+) ${emptyAssets}개를 채우거나 컷 카드로 끌어다 놓아 일관성을 맞춰 보세요.`,
+      stepIndex: 3,
+      stepLabel: "3단계 · 소재 고정",
+      messageKo: `비어 있는 소재 ${emptyAssets}개를 채우거나 컷으로 끌어다 연결하세요.`,
     };
   }
   const unreadyCuts = doc.cuts.filter((c) => !c.generatedImage).length;
   if (unreadyCuts > 0) {
     return {
-      stepLabel: "4단계 · 장면별 이미지 생성",
-      messageKo: `장면별 프롬프트를 확인하고 남은 빈 컷 ${unreadyCuts}개를 AI 또는 로컬 콘티로 생성해 보세요.`,
+      stepIndex: 4,
+      stepLabel: "4단계 · 작화 생성",
+      messageKo: `남은 빈 컷 ${unreadyCuts}개를 AI 또는 로컬 콘티로 그려 보세요.`,
     };
   }
   return {
-    stepLabel: "5단계 · 원고 인계 준비 완료",
-    messageKo: "채색·무비·제작 파일을 내보내거나 기존 원고를 골라 2D 편집기로 넘겨 보세요.",
+    stepIndex: 5,
+    stepLabel: "5단계 · 인계 준비 완료",
+    messageKo: "채색·무비·원고 파일을 내보내거나 2D 편집기로 넘기세요.",
   };
 }
 
@@ -256,6 +262,7 @@ export function PlotrStoryAtelierWorkbench({
   }, [protectedCommit]);
 
   const guide = useMemo(() => resolveBeginnerGuideStep(doc), [doc]);
+  const readyImageCount = useMemo(() => doc.cuts.filter((c) => Boolean(c.generatedImage)).length, [doc.cuts]);
 
   const handleApplyGenreTemplate = (templateId: PlotrGenreTemplateId) => {
     void replacement.replace(() => createPlotrDocumentFromTemplate(projectId, templateId)).then((applied) => {
@@ -446,14 +453,20 @@ export function PlotrStoryAtelierWorkbench({
         />
         <StoryImageTrashControls trash={trash} disabled={story.readOnly || replacement.busy} />
         <fieldset disabled={story.readOnly || replacement.busy || trash.busy} className="min-w-0 space-y-4 border-0 p-0">
-          <header className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h2 id={headingId} className="text-base font-bold tracking-tight text-fg">
                 스토리·컷 콘티 작업실
               </h2>
-              <p className="text-xs leading-relaxed text-fg-2">
-                마인드맵, 대본·손그림 콘티 분석, 장면별 시각 프롬프트와 이미지 생성을 거쳐 원고로 바로 넘겨요.
-              </p>
+              {doc.cuts.length > 0 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-xs font-semibold tabular-nums text-fg-2">
+                  <span>{doc.cuts.length}컷</span>
+                  <span aria-hidden="true">·</span>
+                  <span>작화 {readyImageCount}/{doc.cuts.length}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>소재 {doc.assets.length}</span>
+                </span>
+              ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -485,20 +498,25 @@ export function PlotrStoryAtelierWorkbench({
             role="region"
             aria-label="지금 할 일 길잡이"
             data-testid="plotr-beginner-guide"
-            className="plotr-guide-strip flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs"
+            className="plotr-guide-strip flex flex-wrap items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-xs"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
-              <span>
+              <span className="min-w-0">
                 <strong className="font-bold text-accent">{guide.stepLabel}</strong>
                 <span className="ml-2 text-fg">{guide.messageKo}</span>
               </span>
             </div>
-            {doc.cuts.length > 0 ? (
-              <span className="tabular-nums text-fg-2">
-                {doc.cuts.length}컷 · 소재 {doc.assets.length}건
-              </span>
-            ) : null}
+            <span className="inline-flex items-center gap-1" aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((step) => (
+                <span
+                  key={step}
+                  className={`h-1.5 w-5 rounded-full ${
+                    step <= guide.stepIndex ? "bg-accent" : "bg-line"
+                  }`}
+                />
+              ))}
+            </span>
           </div>
 
           {(!expertMode || activeTab === "cuts") ? (

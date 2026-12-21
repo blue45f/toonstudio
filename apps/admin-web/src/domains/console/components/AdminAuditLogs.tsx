@@ -3,8 +3,13 @@ import { useState, useEffect, useCallback } from "react";
 
 import { adminButtonClass, adminFetch, formatDate } from "../../../platform/http/admin-console-client";
 import { useT } from "../../../shared/lib/i18n";
+import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminDialog, AdminEmptyState, AdminSpinner, LiveAutoRefresh } from "./admin-ui";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("AdminAuditLogs", ko, en);
 
 
 const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
@@ -150,45 +155,69 @@ export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
           title={t("admin.auditLogs.empty")}
         />
       ) : (
-        <div className="bg-card border border-line rounded-2xl overflow-x-auto">
-          <table className="w-full text-left text-sm text-fg-2">
-            <thead className="bg-panel text-fg-3 font-medium uppercase text-xs border-b border-line">
-              <tr>
-                <th scope="col" className="p-4">{t("admin.security.thDate")}</th>
-                <th scope="col" className="p-4">{t("admin.auditLogs.thAdmin")}</th>
-                <th scope="col" className="p-4">{t("admin.auditLogs.thAction")}</th>
-                <th scope="col" className="p-4">{t("admin.auditLogs.thTarget")}</th>
-                <th scope="col" className="p-4 text-right">{t("admin.auditLogs.thDetail")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line/60">
-              {logs.map((log) => (
-                <tr key={log.id} className="hover:bg-raised/30 transition-colors">
-                  <td className="p-4 text-fg-3 text-xs font-mono">{formatDate(log.createdAt)}</td>
-                  <td className="p-4 font-medium text-fg">{log.adminEmail || log.adminId}</td>
-                  <td className="p-4">
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent/20 text-accent border border-accent/30">
-                      {formatAuditAction(log.action)}
-                    </span>
-                  </td>
-                  <td className="p-4 text-fg-2 text-xs">
-                    {formatAuditTarget(log.targetType)} {log.targetId ? `(${log.targetId})` : ""}
-                  </td>
-                  <td className="p-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedLog(log)}
-                      className="min-h-11 px-3 py-2 text-accent hover:bg-accent/10 rounded-lg transition-colors inline-flex items-center gap-1 text-xs font-medium"
-                    >
-                      <FileText className="w-4 h-4" aria-hidden="true" />
-                      {t("admin.auditLogs.view")}
-                    </button>
-                  </td>
+        <>
+          {(() => {
+            let securityCount = 0;
+            let moderationCount = 0;
+            let configCount = 0;
+            for (const log of logs) {
+              const norm = log.action.trim().toUpperCase().replace(/[.-]+/g, "_");
+              if (norm.includes("BAN") || norm.includes("REVOKE")) securityCount += 1;
+              else if (norm.includes("REPORT") || norm.includes("ASSET") || norm.includes("VERIFICATION")) moderationCount += 1;
+              else configCount += 1;
+            }
+            return (
+              <AdminConsoleVisualHud
+                title={bi("감사 이벤트 유형 분포", "Audit event category mix")}
+                alertActive={securityCount > 0}
+                segments={[
+                  { id: "security", label: bi("보안·제재", "Security & bans"), count: securityCount, tone: "bad" },
+                  { id: "moderation", label: bi("신고·검수", "Moderation"), count: moderationCount, tone: "warn" },
+                  { id: "config", label: bi("정책·설정", "Policy & config"), count: configCount, tone: "good" },
+                ]}
+              />
+            );
+          })()}
+          <div className="bg-card border border-line rounded-2xl overflow-x-auto">
+            <table className="w-full text-left text-sm text-fg-2">
+              <thead className="bg-panel text-fg-3 font-medium uppercase text-xs border-b border-line">
+                <tr>
+                  <th scope="col" className="p-4">{t("admin.security.thDate")}</th>
+                  <th scope="col" className="p-4">{t("admin.auditLogs.thAdmin")}</th>
+                  <th scope="col" className="p-4">{t("admin.auditLogs.thAction")}</th>
+                  <th scope="col" className="p-4">{t("admin.auditLogs.thTarget")}</th>
+                  <th scope="col" className="p-4 text-right">{t("admin.auditLogs.thDetail")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-line/60">
+                {logs.map((log) => (
+                  <tr key={log.id} className="hover:bg-raised/30 transition-colors">
+                    <td className="p-4 text-fg-3 text-xs font-mono">{formatDate(log.createdAt)}</td>
+                    <td className="p-4 font-medium text-fg">{log.adminEmail || log.adminId}</td>
+                    <td className="p-4">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent/20 text-accent border border-accent/30">
+                        {formatAuditAction(log.action)}
+                      </span>
+                    </td>
+                    <td className="p-4 text-fg-2 text-xs">
+                      {formatAuditTarget(log.targetType)} {log.targetId ? `(${log.targetId})` : ""}
+                    </td>
+                    <td className="p-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLog(log)}
+                        className="min-h-11 px-3 py-2 text-accent hover:bg-accent/10 rounded-lg transition-colors inline-flex items-center gap-1 text-xs font-medium"
+                      >
+                        <FileText className="w-4 h-4" aria-hidden="true" />
+                        {t("admin.auditLogs.view")}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <AdminDialog

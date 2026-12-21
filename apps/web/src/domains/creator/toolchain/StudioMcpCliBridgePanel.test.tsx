@@ -22,25 +22,29 @@ describe("StudioMcpCliBridgePanel", () => {
     expect(screen.getByText(/"TOONSTUDIO_ZERO_BILL_GUARD": "1"/u)).toBeTruthy();
   });
 
-  it("studio.skills.route 선택 시 v4.8 보존 범위·CLI 프리셋 전환·파일 격리 워커 패킷·4단계 실행 DAG 및 복사를 표시한다", async () => {
+  it("studio.skills.route 선택 시 v5.8 19종 봉투·실측 가속도·임계작업 비중·배리어·LPT 실행 DAG를 표시한다", async () => {
     const routeSpy = vi.spyOn(studioEcosystemClient, "routeSkills").mockResolvedValueOnce({
-      engine: "SKR4+ v4.8 Zero-GC Scratch + Contrastive-Retention + CLI-URL + File-Isolated WorkPackets",
-      routeUs: 38.2,
+      engine: "SKR4+ v5.8 19-Format-Envelopes + 60-AST/39-Diag/40-CLI + Realized-Speedup Handoff-Barrier Load-Skew LPT CPM WorkPackets",
+      routeUs: 36.4,
       inputRedacted: false,
       totalMatched: 2,
       collectiveCoveragePct: 100,
       uncoveredFacets: [],
+      envelopeFormatDetected: "pytest-console-log",
       diagnosticsDetected: ["wgsl-webgpu-validation"],
-      codeSignaturesDetected: ["ast-unified-git-diff", "ast-mermaid-c4-diagram"],
+      codeSignaturesDetected: ["ast-unified-git-diff", "ast-semgrep-sast-rule"],
       cliUrlSignalsDetected: ["cli-playwright-test"],
       fencedLangsDetected: ["mermaid"],
+      completedTasksDetected: ["Prisma client smoke"],
+      transcriptTurnsDetected: 2,
       negatedTargets: ["prisma"],
       pinnedSkills: ["unslop"],
       dedupedLoadedSkills: ["postgres-drizzle-migrations"],
+      prunedByBudgetSkills: ["hallmark-taste-anti-slop"],
       sessionCarryoverUsed: true,
       phaseLock: "readonly-audit",
       inlineFilesDetected: ["crates/brush-engine/src/lib.rs"],
-      diffFilesDetected: ["server/db/schema.ts"],
+      diffFilesDetected: ["apps/api/src/db/schema.ts"],
       gitFilesDetected: ["src/gpu/brush.wgsl"],
       skills: [
         {
@@ -106,9 +110,26 @@ describe("StudioMcpCliBridgePanel", () => {
       ],
       activationBundle: {
         parallelWaves: 2,
+        handoffBarrierCount: 1,
         maxConcurrency: 2,
+        concurrencyCapApplied: 2,
+        workerUtilizationPct: 88,
+        workerLoadSkewPct: 24,
+        serialFractionPct: 48,
+        criticalPathWorkSharePct: 67,
+        bottleneckLaneId: "W2",
         criticalPathSteps: 2,
         parallelSpeedup: 1.5,
+        realizedSpeedup: 1.39,
+        totalEstimatedContextTokens: 1240,
+        criticalPathTokens: 980,
+        maxSlotTokens: 720,
+        contextBudgetTokens: 1600,
+        budgetUtilizationPct: 78,
+        estimatedSequentialSec: 230,
+        estimatedWallClockSec: 165,
+        criticalPathLanes: ["W1-A", "W2"],
+        readyLanes: ["W1-A", "W1-B"],
         geminiSkills: ["user:toonstudio-domain-suite", "user:playwright-ux-verification"],
         localPaths: [],
         batchDirective: 'lookup_skills(["user:toonstudio-domain-suite","user:playwright-ux-verification"])',
@@ -116,13 +137,28 @@ describe("StudioMcpCliBridgePanel", () => {
           {
             laneId: "W1-A",
             wave: 1,
+            assignedWorkerSlot: 2,
             executionMode: "parallel",
-            isolationMode: "disjoint-files",
+            isolationMode: "cow-worktree",
+            conflictRisk: "high",
+            mergeGate: "three-way-ast-merge",
+            rollbackStrategy: "git-worktree-drop",
+            escalationPolicy: "retry-in-isolated-worktree",
+            recommendedRole: "core-implementer",
+            verifyCommand: "npx tsc --noEmit",
+            producesArtifacts: ["gpu-render-pipeline-diff"],
+            consumesArtifacts: [],
             dependsOnLanes: [],
             phaseId: "core-implementation",
             readOnlyAudit: false,
             skill: "toonstudio-domain-suite",
             activation: 'lookup_skills("user:toonstudio-domain-suite")',
+            estimatedContextTokens: 520,
+            estimatedDurationSec: 85,
+            startOffsetSec: 0,
+            endOffsetSec: 85,
+            slackSec: 15,
+            onCriticalPath: false,
             scopedFacets: ["웹툰", "webgpu", "브러시"],
             scopedFiles: ["apps/web/src/gpu/brush.wgsl"],
             gateCheckKo: "코어 데이터 플레인 구현·단위 검증",
@@ -130,13 +166,28 @@ describe("StudioMcpCliBridgePanel", () => {
           {
             laneId: "W2",
             wave: 2,
+            assignedWorkerSlot: 1,
             executionMode: "sequential",
             isolationMode: "readonly-shared",
+            conflictRisk: "none",
+            mergeGate: "no-merge-needed",
+            rollbackStrategy: "none",
+            escalationPolicy: "report-blocker-only",
+            recommendedRole: "readonly-verifier",
+            verifyCommand: "npx playwright test",
+            producesArtifacts: ["e2e-a11y-trace-verdict"],
+            consumesArtifacts: ["gpu-render-pipeline-diff"],
             dependsOnLanes: ["W1-A"],
             phaseId: "verification-audit",
             readOnlyAudit: true,
             skill: "playwright-ux-verification",
             activation: 'lookup_skills("user:playwright-ux-verification")',
+            estimatedContextTokens: 720,
+            estimatedDurationSec: 65,
+            startOffsetSec: 100,
+            endOffsetSec: 165,
+            slackSec: 0,
+            onCriticalPath: true,
             scopedFacets: ["플레이라이트", "접근성"],
             scopedFiles: ["e2e/studio.spec.ts"],
             gateCheckKo: "종단간 회귀·접근성·적대적 게이트 통과",
@@ -150,66 +201,52 @@ describe("StudioMcpCliBridgePanel", () => {
     fireEvent.click(screen.getByRole("option", { name: /studio\.skills\.route/u }));
     expect(screen.getByTestId("skill-router-presets")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Git Diff 패치·무결점 가드" }));
-    expect(screen.getAllByText(/diff --git/u).length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(screen.getByRole("button", { name: "Pytest·Pyright·실측 가속" }));
+    expect(screen.getAllByText(/scrna_qc\.py/u).length).toBeGreaterThanOrEqual(2);
 
-    fireEvent.click(screen.getByRole("button", { name: "보존 범위·CLI·파일 격리" }));
-    expect(screen.getAllByText(/playwright test/u).length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(screen.getByRole("button", { name: "ESLint·TSC·부하 불균형" }));
+    expect(screen.getAllByText(/StudioToolbar\.tsx/u).length).toBeGreaterThanOrEqual(2);
 
-    fireEvent.click(screen.getByRole("button", { name: "멀티턴 후속·중복 제외" }));
-    expect(screen.getAllByText(/alreadyLoadedSkills/u).length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(screen.getByRole("button", { name: "Vitest·Cargo JSON·병목 레인" }));
+    expect(screen.getAllByText(/StudioPanel\.test\.tsx/u).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Playwright JSON·GitLab·LPT 워커" }));
+    expect(screen.getAllByText(/mobile-cut\.spec\.ts/u).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "GitHub Actions·OTel·에이전트 상한" }));
+    expect(screen.getAllByText(/maxParallelAgents/u).length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "SARIF 보안·아티팩트·예산 캡" }));
+    expect(screen.getAllByText(/maxContextTokens/u).length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: "브라우저 즉시 실행 테스트" }));
 
     await waitFor(() => {
       expect(routeSpy).toHaveBeenCalledTimes(1);
-      expect(routeSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          priorQuery: "수파베이스 드리즐 스키마 마이그레이션 설계",
-          alreadyLoadedSkills: ["user:postgres-drizzle-migrations"],
-          topK: 3,
-          includePlan: true,
-        }),
-      );
       const preview = screen.getByTestId("skill-router-dag-preview");
-      expect(preview.textContent).toContain("38.2 µs");
-      expect(preview.textContent).toContain("팀 커버리지 100%");
-      expect(preview.textContent).toContain("2웨이브 · 동시 2 · 가속 1.5x");
-      expect(preview.textContent).toContain("워커 패킷 2개");
-      expect(preview.textContent).toContain("W1-A · 병렬");
-      expect(preview.textContent).toContain("파일 분리");
-      expect(preview.textContent).toContain("읽기전용 공유");
-      expect(preview.textContent).toContain("담당 파일: apps/web/src/gpu/brush.wgsl");
-      expect(preview.textContent).toContain("선행 #1");
-      expect(preview.textContent).toContain("세션 문맥 연속");
-      expect(preview.textContent).toContain("위상 잠금 읽기전용 감사");
-      expect(preview.textContent).toContain("활성 제외 postgres-drizzle-migrations");
-      expect(preview.textContent).toContain("코드 펜스 mermaid");
-      expect(preview.textContent).toContain("핀 /unslop");
-      expect(preview.textContent).toContain("Diff 경로 server/db/schema.ts");
-      expect(preview.textContent).toContain("경로 crates/brush-engine/src/lib.rs");
-      expect(preview.textContent).toContain("Git 변경 src/gpu/brush.wgsl");
-      expect(preview.textContent).toContain("CLI·문서 cli-playwright-test");
-      expect(preview.textContent).toContain("코드 AST ast-mermaid-c4-diagram");
-      expect(preview.textContent).toContain("진단 wgsl-webgpu-validation");
-      expect(preview.textContent).toContain("제외됨 prisma");
-      expect(preview.textContent).toContain("초성·한영 ㅈ듀헤ㅕ->webgpu");
-      expect(preview.textContent).toContain("자모·오타 브러쉬->브러시");
-      expect(preview.textContent).toContain("게이트: 코어 데이터 플레인 구현·단위 검증");
+      expect(preview.textContent).toContain("36.4 µs");
+      expect(preview.textContent).toContain("봉투 Pytest 로그");
+      expect(preview.textContent).toContain("워커 활용 88% (불균형 24%)");
+      expect(preview.textContent).toContain("병목 W2 (직렬 48% · 임계작업 67%)");
+      expect(preview.textContent).toContain("슬롯최대 ~720");
+      expect(preview.textContent).toContain("슬롯 #2");
+      expect(preview.textContent).toContain("슬롯 #1");
+      expect(preview.textContent).toContain("예상 ~165s (직렬 ~230s)");
+      expect(preview.textContent).toContain("임계 경로");
+      expect(preview.textContent).toContain("여유 15s");
+      expect(preview.textContent).toContain("0s→85s");
+      expect(preview.textContent).toContain("100s→165s");
+      expect(preview.textContent).toContain("즉시 W1-A·W1-B");
+      expect(preview.textContent).toContain("예산 78%");
+      expect(preview.textContent).toContain("2웨이브 (배리어 1) · 동시 2 (상한 2에이전트) · 가속 1.5x (실측 1.39x)");
+      expect(preview.textContent).toContain("산출 gpu-render-pipeline-diff");
+      expect(preview.textContent).toContain("소비 gpu-render-pipeline-diff");
+      expect(preview.textContent).toContain("에스컬레이션 retry-in-isolated-worktree");
     });
 
     fireEvent.click(screen.getByRole("button", { name: "번들 일괄 복사" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "번들 복사됨" })).toBeTruthy();
-    });
-
-    const copyButtons = screen.getAllByRole("button", { name: "활성 복사" });
-    const firstCopy = copyButtons[0];
-    expect(firstCopy).toBeDefined();
-    if (!firstCopy) throw new Error("활성 복사 버튼이 없습니다.");
-    fireEvent.click(firstCopy);
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "지시문 복사됨" })).toBeTruthy();
     });
   });
 

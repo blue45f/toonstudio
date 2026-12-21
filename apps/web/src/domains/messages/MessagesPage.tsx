@@ -30,6 +30,7 @@ import "./message-status-i18n";
 import { MessageBubble, MessageDayDivider } from "./MessageBubble";
 import { MessagesConversationHeader } from "./MessagesConversationHeader";
 import { MessagesInboxTabs } from "./MessagesInboxTabs";
+import { MessagesInboxVisualHud } from "./MessagesInboxVisualHud";
 import { EmptyInbox, ThreadListItem, type InboxTab } from "./MessagesThreadList";
 import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
 import { setCommunityMemberBlocked } from "@/domains/community/public/member-block-visibility";
@@ -453,11 +454,10 @@ export function MessagesPage() {
   return (
     <Container size="wide" className="py-5 sm:py-8">
       <ModuleOnboardingFor moduleId="messages" className="mb-4" />
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="eyebrow text-accent">비공개 메시지</p>
-          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">메시지</h1>
-          <p className="mt-1 text-sm text-fg-2">작품 피드백과 협업 제안을 안전하게 주고받으세요.</p>
+          <h1 className="text-2xl font-bold sm:text-3xl">{bt("메시지", "Messages")}</h1>
+          <p className="mt-0.5 text-xs text-fg-2">{bt("피드백·협업 제안을 비공개로 주고받아요.", "Private feedback and collaboration threads.")}</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -466,21 +466,24 @@ export function MessagesPage() {
             className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}
           >
             <RefreshCw size={14} className={(listLoading || detailLoading) ? "animate-spin" : ""} />
-            새로고침
+            {bt("새로고침", "Refresh")}
           </button>
           <button type="button" onClick={() => setSettingsOpen(true)} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}>
             <Settings2 size={14} />
-            설정
+            {bt("설정", "Settings")}
           </button>
         </div>
       </div>
 
       {inboxSummary && (
-        <p role="status" className="mb-3 flex items-center gap-2 text-xs font-medium text-fg-2">
+        <p role="status" className="mb-2 flex items-center gap-2 text-xs font-medium text-fg-2">
           <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
           {inboxSummary}
         </p>
       )}
+      {!listLoading && !listError && threads.length > 0 ? (
+        <MessagesInboxVisualHud threads={threads} tab={tab} />
+      ) : null}
 
       <div className="relative min-h-[26rem] lg:min-h-[620px] overflow-hidden rounded-3xl border border-line bg-panel shadow-sm lg:grid lg:grid-cols-[22rem_minmax(0,1fr)]">
         <aside className={cn("border-r border-line bg-card", showMobileList ? "block" : "hidden lg:block")}>

@@ -1,10 +1,11 @@
 /**
- * ToonStudio MCP — SKR4+ v4.8 Zero-GC Scratch Arena, Contrastive Retention, 12-Domain CLI/URL & File-Isolated WorkPacket Skill Router Bridge.
+ * ToonStudio MCP — SKR4+ v5.8 19-Format Universal Envelopes, 60-AST/39-Diag/40-CLI & Realized-Speedup Handoff-Barrier Load-Skew LPT CPM WorkPacket Bridge.
  * 외부 AI 에이전트(Claude, Cursor, Gemini, Codex, Antigravity)가 단일·멀티턴 세션에서
- * 이미 로드된 스킬 중복 제외(`alreadyLoadedSkills`), 이전 턴 지시어 문맥 계승(`priorQuery`), 대조 보존 게이트(`그대로 두고`/`keep untouched`),
- * 12종 CLI 명령·기술문서 시그니처, 마크다운 코드 펜스 및 19종 코드/인프라 AST, Unified Git Diff(+/-) 양극성,
- * 다중 티켓 연속 체인 배치(`batchQueries` + `chainSession`)까지 서브밀리초 단위로 라우팅하고
- * 파일 격리 전략(`isolationMode` + `scopedFiles`)이 부여된 병렬 서브에이전트 워커 패킷(`workPackets`)과 4단계 실행 DAG를 합성한다.
+ * 19종 구조화 봉투(JSON·YAML·XML·체크리스트·대화록·SARIF·HTTP·JUnit/TAP·NDJSON·GitHub Actions·OTel·Playwright JSON·GitLab CI·Vitest/Jest JSON·Cargo/Rustc JSON·ESLint/Biome JSON·TSC 컴파일러 로그·Pytest 로그·Ruff/Mypy/Pyright),
+ * 블랙박스·버전 고정·서드파티/외부 벤더·노옵 처리·섀도우 모드·스텁/목업 대체·격리·타 팀 소관·이중 부정 필수 포함 가드,
+ * 로드 스킬 중복 제외(`alreadyLoadedSkills`), 이전 턴 지시어 문맥 계승(`priorQuery`),
+ * 60종 코드 AST·39종 런타임 진단·40종 CLI를 서브-100µs 단위로 라우팅하고
+ * 실측 가속도(`realizedSpeedup`)·임계경로 비중(`criticalPathWorkSharePct`)·핸드오프 배리어(`handoffBarrierCount`)·워커 부하 불균형(`workerLoadSkewPct`) LPT DAG를 합성한다.
  */
 
 import { createRequire } from "node:module";
@@ -17,7 +18,7 @@ const MCP_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(MCP_DIR, "..", "..");
 const requireCjs = createRequire(import.meta.url);
 const ROUTER_ENTRY = resolve(REPO_ROOT, ".agents", "skills", "auto-skill-router", "scripts", "skill-router.cjs");
-const ENGINE_LABEL = "SKR4+ v4.8 Zero-GC Scratch + Contrastive-Retention + CLI-URL + File-Isolated WorkPackets";
+const ENGINE_LABEL = "SKR4+ v5.8 19-Format-Envelopes + 60-AST/39-Diag/40-CLI + Realized-Speedup Handoff-Barrier Load-Skew LPT CPM WorkPackets";
 
 let cachedRouter = null;
 function getRouter() {
@@ -86,22 +87,54 @@ function sanitizeRoutePayload(rawOut, includePlan) {
   const sanitizedBundle = includePlan && bundle
     ? {
         parallelWaves: bundle.parallelWaves,
+        handoffBarrierCount: bundle.handoffBarrierCount ?? Math.max(0, (bundle.parallelWaves || 0) - 1),
         maxConcurrency: bundle.maxConcurrency,
+        concurrencyCapApplied: bundle.concurrencyCapApplied ?? null,
+        workerUtilizationPct: bundle.workerUtilizationPct ?? 0,
+        workerLoadSkewPct: bundle.workerLoadSkewPct ?? 0,
+        serialFractionPct: bundle.serialFractionPct ?? 0,
+        criticalPathWorkSharePct: bundle.criticalPathWorkSharePct ?? 0,
+        bottleneckLaneId: bundle.bottleneckLaneId ? redactSensitiveText(bundle.bottleneckLaneId) : null,
         criticalPathSteps: bundle.criticalPathSteps ?? bundle.parallelWaves,
         parallelSpeedup: bundle.parallelSpeedup ?? 1,
+        realizedSpeedup: bundle.realizedSpeedup ?? bundle.parallelSpeedup ?? 1,
+        totalEstimatedContextTokens: bundle.totalEstimatedContextTokens ?? 0,
+        criticalPathTokens: bundle.criticalPathTokens ?? bundle.totalEstimatedContextTokens ?? 0,
+        maxSlotTokens: bundle.maxSlotTokens ?? bundle.totalEstimatedContextTokens ?? 0,
+        contextBudgetTokens: bundle.contextBudgetTokens ?? null,
+        budgetUtilizationPct: bundle.budgetUtilizationPct ?? null,
+        estimatedSequentialSec: bundle.estimatedSequentialSec ?? 0,
+        estimatedWallClockSec: bundle.estimatedWallClockSec ?? 0,
+        criticalPathLanes: (bundle.criticalPathLanes || []).map((l) => redactSensitiveText(l)),
+        readyLanes: (bundle.readyLanes || []).map((l) => redactSensitiveText(l)),
         geminiSkills: (bundle.geminiSkills || []).map((g) => redactSensitiveText(g)),
         localPaths: (bundle.localPaths || []).map((p) => sanitizeHomePath(p)),
         batchDirective: sanitizeHomePath(bundle.batchDirective || ""),
         workPackets: (bundle.workPackets || []).map((pkt) => ({
           laneId: pkt.laneId,
           wave: pkt.wave,
+          assignedWorkerSlot: pkt.assignedWorkerSlot ?? 1,
           executionMode: pkt.executionMode,
           isolationMode: pkt.isolationMode ?? "sequential-main",
+          conflictRisk: pkt.conflictRisk ?? "low",
+          mergeGate: pkt.mergeGate ?? "direct-fast-forward",
+          rollbackStrategy: pkt.rollbackStrategy ?? "git-stash-checkpoint",
+          escalationPolicy: pkt.escalationPolicy ?? "rollback-and-replan",
+          recommendedRole: pkt.recommendedRole ?? "core-implementer",
+          verifyCommand: redactSensitiveText(pkt.verifyCommand || "npx tsc --noEmit"),
+          producesArtifacts: (pkt.producesArtifacts || []).map((a) => redactSensitiveText(a)),
+          consumesArtifacts: (pkt.consumesArtifacts || []).map((a) => redactSensitiveText(a)),
           dependsOnLanes: pkt.dependsOnLanes || [],
           phaseId: pkt.phaseId,
           readOnlyAudit: Boolean(pkt.readOnlyAudit),
           skill: pkt.skill,
           activation: sanitizeHomePath(pkt.activation),
+          estimatedContextTokens: pkt.estimatedContextTokens ?? 0,
+          estimatedDurationSec: pkt.estimatedDurationSec ?? 0,
+          startOffsetSec: pkt.startOffsetSec ?? 0,
+          endOffsetSec: pkt.endOffsetSec ?? 0,
+          slackSec: pkt.slackSec ?? 0,
+          onCriticalPath: Boolean(pkt.onCriticalPath),
           scopedFacets: (pkt.scopedFacets || []).map((f) => redactSensitiveText(f)),
           scopedFiles: (pkt.scopedFiles || []).map((f) => sanitizeHomePath(f)),
           gateCheckKo: redactSensitiveText(pkt.gateCheckKo || ""),
@@ -112,13 +145,17 @@ function sanitizeRoutePayload(rawOut, includePlan) {
     totalMatched: sanitizedResults.length,
     collectiveCoveragePct: rawOut.collectiveCoveragePct ?? 0,
     uncoveredFacets: (rawOut.uncoveredFacets || []).map((f) => redactSensitiveText(f)),
+    envelopeFormatDetected: rawOut.envelopeFormatDetected ?? null,
     diagnosticsDetected: (rawOut.diagnosticsDetected || []).map((d) => redactSensitiveText(d)),
     codeSignaturesDetected: (rawOut.codeSignaturesDetected || []).map((c) => redactSensitiveText(c)),
     cliUrlSignalsDetected: (rawOut.cliUrlSignalsDetected || []).map((c) => redactSensitiveText(c)),
     fencedLangsDetected: (rawOut.fencedLangsDetected || []).map((l) => redactSensitiveText(l)),
+    completedTasksDetected: (rawOut.completedTasksDetected || []).map((t) => redactSensitiveText(t)),
+    transcriptTurnsDetected: rawOut.transcriptTurnsDetected ?? 0,
     negatedTargets: (rawOut.negatedTargets || []).map((n) => redactSensitiveText(n)),
     pinnedSkills: (rawOut.pinnedSkills || []).map((p) => redactSensitiveText(p)),
     dedupedLoadedSkills: (rawOut.dedupedLoadedSkills || []).map((s) => redactSensitiveText(s)),
+    prunedByBudgetSkills: (rawOut.prunedByBudgetSkills || []).map((s) => redactSensitiveText(s)),
     sessionCarryoverUsed: Boolean(rawOut.sessionCarryoverUsed),
     phaseLock: rawOut.phaseLock ?? null,
     inlineFilesDetected: (rawOut.inlineFilesDetected || []).map((f) => sanitizeHomePath(f)),
@@ -136,9 +173,9 @@ export function createSkillRouterMcpTools() {
     {
       name: "studio.skills.route",
       description:
-        "작업 요청(한국어·영문·초성·한영·자모 오타·무공백 복합어·대조 보존 범위·CLI 명령·Unified Git Diff 패치·19종 코드/인프라 AST·코드 펜스·멀티턴 후속 지시어)과 이미 로드된 활성 스킬 목록을 분석해 중복 없는 증분 직교 전문 스킬 1~5개와 파일 격리 서브에이전트 워커 패킷 DAG를 1ms 미만으로 라우팅합니다.",
+        "작업 요청(19종 구조화 봉투 JSON/YAML/XML/체크리스트/대화록/SARIF/HTTP/JUnit-TAP/NDJSON/GitHub-Actions/OTel-Trace/Playwright-JSON/GitLab-CI/Vitest-Jest-JSON/Cargo-Rustc-JSON/ESLint-Biome-JSON/TSC-Compiler-Log/Pytest-Log/Ruff-Mypy-Pyright·블랙박스 및 버전 고정·서드파티·노옵 게이트·40종 CLI·60종 코드 AST·39종 런타임 진단)과 활성 스킬 목록을 분석해 중복 없는 증분 직교 전문 스킬 1~5개와 실측 가속도(realizedSpeedup)·임계경로 비중(criticalPathWorkSharePct)·핸드오프 배리어(handoffBarrierCount)·부하 불균형(workerLoadSkewPct) LPT 워커 패킷 DAG를 1ms 미만으로 라우팅합니다.",
       annotations: {
-        title: "전문 에이전트 스킬 고속 라우팅 및 파일 격리 병렬 웨이브 실행 DAG (SKR4+ v4.8)",
+        title: "전문 에이전트 스킬 고속 라우팅 및 실측 가속도·LPT·배리어 실행 DAG (SKR4+ v5.8)",
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
@@ -147,7 +184,7 @@ export function createSkillRouterMcpTools() {
       inputSchema: {
         type: "object",
         properties: {
-          query: { type: "string", description: "라우팅할 작업 요약, 멀티턴 후속 지시, 코드/펜스 스니펫, Unified Git Diff 또는 스택트레이스" },
+          query: { type: "string", description: "라우팅할 작업 요약, 19종 구조화 봉투(Pytest/Ruff/Pyright/ESLint/TSC/Vitest/Cargo/Playwright/GitLab CI/GitHub Actions/OTel/JUnit/TAP/NDJSON/SARIF/HTTP/JSON/YAML/XML 등), 코드 스니펫, Git Diff 또는 스택트레이스" },
           priorQuery: { type: "string", description: "멀티턴 대화에서 직전 턴 요청 문맥(생략형 후속 지시어 '거기에/방금/for it' 해석용, 선택)" },
           alreadyLoadedSkills: {
             oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
@@ -163,6 +200,8 @@ export function createSkillRouterMcpTools() {
             description: "batchQueries 실행 시 이전 단계의 선택 스킬과 쿼리 문맥을 다음 단계로 연쇄 누적할지 여부(기본 true)",
           },
           topK: { type: "number", description: "반환할 직교 스킬 최대 개수(1~5, 기본 3)" },
+          maxContextTokens: { type: "number", description: "컨텍스트 토큰 예산 상한(초과 스킬은 prunedByBudgetSkills로 분리하되 Top-1은 항상 보장, 선택)" },
+          maxParallelAgents: { type: "number", description: "동시 실행 서브에이전트 워커 슬롯 상한(1~8, Graham LPT 스케줄링, 선택)" },
           files: { type: "string", description: "쉼표로 구분된 작업 대상 파일 경로(예: apps/web/src/brush.wgsl,crates/core/lib.rs)" },
           useGitDiff: { type: "boolean", description: "순수 JS .git/index(DIRC) 센서로 현재 변경 중인 소스 파일을 자동 감지할지 여부(기본 false)" },
           includeVirtual: { type: "boolean", description: "클라우드/도메인 가상 스킬 카탈로그 포함 여부(기본 true)" },
@@ -191,10 +230,18 @@ export function createSkillRouterMcpTools() {
         if (loadedSan.redacted) inputRedacted = true;
 
         const topK = Math.max(1, Math.min(5, Number(args.topK) || 3));
+        const maxContextTokens = args.maxContextTokens !== undefined && args.maxContextTokens !== null
+          ? Math.max(180, Math.min(24000, Number(args.maxContextTokens) || 0)) || undefined
+          : undefined;
+        const maxParallelAgents = args.maxParallelAgents !== undefined && args.maxParallelAgents !== null
+          ? Math.max(1, Math.min(8, Math.floor(Number(args.maxParallelAgents) || 0))) || undefined
+          : undefined;
         const includeVirtual = args.includeVirtual !== false;
         const includePlan = args.includePlan !== false;
         const commonOpts = {
           topK,
+          maxContextTokens,
+          maxParallelAgents,
           cwd: REPO_ROOT,
           files: cleanFiles,
           priorQuery: cleanPrior,

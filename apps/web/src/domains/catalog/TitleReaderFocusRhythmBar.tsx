@@ -8,6 +8,7 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
+import { ReaderMoodChimeButton, ReaderMoodWaveformSvg } from "./ReaderMoodAudioPreview";
 import {
   buildReaderCutsStudioHref,
   READER_CUTS_MOODS,
@@ -40,6 +41,7 @@ export function TitleReaderFocusRhythmBar({
   useBilingualI18nRevision();
   const [selectedMood, setSelectedMood] = useState<ReaderMoodId>("heart");
   const activeMood = resolveReaderMood(selectedMood);
+  const activeMoodLabel = bi(activeMood.labelKo, activeMood.labelEn);
   const cutsHref = buildReaderCutsStudioHref({
     slug,
     episode,
@@ -69,11 +71,7 @@ export function TitleReaderFocusRhythmBar({
           </span>
         </button>
 
-        <span className="reader-ink-subtle text-xs [word-break:keep-all]">
-          {focusCalm
-            ? bi("주변 안내를 부드럽게 낮췄어요", "Peripheral cards softly dimmed")
-            : bi("장면 분위기를 골라 바로 컷츠로 이어가요", "Pick a mood to jump straight into Cuts")}
-        </span>
+        <ReaderMoodWaveformSvg moodId={selectedMood} />
       </div>
 
       <details
@@ -115,15 +113,14 @@ export function TitleReaderFocusRhythmBar({
                 >
                   <span aria-hidden="true" className="reader-rhythm-dot" />
                   <span>{bi(mood.labelKo, mood.labelEn)}</span>
+                  <ReaderMoodWaveformSvg moodId={mood.id} />
                 </button>
               );
             })}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <p className="reader-ink-muted text-xs leading-5 [word-break:keep-all]" aria-live="polite">
-              {bi(activeMood.hintKo, activeMood.hintEn)}
-            </p>
+            <ReaderMoodChimeButton moodId={selectedMood} moodLabel={activeMoodLabel} />
             <Link
               href={cutsHref}
               className="reader-cta-btn inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold [word-break:keep-all]"
@@ -131,7 +128,7 @@ export function TitleReaderFocusRhythmBar({
               <span>
                 {formatI18nTemplate(
                   bi("{v0} 분위기로 컷츠 열기", "Open Cuts with {v0} mood"),
-                  { v0: bi(activeMood.labelKo, activeMood.labelEn) },
+                  { v0: activeMoodLabel },
                 )}
               </span>
               <ArrowRight size={14} aria-hidden="true" />

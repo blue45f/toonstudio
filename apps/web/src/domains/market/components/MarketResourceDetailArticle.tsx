@@ -61,6 +61,7 @@ import { MarketInstallJourney } from "./MarketInstallJourney";
 import { MarketPalettePreview } from "./MarketPalettePreview";
 import { MarketResourceCover } from "./MarketResourceCover";
 import { MarketResourceReleaseHistory } from "./MarketResourceReleaseHistory";
+import { MarketResourceVisualPassport } from "./MarketResourceVisualPassport";
 import { MarketReviewsSection } from "./MarketReviewsSection";
 import { MarketScene3dPreview } from "./MarketScene3dPreview";
 import { MarketSellerMessageButton } from "./MarketSellerMessageButton";
@@ -212,7 +213,7 @@ export function MarketResourceDetailArticle({
         />
       ) : null}
       <header
-        className="relative overflow-hidden rounded-xl border border-line bg-[linear-gradient(140deg,var(--color-card)_0%,var(--color-panel)_60%,var(--color-canvas)_100%)] p-6 text-fg sm:p-8"
+        className="relative overflow-hidden rounded-xl border border-line bg-[var(--color-card)] p-6 text-fg sm:p-8"
       >
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,380px)]">
           <div className="min-w-0">
@@ -268,6 +269,13 @@ export function MarketResourceDetailArticle({
           </div>
         </div>
       </header>
+
+      <MarketResourceVisualPassport
+        record={currentRecord}
+        installState={deviceInstall.state}
+        kindLabel={kind.label}
+        licenseLabel={license.label}
+      />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">

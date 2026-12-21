@@ -298,9 +298,16 @@ function parsePriorQueryCached(trimmed) {
     for (let t = 0; t < lim; t += 1) bumpRaw(fc.tokens[t][0], fc.tokens[t][1] * 0.70);
   }
   const rawTokens = Array.from(rawMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 16);
+  const top12 = rawTokens.slice(0, 12);
   const baseStackMask = pInline.stackMask | (pDiag ? pDiag.stackMask : 0);
+  let fullStackMask = baseStackMask;
+  if (top12.length > 0) {
+    const joined = top12.map((x) => x[0]).join(' ');
+    for (let s = 0; s < STACK_RULES.length; s += 1) if (STACK_RULES[s][2].test(joined)) fullStackMask |= STACK_RULES[s][1];
+  }
   const brandMask = detectQueryBrandMask(pNeg.cleanedQuery.toLowerCase());
-  const parsed = { rawTokens, baseStackMask, brandMask };
+  const defaultSignal = top12.length > 0 ? { carryTokens: top12, stackMask: fullStackMask, brandMask } : null;
+  const parsed = { rawTokens, baseStackMask, brandMask, defaultSignal };
   priorParseRingKeys[priorParseRingPtr] = trimmed;
   priorParseRingVals[priorParseRingPtr] = parsed;
   priorParseRingPtr = (priorParseRingPtr + 1) & 15;
@@ -314,20 +321,16 @@ function extractPriorSessionSignals(priorQuery, currentNegWeights, currentNegRoo
   const parsed = parsePriorQueryCached(trimmed);
   if (parsed.rawTokens.length === 0) return null;
   const hasNeg = (currentNegWeights && currentNegWeights.size > 0) || (currentNegRoots && currentNegRoots.size > 0);
-  let carryTokens;
-  if (!hasNeg) {
-    carryTokens = parsed.rawTokens.slice(0, 12);
-  } else {
-    const negRootArr = [];
-    if (currentNegRoots) for (const nr of currentNegRoots) if (nr.length >= 3) negRootArr.push(nr);
-    carryTokens = [];
-    for (let i = 0; i < parsed.rawTokens.length && carryTokens.length < 12; i += 1) {
-      const tok = parsed.rawTokens[i][0];
-      if (currentNegWeights && currentNegWeights.has(tok)) continue;
-      let rootHit = false;
-      for (let r = 0; r < negRootArr.length; r += 1) if (tok.includes(negRootArr[r])) { rootHit = true; break; }
-      if (!rootHit) carryTokens.push(parsed.rawTokens[i]);
-    }
+  if (!hasNeg) return parsed.defaultSignal;
+  const negRootArr = [];
+  if (currentNegRoots) for (const nr of currentNegRoots) if (nr.length >= 3) negRootArr.push(nr);
+  const carryTokens = [];
+  for (let i = 0; i < parsed.rawTokens.length && carryTokens.length < 12; i += 1) {
+    const tok = parsed.rawTokens[i][0];
+    if (currentNegWeights && currentNegWeights.has(tok)) continue;
+    let rootHit = false;
+    for (let r = 0; r < negRootArr.length; r += 1) if (tok.includes(negRootArr[r])) { rootHit = true; break; }
+    if (!rootHit) carryTokens.push(parsed.rawTokens[i]);
   }
   if (carryTokens.length === 0) return null;
   let stackMask = parsed.baseStackMask;
@@ -368,9 +371,12 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
   const sessionDeltaQueries = [
     ['방금 짠 거 렌더링 병목 점검하고 최적화해줘', { priorQuery: '웹툰 WebGPU WGSL 브러시 컴퓨트 셰이더 구현', alreadyLoadedSkills: ['webgpu-wgsl-compute-shaders'] }],
     ['```mermaid\nC4Container\n```\n거기에 아키텍처 다이어그램이랑 접근성 테스트 추가', { alreadyLoadedSkills: ['postgres-drizzle-migrations'] }],
+    ['- [x] 수파베이스 드리즐 스키마 마이그레이션 완료\n- [ ] 바이브코딩 슬롭 정돈 및 접근성 검증', {}],
   ];
-  for (const q of [...exactQueries, ...fuzzyQueries, ...imeQueries, ...jamoAndChoseongQueries, ...diffAndRetentionQueries]) route(q, { topK: 3, noCache: true });
-  for (const [q, o] of sessionDeltaQueries) route(q, { topK: 3, noCache: true, ...o });
+  for (let w = 0; w < 8; w += 1) {
+    for (const q of [...exactQueries, ...fuzzyQueries, ...imeQueries, ...jamoAndChoseongQueries, ...diffAndRetentionQueries]) route(q, { topK: 3, noCache: true });
+    for (const [q, o] of sessionDeltaQueries) route(q, { topK: 3, noCache: true, ...o });
+  }
   const measure = (queries, iters, noCache) => {
     const samples = [];
     for (let iter = 0; iter < iters; iter += 1) {
@@ -390,7 +396,7 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     };
   };
   console.log(JSON.stringify({
-    engine: 'skill-router SKR4+ v4.8.0 (Zero-Alloc Scratch + Prior-Ring + Retention Scope + CLI/URL + File-Partitioned WorkPackets)',
+    engine: 'skill-router SKR4+ v5.8.0 (19-Format Envelopes + 60-AST/39-Diag/40-CLI + Realized-Speedup Crit-Work-Share LPT CPM WorkPackets)',
     indexedSkills: idx.N,
     virtualGeminiSkills: idx.virtualCatalog ? idx.virtualCatalog.length : 0,
     indexedTerms: idx.T,

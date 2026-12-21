@@ -26,6 +26,7 @@ import { MotionWebtoonEpisodeMasterQaBar } from "./MotionWebtoonEpisodeMasterQaB
 import { MotionWebtoonExportPanel, type MotionWebtoonExportPanelProps } from "./MotionWebtoonExportPanel";
 import { MotionWebtoonPlayer } from "./MotionWebtoonPlayer";
 import { MotionWebtoonStudioSeedBanner } from "./MotionWebtoonStudioSeedBanner";
+import { MotionVoiceAuditionButton, useMotionVoiceAudition } from "./MotionWebtoonVoiceAudition";
 import { duplicateEpisodeCut, moveEpisodeCut } from "./motion-webtoon-episode-ops";
 import { DEFAULT_MOTION_ASPECT_RATIO, type MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import { DEFAULT_CAPTION_STYLE, type CaptionStyle } from "./motion-webtoon-captions";
@@ -86,59 +87,28 @@ export interface MotionWebtoonEditorProps {
 const L = MOTION_WEBTOON_UI_LABELS;
 
 function emptyCut(index: number): MotionCut {
-  return {
-    id: createMotionId("cut"),
-    imageUrl: "",
-    altKo: `컷 ${index + 1}`,
-    altEn: `Cut ${index + 1}`,
-    direction: defaultCutDirection(),
-    transitionIn: "cut",
-    bgm: defaultCutBgmCue(),
-    dialogues: [],
-  };
+  return { id: createMotionId("cut"), imageUrl: "", altKo: `컷 ${index + 1}`, altEn: `Cut ${index + 1}`, direction: defaultCutDirection(), transitionIn: "cut", bgm: defaultCutBgmCue(), dialogues: [] };
 }
 
 /** 샘플 컷 — 히어로 CTA·맛보기 버튼용. 대사 분위기와 어울리는 로컬 SVG 아트. */
 function sampleEpisode(): MotionEpisode {
-  const character: MotionCharacter = {
-    id: createMotionId("char"),
-    nameKo: "주인공",
-    nameEn: "Hero",
-    presetId: "narrator",
-  };
+  const character: MotionCharacter = { id: createMotionId("char"), nameKo: "주인공", nameEn: "Hero", presetId: "narrator" };
   const dialogues: Array<[string, string]> = [
     ["두근거려… 오늘은 고백하는 날이야.", "My heart is pounding… today I confess."],
     ["조심해! 뒤에 뭔가 있어!", "Watch out! Something is behind you!"],
     ["정말 행복해! 우리가 해냈어!", "I'm so happy! We did it!"],
   ];
   const cuts = dialogues.map(([ko], index): MotionCut => ({
-    id: createMotionId("cut"),
-    imageUrl: sampleCutImageUri(index),
-    altKo: `샘플 컷 ${index + 1}`,
-    altEn: `Sample cut ${index + 1}`,
-    direction: defaultCutDirection(),
-    transitionIn: "cut",
-    bgm: defaultCutBgmCue(),
-    dialogues: [
-      {
-        id: createMotionId("dlg"),
-        text: ko,
-        characterId: character.id,
-        startOffsetSeconds: 1,
-      },
-    ],
+    id: createMotionId("cut"), imageUrl: sampleCutImageUri(index), altKo: `샘플 컷 ${index + 1}`, altEn: `Sample cut ${index + 1}`,
+    direction: defaultCutDirection(), transitionIn: "cut", bgm: defaultCutBgmCue(),
+    dialogues: [{ id: createMotionId("dlg"), text: ko, characterId: character.id, startOffsetSeconds: 1 }],
   }));
-  return {
-    id: createMotionId("episode"),
-    titleKo: "샘플 회차",
-    titleEn: "Sample episode",
-    characters: [character],
-    cuts,
-  };
+  return { id: createMotionId("episode"), titleKo: "샘플 회차", titleEn: "Sample episode", characters: [character], cuts };
 }
 
 export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Element {
   const t = useBilingual("motion-webtoon");
+  const voiceAudition = useMotionVoiceAudition();
   const [episode, setEpisode] = useState<MotionEpisode>(props.initialEpisode);
   const [selectedCutId, setSelectedCutId] = useState<string | null>(
     props.initialEpisode.cuts[0]?.id ?? null,
@@ -475,6 +445,14 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
                     );
                   })}
                 </select>
+                <MotionVoiceAuditionButton
+                  auditionKey={`char:${character.id}`}
+                  activeKey={voiceAudition.activeKey}
+                  text=""
+                  presetId={character.presetId}
+                  label={t(`${character.nameKo} 목소리 미리 듣기`, `Preview ${character.nameEn} voice`)}
+                  onToggle={voiceAudition.toggleSpeak}
+                />
               </div>
             ))}
           </section>
@@ -614,12 +592,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
                     onChangeSfxCues={(nextCues) => updateCut(selectedCut.id, { sfxCues: nextCues })}
                     onChangeDialogues={(nextDialogues) => updateCut(selectedCut.id, { dialogues: nextDialogues })}
                   />
-                  <p className="mw-empty-hint">
-                    {t(
-                      "크기, 밝기, 색감 보정은 AI 자동 연출이 대사 감정에 맞춰 이미 적용했어요.",
-                      "Size, brightness, and tone were already tuned by AI auto-direction from dialogue emotion.",
-                    )}
-                  </p>
+
                 </div>
               </details>
 
@@ -649,6 +622,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
               ) : (
                 selectedCut.dialogues.map((dialogue) => {
                   const emotion = analyzeDialogueEmotion(dialogue.text);
+                  const speaker = episode.characters.find((c) => c.id === dialogue.characterId) ?? episode.characters[0];
                   return (
                     <div key={dialogue.id} className="mw-dlgrow">
                       <select
@@ -672,6 +646,14 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
                         {" → "}
                         {labelOf(MOTION_SCENE_MOOD_LABELS, emotionToSceneMood(emotion))}
                       </span>
+                      <MotionVoiceAuditionButton
+                        auditionKey={`dlg:${dialogue.id}`}
+                        activeKey={voiceAudition.activeKey}
+                        text={dialogue.text}
+                        presetId={speaker?.presetId ?? "narrator"}
+                        label={t("대사 미리 듣기", "Preview dialogue")}
+                        onToggle={voiceAudition.toggleSpeak}
+                      />
                       <button
                         type="button"
                         className="mw-btn mw-btn-small"
@@ -689,11 +671,9 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
             <div className="mw-empty">
               <EditorEmptyIllustration />
               <p className="mw-empty-title">{t(L.emptyEpisodeTitle.titleKo, L.emptyEpisodeTitle.titleEn)}</p>
-              <p className="mw-empty-desc">{t(L.emptyEpisode.titleKo, L.emptyEpisode.titleEn)}</p>
               <button type="button" className="mw-empty-action" onClick={addCut}>
                 {t(L.emptyEpisodeAction.titleKo, L.emptyEpisodeAction.titleEn)}
               </button>
-              <p className="mw-empty-desc">{t(L.emptyEpisodeAlt.titleKo, L.emptyEpisodeAlt.titleEn)}</p>
             </div>
           )}
 

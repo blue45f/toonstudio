@@ -39,6 +39,7 @@ import {
 } from "./asset-points-ledger-csv";
 import { useAssetPointsStore, useCurrentOwnerAssetPointEvents } from "./asset-points-store";
 import { awardDailyLoginBonus } from "./asset-points-triggers";
+import { WalletPointsFlowVisualHud } from "./WalletPointsFlowVisualHud";
 
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 
@@ -219,7 +220,15 @@ export function AssetPointsWalletPage() {
           </div>
         ) : null}
 
-        <section className="mt-8 grid gap-4 lg:grid-cols-3">
+        <WalletPointsFlowVisualHud
+          balance={summary.balance}
+          lifetimeEarned={summary.lifetimeEarned}
+          lifetimeSpent={summary.lifetimeSpent}
+          expiringSoon={summary.expiringSoonPoints}
+          ownedCount={ownedSpends.length}
+        />
+
+        <section className="mt-6 grid gap-4 lg:grid-cols-3">
           <article className="rounded-3xl border border-line bg-panel p-6">
             <Wallet size={20} className="text-accent" aria-hidden />
             <p className="mt-4 text-xs font-bold text-fg-3">{t("사용 가능 포인트", "Available points")}</p>
@@ -505,15 +514,18 @@ export function AssetPointsWalletPage() {
           </section>
         </div>
 
-        <section className="mt-8 flex items-start gap-3 rounded-3xl border border-line bg-panel p-5">
-          <Info className="mt-0.5 shrink-0 text-fg-3" size={18} aria-hidden />
-          <p className="text-xs leading-6 text-fg-2">
+        <details className="mt-6 rounded-2xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">
+            <Info className="shrink-0 text-fg-3" size={15} aria-hidden />
+            {t("포인트 유효기간(365일) · 차감 규칙 안내", "365-day validity & FIFO deduction rules")}
+          </summary>
+          <p className="mt-2 leading-6 text-fg-3">
             {t(
-              "스튜디오 포인트는 현금성 재화가 아니에요. 충전·환전·양도·환불 대상이 아니며, 지급일로부터 365일이 지나면 만료돼요. 사용할 때는 만료가 가까운 포인트부터 먼저 차감돼요.",
-              "Studio Points are not a cash equivalent. They cannot be purchased, cashed out, transferred, or refunded, and they expire 365 days after they are granted. Points closest to expiry are spent first.",
+              "현금성 재화가 아니므로 충전·환전·양도·환불되지 않으며, 지급 후 365일 유효·만료 임박순으로 차감돼요.",
+              "Non-cash reward: no top-up, cash-out, transfer, or refund; valid 365 days and deducted earliest-expiry first.",
             )}
           </p>
-        </section>
+        </details>
       </div>
     </Container>
   );

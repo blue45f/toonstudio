@@ -355,8 +355,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
       </Dialog.Portal>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-accent/20 bg-panel px-4 sm:px-6">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-accent via-cool to-accent-2" />
+        <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-panel px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Dialog.Trigger asChild>
             <button

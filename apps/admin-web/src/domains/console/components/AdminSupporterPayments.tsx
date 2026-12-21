@@ -12,9 +12,16 @@ import {
   type AdminApiError,
 } from "../../../platform/http/admin-console-client";
 import { useT } from "../../../shared/lib/i18n";
-import { getCurrentUiLocale } from "../../../shared/lib/i18n-bilingual-copy";
+import {
+  getCurrentUiLocale,
+  translateBilingualValueForActiveLocale,
+} from "../../../shared/lib/i18n-bilingual-copy";
 
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminCard, AdminEmptyState, AdminSpinner, AdminTableWrap, StatusBadge } from "./admin-ui";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("AdminSupporterPayments", ko, en);
 
 
 interface SupporterPaymentItem {
@@ -257,6 +264,37 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
             <p className="mt-1 text-lg font-bold text-fg">{data ? t("admin.supporters.countUnit", { count: data.summary.canceledCount }) : "—"}</p>
           </div>
         </div>
+        {data && data.total > 0 ? (
+          <AdminConsoleVisualHud
+            className="mt-4"
+            title={bi("후원 결제 상태 분포", "Supporter payment status mix")}
+            alertActive={data.summary.canceledCount > 0}
+            segments={[
+              { id: "done", label: t("admin.supporters.summaryApproved"), count: data.summary.doneCount, tone: "good" },
+              { id: "waiting", label: t("admin.supporters.summaryWaiting"), count: data.summary.waitingCount, tone: "warn" },
+              { id: "canceled", label: t("admin.supporters.summaryCanceled"), count: data.summary.canceledCount, tone: "bad" },
+            ]}
+          />
+        ) : null}
+        {data && settings && settings.monthlyGoalAmount > 0 ? (
+          <div data-testid="supporter-goal-progress-visual" className="mt-3 rounded-xl border border-line bg-panel/50 p-3">
+            <div className="flex items-center justify-between text-xs text-fg-2">
+              <span>{bi("월간 목표 달성률", "Monthly goal attainment")}</span>
+              <strong className="tabular-nums text-fg">
+                {Math.min(100, Math.round((data.summary.totalAmount / settings.monthlyGoalAmount) * 100))}%
+              </strong>
+            </div>
+            <svg viewBox="0 0 360 8" aria-hidden="true" className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-panel">
+              <rect
+                x={0}
+                y={0}
+                width={Math.max(4, Math.min(360, (data.summary.totalAmount / settings.monthlyGoalAmount) * 360))}
+                height={8}
+                fill={data.summary.totalAmount >= settings.monthlyGoalAmount ? "var(--color-good)" : "var(--color-accent)"}
+              />
+            </svg>
+          </div>
+        ) : null}
       </AdminCard>
 
       <AdminCard>
@@ -272,10 +310,10 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
               value={goalDraft}
               disabled={settings === null}
               onChange={(event) => setGoalDraft(Number(event.target.value))}
-              className="mt-2 block min-h-10 w-48 rounded-xl border border-line bg-panel px-3 text-sm text-fg disabled:opacity-50"
+              className="mt-2 block min-h-11 w-48 rounded-xl border border-line bg-panel px-3 text-sm text-fg disabled:opacity-50"
             />
           </label>
-          <label className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm text-fg-2">
+          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm text-fg-2">
             <input
               type="checkbox"
               checked={wallDraft}
@@ -329,7 +367,7 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
               key={value}
               type="button"
               onClick={() => setFilter(value)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+              className={`min-h-11 rounded-full border px-3 py-1 text-xs font-semibold ${
                 filter === value
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-3"
@@ -344,7 +382,7 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
               key={value}
               type="button"
               onClick={() => setMode(value)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+              className={`min-h-11 rounded-full border px-3 py-1 text-xs font-semibold ${
                 mode === value
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-3"
@@ -358,7 +396,7 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
               value={queryInput}
               onChange={(event) => setQueryInput(event.target.value)}
               placeholder={t("admin.supporters.searchPlaceholder")}
-              className="min-h-10 min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 text-sm text-fg"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 text-sm text-fg"
             />
             <button type="submit" className={adminButtonClass("ghost")}>
               <Search size={14} aria-hidden="true" />

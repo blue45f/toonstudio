@@ -188,14 +188,8 @@ export function CreatorAnalyticsPage() {
 
   return (
     <div className="creator-analytics">
-      <section className="relative overflow-hidden border-b border-line bg-gradient-to-br from-accent/10 via-canvas to-panel">
-        <div aria-hidden="true" className="h-0.5 w-full bg-gradient-to-r from-accent via-cool to-accent-2" />
-        <div
-          className="pointer-events-none absolute -top-1/2 right-1/4 h-[44rem] w-[44rem] opacity-30 blur-3xl"
-          style={{ background: "radial-gradient(circle, color-mix(in oklch, var(--color-accent) 30%, transparent), transparent 60%)" }}
-          aria-hidden
-        />
-        <Container size="wide" className="relative py-7 sm:py-10 lg:py-12">
+      <section className="relative overflow-hidden border-b border-line bg-canvas">
+        <Container size="wide" className="relative py-6 sm:py-9">
           <div className="flex gap-6">
             <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-3">
@@ -387,6 +381,27 @@ export function CreatorAnalyticsPage() {
                 {bt("연결이 불안정해 마지막으로 불러온 지표를 보여 주고 있어요.", "The connection is unstable, so the last loaded metrics are shown.")}
               </p>
             ) : null}
+
+            <div
+              data-testid="creator-analytics-visual-funnel"
+              aria-hidden="true"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-card px-4 py-2.5 text-xs"
+            >
+              {[100, 68, 42, 26].map((widthPct, idx) => {
+                const kpi = payload.kpis[idx];
+                if (!kpi) return null;
+                return (
+                  <div key={kpi.key} className="flex min-w-[7.5rem] flex-1 items-center gap-2">
+                    {idx > 0 ? <span className="text-fg-3">→</span> : null}
+                    <div className="min-w-0 flex-1">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel">
+                        <div style={{ width: `${widthPct}%` }} className="h-full rounded-full bg-accent" />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-live="polite">
               {payload.kpis.map((kpi) => (

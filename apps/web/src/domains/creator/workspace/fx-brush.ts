@@ -7,11 +7,9 @@
 
 import {
   DEFAULT_FX_BRUSH_SEED,
-  FX_BRUSH_PARTICLE_CAP,
   FX_BRUSH_SEED_RANGE,
   FX_PASTEL_DAB_CAP,
   POINT_EPS,
-  TAU,
   clamp,
   finiteNumber,
   sampleStations,
@@ -73,6 +71,15 @@ export {
   planOilBrushDabsIncremental,
   releaseOilBrushDabDraftPlanners,
 } from "../brush/studio-fx-brush-oil-incremental";
+export {
+  FxGlitterParticlePlanner,
+  planGlitterBrushParticles,
+  planGlitterBrushParticlesIncremental,
+  releaseGlitterBrushDraftPlanners,
+  type FxGlitterMode,
+  type FxGlitterParticle,
+  type FxGlitterPlanInput,
+} from "../brush/studio-fx-brush-glitter-incremental";
 
 // ---------------------------------------------------------------------------
 // Glow — multi-pass halo (PicsArt / Express neon-glow depth)
@@ -90,7 +97,6 @@ export type FxNeonPass = FxGlowPass & {
   tone: "color" | "white-core";
 };
 
-const FX_PARTICLE_DISTANCE_FALLOFF = 0.3;
 const LUMINOUS_CORE_WHITE_MIX = 0.55;
 const GLOW_HALO_SHELLS = 48;
 
@@ -180,110 +186,7 @@ export function planGlowBrushPasses(baseWidth: number, softGlow = false): FxGlow
   ]);
 }
 
-// ---------------------------------------------------------------------------
-// Glitter / star-dust — scatter particles along stroke
-// ---------------------------------------------------------------------------
-
-export type FxGlitterParticle = {
-  x: number;
-  y: number;
-  radius: number;
-  opacity: number;
-  /** 0 = circle spark, 1 = diamond-ish cross (renderer may draw rotated square). */
-  kind: 0 | 1;
-};
-
-export type FxGlitterPlanInput = {
-  points: readonly number[];
-  pressures?: readonly number[] | null;
-  baseWidth: number;
-  seed: number;
-  /** "glitter" denser; "star-dust" sparser larger sparks. */
-  mode?: "glitter" | "star-dust" | "sparkle-star";
-  maxParticles?: number;
-};
-
-export function planGlitterBrushParticles(input: FxGlitterPlanInput): FxGlitterParticle[] {
-  const points = sanitizePoints(input.points, input.pressures);
-  if (points.length === 0) return [];
-  const baseWidth = clamp(finiteNumber(input.baseWidth, 18), 0.5, 2048);
-  const seed = Math.floor(
-    clamp(finiteNumber(input.seed, DEFAULT_FX_BRUSH_SEED), FX_BRUSH_SEED_RANGE.min, FX_BRUSH_SEED_RANGE.max),
-  );
-  const mode = input.mode === "star-dust" ? "star-dust" : input.mode === "sparkle-star" ? "sparkle-star" : "glitter";
-  const maxParticles = Math.floor(
-    clamp(finiteNumber(input.maxParticles, FX_BRUSH_PARTICLE_CAP), 4, FX_BRUSH_PARTICLE_CAP),
-  );
-  const spacing = mode === "star-dust"
-    ? Math.max(2.2, baseWidth * 0.55)
-    : mode === "sparkle-star"
-      ? Math.max(1.8, baseWidth * 0.4)
-      : Math.max(1.4, baseWidth * 0.28);
-  const perStation = mode === "star-dust" ? 2 : mode === "sparkle-star" ? 3 : 4;
-  const stations = sampleStations(
-    points,
-    spacing,
-    Math.max(2, Math.floor(maxParticles / perStation)),
-  );
-  const particles: FxGlitterParticle[] = [];
-  const scatter = baseWidth * (mode === "star-dust" ? 0.85 : mode === "sparkle-star" ? 0.65 : 0.55);
-  const perStationBudget = Math.max(1, Math.floor(maxParticles / stations.length));
-
-  for (let si = 0; si < stations.length; si++) {
-    const st = stations[si]!;
-    const stationParticleStart = particles.length;
-    const density = 0.55 + st.pressure * 0.55;
-    const count = Math.min(
-      perStationBudget,
-      Math.max(1, Math.round(perStation * density)),
-    );
-    for (let k = 0; k < count; k++) {
-      if (particles.length >= maxParticles) return particles;
-      const n1 = hash2(si, k * 3 + 1, seed);
-      const n2 = hash2(si, k * 3 + 2, seed);
-      const n3 = hash2(si, k * 3 + 3, seed);
-      const n4 = hash2(si + 17, k + 9, seed);
-      const n5 = hash2(si + 53, k * 3 + 5, seed);
-      const n6 = hash2(si + 89, k * 3 + 7, seed);
-      if (n4 > density * 0.92) continue;
-      const ang = n1 * TAU;
-      const dist = scatter * Math.sqrt(n2);
-      const rBase = mode === "star-dust"
-        ? baseWidth * (0.08 + n3 * 0.22)
-        : baseWidth * (0.04 + n3 * 0.14);
-      particles.push({
-        x: st.x + Math.cos(ang) * dist,
-        y: st.y + Math.sin(ang) * dist,
-        radius: Math.max(0.35, rBase),
-        opacity: clamp(
-          0.35 + n5 * 0.6 * (1 - Math.sqrt(n2) * FX_PARTICLE_DISTANCE_FALLOFF),
-          0.2,
-          1,
-        ),
-        kind: n6 > 0.62 ? 1 : 0,
-      });
-    }
-    if (particles.length === stationParticleStart && particles.length < maxParticles) {
-      const n1 = hash2(si, 101, seed);
-      const n2 = hash2(si, 103, seed);
-      const n3 = hash2(si, 107, seed);
-      const angle = n1 * TAU;
-      const distance = scatter * Math.sqrt(n2);
-      const radiusScale = mode === "star-dust"
-        ? 0.08 + n3 * 0.22
-        : 0.04 + n3 * 0.14;
-      particles.push({
-        x: st.x + Math.cos(angle) * distance,
-        y: st.y + Math.sin(angle) * distance,
-        radius: Math.max(0.35, baseWidth * radiusScale),
-        opacity: clamp(0.55 + n2 * 0.35, 0.55, 0.9),
-        kind: n3 > 0.62 ? 1 : 0,
-      });
-    }
-  }
-
-  return particles;
-}
+// Glitter / star-dust planners live in ../brush/studio-fx-brush-glitter-incremental.ts (re-exported above).
 
 // ---------------------------------------------------------------------------
 // Pastel — direction-aligned soft pigment fibres (dry chalky build-up)

@@ -52,8 +52,10 @@ import "./promo-studio.css";
 import { SHOWCASE_HOME_PATH } from "../publishing/showcase-links";
 
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { useI18n } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { PromoHookVisualDiagram, PromoSoundtrackQuickAudition } from "./PromoVisualAudioHud";
 import Link from "@/shared/navigation/router-link";
 
 const LazyPromoGoogleFlowBridge = lazy(() =>
@@ -70,6 +72,7 @@ const PromoLocaleBatch = lazyRetry(() => import("./PromoLocaleBatch").then((modu
 
 export function StudioPromoPage() {
   const bt = useBilingual("StudioPromoPage");
+  const isKo = useI18n((s) => s.lang).startsWith("ko");
   const [searchParams, setSearchParams] = useSearchParams();
   const aiStatus = "자동 무료 AI 우선 · 한도·요청 제한 시 개인 무료 연결";
   const [project, setProject] = useState<PromoProject>(emptyPromoProject);
@@ -388,14 +391,22 @@ export function StudioPromoPage() {
             </button>
           ))}
         </div>
-        <p data-testid="studio-promo-rea-hook-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-2 text-xs leading-relaxed text-fg-2">
+        <PromoHookVisualDiagram
+          ratio={project.ratio}
+          seconds={project.seconds}
+          panelCount={project.panels.length}
+          maxPanels={maxPanels}
+          hookArchetype={hookArchetype}
+          isKo={isKo}
+        />
+        <p data-testid="studio-promo-rea-hook-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-1.5 text-xs text-fg-2">
           {hookArchetype === "cliffhanger-0to3s"
-            ? bt("긴장감이 가장 높은 하이라이트 컷을 1번 장면(0.0~1.8초)에 배치하고, 궁금증을 남기는 짧은 자막으로 본편 진입을 유도해요.", "Places the highest-tension highlight cut at 0.0–1.8s with a concise question caption to draw viewers into the episode.")
+            ? bt("0.0~1.8초 하이라이트 컷 + 질문형 자막", "0.0–1.8s highlight cut + hook question")
             : hookArchetype === "worldview-lore-reveal"
-              ? bt("넓은 배경 컷에서 주인공 클로즈업으로 천천히 줌인하며 세계관 핵심 한 줄을 타이틀로 각인해요.", "Uses a smooth 2.5D zoom from wide environment to character close-up with a clear worldbuilding tagline.")
+              ? bt("배경 → 주인공 2.5D 줌인 + 세계관 한 줄", "Wide-to-close 2.5D zoom + world tagline")
               : hookArchetype === "character-voice-tease"
-                ? bt("첫 0.3초 여운 뒤에 캐릭터 대표 대사 내레이션과 단어별 자막을 동기화해 몰입감을 높여요.", "Starts with a 0.3s beat followed by a signature character line synced with word-level captions.")
-                : bt("120BPM 이상 빠른 BGM 리듬에 맞춰 컷당 0.6~0.9초 하드 컷 전환으로 속도감 있는 예고편을 구성해요.", "Syncs 0.6–0.9s hard cuts to fast 120+ BPM rhythm for high-energy trailer pacing.")}
+                ? bt("0.3초 여운 + 캐릭터 대표 대사 동기화", "0.3s beat + synced character line")
+                : bt("120BPM 비트 드롭 + 0.6~0.9초 하드 컷", "120BPM beat-drop + 0.6–0.9s hard cuts")}
         </p>
       </section>
       <PromoStepNav steps={steps} panelCount={project.panels.length} />
@@ -421,7 +432,7 @@ export function StudioPromoPage() {
             <label htmlFor="promo-split">세로 원고 분할<select id="promo-split" value={splitParts} disabled={busy} onChange={(event) => setSplitParts(event.target.value === "auto" ? "auto" : Number(event.target.value))}><option value="auto">흰 여백 자동 감지 · 원본 보존</option>{[1, 2, 3, 4, 6, 12].map((parts) => <option value={parts} key={parts}>{parts === 1 ? "파일 1개 = 컷 1개" : `파일마다 세로 ${parts}등분`}</option>)}</select></label>
             <label htmlFor="promo-panels" className="promo-upload-label">웹툰 컷 추가 · PNG, JPEG, WebP · 컷당 10MB 이하</label>
             <input id="promo-panels" type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={busy} onChange={(event) => { void uploadPanels(event.target.files); event.target.value = ""; }} />
-            <p className="promo-muted">자동 감지는 가로로 이어진 흰색·투명 여백을 기준으로 분할해요. 경계가 불확실하면 원고를 한 컷으로 유지해요. 균등 분할도 선택할 수 있으며 말풍선 경계는 직접 확인하세요. 원본 파일은 수정하지 않아요.</p>
+            <p className="promo-muted">흰색·투명 가로 여백 기준 자동 분할 (원본 보존)</p>
             <PromoDocumentCuts project={project} disabled={busy} onApply={(panels, summary) => { apply({ ...project, panels }); setError(""); setMessage(summary); }} />
             <Suspense fallback={null}>
               <LazyPromoImageJobControls project={project} disabled={busy} onApply={(expected, next, notice, guard) => {
@@ -435,12 +446,12 @@ export function StudioPromoPage() {
               <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !undo.length} onClick={() => stepHistory("undo")}>실행 취소</button>
               <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !redo.length} onClick={() => stepHistory("redo")}>다시 실행</button>
             </div>
-            <p className="promo-muted">{aiStatus}. 무료 전용 AI 연결에는 제목, 줄거리, 컷 설명, 자막만 보내요. 운영측 유료 AI로 자동 전환하지 않아요.</p>
+            <p className="promo-muted">{aiStatus} · 텍스트만 전송(원본 이미지 미전송)</p>
             {!project.panels.length ? (
               <EmptyTeach
                 icon={Clapperboard}
                 title={subStatusText("studio.subStatus.promoPage.noCutsTitle", "아직 컷이 없어요")}
-                desc="3~6컷으로 첫 번째 예고편을 만들어보세요. 위에서 웹툰 컷을 추가하면 여기에 장면이 쌓여요."
+                desc="3~6컷으로 첫 예고편을 시작해 보세요."
               />
             ) : null}
             <div className="promo-shots">{promoTimeline(project).map((scene, index) => <PromoPanelEditor key={scene.panel.id} scene={scene} index={index} count={project.panels.length} maxPanels={maxPanels} disabled={busy} onSeekFrame={(frame) => setSeekRequest({ frame, token: Date.now() })} onSeek={() => setSeekRequest({ frame: scene.from + Math.floor(scene.duration / 2), token: Date.now() })} onForeground={(file) => { void uploadForeground(scene.panel.id, file); }} onDuplicate={() => {
@@ -450,7 +461,7 @@ export function StudioPromoPage() {
           </section>
           <fieldset className="promo-card" id={PROMO_STEP_ANCHOR.sound} disabled={busy}>
             <legend>03 · 배경음악과 내레이션</legend>
-            <p className="promo-muted">외부 음원 없이 만드는 로컬 합성 BGM · 기존 BGM을 교체하며 실행 취소할 수 있어요.</p>
+            <PromoSoundtrackQuickAudition disabled={busy} isKo={isKo} />
             <div className="promo-button-row" role="group" aria-label={bt("로컬 합성 BGM 생성", "Generate local synth BGM")}><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => addSoundtrack("ambient")}>앰비언트 생성</button><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => addSoundtrack("pulse")}>펄스 생성</button><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => addSoundtrack("suspense")}>서스펜스 생성</button></div>
             <label htmlFor="promo-audio">BGM 파일 · 20MB / 3분 이하 · 사용 권한을 확보한 음원</label><input id="promo-audio" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/webm" onChange={(event) => { void uploadAudio(event.target.files?.[0]); event.target.value = ""; }} />
             {project.audio ? <div className="promo-button-row" role="group" aria-label={bt("BGM 음량 및 제거", "BGM volume and removal")}><label htmlFor="promo-volume">BGM 음량 {Math.round(project.audio.volume * 100)}%<input id="promo-volume" type="range" min={0} max={1} step={0.05} value={project.audio.volume} onChange={(event) => { if (project.audio) patch({ audio: { ...project.audio, volume: Number(event.target.value) } }, "audio:volume"); }} /></label><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => patch({ audio: null })}>BGM 제거</button></div> : <p className="promo-muted">무음 저장도 가능해요. 위의 합성 BGM은 브라우저에서 생성하며, 사람 목소리를 합성하거나 복제하지 않아요.</p>}

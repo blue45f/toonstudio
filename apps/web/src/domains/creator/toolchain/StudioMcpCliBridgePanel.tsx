@@ -9,183 +9,16 @@ import { useStudioEcosystemStream } from "@/platform/use-studio-ecosystem-stream
 import Link from "@/shared/navigation/router-link";
 
 import { STUDIO_ECOSYSTEM_COMMAND_IDS } from "./studio-ecosystem-commands";
+import {
+  MCP_CLIENT_CONFIG,
+  MCP_TOOL_CATALOG,
+  SKILL_ROUTER_PRESETS,
+  type McpToolCatalogEntry,
+} from "./studio-mcp-bridge-catalog";
 
 export interface StudioMcpCliBridgePanelProps {
   readonly showGuideLink?: boolean;
 }
-
-interface McpToolCatalogEntry {
-  readonly name: string;
-  readonly groupKo: string;
-  readonly descriptionKo: string;
-  readonly sampleArgsJson: string;
-}
-
-interface SkillRouterPresetEntry {
-  readonly id: string;
-  readonly labelKo: string;
-  readonly argsJson: string;
-}
-
-const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.freeze([
-  {
-    id: "ime-jamo",
-    labelKo: "한영·자모 복합 오타",
-    argsJson:
-      '{"query":"웹툰 ㅈ듀헤ㅕ 브러쉬 컴퓨트 쉐이더 최적화하고 플래이라이트 접근성 검증","topK":3,"files":"apps/web/src/brush.wgsl","includePlan":true}',
-  },
-  {
-    id: "choseong-shorthand",
-    labelKo: "초성·창업 약어",
-    argsJson:
-      '{"query":"ㅇㅊㅍ 사계서 재무모델 작성하고 ㅍㄹㅌㄷㄷ 타이포그래피 다듬기","topK":3,"includePlan":true}',
-  },
-  {
-    id: "glued-negation",
-    labelKo: "무공백 부정 교열",
-    argsJson: '{"query":"한국어원고 윤문말고맞춤법오탈자점검해줘","topK":3,"includePlan":true}',
-  },
-  {
-    id: "fullstack-dag",
-    labelKo: "4단계 풀스택 DAG",
-    argsJson:
-      '{"query":"수파배이스드리쥴스키마 설계하고 클튜 브러시 필압 구현하고 ㅂㅇㅂㅋㄷ 슬롭 정돈하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증","topK":4,"includePlan":true}',
-  },
-  {
-    id: "contrastive-wave",
-    labelKo: "방향성 전환·이중 오타",
-    argsJson:
-      '{"query":"Prisma 대신 Drizzle 스키마 설계하고 ㅈ듀혀 브러시와 오프라인 OPFS 동기화 구현하고 ㅍㄹㅇㄹㅇㅌ 접근성 검증","topK":4,"includePlan":true}',
-  },
-  {
-    id: "stacktrace-multineg",
-    labelKo: "스택트레이스·다중 제외",
-    argsJson:
-      '{"query":"PostgresError: 42P01 에러 해결하고 drop Prisma and Firebase in favor of Drizzle이랑 PostgreSQL로 스키마 설계 뒤 Playwright으로 접근성 검증","topK":3,"includePlan":true}',
-  },
-  {
-    id: "slash-inline-scopedneg",
-    labelKo: "슬래시·인라인 경로·범위 부정",
-    argsJson:
-      '{"query":"/unslop 대시보드 간격 다듬고 3D 블렌더 모델링 말고 crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화","topK":3,"includePlan":true}',
-  },
-  {
-    id: "code-ast-deferral",
-    labelKo: "코드 AST·시점 보류 게이트",
-    argsJson:
-      '{"query":"배포랑 플레이라이트 테스트는 나중에 하고 export const episodes = pgTable(\'episodes\', { id: uuid(\'id\').defaultRandom().primaryKey() }); 무중단 마이그레이션 점검","topK":3,"includePlan":true}',
-  },
-  {
-    id: "git-diff-defect-guard",
-    labelKo: "Git Diff 패치·무결점 가드",
-    argsJson:
-      '{"query":"diff --git a/server/db/schema.ts b/server/db/schema.ts\\n--- a/server/db/schema.ts\\n+++ b/server/db/schema.ts\\n@@ -1,2 +1,2 @@\\n-import { PrismaClient } from \'@prisma/client\';\\n+export const episodes = pgTable(\'episodes\', { id: uuid(\'id\').defaultRandom().primaryKey() });\\n메모리 누수나 데드락 없이 마이그레이션과 플레이라이트 검증","topK":3,"includePlan":true}',
-  },
-  {
-    id: "multiturn-dedup-fence",
-    labelKo: "멀티턴 후속·중복 제외",
-    argsJson:
-      '{"query":"```mermaid\\nC4Container\\n```\\n거기에 아키텍처 다이어그램이랑 오프라인 PWA 동기화 그리고 플레이라이트 접근성 검증 붙여줘","priorQuery":"수파베이스 드리즐 스키마 마이그레이션 설계","alreadyLoadedSkills":["user:postgres-drizzle-migrations"],"topK":3,"includePlan":true}',
-  },
-  {
-    id: "retention-cli-isolation",
-    labelKo: "보존 범위·CLI·파일 격리",
-    argsJson:
-      '{"query":"Prisma 스키마는 그대로 두고 npx playwright test --project=chromium 접근성 검증과 WebGPU 브러시 셰이더 최적화","files":"apps/web/src/gpu/brush.wgsl,e2e/studio.spec.ts","topK":3,"includePlan":true}',
-  },
-]);
-
-const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
-  {
-    name: "studio.canvas.create",
-    groupKo: "드로잉·캔버스",
-    descriptionKo: "새 웹툰 캔버스(세로 스크롤/컷) 문서를 초기화해요.",
-    sampleArgsJson: '{"title":"1화 오프닝 컷","width":800,"height":1280}',
-  },
-  {
-    name: "studio.canvas.draw_stroke",
-    groupKo: "드로잉·캔버스",
-    descriptionKo: "지정 브러시, 색상, 좌표 경로로 스트로크를 캔버스에 그려요.",
-    sampleArgsJson: '{"brush":"g-pen","color":"#111827","width":4,"points":[[80,120],[420,360]]}',
-  },
-  {
-    name: "studio.canvas.add_speech_balloon",
-    groupKo: "드로잉·캔버스",
-    descriptionKo: "웹툰 컷 좌표에 말풍선과 대사를 배치해요.",
-    sampleArgsJson: '{"text":"지금 바로 시작하자","x":400,"y":200}',
-  },
-  {
-    name: "studio.canvas.apply_scene_fx",
-    groupKo: "장면 연출·VFX",
-    descriptionKo: "임팩트 프레임, 벚꽃, 마법진, 글리치 등 특수효과 레이어를 적용해요.",
-    sampleArgsJson: '{"presetId":"impact-frame-burst","intensity":85,"blendMode":"screen"}',
-  },
-  {
-    name: "studio.canvas.export_svg",
-    groupKo: "드로잉·캔버스",
-    descriptionKo: "현재 작업 중인 캔버스를 SVG 파일 또는 마크업으로 내보내요.",
-    sampleArgsJson: '{"outFile":"/tmp/toonstudio-cut-01.svg"}',
-  },
-  {
-    name: "studio.modeler.compile_cut",
-    groupKo: "모델러·이미지 생성",
-    descriptionKo: "웹툰 화풍, 카메라 샷, 조명 설정을 4패스 이미지 생성 프롬프트로 바꿔요.",
-    sampleArgsJson: '{"artStyle":"hunter-action","cameraShot":"low-angle-hero","background":"노을 지는 옥상"}',
-  },
-  {
-    name: "studio.ip.evaluate_readiness",
-    groupKo: "IP 확장",
-    descriptionKo: "연재 회차와 권리 BOM 상태를 기준으로 2차 IP 확장 준비도를 진단해요.",
-    sampleArgsJson: '{"workTitle":"서울 게이트 브레이커","publishedEpisodes":48,"hasCleanRightsBom":true}',
-  },
-  {
-    name: "studio.plaza.create_party",
-    groupKo: "구인 광장",
-    descriptionKo: "28개 세분화 직군 중에서 골라 구인 광장에 모집을 올려요.",
-    sampleArgsJson: '{"title":"긴급 선화 대타 모집","roleCode":"001.003","budgetPerCutKrw":18000}',
-  },
-  {
-    name: "studio.cafe.create_post",
-    groupKo: "카페·커뮤니티",
-    descriptionKo: "작품, 팀, 스튜디오, 프로젝트별 카페에 게시글과 첨부 이미지를 등록해요.",
-    sampleArgsJson: '{"scope":"studio","title":"이번 주 레퍼런스 공유","imageCount":3}',
-  },
-  {
-    name: "studio.rbac.assign_role",
-    groupKo: "보안 RBAC",
-    descriptionKo: "멤버의 보안 역할을 변경하고 감사 로그를 기록해요.",
-    sampleArgsJson: '{"actorUserId":"u-owner","targetUserId":"u-line","roleId":"lead_artist"}',
-  },
-  {
-    name: "studio.support.triage",
-    groupKo: "AI 고객센터",
-    descriptionKo: "문의 문장을 자동 분류하고 즉시 자가진단·상담원 연결 여부를 판정해요.",
-    sampleArgsJson: '{"message":"OPFS 원고 저장 복구 방법을 알려주세요"}',
-  },
-  {
-    name: "studio.skills.route",
-    groupKo: "스킬 라우터 · DAG",
-    descriptionKo:
-      "멀티턴 후속 문맥 계승·로드 스킬 중복 제외·대조 보존 게이트·CLI 명령·19종 코드/인프라 AST·코드 펜스·Unified Git Diff 패치를 분석해 증분 직교 스킬과 파일 격리 서브에이전트 워커 패킷 DAG를 서브밀리초로 합성해요.",
-    sampleArgsJson: SKILL_ROUTER_PRESETS[0].argsJson,
-  },
-]);
-
-const MCP_CLIENT_CONFIG = JSON.stringify(
-  {
-    mcpServers: {
-      toonstudio: {
-        command: "node",
-        args: ["tools/toonstudio-mcp/server.mjs", "--state-file", ".cache/toonstudio-mcp-state.json"],
-        env: {
-          TOONSTUDIO_ZERO_BILL_GUARD: "1",
-        },
-      },
-    },
-  },
-  null,
-  2,
-);
 
 export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliBridgePanelProps = {}) {
   const [selectedName, setSelectedName] = useState<string>(MCP_TOOL_CATALOG[0].name);
@@ -204,10 +37,36 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
   const recoveredTokens = useMemo(() => {
     if (!skillRoutePreview) return [];
     const seen = new Set<string>();
+    if (skillRoutePreview.envelopeFormatDetected === "json-task") seen.add("봉투 JSON 이슈");
+    else if (skillRoutePreview.envelopeFormatDetected === "yaml-ticket") seen.add("봉투 YAML 티켓");
+    else if (skillRoutePreview.envelopeFormatDetected === "xml-prompt") seen.add("봉투 XML 프롬프트");
+    else if (skillRoutePreview.envelopeFormatDetected === "markdown-checklist") seen.add("봉투 체크리스트");
+    else if (skillRoutePreview.envelopeFormatDetected === "chat-transcript") seen.add("봉투 대화록");
+    else if (skillRoutePreview.envelopeFormatDetected === "sarif-finding") seen.add("봉투 SARIF 보안");
+    else if (skillRoutePreview.envelopeFormatDetected === "http-exchange") seen.add("봉투 HTTP 전문");
+    else if (skillRoutePreview.envelopeFormatDetected === "ci-test-report") seen.add("봉투 CI 테스트");
+    else if (skillRoutePreview.envelopeFormatDetected === "jsonl-log-stream") seen.add("봉투 NDJSON 로그");
+    else if (skillRoutePreview.envelopeFormatDetected === "github-actions-log") seen.add("봉투 GitHub Actions");
+    else if (skillRoutePreview.envelopeFormatDetected === "otel-trace-json") seen.add("봉투 OTel 트레이스");
+    else if (skillRoutePreview.envelopeFormatDetected === "playwright-report-json") seen.add("봉투 Playwright JSON");
+    else if (skillRoutePreview.envelopeFormatDetected === "gitlab-ci-log") seen.add("봉투 GitLab CI");
+    else if (skillRoutePreview.envelopeFormatDetected === "vitest-jest-json") seen.add("봉투 Vitest·Jest JSON");
+    else if (skillRoutePreview.envelopeFormatDetected === "cargo-rustc-json") seen.add("봉투 Cargo·Rustc");
+    else if (skillRoutePreview.envelopeFormatDetected === "eslint-biome-json") seen.add("봉투 ESLint·Biome");
+    else if (skillRoutePreview.envelopeFormatDetected === "tsc-compiler-log") seen.add("봉투 TSC 컴파일러");
+    else if (skillRoutePreview.envelopeFormatDetected === "pytest-console-log") seen.add("봉투 Pytest 로그");
+    else if (skillRoutePreview.envelopeFormatDetected === "ruff-mypy-pyright-log") seen.add("봉투 Ruff·Pyright");
     if (skillRoutePreview.sessionCarryoverUsed) seen.add("세션 문맥 연속");
+    if ((skillRoutePreview.transcriptTurnsDetected ?? 0) > 0) {
+      seen.add(`대화록 ${skillRoutePreview.transcriptTurnsDetected}턴`);
+    }
+    if ((skillRoutePreview.completedTasksDetected?.length ?? 0) > 0) {
+      seen.add(`완료 제외 ${skillRoutePreview.completedTasksDetected?.length}건`);
+    }
     if (skillRoutePreview.phaseLock === "readonly-audit") seen.add("위상 잠금 읽기전용 감사");
     else if (skillRoutePreview.phaseLock === "architecture-only") seen.add("위상 잠금 설계 전용");
     for (const dd of skillRoutePreview.dedupedLoadedSkills ?? []) seen.add(`활성 제외 ${dd}`);
+    for (const pb of skillRoutePreview.prunedByBudgetSkills ?? []) seen.add(`예산 제외 ${pb}`);
     for (const pn of skillRoutePreview.pinnedSkills ?? []) seen.add(`핀 /${pn}`);
     for (const fl of skillRoutePreview.fencedLangsDetected ?? []) seen.add(`코드 펜스 ${fl}`);
     for (const df of skillRoutePreview.diffFilesDetected ?? []) seen.add(`Diff 경로 ${df}`);
@@ -284,6 +143,12 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
           ...(parsed.priorQuery !== undefined ? { priorQuery: String(parsed.priorQuery) } : {}),
           ...(loadedArg !== undefined ? { alreadyLoadedSkills: loadedArg } : {}),
           ...(parsed.topK !== undefined ? { topK: Number(parsed.topK) } : {}),
+          ...(parsed.maxContextTokens !== undefined
+            ? { maxContextTokens: Number(parsed.maxContextTokens) }
+            : {}),
+          ...(parsed.maxParallelAgents !== undefined
+            ? { maxParallelAgents: Number(parsed.maxParallelAgents) }
+            : {}),
           ...(parsed.files !== undefined ? { files: String(parsed.files) } : {}),
           ...(parsed.includeVirtual !== undefined ? { includeVirtual: Boolean(parsed.includeVirtual) } : {}),
           ...(parsed.includePlan !== undefined ? { includePlan: Boolean(parsed.includePlan) } : {}),
@@ -366,7 +231,6 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
       </header>
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-        {/* 모바일에서는 12개 툴 목록을 가로 스냅 레일로 배치해 세로 스크롤을 줄인다. */}
         <div
           className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:pb-0"
           role="listbox"
@@ -473,11 +337,44 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                     </span>
                     {skillRoutePreview.activationBundle && (
                       <span className="rounded bg-raised/80 px-2 py-0.5">
-                        {skillRoutePreview.activationBundle.parallelWaves}웨이브 · 동시{" "}
+                        {skillRoutePreview.activationBundle.parallelWaves}웨이브
+                        {(skillRoutePreview.activationBundle.handoffBarrierCount ?? 0) > 0
+                          ? ` (배리어 ${skillRoutePreview.activationBundle.handoffBarrierCount})`
+                          : ""}
+                        {" · 동시 "}
                         {skillRoutePreview.activationBundle.maxConcurrency}
+                        {typeof skillRoutePreview.activationBundle.concurrencyCapApplied ===
+                        "number"
+                          ? ` (상한 ${skillRoutePreview.activationBundle.concurrencyCapApplied}에이전트)`
+                          : ""}
                         {skillRoutePreview.activationBundle.parallelSpeedup &&
                         skillRoutePreview.activationBundle.parallelSpeedup > 1
-                          ? ` · 가속 ${skillRoutePreview.activationBundle.parallelSpeedup}x`
+                          ? ` · 가속 ${skillRoutePreview.activationBundle.parallelSpeedup}x${typeof skillRoutePreview.activationBundle.realizedSpeedup === "number" ? ` (실측 ${skillRoutePreview.activationBundle.realizedSpeedup}x)` : ""}`
+                          : ""}
+                      </span>
+                    )}
+                    {(skillRoutePreview.activationBundle?.workerUtilizationPct ?? 0) > 0 && (
+                      <span className="rounded bg-raised/80 px-2 py-0.5 font-mono">
+                        워커 활용 {skillRoutePreview.activationBundle?.workerUtilizationPct}%
+                        {(skillRoutePreview.activationBundle?.workerLoadSkewPct ?? 0) > 0
+                          ? ` (불균형 ${skillRoutePreview.activationBundle?.workerLoadSkewPct}%)`
+                          : ""}
+                      </span>
+                    )}
+                    {skillRoutePreview.activationBundle?.bottleneckLaneId && (
+                      <span className="rounded bg-raised/80 px-2 py-0.5 font-mono">
+                        병목 {skillRoutePreview.activationBundle.bottleneckLaneId}
+                        {typeof skillRoutePreview.activationBundle.serialFractionPct === "number"
+                          ? ` (직렬 ${skillRoutePreview.activationBundle.serialFractionPct}%${typeof skillRoutePreview.activationBundle.criticalPathWorkSharePct === "number" ? ` · 임계작업 ${skillRoutePreview.activationBundle.criticalPathWorkSharePct}%` : ""})`
+                          : ""}
+                      </span>
+                    )}
+                    {(skillRoutePreview.activationBundle?.estimatedWallClockSec ?? 0) > 0 && (
+                      <span className="rounded bg-raised/80 px-2 py-0.5 font-mono">
+                        예상 ~{skillRoutePreview.activationBundle?.estimatedWallClockSec}s
+                        {(skillRoutePreview.activationBundle?.estimatedSequentialSec ?? 0) >
+                        (skillRoutePreview.activationBundle?.estimatedWallClockSec ?? 0)
+                          ? ` (직렬 ~${skillRoutePreview.activationBundle?.estimatedSequentialSec}s)`
                           : ""}
                       </span>
                     )}
@@ -487,6 +384,31 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                           워커 패킷 {skillRoutePreview.activationBundle.workPackets.length}개
                         </span>
                       )}
+                    {(skillRoutePreview.activationBundle?.readyLanes?.length ?? 0) > 0 && (
+                      <span className="rounded bg-raised/80 px-2 py-0.5 font-mono">
+                        즉시 {skillRoutePreview.activationBundle?.readyLanes?.join("·")}
+                      </span>
+                    )}
+                    {(skillRoutePreview.activationBundle?.totalEstimatedContextTokens ?? 0) > 0 && (
+                      <span className="rounded bg-raised/80 px-2 py-0.5 font-mono">
+                        토큰 ~{skillRoutePreview.activationBundle?.totalEstimatedContextTokens}
+                        {skillRoutePreview.activationBundle?.criticalPathTokens &&
+                        skillRoutePreview.activationBundle.criticalPathTokens <
+                          (skillRoutePreview.activationBundle.totalEstimatedContextTokens ?? 0)
+                          ? ` (임계 ~${skillRoutePreview.activationBundle.criticalPathTokens})`
+                          : ""}
+                        {skillRoutePreview.activationBundle?.maxSlotTokens &&
+                        skillRoutePreview.activationBundle.maxSlotTokens <
+                          (skillRoutePreview.activationBundle.totalEstimatedContextTokens ?? 0)
+                          ? ` · 슬롯최대 ~${skillRoutePreview.activationBundle.maxSlotTokens}`
+                          : ""}
+                      </span>
+                    )}
+                    {typeof skillRoutePreview.activationBundle?.budgetUtilizationPct === "number" && (
+                      <span className="rounded bg-raised/80 px-2 py-0.5 font-mono">
+                        예산 {skillRoutePreview.activationBundle.budgetUtilizationPct}%
+                      </span>
+                    )}
                     <span className="rounded bg-raised/80 px-2 py-0.5">
                       {skillRoutePreview.totalMatched}개 직교 스킬
                     </span>
@@ -542,9 +464,35 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                             : pkt?.isolationMode === "readonly-shared"
                               ? "읽기전용 공유"
                               : null;
+                      const mergeLabel =
+                        pkt?.mergeGate === "three-way-ast-merge"
+                          ? "3-Way 병합"
+                          : pkt?.mergeGate === "direct-fast-forward"
+                            ? "FF 병합"
+                            : pkt?.mergeGate === "no-merge-needed"
+                              ? "병합 불필요"
+                              : null;
+                      const riskLabel =
+                        pkt?.conflictRisk === "high"
+                          ? "충돌 높음"
+                          : pkt?.conflictRisk === "none"
+                            ? "충돌 없음"
+                            : pkt?.conflictRisk === "low"
+                              ? "충돌 낮음"
+                              : null;
                       const laneTag = step.laneId
                         ? `${step.laneId}${step.executionMode === "parallel" ? " · 병렬" : ""}`
                         : null;
+                      const slotTag =
+                        typeof pkt?.assignedWorkerSlot === "number" && pkt.assignedWorkerSlot >= 1
+                          ? `슬롯 #${pkt.assignedWorkerSlot}`
+                          : null;
+                      const timeTag =
+                        typeof pkt?.startOffsetSec === "number" &&
+                        typeof pkt?.endOffsetSec === "number" &&
+                        pkt.endOffsetSec > pkt.startOffsetSec
+                          ? `${pkt.startOffsetSec}s→${pkt.endOffsetSec}s`
+                          : null;
                       const depTag =
                         step.dependsOnSteps && step.dependsOnSteps.length > 0
                           ? `선행 ${step.dependsOnSteps.map((d) => `#${d}`).join(", ")}`
@@ -562,9 +510,39 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                                   {laneTag}
                                 </span>
                               )}
+                              {slotTag && (
+                                <span className="rounded bg-panel/80 px-1.5 py-0.5 font-mono text-xs text-fg-2">
+                                  {slotTag}
+                                </span>
+                              )}
+                              {pkt?.onCriticalPath && (
+                                <span className="rounded bg-accent-soft/75 px-1.5 py-0.5 text-xs font-medium text-fg">
+                                  임계 경로
+                                </span>
+                              )}
+                              {!pkt?.onCriticalPath && (pkt?.slackSec ?? 0) > 0 && (
+                                <span className="rounded bg-panel/80 px-1.5 py-0.5 font-mono text-xs text-fg-2">
+                                  여유 {pkt?.slackSec}s
+                                </span>
+                              )}
+                              {timeTag && (
+                                <span className="rounded bg-panel/80 px-1.5 py-0.5 font-mono text-xs text-fg-2">
+                                  {timeTag}
+                                </span>
+                              )}
                               {isoLabel && (
                                 <span className="rounded bg-accent-soft/65 px-1.5 py-0.5 text-xs text-fg">
                                   {isoLabel}
+                                </span>
+                              )}
+                              {mergeLabel && (
+                                <span className="rounded bg-panel/75 px-1.5 py-0.5 text-xs text-fg-2">
+                                  {mergeLabel}
+                                </span>
+                              )}
+                              {riskLabel && (
+                                <span className="rounded bg-panel/75 px-1.5 py-0.5 text-xs text-fg-2">
+                                  {riskLabel}
                                 </span>
                               )}
                               {depTag && (
@@ -595,6 +573,28 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                           {pkt?.scopedFiles && pkt.scopedFiles.length > 0 && (
                             <div className="truncate font-mono text-xs text-fg-2">
                               담당 파일: {pkt.scopedFiles.join(" · ")}
+                            </div>
+                          )}
+                          {((pkt?.producesArtifacts?.length ?? 0) > 0 ||
+                            (pkt?.consumesArtifacts?.length ?? 0) > 0) && (
+                            <div className="truncate font-mono text-xs text-fg-3">
+                              {(pkt?.consumesArtifacts?.length ?? 0) > 0
+                                ? `소비 ${pkt?.consumesArtifacts?.join("·")} · `
+                                : ""}
+                              {(pkt?.producesArtifacts?.length ?? 0) > 0
+                                ? `산출 ${pkt?.producesArtifacts?.join("·")}`
+                                : ""}
+                            </div>
+                          )}
+                          {pkt?.verifyCommand && (
+                            <div className="truncate font-mono text-xs text-fg-3">
+                              검증: {pkt.verifyCommand}
+                              {pkt.rollbackStrategy && pkt.rollbackStrategy !== "none"
+                                ? ` · 롤백 ${pkt.rollbackStrategy}`
+                                : ""}
+                              {pkt.escalationPolicy
+                                ? ` · 에스컬레이션 ${pkt.escalationPolicy}`
+                                : ""}
                             </div>
                           )}
                           {step.gateCheckKo && (

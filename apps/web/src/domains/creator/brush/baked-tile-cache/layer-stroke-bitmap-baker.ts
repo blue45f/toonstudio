@@ -162,9 +162,11 @@ let kmBatchMeta = new Float64Array(0);
 
 function ensureKmBatchCapacity(sampleCount: number): void {
   if (kmBatchInputs.length >= sampleCount * 7) return;
-  const nextInputs = new Float64Array(sampleCount * 7);
-  const nextOutputs = new Float64Array(sampleCount * 3);
-  const nextMeta = new Float64Array(sampleCount * 8);
+  let nextCap = Math.max(256, Math.floor(kmBatchInputs.length / 7) * 2);
+  while (nextCap < sampleCount) nextCap *= 2;
+  const nextInputs = new Float64Array(nextCap * 7);
+  const nextOutputs = new Float64Array(nextCap * 3);
+  const nextMeta = new Float64Array(nextCap * 8);
   nextInputs.set(kmBatchInputs);
   nextOutputs.set(kmBatchOutputs);
   nextMeta.set(kmBatchMeta);
@@ -202,33 +204,36 @@ export function compositeTileSubRectInto(
   for (let ly = minY; ly < maxY; ly += 1) {
     let offset = (ly * BAKER_TILE_SIZE + minX) * 4;
     for (let lx = minX; lx < maxX; lx += 1) {
-      const rawSa = srcTile[offset + 3] ?? 0;
+      const rawSa = srcTile[offset + 3]!;
       if (rawSa > 0) {
         const sa = (rawSa * opacity) / 255;
-        const daByte = dstTile[offset + 3] ?? 0;
+        const daByte = dstTile[offset + 3]!;
         if (sa > 0 && daByte === 0) {
-          dstTile[offset] = srcTile[offset] ?? 0;
-          dstTile[offset + 1] = srcTile[offset + 1] ?? 0;
-          dstTile[offset + 2] = srcTile[offset + 2] ?? 0;
+          dstTile[offset] = srcTile[offset]!;
+          dstTile[offset + 1] = srcTile[offset + 1]!;
+          dstTile[offset + 2] = srcTile[offset + 2]!;
           dstTile[offset + 3] = clampByte(sa * 255);
         } else if (sa > 0) {
           const da = daByte / 255;
           const outA = sa + da * (1 - sa);
           if (outA > 1e-6) {
             ensureKmBatchCapacity(sampleCount + 1);
+            const sr = srcTile[offset]!;
+            const sg = srcTile[offset + 1]!;
+            const sb = srcTile[offset + 2]!;
             const inOff = sampleCount * 7;
-            kmBatchInputs[inOff] = dstTile[offset] ?? 0;
-            kmBatchInputs[inOff + 1] = dstTile[offset + 1] ?? 0;
-            kmBatchInputs[inOff + 2] = dstTile[offset + 2] ?? 0;
-            kmBatchInputs[inOff + 3] = srcTile[offset] ?? 0;
-            kmBatchInputs[inOff + 4] = srcTile[offset + 1] ?? 0;
-            kmBatchInputs[inOff + 5] = srcTile[offset + 2] ?? 0;
+            kmBatchInputs[inOff] = dstTile[offset]!;
+            kmBatchInputs[inOff + 1] = dstTile[offset + 1]!;
+            kmBatchInputs[inOff + 2] = dstTile[offset + 2]!;
+            kmBatchInputs[inOff + 3] = sr;
+            kmBatchInputs[inOff + 4] = sg;
+            kmBatchInputs[inOff + 5] = sb;
             kmBatchInputs[inOff + 6] = sa / outA;
             const meta = sampleCount * 8;
             kmBatchMeta[meta] = offset;
-            kmBatchMeta[meta + 1] = srcTile[offset] ?? 0;
-            kmBatchMeta[meta + 2] = srcTile[offset + 1] ?? 0;
-            kmBatchMeta[meta + 3] = srcTile[offset + 2] ?? 0;
+            kmBatchMeta[meta + 1] = sr;
+            kmBatchMeta[meta + 2] = sg;
+            kmBatchMeta[meta + 3] = sb;
             kmBatchMeta[meta + 4] = sa;
             kmBatchMeta[meta + 5] = da;
             kmBatchMeta[meta + 6] = outA;
@@ -244,23 +249,23 @@ export function compositeTileSubRectInto(
   mixPigmentsKubelkaMunkFastBatch(kmBatchInputs.subarray(0, sampleCount * 7), kmBatchOutputs.subarray(0, sampleCount * 3));
   for (let i = 0; i < sampleCount; i += 1) {
     const meta = i * 8;
-    const offset = kmBatchMeta[meta] ?? 0;
-    const sr = kmBatchMeta[meta + 1] ?? 0;
-    const sg = kmBatchMeta[meta + 2] ?? 0;
-    const sb = kmBatchMeta[meta + 3] ?? 0;
-    const sa = kmBatchMeta[meta + 4] ?? 0;
-    const da = kmBatchMeta[meta + 5] ?? 0;
-    const outA = kmBatchMeta[meta + 6] ?? 1;
-    const wet = kmBatchMeta[meta + 7] ?? 0.85;
+    const offset = kmBatchMeta[meta]!;
+    const sr = kmBatchMeta[meta + 1]!;
+    const sg = kmBatchMeta[meta + 2]!;
+    const sb = kmBatchMeta[meta + 3]!;
+    const sa = kmBatchMeta[meta + 4]!;
+    const da = kmBatchMeta[meta + 5]!;
+    const outA = kmBatchMeta[meta + 6]!;
+    const wet = kmBatchMeta[meta + 7]!;
     const invOutA = 1 / outA;
     const wDst = da * (1 - sa);
-    const pdR = (sr * sa + (dstTile[offset] ?? 0) * wDst) * invOutA;
-    const pdG = (sg * sa + (dstTile[offset + 1] ?? 0) * wDst) * invOutA;
-    const pdB = (sb * sa + (dstTile[offset + 2] ?? 0) * wDst) * invOutA;
+    const pdR = (sr * sa + dstTile[offset]! * wDst) * invOutA;
+    const pdG = (sg * sa + dstTile[offset + 1]! * wDst) * invOutA;
+    const pdB = (sb * sa + dstTile[offset + 2]! * wDst) * invOutA;
     const mixed = i * 3;
-    dstTile[offset] = clampByte(pdR + ((kmBatchOutputs[mixed] ?? 0) - pdR) * wet);
-    dstTile[offset + 1] = clampByte(pdG + ((kmBatchOutputs[mixed + 1] ?? 0) - pdG) * wet);
-    dstTile[offset + 2] = clampByte(pdB + ((kmBatchOutputs[mixed + 2] ?? 0) - pdB) * wet);
+    dstTile[offset] = clampByte(pdR + (kmBatchOutputs[mixed]! - pdR) * wet);
+    dstTile[offset + 1] = clampByte(pdG + (kmBatchOutputs[mixed + 1]! - pdG) * wet);
+    dstTile[offset + 2] = clampByte(pdB + (kmBatchOutputs[mixed + 2]! - pdB) * wet);
     dstTile[offset + 3] = clampByte(outA * 255);
   }
 }

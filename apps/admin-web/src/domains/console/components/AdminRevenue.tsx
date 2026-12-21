@@ -25,6 +25,7 @@ import {
   StatusBadge,
 } from "./admin-ui";
 import { AdminCommercePayments } from "./AdminCommercePayments";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 const shortId = (id: string) => (id.length > 10 ? `${id.slice(0, 8)}…` : id);
 
@@ -184,6 +185,24 @@ export function AdminRevenue({ uid }: { uid: string }) {
           value={formatNum(summary.totalEvents)}
         />
       </StatGroup>
+
+      {summary.totalEvents > 0 ? (
+        <AdminConsoleVisualHud
+          title={t("admin.revenue.summaryTitle")}
+          alertActive={summary.rejectedEvents > 0 || summary.revokedEvents > 0}
+          segments={[
+            { id: "paid", label: t("admin.revenue.filterPaid"), count: summary.paidEvents, tone: "good" },
+            { id: "approved", label: t("admin.revenue.filterApproved"), count: summary.approvedEvents, tone: "good" },
+            { id: "pending", label: t("admin.revenue.filterPending"), count: summary.pendingEvents, tone: "warn" },
+            {
+              id: "rejected",
+              label: t("admin.revenue.filterRejected"),
+              count: summary.rejectedEvents + summary.revokedEvents,
+              tone: "bad",
+            },
+          ]}
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         {filters.map((entry) => (

@@ -13,6 +13,7 @@ import { GalleryToolbar } from "../publishing/GalleryControls";
 import { GalleryTabPanel } from "../publishing/GalleryTabPanels";
 import { parseGalleryView, patchSearchParams } from "../publishing/gallery-query";
 import { ShowcaseSocialHubBar } from "../publishing/ShowcaseSocialHubBar";
+import { ShowcaseFilterVisualStrip } from "../publishing/ShowcaseFilterVisualStrip";
 import { ShowcaseShortcutLinks, ShowcaseSpotlight } from "../publishing/ShowcaseSpotlight";
 
 import { CreativeJourneyLinks } from "@/shared/components/public-creative";
@@ -116,8 +117,8 @@ function ShowcaseSearchForm({ searchText, searchable, onFind }: {
         {searchable
           ? bt("불러온 목록 안에서 제목과 작가만 찾아요", "Search titles and creators in the loaded list only")
           : bt(
-              "이 보기에서는 제목과 작가로 찾을 수 없어요. 전체 작품이나 북마크로 돌아오면 검색어가 그대로 남아 있어요.",
-              "Title and creator search is unavailable in this view. Your term remains when you return to All works or Bookmarks.",
+              "이 보기에서는 제목과 작가로 찾을 수 없어요. 전체 작품·북마크로 돌아오면 검색어가 복원돼요.",
+              "Title and creator search is unavailable in this view; your term returns in All works or Bookmarks.",
             )}
       </p>
     </form>
@@ -186,6 +187,17 @@ export function ShowcasePage() {
           <ShowcaseSearchForm searchText={searchText} searchable={searchable} onFind={(q) => patchView({ q })} />
           <GalleryToolbar view={view} onPatch={patchView} compactFilters className="mb-0" />
         </div>
+        <ShowcaseFilterVisualStrip
+          tab={view.tab}
+          sort={String(view.query.sort ?? "latest")}
+          hasFacetFilter={Boolean(
+            searchParams.get("tag")
+            || searchParams.get("content")
+            || searchParams.get("provenance")
+            || searchParams.get("portfolio"),
+          )}
+          hasSearchQuery={Boolean(searchText)}
+        />
         <div className="mb-4 mt-4 flex flex-wrap items-center justify-between gap-2">
           <h2
             id="showcase-browse-title"

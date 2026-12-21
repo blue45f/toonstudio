@@ -71,6 +71,7 @@ import {
   type PdfMetadataFormValue,
   type PdfSourceMetadata,
 } from "./pdf-workbench-metadata";
+import { PdfTrimBleedPreviewSvg } from "./PdfBleedVisualDiagram";
 import { PdfWorkbenchMetadataPanel } from "./pdf-workbench-metadata-panel";
 import { renderPdfPageThumbnail } from "./pdf-workbench-thumbnails";
 
@@ -327,17 +328,11 @@ export function PdfWorkbenchPage() {
   return (
     <Container size="wide" className="space-y-6 break-keep py-6 sm:space-y-8 sm:py-10 lg:py-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
+        <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-accent">
             {bt("발행 후단 작업", "After publishing")}
           </p>
           <h1 className="text-2xl font-bold sm:text-3xl">{bt("PDF 워크벤치", "PDF Workbench")}</h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-fg-3 sm:text-base">
-            {bt(
-              "발행했거나 받은 PDF를 열어 페이지를 카드처럼 정리해요. 여러 파일을 하나로 합치고, 순서를 바꾸고, 필요한 범위만 나눠서 새 PDF로 내려받아요. 모든 처리는 이 기기 안에서 끝나고 파일은 서버로 가지 않아요.",
-              "Open published or received PDFs and arrange their pages like cards. Merge files, reorder pages, and download the result as a new PDF. Everything happens on this device — files never leave for a server.",
-            )}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -359,6 +354,13 @@ export function PdfWorkbenchPage() {
         </div>
       </header>
 
+      <PdfTrimBleedPreviewSvg
+        trimSpec={trimSpec}
+        inkProfile={inkProfile}
+        pageCount={wb.pages.length}
+        isKo={isKo}
+      />
+
       <details className="shrink-0 rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bt("인쇄·색상 고급 설정", "Advanced print and color settings")}</summary><section
         data-testid="pdf-workbench-rea-cmyk-bleed-bar"
         data-own-control-size=""
@@ -366,17 +368,9 @@ export function PdfWorkbenchPage() {
         className="border-t border-line pb-4 pt-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="font-mono text-xs font-semibold text-accent">
-              {pickLang("단행본 인쇄 프리플라이트 · 도련 & CMYK 잉크", "PRINT PREFLIGHT · BLEED & CMYK INK PROFILE")}
-            </p>
-            <p className="mt-2 text-xs font-semibold text-fg">
-              {pickLang(
-                "B5·A5 단행본 재단선·도련 규격과 CMYK 총잉크량·600dpi 망점 프로파일을 대조해요.",
-                "Verify B5/A5 tankobon trim & bleed specs against CMYK total area coverage and 600dpi screentone profiles.",
-              )}
-            </p>
-          </div>
+          <p className="font-mono text-xs font-semibold text-accent">
+            {pickLang("단행본 인쇄 프리플라이트 · 도련 & CMYK 잉크", "PRINT PREFLIGHT · BLEED & CMYK INK PROFILE")}
+          </p>
           <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2">
             PDF/X-4 · 3mm Bleed · CMYK 300% · 600dpi Print Preflight
           </span>

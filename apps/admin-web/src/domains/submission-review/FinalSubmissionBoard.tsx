@@ -8,6 +8,7 @@ import { FinalSubmissionImport } from "./FinalSubmissionImport";
 import { createSubmissionSource, FinalSubmissionSourceEditor } from "./FinalSubmissionSourceEditor";
 import { FinalSubmissionTaskEditor } from "./FinalSubmissionTaskEditor";
 import { FinalSubmissionTasks } from "./FinalSubmissionTasks";
+import { SubmissionAuditVisualBar } from "./SubmissionAuditVisualBar";
 import { useFinalSubmission } from "./use-final-submission";
 
 import type { DocumentRecord, Source, Task } from "@toonstudio/contracts/final-submission";
@@ -60,6 +61,16 @@ function FinalSubmissionWorkspace({ userIdentity }: { userIdentity: string }) {
       {board && <>
         <div className="fs-actions fs-data-actions"><button type="button" className="fs-button" disabled={disabled} onClick={() => setImportOpen(true)}>Sites JSON 가져오기</button><button type="button" className="fs-button" disabled={!accessVerified || loading || saving || exporting} onClick={() => void backup("json")}>전체 기록 JSON</button><button type="button" className="fs-button" disabled={!accessVerified || loading || saving || exporting} onClick={() => void backup("csv")}>보완 항목 CSV</button></div>
         <div className="fs-metrics" aria-label="다섯 관리 상태 현황">{STATUSES.map((status) => <a href="#fs-tasks" key={status} className="fs-metric"><SubmissionBadge status={status} /><strong>{board.tasks.filter((item) => item.status === status).length}<small>개</small></strong></a>)}</div>
+        <SubmissionAuditVisualBar
+          title="1R 제출 문서·보완 점검 분포"
+          alertActive={board.tasks.some((item) => item.status === "미확인" || item.approvalRequired)}
+          segments={[
+            { id: "confirmed", label: "최종 확인", count: board.tasks.filter((item) => item.status === "최종 확인").length, tone: "good" },
+            { id: "review", label: "검토·보완", count: board.tasks.filter((item) => item.status === "검토 필요" || item.status === "보완 중").length, tone: "warn" },
+            { id: "approval", label: "승인·미확인", count: board.tasks.filter((item) => item.status === "승인 대기" || item.status === "미확인").length, tone: "bad" },
+            { id: "docs", label: "제출 문서", count: board.documents.length, tone: "muted" },
+          ]}
+        />
         <p className="fs-observation-note"><strong>플랫폼 관찰 근거</strong> {board.documents.filter((item) => item.platform.status === "미확인").length}/{board.documents.length}개 문서는 실제 제출 여부를 아직 확인하지 않았어요. 보드에서 최종 확인해도 플랫폼 제출 완료를 대신하지는 않아요.</p>
         <nav className="fs-section-nav" aria-label="최종 제출 점검 구역"><a href="#fs-documents">파일·제출 비교</a><a href="#fs-tasks">보완 항목</a><a href="#fs-approvals">승인 대기</a><a href="#fs-sources">근거 모음</a><a href="#fs-history">저장 이력</a><a href="/admin/growth/business-plan/?view=evidence-coordination">증빙·승인 조정</a></nav>
         <FinalSubmissionDocuments board={board} onEdit={(item) => setDocument(structuredClone(item))} disabled={disabled} />

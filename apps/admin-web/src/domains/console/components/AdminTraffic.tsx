@@ -38,23 +38,19 @@ import {
   type TrafficSeriesPoint,
 } from "../../../platform/http/admin-console-client";
 import { useI18n, useT } from "../../../shared/lib/i18n";
+import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 import { cn } from "../../../shared/lib/utils";
 import { WebVitalsDashboardPage } from "../traffic/WebVitalsDashboardPage";
 
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
+import { AdminCard, AdminEmptyState, AdminNotice, AdminSpinner } from "./admin-ui";
 import {
-  AdminCard,
-  AdminEmptyState,
-  AdminNotice,
-  AdminSpinner,
-} from "./admin-ui";
-import {
-  AdminTrafficSharing,
-  TrafficBreakdownList,
-  TrafficMetricCard,
-  TrafficRecentStream,
-  TrafficSourceList,
-  TrafficTopPages,
+  AdminTrafficSharing, TrafficBreakdownList, TrafficMetricCard,
+  TrafficRecentStream, TrafficSourceList, TrafficTopPages,
 } from "./AdminTrafficBreakdowns";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("AdminTraffic", ko, en);
 
 
 function linePath(
@@ -646,82 +642,32 @@ function AdminTrafficContent({ uid }: { uid: string }) {
       </header>
 
       {data.status === "empty" ? (
-        <AdminEmptyState
-          icon={<Radio className="size-8" />}
-          title={t("admin.traffic.noData")}
-          description={t("admin.traffic.noDataDesc")}
-        />
+        <AdminEmptyState icon={<Radio className="size-8" />} title={t("admin.traffic.noData")} description={t("admin.traffic.noDataDesc")} />
       ) : (
         <>
+          <AdminConsoleVisualHud
+            title={bi("세션 몰입·방문자 구성 비중", "Engaged sessions & visitor mix")}
+            alertActive={statusStale}
+            segments={[
+              { id: "engaged", label: bi("몰입 세션", "Engaged"), count: data.engagement.engagedSessions, tone: "good" },
+              { id: "returning", label: bi("재방문", "Returning"), count: data.totals.returningVisitors, tone: "warn" },
+              { id: "new-visitors", label: bi("신규 방문", "New visitors"), count: Math.max(0, data.totals.uniqueVisitors - data.totals.returningVisitors), tone: "muted" },
+            ]}
+          />
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-8">
-            <TrafficMetricCard
-              icon={<Radio className="size-4" />}
-              label={t("admin.traffic.activeNow")}
-              value={formatNum(data.realtime.activeVisitors)}
-              detail={`${formatNum(data.realtime.activeSessions)} ${t(
-                "admin.traffic.sessions",
-              )}`}
-              live
-            />
-            <TrafficMetricCard
-              icon={<Eye className="size-4" />}
-              label={t("admin.traffic.views5m")}
-              value={formatNum(data.realtime.pageViews5m)}
-              detail={`${formatNum(data.realtime.pageViews30m)} / 30m`}
-              live
-            />
-            <TrafficMetricCard
-              icon={<MousePointerClick className="size-4" />}
-              label={t("admin.traffic.pageViews")}
-              value={formatNum(data.totals.pageViews)}
-              detail={formatTrafficMilliseconds(
-                data.totals.averageLoadTimeMs,
-              )}
-            />
-            <TrafficMetricCard
-              icon={<Users className="size-4" />}
-              label={t("admin.traffic.uniqueVisitors")}
-              value={formatNum(data.totals.uniqueVisitors)}
-              detail={`${formatNum(data.totals.returningVisitors)} ${t(
-                "admin.traffic.returningVisitors",
-              )}`}
-            />
-            <TrafficMetricCard
-              icon={<Activity className="size-4" />}
-              label={t("admin.traffic.sessions")}
-              value={formatNum(data.totals.sessions)}
-              detail={`${formatNum(data.engagement.engagedSessions)} ${t(
-                "admin.traffic.engagedSessions",
-              )}`}
-            />
-            <TrafficMetricCard
-              icon={<TrendingUp className="size-4" />}
-              label={t("admin.traffic.viewsPerSession")}
-              value={Number(
-                data.engagement.pageViewsPerSession || 0,
-              ).toFixed(2)}
-            />
-            <TrafficMetricCard
-              icon={<Timer className="size-4" />}
-              label={t("admin.traffic.avgEngagement")}
-              value={formatTrafficDuration(
-                data.engagement.averageEngagedSeconds,
-              )}
-            />
-            <TrafficMetricCard
-              icon={<Clock3 className="size-4" />}
-              label={t("admin.traffic.bounceRate")}
-              value={`${Number(data.engagement.bounceRate || 0).toFixed(1)}%`}
-            />
+            <TrafficMetricCard icon={<Radio className="size-4" />} label={t("admin.traffic.activeNow")} value={formatNum(data.realtime.activeVisitors)} detail={`${formatNum(data.realtime.activeSessions)} ${t("admin.traffic.sessions")}`} live />
+            <TrafficMetricCard icon={<Eye className="size-4" />} label={t("admin.traffic.views5m")} value={formatNum(data.realtime.pageViews5m)} detail={`${formatNum(data.realtime.pageViews30m)} / 30m`} live />
+            <TrafficMetricCard icon={<MousePointerClick className="size-4" />} label={t("admin.traffic.pageViews")} value={formatNum(data.totals.pageViews)} detail={formatTrafficMilliseconds(data.totals.averageLoadTimeMs)} />
+            <TrafficMetricCard icon={<Users className="size-4" />} label={t("admin.traffic.uniqueVisitors")} value={formatNum(data.totals.uniqueVisitors)} detail={`${formatNum(data.totals.returningVisitors)} ${t("admin.traffic.returningVisitors")}`} />
+            <TrafficMetricCard icon={<Activity className="size-4" />} label={t("admin.traffic.sessions")} value={formatNum(data.totals.sessions)} detail={`${formatNum(data.engagement.engagedSessions)} ${t("admin.traffic.engagedSessions")}`} />
+            <TrafficMetricCard icon={<TrendingUp className="size-4" />} label={t("admin.traffic.viewsPerSession")} value={Number(data.engagement.pageViewsPerSession || 0).toFixed(2)} />
+            <TrafficMetricCard icon={<Timer className="size-4" />} label={t("admin.traffic.avgEngagement")} value={formatTrafficDuration(data.engagement.averageEngagedSeconds)} />
+            <TrafficMetricCard icon={<Clock3 className="size-4" />} label={t("admin.traffic.bounceRate")} value={`${Number(data.engagement.bounceRate || 0).toFixed(1)}%`} />
           </section>
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(20rem,0.75fr)]">
             <TrafficTrendChart points={data.series} locale={locale} t={t} />
-            <TrafficRealtimeBars
-              points={data.realtimeSeries}
-              locale={locale}
-              t={t}
-            />
+            <TrafficRealtimeBars points={data.realtimeSeries} locale={locale} t={t} />
           </div>
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.75fr)]">
@@ -732,29 +678,10 @@ function AdminTrafficContent({ uid }: { uid: string }) {
           <AdminTrafficSharing sharing={sharing} t={t} />
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <TrafficBreakdownList
-              title={t("admin.traffic.devices")}
-              icon={<Laptop className="size-4" />}
-              items={data.devices}
-              t={t}
-            />
-            <TrafficBreakdownList
-              title={t("admin.traffic.browsers")}
-              icon={<Compass className="size-4" />}
-              items={data.browsers}
-              t={t}
-            />
-            <TrafficBreakdownList
-              title={t("admin.traffic.countries")}
-              icon={<Globe2 className="size-4" />}
-              items={data.countries}
-              t={t}
-            />
-            <TrafficRecentStream
-              items={data.recent}
-              locale={locale}
-              t={t}
-            />
+            <TrafficBreakdownList title={t("admin.traffic.devices")} icon={<Laptop className="size-4" />} items={data.devices} t={t} />
+            <TrafficBreakdownList title={t("admin.traffic.browsers")} icon={<Compass className="size-4" />} items={data.browsers} t={t} />
+            <TrafficBreakdownList title={t("admin.traffic.countries")} icon={<Globe2 className="size-4" />} items={data.countries} t={t} />
+            <TrafficRecentStream items={data.recent} locale={locale} t={t} />
           </div>
         </>
       )}

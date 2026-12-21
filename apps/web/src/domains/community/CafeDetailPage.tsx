@@ -29,6 +29,7 @@ import {
 } from "@/shared/lib/types";
 import type { CommunityCafe } from "@/shared/lib/types";
 
+import { CafeActivityVisualStrip } from "./CafeActivityVisualStrip";
 import { FanCafePanel } from "./components/fan-cafe-panel";
 import { Container } from "@/shared/components/section";
 import { MotionIllustration } from "@/shared/motion-assets";
@@ -342,6 +343,13 @@ function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
               {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_VISIBILITY_LABELS[cafe.visibility])} · {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_JOIN_POLICY_LABELS[cafe.joinPolicy])} · {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_POSTING_POLICY_LABELS[cafe.postingPolicy])}
             </p>
             <p className="mt-1 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "멤버 ")}<span className="numeral text-fg-2" aria-label={`멤버 ${cafe.memberCount}명`}>{cafe.memberCount}</span> {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "· 글 ")}<span className="numeral text-fg-2" aria-label={`게시글 ${cafe.postCount}개`}>{cafe.postCount}</span> {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "· 소유자 ")}{cafe.ownerName} · <span aria-label={`개설일 ${relativeDate(cafe.createdAt)}`}>{relativeDate(cafe.createdAt)}</span> {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "개설")}</p>
+            <CafeActivityVisualStrip
+              cafeName={cafe.name}
+              memberCount={cafe.memberCount}
+              postCount={cafe.postCount}
+              ruleCount={cafe.rules.length}
+              canPost={canPost}
+            />
           </div>
 
           <div className="w-full max-w-xs space-y-2 sm:w-auto">

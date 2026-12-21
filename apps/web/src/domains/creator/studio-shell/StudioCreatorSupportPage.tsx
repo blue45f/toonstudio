@@ -23,6 +23,8 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { copyText } from "@/shared/lib/copy-text";
 
+import { SupportRoutingVisualMap } from "./SupportRoutingVisualMap";
+
 export type SupportCategory =
   | "story"
   | "production"
@@ -210,7 +212,16 @@ export function StudioCreatorSupportPage() {
             <div>
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent"><HeartHandshake size={16} /> CREATOR SUPPORT</p>
               <h1 className="mt-3 text-3xl font-bold tracking-tight text-fg [word-break:keep-all] sm:text-4xl">{bt("창작부터 계약 준비까지 지원 흐름을 한곳에", "Creator support from drafting to deal readiness")}</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 [word-break:keep-all]">{bt("기능을 나열하는 도움말이 아니라 지금 하는 작업에 맞는 다음 화면, 환경 진단, 제작 지원, 인력 소싱, 판권 준비로 바로 연결해요.", "Instead of a feature list, jump from your current task to the right workspace, environment checks, production support, staffing or rights readiness.")}</p>
+              <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 [word-break:keep-all]">{bt("지금 막힌 작업 단계에 맞춰 환경 진단, 제작·인력 소싱, 판권 준비로 바로 이어 드려요.", "Jump straight from your current bottleneck to diagnostics, production, staffing, or IP readiness.")}</p>
+              <SupportRoutingVisualMap
+                activeCategory={category}
+                onSelectCategory={(cat) => {
+                  setCategory(cat);
+                  clearSaveStatus();
+                  if (brief.current) brief.current.open = true;
+                }}
+                onSpeakOverview={speakIntro}
+              />
               <div className="mt-5 flex flex-wrap gap-2">
                 <a href="#support-request" onClick={() => { if (brief.current) brief.current.open = true; }} className={buttonClass({ className: "min-h-11 gap-2" })}><Download size={16} aria-hidden="true" /> {bt("지원 브리프 작성", "Create a support brief")}</a>
                 <a href="#product-tour" onClick={() => { if (video.current) video.current.open = true; }} className={buttonClass({ variant: "quiet", className: "min-h-11 gap-2" })}><PlayCircle size={16} /> {bt("영상 가이드", "Video guide")}</a>

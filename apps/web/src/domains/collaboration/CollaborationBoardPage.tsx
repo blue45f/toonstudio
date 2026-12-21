@@ -9,6 +9,7 @@ import { COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORAT
 import { CollaborationActiveFilterBar } from "./CollaborationActiveFilterBar";
 import { CollaborationCrewDivisionPlanner } from "./CollaborationCrewDivisionPlanner";
 import { CollaborationInstantQuoteMatcherSuite } from "./CollaborationInstantQuoteMatcherSuite";
+import { CollaborationMarketVisualBar } from "./CollaborationMarketVisualBar";
 import { CollaborationQuickMatchStrip } from "./CollaborationQuickMatchStrip";
 import { CollaborationTopicSubteamHuddleSuite } from "./CollaborationTopicSubteamHuddleSuite";
 import { MmorpgRecruitmentPlazaPanel } from "./hiring/MmorpgRecruitmentPlazaPanel";
@@ -569,6 +570,7 @@ function CollaborationResults({
           {data.canModerate && <Link href="/collaborate/moderation" className="inline-flex min-h-11 items-center text-accent underline">{bt("신고 검토", "Review reports")}</Link>}
         </div>
       </div>
+      {data.items.length > 0 ? <CollaborationMarketVisualBar posts={listings} /> : null}
       {data.items.length && compare ? (
         <HorizontalScrollRail
           ariaLabel={bt("공고 조건 비교", "Compare post terms")}

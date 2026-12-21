@@ -105,7 +105,7 @@ const TIP_DEFAULTS: Record<RealMediaTipId, TipRuntimeDefaults> = {
 };
 
 interface LiveTileEntry {
-  readonly key: string;
+  readonly key: number;
   readonly tx: number;
   readonly ty: number;
   readonly data: Uint8ClampedArray;
@@ -152,12 +152,20 @@ function samplePaperTooth(wx: number, wy: number, seed: number): number {
   return coarse * 0.68 + fine * 0.32;
 }
 
-function makeLiveKey(tx: number, ty: number): string { return `${tx},${ty}`; }
+function packTileCoord(tx: number, ty: number): number {
+  return ((tx & 0xffff) << 16) | (ty & 0xffff);
+}
 
 export class IncrementalDeltaStrokeBuffer {
   private readonly atlasCache: RealMediaTipAtlasCache;
   private readonly pool: TileBufferPool;
-  private readonly liveTiles = new Map<string, LiveTileEntry>();
+  private readonly liveTiles = new Map<number, LiveTileEntry>();
+  private readonly touchedTileKeys = new Set<number>();
+  private lastLiveTileKey = 0x7fffffff;
+  private lastLiveTile: LiveTileEntry | null = null;
+  private kmPreviewInputs = new Float64Array(0);
+  private kmPreviewOutputs = new Float64Array(0);
+  private kmPreviewMeta = new Float64Array(0);
   private activeConfig: DeltaStrokeBrushConfig | null = null;
   private activeDefaults: TipRuntimeDefaults | null = null;
   private lastSample: StrokePointerSample | null = null;
@@ -177,6 +185,23 @@ export class IncrementalDeltaStrokeBuffer {
       this.pool.release(tile.data, { minX: tile.minX, minY: tile.minY, maxX: tile.maxX, maxY: tile.maxY });
     }
     this.liveTiles.clear();
+    this.lastLiveTileKey = 0x7fffffff;
+    this.lastLiveTile = null;
+  }
+
+  private ensureKmPreviewCapacity(sampleCount: number): void {
+    if (this.kmPreviewInputs.length >= sampleCount * 7) return;
+    let nextCap = Math.max(256, Math.floor(this.kmPreviewInputs.length / 7) * 2);
+    while (nextCap < sampleCount) nextCap *= 2;
+    const grownInputs = new Float64Array(nextCap * 7);
+    const grownOutputs = new Float64Array(nextCap * 3);
+    const grownMeta = new Float64Array(nextCap * 8);
+    grownInputs.set(this.kmPreviewInputs);
+    grownOutputs.set(this.kmPreviewOutputs);
+    grownMeta.set(this.kmPreviewMeta);
+    this.kmPreviewInputs = grownInputs;
+    this.kmPreviewOutputs = grownOutputs;
+    this.kmPreviewMeta = grownMeta;
   }
 
   beginStroke(config: DeltaStrokeBrushConfig): void {
@@ -192,16 +217,26 @@ export class IncrementalDeltaStrokeBuffer {
   }
 
   private getOrCreateLiveTile(tx: number, ty: number): LiveTileEntry {
-    const key = makeLiveKey(tx, ty);
+    const key = packTileCoord(tx, ty);
+    if (key === this.lastLiveTileKey && this.lastLiveTile !== null) {
+      return this.lastLiveTile;
+    }
     let tile = this.liveTiles.get(key);
     if (!tile) {
       tile = {
-        key, tx, ty,
+        key,
+        tx,
+        ty,
         data: this.pool.acquire(),
-        minX: BAKER_TILE_SIZE, minY: BAKER_TILE_SIZE, maxX: 0, maxY: 0,
+        minX: BAKER_TILE_SIZE,
+        minY: BAKER_TILE_SIZE,
+        maxX: 0,
+        maxY: 0,
       };
       this.liveTiles.set(key, tile);
     }
+    this.lastLiveTileKey = key;
+    this.lastLiveTile = tile;
     return tile;
   }
 
@@ -210,7 +245,7 @@ export class IncrementalDeltaStrokeBuffer {
     cy: number,
     pressure: number,
     angleRad: number,
-    touchedKeys: Set<string>,
+    touchedKeys: Set<number>,
   ): PixelBounds | null {
     const cfg = this.activeConfig;
     const defaults = this.activeDefaults;
@@ -241,19 +276,19 @@ export class IncrementalDeltaStrokeBuffer {
     }
     if (minX >= maxX || minY >= maxY) return null;
 
-    const rot =
-      defaults.rotateMode === "tangent"
+    const isFixedRot = defaults.rotateMode === "fixed";
+    const rot = isFixedRot
+      ? 0
+      : defaults.rotateMode === "tangent"
         ? angleRad
-        : defaults.rotateMode === "apex-tangent"
-          ? angleRad + Math.PI * 0.5
-          : defaults.rotateMode === "perpendicular"
-            ? angleRad + Math.PI * 0.5
-            : 0;
-    const cosR = Math.cos(-rot);
-    const sinR = Math.sin(-rot);
+        : angleRad + Math.PI * 0.5;
+    const cosR = isFixedRot ? 1 : Math.cos(-rot);
+    const sinR = isFixedRot ? 0 : Math.sin(-rot);
     const invRadius = 1 / dabRadius;
     const flow = clamp01(cfg.flow ?? defaults.flow);
     const grainStrength = clamp01(cfg.paperGrainStrength ?? defaults.paperGrain);
+    const useGrain = grainStrength > 0.005;
+    const grainPressureScale = 1.08 - 0.55 * p;
     const grainSeed = (cfg.seed ?? 20261123) ^ 0x51f23;
     const sr = clampByte(cfg.color.r);
     const sg = clampByte(cfg.color.g);
@@ -276,49 +311,106 @@ export class IncrementalDeltaStrokeBuffer {
         const tileData = tile.data;
         let wrote = false;
 
-        for (let py = pyStart; py < pyEnd; py += 1) {
-          const dy = (py + 0.5 - cy) * invRadius;
-          const ly = py - originY;
-          const rowBase = ly * BAKER_TILE_SIZE;
-          for (let px = pxStart; px < pxEnd; px += 1) {
-            const dx = (px + 0.5 - cx) * invRadius;
-            const u = (dx * cosR - dy * sinR) * 0.5 + 0.5;
-            const v = (dx * sinR + dy * cosR) * 0.5 + 0.5;
-            if (u < 0 || u > 1 || v < 0 || v > 1) continue;
-
-            const fx = u * mipMax;
+        if (isFixedRot) {
+          for (let py = pyStart; py < pyEnd; py += 1) {
+            const dy = (py + 0.5 - cy) * invRadius;
+            const v = dy * 0.5 + 0.5;
+            if (v < 0 || v > 1) continue;
             const fy = v * mipMax;
-            const ix0 = fx | 0;
             const iy0 = fy | 0;
-            const ix1 = ix0 < mipMax ? ix0 + 1 : ix0;
             const iy1 = iy0 < mipMax ? iy0 + 1 : iy0;
-            const txFrac = fx - ix0;
             const tyFrac = fy - iy0;
             const r0 = iy0 * mipSize;
             const r1 = iy1 * mipSize;
-            const top = (mipData[r0 + ix0] ?? 0) + ((mipData[r0 + ix1] ?? 0) - (mipData[r0 + ix0] ?? 0)) * txFrac;
-            const bot = (mipData[r1 + ix0] ?? 0) + ((mipData[r1 + ix1] ?? 0) - (mipData[r1 + ix0] ?? 0)) * txFrac;
-            let maskVal = top + (bot - top) * tyFrac;
-            if (maskVal <= 0.004) continue;
+            const rowBase = (py - originY) * BAKER_TILE_SIZE;
+            for (let px = pxStart; px < pxEnd; px += 1) {
+              const off = (rowBase + (px - originX)) * 4;
+              const prevAByte = tileData[off + 3]!;
+              if (prevAByte === 255) continue;
+              const dx = (px + 0.5 - cx) * invRadius;
+              const u = dx * 0.5 + 0.5;
+              if (u < 0 || u > 1) continue;
 
-            if (grainStrength > 0.005) {
-              const tooth = samplePaperTooth(px, py, grainSeed);
-              const catchFactor = clamp01(1 - grainStrength * (1 - tooth) * (1.08 - 0.55 * p));
-              maskVal *= catchFactor;
+              const fx = u * mipMax;
+              const ix0 = fx | 0;
+              const ix1 = ix0 < mipMax ? ix0 + 1 : ix0;
+              const txFrac = fx - ix0;
+              const m00 = mipData[r0 + ix0]!;
+              const m10 = mipData[r1 + ix0]!;
+              const top = m00 + (mipData[r0 + ix1]! - m00) * txFrac;
+              const bot = m10 + (mipData[r1 + ix1]! - m10) * txFrac;
+              let maskVal = top + (bot - top) * tyFrac;
               if (maskVal <= 0.004) continue;
-            }
 
-            const dabA = clamp01(maskVal * flow);
-            const off = (rowBase + (px - originX)) * 4;
-            const prevAByte = tileData[off + 3] ?? 0;
-            const nextA = 1 - (1 - prevAByte / 255) * (1 - dabA);
-            const nextAByte = clampByte(nextA * 255);
-            if (nextAByte > prevAByte) {
-              tileData[off] = sr;
-              tileData[off + 1] = sg;
-              tileData[off + 2] = sb;
-              tileData[off + 3] = nextAByte;
-              wrote = true;
+              if (useGrain) {
+                const tooth = samplePaperTooth(px, py, grainSeed);
+                const catchFactor = clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
+                maskVal *= catchFactor;
+                if (maskVal <= 0.004) continue;
+              }
+
+              const dabA = clamp01(maskVal * flow);
+              const nextA = 1 - (1 - prevAByte / 255) * (1 - dabA);
+              const nextAByte = clampByte(nextA * 255);
+              if (nextAByte > prevAByte) {
+                tileData[off] = sr;
+                tileData[off + 1] = sg;
+                tileData[off + 2] = sb;
+                tileData[off + 3] = nextAByte;
+                wrote = true;
+              }
+            }
+          }
+        } else {
+          for (let py = pyStart; py < pyEnd; py += 1) {
+            const dy = (py + 0.5 - cy) * invRadius;
+            const dySinR = dy * sinR;
+            const dyCosR = dy * cosR;
+            const rowBase = (py - originY) * BAKER_TILE_SIZE;
+            for (let px = pxStart; px < pxEnd; px += 1) {
+              const off = (rowBase + (px - originX)) * 4;
+              const prevAByte = tileData[off + 3]!;
+              if (prevAByte === 255) continue;
+              const dx = (px + 0.5 - cx) * invRadius;
+              const u = (dx * cosR - dySinR) * 0.5 + 0.5;
+              if (u < 0 || u > 1) continue;
+              const v = (dx * sinR + dyCosR) * 0.5 + 0.5;
+              if (v < 0 || v > 1) continue;
+
+              const fx = u * mipMax;
+              const fy = v * mipMax;
+              const ix0 = fx | 0;
+              const iy0 = fy | 0;
+              const ix1 = ix0 < mipMax ? ix0 + 1 : ix0;
+              const iy1 = iy0 < mipMax ? iy0 + 1 : iy0;
+              const txFrac = fx - ix0;
+              const tyFrac = fy - iy0;
+              const r0 = iy0 * mipSize;
+              const r1 = iy1 * mipSize;
+              const m00 = mipData[r0 + ix0]!;
+              const m10 = mipData[r1 + ix0]!;
+              const top = m00 + (mipData[r0 + ix1]! - m00) * txFrac;
+              const bot = m10 + (mipData[r1 + ix1]! - m10) * txFrac;
+              let maskVal = top + (bot - top) * tyFrac;
+              if (maskVal <= 0.004) continue;
+
+              if (useGrain) {
+                const tooth = samplePaperTooth(px, py, grainSeed);
+                const catchFactor = clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
+                maskVal *= catchFactor;
+                if (maskVal <= 0.004) continue;
+              }
+
+              const dabA = clamp01(maskVal * flow);
+              const nextA = 1 - (1 - prevAByte / 255) * (1 - dabA);
+              const nextAByte = clampByte(nextA * 255);
+              if (nextAByte > prevAByte) {
+                tileData[off] = sr;
+                tileData[off + 1] = sg;
+                tileData[off + 2] = sb;
+                tileData[off + 3] = nextAByte;
+                wrote = true;
+              }
             }
           }
         }
@@ -356,7 +448,8 @@ export class IncrementalDeltaStrokeBuffer {
 
     const spacingRatio = Math.max(0.05, cfg.spacingRatio ?? defaults.spacingRatio);
     const stepPx = Math.max(1.25, cfg.radiusPx * 2 * spacingRatio);
-    const touchedKeys = new Set<string>();
+    const touchedKeys = this.touchedTileKeys;
+    touchedKeys.clear();
     let stampedDabs = 0;
     let deltaBounds: PixelBounds | null = null;
 
@@ -398,11 +491,13 @@ export class IncrementalDeltaStrokeBuffer {
       this.processedPointCount += 1;
     }
 
+    const touchedTileCount = touchedKeys.size;
+    touchedKeys.clear();
     return {
       deltaPointCount: deltaPoints.length,
       stampedDabs,
       deltaBounds,
-      touchedTileCount: touchedKeys.size,
+      touchedTileCount,
       elapsedMs: performance.now() - t0,
     };
   }
@@ -444,22 +539,8 @@ export class IncrementalDeltaStrokeBuffer {
     const kmMode = (compOpts.mode ?? "source-over") === "kubelka-munk";
     const opacity = Math.max(0, Math.min(1, compOpts.opacity ?? 1));
     const wetStrength = Math.max(0, Math.min(1, compOpts.wetMixStrength ?? 0.85));
-    let kmInputs = new Float64Array(0);
-    let kmOutputs = new Float64Array(0);
-    let kmMeta = new Float64Array(0);
     let kmCount = 0;
-    const ensureKm = (next: number) => {
-      if (kmInputs.length >= next * 7) return;
-      const grownInputs = new Float64Array(next * 7);
-      const grownOutputs = new Float64Array(next * 3);
-      const grownMeta = new Float64Array(next * 8);
-      grownInputs.set(kmInputs);
-      grownOutputs.set(kmOutputs);
-      grownMeta.set(kmMeta);
-      kmInputs = grownInputs;
-      kmOutputs = grownOutputs;
-      kmMeta = grownMeta;
-    };
+
     for (const tile of this.liveTiles.values()) {
       if (tile.maxX <= tile.minX || tile.maxY <= tile.minY) continue;
       const originX = tile.tx * BAKER_TILE_SIZE;
@@ -470,50 +551,56 @@ export class IncrementalDeltaStrokeBuffer {
       const maxPy = Math.min(y0 + h, originY + tile.maxY);
       if (minPx >= maxPx || minPy >= maxPy) continue;
 
+      const tileData = tile.data;
       for (let py = minPy; py < maxPy; py += 1) {
         const ly = py - originY;
         const dstRow = (py - y0) * w;
         let srcOff = (ly * BAKER_TILE_SIZE + (minPx - originX)) * 4;
         let dstOff = (dstRow + (minPx - x0)) * 4;
         for (let px = minPx; px < maxPx; px += 1) {
-          const rawSa = tile.data[srcOff + 3] ?? 0;
+          const rawSa = tileData[srcOff + 3]!;
           if (rawSa > 0) {
             if (!kmMode) {
               compositeRgbaPixelInto(
                 preview,
                 dstOff,
-                tile.data[srcOff] ?? 0,
-                tile.data[srcOff + 1] ?? 0,
-                tile.data[srcOff + 2] ?? 0,
+                tileData[srcOff]!,
+                tileData[srcOff + 1]!,
+                tileData[srcOff + 2]!,
                 rawSa,
                 compOpts,
               );
             } else {
               const sa = (rawSa * opacity) / 255;
-              const daByte = preview[dstOff + 3] ?? 0;
+              const daByte = preview[dstOff + 3]!;
               if (sa > 0 && daByte === 0) {
-                preview[dstOff] = tile.data[srcOff] ?? 0;
-                preview[dstOff + 1] = tile.data[srcOff + 1] ?? 0;
-                preview[dstOff + 2] = tile.data[srcOff + 2] ?? 0;
+                preview[dstOff] = tileData[srcOff]!;
+                preview[dstOff + 1] = tileData[srcOff + 1]!;
+                preview[dstOff + 2] = tileData[srcOff + 2]!;
                 preview[dstOff + 3] = Math.round(sa * 255);
               } else if (sa > 0) {
                 const da = daByte / 255;
                 const outA = sa + da * (1 - sa);
                 if (outA > 1e-6) {
-                  ensureKm(kmCount + 1);
+                  this.ensureKmPreviewCapacity(kmCount + 1);
+                  const kmInputs = this.kmPreviewInputs;
+                  const kmMeta = this.kmPreviewMeta;
+                  const sr = tileData[srcOff]!;
+                  const sg = tileData[srcOff + 1]!;
+                  const sb = tileData[srcOff + 2]!;
                   const inOff = kmCount * 7;
-                  kmInputs[inOff] = preview[dstOff] ?? 0;
-                  kmInputs[inOff + 1] = preview[dstOff + 1] ?? 0;
-                  kmInputs[inOff + 2] = preview[dstOff + 2] ?? 0;
-                  kmInputs[inOff + 3] = tile.data[srcOff] ?? 0;
-                  kmInputs[inOff + 4] = tile.data[srcOff + 1] ?? 0;
-                  kmInputs[inOff + 5] = tile.data[srcOff + 2] ?? 0;
+                  kmInputs[inOff] = preview[dstOff]!;
+                  kmInputs[inOff + 1] = preview[dstOff + 1]!;
+                  kmInputs[inOff + 2] = preview[dstOff + 2]!;
+                  kmInputs[inOff + 3] = sr;
+                  kmInputs[inOff + 4] = sg;
+                  kmInputs[inOff + 5] = sb;
                   kmInputs[inOff + 6] = sa / outA;
                   const meta = kmCount * 8;
                   kmMeta[meta] = dstOff;
-                  kmMeta[meta + 1] = tile.data[srcOff] ?? 0;
-                  kmMeta[meta + 2] = tile.data[srcOff + 1] ?? 0;
-                  kmMeta[meta + 3] = tile.data[srcOff + 2] ?? 0;
+                  kmMeta[meta + 1] = sr;
+                  kmMeta[meta + 2] = sg;
+                  kmMeta[meta + 3] = sb;
                   kmMeta[meta + 4] = sa;
                   kmMeta[meta + 5] = da;
                   kmMeta[meta + 6] = outA;
@@ -529,27 +616,30 @@ export class IncrementalDeltaStrokeBuffer {
       }
     }
     if (kmCount > 0) {
+      const kmInputs = this.kmPreviewInputs;
+      const kmOutputs = this.kmPreviewOutputs;
+      const kmMeta = this.kmPreviewMeta;
       mixPigmentsKubelkaMunkFastBatch(kmInputs.subarray(0, kmCount * 7), kmOutputs.subarray(0, kmCount * 3));
       for (let i = 0; i < kmCount; i += 1) {
         const meta = i * 8;
-        const dstOff = kmMeta[meta] ?? 0;
-        const sr = kmMeta[meta + 1] ?? 0;
-        const sg = kmMeta[meta + 2] ?? 0;
-        const sb = kmMeta[meta + 3] ?? 0;
-        const sa = kmMeta[meta + 4] ?? 0;
-        const da = kmMeta[meta + 5] ?? 0;
-        const outA = kmMeta[meta + 6] ?? 1;
-        const wet = kmMeta[meta + 7] ?? 0.85;
+        const dstOff = kmMeta[meta]!;
+        const sr = kmMeta[meta + 1]!;
+        const sg = kmMeta[meta + 2]!;
+        const sb = kmMeta[meta + 3]!;
+        const sa = kmMeta[meta + 4]!;
+        const da = kmMeta[meta + 5]!;
+        const outA = kmMeta[meta + 6]!;
+        const wet = kmMeta[meta + 7]!;
         const invOutA = 1 / outA;
         const wDst = da * (1 - sa);
-        const pdR = (sr * sa + (preview[dstOff] ?? 0) * wDst) * invOutA;
-        const pdG = (sg * sa + (preview[dstOff + 1] ?? 0) * wDst) * invOutA;
-        const pdB = (sb * sa + (preview[dstOff + 2] ?? 0) * wDst) * invOutA;
+        const pdR = (sr * sa + preview[dstOff]! * wDst) * invOutA;
+        const pdG = (sg * sa + preview[dstOff + 1]! * wDst) * invOutA;
+        const pdB = (sb * sa + preview[dstOff + 2]! * wDst) * invOutA;
         const mixed = i * 3;
-        preview[dstOff] = Math.max(0, Math.min(255, Math.round(pdR + ((kmOutputs[mixed] ?? 0) - pdR) * wet)));
-        preview[dstOff + 1] = Math.max(0, Math.min(255, Math.round(pdG + ((kmOutputs[mixed + 1] ?? 0) - pdG) * wet)));
-        preview[dstOff + 2] = Math.max(0, Math.min(255, Math.round(pdB + ((kmOutputs[mixed + 2] ?? 0) - pdB) * wet)));
-        preview[dstOff + 3] = Math.max(0, Math.min(255, Math.round(outA * 255)));
+        preview[dstOff] = clampByte(pdR + (kmOutputs[mixed]! - pdR) * wet);
+        preview[dstOff + 1] = clampByte(pdG + (kmOutputs[mixed + 1]! - pdG) * wet);
+        preview[dstOff + 2] = clampByte(pdB + (kmOutputs[mixed + 2]! - pdB) * wet);
+        preview[dstOff + 3] = clampByte(outA * 255);
       }
     }
     return preview;
@@ -631,6 +721,10 @@ export class IncrementalDeltaStrokeBuffer {
 
   dispose(): void {
     this.cancelStroke();
+    this.touchedTileKeys.clear();
+    this.kmPreviewInputs = new Float64Array(0);
+    this.kmPreviewOutputs = new Float64Array(0);
+    this.kmPreviewMeta = new Float64Array(0);
     this.pool.clear();
   }
 }

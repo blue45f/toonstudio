@@ -283,11 +283,14 @@ interface ActiveDynamicStroke {
   ribbonCoverageAlpha?: number;
   /** Incremental multi-layer contour cache for paint-tube dirty-rect redraw. */
   paintTubeCache?: PaintTubeIncrementalCache;
+  /** Accumulated document-space coverage marks for zero-replan settled handoff. */
+  retainedMarks?: StudioDynamicBrushCoverageMark[];
 }
 
 interface SettledDynamicStroke {
   readonly style: DetachedDynamicStrokeStyle;
   readonly source: DynamicStrokeSource;
+  cachedMarks?: readonly StudioDynamicBrushCoverageMark[];
 }
 
 interface ExactDynamicPlan {
@@ -1243,25 +1246,15 @@ export class StudioLiveDynamicBrushOverlayRenderer {
           ? {
               union: this.settleFlattenUnionRect,
               surface: this.surface
-                ? {
-                    left: this.surface.left,
-                    top: this.surface.top,
-                    width: this.surface.width,
-                    height: this.surface.height,
-                    documentScale: this.surface.documentScale,
-                  }
+                ? { left: this.surface.left, top: this.surface.top, width: this.surface.width, height: this.surface.height, documentScale: this.surface.documentScale }
                 : null,
               dpr: this.dpr,
-              // 렌더러가 들고 있는 캔버스가 아직 DOM에 붙어 있는가 — seal 시점 내부 잉크와
-              // DOM 검열 0 의 모순(실측)을 가르는 단 하나의 판별값.
+              // 렌더러가 들고 있는 캔버스가 아직 DOM에 붙어 있는가 — seal 시점 내부 잉크와 DOM 검열 0 의 모순을 가른다.
               activeConnected: this.activeCanvas?.isConnected ?? null,
               presentationConnected: this.presentationCanvas?.isConnected ?? null,
               settledConnected: this.settledCanvas?.isConnected ?? null,
               activeInk: sealDebugCensus(this.activeCanvas, this.activeContext),
-              presentationInk: sealDebugCensus(
-                this.presentationCanvas,
-                this.presentationContext,
-              ),
+              presentationInk: sealDebugCensus(this.presentationCanvas, this.presentationContext),
               settledInk: sealDebugCensus(this.settledCanvas, this.settledContext),
             }
           : {}),
@@ -1289,21 +1282,18 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       if (!this.flattenActiveToSettled(flattenOpacity)) {
         return this.failActive("surface-render");
       }
-      // 진단 모드에서만 유의미한 두 번째 기록: settled 검열이 flatten 결과를 반영한다.
       recordSealDebug("seal-direct:flattened");
-      this.settled.push({
-        style: active.style,
-        source: detachedSource(active.source),
-      });
+      const cachedMarks = active.dryMediaUnionAccumulator
+        ? snapshotDryMediaUnionAccumulator(active.dryMediaUnionAccumulator)
+        : !active.paintTubeCache && active.ribbonCoverageAlpha === undefined && active.retainedMarks && active.retainedMarks.length === active.markCount
+          ? [...active.retainedMarks]
+          : undefined;
+      this.settled.push({ style: active.style, source: detachedSource(active.source), ...(cachedMarks ? { cachedMarks } : {}) });
       const result = {
         status: "settled" as const,
-        dabCount: active.causalState
-          ? active.acceptedCausalDabCount
-          : active.nextDabIndex,
+        dabCount: active.causalState ? active.acceptedCausalDabCount : active.nextDabIndex,
         markCount: active.markCount,
-        ...(active.acceptedPrefixReceipt
-          ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt }
-          : {}),
+        ...(active.acceptedPrefixReceipt ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt } : {}),
       };
       this.resetActiveState();
       this.clearActiveRect();
@@ -1337,6 +1327,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     this.settled.push({
       style: exactStyle,
       source: detachedSource(exactSource),
+      cachedMarks: exact.marks,
     });
     const result = {
       status: "settled" as const,
@@ -1362,7 +1353,15 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     if (released === 0) return 0;
     this.settled = this.settled.slice(released);
     this.recordReleaseDebug("release-prefix", { released, remaining: this.settled.length });
-    this.replay();
+    if (this.settled.length === 0) {
+      this.clearSettledRect();
+      if (!this.surfaceReady()) this.recordReleaseDebug("replay-surface-not-ready");
+    } else if (this.active === null) {
+      this.restoreCoverageBackingStore();
+      this.replay(); 
+    } else {
+      this.replay();
+    }
     this.parkCoverageBackingStoreIfIdle();
     return released;
   }
@@ -1627,23 +1626,16 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     if (!this.drawMarksToActive(plan.marks, active.style.opacity)) {
       return this.failActive("surface-render");
     }
-    const acceptedDabs = plan.acceptedPrefixReceipt
-      ? plan.acceptedPrefixReceipt.acceptedDabsPerVariation
-      : acceptedDabPrefix.length;
-    if (causal) {
-      active.acceptedCausalDabCount += acceptedDabs;
-    }
+    const acceptedDabs = plan.acceptedPrefixReceipt ? plan.acceptedPrefixReceipt.acceptedDabsPerVariation : acceptedDabPrefix.length;
+    if (causal) active.acceptedCausalDabCount += acceptedDabs;
+    const retained = (active.retainedMarks ??= []);
+    for (let i = 0; i < plan.marks.length; i += 1) retained.push(plan.marks[i]!);
     active.markCount += plan.marks.length;
-    active.r8AlphaMapBytes +=
-      plan.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0;
+    active.r8AlphaMapBytes += plan.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0;
     return {
-      status: acceptedDabs > 0 ? "appended" : "noop",
-      consumedSourcePoints: active.consumedSourcePoints,
-      appendedDabs: acceptedDabs,
-      appendedMarks: plan.marks.length,
-      ...(active.acceptedPrefixReceipt
-        ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt }
-        : {}),
+      status: acceptedDabs > 0 ? "appended" : "noop", consumedSourcePoints: active.consumedSourcePoints,
+      appendedDabs: acceptedDabs, appendedMarks: plan.marks.length,
+      ...(active.acceptedPrefixReceipt ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt } : {}),
     };
   }
 
@@ -1731,26 +1723,18 @@ export class StudioLiveDynamicBrushOverlayRenderer {
         active.style.dynamics,
       )
     ) {
-      active.markCount = 0;
-      active.r8AlphaMapBytes = 0;
-      active.acceptedCausalDabCount = 0;
-      active.acceptedPrefixReceipt = undefined;
-      active.lastAcceptedCausalDab = undefined;
-      active.dryMediaUnionAccumulator = undefined;
+      active.markCount = 0; active.r8AlphaMapBytes = 0; active.acceptedCausalDabCount = 0;
+      active.acceptedPrefixReceipt = undefined; active.lastAcceptedCausalDab = undefined;
+      active.dryMediaUnionAccumulator = undefined; active.retainedMarks = undefined;
       return this.appendDabs(active, planned.dabs);
     }
 
-    let appendedDabs = planned.dabs;
-    let replacementDabs = 0;
-    let replacementMarks = 0;
+    let appendedDabs = planned.dabs, replacementDabs = 0, replacementMarks = 0;
     if (planned.replaceInitialTap) {
       this.clearActiveRect();
-      active.markCount = 0;
-      active.r8AlphaMapBytes = 0;
-      active.acceptedCausalDabCount = 0;
-      active.acceptedPrefixReceipt = undefined;
-      active.lastAcceptedCausalDab = undefined;
-      active.dryMediaUnionAccumulator = undefined;
+      active.markCount = 0; active.r8AlphaMapBytes = 0; active.acceptedCausalDabCount = 0;
+      active.acceptedPrefixReceipt = undefined; active.lastAcceptedCausalDab = undefined;
+      active.dryMediaUnionAccumulator = undefined; active.retainedMarks = undefined;
       const [replacement, ...suffix] = planned.dabs;
       if (!replacement) return this.failActive("material-plan");
       const replacementResult = this.appendDabs(active, [replacement]);
@@ -1789,6 +1773,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     active: ActiveDynamicStroke,
     planned: { readonly dabs: readonly StudioDynamicBrushDab[]; readonly replaceInitialTap: boolean },
   ): StudioLiveDynamicBrushAppendResult {
+    active.retainedMarks = undefined;
     if (planned.replaceInitialTap) {
       this.clearActiveRect();
       active.markCount = 0; active.r8AlphaMapBytes = 0; active.acceptedCausalDabCount = 0;
@@ -1925,6 +1910,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       });
       if (!marks.ok) return this.failActive(marks.reason === "mark-budget" ? "mark-budget" : "material-plan");
       if (marks.marks.length > 0 && !this.drawMarksToActive(marks.marks, active.style.opacity)) return this.failActive("surface-render");
+      active.retainedMarks = undefined;
       active.markCount += marks.marks.length; active.r8AlphaMapBytes += marks.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0;
       active.nextDabIndex += reindexed.length; active.lastSpacing = Math.max(0.25, reindexed.at(-1)?.spacing ?? active.lastSpacing);
       active.transitionedFromTap = active.totalDistance > POINT_EPSILON;
@@ -1935,6 +1921,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     const suffixMarks = exact.marks.slice(active.markCount);
     active.stampGrid = exact.stampGrid;
     if (suffixMarks.length > 0 && !this.drawMarksToActive(suffixMarks, active.style.opacity)) return this.failActive("surface-render");
+    active.retainedMarks = [...exact.marks];
     active.markCount = Math.max(active.markCount, exact.marks.length); active.r8AlphaMapBytes = exact.r8AlphaMapBytes;
     active.nextDabIndex = exact.dabCount; active.lastSpacing = Math.max(0.25, exact.lastSpacing);
     active.distanceSinceLastDab = 0; active.transitionedFromTap = active.totalDistance > POINT_EPSILON;
@@ -2297,18 +2284,23 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     }
     let replayIndex = 0;
     for (const stroke of this.settled) {
-      const exact = this.exactPlan(stroke.style, stroke.source);
+      let marks = stroke.cachedMarks;
+      if (!marks) {
+        const exact = this.exactPlan(stroke.style, stroke.source);
+        if (exact) {
+          marks = exact.marks;
+          stroke.cachedMarks = marks;
+        }
+      }
       if (
-        !exact
-        || !this.drawMarksToActive(exact.marks)
+        !marks
+        || !this.drawMarksToActive(marks)
         || !this.flattenActiveToSettled(stroke.style.opacity)
       ) {
         this.lastFailureReason = "surface-render";
-        // 이 경로는 failActive 를 거치지 않는 조용한 전량 클리어다 — 브레드크럼 없이는
-        // 커밋 영수증 릴리스와 구분되지 않았던 실측 교훈.
         this.recordReleaseDebug("replay-settled-failed", {
           failedAtIndex: replayIndex,
-          exactPlanned: Boolean(exact),
+          exactPlanned: Boolean(marks),
         });
         this.clearActiveRect();
         this.clearSettledRect();

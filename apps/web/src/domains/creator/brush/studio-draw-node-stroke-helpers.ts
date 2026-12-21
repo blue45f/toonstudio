@@ -21,6 +21,7 @@ import {
   fxBrushSeedFromKey,
   isStudioFxPressureBrushId,
   planGlitterBrushParticles,
+  planGlitterBrushParticlesIncremental,
   planGlowBrushPasses,
   planNeonBrushPasses,
   planStudioFxBrushPressurePath,
@@ -70,6 +71,7 @@ import {
 import type { StudioDrawPencilPassPlan } from "./studio-draw-node-canvas-painters";
 import { studioOilFamilyPlanFields } from "./studio-fluid-paint-reference";
 import { studioFxLuminousDraftRetentionFits } from "./studio-fx-luminous-retained-path";
+import { resolveStudioOilMemoizedDabPaintMetrics } from "./studio-oil-commit-cache";
 import type { StudioOilRibbonCarrierPlan } from "./studio-oil-ribbon-carrier";
 import { studioPencilAliasPassPoints } from "./studio-pencil-alias-passes";
 import type { StudioAngledNibPressureInput } from "./studio-stroke-local-coverage";
@@ -490,16 +492,16 @@ export function buildStudioOilRibbonPaintInput(
   readonly opacity: number;
   readonly points: Array<{ readonly x: number; readonly y: number }>;
   readonly radiusPx: number;
+  readonly paddingRadiusPx: number;
 } {
+  const metrics = resolveStudioOilMemoizedDabPaintMetrics(carrier, dabs);
   return {
     carrier,
     stroke,
     opacity,
-    points: dabs.map((dab) => ({ x: dab.x, y: dab.y })),
-    radiusPx: Math.max(
-      1,
-      dabs.reduce((sum, dab) => sum + dab.radiusY, 0) / Math.max(1, dabs.length),
-    ),
+    points: metrics.points,
+    radiusPx: metrics.radiusPx,
+    paddingRadiusPx: metrics.paddingRadiusPx,
   };
 }
 
@@ -744,6 +746,7 @@ export function buildStudioGlitterBrushParticles(params: {
   readonly points: number[];
   readonly renderSampleDistance: number;
   readonly aliasStrokeWidth: number;
+  readonly incremental?: { readonly draftId: string; readonly variationIndex: number };
 }): FxGlitterParticle[] {
   const mode =
     (params.el.brush ?? "glitter") === "star-dust"
@@ -751,7 +754,7 @@ export function buildStudioGlitterBrushParticles(params: {
       : params.el.brush === "sparkle-star"
         ? "sparkle-star"
         : "glitter";
-  return planGlitterBrushParticles({
+  const input = {
     points: resolveStudioFreehandRenderPath(params.points, {
       sampleSpacing: params.el.sampleSpacing,
       legacyMinDistance: params.renderSampleDistance,
@@ -762,7 +765,10 @@ export function buildStudioGlitterBrushParticles(params: {
     seed: fxBrushSeedFromKey(params.el.id),
     mode,
     maxParticles: 512,
-  });
+  } as const;
+  return params.incremental
+    ? planGlitterBrushParticlesIncremental(params.incremental.draftId, params.incremental.variationIndex, input)
+    : planGlitterBrushParticles(input);
 }
 
 export function buildStudioOilBrushPlanInput(params: {

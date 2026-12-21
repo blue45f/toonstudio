@@ -3,8 +3,13 @@ import { useState, useEffect, useCallback, useRef } from "react";
 
 import { adminButtonClass, adminFetch, formatDate } from "../../../platform/http/admin-console-client";
 import { useT } from "../../../shared/lib/i18n";
+import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminDialog, AdminEmptyState, AdminSpinner } from "./admin-ui";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("AdminSecurity", ko, en);
 
 
 const IP_RULE_ACTION_LABELS: Readonly<Record<string, string>> = {
@@ -235,75 +240,99 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
           </button>
         </AdminEmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-line bg-card">
-          <table className="w-full text-left text-sm text-fg-2">
-            <thead className="border-b border-line bg-canvas/60 text-xs font-medium uppercase text-fg-3">
-              <tr>
-                <th scope="col" className="p-4">{t("admin.security.thIp")}</th>
-                <th scope="col" className="p-4">{t("admin.security.thReason")}</th>
-                <th scope="col" className="p-4">{t("admin.security.thAction")}</th>
-                <th scope="col" className="p-4">{t("admin.security.thDate")}</th>
-                <th scope="col" className="p-4 text-right">{t("admin.plans.tableHeaderAction")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line/60">
-              {ipRules.map((rule) => (
-                <tr key={rule.id} className="transition-colors hover:bg-raised/30">
-                  <td className="flex items-center gap-2 p-4 font-mono font-semibold text-fg">
-                    <AlertOctagon className="h-4 w-4 text-bad" aria-hidden="true" />
-                    {rule.ipAddress}
-                  </td>
-                  <td className="p-4 text-fg-2">{rule.reason || "—"}</td>
-                  <td className="p-4">
-                    <span className="rounded-full border border-bad/30 bg-bad/20 px-2.5 py-0.5 text-xs font-semibold text-bad">
-                      {formatIpRuleAction(rule.action)}
-                    </span>
-                  </td>
-                  <td className="p-4 text-xs text-fg-3">{formatDate(rule.createdAt)}</td>
-                  <td className="p-4 text-right">
-                    {confirmingDeleteId === rule.id ? (
-                      <div
-                        role="alert"
-                        className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-bad/30 bg-bad/10 p-2"
-                      >
-                        <span className="text-xs text-bad">
-                          {t("admin.security.confirmDeleteIp")}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteIp(rule.id)}
-                          disabled={deleting}
-                          className="min-h-11 rounded-lg bg-bad px-3 py-2 text-xs font-medium text-on-scrim transition-colors hover:bg-bad/90 disabled:opacity-60"
-                        >
-                          {t("admin.security.confirmDeleteIpButton")}
-                        </button>
-                        <button
-                          type="button"
-                          ref={cancelDeleteRef}
-                          onClick={() => setConfirmingDeleteId(null)}
-                          disabled={deleting}
-                          className="min-h-11 rounded-lg bg-raised px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-raised/80"
-                        >
-                          {t("admin.plans.cancel")}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmingDeleteId(rule.id)}
-                        className="inline-flex size-11 items-center justify-center rounded-lg text-bad transition-colors hover:bg-bad/10"
-                        title={t("admin.security.confirmDeleteIpButton")}
-                        aria-label={t("admin.security.confirmDeleteIp")}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )}
-                  </td>
+        <>
+          {(() => {
+            let banCount = 0;
+            let warnCount = 0;
+            let allowCount = 0;
+            for (const rule of ipRules) {
+              const act = rule.action.trim().toUpperCase();
+              if (act === "BAN" || act === "BLOCK") banCount += 1;
+              else if (act === "WARN") warnCount += 1;
+              else allowCount += 1;
+            }
+            return (
+              <AdminConsoleVisualHud
+                title={bi("IP 접근 제어 규칙 분포", "IP access control rule mix")}
+                alertActive={banCount > 0}
+                segments={[
+                  { id: "ban", label: bi("차단", "Blocked"), count: banCount, tone: "bad" },
+                  { id: "warn", label: bi("경고", "Warning"), count: warnCount, tone: "warn" },
+                  { id: "allow", label: bi("허용", "Allowed"), count: allowCount, tone: "good" },
+                ]}
+              />
+            );
+          })()}
+          <div className="overflow-x-auto rounded-2xl border border-line bg-card">
+            <table className="w-full text-left text-sm text-fg-2">
+              <thead className="border-b border-line bg-canvas/60 text-xs font-medium uppercase text-fg-3">
+                <tr>
+                  <th scope="col" className="p-4">{t("admin.security.thIp")}</th>
+                  <th scope="col" className="p-4">{t("admin.security.thReason")}</th>
+                  <th scope="col" className="p-4">{t("admin.security.thAction")}</th>
+                  <th scope="col" className="p-4">{t("admin.security.thDate")}</th>
+                  <th scope="col" className="p-4 text-right">{t("admin.plans.tableHeaderAction")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-line/60">
+                {ipRules.map((rule) => (
+                  <tr key={rule.id} className="transition-colors hover:bg-raised/30">
+                    <td className="flex items-center gap-2 p-4 font-mono font-semibold text-fg">
+                      <AlertOctagon className="h-4 w-4 text-bad" aria-hidden="true" />
+                      {rule.ipAddress}
+                    </td>
+                    <td className="p-4 text-fg-2">{rule.reason || "—"}</td>
+                    <td className="p-4">
+                      <span className="rounded-full border border-bad/30 bg-bad/20 px-2.5 py-0.5 text-xs font-semibold text-bad">
+                        {formatIpRuleAction(rule.action)}
+                      </span>
+                    </td>
+                    <td className="p-4 text-xs text-fg-3">{formatDate(rule.createdAt)}</td>
+                    <td className="p-4 text-right">
+                      {confirmingDeleteId === rule.id ? (
+                        <div
+                          role="alert"
+                          className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-bad/30 bg-bad/10 p-2"
+                        >
+                          <span className="text-xs text-bad">
+                            {t("admin.security.confirmDeleteIp")}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteIp(rule.id)}
+                            disabled={deleting}
+                            className="min-h-11 rounded-lg bg-bad px-3 py-2 text-xs font-medium text-on-scrim transition-colors hover:bg-bad/90 disabled:opacity-60"
+                          >
+                            {t("admin.security.confirmDeleteIpButton")}
+                          </button>
+                          <button
+                            type="button"
+                            ref={cancelDeleteRef}
+                            onClick={() => setConfirmingDeleteId(null)}
+                            disabled={deleting}
+                            className="min-h-11 rounded-lg bg-raised px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-raised/80"
+                          >
+                            {t("admin.plans.cancel")}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingDeleteId(rule.id)}
+                          className="inline-flex size-11 items-center justify-center rounded-lg text-bad transition-colors hover:bg-bad/10"
+                          title={t("admin.security.confirmDeleteIpButton")}
+                          aria-label={t("admin.security.confirmDeleteIp")}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <AdminDialog

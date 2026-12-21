@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * skill-router (SKR4+ v4.8.0 Zero-GC Scratch Arena, Contrastive Retention, CLI/URL Decoder & File-Scoped WorkPackets):
+ * skill-router (SKR4+ v5.8.0 19-Format Envelopes, 60-AST/39-Diag/40-CLI & Realized-Speedup Crit-Work-Share LPT CPM WorkPackets):
  * First-Char Bucketed Trie + O(1) Hash CSR + 31-Bit Zero-GC Sparse Bitset Arena + Bounded Top-48 Min-Heap +
- * Multi-Turn Ring-Cached Session Continuity + Submodular Loaded-Skill MMR Conditioning + 19-Domain ASTs +
- * 12-Domain CLI/URL Signatures + Contrastive Retention Gates + File-Scoped Worktree Isolation WorkPackets.
+ * 19-Format Envelopes (adding Pytest Console Log & Ruff/Mypy/Pyright) + Black-Box/Version-Pin/Third-Party/No-Op Gates +
+ * 60-Domain ASTs + 39-Domain Diagnostics + 40-Domain CLI/Docs + Realized-Speedup & Crit-Work-Share LPT Subagent WorkPackets.
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -16,10 +16,10 @@ const {
   mountBinaryIndex, decodeSkillMeta, decodeFolderTupleFast, getFolderIdMap, lookupTermO1,
 } = require(path.join(REAL_DIR, 'skill-router-indexer.cjs'));
 const {
-  hash64, popcount32, analyzeUnifiedDiffPatch, detectPhaseLockIntent,
-  detectQueryDiagnostics, extractInlinePromptSignals, normalizeLoadedSkillSet, hasAnaphoricFollowUp,
-  lightEnglishStem, tokenizeDocumentZone, expandConceptTokens, extractQueryNegations, analyzeQueryFacets,
-  recoverImeTokens, fuzzyRecoverTerm, readCapsuleOnDemand,
+  hash64, popcount32, analyzeStructuredPromptEnvelope, analyzeUnifiedDiffPatch, detectPhaseLockIntent,
+  detectQueryDiagnostics, extractInlinePromptSignals, normalizeLoadedSkillsCached, normalizeLoadedSkillSet,
+  hasAnaphoricFollowUp, lightEnglishStem, tokenizeDocumentZone, expandConceptTokens, extractQueryNegations,
+  analyzeQueryFacets, recoverImeTokens, fuzzyRecoverTerm, readCapsuleOnDemand,
 } = require(path.join(REAL_DIR, 'skill-router-nlp.cjs'));
 const {
   MAX_ARENA_SKILLS, MAX_ARENA_FACETS, MAX_USABLE_FACETS, MAX_ARENA_TERMS, MAX_QUERY_TERMS,
@@ -33,7 +33,7 @@ const {
 } = require(path.join(REAL_DIR, 'skill-router-context.cjs'));
 const { detectGitModifiedFiles } = require(path.join(REAL_DIR, 'skill-router-git.cjs'));
 const {
-  computeCollectiveCoverage, synthesizeExecutionPlan, buildActivationBundle,
+  applyContextTokenBudget, normalizeConcurrencyCap, computeCollectiveCoverage, synthesizeExecutionPlan, buildActivationBundle,
 } = require(path.join(REAL_DIR, 'skill-router-plan.cjs'));
 const {
   handleMcpRequest, runMcpServer, runStreamServer, runDaemonWorker, handleDaemonCmd,
@@ -42,10 +42,12 @@ const { atomicWriteOwnerFile } = require(path.join(REAL_DIR, 'skill-router-stora
 function canReadDir(d) { try { fs.accessSync(d, fs.constants.R_OK); return fs.statSync(d).isDirectory(); } catch { return false; } }
 function canReadFile(f) { try { fs.accessSync(f, fs.constants.R_OK); return fs.statSync(f).isFile(); } catch { return false; } }
 function safeWrite(p, d) { return atomicWriteOwnerFile(p, d); }
-let cachedDefaultPaths = null, cachedEnvKey = '', lastPathResolveMs = 0;
+let cachedDefaultPaths = null, cachedEnvKey = '', cachedHomeRef, cachedDirEnvRef, lastPathResolveMs = 0;
 function resolvePaths() {
   const now = Date.now();
-  const envKey = `${process.env.HOME || ''}|${process.env.SKILL_ROUTER_SKILLS_DIR || ''}`;
+  const curHome = process.env.HOME, curDirEnv = process.env.SKILL_ROUTER_SKILLS_DIR;
+  if (cachedDefaultPaths && curHome === cachedHomeRef && curDirEnv === cachedDirEnvRef && now - lastPathResolveMs < 1500) return cachedDefaultPaths;
+  const envKey = `${curHome || ''}|${curDirEnv || ''}`;
   if (cachedDefaultPaths && cachedEnvKey === envKey && now - lastPathResolveMs < 1500) return cachedDefaultPaths;
   const envHome = os.homedir();
   const gemIdx = envHome.indexOf('/.gemini/users/');
@@ -66,6 +68,8 @@ function resolvePaths() {
     binCandidates: [primaryBinPath],
   };
   cachedEnvKey = envKey;
+  cachedHomeRef = curHome;
+  cachedDirEnvRef = curDirEnv;
   lastPathResolveMs = now;
   return cachedDefaultPaths;
 }
@@ -100,8 +104,7 @@ let cachedMountedIndex = null, lastFpCheckMs = 0, cachedExpectedDigest64 = null,
 function loadBinaryIndex(explicitPaths) {
   const now = Date.now();
   if (!explicitPaths && cachedMountedIndex && cachedHeaderValid && now - lastFpCheckMs <= 1500) {
-    const curEnvKey = `${process.env.HOME || ''}|${process.env.SKILL_ROUTER_SKILLS_DIR || ''}`;
-    if (curEnvKey === cachedEnvKey) return cachedMountedIndex;
+    if (process.env.HOME === cachedHomeRef && process.env.SKILL_ROUTER_SKILLS_DIR === cachedDirEnvRef) return cachedMountedIndex;
   }
   const paths = explicitPaths || resolvePaths();
   if (!cachedMountedIndex || cachedSkillsDirKey !== (paths.skillsDir || '') || now - lastFpCheckMs > 1500) {
@@ -140,61 +143,106 @@ function routeInternal(query, opts = {}) {
   const includeCapsule = Boolean(opts.capsule), wantExplain = Boolean(opts.explain);
   const includeGeminiVirtual = Boolean(opts.gemini), wantPlan = Boolean(opts.plan), noCache = Boolean(opts.noCache);
   const probeFileHeaders = opts.probeFileHeaders !== false, wantGitChanged = probeFileHeaders && Boolean(opts.gitChanged);
-  const loadedSet = normalizeLoadedSkillSet(opts.alreadyLoadedSkills);
-  const loadedKey = loadedSet ? Array.from(loadedSet).sort().join(',') : '';
+  const maxContextTokensOpt = opts.maxContextTokens;
+  const maxParallelAgentsOpt = opts.maxParallelAgents;
+  const concurrencyCapNorm = normalizeConcurrencyCap(maxParallelAgentsOpt);
+  const baseLoadedEntry = normalizeLoadedSkillsCached(opts.alreadyLoadedSkills);
   const priorRaw = opts.priorQuery ? String(opts.priorQuery).trim() : '';
-  const emptyBundle = { parallelWaves: 0, maxConcurrency: 0, criticalPathSteps: 0, parallelSpeedup: 1, geminiSkills: [], localPaths: [], batchDirective: '', workPackets: [] };
-  if (!query || !query.trim()) {
-    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: [], codeSignaturesDetected: [], cliUrlSignalsDetected: [], fencedLangsDetected: [], negatedTargets: [], pinnedSkills: [], dedupedLoadedSkills: [], sessionCarryoverUsed: false, phaseLock: null, inlineFilesDetected: [], diffFilesDetected: [], gitFilesDetected: [], executionPlan: [], activationBundle: emptyBundle };
-  }
+  const emptyBundle = { parallelWaves: 0, handoffBarrierCount: 0, maxConcurrency: 0, concurrencyCapApplied: concurrencyCapNorm, workerUtilizationPct: 0, workerLoadSkewPct: 0, serialFractionPct: 0, criticalPathWorkSharePct: 0, bottleneckLaneId: null, criticalPathSteps: 0, parallelSpeedup: 1, realizedSpeedup: 1, totalEstimatedContextTokens: 0, criticalPathTokens: 0, maxSlotTokens: 0, contextBudgetTokens: null, budgetUtilizationPct: null, estimatedSequentialSec: 0, estimatedWallClockSec: 0, criticalPathLanes: [], readyLanes: [], geminiSkills: [], localPaths: [], batchDirective: '', workPackets: [] };
+  const makeEmpty = (extra = {}) => ({
+    results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], envelopeFormatDetected: null,
+    diagnosticsDetected: [], codeSignaturesDetected: [], cliUrlSignalsDetected: [], fencedLangsDetected: [],
+    completedTasksDetected: [], transcriptTurnsDetected: 0, negatedTargets: [], pinnedSkills: [],
+    dedupedLoadedSkills: [], prunedByBudgetSkills: [], sessionCarryoverUsed: false, phaseLock: null, inlineFilesDetected: [],
+    diffFilesDetected: [], gitFilesDetected: [], executionPlan: [], activationBundle: emptyBundle, ...extra,
+  });
+  if (!query || !query.trim()) return makeEmpty();
   const idx = loadBinaryIndex();
   const gitFilesDetected = (wantGitChanged && opts.cwd && !opts.files) ? detectGitModifiedFiles(opts.cwd, 6) : [];
   const cacheKey = !noCache
-    ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${probeFileHeaders ? 1 : 0}|${gitFilesDetected.join(',')}|${loadedKey}|${priorRaw}|${opts.cwd || ''}|${opts.files || ''}|${query}`
+    ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${maxContextTokensOpt ?? ''}|${concurrencyCapNorm ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${probeFileHeaders ? 1 : 0}|${gitFilesDetected.join(',')}|${baseLoadedEntry.key}|${priorRaw}|${opts.cwd || ''}|${opts.files || ''}|${query}`
     : null;
   if (cacheKey) {
     for (let c = 0; c < 64; c += 1) if (queryRingKeys[c] === cacheKey) return queryRingVals[c];
   }
-  const diffInfo = analyzeUnifiedDiffPatch(query);
-  const positiveQuery = diffInfo ? diffInfo.positiveText : query;
-  const diffFilesDetected = diffInfo ? diffInfo.diffFiles : [];
-  const phaseLockOrder = detectPhaseLockIntent(positiveQuery);
-  const phaseLock = phaseLockOrder === 4 ? 'readonly-audit' : (phaseLockOrder === 1 ? 'architecture-only' : null);
-  const inlineSig = extractInlinePromptSignals(positiveQuery, diffFilesDetected.length > 0 ? diffFilesDetected : null);
-  const pinnedSkills = inlineSig.slashPins ? Array.from(inlineSig.slashPins) : [];
-  const inlineFilesDetected = Array.isArray(inlineSig.inlineFiles) ? inlineSig.inlineFiles : [];
-  const effectiveFiles = opts.files || inlineSig.inlineFiles || (gitFilesDetected.length > 0 ? gitFilesDetected : null);
-  const ws = detectWorkspaceSignals(opts.cwd, effectiveFiles, { probeFileHeaders });
-  const cMap = new Map(ws.contextTokens || []);
-  if (inlineSig.pkgTokens) {
-    for (let i = 0; i < inlineSig.pkgTokens.length; i += 1) {
-      const [tk, tw] = inlineSig.pkgTokens[i];
-      if ((cMap.get(tk) || 0) < tw) cMap.set(tk, tw);
+  const envInfo = analyzeStructuredPromptEnvelope(query);
+  const envelopeFormatDetected = envInfo ? (envInfo.envelopeFormatDetected || null) : null;
+  const completedTasksDetected = envInfo ? envInfo.completedTasksDetected : [];
+  const transcriptTurnsDetected = envInfo ? envInfo.transcriptTurnsDetected : 0;
+  const envFiles = (envInfo && Array.isArray(envInfo.envelopeFiles) && envInfo.envelopeFiles.length > 0) ? envInfo.envelopeFiles : null;
+  let loadedSet = baseLoadedEntry.set;
+  if (envInfo && Array.isArray(envInfo.envelopeLoadedSkills) && envInfo.envelopeLoadedSkills.length > 0) {
+    const envLoadedSet = normalizeLoadedSkillsCached(envInfo.envelopeLoadedSkills).set;
+    if (envLoadedSet) {
+      loadedSet = loadedSet ? new Set([...loadedSet, ...envLoadedSet]) : envLoadedSet;
     }
   }
+  if (envInfo && envInfo.allTasksCompleted) {
+    const doneOut = makeEmpty({ envelopeFormatDetected, completedTasksDetected, inlineFilesDetected: envFiles || [], gitFilesDetected });
+    if (cacheKey) { queryRingKeys[queryRingPtr] = cacheKey; queryRingVals[queryRingPtr] = doneOut; queryRingPtr = (queryRingPtr + 1) & 63; }
+    return doneOut;
+  }
+  const activeQuery = envInfo ? envInfo.activeText : query;
+  const effectivePriorRaw = priorRaw || (envInfo && envInfo.inferredPriorQuery ? envInfo.inferredPriorQuery : '');
+  const diffInfo = analyzeUnifiedDiffPatch(activeQuery);
+  const positiveQuery = diffInfo ? diffInfo.positiveText : activeQuery;
+  const diffFilesDetected = diffInfo ? diffInfo.diffFiles : [];
+  const seedInlineFiles = diffFilesDetected.length > 0
+    ? (envFiles ? [...diffFilesDetected, ...envFiles.filter((f) => !diffFilesDetected.includes(f))] : diffFilesDetected)
+    : envFiles;
+  const phaseLockOrder = detectPhaseLockIntent(positiveQuery);
+  const phaseLock = phaseLockOrder === 4 ? 'readonly-audit' : (phaseLockOrder === 1 ? 'architecture-only' : null);
+  const inlineSig = extractInlinePromptSignals(positiveQuery, seedInlineFiles && seedInlineFiles.length > 0 ? seedInlineFiles : null);
+  const pinnedSkills = inlineSig.slashPins ? Array.from(inlineSig.slashPins) : [];
+  const inlineFilesDetected = Array.isArray(inlineSig.inlineFiles) ? inlineSig.inlineFiles : [];
+  const effectiveFiles = opts.files || (inlineFilesDetected.length > 0 ? inlineFilesDetected : null) || (gitFilesDetected.length > 0 ? gitFilesDetected : null);
+  const ws = (opts.cwd || effectiveFiles)
+    ? detectWorkspaceSignals(opts.cwd, effectiveFiles, { probeFileHeaders })
+    : { brandMask: 0, stackMask: 0, contextTokens: null };
   const diag = detectQueryDiagnostics(positiveQuery, Boolean(diffInfo));
   const codeSignaturesDetected = (diag && diag.astIds) ? diag.astIds : [];
   const cliUrlSignalsDetected = (diag && diag.cliUrlIds) ? diag.cliUrlIds : [];
   const fencedLangsDetected = (diag && diag.fencedLangs) ? diag.fencedLangs : [];
+  let extraNegs = diffInfo ? diffInfo.removedTargets : null;
+  if (envInfo && envInfo.completedExclusions.length > 0) {
+    extraNegs = extraNegs ? [...extraNegs, ...envInfo.completedExclusions] : envInfo.completedExclusions;
+  }
   const { cleanedQuery, negTokenWeights, negRoots, negatedLabels, imeNegRecovered, fuzzyNegRecovered } = extractQueryNegations(
     positiveQuery,
-    diffInfo ? diffInfo.removedTargets : null
+    extraNegs,
   );
-  const priorSession = (priorRaw && hasAnaphoricFollowUp(positiveQuery))
-    ? extractPriorSessionSignals(priorRaw, negTokenWeights, negRoots)
+  const priorSession = (effectivePriorRaw && hasAnaphoricFollowUp(positiveQuery))
+    ? extractPriorSessionSignals(effectivePriorRaw, negTokenWeights, negRoots)
     : null;
-  if (priorSession) {
-    for (let i = 0; i < priorSession.carryTokens.length; i += 1) {
-      const [tk, tw] = priorSession.carryTokens[i];
-      if ((cMap.get(tk) || 0) < tw) cMap.set(tk, tw);
-    }
+  const srcA = ws.contextTokens, srcB = inlineSig.pkgTokens, srcC = priorSession ? priorSession.carryTokens : null;
+  const srcCount = (srcA ? 1 : 0) + (srcB ? 1 : 0) + (srcC ? 1 : 0);
+  let mergedContextTokens = null;
+  if (srcCount === 1) {
+    mergedContextTokens = srcA || srcB || srcC;
+  } else if (srcCount > 1) {
+    const cMap = new Map(srcA || []);
+    const mergeSrc = (arr) => {
+      if (!arr) return;
+      for (let i = 0; i < arr.length; i += 1) {
+        const [tk, tw] = arr[i];
+        if ((cMap.get(tk) || 0) < tw) cMap.set(tk, tw);
+      }
+    };
+    mergeSrc(srcB);
+    mergeSrc(srcC);
+    mergedContextTokens = Array.from(cMap.entries());
   }
-  const mergedContextTokens = cMap.size > 0 ? Array.from(cMap.entries()) : null;
   const activeStackMask = ws.stackMask | inlineSig.stackMask | (diag ? diag.stackMask : 0) | (priorSession ? priorSession.stackMask : 0);
-  const hasCodeSignal = codeSignaturesDetected.length > 0 || fencedLangsDetected.length > 0 || cliUrlSignalsDetected.length > 0;
-  const facets = analyzeQueryFacets(cleanedQuery, mergedContextTokens, diag ? diag.tokens : null, hasCodeSignal);
+  const hasRawAst = codeSignaturesDetected.length > 0;
+  const hasCodeSignal = hasRawAst || fencedLangsDetected.length > 0 || cliUrlSignalsDetected.length > 0;
+  const hasMultiSig = Boolean(diag && diag.sigGroups && diag.sigGroups.length >= 2);
+  const facets = analyzeQueryFacets(cleanedQuery, mergedContextTokens, diag ? diag.tokens : null, hasCodeSignal, hasRawAst, hasMultiSig ? diag.sigGroups : null);
   if (facets.length === 0 && !inlineSig.slashPins) {
-    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, cliUrlSignalsDetected, fencedLangsDetected, negatedTargets: negatedLabels || [], pinnedSkills, dedupedLoadedSkills: [], sessionCarryoverUsed: false, phaseLock, inlineFilesDetected, diffFilesDetected, gitFilesDetected, executionPlan: [], activationBundle: emptyBundle };
+    return makeEmpty({
+      envelopeFormatDetected, diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, cliUrlSignalsDetected,
+      fencedLangsDetected, completedTasksDetected, transcriptTurnsDetected, negatedTargets: negatedLabels || [],
+      pinnedSkills, phaseLock, inlineFilesDetected, diffFilesDetected, gitFilesDetected,
+    });
   }
   const F = Math.min(MAX_USABLE_FACETS, facets.length);
   let domainFacetCount = 0, domainFacetBitMask = 0;
@@ -222,7 +270,9 @@ function routeInternal(query, opts = {}) {
       termOwnerGen[termIdx] = gen; termOwnerFacet[termIdx] = f; termOwnerWeight[termIdx] = effWeight;
       termOwnerIdf[termIdx] = idf; termOwnerTouched[touchedTermsCount] = termIdx; touchedTermsCount += 1;
     } else if (effWeight > termOwnerWeight[termIdx]) {
-      if (facets[termOwnerFacet[termIdx]].isContext || !facets[f].isContext) termOwnerFacet[termIdx] = f;
+      const curOwner = facets[termOwnerFacet[termIdx]];
+      const keepExplicitWordOwner = hasMultiSig && !curOwner.isContext && !curOwner.isBigram && curOwner.label.charCodeAt(0) !== 64 && facets[f].label.charCodeAt(0) === 64;
+      if (!keepExplicitWordOwner && (curOwner.isContext || !facets[f].isContext)) termOwnerFacet[termIdx] = f;
       termOwnerWeight[termIdx] = effWeight;
     }
   };
@@ -438,29 +488,17 @@ function routeInternal(query, opts = {}) {
     if (virtualHintsPool.length > 1) virtualHintsPool.sort((a, b) => b.baseScore - a.baseScore);
   }
   if (hSize === 0) {
-    const emptyOut = {
-      results: [],
+    const emptyOut = makeEmpty({
       virtualHints: virtualHintsPool.slice(0, 2).map((vc) => ({
         name: vc.folder, score: Math.round(vc.baseScore * 10) / 10,
         activation: `lookup_skills("user:${vc.folder}")`, description: vc.description,
       })),
-      collectiveCoveragePct: 0,
+      envelopeFormatDetected,
       uncoveredFacets: facets.filter((fc) => !fc.isBigram && !fc.isModifier && !fc.isContext).map((fc) => fc.label),
-      diagnosticsDetected: diag ? diag.ids : [],
-      codeSignaturesDetected,
-      cliUrlSignalsDetected,
-      fencedLangsDetected,
-      negatedTargets: negatedLabels || [],
-      pinnedSkills,
-      dedupedLoadedSkills: [],
-      sessionCarryoverUsed: false,
-      phaseLock,
-      inlineFilesDetected,
-      diffFilesDetected,
-      gitFilesDetected,
-      executionPlan: [],
-      activationBundle: emptyBundle,
-    };
+      diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, cliUrlSignalsDetected, fencedLangsDetected,
+      completedTasksDetected, transcriptTurnsDetected, negatedTargets: negatedLabels || [], pinnedSkills, phaseLock,
+      inlineFilesDetected, diffFilesDetected, gitFilesDetected,
+    });
     if (cacheKey) { queryRingKeys[queryRingPtr] = cacheKey; queryRingVals[queryRingPtr] = emptyOut; queryRingPtr = (queryRingPtr + 1) & 63; }
     return emptyOut;
   }
@@ -573,9 +611,13 @@ function routeInternal(query, opts = {}) {
       activation: `lookup_skills("user:${vc.folder}")`, description: vc.description,
     }))
     : [];
-  const cov = computeCollectiveCoverage(facets, F, selected, dedupedCands);
-  const sessionCarryoverUsed = Boolean(priorSession && (results.length > 0 || dedupedLoadedSkills.length > 0));
-  const executionPlan = wantPlan ? synthesizeExecutionPlan(results) : [];
+  const budgetApplied = applyContextTokenBudget(results, maxContextTokensOpt);
+  const finalResults = budgetApplied.keptResults;
+  const prunedByBudgetSkills = budgetApplied.prunedByBudgetSkills;
+  const keptSelected = prunedByBudgetSkills.length > 0 ? selected.slice(0, finalResults.length) : selected;
+  const cov = computeCollectiveCoverage(facets, F, keptSelected, dedupedCands);
+  const sessionCarryoverUsed = Boolean(priorSession && (finalResults.length > 0 || dedupedLoadedSkills.length > 0));
+  const executionPlan = wantPlan ? synthesizeExecutionPlan(finalResults) : [];
   let activationBundle = emptyBundle;
   if (wantPlan) {
     const candidateFiles = [];
@@ -590,12 +632,13 @@ function routeInternal(query, opts = {}) {
     for (let i = 0; i < diffFilesDetected.length; i += 1) pushCandFile(diffFilesDetected[i]);
     for (let i = 0; i < inlineFilesDetected.length; i += 1) pushCandFile(inlineFilesDetected[i]);
     for (let i = 0; i < gitFilesDetected.length; i += 1) pushCandFile(gitFilesDetected[i]);
-    activationBundle = buildActivationBundle(results, executionPlan, phaseLockOrder, candidateFiles);
+    activationBundle = buildActivationBundle(finalResults, executionPlan, phaseLockOrder, candidateFiles, budgetApplied.contextBudgetTokens, concurrencyCapNorm);
   }
   const out = {
-    results, virtualHints, collectiveCoveragePct: cov.collectiveCoveragePct, uncoveredFacets: cov.uncoveredFacets,
-    diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, cliUrlSignalsDetected, fencedLangsDetected, negatedTargets: negatedLabels || [],
-    pinnedSkills, dedupedLoadedSkills, sessionCarryoverUsed, phaseLock,
+    results: finalResults, virtualHints, collectiveCoveragePct: cov.collectiveCoveragePct, uncoveredFacets: cov.uncoveredFacets,
+    envelopeFormatDetected, diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, cliUrlSignalsDetected,
+    fencedLangsDetected, completedTasksDetected, transcriptTurnsDetected, negatedTargets: negatedLabels || [],
+    pinnedSkills, dedupedLoadedSkills, prunedByBudgetSkills, sessionCarryoverUsed, phaseLock,
     inlineFilesDetected, diffFilesDetected, gitFilesDetected, executionPlan, activationBundle,
   };
   if (cacheKey) { queryRingKeys[queryRingPtr] = cacheKey; queryRingVals[queryRingPtr] = out; queryRingPtr = (queryRingPtr + 1) & 63; }
@@ -624,93 +667,11 @@ function routeBatch(queries, opts = {}) {
   }
   return out;
 }
-function main() {
-  const args = process.argv.slice(2), cmd = args[0];
-  if (cmd === '__daemon__') { runDaemonWorker({ loadBinaryIndex, compileVirtualCatalog: compileVirtual, routeInternal }); return; }
-  if (cmd === 'stream') { runStreamServer({ loadBinaryIndex, compileVirtualCatalog: compileVirtual, routeInternal }); return; }
-  if (cmd === 'mcp') { runMcpServer({ loadBinaryIndex, compileVirtualCatalog: compileVirtual, routeInternal, routeBatch }); return; }
-  if (!cmd || cmd === 'build') { buildIndex(resolvePaths(), false, args.includes('--full')); return; }
-  if (cmd === 'bench') { runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFast, route }); return; }
-  if (cmd === 'eval') { require(path.join(REAL_DIR, 'skill-router-eval.cjs')).runEvalSuite({ route, routeInternal, routeBatch, loadBinaryIndex }, args.includes('--json')); return; }
-  if (cmd === 'daemon') { handleDaemonCmd(fs.realpathSync(__filename), args[1] || 'status', args.slice(2), routeInternal); return; }
-  if (cmd === 'route' || cmd === 'explain' || cmd === 'plan') {
-    let topK = cmd === 'plan' ? 4 : 3, asJson = false, capsule = false, useMmr = true, gemini = false, wantPlan = cmd === 'plan', noCache = false, gitChanged = false, chainSession = false, cwd = null, files = null, alreadyLoadedSkills = null, priorQuery = null, minScore;
-    const batchQueries = [], qParts = [];
-    for (let i = 1; i < args.length; i += 1) {
-      const a = args[i];
-      if (a === '--top' && i + 1 < args.length) topK = Math.max(1, Number.parseInt(args[++i], 10) || 3);
-      else if (a === '--cwd' && i + 1 < args.length) cwd = args[++i];
-      else if (a === '--files' && i + 1 < args.length) files = args[++i];
-      else if (a === '--loaded' && i + 1 < args.length) alreadyLoadedSkills = args[++i];
-      else if (a === '--prior' && i + 1 < args.length) priorQuery = args[++i];
-      else if (a === '--min-score' && i + 1 < args.length) minScore = Number.parseFloat(args[++i]);
-      else if (a === '--q' && i + 1 < args.length) batchQueries.push(args[++i]);
-      else if (a === '--chain') chainSession = true;
-      else if (a === '--json') asJson = true;
-      else if (a === '--capsule') capsule = true;
-      else if (a === '--plan') wantPlan = true;
-      else if (a === '--no-cache') noCache = true;
-      else if (a === '--git' || a === '--git-changed') gitChanged = true;
-      else if (a === '--gemini' || a === '--include-virtual') gemini = true;
-      else if (a === '--no-mmr') useMmr = false;
-      else qParts.push(a);
-    }
-    const wantExplain = cmd === 'explain';
-    const opts = { topK, capsule, useMmr, gemini, plan: wantPlan, noCache, gitChanged, chainSession, wantVirtualHints: !asJson && !wantExplain, cwd, files, alreadyLoadedSkills, priorQuery, minScore, explain: wantExplain };
-    if (batchQueries.length > 0) {
-      const batched = chainSession || wantPlan
-        ? routeBatch(batchQueries, opts)
-        : batchQueries.map((q) => ({ query: q, results: route(q, opts) }));
-      console.log(JSON.stringify(batched, null, 2));
-      return;
-    }
-    const out = routeInternal(qParts.join(' ').trim(), opts);
-    if (asJson || wantExplain) {
-      console.log(JSON.stringify(wantPlan ? {
-        collectiveCoveragePct: out.collectiveCoveragePct, uncoveredFacets: out.uncoveredFacets,
-        ...(out.diagnosticsDetected.length > 0 ? { diagnosticsDetected: out.diagnosticsDetected } : {}),
-        ...(out.codeSignaturesDetected.length > 0 ? { codeSignaturesDetected: out.codeSignaturesDetected } : {}),
-        ...(out.cliUrlSignalsDetected.length > 0 ? { cliUrlSignalsDetected: out.cliUrlSignalsDetected } : {}),
-        ...(out.fencedLangsDetected.length > 0 ? { fencedLangsDetected: out.fencedLangsDetected } : {}),
-        ...(out.negatedTargets.length > 0 ? { negatedTargets: out.negatedTargets } : {}),
-        ...(out.pinnedSkills.length > 0 ? { pinnedSkills: out.pinnedSkills } : {}),
-        ...(out.dedupedLoadedSkills.length > 0 ? { dedupedLoadedSkills: out.dedupedLoadedSkills } : {}),
-        ...(out.sessionCarryoverUsed ? { sessionCarryoverUsed: true } : {}),
-        ...(out.phaseLock ? { phaseLock: out.phaseLock } : {}),
-        ...(out.inlineFilesDetected.length > 0 ? { inlineFilesDetected: out.inlineFilesDetected } : {}),
-        ...(out.diffFilesDetected.length > 0 ? { diffFilesDetected: out.diffFilesDetected } : {}),
-        ...(out.gitFilesDetected.length > 0 ? { gitFilesDetected: out.gitFilesDetected } : {}),
-        activationBundle: out.activationBundle, results: out.results, executionPlan: out.executionPlan,
-      } : out.results, null, 2));
-      return;
-    }
-    const { results, virtualHints, collectiveCoveragePct, executionPlan, activationBundle } = out;
-    if (results.length === 0 && virtualHints.length === 0) { console.log('No matching specialized skills above confidence threshold.'); return; }
-    for (let i = 0; i < results.length; i += 1) {
-      const r = results[i];
-      const fz = r.fuzzyRecovered ? ` [fuzzy: ${r.fuzzyRecovered.join(', ')}]` : '';
-      const im = r.imeRecovered ? ` [ime: ${r.imeRecovered.join(', ')}]` : '';
-      console.log(`${i + 1}. ${r.name} (score=${r.score.toFixed(1)}, conf=${r.confidence}%, cov=${r.facetCoveragePct}%, facets=[${r.matchedFacets.join(', ')}])${im}${fz} -> ${r.path}`);
-      console.log(`   activate: ${r.activation}`);
-      console.log(`   ${r.description}`);
-      if (r.capsule) console.log(`   capsule: ${r.capsule}`);
-    }
-    if (wantPlan && executionPlan.length > 0) {
-      console.log(`   [execution-dag] collective-coverage=${collectiveCoveragePct}% | waves=${activationBundle.parallelWaves} | max-concurrency=${activationBundle.maxConcurrency} | speedup=${activationBundle.parallelSpeedup}x`);
-      for (let p = 0; p < executionPlan.length; p += 1) {
-        const st = executionPlan[p];
-        const deps = st.dependsOnSteps.length > 0 ? ` [after:${st.dependsOnSteps.join(',')}]` : '';
-        console.log(`   step ${st.step} [${st.laneId}·${st.executionMode}] (${st.phaseKo})${deps}: ${st.skill} -> ${st.activation}`);
-      }
-      if (activationBundle.batchDirective) console.log(`   bundle: ${activationBundle.batchDirective}`);
-    }
-    for (let i = 0; i < virtualHints.length; i += 1) {
-      const vh = virtualHints[i];
-      console.log(`   [gemini-db] ${vh.activation} (score=${vh.score.toFixed(1)}) — ${vh.description.slice(0, 96)}`);
-    }
-    return;
-  }
-  console.log('Usage: skill-router build [--full] | route "<query>" [--top 3] [--cwd <dir>] [--files <f1,f2>] [--loaded <s1,s2>] [--prior "<prev>"] [--git] [--plan] [--capsule] [--gemini] [--json] | plan "<query>" | explain "<query>" | eval | bench | mcp | stream | daemon <start|stop|status|query>');
+if (require.main === module) {
+  require(path.join(REAL_DIR, 'skill-router-cli.cjs')).runRouterCli(process.argv, {
+    entryFilename: __filename, realDir: REAL_DIR, resolvePaths, buildIndex, loadBinaryIndex,
+    compileVirtual, decodeFolderTupleFast, route, routeInternal, routeBatch,
+    runBuiltInBench, runMcpServer, runStreamServer, runDaemonWorker, handleDaemonCmd,
+  });
 }
-if (require.main === module) main();
 module.exports = { buildIndex, loadBinaryIndex, route, routeInternal, routeBatch, analyzeQueryFacets, extractQueryNegations, handleMcpRequest };

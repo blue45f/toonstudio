@@ -19,9 +19,13 @@ import {
   moderateCreatorMarketplaceResource,
 } from "../../../platform/http/admin-creator-moderation-api";
 import { useT } from "../../../shared/lib/i18n";
-import { getCurrentUiLocale } from "../../../shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 import { cn } from "../../../shared/lib/utils";
 import Link from "../../../shared/ui/primitives";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("CreatorMarketplaceModerationBoard", ko, en);
 
 import type {
   CreatorMarketplaceResourceModerationAction,
@@ -380,6 +384,42 @@ export function CreatorMarketplaceModerationBoard() {
           <p className="mt-1 text-xs text-fg-3">{t("admin.moderation.emptyDesc")}</p>
         </div>
       ) : page && page.items.length > 0 ? (
+        <>
+        <AdminConsoleVisualHud
+          className="mb-4"
+          title={bi("열린 마켓 신고 리소스 가용성 분포", "Open marketplace report availability mix")}
+          alertActive={page.items.length > 0}
+          segments={[
+            {
+              id: "available",
+              label: bi("현재 공개 중", "Live public"),
+              count: page.items.filter((i) => i.currentPackage?.availability.state === "available").length,
+              tone: "good",
+            },
+            {
+              id: "delisted-or-orphan",
+              label: bi("목록 내림·원본 없음", "Delisted / orphan"),
+              count: page.items.filter(
+                (i) =>
+                  !i.currentResource
+                  || !i.currentPackage
+                  || (i.currentPackage.availability.state !== "available"
+                    && i.currentPackage.availability.reason !== "moderated"),
+              ).length,
+              tone: "warn",
+            },
+            {
+              id: "moderated",
+              label: bi("관리자 숨김", "Moderated"),
+              count: page.items.filter(
+                (i) =>
+                  i.currentPackage?.availability.state === "unavailable"
+                  && i.currentPackage.availability.reason === "moderated",
+              ).length,
+              tone: "bad",
+            },
+          ]}
+        />
         <ul className={cn("space-y-3", loading && "opacity-65")} aria-busy={loading}>
           {page.items.map((item) => {
             const state = currentState(t, item);
@@ -457,7 +497,7 @@ export function CreatorMarketplaceModerationBoard() {
                   {item.currentPackage?.availability.state === "available" ? (
                     <Link
                       href={`/market/resource/${encodeURIComponent(item.currentPackage.availability.currentHead.id)}`}
-                      className="mt-1.5 inline-flex min-h-8 items-center font-semibold text-accent underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                      className="mt-1.5 inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                     >
                       {t("admin.moderation.viewCurrentDetail")}
                     </Link>
@@ -525,6 +565,7 @@ export function CreatorMarketplaceModerationBoard() {
             );
           })}
         </ul>
+        </>
       ) : null}
 
       {page ? (

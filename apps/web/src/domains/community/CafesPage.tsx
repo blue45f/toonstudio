@@ -30,8 +30,8 @@ import type {
 } from "@/shared/lib/types";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -57,6 +57,7 @@ import {
   CAFE_POSTING_POLICY_LABEL_KEYS,
   CAFE_VISIBILITY_LABEL_KEYS,
 } from "./community-cafe-labels";
+import { CafesEcosystemVisualBar } from "./CafesEcosystemVisualBar";
 import { WorkspaceCafeHubPanel } from "./WorkspaceCafeHubPanel";
 
 const COPY = {
@@ -74,8 +75,8 @@ const COPY = {
   heroLede: defineBilingualText(
     "cafesPage",
     "heroLede",
-    "작품·창작자·장르·프로젝트를 중심으로 회원이 직접 만드는 소모임이에요. 가입해 함께 이야기하세요.",
-    "Member-made clubs around works, creators, genres and projects. Join one and start talking.",
+    "작품·창작자·장르·프로젝트 중심 회원 소모임이에요.",
+    "Member-made clubs around works, creators, genres, and projects.",
   ),
   linkUnified: defineBilingualText("cafesPage", "linkUnified", "통합 커뮤니티", "Unified community"),
   searchAria: defineBilingualText("cafesPage", "searchAria", "커뮤니티 검색", "Search communities"),
@@ -344,35 +345,27 @@ export function CafesPage() {
   return (
     <div lang={pageLang} className="cafe-directory">
       <Container size="wide" className="relative py-6 sm:py-8 lg:py-10">
-        <SiteContextualSubNav pathnameOverride="/cafes" className="mb-5" />
-        <SitePageHeader
-          surface="plain"
-          className="mb-6 sm:mb-8"
-          icon={Coffee}
-          eyebrow={t(COPY.eyebrow)}
+        <SceneHead
+          scene="cafe"
           title={t(COPY.pageTitle)}
-          description={t(COPY.heroLede)}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <a href="#cafe-new" className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5 rounded-lg" })}>
-                <Plus size={15} aria-hidden="true" />
-                {t(COPY.newCafeTitle)}
-              </a>
-              <button
-                type="button"
-                data-testid="cafes-copy-filter-link"
-                onClick={() => void handleCopyFilterLink()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
-              >
-                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                <span>{copiedLink ? t(COPY.linkCopied) : t(COPY.copyLink)}</span>
-              </button>
-              <Link href="/community" className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 gap-1.5 rounded-lg" })}>
-                <UsersRound size={15} aria-hidden="true" />
-                {t(COPY.linkUnified)}
-              </Link>
-            </div>
-          }
+          className="mb-6 sm:mb-8"
+          corner={<SiteContextualSubNav pathnameOverride="/cafes" />}
+          action={{ label: t(COPY.newCafeTitle), icon: Plus, href: "#cafe-new" }}
+          more={[
+            {
+              id: "copy-link",
+              label: copiedLink ? t(COPY.linkCopied) : t(COPY.copyLink),
+              icon: copiedLink ? Check : Link2,
+              onSelect: () => void handleCopyFilterLink(),
+            },
+            {
+              id: "unified",
+              label: t(COPY.linkUnified),
+              icon: UsersRound,
+              to: "/community",
+            },
+          ]}
+          moreLabel={isEnglish ? "More" : "더보기"}
         />
         {copyResult?.url === shareUrl && !copyResult.ok && (
           <label className="event-manual-copy">
@@ -521,6 +514,8 @@ export function CafesPage() {
                 </button>
               </div>
             ) : (
+              <>
+              <CafesEcosystemVisualBar cafes={cafes} isEnglish={isEnglish} />
               <ul className="cafe-results grid gap-5 sm:grid-cols-2" data-ink-stagger>
                 {cafes.map((cafe, index) => (
                   <li key={cafe.id} {...introItemProps(index)}>
@@ -561,6 +556,7 @@ export function CafesPage() {
                   </li>
                 ))}
               </ul>
+              </>
             )}
           </section>
 

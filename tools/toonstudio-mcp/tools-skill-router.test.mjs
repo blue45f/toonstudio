@@ -102,7 +102,7 @@ test("studio.skills.route v4.8 대조 보존 범위 게이트·CLI 시그니처�
     includePlan: true,
   });
   assert.equal(retentionCli.ok, true);
-  assert.ok(retentionCli.engine.includes("SKR4+ v4.8"));
+  assert.ok(retentionCli.engine.includes("SKR4+"));
   assert.ok(retentionCli.cliUrlSignalsDetected.includes("cli-playwright-test"));
   assert.ok(retentionCli.negatedTargets.includes("스키마"));
   assert.equal(retentionCli.skills[0].name, "playwright-ux-verification");
@@ -125,3 +125,190 @@ test("studio.skills.route v4.8 대조 보존 범위 게이트·CLI 시그니처�
   assert.ok(pkts.some((p) => p.scopedFiles.includes("apps/web/src/storage/opfs-sync.ts")));
 });
 
+test("studio.skills.route v4.9 체크리스트 상태 양극성·멀티턴 대화록 자동 분할·병합 게이트와 토큰 예산을 검증한다", () => {
+  const engine = createToonStudioMcpEngine();
+
+  const checklist = callRoute(engine, 30, {
+    query: "- [x] PostgreSQL Drizzle 스키마 마이그레이션 완료\n- [ ] 바이브코딩 UI 슬롭 정돈\n- [ ] 플레이라이트 접근성 검증",
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(checklist.ok, true);
+  assert.ok(checklist.engine.includes("SKR4+ v5.8"));
+  assert.equal(checklist.envelopeFormatDetected, "markdown-checklist");
+  assert.equal(checklist.completedTasksDetected.length, 1);
+  assert.equal(
+    checklist.skills.some((s) => s.name === "postgres-drizzle-migrations"),
+    false,
+  );
+  assert.ok(checklist.activationBundle.totalEstimatedContextTokens > 0);
+  assert.ok(checklist.activationBundle.workPackets.some((p) => p.recommendedRole === "ux-prose-polisher"));
+  assert.ok(checklist.activationBundle.workPackets.some((p) => p.recommendedRole === "readonly-verifier"));
+
+  const transcript = callRoute(engine, 31, {
+    query: "User: 웹툰 WebGPU WGSL 브러시 컴퓨트 셰이더 파이프라인 구현\nAssistant: 기본 구현을 마쳤어요.\nUser: 방금 짠 거 렌더링 병목 점검하고 최적화해줘",
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(transcript.envelopeFormatDetected, "chat-transcript");
+  assert.equal(transcript.transcriptTurnsDetected, 2);
+  assert.equal(transcript.sessionCarryoverUsed, true);
+  assert.equal(transcript.skills[0].name, "webgpu-impl-performance");
+});
+
+test("studio.skills.route v5.5 13종 봉투(Playwright JSON/GitLab CI/GitHub Actions), LPT 워커 슬롯·활용률, maxParallelAgents를 검증한다", () => {
+  const engine = createToonStudioMcpEngine();
+
+  const pwEnv = callRoute(engine, 40, {
+    query: JSON.stringify({
+      config: { version: "1.50.0" },
+      suites: [{
+        title: "Studio E2E",
+        specs: [
+          { title: "Prisma smoke", ok: true, tests: [{ status: "expected", results: [{ status: "passed" }] }] },
+          {
+            title: "Mobile WCAG audit",
+            ok: false,
+            file: "e2e/mobile.spec.ts",
+            tests: [{ status: "unexpected", results: [{ status: "failed", error: { message: "Playwright axe-core WCAG accessibility color-contrast violation" } }] }],
+          },
+        ],
+      }],
+    }),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(pwEnv.ok, true);
+  assert.equal(pwEnv.envelopeFormatDetected, "playwright-report-json");
+  assert.ok(pwEnv.inlineFilesDetected.includes("e2e/mobile.spec.ts"));
+  assert.equal(pwEnv.skills.some((s) => s.name === "prisma-cli"), false);
+
+  const gitlabEnv = callRoute(engine, 41, {
+    query:
+      "section_start:1700000001:prepare_executor\nUsing Docker executor\nsection_end:1700000002:prepare_executor\nsection_start:1700000003:step_script\n$ npx playwright test e2e/studio-cut.spec.ts\nError: AxeAccessibilityError: Playwright axe-core WCAG accessibility color-contrast violation\nsection_end:1700000005:step_script\nERROR: Job failed: exit code 1",
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(gitlabEnv.envelopeFormatDetected, "gitlab-ci-log");
+  assert.ok(gitlabEnv.inlineFilesDetected.includes("e2e/studio-cut.spec.ts"));
+
+  const ghaCapped = callRoute(engine, 45, {
+    query: "::notice::Prisma smoke pass\n::error file=e2e/studio-cut.spec.ts,line=42::Playwright axe-core WCAG accessibility color-contrast violation",
+    topK: 2,
+    maxParallelAgents: 1,
+    includePlan: true,
+  });
+  assert.equal(ghaCapped.envelopeFormatDetected, "github-actions-log");
+  assert.equal(ghaCapped.activationBundle.concurrencyCapApplied, 1);
+  assert.equal(ghaCapped.activationBundle.workerUtilizationPct, 100);
+  assert.equal(ghaCapped.activationBundle.serialFractionPct, 100);
+  assert.ok(ghaCapped.activationBundle.workPackets.every((p) => p.assignedWorkerSlot === 1));
+
+  const vitestEnv = callRoute(engine, 46, {
+    query: JSON.stringify({
+      numTotalTests: 2,
+      numFailedTests: 1,
+      success: false,
+      testResults: [
+        {
+          name: "/workspace/apps/web/src/StudioPanel.test.tsx",
+          status: "failed",
+          assertionResults: [
+            { title: "Prisma smoke", status: "passed", failureMessages: [] },
+            {
+              title: "Hydration SSR",
+              status: "failed",
+              failureMessages: [
+                "Hydration failed because the server rendered HTML didn't match the client",
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+    topK: 2,
+    maxParallelAgents: 2,
+    includePlan: true,
+  });
+  assert.equal(vitestEnv.envelopeFormatDetected, "vitest-jest-json");
+  assert.ok(vitestEnv.inlineFilesDetected.includes("apps/web/src/StudioPanel.test.tsx"));
+  assert.ok(typeof vitestEnv.activationBundle.bottleneckLaneId === "string");
+  assert.ok(vitestEnv.activationBundle.maxSlotTokens > 0);
+
+  const cargoEnv = callRoute(engine, 47, {
+    query: [
+      JSON.stringify({ reason: "compiler-artifact", target: { name: "prisma_helper" } }),
+      JSON.stringify({
+        reason: "compiler-message",
+        message: {
+          level: "error",
+          code: { code: "E0502" },
+          message: "cannot borrow `buf` as mutable because it is also borrowed as immutable",
+          spans: [{ file_name: "crates/brush-wasm/src/lib.rs", is_primary: true }],
+        },
+      }),
+      JSON.stringify({ reason: "build-finished", success: false }),
+    ].join("\n"),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(cargoEnv.envelopeFormatDetected, "cargo-rustc-json");
+  assert.ok(cargoEnv.inlineFilesDetected.includes("crates/brush-wasm/src/lib.rs"));
+
+  const eslintEnv = callRoute(engine, 48, {
+    query: JSON.stringify([
+      { filePath: "/workspace/packages/db/prisma-helper.ts", messages: [], errorCount: 0, warningCount: 0 },
+      {
+        filePath: "/workspace/apps/web/src/StudioToolbar.tsx",
+        messages: [{ ruleId: "jsx-a11y/aria-props", severity: 2, message: "Playwright axe-core WCAG accessibility color-contrast violation" }],
+        errorCount: 1,
+        warningCount: 0,
+      },
+    ]),
+    topK: 2,
+    maxParallelAgents: 2,
+    includePlan: true,
+  });
+  assert.equal(eslintEnv.envelopeFormatDetected, "eslint-biome-json");
+  assert.ok(eslintEnv.inlineFilesDetected.includes("apps/web/src/StudioToolbar.tsx"));
+  assert.equal(typeof eslintEnv.activationBundle.handoffBarrierCount, "number");
+  assert.equal(typeof eslintEnv.activationBundle.workerLoadSkewPct, "number");
+  assert.equal(typeof eslintEnv.activationBundle.realizedSpeedup, "number");
+  assert.equal(typeof eslintEnv.activationBundle.criticalPathWorkSharePct, "number");
+
+  const tscEnv = callRoute(engine, 49, {
+    query: "apps/web/src/StudioHeader.tsx(42,9): error TS2322: Type 'string | undefined' is not assignable to type 'string' in React props.",
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(tscEnv.envelopeFormatDetected, "tsc-compiler-log");
+  assert.ok(tscEnv.inlineFilesDetected.includes("apps/web/src/StudioHeader.tsx"));
+
+  const pytestEnv = callRoute(engine, 50, {
+    query: [
+      "============================= test session starts ==============================",
+      "PASSED tests/test_prisma_legacy.py::test_ok",
+      "FAILED pipelines/scrna_qc.py::test_scrna - ValueError: sc.pp.calculate_qc_metrics(adata) pct_counts_mt failed on ad.read_h5ad('pbmc.h5ad')",
+      "========================= 1 failed, 1 passed in 0.91s ==========================",
+    ].join("\n"),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(pytestEnv.envelopeFormatDetected, "pytest-console-log");
+  assert.ok(pytestEnv.inlineFilesDetected.includes("pipelines/scrna_qc.py"));
+
+  const pyrightEnv = callRoute(engine, 51, {
+    query: JSON.stringify({
+      version: "1.1.390",
+      summary: { filesAnalyzed: 2, errorCount: 1, warningCount: 1 },
+      generalDiagnostics: [
+        { file: "/workspace/packages/db/prisma_sync.py", severity: "warning", rule: "reportUnusedImport", message: "Prisma unused import" },
+        { file: "/workspace/scripts/escrow_contract.py", severity: "error", rule: "reportAttributeAccessIssue", message: "Assert(Txn.rekey_to() == Global.zero_address()) Algorand PyTEAL rekey vulnerability" },
+      ],
+    }),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(pyrightEnv.envelopeFormatDetected, "ruff-mypy-pyright-log");
+  assert.ok(pyrightEnv.inlineFilesDetected.includes("scripts/escrow_contract.py"));
+});

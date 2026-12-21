@@ -18,7 +18,12 @@
  * 농도는 그대로고 그 뒤 구간의 종이 질감만 사라진다(밀도 단차보다 질감 페이드가 낫다).
  */
 
-import { resolveStudioPaperContactToothAlphaMultiplierAt } from "./studio-paper-granulation-runtime";
+import {
+  createStudioPaperContactToothDabKernel,
+  prepareStudioPaperContactToothDabKernel,
+  resolveStudioPaperContactToothAlphaMultiplierAt,
+  sampleStudioPaperContactToothDabKernelAt,
+} from "./studio-paper-granulation-runtime";
 import { STUDIO_PAPER_SUBSTRATE_FALLBACK_PRESSURE } from "./studio-paper-substrate-model";
 
 import type { StudioBrushTipAlphaMap } from "./studio-brush-tip-stamp";
@@ -96,6 +101,41 @@ function compositionRevision(input: StudioPaperTipCompositionInput): string {
  *
  * 알파가 0인 텍셀은 건너뛴다. 종이는 있는 안료를 재배치할 뿐 없는 곳에 만들지 않는다.
  */
+interface TipActiveRowBounds {
+  readonly minY: number;
+  readonly maxY: number;
+  readonly rowEndX: Int16Array;
+}
+
+const TIP_ACTIVE_BOUNDS_CACHE = new WeakMap<Float32Array, TipActiveRowBounds>();
+const PAPER_TIP_CONTACT_KERNEL_SCRATCH = createStudioPaperContactToothDabKernel();
+
+function resolveTipActiveRowBounds(source: Float32Array, size: number): TipActiveRowBounds {
+  const cached = TIP_ACTIVE_BOUNDS_CACHE.get(source);
+  if (cached && cached.rowEndX.length === size) return cached;
+  const rowEndX = new Int16Array(size);
+  let minY = size;
+  let maxY = -1;
+  for (let y = 0; y < size; y += 1) {
+    const row = y * size;
+    let endX = -1;
+    for (let x = size - 1; x >= 0; x -= 1) {
+      if (source[row + x]! > 0) {
+        endX = x;
+        break;
+      }
+    }
+    rowEndX[y] = endX;
+    if (endX >= 0) {
+      if (y < minY) minY = y;
+      maxY = y;
+    }
+  }
+  const computed: TipActiveRowBounds = { minY, maxY, rowEndX };
+  TIP_ACTIVE_BOUNDS_CACHE.set(source, computed);
+  return computed;
+}
+
 export function composeStudioPaperTipAlphaMap(
   input: StudioPaperTipCompositionInput,
 ): StudioBrushTipAlphaMap | null {
@@ -118,6 +158,7 @@ export function composeStudioPaperTipAlphaMap(
   const cosine = Math.cos(input.angleRadians);
   const sine = Math.sin(input.angleRadians);
   const source = input.tip.alphas;
+  const bounds = resolveTipActiveRowBounds(source, size);
   const gainFloor = input.gainFloor ?? 0;
   const gain = input.tile.gain;
   const tileSize = input.tile.size;
@@ -153,28 +194,35 @@ export function composeStudioPaperTipAlphaMap(
     const documentStepYx = -texelToLocalY * sine;
     const documentStepYy = texelToLocalY * cosine;
     const pressure = input.pressure ?? STUDIO_PAPER_SUBSTRATE_FALLBACK_PRESSURE;
+    const kernelReady = prepareStudioPaperContactToothDabKernel(
+      input.tile,
+      scale,
+      input.medium,
+      pressure,
+      PAPER_TIP_CONTACT_KERNEL_SCRATCH,
+    );
     let rowX = originDocumentX;
     let rowY = originDocumentY;
-    for (let y = 0; y < size; y += 1) {
-      let px = rowX;
-      let py = rowY;
-      const row = y * size;
-      for (let x = 0; x < size; x += 1) {
-        const tipAlpha = source[row + x]!;
-        if (tipAlpha > 0) {
-          const multiplier = resolveStudioPaperContactToothAlphaMultiplierAt(
-            input.tile,
-            px,
-            py,
-            scale,
-            input.medium,
-            pressure,
-          );
-          const value = tipAlpha * Math.max(multiplier, gainFloor);
-          alphas[row + x] = value >= 1 ? 1 : value;
+    for (let y = 0; y <= bounds.maxY; y += 1) {
+      const endX = bounds.rowEndX[y]!;
+      if (endX >= 0) {
+        let px = rowX;
+        let py = rowY;
+        const row = y * size;
+        for (let x = 0; x <= endX; x += 1) {
+          const tipAlpha = source[row + x]!;
+          if (tipAlpha > 0) {
+            const multiplier = kernelReady
+              ? sampleStudioPaperContactToothDabKernelAt(PAPER_TIP_CONTACT_KERNEL_SCRATCH, px, py)
+              : resolveStudioPaperContactToothAlphaMultiplierAt(
+                  input.tile, px, py, scale, input.medium, pressure,
+                );
+            const value = tipAlpha * Math.max(multiplier, gainFloor);
+            alphas[row + x] = value >= 1 ? 1 : value;
+          }
+          px += documentStepXx;
+          py += documentStepXy;
         }
-        px += documentStepXx;
-        py += documentStepXy;
       }
       rowX += documentStepYx;
       rowY += documentStepYy;
@@ -190,36 +238,39 @@ export function composeStudioPaperTipAlphaMap(
   }
   let rowU = originDocumentX / scale;
   let rowV = originDocumentY / scale;
-  for (let y = 0; y < size; y += 1) {
-    let u = rowU;
-    let v = rowV;
-    const row = y * size;
-    for (let x = 0; x < size; x += 1) {
-      const tipAlpha = source[row + x]!;
-      if (tipAlpha > 0) {
-        const fx = Math.floor(u);
-        const fy = Math.floor(v);
-        const tx = u - fx;
-        const ty = v - fy;
-        let xa = fx % tileSize;
-        if (xa < 0) xa += tileSize;
-        let ya = fy % tileSize;
-        if (ya < 0) ya += tileSize;
-        const xb = xa + 1 === tileSize ? 0 : xa + 1;
-        const yb = ya + 1 === tileSize ? 0 : ya + 1;
-        const rowA = ya * tileSize;
-        const rowB = yb * tileSize;
-        const n00 = gain[rowA + xa]!;
-        const n10 = gain[rowA + xb]!;
-        const n01 = gain[rowB + xa]!;
-        const n11 = gain[rowB + xb]!;
-        const top = n00 + (n10 - n00) * tx;
-        const multiplier = 1 + top + (n01 + (n11 - n01) * tx - top) * ty;
-        const value = tipAlpha * Math.max(multiplier, gainFloor);
-        alphas[row + x] = value >= 1 ? 1 : value;
+  for (let y = 0; y <= bounds.maxY; y += 1) {
+    const endX = bounds.rowEndX[y]!;
+    if (endX >= 0) {
+      let u = rowU;
+      let v = rowV;
+      const row = y * size;
+      for (let x = 0; x <= endX; x += 1) {
+        const tipAlpha = source[row + x]!;
+        if (tipAlpha > 0) {
+          const fx = Math.floor(u);
+          const fy = Math.floor(v);
+          const tx = u - fx;
+          const ty = v - fy;
+          let xa = fx % tileSize;
+          if (xa < 0) xa += tileSize;
+          let ya = fy % tileSize;
+          if (ya < 0) ya += tileSize;
+          const xb = xa + 1 === tileSize ? 0 : xa + 1;
+          const yb = ya + 1 === tileSize ? 0 : ya + 1;
+          const rowA = ya * tileSize;
+          const rowB = yb * tileSize;
+          const n00 = gain[rowA + xa]!;
+          const n10 = gain[rowA + xb]!;
+          const n01 = gain[rowB + xa]!;
+          const n11 = gain[rowB + xb]!;
+          const top = n00 + (n10 - n00) * tx;
+          const multiplier = 1 + top + (n01 + (n11 - n01) * tx - top) * ty;
+          const value = tipAlpha * Math.max(multiplier, gainFloor);
+          alphas[row + x] = value >= 1 ? 1 : value;
+        }
+        u += stepUx;
+        v += stepVx;
       }
-      u += stepUx;
-      v += stepVx;
     }
     rowU += stepUy;
     rowV += stepVy;

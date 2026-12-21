@@ -8,6 +8,7 @@ import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { useSiteTabs } from "@/domains/legal/public/site-tabs";
 import { copyText } from "@/shared/lib/copy-text";
 import { MotionTimeline, MotionReveal } from "@/shared/motion-assets";
+import { ClassroomProgressVisualHud } from "./ClassroomProgressVisualHud";
 import { LearnUnderlineTabs, type LearnUnderlineTabItem } from "./LearnUnderlineTabs";
 import { LESSONS } from "./learning-content";
 import {
@@ -302,9 +303,15 @@ export function LearningClassroomPage() {
         <aside>
           <strong className="tabular-nums">{plan.weeks.length}주</strong>
           <span>{template.title}</span>
-          <p>수업 계획은 이 기기에 저장되고, 기관 반에서는 서버에 저장해 반 구성원과 공유할 수 있어요. 학교 수업 시스템(LMS)과 주고받는 기능은 아직 준비 중이에요.</p>
+          <p>기기 자동 저장 · 기관 반 서버 공유 지원(외부 LMS 연동 준비 중).</p>
         </aside>
       </header>
+
+      <ClassroomProgressVisualHud
+        weeks={plan.weeks}
+        assignments={plan.assignments}
+        templateTitle={template.title}
+      />
 
       {warning && <p className="learn-caution" role="status">{warning}</p>}
 

@@ -8,6 +8,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { manualArticleScreen, manualSectionTool, manualStepRegions, type ManualArticleScreen } from "./manual-article-screens";
 import { manualSectionToolHref, manualWorkspaceHref } from "./manual-deep-link";
 import { manualRegionCopy, manualRegionNumber } from "./manual-screen-map";
+import { ManualArticleAudioReader } from "./ManualArticleAudioReader";
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
 import { ManualCrossToolTranslator, ManualExportSpecSimulator } from "./ManualInteractiveWorkbench";
 import { ManualArticleStageBridge } from "./ManualPipelineCompassSection";
@@ -268,13 +269,20 @@ export function ManualArticleView({ article }: { readonly article: ManualArticle
         </nav>
 
         <div className="manual-article-body">
+          <ManualArticleAudioReader
+            article={article}
+            completedStepCount={completedStepCount}
+            totalSteps={allStepKeys.length}
+            doneSteps={doneSteps}
+            minutes={minutes}
+          />
           {screen ? <ManualScreenMap screen={screen} /> : null}
           {allStepKeys.length > 0 ? (
             <div className="manual-follow-progress manual-no-print" data-testid="manual-article-step-progress">
               <span>
                 {bt(
-                  `따라하기 체크 ${completedStepCount}/${allStepKeys.length}단계 — 번호 원을 눌러 완료한 순서를 표시해 보세요.`,
-                  `Follow-along ${completedStepCount}/${allStepKeys.length} steps — tap step numbers as you complete them.`,
+                  `따라하기 체크 ${completedStepCount}/${allStepKeys.length}단계`,
+                  `Follow-along ${completedStepCount}/${allStepKeys.length} steps`,
                 )}
               </span>
               {completedStepCount > 0 ? (

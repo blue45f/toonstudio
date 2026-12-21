@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
 import { FanCafePanel } from "./components/fan-cafe-panel";
+import { PencafeSessionVisualStage } from "./PencafeSessionVisualStage";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { compactPublicShareDescription } from "@/shared/lib/public-share-policy";
@@ -31,8 +32,8 @@ const COPY = {
   lede: defineBilingualText(
     "pencafePage",
     "lede",
-    "팬카페/번역자/편집자 커뮤니티를 중심으로 대화, 정리, 번역 소식, 창작 노하우를 공유해요.",
-    "Share conversations, digests, translation news, and creation know-how around fan cafe, translator, and editor communities.",
+    "대화·번역 소식·창작 노하우를 나누는 공개 팬카페예요.",
+    "Public fan cafe for discussions, translation updates, and creator tips.",
   ),
   shareDescriptionTemplate: defineBilingualText(
     "pencafePage",
@@ -409,14 +410,19 @@ export function PencafePage() {
             );
           })}
         </div>
+        <PencafeSessionVisualStage
+          tierLabel={pickLang(activeTier.ko, activeTier.en)}
+          liveLabel={pickLang(activeLive.ko, activeLive.en)}
+          isPatron={fandomTier === "patron-inner-circle"}
+        />
         <p
           data-testid="pencafe-rea-status"
           aria-live="polite"
-          className="mt-3 rounded-lg border border-line bg-canvas/55 px-3 py-2 text-xs text-fg-2"
+          className="mt-2.5 rounded-lg border border-line bg-canvas/55 px-3 py-2 text-xs text-fg-2"
         >
           {pickLang(
-            `${activeTier.ko} + ${activeLive.ko} · ${activeTier.detailKo} (${activeLive.detailKo})`,
-            `${activeTier.en} + ${activeLive.en} · ${activeTier.detailEn} (${activeLive.detailEn})`,
+            `${activeTier.ko} + ${activeLive.ko} · ${activeTier.detailKo}`,
+            `${activeTier.en} + ${activeLive.en} · ${activeTier.detailEn}`,
           )}
         </p>
       </section>

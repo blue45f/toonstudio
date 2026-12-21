@@ -30,20 +30,48 @@ export type {
 
 function clampUnit(value: number): number { return Math.min(1, Math.max(0, value)); }
 const RUN_BOX = new WeakMap<StudioOilRibbonPath, readonly [number, number, number, number]>();
+const POINTS_BOX = new WeakMap<readonly { readonly x: number; readonly y: number }[], readonly [number, number, number, number] | null>();
+const BODY_PATHS = new WeakMap<StudioOilRibbonPath, Path2D>();
 const LANE_PATHS = new WeakMap<StudioOilRibbonCarrierPlan, { readonly key: string; readonly map: Map<object, Path2D> }>();
+
+function unwrapNative2dForPathCache(
+  context: StudioOilRibbonPaintContext,
+): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null {
+  if (typeof Path2D !== "function") return null;
+  const candidate = (context as { _context?: unknown })._context ?? context;
+  if (!candidate || typeof (candidate as CanvasRenderingContext2D).stroke !== "function") return null;
+  const isCanvas2d =
+    typeof CanvasRenderingContext2D === "function"
+    && candidate instanceof CanvasRenderingContext2D;
+  const isOffscreen2d =
+    typeof OffscreenCanvasRenderingContext2D === "function"
+    && candidate instanceof OffscreenCanvasRenderingContext2D;
+  return isCanvas2d || isOffscreen2d ? candidate : null;
+}
+
 function runBox(run: StudioOilRibbonPath): readonly [number, number, number, number] {
   const c = RUN_BOX.get(run); if (c) return c;
   const p = run.points; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i + 1 < p.length; i += 2) { const x = p[i]!, y = p[i + 1]!; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const b: readonly [number, number, number, number] = [x0, y0, x1, y1]; RUN_BOX.set(run, b); return b;
 }
-function clipBox(i: { readonly points?: readonly { readonly x: number; readonly y: number }[]; readonly radiusPx?: number; readonly paddingRadiusPx?: number }): readonly [number, number, number, number] | null {
-  const p = i.points; if (!p || p.length < 2) return null;
+function pointsBox(p: readonly { readonly x: number; readonly y: number }[]): readonly [number, number, number, number] | null {
+  if (Object.isFrozen(p)) {
+    const cached = POINTS_BOX.get(p);
+    if (cached !== undefined) return cached;
+  }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let k = 0; k < p.length; k += 1) { const q = p[k]!; if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
-  if (!Number.isFinite(x0)) return null;
+  const box: readonly [number, number, number, number] | null = Number.isFinite(x0) ? [x0, y0, x1, y1] : null;
+  if (Object.isFrozen(p)) POINTS_BOX.set(p, box);
+  return box;
+}
+function clipBox(i: { readonly points?: readonly { readonly x: number; readonly y: number }[]; readonly radiusPx?: number; readonly paddingRadiusPx?: number }): readonly [number, number, number, number] | null {
+  const p = i.points; if (!p || p.length < 2) return null;
+  const raw = pointsBox(p);
+  if (!raw) return null;
   const pad = Math.max(i.paddingRadiusPx ?? 0, (i.radiusPx ?? 8) * 3.5, 32) + 12;
-  return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+  return [raw[0] - pad, raw[1] - pad, raw[2] + pad, raw[3] + pad];
 }
 
 export function traceStudioOilRibbonPath(
@@ -173,14 +201,31 @@ export function paintStudioOilRibbonCarrierOverlay(
     return { wetIntoWetApplied: true, usedLiveDestination, hitPass };
   }
 
+  const native2d = hitPass ? null : unwrapNative2dForPathCache(context);
   context.save();
   if (hitPass || !usedLiveDestination) {
+    const bodyAlpha = clampUnit(input.carrier.bodyOpacity * input.opacity);
     context.globalCompositeOperation = "source-over";
-    context.globalAlpha = clampUnit(input.carrier.bodyOpacity * input.opacity);
-    context.beginPath();
-    traceStudioOilRibbonPath(context, input.carrier.body, true);
+    context.globalAlpha = bodyAlpha;
     context.fillStyle = input.stroke;
-    context.fill();
+    if (native2d && Object.isFrozen(input.carrier.body.points)) {
+      let bodyPath = BODY_PATHS.get(input.carrier.body);
+      if (!bodyPath) {
+        bodyPath = new Path2D();
+        traceStudioOilRibbonPath(bodyPath, input.carrier.body, true);
+        BODY_PATHS.set(input.carrier.body, bodyPath);
+      }
+      if (native2d !== context) {
+        native2d.globalCompositeOperation = "source-over";
+        native2d.globalAlpha = bodyAlpha;
+        native2d.fillStyle = input.stroke;
+      }
+      native2d.fill(bodyPath);
+    } else {
+      context.beginPath();
+      traceStudioOilRibbonPath(context, input.carrier.body, true);
+      context.fill();
+    }
   }
 
   if (hitPass) {
@@ -195,7 +240,7 @@ export function paintStudioOilRibbonCarrierOverlay(
 
   const clip = clipBox(input);
   let pMap: Map<object, Path2D> | null = null;
-  if (typeof CanvasRenderingContext2D === "function" && context instanceof CanvasRenderingContext2D && typeof Path2D === "function") {
+  if (native2d) {
     const key = clip ? `${Math.floor(clip[0])},${Math.floor(clip[1])},${Math.ceil(clip[2])},${Math.ceil(clip[3])}` : "all";
     let e = LANE_PATHS.get(input.carrier);
     if (!e || e.key !== key) { e = { key, map: new Map() }; LANE_PATHS.set(input.carrier, e); }
@@ -203,7 +248,7 @@ export function paintStudioOilRibbonCarrierOverlay(
   }
   const strokeLane = (lane: object, runs: readonly StudioOilRibbonPath[], lw: number): void => {
     const pad = lw * 0.5 + 2;
-    if (pMap) {
+    if (pMap && native2d) {
       let path = pMap.get(lane);
       if (!path) {
         path = new Path2D();
@@ -213,7 +258,7 @@ export function paintStudioOilRibbonCarrierOverlay(
         }
         pMap.set(lane, path);
       }
-      (context as unknown as CanvasRenderingContext2D).stroke(path);
+      native2d.stroke(path);
       return;
     }
     context.beginPath();
@@ -228,23 +273,44 @@ export function paintStudioOilRibbonCarrierOverlay(
   context.strokeStyle = input.stroke;
   context.lineCap = "round";
   context.lineJoin = "round";
+  if (native2d && native2d !== context) {
+    native2d.globalCompositeOperation = "multiply";
+    native2d.strokeStyle = input.stroke;
+    native2d.lineCap = "round";
+    native2d.lineJoin = "round";
+  }
   for (const lane of input.carrier.bristleLanes) {
-    context.globalAlpha = clampUnit(lane.opacity * input.opacity);
+    const alpha = clampUnit(lane.opacity * input.opacity);
     const lw = Math.max(0.12, lane.lineWidth);
+    context.globalAlpha = alpha;
     context.lineWidth = lw;
+    if (native2d && native2d !== context) {
+      native2d.globalAlpha = alpha;
+      native2d.lineWidth = lw;
+    }
     strokeLane(lane, lane.runs, lw);
   }
   if (input.carrier.impastoReliefLanes) {
     context.lineCap = "round";
+    if (native2d && native2d !== context) native2d.lineCap = "round";
     for (const lane of input.carrier.impastoReliefLanes) {
       const highlight = lane.kind === "highlight";
-      context.globalCompositeOperation = highlight ? "screen" : "multiply";
-      context.strokeStyle = highlight
+      const comp = highlight ? "screen" : "multiply";
+      const style = highlight
         ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR
         : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR;
-      context.globalAlpha = clampUnit(lane.opacity * input.opacity);
+      const alpha = clampUnit(lane.opacity * input.opacity);
       const lw = Math.max(0.12, lane.lineWidth);
+      context.globalCompositeOperation = comp;
+      context.strokeStyle = style;
+      context.globalAlpha = alpha;
       context.lineWidth = lw;
+      if (native2d && native2d !== context) {
+        native2d.globalCompositeOperation = comp;
+        native2d.strokeStyle = style;
+        native2d.globalAlpha = alpha;
+        native2d.lineWidth = lw;
+      }
       strokeLane(lane, lane.runs, lw);
     }
   }

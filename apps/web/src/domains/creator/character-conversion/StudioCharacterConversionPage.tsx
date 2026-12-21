@@ -8,9 +8,9 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
-import { resolveStudioBg3dGlbErrorFromCause } from "../status-i18n/studio-producer-error-i18n-glb";
 import { Studio3dIllustration } from "../scene-3d/viewport-ui/Studio3dIllustration";
 import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
+import { resolveStudioBg3dGlbErrorFromCause } from "../status-i18n/studio-producer-error-i18n-glb";
 import {
   buildCharacterConversionManifestCsv,
   downloadCharacterConversionCsv,
@@ -19,6 +19,10 @@ import {
   parseShapeEngineParam,
   type ConversionDirection,
 } from "./character-conversion-csv";
+import {
+  CharacterCameraOrbitCompass,
+  CharacterPassVisualDot,
+} from "./CharacterConversionVisuals";
 import { downloadConversion, prepareCharacterImage } from "./conversion-browser";
 import {
   CHARACTER_VIEWS,
@@ -38,7 +42,6 @@ import {
 import { buildCharacterKit } from "./conversion-kit";
 import { ConversionFilePicker } from "./ConversionFilePicker";
 
-// 계약 파일의 한글 라벨을 손대지 않고 페이지에서 영문 쌍을 매핑한다.
 const VIEW_LABELS_EN: Record<CharacterView, string> = { front: "Front", left: "Left", back: "Back", right: "Right" };
 const PASS_LABELS_EN: Record<RenderPass, string> = {
   beauty: "Base color",
@@ -174,7 +177,7 @@ export function StudioCharacterConversionPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl min-w-0 flex-1"><p className="text-xs font-semibold tracking-wide text-fg-3">TOONSTUDIO · CHARACTER LAB</p>
           <h1 id="character-conversion-title" className="mt-2 text-3xl font-bold">{bt("캐릭터 2D ↔ 3D", "Character 2D ↔ 3D")}</h1>
-          <p className="mt-3 text-sm leading-relaxed text-fg-2">{bt("원화의 실루엣과 3D 모델의 구도를 준비하고, 로컬 AI 실행 키트로 변환해요. 브라우저 렌더는 바로 사용할 수 있으며, AI 추론에는 별도 모델·실행 환경이 필요해요.", "Prepare original-art silhouettes and 3D model compositions, then convert with a local AI kit. Browser renders are ready to use; AI inference needs a separate model and runtime.")}</p>
+          <p className="mt-2 text-sm text-fg-2">{bt("원화 실루엣과 3D 렌더 패스를 브라우저에서 준비하고 로컬 AI 키트로 내보내요.", "Prepare 2D silhouettes and 3D render passes locally, then export a local AI kit.")}</p>
         </div>
         <div className="hidden w-52 shrink-0 self-center xl:block" aria-hidden="true">
           <SectionArt image="studio-lobby" className="aspect-[16/10] w-full rounded-2xl border border-line object-cover" />
@@ -207,11 +210,11 @@ export function StudioCharacterConversionPage() {
                 hint={bt("PNG · JPEG · WebP / 최대 16MiB", "PNG · JPEG · WebP / up to 16MiB")}
                 onFile={(file) => { setFiles((previous) => ({ ...previous, [view]: file })); reset(); }} />)}
               <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={crop} onChange={(event) => { setCrop(event.target.checked); reset(); }} />{bt("투명 영역을 정리하고 10% 여백 보존", "Trim transparent areas and keep a 10% margin")}</label>
-              <p className="text-xs leading-relaxed text-fg-3">{bt("실제 다른 시점 원화를 사용해 주세요. TripoSR은 정면 한 장만 사용하며, 불투명 배경은 자동으로 제거하지 않아요.", "Use real artwork for each view. TripoSR only uses the front view and does not remove opaque backgrounds automatically.")}</p>
             </div> : <div className="space-y-4">
               <ConversionFilePicker label={bt("캐릭터 GLB", "Character GLB")} accept=".glb,model/gltf-binary" fileName={model?.name}
-                hint={bt(`로컬 최대 ${local3dLimitLabel}. 텍스처를 내장한 GLB 2.0을 사용해 주세요. 외부 참조·미지원 압축은 차단해요.`, `Up to ${local3dLimitLabel} locally. Use GLB 2.0 with embedded textures. External references and unsupported compression are rejected.`)}
+                hint={bt(`로컬 최대 ${local3dLimitLabel} · 내장 텍스처 GLB 2.0`, `Up to ${local3dLimitLabel} locally · embedded-texture GLB 2.0`)}
                 onFile={(file) => { setModel(file); reset(); }} />
+              <CharacterCameraOrbitCompass yaw={camera.yaw} pitch={camera.pitch} fourViews={fourViews} />
               <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={fourViews} onChange={(event) => { setFourViews(event.target.checked); reset(); }} />{bt("정면·좌·후면·우 4방향 만들기", "Build front, left, back, and right views")}</label>
               <label className="block text-sm">{bt("기준 회전", "Base rotation")} {camera.yaw}°<input className="mt-2 min-h-11 w-full" type="range" min={-180} max={180} step={5} value={camera.yaw} onChange={(event) => { setCamera({ ...camera, yaw: Number(event.target.value) }); reset(); }} /></label>
               <label className="block text-sm">{bt("카메라 높이", "Camera height")} {camera.pitch}°<input className="mt-2 min-h-11 w-full" type="range" min={-60} max={60} step={5} value={camera.pitch} onChange={(event) => { setCamera({ ...camera, pitch: Number(event.target.value) }); reset(); }} /></label>
@@ -224,13 +227,17 @@ export function StudioCharacterConversionPage() {
             {kind === "image" ? <>
               <label className="block text-sm">{bt("AI 그림 스타일", "AI illustration style")}<select className={FIELD} value={settings.style} onChange={(event) => updateSettings({ style: event.target.value as ConversionSettings["style"] })}>{Object.entries(CONVERSION_STYLES).map(([key, value]) => <option key={key} value={key}>{bt(value.label, CONVERSION_STYLE_LABELS_EN[key as keyof typeof CONVERSION_STYLE_LABELS_EN])}</option>)}</select></label>
               <label className="block text-sm">{bt("재해석 강도", "Reinterpretation strength")} {settings.strength.toFixed(2)}<input type="range" min={0.15} max={0.75} step={0.05} className="mt-2 min-h-11 w-full" value={settings.strength} onChange={(event) => updateSettings({ strength: Number(event.target.value) })} /></label>
-              <p className="text-xs leading-relaxed text-fg-3">{bt("낮은 강도부터 원본과 비교해 주세요. 높은 강도는 얼굴·의상·실루엣을 바꿀 수 있어요.", "Start low and compare against the original. High strength can change the face, clothes, and silhouette.")}</p>
-              <label className="block text-sm">{bt("추가 지시", "Extra instructions")}<textarea className={FIELD} rows={3} maxLength={1200} value={settings.prompt} onChange={(event) => updateSettings({ prompt: event.target.value })} /></label>
-              <label className="block text-sm">{bt("제외할 요소", "Elements to exclude")}<textarea className={FIELD} rows={2} maxLength={800} value={settings.negative} onChange={(event) => updateSettings({ negative: event.target.value })} /></label>
-              <label className="block text-sm">{bt("설치된 SDXL 체크포인트", "Installed SDXL checkpoint")}<input className={FIELD} value={settings.checkpoint} onChange={(event) => updateSettings({ checkpoint: event.target.value })} spellCheck={false} /></label>
-              <label className="block text-sm">{bt("SDXL용 depth ControlNet 파일 (선택)", "Depth ControlNet file for SDXL (optional)")}<input className={FIELD} value={settings.controlNet} onChange={(event) => updateSettings({ controlNet: event.target.value })} placeholder={bt("설치한 .safetensors 파일 이름", "Installed .safetensors file name")} spellCheck={false} /></label>
-              {settings.controlNet ? <label className="block text-sm">{bt("깊이 제어", "Depth control")} {settings.controlStrength.toFixed(1)}<input className="mt-2 min-h-11 w-full" type="range" min={0} max={1.5} step={0.1} value={settings.controlStrength} onChange={(event) => updateSettings({ controlStrength: Number(event.target.value) })} /></label> : null}
-            </> : <p className="text-xs leading-relaxed text-fg-3">{bt("생성한 뒷면·손가락·의상은 검수가 필요해요. TripoSR은 vertex-color GLB, TRELLIS는 텍스처 GLB를 내보내요. 자동 리깅은 제공하지 않아요.", "Generated backs, fingers, and clothes need review. TripoSR exports vertex-color GLB; TRELLIS exports textured GLB. Automatic rigging is not provided.")}</p>}
+              <details className="rounded-xl bg-bg/60 px-3 py-2 ring-1 ring-fg/10">
+                <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg-2">{bt("프롬프트 · 로컬 체크포인트 고급 설정", "Advanced prompts & local checkpoint")}</summary>
+                <div className="space-y-3 pb-2 pt-1">
+                  <label className="block text-sm">{bt("추가 지시", "Extra instructions")}<textarea className={FIELD} rows={3} maxLength={1200} value={settings.prompt} onChange={(event) => updateSettings({ prompt: event.target.value })} /></label>
+                  <label className="block text-sm">{bt("제외할 요소", "Elements to exclude")}<textarea className={FIELD} rows={2} maxLength={800} value={settings.negative} onChange={(event) => updateSettings({ negative: event.target.value })} /></label>
+                  <label className="block text-sm">{bt("설치된 SDXL 체크포인트", "Installed SDXL checkpoint")}<input className={FIELD} value={settings.checkpoint} onChange={(event) => updateSettings({ checkpoint: event.target.value })} spellCheck={false} /></label>
+                  <label className="block text-sm">{bt("SDXL용 depth ControlNet 파일 (선택)", "Depth ControlNet file for SDXL (optional)")}<input className={FIELD} value={settings.controlNet} onChange={(event) => updateSettings({ controlNet: event.target.value })} placeholder={bt("설치한 .safetensors 파일 이름", "Installed .safetensors file name")} spellCheck={false} /></label>
+                  {settings.controlNet ? <label className="block text-sm">{bt("깊이 제어", "Depth control")} {settings.controlStrength.toFixed(1)}<input className="mt-2 min-h-11 w-full" type="range" min={0} max={1.5} step={0.1} value={settings.controlStrength} onChange={(event) => updateSettings({ controlStrength: Number(event.target.value) })} /></label> : null}
+                </div>
+              </details>
+            </> : null}
           </div></div>
         </fieldset>
         <div className="space-y-4">
@@ -244,17 +251,15 @@ export function StudioCharacterConversionPage() {
             {Array.from(new Set(images.flatMap((image) => image.notices))).map((notice) => <p key={notice} className="mt-3 text-xs leading-relaxed text-fg-3">{notice}</p>)}
           </section> : null}
           {kind === "image" && renders.length > 0 ? <section className={CARD}><h3 className="font-semibold">{bt("브라우저 렌더 · AI 생성 결과 아님", "Browser render — not AI output")}</h3>
-            <div role="group" aria-label={bt("렌더 패스", "Render passes")} className="my-4 flex flex-wrap gap-2">{(Object.keys(PASS_LABELS) as RenderPass[]).map((value) => <button key={value} type="button" className={BUTTON} aria-pressed={pass === value} onClick={() => setPass(value)}>{bt(PASS_LABELS[value], PASS_LABELS_EN[value])}</button>)}</div>
+            <div role="group" aria-label={bt("렌더 패스", "Render passes")} className="my-4 flex flex-wrap gap-2">{(Object.keys(PASS_LABELS) as RenderPass[]).map((value) => <button key={value} type="button" className={BUTTON} aria-pressed={pass === value} onClick={() => setPass(value)}><CharacterPassVisualDot pass={value} />{bt(PASS_LABELS[value], PASS_LABELS_EN[value])}</button>)}</div>
             <div className="grid gap-4 sm:grid-cols-2">{renders.map((render) => <figure key={render.view}><PreviewPng bytes={render.passes[pass]} label={bt(`${VIEW_LABELS[render.view]} ${PASS_LABELS[pass]}`, `${VIEW_LABELS_EN[render.view]} ${PASS_LABELS_EN[pass]}`)} /><figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">{bt(VIEW_LABELS[render.view], VIEW_LABELS_EN[render.view])}<button type="button" className={BUTTON} onClick={() => downloadConversion(render.passes[pass], `character-${render.view}-${pass}.png`, "image/png")}>{bt("PNG 저장", "Save PNG")}</button></figcaption></figure>)}</div>
-            <p className="mt-4 text-xs leading-relaxed text-fg-3">{bt("깊이는 가까울수록 흰색이에요. 원본 재질·셀 채색·법선·선화 PNG는 투명도를 보존해요. AI 입력은 흰 배경으로 합성하며 모든 패스를 키트에 포함해요.", "Depth is whiter when closer. Base-color, cel, normal, and line-art PNGs preserve transparency. AI inputs are composited on white; every pass ships in the kit.")}</p>
           </section> : null}
           {!ready && !busy ? <Studio3dIllustration compact /> : null}
-          <aside className={CARD} aria-labelledby="character-local-ai-guide"><h3 id="character-local-ai-guide" className="font-semibold">{bt("로컬 AI 실행 안내", "Local AI run guide")}</h3>
-            <p className="mt-3 text-sm leading-relaxed text-fg-2">{bt("키트의 README에 따라 공식 모델 환경을 준비한 뒤, 먼저 사전 검사를 실행해요. 원화·모델은 이 화면에서 서버로 업로드하지 않아요. 유료 API 호출과 자동 모델 설치는 없어요.", "Set up the official model environment from the kit's README, then run the pre-checks first. Artwork and models never leave this screen for a server. No paid API calls or automatic model installs.")}</p>
-            <pre className="mt-3 overflow-x-auto rounded-lg bg-bg p-3 text-xs"><code>python3 run-character-ai.py . --check</code></pre>
-            <p className="mt-3 text-xs leading-relaxed text-fg-3">{bt("TripoSR은 공식 Python 환경, TRELLIS는 Linux/CUDA 환경, 3D→2D AI는 SDXL 모델이 설치된 로컬 ComfyUI가 필요해요. 체크포인트·보조 모델의 라이선스와 장비 요구사항을 확인해 주세요. 실제 추론 성공은 실행 후 receipt.json에 기록돼요.", "TripoSR needs the official Python environment, TRELLIS needs Linux/CUDA, and 3D→2D AI needs a local ComfyUI with SDXL models installed. Check checkpoint and auxiliary-model licenses and hardware requirements. Successful inference is recorded to receipt.json after the run.")}</p>
-            <p className="mt-3 text-xs leading-relaxed text-fg-3">{bt("권한이 있는 원화·모델만 사용해 주세요. 생성한 GLB는 3D→2D 탭에서 다시 확인할 수 있어요. 외형·뒷면·얼굴 일치와 자동 리깅은 보장하지 않아요.", "Only use artwork and models you have rights to. Generated GLBs can be re-checked in the 3D→2D tab. Appearance, back-view, and face consistency plus automatic rigging are not guaranteed.")}</p>
-          </aside>
+          <details className={CARD} aria-labelledby="character-local-ai-guide">
+            <summary id="character-local-ai-guide" className="min-h-11 cursor-pointer font-semibold">{bt("로컬 AI 실행 안내", "Local AI run guide")}</summary>
+            <p className="mt-3 text-xs leading-relaxed text-fg-2">{bt("원화·모델은 서버로 업로드되지 않아요. 키트 압축 해제 후 사전 검사를 먼저 실행하세요.", "Artwork and models never leave your device. Run pre-checks first after unzipping the kit.")}</p>
+            <pre className="mt-2 overflow-x-auto rounded-lg bg-bg p-3 text-xs"><code>python3 run-character-ai.py . --check</code></pre>
+          </details>
         </div>
       </div>
     </div>

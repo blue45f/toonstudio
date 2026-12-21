@@ -42,6 +42,7 @@ import {
   MultiverseTab,
   OverviewTab,
 } from "./StudioStoryworldLabTabs";
+import { StoryworldCausalityVisualHud } from "./StoryworldCausalityVisualHud";
 import { StudioIpExpansionPanel } from "./StudioIpExpansionPanel";
 import { StudioStoryPreRenderContiGate } from "./StudioStoryPreRenderContiGate";
 import { StudioStoryworldSettings, type StoryworldSettingsFocus } from "./StudioStoryworldSettings";
@@ -608,13 +609,8 @@ function StudioStoryworldLabEditor({
             <section aria-labelledby="storyworld-import-wizard-title" className="storyworld-checkup" data-own-control-size="">
               <div className="storyworld-checkup__heading">
                 <h2 id="storyworld-import-wizard-title">설정 불러오기</h2>
-                <p>이전에 이 화면에서 저장한 설정 파일을 불러오면 지금 세계관 설정이 그 내용으로 바뀌어요. 순서대로 따라 하세요.</p>
+                <p>현재 설정을 먼저 백업한 뒤 JSON 파일을 선택하면 대시보드에서 즉시 재점검해요.</p>
               </div>
-              <ol className="storyworld-import-steps">
-                <li>먼저 지금 설정을 파일로 저장해 두세요. 마음에 들지 않으면 이 파일로 되돌릴 수 있어요.</li>
-                <li>불러올 설정 파일을 고르세요.</li>
-                <li>불러온 뒤 대시보드에서 점검 결과를 확인하세요.</li>
-              </ol>
               <div className="storyworld-branch-controls" role="group" aria-label="설정 불러오기 작업">
                 <button className="storyworld-button storyworld-button--primary min-h-11" onClick={() => { setImportWizardOpen(false); importRef.current?.click(); }} type="button">
                   <Import aria-hidden size={16} /> 파일 고르기
@@ -665,6 +661,12 @@ function StudioStoryworldLabEditor({
           ) : null}
 
           {reaBar}
+          <StoryworldCausalityVisualHud
+            sceneCount={project.scenes.length}
+            characterCount={project.characters.length}
+            factCount={project.facts.length}
+            issueCount={result.issues.length + continuityIssues.length}
+          />
 
           {activeTab === "plausibility" ? (
             <Suspense fallback={<p className="storyworld-empty" role="status">{frozenStatus2Text("studio.frozenStatus2.world.plausibilityLoading", "개연성 점검을 여는 중이에요.")}</p>}>

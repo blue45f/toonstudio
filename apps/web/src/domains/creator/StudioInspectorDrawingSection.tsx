@@ -409,10 +409,10 @@ export function StudioInspectorDrawingSection({
                       setEyedropperActive(next);
                     }}
                   />
-                  <details onToggle={(e) => setEyedropperPanelOpen(e.currentTarget.open)} className="rounded-lg border border-line/70 bg-card/70">
-                    <summary className="min-h-11 cursor-pointer px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg">스포이드 샘플링 설정</summary>
+                  <details onToggle={(e) => setEyedropperPanelOpen(e.currentTarget.open)} className="border-t border-line/50">
+                    <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg-2 hover:text-fg">스포이드 샘플링 설정</summary>
                     {eyedropperPanelOpen ? (
-                      <div className="border-t border-line/60 p-2">
+                      <div className="pb-2 pt-1">
                         <Suspense fallback={null}>
                           <StudioEyedropperControlsDeck recentColors={recentColors} onToggle={() => { const next = !eyedropperActive; if (next) disarmAllPixelTools(); setEyedropperActive(next); }} />
                         </Suspense>
@@ -596,10 +596,10 @@ export function StudioInspectorDrawingSection({
                           }}
                         />
                       </Suspense>
-                      <details onToggle={(e) => setVectorLinePanelOpen(e.currentTarget.open)} className="rounded-lg border border-line/70 bg-card/70">
-                        <summary className="min-h-11 cursor-pointer px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg">벡터 선폭 직접 다듬기</summary>
+                      <details onToggle={(e) => setVectorLinePanelOpen(e.currentTarget.open)} className="border-t border-line/50">
+                        <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg-2 hover:text-fg">벡터 선폭 직접 다듬기</summary>
                         {vectorLinePanelOpen ? (
-                          <div className="border-t border-line/60 p-2">
+                          <div className="pb-2 pt-1">
                             <Suspense fallback={null}>
                               <StudioVectorLinePanel />
                             </Suspense>

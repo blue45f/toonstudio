@@ -46,6 +46,8 @@ export class FxOilDabPlanner {
   private dabs: FxOilDab[] = [];
   private stationViewA: StrokePoint[] = [];
   private stationViewB: StrokePoint[] = [];
+  private stationViewAWalkSynced = 0;
+  private stationViewBWalkSynced = 0;
   private useViewA = true;
   private lastReusedDabs = 0;
   private strokeGeneration = 0;
@@ -159,6 +161,8 @@ export class FxOilDabPlanner {
         stations = sampleStations(this.sanitized, settings.spacing, settings.maxDabs, settings.capMode);
         this.walkStations.length = 0;
         this.walkSanitizedCount = 0;
+        this.stationViewAWalkSynced = 0;
+        this.stationViewBWalkSynced = 0;
       } else {
         // Advance walkStations from `walkSanitizedCount`..`sanitized.length - 1`
         for (let i = this.walkSanitizedCount; i < this.sanitized.length; i += 1) {
@@ -181,15 +185,19 @@ export class FxOilDabPlanner {
           this.walkCarry += segLen - consumed;
         }
         this.walkSanitizedCount = this.sanitized.length;
-        // Assemble view with optional natural endpoint tail without mutating walkStations
+        // Assemble view with optional natural endpoint tail, syncing only newly appended walkStations
         const tip = this.sanitized[this.sanitized.length - 1]!;
         if (shouldAppendOilStationEndpoint(this.walkStations[this.walkStations.length - 1]!, tip)) {
-          const view = this.useViewA ? this.stationViewA : this.stationViewB;
-          this.useViewA = !this.useViewA;
+          const isA = this.useViewA;
+          const view = isA ? this.stationViewA : this.stationViewB;
           const wLen = this.walkStations.length;
+          const synced = Math.min(isA ? this.stationViewAWalkSynced : this.stationViewBWalkSynced, wLen);
+          this.useViewA = !isA;
           view.length = wLen + 1;
-          for (let i = 0; i < wLen; i += 1) view[i] = this.walkStations[i]!;
+          for (let i = synced; i < wLen; i += 1) view[i] = this.walkStations[i]!;
           view[wLen] = tip;
+          if (isA) this.stationViewAWalkSynced = wLen;
+          else this.stationViewBWalkSynced = wLen;
           stations = view;
         } else {
           stations = this.walkStations;
@@ -221,6 +229,8 @@ export class FxOilDabPlanner {
       const naturalStepCount = Math.floor(this.totalArcLength / step);
       const naturalTail = this.totalArcLength - naturalStepCount * step;
       const naturalStationCount = 1 + naturalStepCount + (naturalTail > POINT_EPS ? 1 : 0);
+      this.stationViewAWalkSynced = 0;
+      this.stationViewBWalkSynced = 0;
       if (
         alignedPressures
         && points.length >= 2
@@ -322,6 +332,10 @@ export class FxOilDabPlanner {
     this.settingsKey = null;
     this.stations = [];
     this.dabs = [];
+    this.stationViewA.length = 0;
+    this.stationViewB.length = 0;
+    this.stationViewAWalkSynced = 0;
+    this.stationViewBWalkSynced = 0;
     this.lastReusedDabs = 0;
     this.strokeGeneration += 1;
     this.rawPairCount = 0;

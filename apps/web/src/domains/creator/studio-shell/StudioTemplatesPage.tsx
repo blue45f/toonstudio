@@ -128,57 +128,45 @@ function TemplatePreview({
         ))}
       </div>
 
-      <dl className="mt-5 grid grid-cols-2 gap-2">
-        <div className="rounded-xl bg-panel p-3">
-          <dt className="text-xs font-semibold text-fg-3">{bt("페이지", "Pages")}</dt>
-          <dd className="mt-1 text-sm font-bold text-fg">{pageCount}</dd>
+      <dl className="mt-4 grid grid-cols-4 divide-x divide-line/60 border-y border-line/60 py-3 text-center">
+        <div className="px-1">
+          <dt className="text-[11px] font-medium text-fg-3">{bt("페이지", "Pages")}</dt>
+          <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{pageCount}</dd>
         </div>
-        <div className="rounded-xl bg-panel p-3">
-          <dt className="text-xs font-semibold text-fg-3">{bt("컷·구성 영역", "Panels")}</dt>
-          <dd className="mt-1 text-sm font-bold text-fg">{panelCount}</dd>
+        <div className="px-1">
+          <dt className="text-[11px] font-medium text-fg-3">{bt("컷·구성 영역", "Panels")}</dt>
+          <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{panelCount}</dd>
         </div>
-        <div className="rounded-xl bg-panel p-3">
-          <dt className="text-xs font-semibold text-fg-3">{bt("편집 슬롯", "Editable slots")}</dt>
-          <dd className="mt-1 text-sm font-bold text-fg">{template.definition.slots.length}</dd>
+        <div className="px-1">
+          <dt className="text-[11px] font-medium text-fg-3">{bt("편집 슬롯", "Editable slots")}</dt>
+          <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{template.definition.slots.length}</dd>
         </div>
-        <div className="rounded-xl bg-panel p-3">
-          <dt className="text-xs font-semibold text-fg-3">{bt("레이어", "Layers")}</dt>
-          <dd className="mt-1 text-sm font-bold text-fg">{composition?.layerLabels.length ?? 0}</dd>
+        <div className="px-1">
+          <dt className="text-[11px] font-medium text-fg-3">{bt("레이어", "Layers")}</dt>
+          <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">{composition?.layerLabels.length ?? 0}</dd>
         </div>
       </dl>
 
       {composition ? (
-        <div className="mt-4 rounded-xl bg-panel p-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{bt("출력·구조", "Output & structure")}</p>
-          <p className="mt-1 text-sm font-bold text-fg">{bt(composition.canvasLabelKo, composition.canvasLabelEn)}</p>
-          <p className="mt-1 text-xs text-fg-3">
-            {bt(`새 프로젝트 · 포함 소재 ${composition.includedAssetCount}개`, `New project · ${composition.includedAssetCount} included assets`)}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {composition.layerLabels.slice(0, 8).map((label) => (
-              <span key={label} className="rounded-full bg-card px-2 py-1 text-xs font-semibold text-fg-2">
+        <div className="mt-3 border-b border-line/60 pb-3">
+          <p className="text-xs font-semibold text-fg">{bt(composition.canvasLabelKo, composition.canvasLabelEn)}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {composition.layerLabels.slice(0, 6).map((label) => (
+              <span key={label} className="rounded-md bg-panel px-2 py-0.5 text-xs font-medium text-fg-2">
                 {label}
               </span>
             ))}
           </div>
         </div>
       ) : null}
-      <div className={cn(
-        "mt-4 flex items-start gap-3 rounded-xl border p-3",
-        statusReady ? "border-success/30 bg-success-soft/15" : "border-warning/35 bg-warning-soft/15",
-      )}>
-        <CheckCircle2 size={18} className={statusReady ? "mt-0.5 shrink-0 text-success" : "mt-0.5 shrink-0 text-warning"} aria-hidden="true" />
-        <div>
-          <p className="text-sm font-bold text-fg">
-            {statusReady
-              ? bt("안전한 기본값으로 바로 시작할 수 있어요", "Ready with safe defaults")
-              : bt("이미지 사용 조건을 시작 전에 확인해요", "Review image rights before starting")}
-          </p>
-          <p className="mt-1 text-xs leading-5 text-fg-3">
-            {bt("템플릿 구조 정보를 새 프로젝트에 저장해요. 페이지·컷·레이어 자동 생성은 아직 연결되지 않았어요. 원본 프로젝트는 변경하지 않아요.", "Template structure info is saved to a new project. Automatic page, panel and layer creation is not connected yet. Originals stay unchanged.")}
-          </p>
-        </div>
-      </div>
+      <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-fg-2">
+        <CheckCircle2 size={15} className={statusReady ? "shrink-0 text-success" : "shrink-0 text-warning"} aria-hidden="true" />
+        <span>
+          {statusReady
+            ? bt("안전한 기본값으로 바로 시작할 수 있어요", "Ready with safe defaults")
+            : bt("이미지 사용 조건을 시작 전에 확인해요", "Review image rights before starting")}
+        </span>
+      </p>
 
       <Link
         href={studioTemplateStartHref(template.id)}
@@ -325,19 +313,16 @@ export function StudioTemplatesPage() {
           <ArrowLeft size={15} aria-hidden="true" />
           {bt("작품 시작하기로 돌아가기", "Back to start a work")}
         </Link>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-          {bt("템플릿은 시작 방법 중 하나예요. 이야기부터·콘티부터·빈 캔버스·가져오기는 시작 관문에서 고를 수 있어요.", "Templates are one way to start. Story-first, storyboard-first, blank canvas and import live in the start gateway.")}
-        </p>
-        <header className="flex gap-6">
+        <header className="mt-3 flex gap-6">
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
               <Compass size={15} aria-hidden="true" /> TOONSTUDIO TEMPLATES
             </p>
-            <h1 className="mt-3 max-w-4xl break-keep text-3xl font-bold tracking-tight text-fg sm:text-5xl">
+            <h1 className="mt-2 max-w-4xl break-keep text-3xl font-bold tracking-tight text-fg sm:text-4xl">
               {bt("무엇을 만들지 고르세요", "Choose what you want to make")}
             </h1>
-            <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
-              {bt("웹툰, 일러스트, 홍보물, 발표 자료와 콘티의 전문 구조를 미리 준비했어요. 복잡한 규격과 기본 레이어는 ToonStudio가 정하고, 필요할 때만 세부 설정을 바꿀 수 있어요.", "Professional structures for webtoons, illustration, promotion, presentations and storyboards are prepared in advance. ToonStudio chooses safe defaults while keeping expert controls available.")}
+            <p className="mt-2 max-w-2xl text-sm text-fg-2 [word-break:keep-all]">
+              {bt("규격과 레이어가 준비된 템플릿으로 바로 열어요.", "Open straight into pre-configured canvas specs and layers.")}
             </p>
           </div>
         </header>

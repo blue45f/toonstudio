@@ -29,6 +29,7 @@ import {
 } from "./branching-cuttoon-styles";
 import { BranchingCuttoonEditor } from "./BranchingCuttoonEditor";
 import { BranchingCuttoonPlayer } from "./BranchingCuttoonPlayer";
+import { BranchingGraphVisualMap } from "./BranchingGraphVisualMap";
 import { BranchingIssuePanel } from "./BranchingIssuePanel";
 import { BranchingNotice } from "./BranchingNotice";
 import { BranchingTransferPanel } from "./BranchingTransferPanel";
@@ -339,15 +340,23 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
                 </div>
               </section>
             ) : (
-              <BranchingCuttoonEditor
-                graph={graph}
-                report={report}
-                selectedNodeId={selectedNodeId}
-                onSelectNode={selectNode}
-                onChange={commitGraph}
-                jump={jump}
-                onJumpHandled={() => setJump(null)}
-              />
+              <>
+                <BranchingGraphVisualMap
+                  graph={graph}
+                  report={report}
+                  selectedNodeId={selectedNodeId}
+                  onSelectNode={selectNode}
+                />
+                <BranchingCuttoonEditor
+                  graph={graph}
+                  report={report}
+                  selectedNodeId={selectedNodeId}
+                  onSelectNode={selectNode}
+                  onChange={commitGraph}
+                  jump={jump}
+                  onJumpHandled={() => setJump(null)}
+                />
+              </>
             )}
 
             <BranchingTransferPanel

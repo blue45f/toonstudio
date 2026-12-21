@@ -21,6 +21,8 @@ import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
+import { TimelapseTelemetryAudioPreview } from "./TimelapseTelemetryAudioPreview";
+
 const SCOPE = "domains.community.TimelapseGalleryPage";
 
 export function TimelapseGalleryPage() {
@@ -144,8 +146,8 @@ export function TimelapseGalleryPage() {
         icon={Clapperboard}
         title={b("타임랩스 갤러리", "Timelapse gallery")}
         description={b(
-          "창작자들이 남긴 그리기 과정을 짧은 영상으로 감상하세요. 로그인이 필요 없어요.",
-          "Watch creators' drawing processes as short clips. No sign-in needed.",
+          "로그인 없이 창작자의 실제 드로잉 과정을 짧은 영상으로 감상하세요.",
+          "Watch creators' live drawing processes without signing in.",
         )}
         actions={
           <Link
@@ -442,6 +444,11 @@ export function TimelapseGalleryPage() {
             ))}
           </div>
         </div>
+        <TimelapseTelemetryAudioPreview
+          replaySpeed={replaySpeed}
+          totalStrokes={aggregateStats.totalStrokes}
+          totalSeconds={aggregateStats.totalSeconds}
+        />
       </section>
 
       </SiteDisclosure>

@@ -14,6 +14,7 @@ import { StudioProductionEcosystemWorkbench } from "./StudioProductionEcosystemW
 import { resolveStudioEcosystemWorkbenchTabId } from "./studio-ecosystem-workbench-tabs";
 import { StudioProductionJobWorkspace } from "./StudioProductionJobWorkspace";
 import { StudioToonBridgeConnectionCard } from "./StudioToonBridgeConnectionCard";
+import { ToolchainPipelineVisualHud } from "./ToolchainPipelineVisualHud";
 import {
   ProfileSelector,
   ToolchainCategoryIcon,
@@ -117,7 +118,7 @@ function ToolchainStartSteps({
       done: connected,
       title: bt("로컬 실행기 연결", "Connect the local runner"),
       status: connected ? bt("연결됨", "Connected") : bt("연결 필요", "Needs connection"),
-      body: bt("외부 도구는 이 컴퓨터의 별도 실행기(ToonBridge)에서 돌아가요.", "External tools run in a separate runner (ToonBridge) on this computer."),
+      body: bt("원본 앱과 격리된 로컬 실행기(ToonBridge)", "Isolated local runner (ToonBridge) on this PC"),
       href: withProject("/studio/engines", projectId),
       action: bt("실행기 연결하기", "Connect the runner"),
     },
@@ -125,7 +126,7 @@ function ToolchainStartSteps({
       done: readyCount > 0,
       title: bt("설치된 도구 확인", "Check installed tools"),
       status: connected ? bt(`실행 준비 ${readyCount}개`, `${readyCount} ready`) : bt("연결 후 확인", "After connecting"),
-      body: bt("도구마다 설치·라이선스·상업 이용 조건을 확인해요.", "Review install status, license and commercial terms per tool."),
+      body: bt("설치·상업 라이선스 조건 자동 점검", "Auto-check install & commercial terms"),
       href: withProject("/studio/engines", projectId),
       action: bt("설치 상태 보기", "See install status"),
     },
@@ -133,7 +134,7 @@ function ToolchainStartSteps({
       done: false,
       title: bt("파일로 작업 실행", "Run a job with files"),
       status: readyCount > 0 ? bt("시작할 수 있어요", "Ready to start") : bt("도구 준비 후", "After tools are ready"),
-      body: bt("OCR·벡터화·영상 변환 결과와 영수증이 작업 이력에 남아요.", "OCR, vector and video results stay in job history with receipts."),
+      body: bt("결과·재현 영수증만 작업 이력에 보관", "Keep outputs & SHA-256 receipts in history"),
       href: withProject("/studio/jobs", projectId),
       action: bt("작업 큐 열기", "Open the job queue"),
     },
@@ -188,8 +189,9 @@ function OverviewContent({
   const [copiedLink, setCopiedLink] = useState(false);
   const groups = useMemo(() => groupStudioProductionTools(profile), [profile]);
   const states = useToolStates(profile, connection);
+  const counts = useMemo(() => countToolStates([...states.values()].map((entry) => entry.state)), [states]);
   const admittedCount = groups.reduce((sum, group) => sum + group.tools.length, 0);
-  const readyCount = [...states.values()].filter((entry) => entry.state === "available").length;
+  const readyCount = counts.available;
 
   const selectBridgeTrack = (nextTrack: BridgeTrackId) => {
     setBridgeTrack(nextTrack);
@@ -226,7 +228,7 @@ function OverviewContent({
         projectId={projectId}
         eyebrow={bt("스튜디오 제작 툴체인", "Studio production toolchain")}
         title={<>{bt("그리기 이후의 제작을", "Everything after drawing,")}<br className="hidden sm:block" /> {bt("한 흐름으로 연결해요.", "in one connected flow.")}</>}
-        lede={bt("필터, OCR, 벡터화, 애니메이션, 영상, 3D, 출판, 오디오 도구를 원본 앱과 분리된 로컬 실행기로 연결해요. 외부 도구 결과가 작품 원본이 되지 않으며 결과와 재현 영수증만 프로젝트에 남아요.", "Filters, OCR, vectorizing, animation, video, 3D, publishing and audio tools connect through a local runner kept apart from the app. External output never replaces your original; only results and reproducible receipts stay with the project.")}
+        lede={bt("외부 도구를 원본과 분리된 로컬 실행기로 연결하고 결과·재현 영수증만 남겨요.", "Connect external tools via an isolated local runner and keep only results and receipts.")}
         actions={(
           <>
             <Link href={withProject("/studio/jobs", projectId)} style={{ minHeight: "44px" }} className={PRIMARY_LINK}>
@@ -248,6 +250,13 @@ function OverviewContent({
             </button>
           </>
         )}
+      />
+
+      <ToolchainPipelineVisualHud
+        connected={connection.connected}
+        counts={counts}
+        totalTools={STUDIO_PRODUCTION_TOOLS.length}
+        activeTrack={bridgeTrack}
       />
 
       <details className="rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bt("전문 실행 트랙과 영수증 안내", "Advanced execution tracks and receipts")}</summary><section
@@ -370,7 +379,7 @@ function OverviewContent({
           {bt("화면으로 보는 제작 흐름", "The flow, in actual screens")}
         </h2>
         <p className="mt-1 text-xs text-fg-3">
-          {bt("제품 투어에서 가져온 실제 화면이에요. 기획, 그리기, 제작이 한 프로젝트 안에서 이어져요.", "Real captures from the product tour — planning, drawing and production stay in one project.")}
+          {bt("기획 · 그리기 · 제작이 한 프로젝트 안에서 이어져요.", "Planning, drawing and production stay in one project.")}
         </p>
         <ol className="mt-4 grid gap-3 sm:grid-cols-3">
           {FLOW_SCREENSHOTS.map((shot) => (
@@ -410,24 +419,29 @@ function ToolCard({ tool, state, reason, version }: { readonly tool: StudioProdu
         </div>
         <ToolStatusBadge state={state} />
       </div>
-      <p className="mt-3 text-xs leading-5 text-fg-2">{bt(TOOL_STATE_HINTS[state].ko, TOOL_STATE_HINTS[state].en)}</p>
-      <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs text-fg-3">
-        <dt className="font-bold text-fg-2">{bt("실행 위치", "Runs via")}</dt><dd>{bt(deployment.ko, deployment.en)}</dd>
-        <dt className="font-bold text-fg-2">{bt("상업 이용", "Commercial use")}</dt><dd>{bt(commercial.ko, commercial.en)}</dd>
-        <dt className="font-bold text-fg-2">{bt("라이선스", "License")}</dt><dd>{tool.license}</dd>
-        <dt className="font-bold text-fg-2">{bt("성숙도", "Maturity")}</dt><dd>{bt(maturity.ko, maturity.en)}</dd>
-        <dt className="font-bold text-fg-2">{bt("상태 근거", "Why")}</dt><dd lang="ko">{reason}</dd>
-      </dl>
-      {version ? (
-        <pre className="mt-3 max-h-20 overflow-auto whitespace-pre-wrap rounded-lg bg-canvas px-3 py-2 text-xs leading-5 text-fg-3">{version}</pre>
-      ) : null}
-      <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={bt(`${tool.name} 작업`, `${tool.name} operations`)}>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="rounded-md border border-line bg-card px-2 py-0.5 font-semibold text-fg-2">{bt(commercial.ko, commercial.en)}</span>
+        <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-fg-3">{tool.license}</span>
+      </div>
+      <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label={bt(`${tool.name} 작업`, `${tool.name} operations`)}>
         {tool.operations.map((operation) => (
           <li key={operation.id} className="rounded-md bg-raised px-2 py-1 text-xs font-semibold text-fg-3">
             {operation.name}{operation.executable ? "" : bt(" · 연결 예정", " · planned")}
           </li>
         ))}
       </ul>
+      <details className="mt-2.5 rounded-xl border border-line bg-card/70 px-3 text-xs">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold text-fg-2">{bt("상세 조건 · 상태 근거", "Details & status reason")}</summary>
+        <p className="border-t border-line pt-2 leading-5 text-fg-2">{bt(TOOL_STATE_HINTS[state].ko, TOOL_STATE_HINTS[state].en)}</p>
+        <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 pb-2.5 text-fg-3">
+          <dt className="font-bold text-fg-2">{bt("실행 위치", "Runs via")}</dt><dd>{bt(deployment.ko, deployment.en)}</dd>
+          <dt className="font-bold text-fg-2">{bt("성숙도", "Maturity")}</dt><dd>{bt(maturity.ko, maturity.en)}</dd>
+          <dt className="font-bold text-fg-2">{bt("상태 근거", "Why")}</dt><dd lang="ko">{reason}</dd>
+        </dl>
+        {version ? (
+          <pre className="mb-2.5 max-h-20 overflow-auto whitespace-pre-wrap rounded-lg bg-canvas px-3 py-2 text-xs leading-5 text-fg-3">{version}</pre>
+        ) : null}
+      </details>
       <a
         href={tool.source}
         target="_blank"
@@ -503,7 +517,7 @@ function EngineCenterContent({
         projectId={projectId}
         eyebrow="Engine & license center"
         title={bt("설치·라이선스 상태", "Installs & licenses")}
-        lede={bt("실제 실행 파일을 찾고, 직접 번들, 로컬 프로세스, 외부 서비스, 비상업 모듈을 구분해요. 설치 확인만으로 품질 검증이나 완전 지원을 주장하지 않아요.", "We detect real executables and separate bundled, local-process, external-service and non-commercial modules. An install check alone never claims quality or full support.")}
+        lede={bt("실행 파일과 번들·로컬·외부·비상업 라이선스 조건을 정직하게 구분해요.", "Detects real executables and separates bundled, local, external and non-commercial licenses.")}
         actions={(
           <>
             <button type="button" onClick={handleExportVisibleCsv} style={{ minHeight: "44px" }} className={SECONDARY_LINK}>
@@ -517,6 +531,11 @@ function EngineCenterContent({
         )}
       />
 
+      <ToolchainPipelineVisualHud
+        connected={connection.connected}
+        counts={counts}
+        totalTools={STUDIO_PRODUCTION_TOOLS.length}
+      />
       <StudioToonBridgeConnectionCard connection={connection} />
       <StudioMcpCliBridgePanel showGuideLink />
       <ProfileSelector profile={profile} onChange={onProfileChange} />

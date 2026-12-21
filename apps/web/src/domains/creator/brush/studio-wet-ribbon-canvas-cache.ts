@@ -150,16 +150,42 @@ function drawBatchesDirectly(
   }
 }
 
-function evictOldestBaked(): void {
+function releaseBakedSurface(surface: OffscreenSurface): void {
+  try {
+    surface.width = 1;
+    surface.height = 1;
+  } catch {
+    // Host surface may be read-only in synthetic tests.
+  }
+}
+
+function evictOldestBaked(
+  maxEntries = BAKED_RIBBON_MAX_ENTRIES,
+  maxBytes = BAKED_RIBBON_MAX_BYTES,
+): void {
   while (
-    BAKED_RIBBON_CACHE.size > BAKED_RIBBON_MAX_ENTRIES
-    || bakedRibbonTotalBytes > BAKED_RIBBON_MAX_BYTES
+    BAKED_RIBBON_CACHE.size > maxEntries
+    || bakedRibbonTotalBytes > maxBytes
   ) {
     const oldest = BAKED_RIBBON_CACHE.entries().next().value;
     if (!oldest) break;
     BAKED_RIBBON_CACHE.delete(oldest[0]);
-    bakedRibbonTotalBytes -= oldest[1].bytes;
+    bakedRibbonTotalBytes = Math.max(0, bakedRibbonTotalBytes - oldest[1].bytes);
+    releaseBakedSurface(oldest[1].canvas);
   }
+}
+
+export function trimStudioWetRibbonCanvasCache(
+  maxBytes = 16 * 1024 * 1024,
+  maxEntries = 16,
+): void {
+  evictOldestBaked(Math.max(0, Math.floor(maxEntries)), Math.max(0, Math.floor(maxBytes)));
+}
+
+export function clearStudioWetRibbonCanvasCache(): void {
+  for (const entry of BAKED_RIBBON_CACHE.values()) releaseBakedSurface(entry.canvas);
+  BAKED_RIBBON_CACHE.clear();
+  bakedRibbonTotalBytes = 0;
 }
 
 export function paintStudioWetRibbonPlanFast(

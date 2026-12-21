@@ -1,3 +1,4 @@
+import { Compass, ImagePlus, PenTool } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { useStudioCanvasStartDockExpanded } from "./canvas/studio-canvas-start-dock-state";
@@ -21,7 +22,6 @@ export function StudioInspectorEmptyCoachSection({
   } = model;
   const imageEditButtonRef = useRef<HTMLButtonElement>(null);
   const previousImageToolsVisibleRef = useRef(unselectedImageToolsVisible);
-  // 캔버스 시작 도크가 펼쳐져 있으면 같은 시작 안내(펜·사용법)를 두 번 보여 주지 않는다.
   const startDockExpanded = useStudioCanvasStartDockExpanded();
 
   useEffect(() => {
@@ -38,70 +38,69 @@ export function StudioInspectorEmptyCoachSection({
 
   return (
     <>
-          {inspectorContentMode === "empty" && !unselectedImageToolsVisible && !startDockExpanded && (
-            <div
-              data-testid="studio-inspector-empty-coach"
-              className="rounded-xl border border-line bg-panel/40 p-3"
-            >
-              <p className="text-xs font-bold tracking-tight text-fg">캔버스에서 바로 시작</p>
-              <p className="mt-1 text-xs leading-snug text-fg-3">
-                빈 화면에 바로 그려도 돼요. V로 선택하고 모서리 핸들로 크기를 바꿀 수 있어요. 레이어는 위 탭에서 바로 열려요.
-              </p>
-              {/*
-                세 개 이내(UX 감사 2026-09-02 §5.8 빈 캔버스). 선택 도구(V)와 레이어 탭은 빈 캔버스에서
-                우선순위가 낮고 탭 스트립·단축키로 이미 닿는다. 첫 획과 이미지 편집만 카드로 남긴다.
-              */}
-              <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  aria-label="펜으로 그리기"
-                  data-inspector-priority="essential"
-                  data-inspector-control-id="coach.pen"
-                  className="min-h-11 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-2 text-left text-xs font-semibold text-fg transition-colors hover:border-accent/70"
-                  onClick={() => {
-                    activateCanvasTool("draw", "pen");
-                    setEyedropperActive(false);
-                    announceDrawingShortcut("펜 · 캔버스에 바로 그려 보세요");
-                  }}
-                >
-                  펜으로 그리기
-                  <span className="mt-0.5 block text-xs font-medium text-fg-3">단축키 B</span>
-                </button>
-                <button
-                  ref={imageEditButtonRef}
-                  type="button"
-                  aria-label="이미지 편집 · 전문 도구 열기"
-                  data-inspector-priority="essential"
-                  data-inspector-control-id="coach.image-edit"
-                  className="min-h-11 rounded-lg border border-line bg-card px-2.5 py-2 text-left text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised hover:text-fg"
-                  onClick={() => {
-                    setUnselectedImageToolsVisible(true);
-                    changeInspectorLayout({
-                      ...inspectorLayout,
-                      primary: "properties",
-                      image: "quick",
-                    });
-                  }}
-                >
-                  이미지 편집
-                  <span className="mt-0.5 block text-xs font-medium text-fg-3">가져오기·선택·합성본 준비</span>
-                </button>
-              </div>
-              <button
-                type="button"
-                aria-label="스튜디오 사용법 따라 하기"
-                data-inspector-priority="essential"
-                data-inspector-control-id="coach.tutorial"
-                className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas/45 px-2.5 py-2 text-left text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised hover:text-fg"
-                onClick={() => openFeatureTutorial(null)}
-              >
-                처음이라면 사용법 따라 하기
-                <span className="mt-0.5 block text-xs font-medium text-fg-3">
-                  핵심 도구를 화면에서 차례로 안내해요
-                </span>
-              </button>
+      {inspectorContentMode === "empty" && !unselectedImageToolsVisible && !startDockExpanded && (
+        <div
+          data-testid="studio-inspector-empty-coach"
+          className="rounded-xl border border-line bg-panel/40 p-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold tracking-tight text-fg">바로 시작</p>
+            <div aria-hidden="true" className="flex items-center gap-1 font-mono text-[10px] text-fg-3">
+              <kbd className="rounded border border-line bg-card px-1.5 py-0.5 font-semibold text-fg-2">B</kbd>
+              <span>펜</span>
+              <kbd className="ml-1 rounded border border-line bg-card px-1.5 py-0.5 font-semibold text-fg-2">V</kbd>
+              <span>선택</span>
             </div>
-          )}
+          </div>
+          <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              aria-label="펜으로 그리기"
+              data-inspector-priority="essential"
+              data-inspector-control-id="coach.pen"
+              className="flex min-h-11 items-center gap-2 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-2 text-left text-xs font-semibold text-fg transition-colors hover:border-accent/70"
+              onClick={() => {
+                activateCanvasTool("draw", "pen");
+                setEyedropperActive(false);
+                announceDrawingShortcut("펜 · 캔버스에 바로 그려 보세요");
+              }}
+            >
+              <PenTool size={14} className="shrink-0 text-accent" aria-hidden="true" />
+              <span>펜 그리기</span>
+            </button>
+            <button
+              ref={imageEditButtonRef}
+              type="button"
+              aria-label="이미지 편집 · 전문 도구 열기"
+              data-inspector-priority="essential"
+              data-inspector-control-id="coach.image-edit"
+              className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-left text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised hover:text-fg"
+              onClick={() => {
+                setUnselectedImageToolsVisible(true);
+                changeInspectorLayout({
+                  ...inspectorLayout,
+                  primary: "properties",
+                  image: "quick",
+                });
+              }}
+            >
+              <ImagePlus size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
+              <span>이미지 편집</span>
+            </button>
+          </div>
+          <button
+            type="button"
+            aria-label="스튜디오 사용법 따라 하기"
+            data-inspector-priority="essential"
+            data-inspector-control-id="coach.tutorial"
+            className="mt-1.5 flex min-h-11 w-full items-center gap-2 rounded-lg border border-line bg-canvas/45 px-2.5 py-2 text-left text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised hover:text-fg"
+            onClick={() => openFeatureTutorial(null)}
+          >
+            <Compass size={14} className="shrink-0 text-accent" aria-hidden="true" />
+            <span>사용법 가이드 투어</span>
+          </button>
+        </div>
+      )}
     </>
   );
 }

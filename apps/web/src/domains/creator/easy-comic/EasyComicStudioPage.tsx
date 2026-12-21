@@ -3,27 +3,11 @@
  * 한 줄 아이디어와 클릭 프리셋만으로 3분 만에 웹툰을 조립하고 내보내는 초보자 제작 공간.
  */
 
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Clapperboard,
-  CopyPlus,
-  Download,
-  FileJson,
-  LayoutGrid,
-  PenTool,
-  Play,
-  Plus,
-  Rows3,
-  Share2,
-  Trash2,
-  Wand2,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Clapperboard, CopyPlus, Download, FileJson, LayoutGrid, PenTool, Play, Plus, Rows3, Share2, Square, Trash2, Volume2, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { Container } from "@/shared/components/section";
 import Link from "@/shared/navigation/router-link";
 import { useApp } from "@/shared/lib/store";
@@ -49,29 +33,10 @@ import {
   type EasyComicPanel,
   type EasyComicProject,
 } from "./easy-comic-catalog";
-import {
-  addComicPanel,
-  assembleStoryToComic,
-  buildEasyComicPromptBundle,
-  buildPromoHandoffUrl,
-  buildProStudioHandoffUrl,
-  duplicateComicPanel,
-  exportEasyComicJson,
-  loadSavedEasyComicCast,
-  moveComicPanel,
-  recommendEmotionDirection,
-  regenerateLocalizedComicBubble,
-  removeComicPanel,
-  renderComicStripPngBlob,
-  saveEasyComicCastToCanon,
-  splitComicPanelVertically,
-  stageEasyComicMotionSeed,
-  stageEasyComicProHandoff,
-  switchProjectFormat,
-  updateComicCharacter,
-} from "./easy-comic-director";
+import { addComicPanel, assembleStoryToComic, buildEasyComicPromptBundle, buildPromoHandoffUrl, buildProStudioHandoffUrl, duplicateComicPanel, exportEasyComicJson, loadSavedEasyComicCast, moveComicPanel, recommendEmotionDirection, regenerateLocalizedComicBubble, removeComicPanel, renderComicStripPngBlob, saveEasyComicCastToCanon, splitComicPanelVertically, stageEasyComicMotionSeed, stageEasyComicProHandoff, switchProjectFormat, updateComicCharacter } from "./easy-comic-director";
 import { EasyComicInspector } from "./EasyComicInspector";
 import { EasyComicPanelCanvas } from "./EasyComicPanelCanvas";
+import { EasyComicFormatDiagramSvg, useEasyComicCutRehearsal } from "./EasyComicVisualGlyphs";
 import type { EasyComicQaCanvasOverlay } from "./easy-comic-readability-qa";
 import { getEasyComicVfxPreset } from "./easy-comic-vfx";
 
@@ -147,12 +112,11 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
   const [previewMode, setPreviewMode] = useState<"grid" | "vertical">(() => getEasyComicFormat(project.formatId).defaultPreviewMode);
   const [exportingPng, setExportingPng] = useState(false);
   const [qaOverlay, setQaOverlay] = useState<EasyComicQaCanvasOverlay>({ pins: [], activePinId: null, showCrop9x16Guide: false });
-  const [statusMessage, setStatusMessage] = useState(
-    "예시 4컷을 바로 눌러 고치거나, 위에 한 줄 이야기를 적어 새 콘티를 만들어 보세요.",
-  );
+  const [statusMessage, setStatusMessage] = useState("컷을 눌러 바로 고치거나 한 줄 이야기로 새 콘티를 조립하세요.");
 
   const format = getEasyComicFormat(project.formatId);
   const safeSelectedIndex = Math.min(selectedIndex, Math.max(0, project.panels.length - 1));
+  const { rehearsing, rehearsalPulse, toggleCutRehearsal } = useEasyComicCutRehearsal(project.panels, safeSelectedIndex, setStatusMessage);
   const selectedPanel = project.panels[safeSelectedIndex] ?? project.panels[0]!;
 
   const promptBundle = useMemo(
@@ -409,7 +373,6 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
     } catch (error) { if (controller.isActive()) setStatusMessage(easyComicFailureMessage(error)); }
   };
 
-
   const handleShareToBoard = async () => {
     if (sharing) return;
     if (project.title.length > 100) {
@@ -457,36 +420,25 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
               <ArrowLeft size={14} aria-hidden="true" />
               작품 시작으로 돌아가기
             </Link>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-fg [text-wrap:balance] [word-break:keep-all] sm:text-2xl">
-              쉬운 웹툰 제작실
-            </h1>
-            <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-              {bt("한 줄 이야기와 캐릭터·배경을 조합해 컷을 편집하고 저장하세요.", "Combine an idea, characters and backgrounds to edit and save your comic.")}
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight text-fg [text-wrap:balance] [word-break:keep-all] sm:text-2xl">
+                쉬운 웹툰 제작실
+              </h1>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+                {bt("한 줄 입력 → 자동 콘티 → 바로 저장", "Idea → Auto panels → Export")}
+              </span>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="저장 및 확장 연결">
-            <EasyComicPdfExportButton project={project} assetDataUrls={assetDataUrls} controller={controller} onStatus={setStatusMessage} />
-            <button type="button" disabled={sharing} onClick={() => void handleShareToBoard()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <Share2 size={15} aria-hidden />{sharing ? bt("공유 사본 준비 중…", "Preparing a sharing copy…") : bt("그룹 보드로 보내기", "Send to group board")}
-            </button>
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="저장 및 확장 연결">
             <button
               type="button"
               disabled={exportingPng}
               onClick={() => void handleDownloadPng()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             >
               <Download size={15} aria-hidden="true" />
               {exportingPng ? "PNG 준비 중…" : "세로 PNG 저장"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleDownloadJson()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-            >
-              <FileJson size={15} aria-hidden="true" />
-              JSON 저장
             </button>
             <Link
               href="/studio/motion-webtoon"
@@ -497,22 +449,50 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
               <Play size={15} aria-hidden="true" />
               모션 웹툰으로 움직이기
             </Link>
-            <Link
-              href={promoUrl}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-            >
-              <Clapperboard size={15} aria-hidden="true" />
-              예고편(Google Flow) 연결
-            </Link>
-            <Link
-              href={proStudioUrl}
-              onClick={() => stageEasyComicProHandoff(project)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-            >
-              <PenTool size={15} aria-hidden="true" />
-              프로 에디터로 열기
-              <ArrowRight size={14} aria-hidden="true" />
-            </Link>
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-line bg-panel/70 p-0.5">
+              <EasyComicPdfExportButton project={project} assetDataUrls={assetDataUrls} controller={controller} onStatus={setStatusMessage} />
+              <button
+                type="button"
+                disabled={sharing}
+                aria-label={sharing ? bt("공유 사본 준비 중…", "Preparing a sharing copy…") : bt("그룹 보드로 보내기", "Send to group board")}
+                title={bt("그룹 보드로 보내기", "Send to group board")}
+                onClick={() => void handleShareToBoard()}
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <Share2 size={14} aria-hidden="true" />
+                <span>{sharing ? bt("준비 중…", "Sharing…") : bt("보드", "Board")}</span>
+              </button>
+              <button
+                type="button"
+                aria-label="JSON 저장"
+                title="JSON 저장"
+                onClick={() => void handleDownloadJson()}
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+              >
+                <FileJson size={14} aria-hidden="true" />
+                <span>JSON</span>
+              </button>
+              <Link
+                href={promoUrl}
+                aria-label="예고편(Google Flow) 연결"
+                title="예고편(Google Flow) 연결"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+              >
+                <Clapperboard size={14} aria-hidden="true" />
+                <span>예고편</span>
+              </Link>
+              <Link
+                href={proStudioUrl}
+                aria-label="프로 에디터로 열기"
+                title="프로 에디터로 열기"
+                onClick={() => stageEasyComicProHandoff(project)}
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+              >
+                <PenTool size={14} aria-hidden="true" />
+                <span>프로 에디터</span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -596,33 +576,7 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
                   active ? "!border-accent bg-accent text-on-accent" : "text-fg-2 hover:text-fg"
                 }`}
               >
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" className="size-5 shrink-0">
-                  {item.id === "four-cut-grid" ? (
-                    <>
-                      <rect x="2" y="2" width="9" height="9" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-draw)"} fillOpacity={active ? 0.9 : 0.78} />
-                      <rect x="13" y="2" width="9" height="9" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-3d)"} fillOpacity={active ? 0.7 : 0.72} />
-                      <rect x="2" y="13" width="9" height="9" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-character)"} fillOpacity={active ? 0.7 : 0.78} />
-                      <rect x="13" y="13" width="9" height="9" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-market)"} fillOpacity={active ? 0.9 : 0.75} />
-                    </>
-                  ) : item.id === "vertical-scroll" ? (
-                    <>
-                      <rect x="6" y="1.5" width="12" height="5.5" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-3d)"} fillOpacity={active ? 0.9 : 0.82} />
-                      <rect x="6" y="9" width="12" height="6" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-draw)"} fillOpacity={active ? 0.72 : 0.75} />
-                      <rect x="6" y="17" width="12" height="5.5" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-character)"} fillOpacity={active ? 0.9 : 0.78} />
-                    </>
-                  ) : item.id === "insta-square" ? (
-                    <>
-                      <rect x="3" y="3" width="18" height="18" rx="2.5" fill="none" stroke={active ? "currentColor" : "var(--spectrum-pigment-character)"} strokeWidth="2" />
-                      <rect x="6" y="6" width="12" height="7" rx="1.2" fill={active ? "currentColor" : "var(--spectrum-pigment-character)"} fillOpacity={active ? 0.85 : 0.65} />
-                      <rect x="6" y="15" width="8" height="3" rx="1" fill={active ? "currentColor" : "var(--spectrum-pigment-draw)"} fillOpacity={active ? 0.75 : 0.75} />
-                    </>
-                  ) : (
-                    <>
-                      <rect x="2.5" y="3" width="19" height="8" rx="1.8" fill={active ? "currentColor" : "var(--spectrum-pigment-market)"} fillOpacity={active ? 0.88 : 0.78} />
-                      <rect x="2.5" y="13" width="19" height="8" rx="1.8" fill={active ? "currentColor" : "var(--spectrum-pigment-3d)"} fillOpacity={active ? 0.68 : 0.72} />
-                    </>
-                  )}
-                </svg>
+                <EasyComicFormatDiagramSvg formatId={item.id} active={active} />
                 <span>{item.labelKo}</span>
                 <span className={active ? "text-on-accent tabular-nums" : "text-fg-3 tabular-nums"}>{item.aspectLabel}</span>
               </button>
@@ -643,9 +597,28 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
             aria-label="컷 순서 및 보기 조절"
           >
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-lg bg-raised px-2.5 py-1 text-xs font-semibold tabular-nums text-fg">
-                {project.panels.length} / {format.maxPanels}컷
+              <span className="inline-flex items-center gap-2 rounded-lg bg-raised px-2.5 py-1 text-xs font-semibold tabular-nums text-fg">
+                <span aria-hidden="true" className="inline-flex items-center gap-0.5">
+                  {Array.from({ length: format.maxPanels }, (_, idx) => (
+                    <span
+                      key={idx}
+                      className={`h-2.5 w-1.5 rounded-sm ${idx === safeSelectedIndex ? "bg-accent" : idx < project.panels.length ? "bg-fg-2" : "bg-line"}`}
+                    />
+                  ))}
+                </span>
+                <span>{project.panels.length} / {format.maxPanels}컷</span>
               </span>
+              <button
+                type="button"
+                data-testid="easy-comic-rehearsal-btn"
+                aria-pressed={rehearsing}
+                onClick={toggleCutRehearsal}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${rehearsing ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:border-line-strong"}`}
+              >
+                {rehearsing ? <Square size={12} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+                <span>{rehearsing ? "리허설 정지" : "대사 듣기"}</span>
+                <AudioSpectrumMeter mode="speech" size="compact" bars={4} active={rehearsing} pulseKey={rehearsalPulse} />
+              </button>
               <button
                 type="button"
                 onClick={handleAddPanel}

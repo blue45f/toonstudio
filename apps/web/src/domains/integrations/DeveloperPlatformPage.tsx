@@ -21,6 +21,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { IntegrationError, IntegrationLoading, IntegrationPage } from "./IntegrationUi";
 import { DeveloperAccessPlanSection } from "./DeveloperAccessPlanSection";
+import { DeveloperContractVisualHud } from "./DeveloperContractVisualHud";
 import { buildDeveloperContractCsv } from "./developer-contract-csv";
 import { integrationsStatusText } from "./integrations-status-i18n";
 import { integrationPlatformClient } from "./integration-platform-client";
@@ -294,8 +295,8 @@ export function DeveloperPlatformPage() {
       title={ko ? "개발자 플랫폼" : "Developer platform"}
       description={
         ko
-          ? "공개 카탈로그와 사용자가 승인한 프로젝트 기능을 REST API, 서명 Webhook, MCP 도구로 넓혀 쓸 때 따르는 권한 계약이에요. 원본 파일에 접근하려면 더 강한 권한이 따로 필요해요."
-          : "A scoped contract for public catalog, user-authorized project APIs, signed webhooks and MCP tools. Raw project files require a separate strong grant."
+          ? "공개 카탈로그와 승인된 프로젝트 기능을 REST API·서명 Webhook·MCP 도구로 연결하는 권한 계약이에요."
+          : "Scoped permission contract for public catalog, user-authorized REST APIs, signed webhooks, and MCP tools."
       }
     >
       <TaskScreenNavigation
@@ -427,12 +428,7 @@ export function DeveloperPlatformPage() {
                   <p className="text-sm font-semibold text-fg">
                     {ko ? `${manifest.providers}개 공급자 연동 계약` : `${manifest.providers} provider contracts`}
                   </p>
-                  <p className="mt-1 text-sm text-fg-2">
-                    {ko
-                      ? `${manifest.providers}개 공급자 계약이 동일한 안전 경계를 사용해요.`
-                      : `${manifest.providers} providers share the same safety boundary.`}
-                  </p>
-                  <details className="mt-2">
+                  <details className="mt-1.5">
                     <summary className="cursor-pointer text-xs font-semibold text-fg-3">
                       {ko ? "개발자 상세 (계약 스키마 ID)" : "Developer details (Schema ID)"}
                     </summary>
@@ -480,6 +476,15 @@ export function DeveloperPlatformPage() {
                 />
               </label>
             </div>
+
+            <DeveloperContractVisualHud
+              providersCount={manifest.providers}
+              scopesCount={filteredContract.scopes.length}
+              eventsCount={filteredContract.events.length}
+              actionsCount={filteredContract.actions.length}
+              safetyEnabledCount={filteredContract.safety.filter(([, v]) => v).length}
+              safetyTotalCount={filteredContract.safety.length}
+            />
 
             <div className="grid gap-5 lg:grid-cols-2">
               <section className="rounded-2xl border border-line bg-card p-5">

@@ -408,10 +408,10 @@ export function studioBrushGrainUsesR8Texture(
 
 export function studioBrushColorDynamicsIsActive(value?: unknown): boolean {
   const settings = normalizeStudioBrushColorDynamicsSettings(value);
-  return normalizedColorDynamicsIsActive(settings);
+  return studioBrushNormalizedColorDynamicsIsActive(settings);
 }
 
-function normalizedColorDynamicsIsActive(
+export function studioBrushNormalizedColorDynamicsIsActive(
   settings: NormalizedStudioBrushColorDynamicsSettings
 ): boolean {
   return (
@@ -550,7 +550,7 @@ export function resolveNormalizedStudioBrushDabColor(
   dab?: StudioBrushDabStrokeColor,
 ): string {
   const foregroundColor = applyStudioBrushDabStrokeColor(strokeColor, dab, settings.backgroundColor);
-  if (!normalizedColorDynamicsIsActive(settings)) return foregroundColor;
+  if (!studioBrushNormalizedColorDynamicsIsActive(settings)) return foregroundColor;
   const foreground = hexToRgb(foregroundColor);
   if (!foreground) return foregroundColor;
 
@@ -621,14 +621,11 @@ function smoothstep(value: number): number {
 }
 
 function valueNoise(x: number, y: number, seed: number): number {
-  const x0 = Math.floor(x);
-  const y0 = Math.floor(y);
-  const tx = smoothstep(x - x0);
-  const ty = smoothstep(y - y0);
-  const top = coordinateHash(x0, y0, seed)
-    + (coordinateHash(x0 + 1, y0, seed) - coordinateHash(x0, y0, seed)) * tx;
-  const bottom = coordinateHash(x0, y0 + 1, seed)
-    + (coordinateHash(x0 + 1, y0 + 1, seed) - coordinateHash(x0, y0 + 1, seed)) * tx;
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const tx = smoothstep(x - x0), ty = smoothstep(y - y0);
+  const h00 = coordinateHash(x0, y0, seed), h01 = coordinateHash(x0, y0 + 1, seed);
+  const top = h00 + (coordinateHash(x0 + 1, y0, seed) - h00) * tx;
+  const bottom = h01 + (coordinateHash(x0 + 1, y0 + 1, seed) - h01) * tx;
   return top + (bottom - top) * ty;
 }
 
@@ -744,6 +741,8 @@ export function resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
   strokeSeed: number,
   settings: NormalizedStudioBrushGrainSettings,
   dabIndex = 0,
+  precomputedCos?: number,
+  precomputedSin?: number,
 ): number {
   if (settings.source?.kind === "r8-texture-v1") return 1;
   if (!settings.texture && settings.amount <= 0) return 1;
@@ -752,7 +751,6 @@ export function resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
   const rx = clamp(Math.abs(finiteNumber(radiusX, 0)), 0, 1_000_000);
   const ry = clamp(Math.abs(finiteNumber(radiusY, 0)), 0, 1_000_000);
   const angle = finiteNumber(angleRadians, 0);
-  // Grain Movement slides the noise anchor toward this dab's centre (studio-brush-grain-movement).
   if (settings.movement) {
     const moved = resolveStudioBrushGrainMovementAnchor(settings, x, y, strokeOriginX, strokeOriginY);
     strokeOriginX = moved.strokeOriginX;
@@ -761,37 +759,30 @@ export function resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
   }
   if (rx <= 1e-6 && ry <= 1e-6) {
     return resolveNormalizedStudioBrushGrainAlphaMultiplierAt(
-      x,
-      y,
-      strokeOriginX,
-      strokeOriginY,
-      strokeSeed,
-      settings,
-      dabIndex,
+      x, y, strokeOriginX, strokeOriginY, strokeSeed, settings, dabIndex,
     );
   }
 
-  const cosine = Math.cos(angle);
-  const sine = Math.sin(angle);
-  let weighted = 0;
-  let totalWeight = 0;
-  // Static affine quadrature: centre has extra weight, shoulders preserve directional paper tooth,
-  // and diagonals suppress whole-carrier pulses without washing the material into a flat opacity.
-  for (const [unitX, unitY, weight] of STUDIO_BRUSH_GRAIN_FOOTPRINT_SAMPLES) {
-    const localX = unitX * rx;
-    const localY = unitY * ry;
-    const sampleX = x + localX * cosine - localY * sine;
-    const sampleY = y + localX * sine + localY * cosine;
-    weighted += resolveNormalizedStudioBrushGrainAlphaMultiplierAt(
-      sampleX,
-      sampleY,
-      strokeOriginX,
-      strokeOriginY,
-      strokeSeed,
-      settings,
-      dabIndex,
-    ) * weight;
-    totalWeight += weight;
+  const cosine = precomputedCos ?? Math.cos(angle);
+  const sine = precomputedSin ?? Math.sin(angle);
+  const anchorX = settings.space === "stroke-fixed" ? finiteNumber(strokeOriginX, 0) : 0;
+  const anchorY = settings.space === "stroke-fixed" ? finiteNumber(strokeOriginY, 0) : 0;
+  const seed = (uint32(strokeSeed, 1) ^ settings.seed ^ 0xb7e1_5163) >>> 0;
+  const scale = settings.scale, contrastGain = 1 + settings.contrast * 4, texture = settings.texture;
+  const plainDepth = !texture ? settings.amount : studioBrushTextureIsPlainMultiplyV1(texture) ? texture.depth : -1;
+  let weighted = 0, totalWeight = 0;
+  for (let sIdx = 0; sIdx < STUDIO_BRUSH_GRAIN_FOOTPRINT_SAMPLES.length; sIdx += 1) {
+    const tap = STUDIO_BRUSH_GRAIN_FOOTPRINT_SAMPLES[sIdx]!;
+    const localX = tap[0] * rx, localY = tap[1] * ry;
+    const sx = finiteNumber(x + localX * cosine - localY * sine, 0);
+    const sy = finiteNumber(y + localX * sine + localY * cosine, 0);
+    const pattern = clamp01((valueNoise((sx - anchorX) / scale, (sy - anchorY) / scale, seed) - 0.5) * contrastGain + 0.5);
+    const tapAlpha = plainDepth >= 0
+      ? clamp01(1 - plainDepth * (1 - pattern))
+      : applyStudioBrushTextureV1(texture!, 1, pattern, strokeSeed, dabIndex);
+    weighted += tapAlpha * tap[2];
+    totalWeight += tap[2];
   }
   return clamp01(weighted / totalWeight);
 }
+

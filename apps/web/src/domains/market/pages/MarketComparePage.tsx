@@ -20,6 +20,7 @@ import {
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
+import { MarketCompareReadinessVisualHud } from "../components/MarketCompareReadinessVisualHud";
 import {
   MarketCompareEmptyState,
   MarketCompareSpecMatrix,
@@ -239,8 +240,8 @@ export function MarketComparePage() {
               </div>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">
                 {t(
-                  "비교 목록에 담은 공개 manifest의 사실만 나란히 표시해요. 평점·판매량·성능 등 검증되지 않은 수치는 비교에 넣지 않아요.",
-                  "Only facts from the public manifests in your compare list are shown side by side. Unverified numbers like ratings, sales, or performance are not compared.",
+                  "공개 manifest 검증 사양과 작업 프로필 적합성만 나란히 대조해요.",
+                  "Side-by-side verified manifest specs and production profile fit.",
                 )}
               </p>
             </div>
@@ -396,6 +397,8 @@ export function MarketComparePage() {
                 );
               })}
             </ul>
+
+            <MarketCompareReadinessVisualHud evaluations={evaluations} summary={summary} />
 
             <section
               aria-label={t("비교 요약", "Comparison summary")}
@@ -709,8 +712,8 @@ export function MarketComparePage() {
 
             <p className="mt-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
               {t(
-                "비교표는 공개 manifest 스냅샷이에요. 실제 설치 가능 여부와 현재 프로젝트 영향은 Studio 적용 단계에서 다시 확인해야 해요.",
-                "The comparison table is a public manifest snapshot. Re-check actual installability and impact on your current project at the Studio apply step.",
+                "공개 manifest 기준이며, 실제 프로젝트 영향은 Studio 적용 단계에서 최종 확인돼요.",
+                "Based on public manifests; final project impact is verified upon Studio apply.",
               )}
             </p>
           </>

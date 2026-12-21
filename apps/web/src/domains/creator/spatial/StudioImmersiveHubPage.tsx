@@ -56,6 +56,7 @@ import {
   type StudioImmersiveIcon,
   type StudioImmersiveStage,
 } from "./studio-immersive-workflows";
+import { ImmersiveSpatialVisualHud } from "./ImmersiveSpatialVisualHud";
 import { SpatialWebtoonReaderLauncher } from "./SpatialWebtoonReaderLauncher";
 
 type Icon = ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>;
@@ -79,13 +80,7 @@ const STAGE_TONE: Readonly<Record<StudioImmersiveStage, string>> = Object.freeze
   experience: "border-good/40 bg-good/12 text-good",
 });
 
-const KIT_TONE = Object.freeze({
-  violet: "from-accent/20 to-accent/5",
-  cyan: "from-cool/20 to-cool/5",
-  amber: "from-warn/20 to-warn/5",
-  rose: "from-bad/20 to-bad/5",
-  emerald: "from-good/20 to-good/5",
-});
+
 
 function supportTone(state: StudioImmersiveSupport): string {
   if (state === "supported") return "border-good/40 bg-good/12 text-fg";
@@ -129,34 +124,7 @@ function CapabilityCard({
     </article>
   );
 }
-function ImmersiveHeroVisual() {
-  const bt = useBilingual("StudioImmersiveHubPage.hero");
-  return (
-    <div className="pointer-events-none relative min-h-72 select-none overflow-hidden rounded-[2rem] border border-line bg-[radial-gradient(circle_at_top_left,color-mix(in_oklch,var(--color-accent)_26%,transparent),transparent_42%),radial-gradient(circle_at_bottom_right,color-mix(in_oklch,var(--color-accent-2)_20%,transparent),transparent_44%),var(--color-panel)] p-5 shadow-sm">
-      <div className="absolute inset-x-10 top-8 h-36 rounded-[50%] border border-accent/25" aria-hidden />
-      <div className="absolute inset-x-16 top-14 h-36 rounded-[50%] border border-accent-2/20" aria-hidden />
-      <div className="relative mx-auto mt-4 grid max-w-md grid-cols-[0.72fr_1fr_0.72fr] items-center gap-2" aria-hidden>
-        <div className="aspect-[2/3] -rotate-6 rounded-xl border border-line bg-card/80 p-2 shadow-lg">
-          <div className="h-2 w-2/3 rounded-full bg-fg-3/30" />
-          <div className="mt-2 h-[70%] rounded-lg bg-gradient-to-br from-bad/25 to-accent/10" />
-        </div>
-        <div className="aspect-[3/4] rounded-2xl border border-accent/45 bg-card p-3 shadow-2xl">
-          <div className="flex gap-1"><span className="size-1.5 rounded-full bg-accent" /><span className="size-1.5 rounded-full bg-accent-2" /></div>
-          <div className="mt-3 h-[62%] rounded-xl bg-gradient-to-b from-accent/25 via-accent-2/10 to-panel" />
-          <div className="mt-3 h-2 w-full rounded-full bg-fg-3/20" />
-          <div className="mt-1.5 h-2 w-3/4 rounded-full bg-fg-3/15" />
-        </div>
-        <div className="aspect-[2/3] rotate-6 rounded-xl border border-line bg-card/80 p-2 shadow-lg">
-          <div className="h-2 w-1/2 rounded-full bg-fg-3/30" />
-          <div className="mt-2 h-[70%] rounded-lg bg-gradient-to-br from-accent-2/20 to-good/10" />
-        </div>
-      </div>
-      <p className="relative mt-6 text-center text-xs font-bold tracking-wide text-fg-2">
-        {bt("2D 원고 · 3D 장면 · AR/VR 검수", "2D artwork · 3D scenes · AR/VR review")}
-      </p>
-    </div>
-  );
-}
+
 export function StudioImmersiveHubPage() {
   const bt = useBilingual("StudioImmersiveHubPage");
   const location = useLocation();
@@ -242,7 +210,7 @@ export function StudioImmersiveHubPage() {
               {bt("공간에서 읽고 만들기", "Read and create in space")}
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-fg-2 [word-break:keep-all] sm:text-lg">
-              {bt("2D 브러시 원고에서 캐릭터, 포즈, 3D 배경, 모션을 거쳐 AR/VR 프리뷰까지 이어지는 제작 동선이에요. 몰입형 기능이 없는 기기에서도 모든 원고를 2D로 열 수 있어요.", "Move from 2D brush artwork through characters, poses, 3D backgrounds and motion to AR/VR previews. Every page remains readable in 2D on devices without immersive support.")}
+              {bt("2D 원고에서 캐릭터·포즈·3D·모션을 거쳐 AR/VR 검수까지 잇고, 모든 기기에서 2D 폴백을 보장해요.", "Connect 2D pages through 3D and motion to AR/VR review with full 2D fallback on any device.")}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/studio/new" className={buttonClass({ size: "lg", className: "min-h-11 gap-2" })}>
@@ -273,7 +241,7 @@ export function StudioImmersiveHubPage() {
               <span className="inline-flex items-center gap-1.5"><HardDrive size={15} aria-hidden />{bt("로컬 원고 서버 업로드 없음", "Local pages stay on device")}</span>
             </div>
           </div>
-          <div className="hidden lg:block"><ImmersiveHeroVisual /></div>
+          <ImmersiveSpatialVisualHud capabilities={capabilities} />
         </section>
         <StudioImmersiveTaskNavigation active={activeTask} />
         <section style={taskVisibility("device")} data-immersive-task="device" className="mt-12 rounded-[2rem] border border-line bg-panel/70 p-5 shadow-sm sm:p-7" aria-labelledby="immersive-capability-title">
@@ -338,7 +306,7 @@ export function StudioImmersiveHubPage() {
               {bt("도구 목록이 아니라 하나의 제작 동선", "One production flow, not a pile of tools")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-fg-2">
-              {bt("각 단계는 독립적으로 시작할 수 있고, 표준 2D 원고를 기준 결과물로 유지해요. 3D와 XR은 제작 보조·검수 레이어로 더해져요.", "Start at any stage while keeping standard 2D artwork as the canonical result. 3D and XR remain assistive creation and review layers.")}
+              {bt("표준 2D 원고를 정본으로 유지한 채 필요한 단계부터 바로 시작해요.", "Keep 2D pages canonical and jump straight into any stage.")}
             </p>
           </div>
           <ol className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
@@ -426,10 +394,7 @@ export function StudioImmersiveHubPage() {
                 <Link
                   key={kit.id}
                   href={kit.href}
-                  className={cn(
-                    "group min-h-64 rounded-3xl border border-line bg-gradient-to-br p-5 shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                    KIT_TONE[kit.accent],
-                  )}
+                  className="group min-h-64 rounded-3xl border border-line bg-card p-5 shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:-translate-y-0.5 hover:border-accent/45 hover:bg-raised/50 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className={cn("rounded-full border px-2.5 py-1 text-xs font-bold", STAGE_TONE[kit.stage])}>
@@ -474,7 +439,7 @@ export function StudioImmersiveHubPage() {
                 {bt("내 원고를 업로드 없이 바로 펼치기", "Open your pages in space without uploading")}
               </h2>
               <p className="mt-3 text-sm leading-6 text-fg-2">
-                {bt("최대 64장의 이미지를 파일명 순서로 열고, 긴 세로 원고는 겹치는 읽기 구간으로 나눠요. AR/VR이 없거나 거절돼도 같은 설정으로 2D 감상을 계속해요.", "Open up to 64 images in filename order and split long vertical pages into overlapping reading segments. The same settings continue in 2D when AR/VR is unavailable or denied.")}
+                {bt("최대 64장의 로컬 이미지를 순서대로 펼쳐 보고, 미지원 기기에서는 같은 설정으로 2D 감상을 이어가요.", "Open up to 64 local images in order with automatic 2D fallback.")}
               </p>
             </div>
             <div>
@@ -500,7 +465,7 @@ export function StudioImmersiveHubPage() {
               {bt("웹툰을 입체로 읽고 AR·VR로 감상", "Read webtoons in depth, enjoy in AR and VR")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-fg-2">
-              {bt("스크롤 패럴랙스로 깊이 있게 읽고, 캐릭터를 AR로 소환하고, VR 시어터에서 감상하고, 3D 장면을 웹툰 컷으로 뽑아내세요. XR 기기가 없어도 모든 기능이 2D로 미리보기 돼요.", "Read with scroll parallax, summon characters in AR, watch in the VR theater, and render 3D sets into webtoon cuts. Everything previews in 2D without XR hardware.")}
+              {bt("패럴랙스 읽기·AR 소환·VR 시어터·3D 컷 추출을 XR 기기 없이도 2D로 미리 확인해요.", "Preview parallax reading, AR summon, VR theater, and 3D cut extraction in 2D or XR.")}
             </p>
           </div>
           <div className="mt-6 rounded-[2rem] border border-accent/25 bg-canvas p-3 shadow-lg sm:p-5">

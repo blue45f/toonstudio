@@ -175,11 +175,9 @@ export function StoryCutQuickEditModal({
       className="space-y-3 rounded-xl border border-accent/45 bg-panel p-3 text-xs [word-break:keep-all]"
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-        <div>
-          <h4 className="font-bold text-fg">{cut.sceneTitle} · 부분 편집 · 배경 분리 · 즉시 채색</h4>
-          <p className="mt-0.5 text-fg-2">
-            미리보기 위를 드래그해 사각(M) 또는 자유 올가미(L)로 영역을 잡고 부분 재생성·배경 분리·클로즈업을 바로 적용해요.
-          </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <h4 className="font-bold text-fg">{cut.sceneTitle} · 부분 편집</h4>
+          <span className="rounded-md bg-card px-2 py-0.5 text-fg-2">드래그 영역 · M 사각 · L 올가미 · F 반전</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <StoryCutPsdExportButton document={document} cut={cut} inkThreshold={inkThreshold} disabled={isLocked} />
@@ -264,34 +262,40 @@ export function StoryCutQuickEditModal({
         </div>
 
         <div className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                ["가로 위치", "x", Math.round(region.x * 100), 0, 85],
-                ["세로 위치", "y", Math.round(region.y * 100), 0, 85],
-                ["선택 너비", "width", Math.round(region.width * 100), 10, 100],
-                ["선택 높이", "height", Math.round(region.height * 100), 10, 100],
-              ] as const
-            ).map(([label, key, val, min, max]) => (
-              <label key={key} className="block space-y-0.5 text-fg-2">
-                <span className="flex justify-between tabular-nums">
-                  <span>{label}</span>
-                  <strong className="text-fg">{val}%</strong>
-                </span>
-                <input
-                  type="range"
-                  min={min}
-                  max={max}
-                  step={5}
-                  disabled={isLocked}
-                  aria-label={`${cut.sceneTitle} ${label}`}
-                  value={val}
-                  onChange={(e) => updateRegionField(key, Number(e.target.value))}
-                  className="min-h-11 w-full accent-accent"
-                />
-              </label>
-            ))}
-          </div>
+          <details className="rounded-lg border border-line bg-card p-2">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 px-1 font-semibold text-fg-2 hover:text-fg">
+              <span>영역 수치 미세 조정</span>
+              <span className="tabular-nums text-fg">{Math.round(region.width * 100)}×{Math.round(region.height * 100)}%</span>
+            </summary>
+            <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line pt-2">
+              {(
+                [
+                  ["가로 위치", "x", Math.round(region.x * 100), 0, 85],
+                  ["세로 위치", "y", Math.round(region.y * 100), 0, 85],
+                  ["선택 너비", "width", Math.round(region.width * 100), 10, 100],
+                  ["선택 높이", "height", Math.round(region.height * 100), 10, 100],
+                ] as const
+              ).map(([label, key, val, min, max]) => (
+                <label key={key} className="block space-y-0.5 text-fg-2">
+                  <span className="flex justify-between tabular-nums">
+                    <span>{label}</span>
+                    <strong className="text-fg">{val}%</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={min}
+                    max={max}
+                    step={5}
+                    disabled={isLocked}
+                    aria-label={`${cut.sceneTitle} ${label}`}
+                    value={val}
+                    onChange={(e) => updateRegionField(key, Number(e.target.value))}
+                    className="min-h-11 w-full accent-accent"
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
 
           <div className="flex flex-wrap gap-1.5">
             <input
@@ -307,7 +311,7 @@ export function StoryCutQuickEditModal({
                 }
               }}
               onChange={(e) => setInstructionKo(e.target.value)}
-              placeholder="선택 영역 수정 지시 (예: 손에 은빛 회중시계 추가, 눈빛 강조)"
+              placeholder="선택 영역 수정 지시 (예: 은빛 회중시계 추가, 눈빛 강조)"
               aria-label={`${cut.sceneTitle} 선택 영역 수정 지시`}
               className="min-h-11 min-w-[12rem] flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
             />
@@ -385,7 +389,7 @@ export function StoryCutQuickEditModal({
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
             <label className="inline-flex min-h-11 items-center gap-2 text-fg-2">
-              <span>선화 추출 감도</span>
+              <span>선화 감도</span>
               <input
                 type="range"
                 min={32}

@@ -12,6 +12,8 @@ export interface StudioSkillRouteInput {
   readonly priorQuery?: string;
   readonly alreadyLoadedSkills?: string | readonly string[];
   readonly topK?: number;
+  readonly maxContextTokens?: number;
+  readonly maxParallelAgents?: number;
   readonly files?: string;
   readonly includeVirtual?: boolean;
   readonly includePlan?: boolean;
@@ -57,16 +59,78 @@ export type StudioSkillWorktreeIsolationMode =
   | "cow-worktree"
   | "sequential-main";
 
+export type StudioSkillMergeGateMode =
+  | "no-merge-needed"
+  | "direct-fast-forward"
+  | "three-way-ast-merge";
+
+export type StudioSkillSubagentRole =
+  | "architect-planner"
+  | "core-implementer"
+  | "ux-prose-polisher"
+  | "readonly-verifier";
+
+export type StudioSkillConflictRisk = "none" | "low" | "high";
+
+export type StudioSkillRollbackStrategy =
+  | "none"
+  | "git-worktree-drop"
+  | "scoped-file-checkout"
+  | "git-stash-checkpoint";
+
+export type StudioSkillEscalationPolicy =
+  | "report-blocker-only"
+  | "retry-in-isolated-worktree"
+  | "targeted-repair-and-reverify"
+  | "rollback-and-replan";
+
+export type StudioSkillEnvelopeFormat =
+  | "json-task"
+  | "yaml-ticket"
+  | "xml-prompt"
+  | "markdown-checklist"
+  | "chat-transcript"
+  | "sarif-finding"
+  | "http-exchange"
+  | "ci-test-report"
+  | "jsonl-log-stream"
+  | "github-actions-log"
+  | "otel-trace-json"
+  | "playwright-report-json"
+  | "gitlab-ci-log"
+  | "vitest-jest-json"
+  | "cargo-rustc-json"
+  | "eslint-biome-json"
+  | "tsc-compiler-log"
+  | "pytest-console-log"
+  | "ruff-mypy-pyright-log"
+  | null;
+
 export interface StudioSkillWorkPacket {
   readonly laneId: string;
   readonly wave: number;
+  readonly assignedWorkerSlot: number;
   readonly executionMode: "parallel" | "sequential";
   readonly isolationMode: StudioSkillWorktreeIsolationMode;
+  readonly conflictRisk: StudioSkillConflictRisk;
+  readonly mergeGate: StudioSkillMergeGateMode;
+  readonly rollbackStrategy: StudioSkillRollbackStrategy;
+  readonly escalationPolicy: StudioSkillEscalationPolicy;
+  readonly recommendedRole: StudioSkillSubagentRole;
+  readonly verifyCommand: string;
+  readonly producesArtifacts: readonly string[];
+  readonly consumesArtifacts: readonly string[];
   readonly dependsOnLanes: readonly string[];
   readonly phaseId: string;
   readonly readOnlyAudit: boolean;
   readonly skill: string;
   readonly activation: string;
+  readonly estimatedContextTokens: number;
+  readonly estimatedDurationSec: number;
+  readonly startOffsetSec: number;
+  readonly endOffsetSec: number;
+  readonly slackSec: number;
+  readonly onCriticalPath: boolean;
   readonly scopedFacets: readonly string[];
   readonly scopedFiles: readonly string[];
   readonly gateCheckKo: string;
@@ -74,9 +138,26 @@ export interface StudioSkillWorkPacket {
 
 export interface StudioSkillActivationBundle {
   readonly parallelWaves: number;
+  readonly handoffBarrierCount: number;
   readonly maxConcurrency: number;
+  readonly concurrencyCapApplied: number | null;
+  readonly workerUtilizationPct: number;
+  readonly workerLoadSkewPct: number;
+  readonly serialFractionPct: number;
+  readonly criticalPathWorkSharePct: number;
+  readonly bottleneckLaneId: string | null;
   readonly criticalPathSteps: number;
   readonly parallelSpeedup: number;
+  readonly realizedSpeedup: number;
+  readonly totalEstimatedContextTokens: number;
+  readonly criticalPathTokens: number;
+  readonly maxSlotTokens: number;
+  readonly contextBudgetTokens: number | null;
+  readonly budgetUtilizationPct: number | null;
+  readonly estimatedSequentialSec: number;
+  readonly estimatedWallClockSec: number;
+  readonly criticalPathLanes: readonly string[];
+  readonly readyLanes: readonly string[];
   readonly geminiSkills: readonly string[];
   readonly localPaths: readonly string[];
   readonly batchDirective: string;
@@ -92,13 +173,17 @@ export interface StudioSkillRouteOutput {
   readonly totalMatched: number;
   readonly collectiveCoveragePct: number;
   readonly uncoveredFacets: readonly string[];
+  readonly envelopeFormatDetected: StudioSkillEnvelopeFormat;
   readonly diagnosticsDetected: readonly string[];
   readonly codeSignaturesDetected: readonly string[];
   readonly cliUrlSignalsDetected: readonly string[];
   readonly fencedLangsDetected: readonly string[];
+  readonly completedTasksDetected: readonly string[];
+  readonly transcriptTurnsDetected: number;
   readonly negatedTargets: readonly string[];
   readonly pinnedSkills: readonly string[];
   readonly dedupedLoadedSkills: readonly string[];
+  readonly prunedByBudgetSkills: readonly string[];
   readonly sessionCarryoverUsed: boolean;
   readonly phaseLock: StudioSkillPhaseLockMode;
   readonly inlineFilesDetected: readonly string[];
@@ -150,13 +235,28 @@ interface RawExecutionStep {
 interface RawWorkPacket {
   readonly laneId: string;
   readonly wave: number;
+  readonly assignedWorkerSlot?: number;
   readonly executionMode: "parallel" | "sequential";
   readonly isolationMode?: StudioSkillWorktreeIsolationMode;
+  readonly conflictRisk?: StudioSkillConflictRisk;
+  readonly mergeGate?: StudioSkillMergeGateMode;
+  readonly rollbackStrategy?: StudioSkillRollbackStrategy;
+  readonly escalationPolicy?: StudioSkillEscalationPolicy;
+  readonly recommendedRole?: StudioSkillSubagentRole;
+  readonly verifyCommand?: string;
+  readonly producesArtifacts?: readonly string[];
+  readonly consumesArtifacts?: readonly string[];
   readonly dependsOnLanes?: readonly string[];
   readonly phaseId: string;
   readonly readOnlyAudit?: boolean;
   readonly skill: string;
   readonly activation: string;
+  readonly estimatedContextTokens?: number;
+  readonly estimatedDurationSec?: number;
+  readonly startOffsetSec?: number;
+  readonly endOffsetSec?: number;
+  readonly slackSec?: number;
+  readonly onCriticalPath?: boolean;
   readonly scopedFacets?: readonly string[];
   readonly scopedFiles?: readonly string[];
   readonly gateCheckKo?: string;
@@ -164,9 +264,26 @@ interface RawWorkPacket {
 
 interface RawActivationBundle {
   readonly parallelWaves: number;
+  readonly handoffBarrierCount?: number;
   readonly maxConcurrency: number;
+  readonly concurrencyCapApplied?: number | null;
+  readonly workerUtilizationPct?: number;
+  readonly workerLoadSkewPct?: number;
+  readonly serialFractionPct?: number;
+  readonly criticalPathWorkSharePct?: number;
+  readonly bottleneckLaneId?: string | null;
   readonly criticalPathSteps?: number;
   readonly parallelSpeedup?: number;
+  readonly realizedSpeedup?: number;
+  readonly totalEstimatedContextTokens?: number;
+  readonly criticalPathTokens?: number;
+  readonly maxSlotTokens?: number;
+  readonly contextBudgetTokens?: number | null;
+  readonly budgetUtilizationPct?: number | null;
+  readonly estimatedSequentialSec?: number;
+  readonly estimatedWallClockSec?: number;
+  readonly criticalPathLanes?: readonly string[];
+  readonly readyLanes?: readonly string[];
   readonly geminiSkills: readonly string[];
   readonly localPaths: readonly string[];
   readonly batchDirective: string;
@@ -178,6 +295,8 @@ interface RawRouterModule {
     query: string,
     opts: {
       readonly topK: number;
+      readonly maxContextTokens?: number;
+      readonly maxParallelAgents?: number;
       readonly cwd: string;
       readonly files: string | null;
       readonly priorQuery?: string | null;
@@ -192,13 +311,17 @@ interface RawRouterModule {
     readonly results: readonly RawRouterItem[];
     readonly collectiveCoveragePct?: number;
     readonly uncoveredFacets?: readonly string[];
+    readonly envelopeFormatDetected?: StudioSkillEnvelopeFormat;
     readonly diagnosticsDetected?: readonly string[];
     readonly codeSignaturesDetected?: readonly string[];
     readonly cliUrlSignalsDetected?: readonly string[];
     readonly fencedLangsDetected?: readonly string[];
+    readonly completedTasksDetected?: readonly string[];
+    readonly transcriptTurnsDetected?: number;
     readonly negatedTargets?: readonly string[];
     readonly pinnedSkills?: readonly string[];
     readonly dedupedLoadedSkills?: readonly string[];
+    readonly prunedByBudgetSkills?: readonly string[];
     readonly sessionCarryoverUsed?: boolean;
     readonly phaseLock?: StudioSkillPhaseLockMode;
     readonly inlineFilesDetected?: readonly string[];
@@ -301,6 +424,14 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     throw new BadRequestException("스킬 라우팅 요청은 2자 이상이어야 해요.");
   }
   const topK = input?.topK === undefined ? 3 : boundedInteger(input.topK, "추천 스킬 개수", 1, 5);
+  const maxContextTokens =
+    input?.maxContextTokens === undefined || input?.maxContextTokens === null
+      ? undefined
+      : boundedInteger(input.maxContextTokens, "컨텍스트 토큰 예산", 180, 24000);
+  const maxParallelAgents =
+    input?.maxParallelAgents === undefined || input?.maxParallelAgents === null
+      ? undefined
+      : boundedInteger(input.maxParallelAgents, "최대 병렬 에이전트 수", 1, 8);
   const rawFiles = optionalText(input?.files, "작업 파일 경로", 400);
   const cleanFiles = rawFiles ? redactText(rawFiles) : null;
   if (rawFiles && cleanFiles !== rawFiles) inputRedacted = true;
@@ -323,13 +454,17 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     virtualHints,
     collectiveCoveragePct,
     uncoveredFacets,
+    envelopeFormatDetected,
     diagnosticsDetected,
     codeSignaturesDetected,
     cliUrlSignalsDetected,
     fencedLangsDetected,
+    completedTasksDetected,
+    transcriptTurnsDetected,
     negatedTargets,
     pinnedSkills,
     dedupedLoadedSkills,
+    prunedByBudgetSkills,
     sessionCarryoverUsed,
     phaseLock,
     inlineFilesDetected,
@@ -338,6 +473,8 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     activationBundle,
   } = mod.routeInternal(cleanQuery, {
     topK,
+    ...(maxContextTokens !== undefined ? { maxContextTokens } : {}),
+    ...(maxParallelAgents !== undefined ? { maxParallelAgents } : {}),
     cwd: repoRoot,
     files: cleanFiles,
     priorQuery: cleanPrior,
@@ -389,22 +526,55 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     includePlan && activationBundle
       ? {
           parallelWaves: activationBundle.parallelWaves,
+          handoffBarrierCount:
+            activationBundle.handoffBarrierCount ?? Math.max(0, activationBundle.parallelWaves - 1),
           maxConcurrency: activationBundle.maxConcurrency,
+          concurrencyCapApplied: activationBundle.concurrencyCapApplied ?? null,
+          workerUtilizationPct: activationBundle.workerUtilizationPct ?? 0,
+          workerLoadSkewPct: activationBundle.workerLoadSkewPct ?? 0,
+          serialFractionPct: activationBundle.serialFractionPct ?? 0,
+          criticalPathWorkSharePct: activationBundle.criticalPathWorkSharePct ?? 0,
+          bottleneckLaneId: activationBundle.bottleneckLaneId ? redactText(activationBundle.bottleneckLaneId) : null,
           criticalPathSteps: activationBundle.criticalPathSteps ?? activationBundle.parallelWaves,
           parallelSpeedup: activationBundle.parallelSpeedup ?? 1,
+          realizedSpeedup: activationBundle.realizedSpeedup ?? activationBundle.parallelSpeedup ?? 1,
+          totalEstimatedContextTokens: activationBundle.totalEstimatedContextTokens ?? 0,
+          criticalPathTokens: activationBundle.criticalPathTokens ?? activationBundle.totalEstimatedContextTokens ?? 0,
+          maxSlotTokens: activationBundle.maxSlotTokens ?? activationBundle.totalEstimatedContextTokens ?? 0,
+          contextBudgetTokens: activationBundle.contextBudgetTokens ?? null,
+          budgetUtilizationPct: activationBundle.budgetUtilizationPct ?? null,
+          estimatedSequentialSec: activationBundle.estimatedSequentialSec ?? 0,
+          estimatedWallClockSec: activationBundle.estimatedWallClockSec ?? 0,
+          criticalPathLanes: (activationBundle.criticalPathLanes ?? []).map((l) => redactText(l)),
+          readyLanes: (activationBundle.readyLanes ?? []).map((l) => redactText(l)),
           geminiSkills: activationBundle.geminiSkills.map((g) => redactText(g)),
           localPaths: activationBundle.localPaths.map((p) => redactText(p)),
           batchDirective: redactText(activationBundle.batchDirective),
           workPackets: (activationBundle.workPackets ?? []).map((pkt) => ({
             laneId: pkt.laneId,
             wave: pkt.wave,
+            assignedWorkerSlot: pkt.assignedWorkerSlot ?? 1,
             executionMode: pkt.executionMode,
             isolationMode: pkt.isolationMode ?? "sequential-main",
+            conflictRisk: pkt.conflictRisk ?? "low",
+            mergeGate: pkt.mergeGate ?? "direct-fast-forward",
+            rollbackStrategy: pkt.rollbackStrategy ?? "git-stash-checkpoint",
+            escalationPolicy: pkt.escalationPolicy ?? "rollback-and-replan",
+            recommendedRole: pkt.recommendedRole ?? "core-implementer",
+            verifyCommand: redactText(pkt.verifyCommand ?? "npx tsc --noEmit"),
+            producesArtifacts: (pkt.producesArtifacts ?? []).map((a) => redactText(a)),
+            consumesArtifacts: (pkt.consumesArtifacts ?? []).map((a) => redactText(a)),
             dependsOnLanes: pkt.dependsOnLanes ?? [],
             phaseId: pkt.phaseId,
             readOnlyAudit: Boolean(pkt.readOnlyAudit),
             skill: pkt.skill,
             activation: redactText(pkt.activation),
+            estimatedContextTokens: pkt.estimatedContextTokens ?? 0,
+            estimatedDurationSec: pkt.estimatedDurationSec ?? 0,
+            startOffsetSec: pkt.startOffsetSec ?? 0,
+            endOffsetSec: pkt.endOffsetSec ?? 0,
+            slackSec: pkt.slackSec ?? 0,
+            onCriticalPath: Boolean(pkt.onCriticalPath),
             scopedFacets: (pkt.scopedFacets ?? []).map((f) => redactText(f)),
             scopedFiles: (pkt.scopedFiles ?? []).map((f) => redactText(f)),
             gateCheckKo: redactText(pkt.gateCheckKo ?? ""),
@@ -413,19 +583,23 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
       : undefined;
 
   return {
-    engine: "SKR4+ v4.8 Zero-GC Scratch + Contrastive-Retention + CLI-URL + File-Isolated WorkPackets",
+    engine: "SKR4+ v5.8 19-Format-Envelopes + 60-AST/39-Diag/40-CLI + Realized-Speedup Handoff-Barrier Load-Skew LPT CPM WorkPackets",
     routeUs,
     inputRedacted,
     totalMatched: skills.length,
     collectiveCoveragePct: collectiveCoveragePct ?? 0,
     uncoveredFacets: (uncoveredFacets ?? []).map((f) => redactText(f)),
+    envelopeFormatDetected: envelopeFormatDetected ?? null,
     diagnosticsDetected: (diagnosticsDetected ?? []).map((d) => redactText(d)),
     codeSignaturesDetected: (codeSignaturesDetected ?? []).map((c) => redactText(c)),
     cliUrlSignalsDetected: (cliUrlSignalsDetected ?? []).map((c) => redactText(c)),
     fencedLangsDetected: (fencedLangsDetected ?? []).map((l) => redactText(l)),
+    completedTasksDetected: (completedTasksDetected ?? []).map((t) => redactText(t)),
+    transcriptTurnsDetected: transcriptTurnsDetected ?? 0,
     negatedTargets: (negatedTargets ?? []).map((n) => redactText(n)),
     pinnedSkills: (pinnedSkills ?? []).map((p) => redactText(p)),
     dedupedLoadedSkills: (dedupedLoadedSkills ?? []).map((s) => redactText(s)),
+    prunedByBudgetSkills: (prunedByBudgetSkills ?? []).map((s) => redactText(s)),
     sessionCarryoverUsed: Boolean(sessionCarryoverUsed),
     phaseLock: phaseLock ?? null,
     inlineFilesDetected: (inlineFilesDetected ?? []).map((f) => redactText(f)),

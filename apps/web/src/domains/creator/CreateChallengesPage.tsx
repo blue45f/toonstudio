@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { buildChallengesScheduleCsv } from "./challenges/challenge-schedule-csv";
+import { ChallengeArenaVisualHud } from "./challenges/ChallengeArenaVisualHud";
 import { WorkGridSkeleton } from "./creator-community-ui";
 import { buildStudioHref } from "./creator-studio-links";
 import { ChallengeSparkRemixBar } from "./editorial-remix/pacing/ChallengeSparkRemixBar";
@@ -409,8 +410,8 @@ export function CreateChallengesPage() {
             <StudioPageIntro motif="cards" className="mt-1" />
             <p className="mt-2 max-w-2xl text-pretty break-keep text-base leading-relaxed text-fg-2 sm:text-sm">
               {bt(
-                "매주 새 주제로 함께 그리는 창작 이벤트예요. 선정·상금 없이 주제만 함께 그려요. 주제를 고르고 스튜디오에서 바로 참여해 보세요.",
-                "A weekly drawing event with a fresh theme — no judging or prizes, just drawing together. Pick a theme and join straight from the Studio.",
+                "매주 새 주제로 선정·상금 없이 함께 그리는 이벤트예요. 스튜디오에서 바로 참여해 보세요.",
+                "Weekly shared drawing theme without judging or prizes — join straight from Studio.",
               )}
             </p>
           </div>
@@ -470,6 +471,7 @@ export function CreateChallengesPage() {
         />
       ) : (
         <>
+          <ChallengeArenaVisualHud challenges={challenges} />
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="relative w-full sm:w-72">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />

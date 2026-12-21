@@ -23,6 +23,7 @@ import {
   type WebVitalsTriageStatus,
 } from "../admin-console-model";
 import { adminRestStatusText } from "../admin-i18n-loader";
+import { AdminConsoleVisualHud } from "../components/AdminConsoleVisualHud";
 
 const RANGE_OPTIONS: readonly WebVitalsRangeDays[] = [7, 30, 90];
 const DEVICE_OPTIONS: readonly WebVitalsDeviceType[] = ["all", "mobile", "desktop", "tablet"];
@@ -323,6 +324,16 @@ export function WebVitalsDashboardPage() {
             </p>
           ) : (
             <>
+              <AdminConsoleVisualHud
+                className="mt-6"
+                title="경로별 Core Web Vitals 판정 분포"
+                alertActive={data.alerts.length > 0}
+                segments={[
+                  { id: "pass", label: "기준 통과", count: statusCounts.pass, tone: "good" },
+                  { id: "insufficient", label: "표본 부족", count: statusCounts.insufficient, tone: "muted" },
+                  { id: "fail", label: "기준 미달", count: statusCounts.fail, tone: "bad" },
+                ]}
+              />
               <section
                 data-testid="web-vitals-triage-bar"
                 aria-label="경로 상태 필터 및 검색"

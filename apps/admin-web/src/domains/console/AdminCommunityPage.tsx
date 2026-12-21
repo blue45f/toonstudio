@@ -25,6 +25,7 @@ import {
   type CommunityVisibilityFilter,
 } from "./admin-console-model";
 import { loadAdminI18nLocale } from "./admin-i18n-loader";
+import { AdminConsoleVisualHud } from "./components/AdminConsoleVisualHud";
 import { AdminDialog, AdminEmptyState, AdminGateFallback } from "./components/admin-ui";
 import { CreatorMarketplaceModerationBoard } from "./components/CreatorMarketplaceModerationBoard";
 import {
@@ -497,6 +498,33 @@ function ModerationBoard({ uid }: { uid: string }) {
           </button>
         </div>
       </div>
+
+      {!loading && posts.length > 0 ? (
+        <AdminConsoleVisualHud
+          title={t("admin.community.title")}
+          alertActive={Boolean(error || actionError)}
+          segments={[
+            {
+              id: "visible",
+              label: t("admin.plans.statusActive"),
+              count: posts.filter((p) => !p.hidden).length,
+              tone: "good",
+            },
+            {
+              id: "hidden",
+              label: t("admin.community.hidePost"),
+              count: posts.filter((p) => p.hidden).length,
+              tone: "warn",
+            },
+            {
+              id: "attachments",
+              label: "Img",
+              count: posts.filter((p) => p.imageCount > 0).length,
+              tone: "muted",
+            },
+          ]}
+        />
+      ) : null}
 
       {actionNotice && (
         <p role="status" className="rounded-lg border border-good/35 bg-good/10 px-3 py-2 text-xs font-medium text-good">

@@ -8,6 +8,7 @@ import { ReactionSummaryPanel } from "./reviews-components/reaction-summary-pane
 import { ReviewControls } from "./reviews-components/review-controls";
 import { parseReviewRating, parseReviewSort } from "./reviews-components/review-query";
 import { ReviewStatsSummary } from "./reviews-components/review-stats-summary";
+import { ReviewsSentimentVisualHud } from "./reviews-components/ReviewsSentimentVisualHud";
 import { normalizeReviewsResponse, type ReviewsPageData } from "./reviews-components/reviews-response";
 import { TopReviewedList, type TopReviewedStatus } from "./reviews-components/top-reviewed-list";
 
@@ -237,6 +238,14 @@ export function ReviewsPage() {
                   ) : null}
                 </label>
               </div>
+            ) : null}
+
+            {data && visibleFeed.length > 0 ? (
+              <ReviewsSentimentVisualHud
+                reviews={visibleFeed}
+                totalCount={data.total}
+                spoilerHidden={spoilerHidden}
+              />
             ) : null}
 
             <div className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-line pb-3">

@@ -49,6 +49,7 @@ import {
 import { SettlementCard } from "../components/SettlementCard";
 import { PayoutDialog } from "../components/PayoutDialog";
 import { CreatorRevenueSimulatorPanel } from "../components/CreatorRevenueSimulatorPanel";
+import { RevenueVisualPayoutHud } from "../components/RevenueVisualPayoutHud";
 import { EpisodeTipRanking } from "@/domains/monetization/tipping/components/EpisodeTipRanking";
 import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav";
 
@@ -85,8 +86,8 @@ const SELLER_CTA = defineBilingualText(
 const SETTLEMENT_NOT_CONNECTED_NOTICE = defineBilingualText(
   "creatorRevenueDashboardPage",
   "settlementNotConnectedNotice",
-  "정산은 아직 연결 전이에요. 아래 금액은 이 기기·브라우저에 기록된 멤버십·후원 내역을 모아 보여 주는 참고 수치이고, 출금 신청은 아직 받지 않아요.",
-  "Payouts are not connected yet. The amounts below are reference totals aggregated from membership and tip records stored on this device and browser, and payout requests are not being accepted yet.",
+  "정산 연결 전 참고 집계예요 (이 기기 기록 기준 · 출금 신청 준비 중).",
+  "Reference totals stored on this device (payout connection pending).",
 );
 
 const SOURCE_ORDER: readonly RevenueSourceId[] = ["tips", "membership", "early-access", "market", "custom"];
@@ -351,6 +352,12 @@ export function CreatorRevenueDashboardPage() {
             </div>
           ))}
         </div>
+        <RevenueVisualPayoutHud
+          grossKrw={summary.totalAmount}
+          netKrw={netKrw}
+          entryCount={summary.entryCount}
+          isKo={isKo}
+        />
       </section>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">

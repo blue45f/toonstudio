@@ -28,7 +28,13 @@ import {
   type AnnouncementOperationalStatus,
 } from "../admin-console-model";
 
+import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
+
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminDialog, AdminEmptyState } from "./admin-ui";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("AdminAnnouncements", ko, en);
 import { AdminAnnouncementEditorDialog, ANNOUNCEMENT_LEVEL_TONE, type AnnouncementDraft, type AnnouncementItem } from "./AdminAnnouncementEditorDialog";
 
 interface AdminAnnouncementsProps {
@@ -387,6 +393,23 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
             {t("common.retry.short")}
           </button>
         </div>
+      ) : null}
+
+      {!loading && items.length > 0 ? (
+        <AdminConsoleVisualHud
+          title={bi("공지사항 운영 상태 분포", "Announcement operational status mix")}
+          alertActive={items.some((item) => item.level === "critical" && item.isActive)}
+          segments={[
+            { id: "active", label: statusLabels.active, count: statusCounts.active, tone: "good" },
+            { id: "scheduled", label: statusLabels.scheduled, count: statusCounts.scheduled, tone: "warn" },
+            {
+              id: "closed",
+              label: `${statusLabels.expired}·${statusLabels.inactive}`,
+              count: statusCounts.expired + statusCounts.inactive,
+              tone: "muted",
+            },
+          ]}
+        />
       ) : null}
 
       {loading ? (

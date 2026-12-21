@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, getApiErrorMessage } from "../../../platform/http/web-api";
 import { useI18n } from "../../../shared/lib/i18n";
 import { adminRestStatusText } from "../admin-i18n-loader";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 
 interface RuntimeProvider {
   id: string;
@@ -85,10 +86,10 @@ export function AdminIntegrations() {
           <p className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] text-accent"><PlugZap size={14} aria-hidden /> {ko ? "연동 운영 현황" : "Integration runtime"}</p>
           <h2 id="admin-integrations-title" className="mt-1 text-xl font-bold text-fg">{ko ? "외부 연동 운영 콘솔" : "External integration operations"}</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {ko ? "공급자별 설정·승인·수동 처리 상태를 확인해요. 비밀 값은 이 화면과 API 응답에 포함되지 않아요." : "Inspect provider configuration, approval and manual handoff states. Secret values are never included in this response."}
+            {ko ? "공급자별 설정·승인 상태를 확인해요(비밀 값 미포함)." : "Inspect provider configuration and approval states (no secret values returned)."}
           </p>
         </div>
-        <button type="button" onClick={() => setRefreshKey((value) => value + 1)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-fg-2">
+        <button type="button" onClick={() => setRefreshKey((value) => value + 1)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-fg-2">
           <RefreshCw size={15} aria-hidden /> {ko ? "새로고침" : "Refresh"}
         </button>
       </div>
@@ -97,7 +98,18 @@ export function AdminIntegrations() {
       {!runtime && !error ? <p className="mt-5 text-sm text-fg-2" aria-busy="true">{ko ? "상태 확인 중" : "Loading status"}</p> : null}
       {runtime ? (
         <>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <AdminConsoleVisualHud
+            className="mt-4"
+            title={ko ? "외부 공급자 준비·대기 분포" : "External provider readiness mix"}
+            alertActive={runtime.configurationRequired + runtime.approvalRequired > 0}
+            segments={[
+              { id: "ready", label: ko ? "준비됨" : "Ready", count: runtime.ready, tone: "good" },
+              { id: "manual", label: ko ? "수동" : "Manual", count: runtime.manual, tone: "muted" },
+              { id: "config", label: ko ? "설정 필요" : "Config", count: runtime.configurationRequired, tone: "warn" },
+              { id: "approval", label: ko ? "승인 필요" : "Approval", count: runtime.approvalRequired, tone: "bad" },
+            ]}
+          />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             {[
               [ko ? "전체" : "Total", runtime.totalProviders],
               [ko ? "준비됨" : "Ready", runtime.ready],

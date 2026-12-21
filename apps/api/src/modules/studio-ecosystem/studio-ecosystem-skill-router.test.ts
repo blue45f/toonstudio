@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { StudioEcosystemService } from "./studio-ecosystem.service";
 
-describe("StudioEcosystemService skill router (SKR4+ v4.7)", () => {
+describe("StudioEcosystemService skill router (SKR4+ v5.8)", () => {
   const actor = "user-router-tester";
 
   it("자모·초성·한영 연쇄 오타 복구, 방향성 전환 부정, 병렬 웨이브 실행 DAG를 합성한다", () => {
@@ -197,7 +197,7 @@ describe("StudioEcosystemService skill router (SKR4+ v4.7)", () => {
       },
       actor,
     );
-    expect(retentionCli.engine).toContain("SKR4+ v4.8");
+    expect(retentionCli.engine).toContain("SKR4+");
     expect(retentionCli.cliUrlSignalsDetected).toContain("cli-pyftsubset-font");
     expect(retentionCli.negatedTargets).toContain("파이어베이스");
     expect(retentionCli.skills[0]?.name).toBe("korean-typography");
@@ -232,6 +232,292 @@ describe("StudioEcosystemService skill router (SKR4+ v4.7)", () => {
     expect(
       sharedCow.activationBundle?.workPackets.some((p) => p.isolationMode === "cow-worktree"),
     ).toBe(true);
+    expect(
+      sharedCow.activationBundle?.workPackets.some((p) => p.mergeGate === "three-way-ast-merge"),
+    ).toBe(true);
+  });
+
+  it("v4.9 마크다운 체크리스트 완료 항목 제외, 멀티턴 대화록 자동 분할, 24-AST/12-진단 및 토큰 예산을 검증한다", () => {
+    const service = new StudioEcosystemService();
+
+    const checklist = service.routeStudioSkills(
+      {
+        query: [
+          "- [x] PostgreSQL Drizzle 스키마 마이그레이션 완료",
+          "- [ ] 바이브코딩 UI 슬롭 정돈",
+          "- [ ] 플레이라이트 접근성 검증",
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(checklist.engine).toContain("SKR4+ v5.8");
+    expect(checklist.envelopeFormatDetected).toBe("markdown-checklist");
+    expect(checklist.completedTasksDetected.length).toBe(1);
+    expect(checklist.skills.some((s) => s.name === "postgres-drizzle-migrations")).toBe(false);
+    expect(checklist.activationBundle?.totalEstimatedContextTokens).toBeGreaterThan(0);
+
+    const transcript = service.routeStudioSkills(
+      {
+        query: [
+          "User: 웹툰 WebGPU WGSL 브러시 컴퓨트 셰이더 파이프라인 구현해줘",
+          "Assistant: 기본 구현을 마쳤어요.",
+          "User: 방금 짠 거 렌더링 병목 점검하고 최적화해줘",
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(transcript.envelopeFormatDetected).toBe("chat-transcript");
+    expect(transcript.transcriptTurnsDetected).toBe(2);
+    expect(transcript.sessionCarryoverUsed).toBe(true);
+    expect(transcript.skills[0]?.name).toBe("webgpu-impl-performance");
+
+    const sabDiag = service.routeStudioSkills(
+      {
+        query:
+          "ReferenceError: SharedArrayBuffer is not defined (missing Cross-Origin-Opener-Policy header) 제로카피 링 워커 오류 해결",
+        topK: 2,
+      },
+      actor,
+    );
+    expect(sabDiag.diagnosticsDetected).toContain("wasm-sharedarraybuffer-coop");
+  });
+
+  it("v5.5 13종 봉투(Playwright JSON·GitLab CI·GitHub Actions), LPT 워커 슬롯·활용률 및 maxParallelAgents를 처리한다", () => {
+    const service = new StudioEcosystemService();
+
+    const pwReport = service.routeStudioSkills(
+      {
+        query: JSON.stringify({
+          config: { version: "1.50.0" },
+          suites: [
+            {
+              title: "Studio E2E",
+              specs: [
+                {
+                  title: "Prisma client smoke",
+                  ok: true,
+                  tests: [{ status: "expected", results: [{ status: "passed" }] }],
+                },
+                {
+                  title: "Studio mobile accessibility",
+                  ok: false,
+                  file: "e2e/mobile-a11y.spec.ts",
+                  tests: [
+                    {
+                      status: "unexpected",
+                      results: [
+                        {
+                          status: "failed",
+                          error: {
+                            message:
+                              "Playwright axe-core WCAG accessibility color-contrast violation",
+                          },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(pwReport.envelopeFormatDetected).toBe("playwright-report-json");
+    expect(pwReport.inlineFilesDetected).toContain("e2e/mobile-a11y.spec.ts");
+    expect(pwReport.skills.some((s) => s.name === "prisma-cli")).toBe(false);
+
+    const gitlabLog = service.routeStudioSkills(
+      {
+        query: [
+          "section_start:1700000001:prepare_executor",
+          "Using Docker executor ...",
+          "section_end:1700000002:prepare_executor",
+          "section_start:1700000003:step_script",
+          "$ npx playwright test e2e/studio-cut.spec.ts",
+          "Error: AxeAccessibilityError: Playwright axe-core WCAG accessibility color-contrast violation",
+          "section_end:1700000005:step_script",
+          "ERROR: Job failed: exit code 1",
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(gitlabLog.envelopeFormatDetected).toBe("gitlab-ci-log");
+
+    const lptCap = service.routeStudioSkills(
+      {
+        query: "코드는 수정하지 말고 레드팀 적대적 검증, 서비스 완성도 게이트, 플레이라이트 접근성 감사만 수행해줘",
+        topK: 3,
+        maxParallelAgents: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(lptCap.activationBundle?.concurrencyCapApplied).toBe(2);
+    expect(lptCap.activationBundle?.handoffBarrierCount).toBe(0);
+    expect(lptCap.activationBundle?.realizedSpeedup).toBeGreaterThan(1);
+    expect(lptCap.activationBundle?.realizedSpeedup).toBeLessThanOrEqual(2);
+    expect(lptCap.activationBundle?.criticalPathWorkSharePct).toBeGreaterThan(0);
+    expect(lptCap.activationBundle?.criticalPathWorkSharePct).toBeLessThan(100);
+    expect(lptCap.activationBundle?.workerLoadSkewPct).toBeGreaterThan(0);
+    expect(lptCap.activationBundle?.workerUtilizationPct).toBeGreaterThanOrEqual(60);
+    expect(typeof lptCap.activationBundle?.bottleneckLaneId).toBe("string");
+    expect(lptCap.activationBundle?.maxSlotTokens).toBeGreaterThan(0);
+    expect(
+      lptCap.activationBundle?.workPackets.every(
+        (p) => p.assignedWorkerSlot === 1 || p.assignedWorkerSlot === 2,
+      ),
+    ).toBe(true);
+
+    const vitestJson = service.routeStudioSkills(
+      {
+        query: JSON.stringify({
+          numTotalTests: 2,
+          numFailedTests: 1,
+          success: false,
+          testResults: [
+            {
+              name: "/workspace/apps/web/src/StudioPanel.test.tsx",
+              status: "failed",
+              assertionResults: [
+                { title: "Prisma smoke", status: "passed", failureMessages: [] },
+                {
+                  title: "Hydration SSR",
+                  status: "failed",
+                  failureMessages: [
+                    "Hydration failed because the server rendered HTML didn't match the client",
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(vitestJson.envelopeFormatDetected).toBe("vitest-jest-json");
+    expect(vitestJson.inlineFilesDetected).toContain("apps/web/src/StudioPanel.test.tsx");
+
+    const cargoJson = service.routeStudioSkills(
+      {
+        query: [
+          JSON.stringify({ reason: "compiler-artifact", target: { name: "prisma_helper" } }),
+          JSON.stringify({
+            reason: "compiler-message",
+            message: {
+              level: "error",
+              code: { code: "E0502" },
+              message: "cannot borrow `buf` as mutable because it is also borrowed as immutable",
+              spans: [{ file_name: "crates/brush-wasm/src/lib.rs", is_primary: true }],
+            },
+          }),
+          JSON.stringify({ reason: "build-finished", success: false }),
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(cargoJson.envelopeFormatDetected).toBe("cargo-rustc-json");
+    expect(cargoJson.inlineFilesDetected).toContain("crates/brush-wasm/src/lib.rs");
+
+    const eslintJson = service.routeStudioSkills(
+      {
+        query: JSON.stringify([
+          {
+            filePath: "/workspace/packages/db/prisma-helper.ts",
+            messages: [],
+            errorCount: 0,
+            warningCount: 0,
+          },
+          {
+            filePath: "/workspace/apps/web/src/StudioToolbar.tsx",
+            messages: [
+              {
+                ruleId: "jsx-a11y/aria-props",
+                severity: 2,
+                message:
+                  "Playwright axe-core WCAG accessibility color-contrast violation",
+              },
+            ],
+            errorCount: 1,
+            warningCount: 0,
+          },
+        ]),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(eslintJson.envelopeFormatDetected).toBe("eslint-biome-json");
+    expect(eslintJson.inlineFilesDetected).toContain("apps/web/src/StudioToolbar.tsx");
+
+    const tscLog = service.routeStudioSkills(
+      {
+        query:
+          "apps/web/src/StudioHeader.tsx(42,9): error TS2322: Type 'string | undefined' is not assignable to type 'string' in React props.",
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(tscLog.envelopeFormatDetected).toBe("tsc-compiler-log");
+    expect(tscLog.inlineFilesDetected).toContain("apps/web/src/StudioHeader.tsx");
+
+    const pytestLog = service.routeStudioSkills(
+      {
+        query: [
+          "============================= test session starts ==============================",
+          "PASSED tests/test_prisma_legacy.py::test_ok",
+          "FAILED pipelines/scrna_qc.py::test_scrna - ValueError: sc.pp.calculate_qc_metrics(adata) pct_counts_mt failed on ad.read_h5ad('pbmc.h5ad')",
+          "========================= 1 failed, 1 passed in 0.91s ==========================",
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(pytestLog.envelopeFormatDetected).toBe("pytest-console-log");
+    expect(pytestLog.inlineFilesDetected).toContain("pipelines/scrna_qc.py");
+
+    const pyrightJson = service.routeStudioSkills(
+      {
+        query: JSON.stringify({
+          version: "1.1.390",
+          summary: { filesAnalyzed: 2, errorCount: 1, warningCount: 1 },
+          generalDiagnostics: [
+            {
+              file: "/workspace/packages/db/prisma_sync.py",
+              severity: "warning",
+              rule: "reportUnusedImport",
+              message: "Prisma unused import",
+            },
+            {
+              file: "/workspace/scripts/escrow_contract.py",
+              severity: "error",
+              rule: "reportAttributeAccessIssue",
+              message:
+                "Assert(Txn.rekey_to() == Global.zero_address()) Algorand PyTEAL rekey vulnerability",
+            },
+          ],
+        }),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(pyrightJson.envelopeFormatDetected).toBe("ruff-mypy-pyright-log");
+    expect(pyrightJson.inlineFilesDetected).toContain("scripts/escrow_contract.py");
   });
 });
-

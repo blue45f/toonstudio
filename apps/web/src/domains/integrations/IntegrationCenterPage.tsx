@@ -24,6 +24,7 @@ import {
 } from "./IntegrationUi";
 import { categoryKeys, useIntegrationCopy } from "./integration-center-i18n";
 import { IntegrationArtistGuide } from "./IntegrationArtistGuide";
+import { IntegrationProviderVisualHud } from "./IntegrationProviderVisualHud";
 import "./integration-center.css";
 import { IntegrationRuntimeWorkbench } from "./IntegrationRuntimeWorkbench";
 import { IpfsContentAddressPanel } from "./IpfsContentAddressPanel";
@@ -203,6 +204,9 @@ export function IntegrationCenterPage() {
             <ArrowRight size={21} aria-hidden />
           </button>
         )}
+        {catalog && catalog.providers.length > 0 ? (
+          <IntegrationProviderVisualHud providers={catalog.providers} />
+        ) : null}
         <section className="integration-desk-filters">
           <div className="integration-desk-search">
             <label className="relative block">
@@ -350,8 +354,8 @@ export function IntegrationCenterPage() {
           </h2>
           <p className="text-xs leading-5 text-fg-2">
             {ko
-              ? "구독 포함 한도를 직접 확인한 뒤 단계별 체크리스트와 Google Flow 제작 팩을 수동으로 이어갈 수 있어요. 이 화면은 계정 잔액이나 결제 설정을 조회하지 않아요."
-              : "Review your subscription allowances directly, then continue manually with the step-by-step checklist and Google Flow production pack. This page does not query balances or billing settings."}
+              ? "구독 한도를 직접 확인하고 체크리스트·Flow 제작 팩으로 이어가세요(계정 잔액이나 결제 설정을 조회하지 않아요)."
+              : "Check your subscription allowances directly and continue with the checklist and Flow pack (does not query balances or billing settings)."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

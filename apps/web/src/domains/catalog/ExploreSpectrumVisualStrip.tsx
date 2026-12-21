@@ -1,6 +1,7 @@
-import { ArrowRight, Compass } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, Compass, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
+import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { GenreSpectrum } from "@/shared/components/ui/spectrum-bar";
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
@@ -17,9 +18,48 @@ export interface ExploreSpectrumVisualStripProps {
 
 const SPECTRUM_ART_SRC = "/assets/site-experience/site-art-v1/cards/nb-explore-spectrum-640.webp";
 
+function playExploreGenreMoodChord(genre: string): void {
+  if (typeof window === "undefined") return;
+  const AudioCtx =
+    window.AudioContext ??
+    (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const g = genre.toLowerCase();
+    const notes =
+      g.includes("로맨스") || g.includes("순정")
+        ? [392.0, 493.88, 587.33, 739.99]
+        : g.includes("액션") || g.includes("무협")
+          ? [329.63, 493.88, 659.25]
+          : g.includes("미스터리") || g.includes("스릴러")
+            ? [293.66, 349.23, 440.0, 554.37]
+            : [349.23, 440.0, 523.25, 659.25];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.065);
+      gain.gain.exponentialRampToValueAtTime(0.055, now + idx * 0.065 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.065 + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.065);
+      osc.stop(now + idx * 0.065 + 0.24);
+    });
+    window.setTimeout(() => {
+      void ctx.close().catch(() => undefined);
+    }, 620);
+  } catch {
+    // Web Audio 미지원 환경 무시
+  }
+}
+
 /**
  * /explore 상단 장르 스펙트럼 비주얼 스트립.
- * 1) 선택 장르와 연동되는 OKLCH GenreSpectrum 컬러 바
+ * 1) 선택 장르와 연동되는 OKLCH GenreSpectrum 컬러 바 + 1클릭 장르 무드 화음 청음
  * 2) 3D 포인터 틸트가 적용된 nb-explore-spectrum-640.webp 컴팩트 카드
  * 3) 탐색 결을 3컷 연출로 잇는 미니 SVG 다이어그램
  */
@@ -33,6 +73,15 @@ export function ExploreSpectrumVisualStrip({
   const bt = useBilingual("ExploreSpectrumVisualStrip");
   const tilt = usePointerTilt<HTMLDivElement>({ maxTilt: 4, perspectivePx: 900 });
   const [artFailed, setArtFailed] = useState(false);
+  const [sounding, setSounding] = useState(false);
+  const [pulseKey, setPulseKey] = useState(0);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const activeList = selectedGenres.length > 0 ? selectedGenres : fallbackGenres;
   const displayGenres = activeList.length > 0 ? [...activeList] : ["판타지"];
@@ -54,6 +103,17 @@ export function ExploreSpectrumVisualStrip({
     : formatI18nTemplate(bt("현재 조건 {v0}편", "{v0} matching titles"), {
         v0: resultCount.toLocaleString("ko-KR"),
       });
+
+  const handleMoodSound = () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    playExploreGenreMoodChord(displayGenres[0] ?? "판타지");
+    setPulseKey((prev) => prev + 1);
+    setSounding(true);
+    timerRef.current = window.setTimeout(() => {
+      setSounding(false);
+      timerRef.current = null;
+    }, 520);
+  };
 
   return (
     <section
@@ -93,11 +153,35 @@ export function ExploreSpectrumVisualStrip({
           style={{ background: spectrumGradient(displayGenres) }}
         />
 
-        <GenreSpectrum
-          genres={displayGenres}
-          height={4}
-          label={bt("선택 장르 스펙트럼 바", "Active genre spectrum bar")}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <GenreSpectrum
+              genres={displayGenres}
+              height={4}
+              label={bt("선택 장르 스펙트럼 바", "Active genre spectrum bar")}
+            />
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <AudioSpectrumMeter
+              active={sounding}
+              pulseKey={pulseKey}
+              bpm={108}
+              bars={5}
+              mode="ost"
+              size="compact"
+            />
+            <button
+              type="button"
+              data-testid="explore-mood-chord-btn"
+              aria-pressed={sounding}
+              onClick={handleMoodSound}
+              className="inline-flex min-h-12 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg motion-reduce:transition-none"
+            >
+              <Volume2 size={13} aria-hidden="true" />
+              <span>{bt("장르 무드음", "Mood chord")}</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div

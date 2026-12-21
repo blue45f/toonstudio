@@ -15,7 +15,9 @@ import {
   type Campaign,
 } from "../../../platform/http/admin-console-client";
 import { useT } from "../../../shared/lib/i18n";
+import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import {
   AdminEmptyState,
   AdminNotice,
@@ -23,6 +25,9 @@ import {
   Field,
   adminInputClass,
 } from "./admin-ui";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("AdminCampaigns", ko, en);
 
 
 const campaignFormSchema = z.object({
@@ -305,6 +310,31 @@ export function AdminCampaigns({ uid }: { uid: string }) {
           </div>
         </form>
       ) : null}
+
+      {items.length > 0 ? (() => {
+        let achievedCount = 0;
+        let activeRunningCount = 0;
+        let inactiveCount = 0;
+        for (const c of items) {
+          if (c.targetAmountCents > 0 && c.raisedAmountCents >= c.targetAmountCents) {
+            achievedCount += 1;
+          } else if (c.isActive) {
+            activeRunningCount += 1;
+          } else {
+            inactiveCount += 1;
+          }
+        }
+        return (
+          <AdminConsoleVisualHud
+            title={bi("후원 캠페인 달성·진행 분포", "Campaign goal achievement & status mix")}
+            segments={[
+              { id: "achieved", label: bi("목표 달성", "Goal reached"), count: achievedCount, tone: "good" },
+              { id: "running", label: bi("진행 중", "Running"), count: activeRunningCount, tone: "warn" },
+              { id: "inactive", label: bi("비활성", "Inactive"), count: inactiveCount, tone: "muted" },
+            ]}
+          />
+        );
+      })() : null}
 
       <div className="flex flex-col gap-3">
         {items.length === 0 ? (

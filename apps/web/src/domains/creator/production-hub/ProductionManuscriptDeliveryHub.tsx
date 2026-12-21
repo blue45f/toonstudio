@@ -28,6 +28,7 @@ import { cn } from "@/shared/lib/utils";
 import { r5CreatorStatusText } from "../r5-cat1-status-i18n";
 
 import { StudioExportPanel } from "../studio-shell/StudioExportPanel";
+import { DeliveryReadinessVisualMeter } from "./DeliveryReadinessVisualMeter";
 import {
   verifyStudioVirtualSpaceReviewSubject,
   type StudioVirtualSpaceReviewSubject,
@@ -289,10 +290,10 @@ function ProductionManuscriptDeliveryHubForActor({
           <p className="text-xs font-bold uppercase tracking-wide text-accent">SHARE · DELIVERY · EXPORT</p>
           <h2 id="delivery-hub-title" className="mt-2 text-xl font-bold text-fg">{hubText("링크 공유, 외부 검토, 공식 전달을 구분해요")}</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
-            {hubText("현재 화면 URL은 내부 탐색 위치만 전달해요. 외부 검토는 고정 snapshot, 공식 전달은 승인 원본과 manifest, 일반 내보내기는 목적별 변환 규칙을 사용해요.")}
+            {hubText("내부 탐색 URL · 고정 검수 snapshot · 승인 manifest 전달 · 변환 내보내기 4경로를 분리해요.")}
           </p>
         </div>
-        <button type="button" onClick={() => void verify()} disabled={checking || !subject || !actorId || !online} className={buttonClass({ variant: "outline", size: "sm" })}>
+        <button type="button" onClick={() => void verify()} disabled={checking || !subject || !actorId || !online} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
           <RefreshCcw className={cn("size-4", checking && "animate-spin")} aria-hidden="true" />{" "}{hubText("권한 다시 확인")}
         </button>
       </div>
@@ -302,9 +303,9 @@ function ProductionManuscriptDeliveryHubForActor({
           icon={ClipboardCopy}
           eyebrow="INTERNAL URL"
           title={hubText("현재 업무 화면")}
-          description={hubText("회차, 공정, 필터 위치를 되살리는 내부 URL이에요. 원고 열람 권한이나 외부 공유 권한을 새로 주지 않아요.")}
+          description={hubText("회차·공정·필터 위치만 복원하며 외부 공유 권한은 부여하지 않아요.")}
         >
-          <button type="button" onClick={() => void copyCurrentWorkspace()} className={buttonClass({ variant: "outline", size: "sm" })}>
+          <button type="button" onClick={() => void copyCurrentWorkspace()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
             {copyStatus === "copied" ? <Check className="size-4 text-good" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
             {copyStatus === "copied" ? hubText("복사됨") : copyStatus === "error" ? t("productionHub.common.copyFailed", "복사하지 못했어요. 직접 복사해 주세요.") : hubText("화면 링크 복사")}
           </button>
@@ -351,6 +352,17 @@ function ProductionManuscriptDeliveryHubForActor({
             <ShieldCheck className="size-4 text-accent" aria-hidden="true" />
             <h3 className="text-sm font-bold text-fg">{hubText("전달 준비 점검")}</h3>
           </div>
+          <DeliveryReadinessVisualMeter
+            reviewApproved={reviewApproved}
+            steps={[
+              { id: "snapshot", shortKo: "스냅샷", shortEn: "Snapshot", ok: Boolean(subject) },
+              { id: "feedback", shortKo: "필수수정0", shortEn: "0 Blocker", ok: requiredClear },
+              { id: "final", shortKo: "FINAL", shortEn: "FINAL", ok: finalReady },
+              { id: "clean-head", shortKo: "변경없음", shortEn: "Clean HEAD", ok: headMatchesFinal },
+              { id: "approved", shortKo: "검수승인", shortEn: "Approved", ok: reviewApproved },
+              { id: "release", shortKo: "전달기록", shortEn: "Release", ok: Boolean(process?.releaseRevision) },
+            ]}
+          />
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             <CheckRow ok={Boolean(subject)}>{hubText("고정 검수 snapshot 선택")}</CheckRow>
             <CheckRow ok={requiredClear}>{hubText("열린 필수 수정 0개")}</CheckRow>
@@ -360,7 +372,7 @@ function ProductionManuscriptDeliveryHubForActor({
             <CheckRow ok={Boolean(process?.releaseRevision)}>{hubText("RELEASE/전달 기록")}</CheckRow>
           </ul>
         </div>
-        {!reviewApproved ? <button type="button" onClick={onOpenFeedback} className={buttonClass({ size: "sm" })}>
+        {!reviewApproved ? <button type="button" onClick={onOpenFeedback} className={buttonClass({ size: "sm", className: "min-h-11" })}>
           {hubText("검수로 이동")}{" "}<PackageCheck className="size-4" aria-hidden="true" />
         </button> : <span className="inline-flex min-h-10 items-center rounded-xl border border-good/35 bg-good/10 px-3 text-sm font-bold text-good">
           <BadgeCheck className="mr-2 size-4" aria-hidden="true" />{" "}{hubText("승인 검수본 준비됨")}

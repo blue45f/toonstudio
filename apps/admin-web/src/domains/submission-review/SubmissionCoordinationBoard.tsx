@@ -15,6 +15,7 @@ import {
   coordinationSuggestions,
 } from "./coordination-sources";
 import { SubmissionBadge, SubmissionDialog, SubmissionError, SubmissionLink, submissionDate } from "./final-submission-ui";
+import { SubmissionAuditVisualBar } from "./SubmissionAuditVisualBar";
 import { SubmissionCoordinationEditor } from "./SubmissionCoordinationEditor";
 import { SubmissionCoordinationImport } from "./SubmissionCoordinationImport";
 import { useCoordinationOperations } from "./use-coordination-operations";
@@ -368,6 +369,16 @@ function CoordinationWorkspace({
           </strong>
         </a>
       </div>
+      <SubmissionAuditVisualBar
+        title="증빙 조정 우선순위 분포"
+        alertActive={list.some((r) => r.categories.includes("차단 요인"))}
+        segments={[
+          { id: "verified", label: "최종 확인", count: list.filter((r) => r.status === "최종 확인").length, tone: "good" },
+          { id: "missing", label: "미확인 증빙", count: list.filter((r) => r.categories.includes("미확인 증빙")).length, tone: "warn" },
+          { id: "blocking", label: "차단 요인", count: list.filter((r) => r.categories.includes("차단 요인")).length, tone: "bad" },
+          { id: "decision", label: "담당자 결정", count: list.filter((r) => r.categories.includes("담당자 결정")).length, tone: "muted" },
+        ]}
+      />
       <section className="fs-panel" aria-label="조정 항목">
         <header className="fs-panel-header">
           <div>

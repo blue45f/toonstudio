@@ -1,4 +1,4 @@
-import { ArrowLeft, BriefcaseBusiness, Check, CloudOff, FileSpreadsheet, Link2, Plus, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, Check, CloudOff, FileSpreadsheet, Link2, Plus, RefreshCw, SlidersHorizontal, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -19,8 +19,9 @@ import type { HiringPositionPage } from "../../../../../../packages/contracts/sr
 
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { Container } from "@/shared/components/section";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { api, getApiErrorMessage } from "@/platform/api";
 import { type HiringCutBudget, type HiringRateRoleKey, buildHiringEscrowBudgetCsv, buildHiringPositionsCsv } from "./hiring-positions-csv";
@@ -197,7 +198,7 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
 
 function PositionsUnavailable({ message, onRetry }: { message: string; onRetry: () => void }) {
   const bt = useBilingual(SCOPE);
-  return <section role="alert" aria-labelledby="positions-unavailable-title" className="rounded-3xl border border-warn/35 bg-gradient-to-br from-warn/10 via-panel to-panel p-6 sm:p-8">
+  return <section role="alert" aria-labelledby="positions-unavailable-title" className="rounded-3xl border border-warn/35 bg-panel p-6 sm:p-8">
     <CloudOff size={28} className="text-warn" aria-hidden="true" />
     <h2 id="positions-unavailable-title" className="mt-3 text-lg font-bold text-fg">{bt("모집 자리를 지금 불러올 수 없어요", "Can't load open seats right now")}</h2>
     <p className="mt-2 max-w-2xl text-sm leading-7 text-fg-2">{message}</p>
@@ -209,16 +210,56 @@ function PositionsUnavailable({ message, onRetry }: { message: string; onRetry: 
   </section>;
 }
 
+function playSplitSettlementTone(): void {
+  if (typeof window === "undefined") return;
+  const AudioCtx =
+    window.AudioContext ??
+    (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [440.0, 554.37, 659.25].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.065);
+      gain.gain.exponentialRampToValueAtTime(0.045, now + idx * 0.065 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.065 + 0.17);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.065);
+      osc.stop(now + idx * 0.065 + 0.19);
+    });
+    window.setTimeout(() => {
+      void ctx.close().catch(() => undefined);
+    }, 480);
+  } catch {
+    // Ignore unsupported Web Audio environments
+  }
+}
+
 export function HiringPositionsPage() {
   const bt = useBilingual(SCOPE);
+  const isEn = getCurrentUiLocale().toLowerCase().startsWith("en");
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const [rolePreset, setRolePreset] = useState<HiringRateRoleKey>(() => parseRateRole(searchParams.get("rateRole")));
   const [cutCountBudget, setCutCountBudget] = useState<HiringCutBudget>(() => parseCutBudget(searchParams.get("cuts")));
   const [copiedLink, setCopiedLink] = useState(false);
+  const [speakingRate, setSpeakingRate] = useState(false);
+  const [ratePulseKey, setRatePulseKey] = useState(0);
   const copyTimerRef = useRef<number | undefined>(undefined);
+  const rateAudioTimerRef = useRef<number | undefined>(undefined);
 
-  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
+  useEffect(() => () => {
+    window.clearTimeout(copyTimerRef.current);
+    window.clearTimeout(rateAudioTimerRef.current);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
   useDocumentTitle(bt("모집 조건으로 찾기 · 구인·의뢰", "Find by hiring terms · Gigs"));
 
   const roleRates = {
@@ -247,6 +288,47 @@ export function HiringPositionsPage() {
     copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
   };
 
+  const handleRateAudioBrief = () => {
+    window.clearTimeout(rateAudioTimerRef.current);
+    if (speakingRate) {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      setSpeakingRate(false);
+      return;
+    }
+    playSplitSettlementTone();
+    setRatePulseKey((prev) => prev + 1);
+    setSpeakingRate(true);
+
+    const startAmount = Math.round(episodeTotalKrw * 0.3);
+    const finalAmount = Math.round(episodeTotalKrw * 0.4);
+    const script = isEn
+      ? `${cutCountBudget} cuts example total ${episodeTotalKrw.toLocaleString("en-US")} KRW: start ${startAmount.toLocaleString("en-US")}, review ${startAmount.toLocaleString("en-US")}, final delivery ${finalAmount.toLocaleString("en-US")} KRW.`
+      : `${cutCountBudget}컷 기준 총액 ${episodeTotalKrw.toLocaleString("ko-KR")}원: 착수 ${startAmount.toLocaleString("ko-KR")}원, 검수 ${startAmount.toLocaleString("ko-KR")}원, 최종 납품 ${finalAmount.toLocaleString("ko-KR")}원입니다.`;
+
+    if (
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      typeof SpeechSynthesisUtterance !== "undefined"
+    ) {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(script);
+        utter.lang = isEn ? "en-US" : "ko-KR";
+        utter.rate = 1.04;
+        utter.onend = () => setSpeakingRate(false);
+        utter.onerror = () => setSpeakingRate(false);
+        window.speechSynthesis.speak(utter);
+        rateAudioTimerRef.current = window.setTimeout(() => setSpeakingRate(false), 4600);
+        return;
+      } catch {
+        // Fallback timer below
+      }
+    }
+    rateAudioTimerRef.current = window.setTimeout(() => setSpeakingRate(false), 1200);
+  };
+
   const handleExportEscrowCsv = () => {
     const nowIso = new Date().toISOString();
     const csv = buildHiringEscrowBudgetCsv({
@@ -268,10 +350,10 @@ export function HiringPositionsPage() {
   };
 
   return <Container className="space-y-6 py-8 sm:py-12 [&_button]:min-h-11 [&_button]:min-w-11 [&_input:not([type=checkbox]):not([type=radio]):not([type=range])]:min-h-11 [&_select]:min-h-11">
-    <header data-own-control-size="" className="rounded-3xl border border-accent/25 bg-gradient-to-br from-accent/10 via-panel to-canvas p-6 sm:p-8">
+    <header data-own-control-size="" className="rounded-3xl border border-accent/25 bg-panel p-6 sm:p-8">
       <Link href="/collaborate" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><ArrowLeft size={16} aria-hidden="true" />{bt("구인·의뢰 게시판", "Gigs board")}</Link>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl [overflow-wrap:anywhere]">{bt("모집 조건으로 찾기", "Find by hiring terms")}</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-7 text-fg-2 sm:text-base">{bt("공고의 각 모집 자리를 역할·도구·보수로 찾아보세요. 공개 중인 자리만 표시하며 기존 공고에서 지원해요.", "Search open seats by role, tools, and compensation. Only public seats are shown; apply from the original post.")}</p>
+      <p className="mt-3 max-w-2xl text-sm leading-7 text-fg-2 sm:text-base">{bt("공개 중인 모집 자리를 역할·도구·보수 기준으로 검색하고 원공고에서 지원해요.", "Search public seats by role, tools, and compensation, then apply on the original post.")}</p>
       <div className="mt-5 flex flex-wrap gap-3"><Link href="/collaborate/new" className={`${collabPrimary} min-w-11`}><Plus size={17} aria-hidden="true" />{bt("공고 올리기", "Post a gig")}</Link></div>
     </header>
     <section
@@ -288,6 +370,24 @@ export function HiringPositionsPage() {
           <span data-testid="hiring-rate-escrow-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
             {bt(`${cutCountBudget}컷 총액 ${episodeTotalKrw.toLocaleString("ko-KR")}원 · 착수30%(${(episodeTotalKrw * 0.3).toLocaleString("ko-KR")}원)/검수30%/납품40%`, `${cutCountBudget} cuts total ${episodeTotalKrw.toLocaleString("en-US")} KRW · 30%/30%/40% split example`)}
           </span>
+          <AudioSpectrumMeter
+            active={speakingRate}
+            pulseKey={ratePulseKey}
+            mode="speech"
+            size="compact"
+            bars={6}
+            bpm={112}
+          />
+          <button
+            type="button"
+            data-testid="hiring-rate-audio-btn"
+            aria-pressed={speakingRate}
+            onClick={handleRateAudioBrief}
+            className={`${collabButton} min-h-11 min-w-11 gap-1.5 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
+          >
+            <Volume2 size={14} aria-hidden="true" />
+            {speakingRate ? bt("브리핑 정지", "Stop brief") : bt("분할액 듣기", "Listen split")}
+          </button>
           <button
             type="button"
             data-testid="hiring-copy-rate-link"

@@ -27,6 +27,7 @@ import {
   type PeripheralDeviceCardId,
 } from "./browser-hardware-capability-probe";
 import { DeviceWorkflowTopologyBanner } from "./DeviceWorkflowTopologyBanner";
+import { HardwareBusVisualTelemetryHud } from "./HardwareBusVisualTelemetryHud";
 import { HomeGpuLocalAiOffloadCard } from "./HomeGpuLocalAiOffloadCard";
 import {
   MULTI_DEVICE_GUIDE_CARDS,
@@ -461,6 +462,14 @@ export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDevi
         ) : null}
 
         <DeviceWorkflowTopologyBanner focusGroup={deviceFocusGroup} onSelectGroup={selectDeviceFocusGroup} />
+
+        <HardwareBusVisualTelemetryHud
+          readyCapabilityCount={report.capabilityList.filter((c) => c.status === "ready").length}
+          totalCapabilityCount={report.capabilityList.length}
+          lastLatencyMs={lastLatencyMs}
+          lastCommandSummary={busSnapshot.lastEntry?.summaryKo ?? null}
+          connectedGamepadCount={connectedGamepadCount}
+        />
 
         <details className="devices-fold">
           <summary>{bi("단축키 프리셋", "Keymap presets")}</summary>

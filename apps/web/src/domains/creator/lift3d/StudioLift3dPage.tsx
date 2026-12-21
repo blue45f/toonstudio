@@ -57,6 +57,10 @@ import {
   rightsLabel,
   type StudioLift3dPreviewTab,
 } from "./StudioLift3dUi";
+import {
+  Lift3dCrossSectionGauge,
+  Lift3dSubjectGeometryGlyph,
+} from "./StudioLift3dVisualDiagrams";
 
 const StudioLift3dPreview = lazyRetry(
   () => import("./StudioLift3dPreview").then((module) => ({
@@ -383,9 +387,8 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
             <h1 id="studio-lift3d-title" className="text-xl font-bold tracking-tight [text-wrap:balance] [word-break:keep-all] sm:mt-1 sm:text-3xl">
               2D를 3D로 변환
             </h1>
-            <p className="mt-1 max-w-[62ch] text-xs leading-relaxed text-fg-2 [word-break:keep-all] sm:mt-2 sm:text-sm">
-              캐릭터, 소품, 배경 원화를 실루엣과 명암으로 읽어 3D 모델로 세워요. 변환은 이 기기
-              안에서만 이뤄지고, 결과 GLB 는 배경 3D 씬에 그대로 가져다 쓸 수 있어요.
+            <p className="mt-1 max-w-[54ch] text-xs text-fg-2 [word-break:keep-all] sm:text-sm">
+              기기 안에서 원화를 GLB 입체 모델로 즉시 변환해요.
             </p>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -450,10 +453,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                     : "기기 안에서만 변환해요 · 배경을 지운 PNG 권장"}
                 </span>
               </label>
-              <p className="mt-2 text-xs leading-relaxed text-fg-3">
-                PNG · JPEG · WebP. 캐릭터·소품은 <strong className="font-semibold text-fg-2">배경을 지운 PNG</strong>
-                일 때 실루엣이 가장 정확해요.
-              </p>
+
               <div className="mt-3 space-y-1.5 border-t border-line/60 pt-3">
                 <p className="text-xs font-semibold text-fg-2">파일 없이 내장 샘플로 바로 체험하기</p>
                 <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="내장 샘플 원화">
@@ -484,7 +484,6 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
 
             <div className={CARD_CLASS}>
               <h2 className="text-sm font-semibold">2. 무엇을 만들까요</h2>
-              {/* 네이티브 라디오라 방향키 이동·폼 시맨틱을 브라우저가 그대로 처리한다. */}
               <fieldset className="mt-3 grid gap-2">
                 <legend className="sr-only">피사체 종류</legend>
                 {STUDIO_LIFT3D_SUBJECTS.map((candidate) => {
@@ -492,7 +491,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                   return (
                     <label
                       key={candidate}
-                      className="block cursor-pointer rounded-lg bg-raised/65 px-3 py-2.5 transition-[background-color,box-shadow] duration-150 hover:bg-raised has-[input:checked]:bg-[var(--spectrum-pigment-3d-soft)] has-[input:checked]:ring-1 has-[input:checked]:ring-inset has-[input:checked]:ring-[var(--spectrum-pigment-3d-border)] has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent"
+                      className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg bg-raised/65 px-3 py-2 transition-[background-color,box-shadow] duration-150 hover:bg-raised has-[input:checked]:bg-[var(--spectrum-pigment-3d-soft)] has-[input:checked]:ring-1 has-[input:checked]:ring-inset has-[input:checked]:ring-[var(--spectrum-pigment-3d-border)] has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent"
                     >
                       <input
                         type="radio"
@@ -502,15 +501,8 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                         onChange={() => selectSubject(candidate)}
                         className="sr-only"
                       />
-                      <span className="flex items-center justify-between gap-2 text-sm font-semibold text-fg [word-break:keep-all]">
-                        <span>{option.label}</span>
-                        {candidate === subject ? (
-                          <span className="size-2 shrink-0 rounded-full bg-pigment-3d" aria-hidden="true" />
-                        ) : null}
-                      </span>
-                      <span className="mt-0.5 block text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-                        {option.hint}
-                      </span>
+                      <span className="text-sm font-semibold text-fg [word-break:keep-all]">{option.label}</span>
+                      <Lift3dSubjectGeometryGlyph subject={candidate} />
                     </label>
                   );
                 })}
@@ -519,7 +511,14 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
 
             <div className={CARD_CLASS}>
               <h2 className="text-sm font-semibold">3. 다듬기</h2>
-              <div className="mt-3 space-y-4">
+              <div className="mt-3 space-y-3.5">
+                <Lift3dCrossSectionGauge
+                  mode={preset.geometryMode}
+                  depthScale={depthScale}
+                  frontRatio={frontRatio}
+                  layerBands={layerBands}
+                  invertRelief={invertRelief}
+                />
                 <SliderField
                   label="해상도"
                   value={resolution}
@@ -649,10 +648,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
               >
                 {librarySaving ? "등록하는 중..." : "배경 3D 모델로 등록"}
               </button>
-              <p className="mt-2 text-xs leading-relaxed text-fg-3">
-                배경 3D 편집기의 모델 목록에 바로 올라가요. 파일을 내려받았다가 다시 올릴
-                필요가 없어요.
-              </p>
+
               <div className="mt-2 space-y-2">
                 {libraryNotice !== null ? <p role="status" className="text-xs leading-relaxed text-fg-2">{libraryNotice}</p> : null}
                 {libraryNotice?.includes("등록했어요") ? (

@@ -32,6 +32,7 @@ import {
 } from "../models/membership-store";
 import { MembershipTierEditor } from "../components/MembershipTierEditor";
 import { MembershipTierCard } from "../components/MembershipTierCard";
+import { MembershipTierVisualLadder } from "../components/MembershipTierVisualLadder";
 import { buildCreatorMembershipTiersCsv } from "../models/membership-tiers-csv";
 import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav";
 
@@ -256,6 +257,14 @@ function CreatorMembershipPageContent({
             </p>
           </div>
         </div>
+      )}
+
+      {tiers.length > 0 && (
+        <MembershipTierVisualLadder
+          tiers={tiers}
+          monthlyRecurring={monthlyRecurring}
+          isKo={isKo}
+        />
       )}
 
       {showEditor && creatorId && (

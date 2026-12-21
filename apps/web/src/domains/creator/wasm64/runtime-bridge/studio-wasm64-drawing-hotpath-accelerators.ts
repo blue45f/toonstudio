@@ -25,10 +25,33 @@ interface ReadyHotpathExports {
   readonly ptrArg: (ptr: number) => number | bigint;
 }
 
+let prewarmRequestedOnce = false;
+
+export function isWasmHotpathAcceleratorReady(): boolean {
+  const runtime = getCachedFastKernelsExtRuntimeSlot();
+  if (!runtime || runtime.backend === "js") {
+    if (!prewarmRequestedOnce) {
+      prewarmRequestedOnce = true;
+      requestFastKernelsPrewarmAsync();
+    }
+    return false;
+  }
+  const raw = runtime.getRawExports?.();
+  return Boolean(
+    raw
+    && raw.memory instanceof WebAssembly.Memory
+    && typeof raw.wasm_alloc === "function"
+    && typeof raw.wasm_free === "function",
+  );
+}
+
 function getReadyHotpathExports(): ReadyHotpathExports | null {
   const runtime = getCachedFastKernelsExtRuntimeSlot();
   if (!runtime || runtime.backend === "js") {
-    requestFastKernelsPrewarmAsync();
+    if (!prewarmRequestedOnce) {
+      prewarmRequestedOnce = true;
+      requestFastKernelsPrewarmAsync();
+    }
     return null;
   }
   const raw = runtime.getRawExports?.();

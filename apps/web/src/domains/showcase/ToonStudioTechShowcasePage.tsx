@@ -59,6 +59,7 @@ import {
   TechResearchPapersAndUxPanel,
 } from "./TechLlmMcpAndResearchTabs";
 import { TechPresentationDeckSection } from "./TechPresentationDeckSection";
+import { TechShowcaseTelemetryHud } from "./TechShowcaseTelemetryHud";
 
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -300,6 +301,14 @@ export function ToonStudioTechShowcasePage() {
             </div>
             <TechHeroEmblemGauge locale={locale} probe={probe} />
           </div>
+          <TechShowcaseTelemetryHud
+            locale={locale}
+            currentArchCount={TECH_ARCHITECTURE_CARDS.filter((c) => c.status === "current").length}
+            expandingArchCount={TECH_ARCHITECTURE_CARDS.filter((c) => c.status !== "current").length}
+            supportedApis={probe.supportedCount}
+            totalApis={probe.totalCount}
+            activeTab={activeTab}
+          />
         </header>
 
         {/* 2. 인터랙티브 탭 내비게이션 (모바일 1줄 가로 스냅) */}
@@ -676,31 +685,34 @@ export function ToonStudioTechShowcasePage() {
           {visitedTabs.has("papers-rd") ? <TechResearchPapersAndUxPanel locale={locale} active={activeTab === "papers-rd"} labelledBy="tech-tab-papers-rd" /> : null}
         </div>
 
-        <section
+        <details
           data-testid="tech-reading-guide"
           aria-labelledby="tech-reading-guide-heading"
-          className="rounded-3xl border border-line bg-panel p-5 sm:p-6"
+          className="group rounded-3xl border border-line bg-panel px-5 py-3 sm:px-6"
         >
-          <h2 id="tech-reading-guide-heading" className="text-base font-bold text-fg sm:text-lg">
-            {pick(TECH_SHOWCASE_READING_GUIDE.title, locale)}
-          </h2>
-          <ol className="mt-3 grid gap-2 sm:grid-cols-2">
-            {TECH_SHOWCASE_READING_GUIDE.steps.map((step, index) => (
-              <li key={index} className="flex items-start gap-2.5 text-xs leading-5 text-fg-2 sm:text-sm">
-                <span
-                  aria-hidden="true"
-                  className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-display text-xs font-bold text-accent"
-                >
-                  {index + 1}
-                </span>
-                <span className="break-keep">{pick(step, locale)}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 border-t border-line/60 pt-3 text-xs leading-5 text-fg-3">
-            {pick(TECH_SHOWCASE_READING_GUIDE.statusNote, locale)}
-          </p>
-        </section>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-base font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:text-lg [&::-webkit-details-marker]:hidden">
+            <span id="tech-reading-guide-heading">{pick(TECH_SHOWCASE_READING_GUIDE.title, locale)}</span>
+            <ChevronDown size={16} aria-hidden="true" className="text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="pb-2 pt-2">
+            <ol className="grid gap-2 sm:grid-cols-2">
+              {TECH_SHOWCASE_READING_GUIDE.steps.map((step, index) => (
+                <li key={index} className="flex items-start gap-2.5 text-xs leading-5 text-fg-2 sm:text-sm">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-display text-xs font-bold text-accent"
+                  >
+                    {index + 1}
+                  </span>
+                  <span className="break-keep">{pick(step, locale)}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 border-t border-line/60 pt-3 text-xs leading-5 text-fg-3">
+              {pick(TECH_SHOWCASE_READING_GUIDE.statusNote, locale)}
+            </p>
+          </div>
+        </details>
 
         <DocumentDownloadSection
           document={buildNextGenTechDocument(locale)}

@@ -26,8 +26,9 @@
  */
 import {
   STUDIO_OSS_TIP_WAX_LATTICE_SCALE,
-  studioOssDirectionalWaxSample,
+  studioOssDirectionalWaxSampleWithTrigInto,
   studioOssValueNoise2d,
+  type StudioOssDirectionalWaxScratch,
 } from "../studio-oss-brush-kernels";
 import {
   isStudioDryMediaKernelDabProgramPin,
@@ -38,6 +39,10 @@ import {
 } from "./studio-brush-dynamics";
 import { studioStampOssTipCoverage } from "./studio-brush-stamp-engine";
 import { STUDIO_DRY_MEDIA_ANISOTROPIC_PRESETS_V1 } from "./studio-dry-media-anisotropic-grain";
+import {
+  bakeSeparableKernelTipAlphas,
+  resetKernelTipBaseFieldCache,
+} from "./studio-dry-media-kernel-base-field";
 import type {
   NormalizedStudioBrushTipSettings,
   StudioBrushTipAlphaMap,
@@ -218,15 +223,13 @@ const STROKE_TOOTH_SALT: Readonly<Record<StudioDryMediaCoreId, number>> = {
 
 /** Fixed tip-local stroke axis — same convention as the stamp engine's cached OSS tips. */
 const KERNEL_TIP_DIRECTION_RADIANS = -Math.PI / 5;
+const KERNEL_TIP_DIR_COS = Math.cos(KERNEL_TIP_DIRECTION_RADIANS);
+const KERNEL_TIP_DIR_SIN = Math.sin(KERNEL_TIP_DIRECTION_RADIANS);
+const KERNEL_TIP_WAX_SCRATCH: StudioOssDirectionalWaxScratch = { wax: 0, scrape: 0, grit: 0 };
 
 /**
- * Pure per-texel coverage for one core dry medium. The four stamp materials delegate verbatim to
- * the W1-verified `studioStampOssTipCoverage` kernels; oil-pastel composes the same verified wax
- * primitives into a smoother, more occlusive film (wide pressed plateau, subtle scrape grooves).
- *
- * `grainStretch` pre-compensates anisotropic stamping (see the aspect-band note above): noise
- * inputs compress along map X by the ratio while every envelope term stays on the unwarped
- * coordinates. Default 1 reproduces the historical round-stamp bake exactly.
+ * Pure per-texel coverage for one core dry medium (`grainStretch` pre-compensates anisotropic
+ * stamping along map X while keeping every envelope term on unwarped coordinates).
  */
 export function studioDryMediaKernelTipCoverage(
   materialId: StudioDryMediaCoreId,
@@ -238,24 +241,20 @@ export function studioDryMediaKernelTipCoverage(
 ): number {
   if (materialId !== "oil-pastel") {
     return studioStampOssTipCoverage(
-      materialId,
-      normalizedX,
-      normalizedY,
-      seed,
-      hardness,
-      grainStretch,
+      materialId, normalizedX, normalizedY, seed, hardness, grainStretch,
     );
   }
   const hard = clamp01(hardness);
   const radial = Math.hypot(normalizedX, normalizedY);
-  const wax = studioOssDirectionalWaxSample(
+  const wax = studioOssDirectionalWaxSampleWithTrigInto(
     normalizedX * STUDIO_OSS_TIP_WAX_LATTICE_SCALE * grainStretch,
     normalizedY * STUDIO_OSS_TIP_WAX_LATTICE_SCALE,
-    KERNEL_TIP_DIRECTION_RADIANS,
+    KERNEL_TIP_DIR_COS,
+    KERNEL_TIP_DIR_SIN,
     seed ^ 0x6f,
+    1,
+    KERNEL_TIP_WAX_SCRATCH,
   );
-  // Oil pastel: wax film presses flat and covers densely. Wider plateau and weaker scrape than
-  // crayon keep the bed smooth while the rim still breaks with wax noise instead of a clean disc.
   const rimWobble = (wax.wax - 0.5) * 0.16;
   const plateau = 0.55 + hard * 0.26;
   const shoulderWidth = Math.max(0.12, 1 - plateau);
@@ -444,18 +443,13 @@ const KERNEL_NATIVE_LANE_COUNT = Object.freeze({
   "oil-pastel": STUDIO_DRY_MEDIA_ANISOTROPIC_PRESETS_V1.pastel.laneCount,
 } as const satisfies Readonly<Record<StudioDryMediaCoreId, number>>);
 
-/**
- * v1은 획 원점과 시드를 그대로 재생한다. 새 가루 획은 같은 종이의 같은 기공에서 함께
- * 끊기고, 탄봉의 큰 안료 얼룩과 밀랍의 방향성 홈은 각 획의 자국으로 남는다.
- */
-export function studioDryMediaKernelStrokeToothMultiplier(
+/** 무할당 스칼라 stroke-tooth 배수 계산기(오브젝트 래퍼와 비트 단위로 동일한 산술식). */
+export function studioDryMediaKernelStrokeToothMultiplierAt(
   materialId: StudioDryMediaCoreId,
-  dab: Readonly<{
-    readonly index: number;
-    readonly x: number;
-    readonly y: number;
-    readonly distanceFromStrokeStart?: number;
-  }>,
+  dabIndex: number,
+  dabX: number,
+  dabY: number,
+  distanceFromStrokeStart: number | undefined,
   strokeOriginX: number,
   strokeOriginY: number,
   strokeSeed: number,
@@ -466,54 +460,49 @@ export function studioDryMediaKernelStrokeToothMultiplier(
   const seed = (strokeSeed ^ STROKE_TOOTH_SALT[materialId]) >>> 0;
   if (
     tooth.space === "arc-lane"
-    && typeof dab.distanceFromStrokeStart === "number"
-    && Number.isFinite(dab.distanceFromStrokeStart)
-    && Number.isSafeInteger(dab.index)
+    && typeof distanceFromStrokeStart === "number"
+    && Number.isFinite(distanceFromStrokeStart)
+    && Number.isSafeInteger(dabIndex)
   ) {
     const laneCount = KERNEL_NATIVE_LANE_COUNT[materialId];
-    const laneOrdinal = ((dab.index % laneCount) + laneCount) % laneCount;
-    const noise = studioOssValueNoise2d(
-      dab.distanceFromStrokeStart / tooth.scale,
-      // One lattice row per fibre lane: pores form elongated per-lane runs along travel.
-      laneOrdinal + 0.5,
-      seed,
-    );
-    // Lateral edge lanes open fewer pore mouths (lower threshold), but every pore keeps full
-    // depth: a full pore drops below the coverage floor and reads as paper, while a half-depth
-    // pore would hover at mid alpha on the silhouette and read as fringe.
+    const laneOrdinal = ((dabIndex % laneCount) + laneCount) % laneCount;
+    const noise = studioOssValueNoise2d(distanceFromStrokeStart / tooth.scale, laneOrdinal + 0.5, seed);
     const edgeLane = laneOrdinal === 0 || laneOrdinal === laneCount - 1;
-    const laneThreshold = edgeLane
-      ? tooth.threshold * (tooth.railThresholdRatio ?? 1)
-      : tooth.threshold;
+    const laneThreshold = edgeLane ? tooth.threshold * (tooth.railThresholdRatio ?? 1) : tooth.threshold;
     const pore = clamp01((laneThreshold - noise) / tooth.width + 0.5);
     return 1 - tooth.depth * pore;
   }
-  // 가루가 붙는 미세 요철은 종이 좌표에 고정한다. 획의 시작점이나 다른 색의 시드가
-  // 달라도 같은 골이 드러난다. 종이 섬유는 가로로 길고, 안료가 차오르면 골 가장자리부터 메워진다.
   const sheetContact = sheetSeed !== undefined && tooth.space === "stroke-world";
   const noise = sheetContact
-    ? studioOssValueNoise2d(dab.x / 3.2, dab.y / 1.85, sheetSeed)
-    : studioOssValueNoise2d(
-        (dab.x - strokeOriginX) / tooth.scale,
-        (dab.y - strokeOriginY) / tooth.scale,
-        seed,
-      );
+    ? studioOssValueNoise2d(dabX / 3.2, dabY / 1.85, sheetSeed)
+    : studioOssValueNoise2d((dabX - strokeOriginX) / tooth.scale, (dabY - strokeOriginY) / tooth.scale, seed);
   const fill = sheetContact ? clamp01(depositionAlpha) ** 2 : 0;
   const threshold = tooth.threshold - fill * 0.10;
   const pore = clamp01((threshold - noise) / tooth.width + 0.5);
   const contact = 1 - tooth.depth * (1 - 0.28 * fill) * pore;
   const patch = tooth.patch;
   if (!patch) return contact;
-  // Zero-mean broad deposit modulation: pigment thins where the smooth paper "skips" and
-  // thickens where the rough patches "catch". Same value-noise budget class as the pore term
-  // (one lattice evaluation per dab), fully deterministic in (material, x, y, seed).
   const patchNoise = studioOssValueNoise2d(
-    (dab.x - strokeOriginX) / patch.scale + patch.saltX,
-    (dab.y - strokeOriginY) / patch.scale + patch.saltY,
+    (dabX - strokeOriginX) / patch.scale + patch.saltX,
+    (dabY - strokeOriginY) / patch.scale + patch.saltY,
     seed ^ 0x51c4_e9d5,
   );
-  const patchMultiplier = clamp01(1 + (patchNoise - 0.5) * 2 * patch.depth);
-  return contact * patchMultiplier;
+  return contact * clamp01(1 + (patchNoise - 0.5) * 2 * patch.depth);
+}
+
+export function studioDryMediaKernelStrokeToothMultiplier(
+  materialId: StudioDryMediaCoreId,
+  dab: Readonly<{ readonly index: number; readonly x: number; readonly y: number; readonly distanceFromStrokeStart?: number }>,
+  strokeOriginX: number,
+  strokeOriginY: number,
+  strokeSeed: number,
+  sheetSeed?: number,
+  depositionAlpha = 0,
+): number {
+  return studioDryMediaKernelStrokeToothMultiplierAt(
+    materialId, dab.index, dab.x, dab.y, dab.distanceFromStrokeStart,
+    strokeOriginX, strokeOriginY, strokeSeed, sheetSeed, depositionAlpha,
+  );
 }
 
 export const STUDIO_DRY_MEDIA_KERNEL_TIP_WIDTH_STEPS = 8;
@@ -569,50 +558,48 @@ export function shapeStudioDryMediaKernelTipCoverage(
     * bandEnvelope;
 }
 
-const kernelTipMapCache = new Map<string, StudioBrushTipAlphaMap>();
+const KERNEL_TIP_MATERIAL_ORDINAL: Readonly<Record<StudioDryMediaCoreId, number>> = { crayon: 0, chalk: 1, charcoal: 2, pastel: 3, "oil-pastel": 4 };
+const KERNEL_TIP_SLOT_COUNT = 5 * 4 * 21 * 9 * 3;
+const kernelTipSlotMaps = new Array<StudioBrushTipAlphaMap | undefined>(KERNEL_TIP_SLOT_COUNT);
+const kernelTipSlotKeys = new Array<string | undefined>(KERNEL_TIP_SLOT_COUNT);
+const kernelTipLruPrev = new Int16Array(KERNEL_TIP_SLOT_COUNT).fill(-1);
+const kernelTipLruNext = new Int16Array(KERNEL_TIP_SLOT_COUNT).fill(-1);
+let kernelTipLruHead = -1, kernelTipLruTail = -1, kernelTipLruSize = 0;
 
 function bakeKernelTipAlphaMap(
   materialId: StudioDryMediaCoreId,
   variant: number,
   hardnessStep: number,
   widthStep: number,
+  aspectBand: number,
   cacheKey: string,
   grainStretch: number = 1,
 ): StudioBrushTipAlphaMap {
   const size = STUDIO_DRY_MEDIA_KERNEL_TIP_MAP_SIZE;
-  const alphas = new Float32Array(size * size);
-  const centre = (size - 1) / 2;
   const seed = kernelTipSeed(
     `${STUDIO_DRY_MEDIA_KERNEL_TIP_VERSION}:${materialId}:${variant}:${hardnessStep}`,
   );
   const hardness = hardnessStep / 20;
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const nx = (x - centre) / centre;
-      const ny = (y - centre) / centre;
-      alphas[y * size + x] = shapeStudioDryMediaKernelTipCoverage(
-        materialId,
-        studioDryMediaKernelTipCoverage(
-          materialId,
-          nx,
-          ny,
-          seed,
-          hardness,
-          grainStretch,
-        ),
-        nx,
-        ny,
-        widthStep,
-      );
-    }
-  }
+  const alphas = bakeSeparableKernelTipAlphas(
+    materialId,
+    KERNEL_TIP_MATERIAL_ORDINAL[materialId],
+    variant,
+    hardnessStep,
+    widthStep,
+    STUDIO_DRY_MEDIA_KERNEL_TIP_WIDTH_STEPS,
+    aspectBand,
+    seed,
+    hardness,
+    grainStretch,
+    KERNEL_TIP_SHAPING[materialId],
+    studioDryMediaKernelTipCoverage,
+  );
   return Object.freeze({
     size,
     alphas,
     shape: STUDIO_DRY_MEDIA_CORE_TIP_SHAPES[materialId],
     softness: clamp01(1 - hardness),
     custom: false,
-    // Content-stable revision: SVG export and the texture stamp caches key immutable maps by it.
     revision: cacheKey,
   });
 }
@@ -671,29 +658,12 @@ export function resolveStudioDryMediaKernelTipAlphaMap(
  * the suffix (the historical byte layout), and banded wax is forced to band 0 — so banded wax
  * keys/revisions keep their exact historical bytes and the three powder bands can never collide.
  */
-const kernelTipKeyIntern = new Map<StudioDryMediaCoreId, Map<number, string>>();
+function kernelTipSlotIndex(materialId: StudioDryMediaCoreId, variant: number, hardnessStep: number, widthStep: number, aspectBand: number): number {
+  return (((KERNEL_TIP_MATERIAL_ORDINAL[materialId] * 4 + variant) * 21 + hardnessStep) * 9 + widthStep) * 3 + aspectBand;
+}
 
-function kernelTipMapCacheKey(
-  materialId: StudioDryMediaCoreId,
-  variant: number,
-  hardnessStep: number,
-  widthStep: number,
-  aspectBand: number = 0,
-): string {
-  const composite = ((variant * 32 + hardnessStep) * 16 + widthStep) * 4
-    + aspectBand;
-  let byMaterial = kernelTipKeyIntern.get(materialId);
-  if (!byMaterial) {
-    byMaterial = new Map();
-    kernelTipKeyIntern.set(materialId, byMaterial);
-  }
-  let key = byMaterial.get(composite);
-  if (key === undefined) {
-    key = `${STUDIO_DRY_MEDIA_KERNEL_TIP_VERSION}:${materialId}:${variant}:${hardnessStep}:${widthStep}`
-      + (aspectBand > 0 ? `:a${aspectBand}` : "");
-    byMaterial.set(composite, key);
-  }
-  return key;
+function kernelTipHasSteps(materialId: StudioDryMediaCoreId, variant: number, hardnessStep: number, widthStep: number, aspectBand = 0): boolean {
+  return kernelTipSlotMaps[kernelTipSlotIndex(materialId, variant, hardnessStep, widthStep, aspectBand)] !== undefined;
 }
 
 function resolveKernelTipMapForSteps(
@@ -703,33 +673,49 @@ function resolveKernelTipMapForSteps(
   widthStep: number,
   aspectBand: number = 0,
 ): StudioBrushTipAlphaMap {
-  const cacheKey = kernelTipMapCacheKey(
-    materialId,
-    variant,
-    hardnessStep,
-    widthStep,
-    aspectBand,
-  );
-  const cached = kernelTipMapCache.get(cacheKey);
-  if (cached) {
-    // Map insertion order is the LRU queue (same idiom as the shared tip alpha-map cache).
-    kernelTipMapCache.delete(cacheKey);
-    kernelTipMapCache.set(cacheKey, cached);
+  const slot = kernelTipSlotIndex(materialId, variant, hardnessStep, widthStep, aspectBand);
+  const cached = kernelTipSlotMaps[slot];
+  if (cached !== undefined) {
+    if (slot !== kernelTipLruTail) {
+      const prev = kernelTipLruPrev[slot]!, next = kernelTipLruNext[slot]!;
+      if (prev >= 0) kernelTipLruNext[prev] = next;
+      else kernelTipLruHead = next;
+      if (next >= 0) kernelTipLruPrev[next] = prev;
+      kernelTipLruPrev[slot] = kernelTipLruTail;
+      kernelTipLruNext[slot] = -1;
+      if (kernelTipLruTail >= 0) kernelTipLruNext[kernelTipLruTail] = slot;
+      else kernelTipLruHead = slot;
+      kernelTipLruTail = slot;
+    }
     return cached;
   }
+  let cacheKey = kernelTipSlotKeys[slot];
+  if (cacheKey === undefined) {
+    cacheKey = `${STUDIO_DRY_MEDIA_KERNEL_TIP_VERSION}:${materialId}:${variant}:${hardnessStep}:${widthStep}`
+      + (aspectBand > 0 ? `:a${aspectBand}` : "");
+    kernelTipSlotKeys[slot] = cacheKey;
+  }
   const baked = bakeKernelTipAlphaMap(
-    materialId,
-    variant,
-    hardnessStep,
-    widthStep,
-    cacheKey,
+    materialId, variant, hardnessStep, widthStep, aspectBand, cacheKey,
     STUDIO_DRY_MEDIA_KERNEL_TIP_ASPECT_BAND_REPRESENTATIVES[aspectBand] ?? 1,
   );
-  if (kernelTipMapCache.size >= KERNEL_TIP_CACHE_LIMIT) {
-    const oldestKey = kernelTipMapCache.keys().next().value;
-    if (oldestKey !== undefined) kernelTipMapCache.delete(oldestKey);
+  if (kernelTipLruSize >= KERNEL_TIP_CACHE_LIMIT && kernelTipLruHead >= 0) {
+    const oldest = kernelTipLruHead, nextHead = kernelTipLruNext[oldest]!;
+    kernelTipSlotMaps[oldest] = undefined;
+    kernelTipLruPrev[oldest] = -1;
+    kernelTipLruNext[oldest] = -1;
+    kernelTipLruHead = nextHead;
+    if (nextHead >= 0) kernelTipLruPrev[nextHead] = -1;
+    else kernelTipLruTail = -1;
+    kernelTipLruSize -= 1;
   }
-  kernelTipMapCache.set(cacheKey, baked);
+  kernelTipSlotMaps[slot] = baked;
+  kernelTipLruPrev[slot] = kernelTipLruTail;
+  kernelTipLruNext[slot] = -1;
+  if (kernelTipLruTail >= 0) kernelTipLruNext[kernelTipLruTail] = slot;
+  else kernelTipLruHead = slot;
+  kernelTipLruTail = slot;
+  kernelTipLruSize += 1;
   return baked;
 }
 
@@ -805,21 +791,8 @@ export function prewarmStudioDryMediaKernelTipMaps(
 ): number {
   let baked = 0;
   for (const key of studioDryMediaKernelTipWorkingSet(materialId, softness)) {
-    const cacheKey = kernelTipMapCacheKey(
-      materialId,
-      key.variant,
-      key.hardnessStep,
-      key.widthStep,
-      key.aspectBand,
-    );
-    if (kernelTipMapCache.has(cacheKey)) continue;
-    resolveKernelTipMapForSteps(
-      materialId,
-      key.variant,
-      key.hardnessStep,
-      key.widthStep,
-      key.aspectBand,
-    );
+    if (kernelTipHasSteps(materialId, key.variant, key.hardnessStep, key.widthStep, key.aspectBand)) continue;
+    resolveKernelTipMapForSteps(materialId, key.variant, key.hardnessStep, key.widthStep, key.aspectBand);
     baked += 1;
   }
   return baked;
@@ -835,26 +808,14 @@ type KernelTipPrewarmUnit = Readonly<{
 
 let kernelTipIdlePrewarmScheduled = false;
 
-/**
- * Schedules the idle-time cold-start prewarm for the given materials (slowest
- * cold classes first). One map bakes per idle callback slice (≤ ~5.4ms), so
- * the prewarm itself can never breach the 33ms chunk freeze budget. Runs only
- * where `requestIdleCallback` exists (browsers) unless a scheduler is
- * injected, so Node scripts/tests stay deterministic and exit cleanly.
- * Returns true when a pump was scheduled by this call.
- */
 export function ensureStudioDryMediaKernelTipIdlePrewarm(
-  listMaterials: () => ReadonlyArray<{
-    readonly materialId: StudioDryMediaCoreId;
-    readonly softness: number;
-  }>,
+  listMaterials: () => ReadonlyArray<{ readonly materialId: StudioDryMediaCoreId; readonly softness: number }>,
   scheduleIdle: ((pump: () => void) => void) | null = typeof globalThis.requestIdleCallback === "function"
     ? (pump) => globalThis.requestIdleCallback(pump)
     : null,
 ): boolean {
   if (kernelTipIdlePrewarmScheduled || !scheduleIdle) return false;
   kernelTipIdlePrewarmScheduled = true;
-  // The queue materializes inside the first idle slice, never at module load.
   let queue: KernelTipPrewarmUnit[] | null = null;
   let cursor = 0;
   const pump = (): void => {
@@ -869,22 +830,9 @@ export function ensureStudioDryMediaKernelTipIdlePrewarm(
     while (cursor < queue.length) {
       const unit = queue[cursor] as KernelTipPrewarmUnit;
       cursor += 1;
-      const cacheKey = kernelTipMapCacheKey(
-        unit.materialId,
-        unit.variant,
-        unit.hardnessStep,
-        unit.widthStep,
-        unit.aspectBand,
-      );
-      if (kernelTipMapCache.has(cacheKey)) continue;
-      resolveKernelTipMapForSteps(
-        unit.materialId,
-        unit.variant,
-        unit.hardnessStep,
-        unit.widthStep,
-        unit.aspectBand,
-      );
-      break; // exactly one bake per idle slice
+      if (kernelTipHasSteps(unit.materialId, unit.variant, unit.hardnessStep, unit.widthStep, unit.aspectBand)) continue;
+      resolveKernelTipMapForSteps(unit.materialId, unit.variant, unit.hardnessStep, unit.widthStep, unit.aspectBand);
+      break;
     }
     if (cursor < queue.length) scheduleIdle(pump);
   };
@@ -894,12 +842,23 @@ export function ensureStudioDryMediaKernelTipIdlePrewarm(
 
 /** Test-only isolation hooks for the forced-cold first-chunk gate. */
 export function resetStudioDryMediaKernelTipCacheForTests(): void {
-  kernelTipMapCache.clear();
+  let cursor = kernelTipLruHead;
+  while (cursor >= 0) {
+    const next = kernelTipLruNext[cursor]!;
+    kernelTipSlotMaps[cursor] = undefined;
+    kernelTipLruPrev[cursor] = -1;
+    kernelTipLruNext[cursor] = -1;
+    cursor = next;
+  }
+  kernelTipLruHead = -1;
+  kernelTipLruTail = -1;
+  kernelTipLruSize = 0;
   kernelTipIdlePrewarmScheduled = false;
+  resetKernelTipBaseFieldCache();
 }
 
 export function studioDryMediaKernelTipCacheSizeForTests(): number {
-  return kernelTipMapCache.size;
+  return kernelTipLruSize;
 }
 
 /**

@@ -146,11 +146,11 @@ import { planStudioDynamicBrushCoverageMarks } from "../studio-dynamic-brush-cov
 import { planStudioDynamicBrushRender } from "../studio-dynamic-brush-render-plan";
 import {
   FX_OIL_DAB_CAP,
+  FxGlitterParticlePlanner,
   FxOilDabPlanner,
   createStudioIncrementalFxLuminousRibbonBuilder,
   createStudioIncrementalFxPressurePathBuilder,
   fxBrushSeedFromKey,
-  planGlitterBrushParticles,
   planGlowBrushPasses,
   planNeonBrushPasses,
   studioOilPaintBodyForBrush,
@@ -927,11 +927,12 @@ const LANE_PROBES: readonly LaneProbe[] = Object.freeze([
   {
     id: "particle-fx",
     brushId: "glitter--star-field",
-    path: "whole-prefix-replan",
-    entry: "resolveStudioFreehandRenderPath -> planGlitterBrushParticles",
-    makeStroke: () =>
-      wholePrefixStepper((stroke) =>
-        planGlitterBrushParticles({
+    path: "live-incremental",
+    entry: "StudioDrawNode draft -> FxGlitterParticlePlanner.plan",
+    makeStroke: () => {
+      const planner = new FxGlitterParticlePlanner();
+      return wholePrefixStepper((stroke) =>
+        planner.plan({
           points: freehandPath(stroke),
           pressures: stroke.pressures,
           baseWidth: 28,
@@ -939,7 +940,8 @@ const LANE_PROBES: readonly LaneProbe[] = Object.freeze([
           mode: "star-dust",
           maxParticles: 512,
         }).length,
-      ),
+      );
+    },
   },
 
   // ── angled nib ribbon ───────────────────────────────────────────────────────────────────────
@@ -1149,19 +1151,7 @@ const SKIPPED_LANES: readonly { readonly id: string; readonly reason: string }[]
 const DOCUMENTED_GLOBAL_REPLAN_LANES: ReadonlyMap<
   string,
   { readonly reason: string; readonly maxGrowth: number; readonly maxMoveMs: number }
-> = new Map([
-  ["oil-ribbon", {
-    reason: "fixed-anchor-v2 lane bucket fold walks retained run refs across 3925 stations",
-    maxGrowth: 8,
-    maxMoveMs: 25,
-  }],
-  ["particle-fx", {
-    reason: "station lattice LOD-refits the whole arc at the particle budget (oil-cap"
-      + " redistribution semantics)",
-    maxGrowth: 8,
-    maxMoveMs: 2,
-  }],
-]);
+> = new Map();
 
 // ── Measurement ───────────────────────────────────────────────────────────────────────────────
 

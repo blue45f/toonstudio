@@ -22,6 +22,7 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 
+import { AutomationRecipeVisualHud } from "./AutomationRecipeVisualHud";
 import { IntegrationPage } from "./IntegrationUi";
 import {
   formatIntegrationAction,
@@ -224,8 +225,8 @@ export function AutomationHubPage() {
       title={ko ? "자동화 허브" : "Automation hub"}
       description={
         ko
-          ? "제작 이벤트를 일정, 회의, 파일, 업무, 알림, 게시, 서명 작업과 이어요. 켜기 전에 서버가 공급자 기능과 운영 설정을 검증해요."
-          : "Connect production events to calendar, meeting, file, task, notification, publishing and signing actions. Provider capability is validated before activation."
+          ? "제작 이벤트를 일정·파일·알림·게시 작업과 연결하고 활성화 전 공급자 설정을 검증해요."
+          : "Connect production events to calendar, file, notification, and publishing actions with preflight validation."
       }
       art={{ kind: "ai", caption: ko ? "자동화 파이프라인 흐름 아틀리에 일러스트" : "Automation pipeline workflow illustration" }}
     >
@@ -281,6 +282,9 @@ export function AutomationHubPage() {
             ) : null}
           </div>
 
+          {recipes.length > 0 ? (
+            <AutomationRecipeVisualHud recipes={recipes} validations={validations} />
+          ) : null}
           {recipes.length > 0 ? (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-card p-3.5">
               <div role="group" aria-label={ko ? "레시피 상태 필터" : "Recipe status filter"} className="flex flex-wrap gap-1.5">

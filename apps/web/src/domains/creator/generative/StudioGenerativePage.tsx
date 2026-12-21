@@ -185,33 +185,13 @@ export function StudioGenerativePage() {
     });
   };
 
-  const sendGuideToControlNet = (
-    origin: StudioComfyLineartGuideOrigin,
-    labelKo: string,
-    dataUrl: string,
-    suggestedFileName: string,
-  ) => {
+  const sendGuideToControlNet = (origin: StudioComfyLineartGuideOrigin, labelKo: string, dataUrl: string, suggestedFileName: string) => {
     setLocalError("");
     try {
-      const staged = stageStudioComfyLineartGuide({
-        actorId,
-        origin,
-        labelKo,
-        suggestedFileName,
-        dataUrl,
-      });
-      setBridgeNotice(
-        bt(
-          `"${staged.labelKo}"(${staged.width}×${staged.height}) 구도를 시나리오 워크벤치 ControlNet Lineart 가이드로 전송했어요.`,
-          `Sent "${staged.labelKo}" (${staged.width}×${staged.height}) to the Scenario Workbench ControlNet Lineart guide.`,
-        ),
-      );
+      const staged = stageStudioComfyLineartGuide({ actorId, origin, labelKo, suggestedFileName, dataUrl });
+      setBridgeNotice(bt(`"${staged.labelKo}"(${staged.width}×${staged.height}) ControlNet 전송 완료`, `Sent "${staged.labelKo}" (${staged.width}×${staged.height}) to ControlNet`));
     } catch (cause) {
-      setLocalError(
-        cause instanceof Error
-          ? cause.message
-          : bt("ControlNet 가이드로 전송하지 못했어요.", "Could not send to ControlNet guide."),
-      );
+      setLocalError(cause instanceof Error ? cause.message : bt("ControlNet 가이드로 전송하지 못했어요.", "Could not send to ControlNet guide."));
     }
   };
 
@@ -458,17 +438,11 @@ export function StudioGenerativePage() {
               {kind === "render-to-2d" ? (
                 <FileDropZone
                   label={bt("3D 캐릭터 GLB 선택", "Choose a 3D character GLB")}
-                  hint={bt(
-                    `텍스처를 포함한 GLB · 로컬 최대 ${formatStudio3dByteLimit(resolveStudio3dUploadLimitPolicy().maxLocalModelBytes)} · 끌어 놓아도 돼요`,
-                    `Self-contained GLB · up to ${formatStudio3dByteLimit(resolveStudio3dUploadLimitPolicy().maxLocalModelBytes)} locally · drag and drop works`,
-                  )}
+                  hint={bt(`GLB · 최대 ${formatStudio3dByteLimit(resolveStudio3dUploadLimitPolicy().maxLocalModelBytes)}`, `GLB · max ${formatStudio3dByteLimit(resolveStudio3dUploadLimitPolicy().maxLocalModelBytes)}`)}
                   accept=".glb,model/gltf-binary"
                   fileName={glb?.name}
                   disabled={inference.busy || active}
-                  onFile={(file) => {
-                    setGlb(file);
-                    clearImage();
-                  }}
+                  onFile={(file) => { setGlb(file); clearImage(); }}
                 />
               ) : null}
               {kind === "render-to-2d" && glb ? (
@@ -476,18 +450,10 @@ export function StudioGenerativePage() {
                   file={glb}
                   onCapture={(source) => {
                     const revision = ++imageSequence.current;
-                    setImageReading(false);
-                    setPreparedShots(null); setMotionPreparation(undefined);
+                    setImageReading(false); setPreparedShots(null); setMotionPreparation(undefined);
                     setImage({ scope: mediaScope, source, name: bt("3D 구도 캡처", "3D view capture"), revision });
                   }}
-                  onSendToControlNet={(source) =>
-                    sendGuideToControlNet(
-                      "3d-glb-viewport",
-                      glb.name ? `3D GLB 카메라 · ${glb.name}` : "3D GLB 카메라 구도",
-                      source,
-                      "glb_camera_guide.png",
-                    )
-                  }
+                  onSendToControlNet={(source) => sendGuideToControlNet("3d-glb-viewport", glb.name ? `3D GLB 카메라 · ${glb.name}` : "3D GLB 카메라 구도", source, "glb_camera_guide.png")}
                   onError={setLocalError}
                 />
               ) : null}
@@ -497,7 +463,7 @@ export function StudioGenerativePage() {
                   : kind === "image-to-3d"
                     ? bt("캐릭터 정면 이미지 선택", "Choose a front-facing character image")
                     : bt("만화 컷 · 구도 이미지 선택", "Choose a panel or composition image")}
-                hint={bt("PNG·JPEG·WebP · 긴 변 1024px로 맞춰 보내요 · 끌어 놓아도 돼요", "PNG, JPEG or WebP · resized to 1024 px on the long edge · drag and drop works")}
+                hint={bt("PNG · JPEG · WebP (최대 1024px)", "PNG · JPEG · WebP (max 1024px)")}
                 accept={IMAGE_ACCEPT}
                 fileName={image?.name}
                 disabled={inference.busy || active}
@@ -572,14 +538,14 @@ export function StudioGenerativePage() {
                     <label className="grid gap-1 text-xs font-bold text-fg-2 sm:col-span-2">
                       {bt(`변환 강도 ${strength.toFixed(2)}`, `Strength ${strength.toFixed(2)}`)}
                       <input type="range" min={0.15} max={0.8} step={0.05} value={strength} onChange={(event) => setStrength(Number(event.target.value))} className="min-h-11 accent-[var(--color-accent)]" />
-                      <span className="font-normal text-fg-3">{bt("낮을수록 원본 구도, 높을수록 2D 스타일 변화가 커요.", "Lower keeps the original framing; higher changes the 2D style more.")}</span>
+                      <span className="flex justify-between text-[11px] font-normal text-fg-3"><span>{bt("원본 구도", "Framing")}</span><span>{bt("2D 스타일", "2D style")}</span></span>
                     </label>
                   ) : null}
                 </div>
               </details>
 
               {kind === "image-to-3d" ? (
-                <p className="text-xs leading-5 text-fg-3">{bt("Hunyuan3D 형상 추론으로 GLB 메시를 만들어요. 자동 리깅·PBR 텍스처 완성은 포함하지 않아요.", "Creates a GLB mesh with Hunyuan3D shape inference. Automatic rigging and PBR texturing are not included.")}</p>
+                <p className="text-xs text-fg-3">{bt("Hunyuan3D GLB 메시 (리깅·PBR 제외)", "Hunyuan3D GLB mesh (no rigging/PBR)")}</p>
               ) : null}
 
               <div className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -622,10 +588,17 @@ export function StudioGenerativePage() {
                 </div>
               </div>
             ) : (
-              <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel/50 px-4 py-8 text-center">
+              <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel/50 px-4 py-7 text-center">
                 <ImageIcon size={26} className="mx-auto text-fg-3" aria-hidden="true" />
                 <p className="mt-2 text-sm font-bold text-fg">{bt("아직 생성한 결과가 없어요", "No results yet")}</p>
-                <p className="mt-1 text-xs leading-5 text-fg-3">{bt("접수 → 대기 → 생성 → 완료 순서로 여기에 표시돼요. 결과 파일이 없으면 완료로 표시하지 않아요.", "Progress appears here: received → queued → generating → done. Nothing is marked done without a result file.")}</p>
+                <div aria-hidden="true" className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-semibold text-fg-3">
+                  {[bt("접수", "Received"), bt("대기", "Queued"), bt("생성", "Generating"), bt("완료", "Done")].map((stepLabel, idx) => (
+                    <span key={stepLabel} className="inline-flex items-center gap-1.5">
+                      {idx > 0 ? <span className="text-fg-3/60">→</span> : null}
+                      <span className="rounded-full border border-line bg-card/80 px-2.5 py-0.5">{idx + 1}. {stepLabel}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
 

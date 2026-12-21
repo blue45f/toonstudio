@@ -11,6 +11,7 @@ import {
 import type { JSX } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -135,6 +136,13 @@ export function MotionWebtoonFlowMusicPanel({
         <span className="inline-flex items-center gap-2">
           <Music size={16} className="shrink-0 text-accent" aria-hidden="true" />
           <span>{t("Flow Music 씬 스코어 · 커스텀 BGM", "Flow Music Score & Custom BGM")}</span>
+          <AudioSpectrumMeter
+            mode="ost"
+            size="compact"
+            bars={5}
+            bpm={Math.round((scorePlan.bpmRange.min + scorePlan.bpmRange.max) / 2)}
+            active={Boolean(customBgmAudio)}
+          />
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
@@ -153,9 +161,27 @@ export function MotionWebtoonFlowMusicPanel({
         <span
           aria-hidden="true"
           data-testid="motion-flow-music-banner"
-          className="mb-3 block h-28 w-full rounded-2xl bg-raised bg-cover bg-center sm:h-32"
+          className="block h-16 w-full rounded-xl bg-raised bg-cover bg-center sm:h-20"
           style={{ backgroundImage: "url('/brand/atelier-editorial/ai-mode-flow-music-cue.webp')" }}
         />
+
+        {/* 4구간 비례 무드 아크 타임라인 바 */}
+        <div className="flex h-7 w-full overflow-hidden rounded-xl border border-line bg-panel text-[11px] font-semibold tabular-nums" aria-hidden="true">
+          {scorePlan.arcSegments.map((seg, idx) => {
+            const spanSec = Math.max(0.5, seg.endSec - seg.startSec);
+            const pct = Math.max(12, Math.round((spanSec / Math.max(1, scorePlan.totalDurationSec)) * 100));
+            const tones = ["bg-accent/15 text-accent", "bg-raised text-fg", "bg-accent text-on-accent", "bg-canvas text-fg-2"] as const;
+            return (
+              <span
+                key={seg.stage}
+                style={{ width: `${pct}%` }}
+                className={`flex items-center justify-center truncate border-r border-line px-2 last:border-r-0 ${tones[idx % tones.length]}`}
+              >
+                {t(seg.labelKo, seg.labelEn)} {seg.endSec.toFixed(0)}s
+              </span>
+            );
+          })}
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 space-y-1.5">

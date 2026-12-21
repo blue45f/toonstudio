@@ -253,6 +253,7 @@ export function createStudioBrushWorkflowWasm64FromExports(
       : () => 0;
 
   const toPtrArg = (addr: number): number | bigint => (isMem64 ? BigInt(addr) : addr >>> 0);
+  const fallbackZeroLenPtrArg = toPtrArg(16);
 
   let disposed = false;
   let allocCount = 0;
@@ -266,9 +267,76 @@ export function createStudioBrushWorkflowWasm64FromExports(
   let codecPtr = 0;
   let paramsPtr = 0;
   let metaPtr = 0;
+  let inPtrArg: number | bigint = fallbackZeroLenPtrArg;
+  let outPtrArg: number | bigint = fallbackZeroLenPtrArg;
+  let codecPtrArg: number | bigint = fallbackZeroLenPtrArg;
+  let paramsPtrArg: number | bigint = fallbackZeroLenPtrArg;
+  let metaPtrArg: number | bigint = fallbackZeroLenPtrArg;
+  let cachedMemBuffer: ArrayBufferLike | null = null;
+  let cachedInF64: Float64Array | null = null;
+  let cachedOutF64: Float64Array | null = null;
+  let cachedParamsF64: Float64Array | null = null;
+  let cachedCodecU8: Uint8Array | null = null;
+  let cachedMetaU64: BigUint64Array | null = null;
+
+  const invalidateMemoryViews = (): void => {
+    cachedMemBuffer = null;
+    cachedInF64 = null;
+    cachedOutF64 = null;
+    cachedParamsF64 = null;
+    cachedCodecU8 = null;
+    cachedMetaU64 = null;
+  };
+
+  const syncMemoryBuffer = (): void => {
+    if (cachedMemBuffer !== memory.buffer) {
+      invalidateMemoryViews();
+      cachedMemBuffer = memory.buffer;
+    }
+  };
+
+  const getInF64View = (): Float64Array => {
+    syncMemoryBuffer();
+    if (!cachedInF64) {
+      cachedInF64 = new Float64Array(memory.buffer, inPtr, capInSamples * 4);
+    }
+    return cachedInF64;
+  };
+
+  const getOutF64View = (): Float64Array => {
+    syncMemoryBuffer();
+    if (!cachedOutF64) {
+      cachedOutF64 = new Float64Array(memory.buffer, outPtr, capOutSamples * 4);
+    }
+    return cachedOutF64;
+  };
+
+  const getParamsF64View = (): Float64Array => {
+    syncMemoryBuffer();
+    if (!cachedParamsF64) {
+      cachedParamsF64 = new Float64Array(memory.buffer, paramsPtr, 5);
+    }
+    return cachedParamsF64;
+  };
+
+  const getCodecU8View = (): Uint8Array => {
+    syncMemoryBuffer();
+    if (!cachedCodecU8) {
+      cachedCodecU8 = new Uint8Array(memory.buffer, codecPtr, capCodecBytes);
+    }
+    return cachedCodecU8;
+  };
+
+  const getMetaU64View = (): BigUint64Array => {
+    syncMemoryBuffer();
+    if (!cachedMetaU64) {
+      cachedMetaU64 = new BigUint64Array(memory.buffer, metaPtr, 3);
+    }
+    return cachedMetaU64;
+  };
 
   const allocAligned = (bytes: number): number => {
-    const res = rawAlloc(toPtrArg(bytes), toPtrArg(16));
+    const res = rawAlloc(toPtrArg(bytes), fallbackZeroLenPtrArg);
     const num = typeof res === "bigint" ? Number(res) : res >>> 0;
     if (!Number.isSafeInteger(num) || num <= 0) {
       throw new Error(`워크플로 Wasm64 선형 메모리 할당 실패 (${bytes} B)`);
@@ -279,14 +347,22 @@ export function createStudioBrushWorkflowWasm64FromExports(
 
   const freeAligned = (ptr: number, bytes: number): void => {
     if (ptr > 0 && bytes > 0) {
-      rawFree(toPtrArg(ptr), toPtrArg(bytes), toPtrArg(16));
+      rawFree(toPtrArg(ptr), toPtrArg(bytes), fallbackZeroLenPtrArg);
       freeCount += 1;
     }
   };
 
   const ensureFixedMetaBuffers = (): void => {
-    if (paramsPtr === 0) paramsPtr = allocAligned(5 * 8);
-    if (metaPtr === 0) metaPtr = allocAligned(3 * 8);
+    if (paramsPtr === 0) {
+      paramsPtr = allocAligned(5 * 8);
+      paramsPtrArg = toPtrArg(paramsPtr);
+      cachedParamsF64 = null;
+    }
+    if (metaPtr === 0) {
+      metaPtr = allocAligned(3 * 8);
+      metaPtrArg = toPtrArg(metaPtr);
+      cachedMetaU64 = null;
+    }
   };
 
   const ensureFilterScratch = (inSamples: number, outSamples: number): void => {
@@ -297,14 +373,18 @@ export function createStudioBrushWorkflowWasm64FromExports(
       const nextCap = Math.max(256, capInSamples * 2, inSamples);
       freeAligned(inPtr, capInSamples * 32);
       inPtr = allocAligned(nextCap * 32);
+      inPtrArg = toPtrArg(inPtr);
       capInSamples = nextCap;
+      cachedInF64 = null;
     }
     if (outSamples > capOutSamples || outPtr === 0) {
       hit = false;
       const nextCap = Math.max(1024, capOutSamples * 2, outSamples);
       freeAligned(outPtr, capOutSamples * 32);
       outPtr = allocAligned(nextCap * 32);
+      outPtrArg = toPtrArg(outPtr);
       capOutSamples = nextCap;
+      cachedOutF64 = null;
     }
     if (hit) reuseHits += 1;
   };
@@ -318,7 +398,9 @@ export function createStudioBrushWorkflowWasm64FromExports(
     const nextCap = Math.max(4096, capCodecBytes * 2, byteCap);
     freeAligned(codecPtr, capCodecBytes);
     codecPtr = allocAligned(nextCap);
+    codecPtrArg = toPtrArg(codecPtr);
     capCodecBytes = nextCap;
+    cachedCodecU8 = null;
   };
 
   const bridge: StudioBrushWorkflowWasm64Bridge = {
@@ -330,22 +412,29 @@ export function createStudioBrushWorkflowWasm64FromExports(
       const maxOutSamples = Math.floor(outXytp.length / 4);
       ensureFilterScratch(sampleCount, maxOutSamples);
       const inLen = sampleCount * 4;
-      new Float64Array(memory.buffer, inPtr, inLen).set(inXytp.subarray(0, inLen));
-      const pView = new Float64Array(memory.buffer, paramsPtr, 5);
+      const inView = getInF64View();
+      for (let i = 0; i < inLen; i += 1) {
+        inView[i] = inXytp[i]!;
+      }
+      const pView = getParamsF64View();
       pView[0] = config.strength;
       pView[1] = config.minCutoffHz;
       pView[2] = config.beta;
       pView[3] = config.cornerCosThreshold;
       pView[4] = config.maxChordErrorPx;
       const written = rawFilter(
-        toPtrArg(inPtr),
+        inPtrArg,
         sampleCount >>> 0,
-        toPtrArg(paramsPtr),
-        toPtrArg(outPtr),
+        paramsPtrArg,
+        outPtrArg,
         maxOutSamples >>> 0,
       );
       if (written < 0) throw new Error(`wasm_workflow_filter_1euro_catmull_rom 오류 코드: ${written}`);
-      outXytp.set(new Float64Array(memory.buffer, outPtr, written * 4), 0);
+      const outView = getOutF64View();
+      const outLen = written * 4;
+      for (let i = 0; i < outLen; i += 1) {
+        outXytp[i] = outView[i]!;
+      }
       return written;
     },
     encodeHlcStrokeLeb128(hlcPacked, actorId, flags, inXytp, sampleCount, outBytes) {
@@ -354,41 +443,56 @@ export function createStudioBrushWorkflowWasm64FromExports(
       if (sampleCount > 0) ensureFilterScratch(sampleCount, Math.max(1, sampleCount));
       ensureCodecScratch(byteCap);
       if (sampleCount > 0) {
-        new Float64Array(memory.buffer, inPtr, sampleCount * 4).set(
-          inXytp.subarray(0, sampleCount * 4),
-        );
+        const inView = getInF64View();
+        const inLen = sampleCount * 4;
+        for (let i = 0; i < inLen; i += 1) {
+          inView[i] = inXytp[i]!;
+        }
       }
       const writtenBytes = rawEncode(
         BigInt.asUintN(64, hlcPacked),
         actorId >>> 0,
         flags >>> 0,
-        toPtrArg(sampleCount > 0 ? inPtr : 16),
+        sampleCount > 0 ? inPtrArg : fallbackZeroLenPtrArg,
         sampleCount >>> 0,
-        toPtrArg(codecPtr),
+        codecPtrArg,
         byteCap >>> 0,
       );
       if (writtenBytes < 0) {
         throw new Error(`wasm_workflow_encode_hlc_stroke_leb128 오류 코드: ${writtenBytes}`);
       }
-      outBytes.set(new Uint8Array(memory.buffer, codecPtr, writtenBytes), 0);
+      const codecView = getCodecU8View();
+      for (let i = 0; i < writtenBytes; i += 1) {
+        outBytes[i] = codecView[i]!;
+      }
       return writtenBytes;
     },
     decodeHlcStrokeLeb128(encoded, outXytp) {
       if (disposed) throw new Error("해제된 워크플로 Wasm64 브리지예요");
       const maxOutSamples = Math.floor(outXytp.length / 4);
-      ensureCodecScratch(encoded.byteLength);
+      const encLen = encoded.byteLength;
+      ensureCodecScratch(encLen);
       if (maxOutSamples > 0) ensureFilterScratch(1, maxOutSamples);
-      new Uint8Array(memory.buffer, codecPtr, encoded.byteLength).set(encoded);
+      const codecView = getCodecU8View();
+      for (let i = 0; i < encLen; i += 1) {
+        codecView[i] = encoded[i]!;
+      }
       const count = rawDecode(
-        toPtrArg(codecPtr),
-        encoded.byteLength >>> 0,
-        toPtrArg(maxOutSamples > 0 ? outPtr : 16),
+        codecPtrArg,
+        encLen >>> 0,
+        maxOutSamples > 0 ? outPtrArg : fallbackZeroLenPtrArg,
         maxOutSamples >>> 0,
-        toPtrArg(metaPtr),
+        metaPtrArg,
       );
       if (count < 0) throw new Error(`wasm_workflow_decode_hlc_stroke_leb128 오류 코드: ${count}`);
-      if (count > 0) outXytp.set(new Float64Array(memory.buffer, outPtr, count * 4), 0);
-      const meta = new BigUint64Array(memory.buffer, metaPtr, 3);
+      if (count > 0) {
+        const outView = getOutF64View();
+        const outLen = count * 4;
+        for (let i = 0; i < outLen; i += 1) {
+          outXytp[i] = outView[i]!;
+        }
+      }
+      const meta = getMetaU64View();
       return {
         hlcPacked: meta[0]!,
         actorId: Number(meta[1]!),
@@ -411,6 +515,7 @@ export function createStudioBrushWorkflowWasm64FromExports(
     dispose() {
       if (!disposed) {
         disposed = true;
+        invalidateMemoryViews();
         freeAligned(inPtr, capInSamples * 32);
         freeAligned(outPtr, capOutSamples * 32);
         freeAligned(codecPtr, capCodecBytes);

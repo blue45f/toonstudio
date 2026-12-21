@@ -12,6 +12,7 @@ import { WorkspaceDuplicateNotice } from "./WorkspaceEvidencePanel";
 import { WorkspaceRecordEditor } from "./WorkspaceRecordEditor";
 import { WorkspaceRecords } from "./WorkspaceRecords";
 import { WorkspaceApprovals, WorkspaceReview, WorkspaceReviewEditor } from "./WorkspaceReview";
+import { SubmissionAuditVisualBar } from "../submission-review/SubmissionAuditVisualBar";
 
 import type { WorkspaceActor } from "./useAdminWorkspace";
 import type { ReviewTarget } from "./WorkspaceReview";
@@ -105,6 +106,26 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
       <div><span>{session.scope === "business" ? "이전 제출 자료 점검" : "중복 연결 확인"}</span><strong>{session.scope === "business" ? blockers.length : duplicateCount}<small>개</small></strong><p>{session.scope === "business" ? "현재 제출 준비는 전문 보드에서 확인" : "같은 PR·원본·변경 후보 대조"}</p></div>
       <div><span>승인 대기</span><strong>{approvalCount}<small>개</small></strong><p>실행 요청과 검토 기록</p></div>
     </div>
+    <SubmissionAuditVisualBar
+      title={session.scope === "business" ? "이전 자료 검증·제출 점검 분포" : "운영 기록 증거·승인 분포"}
+      alertActive={blockers.length > 0 || approvalCount > 0}
+      segments={[
+        {
+          id: "verified",
+          label: session.scope === "business" ? "확인된 주장" : "일치 증거",
+          count: session.scope === "business" ? verified.length : currentEvidenceCount,
+          tone: "good",
+        },
+        { id: "approvals", label: "승인 대기", count: approvalCount, tone: "warn" },
+        {
+          id: "attention",
+          label: session.scope === "business" ? "제출 확인 필요" : "중복 후보",
+          count: session.scope === "business" ? blockers.length : duplicateCount,
+          tone: "bad",
+        },
+        { id: "records", label: "일반 기록", count: Math.max(0, work.length - approvalCount), tone: "muted" },
+      ]}
+    />
     <nav className="workspace-modules" aria-label="업무 모듈">{WORKSPACE_MODULES.map(item => <button key={item.id} aria-current={module === item.id ? "page" : undefined} onClick={() => { setModule(item.id); setPage("tasks"); }}><span>{item.label}</span><strong>{item.id === "business" && session.scope !== "business" ? "비공개" : state.records.filter(record => record.module === item.id && record.recordType !== "claim").length}</strong></button>)}</nav>
     <WorkspaceBoardLinks module={module} />
     {module === "business" && !session.access?.business.canRead && actor.role === "admin" ? <p><button onClick={() => setModal({ kind: "claim" })} disabled={busy}>비공개 이전 자료 보관함 만들기</button></p> : null}

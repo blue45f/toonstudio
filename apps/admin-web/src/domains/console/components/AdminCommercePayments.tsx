@@ -18,6 +18,7 @@ import { listCreatorMarketplaceResources } from "../../../platform/http/admin-cr
 import { useT } from "../../../shared/lib/i18n";
 import { getCurrentUiLocale, useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminCard, AdminSpinner } from "./admin-ui";
 
 import type {
@@ -341,26 +342,31 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
               </p>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              <label className="text-xs font-semibold text-fg">
-                {t("admin.commerce.freePolicyNotice")}
-                <textarea
-                  rows={4}
-                  value={draft.freePolicyNotice}
-                  onChange={(event) => setDraft({ ...draft, freePolicyNotice: event.target.value })}
-                  className="mt-2 w-full rounded-xl border border-line bg-panel p-3 text-xs leading-5"
-                />
-              </label>
-              <label className="text-xs font-semibold text-fg">
-                {t("admin.commerce.paidPolicyNotice")}
-                <textarea
-                  rows={4}
-                  value={draft.paidPolicyNotice}
-                  onChange={(event) => setDraft({ ...draft, paidPolicyNotice: event.target.value })}
-                  className="mt-2 w-full rounded-xl border border-line bg-panel p-3 text-xs leading-5"
-                />
-              </label>
-            </div>
+            <details className="rounded-xl border border-line bg-panel/35 px-4 py-2">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 hover:text-fg">
+                <span>{bt("무료·유료 안내 고지 문구 편집", "Edit free & paid policy notices")}</span>
+              </summary>
+              <div className="mt-2 grid gap-4 pb-2 lg:grid-cols-2">
+                <label className="text-xs font-semibold text-fg">
+                  {t("admin.commerce.freePolicyNotice")}
+                  <textarea
+                    rows={3}
+                    value={draft.freePolicyNotice}
+                    onChange={(event) => setDraft({ ...draft, freePolicyNotice: event.target.value })}
+                    className="mt-2 w-full rounded-xl border border-line bg-panel p-3 text-xs leading-5"
+                  />
+                </label>
+                <label className="text-xs font-semibold text-fg">
+                  {t("admin.commerce.paidPolicyNotice")}
+                  <textarea
+                    rows={3}
+                    value={draft.paidPolicyNotice}
+                    onChange={(event) => setDraft({ ...draft, paidPolicyNotice: event.target.value })}
+                    className="mt-2 w-full rounded-xl border border-line bg-panel p-3 text-xs leading-5"
+                  />
+                </label>
+              </div>
+            </details>
 
             <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
               <label className="text-xs font-semibold text-fg">
@@ -521,6 +527,28 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
           </button>
         </div>
 
+        {orders.length > 0 ? (() => {
+          let doneCount = 0;
+          let pendingCount = 0;
+          let canceledCount = 0;
+          for (const ord of orders) {
+            if (ord.status === "DONE") doneCount += 1;
+            else if (ord.status === "READY" || ord.status === "IN_PROGRESS" || ord.status === "WAITING_FOR_DEPOSIT") pendingCount += 1;
+            else canceledCount += 1;
+          }
+          return (
+            <AdminConsoleVisualHud
+              className="mt-4"
+              title={bt("마켓 결제 원장 상태 분포", "Marketplace payment ledger status mix")}
+              alertActive={canceledCount > 0}
+              segments={[
+                { id: "done", label: bt("결제 완료", "Completed"), count: doneCount, tone: "good" },
+                { id: "pending", label: bt("진행·대기", "Pending"), count: pendingCount, tone: "warn" },
+                { id: "canceled", label: bt("취소·만료", "Canceled/Expired"), count: canceledCount, tone: "bad" },
+              ]}
+            />
+          );
+        })() : null}
         <div className="mt-4 overflow-x-auto rounded-xl border border-line">
           <table className="w-full min-w-[920px] text-sm">
             <thead className="bg-raised/50 text-left text-xs text-fg-3">

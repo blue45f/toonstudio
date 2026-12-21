@@ -48,6 +48,7 @@ import { loadAdminI18nLocale } from "./admin-i18n-loader";
 import { type MemberDetails, type MemberListResponse, type MemberRow, type PendingMemberAction } from "./components/admin-members-types";
 import { AdminEmptyState, AdminGateFallback } from "./components/admin-ui";
 import { AdminMemberDialogs } from "./components/AdminMemberDialogs";
+import { AdminConsoleVisualHud } from "./components/AdminConsoleVisualHud";
 import { AdminMemberTable } from "./components/AdminMemberTable";
 import { AdminMemberTestAccountBadge, AdminMemberTestAccountPanel } from "./components/AdminMemberTestAccountPanel";
 import { AdminToastProvider } from "./components/AdminToast";
@@ -597,6 +598,33 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
           </div>
         </div>
       </section>
+
+      {!loading && members.length > 0 ? (
+        <AdminConsoleVisualHud
+          title={bi("현재 페이지 회원 상태 분포", "Visible member status distribution")}
+          alertActive={Boolean(error)}
+          segments={[
+            {
+              id: "active",
+              label: statusLabels.active,
+              count: members.filter((m) => m.status === "active").length,
+              tone: "good",
+            },
+            {
+              id: "suspended",
+              label: statusLabels.suspended,
+              count: members.filter((m) => m.status === "suspended").length,
+              tone: "warn",
+            },
+            {
+              id: "selected",
+              label: bi("선택됨", "Selected"),
+              count: selectedIds.size,
+              tone: "muted",
+            },
+          ]}
+        />
+      ) : null}
 
       <div className="flex flex-col gap-2 rounded-xl border border-line bg-card/50 px-3 py-2 sm:flex-row sm:items-center">
         <label className="inline-flex min-h-10 items-center gap-2 text-xs text-fg-2">

@@ -35,6 +35,7 @@ import {
   subscribeStudioPwaInbox,
   type StudioPwaInboxFile,
 } from "./studio-pwa-file-inbox";
+import { ImportCompatibilityVisualBar } from "./ImportCompatibilityVisualBar";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioImportIntake", ko, en);
@@ -564,6 +565,11 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
           </ul>
         </div>
       ) : null}
+
+      <ImportCompatibilityVisualBar
+        item={selection?.item ?? null}
+        rejected={selectionRejected}
+      />
 
       <details className="mt-3 text-xs leading-5 text-fg-2">
         <summary className="min-h-12 cursor-pointer content-center font-semibold">{bi("지원 파일 형식", "Supported file formats")}</summary>

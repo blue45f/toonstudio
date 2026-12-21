@@ -10,8 +10,7 @@ import {
   applyStudioDynamicBrushMinimumDiameterRatio,
   studioDynamicBrushContactFactor,
   studioDynamicBrushDepositPipelineUsesContinuation,
-  resolveStudioBrushDynamicsForNormalizedSettings,
-  studioBrushTaperFactors,
+  resolveStudioBrushDynamicsForCausalSampleInto,
   STUDIO_DYNAMIC_BRUSH_DAB_CAP_RANGE,
   STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4,
 } from "../brush/studio-brush-dynamics";
@@ -40,6 +39,7 @@ import {
 } from "../brush/studio-causal-dynamic-brush-deposit-guards";
 
 import type {
+  MutableStudioBrushDynamicsRecipe,
   NormalizedStudioBrushDynamicsSettings,
   StudioDynamicBrushDab,
   StudioDynamicBrushSegmentStartFrame,
@@ -330,43 +330,44 @@ function frozenStateV3(
   });
 }
 
-function sampleBetween(
-  start: StudioCausalDynamicBrushSampleV2,
-  end: StudioCausalDynamicBrushSampleV2,
-  amount: number
-): StudioCausalDynamicBrushSampleV2 {
-  const t = clamp01(amount);
-  const mix = (left: number, right: number): number =>
-    left + (right - left) * t;
-  return {
-    x: mix(start.x, end.x),
-    y: mix(start.y, end.y),
-    pressure: mix(start.pressure, end.pressure),
-    tangentialPressure: mix(
-      start.tangentialPressure,
-      end.tangentialPressure,
-    ),
-    speed: mix(start.speed, end.speed),
-    tiltX: mix(start.tiltX, end.tiltX),
-    tiltY: mix(start.tiltY, end.tiltY),
-    twist: mix(start.twist, end.twist),
-  };
+interface MutableCausalSample {
+  x: number;
+  y: number;
+  pressure: number;
+  tangentialPressure: number;
+  speed: number;
+  tiltX: number;
+  tiltY: number;
+  twist: number;
 }
 
-function startTaperFactors(
-  settings: NormalizedStudioBrushDynamicsSettings,
-  distance: number
-): Readonly<{ size: number; opacity: number }> {
-  if (!settings.taper.enabled) return { size: 1, opacity: 1 };
-  const reference = Math.max(
-    ACTIVE_START_TAPER_REFERENCE_MIN_PX,
-    settings.width.base * ACTIVE_START_TAPER_WIDTH_FACTOR,
-  );
-  return studioBrushTaperFactors(
-    clamp01(distance / reference),
-    { ...settings.taper, endLength: 0 },
-  );
+const INTERPOLATED_SAMPLE_SCRATCH: MutableCausalSample = {
+  x: 0, y: 0, pressure: 0.5, tangentialPressure: 0, speed: 0, tiltX: 0, tiltY: 0, twist: 0,
+};
+
+function sampleBetweenInto(
+  start: StudioCausalDynamicBrushSampleV2,
+  end: StudioCausalDynamicBrushSampleV2,
+  amount: number,
+  out: MutableCausalSample,
+): StudioCausalDynamicBrushSampleV2 {
+  const t = clamp01(amount);
+  out.x = start.x + (end.x - start.x) * t;
+  out.y = start.y + (end.y - start.y) * t;
+  out.pressure = start.pressure + (end.pressure - start.pressure) * t;
+  out.tangentialPressure = start.tangentialPressure + (end.tangentialPressure - start.tangentialPressure) * t;
+  out.speed = start.speed + (end.speed - start.speed) * t;
+  out.tiltX = start.tiltX + (end.tiltX - start.tiltX) * t;
+  out.tiltY = start.tiltY + (end.tiltY - start.tiltY) * t;
+  out.twist = start.twist + (end.twist - start.twist) * t;
+  return out;
 }
+
+const DAB_RECIPE_SCRATCH: MutableStudioBrushDynamicsRecipe = {
+  size: 0, width: 0, opacity: 0, flow: 0, spacing: 0, scatter: 0,
+  scatterOffsetX: 0, scatterOffsetY: 0, scatterAngle: 0, angle: 0, roundness: 0,
+};
+let lastDabAtSpacing = 0.25;
 
 function dabAt(
   settings: NormalizedStudioBrushDynamicsSettings,
@@ -377,25 +378,30 @@ function dabAt(
   applyStartTaper: boolean,
   distanceFromPrevious = 0,
   segmentStartFrame?: StudioDynamicBrushSegmentStartFrame,
-): Readonly<{ dab: StudioDynamicBrushDab; spacing: number }> | null {
-  // The walker only ever holds normalized settings, so resolving through the normalized fast path
-  // yields byte-identical recipes while skipping a full settings re-normalization per emitted dab.
-  const recipe = resolveStudioBrushDynamicsForNormalizedSettings({
-    pressure: sample.pressure,
-    tangentialPressure: sample.tangentialPressure,
-    speed: sample.speed,
-    tiltX: sample.tiltX,
-    tiltY: sample.tiltY,
-    twist: sample.twist,
-    direction,
-    stampIndex: index,
-  }, settings);
-  const taper = applyStartTaper
-    ? startTaperFactors(settings, cumulativeDistance)
-    : { size: 1, opacity: 1 };
+): StudioDynamicBrushDab | null {
+  const recipe = resolveStudioBrushDynamicsForCausalSampleInto(
+    sample.pressure, sample.tangentialPressure, sample.speed,
+    sample.tiltX, sample.tiltY, sample.twist, direction, index, settings, DAB_RECIPE_SCRATCH,
+  );
+  let taperSize = 1;
+  let taperOpacity = 1;
+  if (applyStartTaper && settings.taper.enabled) {
+    const taper = settings.taper;
+    const reference = Math.max(
+      ACTIVE_START_TAPER_REFERENCE_MIN_PX,
+      settings.width.base * ACTIVE_START_TAPER_WIDTH_FACTOR,
+    );
+    const tProgress = clamp01(cumulativeDistance / reference);
+    if (taper.startLength > 0 && tProgress < taper.startLength) {
+      const linear = clamp01(tProgress / taper.startLength);
+      const eased = taper.curve === 1 ? linear : Math.pow(linear, taper.curve);
+      taperSize = clamp(taper.minSizeRatio + (1 - taper.minSizeRatio) * eased, 0, 8);
+      taperOpacity = clamp01(taper.minOpacityRatio + (1 - taper.minOpacityRatio) * eased);
+    }
+  }
   const size = clamp(
     applyStudioDynamicBrushMinimumDiameterRatio(
-      recipe.size * taper.size,
+      recipe.size * taperSize,
       settings.width.base,
       settings.minimumDiameterRatio,
     ),
@@ -403,74 +409,62 @@ function dabAt(
     4_096,
   );
   const opacity = clamp01(
-    recipe.opacity * taper.opacity * studioBrushStrokeFalloffOpacity(settings.strokeFalloff, cumulativeDistance),
+    recipe.opacity * taperOpacity * studioBrushStrokeFalloffOpacity(settings.strokeFalloff, cumulativeDistance),
   );
-  // Only V4 snapshots opt into spacing relative to the final tapered diameter. V2/V3 keep their
-  // original station positions, dab indices and seeded material pixels on every replay surface.
   const spacingScale = settings.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4
     && settings.spacingRatio !== null && size < recipe.size
     ? size / recipe.size
     : 1;
   const spacing = Math.max(0.25, recipe.spacing) * spacingScale;
-  const contactFactor = studioDynamicBrushContactFactor(
-    size,
-    opacity,
-    recipe.flow,
-  );
+  const contactFactor = studioDynamicBrushContactFactor(size, opacity, recipe.flow);
   const boundedDistanceFromPrevious = Math.max(0, distanceFromPrevious);
   const contactLoadFromStrokeStart = segmentStartFrame
-    ? (
-        (segmentStartFrame.contactLoadFromStrokeStart ?? 0)
-        + boundedDistanceFromPrevious
-          * (
-            (segmentStartFrame.contactFactor ?? contactFactor)
-            + contactFactor
-          ) / 2
-      )
+    ? (segmentStartFrame.contactLoadFromStrokeStart ?? 0)
+      + boundedDistanceFromPrevious * ((segmentStartFrame.contactFactor ?? contactFactor) + contactFactor) / 2
     : 0;
-  const numeric = [
+  if (
+    !Number.isFinite(size) || !Number.isFinite(opacity) || !Number.isFinite(spacing)
+    || !Number.isFinite(recipe.flow) || !Number.isFinite(recipe.scatter)
+    || !Number.isFinite(recipe.scatterOffsetX) || !Number.isFinite(recipe.scatterOffsetY)
+    || !Number.isFinite(recipe.angle) || !Number.isFinite(recipe.roundness)
+  ) return null;
+  let scatterX = 0;
+  let scatterY = 0;
+  if (recipe.scatterOffsetX !== 0 || recipe.scatterOffsetY !== 0) {
+    [scatterX, scatterY] = studioBrushScatterAxisOffset(settings, recipe.scatterOffsetX, recipe.scatterOffsetY, direction);
+  }
+  const resolvedSpacing = settings.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4
+    ? spacing
+    : recipe.spacing;
+  const flipFields = studioBrushTipFlipFor(settings, index);
+  const colorFields = studioDabColorFields(settings, sample);
+  const frame = segmentStartFrame
+    ? (Object.isFrozen(segmentStartFrame) ? segmentStartFrame : frozenSegmentFrame(segmentStartFrame))
+    : undefined;
+  lastDabAtSpacing = spacing;
+  return Object.freeze({
+    index,
+    progress: 0,
+    sourceX: sample.x,
+    sourceY: sample.y,
+    direction,
+    distanceFromPrevious: boundedDistanceFromPrevious,
+    distanceFromStrokeStart: Math.max(0, cumulativeDistance),
+    contactLoadFromStrokeStart,
+    contactFactor,
+    ...(frame ? { segmentStartFrame: frame } : {}),
+    x: sample.x + scatterX,
+    y: sample.y + scatterY,
     size,
     opacity,
-    spacing,
-    recipe.flow,
-    recipe.scatter,
-    recipe.scatterOffsetX,
-    recipe.scatterOffsetY,
-    recipe.angle,
-    recipe.roundness,
-  ];
-  if (!numeric.every(Number.isFinite)) return null;
-  const [scatterX, scatterY] = studioBrushScatterAxisOffset(settings, recipe.scatterOffsetX, recipe.scatterOffsetY, direction);
-  return {
-    spacing,
-    dab: Object.freeze({
-      index,
-      progress: 0,
-      sourceX: sample.x,
-      sourceY: sample.y,
-      direction,
-      distanceFromPrevious: boundedDistanceFromPrevious,
-      distanceFromStrokeStart: Math.max(0, cumulativeDistance),
-      contactLoadFromStrokeStart,
-      contactFactor,
-      ...(segmentStartFrame
-        ? { segmentStartFrame: frozenSegmentFrame(segmentStartFrame) }
-        : {}),
-      x: sample.x + scatterX,
-      y: sample.y + scatterY,
-      size,
-      opacity,
-      flow: recipe.flow,
-      spacing: settings.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4
-        ? spacing
-        : recipe.spacing,
-      scatter: recipe.scatter,
-      angle: recipe.angle,
-      roundness: recipe.roundness,
-      ...studioBrushTipFlipFor(settings, index),
-      ...studioDabColorFields(settings, sample),
-    }),
-  };
+    flow: recipe.flow,
+    spacing: resolvedSpacing,
+    scatter: recipe.scatter,
+    angle: recipe.angle,
+    roundness: recipe.roundness,
+    ...(flipFields.flipX || flipFields.flipY ? flipFields : {}),
+    ...(colorFields.subColorMix !== undefined || colorFields.strokeColorShift !== undefined ? colorFields : {}),
+  });
 }
 
 function failure(
@@ -497,14 +491,10 @@ function scatterExtraStamps(
   const stamps = planStudioBrushScatterExtraStamps(primary, firstIndex, endIndex, (index, previous) => dabAt(
     settings, sample, primary.direction ?? 0, index, primary.distanceFromStrokeStart ?? 0,
     applyStartTaper, 0, segmentFrameFromDab(previous),
-  )?.dab ?? null);
+  ));
   return stamps && Object.freeze(stamps);
 }
 
-/**
- * Pointer-down tap shared by V2/V3. A scatter count makes the tap one stamp group whose extras take
- * indices 1.., so the first moved append re-emits the identical index range as the tapered start.
- */
 function beginTapFields(
   sample: StudioCausalDynamicBrushSampleV2,
   settings: NormalizedStudioBrushDynamicsSettings,
@@ -513,21 +503,23 @@ function beginTapFields(
   begun: Readonly<{ dab: StudioDynamicBrushDab; extraDabs?: readonly StudioDynamicBrushDab[] }>;
   fields: StudioCausalDynamicBrushDepositStateFields;
 }> | null {
-  const initial = dabAt(settings, sample, 0, 0, 0, false);
-  const extraDabs = initial && scatterExtraStamps(
-    settings, initial.dab, sample, false, 1,
+  const initialDab = dabAt(settings, sample, 0, 0, 0, false);
+  if (!initialDab) return null;
+  const initialSpacing = lastDabAtSpacing;
+  const extraDabs = scatterExtraStamps(
+    settings, initialDab, sample, false, 1,
     Math.min(maximumDabs, resolveStudioBrushScatterStampCount(settings, 0)),
   );
-  if (!initial || !extraDabs) return null;
+  if (!extraDabs) return null;
   return {
-    begun: { dab: initial.dab, ...(extraDabs.length > 0 ? { extraDabs } : {}) },
+    begun: { dab: initialDab, ...(extraDabs.length > 0 ? { extraDabs } : {}) },
     fields: {
       previousSample: sample,
-      lastDabFrame: segmentFrameFromDab(extraDabs.at(-1) ?? initial.dab),
+      lastDabFrame: segmentFrameFromDab(extraDabs.at(-1) ?? initialDab),
       totalDistance: 0,
       distanceSinceLastDab: 0,
       nextDabIndex: 1 + extraDabs.length,
-      lastSpacing: initial.spacing,
+      lastSpacing: initialSpacing,
       transitionedFromTap: false,
       maximumDabs,
     },
@@ -625,26 +617,26 @@ function appendStudioCausalDynamicBrushDepositsCore(
     const direction = normalizedDegrees(Math.atan2(dy, dx) * 180 / Math.PI);
     if (!transitionedFromTap) {
       const taperedStart = dabAt(settings, start, direction, 0, 0, true, 0);
-      // The tap group (scatter-count extras included) is replaced over the same [0, nextDabIndex).
-      const startExtras = taperedStart
-        && scatterExtraStamps(settings, taperedStart.dab, start, true, 1, nextDabIndex);
-      if (!taperedStart || !startExtras) return failure("numeric-overflow");
-      dabs.push(taperedStart.dab, ...startExtras);
-      lastDabFrame = segmentFrameFromDab(startExtras.at(-1) ?? taperedStart.dab);
-      lastSpacing = taperedStart.spacing;
+      if (!taperedStart) return failure("numeric-overflow");
+      const startSpacing = lastDabAtSpacing;
+      const startExtras = scatterExtraStamps(settings, taperedStart, start, true, 1, nextDabIndex);
+      if (!startExtras) return failure("numeric-overflow");
+      if (startExtras.length === 0) {
+        dabs.push(taperedStart);
+        lastDabFrame = segmentFrameFromDab(taperedStart);
+      } else {
+        dabs.push(taperedStart, ...startExtras);
+        lastDabFrame = segmentFrameFromDab(startExtras[startExtras.length - 1]!);
+      }
+      lastSpacing = startSpacing;
       transitionedFromTap = true;
       replaceInitialTap = true;
     }
 
     let segmentOffset = 0;
-    let remainingToNext = Math.max(
-      0,
-      lastSpacing - distanceSinceLastDab,
-    );
+    let remainingToNext = Math.max(0, lastSpacing - distanceSinceLastDab);
     while (remainingToNext <= segmentLength - segmentOffset + POINT_EPSILON) {
       if (nextDabIndex >= state.maximumDabs) {
-        // The accepted prefix remains authoritative. V2 freezes here; V3 uses a larger explicitly
-        // versioned ceiling while retaining the same residual-spacing cursor and dab indices.
         dabCapped = true;
         segmentOffset = segmentLength;
         distanceSinceLastDab = 0;
@@ -652,23 +644,28 @@ function appendStudioCausalDynamicBrushDepositsCore(
       }
       segmentOffset += remainingToNext;
       const amount = clamp01(segmentOffset / segmentLength);
-      const sampled = sampleBetween(start, next, amount);
+      const sampled = sampleBetweenInto(start, next, amount, INTERPOLATED_SAMPLE_SCRATCH);
       const cumulativeDistance = totalDistance + segmentOffset;
       const planned = dabAt(
         settings, sampled, direction, nextDabIndex, cumulativeDistance, true, lastSpacing, lastDabFrame,
       );
-      // Scatter count: this position's remaining stamps consume the following indices, so the
-      // prefix ceiling and every receipt keep counting real dabs.
+      if (!planned) return failure("numeric-overflow");
+      const plannedSpacing = lastDabAtSpacing;
       const stampEnd = nextDabIndex + resolveStudioBrushScatterStampCount(settings, nextDabIndex);
-      const extras = planned && scatterExtraStamps(
-        settings, planned.dab, sampled, true, nextDabIndex + 1, Math.min(state.maximumDabs, stampEnd),
+      const extras = scatterExtraStamps(
+        settings, planned, sampled, true, nextDabIndex + 1, Math.min(state.maximumDabs, stampEnd),
       );
-      if (!planned || !extras) return failure("numeric-overflow");
-      dabs.push(planned.dab, ...extras);
-      lastDabFrame = segmentFrameFromDab(extras.at(-1) ?? planned.dab);
+      if (!extras) return failure("numeric-overflow");
+      if (extras.length === 0) {
+        dabs.push(planned);
+        lastDabFrame = segmentFrameFromDab(planned);
+      } else {
+        dabs.push(planned, ...extras);
+        lastDabFrame = segmentFrameFromDab(extras[extras.length - 1]!);
+      }
       nextDabIndex += 1 + extras.length;
       if (stampEnd > state.maximumDabs) dabCapped = true;
-      lastSpacing = planned.spacing;
+      lastSpacing = plannedSpacing;
       distanceSinceLastDab = 0;
       remainingToNext = lastSpacing;
       if (remainingToNext <= POINT_EPSILON) remainingToNext = 0.25;
@@ -737,37 +734,43 @@ export function appendStudioCausalDynamicBrushDepositsV3(
   });
 }
 
-function sampleAt(
+function pointsCoordinatesValid(points: readonly number[]): boolean {
+  for (let i = 0; i < points.length; i += 1) {
+    const coord = points[i];
+    if (typeof coord !== "number" || !Number.isFinite(coord) || Math.abs(coord) > MAX_COORDINATE_ABS) return false;
+  }
+  return true;
+}
+
+function sampleAtUnchecked(
   input: StudioCausalDynamicBrushDepositPlanInputV2,
-  index: number
-): StudioCausalDynamicBrushSampleV2 | null {
-  const x = input.points[index * 2];
-  const y = input.points[index * 2 + 1];
-  if (
-    typeof x !== "number"
-    || !Number.isFinite(x)
-    || Math.abs(x) > MAX_COORDINATE_ABS
-    || typeof y !== "number"
-    || !Number.isFinite(y)
-    || Math.abs(y) > MAX_COORDINATE_ABS
-  ) return null;
+  index: number,
+): StudioCausalDynamicBrushSampleV2 {
   return {
-    x,
-    y,
-    pressure: clamp01(finiteNumber(
-      input.pressures?.[index],
-      input.settings.fallbackPressure,
-    )),
-    tangentialPressure: clamp(
-      finiteNumber(input.tangentialPressures?.[index], 0),
-      -1,
-      1,
-    ),
+    x: input.points[index * 2]!,
+    y: input.points[index * 2 + 1]!,
+    pressure: clamp01(finiteNumber(input.pressures?.[index], input.settings.fallbackPressure)),
+    tangentialPressure: clamp(finiteNumber(input.tangentialPressures?.[index], 0), -1, 1),
     speed: clamp(finiteNumber(input.speeds?.[index], 0), 0, MAX_POINTER_SPEED),
     tiltX: clamp(finiteNumber(input.tiltXs?.[index], 0), -90, 90),
     tiltY: clamp(finiteNumber(input.tiltYs?.[index], 0), -90, 90),
     twist: clamp(finiteNumber(input.twists?.[index], 0), 0, 359),
   };
+}
+
+const STREAM_SAMPLES_BUFFER: StudioCausalDynamicBrushSampleV2[] = [];
+
+function preparePlanTrailingSamples(
+  input: StudioCausalDynamicBrushDepositPlanInputV2,
+  pointCount: number,
+): readonly StudioCausalDynamicBrushSampleV2[] {
+  const count = pointCount - 1;
+  if (STREAM_SAMPLES_BUFFER.length < count) STREAM_SAMPLES_BUFFER.length = count;
+  for (let index = 1; index < pointCount; index += 1) {
+    STREAM_SAMPLES_BUFFER[index - 1] = sampleAtUnchecked(input, index);
+  }
+  STREAM_SAMPLES_BUFFER.length = count;
+  return STREAM_SAMPLES_BUFFER;
 }
 
 export function planStudioCausalDynamicBrushDepositsV2(
@@ -778,24 +781,18 @@ export function planStudioCausalDynamicBrushDepositsV2(
     || !Array.isArray(input.points)
     || input.points.length < 2
     || input.points.length % 2 !== 0
+    || !pointsCoordinatesValid(input.points)
   ) return failure("invalid-input");
-  const first = sampleAt(input, 0);
-  if (!first) return failure("invalid-input");
+  const pointCount = input.points.length / 2;
   const begun = beginStudioCausalDynamicBrushDepositV2(
-    first,
+    sampleAtUnchecked(input, 0),
     input.settings,
     input.maximumDabs,
   );
   if (!begun.ok) return begun;
-  const samples: StudioCausalDynamicBrushSampleV2[] = [];
-  for (let index = 1; index < input.points.length / 2; index += 1) {
-    const sample = sampleAt(input, index);
-    if (!sample) return failure("invalid-input");
-    samples.push(sample);
-  }
   const appended = appendStudioCausalDynamicBrushDepositsV2(
     begun.state,
-    samples,
+    preparePlanTrailingSamples(input, pointCount),
     input.settings,
   );
   if (!appended.ok) return appended;
@@ -806,7 +803,7 @@ export function planStudioCausalDynamicBrushDepositsV2(
     ok: true,
     dabs: Object.freeze(dabs),
     state: appended.state,
-    sourcePointCount: input.points.length / 2,
+    sourcePointCount: pointCount,
     dabCapped: appended.dabCapped,
   });
 }
@@ -816,30 +813,22 @@ export function planStudioCausalDynamicBrushDepositsV3(
 ): StudioCausalDynamicBrushDepositPlanResultV3 {
   if (
     !input
-    || !studioDynamicBrushDepositPipelineUsesContinuation(
-      input.settings?.depositPipeline,
-    )
+    || !studioDynamicBrushDepositPipelineUsesContinuation(input.settings?.depositPipeline)
     || !Array.isArray(input.points)
     || input.points.length < 2
     || input.points.length % 2 !== 0
+    || !pointsCoordinatesValid(input.points)
   ) return failure("invalid-input");
-  const first = sampleAt(input, 0);
-  if (!first) return failure("invalid-input");
+  const pointCount = input.points.length / 2;
   const begun = beginStudioCausalDynamicBrushDepositV3(
-    first,
+    sampleAtUnchecked(input, 0),
     input.settings,
     input.maximumDabs ?? STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_TOTAL_DABS,
   );
   if (!begun.ok) return begun;
-  const samples: StudioCausalDynamicBrushSampleV2[] = [];
-  for (let index = 1; index < input.points.length / 2; index += 1) {
-    const sample = sampleAt(input, index);
-    if (!sample) return failure("invalid-input");
-    samples.push(sample);
-  }
   const appended = appendStudioCausalDynamicBrushDepositsV3(
     begun.state,
-    samples,
+    preparePlanTrailingSamples(input, pointCount),
     input.settings,
   );
   if (!appended.ok) return appended;
@@ -850,7 +839,7 @@ export function planStudioCausalDynamicBrushDepositsV3(
     ok: true,
     dabs: Object.freeze(dabs),
     state: appended.state,
-    sourcePointCount: input.points.length / 2,
+    sourcePointCount: pointCount,
     dabCapped: appended.dabCapped,
   });
 }

@@ -4,11 +4,38 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { adminButtonClass } from "../../../platform/http/admin-console-client";
 import { api, getApiErrorMessage } from "../../../platform/http/web-api";
 import { useI18n, useT } from "../../../shared/lib/i18n";
+import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "../../../shared/lib/utils";
 
+import { AdminConsoleVisualHud, type AdminVisualSegment } from "./AdminConsoleVisualHud";
 import { AdminSpinner } from "./admin-ui";
 
 import type { LicenseReview, OperationPolicyAdminView, OperationPolicyDraft, OperationPolicyPreview, OperatingMode } from "@toonstudio/contracts/operation-policy";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("AdminOperatingMode", ko, en);
+
+function buildReviewGateSummary(policyDraft: OperationPolicyDraft): {
+  readonly segments: readonly AdminVisualSegment[];
+  readonly blockedCount: number;
+} {
+  const states = [
+    policyDraft.releaseReview.state,
+    policyDraft.featureReviews["licensed-assets"].state,
+    policyDraft.featureReviews["ai-shading"].state,
+  ];
+  const approvedCount = states.filter((s) => s === "approved").length;
+  const pendingCount = states.filter((s) => s === "pending").length;
+  const blockedCount = states.filter((s) => s === "blocked").length;
+  return {
+    blockedCount,
+    segments: [
+      { id: "approved", label: bi("승인 완료", "Approved"), count: approvedCount, tone: "good" },
+      { id: "pending", label: bi("미검토", "Pending"), count: pendingCount, tone: "warn" },
+      { id: "blocked", label: bi("사용 제한", "Blocked"), count: blockedCount, tone: "bad" },
+    ],
+  };
+}
 
 const endpoint = "/admin/production/operation-policy";
 const MODE_KEYS = { free: "admin.operatingMode.modeFree", paid: "admin.operatingMode.modePaid" };
@@ -65,6 +92,17 @@ function OperatingModeControls({ onReviewEvidence }: { readonly onReviewEvidence
     {busy && !current ? <AdminSpinner /> : null}
     {busy && current ? <p role="status" className="mt-3">{t("admin.operatingMode.checking")}</p> : null}
     <button className="mt-3 text-sm underline" disabled={busy} onClick={() => setReload((value) => value + 1)}>{t("admin.operatingMode.reload")}</button>
+    {current && draft ? (() => {
+      const gateSummary = buildReviewGateSummary(draft);
+      return (
+        <AdminConsoleVisualHud
+          className="mt-4"
+          title={bi("라이선스·배포 검토 게이트 현황", "License & release review gate status")}
+          alertActive={gateSummary.blockedCount > 0}
+          segments={gateSummary.segments}
+        />
+      );
+    })() : null}
     {current && draft && <fieldset className="mt-4 space-y-4" disabled={busy}>
       <legend>{t("admin.operatingMode.legend", { mode: t(MODE_KEYS[current.policy.draft.mode]), revision: current.policy.revision })}</legend>
       <div className="flex gap-6">{(["free", "paid"] as const).map((mode: OperatingMode) => <label key={mode} className="flex min-h-11 items-center gap-2">
@@ -175,6 +213,16 @@ export function AdminPolicyEvidence({ onManage }: { readonly onManage: () => voi
       </div>
     </header>
     {error ? <p role="alert" className="text-sm text-bad">{error}</p> : !data ? <p role="status">{ko ? "검토 근거를 불러오는 중…" : "Loading evidence…"}</p> : <>
+      {(() => {
+        const gateSummary = buildReviewGateSummary(data.policy.draft);
+        return (
+          <AdminConsoleVisualHud
+            title={bi("라이선스·배포 검토 게이트 현황", "License & release review gate status")}
+            alertActive={gateSummary.blockedCount > 0}
+            segments={gateSummary.segments}
+          />
+        );
+      })()}
       <p className="text-sm text-fg-2">{ko ? "불러온 정책 버전" : "Loaded policy revision"}: {data.policy.revision}</p>
       <div className="grid gap-4 lg:grid-cols-3">{reviews.map(({ id, label, review }) => <section key={id} className="min-w-0 rounded-2xl border border-line bg-card p-4">
         <h3 className="font-bold">{label}</h3>

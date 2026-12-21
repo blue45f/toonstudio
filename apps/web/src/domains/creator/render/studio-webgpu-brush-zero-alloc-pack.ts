@@ -6,22 +6,20 @@
  *   힙 할당을 `0`건으로 제거하고, 적대적 `Proxy` getter를 단일 읽기(Read-Once) 스칼라 캡처로 차단한다.
  */
 
-import {
-  SPECTRAL_38BAND_KM_WGSL_SNIPPET,
-  compressDisplayP3ToLinearSrgbOklabSoftKnee,
-} from "@toonstudio/studio-brush-platform";
-
 import type {
-  StudioCanonicalWebGpuAnalyticBatch,
-  StudioCanonicalWebGpuAnalyticDab,
   StudioCanonicalWebGpuAnalyticShape,
   StudioCanonicalWebGpuLinearColorSpace,
   StudioCanonicalWebGpuPorterDuff,
 } from "../brush/canonical-brush-webgpu-lowering";
-import type {
-  StudioEngineWebGpuBrushFrame,
-  StudioEngineWebGpuBrushPlan,
-} from "./studio-engine-webgpu-brush-runtime";
+import type { StudioEngineWebGpuBrushFrame } from "./studio-engine-webgpu-brush-runtime";
+
+export {
+  STUDIO_WEBGPU_TILE_KM_COMPUTE_SHADER,
+  adaptDisplayP3PlanOklabSoftGamut,
+  createStudioWebGpuTileKmComputePipeline,
+  mapDisplayP3BatchToWorkingLinearSrgb,
+  mapDisplayP3DabToWorkingLinearSrgb,
+} from "./studio-webgpu-tile-km-shader";
 
 export const WEBGP_BRUSH_INSTANCE_FLOATS = 16 as const;
 export const WEBGPU_TILE_KM_CORE_DIM = 256 as const;
@@ -169,19 +167,92 @@ export function fingerprintWebGpuBrushPlanZeroAlloc(frame: StudioEngineWebGpuBru
   return `${dabs.length}:${batches.length}:${h.toString(16).padStart(8, "0")}`;
 }
 
+const HEX_BYTE_LUT: readonly string[] = Object.freeze(
+  Array.from({ length: 256 }, (_, byte) => byte.toString(16).padStart(2, "0")),
+);
+
+function formatPlanFingerprint(dabCount: number, batchCount: number, h: number): string {
+  return (
+    `${dabCount}:${batchCount}:`
+    + HEX_BYTE_LUT[(h >>> 24) & 0xff]!
+    + HEX_BYTE_LUT[(h >>> 16) & 0xff]!
+    + HEX_BYTE_LUT[(h >>> 8) & 0xff]!
+    + HEX_BYTE_LUT[h & 0xff]!
+  );
+}
+
+const REJECTED_INVALID_RASTER_RECT: ZeroAllocFramePackResult = Object.freeze({
+  status: "rejected",
+  reason: "invalid-raster-rect",
+});
+const REJECTED_INVALID_PLAN: ZeroAllocFramePackResult = Object.freeze({
+  status: "rejected",
+  reason: "invalid-plan",
+});
+const REJECTED_REQUEST_LIMIT: ZeroAllocFramePackResult = Object.freeze({
+  status: "rejected",
+  reason: "request-limit",
+});
+
+interface MutableZeroAllocReadyResult {
+  status: "ready";
+  requestSequence: number;
+  resizeEpoch: number;
+  rectX: number;
+  rectY: number;
+  rectWidth: number;
+  rectHeight: number;
+  mode: "append" | "rebuild";
+  strokeId: string;
+  loweringVersion: number;
+  dabCount: number;
+  batchCount: number;
+  packedInstances: Float32Array;
+  batchTriples: Int32Array;
+  batchOrder: readonly StudioCanonicalWebGpuPorterDuff[];
+  planFingerprint: string;
+}
+
 /** 런타임 인스턴스당 1회 생성되어 용량 확장만 수행하는 핫패스 재사용 스크래치. */
 export interface WebGpuZeroAllocHotpathScratch {
   stagingF32: Float32Array;
   /** 배치당 3개 정수: `[isDestinationOut (0|1), firstInstance, instanceCount]`. */
   batchTriplesI32: Int32Array;
   dabPorterDuffCodesU8: Uint8Array;
+  packedView?: Float32Array;
+  batchTriplesView?: Int32Array;
+  readySlot?: MutableZeroAllocReadyResult;
 }
 
 export function createWebGpuZeroAllocHotpathScratch(): WebGpuZeroAllocHotpathScratch {
+  const stagingF32 = new Float32Array(256 * WEBGP_BRUSH_INSTANCE_FLOATS);
+  const batchTriplesI32 = new Int32Array(64 * 3);
+  const packedView = stagingF32.subarray(0, 0);
+  const batchTriplesView = batchTriplesI32.subarray(0, 0);
   return {
-    stagingF32: new Float32Array(256 * WEBGP_BRUSH_INSTANCE_FLOATS),
-    batchTriplesI32: new Int32Array(64 * 3),
+    stagingF32,
+    batchTriplesI32,
     dabPorterDuffCodesU8: new Uint8Array(256),
+    packedView,
+    batchTriplesView,
+    readySlot: {
+      status: "ready",
+      requestSequence: 0,
+      resizeEpoch: 0,
+      rectX: 0,
+      rectY: 0,
+      rectWidth: 0,
+      rectHeight: 0,
+      mode: "rebuild",
+      strokeId: "",
+      loweringVersion: 1,
+      dabCount: 0,
+      batchCount: 0,
+      packedInstances: packedView,
+      batchTriples: batchTriplesView,
+      batchOrder: FROZEN_EMPTY_BATCH_ORDER,
+      planFingerprint: "",
+    },
   };
 }
 
@@ -229,17 +300,17 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
     const rw = rawRect.width;
     const rh = rawRect.height;
     if (!isFiniteF32(rx) || !isFiniteF32(ry) || !isFiniteF32(rw) || !isFiniteF32(rh) || rw <= 0 || rh <= 0) {
-      return { status: "rejected", reason: "invalid-raster-rect" };
+      return REJECTED_INVALID_RASTER_RECT;
     }
 
     const update = input.update;
     const dabs = update.dabs;
     if (!Array.isArray(dabs)) {
-      return { status: "rejected", reason: "invalid-plan" };
+      return REJECTED_INVALID_PLAN;
     }
     const dabCount = dabs.length;
     if (dabCount > maxDabs) {
-      return { status: "rejected", reason: "request-limit" };
+      return REJECTED_REQUEST_LIMIT;
     }
 
     const kind = update.kind;
@@ -255,7 +326,7 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
       strokeId.length === 0 ||
       !Array.isArray(batches)
     ) {
-      return { status: "rejected", reason: "invalid-plan" };
+      return REJECTED_INVALID_PLAN;
     }
 
     const requiredFloats = dabCount * WEBGP_BRUSH_INSTANCE_FLOATS;
@@ -263,6 +334,7 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
       let cap = Math.max(256 * WEBGP_BRUSH_INSTANCE_FLOATS, scratch.stagingF32.length);
       while (cap < requiredFloats) cap *= 2;
       scratch.stagingF32 = new Float32Array(cap);
+      scratch.packedView = undefined;
     }
     if (scratch.dabPorterDuffCodesU8.length < dabCount) {
       let cap = Math.max(256, scratch.dabPorterDuffCodesU8.length);
@@ -270,7 +342,16 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
       scratch.dabPorterDuffCodesU8 = new Uint8Array(cap);
     }
 
-    const packed = scratch.stagingF32.subarray(0, requiredFloats);
+    let packed = scratch.packedView;
+    if (
+      !packed ||
+      packed.buffer !== scratch.stagingF32.buffer ||
+      packed.byteOffset !== scratch.stagingF32.byteOffset ||
+      packed.length !== requiredFloats
+    ) {
+      packed = scratch.stagingF32.subarray(0, requiredFloats);
+      scratch.packedView = packed;
+    }
     const pdCodes = scratch.dabPorterDuffCodesU8;
     const logicalPixel = Math.max(rw / Math.max(1, physicalWidth), rh / Math.max(1, physicalHeight));
 
@@ -288,7 +369,7 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
 
     for (let i = 0; i < dabCount; i += 1) {
       const dab = dabs[i];
-      if (!dab) return { status: "rejected", reason: "invalid-plan" };
+      if (!dab) return REJECTED_INVALID_PLAN;
 
       const idx = dab.index;
       const stX = dab.stationX;
@@ -305,7 +386,7 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
       const alphaMode = color.alphaMode;
       const comps = color.components;
       if (!Array.isArray(comps) || comps.length !== 4) {
-        return { status: "rejected", reason: "invalid-plan" };
+        return REJECTED_INVALID_PLAN;
       }
       const c0 = comps[0];
       const c1 = comps[1];
@@ -324,7 +405,7 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
       const angleRadians = tip.angleRadians;
       const basis = tip.localToDocument;
       if (!Array.isArray(basis) || basis.length !== 4) {
-        return { status: "rejected", reason: "invalid-plan" };
+        return REJECTED_INVALID_PLAN;
       }
       const b0 = basis[0];
       const b1 = basis[1];
@@ -362,7 +443,7 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
         !isFiniteF32(b2) ||
         !isFiniteF32(b3)
       ) {
-        return { status: "rejected", reason: "invalid-plan" };
+        return REJECTED_INVALID_PLAN;
       }
 
       const f0 = Math.fround(b0);
@@ -370,7 +451,7 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
       const f2 = Math.fround(b2);
       const f3 = Math.fround(b3);
       if (Math.fround(f0 * f3 - f1 * f2) === 0) {
-        return { status: "rejected", reason: "invalid-plan" };
+        return REJECTED_INVALID_PLAN;
       }
 
       pdCodes[i] = porterDuff === "destination-out" ? 1 : 0;
@@ -426,12 +507,23 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
     }
 
     const batchCount = batches.length;
-    if (scratch.batchTriplesI32.length < batchCount * 3) {
+    const requiredBatchInts = batchCount * 3;
+    if (scratch.batchTriplesI32.length < requiredBatchInts) {
       let cap = Math.max(64 * 3, scratch.batchTriplesI32.length);
-      while (cap < batchCount * 3) cap *= 2;
+      while (cap < requiredBatchInts) cap *= 2;
       scratch.batchTriplesI32 = new Int32Array(cap);
+      scratch.batchTriplesView = undefined;
     }
-    const batchTriples = scratch.batchTriplesI32.subarray(0, batchCount * 3);
+    let batchTriples = scratch.batchTriplesView;
+    if (
+      !batchTriples ||
+      batchTriples.buffer !== scratch.batchTriplesI32.buffer ||
+      batchTriples.byteOffset !== scratch.batchTriplesI32.byteOffset ||
+      batchTriples.length !== requiredBatchInts
+    ) {
+      batchTriples = scratch.batchTriplesI32.subarray(0, requiredBatchInts);
+      scratch.batchTriplesView = batchTriples;
+    }
     const multiBatchOrder =
       batchCount > 1 ? new Array<StudioCanonicalWebGpuPorterDuff>(batchCount) : null;
     let singlePd: StudioCanonicalWebGpuPorterDuff = "source-over";
@@ -440,7 +532,7 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
     for (let bIdx = 0; bIdx < batchCount; bIdx += 1) {
       const batch = batches[bIdx];
       if (!batch || !batch.composite) {
-        return { status: "rejected", reason: "invalid-plan" };
+        return REJECTED_INVALID_PLAN;
       }
       const bPd = batch.composite.porterDuff;
       const bBlend = batch.composite.blendMode;
@@ -458,14 +550,14 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
         firstInstance !== nextInstance ||
         firstInstance + instanceCount > dabCount
       ) {
-        return { status: "rejected", reason: "invalid-plan" };
+        return REJECTED_INVALID_PLAN;
       }
 
       const expectedCode = bPd === "destination-out" ? 1 : 0;
       const end = firstInstance + instanceCount;
       for (let k = firstInstance; k < end; k += 1) {
         if (pdCodes[k] !== expectedCode) {
-          return { status: "rejected", reason: "invalid-plan" };
+          return REJECTED_INVALID_PLAN;
         }
       }
       nextInstance = end;
@@ -485,7 +577,7 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
     }
 
     if (nextInstance !== dabCount) {
-      return { status: "rejected", reason: "invalid-plan" };
+      return REJECTED_INVALID_PLAN;
     }
 
     const batchOrder: readonly StudioCanonicalWebGpuPorterDuff[] = multiBatchOrder
@@ -495,6 +587,27 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
         : singlePd === "destination-out"
           ? FROZEN_SINGLE_DEST_OUT
           : FROZEN_SINGLE_SOURCE_OVER;
+
+    const planFingerprint = formatPlanFingerprint(dabCount, batchCount, h);
+    const slot = scratch.readySlot;
+    if (slot) {
+      slot.requestSequence = requestSequence;
+      slot.resizeEpoch = resizeEpoch;
+      slot.rectX = rx;
+      slot.rectY = ry;
+      slot.rectWidth = rw;
+      slot.rectHeight = rh;
+      slot.mode = mode;
+      slot.strokeId = strokeId;
+      slot.loweringVersion = loweringVersion;
+      slot.dabCount = dabCount;
+      slot.batchCount = batchCount;
+      slot.packedInstances = packed;
+      slot.batchTriples = batchTriples;
+      slot.batchOrder = batchOrder;
+      slot.planFingerprint = planFingerprint;
+      return slot;
+    }
 
     return {
       status: "ready",
@@ -512,199 +625,11 @@ export function validatePackAndFingerprintWebGpuFrameZeroAlloc(
       packedInstances: packed,
       batchTriples,
       batchOrder,
-      planFingerprint: `${dabCount}:${batchCount}:${h.toString(16).padStart(8, "0")}`,
+      planFingerprint,
     };
   } catch {
-    return { status: "rejected", reason: "invalid-plan" };
+    return REJECTED_INVALID_PLAN;
   }
 }
 
-/**
- * Opt-in Display-P3 -> 선형 sRGB OKLab 등색상(`0.88 * C_max`) 소프트 색역 변환 헬퍼.
- */
-export function mapDisplayP3DabToWorkingLinearSrgb(
-  dab: StudioCanonicalWebGpuAnalyticDab,
-  kneeRatio = 0.88,
-): StudioCanonicalWebGpuAnalyticDab {
-  if (dab.color.space !== "linear-display-p3") return dab;
-  const [r, g, b, a] = dab.color.components;
-  const mapped = compressDisplayP3ToLinearSrgbOklabSoftKnee({ r, g, b }, kneeRatio);
-  return {
-    ...dab,
-    color: {
-      space: "linear-srgb",
-      alphaMode: dab.color.alphaMode,
-      components: [mapped.r, mapped.g, mapped.b, a],
-    },
-  };
-}
 
-export function mapDisplayP3BatchToWorkingLinearSrgb(
-  batch: StudioCanonicalWebGpuAnalyticBatch,
-): StudioCanonicalWebGpuAnalyticBatch {
-  if (batch.colorSpace !== "linear-display-p3") return batch;
-  return {
-    ...batch,
-    colorSpace: "linear-srgb",
-  };
-}
-
-export function adaptDisplayP3PlanOklabSoftGamut(
-  plan: StudioEngineWebGpuBrushPlan,
-  kneeRatio = 0.88,
-): StudioEngineWebGpuBrushPlan {
-  return {
-    ...plan,
-    dabs: plan.dabs.map((d) => mapDisplayP3DabToWorkingLinearSrgb(d, kneeRatio)),
-    batches: plan.batches.map(mapDisplayP3BatchToWorkingLinearSrgb),
-  };
-}
-
-/**
- * AC-003: `16x16` 워크그룹 WGSL `256x256` 코어 + `8px` 헤일로(`272x272`) 타일 컴퓨트 셰이더.
- * - 스트로크-격리 워시 버퍼 max-블렌딩(`D05`)
- * - 월드 고정 2-레이어 종이 그레인(`T30/T31`, 팬·줌·회전 불변)
- * - `T19` 투명 검정(`rgba(0,0,0,0)`) 무오염 광학 두께 픽업 게이트
- * - 2-Flux 유한 도막 38밴드 Kubelka-Munk 글레이징(`D06`) + `var<workgroup>` Sobel 임파스토 + OKLab P3 소프트 니
- */
-export const STUDIO_WEBGPU_TILE_KM_COMPUTE_SHADER: string = /* wgsl */ `
-${SPECTRAL_38BAND_KM_WGSL_SNIPPET}
-
-struct TileKmUniforms {
-  tile_origin_doc_px: vec2<f32>,
-  pigment_p3_or_srgb: vec3<f32>,
-  color_is_p3: u32,
-  stroke_opacity: f32,
-  film_thickness: f32,
-  pickup_strength: f32,
-  grain_strength: f32,
-  impasto_strength: f32,
-  knee_ratio: f32,
-};
-
-@group(0) @binding(0) var<uniform> params: TileKmUniforms;
-@group(0) @binding(1) var base_tile: texture_2d<f32>;
-@group(0) @binding(2) var<storage, read> previous_stroke_wash_padded: array<f32>;
-@group(0) @binding(3) var<storage, read> dab_coverage_padded: array<f32>;
-@group(0) @binding(4) var out_tile: texture_storage_2d<rgba16float, write>;
-// Use distinct ping-pong buffers per dispatch; workgroups cannot synchronize with each other.
-@group(0) @binding(5) var<storage, read_write> next_stroke_wash_padded: array<f32>;
-
-// 16x16 코어 + 상하좌우 1px 로컬 Sobel 헤일로 = 18x18 = 324 floats 공유 메모리
-var<workgroup> shared_impasto_height: array<f32, 324>;
-
-fn hash21_doc(p: vec2<f32>) -> f32 {
-  let h = dot(p, vec2<f32>(127.1, 311.7));
-  return fract(sin(h) * 43758.5453123);
-}
-
-fn world_locked_dual_paper_grain(doc_xy: vec2<f32>) -> f32 {
-  let macro_cell = floor(doc_xy * 0.125);
-  let micro_cell = floor(doc_xy * 0.75);
-  let cold_press = hash21_doc(macro_cell);
-  let cotton_fiber = hash21_doc(micro_cell);
-  return clamp(0.65 * cold_press + 0.35 * cotton_fiber, 0.0, 1.0);
-}
-
-fn merged_wash_at(p: vec2<u32>) -> f32 {
-  let index = p.y * 272u + p.x;
-  let doc_xy = params.tile_origin_doc_px + vec2<f32>(p) - vec2<f32>(7.5);
-  let grain = mix(1.0, world_locked_dual_paper_grain(doc_xy), clamp(params.grain_strength, 0.0, 1.0));
-  let incoming = clamp(dab_coverage_padded[index] * grain, 0.0, 1.0);
-  return max(previous_stroke_wash_padded[index], incoming);
-}
-
-@compute @workgroup_size(16, 16, 1)
-fn cs_tile_km_main(
-  @builtin(global_invocation_id) gid: vec3<u32>,
-  @builtin(local_invocation_id) lid: vec3<u32>,
-) {
-  let core_x = gid.x;
-  let core_y = gid.y;
-  let pad_x = core_x + 8u;
-  let pad_y = core_y + 8u;
-  let pad_idx = pad_y * 272u + pad_x;
-
-  // Each invocation writes only its core pixel and derives halo values from the same immutable inputs.
-  let merged_wash = merged_wash_at(vec2<u32>(pad_x, pad_y));
-  if (core_x < 256u && core_y < 256u) {
-    next_stroke_wash_padded[pad_idx] = merged_wash;
-  }
-  let sx = lid.x + 1u;
-  let sy = lid.y + 1u;
-  shared_impasto_height[sy * 18u + sx] = merged_wash * params.film_thickness;
-  if (lid.x == 0u) {
-    shared_impasto_height[sy * 18u] = merged_wash_at(vec2<u32>(pad_x - 1u, pad_y)) * params.film_thickness;
-  }
-  if (lid.x == 15u) {
-    shared_impasto_height[sy * 18u + 17u] = merged_wash_at(vec2<u32>(pad_x + 1u, pad_y)) * params.film_thickness;
-  }
-  if (lid.y == 0u) {
-    shared_impasto_height[sx] = merged_wash_at(vec2<u32>(pad_x, pad_y - 1u)) * params.film_thickness;
-  }
-  if (lid.y == 15u) {
-    shared_impasto_height[17u * 18u + sx] = merged_wash_at(vec2<u32>(pad_x, pad_y + 1u)) * params.film_thickness;
-  }
-  workgroupBarrier();
-
-  if (core_x >= 256u || core_y >= 256u) {
-    return;
-  }
-
-  let base_px = textureLoad(base_tile, vec2<i32>(i32(core_x), i32(core_y)), 0);
-  let base_alpha = clamp(base_px.a, 0.0, 1.0);
-  let base_straight = select(vec3<f32>(1.0), clamp(base_px.rgb / max(base_alpha, 0.00001), vec3<f32>(0.0), vec3<f32>(1.0)), base_alpha > 0.00001);
-
-  let working_pigment = select(
-    clamp(params.pigment_p3_or_srgb, vec3<f32>(0.0), vec3<f32>(1.0)),
-    spectral38_p3_lin_to_srgb_lin_soft_knee(params.pigment_p3_or_srgb, params.knee_ratio),
-    params.color_is_p3 != 0u,
-  );
-
-  // T19: 투명 검정(alpha == 0) 그을음 유입이 0인 광학 두께 게이트 픽업
-  let loaded_pigment = spectral38_wet_pickup_safe_lin(
-    working_pigment,
-    base_px.rgb,
-    base_alpha,
-    base_alpha * 1.5,
-    params.pickup_strength,
-  );
-
-  // D06: 2-Flux 유한 도막 38밴드 Kubelka-Munk 글레이징
-  let glazed_lin = spectral38_glaze_over_substrate_lin(
-    loaded_pigment,
-    base_straight,
-    merged_wash,
-    params.stroke_opacity,
-    params.film_thickness,
-  );
-
-  // 2.5D Sobel 임파스토 미세 법선 조명
-  let h_l = shared_impasto_height[sy * 18u + (sx - 1u)];
-  let h_r = shared_impasto_height[sy * 18u + (sx + 1u)];
-  let h_u = shared_impasto_height[(sy - 1u) * 18u + sx];
-  let h_d = shared_impasto_height[(sy + 1u) * 18u + sx];
-  let n_impasto = normalize(vec3<f32>((h_l - h_r) * params.impasto_strength, (h_u - h_d) * params.impasto_strength, 1.0));
-  let light_dir = normalize(vec3<f32>(-0.45, -0.55, 0.703));
-  let relief = clamp(dot(n_impasto, light_dir) / 0.703, 0.88, 1.14);
-
-  let out_alpha = clamp(base_alpha + merged_wash * params.stroke_opacity * (1.0 - base_alpha), 0.0, 1.0);
-  let lit_lin = clamp(glazed_lin * mix(1.0, relief, clamp(params.impasto_strength, 0.0, 1.0)), vec3<f32>(0.0), vec3<f32>(1.0));
-  textureStore(out_tile, vec2<i32>(i32(core_x), i32(core_y)), vec4<f32>(lit_lin * out_alpha, out_alpha));
-}
-`;
-
-export function createStudioWebGpuTileKmComputePipeline(device: GPUDevice): GPUComputePipeline {
-  const module = device.createShaderModule({
-    label: "Studio Engine Worker 16x16 38-band K-M tile compute shader",
-    code: STUDIO_WEBGPU_TILE_KM_COMPUTE_SHADER,
-  });
-  return device.createComputePipeline({
-    label: "Studio Engine Worker 16x16 38-band K-M tile compute pipeline",
-    layout: "auto",
-    compute: {
-      module,
-      entryPoint: "cs_tile_km_main",
-    },
-  });
-}

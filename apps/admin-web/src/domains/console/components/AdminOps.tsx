@@ -15,6 +15,7 @@ import { useT } from "../../../shared/lib/i18n";
 import { Switch } from "../../../shared/ui/Switch";
 
 import { AdminNotice, AdminSpinner } from "./admin-ui";
+import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
 import { AdminIncidentStatus } from "./AdminIncidentStatus";
 import { AdminPaidOperationsToggle } from "./AdminMembershipPolicy";
 
@@ -554,9 +555,26 @@ export function AdminOps({ uid }: { uid: string }) {
     return <div className="flex flex-col gap-6"><AdminPreparationEntries /><AdminSpinner /></div>;
   }
 
+  const activeSwitchCount = CONTENT_KILL_SWITCHES.filter((item) => config[item.key] !== false).length;
+  const disabledSwitchCount = CONTENT_KILL_SWITCHES.length - activeSwitchCount;
+
   return (
     <div className="flex flex-col gap-6">
       <AdminPreparationEntries />
+      <AdminConsoleVisualHud
+        title={t("admin.ops.killSwitchTitle")}
+        alertActive={disabledSwitchCount > 0 || !config.monetizationEnabled}
+        segments={[
+          { id: "switches-on", label: t("admin.plans.statusActive"), count: activeSwitchCount, tone: "good" },
+          { id: "switches-off", label: t("admin.plans.statusInactive"), count: disabledSwitchCount, tone: "warn" },
+          {
+            id: "monetization",
+            label: t("admin.ops.monetizationTitle"),
+            count: config.monetizationEnabled ? 1 : 0,
+            tone: config.monetizationEnabled ? "good" : "muted",
+          },
+        ]}
+      />
       {configError && <AdminNotice title={t("admin.ops.loadError")} body={configError} />}
 
       <AdminPaidOperationsToggle uid={uid} />
@@ -588,7 +606,7 @@ export function AdminOps({ uid }: { uid: string }) {
       <Section
         icon={<ShieldAlert size={15} />}
         title="서비스 상태·장애 알림"
-        description="서버 상태를 주기적으로 점검하고, 장애가 생기면 대표에게 알립니다. 가동률과 기능별 상태를 한눈에 확인하세요."
+        description="주기적 헬스체크·장애 알림과 기능별 가동률을 실시간 확인합니다."
       >
         <AdminIncidentStatus uid={uid} />
       </Section>

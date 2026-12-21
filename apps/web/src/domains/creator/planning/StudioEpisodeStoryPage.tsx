@@ -7,8 +7,10 @@
  * - 화면 언어는 작가 말로: 시놉시스 → "이번 화 줄거리", emotionalArc → "마음의 변화".
  * - 데이터는 props 로 받는다 (스토어·영속 연결은 후속 단계; 정본은 EpisodePlan/SeasonPlan).
  */
+import { ArrowRight, Square, Volume2 } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { useT } from "@/shared/lib/i18n";
+import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
@@ -53,21 +55,12 @@ const LazyEpisodeSceneReferenceSection = lazy(() =>
 export interface StudioEpisodeStoryPageProps {
   readonly season: SeasonPlan;
   readonly plans: readonly EpisodePlanWithSynopsis[];
-  /** 회차별 콘티 비트 — "비트에서 줄거리 초안 가져오기"용. 없으면 버튼을 숨긴다. */
   readonly beatsByEpisodeId?: Readonly<Record<string, readonly StudioStoryBeat[]>>;
-  /** 작품 장르 — 전개 제안의 장르 비트 라이브러리 선택에 쓴다. 없으면 공통 라이브러리. */
   readonly genre?: string;
-  /**
-   * 편집 대상 회차의 controlled 선택. 호스트가 비트 보드와 선택을 공유할 때 넘긴다.
-   * undefined 면 내부 상태로 동작한다 (커버리지 맵의 controlled 규약과 동일).
-   */
   readonly selectedEpisodeId?: string | null;
-  /** 회차가 골라질 때의 알림. 내부 선택과 함께 갱신된다. */
   readonly onSelectEpisode?: (episodeId: string) => void;
   readonly onSavePlan: (plan: EpisodePlanWithSynopsis) => boolean | void;
-  /** 호스트가 확인한 기존 원고만 연다. 연결되지 않으면 새 작품으로 우회하지 않는다. */
   readonly storyboardHrefForEpisode?: (episodeId: string) => string | null;
-  /** 현재 작품의 스토리 바이블과 세계관 설정 — 장면 설정 참조 패널 도출에 사용한다. */
   readonly bible?: StudioStoryBible | null;
   readonly lore?: StudioWorldLore | null;
   readonly loreHubHref?: string;
@@ -79,6 +72,12 @@ const INPUT_CLASS =
   "mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const TEXTAREA_CLASS =
   "mt-1.5 w-full resize-y rounded-lg border border-line bg-card px-3 py-2.5 text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+function canUseSpeechSynthesis(): boolean {
+  return typeof window !== "undefined"
+    && "speechSynthesis" in window
+    && typeof SpeechSynthesisUtterance !== "undefined";
+}
 
 export function StudioEpisodeStoryPage({
   season,
@@ -115,15 +114,24 @@ export function StudioEpisodeStoryPage({
     onSelectEpisode?.(episodeId);
   };
   const selected = scopedPlans.find((plan) => plan.episodeId === selectedId) ?? null;
+  const filledCount = arc.episodes.filter((ep) => !ep.needsSynopsis).length;
 
   return (
     <section aria-label="이야기 짜기" className="space-y-4 text-fg">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-4 sm:p-5">
-        <div>
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3.5 sm:px-5">
+        <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-lg font-semibold tracking-tight text-fg">이야기 짜기</h2>
-          <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            회차마다 줄거리를 짧게 적어 두면 콘티를 짤 때 길을 잃지 않아요. 대본·컷 아틀리에를 열면 마인드맵, 대본·손그림 콘티 분석, 장면별 프롬프트와 이미지 생성·채색·무비까지 한곳에서 이어져요.
-          </p>
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-xs font-medium text-fg-2" aria-hidden="true">
+            <span className="size-2 rounded-full bg-accent" />
+            <span>줄거리</span>
+            <ArrowRight size={12} className="text-fg-3" />
+            <span>대본·컷</span>
+            <ArrowRight size={12} className="text-fg-3" />
+            <span>원고</span>
+          </div>
+          <span className="rounded-md bg-card px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
+            {filledCount}/{arc.episodes.length}화 작성
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -185,24 +193,23 @@ export function StudioEpisodeStoryPage({
         </Suspense>
       ) : null}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(16rem,21rem)_minmax(0,1fr)]">
-        {/* 시즌 아크 — 데이터는 SeasonPlan.goal/plotArc 를 그대로 보여준다 */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]">
         <section
           aria-label="시즌 흐름"
           className="space-y-3 rounded-xl border border-line bg-panel p-4"
         >
-          <div className="space-y-1 border-b border-line pb-3">
+          <div className="space-y-1 border-b border-line pb-2.5">
             <h3 className="text-sm font-semibold text-fg">{arc.title} — 시즌 흐름</h3>
-            <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-              {arc.goal || "이번 시즌에 이루고 싶은 것을 한 줄로 적어 보세요."}
-            </p>
+            {arc.goal ? (
+              <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{arc.goal}</p>
+            ) : null}
           </div>
           {arc.plotArc.length > 0 && (
             <ol className="flex flex-wrap gap-1.5">
               {arc.plotArc.map((step, index) => (
                 <li
                   key={index}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-card px-2.5 py-1 text-xs text-fg-2"
                 >
                   <span className="font-semibold tabular-nums text-accent">{index + 1}</span>
                   <span>{step}</span>
@@ -210,16 +217,16 @@ export function StudioEpisodeStoryPage({
               ))}
             </ol>
           )}
-          <ol aria-label="회차 목록" className="space-y-2">
+          <ol aria-label="회차 목록" className="space-y-1.5">
             {arc.episodes.map((card) => {
               const isSelected = card.episodeId === selectedId;
               return (
                 <li
                   key={card.episodeId}
-                  className={`rounded-xl border p-3 transition-colors ${
+                  className={`rounded-xl border px-3 py-2.5 transition-colors ${
                     isSelected
                       ? "border-accent/55 bg-accent-soft shadow-[inset_2px_0_0_var(--color-accent)]"
-                      : "border-line bg-card hover:border-line-strong hover:bg-raised"
+                      : "border-transparent bg-card hover:border-line hover:bg-raised"
                   }`}
                 >
                   <button
@@ -230,18 +237,20 @@ export function StudioEpisodeStoryPage({
                   >
                     <span className="min-w-0 truncate tabular-nums">
                       {card.episodeNumber}화 {card.title}
-                      {card.needsSynopsis ? " · 줄거리 쓰기" : ""}
                     </span>
+                    <span
+                      aria-hidden="true"
+                      className={`size-2 shrink-0 rounded-full ${card.needsSynopsis ? "bg-line-strong" : "bg-accent"}`}
+                    />
                   </button>
-                  <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                  <p className="line-clamp-1 text-xs text-fg-2 [word-break:keep-all]">
                     {card.goalLine}
                   </p>
-                  {card.emotionLine && (
-                    <p className="mt-1.5 text-xs text-fg-3">마음의 변화: {card.emotionLine}</p>
-                  )}
-                  {card.cliffhangerLine && (
-                    <p className="mt-1 text-xs text-fg-3">마무리: {card.cliffhangerLine}</p>
-                  )}
+                  {card.emotionLine ? (
+                    <span className="mt-1.5 inline-flex items-center rounded-md bg-panel px-2 py-0.5 text-xs text-fg-2">
+                      {card.emotionLine}
+                    </span>
+                  ) : null}
                 </li>
               );
             })}
@@ -249,7 +258,7 @@ export function StudioEpisodeStoryPage({
         </section>
 
         {selected && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <EpisodeSynopsisEditor
               key={JSON.stringify([selected.projectId, selected.seasonId, selected.episodeId])}
               plan={selected}
@@ -271,9 +280,9 @@ export function StudioEpisodeStoryPage({
                 onClick={() => setSceneSettingRefMounted(true)}
                 className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <span>이 회차 장면과 이어진 세계관 설정 참조</span>
+                <span>세계관 설정 참조</span>
                 <span className="font-mono text-xs tabular-nums text-fg-3">
-                  {selected.episodeNumber}화 기준
+                  {selected.episodeNumber}화
                 </span>
               </summary>
               {sceneSettingRefMounted ? (
@@ -322,6 +331,7 @@ function EpisodeSynopsisEditor({
   readonly storyboardHref: string | null;
 }) {
   const bt = useBilingual("StudioEpisodeStoryPage.handoff");
+  const lang = useI18n((state) => state.lang);
   const [goal, setGoal] = useState(plan.goal ?? "");
   const [synopsis, setSynopsis] = useState(plan.synopsis ?? "");
   const [emotionFrom, setEmotionFrom] = useState(plan.emotionalArc?.from ?? "");
@@ -330,9 +340,16 @@ function EpisodeSynopsisEditor({
   const [cliffhanger, setCliffhanger] = useState(plan.cliffhanger);
   const [openingHook, setOpeningHook] = useState(plan.openingHook);
   const [saveResult, setSaveResult] = useState<"idle" | "saved" | "failed">("idle");
-  // 전개 제안 루프 상태 — 무시는 이 화면의 세션 상태일 뿐 저장 데이터에 남지 않는다.
   const [dismissedIds, setDismissedIds] = useState<readonly string[]>([]);
   const [pendingSeed, setPendingSeed] = useState("");
+  const [speaking, setSpeaking] = useState(false);
+
+  useEffect(() => () => {
+    if (canUseSpeechSynthesis()) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
   const draft: EpisodePlanWithSynopsis = {
     ...plan,
     goal,
@@ -364,7 +381,27 @@ function EpisodeSynopsisEditor({
     if (!cliffhanger.trim() && fromBeats.cliffhangerCandidate) setCliffhanger(fromBeats.cliffhangerCandidate);
   };
 
-  // 전개 제안: 현재 핵심 사건(turningPoints) 뒤에 올 후보. 넣으면 단계가 전진해 다시 도출된다.
+  const toggleTableRead = () => {
+    if (!canUseSpeechSynthesis()) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    const scriptText = [openingHook, goal, synopsis, keyEvents.replace(/\n+/gu, ". "), cliffhanger]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(". ");
+    if (!scriptText) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(scriptText);
+    utterance.lang = lang.startsWith("ko") ? "ko-KR" : "en-US";
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
   const currentPoints = keyEvents.split("\n").map((line) => line.trim()).filter(Boolean);
   const suggestions = suggestNextDevelopments(
     {
@@ -382,13 +419,16 @@ function EpisodeSynopsisEditor({
     if (!result.applied) return;
     setSaveResult("idle");
     setKeyEvents(result.turningPoints.join("\n"));
-    // hook 단계 제안의 다음 회차 씨앗은 F-7 인계 재료(cliffhanger)로 곁들일 수 있게 남긴다.
     setPendingSeed(nextEpisodeSeedFromSuggestion(suggestion));
   };
 
   const dismissSuggestion = (suggestion: PlotDevelopmentSuggestion) => {
     setDismissedIds((previous) => [...previous, suggestion.id]);
   };
+
+  const hasSpokenMaterial = Boolean(
+    openingHook.trim() || goal.trim() || synopsis.trim() || keyEvents.trim() || cliffhanger.trim(),
+  );
 
   return (
     <form
@@ -401,25 +441,42 @@ function EpisodeSynopsisEditor({
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-        <h3 className="text-base font-semibold tabular-nums text-fg">{plan.episodeNumber}화 줄거리</h3>
-        {beats && beats.length > 0 && (
-          <button
-            type="button"
-            onClick={fillFromBeats}
-            className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3.5 text-xs font-semibold text-fg transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            콘티 비트에서 초안 가져오기
-          </button>
-        )}
+        <div className="flex items-center gap-2.5">
+          <h3 className="text-base font-semibold tabular-nums text-fg">{plan.episodeNumber}화 줄거리</h3>
+          {speaking ? <AudioSpectrumMeter active bars={5} size="compact" mode="speech" /> : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {canUseSpeechSynthesis() ? (
+            <button
+              type="button"
+              disabled={!hasSpokenMaterial && !speaking}
+              aria-pressed={speaking}
+              onClick={toggleTableRead}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:border-accent hover:bg-raised disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {speaking ? <Square size={13} className="text-accent" aria-hidden="true" /> : <Volume2 size={14} className="text-accent" aria-hidden="true" />}
+              <span>{bt(speaking ? "낭독 멈춤" : "줄거리 듣기", speaking ? "Stop reading" : "Listen")}</span>
+            </button>
+          ) : null}
+          {beats && beats.length > 0 && (
+            <button
+              type="button"
+              onClick={fillFromBeats}
+              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3.5 text-xs font-semibold text-fg transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              콘티 비트에서 초안 가져오기
+            </button>
+          )}
+        </div>
       </div>
 
       {plan.readerReactionMemo ? (
         <section
           aria-label="독자 반응 기획 메모"
-          className="rounded-xl border border-line bg-card p-3.5 shadow-[inset_2px_0_0_var(--color-accent)]"
+          className="rounded-xl bg-card p-3.5 shadow-[inset_2px_0_0_var(--color-accent)]"
         >
           <h4 className="text-xs font-semibold text-accent">이전 회차 독자 반응 메모</h4>
-          <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-fg-2">
+          <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-fg-2">
             {plan.readerReactionMemo}
           </p>
         </section>
@@ -432,30 +489,51 @@ function EpisodeSynopsisEditor({
         onChange={(value) => { setOpeningHook(value); setSaveResult("idle"); }}
       />
 
-      <label className="block text-xs font-semibold text-fg-2">
-        이번 화의 목표
-        <input
-          value={goal}
-          onChange={(event) => setGoal(event.target.value)}
-          placeholder="예: 주인공이 처음으로 거짓말을 들킨다"
-          className={INPUT_CLASS}
-        />
-      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-xs font-semibold text-fg-2">
+          이번 화의 목표
+          <input
+            value={goal}
+            onChange={(event) => setGoal(event.target.value)}
+            placeholder="예: 주인공이 처음으로 거짓말을 들킨다"
+            className={INPUT_CLASS}
+          />
+        </label>
+
+        <label className="block text-xs font-semibold text-fg-2">
+          마무리 훅
+          <input
+            value={cliffhanger}
+            onChange={(event) => setCliffhanger(event.target.value)}
+            placeholder="다음 화가 궁금해지는 한 장면"
+            className={INPUT_CLASS}
+          />
+        </label>
+      </div>
 
       <label className="block text-xs font-semibold text-fg-2">
         줄거리
         <textarea
           value={synopsis}
           onChange={(event) => setSynopsis(event.target.value)}
-          rows={5}
+          rows={4}
           placeholder="처음 → 중간 → 끝, 세 문장이면 충분해요"
           className={TEXTAREA_CLASS}
         />
       </label>
 
-      <fieldset className="rounded-xl border border-line bg-card/50 p-3.5">
-        <legend className="px-1 text-xs font-semibold text-fg-2">마음의 변화</legend>
-        <div className="mt-1 grid gap-3 sm:grid-cols-2">
+      <fieldset className="rounded-xl bg-card/55 p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <legend className="text-xs font-semibold text-fg-2">마음의 변화</legend>
+          {(emotionFrom.trim() || emotionTo.trim()) ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-panel px-2.5 py-0.5 text-xs font-semibold text-fg" aria-hidden="true">
+              <span className="text-fg-2">{emotionFrom.trim() || "시작"}</span>
+              <ArrowRight size={12} className="text-accent" />
+              <span className="text-accent">{emotionTo.trim() || "끝"}</span>
+            </span>
+          ) : null}
+        </div>
+        <div className="mt-1.5 grid gap-3 sm:grid-cols-2">
           <label className="block text-xs font-medium text-fg-2">
             시작할 때
             <input
@@ -482,36 +560,33 @@ function EpisodeSynopsisEditor({
         <textarea
           value={keyEvents}
           onChange={(event) => setKeyEvents(event.target.value)}
-          rows={4}
+          rows={3}
           className={TEXTAREA_CLASS}
         />
       </label>
 
       <section
         aria-label="다음 전개 제안"
-        className="space-y-3 rounded-xl border border-line bg-card/55 p-3.5"
+        className="space-y-2.5 rounded-xl bg-card/55 p-3.5"
       >
-        <div>
+        <div className="flex items-center justify-between gap-2">
           <h4 className="text-sm font-semibold text-fg">다음 전개 제안</h4>
-          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            제안은 선택지예요. 마음에 드는 것만 핵심 사건에 넣고, 나머지는 무시해도 저장할 수 있어요.
-          </p>
+          <span className="text-xs text-fg-3 tabular-nums">{currentPoints.length}개 사건 연결됨</span>
         </div>
         {suggestions.length > 0 ? (
-          <ul className="grid gap-2.5 sm:grid-cols-2">
+          <ul className="grid gap-2 sm:grid-cols-2">
             {suggestions.map((suggestion) => (
               <li
                 key={suggestion.id}
-                className="flex flex-col justify-between gap-2.5 rounded-xl border border-line bg-card p-3"
+                className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-card p-3"
               >
                 <div className="space-y-1">
                   <p className="text-xs font-semibold text-accent">
                     <strong>{suggestion.stageLabel} · {suggestion.title}</strong>
                   </p>
                   <p className="text-xs leading-relaxed text-fg">{suggestion.text}</p>
-                  <p className="text-xs leading-relaxed text-fg-3">{suggestion.rationale}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => applySuggestion(suggestion)}
@@ -522,7 +597,7 @@ function EpisodeSynopsisEditor({
                   <button
                     type="button"
                     onClick={() => dismissSuggestion(suggestion)}
-                    className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     무시
                   </button>
@@ -531,7 +606,7 @@ function EpisodeSynopsisEditor({
             ))}
           </ul>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-line bg-panel px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-line bg-panel px-3 py-2">
             <p className="text-xs text-fg-2">지금 단계의 제안을 모두 봤어요.</p>
             <button
               type="button"
@@ -545,7 +620,7 @@ function EpisodeSynopsisEditor({
         {pendingSeed && (
           <div
             aria-live="polite"
-            className="space-y-2 rounded-lg border border-accent/35 bg-accent-soft/60 p-3 text-xs"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/35 bg-accent-soft/60 p-2.5 text-xs"
           >
             <p className="font-semibold text-fg">다음 회차 씨앗: {pendingSeed}</p>
             {!cliffhanger.trim() && (
@@ -557,33 +632,22 @@ function EpisodeSynopsisEditor({
                 마무리 훅에 씨앗 넣기
               </button>
             )}
-            <p className="text-fg-2">{bt("저장한 마무리 훅은 다음 회차에서 도입부 가져오기 버튼으로 이어받을 수 있어요.", "After saving, import this closing hook with the opening import button in the next episode.")}</p>
           </div>
         )}
       </section>
 
-      <label className="block text-xs font-semibold text-fg-2">
-        마무리 훅
-        <input
-          value={cliffhanger}
-          onChange={(event) => setCliffhanger(event.target.value)}
-          placeholder="다음 화가 궁금해지는 한 장면"
-          className={INPUT_CLASS}
-        />
-      </label>
-
       {hints.length > 0 && (
         <ul
           aria-label="쓰기 힌트"
-          className="space-y-1 rounded-xl border border-line bg-card p-3 text-xs leading-relaxed text-fg-2"
+          className="flex flex-wrap gap-1.5 text-xs text-fg-2"
         >
           {hints.map((hint) => (
-            <li key={hint}>· {hint}</li>
+            <li key={hint} className="rounded-lg bg-card px-2.5 py-1">· {hint}</li>
           ))}
         </ul>
       )}
 
-      <div className="space-y-3 border-t border-line pt-4">
+      <div className="space-y-2.5 border-t border-line pt-3.5">
         {saveResult !== "idle" ? (
           <p role="status" data-testid="episode-story-save-status" className={`text-xs leading-relaxed [word-break:keep-all] ${saveResult === "failed" ? "text-bad" : "text-fg-2"}`}>
             {saveResult === "failed"
@@ -591,39 +655,38 @@ function EpisodeSynopsisEditor({
               : bt("도입부와 회차 기획을 저장했어요.", "The opening and episode plan have been saved.")}
           </p>
         ) : null}
-        <p aria-live="polite" className="text-xs font-medium text-fg-2">
-          {card.needsSynopsis
-            ? r3c04StatusText("studio.r3c04Status.planning.storyPage.synopsisEmpty", "아직 줄거리 칸이 비어 있어요.")
-            : r3c04StatusText("studio.r3c04Status.planning.storyPage.synopsisFilled", "줄거리 칸이 채워졌어요.")}
-        </p>
-        <p className="text-xs leading-relaxed text-fg-3">
-          {bt("현재 기획을 저장하고 선택한 기존 원고를 열어요. 원고 내용은 자동으로 바꾸지 않아요.", "Save this episode plan and open the selected manuscript. Its artwork is not changed automatically.")}
-        </p>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            저장
-          </button>
-          {storyboardHref ? (
-            <Link
-              href={storyboardHref}
-              onClick={(event) => {
-                if (!saveDraft()) event.preventDefault();
-              }}
-              className="inline-flex min-h-11 items-center rounded-lg border border-accent/45 bg-accent-soft px-4 text-sm font-semibold text-accent transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="submit"
+              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              {bt("이 회차 콘티 시작하기", "Open this episode storyboard")}
-            </Link>
-          ) : (
-            <span
-              role="status"
-              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3.5 text-xs text-fg-3"
-            >
-              {bt("콘티를 이어갈 기존 원고를 선택해 주세요.", "Select the existing manuscript for this storyboard.")}
-            </span>
-          )}
+              저장
+            </button>
+            {storyboardHref ? (
+              <Link
+                href={storyboardHref}
+                onClick={(event) => {
+                  if (!saveDraft()) event.preventDefault();
+                }}
+                className="inline-flex min-h-11 items-center rounded-lg border border-accent/45 bg-accent-soft px-4 text-sm font-semibold text-accent transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {bt("이 회차 콘티 시작하기", "Open this episode storyboard")}
+              </Link>
+            ) : (
+              <span
+                role="status"
+                className="inline-flex min-h-11 items-center rounded-lg bg-card px-3.5 text-xs text-fg-3"
+              >
+                {bt("콘티를 이어갈 기존 원고를 선택해 주세요.", "Select the existing manuscript for this storyboard.")}
+              </span>
+            )}
+          </div>
+          <p aria-live="polite" className="text-xs font-medium text-fg-2">
+            {card.needsSynopsis
+              ? r3c04StatusText("studio.r3c04Status.planning.storyPage.synopsisEmpty", "아직 줄거리 칸이 비어 있어요.")
+              : r3c04StatusText("studio.r3c04Status.planning.storyPage.synopsisFilled", "줄거리 칸이 채워졌어요.")}
+          </p>
         </div>
       </div>
     </form>

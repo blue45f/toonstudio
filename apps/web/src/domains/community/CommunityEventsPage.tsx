@@ -7,6 +7,7 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
 import { FanCafePanel } from "./components/fan-cafe-panel";
 import { CommunityEventsBoard } from "./components/community-events-board";
+import { EventFormatChecklistVisualBar } from "./EventFormatChecklistVisualBar";
 
 import "./community-workroom.css";
 
@@ -216,7 +217,6 @@ export function CommunityEventsPage() {
           </div>
         </div>
 
-        <p className="event-template-hint">{t("작성할 행사에 맞춰 양식을 고르세요. 아래 글 목록은 그대로예요.", "Pick a writing template. The posts below stay the same.")}</p>
         <div
           data-testid="community-events-template-bar"
           role="group"
@@ -243,6 +243,11 @@ export function CommunityEventsPage() {
             );
           })}
         </div>
+        <EventFormatChecklistVisualBar
+          formatId={selectedFormat}
+          formatLabel={t(activePreset.ko, activePreset.en)}
+          fieldCount={template.split(" / ").length}
+        />
         <details className="event-template" key={selectedFormat} open={selectedFormat !== "all"}>
           <summary>{t("양식 미리보기", "Preview the template")}</summary>
           <ol>

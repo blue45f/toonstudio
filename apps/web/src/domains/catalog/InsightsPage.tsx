@@ -4,6 +4,7 @@ import { AreaChart } from "./insights-components/area-chart";
 import { BarList } from "./insights-components/bar-list";
 import { CompareSplit } from "./insights-components/compare-split";
 import { Donut } from "./insights-components/donut";
+import { InsightsExecutiveAudioVisualHud } from "./insights-components/InsightsExecutiveAudioVisualHud";
 import { Panel } from "./insights-components/panel";
 import { TagCloud } from "./insights-components/tag-cloud";
 
@@ -268,6 +269,15 @@ export function InsightsPage() {
               </div>
             ))}
           </dl>
+          <InsightsExecutiveAudioVisualHud
+            totalWorks={total}
+            webtoonCount={wt.count}
+            webnovelCount={wn.count}
+            fourPlusPct={fourPlusPct}
+            freeSharePct={freeShare}
+            adaptPct={adaptPct}
+            topGenreName={topGenre?.genre}
+          />
         </Container>
       </section>
 

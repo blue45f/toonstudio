@@ -413,125 +413,105 @@ export interface StudioDryMediaAnisotropicDabResponseV1 {
   readonly coverageScale: number;
 }
 
+export interface StudioDryMediaAnisotropicBridgeGeometryScratchV1 {
+  majorAxisScale: number;
+  roundness: number;
+  angleRadians: number;
+  longitudinalOffsetRatio: number;
+  lateralOffsetRatio: number;
+  coverageScale: number;
+}
+
 /**
- * Stateless one-deposit projection used by the production causal brush resolver.
- *
- * The full planner below emits several material lanes per station for future GPU lowering. The
- * current shared Canvas/SVG dab contract accepts one ellipse per causal deposit, so this adapter
- * deterministically walks those lanes by station index. It preserves the same pressure, tangent,
- * tilt and seeded material ranges without introducing a second renderer or changing prefix work.
+ * Zero-allocation lane geometry kernel for the dry-media dynamic bridge (`tilt = 0, twist = 0`).
+ * Consumes `baseMixedTangentRadians` precomputed once per source dab, avoiding redundant trig,
+ * unused pressure `Math.pow` curves, and per-lane frozen response allocations.
  */
+export function resolveStudioDryMediaAnisotropicBridgeGeometryIntoV1(
+  preset: StudioDryMediaAnisotropicPresetV1,
+  seed: number,
+  stationIndex: number,
+  baseMixedTangentRadians: number,
+  out: StudioDryMediaAnisotropicBridgeGeometryScratchV1,
+): void {
+  const laneCount = preset.laneCount;
+  const laneIndex = stationIndex % laneCount;
+  const laneUnit = laneCount <= 1 ? 0 : laneIndex / (laneCount - 1) * 2 - 1;
+  const orientation = normalizeRadians(
+    (baseMixedTangentRadians + 0)
+    + (deterministicUnit(seed, stationIndex, laneIndex, 5) * 2 - 1) * preset.orientationJitterRadians,
+  );
+  const halfLengthRatio = mix(
+    preset.halfLengthRatio.minimum, preset.halfLengthRatio.maximum,
+    deterministicUnit(seed, stationIndex, laneIndex, 3),
+  );
+  const sampledHalfThicknessRatio = mix(
+    preset.halfThicknessRatio.minimum, preset.halfThicknessRatio.maximum,
+    deterministicUnit(seed, stationIndex, laneIndex, 4),
+  );
+  const halfThicknessRatio = Math.max(0.01, Math.min(sampledHalfThicknessRatio, halfLengthRatio / preset.minimumAspectRatio));
+  const lateralNoise = deterministicUnit(seed, stationIndex, laneIndex, 1) * 2 - 1;
+  const longitudinalNoise = deterministicUnit(seed, stationIndex, laneIndex, 2) * 2 - 1;
+  out.majorAxisScale = halfLengthRatio * 2;
+  out.roundness = clamp(halfThicknessRatio / halfLengthRatio, 0.08, 1);
+  out.angleRadians = orientation;
+  out.longitudinalOffsetRatio = preset.spacingRatio * preset.longitudinalJitter * longitudinalNoise;
+  out.lateralOffsetRatio = preset.lateralSpread * clamp(laneUnit * 0.92 + lateralNoise * 0.08, -1, 1);
+  out.coverageScale = 0.78 + deterministicUnit(seed, stationIndex, laneIndex, 6) * 0.22;
+}
+
+/** Stateless one-deposit projection used by the production causal brush resolver. */
 export function resolveStudioDryMediaAnisotropicDabResponseV1(
   input: StudioDryMediaAnisotropicDabResponseInputV1,
 ): StudioDryMediaAnisotropicDabResponseV1 | null {
   if (
     !isStudioDryMediaAnisotropicPresetIdV1(input?.presetId)
-    || !Number.isSafeInteger(input.seed)
-    || input.seed < 0
-    || input.seed > 0xffff_ffff
-    || !Number.isSafeInteger(input.stationIndex)
-    || input.stationIndex < 0
-    || !Number.isFinite(input.pressure)
-    || input.pressure < 0
-    || input.pressure > 1
+    || !Number.isSafeInteger(input.seed) || input.seed < 0 || input.seed > 0xffff_ffff
+    || !Number.isSafeInteger(input.stationIndex) || input.stationIndex < 0
+    || !Number.isFinite(input.pressure) || input.pressure < 0 || input.pressure > 1
     || !Number.isFinite(input.tangentRadians)
   ) return null;
-  const tiltX = input.tiltX ?? 0;
-  const tiltY = input.tiltY ?? 0;
-  const twist = input.twist ?? 0;
+  const tiltX = input.tiltX ?? 0, tiltY = input.tiltY ?? 0, twist = input.twist ?? 0;
   if (
-    !Number.isFinite(tiltX)
-    || tiltX < -90
-    || tiltX > 90
-    || !Number.isFinite(tiltY)
-    || tiltY < -90
-    || tiltY > 90
-    || !Number.isFinite(twist)
-    || twist < 0
-    || twist > 359
+    !Number.isFinite(tiltX) || tiltX < -90 || tiltX > 90
+    || !Number.isFinite(tiltY) || tiltY < -90 || tiltY > 90
+    || !Number.isFinite(twist) || twist < 0 || twist > 359
   ) return null;
 
   const preset = STUDIO_DRY_MEDIA_ANISOTROPIC_PRESETS_V1[input.presetId];
   const laneIndex = input.stationIndex % preset.laneCount;
-  const laneUnit = preset.laneCount <= 1
-    ? 0
-    : laneIndex / (preset.laneCount - 1) * 2 - 1;
+  const laneUnit = preset.laneCount <= 1 ? 0 : laneIndex / (preset.laneCount - 1) * 2 - 1;
   const tiltLength = Math.hypot(tiltX, tiltY);
   const tiltMagnitude = clamp01(tiltLength / 90);
-  const tiltAzimuth = tiltLength <= POINT_EPSILON
-    ? input.tangentRadians
-    : Math.atan2(tiltY, tiltX);
+  const tiltAzimuth = tiltLength <= POINT_EPSILON ? input.tangentRadians : Math.atan2(tiltY, tiltX);
   const orientation = normalizeRadians(
-    mixRadians(
-      input.tangentRadians,
-      tiltAzimuth,
-      tiltMagnitude * preset.tiltOrientationInfluence,
-    )
+    mixRadians(input.tangentRadians, tiltAzimuth, tiltMagnitude * preset.tiltOrientationInfluence)
     + twist / 360 * TAU * preset.twistInfluence
-    + (deterministicUnit(input.seed, input.stationIndex, laneIndex, 5) * 2 - 1)
-      * preset.orientationJitterRadians,
+    + (deterministicUnit(input.seed, input.stationIndex, laneIndex, 5) * 2 - 1) * preset.orientationJitterRadians,
   );
   const halfLengthRatio = mix(
-    preset.halfLengthRatio.minimum,
-    preset.halfLengthRatio.maximum,
+    preset.halfLengthRatio.minimum, preset.halfLengthRatio.maximum,
     deterministicUnit(input.seed, input.stationIndex, laneIndex, 3),
   );
   const sampledHalfThicknessRatio = mix(
-    preset.halfThicknessRatio.minimum,
-    preset.halfThicknessRatio.maximum,
+    preset.halfThicknessRatio.minimum, preset.halfThicknessRatio.maximum,
     deterministicUnit(input.seed, input.stationIndex, laneIndex, 4),
   );
-  const halfThicknessRatio = Math.max(
-    0.01,
-    Math.min(
-      sampledHalfThicknessRatio,
-      halfLengthRatio / preset.minimumAspectRatio,
-    ),
-  );
-  const lateralNoise =
-    deterministicUnit(input.seed, input.stationIndex, laneIndex, 1) * 2 - 1;
-  const longitudinalNoise =
-    deterministicUnit(input.seed, input.stationIndex, laneIndex, 2) * 2 - 1;
+  const halfThicknessRatio = Math.max(0.01, Math.min(sampledHalfThicknessRatio, halfLengthRatio / preset.minimumAspectRatio));
+  const lateralNoise = deterministicUnit(input.seed, input.stationIndex, laneIndex, 1) * 2 - 1;
+  const longitudinalNoise = deterministicUnit(input.seed, input.stationIndex, laneIndex, 2) * 2 - 1;
 
   return Object.freeze({
     shape: preset.shape,
-    widthScale: mappedPressure(
-      input.pressure,
-      preset.widthScale.minimum,
-      preset.widthScale.maximum,
-      preset.widthScale.pressureCurve,
-    ),
-    opacityScale: mappedPressure(
-      input.pressure,
-      preset.opacityScale.minimum,
-      preset.opacityScale.maximum,
-      preset.opacityScale.pressureCurve,
-    ),
-    flowScale: mappedPressure(
-      input.pressure,
-      preset.flowScale.minimum,
-      preset.flowScale.maximum,
-      preset.flowScale.pressureCurve,
-    ),
+    widthScale: mappedPressure(input.pressure, preset.widthScale.minimum, preset.widthScale.maximum, preset.widthScale.pressureCurve),
+    opacityScale: mappedPressure(input.pressure, preset.opacityScale.minimum, preset.opacityScale.maximum, preset.opacityScale.pressureCurve),
+    flowScale: mappedPressure(input.pressure, preset.flowScale.minimum, preset.flowScale.maximum, preset.flowScale.pressureCurve),
     majorAxisScale: halfLengthRatio * 2,
     roundness: clamp(halfThicknessRatio / halfLengthRatio, 0.08, 1),
     angleRadians: orientation,
-    longitudinalOffsetRatio:
-      preset.spacingRatio * preset.longitudinalJitter * longitudinalNoise,
-    lateralOffsetRatio:
-      preset.lateralSpread
-      // A lane is a continuous fibre, not a fresh random stamp. The former 28% station-local
-      // lateral noise made neighbouring centres jump far enough to reveal leaf/confetti motifs in
-      // long strokes. Preserve a small seeded tooth while keeping the lane centre causal and
-      // visually continuous; fine paper grain is applied inside the connected pigment bed.
-      * clamp(laneUnit * 0.92 + lateralNoise * 0.08, -1, 1),
-    coverageScale:
-      0.78 + deterministicUnit(
-        input.seed,
-        input.stationIndex,
-        laneIndex,
-        6,
-      ) * 0.22,
+    longitudinalOffsetRatio: preset.spacingRatio * preset.longitudinalJitter * longitudinalNoise,
+    lateralOffsetRatio: preset.lateralSpread * clamp(laneUnit * 0.92 + lateralNoise * 0.08, -1, 1),
+    coverageScale: 0.78 + deterministicUnit(input.seed, input.stationIndex, laneIndex, 6) * 0.22,
   });
 }
 

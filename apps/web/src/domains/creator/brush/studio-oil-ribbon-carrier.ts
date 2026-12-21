@@ -22,7 +22,12 @@ import {
   planStudioOilBristleLoadDynamics,
   type StudioOilBristleLoadDynamicsPlan,
 } from "./studio-oil-bristle-load-dynamics";
-import { StudioFixedAnchorBristleLanePlanner } from "./studio-oil-ribbon-fixed-anchor";
+import {
+  StudioFixedAnchorBristleLanePlanner,
+  assembleIncrementalOilBodyPath,
+  createIncrementalOilBodyCache,
+  resetIncrementalOilBodyCache,
+} from "./studio-oil-ribbon-fixed-anchor";
 import {
   BRISTLE_BAND_HYSTERESIS,
   createOilRibbonBristleHelpers,
@@ -654,7 +659,6 @@ function buildBristleRunsForHair(
   } else {
     emitted = [];
   }
-  let produced = 0;
   {
     // Each hair cuts its runs on a different phase. A run carries ONE load, so a run boundary is a
     // hard tonal step; with every hair cutting at stations 0, 5, 10, … those steps lined up across
@@ -663,9 +667,9 @@ function buildBristleRunsForHair(
     // Striding the phase by 2 spreads seven hairs over all five phases (0,2,4,1,3,0,2), so the
     // steps scatter into a mosaic instead of a grid. Nothing about the load itself changes.
     const phase = (bristleIndex * BRISTLE_RUN_PHASE_STRIDE) % BRISTLE_RUN_STATIONS;
-    let runIndex = -1;
+    let runIndex = reusable - 1;
     for (
-      let runOrigin = -phase;
+      let runOrigin = -phase + reusable * BRISTLE_RUN_STATIONS;
       runOrigin < stations.length - 1;
       runOrigin += BRISTLE_RUN_STATIONS
     ) {
@@ -673,11 +677,6 @@ function buildBristleRunsForHair(
       const runStart = Math.max(0, runOrigin);
       const runEnd = Math.min(stations.length - 1, runOrigin + BRISTLE_RUN_STATIONS);
       if (runEnd <= runStart) continue;
-      if (produced < reusable) {
-        // Same walk, same boundaries — this run is already sitting in `emitted`.
-        produced += 1;
-        continue;
-      }
       const points: number[] = [];
       for (let index = runStart; index <= runEnd; index += 1) {
         const station = stations[index]!;
@@ -735,7 +734,6 @@ function buildBristleRunsForHair(
         width *= physics.laneWidthScale[sampleIndex * physics.laneCount + bristleIndex]!;
       }
       emitted.push({ points, load, width, bristleIndex, runIndex });
-      produced += 1;
     }
   }
   return emitted;
@@ -1125,9 +1123,9 @@ export class StudioOilRibbonCarrierPlanner {
   private lastBristleCount = -1;
   private cachedOpacityPrefixLen = 0;
   private cachedOpacityPrefixSum = 0;
-  private cachedBodySettledLen = 0;
-  private cachedBodyLeftPoints: number[] = [];
-  private cachedBodyRightPoints: number[] = [];
+  private cachedBristlePrefixLen = 0;
+  private cachedBristlePrefixMin = Number.POSITIVE_INFINITY;
+  private readonly bodyCache = createIncrementalOilBodyCache();
   /**
    * Retained load-dynamics march. The program is strictly causal in the station index, so unlike
    * the bristle-physics program (whose `baseRadiusPx` is a stroke-global mean) its settled prefix
@@ -1180,9 +1178,9 @@ export class StudioOilRibbonCarrierPlanner {
     this.lastBristleCount = -1;
     this.cachedOpacityPrefixLen = 0;
     this.cachedOpacityPrefixSum = 0;
-    this.cachedBodySettledLen = 0;
-    this.cachedBodyLeftPoints.length = 0;
-    this.cachedBodyRightPoints.length = 0;
+    this.cachedBristlePrefixLen = 0;
+    this.cachedBristlePrefixMin = Number.POSITIVE_INFINITY;
+    resetIncrementalOilBodyCache(this.bodyCache);
     this.loadDynamics.reset();
     this.bristlePhysics.reset();
     this.impastoRelief.reset();
@@ -1235,9 +1233,9 @@ export class StudioOilRibbonCarrierPlanner {
       this.runsByHair = [];
       this.cachedOpacityPrefixLen = 0;
       this.cachedOpacityPrefixSum = 0;
-      this.cachedBodySettledLen = 0;
-      this.cachedBodyLeftPoints.length = 0;
-      this.cachedBodyRightPoints.length = 0;
+      this.cachedBristlePrefixLen = 0;
+      this.cachedBristlePrefixMin = Number.POSITIVE_INFINITY;
+      resetIncrementalOilBodyCache(this.bodyCache);
       // Same reason: the retained march holds stationCount x laneCount doubles.
       this.loadDynamics.reset();
       this.bristlePhysics.reset();
@@ -1281,7 +1279,20 @@ export class StudioOilRibbonCarrierPlanner {
     let bristleLanes: readonly StudioOilRibbonBristleLane[] = Object.freeze([]);
     let reusedRuns = 0;
     if (!bodyOnly && stations.length >= 2) {
-      const bristleCount = resolveBristleCount(stations);
+      if (settledStations < this.cachedBristlePrefixLen) {
+        this.cachedBristlePrefixLen = 0;
+        this.cachedBristlePrefixMin = Number.POSITIVE_INFINITY;
+      }
+      for (let i = this.cachedBristlePrefixLen; i < settledStations; i += 1) {
+        const len = stations[i]!.source.bristles.length;
+        if (len < this.cachedBristlePrefixMin) this.cachedBristlePrefixMin = len;
+      }
+      this.cachedBristlePrefixLen = settledStations;
+      let bristleCount = this.cachedBristlePrefixMin;
+      for (let i = settledStations; i < stations.length; i += 1) {
+        const len = stations[i]!.source.bristles.length;
+        if (len < bristleCount) bristleCount = len;
+      }
       // Both programs publish per-station arrays that a run reads by station index, so a run is
       // only reusable while every array it reads is settled too.
       //
@@ -1368,68 +1379,19 @@ export class StudioOilRibbonCarrierPlanner {
     }
     const meanOp = stations.length === 0 ? 0 : totalOpacity / stations.length;
 
-    // Incremental quantized body outline coordinates on settled prefix
     let bodyPath: StudioOilRibbonPath | null = null;
     if (stations.length === 1) {
       bodyPath = directionalTap(stations[0]!);
     } else if (stations.length >= 2) {
-      if (settledStations < this.cachedBodySettledLen || settledStations < 1) {
-        this.cachedBodySettledLen = 0;
-        this.cachedBodyLeftPoints.length = 0;
-        this.cachedBodyRightPoints.length = 0;
-      }
-      for (let i = this.cachedBodySettledLen; i < settledStations; i += 1) {
-        const st = stations[i]!;
-        this.cachedBodyLeftPoints.push(
-          quantize(st.x + st.normalX * st.radiusY),
-          quantize(st.y + st.normalY * st.radiusY),
-        );
-        this.cachedBodyRightPoints.push(
-          quantize(st.x - st.normalX * st.radiusY),
-          quantize(st.y - st.normalY * st.radiusY),
-        );
-      }
-      this.cachedBodySettledLen = settledStations;
-
-      const sLen = stations.length;
-      const first = stations[0]!;
-      const last = stations[sLen - 1]!;
-      const firstCap = bodyCapLength(first);
-      const lastCap = bodyCapLength(last);
-      const lastShoulder = lastCap * OIL_BODY_CAP_SHOULDER;
-      const lastShoulderWidth = last.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH;
-      const bodyPts = new Array<number>(12 + sLen * 4);
-      let bc = 0;
-      bodyPts[bc++] = quantize(first.x - first.tangentX * firstCap);
-      bodyPts[bc++] = quantize(first.y - first.tangentY * firstCap);
-      bodyPts[bc++] = quantize(first.x - first.tangentX * firstCap * OIL_BODY_CAP_SHOULDER + first.normalX * first.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH);
-      bodyPts[bc++] = quantize(first.y - first.tangentY * firstCap * OIL_BODY_CAP_SHOULDER + first.normalY * first.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH);
-      for (let i = 0; i < this.cachedBodyLeftPoints.length; i += 1) {
-        bodyPts[bc++] = this.cachedBodyLeftPoints[i]!;
-      }
-      for (let i = settledStations; i < sLen; i += 1) {
-        const st = stations[i]!;
-        bodyPts[bc++] = quantize(st.x + st.normalX * st.radiusY);
-        bodyPts[bc++] = quantize(st.y + st.normalY * st.radiusY);
-      }
-      bodyPts[bc++] = quantize(last.x + last.tangentX * lastShoulder + last.normalX * lastShoulderWidth);
-      bodyPts[bc++] = quantize(last.y + last.tangentY * lastShoulder + last.normalY * lastShoulderWidth);
-      bodyPts[bc++] = quantize(last.x + last.tangentX * lastCap);
-      bodyPts[bc++] = quantize(last.y + last.tangentY * lastCap);
-      bodyPts[bc++] = quantize(last.x + last.tangentX * lastShoulder - last.normalX * lastShoulderWidth);
-      bodyPts[bc++] = quantize(last.y + last.tangentY * lastShoulder - last.normalY * lastShoulderWidth);
-      for (let i = sLen - 1; i >= settledStations; i -= 1) {
-        const st = stations[i]!;
-        bodyPts[bc++] = quantize(st.x - st.normalX * st.radiusY);
-        bodyPts[bc++] = quantize(st.y - st.normalY * st.radiusY);
-      }
-      for (let i = this.cachedBodyRightPoints.length - 2; i >= 0; i -= 2) {
-        bodyPts[bc++] = this.cachedBodyRightPoints[i]!;
-        bodyPts[bc++] = this.cachedBodyRightPoints[i + 1]!;
-      }
-      bodyPts[bc++] = quantize(first.x - first.tangentX * firstCap * OIL_BODY_CAP_SHOULDER - first.normalX * first.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH);
-      bodyPts[bc] = quantize(first.y - first.tangentY * firstCap * OIL_BODY_CAP_SHOULDER - first.normalY * first.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH);
-      bodyPath = { points: bodyPts };
+      bodyPath = assembleIncrementalOilBodyPath(
+        stations,
+        settledStations,
+        this.bodyCache,
+        quantize,
+        bodyCapLength,
+        OIL_BODY_CAP_SHOULDER,
+        OIL_BODY_CAP_SHOULDER_WIDTH,
+      );
     }
 
     return Object.freeze({
@@ -1530,24 +1492,12 @@ function reusableRunCountForHair(
   settledStations: number,
   cachedLength: number,
 ): number {
-  if (settledStations < 2 || cachedLength === 0) return 0;
+  if (settledStations < 2 || stationCount < 2 || cachedLength === 0) return 0;
   const phase = (bristleIndex * BRISTLE_RUN_PHASE_STRIDE) % BRISTLE_RUN_STATIONS;
-  let count = 0;
-  for (
-    let runOrigin = -phase;
-    runOrigin < stationCount - 1;
-    runOrigin += BRISTLE_RUN_STATIONS
-  ) {
-    const runStart = Math.max(0, runOrigin);
-    const runEnd = Math.min(stationCount - 1, runOrigin + BRISTLE_RUN_STATIONS);
-    if (runEnd <= runStart) continue;
-    // The UNCLAMPED end has to be inside the settled prefix: a run that ends on the clamp read
-    // the bed's last station, whose end cap and smoothing both move when the stroke grows.
-    if (runOrigin + BRISTLE_RUN_STATIONS > settledStations - 1) break;
-    count += 1;
-    if (count >= cachedLength) break;
-  }
-  return count;
+  const maxSettledOrigin = Math.min(stationCount - 2, settledStations - 1 - BRISTLE_RUN_STATIONS);
+  if (-phase > maxSettledOrigin) return 0;
+  const count = Math.floor((maxSettledOrigin + phase) / BRISTLE_RUN_STATIONS) + 1;
+  return Math.min(count, cachedLength);
 }
 
 /**

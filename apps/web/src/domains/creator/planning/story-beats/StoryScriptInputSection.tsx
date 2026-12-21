@@ -58,15 +58,8 @@ export interface StoryScriptInputSectionProps {
   readonly motionHandoffBusy: boolean;
   readonly motionHandoffHref: string | null;
   readonly onPrepareMotionHandoff: () => Promise<string | null>;
-  readonly onCommitDocument: (
-    updater: (previous: PlotrDocumentState) => PlotrDocumentState,
-    feedback?: string,
-    guard?: () => boolean,
-  ) => boolean | Promise<boolean>;
-  readonly onProtectedChange: (
-    next: PlotrDocumentState,
-    guard?: () => boolean,
-  ) => boolean | Promise<boolean>;
+  readonly onCommitDocument: (updater: (previous: PlotrDocumentState) => PlotrDocumentState, feedback?: string, guard?: () => boolean) => boolean | Promise<boolean>;
+  readonly onProtectedChange: (next: PlotrDocumentState, guard?: () => boolean) => boolean | Promise<boolean>;
   readonly onApplyGenreTemplate: (templateId: PlotrGenreTemplateId) => void;
   readonly onApplyAudiencePreset: (preset: StoryAudienceQuickPreset) => void;
   readonly onApplySynthesizedHandDrawnConti: (synthesized: SynthesizedContiResult) => void;
@@ -126,9 +119,7 @@ export function StoryScriptInputSection({
       {showScriptStage ? (
         <>
           <section aria-label="장르 샘플로 바로 시작하기" className="space-y-2">
-            <h3 className="text-xs font-bold text-fg-2">
-              처음이라면 장르 샘플 1클릭으로 바로 체험해 보세요
-            </h3>
+            <h3 className="text-xs font-bold text-fg-2">장르 샘플 1클릭 시작</h3>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {PLOTR_GENRE_TEMPLATES.map((tpl) => {
                 const active = doc.templateId === tpl.id;
@@ -140,15 +131,21 @@ export function StoryScriptInputSection({
                     data-active={active ? "true" : "false"}
                     style={{ ["--tpl-accent" as string]: tpl.accentOklch }}
                     onClick={() => onApplyGenreTemplate(tpl.id)}
-                    className="plotr-template-card flex min-h-11 flex-col items-start gap-1 rounded-xl p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="plotr-template-card flex min-h-11 items-center gap-2.5 rounded-xl p-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-fg">{tpl.labelKo} 시작하기</span>
-                      <span className="text-xs font-medium text-fg-3">{tpl.badgeKo}</span>
+                    <svg viewBox="0 0 24 28" width="24" height="28" aria-hidden="true" className="shrink-0">
+                      <rect x="1.5" y="1.5" width="21" height="7" rx="2" fill="var(--tpl-accent, var(--color-accent))" fillOpacity="0.86" />
+                      <rect x="1.5" y="10.5" width="11" height="7" rx="1.8" fill="var(--tpl-accent, var(--color-accent))" fillOpacity="0.48" />
+                      <rect x="14" y="10.5" width="8.5" height="7" rx="1.8" fill="var(--tpl-accent, var(--color-accent))" fillOpacity="0.28" />
+                      <rect x="1.5" y="19.5" width="21" height="7" rx="2" fill="var(--tpl-accent, var(--color-accent))" fillOpacity="0.66" />
+                    </svg>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="truncate text-xs font-bold text-fg">{tpl.labelKo}</span>
+                        <span className="shrink-0 text-xs font-medium text-fg-3">{tpl.badgeKo}</span>
+                      </div>
+                      <p className="mt-0.5 line-clamp-1 text-xs text-fg-2">{tpl.summaryKo}</p>
                     </div>
-                    <p className="line-clamp-2 text-xs leading-relaxed text-fg-2">
-                      {tpl.summaryKo}
-                    </p>
                   </button>
                 );
               })}
@@ -161,9 +158,7 @@ export function StoryScriptInputSection({
           >
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-fg">
-                  빠른 제작 형식 6종 (화면비 미니어처)
-                </span>
+                <span className="text-xs font-bold text-fg">화면비 · 제작 형식</span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
@@ -177,7 +172,7 @@ export function StoryScriptInputSection({
                     }`}
                   >
                     <FileImage className="size-3.5 text-accent" aria-hidden="true" />
-                    <span>{showHandDrawnContiDrawer ? "손그림 콘티 분석 닫기" : "손그림 콘티 분석"}</span>
+                    <span>{showHandDrawnContiDrawer ? "손그림 콘티 닫기" : "손그림 콘티 분석"}</span>
                   </button>
                   <button
                     type="button"
@@ -186,7 +181,7 @@ export function StoryScriptInputSection({
                     className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
                   >
                     <Wand2 className="size-3.5 text-accent" aria-hidden="true" />
-                    <span>{showScriptHelper ? "대본 도우미 닫기" : "대본이 없어요 · 초안 만들기"}</span>
+                    <span>{showScriptHelper ? "초안 도우미 닫기" : "대본 초안 만들기"}</span>
                   </button>
                 </div>
               </div>
@@ -219,12 +214,12 @@ export function StoryScriptInputSection({
             ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
-              <span>{PLOTR_FORMAT_META[doc.format].hintKo}</span>
-              <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate">{PLOTR_FORMAT_META[doc.format].hintKo}</span>
+              <div className="flex flex-wrap items-center gap-1.5">
                 <div role="group" aria-label="대본 분석 깊이" className="inline-flex gap-1">
                   {(
                     [
-                      { id: "concise", label: "간결 분석" },
+                      { id: "concise", label: "간결" },
                       { id: "detailed", label: "정밀 글콘티" },
                     ] as const
                   ).map((tier) => (
@@ -268,12 +263,12 @@ export function StoryScriptInputSection({
             </div>
 
             <textarea
-              rows={5}
+              rows={4}
               data-testid="plotr-script-textarea"
               aria-label="대본 또는 줄거리 원고 입력"
               value={doc.rawScript}
               onChange={(e) => onCommitDocument((prev) => ({ ...prev, rawScript: e.target.value }))}
-              placeholder="[컷 1] 장면 설명과 대사를 적거나 소설 문장을 그대로 붙여 넣으세요."
+              placeholder="[컷 1] 장면 설명과 대사를 적거나 소설 문장을 붙여 넣으세요."
               className="w-full rounded-xl border border-line bg-panel p-3 text-xs leading-relaxed text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
 
@@ -286,82 +281,92 @@ export function StoryScriptInputSection({
               }}
             />
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="plotr-split-cuts-btn"
-                disabled={!doc.rawScript.trim()}
-                title={!doc.rawScript.trim() ? "대본을 입력하거나 위 샘플을 먼저 선택해 주세요" : undefined}
-                onClick={onSplitScriptToCuts}
-                className={`${BTN} border-accent bg-accent text-on-accent disabled:opacity-40`}
-              >
-                대본을 컷으로 나누기
-              </button>
-
-              <button
-                type="button"
-                data-testid="story-analyze-manuscript-btn"
-                disabled={!doc.rawScript.trim() || scriptAiBusy}
-                title={!doc.rawScript.trim() ? "분석할 대본을 먼저 입력해 주세요" : undefined}
-                onClick={onRunScriptAnalyze}
-                className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
-              >
-                <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
-                <span>원고 AI 분석</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="plotr-export-conti-btn"
-                disabled={doc.cuts.length === 0}
-                title={doc.cuts.length === 0 ? "먼저 컷을 나눠 주세요" : undefined}
-                onClick={onExportTextConti}
-                className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
-              >
-                <Download className="size-3.5" aria-hidden="true" />
-                <span>글콘티(.txt) 뽑기</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="story-export-layered-btn"
-                disabled={doc.cuts.length === 0}
-                title={doc.cuts.length === 0 ? "먼저 컷을 나눠 주세요" : undefined}
-                onClick={onExportLayeredBundle}
-                className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
-              >
-                <Layers className="size-3.5 text-accent" aria-hidden="true" />
-                <span>제작 지시서(.json)</span>
-              </button>
-
-              <StoryMotionHandoffControl
-                disabled={doc.cuts.length === 0 || motionHandoffBusy}
-                handoffHref={motionHandoffHref}
-                btnClass={BTN}
-                onTrigger={onPrepareMotionHandoff}
-              />
-
-              {activeEpisodePlan && canApplyToEpisodePlan ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
-                  data-testid="plotr-apply-episode-plan-btn"
-                  disabled={doc.cuts.length === 0}
-                  title={doc.cuts.length === 0 ? "먼저 컷을 나눠 주세요" : undefined}
-                  onClick={onApplyToEpisode}
-                  className={`${BTN} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}
+                  data-testid="plotr-split-cuts-btn"
+                  disabled={!doc.rawScript.trim()}
+                  title={!doc.rawScript.trim() ? "대본을 입력하거나 위 샘플을 먼저 선택해 주세요" : undefined}
+                  onClick={onSplitScriptToCuts}
+                  className={`${BTN} border-accent bg-accent text-on-accent disabled:opacity-40`}
                 >
-                  <Send className="size-3.5" aria-hidden="true" />
-                  <span>{activeEpisodePlan.episodeNumber}화 줄거리에 반영하기</span>
+                  대본을 컷으로 나누기
                 </button>
-              ) : null}
 
-              {storyboardHref ? (
-                <StoryNativeEditorHandoffControl
-                  document={doc}
-                  href={storyboardHref}
-                  disabled={readOnlyOrBusy}
-                />
-              ) : null}
+                <button
+                  type="button"
+                  data-testid="story-analyze-manuscript-btn"
+                  disabled={!doc.rawScript.trim() || scriptAiBusy}
+                  title={!doc.rawScript.trim() ? "분석할 대본을 먼저 입력해 주세요" : undefined}
+                  onClick={onRunScriptAnalyze}
+                  className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+                >
+                  <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>원고 AI 분석</span>
+                </button>
+
+                {activeEpisodePlan && canApplyToEpisodePlan ? (
+                  <button
+                    type="button"
+                    data-testid="plotr-apply-episode-plan-btn"
+                    disabled={doc.cuts.length === 0}
+                    title={doc.cuts.length === 0 ? "먼저 컷을 나눠 주세요" : undefined}
+                    onClick={onApplyToEpisode}
+                    className={`${BTN} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}
+                  >
+                    <Send className="size-3.5" aria-hidden="true" />
+                    <span>{activeEpisodePlan.episodeNumber}화 줄거리 반영</span>
+                  </button>
+                ) : null}
+
+                {storyboardHref ? (
+                  <StoryNativeEditorHandoffControl
+                    document={doc}
+                    href={storyboardHref}
+                    disabled={readOnlyOrBusy}
+                  />
+                ) : null}
+              </div>
+
+              <details className="rounded-lg border border-line bg-panel">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-3 text-xs font-semibold text-fg-2 hover:text-fg">
+                  <Download className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>글콘티 · 모션 내보내기</span>
+                </summary>
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-line p-2">
+                  <button
+                    type="button"
+                    data-testid="plotr-export-conti-btn"
+                    disabled={doc.cuts.length === 0}
+                    title={doc.cuts.length === 0 ? "먼저 컷을 나눠 주세요" : undefined}
+                    onClick={onExportTextConti}
+                    className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
+                  >
+                    <Download className="size-3.5" aria-hidden="true" />
+                    <span>글콘티(.txt)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="story-export-layered-btn"
+                    disabled={doc.cuts.length === 0}
+                    title={doc.cuts.length === 0 ? "먼저 컷을 나눠 주세요" : undefined}
+                    onClick={onExportLayeredBundle}
+                    className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
+                  >
+                    <Layers className="size-3.5 text-accent" aria-hidden="true" />
+                    <span>제작 지시서(.json)</span>
+                  </button>
+
+                  <StoryMotionHandoffControl
+                    disabled={doc.cuts.length === 0 || motionHandoffBusy}
+                    handoffHref={motionHandoffHref}
+                    btnClass={BTN}
+                    onTrigger={onPrepareMotionHandoff}
+                  />
+                </div>
+              </details>
             </div>
 
             {expertMode && doc.rawScript.trim() ? (

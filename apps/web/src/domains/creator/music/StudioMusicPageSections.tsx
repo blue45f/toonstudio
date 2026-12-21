@@ -1,7 +1,10 @@
-import { BookOpenText, Headphones, RotateCcw } from "lucide-react";
+import { BookOpenText, Headphones, RotateCcw, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
+import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { playSfx } from "@/shared/fx";
 import {
   translateCurrentStaticSourceText,
   useBilingual,
@@ -28,6 +31,96 @@ const inputClass =
 const buttonClass =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 py-2 text-sm transition-colors hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
+export function StudioMusicTempoArcPreview({
+  bpm,
+  seconds,
+  arc,
+  busy,
+}: {
+  readonly bpm: number;
+  readonly seconds: number;
+  readonly arc: string;
+  readonly busy: boolean;
+}) {
+  const bt = useBilingual("StudioMusicPage");
+  const [tempoPulse, setTempoPulse] = useState(0);
+  const [tempoAuditioning, setTempoAuditioning] = useState(false);
+  const tempoTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (tempoTimerRef.current !== null) {
+      window.clearInterval(tempoTimerRef.current);
+      tempoTimerRef.current = null;
+    }
+  }, []);
+
+  const auditionTempoBeat = () => {
+    if (tempoTimerRef.current !== null) {
+      window.clearInterval(tempoTimerRef.current);
+      tempoTimerRef.current = null;
+    }
+    if (tempoAuditioning) {
+      setTempoAuditioning(false);
+      return;
+    }
+    setTempoAuditioning(true);
+    setTempoPulse((prev) => prev + 1);
+    playSfx("tick", 0.36);
+    const intervalMs = Math.max(300, Math.round(60_000 / Math.max(60, Math.min(180, bpm))));
+    let beats = 1;
+    tempoTimerRef.current = window.setInterval(() => {
+      beats += 1;
+      setTempoPulse((prev) => prev + 1);
+      playSfx(beats % 4 === 1 ? "confirm" : "tick", 0.3);
+      if (beats >= 4 && tempoTimerRef.current !== null) {
+        window.clearInterval(tempoTimerRef.current);
+        tempoTimerRef.current = null;
+        setTempoAuditioning(false);
+      }
+    }, intervalMs);
+  };
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas px-3.5 py-2.5">
+      <div className="flex items-center gap-3">
+        <AudioSpectrumMeter mode="ost" size="stage" bars={16} bpm={bpm} active={busy || tempoAuditioning} pulseKey={tempoPulse} />
+        <div className="flex items-center gap-2 text-xs tabular-nums text-fg-2">
+          <svg viewBox="0 0 56 20" width="56" height="20" aria-hidden="true" className="shrink-0 text-accent">
+            <path
+              d={
+                arc === "climax" || arc === "drop"
+                  ? "M2 16 C 14 15, 22 3, 30 3 C 38 3, 44 12, 54 10"
+                  : arc === "calm" || arc === "steady"
+                    ? "M2 12 C 16 9, 28 14, 40 10 C 46 8, 50 11, 54 10"
+                    : "M2 17 C 18 16, 30 11, 42 6 L 54 3"
+              }
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span className="font-semibold text-fg">{bpm} BPM</span>
+          <span className="text-fg-3">· {seconds}s</span>
+        </div>
+      </div>
+      <button
+        type="button"
+        data-testid="studio-music-tempo-audition"
+        aria-pressed={tempoAuditioning}
+        onClick={auditionTempoBeat}
+        className={cn(
+          "inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent",
+          tempoAuditioning ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:border-accent/50",
+        )}
+      >
+        <Volume2 size={14} aria-hidden="true" />
+        <span>{tempoAuditioning ? bt("박자 정지", "Stop beat") : bt("박자 들어보기", "Hear tempo")}</span>
+      </button>
+    </div>
+  );
+}
+
 export interface StudioMusicModeAndStarterSectionsProps {
   readonly vocals: boolean;
   readonly onChooseCreationMode: (vocals: boolean) => void;
@@ -48,7 +141,7 @@ export function StudioMusicModeAndStarterSections({
           {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "1. 무엇을 만들까요?")}
         </h3>
         <p className="mt-1 text-xs leading-5 text-fg-3">
-          {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "사이트용 테마곡처럼 들리게 하려면 보컬 애니 OST를 선택하세요. 장면 BGM은 독서 집중용 연주곡에 맞춰요.")}
+          {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "보컬 주제가와 독서 집중용 연주 BGM 중 선택하세요.")}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <button
@@ -248,11 +341,11 @@ export function StudioMusicLibrarySection({
           </button>
         ) : null}
       </div>
-      <p className="text-sm leading-relaxed text-fg-2">
+      <p className="text-xs leading-relaxed text-fg-3">
         {translateCurrentStaticSourceText(
           "domains.creator.music.StudioMusicPage",
           "ko",
-          "이 브라우저·기기에 저장되는 개인 보관함이에요. 다른 기기와 동기화되지 않으며 브라우저 데이터 삭제 시 사라질 수 있어 MP3를 별도로 보관해 주세요.",
+          "이 기기 전용 보관함이에요 · 중요한 곡은 MP3로 내려받아 보관해 주세요.",
         )}
       </p>
 
@@ -438,11 +531,11 @@ export function StudioMusicLibrarySection({
             "작품에 사용할 때",
           )}
         </h3>
-        <p className="mt-2 text-fg-2">
+        <p className="mt-2 text-xs leading-5 text-fg-2">
           {translateCurrentStaticSourceText(
             "domains.creator.music.StudioMusicPage",
             "ko",
-            "음악을 만든 후 MP3와 제작 정보를 별도로 보관하세요. 작품에 연결해 만든 곡은 위 게시 연결에서 웹에서 열 수 있는 보안 주소(HTTPS MP3)를 저장하면 효과툰 독자용 BGM으로 이어져요. 사이트 전역 OST 승격은 별도 운영 검수를 거쳐요.",
+            "MP3를 별도 보관하고, HTTPS MP3 주소를 연결하면 독자용 BGM으로 재생돼요.",
           )}
         </p>
         <a

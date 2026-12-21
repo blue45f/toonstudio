@@ -24,6 +24,7 @@ import { LibraryBackupImport } from "./LibraryBackupImport";
 import { AccountDataPortabilityPanel } from "./AccountDataPortabilityPanel";
 import { buildSettingsLibrarySummaryCsv } from "./settings-library-csv";
 import { useRegionSettingsSync } from "./use-region-settings-sync";
+import { SettingsDataFootprintVisualHud } from "./settings-visual/SettingsDataFootprintVisualHud";
 import { SettingsResetScope } from "./settings-visual/SettingsResetScope";
 
 import { AppearanceSettings } from "@/shared/components/appearance/AppearanceSettings";
@@ -63,6 +64,11 @@ export function SettingsPage() {
   const clearRecentlyViewed = useApp((s) => s.clearRecentlyViewed);
   const recentSearchCount = useApp((s) => s.recentSearches.length);
   const clearRecentSearches = useApp((s) => s.clearRecentSearches);
+  const ratingsCount = useApp((s) => Object.keys(s.ratings).length);
+  const readsCount = useApp((s) => Object.keys(s.reads).length);
+  const subscriptionsCount = useApp((s) => Object.values(s.subscriptions).filter(Boolean).length);
+  const reviewsCount = useApp((s) => Object.keys(s.reviews).length);
+  const collectionsCount = useApp((s) => s.collections.length);
 
   const [remember, setRemember] = useState(false);
   const [filtersCleared, setFiltersCleared] = useState(false);
@@ -463,6 +469,14 @@ export function SettingsPage() {
       <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="data" active={showAll || activeTab === "data"} mounted={showAll || isMounted("data")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
       <div id="settings-data" className="scroll-mt-28">
         {showAll ? <h2 className="settings-panel-title">{bi("데이터", "Data")}</h2> : null}
+        <SettingsDataFootprintVisualHud
+          ratingsCount={ratingsCount}
+          readsCount={readsCount}
+          subscriptionsCount={subscriptionsCount}
+          reviewsCount={reviewsCount}
+          collectionsCount={collectionsCount}
+          recentCount={recentCount + recentSearchCount}
+        />
         <section className="rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.data")}>
           <Row icon={Download} title={t("settings.data.export")}>
             <div className="flex flex-wrap items-center gap-2">

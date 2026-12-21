@@ -21,6 +21,7 @@ import { SerialCenterOverview } from "./SerialCenterOverview";
 import { integrationsStatusText } from "./integrations-status-i18n";
 import { useIntegrationCatalog } from "./use-integration-catalog";
 import { PublishPreparedFiles } from "./PublishPreparedFiles";
+import { PublishReadinessVisualHud } from "./PublishReadinessVisualHud";
 import { downloadPreparedPublication, downloadPreparedRss, type PublishFeedResult } from "./publish-prepared-file-downloads";
 
 import "./publish-center.css";
@@ -225,7 +226,7 @@ function PublishCenterSession() {
   return <Container size="standard" className="publish-center py-6 sm:py-8" style={{ maxWidth: "74rem" }}>
     <header className="mb-5">
       <h1 className="text-[length:var(--site-task-heading-size)] font-bold leading-[1.2] tracking-[-0.025em] text-fg">{ko ? "게시 정보 파일 준비" : "Prepare publication information"}</h1>
-      <p className="mt-2 text-base leading-6 text-fg-2">{ko ? "작품 제목과 주소, 채널 정보를 JSON 파일로 받아요. 공개와 예약은 각 연재처에서 진행해 주세요." : "Get a JSON file with your title, URL and channels. Publish or schedule the episode on your platform."}</p>
+      <p className="mt-2 text-base leading-6 text-fg-2">{ko ? "제목·주소·채널 정보를 JSON으로 준비해요. 실제 게시는 연재처에서 진행해요." : "Prepare a JSON metadata file with your title, URL, and channels."}</p>
     </header>
     <nav aria-label={ko ? "게시 정보 준비 단계" : "Publication preparation steps"} className="publish-center__steps mb-5">
       {STEPS.map((item, index) => {
@@ -305,6 +306,14 @@ function PublishCenterSession() {
               {ko ? `${completedReadinessCount} / 4 준비 완료` : `${completedReadinessCount} / 4 ready`}
             </span>
           </div>
+          <PublishReadinessVisualHud
+            gates={[
+              { id: "project", shortKo: "작품", shortEn: "Work", done: projectVerified },
+              { id: "title", shortKo: "제목", shortEn: "Title", done: Boolean(title.trim()) },
+              { id: "url", shortKo: "주소", shortEn: "URL", done: isValidHttpUrl(canonicalUrl) },
+              { id: "channels", shortKo: "채널", shortEn: "Channels", done: channels.length > 0 },
+            ]}
+          />
           <dl className="mt-3 hidden space-y-2.5 border-b border-line pb-3 text-sm lg:block">
             <div><dt className="text-fg-2">{ko ? "제작 프로젝트" : "Production project"}</dt><dd className="mt-0.5 break-words font-bold text-fg">{projectTitle || (ko ? "작품 선택 필요" : "Choose a work")}</dd></div>
             <div><dt className="text-fg-2">{ko ? "파일 형식" : "File format"}</dt><dd className="mt-0.5 text-fg">JSON · {ko ? "게시 정보" : "publication information"}</dd></div>

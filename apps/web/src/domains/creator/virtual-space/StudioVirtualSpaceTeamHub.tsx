@@ -11,6 +11,7 @@ import {
   listTeamWorkspaces,
 } from "../production-hub/team-workspace-api";
 import { createStudioSpatialInviteFragment } from "./studio-spatial-invite-context";
+import { VirtualSpaceTeamVisualBar } from "./VirtualSpaceTeamVisualBar";
 
 const roleOptions: readonly { readonly id: InvitableWorkspaceRole; readonly ko: string; readonly en: string }[] = [
   { id: "admin", ko: "관리자", en: "Admin" },
@@ -81,8 +82,8 @@ export function StudioVirtualSpaceTeamHub({ productionProjectId, workId }: {
 
   return <section className="vs2-panel studio-vspace-team-hub" aria-label={bt("팀, 그룹, 초대", "Teams, groups and invites")} data-space-interactive="true">
     <header><div><p><UsersRound size={15} aria-hidden /> TEAM HUB</p><h2>{bt("제작 그룹과 팀원", "Production groups & teammates")}</h2></div>
-      <button type="button" disabled={busy} onClick={() => void loadList()} aria-label={bt("새로고침", "Refresh")}><RefreshCw size={16} aria-hidden /></button></header>
-    <p>{bt("영구 제작 그룹과 프로젝트 배정을 관리해요. 회의 대화 그룹은 별도 동의가 필요한 일시적인 세션이에요.", "Manage persistent production groups and project assignments. Meeting rosters remain temporary sessions that require separate consent.")}</p>
+      <button type="button" className="min-h-11 min-w-11" disabled={busy} onClick={() => void loadList()} aria-label={bt("새로고침", "Refresh")}><RefreshCw size={16} aria-hidden /></button></header>
+    <p>{bt("영구 제작 그룹과 프로젝트 배정을 관리해요 (회의 대화는 별도 일시 세션).", "Manage persistent production groups and project links (meetings remain separate sessions).")}</p>
     {phase === "loading" ? <p role="status"><LoaderCircle className="animate-spin" size={16} aria-hidden /> {bt("팀 공간 불러오는 중…", "Loading team spaces…")}</p> : null}
     {phase === "error" ? <p role="alert">{notice}</p> : null}
     {phase === "ready" ? <>
@@ -99,6 +100,13 @@ export function StudioVirtualSpaceTeamHub({ productionProjectId, workId }: {
         <button type="submit" disabled={!newName.trim() || busy}><Plus size={15} aria-hidden />{bt("그룹 만들기", "Create group")}</button>
       </form>
       {detail ? <>
+        <VirtualSpaceTeamVisualBar
+          workspaceName={detail.workspace.name}
+          memberCount={detail.members.length}
+          projectCount={detail.projects.length}
+          inviteCount={detail.invites.length}
+          attached={attached}
+        />
         <div className="studio-vspace-team-summary"><span>{detail.workspace.name}</span><b>{detail.members.length}{bt("명", " members")}</b><b>{detail.projects.length}{bt("개 프로젝트", " projects")}</b><small>{detail.workspace.role}</small></div>
         <div className="studio-vspace-team-members">{detail.members.map((member) => <article key={member.userId}><span aria-hidden>{member.displayName.slice(0, 1).toUpperCase()}</span><div><strong>{member.displayName}</strong><small>{member.role}</small></div></article>)}</div>
         {manager ? <>

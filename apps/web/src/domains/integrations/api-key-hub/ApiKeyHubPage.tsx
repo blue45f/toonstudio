@@ -25,6 +25,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
 
 import { AiKeyStatusCard } from "./AiKeyStatusCard";
+import { ApiKeyVaultVisualHud } from "./ApiKeyVaultVisualHud";
 import { FalKeyConnectCard } from "./FalKeyConnectCard";
 import { ResendKeyConnectCard } from "./ResendKeyConnectCard";
 import { UnsplashKeyConnectCard } from "./UnsplashKeyConnectCard";
@@ -199,8 +200,8 @@ export function ApiKeyHubPage() {
             </div>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {ko
-                ? "필요한 서비스의 키만 연결하세요. 키를 연결한 서비스의 비용은 내 서비스 계정으로 청구돼요. 키는 마스킹해서 표시해요."
-                : "Connect only the services you need. Connected services bill your own service account. Stored keys are shown masked."}
+                ? "필요한 서비스 키만 연결하세요(내 계정 청구 · 마스킹 표시)."
+                : "Connect only the services you need (billed to your account · shown masked)."}
             </p>
         </div>
       </header>
@@ -218,6 +219,15 @@ export function ApiKeyHubPage() {
               : `${hubSummary.configuredCount} of ${hubSummary.totalCount} connected`}
           </p>
         </div>
+
+        <ApiKeyVaultVisualHud
+          slots={[
+            { id: "ai", shortLabel: "AI", connected: connectionStates.ai },
+            { id: "unsplash", shortLabel: "Unsplash", connected: connectionStates.unsplash },
+            { id: "resend", shortLabel: "Resend", connected: connectionStates.resend },
+            { id: "fal", shortLabel: "fal.ai", connected: connectionStates.fal },
+          ]}
+        />
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div
@@ -417,8 +427,8 @@ export function ApiKeyHubPage() {
         </h2>
         <p className="mt-2 text-sm leading-7 text-fg-2">
           {ko
-            ? "저장소·업무·알림·게시·결제 공급자는 연동 센터에서 확인하세요. 키가 필요한 공급자는 여기에 카드가 추가돼요."
-            : "See storage, work, notification, publishing and payment providers in the integration center. Providers that need keys will appear here as cards."}
+            ? "저장소·알림·게시·결제 공급자는 연동 센터에서 확인하세요."
+            : "Inspect storage, notification, publishing, and payment providers in the integration center."}
         </p>
         <Link
           to="/settings/integrations"
