@@ -11,6 +11,7 @@ import { buildAnansiComicInfoXml } from "./story-anansi-comicinfo-xml";
 import { buildEpisodeOklab3dCubeLut } from "./story-anisotropic-kuwahara-and-lut";
 import { buildEpub33RegionNavXhtml } from "./story-balloon-spring-and-guided-epub";
 import { buildBpmBeatMarkerCsv } from "./story-bpm-beat-sync-director";
+import { compileEpisodeC2paJumbfManifestBytes } from "./story-c2pa-jumbf-manifest-packager";
 import { encodeCastPaletteAdobeAseBytes } from "./story-character-ase-and-proportion";
 import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
 import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tableread";
@@ -23,6 +24,7 @@ import { auditEpistemicKnowledgeAndIrony, exportEpistemicKnowledgeMatrixSvg } fr
 import { exportFourierDramaturgySpectrumSvg } from "./story-fourier-dramaturgy-harmonizer";
 import { analyzeBayesianSuspenseAndSurpriseArc, exportBayesianSuspenseSurpriseChartSvg } from "./story-information-surprise-bayesian-arc";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
+import { analyzeAndAutoDuckTimelineDialogueMix, exportSidechainDuckingEnvelopeSvg } from "./story-itu-bs1770-dialogue-autoducker";
 import { compileFacialRigMotion3Json } from "./story-facial-motion3-curve-exporter";
 import { buildMovieRhubarbLipSyncJson } from "./story-korean-formant-lipsync";
 import { buildGlobalLetteringLocalizationTsv, buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
@@ -43,6 +45,7 @@ import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-c
 import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
 import { exportStudioRcpspAndEvmDashboardSvg, solveStudioRcpspAndEarnedValue } from "./story-rcpsp-budget-evm-optimizer";
 import { exportVerticalScrollPacingStripSvg, simulateWebtoonThumbScrollKinematics } from "./story-scroll-velocity-gutter-director";
+import { auditScriptSensoryModalities, exportSensoryModalityRadarSvg } from "./story-sensory-modality-cinematic-enricher";
 import { buildSmpteRp219LeaderSlateSvg, compileMovieTimelineLottieJson } from "./story-smpte-bars-and-lottie-exporter";
 import { buildSubmissionSha256ProvenanceManifest } from "./story-submission-sha256-provenance";
 import { buildMovieSubStationAlphaAss } from "./story-substation-alpha-karaoke";
@@ -361,40 +364,19 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "stage3d/blender4-camera-rig.py", bytes: encoder.encode(buildBlenderFourPythonStageScript(defaultStage3d, { document: doc })) },
     { path: "atlas/episode-sprite-atlas.png", bytes: pngDataUrlToBinaryBytes(spriteAtlas.atlasPngDataUrl) },
     { path: "atlas/episode-sprite-atlas.json", bytes: encoder.encode(spriteAtlas.atlasJson) },
+    { path: "script/sensory-modality-radar.svg", bytes: encoder.encode(exportSensoryModalityRadarSvg(doc.title, auditScriptSensoryModalities(doc.rawScript, doc.format))) },
+    { path: "nle/dialogue-sidechain-autoduck.svg", bytes: encoder.encode(exportSidechainDuckingEnvelopeSvg(doc.title, analyzeAndAutoDuckTimelineDialogueMix(timeline, { sampleRate: 11_025 }))) },
+    { path: "manifest/episode-provenance.c2pa.jumbf", bytes: compileEpisodeC2paJumbfManifestBytes(doc).jumbfBytes },
     { path: "manifest/fourier-dramaturgy-spectrum.svg", bytes: encoder.encode(exportFourierDramaturgySpectrumSvg(doc.title, doc)) },
     { path: "manifest/epistemic-knowledge-matrix.svg", bytes: encoder.encode(exportEpistemicKnowledgeMatrixSvg(doc.title, epistemicAudit)) },
     { path: "manifest/weibull-paywall-ab-report.json", bytes: encoder.encode(JSON.stringify(optimizeWeibullPaywallCohortAb(doc), null, 2)) },
-    {
-      path: "manifest/mobile-saccade-eye-flow.json",
-      bytes: encoder.encode(JSON.stringify(analyzeMobileSaccadeEyeFlow(doc), null, 2)),
-    },
-    {
-      path: "manifest/production-workload-schedule.json",
-      bytes: encoder.encode(JSON.stringify(estimateEpisodeProductionWorkload(doc), null, 2)),
-    },
-    {
-      path: "manifest/age-rating-compliance-audit.json",
-      bytes: encoder.encode(JSON.stringify(auditEpisodePlatformCompliance(doc), null, 2)),
-    },
+    { path: "manifest/mobile-saccade-eye-flow.json", bytes: encoder.encode(JSON.stringify(analyzeMobileSaccadeEyeFlow(doc), null, 2)) },
+    { path: "manifest/production-workload-schedule.json", bytes: encoder.encode(JSON.stringify(estimateEpisodeProductionWorkload(doc), null, 2)) },
+    { path: "manifest/age-rating-compliance-audit.json", bytes: encoder.encode(JSON.stringify(auditEpisodePlatformCompliance(doc), null, 2)) },
     {
       path: "manifest/submission-preflight-bom.json",
       bytes: encoder.encode(
-        JSON.stringify(
-          {
-            schemaVersion: 1,
-            platform,
-            projectId: doc.projectId,
-            title: doc.title,
-            cutCount: doc.cuts.length,
-            sliceCount: strip.slices.length,
-            midPanelViolationCount: strip.midPanelViolationCount,
-            bubbleContrastRatio: preflight.bubbleContrastRatio,
-            wcagAaaPassed: preflight.wcagAaaPassed,
-            rightsBomClean: preflight.rightsBomClean,
-          },
-          null,
-          2,
-        ),
+        JSON.stringify({ schemaVersion: 1, platform, projectId: doc.projectId, title: doc.title, cutCount: doc.cuts.length, sliceCount: strip.slices.length, midPanelViolationCount: strip.midPanelViolationCount, bubbleContrastRatio: preflight.bubbleContrastRatio, wcagAaaPassed: preflight.wcagAaaPassed, rightsBomClean: preflight.rightsBomClean }, null, 2),
       ),
     },
   ];

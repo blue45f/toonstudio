@@ -3,7 +3,7 @@
  * Wang-Bovik OKLab-SSIM 구조 유사도 & Haar 웨이블릿 먹선 선명도 진단/복원 ·
  * 구조 텐서 3단 크로스해칭 동판화 · 한지 수묵 담채 · 셀 역광 프레넬 림라이트 & 할레이션 글로우 베이킹 바.
  */
-import { Droplet, Eye, Feather, Flame, ScanSearch, Sun, Wand2, X } from "lucide-react";
+import { Droplet, Eye, Feather, Flame, ScanSearch, Sun, Wand2, X, Zap } from "lucide-react";
 import { useState } from "react";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 import { bakeCutAnimeRimLightBloomOnDevice } from "./story-cel-rimlight-bloom-filter";
@@ -18,6 +18,7 @@ import {
   restoreCrispCutInkAcuityOnDevice,
   type CutSsimAndWaveletAuditReport,
 } from "./story-cut-ssim-wavelet-auditor";
+import { bakeCutDynamicActionLinesOnDevice } from "./story-radial-focus-speedline-filter";
 import { bakeCutSumieWetInkWashOnDevice } from "./story-sumie-wet-ink-wash-filter";
 
 export interface StoryCutRevisionDiffBarProps {
@@ -103,6 +104,14 @@ export function StoryCutRevisionDiffBar({
     );
   };
 
+  const handleBakeActionLines = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => bakeCutDynamicActionLinesOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}에 피사체 얼굴 보호 타원 기반 G펜 집중선·속도선을 베이킹했어요.`,
+    );
+  };
+
   return (
     <div className="space-y-2 border-t border-line pt-2 text-xs [word-break:keep-all]">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -180,6 +189,16 @@ export function StoryCutRevisionDiffBar({
             >
               <Sun className="size-3.5 text-accent" aria-hidden="true" />
               <span>역광 림라이트·글로우</span>
+            </button>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-speedlines-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleBakeActionLines}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Zap className="size-3.5 text-accent" aria-hidden="true" />
+              <span>집중선·속도선 펜터치</span>
             </button>
           </>
         ) : null}

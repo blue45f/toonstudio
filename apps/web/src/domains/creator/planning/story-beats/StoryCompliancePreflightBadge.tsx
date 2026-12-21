@@ -1,11 +1,17 @@
 /**
  * 웹툰·애니매틱 출고용 예상 연령 등급(전체/12세/15세/19세 주의) &
  * ITU-R BT.1702 광과민성 연속 점멸 안전 프리플라이트 배지 · 1클릭 자동 완화 ·
+ * C2PA / ISO 19566-5 JUMBF 이진 머클 창작 출처 증명서(`.jumbf`) ·
  * ISO 32000-1 PDF 1.4 스토리보드 피칭 북(`.pdf`) & ACBF 1.1/OPDS 2.0 디지털 코믹북(`.cbz`) 출고 컨트롤.
  */
-import { AlertTriangle, BookOpen, FileText, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BookOpen, FileText, Fingerprint, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
+import {
+  auditEpisodeAuthorshipDisclosure,
+  compileEpisodeC2paJumbfManifestBytes,
+  triggerStoryJumbfDownload,
+} from "./story-c2pa-jumbf-manifest-packager";
 import {
   buildEpisodeComicBookCbzBytes,
   triggerStoryCbzDownload,
@@ -37,6 +43,7 @@ export function StoryCompliancePreflightBadge({
   onUpdateDocument,
 }: StoryCompliancePreflightBadgeProps) {
   const audit = useMemo(() => auditEpisodePlatformCompliance(storyDoc), [storyDoc]);
+  const disclosure = useMemo(() => auditEpisodeAuthorshipDisclosure(storyDoc), [storyDoc]);
 
   const hasSanitizableIssue =
     !audit.photosensitiveSafe ||
@@ -53,6 +60,12 @@ export function StoryCompliancePreflightBadge({
       (prev) => sanitizeEpisodeBroadcastCompliance(prev).nextDocument,
       "연속 플래시 광과민성 위험과 노출된 실존 상표 표기를 플랫폼 심의 안전 기준으로 완화했어요.",
     );
+  };
+
+  const handleExportC2paJumbf = () => {
+    if (disabled || storyDoc.cuts.length === 0) return;
+    const compiled = compileEpisodeC2paJumbfManifestBytes(storyDoc);
+    triggerStoryJumbfDownload(`${safeBaseName}-provenance.c2pa.jumbf`, compiled.jumbfBytes);
   };
 
   const handleExportStoryboardPdf = () => {
@@ -88,6 +101,12 @@ export function StoryCompliancePreflightBadge({
           )}
           <span>{audit.ratingLabelKo}</span>
         </span>
+        <span
+          data-testid="story-c2pa-authorship-badge"
+          className="rounded border border-accent/40 bg-accent-soft px-2 py-0.5 font-semibold text-accent tabular-nums"
+        >
+          {disclosure.badgeLabelKo}
+        </span>
         <span className="text-fg-2 tabular-nums">{audit.summaryKo}</span>
       </div>
 
@@ -104,6 +123,17 @@ export function StoryCompliancePreflightBadge({
             <span>점멸·상표 심의 안전 자동 완화</span>
           </button>
         ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-c2pa-jumbf-btn"
+          disabled={disabled || storyDoc.cuts.length === 0}
+          onClick={handleExportC2paJumbf}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Fingerprint className="size-3.5 text-accent" aria-hidden="true" />
+          <span>C2PA 출처 증명(.jumbf)</span>
+        </button>
 
         <button
           type="button"

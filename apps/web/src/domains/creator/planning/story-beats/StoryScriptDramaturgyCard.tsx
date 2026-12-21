@@ -1,8 +1,9 @@
 /**
  * 대본 입력창 하단 실시간 드라마투르기 게이지(초반 훅 몰입도 · 대사:지문 황금비 · 권장 컷 수),
- * 한국어 음절·모라(받침 하중) 정독 호흡·과밀 말풍선 분할 및 1클릭 Show-Don't-Tell `[컷 N]` 구조화 카드.
+ * 한국어 음절·모라(받침 하중) 정독 호흡·과밀 말풍선 분할,
+ * 5감각 영화적 묘사(하얀 방 증후군 진단·대사 보존 다감각 지문 보강·5축 레이더 `.svg`) 및 `[컷 N]` 구조화 카드.
  */
-import { Activity, Clapperboard, Download, Scissors } from "lucide-react";
+import { Activity, Clapperboard, Download, Radar, Scissors, Sparkles } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrOutputFormat } from "./story-beat-types";
 import {
@@ -15,6 +16,11 @@ import {
   analyzeRawScriptDramaturgy,
   transformProseToVisualCutScript,
 } from "./story-script-dramaturgy-analyzer";
+import {
+  auditScriptSensoryModalities,
+  enrichWhiteRoomSensoryStageDirections,
+  exportSensoryModalityRadarSvg,
+} from "./story-sensory-modality-cinematic-enricher";
 
 export interface StoryScriptDramaturgyCardProps {
   readonly rawScript: string;
@@ -40,6 +46,10 @@ export function StoryScriptDramaturgyCard({
     () => analyzeKoreanReadabilityAndExposition(rawScript, format),
     [rawScript, format],
   );
+  const sensory = useMemo(
+    () => auditScriptSensoryModalities(rawScript, format),
+    [rawScript, format],
+  );
 
   if (report.balanceStatus === "empty") return null;
 
@@ -47,6 +57,7 @@ export function StoryScriptDramaturgyCard({
     report.explicitCutMarkerCount === 0 || report.abstractEmotionMatches.length > 0;
   const hasBalloonOverload =
     readability.overloadedBalloonCount > 0 || readability.expositionDumpCount > 0;
+  const whiteRoomCount = sensory.whiteRoomCutNumbers.length;
 
   const handleTransform = () => {
     if (disabled) return;
@@ -72,6 +83,16 @@ export function StoryScriptDramaturgyCard({
     );
   };
 
+  const handleEnrichSensoryDirections = () => {
+    if (disabled || whiteRoomCount === 0) return;
+    const res = enrichWhiteRoomSensoryStageDirections(rawScript, format);
+    if (res.enrichedCutCount === 0 || res.transformedScript.trim() === rawScript.trim()) return;
+    onApplyStructuredScript(
+      res.transformedScript,
+      `대사 원문은 그대로 보존하고 감각 단서가 비어 있던 ${res.enrichedCutCount}컷에 명암·폴리·온도·공간감 지문을 보강했어요.`,
+    );
+  };
+
   const handleExportReadingPaceMd = () => {
     if (disabled || readability.totalSyllables === 0) return;
     const md = exportKoreanReadingPaceCueMarkdown("회차 대본", rawScript, format);
@@ -79,6 +100,16 @@ export function StoryScriptDramaturgyCard({
       `script-reading-pace-${format}.md`,
       md,
       "text/markdown;charset=utf-8",
+    );
+  };
+
+  const handleExportSensoryRadarSvg = () => {
+    if (disabled || sensory.cutCount === 0) return;
+    const svg = exportSensoryModalityRadarSvg("회차 대본", sensory);
+    triggerStoryTextDownload(
+      `script-sensory-radar-${format}.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
     );
   };
 
@@ -119,14 +150,32 @@ export function StoryScriptDramaturgyCard({
             ? ` (과밀 ${readability.overloadedBalloonCount + readability.expositionDumpCount}곳)`
             : ""}
         </span>
-        {report.abstractEmotionMatches.length > 0 ? (
-          <span className="rounded-md border border-warn/45 bg-warn/10 px-2 py-0.5 font-semibold text-warn tabular-nums">
-            추상 감정 서술 {report.abstractEmotionMatches.length}곳
-          </span>
-        ) : null}
+        <span
+          data-testid="story-sensory-modality-badge"
+          className={`rounded-md border px-2 py-0.5 font-semibold tabular-nums ${
+            whiteRoomCount > 0
+              ? "border-warn/45 bg-warn/10 text-warn"
+              : "border-accent/40 bg-accent-soft text-accent"
+          }`}
+        >
+          5감각 {sensory.immersionScore}점{whiteRoomCount > 0 ? ` (공백 ${whiteRoomCount}컷)` : ""}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        {whiteRoomCount > 0 ? (
+          <button
+            type="button"
+            data-testid="story-enrich-sensory-directions-btn"
+            disabled={disabled}
+            onClick={handleEnrichSensoryDirections}
+            className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+          >
+            <Sparkles className="size-3.5" aria-hidden="true" />
+            <span>5감각 연출 지문 보강 ({whiteRoomCount}컷)</span>
+          </button>
+        ) : null}
+
         {hasBalloonOverload ? (
           <button
             type="button"
@@ -139,6 +188,17 @@ export function StoryScriptDramaturgyCard({
             <span>과밀 말풍선 호흡 분할</span>
           </button>
         ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-sensory-radar-svg-btn"
+          disabled={disabled || sensory.cutCount === 0}
+          onClick={handleExportSensoryRadarSvg}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Radar className="size-3.5 text-accent" aria-hidden="true" />
+          <span>5감각 레이더(.svg)</span>
+        </button>
 
         <button
           type="button"

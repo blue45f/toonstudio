@@ -1,9 +1,10 @@
 /**
  * 홍보 쇼츠 · 트레일러용 BPM 음악 정박 그리드 자동 동기화 · Premiere/Audition 박자 마커(.csv) ·
  * 방송 표준 EBU R128 게이팅 라우드니스(LUFS/LRA) & 4x 폴리페이즈 트루피크(dBTP) 음향 QC 리포트(.svg) ·
+ * ITU-R BS.1770 피드포워드 사이드체인 대사 오토더킹(`.wav` / 엔벨로프 `.svg`) ·
  * Bodymovin/Lottie v5.7 모션 웹툰(`.lottie.json`) & SMPTE RP 219 컬러바 리더 슬레이트(`.svg`) 출고 바.
  */
-import { Activity, Download, Film, Music2, Tv } from "lucide-react";
+import { Activity, Download, Film, Music2, Tv, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { masterMovieTimelineWavBroadcastLufs } from "./story-audio-loudness-mastering";
 import type { PlotrDocumentState } from "./story-beat-types";
@@ -17,8 +18,12 @@ import {
   analyzeWavEbuR128AndTruePeak,
   exportEbuR128LoudnessQcSvg,
 } from "./story-ebu-r128-truepeak-analyzer";
+import {
+  analyzeAndAutoDuckTimelineDialogueMix,
+  exportSidechainDuckingEnvelopeSvg,
+} from "./story-itu-bs1770-dialogue-autoducker";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
-import { MAX_MOVIE_AUDIO_SECONDS } from "./story-movie-audio-wav";
+import { MAX_MOVIE_AUDIO_SECONDS, triggerStoryWavDownload } from "./story-movie-audio-wav";
 import {
   totalMovieTimelineDurationSec,
   type StoryMovieTimelineState,
@@ -85,6 +90,23 @@ export function StoryMovieBpmSyncBar({
     );
   };
 
+  const handleExportAutoDuckedWav = () => {
+    if (disabled || timeline.clips.length === 0 || audioTooLong || totalSec <= 0) return;
+    const ducked = analyzeAndAutoDuckTimelineDialogueMix(timeline, { sampleRate: 11_025 });
+    triggerStoryWavDownload(`${safeBaseName}-dialogue-autoducked.wav`, ducked.duckedWavBytes);
+  };
+
+  const handleExportAutoDuckSvg = () => {
+    if (disabled || timeline.clips.length === 0 || audioTooLong || totalSec <= 0) return;
+    const ducked = analyzeAndAutoDuckTimelineDialogueMix(timeline, { sampleRate: 11_025 });
+    const svg = exportSidechainDuckingEnvelopeSvg(storyDoc.title, ducked);
+    triggerStoryTextDownload(
+      `${safeBaseName}-dialogue-autoduck.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
+    );
+  };
+
   const handleExportLottieJson = () => {
     if (disabled || timeline.clips.length === 0) return;
     const lottieJson = compileMovieTimelineLottieJson(storyDoc.title, timeline, storyDoc, {
@@ -133,6 +155,26 @@ export function StoryMovieBpmSyncBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-testid="story-movie-export-autoduck-wav-btn"
+          disabled={disabled || timeline.clips.length === 0 || audioTooLong || totalSec <= 0}
+          onClick={handleExportAutoDuckedWav}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Volume2 className="size-3.5 text-accent" aria-hidden="true" />
+          <span>대사 오토더킹(.wav)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-movie-export-autoduck-svg-btn"
+          disabled={disabled || timeline.clips.length === 0 || audioTooLong || totalSec <= 0}
+          onClick={handleExportAutoDuckSvg}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Activity className="size-3.5 text-accent" aria-hidden="true" />
+          <span>더킹 엔벨로프(.svg)</span>
+        </button>
         <button
           type="button"
           data-testid="story-movie-export-lottie-json-btn"
