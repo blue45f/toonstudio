@@ -181,3 +181,15 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 
 물리 QC 합계: `32`파일(`11.53 MiB`), 빈 파일 `0건`, 중복 SHA-256 `0건`, 비호환 코덱 `0건`.
 
+### 4.8 2026-12-22 Wave 6 — 추가 16개 페이지 히어로 · Gemini Ultra 쇼케이스 · NotebookLM 인포그래픽/만화/슬라이드 · 인터랙티브 퀴즈
+
+| 묶음 | 저장 경로 | 규격 / 수량 | 출처 및 배선 |
+| --- | --- | --- | --- |
+| 1. 추가 16개 텍스트 밀집 페이지 시각화 히어로 | `apps/web/public/brand/atelier-page-heroes/*.webp` + `manifest.json` | `960×540` WebP 16종 (누적 `28종`, `2.96 MiB`) | Google Flow `Nano Banana 3`(`0 cr`) 15종(연락 시트 육안 검수·파일명 재매핑 완료) + `image-generator` 1종(`hero-eng-field-notes.webp`). `CafesPage`, `CafeDetailPage`, `CafeManagePage`, `PlayPage`, `AccessibleWebtoonGuidePage`, `LearningClassesPage`, `LearningClassroomPage`, `StudioPromoPage`, `MarketCheckoutPage`, `MarketComparePage`, `CreatorMembershipPage`, `MembershipUsagePage`, `EngineeringLicensesPage`, `EngineeringFieldNotesPage`, `StudioInfraArchitecturePage`, `TeamWorkspaceJoinPage` 16개 페이지 마운트. |
+| 2. Gemini Ultra 커뮤니티·아틀리에 화보 4종 | `apps/web/public/brand/gemini-ultra-community/*.webp` + `manifest.json` | `960×540` WebP 4종 (`413.7 KiB`) | Gemini Ultra 웹 앱(`gemini.google.com/app`, `이미지 생성하기` / `Nano Banana 3`) 생성. `CreatorBriefingExtras.tsx` 갤러리에 배선. |
+| 3. NotebookLM `ULTRA` 인포그래픽 6종 | `apps/web/public/brand/notebooklm-infographics/*.webp` + `manifest.json` | `1200×675` WebP 6종 (`419.6 KiB`) | 기존 6개 창작자 가이드 노트북에서 `인포그래픽` 6종 생성·다운로드(AI 요약 안내 문구 동시 표기). `CreatorBriefingExtras.tsx` 배선. |
+| 4. NotebookLM `ULTRA` 학습 만화·슬라이드 표지 7종 | `apps/web/public/brand/notebooklm-comics/*.webp` + `manifest.json` | WebP 7종 (`768×432` 만화 표지 5종 + `960×540` 슬라이드 표지 2종, `379.4 KiB`) | 만화 PDF 5편(`live-ink-pipeline`, `global-lettering`, `rights-c2pa`, `platform-preflight`, `storyboard-pacing`)과 슬라이드 PDF 2편(`live-ink-pipeline`, `platform-preflight`) 1쪽 추출. 원본 PDF는 Git 비추적 보관. |
+| 5. 인터랙티브 개념 카드·4지선다 퀴즈 | `apps/web/src/domains/learn/CreatorInteractiveQuizDeck.tsx` + `creator-interactive-quizzes.ts` | 플래시카드 12장 + 4지선다 퀴즈 12문항 | 6개 제작 가이드 주제 정본 기반 한/영 퀴즈·카드 덱(`CreatorBriefingExtras.tsx` 배선). |
+
+교차 팩 물리 QC(Wave 5+6): `55`개(히어로 28 + 공정 5 + 화보 4 + 인포그래픽 6 + 영상 가이드 12) 빈 파일 `0건`, 중복 SHA-256 `0건` 확인(만화·슬라이드 표지 7종 추가 별도 육안 검수 통과).
+

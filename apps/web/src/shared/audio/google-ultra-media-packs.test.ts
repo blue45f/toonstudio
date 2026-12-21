@@ -6,10 +6,13 @@ import { describe, expect, it } from "vitest";
 import {
   ATELIER_SCREENTONE_SWATCHES_8,
   FLOW_SOCIAL_HOOKS_10,
+  GEMINI_ULTRA_COMMUNITY_4,
   GEMINI_ULTRA_PROCESS_STEPS_5,
   GEMINI_VEO_STUDIES_5,
   GOOGLE_ULTRA_MEDIA_PACK_TOTALS,
   NOTEBOOKLM_AUDIO_GUIDES_6,
+  NOTEBOOKLM_COMICS_AND_SLIDES_7,
+  NOTEBOOKLM_INFOGRAPHICS_6,
   NOTEBOOKLM_VIDEO_GUIDES_6,
 } from "./google-ultra-media-packs";
 
@@ -31,6 +34,9 @@ describe("google-ultra-media-packs 정본 카탈로그 및 실물 파일 계약"
       audioGuides: 6,
       videoGuides: 6,
       processSteps: 5,
+      communityShowcases: 4,
+      infographics: 6,
+      comicsAndSlides: 7,
       screentoneSwatches: 8,
     });
     expect(new Set(FLOW_SOCIAL_HOOKS_10.map((i) => i.id)).size).toBe(10);
@@ -38,6 +44,9 @@ describe("google-ultra-media-packs 정본 카탈로그 및 실물 파일 계약"
     expect(new Set(NOTEBOOKLM_AUDIO_GUIDES_6.map((i) => i.id)).size).toBe(6);
     expect(new Set(NOTEBOOKLM_VIDEO_GUIDES_6.map((i) => i.id)).size).toBe(6);
     expect(new Set(GEMINI_ULTRA_PROCESS_STEPS_5.map((i) => i.id)).size).toBe(5);
+    expect(new Set(GEMINI_ULTRA_COMMUNITY_4.map((i) => i.id)).size).toBe(4);
+    expect(new Set(NOTEBOOKLM_INFOGRAPHICS_6.map((i) => i.id)).size).toBe(6);
+    expect(new Set(NOTEBOOKLM_COMICS_AND_SLIDES_7.map((i) => i.id)).size).toBe(7);
     expect(new Set(ATELIER_SCREENTONE_SWATCHES_8.map((i) => i.id)).size).toBe(8);
   });
 
@@ -63,6 +72,15 @@ describe("google-ultra-media-packs 정본 카탈로그 및 실물 파일 계약"
     for (const ps of GEMINI_ULTRA_PROCESS_STEPS_5) {
       assertPublicAsset(ps.src);
     }
+    for (const cs of GEMINI_ULTRA_COMMUNITY_4) {
+      assertPublicAsset(cs.src);
+    }
+    for (const info of NOTEBOOKLM_INFOGRAPHICS_6) {
+      assertPublicAsset(info.src);
+    }
+    for (const sheet of NOTEBOOKLM_COMICS_AND_SLIDES_7) {
+      assertPublicAsset(sheet.src);
+    }
     for (const swatch of ATELIER_SCREENTONE_SWATCHES_8) {
       assertPublicAsset(swatch.src);
     }
@@ -83,6 +101,17 @@ describe("google-ultra-media-packs 정본 카탈로그 및 실물 파일 계약"
       expect(hasHangul(guide.badgeEn)).toBe(false);
       expect(hasHangul(guide.summaryEn)).toBe(false);
       for (const hl of guide.highlightsEn) expect(hasHangul(hl)).toBe(false);
+    }
+    for (const cs of GEMINI_ULTRA_COMMUNITY_4) {
+      expect(hasHangul(cs.titleEn)).toBe(false);
+    }
+    for (const info of NOTEBOOKLM_INFOGRAPHICS_6) {
+      expect(hasHangul(info.titleEn)).toBe(false);
+      expect(hasHangul(info.badgeEn)).toBe(false);
+    }
+    for (const sheet of NOTEBOOKLM_COMICS_AND_SLIDES_7) {
+      expect(hasHangul(sheet.titleEn)).toBe(false);
+      expect(hasHangul(sheet.badgeEn)).toBe(false);
     }
     for (const swatch of ATELIER_SCREENTONE_SWATCHES_8) {
       expect(hasHangul(swatch.titleEn)).toBe(false);

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "createdOn": "2026-12-22",
+  "generator": "Gemini Ultra Web App Image Generation (Nano Banana 3)",
+  "totalBytes": 413742,
+  "assets": [
+    {
+      "id": "showcase-community-table",
+      "file": "showcase-community-table.webp",
+      "src": "/brand/gemini-ultra-community/showcase-community-table.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 137536,
+      "sha256": "7834dd71574c73f7394063294b793c389efc966ba6e69c1a6f7edf499ac8749d",
+      "origSize": [
+        1344,
+        756
+      ],
+      "generator": "Gemini Ultra Web App (Nano Banana 3)"
+    },
+    {
+      "id": "showcase-play-dice",
+      "file": "showcase-play-dice.webp",
+      "src": "/brand/gemini-ultra-community/showcase-play-dice.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 97874,
+      "sha256": "5521265dcdac9c4a561cdd28476742706d839b5c6ee8d176ad0ffe624498851d",
+      "origSize": [
+        1344,
+        756
+      ],
+      "generator": "Gemini Ultra Web App (Nano Banana 3)"
+    },
+    {
+      "id": "showcase-member-atelier",
+      "file": "showcase-member-atelier.webp",
+      "src": "/brand/gemini-ultra-community/showcase-member-atelier.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 87686,
+      "sha256": "dd109f9804abbd86401476a94197c06dd50d53155ea0707082d163ee3c67a5a5",
+      "origSize": [
+        1344,
+        756
+      ],
+      "generator": "Gemini Ultra Web App (Nano Banana 3)"
+    },
+    {
+      "id": "showcase-eng-blueprint",
+      "file": "showcase-eng-blueprint.webp",
+      "src": "/brand/gemini-ultra-community/showcase-eng-blueprint.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 90646,
+      "sha256": "b2f4213808d2b84815968a23b5a47e9f2493b93f18297aeb3ceb921d158bc448",
+      "origSize": [
+        1344,
+        756
+      ],
+      "generator": "Gemini Ultra Web App (Nano Banana 3)"
+    }
+  ]
+}

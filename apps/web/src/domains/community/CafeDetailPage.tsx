@@ -1,7 +1,10 @@
 import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
+  useBilingual,
+  useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { useT } from "@/shared/lib/i18n";
 import {
   ArrowLeft,
   Check,
@@ -20,20 +23,19 @@ import {
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
-import {
-  COMMUNITY_CAFE_JOIN_POLICY_LABELS,
-  COMMUNITY_CAFE_KIND_LABELS,
-  COMMUNITY_CAFE_POSTING_POLICY_LABELS,
-  COMMUNITY_CAFE_ROLE_LABELS,
-  COMMUNITY_CAFE_VISIBILITY_LABELS,
-} from "@/shared/lib/types";
 import type { CommunityCafe } from "@/shared/lib/types";
 
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CafeActivityVisualStrip } from "./CafeActivityVisualStrip";
 import { FanCafePanel } from "./components/fan-cafe-panel";
 import { Container } from "@/shared/components/section";
-import { MotionIllustration } from "@/shared/motion-assets";
-import { CAFE_KIND_ILLUSTRATIONS } from "./community-cafe-labels";
+import {
+  CAFE_JOIN_POLICY_LABEL_KEYS,
+  CAFE_KIND_LABEL_KEYS,
+  CAFE_POSTING_POLICY_LABEL_KEYS,
+  CAFE_ROLE_LABEL_KEYS,
+  CAFE_VISIBILITY_LABEL_KEYS,
+} from "./community-cafe-labels";
 import { resolveApiError, safeParseJson } from "@/shared/lib/http-safe";
 import {
   canShareCommunityCafe,
@@ -66,6 +68,9 @@ export function CafeDetailPage() {
 }
 
 function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
+  useBilingualI18nRevision();
+  const t = useT();
+  const bt = useBilingual("cafeDetailPage");
   const [searchParams] = useSearchParams();
   const userId = useApp((state) => state.userId);
   const sessionToken = useApp((state) => state.sessionToken);
@@ -89,6 +94,7 @@ function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
   const [inviteLinkCopied, setInviteLinkCopied] = useState(false);
   const [rulesCopied, setRulesCopied] = useState(false);
   const [rulesExpanded, setRulesExpanded] = useState(false);
+  const [rulesDisclosureOpen, setRulesDisclosureOpen] = useState(false);
 
   const shareable = cafe ? canShareCommunityCafe(cafe) : false;
   const sharePath = slug ? `/community/cafes/${encodeURIComponent(slug)}` : "/community/cafes";
@@ -289,23 +295,43 @@ function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
         <span className="text-fg-2">{cafe.name}</span>
       </nav>
 
-      <header className="overflow-hidden rounded-3xl border border-line bg-panel/55">
-        {/* 카페 유형별 헤더 배너 — 장식용. */}
-        <div className="relative flex h-28 items-center justify-between gap-3 overflow-hidden bg-accent-soft/25 px-5 sm:h-32 sm:px-8" aria-hidden="true">
-          <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-on-accent">
-            {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_KIND_LABELS[cafe.kind])}
-          </span>
-          <MotionIllustration
-            name={CAFE_KIND_ILLUSTRATIONS[cafe.kind]}
-            size="lg"
-            animated={false}
-          />
-        </div>
-        <div className="p-5 sm:p-6 md:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-5">
+      <header className="space-y-4 rounded-3xl border border-line bg-panel/55 p-4 sm:p-6 [word-break:keep-all]">
+        <AtelierPageVisualHero
+          testId="hero-cafe-detail"
+          imageSrc="/brand/atelier-page-heroes/hero-cafe-detail.webp"
+          imageAlt={bt("작품 이야기가 모이는 회원 카페 공간 일러스트", "Illustration of a member café space for discussing works")}
+          eyebrow={t(CAFE_KIND_LABEL_KEYS[cafe.kind])}
+          title={bt("작품 이야기가 모이는 공간", "A space for talking about works")}
+          subtitle={bt("모임 소개를 확인하고 바로 글과 댓글을 나눠요.", "Check the club details and start sharing posts and replies.")}
+          chips={[
+            { label: bt("멤버", "Members"), value: String(cafe.memberCount) },
+            { label: bt("글", "Posts"), value: String(cafe.postCount) },
+            { label: bt("규칙", "Rules"), value: String(cafe.rules.length) },
+          ]}
+          disclosureLabel={bt("모임 소개·운영 정보", "Club overview & policies")}
+          disclosureCount={2}
+        >
+          <p className="m-0 whitespace-pre-wrap text-xs leading-relaxed text-fg-2">{cafe.description}</p>
+          <p className="m-0 text-xs text-fg-3">
+            {t(CAFE_VISIBILITY_LABEL_KEYS[cafe.visibility])} · {t(CAFE_JOIN_POLICY_LABEL_KEYS[cafe.joinPolicy])} · {t(CAFE_POSTING_POLICY_LABEL_KEYS[cafe.postingPolicy])}
+          </p>
+          <p className="m-0 text-xs text-fg-3">
+            {bt("소유자", "Owner")} {cafe.ownerName} · {relativeDate(cafe.createdAt)} {bt("개설", "opened")}
+          </p>
+          {isOwner ? (
+            <p className="m-0 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "소유권 이전 후 탈퇴할 수 있어요.")}</p>
+          ) : null}
+          {!userId ? (
+            <p className="m-0 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "로그인하면 가입할 수 있어요.")}</p>
+          ) : null}
+          {cafe.viewerRole ? (
+            <p className="m-0 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "내 역할: ")}{t(CAFE_ROLE_LABEL_KEYS[cafe.viewerRole])}</p>
+          ) : null}
+        </AtelierPageVisualHero>
+
+        <div className="flex flex-wrap items-start justify-between gap-5 px-1">
           <div className="min-w-0 flex-1">
-            <p className="eyebrow flex items-center gap-1.5 text-accent"><Coffee size={14} />{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_KIND_LABELS[cafe.kind])}</p>
-            <h1 className="mt-2 flex flex-wrap items-center gap-2 text-[clamp(1.4rem,6vw,1.5rem)] font-bold tracking-tight sm:text-3xl">
+            <h1 className="flex flex-wrap items-center gap-2 text-[clamp(1.4rem,6vw,1.5rem)] font-bold tracking-tight sm:text-3xl">
               {cafe.name}
               {cafe.genre ? (
                 <Link
@@ -324,7 +350,6 @@ function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
               {cafe.status === "archived" && <span className="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs text-warn">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "보관됨")}</span>}
               {isOwner && <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"><Crown size={11} />{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "소유자")}</span>}
             </h1>
-            <p className="mt-2 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-fg-2">{cafe.description}</p>
             {cafe.tags.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {cafe.tags.map((tag) => (
@@ -339,10 +364,19 @@ function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
                 ))}
               </div>
             )}
-            <p className="mt-3 text-xs text-fg-3">
-              {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_VISIBILITY_LABELS[cafe.visibility])} · {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_JOIN_POLICY_LABELS[cafe.joinPolicy])} · {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_POSTING_POLICY_LABELS[cafe.postingPolicy])}
-            </p>
-            <p className="mt-1 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "멤버 ")}<span className="numeral text-fg-2" aria-label={`멤버 ${cafe.memberCount}명`}>{cafe.memberCount}</span> {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "· 글 ")}<span className="numeral text-fg-2" aria-label={`게시글 ${cafe.postCount}개`}>{cafe.postCount}</span> {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "· 소유자 ")}{cafe.ownerName} · <span aria-label={`개설일 ${relativeDate(cafe.createdAt)}`}>{relativeDate(cafe.createdAt)}</span> {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "개설")}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-3 tabular-nums">
+              <span className="rounded-full border border-line bg-canvas/55 px-2.5 py-0.5">
+                {bt("멤버 ", "Members ")}
+                <span className="numeral font-semibold text-fg-2" aria-label={`멤버 ${cafe.memberCount}명`}>{cafe.memberCount}</span>
+              </span>
+              <span className="rounded-full border border-line bg-canvas/55 px-2.5 py-0.5">
+                {bt("글 ", "Posts ")}
+                <span className="numeral font-semibold text-fg-2" aria-label={`게시글 ${cafe.postCount}개`}>{cafe.postCount}</span>
+              </span>
+              <span className="rounded-full border border-line bg-canvas/55 px-2.5 py-0.5" aria-label={`개설일 ${relativeDate(cafe.createdAt)}`}>
+                {relativeDate(cafe.createdAt)}
+              </span>
+            </div>
             <CafeActivityVisualStrip
               cafeName={cafe.name}
               memberCount={cafe.memberCount}
@@ -396,13 +430,13 @@ function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
             )}
             {userId ? (
               isMember ? (
-                isOwner ? <p className="rounded-lg border border-line bg-canvas/45 px-3 py-2 text-center text-xs text-fg-3">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "소유권 이전 후 탈퇴할 수 있어요.")}</p> : (
+                isOwner ? null : (
                   <button type="button" onClick={() => setLeaveConfirmOpen(true)} disabled={membershipBusy} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-medium text-fg-3 hover:border-bad/45 hover:text-bad disabled:opacity-45"><DoorOpen size={14} />{membershipBusy ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "처리 중...") : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "탈퇴하기")}</button>
                 )
               ) : isPending ? (
                 <button type="button" onClick={() => void changeMembership("leave")} disabled={membershipBusy} className="min-h-11 w-full rounded-lg border border-line px-3 py-2 text-xs font-medium text-fg-2 disabled:opacity-45">{membershipBusy ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "처리 중...") : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입 요청 취소")}</button>
               ) : isBanned ? (
-                <p className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-center text-xs text-bad">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입할 수 없는 커뮤니티예요.")}</p>
+                <div role="status" className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-center text-xs text-bad">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입할 수 없는 커뮤니티예요.")}</div>
               ) : (
                 <div className="space-y-2">
                   {requiresApproval && <textarea value={joinMessage} onChange={(event) => setJoinMessage(event.target.value.slice(0, 300))} rows={2} placeholder={translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입 인사 또는 참여 목적")} className="w-full resize-none rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg" />}
@@ -410,17 +444,15 @@ function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
                   <button type="button" onClick={() => void changeMembership("join")} disabled={membershipBusy || (requiresInvite && !inviteCode.trim())} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-on-accent disabled:opacity-45"><UserPlus size={14} />{membershipBusy ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "처리 중...") : requiresApproval ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입 요청") : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입하기")}</button>
                 </div>
               )
-            ) : <p className="rounded-lg border border-line bg-canvas/45 px-3 py-2 text-center text-xs text-fg-3">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "로그인하면 가입할 수 있어요.")}</p>}
+            ) : null}
             {membershipError && <p role="alert" className="text-xs text-bad">{membershipError}</p>}
             {membershipNotice && <p role="status" className="rounded-lg border border-good/30 bg-good/10 px-3 py-2 text-xs text-good">{membershipNotice}</p>}
-            {cafe.viewerRole && <p className="text-center text-xs text-fg-3">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "내 역할: ")}{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_ROLE_LABELS[cafe.viewerRole])}</p>}
           </div>
-        </div>
         </div>
       </header>
 
       {cafe.rules.length > 0 && (
-        <section className="mt-5 rounded-2xl border border-line bg-card/60 p-4" aria-labelledby="community-rules-title">
+        <section className="mt-5 rounded-2xl border border-line bg-card/60 p-4 [word-break:keep-all]" aria-labelledby="community-rules-title">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="community-rules-title" className="inline-flex items-center gap-1.5 text-sm font-semibold">
               <ShieldCheck size={15} className="text-accent" />
@@ -444,7 +476,13 @@ function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
                   type="button"
                   data-testid="cafe-rules-toggle-btn"
                   aria-expanded={rulesExpanded}
-                  onClick={() => setRulesExpanded((prev) => !prev)}
+                  onClick={() => {
+                    setRulesExpanded((prev) => {
+                      const next = !prev;
+                      if (next) setRulesDisclosureOpen(true);
+                      return next;
+                    });
+                  }}
                   className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-canvas/50 px-3 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
                 >
                   {rulesExpanded ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
@@ -455,9 +493,24 @@ function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
               )}
             </div>
           </div>
-          <ol className="mt-3 grid gap-2 sm:grid-cols-2">
-            {visibleRules.map((rule, index) => <li key={rule.id} className="rounded-xl border border-line bg-canvas/40 p-3"><p className="text-xs font-semibold text-fg">{index + 1}. {rule.title}</p>{rule.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-fg-3">{rule.description}</p>}</li>)}
-          </ol>
+          <details
+            open={rulesDisclosureOpen}
+            onToggle={(event) => setRulesDisclosureOpen(event.currentTarget.open)}
+            className="group mt-3 rounded-xl border border-line bg-panel/60 px-3 py-1"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <span>{bt(`규칙 ${cafe.rules.length}개 펼쳐 보기`, `Show ${cafe.rules.length} rules`)}</span>
+              <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <ol className="grid gap-2 border-t border-line/70 py-3 sm:grid-cols-2">
+              {visibleRules.map((rule, index) => (
+                <li key={rule.id} className="rounded-xl border border-line bg-canvas/40 p-3">
+                  <p className="m-0 text-xs font-semibold text-fg">{index + 1}. {rule.title}</p>
+                  {rule.description ? <p className="mt-1 mb-0 whitespace-pre-wrap text-xs leading-relaxed text-fg-3">{rule.description}</p> : null}
+                </li>
+              ))}
+            </ol>
+          </details>
         </section>
       )}
 

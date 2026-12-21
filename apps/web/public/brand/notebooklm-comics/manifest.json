@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "createdOn": "2026-12-22",
+  "generator": "NotebookLM ULTRA Comics & Slides Covers",
+  "totalBytes": 379354,
+  "assets": [
+    {
+      "id": "live-ink-pipeline-comic",
+      "file": "live-ink-pipeline-comic-cover.webp",
+      "src": "/brand/notebooklm-comics/live-ink-pipeline-comic-cover.webp",
+      "width": 768,
+      "height": 432,
+      "bytes": 60666,
+      "sha256": "35524ebf286fe1195b3ce5a2306572c065fbab73f20a920fed9bb8431c40a365",
+      "generator": "NotebookLM ULTRA Comic (Page 1)"
+    },
+    {
+      "id": "global-lettering-comic",
+      "file": "global-lettering-comic-cover.webp",
+      "src": "/brand/notebooklm-comics/global-lettering-comic-cover.webp",
+      "width": 768,
+      "height": 432,
+      "bytes": 61804,
+      "sha256": "18f3ff1fbb259f0b94b04d3bc1c93d37d6269095cfe030f35012313296e91015",
+      "generator": "NotebookLM ULTRA Comic (Page 1)"
+    },
+    {
+      "id": "rights-c2pa-comic",
+      "file": "rights-c2pa-comic-cover.webp",
+      "src": "/brand/notebooklm-comics/rights-c2pa-comic-cover.webp",
+      "width": 768,
+      "height": 432,
+      "bytes": 61048,
+      "sha256": "437e20891d6c84a8889890033e67c8192523953e3a7a5b94fc10b918e29b0c63",
+      "generator": "NotebookLM ULTRA Comic (Page 1)"
+    },
+    {
+      "id": "platform-preflight-comic",
+      "file": "platform-preflight-comic-cover.webp",
+      "src": "/brand/notebooklm-comics/platform-preflight-comic-cover.webp",
+      "width": 768,
+      "height": 432,
+      "bytes": 68176,
+      "sha256": "458a43d44dc8ae677a6befd707475cfd7512dc4c6c09422c48be593809d4116c",
+      "generator": "NotebookLM ULTRA Comic (Page 1)"
+    },
+    {
+      "id": "storyboard-pacing-comic",
+      "file": "storyboard-pacing-comic-cover.webp",
+      "src": "/brand/notebooklm-comics/storyboard-pacing-comic-cover.webp",
+      "width": 768,
+      "height": 432,
+      "bytes": 62434,
+      "sha256": "85a9167e54d0a63bb24e846e014393ef7abe746ad5e8efcf73ff294d06a66582",
+      "generator": "NotebookLM ULTRA Comic (Page 1)"
+    },
+    {
+      "id": "live-ink-pipeline-slides",
+      "file": "live-ink-pipeline-slides-cover.webp",
+      "src": "/brand/notebooklm-comics/live-ink-pipeline-slides-cover.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 45892,
+      "sha256": "bab731a13c0c28514d45ca64ef1a593f198aec272b3031ad83891b32c910e1d5",
+      "generator": "NotebookLM ULTRA Slides (Page 1)"
+    },
+    {
+      "id": "platform-preflight-slides",
+      "file": "platform-preflight-slides-cover.webp",
+      "src": "/brand/notebooklm-comics/platform-preflight-slides-cover.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 19334,
+      "sha256": "a7ba6c8b164eaf3a959733ce47e0b30c8616521ba33cb9b73adfbefc4a223a80",
+      "generator": "NotebookLM ULTRA Slides (Page 1)"
+    }
+  ]
+}

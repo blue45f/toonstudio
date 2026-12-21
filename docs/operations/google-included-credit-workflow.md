@@ -161,4 +161,9 @@ API 모델 지원과 가격은 Flow 웹의 모델 목록과 따로 확인한다.
     - **Gemini Ultra 웹 앱 (`gemini.google.com/app`, `Ultra`):** `동영상 만들기`·`음악 만들기`는 응답 실패·타임아웃을 확인해 중단했다. 반면 `이미지 생성하기`(`Nano Banana 3`)는 정상 동작해 웹툰 제작 공정 `16:9` 일러스트 5컷(`gemini-ultra-process/`, `484.3 KiB`)과 `2:3` 쇼케이스 표지 3종(`showcase-covers-20261009/`, `612.0 KiB`)을 추가 생성·수록했다.
     - **NotebookLM (`ULTRA`):** 기존 6개 창작자 가이드 노트북에서 짧은 동영상 개요(`1:14–1:36`) 6편 전량, 퀴즈 6종, 플래시카드 6종, 만화 2종을 추가 생성했고, 동영상 6편을 Safari TV-range `yuv420p` H.264 `+faststart`(`notebooklm-video-guides/`, `9.19 MiB`)로 마스터링해 학습·출고 오디오 덱에 연결했다.
     - **기타 표면 실측:** `Google One AI 크레딧 0`, `AI Studio GCP ₩0`(결제 계정 비활성), `Jules` 읽기 전용(`2026-12-31` 종료 예정), `Gemini CLI 0.61.0` 개인 OAuth `IneligibleTierError`를 확인해 유료 과금 경로는 열지 않았다.
+  - **2026-12-22 Wave 6 — 추가 16개 페이지 시각화 · NotebookLM 인포그래픽/만화/슬라이드 · 인터랙티브 퀴즈 (`$0` 추가 결제):**
+    - **Google Flow (`0` 영상 크레딧 유지, `Nano Banana 3` `0 cr`):** 추가 16개 페이지 히어로를 생성(15종 Flow `0 cr` 재매핑 검수 + 1종 `hero-eng-field-notes` `image-generator` 보강)해 총 28종(`2.96 MiB`)으로 확장했다.
+    - **Gemini Ultra 웹 앱 (`gemini.google.com/app`):** `동영상 만들기`(Veo)는 1회 재점검에서도 오류를 반환해 중단하고, 정상 동작한 `이미지 생성하기`로 화보 4종(`gemini-ultra-community/`, `413.7 KiB`)을 추가 수록했다.
+    - **NotebookLM (`ULTRA`):** 기존 6개 노트북에서 `인포그래픽` 6종 PNG, `만화` PDF 5편, `슬라이드 자료` PDF 2편(`13/13` 다운로드 성공)을 확보해 웹용 WebP(`notebooklm-infographics/` `419.6 KiB`, `notebooklm-comics/` `379.4 KiB`)로 변환·배선했다(`crdt-collab` 만화는 생성 중 상태라 미수록).
+    - **인터랙티브 학습 덱:** 6개 제작 가이드 주제 기준 플래시카드 12장·4지선다 퀴즈 12문항(`CreatorInteractiveQuizDeck.tsx`)을 `/learn` 브리핑 덱에 연결했다.
 
