@@ -1,18 +1,30 @@
 /**
- * 컷 부분 편집 드로어 내 직전 리비전 ΔE_OK 지각 히트맵 & 이전 컷 청·적연필 어니언스킨 투과 검수 바.
+ * 컷 부분 편집 드로어 내 직전 리비전 ΔE_OK 지각 히트맵 · 이전 컷 청·적연필 어니언스킨 투과 ·
+ * Wang-Bovik OKLab-SSIM 구조 유사도 & Haar 웨이블릿 먹선 선명도 진단/복원 바.
  */
-import { Eye, Flame, X } from "lucide-react";
+import { Eye, Flame, ScanSearch, Wand2, X } from "lucide-react";
 import { useState } from "react";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
+import type { RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import {
   inspectCutRevisionOrOnionSkin,
   type CutRevisionDiffReport,
 } from "./story-cut-revision-diff-inspector";
+import {
+  inspectCutSsimAndWavelet,
+  restoreCrispCutInkAcuityOnDevice,
+  type CutSsimAndWaveletAuditReport,
+} from "./story-cut-ssim-wavelet-auditor";
 
 export interface StoryCutRevisionDiffBarProps {
   readonly document: PlotrDocumentState;
   readonly cut: PlotrCutCard;
   readonly disabled?: boolean;
+  readonly onRunRasterEdit?: (
+    updater: (prev: PlotrDocumentState, sourceBuffer?: RawRgbaBuffer) => PlotrDocumentState,
+    notice: string,
+    lineartOnly?: boolean,
+  ) => void;
 }
 
 const BTN =
@@ -22,11 +34,14 @@ export function StoryCutRevisionDiffBar({
   document: storyDoc,
   cut,
   disabled = false,
+  onRunRasterEdit,
 }: StoryCutRevisionDiffBarProps) {
   const [report, setReport] = useState<CutRevisionDiffReport | null>(null);
+  const [ssimAudit, setSsimAudit] = useState<CutSsimAndWaveletAuditReport | null>(null);
 
   const handleOpenHeatmap = () => {
     if (disabled) return;
+    setSsimAudit(null);
     setReport(
       inspectCutRevisionOrOnionSkin(storyDoc, cut, {
         reference: "previous-revision",
@@ -37,11 +52,26 @@ export function StoryCutRevisionDiffBar({
 
   const handleOpenOnionSkin = () => {
     if (disabled) return;
+    setSsimAudit(null);
     setReport(
       inspectCutRevisionOrOnionSkin(storyDoc, cut, {
         reference: "previous-cut",
         mode: "onion-skin",
       }),
+    );
+  };
+
+  const handleOpenSsimWavelet = () => {
+    if (disabled) return;
+    setReport(null);
+    setSsimAudit(inspectCutSsimAndWavelet(storyDoc, cut));
+  };
+
+  const handleSharpenInk = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => restoreCrispCutInkAcuityOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}의 흐린 먹선 윤곽을 색번짐 없이 또렷하게 복원했어요.`,
     );
   };
 
@@ -70,10 +100,37 @@ export function StoryCutRevisionDiffBar({
           <span>이전 컷 청·적 어니언스킨</span>
         </button>
 
-        {report ? (
+        <button
+          type="button"
+          data-testid={`story-cut-ssim-wavelet-btn-${cut.id}`}
+          disabled={disabled}
+          onClick={handleOpenSsimWavelet}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <ScanSearch className="size-3.5 text-accent" aria-hidden="true" />
+          <span>구조 유사도(SSIM)·선명도 진단</span>
+        </button>
+
+        {onRunRasterEdit ? (
           <button
             type="button"
-            onClick={() => setReport(null)}
+            data-testid={`story-cut-sharpen-ink-btn-${cut.id}`}
+            disabled={disabled}
+            onClick={handleSharpenInk}
+            className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
+          >
+            <Wand2 className="size-3.5" aria-hidden="true" />
+            <span>흐린 먹선 선명도 복원</span>
+          </button>
+        ) : null}
+
+        {(report || ssimAudit) ? (
+          <button
+            type="button"
+            onClick={() => {
+              setReport(null);
+              setSsimAudit(null);
+            }}
             className={`${BTN} border-line bg-panel text-fg-2 hover:text-fg`}
           >
             <X className="size-3.5" aria-hidden="true" />
@@ -97,6 +154,23 @@ export function StoryCutRevisionDiffBar({
               {report.mode === "deltae-heatmap" ? "OKLab ΔE_OK 변경 히트맵" : "원화실 청·적연필 어니언스킨"}
             </p>
             <p className="text-fg-2">{report.summaryKo}</p>
+          </figcaption>
+        </figure>
+      ) : null}
+
+      {ssimAudit ? (
+        <figure
+          data-testid={`story-cut-ssim-preview-${cut.id}`}
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-2.5"
+        >
+          <img
+            src={ssimAudit.ssimMapPngDataUrl}
+            alt={`${cut.sceneTitle} OKLab-SSIM 구조 보존 지도`}
+            className="max-h-32 w-28 rounded border border-line object-contain"
+          />
+          <figcaption className="min-w-0 flex-1 space-y-1 tabular-nums">
+            <p className="font-bold text-fg">OKLab-SSIM 구조 유사도 · Haar 웨이블릿 선예도</p>
+            <p className="text-fg-2">{ssimAudit.summaryKo}</p>
           </figcaption>
         </figure>
       ) : null}

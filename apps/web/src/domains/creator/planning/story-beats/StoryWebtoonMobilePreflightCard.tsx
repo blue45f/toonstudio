@@ -11,6 +11,7 @@ import { triggerStoryPsdDownload } from "./story-cut-layered-psd";
 import { buildGlobalLetteringLocalizationTsv } from "./story-localization-vtt-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { buildEpisodeMultiplaneParallaxRigJson } from "./story-multiplane-parallax-rig-exporter";
+import { buildEpisodeOpenRasterOraBytes, triggerStoryOraDownload } from "./story-openraster-ora-exporter";
 import { buildStandaloneDocumentProvenanceJson } from "./story-submission-sha256-provenance";
 import {
   WEBTOON_SUBMISSION_PLATFORMS,
@@ -334,6 +335,10 @@ export function StoryWebtoonMobilePreflightCard({
           <button type="button" data-testid="story-export-vertical-strip-psd-btn" disabled={disabled || psdBusy} onClick={() => { void handleExportVerticalPsd(); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
             <Layers className="size-3.5 text-accent" aria-hidden="true" />
             <span>{psdBusy ? "PSD 직렬화 중…" : "3레이어 세로 PSD 내려받기"}</span>
+          </button>
+          <button type="button" data-testid="story-export-openraster-ora-btn" disabled={disabled} onClick={() => { const ora = buildEpisodeOpenRasterOraBytes(storyDoc, { scaleFactor: 0.35 }); triggerStoryOraDownload(`${safeBaseName}-layered.ora`, ora); setLocalStatusKo("Krita · GIMP 표준 4레이어 분리 OpenRaster(.ora) 원고를 내려받았어요."); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+            <Layers className="size-3.5 text-accent" aria-hidden="true" />
+            <span>오픈래스터 다중레이어(.ora)</span>
           </button>
           <select
             aria-label="웹툰 플랫폼 출고 규격"

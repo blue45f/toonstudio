@@ -1,8 +1,8 @@
 /**
- * 등장인물 대사 관계망(점유율 · 연결 중심성) · 관계 방향별(A -> B) 존댓말/반말 화계 이탈 자동 교정 및
- * 성우 대본 리딩·영상 프로덕션 표준 `.fountain` 시나리오 내보내기 카드.
+ * 등장인물 대사 관계망(점유율 · 연결 중심성) · 관계 방향별(A -> B) 존댓말/반말 화계 이탈 자동 교정 ·
+ * 다중 배역 Fujisaki 억양 대본 리딩(`.wav`) · 성우 더빙 큐시트(`.tsv`) & `.fountain` 시나리오 내보내기 카드.
  */
-import { FileText, MessageCircleWarning, Users } from "lucide-react";
+import { AudioLines, FileSpreadsheet, FileText, MessageCircleWarning, Users } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -10,7 +10,12 @@ import {
   buildEpisodeFountainScreenplay,
   harmonizePairwiseKoreanRegisterDrifts,
 } from "./story-character-dialogue-network";
+import {
+  buildVoiceActorDubbingCueSheetTsv,
+  synthesizeEpisodeTableReadWavBytes,
+} from "./story-character-prosody-tableread";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import { triggerStoryWavDownload } from "./story-movie-audio-wav";
 
 export interface StoryDialogueNetworkCardProps {
   readonly document: PlotrDocumentState;
@@ -34,6 +39,10 @@ export function StoryDialogueNetworkCard({
   if (storyDoc.cuts.length === 0) return null;
 
   const driftCount = report.registerDriftFindings.length;
+  const safeName = (storyDoc.title.trim() || "story-episode").replace(
+    /[^가-힣A-Za-z0-9_-]+/gu,
+    "-",
+  );
 
   const handleHarmonizeRegisters = () => {
     if (disabled || driftCount === 0) return;
@@ -50,14 +59,26 @@ export function StoryDialogueNetworkCard({
       storyDoc.cuts,
       storyDoc.scenes,
     );
-    const safeName = (storyDoc.title.trim() || "story-episode").replace(
-      /[^가-힣A-Za-z0-9_-]+/gu,
-      "-",
-    );
     triggerStoryTextDownload(
       `${safeName}-screenplay.fountain`,
       fountain,
       "text/plain;charset=utf-8",
+    );
+  };
+
+  const handleExportTableReadWav = () => {
+    if (disabled) return;
+    const synthesized = synthesizeEpisodeTableReadWavBytes(storyDoc);
+    triggerStoryWavDownload(`${safeName}-cast-tableread.wav`, synthesized.wavBytes);
+  };
+
+  const handleExportDubbingCueSheet = () => {
+    if (disabled) return;
+    const tsv = buildVoiceActorDubbingCueSheetTsv(storyDoc);
+    triggerStoryTextDownload(
+      `${safeName}-dubbing-cuesheet.tsv`,
+      tsv,
+      "text/tab-separated-values;charset=utf-8",
     );
   };
 
@@ -69,7 +90,7 @@ export function StoryDialogueNetworkCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
           <Users className="size-3.5 text-accent" aria-hidden="true" />
-          <span>인물 대사 관계망 · 존댓말/반말 일관성</span>
+          <span>인물 대사 관계망 · 다중 배역 리딩 · 화계 일관성</span>
         </span>
         <span
           data-testid="story-dialogue-register-badge"
@@ -107,6 +128,26 @@ export function StoryDialogueNetworkCard({
             <span>관계별 존댓말·반말 자동 정합 ({driftCount}건)</span>
           </button>
         ) : null}
+        <button
+          type="button"
+          data-testid="story-export-tableread-wav-btn"
+          disabled={disabled}
+          onClick={handleExportTableReadWav}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <AudioLines className="size-3.5 text-accent" aria-hidden="true" />
+          <span>다중 배역 대본 리딩(.wav)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-dubbing-cuesheet-tsv-btn"
+          disabled={disabled}
+          onClick={handleExportDubbingCueSheet}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <FileSpreadsheet className="size-3.5 text-accent" aria-hidden="true" />
+          <span>성우 더빙 큐시트(.tsv)</span>
+        </button>
         <button
           type="button"
           data-testid="story-export-fountain-screenplay-btn"
