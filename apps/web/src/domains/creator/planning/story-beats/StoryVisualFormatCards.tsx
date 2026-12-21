@@ -17,6 +17,10 @@ import {
   analyzeCrossFormatAspectConversions,
   exportCrossFormatSafeReticleSvg,
 } from "./story-cross-format-safe-aspect-adapter";
+import {
+  exportPlatformUploadSlicePlanJson,
+  planPlatformUploadSlicesAndBudget,
+} from "./story-format-platform-upload-slice-planner";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 
 function FormatAspectMiniatureSvg({
@@ -94,6 +98,10 @@ export function StoryVisualFormatCards({
     () => analyzeCrossFormatAspectConversions(activeFormat),
     [activeFormat],
   );
+  const slicePlan = useMemo(
+    () => planPlatformUploadSlicesAndBudget(activeFormat, 8),
+    [activeFormat],
+  );
   return (
     <div className="space-y-3">
       <div
@@ -132,24 +140,46 @@ export function StoryVisualFormatCards({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-panel px-2.5 py-1.5 text-xs [word-break:keep-all]">
-        <span data-testid="story-cross-format-aspect-badge" className="font-semibold text-fg-2 tabular-nums">
-          {aspectReport.summaryKo}
-        </span>
-        <button
-          type="button"
-          data-testid="story-export-aspect-reticle-svg-btn"
-          onClick={() =>
-            triggerStoryTextDownload(
-              `cross-format-safe-reticle-${activeFormat}.aspect-matrix.svg`,
-              exportCrossFormatSafeReticleSvg(activeFormat),
-              "image/svg+xml;charset=utf-8",
-            )
-          }
-          className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <Download className="size-3.5 text-accent" aria-hidden="true" />
-          <span>6매체 세이프 레티클(.svg)</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 tabular-nums">
+          <span data-testid="story-cross-format-aspect-badge" className="font-semibold text-fg-2">
+            {aspectReport.summaryKo}
+          </span>
+          <span data-testid="story-upload-slice-budget-badge" className="font-semibold text-fg-2">
+            {slicePlan.summaryKo}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="story-export-aspect-reticle-svg-btn"
+            onClick={() =>
+              triggerStoryTextDownload(
+                `cross-format-safe-reticle-${activeFormat}.aspect-matrix.svg`,
+                exportCrossFormatSafeReticleSvg(activeFormat),
+                "image/svg+xml;charset=utf-8",
+              )
+            }
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>6매체 세이프 레티클(.svg)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="story-export-upload-slices-json-btn"
+            onClick={() =>
+              triggerStoryTextDownload(
+                `platform-upload-slices-${activeFormat}.upload-slices.json`,
+                exportPlatformUploadSlicePlanJson(activeFormat, 8),
+                "application/json;charset=utf-8",
+              )
+            }
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>슬라이스 용량표(.json)</span>
+          </button>
+        </div>
       </div>
 
       <div className="space-y-1.5">

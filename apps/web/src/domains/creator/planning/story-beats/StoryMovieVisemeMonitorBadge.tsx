@@ -28,6 +28,11 @@ import {
   analyzeMovieBreathGroupPacing,
   compileMovieAudioCueIndexSheet,
 } from "./story-movie-breath-pause-cue-master";
+import {
+  analyzeMovieSabineRoomAcoustics,
+  exportSabineRoomAcousticsJson,
+  synthesizeSabineRoomReverbWavBytes,
+} from "./story-movie-room-impulse-reverb-convolver";
 import type { StoryMovieTimelineState } from "./story-movie-timeline";
 
 export interface StoryMovieVisemeMonitorProps {
@@ -96,6 +101,7 @@ export function StoryMovieLipSyncExportButtons({
   const safeName = (projectTitle.trim() || "story-movie").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
   const audioTooLong = totalSec > MAX_MOVIE_AUDIO_SECONDS;
   const breathReport = analyzeMovieBreathGroupPacing(timeline, storyDoc);
+  const roomAcoustics = analyzeMovieSabineRoomAcoustics(timeline, storyDoc);
 
   const handleExportLipSyncJson = () => {
     if (disabled || timeline.clips.length === 0) return;
@@ -308,6 +314,43 @@ export function StoryMovieLipSyncExportButtons({
       >
         <Captions className="size-3.5 text-accent" aria-hidden="true" />
         <span>폴리 스포팅(.tsv)</span>
+      </button>
+      <span
+        data-testid="story-movie-sabine-rt60-badge"
+        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 tabular-nums"
+      >
+        {roomAcoustics.summaryKo}
+      </span>
+      <button
+        type="button"
+        data-testid="story-movie-export-sabine-reverb-wav-btn"
+        disabled={disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0}
+        onClick={() => {
+          if (disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0) return;
+          const reverb = synthesizeSabineRoomReverbWavBytes(timeline, storyDoc, 11_025);
+          if (triggerStoryWavDownload(`${safeName}-sabine-room.reverb.wav`, reverb.wavBytes)) {
+            onStatus?.(`장소 체적 기반 공간 잔향 스템(.reverb.wav · 평균 RT60 ${reverb.report.meanRt60Sec}s)을 내려받았어요.`);
+          }
+        }}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <Volume2 className="size-3.5 text-accent" aria-hidden="true" />
+        <span>공간 잔향(.reverb.wav)</span>
+      </button>
+      <button
+        type="button"
+        data-testid="story-movie-export-sabine-acoustics-json-btn"
+        disabled={disabled || timeline.clips.length === 0}
+        onClick={() => {
+          if (disabled || timeline.clips.length === 0) return;
+          if (triggerStoryTextDownload(`${safeName}-sabine-room.acoustics.json`, exportSabineRoomAcousticsJson(projectTitle, timeline, storyDoc), "application/json;charset=utf-8")) {
+            onStatus?.("장소별 Sabine RT60 공간 잔향 명세표(.acoustics.json)를 내려받았어요.");
+          }
+        }}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <Compass className="size-3.5 text-accent" aria-hidden="true" />
+        <span>공간 잔향표(.json)</span>
       </button>
       {storyDoc ? (
         <button

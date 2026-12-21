@@ -9,6 +9,11 @@ import {
 } from "./story-beat-visual-cut-renderer";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
+  auditPremiseAntagonistMirrorFoil,
+  exportAntagonistMirrorFoilJson,
+  weaveAntagonistMirrorFoilIntoPremise,
+} from "./story-premise-antagonist-mirror-foil-architect";
+import {
   auditOneLinePremiseKishotenketsu,
   exportPremiseKishotenketsuBlueprintJson,
   sharpenOneLinePremiseWithTwist,
@@ -52,6 +57,10 @@ export function PlotrIdeaToWebtoonBar({
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const kishotenketsu = useMemo(
     () => auditOneLinePremiseKishotenketsu(ideaInput),
+    [ideaInput],
+  );
+  const mirrorFoil = useMemo(
+    () => auditPremiseAntagonistMirrorFoil(ideaInput),
     [ideaInput],
   );
 
@@ -121,9 +130,14 @@ export function PlotrIdeaToWebtoonBar({
       </form>
 
       <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-card/80 px-2.5 py-1.5 text-xs [word-break:keep-all]">
-        <span data-testid="plotr-kishotenketsu-badge" className="font-semibold text-fg-2 tabular-nums">
-          {kishotenketsu.summaryKo}
-        </span>
+        <div className="flex flex-wrap items-center gap-2 tabular-nums">
+          <span data-testid="plotr-kishotenketsu-badge" className="font-semibold text-fg-2">
+            {kishotenketsu.summaryKo}
+          </span>
+          <span data-testid="plotr-mirror-foil-badge" className="font-semibold text-fg-2">
+            {mirrorFoil.summaryKo}
+          </span>
+        </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -141,6 +155,20 @@ export function PlotrIdeaToWebtoonBar({
           </button>
           <button
             type="button"
+            data-testid="plotr-weave-mirror-foil-btn"
+            disabled={busy}
+            onClick={() => {
+              const woven = weaveAntagonistMirrorFoilIntoPremise(ideaInput);
+              setIdeaInput(woven.enrichedPremise);
+              if (activePresetId) setActivePresetId(null);
+            }}
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+          >
+            <Flame className="size-3.5 text-accent" aria-hidden="true" />
+            <span>대립자 거울 대칭 보강</span>
+          </button>
+          <button
+            type="button"
             data-testid="plotr-export-kishotenketsu-json-btn"
             disabled={!ideaInput.trim()}
             onClick={() =>
@@ -154,6 +182,22 @@ export function PlotrIdeaToWebtoonBar({
           >
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>4컷 시드(.json)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="plotr-export-mirror-foil-json-btn"
+            disabled={!ideaInput.trim()}
+            onClick={() =>
+              triggerStoryTextDownload(
+                "premise-antagonist-mirror.foil-matrix.json",
+                exportAntagonistMirrorFoilJson(ideaInput),
+                "application/json;charset=utf-8",
+              )
+            }
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>거울 대칭표(.json)</span>
           </button>
         </div>
       </div>
