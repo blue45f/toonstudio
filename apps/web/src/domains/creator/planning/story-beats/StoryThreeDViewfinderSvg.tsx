@@ -3,7 +3,7 @@
  * (3분할 구도선 · 수평선 · 1/2/3점 건축 소실점 투시 자 보조선 · 컷어웨이 고스트 벽 ·
  * 깊이 정렬 마네킹 · 얇은 렌즈 피사계 심도 보케 · 천문 태양 고도/색온도 & 히치콕 돌리 줌).
  */
-import { Box, Camera, Compass, Download, FileCode2, Sun } from "lucide-react";
+import { Box, Camera, Compass, Download, FileCode2, Lightbulb, MoveHorizontal, Sun } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PlotrLightingMoodId, StoryThreeDBlockingState } from "./story-beat-types";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
@@ -16,6 +16,11 @@ import {
   triggerStoryGlbDownload,
 } from "./story-three-d-glb-exporter";
 import { solveThreeDStageLightingRig } from "./story-three-d-lighting-rig";
+import {
+  analyzeThreeDPhotometricRig,
+  balanceThreeDActorSeparationAndFraming,
+  exportThreeDPhotometricRigJson,
+} from "./story-three-d-photometric-ies-rig";
 import { projectThreeDBlockingViewfinder } from "./story-three-d-perspective-camera";
 import { auditThreeDViewfinderOptics } from "./story-three-d-shot-composer";
 import {
@@ -84,8 +89,21 @@ export function StoryThreeDViewfinderSvg({
     () => solveThreeDStageLightingRig(state, effectiveMood, 240, 160),
     [state, effectiveMood],
   );
+  const photometry = useMemo(
+    () => analyzeThreeDPhotometricRig(state, effectiveMood),
+    [state, effectiveMood],
+  );
   const rigTraj = useMemo(() => solveEpisodeCameraRigTrajectory(null, state, 4), [state]);
   const { viewWidth: w, viewHeight: h } = projected;
+
+  const handleExportPhotometricRigJson = () => {
+    const json = exportThreeDPhotometricRigJson(state, effectiveMood);
+    triggerStoryTextDownload(
+      `photometric-3point-rig-${state.focalLengthMm}mm.rig.json`,
+      json,
+      "application/json;charset=utf-8",
+    );
+  };
 
   const handleExportRulerSvg = () => {
     const svg = exportThreeDPerspectiveRulerSvg(state, 960, 640);
@@ -158,6 +176,16 @@ export function StoryThreeDViewfinderSvg({
         <span>
           {solar.phaseLabelKo} · 고도 {solar.solarElevationDeg}° · {solar.colorTemperatureKelvin}K · 그림자{" "}
           {solar.groundShadowLengthRatio}x
+        </span>
+        <span
+          data-testid="story-3d-photometric-ratio-badge"
+          className={`rounded border px-1.5 py-0.5 font-semibold ${
+            photometry.hasActorCapsuleCollision
+              ? "border-warn/45 bg-warn/10 text-warn"
+              : "border-line bg-card text-fg"
+          }`}
+        >
+          Key:Fill {photometry.keyToFillRatio}:1 · 간격 {photometry.interActorDistanceUnits}u
         </span>
       </div>
 
@@ -310,7 +338,7 @@ export function StoryThreeDViewfinderSvg({
               </button>
             ))}
           </div>
-          <div role="group" aria-label="히치콕 돌리 줌 원근 압축 프리셋" className="flex flex-wrap items-center gap-1">
+          <div role="group" aria-label="히치콕 돌리 줌 및 배우 간격 프리셋" className="flex flex-wrap items-center gap-1">
             {DOLLY_ZOOM_LENS_PRESETS.map((dz) => (
               <button
                 key={dz.id}
@@ -325,6 +353,17 @@ export function StoryThreeDViewfinderSvg({
                 <span>{dz.labelKo}</span>
               </button>
             ))}
+            <button
+              type="button"
+              data-testid="story-3d-balance-actor-separation-btn"
+              onClick={() =>
+                onChangeState((prev) => balanceThreeDActorSeparationAndFraming(prev, effectiveMood).nextState)
+              }
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <MoveHorizontal className="size-3 text-accent" aria-hidden="true" />
+              <span>배우 간격·중심 정렬</span>
+            </button>
           </div>
         </div>
       ) : null}
@@ -355,6 +394,10 @@ export function StoryThreeDViewfinderSvg({
         <button type="button" data-testid="story-3d-export-blender-py-btn" onClick={handleExportBlenderPy} title={`배우 최소 유격 ${rigTraj.minActorClearanceMeters}m`} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
           <FileCode2 className="size-3.5 text-accent" aria-hidden="true" />
           <span>블렌더 리그(.py)</span>
+        </button>
+        <button type="button" data-testid="story-3d-export-photometric-rig-btn" onClick={handleExportPhotometricRigJson} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+          <Lightbulb className="size-3.5 text-accent" aria-hidden="true" />
+          <span>3점 조명 리그(.json)</span>
         </button>
       </div>
     </div>

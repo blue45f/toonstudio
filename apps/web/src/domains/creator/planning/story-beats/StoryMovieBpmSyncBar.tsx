@@ -1,11 +1,12 @@
 /**
  * 홍보 쇼츠 · 트레일러용 BPM 음악 정박 그리드 자동 동기화 · Premiere/Audition 박자 마커(.csv) ·
+ * Ken Burns 2.5D 교차 로밍 카메라 안무 & 무여백 오버스캔 W3C WAAPI 키프레임(`.keyframes.json`) ·
  * 방송 표준 EBU R128 게이팅 라우드니스(LUFS/LRA) & 4x 폴리페이즈 트루피크(dBTP) 음향 QC 리포트(.svg) ·
  * ITU-R BS.1770 피드포워드 사이드체인 대사 오토더킹(`.wav` / 엔벨로프 `.svg`) ·
  * Bodymovin/Lottie v5.7 모션 웹툰(`.lottie.json`) & SMPTE RP 219 컬러바 리더 슬레이트(`.svg`) 출고 바.
  */
-import { Activity, Download, Film, Music2, Tv, Volume2 } from "lucide-react";
-import { useState } from "react";
+import { Activity, Camera, Download, Film, Music2, Tv, Volume2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { masterMovieTimelineWavBroadcastLufs } from "./story-audio-loudness-mastering";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -24,6 +25,10 @@ import {
 } from "./story-itu-bs1770-dialogue-autoducker";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { MAX_MOVIE_AUDIO_SECONDS, triggerStoryWavDownload } from "./story-movie-audio-wav";
+import {
+  choreographAlternatingKenBurnsTimeline,
+  compileKenBurnsWaapiKeyframes,
+} from "./story-movie-kenburns-roaming-camera";
 import {
   totalMovieTimelineDurationSec,
   type StoryMovieTimelineState,
@@ -57,6 +62,10 @@ export function StoryMovieBpmSyncBar({
   const [activeBpm, setActiveBpm] = useState<number>(120);
   const totalSec = totalMovieTimelineDurationSec(timeline);
   const audioTooLong = totalSec > MAX_MOVIE_AUDIO_SECONDS;
+  const kenBurns = useMemo(
+    () => compileKenBurnsWaapiKeyframes(storyDoc.title, timeline, storyDoc),
+    [storyDoc, timeline],
+  );
 
   const handleApplyBpmPreset = (presetId: MovieBpmPresetId) => {
     if (disabled) return;
@@ -65,6 +74,24 @@ export function StoryMovieBpmSyncBar({
     onApplyTimeline(
       synced.timeline,
       `${synced.bpm} BPM 정박 그리드(총 ${synced.totalBars}마디 · ${synced.totalBeats}박 · 유클리드 강박 ${synced.accentClipCount}컷)로 클립 호흡과 줌인 액센트를 맞췄어요.`,
+    );
+  };
+
+  const handleChoreographKenBurns = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const res = choreographAlternatingKenBurnsTimeline(storyDoc.title, timeline, storyDoc);
+    onApplyTimeline(
+      res.timeline,
+      `연속 동일 모션 ${res.beforeReport.monotonousRunCount}구간을 교차 팬·줌 안무로 재배치해 멀미 없는 시네마틱 카메라 흐름을 맞췄어요.`,
+    );
+  };
+
+  const handleExportWaapiJson = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    triggerStoryTextDownload(
+      `${safeBaseName}-kenburns-waapi.keyframes.json`,
+      kenBurns.waapiJson,
+      "application/json;charset=utf-8",
     );
   };
 
@@ -140,6 +167,18 @@ export function StoryMovieBpmSyncBar({
           <Music2 className="size-3.5 text-accent" aria-hidden="true" />
           <span>BPM 정박 쇼츠 자동 컷팅</span>
         </span>
+        <span
+          data-testid="story-movie-kenburns-badge"
+          className={`rounded border px-1.5 py-0.5 font-semibold tabular-nums ${
+            kenBurns.monotonousRunCount > 0
+              ? "border-warn/45 bg-warn/10 text-warn"
+              : "border-good/45 bg-good/10 text-good"
+          }`}
+        >
+          {kenBurns.monotonousRunCount > 0
+            ? `단조 모션 ${kenBurns.monotonousRunCount}곳`
+            : "교차 팬·줌 균형"}
+        </span>
         {MOVIE_BPM_PRESETS.map((preset) => (
           <button
             key={preset.id}
@@ -155,6 +194,26 @@ export function StoryMovieBpmSyncBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-testid="story-movie-choreograph-kenburns-btn"
+          disabled={disabled || timeline.clips.length <= 1}
+          onClick={handleChoreographKenBurns}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Camera className="size-3.5 text-accent" aria-hidden="true" />
+          <span>교차 팬·줌 안무</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-movie-export-waapi-json-btn"
+          disabled={disabled || timeline.clips.length === 0}
+          onClick={handleExportWaapiJson}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Download className="size-3.5 text-accent" aria-hidden="true" />
+          <span>WAAPI 키프레임(.json)</span>
+        </button>
         <button
           type="button"
           data-testid="story-movie-export-autoduck-wav-btn"

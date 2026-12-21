@@ -1,6 +1,7 @@
 /**
  * 등장인물 대사 관계망(점유율 · 연결 중심성) · 마르코프 PageRank 주도권 & Brandes 매개 브로커 소시오그램(`.svg`) ·
- * 6분류 화행 엔트로피 & 서브텍스트 갈등 줄다리기(`.svg`) · 관계 방향별(A -> B) 존댓말/반말 화계 이탈 자동 교정 ·
+ * 6분류 화행 엔트로피 & 서브텍스트 갈등 줄다리기(`.svg`) · 8차원 어투 지문(Idiolect) & Heider 부호 삼각 균형(`.tsv`) ·
+ * 관계 방향별(A -> B) 존댓말/반말 화계 이탈 자동 교정 ·
  * 다중 배역 Fujisaki 억양 대본 리딩(`.wav`) · 성우 더빙 큐시트(`.tsv`) & `.fountain` 시나리오 내보내기 카드.
  */
 import {
@@ -8,6 +9,7 @@ import {
   AudioLines,
   FileSpreadsheet,
   FileText,
+  Fingerprint,
   MessageCircleWarning,
   Network,
   Sparkles,
@@ -20,6 +22,11 @@ import {
   buildEpisodeFountainScreenplay,
   harmonizePairwiseKoreanRegisterDrifts,
 } from "./story-character-dialogue-network";
+import {
+  analyzeCharacterIdiolectAndTriads,
+  differentiateCloneVoicesWithStageCues,
+  exportCastIdiolectAndTriadTsv,
+} from "./story-character-idiolect-triad-balance";
 import {
   buildVoiceActorDubbingCueSheetTsv,
   synthesizeEpisodeTableReadWavBytes,
@@ -56,11 +63,13 @@ export function StoryDialogueNetworkCard({
   const report = useMemo(() => analyzeCharacterDialogueNetwork(storyDoc), [storyDoc]);
   const sociogram = useMemo(() => analyzeDialoguePageRankSociogram(storyDoc), [storyDoc]);
   const subtext = useMemo(() => analyzeDialogueSubtextAndConflict(storyDoc), [storyDoc]);
+  const idiolect = useMemo(() => analyzeCharacterIdiolectAndTriads(storyDoc), [storyDoc]);
 
   if (storyDoc.cuts.length === 0) return null;
 
   const driftCount = report.registerDriftFindings.length;
   const flatSubtextCount = subtext.flatAgreementCutNumbers.length;
+  const clonePairCount = idiolect.voiceClonePairs.length;
   const safeName = (storyDoc.title.trim() || "story-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
     "-",
@@ -79,6 +88,24 @@ export function StoryDialogueNetworkCard({
     onUpdateDocument(
       (prev) => sharpenDialogueSubtextBlocking(prev).nextDocument,
       `대사 원문은 그대로 보존하고 평면 대사 ${flatSubtextCount}컷에 시선·침묵·소품 서브텍스트 지문을 보강했어요.`,
+    );
+  };
+
+  const handleDifferentiateVoices = () => {
+    if (disabled || clonePairCount === 0) return;
+    onUpdateDocument(
+      (prev) => differentiateCloneVoicesWithStageCues(prev).nextDocument,
+      `대사 원문은 그대로 보존하고 말투 리듬이 겹치던 ${clonePairCount}쌍의 충돌 컷에 고유 연기 호흡 지문을 보강했어요.`,
+    );
+  };
+
+  const handleExportIdiolectTsv = () => {
+    if (disabled) return;
+    const tsv = exportCastIdiolectAndTriadTsv(idiolect);
+    triggerStoryTextDownload(
+      `${safeName}-idiolect-triads.tsv`,
+      tsv,
+      "text/tab-separated-values;charset=utf-8",
     );
   };
 
@@ -140,9 +167,19 @@ export function StoryDialogueNetworkCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
           <Users className="size-3.5 text-accent" aria-hidden="true" />
-          <span>인물 PageRank 관계망 · 화행 서브텍스트 · 화계 일관성</span>
+          <span>인물 PageRank 관계망 · 어투 지문 &amp; 삼각 갈등 · 화행 서브텍스트</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-dialogue-idiolect-triad-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              clonePairCount > 0
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            어투 변별 {idiolect.voiceSeparationScore}점 · 삼각 긴장 {idiolect.unbalancedTensionTriadCount}개
+          </span>
           <span
             data-testid="story-dialogue-pagerank-badge"
             className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-semibold text-accent"
@@ -167,7 +204,7 @@ export function StoryDialogueNetworkCard({
       </div>
 
       <p className="text-fg-2 tabular-nums">
-        {report.summaryKo} · {subtext.summaryKo}
+        {idiolect.summaryKo} · {report.summaryKo}
       </p>
 
       {report.characters.length > 0 ? (
@@ -184,6 +221,18 @@ export function StoryDialogueNetworkCard({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-1.5">
+        {clonePairCount > 0 ? (
+          <button
+            type="button"
+            data-testid="story-differentiate-clone-voices-btn"
+            disabled={disabled}
+            onClick={handleDifferentiateVoices}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Fingerprint className="size-3.5" aria-hidden="true" />
+            <span>유사 화법 연기 지문 차별화 ({clonePairCount}쌍)</span>
+          </button>
+        ) : null}
         {flatSubtextCount > 0 ? (
           <button
             type="button"
@@ -208,6 +257,16 @@ export function StoryDialogueNetworkCard({
             <span>관계별 존댓말·반말 자동 정합 ({driftCount}건)</span>
           </button>
         ) : null}
+        <button
+          type="button"
+          data-testid="story-export-idiolect-triad-tsv-btn"
+          disabled={disabled}
+          onClick={handleExportIdiolectTsv}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Fingerprint className="size-3.5 text-accent" aria-hidden="true" />
+          <span>어투·삼각역학(.tsv)</span>
+        </button>
         <button
           type="button"
           data-testid="story-export-subtext-conflict-svg-btn"

@@ -1,4 +1,4 @@
-import { Download, Grid, LayoutGrid } from "lucide-react";
+import { ArrowDownRight, Download, Grid, LayoutGrid } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { SketchCutCandidate } from "../studio-sketch-storyboard";
 import {
@@ -10,6 +10,11 @@ import {
   exportContiBlueLineLayoutGridSvg,
   regularizeContiPanelGrid,
 } from "./story-conti-panel-grid-regularizer";
+import {
+  analyzeContiReadingOrderDag,
+  canonicalizeContiReadingOrderAndGutters,
+  exportContiReadingOrderDagJson,
+} from "./story-conti-reading-order-dag-solver";
 import type { HandDrawnContiPageDraft } from "./story-hand-drawn-conti-analysis";
 import { storyImageText as t } from "./story-image-copy";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
@@ -43,6 +48,23 @@ export function StoryContiBoundaryPreview({
   const selectedCut = page.cuts[selectedIndex];
   const gridAudit = useMemo(() => regularizeContiPanelGrid(page.cuts), [page.cuts]);
   const equilibrium = useMemo(() => analyzeContiPageVisualEquilibrium(page.cuts), [page.cuts]);
+  const readingDag = useMemo(() => analyzeContiReadingOrderDag(page.cuts), [page.cuts]);
+
+  const handleCanonicalizeReadingDag = () => {
+    if (disabled || page.cuts.length === 0) return;
+    const res = canonicalizeContiReadingOrderAndGutters(page.cuts);
+    onRegularizeCuts?.(res.nextCuts, res.afterReport.summaryKo);
+  };
+
+  const handleExportReadingDagJson = () => {
+    if (disabled || page.cuts.length === 0) return;
+    const json = exportContiReadingOrderDagJson(page.fileName, page.cuts);
+    triggerStoryTextDownload(
+      `${page.pageId}-reading-order.reading-dag.json`,
+      json,
+      "application/json;charset=utf-8",
+    );
+  };
 
   const handleRebalanceHierarchy = () => {
     if (disabled || page.cuts.length === 0) return;
@@ -149,6 +171,12 @@ export function StoryContiBoundaryPreview({
             Z-플로우 {gridAudit.rowCount}단 · 변 오차 {gridAudit.beforeEdgeJitterPct}%
             {gridAudit.beforeOverlapRatio > 0 ? ` · 겹침 ${(gridAudit.beforeOverlapRatio * 100).toFixed(1)}%` : ""}
           </span>
+          <span
+            data-testid="conti-reading-dag-badge"
+            className={`font-semibold ${readingDag.ambiguousForks.length > 0 ? "text-warn" : "text-good"}`}
+          >
+            {readingDag.summaryKo}
+          </span>
           <span data-testid="conti-equilibrium-badge" className="font-semibold text-fg">
             {equilibrium.summaryKo}
           </span>
@@ -168,6 +196,16 @@ export function StoryContiBoundaryPreview({
               </button>
               <button
                 type="button"
+                data-testid="conti-canonicalize-reading-dag-btn"
+                disabled={disabled || page.cuts.length < 2}
+                onClick={handleCanonicalizeReadingDag}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-40"
+              >
+                <ArrowDownRight className="size-3.5 text-accent" aria-hidden="true" />
+                <span>시선 순서·행간 정합화</span>
+              </button>
+              <button
+                type="button"
                 data-testid="conti-rebalance-hierarchy-btn"
                 disabled={disabled || page.cuts.length < 2}
                 onClick={handleRebalanceHierarchy}
@@ -178,6 +216,16 @@ export function StoryContiBoundaryPreview({
               </button>
             </>
           ) : null}
+          <button
+            type="button"
+            data-testid="conti-export-reading-dag-json-btn"
+            disabled={disabled || page.cuts.length === 0}
+            onClick={handleExportReadingDagJson}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-40"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>시선 순서 DAG(.json)</span>
+          </button>
           <button
             type="button"
             data-testid="conti-export-shot-blueprint-svg-btn"
