@@ -1,31 +1,19 @@
 import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  Copy,
-  Music,
-  ShieldAlert,
-  Trash2,
-  Upload,
-  Volume2,
-  X,
+  ArrowUpRight, Check, ChevronDown, Copy, Mic2, Music, Radio, ShieldAlert, Sparkles, Trash2, Upload, Volume2, Waves, X,
 } from "lucide-react";
 import type { JSX } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { FLOW_MUSIC_16_CUES, getFlowMusicCueById, type FlowMusicCueTrack } from "@/shared/audio/flow-music-cue-catalog";
 import {
-  FLOW_MUSIC_16_CUES,
-  getFlowMusicCueById,
-  type FlowMusicCueTrack,
-} from "@/shared/audio/flow-music-cue-catalog";
+  FLOW_FOCUS_RADIO_8, FLOW_STINGERS_12, FLOW_VOCAL_OST_12,
+  type FlowMusicFocusRadioTrack, type FlowMusicStingerTrack, type FlowMusicVocalOstTrack,
+} from "@/shared/audio/flow-music-suite-catalog";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 
 import {
-  buildMotionEpisodeFlowMusicPrompt,
-  importFlowMusicAudioFile,
-  type AudioBufferLike,
-  type MotionCustomBgmPcm,
+  buildMotionEpisodeFlowMusicPrompt, importFlowMusicAudioFile, type AudioBufferLike, type MotionCustomBgmPcm,
 } from "./motion-webtoon-flow-music";
 import type { MotionEpisode, MotionSceneMood } from "./motion-webtoon-model";
 
@@ -40,24 +28,70 @@ export interface MotionWebtoonFlowMusicPanelProps {
 }
 
 const MOOD_DEFAULT_CUE_ID: Readonly<Record<MotionSceneMood, string>> = {
-  battle: "boss-climax",
-  tension: "cyber-chase",
-  romance: "rofan-waltz",
-  daily: "school-breeze",
-  sad: "sad-rain",
-  mystery: "noir-alley",
-  comedy: "comedy-bounce",
-  horror: "horror-corridor",
+  battle: "boss-climax", tension: "cyber-chase", romance: "rofan-waltz", daily: "school-breeze",
+  sad: "sad-rain", mystery: "noir-alley", comedy: "comedy-bounce", horror: "horror-corridor",
 };
 
-const QUICK_MOOD_IDS = [
-  "atelier-focus",
-  "rofan-waltz",
-  "murim-duel",
-  "cyber-chase",
-  "noir-alley",
-  "boss-climax",
-] as const;
+const QUICK_MOOD_IDS = ["atelier-focus", "rofan-waltz", "murim-duel", "cyber-chase", "noir-alley", "boss-climax"] as const;
+
+type FlowMusicCategoryId = "cues" | "vocal" | "stingers" | "radio";
+
+interface FlowMusicCategorySpec {
+  readonly id: FlowMusicCategoryId;
+  readonly titleKo: string;
+  readonly titleEn: string;
+  readonly tracks: readonly FlowMusicCueTrack[];
+}
+
+const normalizeVocalOst = (track: FlowMusicVocalOstTrack): FlowMusicCueTrack => ({
+  id: track.id, src: track.src, labelKo: track.labelKo, labelEn: track.labelEn,
+  genreKo: `${track.roleKo} · ${track.langTag}`, genreEn: `${track.roleEn} · ${track.langTag}`,
+  bpm: track.bpm, durationSec: track.durationSec, lufsTarget: track.lufsTarget,
+  instrumentsKo: `보컬 OST (${track.langTag}) · ${track.roleKo}`,
+  instrumentsEn: `Vocal OST (${track.langTag}) · ${track.roleEn}`,
+  moodEn: `${track.roleEn} vocal theme (${track.langTag})`, promoFriendly: true,
+});
+
+const normalizeStinger = (track: FlowMusicStingerTrack): FlowMusicCueTrack => {
+  const isStinger = track.kind === "stinger";
+  return {
+    id: track.id, src: track.src, labelKo: track.labelKo, labelEn: track.labelEn,
+    genreKo: isStinger ? "컷 스팅어" : "공간 환경음", genreEn: isStinger ? "Cut Stinger" : "Spatial Ambience",
+    bpm: isStinger ? "SFX" : "AMB", durationSec: track.durationSec, lufsTarget: track.lufsTarget,
+    instrumentsKo: isStinger ? "컷 전환 징글 · 임팩트" : "공간 앰비언스 · 루프",
+    instrumentsEn: isStinger ? "Cut transition stinger" : "Spatial ambient bed",
+    moodEn: track.moodTag ?? track.referenceCategory ?? track.kind, promoFriendly: isStinger,
+  };
+};
+
+const normalizeFocusRadio = (track: FlowMusicFocusRadioTrack): FlowMusicCueTrack => ({
+  id: track.id, src: track.src, labelKo: track.labelKo, labelEn: track.labelEn,
+  genreKo: `${track.taskKo} 포커스`, genreEn: `${track.taskEn} Focus`,
+  bpm: track.bpm, durationSec: track.durationSec, lufsTarget: track.lufsTarget,
+  instrumentsKo: `포커스 라디오 · ${track.taskKo}`, instrumentsEn: `Focus Radio · ${track.taskEn}`,
+  moodEn: `${track.taskEn} focus loop`, promoFriendly: false,
+});
+
+const FLOW_CATEGORY_LIST: readonly FlowMusicCategorySpec[] = Object.freeze([
+  { id: "cues", titleKo: "장면 BGM", titleEn: "Scene BGM", tracks: FLOW_MUSIC_16_CUES },
+  { id: "vocal", titleKo: "보컬 OST", titleEn: "Vocal OST", tracks: Object.freeze(FLOW_VOCAL_OST_12.map(normalizeVocalOst)) },
+  { id: "stingers", titleKo: "징글·환경음", titleEn: "Stingers & Ambience", tracks: Object.freeze(FLOW_STINGERS_12.map(normalizeStinger)) },
+  { id: "radio", titleKo: "포커스 라디오", titleEn: "Focus Radio", tracks: Object.freeze(FLOW_FOCUS_RADIO_8.map(normalizeFocusRadio)) },
+]);
+
+const FLOW_CATEGORY_BY_ID: Readonly<Record<FlowMusicCategoryId, FlowMusicCategorySpec>> = {
+  cues: FLOW_CATEGORY_LIST[0]!, vocal: FLOW_CATEGORY_LIST[1]!, stingers: FLOW_CATEGORY_LIST[2]!, radio: FLOW_CATEGORY_LIST[3]!,
+};
+const VOCAL_LANG_BY_ID = new Map(FLOW_VOCAL_OST_12.map((item) => [item.id, item.langTag]));
+const STINGER_KIND_BY_ID = new Map(FLOW_STINGERS_12.map((item) => [item.id, item.kind]));
+const formatTempoLabel = (bpm: string): string => (/^\d/u.test(bpm) ? `${bpm} BPM` : bpm);
+
+function renderCategoryIcon(id: FlowMusicCategoryId): JSX.Element {
+  if (id === "vocal") return <Mic2 size={14} className="shrink-0" aria-hidden="true" />;
+  if (id === "stingers") return <Sparkles size={14} className="shrink-0" aria-hidden="true" />;
+  if (id === "radio") return <Radio size={14} className="shrink-0" aria-hidden="true" />;
+  return <Music size={14} className="shrink-0" aria-hidden="true" />;
+}
 
 const BTN_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-fg [word-break:keep-all] tabular-nums transition-[background-color,border-color,color,transform] duration-150 hover:border-accent/60 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -91,7 +125,8 @@ export function MotionWebtoonFlowMusicPanel({
   const [errorMessage, setErrorMessage] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [selectedCueId, setSelectedCueId] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<FlowMusicCategoryId>("cues");
+  const [selectedIds, setSelectedIds] = useState<Partial<Record<FlowMusicCategoryId, string>>>({});
   const [previewOpen, setPreviewOpen] = useState(false);
   const [appliedCue, setAppliedCue] = useState<FlowMusicCueTrack | null>(null);
 
@@ -119,22 +154,30 @@ export function MotionWebtoonFlowMusicPanel({
   );
   const scorePlan = useMemo(() => buildMotionEpisodeFlowMusicPrompt(localizedEpisode), [localizedEpisode]);
   const recommendedCueId = MOOD_DEFAULT_CUE_ID[scorePlan.dominantMood] ?? FLOW_MUSIC_16_CUES[0]!.id;
+  const activeSpec = FLOW_CATEGORY_BY_ID[activeCategory];
+  const activeTracks = activeSpec.tracks;
+  const selectedTrackId = selectedIds[activeCategory] ?? (activeCategory === "cues" ? recommendedCueId : activeTracks[0]!.id);
   const selectedCue = useMemo(
-    () => getFlowMusicCueById(selectedCueId ?? recommendedCueId),
-    [recommendedCueId, selectedCueId],
+    () => activeTracks.find((item) => item.id === selectedTrackId) ?? activeTracks[0]!,
+    [activeTracks, selectedTrackId],
   );
   const quickCues = useMemo(() => {
     const uniqueIds = Array.from(new Set<string>([recommendedCueId, ...QUICK_MOOD_IDS])).slice(0, 6);
     return uniqueIds.map((id) => getFlowMusicCueById(id));
   }, [recommendedCueId]);
+  const visibleChips = activeCategory === "cues" ? quickCues : activeTracks;
+
+  const handleSelectTrack = (trackId: string) => {
+    setSelectedIds((prev) => ({ ...prev, [activeCategory]: trackId }));
+  };
 
   const handleApplyCue = () => {
     setAppliedCue(selectedCue);
     onApplyCue?.(selectedCue);
     setStatusMessage(
       t(
-        `장면 BGM 적용: ${selectedCue.labelKo} (${selectedCue.lufsTarget} LUFS)`,
-        `Applied scene BGM: ${selectedCue.labelEn} (${selectedCue.lufsTarget} LUFS)`,
+        `${activeSpec.titleKo} 적용: ${selectedCue.labelKo} (${selectedCue.lufsTarget} LUFS)`,
+        `Applied ${activeSpec.titleEn}: ${selectedCue.labelEn} (${selectedCue.lufsTarget} LUFS)`,
       ),
     );
   };
@@ -219,7 +262,7 @@ export function MotionWebtoonFlowMusicPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 space-y-1.5">
             <p className="m-0 text-sm font-semibold text-fg">
-              {t("16종 Lyria 4 큐를 바로 듣거나 회차 프롬프트를 복사해요.", "Preview 16 Lyria 4 cues or copy the episode score prompt.")}
+              {t("장면 BGM·보컬 OST·징글·라디오 48곡을 바로 듣고 적용해요.", "Preview and apply 48 Flow Music tracks across 4 categories.")}
             </p>
             <ul
               aria-label={t("회차 씬 스코어 요약", "Episode scene score summary")}
@@ -252,26 +295,56 @@ export function MotionWebtoonFlowMusicPanel({
         </div>
 
         <div className="grid gap-2.5 border-t border-line/80 pt-3">
+          <div
+            role="group"
+            aria-label={t("Flow Music 카테고리", "Flow Music categories")}
+            className="flex flex-wrap gap-1.5"
+          >
+            {FLOW_CATEGORY_LIST.map((cat) => {
+              const active = cat.id === activeCategory;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  data-testid={`motion-flow-cat-${cat.id}`}
+                  aria-pressed={active}
+                  onClick={() => setActiveCategory(cat.id)}
+                  className={`${active ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS} gap-1.5`}
+                >
+                  {renderCategoryIcon(cat.id)}
+                  <span>{t(cat.titleKo, cat.titleEn)}</span>{" "}
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
+                      active ? "bg-accent text-on-accent" : "bg-card text-fg-2"
+                    }`}
+                  >
+                    {cat.tracks.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
               <label htmlFor={`${baseId}-cue-select`} className="font-bold text-fg">
-                {t("Lyria 4 큐", "Lyria 4 Cue")}
+                {t(activeSpec.titleKo, activeSpec.titleEn)}
               </label>
               <span className="rounded-full bg-panel px-2.5 py-0.5 font-mono text-[11px] font-semibold text-fg-2">
-                {ko ? selectedCue.genreKo : selectedCue.genreEn} · {selectedCue.bpm} BPM · {selectedCue.lufsTarget} LUFS
+                {ko ? selectedCue.genreKo : selectedCue.genreEn} · {formatTempoLabel(selectedCue.bpm)} · {selectedCue.lufsTarget} LUFS
               </span>
             </div>
             <select
               id={`${baseId}-cue-select`}
               data-testid="motion-flow-music-cue-select"
               value={selectedCue.id}
-              onChange={(event) => setSelectedCueId(event.target.value)}
-              aria-label={t("Lyria 4 16종 큐 선택", "Select Lyria 4 cue")}
+              onChange={(event) => handleSelectTrack(event.target.value)}
+              aria-label={t(`${activeSpec.titleKo} ${activeTracks.length}곡 선택`, `Select from ${activeTracks.length} ${activeSpec.titleEn} tracks`)}
               className="min-h-11 max-w-full rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg [word-break:keep-all] tabular-nums transition-[border-color,background-color] duration-150 hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             >
-              {FLOW_MUSIC_16_CUES.map((cue) => (
+              {activeTracks.map((cue) => (
                 <option key={cue.id} value={cue.id}>
-                  {ko ? cue.labelKo : cue.labelEn} · {cue.bpm} BPM
+                  {ko ? cue.labelKo : cue.labelEn} · {formatTempoLabel(cue.bpm)}
                 </option>
               ))}
             </select>
@@ -279,21 +352,33 @@ export function MotionWebtoonFlowMusicPanel({
 
           <div
             role="group"
-            aria-label={t("빠른 무드 큐", "Quick mood cues")}
+            aria-label={t(`${activeSpec.titleKo} 트랙 목록`, `${activeSpec.titleEn} tracks`)}
             className="flex flex-wrap gap-1.5"
           >
-            {quickCues.map((cue) => {
+            {visibleChips.map((cue) => {
               const active = cue.id === selectedCue.id;
+              const vocalLang = activeCategory === "vocal" ? VOCAL_LANG_BY_ID.get(cue.id) : undefined;
+              const stingerKind = activeCategory === "stingers" ? STINGER_KIND_BY_ID.get(cue.id) : undefined;
               return (
                 <button
                   key={cue.id}
                   type="button"
                   data-testid={`motion-flow-music-cue-chip-${cue.id}`}
                   aria-pressed={active}
-                  onClick={() => setSelectedCueId(cue.id)}
-                  className={active ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS}
+                  onClick={() => handleSelectTrack(cue.id)}
+                  className={`${active ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS} gap-1.5`}
                 >
-                  {ko ? cue.labelKo : cue.labelEn}
+                  {stingerKind === "stinger" ? (
+                    <Sparkles size={12} className="shrink-0" aria-hidden="true" />
+                  ) : stingerKind === "ambience" ? (
+                    <Waves size={12} className="shrink-0" aria-hidden="true" />
+                  ) : null}
+                  <span>{ko ? cue.labelKo : cue.labelEn}</span>
+                  {vocalLang ? (
+                    <span className="rounded-full bg-card px-1.5 py-0.5 font-mono text-[11px] font-bold text-fg-2">
+                      {vocalLang}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -394,16 +479,17 @@ export function MotionWebtoonFlowMusicPanel({
               data-testid="motion-flow-music-preview-player"
               className="flex flex-wrap items-center gap-3 border-t border-line/70 pt-2.5"
             >
-              {/* eslint-disable-next-line jsx-a11y/media-has-caption -- Instrumental Lyria 4 soundtrack cue without speech or lyrics. */}
               <audio
-                key={selectedCue.id}
+                key={`${activeCategory}:${selectedCue.id}`}
                 data-testid="motion-flow-music-preview-audio"
                 controls
                 preload="none"
                 src={selectedCue.src}
                 aria-label={t(`${selectedCue.labelKo} 미리듣기`, `Preview ${selectedCue.labelEn}`)}
                 className="h-11 w-full max-w-md"
-              />
+              >
+                <track kind="captions" src="data:text/vtt;charset=utf-8,WEBVTT" srcLang={ko ? "ko" : "en"} label={t("자막", "Captions")} />
+              </audio>
               <span className="text-[11px] text-fg-2 [word-break:keep-all] tabular-nums">
                 {ko ? selectedCue.instrumentsKo : selectedCue.instrumentsEn} · {selectedCue.durationSec}s
               </span>
@@ -420,7 +506,7 @@ export function MotionWebtoonFlowMusicPanel({
                 <span>{t("적용된 장면 BGM", "Active Scene BGM")}</span>
                 <strong className="text-accent">{ko ? appliedCue.labelKo : appliedCue.labelEn}</strong>
                 <span className="font-mono text-[11px] text-fg-2">
-                  {appliedCue.bpm} BPM · {appliedCue.lufsTarget} LUFS
+                  {formatTempoLabel(appliedCue.bpm)} · {appliedCue.lufsTarget} LUFS
                 </span>
               </span>
               <button
