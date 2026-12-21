@@ -3,8 +3,13 @@
  * 다중 에이전트 인식론적 정보 누수·극적 아이러니 서스펜스 및
  * 고전 카메라 연출 문법(180° 시선축·30° 점프컷 방지·샷 스케일 변주)을 통합 감사하는 서사·연출 연속성 카드.
  */
-import { Camera, CheckCircle2, ClipboardCheck, Compass, Eye, GitBranch, MapPin, TableProperties } from "lucide-react";
+import { Camera, CheckCircle2, ClipboardCheck, Clock, Compass, Eye, GitBranch, MapPin, TableProperties } from "lucide-react";
 import { useMemo } from "react";
+import {
+  exportAllenAlibiProofTableTsv,
+  resolveEpisodeAlibiParadoxes,
+  verifyEpisodeAllenAlibiTimeline,
+} from "./story-allen-alibi-timeline-verifier";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
   auditCinematographyAxisAndJumpCuts,
@@ -48,6 +53,7 @@ export function StoryContinuityAuditCard({
   const epistemic = useMemo(() => auditEpistemicKnowledgeAndIrony(document), [document]);
   const cinema = useMemo(() => auditCinematographyAxisAndJumpCuts(document), [document]);
   const supervisor = useMemo(() => auditSpatialPropAndChronologyState(document), [document]);
+  const alibi = useMemo(() => verifyEpisodeAllenAlibiTimeline(document), [document]);
 
   const safeBaseName = (document.title.trim() || "story-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -109,6 +115,18 @@ export function StoryContinuityAuditCard({
           <span>복선 회수 · 인지 알리바이 · 180° 카메라 연출 문법</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-allen-alibi-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              alibi.alibiConsistent
+                ? "border-good/45 bg-good/10 text-good"
+                : "border-warn/45 bg-warn/10 text-warn"
+            }`}
+          >
+            {alibi.alibiConsistent
+              ? `알리바이 ${alibi.chronologyScore}점`
+              : `알리바이 모순 ${alibi.paradoxes.length}건`}
+          </span>
           <span
             data-testid="story-spatial-supervisor-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -246,6 +264,43 @@ export function StoryContinuityAuditCard({
         >
           <ClipboardCheck className="size-3.5 text-accent" aria-hidden="true" />
           <span>슈퍼바이저 점검표(.tsv)</span>
+        </button>
+
+        {!alibi.alibiConsistent ? (
+          <button
+            type="button"
+            data-testid="story-resolve-allen-alibi-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => resolveEpisodeAlibiParadoxes(prev).nextDocument,
+                `Allen 시간 대수 동시 공간 점유·무전환 이동 모순 ${alibi.paradoxes.length}건을 대사 보존 조건으로 정합했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Clock className="size-3.5" aria-hidden="true" />
+            <span>알리바이 시간선 보정 ({alibi.paradoxes.length}건)</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-allen-alibi-tsv-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={() => {
+            if (disabled || document.cuts.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-allen-alibi.alibi.tsv`,
+              exportAllenAlibiProofTableTsv(alibi),
+              "text/tab-separated-values;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Clock className="size-3.5 text-accent" aria-hidden="true" />
+          <span>알리바이 검증표(.alibi.tsv)</span>
         </button>
 
         <button

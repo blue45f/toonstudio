@@ -3,7 +3,7 @@
  * 준-몬테카를로 PERT(1,024회) 마감 리스크 S-Curve(`.svg`) · 유한 인력 평준화(RCPSP) & EVM 제작원가/손익분기 대시보드(`.svg`) ·
  * 25화 시즌 세이브 원고 소진 & Banister 누적 손목/인지 피로(RSI) 런웨이(`.svg`) · 어시스턴트 파트 배정 콜시트(`.csv`) 출고 카드.
  */
-import { Activity, BarChart3, CalendarClock, Clock, Download, FileSpreadsheet, ShieldCheck, TrendingUp } from "lucide-react";
+import { Activity, BarChart3, BookMarked, CalendarClock, Clock, Download, FileSpreadsheet, Printer, ShieldCheck, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -29,6 +29,12 @@ import {
   simulateSeasonBufferAndErgonomics,
   stabilizeEpisodeForSeasonRunway,
 } from "./story-season-manuscript-buffer-ergonomics";
+import {
+  exportTankobonCoverSpineWrapSvg,
+  exportTankobonImpositionBlueprintJson,
+  planTankobonImpositionAndSpine,
+  prepareDocumentForTankobonPrint,
+} from "./story-tankobon-imposition-spine-planner";
 
 export interface StoryProductionScheduleCardProps {
   readonly document: PlotrDocumentState;
@@ -58,6 +64,7 @@ export function StoryProductionScheduleCard({
     [document, cpm],
   );
   const seasonRunway = useMemo(() => simulateSeasonBufferAndErgonomics(document), [document]);
+  const tankobon = useMemo(() => planTankobonImpositionAndSpine(document), [document]);
 
   const safeBaseName = (document.title.trim() || "studio-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -132,6 +139,16 @@ export function StoryProductionScheduleCard({
           <span>스튜디오 5파트 공수 · 25화 세이브 런웨이 · RCPSP/EVM 손익분기</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-tankobon-spine-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              tankobon.printReady
+                ? "border-good/40 bg-good/10 text-good"
+                : "border-line bg-panel text-fg-2"
+            }`}
+          >
+            단행본 책등 {tankobon.spineWidthMm}mm · {tankobon.volumePageCount}p
+          </span>
           <span
             data-testid="story-season-buffer-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -235,6 +252,56 @@ export function StoryProductionScheduleCard({
         >
           <TrendingUp className="size-3.5" aria-hidden="true" />
           <span>PERT 마감 S-Curve(.svg)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-prepare-tankobon-bleed-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={() => {
+            if (disabled || document.cuts.length === 0) return;
+            onUpdateDocument(
+              (prev) => prepareDocumentForTankobonPrint(prev).nextDocument,
+              "단행본 사방 3mm 재단선·미히라키 제책 노도 여백과 칸 테두리 두께(2px+)를 인쇄 안전 규격으로 정돈했어요.",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Printer className="size-3.5 text-accent" aria-hidden="true" />
+          <span>단행본 재단·제책 여백 보정</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-tankobon-cover-svg-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={() => {
+            if (disabled || document.cuts.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-tankobon-cover.cover-template.svg`,
+              exportTankobonCoverSpineWrapSvg(document, tankobon),
+              "image/svg+xml;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <BookMarked className="size-3.5 text-accent" aria-hidden="true" />
+          <span>단행본 표지·책등 칼선(.svg)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-tankobon-imposition-json-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={() => {
+            if (disabled || document.cuts.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-tankobon-16p.imposition.json`,
+              exportTankobonImpositionBlueprintJson(document),
+              "application/json;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <BookMarked className="size-3.5 text-accent" aria-hidden="true" />
+          <span>16쪽 대첩 조판표(.json)</span>
         </button>
         <button
           type="button"

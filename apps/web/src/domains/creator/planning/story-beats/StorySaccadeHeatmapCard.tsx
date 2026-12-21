@@ -3,7 +3,7 @@
  * 엄지 관성 스크롤 운동학(ODE) & 812px 뷰포트 클라이맥스 조기 노출(Spoiler Peek) 차단 여백 조율 ·
  * 힘 기반 말풍선 얼굴 회피·Z-Flow 청사진(`.svg`) 및 W3C EPUB 3.3 Guided View(`region-nav.xhtml`) 카드.
  */
-import { ArrowDownUp, BookOpen, Download, Eye, Hand, MessageSquare, TabletSmartphone } from "lucide-react";
+import { ArrowDownUp, BookOpen, Download, Eye, Hand, MessageSquare, Sparkles, TabletSmartphone } from "lucide-react";
 import { useMemo } from "react";
 import {
   buildEpub33RegionNavXhtml,
@@ -27,6 +27,11 @@ import {
   exportVerticalScrollPacingStripSvg,
   simulateWebtoonThumbScrollKinematics,
 } from "./story-scroll-velocity-gutter-director";
+import {
+  auditEpisodeSfxLettering,
+  exportEpisodeVectorSfxDecalSheetSvg,
+  orchestrateEpisodeSfxLettering,
+} from "./story-sfx-vector-lettering-composer";
 
 export interface StorySaccadeHeatmapCardProps {
   readonly document: PlotrDocumentState;
@@ -56,6 +61,7 @@ export function StorySaccadeHeatmapCard({
     () => analyzeBiomechanicalThumbAndFoldableBreakpoints(document),
     [document],
   );
+  const sfxAudit = useMemo(() => auditEpisodeSfxLettering(document), [document]);
   if (document.cuts.length === 0) return null;
 
   const safeBaseName = (document.title.trim() || "webtoon-episode").replace(
@@ -128,6 +134,18 @@ export function StorySaccadeHeatmapCard({
           <span>375px 시선 도약 · 엄지 관성 스크롤 여백 · EPUB 3.3 Guided View</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-sfx-lettering-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              sfxAudit.needsSfxOrchestration
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            {sfxAudit.needsSfxOrchestration
+              ? `의성어 보완 ${sfxAudit.silentImpactCutNumbers.length + sfxAudit.monotonousRepeatCutNumbers.length}컷`
+              : `의성어 조화 ${sfxAudit.sfxHarmonyScore}점`}
+          </span>
           <span
             data-testid="story-multiform-foldable-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -286,6 +304,35 @@ export function StorySaccadeHeatmapCard({
         >
           <TabletSmartphone className="size-3.5 text-accent" aria-hidden="true" />
           <span>폴더블·3기기 QA(.svg)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-orchestrate-sfx-lettering-btn"
+          onClick={() =>
+            onUpdateDocument(
+              (prev) => orchestrateEpisodeSfxLettering(prev).nextDocument,
+              "고긴장 무음 컷과 연속 중복 의성어를 대사 손실 없이 맥락별 음향 궤적으로 조율했어요.",
+            )
+          }
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <span>의성어 음향 아크 조율</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-sfx-decal-svg-btn"
+          onClick={() =>
+            triggerStoryTextDownload(
+              `${safeBaseName}-vector-sfx-sheet.sfx.svg`,
+              exportEpisodeVectorSfxDecalSheetSvg(document),
+              "image/svg+xml;charset=utf-8",
+            )
+          }
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <span>의성어 벡터 시트(.sfx.svg)</span>
         </button>
         <button
           type="button"

@@ -3,10 +3,14 @@
  * 조음 동화 립싱크 JSON · 2D 메쉬 리깅 8채널 페이셜 `.motion3.json` ·
  * 한국어 2-포먼트 가이드 보컬 WAV · MaxRects-BSSF 스프라이트 텍스처 아틀라스(`.json` + `.png`) 컨트롤.
  */
-import { AudioWaveform, Captions, LayoutGrid, Mic, Smile } from "lucide-react";
+import { AudioWaveform, Captions, Compass, LayoutGrid, Mic, Smile, Volume2 } from "lucide-react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import { compileBroadcastKaraokeWebVtt } from "./story-broadcast-cps-karaoke-vtt-master";
 import { compileFacialRigMotion3Json } from "./story-facial-motion3-curve-exporter";
+import {
+  exportFoaAmbixSoundfieldRadarSvg,
+  synthesizeFoaAmbixTimelineWav,
+} from "./story-foa-ambix-spatial-audio-synthesizer";
 import {
   buildMovieRhubarbLipSyncJson,
   synthesizeKoreanFormantGuideWavBytes,
@@ -135,6 +139,25 @@ export function StoryMovieLipSyncExportButtons({
     onStatus?.("포먼트 가이드 보이스(.wav)를 내려받지 못했어요.");
   };
 
+  const handleExportFoaAmbixWav = () => {
+    if (disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0) return;
+    const res = synthesizeFoaAmbixTimelineWav(timeline, storyDoc, 11_025);
+    if (triggerStoryWavDownload(`${safeName}-foa-spatial.ambix.wav`, res.wavBytes)) {
+      onStatus?.("1차 앰비소닉스 4채널(AmbiX ACN/SN3D W·Y·Z·X) 공간 음향(.ambix.wav)을 내려받았어요.");
+      return;
+    }
+    onStatus?.("4채널 공간 음향(.ambix.wav)을 내려받지 못했어요.");
+  };
+
+  const handleExportFoaAmbixRadarSvg = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const res = synthesizeFoaAmbixTimelineWav(timeline, storyDoc, 8_000);
+    const svg = exportFoaAmbixSoundfieldRadarSvg(projectTitle, res.clipCues);
+    if (triggerStoryTextDownload(`${safeName}-foa-soundfield-radar.svg`, svg, "image/svg+xml;charset=utf-8")) {
+      onStatus?.("360도 구면 조화 FOA AmbiX 공간 음장 레이더(.svg)를 내려받았어요.");
+    }
+  };
+
   const handleExportSpriteAtlas = () => {
     if (disabled || !storyDoc || storyDoc.cuts.length === 0) return;
     const pngName = `${safeName}-sprite-atlas.png`;
@@ -194,6 +217,26 @@ export function StoryMovieLipSyncExportButtons({
       >
         <AudioWaveform className="size-3.5 text-accent" aria-hidden="true" />
         <span>포먼트 보이스(.wav)</span>
+      </button>
+      <button
+        type="button"
+        data-testid="story-movie-export-ambix-wav-btn"
+        disabled={disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0}
+        onClick={handleExportFoaAmbixWav}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <Volume2 className="size-3.5 text-accent" aria-hidden="true" />
+        <span>공간음향 FOA(.ambix.wav)</span>
+      </button>
+      <button
+        type="button"
+        data-testid="story-movie-export-ambix-radar-svg-btn"
+        disabled={disabled || timeline.clips.length === 0}
+        onClick={handleExportFoaAmbixRadarSvg}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <Compass className="size-3.5 text-accent" aria-hidden="true" />
+        <span>음장 레이더(.svg)</span>
       </button>
       {storyDoc ? (
         <button
