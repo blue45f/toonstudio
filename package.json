@@ -522,7 +522,7 @@
     "oxlint": "1.98.0",
     "parse5": "8.1.1",
     "playwright": "1.66.0",
-    "redis": "^5.12.1",
+    "redis": "^6.4.0",
     "rollup-plugin-visualizer": "7.3.0",
     "secretlint": "^14.1.0",
     "tailwindcss": "^4.3.5",
