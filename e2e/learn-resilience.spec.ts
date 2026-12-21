@@ -22,10 +22,11 @@ function backup(notes: string) {
   });
 }
 
-/** 학습 홈은 탭 허브라 강좌 카드는 '전체 강좌' 탭에 있다. 첫 강좌(한 문장에서 세 컷의 이야기로)를 연다. */
+/** 장면형 학습 홈의 강좌 목록에서 첫 강좌를 연다. */
 async function openStoryBoardFromHub(page: Page) {
-  await page.getByRole("tab", { name: /전체 강좌/u }).click();
-  await page.getByRole("link", { name: "한 문장에서 세 컷의 이야기로", exact: true }).click();
+  const lessons = page.getByRole("group", { name: "강의 목록", exact: true });
+  await lessons.getByRole("link", { name: /^한 문장에서 세 컷의 이야기로/u }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/learn/lessons/story-board");
 }
 
 async function openLearningDestination(page: Page, name: string, path: string) {
@@ -40,12 +41,22 @@ async function openLearningDestination(page: Page, name: string, path: string) {
   await expect(destination).toHaveAttribute("href", path);
   await destination.click();
   await expect(page).toHaveURL((url) => url.pathname === path);
-  await expect(menu).toHaveJSProperty("open", false);
+  // 학습 홈은 공통 메뉴 대신 장면형 진입 화면을 보여 준다.
+  if (path === "/learn") await expect(page.getByRole("region", { name: "강의", exact: true })).toBeVisible();
+  else await expect(menu).toHaveJSProperty("open", false);
 }
 
 async function openLearningRecords(page: Page) {
-  // 현재 학습 메뉴를 키보드로 연 뒤 기존 기록 관리 목적지를 선택한다.
-  await openLearningDestination(page, "내 학습 기록", "/learn/records");
+  // 강좌 화면에서는 공통 메뉴 대신 이 기기 기록의 펼침 메뉴를 사용한다.
+  const summary = page.locator("summary").filter({ hasText: /^강좌 정보와 이 기기 기록$/u });
+  await expect(summary).toBeVisible();
+  const disclosure = page.locator("details").filter({ has: summary });
+  if (await disclosure.getAttribute("open") === null) await summary.press("Enter");
+  await expect(disclosure).toHaveJSProperty("open", true);
+  const records = disclosure.getByRole("link", { name: "학습 기록 백업·복구", exact: true });
+  await expect(records).toHaveAttribute("href", "/learn/records");
+  await records.click();
+  await expect(page).toHaveURL((url) => url.pathname === "/learn/records");
 }
 
 test("exports a real file and restores only after preview and explicit confirmation", async ({ page, browser }) => {
