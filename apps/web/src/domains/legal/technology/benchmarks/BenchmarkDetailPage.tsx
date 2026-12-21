@@ -28,6 +28,7 @@ import {
 } from "./benchmark-types";
 
 import { PageShell } from "@/shared/components/layout/PageShell";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { cx } from "@/shared/lib/cx";
 import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
@@ -204,6 +205,10 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
   const toonFullCount = useMemo(
     () => summarizeToolSupport(dataset.rows, "toonstudio").full,
     [dataset.rows],
+  );
+  const filteredToonSummary = useMemo(
+    () => summarizeToolSupport(filteredRows, "toonstudio"),
+    [filteredRows],
   );
 
   useDocumentTitle(`${pickBenchmarkText(dataset.title, locale)} · ToonStudio`);
@@ -454,6 +459,19 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
           </p>
           <p className="break-keep text-xs text-fg-3">{copy.coverageHint}</p>
         </div>
+        <SurfaceTelemetryAudioHud
+          testId="benchmark-detail-telemetry-hud"
+          audioButtonTestId="benchmark-detail-audio-btn"
+          locale={locale}
+          className="mt-3"
+          title={locale === "en" ? "Active filter verification split" : "현재 필터 기준 실측 분포"}
+          summaryBadge={`${filteredToonSummary.full}/${filteredRows.length}`}
+          segments={[
+            { id: "full", label: BENCHMARK_SUPPORT_META.full.shortLabel[locale], value: filteredToonSummary.full, tone: "good" },
+            { id: "partial", label: BENCHMARK_SUPPORT_META.partial.shortLabel[locale], value: filteredToonSummary.partial + filteredToonSummary.plugin, tone: "warn" },
+            { id: "none", label: BENCHMARK_SUPPORT_META.none.shortLabel[locale], value: filteredToonSummary.none, tone: "muted" },
+          ]}
+        />
         <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
           {visibleTools.map((tool) => {
             const summary = summarizeToolSupport(filteredRows, tool.id);

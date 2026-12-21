@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { MotionIllustration, type MotionIllustrationName } from "@/shared/motion-assets";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { learningLessonVisual } from "./learning-lesson-visual";
 import { copyText } from "@/shared/lib/copy-text";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { searchYouTubeLearningResources, type YouTubeLearningSearchResponse } from "./learning-resource-client";
 import {
@@ -135,6 +137,8 @@ function ResourceCard({ resource }: { readonly resource: LearningResource }) {
 
 export function LearningResourcesPage() {
   const bt = useBilingual("LearningResourcesPage");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
   const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -172,6 +176,9 @@ export function LearningResourcesPage() {
   }, [format, level, query, role, source, step]);
   const visibleResources = practiceOnly ? matches.filter((resource) => resource.practicePath) : matches;
   const showOtherFormats = practiceOnly && matches.length > 0 && !visibleResources.length;
+  const internalCount = visibleResources.filter((resource) => !resource.external).length;
+  const verifiedExternalCount = visibleResources.filter((resource) => resource.external && resource.verified).length;
+  const practiceReadyCount = visibleResources.filter((resource) => Boolean(resource.practicePath)).length;
 
   function applyFilters(next: URLSearchParams, replace = false) {
     setCopiedQuery(null);
@@ -230,7 +237,7 @@ export function LearningResourcesPage() {
       <header className="academy-page-hero">
         <div>
           <h1>{bt("좋은 강의를 찾고, 바로 실습하세요", "Find a lesson and try it")}</h1>
-          <p className="learn-intro">{bt("툰스튜디오 강좌와 공식 교육 자료를 모았어요. 외부 자료는 원문에서 확인하세요.", "Browse ToonStudio lessons and official resources. External links open the original material.")}</p>
+          <p className="learn-intro">{bt("자체 강좌와 공식 교육 자료 모음이에요(외부 자료는 원문 연결).", "Browse ToonStudio lessons and official resources (external links open originals).")}</p>
         </div>
         <aside>
           <strong>{CURATED_LEARNING_RESOURCES.length}</strong>
@@ -358,6 +365,18 @@ export function LearningResourcesPage() {
             </button>
           </div>
         </div>
+        <SurfaceTelemetryAudioHud
+          testId="learning-resources-telemetry-hud"
+          title={bt("검색 자료 구성 분포", "Resource mix breakdown")}
+          summaryBadge={bt(`표시 ${visibleResources.length}개`, `${visibleResources.length} shown`)}
+          locale={isKo ? "ko" : "en"}
+          className="mb-4"
+          segments={[
+            { id: "internal", label: bt("자체 강좌", "Original lessons"), value: internalCount, tone: "good" },
+            { id: "verified", label: bt("공식·검증 외부", "Verified external"), value: verifiedExternalCount, tone: "accent" },
+            { id: "practice", label: bt("실습 연결", "Practice linked"), value: practiceReadyCount, tone: "cool" },
+          ]}
+        />
         {visibleResources.length > 0
           ? <div className="academy-resource-grid">{visibleResources.map((resource) => <ResourceCard key={resource.id} resource={resource} />)}</div>
           : (
@@ -382,7 +401,7 @@ export function LearningResourcesPage() {
       <section className="academy-youtube-search" aria-labelledby="academy-youtube-title">
         <div className="academy-youtube-copy">
           <h2 id="academy-youtube-title">공개 영상도 필요할 때만 검색</h2>
-          <p>{bt("공개 영상 정보만 검색해요. 영상과 자막은 원문에서 확인하세요. 검색 결과는 공식 강좌와 구분해 표시해요.", "This search lists public video details separately from official lessons. Open the source for the video and captions.")}</p>
+          <p>{bt("공식 강좌와 구분해 공개 영상 정보만 검색해요(영상·자막은 원문 확인).", "Lists public video metadata separately from official lessons (open source for video/captions).")}</p>
           <form onSubmit={(event) => void searchYouTube(event)}>
             <label htmlFor="academy-youtube-query">찾고 싶은 기술
               <input id="academy-youtube-query" className="min-h-11" value={youtubeQuery} maxLength={120} placeholder="예: 손 그리기, 액션 연출, 배경 투시" onChange={(event) => setYoutubeQuery(event.currentTarget.value)} />

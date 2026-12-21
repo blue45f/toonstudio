@@ -29,7 +29,9 @@ import {
 import { useEffect, useId, useState, useSyncExternalStore, type FormEvent, type ReactElement } from "react";
 import { useInRouterContext } from "react-router-dom";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
+import { useI18n } from "@/shared/lib/i18n";
 import {
   getCreatorContinuityServerSnapshot,
   getCreatorContinuitySnapshot,
@@ -137,6 +139,8 @@ function readOnlineStatus(): boolean {
 
 export function WatchCompanionPage(): ReactElement {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
   const uid = useId();
   const continuity = useSyncExternalStore(
     subscribeCreatorContinuity,
@@ -554,10 +558,23 @@ export function WatchCompanionPage(): ReactElement {
 
           <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             {bi(
-              "워치에서 저장한 메모는 이 브라우저에 저장돼요. 같은 브라우저로 스튜디오에 돌아오면 이어서 볼 수 있어요.",
-              "Notes saved on the watch are stored in this browser. Come back to the studio in the same browser to pick them up.",
+              "워치 메모는 이 브라우저에 보관되어 스튜디오에서 바로 이어 확인해요.",
+              "Watch notes stay in this browser so you can continue directly in Studio.",
             )}
           </p>
+
+          <SurfaceTelemetryAudioHud
+            testId="watch-companion-telemetry-hud"
+            title={bi("손목 마감·메모 현황", "Wrist cut & note pulse")}
+            summaryBadge={bi(`진행률 ${ringPercent}%`, `${ringPercent}% cuts`)}
+            locale={isKo ? "ko" : "en"}
+            segments={[
+              { id: "done-cuts", label: bi("완료 컷", "Done cuts"), value: cutProgress.completedCuts, tone: "good" },
+              { id: "left-cuts", label: bi("남은 컷", "Remaining"), value: Math.max(0, cutProgress.targetCuts - cutProgress.completedCuts), tone: "warn" },
+              { id: "notes", label: bi("보관 메모", "Saved notes"), value: notes.length, tone: "accent" },
+              { id: "timer", label: bi("타이머(분)", "Timer (m)"), value: Math.ceil(timerSeconds / 60), tone: "cool" },
+            ]}
+          />
 
           <div className="flex flex-wrap items-center gap-2">
             <button

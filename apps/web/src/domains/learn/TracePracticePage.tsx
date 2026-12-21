@@ -2,6 +2,7 @@ import { ArrowRight, Download, Eye, FlipHorizontal2, ImagePlus, Layers3, Link2, 
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Container } from "@/shared/components/section";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -152,6 +153,19 @@ export function TracePracticePage() {
             icon: <MotionIllustration name={step.illustration} size="lg" />,
           }))}
         />
+        <SurfaceTelemetryAudioHud
+          testId="trace-practice-telemetry-hud"
+          audioButtonTestId="trace-practice-audio-btn"
+          locale={t("ko", "en") === "en" ? "en" : "ko"}
+          className="mt-5"
+          title={t("따라 그리기 실습 단계·모드 구성", "Trace practice steps & guide modes")}
+          summaryBadge={t(practiceFocus.ko, practiceFocus.en)}
+          segments={[
+            { id: "steps", label: t("핵심 단계", "Core steps"), value: STEPS.length, tone: "good" },
+            { id: "focus", label: t("연습 목표", "Focus presets"), value: PRACTICE_FOCUS.length, tone: "accent" },
+            { id: "guides", label: t("가이드 보기", "Guide modes"), value: GUIDE_CHECKS.length, tone: "cool" },
+          ]}
+        />
       </section>
     </MotionReveal>
     <details className="mt-6 rounded-2xl border border-line bg-panel p-5">
@@ -210,8 +224,7 @@ export function TracePracticePage() {
       <div>
         <h2 className="flex items-center gap-2 text-lg font-bold"><ShieldCheck size={18} className="text-accent" />공개·권리 확인</h2>
         <p className="mt-3 text-sm leading-7 text-fg-2">
-          참고 이미지를 볼 수 있다는 사실이 재배포 권한을 뜻하지 않아요. 공개·내보내기 전에 원본의 이용 조건을 직접 확인하세요.
-          이 실습은 다른 사람의 원본 이미지를 자동 게시하거나 학습 데이터로 전송하지 않아요.
+          공개 전 원본 이용권을 확인하세요(이 실습은 참고 이미지를 자동 게시하거나 학습 데이터로 전송하지 않아요).
         </p>
       </div>
     </section>

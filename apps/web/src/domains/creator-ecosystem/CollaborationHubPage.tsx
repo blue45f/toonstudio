@@ -13,6 +13,7 @@ import {
 import { CollaborationProposalListSection, type CollaborationProposalItem } from "./CollaborationProposalListSection";
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 import { SectionArt } from "@/shared/components/section-art";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 
@@ -174,6 +175,12 @@ export function CollaborationHubPage() {
     [creators, creatorQuery, creatorTypeFilter, typeLabel],
   );
   const isDirectoryFiltered = creatorQuery.trim().length > 0 || creatorTypeFilter !== "all";
+  const verifiedOnlyCount = useMemo(
+    () => filteredCreators.filter((creator) => !creator.acceptUnverified).length,
+    [filteredCreators],
+  );
+  const openUnverifiedCount = filteredCreators.length - verifiedOnlyCount;
+  const hudLocale: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
 
   const selectedCreator = useMemo(
     () => creators.find((item) => item.userId === selectedCreatorId) ?? null,
@@ -319,8 +326,8 @@ export function CollaborationHubPage() {
     <CreatorEcosystemLayout
       title={bt("작가 IP 협업", "Creator IP collaboration") + " · " + screens.find((screen) => screen.id === activeScreen)?.label}
       intro={bt(
-        "굿즈, 영상, 브랜드, 출판, 애니메이션, 게임, 판권 제안을 정해진 양식으로 주고받아요. 작가는 받을 제안 범위와 인증 안 된 제안을 받을지 직접 정하고, 기업은 인증 상태와 예산, 권리 범위를 밝혀서 제안해요.",
-        "Structured proposals for goods, video, brand, publishing, animation, game, and licensing deals. Creators set which proposal types and unverified senders they accept; businesses state verification, budget, and rights up front.",
+        "굿즈·영상·출판·게임 등 IP 제안을 기업 인증·예산·권리 조건과 함께 주고받아요.",
+        "Exchange IP proposals for goods, video, publishing, and games with clear verification, budget, and rights.",
       )}
     >
       <TaskScreenNavigation label={bt("협업 작업 선택", "Collaboration task")} items={screens} activeScreen={activeScreen} defaultScreen="creators" />
@@ -352,6 +359,19 @@ export function CollaborationHubPage() {
             {bt("공개 작가 CSV", "Export creators CSV")}
           </button>
         </div>
+        <SurfaceTelemetryAudioHud
+          testId="collaboration-hub-telemetry-hud"
+          audioButtonTestId="collaboration-hub-audio-btn"
+          locale={hudLocale}
+          className="mt-4"
+          title={bt("협업 디렉터리 현황", "Collaboration directory pulse")}
+          summaryBadge={bt(`공개 ${filteredCreators.length}명`, `${filteredCreators.length} listed`)}
+          segments={[
+            { id: "verified", label: bt("인증 전용", "Verified only"), value: verifiedOnlyCount, tone: "good" },
+            { id: "unverified", label: bt("일반 허용", "Open intake"), value: openUnverifiedCount, tone: "accent" },
+            { id: "threads", label: bt("내 제안함", "My threads"), value: inbox.length + sent.length, tone: "cool" },
+          ]}
+        />
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <input
             type="search"
@@ -448,8 +468,8 @@ export function CollaborationHubPage() {
               <h2 id="collab-canvas-title" className="text-xl font-bold">{bt("실시간 공동 캔버스", "Live co-drawing canvas")}</h2>
               <p className="mt-1 text-sm leading-6 text-fg-2">
                 {bt(
-                  "제안을 주고받기 전에, 같은 캔버스에서 함께 그려 보세요. 캔버스를 열면 라이브 세션이 시작되고, 열린 화면의 주소를 동료에게 보내면 같은 캔버스에 바로 들어와요.",
-                  "Before proposals go back and forth, try drawing together on one canvas. Opening the canvas starts a live session — share the opened page's address and your collaborators join the same canvas right away.",
+                  "캔버스를 열고 주소를 공유하면 동료와 실시간 공동 드로잉 세션을 바로 시작해요.",
+                  "Open the canvas and share its link to start a live co-drawing session right away.",
                 )}
               </p>
             </div>

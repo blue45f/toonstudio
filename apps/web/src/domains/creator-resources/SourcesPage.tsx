@@ -2,7 +2,9 @@ import { Download, Link2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
+import { useI18n } from "@/shared/lib/i18n";
 import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
@@ -57,6 +59,8 @@ const INITIAL_VISIBLE = 24;
 
 export function SourcesPage() {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
   useDocumentTitle(tx("자료 출처"));
   const { pathname, hash } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -113,6 +117,10 @@ export function SourcesPage() {
   const autoExpand = Boolean(normalized) || commercialFilter !== "all" || freeOnly || keylessOnly || liveOnly || directImportOnly || Boolean(hash);
   const visibleRows = autoExpand ? rows : rows.slice(0, visibleLimit);
   const remainingRows = Math.max(0, rows.length - visibleRows.length);
+  const matchedCoreCount = rows.filter((source) => source.commercial === "상업 핵심 후보").length;
+  const matchedConditionalCount = rows.filter((source) => source.commercial === "조건부 상업 이용").length;
+  const matchedLiveCount = rows.filter((source) => resourceSourceIntegrationLabel(source) === "운영 연결").length;
+  const matchedKeylessCount = rows.filter((source) => source.freeKeyless === true).length;
   const resetFilters = () => {
     updateFilterParams({ q: "", free: false, keyless: false, live: false, direct: false, commercial: "all" });
   };
@@ -215,7 +223,19 @@ export function SourcesPage() {
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-accent" checked={liveOnly} onChange={(event) => updateFilterParams({ live: event.target.checked })} />{tx("실제 검색 연결만 보기")}</label>
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-accent" checked={directImportOnly} onChange={(event) => updateFilterParams({ direct: event.target.checked })} />{tx("Studio 직접 가져오기 후보만 보기")}</label>
     </div>
-    <p className="text-sm leading-7 text-fg-2">{tx("무료 표시는 API 이용료 기준이에요. 계정·키·승인, 호스팅·전송량, 개별 자료의 저작권·상업 이용 조건은 별도이며, 신청 예정·검토 제공처는 아직 연결된 상태가 아니에요.")}</p>
+    <p className="text-xs text-fg-2">{tx("무료 표시는 API 이용료 기준이며 계정·키·호스팅·개별 저작권 조건은 별도예요.")}</p>
+    <SurfaceTelemetryAudioHud
+      testId="sources-directory-telemetry-hud"
+      title={isKo ? "제공처 권리·연결 분포" : "Provider rights & integration mix"}
+      summaryBadge={isKo ? `필터 결과 ${rows.length}곳` : `${rows.length} providers`}
+      locale={isKo ? "ko" : "en"}
+      segments={[
+        { id: "core", label: isKo ? "상업 핵심" : "Commercial core", value: matchedCoreCount, tone: "good" },
+        { id: "cond", label: isKo ? "조건부 상업" : "Conditional", value: matchedConditionalCount, tone: "accent" },
+        { id: "live", label: isKo ? "운영 연결" : "Live connected", value: matchedLiveCount, tone: "cool" },
+        { id: "keyless", label: isKo ? "키 없는 무료" : "Keyless free", value: matchedKeylessCount, tone: "good" },
+      ]}
+    />
     <details className="rounded-2xl border border-accent/30 bg-accent-soft/50 px-5 py-3">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
         <span>{tx("자료를 모으는 데서, 콘텐츠를 만드는 데까지")}</span>

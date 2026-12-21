@@ -17,6 +17,7 @@ import type { PromotionReport } from "@toonstudio/contracts/promotion";
 import { promotionClient } from "@/platform/promotion-client";
 import { getApiErrorMessage } from "@/platform/api";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { useApp } from "@/shared/lib/store";
@@ -194,6 +195,22 @@ function PromotionReports({ userId }: { userId: string | null }) {
           </button>
         )}
       </div>
+
+      {userId && items && items.length > 0 ? (
+        <SurfaceTelemetryAudioHud
+          testId="promotion-moderation-telemetry-hud"
+          audioButtonTestId="promotion-moderation-audio-btn"
+          locale={isKo ? "ko" : "en"}
+          className="mt-3"
+          title={bt("홍보 신고 공개·차단 분포", "Promotion report visibility split")}
+          summaryBadge={bt(`${filteredItems?.length ?? 0}/${counts.total}건`, `${filteredItems?.length ?? 0}/${counts.total} shown`)}
+          segments={[
+            { id: "visible", label: bt("공개 유지", "Visible"), value: counts.visible, tone: "good" },
+            { id: "hidden", label: bt("비공개 전환", "Hidden"), value: counts.hidden, tone: "warn" },
+            { id: "filtered", label: bt("필터 일치", "Filtered"), value: filteredItems?.length ?? 0, tone: "accent" },
+          ]}
+        />
+      ) : null}
 
       {userId && items && items.length > 0 && (
         <div className="mt-3 space-y-2 rounded-xl border border-line bg-card p-3">

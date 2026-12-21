@@ -2,6 +2,7 @@ import { ArrowRight, BookOpen, Check, Play, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { matchesSearch } from "../learning-model";
@@ -77,6 +78,19 @@ export function DirectionLearningPage() {
     </header>
 
     <div className="direction-progress-row"><span>{t("내 학습", "My progress")} <strong>{completed}/{DIRECTION_LESSONS.length}</strong></span><progress value={completed} max={DIRECTION_LESSONS.length} aria-label={t("연출 과정 완료", "Direction course completion")} /><Link to="/learn/records">{t("기록", "Records")}</Link></div>
+    <SurfaceTelemetryAudioHud
+      testId="direction-learning-telemetry-hud"
+      audioButtonTestId="direction-learning-audio-btn"
+      locale={t("ko", "en") === "en" ? "en" : "ko"}
+      className="my-3"
+      title={t("컷 연출 실습 완료·탐색 분포", "Direction practice completion split")}
+      summaryBadge={`${completed}/${DIRECTION_LESSONS.length}`}
+      segments={[
+        { id: "done", label: t("완료 실습", "Completed"), value: completed, tone: "good" },
+        { id: "left", label: t("남은 실습", "Remaining"), value: Math.max(0, DIRECTION_LESSONS.length - completed), tone: "muted" },
+        { id: "filtered", label: t("필터 결과", "Filtered"), value: filtered.length, tone: "accent" },
+      ]}
+    />
     {store.warning && <div className="direction-storage-warning" role="status"><p>{store.warning}</p><button type="button" onClick={store.retrySave}>{t("저장 다시 시도", "Retry saving")}</button></div>}
 
     <section id="direction-lessons" aria-labelledby="direction-lessons-title">
@@ -102,7 +116,7 @@ export function DirectionLearningPage() {
     <details className="direction-technique-map"><summary>{t("원하는 효과로 연출 찾기", "Find a technique by its effect")}</summary><table><caption className="sr-only">{t("연출 효과와 실습 연결", "Effects and practice links")}</caption><thead><tr><th scope="col">{t("장면의 목표", "Scene goal")}</th><th scope="col">{t("실험할 것", "Try changing")}</th></tr></thead><tbody>{EFFECTS.map((effect) => <tr key={effect.mode}><th scope="row">{t(effect.ko, effect.en)}</th><td><Link to={directionLessonLink(effect.mode, true)}>{t(effect.methodKo, effect.methodEn)} <ArrowRight size={14} aria-hidden="true" /></Link></td></tr>)}</tbody></table></details>
 
     <div className="direction-next-links"><Link to="/learn/glossary"><BookOpen size={20} aria-hidden="true" /><span>{t("모르는 용어 찾아보기", "Look up a term")}</span><ArrowRight size={18} aria-hidden="true" /></Link><Link to="/learn/paths/direction-practice"><Play size={20} aria-hidden="true" /><span>{t("과제·퀴즈로 확인하기", "Review with tasks and quizzes")}</span><ArrowRight size={18} aria-hidden="true" /></Link></div>
-    <p className="direction-local-note">{t("학습 기록은 이 브라우저에 저장됩니다. 기기를 바꾸기 전 학습 기록에서 백업할 수 있어요.", "Learning records stay in this browser. Back them up from Records before switching devices.")}</p>
+    <p className="direction-local-note">{t("학습 기록은 이 브라우저에 저장되며 기록 화면에서 백업할 수 있어요.", "Records stay in this browser and can be backed up from Records.")}</p>
     <p className="direction-local-note"><Link to="/community/participate">{t("독자·작가로 의견 나누기", "Share your view as a reader or creator")} →</Link></p>
   </div>;
 }

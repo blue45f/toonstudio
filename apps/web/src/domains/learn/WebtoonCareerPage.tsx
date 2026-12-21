@@ -2,6 +2,7 @@ import { Download, Link2, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import {
@@ -106,11 +107,16 @@ export function WebtoonCareerPage() {
     downloadWebtoonCareerCsv("toonstudio-webtoon-careers.csv", csv);
   };
 
+  const debutCount = visibleRoles.filter((role) => role.educationGoal === "debut").length;
+  const storyCount = visibleRoles.filter((role) => role.educationGoal === "story").length;
+  const artCount = visibleRoles.filter((role) => role.educationGoal === "art").length;
+  const prodPdCount = visibleRoles.filter((role) => role.educationGoal === "production" || role.educationGoal === "pd").length;
+
   return (
     <LearningReferenceLayout
       eyebrow="웹툰 직업 지도"
       title="작가 한 명이 아니라, 한 편을 만드는 역할들"
-      intro="웹툰 제작에서 자주 만나는 8개 역할을 주요 업무·필요 역량·포트폴리오 증거와 연결했어요. 실제 현장에서는 한 사람이 여러 역할을 맡거나 회사마다 직무 이름이 달라질 수 있어요."
+      intro="웹툰 제작 핵심 8개 직무를 업무·역량·포트폴리오 증거와 연결했어요(현장에 따라 겸직·명칭 차이 가능)."
       actions={(
         <>
           <a className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:bg-accent-2" href="#career-roles">
@@ -205,7 +211,21 @@ export function WebtoonCareerPage() {
           </label>
         </div>
 
-        <div className="mt-7 grid gap-6 lg:grid-cols-2">
+        <SurfaceTelemetryAudioHud
+          testId="webtoon-career-telemetry-hud"
+          title="직무 목표별 역할 분포"
+          summaryBadge={`표시 ${visibleRoles.length}/${WEBTOON_CAREER_ROLES.length}개`}
+          locale="ko"
+          className="mt-4"
+          segments={[
+            { id: "debut", label: "연재·데뷔", value: debutCount, unit: "개", tone: "good" },
+            { id: "story", label: "스토리·콘티", value: storyCount, unit: "개", tone: "accent" },
+            { id: "art", label: "작화·배경·채색", value: artCount, unit: "개", tone: "cool" },
+            { id: "prod", label: "제작·PD", value: prodPdCount, unit: "개", tone: "warn" },
+          ]}
+        />
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
           {visibleRoles.map((role, index) => (
             <article key={role.id} className="flex flex-col overflow-hidden rounded-3xl border border-line bg-panel">
               <div className="relative flex items-center justify-between gap-4 bg-accent-soft/25 px-6 py-5 sm:px-7">
@@ -275,22 +295,25 @@ export function WebtoonCareerPage() {
         )}
       </section>
 
-      <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-labelledby="career-collaboration-title">
-        <h2 id="career-collaboration-title" className="mt-2 text-2xl font-bold">스토리 작가와 그림 작가가 다르다면 반드시 합의할 것</h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <details className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+          <h2 id="career-collaboration-title" className="text-lg font-bold sm:text-xl">스토리 작가와 그림 작가가 다르다면 반드시 합의할 것</h2>
+          <span className="shrink-0 text-xs font-semibold text-fg-3">4대 협업 합의 기준</span>
+        </summary>
+        <div className="mt-5 grid gap-4 border-t border-line/70 pt-5 md:grid-cols-2 lg:grid-cols-4">
           {[
             ["인계 기준", "시나리오·콘티·작화 중 어느 상태에서 다음 담당자에게 넘길지"],
             ["수정 권한", "대사·컷·캐릭터·배경을 누가 어디까지 바꿀 수 있는지"],
             ["완료 정의", "검수 체크리스트와 최종 승인자를 누구로 둘지"],
             ["파일 규칙", "레이어 이름·버전·원본·내보내기 파일을 어떻게 관리할지"],
           ].map(([title, description]) => (
-            <article key={title} className="rounded-2xl border border-line bg-canvas p-5">
+            <article key={title} className="rounded-2xl border border-line bg-canvas p-4">
               <h3 className="font-bold">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-fg-2">{description}</p>
+              <p className="mt-1.5 text-sm leading-6 text-fg-2">{description}</p>
             </article>
           ))}
         </div>
-      </section>
+      </details>
     </LearningReferenceLayout>
   );
 }

@@ -24,6 +24,7 @@ import { Container } from "@/shared/components/section";
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
@@ -181,7 +182,7 @@ export function MembershipUsagePage() {
         icon={Gauge}
         eyebrow={t("멤버십 사용량", "MEMBERSHIP USAGE")}
         title={t("내 멤버십 사용량", "My membership usage")}
-        description={t("실제 서버에 저장된 Studio 자산, 오늘 업로드량, 활동 포인트 적립 잔여량을 확인해요. 멤버십이 낮아져 한도를 넘더라도 기존 데이터는 자동 삭제하지 않아요.", "Check your Studio assets stored on the server, today's upload volume, and remaining activity points. Even if your membership drops and you exceed limits, existing data is never deleted automatically.")}
+        description={t("서버 저장공간·일일 업로드·활동 포인트를 확인하며 한도 초과 시에도 기존 데이터는 보존돼요.", "Track storage, daily uploads, and activity points; existing data is never auto-deleted.")}
       />
 
       {error ? (
@@ -289,6 +290,20 @@ export function MembershipUsagePage() {
               </p>
             </article>
           </section>
+
+          <SurfaceTelemetryAudioHud
+            testId="membership-usage-telemetry-hud"
+            audioButtonTestId="membership-usage-audio-btn"
+            locale={isKo ? "ko" : "en"}
+            className="mt-4"
+            title={t("저장공간·적립·알림 요약", "Storage, rewards & notice pulse")}
+            summaryBadge={`${percent(overview.storage.usageRatio)}%`}
+            segments={[
+              { id: "storage", label: t("저장소 점유", "Storage used"), value: percent(overview.storage.usageRatio), unit: "%", tone: overview.storage.status === "normal" ? "good" : "warn" },
+              { id: "rewards", label: t("남은 적립", "Open rewards"), value: Object.values(overview.activityRewards).filter((u) => u.remaining > 0).length, tone: "accent" },
+              { id: "notices", label: t("미확인 공지", "Unread notices"), value: unseen.length, tone: unseen.length > 0 ? "warn" : "muted" },
+            ]}
+          />
 
           {overview.storage.status !== "normal" ? (
             <section className="mt-5 rounded-3xl border border-warn/35 bg-warn/5 p-5">

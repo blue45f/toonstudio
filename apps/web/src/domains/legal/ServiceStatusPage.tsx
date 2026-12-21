@@ -32,6 +32,7 @@ import {
 } from "@/platform/service-capability-state";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -256,6 +257,9 @@ export function ServiceStatusPage() {
       .toLowerCase()
       .includes(normalizedQuery);
   });
+  const availableCount = visibleEntries.filter(([, capState]) => capState === "available").length;
+  const degradedCount = visibleEntries.filter(([, capState]) => capState === "degraded").length;
+  const unavailableCount = visibleEntries.filter(([, capState]) => capState === "unavailable").length;
 
   const handleCopyStatusLink = async () => {
     if (typeof window === "undefined") return;
@@ -397,30 +401,45 @@ export function ServiceStatusPage() {
           ) : null}
 
           {report ? (
-            <div
-              data-testid="service-status-lane-summary"
-              role="group"
-              aria-label={bi("5대 핵심 운영 레인 요약", "5 core operational lanes")}
-              className="service-status-lanes"
-            >
-              {CORE_LANES.map((lane) => {
-                const laneState = aggregateLaneState(report.capabilities, lane.keys);
-                const statusCopy = STATE_COPY[laneState];
-                return (
-                  <div
-                    key={lane.id}
-                    data-testid={`service-lane-${lane.id}`}
-                    data-lane-state={laneState}
-                    title={bi(lane.noteKo, lane.noteEn)}
-                    className="service-status-lane"
-                  >
-                    <span className="legal-dots__dot" data-tone={LANE_TONE[laneState]} aria-hidden="true" />
-                    <strong>{bi(lane.ko, lane.en)}</strong>
-                    <span className="service-status-lane__state">{bi(statusCopy.ko, statusCopy.en)}</span>
-                  </div>
-                );
-              })}
-            </div>
+            <>
+              <div
+                data-testid="service-status-lane-summary"
+                role="group"
+                aria-label={bi("5대 핵심 운영 레인 요약", "5 core operational lanes")}
+                className="service-status-lanes"
+              >
+                {CORE_LANES.map((lane) => {
+                  const laneState = aggregateLaneState(report.capabilities, lane.keys);
+                  const statusCopy = STATE_COPY[laneState];
+                  return (
+                    <div
+                      key={lane.id}
+                      data-testid={`service-lane-${lane.id}`}
+                      data-lane-state={laneState}
+                      title={bi(lane.noteKo, lane.noteEn)}
+                      className="service-status-lane"
+                    >
+                      <span className="legal-dots__dot" data-tone={LANE_TONE[laneState]} aria-hidden="true" />
+                      <strong>{bi(lane.ko, lane.en)}</strong>
+                      <span className="service-status-lane__state">{bi(statusCopy.ko, statusCopy.en)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <SurfaceTelemetryAudioHud
+                testId="service-status-telemetry-hud"
+                audioButtonTestId="service-status-audio-btn"
+                locale={locale}
+                className="mt-3"
+                title={bi("기능 가동률 분포", "Capability availability split")}
+                summaryBadge={bi(`${visibleEntries.length}개 항목`, `${visibleEntries.length} capabilities`)}
+                segments={[
+                  { id: "available", label: bi("정상 기능", "Operational items"), value: availableCount, tone: "good" },
+                  { id: "degraded", label: bi("제한 기능", "Limited items"), value: degradedCount, tone: "warn" },
+                  { id: "unavailable", label: bi("중지 기능", "Paused items"), value: unavailableCount, tone: "muted" },
+                ]}
+              />
+            </>
           ) : null}
 
           <section aria-labelledby="capability-status-title" className="service-status-features">

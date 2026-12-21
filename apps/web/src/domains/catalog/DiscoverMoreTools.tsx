@@ -17,7 +17,9 @@ import {
 import { useState } from "react";
 
 import { SiteStepList } from "@/domains/legal/public/site-step-list";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { runSafeSameDocumentViewTransition as runSameDocumentViewTransition } from "@/shared/lib/safe-view-transition";
 import { cn } from "@/shared/lib/utils";
@@ -142,6 +144,8 @@ export function DiscoverMoreTools({ snapshot, loading }: {
   readonly loading: boolean;
 }) {
   const bt = useBilingual("DiscoverHubPage");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
   const [activeTrackId, setActiveTrackId] = useState<DiscoverSerializationTrackId>("all");
   const activeTrack =
     DISCOVER_SERIALIZATION_TRACKS.find((track) => track.id === activeTrackId) ??
@@ -245,6 +249,19 @@ export function DiscoverMoreTools({ snapshot, loading }: {
             bt("결정이 어렵다면 랭킹·랜덤·비교로 후보를 줄여요.", "If choosing is hard, narrow candidates with Rankings, Random or Compare."),
           ]}
         />
+        {snapshot ? (
+          <SurfaceTelemetryAudioHud
+            testId="discover-catalog-telemetry-hud"
+            title={bt("추천 선반 구성 분포", "Curated shelf composition")}
+            locale={isKo ? "ko" : "en"}
+            segments={[
+              { id: "today", label: bt("요일 업데이트", "Daily updates"), value: snapshot.todayReleases.length, tone: "accent" },
+              { id: "rated", label: bt("평점 상위", "Top rated"), value: snapshot.topRated.length, tone: "good" },
+              { id: "free", label: bt("기다무·무료", "Wait-free"), value: snapshot.waitFree.length, tone: "cool" },
+              { id: "new", label: bt("신작", "New releases"), value: snapshot.newest.length, tone: "warn" },
+            ]}
+          />
+        ) : null}
         <div className="discover-hub-catalog border-t border-line/60 pt-3">
           <CatalogSnapshotLine snapshot={snapshot} loading={loading} />
         </div>

@@ -35,6 +35,11 @@ import {
   optimizeSubwayTrackLaneOrdering,
 } from "./story-subway-crossing-minimization-optimizer";
 import {
+  analyzeSubwayTrackPowerShifts,
+  balanceSubwayUnderdogCounterbeat,
+  exportSubwayPowerShiftSvg,
+} from "./story-subway-faction-power-shift-ledger";
+import {
   auditSubwayWorldTravelPhysics,
   exportSubwayWorldAtlasGeoJson,
   relaxSubwayImpossibleTravelDelays,
@@ -89,6 +94,7 @@ export function PlotrDualSubwayTimelineView({
     () => analyzeSubwayBPlotConvergence(document),
     [document],
   );
+  const powerShifts = useMemo(() => analyzeSubwayTrackPowerShifts(document), [document]);
   const travelPhysics = useMemo(() => auditSubwayWorldTravelPhysics(document), [document]);
   const visiblePins = useMemo(
     () => filterWorldMapPinsByEra(document.mapPins, eraCursor),
@@ -519,6 +525,48 @@ export function PlotrDualSubwayTimelineView({
               >
                 <Download className="size-3.5 text-accent" aria-hidden="true" />
                 <span>노선 설계도(.md)</span>
+              </button>
+            </div>
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-1.5 text-xs tabular-nums">
+            <span data-testid="subway-power-shift-badge" className="font-semibold text-fg-2">
+              {powerShifts.summaryKo}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {powerShifts.needsUnderdogCounterbeat ? (
+                <button
+                  type="button"
+                  data-testid="subway-balance-power-shift-btn"
+                  onClick={() => {
+                    const balanced = balanceSubwayUnderdogCounterbeat(document);
+                    onChange(balanced.nextDocument);
+                    setCanvasFeedback(
+                      `소외 노선 반격 역 ${balanced.updatedEventCount}곳을 배치해 주도권 역전(${balanced.afterReport.leadReversalCount}회)을 확보했어요.`,
+                    );
+                  }}
+                  className={`${BTN_BASE} border-accent/50 bg-accent-soft text-accent`}
+                >
+                  <GitMerge className="size-3.5" aria-hidden="true" />
+                  <span>소외 노선 반격 전환</span>
+                </button>
+              ) : null}
+              <button
+                type="button"
+                data-testid="subway-export-power-shift-svg-btn"
+                disabled={document.events.length === 0}
+                onClick={() => {
+                  const safeTitle = (document.title.trim() || "subway-timeline").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+                  triggerStoryTextDownload(
+                    `${safeTitle}-power-shift.power-shift.svg`,
+                    exportSubwayPowerShiftSvg(document),
+                    "image/svg+xml;charset=utf-8",
+                  );
+                  setCanvasFeedback("세력·노선 주도권 역전 모멘텀 차트(.svg)를 내려받았어요.");
+                }}
+                className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+              >
+                <Download className="size-3.5 text-accent" aria-hidden="true" />
+                <span>주도권 역전도(.svg)</span>
               </button>
             </div>
           </div>

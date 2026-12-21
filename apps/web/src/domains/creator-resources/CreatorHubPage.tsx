@@ -37,6 +37,8 @@ import { downloadText, useCreatorWorkspace } from "./workspace";
 import { SiteSectionTabs, SiteTabPanel, type SiteSectionTab } from "@/domains/legal/public/site-section-tabs";
 import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs";
 import { SiteRail } from "@/domains/legal/public/site-rail";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { useI18n } from "@/shared/lib/i18n";
 import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
@@ -78,6 +80,8 @@ export interface CreatorHubPageProps {
 export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps = {}) {
   useBilingualI18nRevision();
   const bt = useBilingual("CreatorHubPage");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
   const navigate = useNavigate();
   const { hash, search } = useLocation();
   const sourceToolsRef = useRef<HTMLDetailsElement>(null);
@@ -303,6 +307,18 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
             </div>
           </section>
         ) : <>
+          <SurfaceTelemetryAudioHud
+            testId="creator-hub-telemetry-hud"
+            title={bt("리서치 근거·권리 분포", "Research evidence & rights mix")}
+            summaryBadge={bt(`제공처 ${summary.providerCount}곳`, `${summary.providerCount} providers`)}
+            locale={isKo ? "ko" : "en"}
+            segments={[
+              { id: "cc0", label: bt("CC0 확인", "CC0 verified"), value: summary.publicDomainCount, tone: "good" },
+              { id: "review", label: bt("조건 확인", "Terms check"), value: summary.rightsReviewCount, tone: "warn" },
+              { id: "story", label: bt("기획 항목", "Story fields"), value: summary.storyCompleted, tone: "accent" },
+              { id: "notes", label: bt("작성 노트", "Desk notes"), value: researchNotebook.entries.length, tone: "cool" },
+            ]}
+          />
           <section id="workspace-overview" className="scroll-mt-24" aria-labelledby="workspace-overview-title">
             <h3 id="workspace-overview-title" className="sr-only">{tx("리서치 상태 요약")}</h3>
             <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -396,7 +412,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
           void updateWorkspace((value) => ({ ...value, saved: value.saved.filter((item) => item.id !== id) }));
         }} />
         <section id="research-export" data-own-control-size="" className="scroll-mt-24 space-y-4 border-t border-line pt-6" aria-labelledby="research-export-title">
-          <header><p className="text-xs font-medium text-accent">{tx("휴대·복구 가능한 기록")}</p><h3 id="research-export-title" className="mt-1 text-xl font-semibold">{tx("내보내기와 백업")}</h3><p className="mt-2 text-sm leading-7 text-fg-2">{tx("리서치 초점·검색 기록·판단 노트·기획·출처를 읽기 쉬운 문서로 내보내거나, 자료·기획서 작업공간을 JSON으로 백업하세요.")}</p></header>
+          <header><p className="text-xs font-medium text-accent">{tx("휴대·복구 가능한 기록")}</p><h3 id="research-export-title" className="mt-1 text-xl font-semibold">{tx("내보내기와 백업")}</h3><p className="mt-1.5 text-sm text-fg-2">{tx("브리프·출처 문서(MD)로 내보내거나 작업공간 전체를 JSON으로 백업하세요.")}</p></header>
           <div className="flex flex-wrap gap-2.5">
             <button type="button" className={RESOURCE_BUTTON} disabled={briefIsEmpty} onClick={exportResearchBrief}>{tx("리서치 브리프 내보내기")}</button>
             <button type="button" className={RESOURCE_BUTTON} disabled={!workspace.saved.length} onClick={() => downloadText("toonstudio-sources.md", attributionMarkdown(workspace.saved))}>{tx("출처 목록 내보내기")}</button>

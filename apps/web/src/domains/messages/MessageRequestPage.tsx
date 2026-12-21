@@ -22,6 +22,7 @@ import {
 } from "@/platform/messaging-client";
 import { Container } from "@/shared/components/section";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -372,6 +373,19 @@ function MessageRequestForm() {
             <span className="mt-1.5 block text-right text-xs text-fg-3">{text.length}/300</span>
           </label>
 
+          <SurfaceTelemetryAudioHud
+            testId="message-request-telemetry-hud"
+            audioButtonTestId="message-request-audio-btn"
+            locale={bt("ko", "en") === "en" ? "en" : "ko"}
+            title={bt("첫 메시지 분량·안전 점검", "First-message length & safety")}
+            summaryBadge={`${text.length}/300`}
+            segments={[
+              { id: "written", label: bt("입력 글자", "Typed chars"), value: text.trim().length, tone: "good" },
+              { id: "left", label: bt("남은 글자", "Chars left"), value: Math.max(0, 300 - text.length), tone: "muted" },
+              { id: "url", label: bt("외부 링크", "External URL"), value: hasExternalUrl ? 1 : 0, tone: "warn" },
+            ]}
+          />
+
           {hasExternalUrl && (
             <div
               role="status"
@@ -396,17 +410,10 @@ function MessageRequestForm() {
             </div>
           )}
 
-          <section aria-label="안전 안내" className="rounded-2xl border border-line bg-panel px-4 py-4">
-            <div className="flex gap-3">
-              <ShieldCheck size={20} className="shrink-0 text-accent" />
-              <div>
-                <h2 className="text-base font-semibold">안전한 첫 연락</h2>
-                <ul className="mt-2 space-y-1 text-xs leading-relaxed text-fg-2">
-                  <li>상대가 수락하기 전에는 추가 메시지를 보낼 수 없어요.</li>
-                  <li>동일 문구 반복과 과도한 요청은 자동으로 제한돼요.</li>
-                  <li>상대는 요청을 거절하거나 회원을 차단·신고할 수 있어요.</li>
-                </ul>
-              </div>
+          <section aria-label="안전 안내" className="rounded-2xl border border-line bg-panel px-4 py-3">
+            <div className="flex items-center gap-2.5 text-xs text-fg-2">
+              <ShieldCheck size={18} className="shrink-0 text-accent" aria-hidden="true" />
+              <p><strong className="text-fg">안전한 첫 연락:</strong> 수락 전 단건 전달만 허용되며 반복 전송은 자동 제한돼요.</p>
             </div>
           </section>
 

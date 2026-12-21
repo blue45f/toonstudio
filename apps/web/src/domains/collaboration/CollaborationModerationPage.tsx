@@ -11,6 +11,7 @@ import { useAdminGate } from "../admin/public/admin-client";
 import type { CollaborationReport } from "@toonstudio/contracts/collaboration";
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getApiErrorMessage } from "@/platform/api";
@@ -98,6 +99,20 @@ function Reports() {
   return <div className="space-y-4">
     {error && <CollabNotice error>{error}<button type="button" className={`${collabButton} ml-3`} onClick={() => setRefresh((value) => value + 1)}>{bt("다시 불러오기", "Reload")}</button></CollabNotice>}
     {!items && !error && <div role="status" aria-label={bt("신고를 불러오는 중", "Loading reports")} className="space-y-4"><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /></div>}
+    {items && items.length > 0 ? (
+      <SurfaceTelemetryAudioHud
+        testId="collab-moderation-telemetry-hud"
+        audioButtonTestId="collab-moderation-audio-btn"
+        locale={bt("ko", "en") === "en" ? "en" : "ko"}
+        title={bt("신고 공고 공개·차단 분포", "Reported post visibility split")}
+        summaryBadge={bt(`${visibleItems?.length ?? 0}/${items.length}건`, `${visibleItems?.length ?? 0}/${items.length} shown`)}
+        segments={[
+          { id: "visible", label: bt("공개 유지", "Visible"), value: items.filter((i) => !i.hidden).length, tone: "good" },
+          { id: "hidden", label: bt("비공개 전환", "Hidden"), value: items.filter((i) => i.hidden).length, tone: "warn" },
+          { id: "filtered", label: bt("필터 일치", "Filtered"), value: visibleItems?.length ?? 0, tone: "accent" },
+        ]}
+      />
+    ) : null}
     {items && items.length > 0 && (
       <section className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,1fr)_200px_auto_auto] sm:items-end">
         <CollabField label={bt("신고 제목·사유 검색", "Search title or reason")}>

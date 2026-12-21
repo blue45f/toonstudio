@@ -22,6 +22,7 @@ import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-de
 import { EcosystemBenchmarkVisualDeck } from "@/domains/showcase/public/ecosystem-benchmark-deck";
 import { PageShell } from "@/shared/components/layout/PageShell";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -166,6 +167,9 @@ export function BenchmarkHubPage() {
       total: summary.total,
     };
   });
+  const totalFullItems = telemetryRows.reduce((acc, row) => acc + row.full, 0);
+  const totalPartialItems = telemetryRows.reduce((acc, row) => acc + row.partial, 0);
+  const totalGapItems = Math.max(0, totalItems - totalFullItems - totalPartialItems);
 
   return (
     <PageShell surfaceKind="explanation">
@@ -298,6 +302,19 @@ export function BenchmarkHubPage() {
                 </dd>
               </div>
             </dl>
+
+            <SurfaceTelemetryAudioHud
+              testId="benchmark-hub-telemetry-hud"
+              audioButtonTestId="benchmark-hub-audio-btn"
+              locale={locale}
+              title={locale === "en" ? "5-suite verification pulse" : "5대 영역 실측 검증 브리핑"}
+              summaryBadge={`${totalFullItems}/${totalItems}`}
+              segments={[
+                { id: "full", label: copy.telemetryLegendFull, value: totalFullItems, tone: "good" },
+                { id: "partial", label: copy.telemetryLegendPartial, value: totalPartialItems, tone: "warn" },
+                { id: "gap", label: copy.telemetryLegendGap, value: totalGapItems, tone: "muted" },
+              ]}
+            />
           </section>
 
           <figure className="flex flex-col overflow-hidden rounded-2xl border border-line/80 bg-card">

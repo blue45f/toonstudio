@@ -4,13 +4,15 @@
  * 구조 텐서 3단 크로스해칭 동판화 · 한지 수묵 담채 · 셀 역광 프레넬 림라이트 & 할레이션 글로우 ·
  * 아나모픽 보케 피사계 심도(CoC) · 45° 무모아레 회전 AM 망점 스크린톤 베이킹 바.
  */
-import { Aperture, CloudRain, Droplet, Eye, Feather, Flame, Grid, ScanSearch, Sun, Wand2, X, Zap } from "lucide-react";
+import { Aperture, CloudRain, Droplet, Eye, Feather, Film, Flame, Grid, ScanSearch, Sun, Wand2, X, Zap } from "lucide-react";
 import { useState } from "react";
 import { bakeCutAnamorphicBokehDofOnDevice } from "./story-anamorphic-bokeh-dof-filter";
 import { bakeCutAtmosphericWeatherOnDevice } from "./story-atmospheric-weather-particle-filter";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 import { bakeCutAnimeRimLightBloomOnDevice } from "./story-cel-rimlight-bloom-filter";
 import { bakeCutAnimeCelShadeOnDevice } from "./story-cel-shade-posterize-filter";
+import { bakeCutChromaticLensOnDevice } from "./story-cut-chromatic-aberration-lens-filter";
+import { bakeCutSilverHalideGrainOnDevice } from "./story-cut-film-grain-halide-filter";
 import { bakeCutCrossHatchEngravingOnDevice } from "./story-crosshatch-engraving-filter";
 import type { RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import {
@@ -149,6 +151,22 @@ export function StoryCutRevisionDiffBar({
     );
   };
 
+  const handleBakeChromaticLens = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => bakeCutChromaticLensOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}의 중앙 초점은 선명하게 보호하고 외곽에 광학 색수차·비네팅 렌즈 연출을 입혔어요.`,
+    );
+  };
+
+  const handleBakeHalideGrain = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => bakeCutSilverHalideGrainOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}의 먹선과 말풍선 순백을 보호한 채 할로겐화은 필름 그레인과 H&D 롤오프를 입혔어요.`,
+    );
+  };
+
   return (
     <div className="space-y-2 border-t border-line pt-2 text-xs [word-break:keep-all]">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -276,6 +294,26 @@ export function StoryCutRevisionDiffBar({
             >
               <Sun className="size-3.5 text-accent" aria-hidden="true" />
               <span>3단 셀 명암 양자화</span>
+            </button>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-chromatic-lens-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleBakeChromaticLens}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Aperture className="size-3.5 text-accent" aria-hidden="true" />
+              <span>광학 색수차·비네팅</span>
+            </button>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-halide-grain-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleBakeHalideGrain}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Film className="size-3.5 text-accent" aria-hidden="true" />
+              <span>할로겐화은 필름 그레인</span>
             </button>
           </>
         ) : null}

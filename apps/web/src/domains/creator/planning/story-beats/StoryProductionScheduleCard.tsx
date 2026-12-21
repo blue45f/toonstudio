@@ -13,6 +13,11 @@ import {
 } from "./story-cpm-gantt-pipeline-scheduler";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
+  auditVendorOutsourcingHandoffSpecs,
+  backfillMissingVendorHandoffSpecs,
+  exportVendorHandoffSlaJson,
+} from "./story-outsourcing-vendor-sla-qc-scorecard";
+import {
   exportPertRiskSCurveSvg,
   simulateStudioPertDeadlineRisk,
 } from "./story-pert-deadline-monte-carlo";
@@ -29,6 +34,7 @@ import {
   simulateSeasonBufferAndErgonomics,
   stabilizeEpisodeForSeasonRunway,
 } from "./story-season-manuscript-buffer-ergonomics";
+import { analyzeCreatorErgonomicSprints, exportCreatorErgonomicSprintTsv, relieveHeavyStrokeFatigueStreaks } from "./story-studio-ergonomic-rsi-pomodoro-planner";
 import {
   exportStudioMgRsSettlementTsv,
   simulateStudioMgRsSettlement,
@@ -70,6 +76,8 @@ export function StoryProductionScheduleCard({
   const seasonRunway = useMemo(() => simulateSeasonBufferAndErgonomics(document), [document]);
   const tankobon = useMemo(() => planTankobonImpositionAndSpine(document), [document]);
   const mgRsSettlement = useMemo(() => simulateStudioMgRsSettlement(document), [document]);
+  const vendorSla = useMemo(() => auditVendorOutsourcingHandoffSpecs(document), [document]);
+  const ergonomics = useMemo(() => analyzeCreatorErgonomicSprints(document), [document]);
 
   const safeBaseName = (document.title.trim() || "studio-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -144,6 +152,24 @@ export function StoryProductionScheduleCard({
           <span>스튜디오 5파트 공수 · 25화 세이브 런웨이 · RCPSP/EVM 손익분기</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-ergonomic-sprint-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              ergonomics.needsErgonomicRelief ? "border-warn/40 bg-warn/10 text-warn" : "border-good/40 bg-good/10 text-good"
+            }`}
+          >
+            {ergonomics.summaryKo}
+          </span>
+          <span
+            data-testid="story-vendor-sla-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              vendorSla.isVendorHandoffClean
+                ? "border-good/40 bg-good/10 text-good"
+                : "border-warn/40 bg-warn/10 text-warn"
+            }`}
+          >
+            {vendorSla.summaryKo}
+          </span>
           <span
             data-testid="story-mg-rs-crossover-badge"
             className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-semibold text-accent"
@@ -330,6 +356,72 @@ export function StoryProductionScheduleCard({
         >
           <FileSpreadsheet className="size-3.5 text-accent" aria-hidden="true" />
           <span>MG·RS 정산표(.tsv)</span>
+        </button>
+        {!vendorSla.isVendorHandoffClean ? (
+          <button
+            type="button"
+            data-testid="story-backfill-vendor-sla-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => backfillMissingVendorHandoffSpecs(prev).nextDocument,
+                `외주 4파트 인계 시방이 비어 있던 ${vendorSla.gaps.length}컷의 구도·장소·조명·소재 참조를 자동 보강했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <ShieldCheck className="size-3.5" aria-hidden="true" />
+            <span>외주 발주 시방 보강 ({vendorSla.gaps.length}컷)</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-testid="story-export-vendor-sla-json-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={() => {
+            if (disabled || document.cuts.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-vendor-handoff.handoff-sla.json`,
+              exportVendorHandoffSlaJson(document),
+              "application/json;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <FileSpreadsheet className="size-3.5 text-accent" aria-hidden="true" />
+          <span>외주 SLA 시방서(.json)</span>
+        </button>
+        {ergonomics.needsErgonomicRelief ? (
+          <button
+            type="button"
+            data-testid="story-relieve-ergonomic-streak-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => relieveHeavyStrokeFatigueStreaks(prev).nextDocument,
+                `고밀도 작화 3연속 과부하 ${ergonomics.heavyStreakCutIds.length}컷의 비핵심 구도·효과선 부하를 완화했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <ShieldCheck className="size-3.5" aria-hidden="true" />
+            <span>손목 과부하 연속 완화 ({ergonomics.heavyStreakCutIds.length}컷)</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-testid="story-export-ergonomic-sprint-tsv-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={() => {
+            if (disabled || document.cuts.length === 0) return;
+            triggerStoryTextDownload(`${safeBaseName}-ergonomic-sprints.ergonomics.tsv`, exportCreatorErgonomicSprintTsv(ergonomics), "text/tab-separated-values;charset=utf-8");
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <FileSpreadsheet className="size-3.5 text-accent" aria-hidden="true" />
+          <span>50/10 작화 스프린트(.tsv)</span>
         </button>
         <button
           type="button"

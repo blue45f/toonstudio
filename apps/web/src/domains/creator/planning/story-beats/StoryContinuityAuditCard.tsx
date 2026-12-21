@@ -17,6 +17,11 @@ import {
   harmonizeCinematographyGrammarAcrossCuts,
 } from "./story-cinematography-axis-jumpcut-director";
 import {
+  analyzePanelTransitionTaxonomy,
+  diversifyMonotonousPanelTransitions,
+  exportPanelTransitionTaxonomySvg,
+} from "./story-cut-transition-taxonomy-balancer";
+import {
   auditEpistemicKnowledgeAndIrony,
   exportEpistemicKnowledgeMatrixSvg,
   repairEpistemicKnowledgeLeaks,
@@ -60,6 +65,7 @@ export function StoryContinuityAuditCard({
   const supervisor = useMemo(() => auditSpatialPropAndChronologyState(document), [document]);
   const alibi = useMemo(() => verifyEpisodeAllenAlibiTimeline(document), [document]);
   const eyeline = useMemo(() => auditEyelineAndScreenDirection(document), [document]);
+  const transitionTax = useMemo(() => analyzePanelTransitionTaxonomy(document), [document]);
 
   const safeBaseName = (document.title.trim() || "story-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -121,6 +127,16 @@ export function StoryContinuityAuditCard({
           <span>복선 회수 · 인지 알리바이 · 180° 카메라 연출 문법</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-transition-taxonomy-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              transitionTax.needsAspectBreathing
+                ? "border-warn/45 bg-warn/10 text-warn"
+                : "border-good/45 bg-good/10 text-good"
+            }`}
+          >
+            {transitionTax.summaryKo}
+          </span>
           <span
             data-testid="story-eyeline-match-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -354,6 +370,43 @@ export function StoryContinuityAuditCard({
         >
           <Compass className="size-3.5 text-accent" aria-hidden="true" />
           <span>시선 대응표(.svg)</span>
+        </button>
+
+        {transitionTax.needsAspectBreathing ? (
+          <button
+            type="button"
+            data-testid="story-diversify-transitions-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => diversifyMonotonousPanelTransitions(prev).nextDocument,
+                `단조 대화 두상 연속 ${transitionTax.talkingHeadStreakCutIds.length}곳에 대사 손실 없이 공간·소품 인서트 정경 여운을 보강했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Camera className="size-3.5" aria-hidden="true" />
+            <span>정경 여운 컷 변주 ({transitionTax.talkingHeadStreakCutIds.length}곳)</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-transitions-svg-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={() => {
+            if (disabled || document.cuts.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-panel-transitions.transitions.svg`,
+              exportPanelTransitionTaxonomySvg(document.title, transitionTax),
+              "image/svg+xml;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <GitBranch className="size-3.5 text-accent" aria-hidden="true" />
+          <span>6종 전환 분포(.svg)</span>
         </button>
 
         <button

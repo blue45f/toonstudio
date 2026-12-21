@@ -2,7 +2,8 @@
  * 6종 빠른 제작 포맷(SVG 화면비 미니어처 카드), 목적별 빠른 시작 프리셋 카드,
  * 모션 웹툰 인계 컨트롤 및 내보내기 미리보기 드로어 컴포넌트.
  */
-import { BookOpenText, Clapperboard, Film, Zap } from "lucide-react";
+import { BookOpenText, Clapperboard, Download, Film, Zap } from "lucide-react";
+import { useMemo } from "react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { PLOTR_FORMAT_META, type PlotrOutputFormat } from "./story-beat-types";
@@ -12,6 +13,15 @@ import {
   type StoryAudiencePresetId,
   type StoryAudienceQuickPreset,
 } from "./story-atelier-presets-and-blocking";
+import {
+  analyzeCrossFormatAspectConversions,
+  exportCrossFormatSafeReticleSvg,
+} from "./story-cross-format-safe-aspect-adapter";
+import {
+  exportPlatformUploadSlicePlanJson,
+  planPlatformUploadSlicesAndBudget,
+} from "./story-format-platform-upload-slice-planner";
+import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 
 function FormatAspectMiniatureSvg({
   format,
@@ -84,6 +94,14 @@ export function StoryVisualFormatCards({
   onSelectFormat,
   onSelectAudiencePreset,
 }: StoryVisualFormatCardsProps) {
+  const aspectReport = useMemo(
+    () => analyzeCrossFormatAspectConversions(activeFormat),
+    [activeFormat],
+  );
+  const slicePlan = useMemo(
+    () => planPlatformUploadSlicesAndBudget(activeFormat, 8),
+    [activeFormat],
+  );
   return (
     <div className="space-y-3">
       <div
@@ -119,6 +137,49 @@ export function StoryVisualFormatCards({
             </button>
           );
         })}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-panel px-2.5 py-1.5 text-xs [word-break:keep-all]">
+        <div className="flex flex-wrap items-center gap-2 tabular-nums">
+          <span data-testid="story-cross-format-aspect-badge" className="font-semibold text-fg-2">
+            {aspectReport.summaryKo}
+          </span>
+          <span data-testid="story-upload-slice-budget-badge" className="font-semibold text-fg-2">
+            {slicePlan.summaryKo}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="story-export-aspect-reticle-svg-btn"
+            onClick={() =>
+              triggerStoryTextDownload(
+                `cross-format-safe-reticle-${activeFormat}.aspect-matrix.svg`,
+                exportCrossFormatSafeReticleSvg(activeFormat),
+                "image/svg+xml;charset=utf-8",
+              )
+            }
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>6매체 세이프 레티클(.svg)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="story-export-upload-slices-json-btn"
+            onClick={() =>
+              triggerStoryTextDownload(
+                `platform-upload-slices-${activeFormat}.upload-slices.json`,
+                exportPlatformUploadSlicePlanJson(activeFormat, 8),
+                "application/json;charset=utf-8",
+              )
+            }
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>슬라이스 용량표(.json)</span>
+          </button>
+        </div>
       </div>
 
       <div className="space-y-1.5">

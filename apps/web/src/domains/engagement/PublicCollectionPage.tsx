@@ -24,6 +24,7 @@ import {
 import type { Title } from "@/shared/lib/types";
 
 import Link from "@/shared/navigation/router-link";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CollectionIcon } from "@/shared/components/visual-marks";
@@ -303,6 +304,20 @@ function SharedCollection({ token }: { token: string }) {
       </div>
 
       {titles.length > 0 && (
+        <>
+        <SurfaceTelemetryAudioHud
+          testId="public-collection-telemetry-hud"
+          title={isKo ? "공개 리스트 열람 상태 분포" : "Shared collection reading status"}
+          summaryBadge={isKo ? `확인 작품 ${titles.length}편` : `${titles.length} works`}
+          locale={isKo ? "ko" : "en"}
+          className="my-3"
+          segments={[
+            { id: "done", label: isKo ? "완독" : "Completed", value: completionSummary.done, tone: "good" },
+            { id: "reading", label: isKo ? "보는 중" : "Reading", value: completionSummary.reading, tone: "accent" },
+            { id: "want", label: isKo ? "찜·대기" : "Saved", value: completionSummary.want, tone: "cool" },
+            { id: "unread", label: isKo ? "미열람" : "Unread", value: Math.max(0, completionSummary.total - completionSummary.done - completionSummary.reading - completionSummary.want), tone: "muted" },
+          ]}
+        />
         <div className="collection-shelf-tools">
           <div role="group" aria-label={text("statuses")}>
             {(["all", "unread", "reading", "done"] as const).map((key) => (
@@ -327,6 +342,7 @@ function SharedCollection({ token }: { token: string }) {
             )}
           </div>
         </div>
+        </>
       )}
 
       {loading ? (

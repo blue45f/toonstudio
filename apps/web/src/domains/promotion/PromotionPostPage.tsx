@@ -41,6 +41,7 @@ import { isNotFoundError } from "@/platform/api-error";
 import { promotionClient } from "@/platform/promotion-client";
 import { NotFoundPage } from "@/shared/components/feedback/NotFoundPage";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { TypographicCover } from "@/shared/components/typographic-cover";
 import { ThreadedCommentSection } from "@/shared/components/comments/threaded-comment-section";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
@@ -456,6 +457,20 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
               </div>
             ) : null}
           </article>
+
+          <SurfaceTelemetryAudioHud
+            testId="promotion-post-telemetry-hud"
+            audioButtonTestId="promotion-post-audio-btn"
+            locale={isKo ? "ko" : "en"}
+            className="my-3"
+            title={bt("게시물 반응·태그 현황", "Spotlight engagement & tags")}
+            summaryBadge={bt(`댓글 ${visibleComments.length}건`, `${visibleComments.length} comments`)}
+            segments={[
+              { id: "comments", label: bt("표시 댓글", "Shown comments"), value: visibleComments.length, tone: "good" },
+              { id: "tags", label: bt("작품 태그", "Tags"), value: post.tags.length, tone: "accent" },
+              { id: "media", label: bt("연결 미디어", "Media links"), value: (readingUrl ? 1 : 0) + ((post.videoUrl ?? "").trim() ? 1 : 0), tone: "cool" },
+            ]}
+          />
 
           <section aria-label={bt("응원·피드백 댓글", "Cheers and feedback comments")}>
             {comments.length > 0 || commentQuery ? (

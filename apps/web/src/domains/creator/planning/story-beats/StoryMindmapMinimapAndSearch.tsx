@@ -14,6 +14,12 @@ import {
   reinforceMindmapArticulationRedundancy,
 } from "./story-mindmap-betweenness-articulation-dot";
 import { analyzeMindmapCausalTopology } from "./story-mindmap-causal-topology";
+import { analyzeMindmapBranchEntropyAndDeadEnds, exportMindmapBranchBalanceJson, reconnectDroppedMindmapLeafThreads } from "./story-mindmap-narrative-entropy-pacing-balancer";
+import {
+  analyzeMindmapSmallWorldTopology,
+  exportMindmapSmallWorldJson,
+  weaveSmallWorldCallbackShortcuts,
+} from "./story-mindmap-smallworld-watts-strogatz";
 import {
   analyzeMindmapSpectralLaplacian,
   exportMindmapToGraphMlXml,
@@ -74,6 +80,8 @@ export function StoryMindmapMinimapAndSearch({
   const topology = useMemo(() => analyzeMindmapCausalTopology(nodes, arrows), [nodes, arrows]);
   const spectral = useMemo(() => analyzeMindmapSpectralLaplacian(nodes, arrows), [nodes, arrows]);
   const betweenness = useMemo(() => analyzeMindmapBetweennessAndArticulation(nodes, arrows), [nodes, arrows]);
+  const smallWorld = useMemo(() => analyzeMindmapSmallWorldTopology(nodes, arrows), [nodes, arrows]);
+  const branchBalance = useMemo(() => analyzeMindmapBranchEntropyAndDeadEnds(nodes, arrows), [nodes, arrows]);
   const crossingCount = useMemo(() => countMindmapEdgeCrossings(nodes, arrows), [nodes, arrows]);
   const overlapCount = useMemo(() => countSpatialCardOverlaps(nodes, 0), [nodes]);
   const spineSet = useMemo(() => new Set(topology.criticalPathNodeIds), [topology.criticalPathNodeIds]);
@@ -205,6 +213,15 @@ export function StoryMindmapMinimapAndSearch({
           >
             <span>단절 병목 {betweenness.articulationNodeIds.length}곳 · 복원력 {betweenness.plotResilienceScore}점</span>
           </span>
+          <span
+            data-testid="mindmap-smallworld-sigma-badge"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 font-semibold text-fg-2 tabular-nums"
+          >
+            <span>{smallWorld.summaryKo}</span>
+          </span>
+          <span data-testid="mindmap-branch-balance-badge" className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 font-semibold tabular-nums ${branchBalance.needsLeafReconnection ? "border-warn/45 bg-warn/10 text-warn" : "border-good/45 bg-good/10 text-good"}`}>
+            <span>{branchBalance.summaryKo}</span>
+          </span>
 
           {spineRootId ? (
             <button type="button" data-testid="mindmap-focus-spine-root-btn" onClick={() => onSelectNode(spineRootId)} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
@@ -271,6 +288,48 @@ export function StoryMindmapMinimapAndSearch({
             <span>아웃라인(.opml)</span>
           </button>
 
+          {onReinforceArticulationBridges && smallWorld.needsCallbackShortcut ? (
+            <button
+              type="button"
+              data-testid="mindmap-weave-smallworld-shortcut-btn"
+              onClick={() => {
+                const woven = weaveSmallWorldCallbackShortcuts(nodes, arrows);
+                if (woven.addedCount > 0) {
+                  onReinforceArticulationBridges(woven.nextArrows);
+                }
+              }}
+              className={`${BTN} border-accent/45 bg-accent-soft text-accent`}
+            >
+              <ShieldPlus className="size-3.5" aria-hidden="true" />
+              <span>삼각 복선 콜백 지름길</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid="mindmap-export-smallworld-json-btn"
+            disabled={nodes.length === 0}
+            onClick={() =>
+              triggerStoryTextDownload(
+                `${safeSlug}.smallworld.json`,
+                exportMindmapSmallWorldJson(boardTitleKo, nodes, arrows),
+                "application/json;charset=utf-8",
+              )
+            }
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>스몰월드(.json)</span>
+          </button>
+          {onReinforceArticulationBridges && branchBalance.needsLeafReconnection ? (
+            <button type="button" data-testid="mindmap-reconnect-dropped-leaves-btn" onClick={() => { const res = reconnectDroppedMindmapLeafThreads(nodes, arrows); if (res.reconnectedCount > 0) onReinforceArticulationBridges(res.nextArrows); }} className={`${BTN} border-warn/50 bg-warn/10 text-warn`}>
+              <ShieldPlus className="size-3.5" aria-hidden="true" />
+              <span>방치 분기 결말 합류 ({branchBalance.droppedLeafNodeIds.length}곳)</span>
+            </button>
+          ) : null}
+          <button type="button" data-testid="mindmap-export-branch-balance-json-btn" disabled={nodes.length === 0} onClick={() => triggerStoryTextDownload(`${safeSlug}.branch-balance.json`, exportMindmapBranchBalanceJson(boardTitleKo, nodes, arrows), "application/json;charset=utf-8")} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>분기 수렴표(.json)</span>
+          </button>
           <button type="button" data-testid="mindmap-export-graphml-btn" disabled={nodes.length === 0} onClick={handleExportGraphMl} className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}>
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>GraphML(.graphml)</span>

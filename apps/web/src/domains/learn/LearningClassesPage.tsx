@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAccountGate } from "@/domains/auth/public/account-gate";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { computeBalance, useCurrentOwnerAssetPointEvents } from "@/domains/account/public/asset-points";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 
 import { LESSONS } from "./learning-content";
@@ -333,22 +334,25 @@ export function LearningClassesPage() {
   }
 
   const enrolledCount = CLASS_PRODUCTS.filter((product) => getActiveEnrollment(enrollments, product.id)).length;
+  const freeClassCount = visibleProducts.filter((product) => product.pointPrice <= 0).length;
+  const pointClassCount = visibleProducts.filter((product) => product.pointPrice > 0).length;
+  const completedLinkedLessons = Array.from(new Set(visibleProducts.flatMap((product) => getClassLessonIds(product)))).filter(
+    (id) => getLessonState(learningStore.progress, id) === "completed",
+  ).length;
 
   return (
     <div className="learn-page learn-classes-page" lang="ko">
       <header className="learn-lesson-header">
         <h1>강좌에서 끝내지 않고,<br />완성까지 가는 클래스.</h1>
         <p className="learn-intro">
-          클래스는 주차별 커리큘럼으로 강좌와 스튜디오 실습 미션을 하나로 묶은 과정이에요.
-          현금 결제는 없고, 무료이거나 활동으로 모은 포인트로 등록해요.
-          연결된 강좌와 실습 미션은 등록 없이도 지금처럼 이용할 수 있어요.
+          주차별 강좌와 실습 미션을 묶은 과정이며, 무료 또는 활동 포인트로 등록해요(현금 결제 없음·개별 강좌 상시 무료).
         </p>
         <p className="learn-class-balance" role="status">
           내 포인트 <strong>{formatPoints(balance)}</strong> · 포인트는 현금으로 살 수 없고 활동으로만 모을 수 있어요.
         </p>
         <p className="learn-small">
-          클래스는 개인이 직접 등록해 듣는 수강 상품이에요. 교육기관에서 커리큘럼을 짜는 도구를 찾는다면{" "}
-          <Link className="inline-flex min-h-11 items-center" to="/learn/classroom">클래스룸(교육기관)</Link>으로 가세요.
+          개인 수강 과정이에요. 교육기관용 설계 도구는{" "}
+          <Link className="inline-flex min-h-11 items-center" to="/learn/classroom">클래스룸(교육기관)</Link>에서 열 수 있어요.
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <div role="group" aria-label="클래스 단계 필터" className="flex flex-wrap gap-1.5">
@@ -386,13 +390,28 @@ export function LearningClassesPage() {
         </div>
       </header>
 
-      <aside className="learn-caution">
-        <h2>포인트는 활동으로 모아요</h2>
-        <p>
-          하루 첫 로그인 10P, 컷츠 클립 게시 30P처럼 매일의 활동이 포인트로 쌓여요.
-          포인트 클래스에 등록할 때만 차감되고, 수강을 취소하면 그대로 돌려받아요.
+      <SurfaceTelemetryAudioHud
+        testId="learning-classes-telemetry-hud"
+        title="클래스 구성·등록 분포"
+        summaryBadge={`표시 ${visibleProducts.length}개`}
+        locale="ko"
+        segments={[
+          { id: "enrolled", label: "등록 과정", value: enrolledCount, unit: "건", tone: "good" },
+          { id: "free", label: "무료 과정", value: freeClassCount, unit: "개", tone: "accent" },
+          { id: "point", label: "포인트 과정", value: pointClassCount, unit: "개", tone: "cool" },
+          { id: "done", label: "완료 연결 강좌", value: completedLinkedLessons, unit: "개", tone: "good" },
+        ]}
+      />
+
+      <details className="learn-caution">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold">
+          <span>포인트는 활동으로 모아요</span>
+          <span className="text-xs font-normal text-fg-3">취소 시 전액 환급</span>
+        </summary>
+        <p className="mt-2 text-sm">
+          하루 첫 로그인 10P, 컷츠 클립 게시 30P처럼 활동으로만 쌓이며, 수강 취소 시 그대로 돌려받아요.
         </p>
-      </aside>
+      </details>
 
       {warning && <p className="learn-caution" role="status">{warning}</p>}
       {enrolledCount > 0 && <p className="learn-small" role="status">내 수강 클래스 {enrolledCount}건 · 등록 내역은 이 브라우저에 저장돼요.</p>}

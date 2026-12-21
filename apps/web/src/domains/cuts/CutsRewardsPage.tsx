@@ -14,7 +14,9 @@ import { useSearchParams } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { useI18n } from "@/shared/lib/i18n-core";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
@@ -61,6 +63,8 @@ function roleLabel(role: RewardClipBreakdown["role"], t: (ko: string, en: string
 
 export function CutsRewardsPage() {
   const t = useBilingual("cuts");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
   const [searchParams, setSearchParams] = useSearchParams();
   const clips = useCutsStore((state) => state.clips);
   const viewEvents = useCutsStore((state) => state.viewEvents);
@@ -200,6 +204,9 @@ export function CutsRewardsPage() {
     : roleFilter === "all"
       ? mySettlement.clips
       : mySettlement.clips.filter((row) => row.role === roleFilter);
+  const originalViews = filteredClips.filter((row) => row.role === "original").reduce((acc, row) => acc + row.qualifiedViews, 0);
+  const remixOriginalViews = filteredClips.filter((row) => row.role === "remix-original").reduce((acc, row) => acc + row.qualifiedViews, 0);
+  const remixCreatorViews = filteredClips.filter((row) => row.role === "remix-creator").reduce((acc, row) => acc + row.qualifiedViews, 0);
 
   const handleExportCsv = () => {
     if (!selectedPeriod || !mySettlement) return;
@@ -247,16 +254,16 @@ export function CutsRewardsPage() {
       </h1>
       <p className="cuts-rewards__intro break-keep">
         {t(
-          "컷츠 조회가 쌓이면 월간 펀드가 조회 비율대로 나뉘어 작가에게 돌아가요. 절반 이상 본 조회만 세고, 팬 리믹스의 조회는 만든 팬 70%·원작자 30%로 갈라요.",
-          "Monthly fund payouts follow qualified views on your Cuts. Only views past the halfway mark count, and fan remix views split 70% to the fan and 30% to the original creator.",
+          "절반 이상 본 유효 조회 기준으로 월간 펀드를 배분해요(팬 리믹스 조회는 팬 70% · 원작자 30%).",
+          "Monthly fund payouts follow 50%+ qualified views (fan remix views split 70% fan · 30% original).",
         )}
       </p>
 
       <div className="cuts-studio__notice cuts-rewards__guest" role="note">
         <p>
           {t(
-            "베타 파일럿 중이라 아래 금액은 데모 원장으로 계산한 예시예요. 실제 지급은 아직 없어요.",
-            "During the beta pilot, amounts below are examples computed from a demo ledger. No actual payouts yet.",
+            "베타 파일럿 예시 원장이에요(정책 확정 전 실제 지급 없음).",
+            "Beta pilot demo ledger (no actual payouts before policy launch).",
           )}
         </p>
       </div>
@@ -467,6 +474,18 @@ export function CutsRewardsPage() {
                   ))}
                 </div>
               </div>
+              <SurfaceTelemetryAudioHud
+                testId="cuts-rewards-telemetry-hud"
+                title={t("정산 구분별 유효 조회 분포", "Qualified views by settlement role")}
+                summaryBadge={t(`표시 클립 ${filteredClips.length}건`, `${filteredClips.length} clips shown`)}
+                locale={isKo ? "ko" : "en"}
+                className="mb-3"
+                segments={[
+                  { id: "orig", label: t("내 작품", "My title"), value: originalViews, tone: "good" },
+                  { id: "remix-orig", label: t("원작 귀속 30%", "Original 30%"), value: remixOriginalViews, tone: "accent" },
+                  { id: "remix-fan", label: t("내 리믹스 70%", "My remix 70%"), value: remixCreatorViews, tone: "cool" },
+                ]}
+              />
               {filteredClips.length === 0 ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-line bg-panel/45 px-4 py-4 text-xs text-fg-2">
                   <span>{t("선택한 구분에 해당하는 클립 내역이 없어요.", "No clips match the selected role filter.")}</span>
@@ -557,8 +576,8 @@ export function CutsRewardsPage() {
 
           <p className="cuts-rewards__footnote">
             {t(
-              "리워드 펀드는 파일럿 운영 중이라 위 금액은 데모 원장으로 계산한 예시예요. 서버 정산이 열리면 같은 화면에서 실제 정산으로 이어집니다. 실제 지급은 정산 정책 확정 뒤에 시작돼요.",
-              "The reward fund is in pilot: amounts above are computed from a demo ledger. When server settlement opens, this same screen carries the real numbers. Actual payouts begin after the settlement policy is finalized.",
+              "서버 정산 정식 오픈 시 동일 화면에서 실제 지급 원장으로 전환돼요.",
+              "This screen switches to the live payout ledger once server settlement launches.",
             )}
           </p>
         </>
