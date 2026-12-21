@@ -15,6 +15,7 @@ import { encodeCastPaletteAdobeAseBytes } from "./story-character-ase-and-propor
 import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
 import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tableread";
 import { auditCharacterWardrobeAndPropContinuity, exportCastWardrobeContinuityMatrixSvg } from "./story-character-wardrobe-continuity-matrix";
+import { exportOverheadFloorplanCameraPlotSvg } from "./story-cinematography-axis-jumpcut-director";
 import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
 import { analyzeDialoguePageRankSociogram, exportCharacterSociogramSvg } from "./story-dialogue-pagerank-sociogram";
 import { auditEpistemicKnowledgeAndIrony, exportEpistemicKnowledgeMatrixSvg } from "./story-epistemic-knowledge-auditor";
@@ -34,6 +35,7 @@ import { exportPertRiskSCurveSvg, simulateStudioPertDeadlineRisk } from "./story
 import { auditEpisodePlatformCompliance } from "./story-platform-compliance-auditor";
 import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-compositor";
 import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
+import { exportStudioRcpspAndEvmDashboardSvg, solveStudioRcpspAndEarnedValue } from "./story-rcpsp-budget-evm-optimizer";
 import { buildSmpteRp219LeaderSlateSvg, compileMovieTimelineLottieJson } from "./story-smpte-bars-and-lottie-exporter";
 import { buildSubmissionSha256ProvenanceManifest } from "./story-submission-sha256-provenance";
 import { buildMovieSubStationAlphaAss } from "./story-substation-alpha-karaoke";
@@ -320,8 +322,10 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "world/world-atlas.geojson", bytes: encoder.encode(exportSubwayWorldAtlasGeoJson(doc.subwayTimeline)) },
     { path: "manifest/character-pagerank-sociogram.svg", bytes: encoder.encode(exportCharacterSociogramSvg(doc.title, analyzeDialoguePageRankSociogram(doc))) },
     { path: "schedule/episode-release-calendar.ics", bytes: encoder.encode(exportSubwayTimelineToIcs(doc.subwayTimeline)) },
+    { path: "director/camera-floorplan-180axis.svg", bytes: encoder.encode(exportOverheadFloorplanCameraPlotSvg(doc.title, doc)) },
     { path: "schedule/studio-cpm-gantt.svg", bytes: encoder.encode(exportStudioCpmGanttSvg(doc.title, cpmSchedule)) },
     { path: "schedule/studio-pert-risk-scurve.svg", bytes: encoder.encode(exportPertRiskSCurveSvg(doc.title, simulateStudioPertDeadlineRisk(doc, { cpmReport: cpmSchedule }))) },
+    { path: "schedule/studio-rcpsp-evm-dashboard.svg", bytes: encoder.encode(exportStudioRcpspAndEvmDashboardSvg(doc.title, solveStudioRcpspAndEarnedValue(doc, { cpmReport: cpmSchedule }))) },
     { path: "schedule/studio-callsheet.csv", bytes: encoder.encode(exportStudioCallSheetCsv(cpmSchedule)) },
     { path: "script/episode-screenplay.fountain", bytes: encoder.encode(buildEpisodeFountainScreenplay(doc.title, doc.cuts, doc.scenes)) },
     { path: "script/dubbing-cuesheet.tsv", bytes: encoder.encode(buildVoiceActorDubbingCueSheetTsv(doc)) },

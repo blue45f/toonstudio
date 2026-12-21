@@ -1,11 +1,16 @@
 /**
- * 체호프의 총 복선 식재·회수 아크, 발화 인물·소품 에셋 참조 누락, 동일 장소 조명 급변 및
- * 다중 에이전트 인식론적 정보 누수(미목격 비밀 발화)·극적 아이러니 서스펜스를 통합 감사하고
- * 1클릭 자동 정합 및 인물×단서 인지 매트릭스(`.svg`)를 제공하는 서사 연속성 감사 카드.
+ * 체호프의 총 복선 식재·회수 아크, 발화 인물·소품 에셋 참조 누락, 동일 장소 조명 급변,
+ * 다중 에이전트 인식론적 정보 누수·극적 아이러니 서스펜스 및
+ * 고전 카메라 연출 문법(180° 시선축·30° 점프컷 방지·샷 스케일 변주)을 통합 감사하는 서사·연출 연속성 카드.
  */
-import { CheckCircle2, Eye, GitBranch, TableProperties } from "lucide-react";
+import { Camera, CheckCircle2, Compass, Eye, GitBranch, TableProperties } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
+import {
+  auditCinematographyAxisAndJumpCuts,
+  exportOverheadFloorplanCameraPlotSvg,
+  harmonizeCinematographyGrammarAcrossCuts,
+} from "./story-cinematography-axis-jumpcut-director";
 import {
   auditEpistemicKnowledgeAndIrony,
   exportEpistemicKnowledgeMatrixSvg,
@@ -36,6 +41,7 @@ export function StoryContinuityAuditCard({
 }: StoryContinuityAuditCardProps) {
   const report = useMemo(() => auditEpisodeForeshadowAndContinuity(document), [document]);
   const epistemic = useMemo(() => auditEpistemicKnowledgeAndIrony(document), [document]);
+  const cinema = useMemo(() => auditCinematographyAxisAndJumpCuts(document), [document]);
 
   const safeBaseName = (document.title.trim() || "story-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -58,11 +64,29 @@ export function StoryContinuityAuditCard({
     );
   };
 
+  const handleHarmonizeCinemaGrammar = () => {
+    if (disabled || cinema.grammarClean) return;
+    onUpdateDocument(
+      (prev) => harmonizeCinematographyGrammarAcrossCuts(prev).nextDocument,
+      `180도 시선축 역전·30도 점프컷·단조 샷 사이즈 ${cinema.violations.length}건을 대사 손실 없이 카메라 앵글과 렌즈 배율로 보정했어요.`,
+    );
+  };
+
   const handleExportEpistemicMatrixSvg = () => {
     if (disabled || document.cuts.length === 0) return;
     const svg = exportEpistemicKnowledgeMatrixSvg(document.title, epistemic);
     triggerStoryTextDownload(
       `${safeBaseName}-epistemic-matrix.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
+    );
+  };
+
+  const handleExportCameraFloorplanSvg = () => {
+    if (disabled || document.cuts.length === 0) return;
+    const svg = exportOverheadFloorplanCameraPlotSvg(document.title, document);
+    triggerStoryTextDownload(
+      `${safeBaseName}-camera-floorplan.svg`,
       svg,
       "image/svg+xml;charset=utf-8",
     );
@@ -76,9 +100,21 @@ export function StoryContinuityAuditCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
           <GitBranch className="size-3.5 text-accent" aria-hidden="true" />
-          <span>복선 회수(체호프의 총) · 인물 알리바이/인지 연속성</span>
+          <span>복선 회수 · 인지 알리바이 · 180° 카메라 연출 문법</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-cinema-grammar-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              cinema.grammarClean
+                ? "border-good/45 bg-good/10 text-good"
+                : "border-warn/45 bg-warn/10 text-warn"
+            }`}
+          >
+            {cinema.grammarClean
+              ? `카메라 문법 ${cinema.grammarScore}점`
+              : `180°·점프컷 주의 ${cinema.violations.length}건`}
+          </span>
           <span
             data-testid="story-epistemic-audit-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -101,7 +137,7 @@ export function StoryContinuityAuditCard({
       </div>
 
       <p className="text-fg-2 tabular-nums">
-        {report.summaryKo} · {epistemic.summaryKo}
+        {report.summaryKo} · {cinema.summaryKo}
       </p>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -120,6 +156,19 @@ export function StoryContinuityAuditCard({
           <span>{report.isClean ? "복선·연속성 클린" : "복선·연속성 1클릭 정합"}</span>
         </button>
 
+        {!cinema.grammarClean ? (
+          <button
+            type="button"
+            data-testid="story-harmonize-cinema-grammar-btn"
+            disabled={disabled}
+            onClick={handleHarmonizeCinemaGrammar}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <Camera className="size-3.5" aria-hidden="true" />
+            <span>180°·점프컷 연출 보정 ({cinema.violations.length}건)</span>
+          </button>
+        ) : null}
+
         {!epistemic.epistemicClean ? (
           <button
             type="button"
@@ -132,6 +181,17 @@ export function StoryContinuityAuditCard({
             <span>정보 누수 자동 보정 ({epistemic.leakFindings.length}건)</span>
           </button>
         ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-camera-floorplan-svg-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={handleExportCameraFloorplanSvg}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Compass className="size-3.5 text-accent" aria-hidden="true" />
+          <span>부감 카메라 동선도(.svg)</span>
+        </button>
 
         <button
           type="button"

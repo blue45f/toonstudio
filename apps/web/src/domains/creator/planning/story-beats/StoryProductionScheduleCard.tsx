@@ -1,9 +1,9 @@
 /**
  * 웹툰 스튜디오 5개 공정별 예상 공수(M/H) · 주경로법(CPM) 5인 분업 병렬 임계경로 스케줄러 ·
- * 준-몬테카를로 PERT(1,024회) 주간 마감 확률 & P95 안전 버퍼 S-Curve(`.svg`) ·
+ * 준-몬테카를로 PERT(1,024회) 마감 리스크 S-Curve(`.svg`) · 유한 인력 평준화(RCPSP) & EVM 제작원가/손익분기 대시보드(`.svg`) ·
  * 수영레인 간트 공정표(`.svg`) & 어시스턴트 파트 배정 콜시트(`.csv`) 출고 카드.
  */
-import { CalendarClock, Clock, Download, FileSpreadsheet, TrendingUp } from "lucide-react";
+import { BarChart3, CalendarClock, Clock, Download, FileSpreadsheet, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -20,6 +20,10 @@ import {
   balanceEpisodeWorkloadForDeadline,
   estimateEpisodeProductionWorkload,
 } from "./story-production-workload-estimator";
+import {
+  exportStudioRcpspAndEvmDashboardSvg,
+  solveStudioRcpspAndEarnedValue,
+} from "./story-rcpsp-budget-evm-optimizer";
 
 export interface StoryProductionScheduleCardProps {
   readonly document: PlotrDocumentState;
@@ -44,6 +48,10 @@ export function StoryProductionScheduleCard({
     () => simulateStudioPertDeadlineRisk(document, { cpmReport: cpm }),
     [document, cpm],
   );
+  const rcpsp = useMemo(
+    () => solveStudioRcpspAndEarnedValue(document, { studioConcurrencyCap: 2, cpmReport: cpm }),
+    [document, cpm],
+  );
 
   const safeBaseName = (document.title.trim() || "studio-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -61,31 +69,25 @@ export function StoryProductionScheduleCard({
   const handleExportGanttSvg = () => {
     if (disabled || cpm.tasks.length === 0) return;
     const svg = exportStudioCpmGanttSvg(document.title, cpm);
-    triggerStoryTextDownload(
-      `${safeBaseName}-cpm-gantt.svg`,
-      svg,
-      "image/svg+xml;charset=utf-8",
-    );
+    triggerStoryTextDownload(`${safeBaseName}-cpm-gantt.svg`, svg, "image/svg+xml;charset=utf-8");
   };
 
   const handleExportCallSheetCsv = () => {
     if (disabled || cpm.tasks.length === 0) return;
     const csv = exportStudioCallSheetCsv(cpm);
-    triggerStoryTextDownload(
-      `${safeBaseName}-studio-callsheet.csv`,
-      csv,
-      "text/csv;charset=utf-8",
-    );
+    triggerStoryTextDownload(`${safeBaseName}-studio-callsheet.csv`, csv, "text/csv;charset=utf-8");
   };
 
   const handleExportPertSCurveSvg = () => {
     if (disabled || cpm.tasks.length === 0) return;
     const svg = exportPertRiskSCurveSvg(document.title, pert);
-    triggerStoryTextDownload(
-      `${safeBaseName}-pert-risk-scurve.svg`,
-      svg,
-      "image/svg+xml;charset=utf-8",
-    );
+    triggerStoryTextDownload(`${safeBaseName}-pert-risk-scurve.svg`, svg, "image/svg+xml;charset=utf-8");
+  };
+
+  const handleExportRcpspEvmSvg = () => {
+    if (disabled || rcpsp.leveledTasks.length === 0) return;
+    const svg = exportStudioRcpspAndEvmDashboardSvg(document.title, rcpsp);
+    triggerStoryTextDownload(`${safeBaseName}-rcpsp-evm.svg`, svg, "image/svg+xml;charset=utf-8");
   };
 
   const badgeTone =
@@ -103,9 +105,15 @@ export function StoryProductionScheduleCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
           <Clock className="size-3.5 text-accent" aria-hidden="true" />
-          <span>스튜디오 5파트 공수 · 병렬 CPM · PERT 마감 리스크</span>
+          <span>스튜디오 5파트 공수 · RCPSP 인력 평준화 · EVM 손익분기</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-rcpsp-evm-badge"
+            className="rounded border border-good/40 bg-good/10 px-1.5 py-0.5 font-semibold text-good"
+          >
+            2인팀 {rcpsp.leveledMakespanHours}h · BEP {rcpsp.evm.breakEvenPaidReaders.toLocaleString()}명
+          </span>
           <span
             data-testid="story-pert-p95-badge"
             className="rounded border border-line bg-panel px-1.5 py-0.5 font-semibold text-fg-2"
@@ -128,7 +136,7 @@ export function StoryProductionScheduleCard({
       </div>
 
       <p className="text-fg-2 tabular-nums">
-        {cpm.summaryKo} · {pert.summaryKo}
+        {rcpsp.summaryKo} · {pert.summaryKo}
       </p>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -141,6 +149,16 @@ export function StoryProductionScheduleCard({
         >
           <CalendarClock className="size-3.5 text-accent" aria-hidden="true" />
           <span>주간 마감 공수 밸런싱</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-rcpsp-evm-svg-btn"
+          disabled={disabled || rcpsp.leveledTasks.length === 0}
+          onClick={handleExportRcpspEvmSvg}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <BarChart3 className="size-3.5 text-accent" aria-hidden="true" />
+          <span>인력 평준화·손익표(.svg)</span>
         </button>
         <button
           type="button"

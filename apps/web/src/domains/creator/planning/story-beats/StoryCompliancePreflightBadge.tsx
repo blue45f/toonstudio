@@ -1,11 +1,15 @@
 /**
  * 웹툰·애니매틱 출고용 예상 연령 등급(전체/12세/15세/19세 주의) &
- * ITU-R BT.1702 광과민성 연속 점멸 안전 프리플라이트 배지 · 1클릭 자동 완화 및
- * 무외부의존성 ISO 32000-1 PDF 1.4 다중 페이지 스토리보드 피칭 북(`.pdf`) 출고 컨트롤.
+ * ITU-R BT.1702 광과민성 연속 점멸 안전 프리플라이트 배지 · 1클릭 자동 완화 ·
+ * ISO 32000-1 PDF 1.4 스토리보드 피칭 북(`.pdf`) & ACBF 1.1/OPDS 2.0 디지털 코믹북(`.cbz`) 출고 컨트롤.
  */
-import { AlertTriangle, FileText, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BookOpen, FileText, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
+import {
+  buildEpisodeComicBookCbzBytes,
+  triggerStoryCbzDownload,
+} from "./story-cbz-and-opds-catalog-exporter";
 import {
   buildEpisodeStoryboardPdf14Bytes,
   triggerStoryPdfDownload,
@@ -57,6 +61,12 @@ export function StoryCompliancePreflightBadge({
     triggerStoryPdfDownload(`${safeBaseName}-storyboard-pitch.pdf`, pdfBytes);
   };
 
+  const handleExportComicCbz = () => {
+    if (disabled || storyDoc.cuts.length === 0) return;
+    const cbz = buildEpisodeComicBookCbzBytes(storyDoc);
+    triggerStoryCbzDownload(`${safeBaseName}-digital-comic.cbz`, cbz.cbzBytes);
+  };
+
   return (
     <div
       data-testid="story-compliance-preflight-bar"
@@ -94,6 +104,17 @@ export function StoryCompliancePreflightBadge({
             <span>점멸·상표 심의 안전 자동 완화</span>
           </button>
         ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-cbz-archive-btn"
+          disabled={disabled || storyDoc.cuts.length === 0}
+          onClick={handleExportComicCbz}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <BookOpen className="size-3.5 text-accent" aria-hidden="true" />
+          <span>디지털 코믹북(.cbz)</span>
+        </button>
 
         <button
           type="button"

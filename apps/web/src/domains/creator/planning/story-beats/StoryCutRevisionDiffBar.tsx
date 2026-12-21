@@ -1,11 +1,12 @@
 /**
  * 컷 부분 편집 드로어 내 직전 리비전 ΔE_OK 지각 히트맵 · 이전 컷 청·적연필 어니언스킨 투과 ·
  * Wang-Bovik OKLab-SSIM 구조 유사도 & Haar 웨이블릿 먹선 선명도 진단/복원 ·
- * 구조 텐서 3단 크로스해칭 동판화 & 한지 수묵 담채(커피링 습윤 번짐) 베이킹 바.
+ * 구조 텐서 3단 크로스해칭 동판화 · 한지 수묵 담채 · 셀 역광 프레넬 림라이트 & 할레이션 글로우 베이킹 바.
  */
-import { Droplet, Eye, Feather, Flame, ScanSearch, Wand2, X } from "lucide-react";
+import { Droplet, Eye, Feather, Flame, ScanSearch, Sun, Wand2, X } from "lucide-react";
 import { useState } from "react";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
+import { bakeCutAnimeRimLightBloomOnDevice } from "./story-cel-rimlight-bloom-filter";
 import { bakeCutCrossHatchEngravingOnDevice } from "./story-crosshatch-engraving-filter";
 import type { RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import {
@@ -94,6 +95,14 @@ export function StoryCutRevisionDiffBar({
     );
   };
 
+  const handleBakeRimLight = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => bakeCutAnimeRimLightBloomOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}에 조명 무드 맞춤 셀 역광 프레넬 림라이트와 아나모픽 할레이션 글로우를 합성했어요.`,
+    );
+  };
+
   return (
     <div className="space-y-2 border-t border-line pt-2 text-xs [word-break:keep-all]">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -161,6 +170,16 @@ export function StoryCutRevisionDiffBar({
             >
               <Droplet className="size-3.5 text-accent" aria-hidden="true" />
               <span>한지 수묵 담채화</span>
+            </button>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-rimlight-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleBakeRimLight}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Sun className="size-3.5 text-accent" aria-hidden="true" />
+              <span>역광 림라이트·글로우</span>
             </button>
           </>
         ) : null}
