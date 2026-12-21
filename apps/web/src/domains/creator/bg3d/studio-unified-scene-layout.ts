@@ -61,7 +61,7 @@ export function sceneArrangementOptions(
     view: ground ? undefined : host.viewportApiRef?.current?.readFramingState?.()?.view ?? host.sceneBaseDocument?.camera,
     heightAt(node, x, z, yaw) {
       const [px, py, pz] = node.position;
-      if (!ground && x === px && z === pz) return py;
+      if (!ground && x === px && z === pz && yaw === node.rotationY) return py;
       rooms ??= stageSupportRooms({
         customModels, primitiveObjectsRef: host.primitiveObjectsRef,
         attachmentByStorageModelIdRef: host.attachmentByStorageModelIdRef,
