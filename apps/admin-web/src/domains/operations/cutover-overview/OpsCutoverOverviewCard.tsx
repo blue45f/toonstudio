@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { AdminOperationsPulseBar } from "../../../shared/ui/AdminOperationsPulseBar";
+
 import {
   OPS_CUTOVER_BASELINE_SUMMARY,
   exportOpsCutoverSummaryJson,
@@ -107,8 +109,7 @@ export function OpsCutoverOverviewCard({
           <p className="admin-eyebrow">ToonStudio / 독립 관리자 컷오버 · 읽기 전용</p>
           <h2 id="ops-cutover-overview-title">운영·배포 원장 · DB 133/133 통합 조회</h2>
           <p>
-            Cloudflare·서울 onpod 배포 원장, DB 마이그레이션 정합성, CodeQL 경보, 모바일 3D 감사 수치를
-            화이트리스트 경계 안에서 한 번에 확인해요.
+            배포 원장·DB 정합성·CodeQL·모바일 3D 감사를 화이트리스트 경계 안에서 조회해요.
             {actorLabel ? ` (확인 계정: ${actorLabel})` : ""}
           </p>
         </div>
@@ -136,6 +137,49 @@ export function OpsCutoverOverviewCard({
           {auditBanner.redactedFieldCount}건 마스킹 · .env/내부 호스트 유출 0건
         </p>
       )}
+
+      <AdminOperationsPulseBar
+        testId="ops-cutover-pulse-bar"
+        buttonTestId="ops-cutover-pulse-btn"
+        title="컷오버 게이트 · 라이브 헬스 펄스"
+        alertActive={readiness.hasActionableAlert || summary.degradedReasons.length > 0}
+        className="my-3"
+        segments={[
+          {
+            id: "verified",
+            label: "검증 정상 게이트",
+            count: [
+              readiness.migrationAligned,
+              summary.deploymentLedger.standingApprovalOk,
+              codeScanningOk === true,
+              mobile3dOk === true,
+            ].filter(Boolean).length,
+            tone: "good",
+          },
+          {
+            id: "alert",
+            label: "경보·불일치",
+            count:
+              (codeScanningOk === false ? 1 : 0) +
+              (mobile3dOk === false ? 1 : 0) +
+              (!readiness.migrationAligned ? 1 : 0) +
+              (!summary.deploymentLedger.standingApprovalOk ? 1 : 0),
+            tone: "bad",
+          },
+          {
+            id: "unmeasured",
+            label: "실측 대기",
+            count: (codeScanningOk === undefined ? 1 : 0) + (mobile3dOk === undefined ? 1 : 0),
+            tone: "warn",
+          },
+          {
+            id: "live-health",
+            label: "라이브 헬스 통과",
+            count: summary.liveHealth.passed,
+            tone: "muted",
+          },
+        ]}
+      />
 
       <svg
         viewBox="0 0 640 84"
@@ -207,36 +251,40 @@ export function OpsCutoverOverviewCard({
         </div>
       )}
 
-      <dl className="ops-cutover-ledger-grid" aria-label="현역 인프라 및 금지 명령 경계">
-        <div>
-          <dt>현역 웹 / API</dt>
-          <dd>
-            <code>{summary.deploymentLedger.webUrl}</code> ({summary.deploymentLedger.webResource}) ·{" "}
-            <code>{summary.deploymentLedger.apiUrl}</code> ({summary.deploymentLedger.apiResource})
-          </dd>
-        </div>
-        <div>
-          <dt>현역 데이터베이스</dt>
-          <dd>
-            {summary.deploymentLedger.databaseResource} ({summary.deploymentLedger.databaseEngine} · 내부 호스트 비노출)
-          </dd>
-        </div>
-        <div>
-          <dt>퇴역 공급자 (재도입 금지)</dt>
-          <dd>{summary.deploymentLedger.retiredProviders.join(" · ") || "없음"}</dd>
-        </div>
-        <div>
-          <dt>절대 금지 명령</dt>
-          <dd>{summary.deploymentLedger.forbiddenCommands.join(" | ") || "없음"}</dd>
-        </div>
-      </dl>
+      <details className="rounded-xl border border-line/80 bg-panel/40 px-3.5 py-1" open={!compact}>
+        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-fg-2">
+          현역 인프라 원장 및 금지 명령 경계
+        </summary>
+        <dl className="ops-cutover-ledger-grid pb-2" aria-label="현역 인프라 및 금지 명령 경계">
+          <div>
+            <dt>현역 웹 / API</dt>
+            <dd>
+              <code>{summary.deploymentLedger.webUrl}</code> ({summary.deploymentLedger.webResource}) ·{" "}
+              <code>{summary.deploymentLedger.apiUrl}</code> ({summary.deploymentLedger.apiResource})
+            </dd>
+          </div>
+          <div>
+            <dt>현역 데이터베이스</dt>
+            <dd>
+              {summary.deploymentLedger.databaseResource} ({summary.deploymentLedger.databaseEngine} · 내부 호스트 비노출)
+            </dd>
+          </div>
+          <div>
+            <dt>퇴역 공급자 (재도입 금지)</dt>
+            <dd>{summary.deploymentLedger.retiredProviders.join(" · ") || "없음"}</dd>
+          </div>
+          <div>
+            <dt>절대 금지 명령</dt>
+            <dd>{summary.deploymentLedger.forbiddenCommands.join(" | ") || "없음"}</dd>
+          </div>
+        </dl>
+      </details>
 
       <details className="ops-cutover-import" open={!compact}>
-        <summary>ops-dashboard --json 스냅샷 검증·반영 및 화이트리스트 JSON 내보내기</summary>
+        <summary className="min-h-11">ops-dashboard --json 스냅샷 검증·반영 및 화이트리스트 JSON 내보내기</summary>
         <div className="ops-cutover-import__body">
           <p>
-            <code>node scripts/ops-dashboard.mjs --json</code> 결과를 붙여넣으면 화이트리스트 스키마로
-            필터링해 카드에 반영해요. 배포를 실행하거나 외부를 자동으로 조회하지는 않아요.
+            <code>node scripts/ops-dashboard.mjs --json</code> 결과를 화이트리스트 스키마로 필터링해 반영해요.
           </p>
           <label>
             ops-dashboard JSON 입력
@@ -248,14 +296,14 @@ export function OpsCutoverOverviewCard({
             />
           </label>
           <div className="policy-action-row">
-            <button type="button" onClick={applyImportedJson}>
+            <button type="button" className="min-h-11" onClick={applyImportedJson}>
               화이트리스트 검증 후 반영
             </button>
-            <button type="button" className="policy-btn--subtle" onClick={previewWhitelistedExport}>
+            <button type="button" className="policy-btn--subtle min-h-11" onClick={previewWhitelistedExport}>
               화이트리스트 JSON 생성
             </button>
             {summary.sourceKind === "imported-ops-dashboard" && (
-              <button type="button" className="policy-btn--subtle" onClick={resetToBaseline}>
+              <button type="button" className="policy-btn--subtle min-h-11" onClick={resetToBaseline}>
                 기준 스냅샷으로 되돌리기
               </button>
             )}
