@@ -514,7 +514,7 @@
     "fake-indexeddb": "6.2.9",
     "globals": "^17.15.0",
     "gltf-validator": "2.0.0-dev.3.10",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.3.0",
     "knip": "^6.55.0",
     "lint-staged": "^17.7.0",
     "mikktspace": "1.1.1",
