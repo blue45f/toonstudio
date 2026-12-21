@@ -1,5 +1,7 @@
 import { Activity, lazy, Suspense, useEffect, useRef, useState } from "react";
 
+import { AdminOperationsPulseBar } from "../../../shared/ui/AdminOperationsPulseBar";
+
 import { appendQualityHistory, exportQualityBoardJson, statusLabels, summarizeQualityBoard, validateQualityBoard } from "./ci-quality-model";
 import { loadQualityBoard, saveQualityBoard } from "./ci-quality-storage";
 import { CiQualityCheckEditor } from "./CiQualityCheckEditor";
@@ -116,14 +118,26 @@ function CiQualityWorkspace({ userIdentity }: { userIdentity: string }) {
 
   return <section className="ci-quality" aria-labelledby="ci-quality-title">
     <header className="ci-quality-header">
-      <div><p className="ci-quality-eyebrow">ToonStudio / 검증 운영</p><h1 id="ci-quality-title">CI·QA 검증</h1><p>무료 범위의 수동 기록 · 자동 CI 연결 없음 · 외부 작업 실행 없음</p></div>
-      {page !== "dependency-review" && <div className="ci-quality-actions"><button type="button" onClick={() => setModal({ kind: "json" })}>JSON 관리</button><button type="button" disabled={!board} onClick={() => setModal({ kind: "settings" })}>기준 커밋·최신성</button><button type="button" disabled={!board} className="ci-quality-primary" onClick={() => setModal({ kind: "picker" })}>결과 기록</button></div>}
+      <div><p className="ci-quality-eyebrow">ToonStudio / 검증 운영</p><h1 id="ci-quality-title">CI·QA 검증</h1><p>수동 기록 전용 · 자동 CI 연결 없음</p></div>
+      {page !== "dependency-review" && <div className="ci-quality-actions"><button type="button" className="min-h-11" onClick={() => setModal({ kind: "json" })}>JSON 관리</button><button type="button" className="min-h-11" disabled={!board} onClick={() => setModal({ kind: "settings" })}>기준 커밋·최신성</button><button type="button" disabled={!board} className="ci-quality-primary min-h-11" onClick={() => setModal({ kind: "picker" })}>결과 기록</button></div>}
     </header>
-    <nav className="ci-quality-nav" aria-label="CI·QA 보드 화면">{pages.map(([key, label]) => <button type="button" key={key} aria-pressed={page === key} onClick={() => { if (key === "dependency-review") setDependencyVisited(true); setPage(key); }}>{label}{key === "failures" ? ` ${summary?.byStatus.failed ?? 0}` : key === "approvals" ? " 3" : ""}</button>)}</nav>
+    <nav className="ci-quality-nav" aria-label="CI·QA 보드 화면">{pages.map(([key, label]) => <button type="button" className="min-h-11" key={key} aria-pressed={page === key} onClick={() => { if (key === "dependency-review") setDependencyVisited(true); setPage(key); }}>{label}{key === "failures" ? ` ${summary?.byStatus.failed ?? 0}` : key === "approvals" ? " 3" : ""}</button>)}</nav>
     {dependencyVisited && <Activity mode={page === "dependency-review" ? "visible" : "hidden"}><Suspense fallback={<p role="status">의존성 검토 화면을 불러오고 있어요.</p>}><DependencyReviewPanel userIdentity={userIdentity} onUnsavedChange={setDependencyDirty} /></Suspense></Activity>}
-    {page !== "dependency-review" && storageError && <div role="alert" className="ci-quality-error"><strong>브라우저 저장을 확인하세요.</strong><p>{storageError}</p><p>기록을 자동으로 초기화하지 않아요. JSON으로 복구하거나 백업할 수 있어요.</p><div className="ci-quality-actions">{board && unsaved && <button type="button" disabled={storageConflict} onClick={() => persist(board)}>저장 다시 시도</button>}<button type="button" onClick={() => { if (unsaved) setConfirmReload(true); else reloadStoredBoard(); }}>저장된 기록 다시 읽기</button><button type="button" onClick={() => setModal({ kind: "json" })}>복구 JSON 관리</button></div>{confirmReload && <div><p>현재 화면에서 저장하지 않은 변경을 버려요. 먼저 JSON으로 백업하세요.</p><div className="ci-quality-actions"><button type="button" onClick={reloadStoredBoard}>미저장 변경을 버리고 최신 저장본 읽기</button><button type="button" onClick={() => setConfirmReload(false)}>다시 읽기 취소</button></div></div>}</div>}
+    {page !== "dependency-review" && storageError && <div role="alert" className="ci-quality-error"><strong>브라우저 저장을 확인하세요.</strong><p>{storageError}</p><p>기록을 자동으로 초기화하지 않아요. JSON으로 복구하거나 백업할 수 있어요.</p><div className="ci-quality-actions">{board && unsaved && <button type="button" className="min-h-11" disabled={storageConflict} onClick={() => persist(board)}>저장 다시 시도</button>}<button type="button" className="min-h-11" onClick={() => { if (unsaved) setConfirmReload(true); else reloadStoredBoard(); }}>저장된 기록 다시 읽기</button><button type="button" className="min-h-11" onClick={() => setModal({ kind: "json" })}>복구 JSON 관리</button></div>{confirmReload && <div><p>현재 화면에서 저장하지 않은 변경을 버려요. 먼저 JSON으로 백업하세요.</p><div className="ci-quality-actions"><button type="button" className="min-h-11" onClick={reloadStoredBoard}>미저장 변경을 버리고 최신 저장본 읽기</button><button type="button" className="min-h-11" onClick={() => setConfirmReload(false)}>다시 읽기 취소</button></div></div>}</div>}
     {page !== "dependency-review" && notice && <p role="status" className="ci-quality-notice">{notice}</p>}
     {page !== "dependency-review" && (board && summary ? <>
+      <AdminOperationsPulseBar
+        testId="ci-quality-pulse-bar"
+        buttonTestId="ci-quality-pulse-btn"
+        title="CI·QA 게이트 최신성 분포"
+        alertActive={summary.byStatus.failed > 0 || summary.invalid > 0 || storageConflict}
+        segments={[
+          { id: "valid", label: "유효 통과", count: summary.validCompleted, tone: "good" },
+          { id: "failed", label: "실패 게이트", count: summary.byStatus.failed, tone: "bad" },
+          { id: "stale", label: "만료·오류", count: summary.stale + summary.invalid, tone: "warn" },
+          { id: "pending", label: "미등록·대기", count: Math.max(0, summary.tracked - summary.validCompleted - summary.byStatus.failed - summary.stale - summary.invalid), tone: "muted" },
+        ]}
+      />
       {page === "checks" && <CiQualityChecklist board={board} now={now} onEdit={(check) => setModal({ kind: "check", id: check.id })} onAddGate={() => setModal({ kind: "gate" })} />}
       {page === "failures" && <CiQualityFailures board={board} now={now} onEdit={(check) => setModal({ kind: "check", id: check.id, tab: "failure" })} />}
       {page === "evidence" && <CiQualityEvidence board={board} now={now} onEdit={(check) => setModal({ kind: "check", id: check.id })} onJson={() => setModal({ kind: "json" })} />}

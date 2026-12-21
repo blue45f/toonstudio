@@ -1,6 +1,8 @@
 import { parseNestBoardDocument } from "@toonstudio/contracts/admin-nestjs-quality";
 import { useEffect, useState } from "react";
 
+import { AdminOperationsPulseBar } from "../../../shared/ui/AdminOperationsPulseBar";
+
 import { NestEvidence, NestOverview, NestPaths, NestVersions, nestSections } from "./NestBoardViews";
 import { nestDate, nestExport } from "./nestjs-quality-ui";
 import { NestJsonDialog } from "./NestJsonDialog";
@@ -89,15 +91,29 @@ function NestWorkspace({ role, verified, onUnauthorized }: Omit<Props, "userIden
   const age = view ? now - Date.parse(view.document.snapshot.observedAt) : 0;
   const stale = !Number.isFinite(age) || age > 24 * 60 * 60 * 1000 || age < -60_000;
 
+  const activeTasks = view ? view.document.tasks.filter((task) => !task.archived) : [];
+
   return <section className="nest-board" aria-labelledby="nest-board-title">
-    <header className="nest-heading"><div><p className="nest-eyebrow">TOONSTUDIO / 호환성 검증</p><h1 id="nest-board-title">NestJS 호환성 검증</h1><p>API부터 실시간 협업까지, 커밋과 전후 증거를 비교해요.</p></div><div className="nest-toolbar"><button type="button" disabled={!view} onClick={() => setJsonOpen(true)}>NestJS JSON 관리</button><button type="button" disabled={!view} onClick={() => view && exportDocument(view.document)}>기록 내보내기</button><button type="button" disabled={busy || dirty || !verified} onClick={() => void reloadAndClose()}>{busy && !view ? "기록 읽는 중…" : "서버 기록 새로고침"}</button></div></header>
+    <header className="nest-heading"><div><p className="nest-eyebrow">TOONSTUDIO / 호환성 검증</p><h1 id="nest-board-title">NestJS 호환성 검증</h1><p>API·실시간 협업 커밋과 전후 증거를 비교해요.</p></div><div className="nest-toolbar"><button type="button" className="min-h-11" disabled={!view} onClick={() => setJsonOpen(true)}>NestJS JSON 관리</button><button type="button" className="min-h-11" disabled={!view} onClick={() => view && exportDocument(view.document)}>기록 내보내기</button><button type="button" className="min-h-11" disabled={busy || dirty || !verified} onClick={() => void reloadAndClose()}>{busy && !view ? "기록 읽는 중…" : "서버 기록 새로고침"}</button></div></header>
     {notice && <p role="status" className="nest-notice">{notice}</p>}
-    {error && !selected && !jsonOpen && <div className="nest-error" role="alert"><strong>서버 기록 연결 확인 필요</strong><p>{error}</p><p>서버 저장에 성공한 것으로 처리하거나 브라우저 저장으로 대신하지 않아요.</p><button type="button" disabled={busy || !verified} onClick={() => void reload()}>서버 기록 다시 읽기</button></div>}
+    {error && !selected && !jsonOpen && <div className="nest-error" role="alert"><strong>서버 기록 연결 확인 필요</strong><p>{error}</p><p>서버 저장 성공이나 브라우저 저장으로 대체하지 않아요.</p><button type="button" className="min-h-11" disabled={busy || !verified} onClick={() => void reload()}>서버 기록 다시 읽기</button></div>}
     {!view ? !error && <p role="status" className="nest-empty">서버에서 NestJS 검증 기록을 읽고 있어요.</p> : <>
       <div className="nest-snapshot"><a href={view.document.snapshot.mainUrl} target="_blank" rel="noopener noreferrer">기록된 main <code>{view.document.snapshot.mainSha.slice(0, 12)}</code> ↗</a><span>자료 확인 {nestDate(view.document.snapshot.observedAt)}</span><span>서버 버전 {view.revision}</span></div>
-      <p className={stale ? "nest-notice nest-warning" : "nest-muted"}>{stale ? "자료 확인 후 24시간 이상 지났거나 시각을 확인해야 해요. 최신 main, 병합, CI 상태를 다시 확인하세요." : "수동으로 확인한 스냅샷이에요. 최신 main, CI와 자동으로 동기화하지 않아요."}</p>
-      {!canEdit && <p className="nest-notice">읽기 전용 · 이 계정은 기록 조회와 JSON 내보내기만 할 수 있어요.</p>}
-      <nav className="nest-tabs nest-navigation" aria-label="NestJS 보드 화면">{nestSections.map(([key, label]) => <button type="button" key={key} aria-pressed={section === key} onClick={() => setSection(key)}>{label}</button>)}</nav>
+      <p className={stale ? "nest-notice nest-warning" : "nest-muted"}>{stale ? "자료 확인 후 24시간 이상 경과 · 최신 main·CI 상태를 다시 대조하세요." : "수동 스냅샷 · 최신 main·CI 자동 동기화 없음"}</p>
+      {!canEdit && <p className="nest-notice">읽기 전용 · 기록 조회와 JSON 내보내기만 가능해요.</p>}
+      <AdminOperationsPulseBar
+        testId="nest-quality-pulse-bar"
+        buttonTestId="nest-quality-pulse-btn"
+        title="NestJS 호환성 검증 분포"
+        alertActive={stale || conflict}
+        segments={[
+          { id: "done", label: "완료 검증", count: activeTasks.filter((t) => t.status === "검증 완료").length, tone: "good" },
+          { id: "progress", label: "진행·검토", count: activeTasks.filter((t) => t.status === "진행 중" || t.status === "검토 필요").length, tone: "warn" },
+          { id: "approval", label: "승인 보호", count: activeTasks.filter((t) => t.approvalRequired || t.status === "승인 대기").length, tone: "bad" },
+          { id: "unverified", label: "미확인 스펙", count: activeTasks.filter((t) => t.status === "미확인" && !t.approvalRequired).length, tone: "muted" },
+        ]}
+      />
+      <nav className="nest-tabs nest-navigation" aria-label="NestJS 보드 화면">{nestSections.map(([key, label]) => <button type="button" className="min-h-11" key={key} aria-pressed={section === key} onClick={() => setSection(key)}>{label}</button>)}</nav>
       {section === "overview" && <NestOverview document={view.document} onOpen={setSelected} onSection={setSection} />}
       {section === "versions" && <NestVersions snapshot={view.document.snapshot} onOpenId={openId} />}
       {section === "paths" && <NestPaths document={view.document} onOpen={setSelected} onOpenId={openId} />}
