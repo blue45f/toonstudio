@@ -44,6 +44,7 @@ import {
   exportSubwayWorldAtlasGeoJson,
   relaxSubwayImpossibleTravelDelays,
 } from "./story-subway-geodesic-world-atlas";
+import { StorySubwayCurtainDropToolbar } from "./StorySubwayCurtainDropToolbar";
 import "./story-beat-story-atelier.css";
 
 export interface PlotrDualSubwayTimelineViewProps {
@@ -570,6 +571,13 @@ export function PlotrDualSubwayTimelineView({
               </button>
             </div>
           </div>
+          <StorySubwayCurtainDropToolbar
+            document={document}
+            onChange={(next, feedbackKo) => {
+              onChange(next);
+              setCanvasFeedback(feedbackKo);
+            }}
+          />
           {causality.findings.length > 0 ? (
             <ul className="mt-2 space-y-1.5 text-xs">
               {causality.findings.slice(0, 4).map((item, idx) => (

@@ -14,6 +14,11 @@ import {
   weaveAntagonistMirrorFoilIntoPremise,
 } from "./story-premise-antagonist-mirror-foil-architect";
 import {
+  auditPremiseDramaticIronySubtext,
+  exportDramaticIronySubtextJson,
+  weaveDramaticIronySubtextIntoPremise,
+} from "./story-premise-subtext-irony-hook-composer";
+import {
   auditOneLinePremiseKishotenketsu,
   exportPremiseKishotenketsuBlueprintJson,
   sharpenOneLinePremiseWithTwist,
@@ -61,6 +66,10 @@ export function PlotrIdeaToWebtoonBar({
   );
   const mirrorFoil = useMemo(
     () => auditPremiseAntagonistMirrorFoil(ideaInput),
+    [ideaInput],
+  );
+  const subtextIrony = useMemo(
+    () => auditPremiseDramaticIronySubtext(ideaInput),
     [ideaInput],
   );
 
@@ -137,6 +146,9 @@ export function PlotrIdeaToWebtoonBar({
           <span data-testid="plotr-mirror-foil-badge" className="font-semibold text-fg-2">
             {mirrorFoil.summaryKo}
           </span>
+          <span data-testid="plotr-subtext-irony-badge" className="font-semibold text-fg-2">
+            {subtextIrony.summaryKo}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -169,6 +181,20 @@ export function PlotrIdeaToWebtoonBar({
           </button>
           <button
             type="button"
+            data-testid="plotr-weave-subtext-irony-btn"
+            disabled={busy}
+            onClick={() => {
+              const woven = weaveDramaticIronySubtextIntoPremise(ideaInput);
+              setIdeaInput(woven.enrichedPremise);
+              if (activePresetId) setActivePresetId(null);
+            }}
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+          >
+            <Flame className="size-3.5 text-accent" aria-hidden="true" />
+            <span>언행불일치·아이러니 보강</span>
+          </button>
+          <button
+            type="button"
             data-testid="plotr-export-kishotenketsu-json-btn"
             disabled={!ideaInput.trim()}
             onClick={() =>
@@ -198,6 +224,22 @@ export function PlotrIdeaToWebtoonBar({
           >
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>거울 대칭표(.json)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="plotr-export-subtext-irony-json-btn"
+            disabled={!ideaInput.trim()}
+            onClick={() =>
+              triggerStoryTextDownload(
+                "premise-dramatic-irony.subtext-seed.json",
+                exportDramaticIronySubtextJson(ideaInput),
+                "application/json;charset=utf-8",
+              )
+            }
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>서브텍스트 시드(.json)</span>
           </button>
         </div>
       </div>
