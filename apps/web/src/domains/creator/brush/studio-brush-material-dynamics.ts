@@ -605,27 +605,30 @@ export function resolveNormalizedStudioBrushDabColor(
   return rgbToHex(hsvToRgb(hsv[0], hsv[1], hsv[2]));
 }
 
-function coordinateHash(x: number, y: number, seed: number): number {
-  let value = seed ^ Math.imul(x | 0, 0x1f12_3bb5) ^ Math.imul(y | 0, 0x5f35_6495);
-  value ^= value >>> 16;
+const INV_UINT32_RANGE = 1 / 0x1_0000_0000;
+
+function finalizeHash(raw: number): number {
+  let value = raw ^ (raw >>> 16);
   value = Math.imul(value, 0x7feb_352d);
   value ^= value >>> 15;
   value = Math.imul(value, 0x846c_a68b);
   value ^= value >>> 16;
-  return (value >>> 0) / 0x1_0000_0000;
+  return (value >>> 0) * INV_UINT32_RANGE;
 }
 
 function smoothstep(value: number): number {
-  const t = clamp01(value);
+  const t = value <= 0 ? 0 : value >= 1 ? 1 : value;
   return t * t * (3 - 2 * t);
 }
 
 function valueNoise(x: number, y: number, seed: number): number {
   const x0 = Math.floor(x), y0 = Math.floor(y);
   const tx = smoothstep(x - x0), ty = smoothstep(y - y0);
-  const h00 = coordinateHash(x0, y0, seed), h01 = coordinateHash(x0, y0 + 1, seed);
-  const top = h00 + (coordinateHash(x0 + 1, y0, seed) - h00) * tx;
-  const bottom = h01 + (coordinateHash(x0 + 1, y0 + 1, seed) - h01) * tx;
+  const xTerm0 = Math.imul(x0 | 0, 0x1f12_3bb5), xTerm1 = Math.imul((x0 + 1) | 0, 0x1f12_3bb5);
+  const ySeed0 = seed ^ Math.imul(y0 | 0, 0x5f35_6495), ySeed1 = seed ^ Math.imul((y0 + 1) | 0, 0x5f35_6495);
+  const h00 = finalizeHash(ySeed0 ^ xTerm0), h01 = finalizeHash(ySeed1 ^ xTerm0);
+  const top = h00 + (finalizeHash(ySeed0 ^ xTerm1) - h00) * tx;
+  const bottom = h01 + (finalizeHash(ySeed1 ^ xTerm1) - h01) * tx;
   return top + (bottom - top) * ty;
 }
 
@@ -770,19 +773,18 @@ export function resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
   const seed = (uint32(strokeSeed, 1) ^ settings.seed ^ 0xb7e1_5163) >>> 0;
   const scale = settings.scale, contrastGain = 1 + settings.contrast * 4, texture = settings.texture;
   const plainDepth = !texture ? settings.amount : studioBrushTextureIsPlainMultiplyV1(texture) ? texture.depth : -1;
-  let weighted = 0, totalWeight = 0;
-  for (let sIdx = 0; sIdx < STUDIO_BRUSH_GRAIN_FOOTPRINT_SAMPLES.length; sIdx += 1) {
+  let weighted = 0;
+  for (let sIdx = 0; sIdx < 9; sIdx += 1) {
     const tap = STUDIO_BRUSH_GRAIN_FOOTPRINT_SAMPLES[sIdx]!;
-    const localX = tap[0] * rx, localY = tap[1] * ry;
-    const sx = finiteNumber(x + localX * cosine - localY * sine, 0);
-    const sy = finiteNumber(y + localX * sine + localY * cosine, 0);
+    const rawSx = x + tap[0] * rx * cosine - tap[1] * ry * sine;
+    const rawSy = y + tap[0] * rx * sine + tap[1] * ry * cosine;
+    const sx = Number.isFinite(rawSx) ? rawSx : 0, sy = Number.isFinite(rawSy) ? rawSy : 0;
     const pattern = clamp01((valueNoise((sx - anchorX) / scale, (sy - anchorY) / scale, seed) - 0.5) * contrastGain + 0.5);
     const tapAlpha = plainDepth >= 0
       ? clamp01(1 - plainDepth * (1 - pattern))
       : applyStudioBrushTextureV1(texture!, 1, pattern, strokeSeed, dabIndex);
     weighted += tapAlpha * tap[2];
-    totalWeight += tap[2];
   }
-  return clamp01(weighted / totalWeight);
+  return clamp01(weighted / 11);
 }
 

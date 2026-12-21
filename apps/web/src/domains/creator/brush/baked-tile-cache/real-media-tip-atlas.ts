@@ -23,11 +23,11 @@ export type RealMediaTipId = (typeof REAL_MEDIA_TIP_IDS)[number];
 export interface RgbColor { readonly r: number; readonly g: number; readonly b: number; }
 export interface RealMediaTipOptions { readonly pressure?: number; readonly seed?: number; }
 
+export interface TipMipSupportBounds { readonly uMin: number; readonly uMax: number; readonly vMin: number; readonly vMax: number; }
+export interface TipMipLevelEntry { readonly size: TipMipSize; readonly data: Float32Array; readonly bounds: TipMipSupportBounds; }
 export interface TipMipmapPyramid {
-  readonly level128: Float32Array;
-  readonly level64: Float32Array;
-  readonly level32: Float32Array;
-  readonly level16: Float32Array;
+  readonly level128: Float32Array; readonly level64: Float32Array; readonly level32: Float32Array; readonly level16: Float32Array;
+  readonly mip128: TipMipLevelEntry; readonly mip64: TipMipLevelEntry; readonly mip32: TipMipLevelEntry; readonly mip16: TipMipLevelEntry;
   readonly byteLength: number;
 }
 
@@ -324,21 +324,42 @@ function downsampleBox2x(src: Float32Array, srcSize: number): Float32Array {
   return dst;
 }
 
+function computeMipSupportBounds(data: Float32Array, size: TipMipSize): TipMipSupportBounds {
+  let ixMin: number = size, ixMax = -1, iyMin: number = size, iyMax = -1;
+  for (let y = 0; y < size; y += 1) {
+    const row = y * size;
+    for (let x = 0; x < size; x += 1) {
+      if (data[row + x]! > 0.004) {
+        if (x < ixMin) ixMin = x; if (x > ixMax) ixMax = x;
+        if (y < iyMin) iyMin = y; if (y > iyMax) iyMax = y;
+      }
+    }
+  }
+  if (ixMax < ixMin) return { uMin: 1, uMax: 0, vMin: 1, vMax: 0 };
+  const invMax = 1 / (size - 1);
+  return { uMin: Math.max(0, (ixMin - 1) * invMax), uMax: Math.min(1, (ixMax + 1) * invMax), vMin: Math.max(0, (iyMin - 1) * invMax), vMax: Math.min(1, (iyMax + 1) * invMax) };
+}
+
 export function buildTipMipmapPyramid(baseMask: Float32Array, baseSize: number = TIP_ATLAS_BASE_SIZE): TipMipmapPyramid {
   if (baseSize !== TIP_ATLAS_BASE_SIZE || baseMask.length !== TIP_ATLAS_BASE_SIZE * TIP_ATLAS_BASE_SIZE) {
     throw new Error(`Expected ${TIP_ATLAS_BASE_SIZE}x${TIP_ATLAS_BASE_SIZE} Float32Array tip mask.`);
   }
-  const level64 = downsampleBox2x(baseMask, 128);
-  const level32 = downsampleBox2x(level64, 64);
-  const level16 = downsampleBox2x(level32, 32);
-  return { level128: baseMask, level64, level32, level16, byteLength: baseMask.byteLength + level64.byteLength + level32.byteLength + level16.byteLength };
+  const level64 = downsampleBox2x(baseMask, 128), level32 = downsampleBox2x(level64, 64), level16 = downsampleBox2x(level32, 32);
+  return {
+    level128: baseMask, level64, level32, level16,
+    mip128: { size: 128, data: baseMask, bounds: computeMipSupportBounds(baseMask, 128) },
+    mip64: { size: 64, data: level64, bounds: computeMipSupportBounds(level64, 64) },
+    mip32: { size: 32, data: level32, bounds: computeMipSupportBounds(level32, 32) },
+    mip16: { size: 16, data: level16, bounds: computeMipSupportBounds(level16, 16) },
+    byteLength: baseMask.byteLength + level64.byteLength + level32.byteLength + level16.byteLength,
+  };
 }
 
-export function selectTipMipLevel(pyramid: TipMipmapPyramid, targetDiameterPx: number): { readonly size: TipMipSize; readonly data: Float32Array } {
-  if (targetDiameterPx <= 20) return { size: 16, data: pyramid.level16 };
-  if (targetDiameterPx <= 44) return { size: 32, data: pyramid.level32 };
-  if (targetDiameterPx <= 88) return { size: 64, data: pyramid.level64 };
-  return { size: 128, data: pyramid.level128 };
+export function selectTipMipLevel(pyramid: TipMipmapPyramid, targetDiameterPx: number): TipMipLevelEntry {
+  if (targetDiameterPx <= 20) return pyramid.mip16;
+  if (targetDiameterPx <= 44) return pyramid.mip32;
+  if (targetDiameterPx <= 88) return pyramid.mip64;
+  return pyramid.mip128;
 }
 
 export function sampleTipMaskBilinear(pyramid: TipMipmapPyramid, u: number, v: number, targetDiameterPx: number): number {
@@ -441,20 +462,34 @@ export class RealMediaTipAtlasCache {
   private hits = 0;
   private misses = 0;
   private evictions = 0;
+  private mruTipId: RealMediaTipId | "" = "";
+  private mruQp = -1;
+  private mruSeed = 0;
+  private mruKey = "";
+  private mruMask: RealMediaTipMask | null = null;
 
   constructor(options: { readonly maxEntries?: number; readonly maxBytes?: number } = {}) {
     this.maxEntries = Math.max(8, options.maxEntries ?? 64);
     this.maxBytes = Math.max(1024 * 1024, options.maxBytes ?? 8 * 1024 * 1024);
   }
 
-  get(tipId: RealMediaTipId, options: RealMediaTipOptions = {}): RealMediaTipMask {
-    const pressure = clamp01(options.pressure ?? 0.78);
-    const seed = (options.seed ?? 20261123) | 0;
+  get(tipId: RealMediaTipId, options?: RealMediaTipOptions): RealMediaTipMask {
+    return this.getFast(tipId, options?.pressure, options?.seed);
+  }
+
+  getFast(tipId: RealMediaTipId, rawPressure?: number, rawSeed?: number): RealMediaTipMask {
+    const pressure = clamp01(rawPressure ?? 0.78);
+    const seed = (rawSeed ?? 20261123) | 0;
     const qP = tipId === "gpen-nib-elastic" ? Math.round(pressure * 16) : 12;
+    if (this.mruMask !== null && this.mruTipId === tipId && this.mruQp === qP && this.mruSeed === seed) {
+      this.hits += 1;
+      return this.mruMask;
+    }
     const key = `${tipId}:p${qP}:s${seed}`;
     const existing = this.entries.get(key);
     if (existing) {
       this.hits += 1; this.entries.delete(key); this.entries.set(key, existing);
+      this.mruTipId = tipId; this.mruQp = qP; this.mruSeed = seed; this.mruKey = key; this.mruMask = existing;
       return existing;
     }
     this.misses += 1;
@@ -466,19 +501,23 @@ export class RealMediaTipAtlasCache {
       if (oldestKey === undefined) break;
       const oldest = this.entries.get(oldestKey);
       this.entries.delete(oldestKey);
+      if (oldestKey === this.mruKey) { this.mruMask = null; this.mruTipId = ""; this.mruKey = ""; }
       if (oldest) this.currentBytes = Math.max(0, this.currentBytes - oldest.byteLength);
       this.evictions += 1;
+    }
+    if (this.entries.has(key)) {
+      this.mruTipId = tipId; this.mruQp = qP; this.mruSeed = seed; this.mruKey = key; this.mruMask = created;
     }
     return created;
   }
 
-  prewarmAll(seed = 20261123): void { for (const tipId of REAL_MEDIA_TIP_IDS) this.get(tipId, { seed }); }
+  prewarmAll(seed = 20261123): void { for (const tipId of REAL_MEDIA_TIP_IDS) this.getFast(tipId, undefined, seed); }
 
   getStats(): TipAtlasCacheStats {
     return { entries: this.entries.size, maxEntries: this.maxEntries, bytes: this.currentBytes, maxBytes: this.maxBytes, hits: this.hits, misses: this.misses, evictions: this.evictions };
   }
 
-  clear(): void { this.entries.clear(); this.currentBytes = 0; }
+  clear(): void { this.entries.clear(); this.currentBytes = 0; this.mruMask = null; this.mruTipId = ""; this.mruKey = ""; }
 }
 
 // ============================================================================
@@ -547,23 +586,13 @@ const SRGB_COARSE_MAX = new Uint8Array(SRGB_COARSE_BINS + 1);
   for (let b = 1; b < 256; b += 1) {
     let loH = 0, loL = 0, hiH = oneH, hiL = oneL;
     while (loH < hiH || (loH === hiH && loL < hiL)) {
-      const sumL = loL + hiL;
-      const carry = sumL > 0xffffffff ? 1 : 0;
-      const sumH = loH + hiH + carry;
-      const midH = sumH >>> 1;
-      const midL = ((sumH & 1) * 0x80000000 + ((sumL >>> 0) >>> 1)) >>> 0;
-      dv.setUint32(0, midH, false);
-      dv.setUint32(4, midL, false);
-      if (clampByte(linearToSrgb(dv.getFloat64(0, false)) * 255) >= b) {
-        hiH = midH; hiL = midL;
-      } else {
-        const nextL = (midL + 1) >>> 0;
-        loH = nextL === 0 ? midH + 1 : midH;
-        loL = nextL;
-      }
+      const sumL = loL + hiL, sumH = loH + hiH + (sumL > 0xffffffff ? 1 : 0);
+      const midH = sumH >>> 1, midL = ((sumH & 1) * 0x80000000 + ((sumL >>> 0) >>> 1)) >>> 0;
+      dv.setUint32(0, midH, false); dv.setUint32(4, midL, false);
+      if (clampByte(linearToSrgb(dv.getFloat64(0, false)) * 255) >= b) { hiH = midH; hiL = midL; }
+      else { const nextL = (midL + 1) >>> 0; loH = nextL === 0 ? midH + 1 : midH; loL = nextL; }
     }
-    dv.setUint32(0, loH, false);
-    dv.setUint32(4, loL, false);
+    dv.setUint32(0, loH, false); dv.setUint32(4, loL, false);
     SRGB_LINEAR_THRESHOLDS[b] = dv.getFloat64(0, false);
   }
   for (let bin = 0; bin <= SRGB_COARSE_BINS; bin += 1) {

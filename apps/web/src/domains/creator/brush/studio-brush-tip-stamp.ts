@@ -157,8 +157,14 @@ const BASE64_DECODE_LUT = (() => {
   return lut;
 })();
 const STUDIO_BRUSH_TIP_STAMP_ALPHA_THRESHOLD = 0.02;
+interface UnfrozenTipAlphaMapMemo {
+  readonly shape: unknown; readonly softness: unknown; readonly alphaMapSize: unknown;
+  readonly alphaMapBase64: unknown; readonly paramKind: number; readonly paramSeed: unknown;
+  readonly paramCount: unknown; readonly map: StudioBrushTipAlphaMap;
+}
 const tipAlphaMapCache = new Map<string, StudioBrushTipAlphaMap>();
 const frozenTipAlphaMapCache = new WeakMap<object, StudioBrushTipAlphaMap>();
+const unfrozenTipAlphaMapCache = new WeakMap<object, UnfrozenTipAlphaMapMemo>();
 const normalizedTipSettingsCache = new Map<string, NormalizedStudioBrushTipSettings>();
 
 interface StudioBrushTipStampUnitSample {
@@ -568,121 +574,116 @@ function buildProceduralAlphaMap(
 ): Float32Array {
   const alphas = new Float32Array(size * size);
   const centre = (size - 1) / 2;
-  // Parametric fields are built once per bake: rebuilding the blob/bristle/blade layout
-  // per texel would multiply selection-time cost by the element count for no gain.
+  const coords = new Float64Array(size);
+  for (let i = 0; i < size; i += 1) coords[i] = centre === 0 ? 0 : (i - centre) / centre;
   const parametricField = isStudioBrushTipParametricShapeId(shape)
-    ? createStudioProceduralTipFieldV1(
-        shape,
-        studioBrushTipParametricFieldOptions(
-          normalizeStudioBrushTipParametricSettings(shape, parametric)!
-        )
-      )
+    ? createStudioProceduralTipFieldV1(shape, studioBrushTipParametricFieldOptions(normalizeStudioBrushTipParametricSettings(shape, parametric)!))
     : null;
+  const unitDiskBounded = !parametricField && shape !== "bristle" && shape !== "sumi" && shape !== "star";
   let peak = 0;
   for (let y = 0; y < size; y++) {
+    const ny = coords[y]!, nySq = ny * ny, rowOff = y * size;
     for (let x = 0; x < size; x++) {
-      const nx = centre === 0 ? 0 : (x - centre) / centre;
-      const ny = centre === 0 ? 0 : (y - centre) / centre;
-      const alpha = parametricField
-        ? clamp01(parametricField(nx, ny))
-        : sampleStudioBrushTipProceduralAlpha(shape, nx, ny, softness);
-      alphas[y * size + x] = alpha;
+      const nx = coords[x]!;
+      if (unitDiskBounded && nx * nx + nySq > 1.000001) continue;
+      const alpha = parametricField ? clamp01(parametricField(nx, ny)) : sampleStudioBrushTipProceduralAlpha(shape, nx, ny, softness);
+      alphas[rowOff + x] = alpha;
       if (alpha > peak) peak = alpha;
     }
   }
-  // Most canonical maps use an even resolution, so no texel sits exactly at (0, 0). Normalize the
-  // sampled soft map back to its analytic unit-energy centre; otherwise changing 23→24 texels (or
-  // importing the same brush on another grid) silently changes the strongest paint deposit.
   if (shape === "soft" && peak > 0 && peak < 1) {
     const scale = 1 / peak;
-    for (let index = 0; index < alphas.length; index++) {
-      alphas[index] = clamp01(alphas[index]! * scale);
-    }
+    for (let index = 0; index < alphas.length; index++) alphas[index] = clamp01(alphas[index]! * scale);
   }
   return alphas;
 }
 
-function softenCustomAlphaMap(
-  source: Float32Array,
-  size: number,
-  softness: number
-): Float32Array {
+function softenCustomAlphaMap(source: Float32Array, size: number, softness: number): Float32Array {
   const blend = clamp01(softness);
   if (blend <= 0 || size <= 1) return source;
-  const maxRadius = Math.max(1, Math.min(4, Math.floor(size / 8)));
-  const radius = Math.max(1, Math.ceil(maxRadius * blend));
+  const radius = Math.max(1, Math.ceil(Math.max(1, Math.min(4, Math.floor(size / 8))) * blend));
+  const maxIdx = size - 1, oneMinusBlend = 1 - blend;
   const horizontal = new Float32Array(source.length);
   const blurred = new Float32Array(source.length);
-
   for (let y = 0; y < size; y++) {
+    const rowOff = y * size;
     for (let x = 0; x < size; x++) {
-      let total = 0;
-      let weight = 0;
+      let total = 0, weight = 0;
       for (let offset = -radius; offset <= radius; offset++) {
-        const sampleX = clamp(x + offset, 0, size - 1);
-        const sampleWeight = radius + 1 - Math.abs(offset);
-        total += (source[y * size + sampleX] ?? 0) * sampleWeight;
-        weight += sampleWeight;
+        const sx = x + offset < 0 ? 0 : x + offset > maxIdx ? maxIdx : x + offset;
+        const sw = radius + 1 - (offset < 0 ? -offset : offset);
+        total += source[rowOff + sx]! * sw; weight += sw;
       }
-      horizontal[y * size + x] = total / Math.max(1, weight);
+      horizontal[rowOff + x] = total / weight;
     }
   }
   for (let y = 0; y < size; y++) {
+    const rowOff = y * size;
     for (let x = 0; x < size; x++) {
-      let total = 0;
-      let weight = 0;
+      let total = 0, weight = 0;
       for (let offset = -radius; offset <= radius; offset++) {
-        const sampleY = clamp(y + offset, 0, size - 1);
-        const sampleWeight = radius + 1 - Math.abs(offset);
-        total += (horizontal[sampleY * size + x] ?? 0) * sampleWeight;
-        weight += sampleWeight;
+        const sy = y + offset < 0 ? 0 : y + offset > maxIdx ? maxIdx : y + offset;
+        const sw = radius + 1 - (offset < 0 ? -offset : offset);
+        total += horizontal[sy * size + x]! * sw; weight += sw;
       }
-      const index = y * size + x;
-      const softAlpha = total / Math.max(1, weight);
-      blurred[index] = clamp01((source[index] ?? 0) * (1 - blend) + softAlpha * blend);
+      const index = rowOff + x;
+      blurred[index] = clamp01(source[index]! * oneMinusBlend + (total / weight) * blend);
     }
   }
   return blurred;
 }
 
-function buildCustomAlphaMap(
-  base64: string,
-  size: number,
-  softness: number
-): Float32Array | null {
-  const bytes = decodeStudioBrushTipAlphaMapBase64(base64);
-  if (!bytes || bytes.length !== size * size) return null;
+function buildCustomAlphaMapFromBytes(bytes: Uint8Array, size: number, softness: number): Float32Array {
   const alphas = new Float32Array(size * size);
-  for (let index = 0; index < bytes.length; index++) {
-    alphas[index] = bytes[index]! / 255;
-  }
+  for (let index = 0; index < bytes.length; index++) alphas[index] = bytes[index]! / 255;
   return softenCustomAlphaMap(alphas, size, softness);
 }
 
 /** Build a reusable tip alpha map (procedural or custom PNG-alpha payload). */
 export function buildStudioBrushTipAlphaMap(value?: unknown): StudioBrushTipAlphaMap {
-  const frozenKey = typeof value === "object" && value !== null && Object.isFrozen(value) ? value : null;
+  const obj = asRecord(value);
+  const frozenKey = obj && Object.isFrozen(obj) ? obj : null;
+  let shapeRaw: unknown, softRaw: unknown, sizeRaw: unknown, b64Raw: unknown, pKind = 0, pSeed: unknown, pCount: unknown;
   if (frozenKey) {
     const direct = frozenTipAlphaMapCache.get(frozenKey);
     if (direct) return direct;
+  } else if (obj) {
+    shapeRaw = obj.shape; softRaw = obj.softness; sizeRaw = obj.alphaMapSize; b64Raw = obj.alphaMapBase64;
+    const pRaw = obj.parametric, pRec = asRecord(pRaw);
+    pKind = pRaw === undefined ? 0 : pRaw === null ? 1 : pRec !== null ? 2 : 3;
+    pSeed = pRec ? pRec.seed : undefined; pCount = pRec ? pRec.count : undefined;
+    const hit = unfrozenTipAlphaMapCache.get(obj);
+    if (
+      hit !== undefined && Object.is(hit.shape, shapeRaw) && Object.is(hit.softness, softRaw) &&
+      Object.is(hit.alphaMapSize, sizeRaw) && Object.is(hit.alphaMapBase64, b64Raw) && hit.paramKind === pKind &&
+      (pKind !== 2 || (Object.is(hit.paramSeed, pSeed) && Object.is(hit.paramCount, pCount)))
+    ) return hit.map;
   }
   const cacheKey = studioBrushTipAlphaMapCacheKey(value);
   const cached = cachedStudioBrushTipAlphaMap(cacheKey);
   if (cached) {
     if (frozenKey) frozenTipAlphaMapCache.set(frozenKey, cached);
+    else if (obj) unfrozenTipAlphaMapCache.set(obj, { shape: shapeRaw, softness: softRaw, alphaMapSize: sizeRaw, alphaMapBase64: b64Raw, paramKind: pKind, paramSeed: pSeed, paramCount: pCount, map: cached });
     return cached;
   }
-  const tip = normalizeStudioBrushTipSettings(value);
-  const custom = tip.alphaMapBase64 ? buildCustomAlphaMap(tip.alphaMapBase64, tip.alphaMapSize, tip.softness) : null;
+  const source = obj ?? {};
+  const shape = isStudioBrushTipShapeId(source.shape) ? source.shape : DEFAULT_TIP.shape;
+  const softness = clamp01(finiteNumber(source.softness, DEFAULT_TIP.softness));
+  const alphaMapSize = Math.trunc(clamp(finiteNumber(source.alphaMapSize, DEFAULT_TIP.alphaMapSize), STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE_RANGE.min, STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE_RANGE.max));
+  let custom: Float32Array | null = null;
+  if (typeof source.alphaMapBase64 === "string" && source.alphaMapBase64.length > 0) {
+    const decoded = decodeStudioBrushTipAlphaMapBase64(source.alphaMapBase64);
+    if (decoded && decoded.length === alphaMapSize * alphaMapSize) custom = buildCustomAlphaMapFromBytes(decoded, alphaMapSize, softness);
+  }
+  const parametric = normalizeStudioBrushTipParametricSettings(shape, source.parametric);
   const built = cacheStudioBrushTipAlphaMap(cacheKey, custom ? {
-    size: tip.alphaMapSize, alphas: custom, shape: tip.shape, softness: tip.softness, custom: true, revision: cacheKey,
+    size: alphaMapSize, alphas: custom, shape, softness, custom: true, revision: cacheKey,
   } : {
-    size: tip.alphaMapSize,
-    alphas: buildProceduralAlphaMap(tip.shape, tip.softness, tip.alphaMapSize, tip.parametric),
-    shape: tip.shape, softness: tip.softness, custom: false,
-    ...(tip.parametric ? { parametric: tip.parametric } : {}), revision: cacheKey,
+    size: alphaMapSize, alphas: buildProceduralAlphaMap(shape, softness, alphaMapSize, parametric),
+    shape, softness, custom: false, ...(parametric ? { parametric } : {}), revision: cacheKey,
   });
   if (frozenKey) frozenTipAlphaMapCache.set(frozenKey, built);
+  else if (obj) unfrozenTipAlphaMapCache.set(obj, { shape: shapeRaw, softness: softRaw, alphaMapSize: sizeRaw, alphaMapBase64: b64Raw, paramKind: pKind, paramSeed: pSeed, paramCount: pCount, map: built });
   return built;
 }
 

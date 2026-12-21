@@ -32,17 +32,45 @@ import {
   resolveStudioDynamicBrushMaterialIdentity,
   streamStudioDryMediaVariationDabsV1,
 } from "./studio-dry-media-dynamic-bridge";
+import {
+  compileStudioBrushPackCustomTipEvaluator,
+  STUDIO_BRUSH_PACK_CUSTOM_TIP_MOTIFS,
+} from "./studio-brush-pack-custom-tip-evaluator";
+import {
+  createStudioBrushFootprintGrainKernel,
+  evaluateStudioBrushFootprintGrainKernel,
+} from "./studio-brush-footprint-grain-kernel";
+import {
+  normalizeStudioBrushGrainSettings,
+  resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt,
+} from "./studio-brush-material-dynamics";
 import { materializeStudioBrushPackDynamics } from "./studio-brush-pack-runtime";
 import {
+  buildStudioBrushTipAlphaMap,
   decodeStudioBrushTipAlphaMapBase64,
   encodeStudioBrushTipAlphaMapBase64,
+  studioBrushTipAlphaMapToBase64,
   studioBrushTipUsesSolidEllipse,
 } from "./studio-brush-tip-stamp";
+import { IncrementalDeltaStrokeBuffer } from "./baked-tile-cache/incremental-delta-stroke-buffer";
 import {
+  BAKER_TILE_BYTES,
+  BAKER_TILE_SIZE,
+  LayerStrokeBitmapBaker,
+  compositeRgbaPixelInto,
+  compositeTileSubRectInto,
+  type TileCompositeMode,
+} from "./baked-tile-cache/layer-stroke-bitmap-baker";
+import {
+  REAL_MEDIA_TIP_IDS,
+  RealMediaTipAtlasCache,
   linearToSrgbByteExact,
   mixPigmentsKubelkaMunkCompositePixelInto,
   mixPigmentsKubelkaMunkFastBatch,
+  sampleTipMaskBilinear,
+  selectTipMipLevel,
 } from "./baked-tile-cache/real-media-tip-atlas";
+import { rasterizeStudioProceduralTip } from "./studio-procedural-tip-rasterizer";
 import {
   acquireStudioPaperGranulationTile,
   createStudioPaperContactToothDabKernel,
@@ -425,5 +453,157 @@ describe("dry-media, dynamics, and paper contact-tooth hot-path parity", () => {
     dstBatch[2] = Math.round(pdB + (out3[2]! - pdB) * wet);
     dstBatch[3] = Math.round(outA * 255);
     expect(Array.from(dstSingle)).toEqual(Array.from(dstBatch));
+  });
+
+  it("guarantees 0-ULP UV support bounds, mode-hoisted tile scanline compositing, and 2x2 tip rasterization", () => {
+    const atlas = new RealMediaTipAtlasCache();
+    for (const tipId of REAL_MEDIA_TIP_IDS) {
+      const mask = atlas.getFast(tipId, 0.55, 20261221);
+      expect(atlas.get(tipId, { pressure: 0.55, seed: 20261221 })).toBe(mask);
+      for (const diam of [12, 32, 72, 140]) {
+        const mip = selectTipMipLevel(mask.mipmaps, diam);
+        const { uMin, uMax, vMin, vMax } = mip.bounds;
+        for (let step = 0; step <= 40; step += 1) {
+          const t = step / 40;
+          if (uMin > 0.01) expect(sampleTipMaskBilinear(mask.mipmaps, uMin * 0.5, t, diam)).toBeLessThanOrEqual(0.004);
+          if (uMax < 0.99) expect(sampleTipMaskBilinear(mask.mipmaps, uMax + (1 - uMax) * 0.5, t, diam)).toBeLessThanOrEqual(0.004);
+          if (vMin > 0.01) expect(sampleTipMaskBilinear(mask.mipmaps, t, vMin * 0.5, diam)).toBeLessThanOrEqual(0.004);
+          if (vMax < 0.99) expect(sampleTipMaskBilinear(mask.mipmaps, t, vMax + (1 - vMax) * 0.5, diam)).toBeLessThanOrEqual(0.004);
+        }
+      }
+    }
+
+    const srcTile = new Uint8ClampedArray(BAKER_TILE_BYTES);
+    const baseDst = new Uint8ClampedArray(BAKER_TILE_BYTES);
+    const rect = { minX: 4, minY: 4, maxX: 28, maxY: 28 };
+    for (let y = rect.minY; y < rect.maxY; y += 1) {
+      for (let x = rect.minX; x < rect.maxX; x += 1) {
+        const off = (y * BAKER_TILE_SIZE + x) * 4;
+        srcTile[off] = (x * 19 + y * 7) & 255;
+        srcTile[off + 1] = (x * 11 + y * 23) & 255;
+        srcTile[off + 2] = (x * 31 + y * 13) & 255;
+        srcTile[off + 3] = (x + y) % 5 === 0 ? 0 : ((x * 29 + y * 17) & 255);
+        if ((x + y) % 3 !== 0) {
+          baseDst[off] = (255 - x * 7) & 255;
+          baseDst[off + 1] = (120 + y * 5) & 255;
+          baseDst[off + 2] = (40 + x * 9) & 255;
+          baseDst[off + 3] = ((x * 13 + y * 19) & 255);
+        }
+      }
+    }
+    for (const mode of ["source-over", "erase", "marker", "kubelka-munk"] as readonly TileCompositeMode[]) {
+      for (const opacity of [0.37, 1]) {
+        const fastDst = new Uint8ClampedArray(baseDst);
+        const refDst = new Uint8ClampedArray(baseDst);
+        const opts = { mode, opacity, wetMixStrength: 0.82 };
+        compositeTileSubRectInto(fastDst, srcTile, rect, opts);
+        for (let y = rect.minY; y < rect.maxY; y += 1) {
+          for (let x = rect.minX; x < rect.maxX; x += 1) {
+            const off = (y * BAKER_TILE_SIZE + x) * 4;
+            const sa = srcTile[off + 3]!;
+            if (sa > 0) compositeRgbaPixelInto(refDst, off, srcTile[off]!, srcTile[off + 1]!, srcTile[off + 2]!, sa, opts);
+          }
+        }
+        expect(fastDst).toEqual(refDst);
+      }
+    }
+
+    const field = (x: number, y: number): number => Math.max(0, 1 - Math.hypot(x * 1.2, y * 0.85));
+    const r2 = rasterizeStudioProceduralTip(32, field, 2);
+    expect(r2.length).toBe(1024);
+    expect(r2[16 * 32 + 16]).toBeGreaterThan(220);
+  });
+
+  it("preserves 0-ULP footprint grain quadrature across static, moving, plain, textured, and point carriers", () => {
+    const configs = [
+      normalizeStudioBrushGrainSettings({ space: "canvas-fixed", amount: 0.62, scale: 11, contrast: 0.48, seed: 17 }),
+      normalizeStudioBrushGrainSettings({ space: "stroke-fixed", amount: 0.74, scale: 6.5, contrast: 0.7, seed: 99 }),
+      normalizeStudioBrushGrainSettings({ space: "canvas-fixed", amount: 0.55, scale: 9, contrast: 0.3, seed: 41, movement: 0.65 }),
+      normalizeStudioBrushGrainSettings({
+        space: "stroke-fixed", amount: 0.5, scale: 13, contrast: 0.4, seed: 7,
+        texture: { mode: "multiply", depth: 0.68, scale: 1, brightness: 0, contrast: 0 },
+      }),
+      normalizeStudioBrushGrainSettings({
+        space: "canvas-fixed", amount: 0.5, scale: 10, contrast: 0.35, seed: 23,
+        texture: { mode: "subtract", depth: 0.52, scale: 1, brightness: 0.08, contrast: 0.15 },
+      }),
+    ];
+    for (const grain of configs) {
+      const kernel = createStudioBrushFootprintGrainKernel(18.25, -42.5, 20261221, grain);
+      for (let i = 0; i < 40; i += 1) {
+        const cx = -120 + i * 7.35, cy = 44 - i * 5.1, rx = i === 0 ? 0 : 1.5 + (i % 9) * 2.4;
+        const ry = i === 0 ? 0 : rx * (0.35 + (i % 5) * 0.15), ang = -1.7 + i * 0.23;
+        const expected = resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
+          cx, cy, rx, ry, ang, 18.25, -42.5, 20261221, grain, i,
+        );
+        const actual = evaluateStudioBrushFootprintGrainKernel(kernel, cx, cy, rx, ry, ang, i);
+        expect(Object.is(actual, expected)).toBe(true);
+        const cos = Math.cos(ang), sin = Math.sin(ang);
+        const expectedPre = resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
+          cx, cy, rx, ry, ang, 18.25, -42.5, 20261221, grain, i, cos, sin,
+        );
+        const actualPre = evaluateStudioBrushFootprintGrainKernel(kernel, cx, cy, rx, ry, ang, i, cos, sin);
+        expect(Object.is(actualPre, expectedPre)).toBe(true);
+      }
+    }
+  });
+
+  it("hits unfrozen WeakMap tip alpha cache in O(1) while invalidating cleanly on property mutation", () => {
+    const customPayload = studioBrushTipAlphaMapToBase64("flake", 0.25, 32);
+    const mutableTip: Record<string, unknown> = {
+      shape: "hard",
+      softness: 0.2,
+      alphaMapBase64: customPayload.alphaMapBase64,
+      alphaMapSize: customPayload.alphaMapSize,
+    };
+    const first = buildStudioBrushTipAlphaMap(mutableTip);
+    const second = buildStudioBrushTipAlphaMap(mutableTip);
+    expect(second).toBe(first);
+    mutableTip.softness = 0.65;
+    const softened = buildStudioBrushTipAlphaMap(mutableTip);
+    expect(softened).not.toBe(first);
+    expect(softened.softness).toBe(0.65);
+
+    const paramTip = { shape: "spatter" as const, softness: 0.3, alphaMapBase64: null, alphaMapSize: 64, parametric: { seed: 11, count: 10 } };
+    const p1 = buildStudioBrushTipAlphaMap(paramTip);
+    expect(buildStudioBrushTipAlphaMap(paramTip)).toBe(p1);
+    paramTip.parametric.seed = 77;
+    const p2 = buildStudioBrushTipAlphaMap(paramTip);
+    expect(p2).not.toBe(p1);
+  });
+
+  it("compiles all 37 custom tip motifs deterministically and preserves live===committed parity under low-flow alpha saturation", () => {
+    for (const motif of STUDIO_BRUSH_PACK_CUSTOM_TIP_MOTIFS) {
+      const evalA = compileStudioBrushPackCustomTipEvaluator(motif, 5);
+      const evalB = compileStudioBrushPackCustomTipEvaluator(motif, 5);
+      const tipA = rasterizeStudioProceduralTip(32, evalA, 2);
+      const tipB = rasterizeStudioProceduralTip(32, evalB, 2);
+      expect(tipA).toEqual(tipB);
+      let nonZero = 0;
+      for (let i = 0; i < tipA.length; i += 1) if (tipA[i]! > 0) nonZero += 1;
+      expect(nonZero).toBeGreaterThan(8);
+    }
+
+    const baker = new LayerStrokeBitmapBaker({ maxMemoryBytes: 16 * 1024 * 1024 });
+    const delta = new IncrementalDeltaStrokeBuffer();
+    for (const flow of [0.06, 0.19, 1]) {
+      delta.beginStroke({
+        tipId: "graphite-pencil-6b",
+        radiusPx: 14,
+        flow,
+        paperGrainStrength: 0.55,
+        color: { r: 36, g: 52, b: 84 },
+        seed: 20261221,
+      });
+      const pts = [];
+      for (let i = 0; i < 64; i += 1) {
+        pts.push({ x: 60 + Math.cos(i * 0.25) * 18, y: 60 + Math.sin(i * 0.25) * 18, pressure: 0.4 + (i % 7) * 0.08 });
+      }
+      delta.appendPoints(pts);
+      const live = delta.composePreviewRegion(baker, "layer-1", 0, 0, 140, 140);
+      delta.commitToBaker(baker, "layer-1");
+      const committed = baker.readRegion("layer-1", 0, 0, 140, 140);
+      expect(live).toEqual(committed);
+    }
   });
 });

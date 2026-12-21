@@ -129,23 +129,20 @@ export function studioLiveCompositeMode(
 function clamp01(v: number): number { return v <= 0 ? 0 : v >= 1 ? 1 : v; }
 function clampByte(v: number): number { return v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v); }
 
-function paperHash2d(ix: number, iy: number, seed: number): number {
-  let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041)) | 0;
+const INV_2_POW_32 = 1 / 4294967296;
+const PREV_ALPHA_COMPLEMENT = new Float64Array(256);
+for (let b = 0; b < 256; b += 1) PREV_ALPHA_COMPLEMENT[b] = 1 - b / 255;
+
+function paperHashWithSeedTerm(ix: number, iy: number, seedTerm: number): number {
+  let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + seedTerm) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  return ((h ^ (h >>> 16)) >>> 0) * INV_2_POW_32;
 }
 
-/** 비주기적 황금비 회전 지터가 적용된 냉압 종이결(격자 무늬 0건). */
-function samplePaperToothRow(wx: number, wyInt: number, wy011: number, wy024: number, seed: number): number {
-  const rx = wx * 0.24 + wy011;
-  const ry = -wx * 0.11 + wy024;
-  const ix = Math.floor(rx), iy = Math.floor(ry);
-  const fx = rx - ix, fy = ry - iy;
-  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-  const a = paperHash2d(ix, iy, seed), b = paperHash2d(ix + 1, iy, seed);
-  const c = paperHash2d(ix, iy + 1, seed), d = paperHash2d(ix + 1, iy + 1, seed);
-  const coarse = (a + (b - a) * ux) * (1 - uy) + (c + (d - c) * ux) * uy;
-  return coarse * 0.68 + paperHash2d(wx | 0, wyInt, seed + 131) * 0.32;
+function paperFineHashRow(wxInt: number, fineRowTerm: number): number {
+  let h = (Math.imul(wxInt, 374761393) + fineRowTerm) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) * INV_2_POW_32;
 }
 
 function packTileCoord(tx: number, ty: number): number {
@@ -254,11 +251,9 @@ export class IncrementalDeltaStrokeBuffer {
         : 0.45 + 0.55 * Math.pow(p, 0.75);
     const dabRadius = Math.max(1, cfg.radiusPx * radiusScale);
     const diameter = dabRadius * 2;
-    const tipMask = this.atlasCache.get(cfg.tipId, { pressure: p, seed: cfg.seed });
+    const tipMask = this.atlasCache.getFast(cfg.tipId, p, cfg.seed);
     const mip = selectTipMipLevel(tipMask.mipmaps, diameter);
-    const mipSize = mip.size;
-    const mipData = mip.data;
-    const mipMax = mipSize - 1;
+    const mipSize = mip.size, mipData = mip.data, mipMax = mipSize - 1, bounds = mip.bounds;
 
     let minX = Math.floor(cx - dabRadius - 1);
     let minY = Math.floor(cy - dabRadius - 1);
@@ -273,136 +268,206 @@ export class IncrementalDeltaStrokeBuffer {
     if (minX >= maxX || minY >= maxY) return null;
 
     const isFixedRot = defaults.rotateMode === "fixed";
-    const rot = isFixedRot
-      ? 0
-      : defaults.rotateMode === "tangent"
-        ? angleRad
-        : angleRad + Math.PI * 0.5;
-    const cosR = isFixedRot ? 1 : Math.cos(-rot);
-    const sinR = isFixedRot ? 0 : Math.sin(-rot);
+    const rot = isFixedRot ? 0 : defaults.rotateMode === "tangent" ? angleRad : angleRad + Math.PI * 0.5;
+    const cosR = isFixedRot ? 1 : Math.cos(-rot), sinR = isFixedRot ? 0 : Math.sin(-rot);
     const invRadius = 1 / dabRadius;
     const flow = clamp01(cfg.flow ?? defaults.flow);
+    const maxPossibleDabA = clamp01(flow * (1 + 1e-12));
+    let saturatingPrevAByte =
+      maxPossibleDabA <= 0 ? 0 : maxPossibleDabA >= 1 ? 255 : Math.min(255, Math.ceil(255 - 0.5 / maxPossibleDabA));
+    while (
+      saturatingPrevAByte > 0 &&
+      clampByte((1 - PREV_ALPHA_COMPLEMENT[saturatingPrevAByte - 1]! * (1 - maxPossibleDabA)) * 255) <=
+        saturatingPrevAByte - 1
+    ) {
+      saturatingPrevAByte -= 1;
+    }
+    if (saturatingPrevAByte === 0) {
+      this.stampedDabCount += 1;
+      const dabBounds: PixelBounds = { minX, minY, maxX, maxY };
+      this.dirtyBounds = expandPixelBounds(this.dirtyBounds, dabBounds);
+      return dabBounds;
+    }
+    const grainSkipThreshold = maxPossibleDabA > 0 ? 0.4999 / maxPossibleDabA : 1e9;
+    const mipShift = 31 - Math.clz32(mipSize);
     const grainStrength = clamp01(cfg.paperGrainStrength ?? defaults.paperGrain);
     const useGrain = grainStrength > 0.005;
     const grainPressureScale = 1.08 - 0.55 * p;
     const grainSeed = (cfg.seed ?? 20261123) ^ 0x51f23;
-    const sr = clampByte(cfg.color.r);
-    const sg = clampByte(cfg.color.g);
-    const sb = clampByte(cfg.color.b);
+    const seedTerm = Math.imul(grainSeed, 1442695041), fineSeedTerm = Math.imul(grainSeed + 131, 1442695041);
+    const sr = clampByte(cfg.color.r), sg = clampByte(cfg.color.g), sb = clampByte(cfg.color.b);
 
-    const minTx = Math.floor(minX / BAKER_TILE_SIZE);
-    const minTy = Math.floor(minY / BAKER_TILE_SIZE);
-    const maxTx = Math.floor((maxX - 1) / BAKER_TILE_SIZE);
-    const maxTy = Math.floor((maxY - 1) / BAKER_TILE_SIZE);
+    const dMinU = Math.max(-1, 2 * bounds.uMin - 1), dMaxU = Math.min(1, 2 * bounds.uMax - 1);
+    const dMinV = Math.max(-1, 2 * bounds.vMin - 1), dMaxV = Math.min(1, 2 * bounds.vMax - 1);
+    if (dMinU <= dMaxU && dMinV <= dMaxV) {
+      const midU = (dMinU + dMaxU) * 0.5, halfU = (dMaxU - dMinU) * 0.5;
+      const midV = (dMinV + dMaxV) * 0.5, halfV = (dMaxV - dMinV) * 0.5;
+      const absCos = Math.abs(cosR), absSin = Math.abs(sinR);
+      const dxC = midU * cosR + midV * sinR, dxH = halfU * absCos + halfV * absSin;
+      const dyC = -midU * sinR + midV * cosR, dyH = halfU * absSin + halfV * absCos;
+      const effMinX = Math.max(minX, Math.floor(cx + (dxC - dxH) * dabRadius - 1));
+      const effMaxX = Math.min(maxX, Math.ceil(cx + (dxC + dxH) * dabRadius + 1));
+      const effMinY = Math.max(minY, Math.floor(cy + (dyC - dyH) * dabRadius - 1));
+      const effMaxY = Math.min(maxY, Math.ceil(cy + (dyC + dyH) * dabRadius + 1));
+      if (effMinX < effMaxX && effMinY < effMaxY) {
+        const minTx = Math.floor(effMinX / BAKER_TILE_SIZE), minTy = Math.floor(effMinY / BAKER_TILE_SIZE);
+        const maxTx = Math.floor((effMaxX - 1) / BAKER_TILE_SIZE), maxTy = Math.floor((effMaxY - 1) / BAKER_TILE_SIZE);
+        const fixedPxLo = Math.ceil(cx + dMinU * dabRadius - 0.5 - 1e-7);
+        const fixedPxHi = Math.floor(cx + dMaxU * dabRadius - 0.5 + 1e-7) + 1;
 
-    for (let ty = minTy; ty <= maxTy; ty += 1) {
-      const originY = ty * BAKER_TILE_SIZE;
-      const pyStart = Math.max(minY, originY);
-      const pyEnd = Math.min(maxY, originY + BAKER_TILE_SIZE);
-      for (let tx = minTx; tx <= maxTx; tx += 1) {
-        const originX = tx * BAKER_TILE_SIZE;
-        const pxStart = Math.max(minX, originX);
-        const pxEnd = Math.min(maxX, originX + BAKER_TILE_SIZE);
-        const tile = this.getOrCreateLiveTile(tx, ty);
-        const tileData = tile.data;
-        let wrote = false;
+        for (let ty = minTy; ty <= maxTy; ty += 1) {
+          const originY = ty * BAKER_TILE_SIZE;
+          const pyStart = Math.max(effMinY, originY), pyEnd = Math.min(effMaxY, originY + BAKER_TILE_SIZE);
+          for (let tx = minTx; tx <= maxTx; tx += 1) {
+            const originX = tx * BAKER_TILE_SIZE;
+            const pxStart = Math.max(effMinX, originX), pxEnd = Math.min(effMaxX, originX + BAKER_TILE_SIZE);
+            const tile = this.getOrCreateLiveTile(tx, ty), tileData = tile.data;
+            let wrote = false, wMinX: number = BAKER_TILE_SIZE, wMinY: number = BAKER_TILE_SIZE, wMaxX = 0, wMaxY = 0;
 
-        if (isFixedRot) {
-          for (let py = pyStart; py < pyEnd; py += 1) {
-            const dy = (py + 0.5 - cy) * invRadius;
-            const v = dy * 0.5 + 0.5;
-            if (v < 0 || v > 1) continue;
-            const fy = v * mipMax, iy0 = fy | 0, iy1 = iy0 < mipMax ? iy0 + 1 : iy0;
-            const tyFrac = fy - iy0, r0 = iy0 * mipSize, r1 = iy1 * mipSize;
-            const rowBase = (py - originY) * BAKER_TILE_SIZE;
-            const pyInt = py | 0, py011 = py * 0.11, py024 = py * 0.24;
-            for (let px = pxStart; px < pxEnd; px += 1) {
-              const off = (rowBase + (px - originX)) * 4;
-              const prevAByte = tileData[off + 3]!;
-              if (prevAByte === 255) continue;
-              const dx = (px + 0.5 - cx) * invRadius;
-              const u = dx * 0.5 + 0.5;
-              if (u < 0 || u > 1) continue;
-
-              const fx = u * mipMax, ix0 = fx | 0, ix1 = ix0 < mipMax ? ix0 + 1 : ix0, txFrac = fx - ix0;
-              const m00 = mipData[r0 + ix0]!, m10 = mipData[r1 + ix0]!;
-              const top = m00 + (mipData[r0 + ix1]! - m00) * txFrac;
-              const bot = m10 + (mipData[r1 + ix1]! - m10) * txFrac;
-              let maskVal = top + (bot - top) * tyFrac;
-              if (maskVal <= 0.004) continue;
-
-              if (useGrain) {
-                const tooth = samplePaperToothRow(px, pyInt, py011, py024, grainSeed);
-                maskVal *= clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
-                if (maskVal <= 0.004) continue;
+            if (isFixedRot) {
+              const rowPxStart = Math.max(pxStart, fixedPxLo), rowPxEnd = Math.min(pxEnd, fixedPxHi);
+              if (rowPxStart < rowPxEnd) {
+                for (let py = pyStart; py < pyEnd; py += 1) {
+                  const dy = (py + 0.5 - cy) * invRadius, v = dy * 0.5 + 0.5;
+                  if (v < bounds.vMin || v > bounds.vMax) continue;
+                  const fy = v * mipMax, iy0 = fy | 0, tyFrac = fy - iy0;
+                  const r0 = iy0 << mipShift, r1 = iy0 < mipMax ? r0 + mipSize : r0;
+                  const rowBase = (py - originY) * BAKER_TILE_SIZE;
+                  const pyInt = py | 0, py011 = py * 0.11, py024 = py * 0.24;
+                  const fineRowTerm = (Math.imul(pyInt, 668265263) + fineSeedTerm) | 0;
+                  let prevIx = 0x7fffffff, prevIy = 0x7fffffff, cA = 0, cBA = 0, cC = 0, cDC = 0;
+                  let rowFirstPx = -1, rowLastPx = -1;
+                  for (let px = rowPxStart; px < rowPxEnd; px += 1) {
+                    const off = (rowBase + (px - originX)) * 4;
+                    const prevAByte = tileData[off + 3]!;
+                    if (prevAByte >= saturatingPrevAByte) continue;
+                    const dx = (px + 0.5 - cx) * invRadius, u = dx * 0.5 + 0.5;
+                    if (u < 0 || u > 1) continue;
+                    const fx = u * mipMax, ix0 = fx | 0, ix1 = ix0 < mipMax ? ix0 + 1 : ix0, txFrac = fx - ix0;
+                    const m00 = mipData[r0 + ix0]!, m10 = mipData[r1 + ix0]!;
+                    const top = m00 + (mipData[r0 + ix1]! - m00) * txFrac;
+                    const bot = m10 + (mipData[r1 + ix1]! - m10) * txFrac;
+                    let maskVal = top + (bot - top) * tyFrac;
+                    if (maskVal <= 0.004) continue;
+                    if (useGrain) {
+                      if (prevAByte > 0 && (255 - prevAByte) * maskVal < grainSkipThreshold) continue;
+                      const rx = px * 0.24 + py011, ry = -px * 0.11 + py024;
+                      const gIx = Math.floor(rx), gIy = Math.floor(ry);
+                      if (gIx !== prevIx || gIy !== prevIy) {
+                        prevIx = gIx; prevIy = gIy;
+                        cA = paperHashWithSeedTerm(gIx, gIy, seedTerm);
+                        cBA = paperHashWithSeedTerm(gIx + 1, gIy, seedTerm) - cA;
+                        cC = paperHashWithSeedTerm(gIx, gIy + 1, seedTerm);
+                        cDC = paperHashWithSeedTerm(gIx + 1, gIy + 1, seedTerm) - cC;
+                      }
+                      const gfx = rx - gIx, gfy = ry - gIy;
+                      const ux = gfx * gfx * (3 - 2 * gfx), uy = gfy * gfy * (3 - 2 * gfy);
+                      const tooth = ((cA + cBA * ux) * (1 - uy) + (cC + cDC * ux) * uy) * 0.68 + paperFineHashRow(px | 0, fineRowTerm) * 0.32;
+                      maskVal *= clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
+                      if (maskVal <= 0.004) continue;
+                    }
+                    const dabA = clamp01(maskVal * flow);
+                    const nextAByte = clampByte((1 - PREV_ALPHA_COMPLEMENT[prevAByte]! * (1 - dabA)) * 255);
+                    if (nextAByte > prevAByte) {
+                      tileData[off] = sr; tileData[off + 1] = sg; tileData[off + 2] = sb; tileData[off + 3] = nextAByte;
+                      if (rowFirstPx < 0) rowFirstPx = px;
+                      rowLastPx = px;
+                    }
+                  }
+                  if (rowFirstPx >= 0) {
+                    const lx0 = rowFirstPx - originX, lx1 = rowLastPx - originX + 1, ly = py - originY;
+                    if (lx0 < wMinX) wMinX = lx0;
+                    if (lx1 > wMaxX) wMaxX = lx1;
+                    if (ly < wMinY) wMinY = ly;
+                    wMaxY = ly + 1;
+                    wrote = true;
+                  }
+                }
               }
+            } else {
+              for (let py = pyStart; py < pyEnd; py += 1) {
+                const dy = (py + 0.5 - cy) * invRadius, dySinR = dy * sinR, dyCosR = dy * cosR;
+                let dxLo = -1, dxHi = 1;
+                const a1 = dMinU + dySinR, b1 = dMaxU + dySinR;
+                if (cosR > 1e-9) { const l = a1 / cosR, h = b1 / cosR; if (l > dxLo) dxLo = l; if (h < dxHi) dxHi = h; }
+                else if (cosR < -1e-9) { const l = b1 / cosR, h = a1 / cosR; if (l > dxLo) dxLo = l; if (h < dxHi) dxHi = h; }
+                else if (a1 > 0 || b1 < 0) continue;
+                const a2 = dMinV - dyCosR, b2 = dMaxV - dyCosR;
+                if (sinR > 1e-9) { const l = a2 / sinR, h = b2 / sinR; if (l > dxLo) dxLo = l; if (h < dxHi) dxHi = h; }
+                else if (sinR < -1e-9) { const l = b2 / sinR, h = a2 / sinR; if (l > dxLo) dxLo = l; if (h < dxHi) dxHi = h; }
+                else if (a2 > 0 || b2 < 0) continue;
+                if (dxLo > dxHi + 1e-7) continue;
+                const rowPxStart = Math.max(pxStart, Math.ceil(cx + dxLo * dabRadius - 0.5 - 1e-7));
+                const rowPxEnd = Math.min(pxEnd, Math.floor(cx + dxHi * dabRadius - 0.5 + 1e-7) + 1);
+                if (rowPxStart >= rowPxEnd) continue;
 
-              const dabA = clamp01(maskVal * flow);
-              const nextA = 1 - (1 - prevAByte / 255) * (1 - dabA);
-              const nextAByte = clampByte(nextA * 255);
-              if (nextAByte > prevAByte) {
-                tileData[off] = sr;
-                tileData[off + 1] = sg;
-                tileData[off + 2] = sb;
-                tileData[off + 3] = nextAByte;
-                wrote = true;
+                const rowBase = (py - originY) * BAKER_TILE_SIZE;
+                const pyInt = py | 0, py011 = py * 0.11, py024 = py * 0.24;
+                const fineRowTerm = (Math.imul(pyInt, 668265263) + fineSeedTerm) | 0;
+                let prevIx = 0x7fffffff, prevIy = 0x7fffffff, cA = 0, cBA = 0, cC = 0, cDC = 0;
+                let rowFirstPx = -1, rowLastPx = -1;
+                for (let px = rowPxStart; px < rowPxEnd; px += 1) {
+                  const off = (rowBase + (px - originX)) * 4;
+                  const prevAByte = tileData[off + 3]!;
+                  if (prevAByte >= saturatingPrevAByte) continue;
+                  const dx = (px + 0.5 - cx) * invRadius;
+                  const u = (dx * cosR - dySinR) * 0.5 + 0.5;
+                  if (u < 0 || u > 1) continue;
+                  const v = (dx * sinR + dyCosR) * 0.5 + 0.5;
+                  if (v < 0 || v > 1) continue;
+                  const fx = u * mipMax, fy = v * mipMax, ix0 = fx | 0, iy0 = fy | 0;
+                  const ix1 = ix0 < mipMax ? ix0 + 1 : ix0;
+                  const txFrac = fx - ix0, tyFrac = fy - iy0;
+                  const r0 = iy0 << mipShift, r1 = iy0 < mipMax ? r0 + mipSize : r0;
+                  const m00 = mipData[r0 + ix0]!, m10 = mipData[r1 + ix0]!;
+                  const top = m00 + (mipData[r0 + ix1]! - m00) * txFrac;
+                  const bot = m10 + (mipData[r1 + ix1]! - m10) * txFrac;
+                  let maskVal = top + (bot - top) * tyFrac;
+                  if (maskVal <= 0.004) continue;
+                  if (useGrain) {
+                    if (prevAByte > 0 && (255 - prevAByte) * maskVal < grainSkipThreshold) continue;
+                    const rx = px * 0.24 + py011, ry = -px * 0.11 + py024;
+                    const gIx = Math.floor(rx), gIy = Math.floor(ry);
+                    if (gIx !== prevIx || gIy !== prevIy) {
+                      prevIx = gIx; prevIy = gIy;
+                      cA = paperHashWithSeedTerm(gIx, gIy, seedTerm);
+                      cBA = paperHashWithSeedTerm(gIx + 1, gIy, seedTerm) - cA;
+                      cC = paperHashWithSeedTerm(gIx, gIy + 1, seedTerm);
+                      cDC = paperHashWithSeedTerm(gIx + 1, gIy + 1, seedTerm) - cC;
+                    }
+                    const gfx = rx - gIx, gfy = ry - gIy;
+                    const ux = gfx * gfx * (3 - 2 * gfx), uy = gfy * gfy * (3 - 2 * gfy);
+                    const tooth = ((cA + cBA * ux) * (1 - uy) + (cC + cDC * ux) * uy) * 0.68 + paperFineHashRow(px | 0, fineRowTerm) * 0.32;
+                    maskVal *= clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
+                    if (maskVal <= 0.004) continue;
+                  }
+                  const dabA = clamp01(maskVal * flow);
+                  const nextAByte = clampByte((1 - PREV_ALPHA_COMPLEMENT[prevAByte]! * (1 - dabA)) * 255);
+                  if (nextAByte > prevAByte) {
+                    tileData[off] = sr; tileData[off + 1] = sg; tileData[off + 2] = sb; tileData[off + 3] = nextAByte;
+                    if (rowFirstPx < 0) rowFirstPx = px;
+                    rowLastPx = px;
+                  }
+                }
+                if (rowFirstPx >= 0) {
+                  const lx0 = rowFirstPx - originX, lx1 = rowLastPx - originX + 1, ly = py - originY;
+                  if (lx0 < wMinX) wMinX = lx0;
+                  if (lx1 > wMaxX) wMaxX = lx1;
+                  if (ly < wMinY) wMinY = ly;
+                  wMaxY = ly + 1;
+                  wrote = true;
+                }
               }
             }
-          }
-        } else {
-          for (let py = pyStart; py < pyEnd; py += 1) {
-            const dy = (py + 0.5 - cy) * invRadius, dySinR = dy * sinR, dyCosR = dy * cosR;
-            const rowBase = (py - originY) * BAKER_TILE_SIZE;
-            const pyInt = py | 0, py011 = py * 0.11, py024 = py * 0.24;
-            for (let px = pxStart; px < pxEnd; px += 1) {
-              const off = (rowBase + (px - originX)) * 4;
-              const prevAByte = tileData[off + 3]!;
-              if (prevAByte === 255) continue;
-              const dx = (px + 0.5 - cx) * invRadius;
-              const u = (dx * cosR - dySinR) * 0.5 + 0.5;
-              if (u < 0 || u > 1) continue;
-              const v = (dx * sinR + dyCosR) * 0.5 + 0.5;
-              if (v < 0 || v > 1) continue;
 
-              const fx = u * mipMax, fy = v * mipMax, ix0 = fx | 0, iy0 = fy | 0;
-              const ix1 = ix0 < mipMax ? ix0 + 1 : ix0, iy1 = iy0 < mipMax ? iy0 + 1 : iy0;
-              const txFrac = fx - ix0, tyFrac = fy - iy0, r0 = iy0 * mipSize, r1 = iy1 * mipSize;
-              const m00 = mipData[r0 + ix0]!, m10 = mipData[r1 + ix0]!;
-              const top = m00 + (mipData[r0 + ix1]! - m00) * txFrac;
-              const bot = m10 + (mipData[r1 + ix1]! - m10) * txFrac;
-              let maskVal = top + (bot - top) * tyFrac;
-              if (maskVal <= 0.004) continue;
-
-              if (useGrain) {
-                const tooth = samplePaperToothRow(px, pyInt, py011, py024, grainSeed);
-                maskVal *= clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
-                if (maskVal <= 0.004) continue;
-              }
-
-              const dabA = clamp01(maskVal * flow);
-              const nextA = 1 - (1 - prevAByte / 255) * (1 - dabA);
-              const nextAByte = clampByte(nextA * 255);
-              if (nextAByte > prevAByte) {
-                tileData[off] = sr;
-                tileData[off + 1] = sg;
-                tileData[off + 2] = sb;
-                tileData[off + 3] = nextAByte;
-                wrote = true;
-              }
+            if (wrote) {
+              if (wMinX < tile.minX) tile.minX = wMinX;
+              if (wMinY < tile.minY) tile.minY = wMinY;
+              if (wMaxX > tile.maxX) tile.maxX = wMaxX;
+              if (wMaxY > tile.maxY) tile.maxY = wMaxY;
+              touchedKeys.add(tile.key);
             }
           }
-        }
-
-        if (wrote) {
-          const lMinX = pxStart - originX;
-          const lMinY = pyStart - originY;
-          const lMaxX = pxEnd - originX;
-          const lMaxY = pyEnd - originY;
-          if (lMinX < tile.minX) tile.minX = lMinX;
-          if (lMinY < tile.minY) tile.minY = lMinY;
-          if (lMaxX > tile.maxX) tile.maxX = lMaxX;
-          if (lMaxY > tile.maxY) tile.maxY = lMaxY;
-          touchedKeys.add(tile.key);
         }
       }
     }

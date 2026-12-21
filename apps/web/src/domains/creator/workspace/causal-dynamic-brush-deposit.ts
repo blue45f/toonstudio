@@ -433,38 +433,46 @@ function dabAt(
   if (recipe.scatterOffsetX !== 0 || recipe.scatterOffsetY !== 0) {
     [scatterX, scatterY] = studioBrushScatterAxisOffset(settings, recipe.scatterOffsetX, recipe.scatterOffsetY, direction);
   }
-  const resolvedSpacing = settings.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4
-    ? spacing
-    : recipe.spacing;
-  const flipFields = studioBrushTipFlipFor(settings, index);
+  const resolvedSpacing = settings.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4 ? spacing : recipe.spacing;
+  const hasTipFlip = (settings.tipFlipX ?? 0) > 0 || (settings.tipFlipY ?? 0) > 0;
+  const flipFields = hasTipFlip ? studioBrushTipFlipFor(settings, index) : null;
   const colorFields = studioDabColorFields(settings, sample);
   const frame = segmentStartFrame
     ? (Object.isFrozen(segmentStartFrame) ? segmentStartFrame : frozenSegmentFrame(segmentStartFrame))
     : undefined;
   lastDabAtSpacing = spacing;
-  return Object.freeze({
-    index,
-    progress: 0,
-    sourceX: sample.x,
-    sourceY: sample.y,
-    direction,
-    distanceFromPrevious: boundedDistanceFromPrevious,
-    distanceFromStrokeStart: Math.max(0, cumulativeDistance),
-    contactLoadFromStrokeStart,
-    contactFactor,
+  const startDist = Math.max(0, cumulativeDistance);
+  const worldX = sample.x + scatterX, worldY = sample.y + scatterY;
+  const hasFlip = flipFields !== null && Boolean(flipFields.flipX || flipFields.flipY);
+  const hasColor = colorFields.subColorMix !== undefined || colorFields.strokeColorShift !== undefined;
+  if (!hasFlip && !hasColor) {
+    if (frame !== undefined) {
+      return {
+        index, progress: 0, sourceX: sample.x, sourceY: sample.y, direction,
+        distanceFromPrevious: boundedDistanceFromPrevious, distanceFromStrokeStart: startDist,
+        contactLoadFromStrokeStart, contactFactor, segmentStartFrame: frame,
+        x: worldX, y: worldY, size, opacity, flow: recipe.flow, spacing: resolvedSpacing,
+        scatter: recipe.scatter, angle: recipe.angle, roundness: recipe.roundness,
+      };
+    }
+    return {
+      index, progress: 0, sourceX: sample.x, sourceY: sample.y, direction,
+      distanceFromPrevious: boundedDistanceFromPrevious, distanceFromStrokeStart: startDist,
+      contactLoadFromStrokeStart, contactFactor,
+      x: worldX, y: worldY, size, opacity, flow: recipe.flow, spacing: resolvedSpacing,
+      scatter: recipe.scatter, angle: recipe.angle, roundness: recipe.roundness,
+    };
+  }
+  return {
+    index, progress: 0, sourceX: sample.x, sourceY: sample.y, direction,
+    distanceFromPrevious: boundedDistanceFromPrevious, distanceFromStrokeStart: startDist,
+    contactLoadFromStrokeStart, contactFactor,
     ...(frame ? { segmentStartFrame: frame } : {}),
-    x: sample.x + scatterX,
-    y: sample.y + scatterY,
-    size,
-    opacity,
-    flow: recipe.flow,
-    spacing: resolvedSpacing,
-    scatter: recipe.scatter,
-    angle: recipe.angle,
-    roundness: recipe.roundness,
-    ...(flipFields.flipX || flipFields.flipY ? flipFields : {}),
-    ...(colorFields.subColorMix !== undefined || colorFields.strokeColorShift !== undefined ? colorFields : {}),
-  });
+    x: worldX, y: worldY, size, opacity, flow: recipe.flow, spacing: resolvedSpacing,
+    scatter: recipe.scatter, angle: recipe.angle, roundness: recipe.roundness,
+    ...(hasFlip ? flipFields! : {}),
+    ...(hasColor ? colorFields : {}),
+  };
 }
 
 function failure(
