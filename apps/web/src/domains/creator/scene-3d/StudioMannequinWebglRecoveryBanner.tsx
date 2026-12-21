@@ -31,7 +31,7 @@ export function StudioMannequinViewportNotices({
           role="status"
           aria-live="polite"
           data-testid="studio-mannequin-webgl-recovery"
-          className="pointer-events-auto absolute top-2 left-1/2 z-30 flex w-[min(92vw,28rem)] -translate-x-1/2 flex-col gap-2 rounded-2xl border border-warn/45 bg-panel/95 p-3 text-xs text-fg shadow-lg backdrop-blur-sm [word-break:keep-all]"
+          className="pointer-events-auto absolute top-2 left-1/2 z-30 flex w-[min(92vw,28rem)] -translate-x-1/2 flex-col gap-2 rounded-2xl border border-warn/45 bg-panel/95 p-3 text-xs text-fg shadow-lg [word-break:keep-all]"
         >
           <div className="flex items-start gap-2">
             <AlertTriangle size={16} className="mt-0.5 shrink-0 text-warn" aria-hidden />

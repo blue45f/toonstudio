@@ -45,7 +45,7 @@ export const StudioCanvasModalsOverlay = memo(function StudioCanvasModalsOverlay
         type="button"
         onClick={() => setShortcutsOpen(true)}
         className={cn(
-          "absolute right-16 z-30 hidden size-11 place-items-center rounded-lg border border-line bg-panel/90 text-sm text-fg-2 shadow-md backdrop-blur transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:grid",
+          "absolute right-16 z-30 hidden size-11 place-items-center rounded-lg border border-line bg-panel/90 text-sm text-fg-2 shadow-md transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:grid",
           STUDIO_CANVAS_BOTTOM_HUD_CLASS,
           canvasOnlyMode && "!hidden"
         )}
@@ -60,7 +60,7 @@ export const StudioCanvasModalsOverlay = memo(function StudioCanvasModalsOverlay
         type="button"
         onClick={() => openFeatureTutorial(null)}
         className={cn(
-          "absolute right-[7.25rem] z-30 hidden size-11 place-items-center rounded-lg border border-line bg-panel/90 text-fg-2 shadow-md backdrop-blur transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:grid",
+          "absolute right-[7.25rem] z-30 hidden size-11 place-items-center rounded-lg border border-line bg-panel/90 text-fg-2 shadow-md transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:grid",
           STUDIO_CANVAS_BOTTOM_HUD_CLASS,
           canvasOnlyMode && "!hidden"
         )}

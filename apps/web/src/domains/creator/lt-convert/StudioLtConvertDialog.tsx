@@ -334,7 +334,7 @@ export function StudioLtConvertDialog({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         onClick={onCancel}
-        className="absolute inset-0 cursor-default bg-panel/85 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-panel/85"
       />
       <section
         ref={dialogRef}

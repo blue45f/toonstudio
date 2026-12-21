@@ -68,7 +68,7 @@ export function CreatorRoleToolkit({
       <header>
         <div className="flex items-center gap-2 text-accent">
           <Compass size={16} aria-hidden="true" />
-          <p className="text-xs font-bold uppercase tracking-[0.14em]">ROLE TOOLKIT</p>
+          <p className="text-xs font-bold uppercase tracking-wide">ROLE TOOLKIT</p>
         </div>
         <h2 id="creator-role-toolkit-title" className="mt-1 text-sm font-bold text-fg">
           직무별 작업 템플릿

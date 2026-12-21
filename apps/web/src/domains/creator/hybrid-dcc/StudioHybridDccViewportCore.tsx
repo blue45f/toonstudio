@@ -1014,7 +1014,7 @@ export function StudioHybridDccViewport({
           className="pointer-events-none absolute inset-0 z-10 grid place-items-center px-5 text-center"
           data-studio-hybrid-dcc-empty-stage="true"
         >
-          <div className="pointer-events-auto max-w-sm rounded-2xl border border-line bg-panel/90 px-5 py-4 shadow-[0_18px_48px_oklch(0.08_0.008_70/0.34)] backdrop-blur">
+          <div className="pointer-events-auto max-w-sm rounded-2xl border border-line bg-panel/90 px-5 py-4 shadow-[0_18px_48px_oklch(0.08_0.008_70/0.34)]">
             <CircleDashed className="mx-auto mb-3 text-fg-3" size={26} aria-hidden="true" />
             <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.emptyStage", "3D 작업대가 비어 있어요.")}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-2">{frozenStatus2Text("studio.frozenStatus2.hybrid.emptyStageDesc", "큐브를 추가하거나 모델을 가져오면 실제 편집 메시가 여기에 나타나요.")}</p>

@@ -140,7 +140,7 @@ export function StudioLargeFileUploadDialog({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         onClick={handleClose}
-        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.82)] backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.82)]"
       />
       <section
         ref={dialogRef}
@@ -232,7 +232,7 @@ export function StudioLargeFileUploadDialog({
           />
         </div>
 
-        <footer className="flex shrink-0 justify-end gap-2 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur">
+        <footer className="flex shrink-0 justify-end gap-2 border-t border-line bg-panel/95 px-4 py-3">
           <button
             type="button"
             onClick={handleClose}

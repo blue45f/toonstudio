@@ -201,7 +201,7 @@ export function StudioVrmProjectArchiveAttestationDialog({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         onClick={onCancel}
-        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.84)] backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.84)]"
       />
 
       <form
@@ -412,7 +412,7 @@ export function StudioVrmProjectArchiveAttestationDialog({
           </section>
         </div>
 
-        <footer className="sticky bottom-0 shrink-0 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur sm:px-5">
+        <footer className="sticky bottom-0 shrink-0 border-t border-line bg-panel/95 px-4 py-3 sm:px-5">
           <div
             id={statusId}
             aria-live="polite"

@@ -1,0 +1,184 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useI18n } from "@/shared/lib/i18n";
+
+import { GOOGLE_ULTRA_WALLETS } from "./google-ultra-ecosystem-hub";
+import { GoogleAiUltraEcosystemHub } from "./GoogleAiUltraEcosystemHub";
+
+const copyTextMock = vi.hoisted(() => vi.fn(async (_text: string) => true));
+
+vi.mock("@/shared/lib/copy-text", () => ({
+  copyText: copyTextMock,
+}));
+
+const initialLang = useI18n.getState().lang;
+
+function renderHub() {
+  return render(
+    <MemoryRouter initialEntries={["/settings/integrations?view=guide&q=secret-draft"]}>
+      <GoogleAiUltraEcosystemHub />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  useI18n.setState({ lang: "ko" });
+  copyTextMock.mockReset();
+  copyTextMock.mockResolvedValue(true);
+});
+
+afterEach(() => {
+  cleanup();
+  useI18n.setState({ lang: initialLang });
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("GoogleAiUltraEcosystemHub", () => {
+  it("renders all 8 separate wallets with plan-only guardrails, zero network calls, zero localStorage writes, and strict link/a11y hygiene", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+
+    const { container } = renderHub();
+    const hub = screen.getByTestId("google-ultra-ecosystem-hub");
+
+    expect(hub.getAttribute("data-execution-mode")).toBe("plan-only");
+    expect(hub.getAttribute("data-account-verified")).toBe("false");
+    expect(hub.getAttribute("data-billing-guard-enforced")).toBe("false");
+    expect(hub.className).toContain("[word-break:keep-all]");
+    expect(container.querySelector("input[type=password], iframe, img")).toBeNull();
+
+    const walletGrid = screen.getByTestId("ultra-hub-wallet-grid");
+    expect(within(walletGrid).getAllByRole("listitem")).toHaveLength(8);
+    const walletVisuals = [...walletGrid.querySelectorAll<HTMLElement>("[data-wallet-visual]")];
+    expect(walletVisuals).toHaveLength(8);
+    expect(walletVisuals.map((el) => el.getAttribute("data-wallet-visual"))).toEqual(
+      GOOGLE_ULTRA_WALLETS.map((wallet) => wallet.visualPath),
+    );
+    for (const visual of walletVisuals) {
+      expect(visual.tagName).toBe("SPAN");
+      expect(visual.getAttribute("aria-hidden")).toBe("true");
+      expect(visual.style.backgroundImage).toContain(visual.getAttribute("data-wallet-visual") ?? "");
+    }
+    for (const summary of [...hub.querySelectorAll<HTMLElement>("summary")]) {
+      expect(summary.className).toContain("min-h-11");
+    }
+    expect(screen.getByTestId("ultra-wallet-gdp-cloud-credits")).toBeTruthy();
+    expect(screen.getByTestId("ultra-wallet-gemini-cli-agy-mcp")).toBeTruthy();
+    expect(screen.getByTestId("ultra-wallet-ondevice-nano-notebooklm")).toBeTruthy();
+
+    for (const link of [...container.querySelectorAll<HTMLAnchorElement>("a[target=_blank]")]) {
+      expect(link.rel).toContain("noopener");
+      expect(link.rel).toContain("noreferrer");
+      expect(link.getAttribute("referrerpolicy")).toBe("no-referrer");
+      expect(link.href).not.toContain("secret-draft");
+      expect(link.className).toContain("min-h-11");
+    }
+    for (const button of within(hub).getAllByRole("button")) {
+      expect(button.className).toContain("min-h-11");
+    }
+
+    const bannedPattern = new RegExp(
+      [
+        ["극대", "화"],
+        ["압도", "적"],
+        ["혁신", "적"],
+        ["차세", "대"],
+        ["초격", "차"],
+        ["독보", "적"],
+        ["패러", "다임"],
+        ["원활한", "\\s+워크플로우"],
+        ["하는 것을 ", "가능하게"],
+        ["직관적인 ", "경험을 제공"],
+        ["Veo 3\\.1 ", "Fast"],
+        ["gf", "low"],
+      ]
+        .map((parts) => parts.join(""))
+        .join("|"),
+      "u",
+    );
+    expect(hub.textContent).not.toMatch(bannedPattern);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
+  it("supports 4 Colab .ipynb/.py downloads, NotebookLM pack, Deep Research copy, Flow Music 16-mood + FFmpeg, and Gemini CLI · GDP tab", async () => {
+    const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:ultra-download");
+    const revokeObjectUrlSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    renderHub();
+
+    // 1. All 4 Colab .ipynb & .py downloads including ocr-balloon-translator
+    expect(screen.getByTestId("ultra-colab-card-ocr-balloon-translator")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("ultra-colab-ipynb-onnx-int8"));
+    fireEvent.click(screen.getByTestId("ultra-colab-py-ocr-balloon-translator"));
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(2);
+    expect(clickSpy).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("ultra-hub-status").textContent).toContain("toonstudio_webtoon_ocr_balloon_translator.py");
+
+    // 2. NotebookLM Story Bible .md + Audio Overview prompt
+    fireEvent.click(screen.getByTestId("ultra-hub-tab-notebooklm"));
+    fireEvent.change(screen.getByLabelText("작품 제목 (선택)"), { target: { value: "은하수 레시피" } });
+    fireEvent.click(screen.getByTestId("ultra-notebooklm-download-md"));
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(3);
+    fireEvent.click(screen.getByTestId("ultra-notebooklm-copy-audio-prompt"));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(1));
+    expect(String(copyTextMock.mock.calls[0]?.[0] ?? "")).toContain("은하수 레시피");
+
+    // 3. Deep Research /compare/studio prompt
+    fireEvent.click(screen.getByTestId("ultra-hub-tab-research"));
+    fireEvent.click(screen.getByTestId("ultra-deep-research-copy"));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(2));
+    expect(String(copyTextMock.mock.calls[1]?.[0] ?? "")).toContain("/compare/studio");
+
+    // 4. Flow Music 16-mood selector + -14 LUFS FFmpeg command
+    fireEvent.click(screen.getByTestId("ultra-hub-tab-flow-music"));
+    const moodSelect = screen.getByTestId("ultra-flow-music-mood-select") as HTMLSelectElement;
+    expect(within(moodSelect).getAllByRole("option")).toHaveLength(16);
+    fireEvent.change(moodSelect, { target: { value: "boss-climax" } });
+    fireEvent.click(screen.getByTestId("ultra-flow-music-copy-ffmpeg"));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(3));
+    expect(String(copyTextMock.mock.calls[2]?.[0] ?? "")).toContain("loudnorm=I=-14");
+
+    // 5. Gemini CLI + ToonStudio MCP settings.json & GDP credit checklist tab
+    fireEvent.click(screen.getByTestId("ultra-hub-tab-cli-gdp"));
+    const cliPanel = screen.getByTestId("ultra-hub-panel-cli-gdp");
+    expect(screen.getByTestId("ultra-cli-mcp-json").textContent).toContain("${WORKSPACE_ROOT}/tools/toonstudio-mcp/server.mjs");
+    expect(cliPanel.textContent).not.toMatch(/\/Users\//u);
+    fireEvent.click(screen.getByTestId("ultra-cli-mcp-copy"));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(4));
+    expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("tools/toonstudio-mcp/server.mjs");
+    fireEvent.click(screen.getByTestId("ultra-cli-mcp-download"));
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(4);
+    fireEvent.click(screen.getByTestId("ultra-gdp-checklist-copy"));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(5));
+    expect(String(copyTextMock.mock.calls[4]?.[0] ?? "")).toContain("GDP");
+
+    for (const link of [...cliPanel.querySelectorAll<HTMLAnchorElement>("a[target=_blank]")]) {
+      expect(link.rel).toContain("noopener");
+      expect(link.rel).toContain("noreferrer");
+      expect(link.getAttribute("referrerpolicy")).toBe("no-referrer");
+      expect(link.className).toContain("min-h-11");
+    }
+
+    createObjectUrlSpy.mockRestore();
+    revokeObjectUrlSpy.mockRestore();
+    clickSpy.mockRestore();
+  });
+
+  it("renders Hangul-free English UI across all 8 wallets and all 5 generator tabs", () => {
+    useI18n.setState({ lang: "en" });
+    renderHub();
+    const hub = screen.getByTestId("google-ultra-ecosystem-hub");
+    expect(within(screen.getByTestId("ultra-hub-wallet-grid")).getAllByRole("listitem")).toHaveLength(8);
+    for (const tab of ["colab", "notebooklm", "research", "flow-music", "cli-gdp"] as const) {
+      fireEvent.click(screen.getByTestId(`ultra-hub-tab-${tab}`));
+      expect(hub.textContent).not.toMatch(/[가-힣]/u);
+    }
+  });
+});

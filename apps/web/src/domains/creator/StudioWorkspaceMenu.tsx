@@ -617,7 +617,7 @@ export function StudioWorkspaceMenu({
           tabIndex={-1}
           hidden={!open}
           onClick={() => { if (!pendingWorkspaceId) closeMenu(); }}
-          className="fixed inset-0 z-[99] cursor-default bg-canvas/75 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-[99] cursor-default bg-canvas/75 lg:hidden"
         />
 
         <section

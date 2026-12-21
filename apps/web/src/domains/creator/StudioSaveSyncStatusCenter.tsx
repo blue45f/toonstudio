@@ -498,7 +498,7 @@ export function StudioSaveSyncStatusCenter({
         data-studio-save-matched-page-id={cutMatch?.matchedPageId ?? undefined}
         data-studio-save-matched-page-label={cutMatch?.matchedPageLabel ?? undefined}
         aria-describedby={noticeSummaryId}
-        className={drawing ? "studio-drawing-save-summary" : "flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card/90 px-3 py-1 text-xs font-medium tabular-nums text-fg shadow-sm backdrop-blur transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"}
+        className={drawing ? "studio-drawing-save-summary" : "flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card/90 px-3 py-1 text-xs font-medium tabular-nums text-fg shadow-sm transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"}
       >
         <SummaryIcon
           className={`size-3.5 ${drawing && visualDrawingState === "saved" ? "text-success" : drawing && visualDrawingState === "empty" ? "text-fg-3" : statusTone} ${!drawing && view.kind === "reconnecting" ? "animate-spin motion-reduce:animate-none" : ""}`}

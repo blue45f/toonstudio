@@ -64,7 +64,7 @@ describe("WorkspaceCafeHubPanel", () => {
     const onPostCreated = vi.fn();
     render(<WorkspaceCafeHubPanel onPostCreated={onPostCreated} />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "스튜디오별 카페" }));
+    fireEvent.click(screen.getByRole("button", { name: "스튜디오별 카페" }));
     fireEvent.change(screen.getByPlaceholderText("게시글 제목을 입력하세요"), {
       target: { value: "신규 3D 배경 에셋 공유" },
     });

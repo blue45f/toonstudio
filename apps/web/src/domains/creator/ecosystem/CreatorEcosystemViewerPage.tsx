@@ -163,7 +163,7 @@ export function CreatorEcosystemViewerPage() {
       {bt("← 제작 생태계", "← Creator ecosystem")}
     </Link>
     <header className="mt-3 flex gap-6">
-      <div className="min-w-0 max-w-3xl flex-1"><p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">PORTABLE REVIEW</p>
+      <div className="min-w-0 max-w-3xl flex-1"><p className="text-xs font-bold uppercase tracking-wide text-accent">PORTABLE REVIEW</p>
         <h1 className="mt-2 text-3xl font-bold text-fg sm:text-5xl">
           {bt("검토와 제작 과정을 파일 하나로 여세요.", "Open review and process packages from a single file.")}
         </h1>

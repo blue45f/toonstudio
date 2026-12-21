@@ -63,7 +63,6 @@
   background: #fff;
   color: #111827;
   pointer-events: none;
-  animation: crv-pin-pulse 1.2s ease-in-out infinite;
 }
 
 @keyframes crv-pin-pulse {

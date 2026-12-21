@@ -8,8 +8,6 @@
   place-items: center;
   padding: 1.25rem;
   background: color-mix(in oklab, var(--color-canvas) 88%, transparent);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
   opacity: 1;
   transition: opacity 180ms ease-out;
   /* 자동 종료 페이드는 JS 타이머가 아니라 마운트 시점부터 예약된 CSS 애니메이션으로 건다.

@@ -19,8 +19,6 @@
   border: 1px solid var(--space-border, var(--color-line));
   border-radius: 20px;
   background: var(--space-surface, color-mix(in oklch, var(--color-panel) 88%, transparent));
-  -webkit-backdrop-filter: blur(12px) saturate(1.15);
-  backdrop-filter: blur(12px) saturate(1.15);
   overflow: visible;
   font-variant-numeric: tabular-nums;
   word-break: keep-all;

@@ -43,6 +43,7 @@ import {
   type EasyComicVfxId,
 } from "./easy-comic-vfx";
 import { EasyComicReadabilityDrawer } from "./EasyComicReadabilityDrawer";
+import type { EasyComicQaCanvasOverlay } from "./easy-comic-readability-qa";
 import { EasyComicCastQuickDials } from "./EasyComicCastQuickDials";
 
 export interface EasyComicInspectorProps {
@@ -54,6 +55,8 @@ export interface EasyComicInspectorProps {
   readonly onUpdatePanel: (patch: Partial<EasyComicPanel>) => void;
   readonly onUpdateBubble: (patch: Partial<EasyComicPanel["bubble"]>) => void;
   readonly onReadabilityAutoFixNotice?: (reasonKo: string) => void;
+  readonly activeQaPinId?: string | null;
+  readonly onQaOverlayChange?: (overlay: EasyComicQaCanvasOverlay) => void;
   readonly onUpdateCastMember: (slotIndex: number, patch: Partial<EasyComicPanel["cast"][number]>) => void;
   readonly onSetCastCount: (count: 1 | 2) => void;
   readonly onApplyEmotionDirection: () => void;
@@ -81,6 +84,8 @@ export function EasyComicInspector({
   onUpdatePanel,
   onUpdateBubble,
   onReadabilityAutoFixNotice,
+  activeQaPinId,
+  onQaOverlayChange,
   onUpdateCastMember,
   onSetCastCount,
   onApplyEmotionDirection,
@@ -422,6 +427,8 @@ export function EasyComicInspector({
         formatId={formatId}
         onUpdateBubble={onUpdateBubble}
         onAutoFixApplied={onReadabilityAutoFixNotice}
+        activePinId={activeQaPinId}
+        onQaOverlayChange={onQaOverlayChange}
       />
 
       {/* 접힘 1: 캐릭터 외형 일관 맞춤 */}

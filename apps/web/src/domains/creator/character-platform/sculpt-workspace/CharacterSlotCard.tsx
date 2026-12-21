@@ -164,19 +164,19 @@ export function CharacterSlotCard({
         )}
         <span data-character-slot-card-kind={kind}
           title={kindTitle}
-          className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full border border-line/70 bg-panel/85 px-1.5 py-0.5 text-xs font-semibold text-fg-2 opacity-85 backdrop-blur transition-opacity group-hover:opacity-100">
+          className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full border border-line/70 bg-panel/85 px-1.5 py-0.5 text-xs font-semibold text-fg-2 opacity-85 transition-opacity group-hover:opacity-100">
           {kind === "diagram" ? <PencilRuler size={9} aria-hidden /> : <Image size={9} aria-hidden />}
           <span data-character-slot-card-kind-label="true">{kindLabel}</span>
         </span>
         {previewed ? (
-          <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full border border-accent/60 bg-panel/90 px-1.5 py-0.5 text-xs font-bold text-accent backdrop-blur">
+          <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full border border-accent/60 bg-panel/90 px-1.5 py-0.5 text-xs font-bold text-accent">
             <Eye size={10} aria-hidden />
             3D 미리보기
           </span>
         ) : showBadge ? (
           <span
             className={cn(
-              "absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-semibold backdrop-blur",
+              "absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-semibold",
               BADGE_TONE_CLASS[badge.tone],
             )}
           >
@@ -185,7 +185,7 @@ export function CharacterSlotCard({
           </span>
         ) : null}
         {previewed ? (
-          <span className="absolute bottom-1.5 right-1.5 rounded-full border border-accent/50 bg-panel/90 px-2 py-0.5 text-xs font-bold text-accent backdrop-blur">
+          <span className="absolute bottom-1.5 right-1.5 rounded-full border border-accent/50 bg-panel/90 px-2 py-0.5 text-xs font-bold text-accent">
             클릭해 확정
           </span>
         ) : null}

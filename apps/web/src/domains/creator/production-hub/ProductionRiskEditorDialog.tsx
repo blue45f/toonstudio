@@ -290,7 +290,7 @@ export function ProductionRiskEditorDialog({
         onSubmit={(event) => void submit(event)}
         className="relative z-10 max-h-[94dvh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card shadow-2xl sm:max-w-4xl sm:rounded-3xl"
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-card/95 px-5 py-4 backdrop-blur">
+        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-card/95 px-5 py-4">
           <div>
             <div className="flex items-center gap-2">
               <ShieldAlert className="size-5 text-accent" aria-hidden="true" />
@@ -531,7 +531,7 @@ export function ProductionRiskEditorDialog({
           ) : null}
         </div>
 
-        <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-line bg-card/95 px-5 py-4 backdrop-blur">
+        <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-line bg-card/95 px-5 py-4">
           <button
             type="button"
             className={buttonClass({ variant: "outline", size: "sm" })}

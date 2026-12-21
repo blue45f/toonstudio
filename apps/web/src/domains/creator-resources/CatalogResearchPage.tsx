@@ -67,7 +67,7 @@ function WorkCover({ work }: { work: ResearchWork }) {
       <span className="absolute inset-0 bg-gradient-to-t from-scrim/60 via-scrim/10 to-transparent" />
       <span className="absolute -right-3 -top-8 select-none text-[5.5rem] font-bold leading-none text-on-scrim/25">{glyph}</span>
       <div className="relative flex min-h-32 flex-col justify-end p-5">
-        <p className="text-xs font-bold uppercase tracking-[.16em] text-on-scrim/85">{work.genres.join(" · ") || (work.type === "webtoon" ? tx("웹툰") : tx("웹소설"))}</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-on-scrim/85">{work.genres.join(" · ") || (work.type === "webtoon" ? tx("웹툰") : tx("웹소설"))}</p>
         <p className="mt-1.5 line-clamp-2 text-[1.35rem] font-bold leading-tight text-on-scrim">{work.title}</p>
       </div>
       <GenreSpectrum genres={work.genres} height={5} className="relative rounded-none" />
@@ -188,7 +188,7 @@ export function CatalogResearchPage() {
         {message && <p role="status" className="mt-4 text-sm leading-7">{message}</p>}
       </section>
       ) : selected.length > 0 ? (
-      <aside className="sticky bottom-[var(--site-float-base,1rem)] z-40 mx-auto max-w-5xl rounded-2xl border border-accent/40 bg-canvas/95 p-3 shadow-2xl backdrop-blur sm:p-4" aria-label={tx("내 비교 보드")}>
+      <aside className="sticky bottom-[var(--site-float-base,1rem)] z-40 mx-auto max-w-5xl rounded-2xl border border-accent/40 bg-canvas/95 p-3 shadow-2xl sm:p-4" aria-label={tx("내 비교 보드")}>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-bold">{formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}</h2>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">

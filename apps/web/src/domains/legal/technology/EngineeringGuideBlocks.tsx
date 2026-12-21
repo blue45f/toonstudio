@@ -418,7 +418,7 @@ export function GuideLinkRow({
           {group.loading ? (
             <ul className="flex flex-wrap gap-2" aria-hidden="true">
               {group.items.map((item) => (
-                <li key={item.id} className="h-9 w-28 animate-pulse rounded-full bg-raised motion-reduce:animate-none" />
+                <li key={item.id} className="h-9 w-28 rounded-full bg-raised motion-reduce:animate-none" />
               ))}
             </ul>
           ) : (

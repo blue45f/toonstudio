@@ -146,7 +146,7 @@ export function ProductionReviewCutCard({
     >
       <div className="absolute left-[8%] top-[10%] h-[34%] w-[44%] rounded-[55%_45%_48%_52%] border border-line-strong/50 bg-card/65" />
       <div className="absolute bottom-[18%] right-[10%] h-[42%] w-[35%] rounded-t-full border border-line-strong/45 bg-raised/75" />
-      <div className="absolute inset-x-3 bottom-3 rounded-lg border border-line/70 bg-card/90 p-2 backdrop-blur-sm">
+      <div className="absolute inset-x-3 bottom-3 rounded-lg border border-line/70 bg-card/90 p-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-accent">{cut.cutId}</span>
           <span className="text-xs text-fg-3">{revisionLabel}</span>

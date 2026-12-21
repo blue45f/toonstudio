@@ -113,7 +113,7 @@
       }
     },
     {
-      "id": "shaper-atelier-protagonist",
+      "id": "sculpt-atelier-protagonist",
       "displayName": "SHAPER Atelier · Webtoon Protagonist (7.5등신 학원 로맨스)",
       "role": "shaper-flagship",
       "license": "CC0-1.0",
@@ -130,22 +130,22 @@
       "glbTriangles": 67566,
       "files": {
         "glb": {
-          "path": "shaper-atelier-protagonist/shaper-atelier-protagonist.glb",
+          "path": "sculpt-atelier-protagonist/sculpt-atelier-protagonist.glb",
           "bytes": 3798888,
           "sha256": "ca05e8c0825594775f36f96b7cd3e5bb4783d575b16c0b7c210ea517115ac288"
         },
         "manifest": {
-          "path": "shaper-atelier-protagonist/manifest.json",
-          "bytes": 43622,
-          "sha256": "381a7e685783d48144693d4fa6e319daa9b580cdfd6ba57f9a1c16bb0a4d479c"
+          "path": "sculpt-atelier-protagonist/manifest.json",
+          "bytes": 43586,
+          "sha256": "87fdc9cf2bc86802a12a9628d5e09209f4ee5ad6496b4f0c6253c5b34e53b0ef"
         },
         "slotMapping": {
-          "path": "shaper-atelier-protagonist/slot-mapping.json",
+          "path": "sculpt-atelier-protagonist/slot-mapping.json",
           "bytes": 4257,
-          "sha256": "d35e31927f1431d5de60547420c53d48d1e2e87907315d08ec45e1d678a3baab"
+          "sha256": "e031608d2025081faab23cb5232db41906e126d85f7d8a3ba667ff2d30b7f86b"
         },
         "contactSheet": {
-          "path": "shaper-atelier-protagonist/contact-sheet.png",
+          "path": "sculpt-atelier-protagonist/contact-sheet.png",
           "bytes": 1510425,
           "sha256": "e5598163d691c8d3688b2ba15f3a4e8cbe3030110b77137bf3736abadf1edc40"
         }
@@ -157,7 +157,7 @@
       ]
     },
     {
-      "id": "shaper-atelier-male-lead",
+      "id": "sculpt-atelier-male-lead",
       "displayName": "SHAPER Atelier · Male Lead Hunter (8등신 판타지 헌터)",
       "role": "shaper-male-lead",
       "license": "CC0-1.0",
@@ -174,29 +174,29 @@
       "glbTriangles": 37588,
       "files": {
         "glb": {
-          "path": "shaper-atelier-male-lead/shaper-atelier-male-lead.glb",
+          "path": "sculpt-atelier-male-lead/sculpt-atelier-male-lead.glb",
           "bytes": 2246668,
           "sha256": "ac54779a30a81ab3f90af99480428019f8b5bb2180278e7048d0228d372437eb"
         },
         "manifest": {
-          "path": "shaper-atelier-male-lead/manifest.json",
-          "bytes": 37620,
-          "sha256": "b7e020926d3513c6647c5bbfa26bc2a1e78c898f81f2a2c4c35371caf175171b"
+          "path": "sculpt-atelier-male-lead/manifest.json",
+          "bytes": 37604,
+          "sha256": "39ea9dd42b9bb5dc5e95fb7d11ddee4c6255a3a99a9da73fc6bb5d62804ad3c2"
         },
         "slotMapping": {
-          "path": "shaper-atelier-male-lead/slot-mapping.json",
+          "path": "sculpt-atelier-male-lead/slot-mapping.json",
           "bytes": 4251,
-          "sha256": "3d74980d6e80d362cb0aa94c5c07db3e0e46672c66f71adfdca1d6d1ab345cd9"
+          "sha256": "be04800cd4869ff8312e35ea7352e923fe9c58721bb5a180c9e9965eb81d1fc4"
         },
         "contactSheet": {
-          "path": "shaper-atelier-male-lead/contact-sheet.png",
+          "path": "sculpt-atelier-male-lead/contact-sheet.png",
           "bytes": 1385346,
           "sha256": "a0ca38ba8da2502b38befab804624d0cf9dc755bcd622205fcd41782d1c299b4"
         }
       }
     },
     {
-      "id": "shaper-rofan-empress",
+      "id": "sculpt-rofan-empress",
       "displayName": "SHAPER Atelier · Rofan Imperial Empress (로판 황녀 쿠튀르)",
       "role": "shaper-rofan",
       "license": "CC0-1.0",
@@ -213,29 +213,29 @@
       "glbTriangles": 42779,
       "files": {
         "glb": {
-          "path": "shaper-rofan-empress/shaper-rofan-empress.glb",
+          "path": "sculpt-rofan-empress/sculpt-rofan-empress.glb",
           "bytes": 2495548,
           "sha256": "0f68d79c97be0273364d89765afaa79d0ab6d994c470d6ede4d41d6c34c2caee"
         },
         "manifest": {
-          "path": "shaper-rofan-empress/manifest.json",
-          "bytes": 37587,
-          "sha256": "6770db6a05759de1c13ce08955100c2965fb68f7ec7b3535e7a5c7997ab05bdf"
+          "path": "sculpt-rofan-empress/manifest.json",
+          "bytes": 37571,
+          "sha256": "67f38f57d713eae7dd8d2f9dab2bf2ced8c72fa5c914fbe79301d26544df5577"
         },
         "slotMapping": {
-          "path": "shaper-rofan-empress/slot-mapping.json",
+          "path": "sculpt-rofan-empress/slot-mapping.json",
           "bytes": 4261,
-          "sha256": "408d7921a76a2eb41e219d70a57c26e836ab72529d0450b2f6eba28a48015591"
+          "sha256": "bacfb1e1cca2a7bae88579645028abbb259fd27e257120bc06ea8c82127eeabc"
         },
         "contactSheet": {
-          "path": "shaper-rofan-empress/contact-sheet.png",
+          "path": "sculpt-rofan-empress/contact-sheet.png",
           "bytes": 1503252,
           "sha256": "1ced120a53dbfd0494e44edeafd30c719626f5f7987d19176b92caddd01ba586"
         }
       }
     },
     {
-      "id": "shaper-murim-swordmaster",
+      "id": "sculpt-murim-swordmaster",
       "displayName": "SHAPER Atelier · Murim Azure Swordmaster (무협 청운 검존)",
       "role": "shaper-murim",
       "license": "CC0-1.0",
@@ -252,29 +252,29 @@
       "glbTriangles": 35481,
       "files": {
         "glb": {
-          "path": "shaper-murim-swordmaster/shaper-murim-swordmaster.glb",
+          "path": "sculpt-murim-swordmaster/sculpt-murim-swordmaster.glb",
           "bytes": 2126008,
           "sha256": "3134019c86d3eaa1f6d46889f56df557ee489234dbdf896aaa48d86caa7854ed"
         },
         "manifest": {
-          "path": "shaper-murim-swordmaster/manifest.json",
-          "bytes": 37577,
-          "sha256": "ec8ba817b4965ddb2e41af54cf947a2c3252df8491bf845ea9e3173e5f484445"
+          "path": "sculpt-murim-swordmaster/manifest.json",
+          "bytes": 37561,
+          "sha256": "b47de80815c7538c29eeded84784c2de78eda79190cc03569fadeaaf81a6c7f3"
         },
         "slotMapping": {
-          "path": "shaper-murim-swordmaster/slot-mapping.json",
+          "path": "sculpt-murim-swordmaster/slot-mapping.json",
           "bytes": 4255,
-          "sha256": "5df3d8dcc5068147b39243535989d22d652c1be5410997a4de74e7af8f9a8a90"
+          "sha256": "923d4f61b7b51e4474b93ed60e92c6600a66374282b86dabc2af4317fca6fe7e"
         },
         "contactSheet": {
-          "path": "shaper-murim-swordmaster/contact-sheet.png",
+          "path": "sculpt-murim-swordmaster/contact-sheet.png",
           "bytes": 1434383,
           "sha256": "1201bf5fd1970e8c23099e99103a174cfb0f2e709d892a6e208b2a19aef77000"
         }
       }
     },
     {
-      "id": "shaper-cyber-idol",
+      "id": "sculpt-cyber-idol",
       "displayName": "SHAPER Atelier · Cyber K-Pop Center Idol (네온 스테이지 아이돌)",
       "role": "shaper-idol",
       "license": "CC0-1.0",
@@ -291,29 +291,29 @@
       "glbTriangles": 42246,
       "files": {
         "glb": {
-          "path": "shaper-cyber-idol/shaper-cyber-idol.glb",
+          "path": "sculpt-cyber-idol/sculpt-cyber-idol.glb",
           "bytes": 2514380,
           "sha256": "176e55649da5fba564eb914ded97d42d7ad8e49a6428a0dcc5e9d21e30979074"
         },
         "manifest": {
-          "path": "shaper-cyber-idol/manifest.json",
-          "bytes": 37581,
-          "sha256": "ebe43b396ad9d18abf600bb829425d33df9ce1357b84ce70af4f4745ad665607"
+          "path": "sculpt-cyber-idol/manifest.json",
+          "bytes": 37565,
+          "sha256": "81f6065f614b0d38a2e0f1c237cbd5b327b3db5c9d6094042bfdb657cdd07ef4"
         },
         "slotMapping": {
-          "path": "shaper-cyber-idol/slot-mapping.json",
+          "path": "sculpt-cyber-idol/slot-mapping.json",
           "bytes": 4258,
-          "sha256": "f58fadf3a2ea3099ef0b4a94f45d8b8e44864b7d3cecae666eb73362888cce39"
+          "sha256": "cdd95b5fef62333881bd94aa093b6997a14d5af69ead5a2a8a3dca4a4a376245"
         },
         "contactSheet": {
-          "path": "shaper-cyber-idol/contact-sheet.png",
+          "path": "sculpt-cyber-idol/contact-sheet.png",
           "bytes": 1530488,
           "sha256": "4473a5a78ff7dac0179bfd48508641eb197250b5f1c6f5d17bc8d2ba54720078"
         }
       }
     },
     {
-      "id": "shaper-noir-duke",
+      "id": "sculpt-noir-duke",
       "displayName": "SHAPER Atelier · Northern Cold Duke (북부대공 느와르 코트)",
       "role": "shaper-noir",
       "license": "CC0-1.0",
@@ -330,29 +330,29 @@
       "glbTriangles": 42107,
       "files": {
         "glb": {
-          "path": "shaper-noir-duke/shaper-noir-duke.glb",
+          "path": "sculpt-noir-duke/sculpt-noir-duke.glb",
           "bytes": 2466808,
           "sha256": "98b038f6474f966e22d1c33e211119cb4788877b2c681130d13488ba59d2abec"
         },
         "manifest": {
-          "path": "shaper-noir-duke/manifest.json",
-          "bytes": 37568,
-          "sha256": "a43fb83fe8071c9f0ad37c671d09c421830a7352bd4a52d69ab76ea64f6fbd63"
+          "path": "sculpt-noir-duke/manifest.json",
+          "bytes": 37552,
+          "sha256": "86870a13fff34b3e47e2721ba08b2089269cec9c10341f897300cce01312dfa6"
         },
         "slotMapping": {
-          "path": "shaper-noir-duke/slot-mapping.json",
+          "path": "sculpt-noir-duke/slot-mapping.json",
           "bytes": 4259,
-          "sha256": "d2dff4334bc89bd89241f389d4512afdbf27d882329067833c5226f9145b97a5"
+          "sha256": "4a4bc085fa232e31d5ea920d1f2550be89f2965b6caba998eb272a15bf7a1ec4"
         },
         "contactSheet": {
-          "path": "shaper-noir-duke/contact-sheet.png",
+          "path": "sculpt-noir-duke/contact-sheet.png",
           "bytes": 1492754,
           "sha256": "460de942cb19eb42a7f28ee88fc425a26a6d65f6173701c92552f4d5bcadf7a8"
         }
       }
     },
     {
-      "id": "shaper-fantasy-saintess",
+      "id": "sculpt-fantasy-saintess",
       "displayName": "SHAPER Atelier · Holy Temple Saintess (신전 성녀 에테르 드레스)",
       "role": "shaper-saintess",
       "license": "CC0-1.0",
@@ -369,29 +369,29 @@
       "glbTriangles": 46445,
       "files": {
         "glb": {
-          "path": "shaper-fantasy-saintess/shaper-fantasy-saintess.glb",
+          "path": "sculpt-fantasy-saintess/sculpt-fantasy-saintess.glb",
           "bytes": 2768952,
           "sha256": "de7e4797657b710a6bb9d743a5da13c82d21bdadef2e01a66327ee4b34390790"
         },
         "manifest": {
-          "path": "shaper-fantasy-saintess/manifest.json",
-          "bytes": 37593,
-          "sha256": "cd5634eda16359e1b9acf33ebfd682827ed78122138b14af8d52c82902a43d00"
+          "path": "sculpt-fantasy-saintess/manifest.json",
+          "bytes": 37577,
+          "sha256": "3f33c55a9c35e4a4e7a57536a88510665d4f78baff25f7ad8d5d607df4e61da0"
         },
         "slotMapping": {
-          "path": "shaper-fantasy-saintess/slot-mapping.json",
+          "path": "sculpt-fantasy-saintess/slot-mapping.json",
           "bytes": 4268,
-          "sha256": "1058ad6954aad29aa836b3ad0deda448760f5117d124690b1febcc7510ca1dae"
+          "sha256": "3493136081df6af42fa800cbf081ab897018c18e644043a133db51205e8adaf3"
         },
         "contactSheet": {
-          "path": "shaper-fantasy-saintess/contact-sheet.png",
+          "path": "sculpt-fantasy-saintess/contact-sheet.png",
           "bytes": 1547904,
           "sha256": "27ce7ccaa7ce6438c949ab21dc4d778b2d1907eaa0b2a436cd79efe82b0d8eb9"
         }
       }
     },
     {
-      "id": "shaper-office-ceo",
+      "id": "sculpt-office-ceo",
       "displayName": "SHAPER Atelier · Modern Office Director (현대 오피스 수트 본부장)",
       "role": "shaper-office",
       "license": "CC0-1.0",
@@ -408,29 +408,29 @@
       "glbTriangles": 41947,
       "files": {
         "glb": {
-          "path": "shaper-office-ceo/shaper-office-ceo.glb",
+          "path": "sculpt-office-ceo/sculpt-office-ceo.glb",
           "bytes": 2475432,
           "sha256": "f3e7ca76e3b05c357883e49ab9f8717d9b69bd405c6cd074d5fcd8cace2c5ef9"
         },
         "manifest": {
-          "path": "shaper-office-ceo/manifest.json",
-          "bytes": 37637,
-          "sha256": "25db437d95f52d12401c4c1db3910e72184eef37ff4230746e0e192a81c14f82"
+          "path": "sculpt-office-ceo/manifest.json",
+          "bytes": 37621,
+          "sha256": "07d017c68b18d58aead3c7878887098c785e076f7ea0bfa74e2c852200a8684e"
         },
         "slotMapping": {
-          "path": "shaper-office-ceo/slot-mapping.json",
+          "path": "sculpt-office-ceo/slot-mapping.json",
           "bytes": 4250,
-          "sha256": "1301ca29e19d5690cffb36a2bdf5f187296f4879980934e75f492ea06ba8348a"
+          "sha256": "bf1f146b2ebb07a4ee82cb56d1b67318435a8127a7b57e7ea0402830c9f5dde3"
         },
         "contactSheet": {
-          "path": "shaper-office-ceo/contact-sheet.png",
+          "path": "sculpt-office-ceo/contact-sheet.png",
           "bytes": 1407261,
           "sha256": "7bccad3716c4b4469a4186792d8caaf3b99d0fe650aed749016d2a132cd7ca0e"
         }
       }
     },
     {
-      "id": "shaper-academy-council",
+      "id": "sculpt-academy-council",
       "displayName": "SHAPER Atelier · Royal Academy Council President (황립 아카데미 학생회장)",
       "role": "shaper-council",
       "license": "CC0-1.0",
@@ -447,29 +447,29 @@
       "glbTriangles": 44396,
       "files": {
         "glb": {
-          "path": "shaper-academy-council/shaper-academy-council.glb",
+          "path": "sculpt-academy-council/sculpt-academy-council.glb",
           "bytes": 2731736,
           "sha256": "a996da6c81a54328230fb0b15ebc220b300618434688010c3ff749c824725695"
         },
         "manifest": {
-          "path": "shaper-academy-council/manifest.json",
-          "bytes": 37660,
-          "sha256": "5602ed9f30f2ff0fbc0ff0f509d25ffe8b51c9797067c9552ae340f5c94ae12b"
+          "path": "sculpt-academy-council/manifest.json",
+          "bytes": 37644,
+          "sha256": "35a0c6aa4ac121f23032c08762cd6a84b20fdd22d10d6b980fbce41c5bb7ff39"
         },
         "slotMapping": {
-          "path": "shaper-academy-council/slot-mapping.json",
+          "path": "sculpt-academy-council/slot-mapping.json",
           "bytes": 4281,
-          "sha256": "dde7fc2091f0e08dd3b26222465e13a95f6d68ba4c5f7877e300784afb4b0f7c"
+          "sha256": "f5ca8d01f2fbd6f709c6353c8bff27c9b083e1bb23556de21a17b7d32efb4be3"
         },
         "contactSheet": {
-          "path": "shaper-academy-council/contact-sheet.png",
+          "path": "sculpt-academy-council/contact-sheet.png",
           "bytes": 1473842,
           "sha256": "36167c51f1eb00447930109d428e76a5c081d603796599f1f3a43834a725f951"
         }
       }
     },
     {
-      "id": "shaper-apocalypse-sniper",
+      "id": "sculpt-apocalypse-sniper",
       "displayName": "SHAPER Atelier · Apocalypse Regressor Sniper (아포칼립스 회귀 스나이퍼)",
       "role": "shaper-apocalypse",
       "license": "CC0-1.0",
@@ -486,29 +486,29 @@
       "glbTriangles": 42319,
       "files": {
         "glb": {
-          "path": "shaper-apocalypse-sniper/shaper-apocalypse-sniper.glb",
+          "path": "sculpt-apocalypse-sniper/sculpt-apocalypse-sniper.glb",
           "bytes": 2451708,
           "sha256": "8de02d95b5ed988a0f09ac903a7aab700b323219e1484c58e464818863c2bd05"
         },
         "manifest": {
-          "path": "shaper-apocalypse-sniper/manifest.json",
-          "bytes": 37697,
-          "sha256": "97c8fba686048726bb922b2d20ed4d7f1836ab865e0f9745a140b4298d9e90d1"
+          "path": "sculpt-apocalypse-sniper/manifest.json",
+          "bytes": 37681,
+          "sha256": "6d1bc01eaf6882ec87d7686e331ae9adf9e3f37282548ebe36ce049b20133eae"
         },
         "slotMapping": {
-          "path": "shaper-apocalypse-sniper/slot-mapping.json",
+          "path": "sculpt-apocalypse-sniper/slot-mapping.json",
           "bytes": 4281,
-          "sha256": "11976840cb88d6b4555b59158e95efa3920215198299ddb921a490b88675e2e8"
+          "sha256": "ee9ac490ab7ec198df01a8cb4db2b4f901091f2edec524f66414978a0a0c89be"
         },
         "contactSheet": {
-          "path": "shaper-apocalypse-sniper/contact-sheet.png",
+          "path": "sculpt-apocalypse-sniper/contact-sheet.png",
           "bytes": 1419576,
           "sha256": "f3bb2ea88a680082c43197bcd895288f7aead833c54ef277933ab3bb6a6548fe"
         }
       }
     },
     {
-      "id": "shaper-healing-barista",
+      "id": "sculpt-healing-barista",
       "displayName": "SHAPER Atelier · Cozy Campus Artist (일상 힐링 캠퍼스 아티스트)",
       "role": "shaper-healing",
       "license": "CC0-1.0",
@@ -525,29 +525,29 @@
       "glbTriangles": 43704,
       "files": {
         "glb": {
-          "path": "shaper-healing-barista/shaper-healing-barista.glb",
+          "path": "sculpt-healing-barista/sculpt-healing-barista.glb",
           "bytes": 2607000,
           "sha256": "1c8eeae5508d70749fbbb306a9d1ca53ee421cd45a9e8b2d625b9b91c28dbe71"
         },
         "manifest": {
-          "path": "shaper-healing-barista/manifest.json",
-          "bytes": 37663,
-          "sha256": "f2abc05bb99d150652278d2060a0088a315f48a03aabbd19dd890d7f4fb79a06"
+          "path": "sculpt-healing-barista/manifest.json",
+          "bytes": 37647,
+          "sha256": "86dcd81df9814f8fb57708a86116224f7b1a31fc0d630863a2b1533f4ca95dcc"
         },
         "slotMapping": {
-          "path": "shaper-healing-barista/slot-mapping.json",
+          "path": "sculpt-healing-barista/slot-mapping.json",
           "bytes": 4265,
-          "sha256": "ccc5aeca8ebdb6cff33233d1b86c536c82bbc857c0f4c522532dcdbe3c7d2f17"
+          "sha256": "5b92eabb08af4353fe9cb341831072b26f1fcd7b9cdc6cd6d072cfa8d3711450"
         },
         "contactSheet": {
-          "path": "shaper-healing-barista/contact-sheet.png",
+          "path": "sculpt-healing-barista/contact-sheet.png",
           "bytes": 1458655,
           "sha256": "0fee4a975d50345caec498d48cc678dfec440e324fbd35042d002c9507b64378"
         }
       }
     },
     {
-      "id": "shaper-thriller-detective",
+      "id": "sculpt-thriller-detective",
       "displayName": "SHAPER Atelier · Noir Detective Inspector (현대 스릴러 강력계 형사)",
       "role": "shaper-thriller",
       "license": "CC0-1.0",
@@ -564,22 +564,22 @@
       "glbTriangles": 37356,
       "files": {
         "glb": {
-          "path": "shaper-thriller-detective/shaper-thriller-detective.glb",
+          "path": "sculpt-thriller-detective/sculpt-thriller-detective.glb",
           "bytes": 2215972,
           "sha256": "add23b53e5e313ab1e2852fbccd1b3784ea39740a194f74172eaa6a8bbaafa1e"
         },
         "manifest": {
-          "path": "shaper-thriller-detective/manifest.json",
-          "bytes": 37696,
-          "sha256": "c922776e8e890aadd4c8f50e30483d53fe6c0ce61b3b3118d3812a4757e6a10c"
+          "path": "sculpt-thriller-detective/manifest.json",
+          "bytes": 37680,
+          "sha256": "401a33acb2671f4fa318af428d701b659f477de54d32599b8406304aa77af293"
         },
         "slotMapping": {
-          "path": "shaper-thriller-detective/slot-mapping.json",
+          "path": "sculpt-thriller-detective/slot-mapping.json",
           "bytes": 4276,
-          "sha256": "48cf704921000ffd78be2200e9a58e5fe04940f2d26478ffd2723711654330fa"
+          "sha256": "4d1dc04d7ca9aad642889dc2916da42b3709142571e970b478c9eea2a295cc6a"
         },
         "contactSheet": {
-          "path": "shaper-thriller-detective/contact-sheet.png",
+          "path": "sculpt-thriller-detective/contact-sheet.png",
           "bytes": 1425510,
           "sha256": "30c97cc7e8ff0418c9079cda526df7116879e4643985515772e9619b7950910f"
         }

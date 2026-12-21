@@ -11,7 +11,7 @@ export function StudioReferencePanelLoadingFallback() {
         aria-hidden
         className="relative grid size-9 shrink-0 place-items-center rounded-lg border border-accent/30 bg-accent-soft"
       >
-        <span className="size-2 rounded-full bg-accent motion-safe:animate-pulse" />
+        <span className="size-2 rounded-full bg-accent" />
       </span>
       <span className="min-w-0">
         <span className="block text-xs font-bold text-fg">레퍼런스 캔버스</span>

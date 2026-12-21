@@ -75,7 +75,7 @@ export function ReferenceDetailDialog({
   const asset = item.asset;
   return (
     <div className="fixed inset-0 z-[70] grid place-items-center p-3 sm:p-6">
-      <button type="button" aria-label="상세 보기 닫기" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-scrim/75 backdrop-blur-sm" />
+      <button type="button" aria-label="상세 보기 닫기" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-scrim/75" />
       <div
         ref={dialogRef}
         role="dialog"
@@ -84,7 +84,7 @@ export function ReferenceDetailDialog({
         tabIndex={-1}
         className="relative grid max-h-[92dvh] w-full max-w-6xl overflow-hidden rounded-3xl border border-line bg-canvas shadow-2xl outline-none lg:grid-cols-[minmax(0,1.2fr)_minmax(22rem,0.8fr)]"
       >
-        <button ref={closeRef} type="button" aria-label="닫기" onClick={onClose} className="absolute right-4 top-4 z-10 grid size-11 place-items-center rounded-full border border-on-scrim/20 bg-scrim/70 text-on-scrim backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+        <button ref={closeRef} type="button" aria-label="닫기" onClick={onClose} className="absolute right-4 top-4 z-10 grid size-11 place-items-center rounded-full border border-on-scrim/20 bg-scrim/70 text-on-scrim focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
           <X size={19} aria-hidden="true" />
         </button>
         <div className="flex min-h-[22rem] flex-col bg-raised lg:min-h-0">
@@ -221,7 +221,7 @@ export function ReferenceComparisonDialog({
   useModalFocus({ dialogRef, initialFocusRef: closeRef, onClose, returnFocus });
   return (
     <div className="fixed inset-0 z-[75] grid place-items-center p-3 sm:p-6">
-      <button type="button" aria-label="비교 닫기" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-scrim/75 backdrop-blur-sm" />
+      <button type="button" aria-label="비교 닫기" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-scrim/75" />
       <div
         ref={dialogRef}
         role="dialog"
@@ -232,7 +232,7 @@ export function ReferenceComparisonDialog({
       >
         <header className="flex items-start justify-between gap-4 border-b border-line bg-panel p-5 sm:p-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Visual comparison</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-accent">Visual comparison</p>
             <h2 id="reference-compare-title" className="mt-1 text-2xl font-bold text-fg">레퍼런스 비교 보드</h2>
             <p className="mt-2 text-sm text-fg-2">형태·시대·재료·크기를 나란히 확인해 장면에 사용할 근거를 좁혀요.</p>
           </div>

@@ -218,18 +218,18 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                             trackingOptions.mirrorMode ? "scale-x-[-1]" : ""
                           )}
                         />
-                        <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded bg-panel/85 px-1.5 py-0.5 text-xs font-semibold text-fg backdrop-blur-sm">
+                        <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded bg-panel/85 px-1.5 py-0.5 text-xs font-semibold text-fg">
                           <span
                             className={cx(
                               "size-1.5 rounded-full",
-                              faceDetected ? "bg-good animate-pulse" : "bg-bad"
+                              faceDetected ? "bg-good" : "bg-bad"
                             )}
                           />
                           {faceDetected ? frozenStatus4Text("studio.frozenStatus4.vrmD.faceDetected", "얼굴 감지됨") : frozenStatus4Text("studio.frozenStatus4.vrmD.faceSearching", "얼굴 감지 중...")}
                         </div>
                         {faceLostLong && (
                           <div
-                            className="absolute inset-x-2 bottom-2 rounded bg-panel/90 px-2 py-1 text-center text-xs font-semibold text-warn backdrop-blur-sm"
+                            className="absolute inset-x-2 bottom-2 rounded bg-panel/90 px-2 py-1 text-center text-xs font-semibold text-warn"
                             role="status"
                           >
                             {frozenStatus4Text("studio.frozenStatus4.vrmD.faceNotVisible", "얼굴이 보이지 않아요. 카메라 정면으로 와 주세요")}
@@ -237,7 +237,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                         )}
                         {calibrating && (
                           <div
-                            className="absolute inset-0 grid place-items-center bg-canvas/75 px-3 text-center backdrop-blur-sm"
+                            className="absolute inset-0 grid place-items-center bg-canvas/75 px-3 text-center"
                             role="status"
                             aria-live="polite"
                           >

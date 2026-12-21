@@ -165,7 +165,7 @@ function PreSearchGuide({ provider, onRunSearch }: { provider: ResourceSearchPro
   const curation = useResourceCuration(provider);
   if (featured && curation.phase === "loading") {
     return (
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 motion-reduce:animate-none" aria-hidden="true">
         {Array.from({ length: 4 }, (_, index) => (
           <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel">
             <div className="aspect-[4/3] w-full bg-raised" />
@@ -420,7 +420,7 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
         onToggle={() => toggle(dashboardItem)}
       />
     ) : !savedOnly && loading && items.length === 0 ? (
-      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 motion-reduce:animate-none" aria-hidden="true">
         {Array.from({ length: 6 }, (_, index) => (
           <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel">
             <div className="aspect-[4/3] w-full bg-raised" />

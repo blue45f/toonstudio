@@ -224,7 +224,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
               broadcastPreviewActive && "!hidden",
             )}
           >
-            {!h.cutPaintSession && <div role="tablist" aria-label="컨트롤 카테고리" className="grid shrink-0 grid-cols-5 gap-1 border-b border-line bg-panel/95 px-2 py-2 backdrop-blur sm:px-3">
+            {!h.cutPaintSession && <div role="tablist" aria-label="컨트롤 카테고리" className="grid shrink-0 grid-cols-5 gap-1 border-b border-line bg-panel/95 px-2 py-2 sm:px-3">
               {PANEL_TABS.map((tab) => {
                 const TabIcon = tab.icon;
                 const isActive = activePanelTab === tab.id;
@@ -264,7 +264,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
                 <StudioDeviceStorageMessage message={error} />
               </p>
             ) : null}
-            <footer className="sticky bottom-0 z-20 flex shrink-0 items-center justify-between gap-2 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur sm:px-5">
+            <footer className="sticky bottom-0 z-20 flex shrink-0 items-center justify-between gap-2 border-t border-line bg-panel/95 px-4 py-3 sm:px-5">
               <button
                 type="button"
                 className={cx(CONTROL_BUTTON, "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45")}

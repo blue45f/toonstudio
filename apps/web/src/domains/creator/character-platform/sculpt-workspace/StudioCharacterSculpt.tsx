@@ -65,7 +65,7 @@ import { cn } from "@/shared/lib/utils";
 export type { StudioVrmPoserProps } from "../../vrm/StudioVrmPoserTypes";
 
 const RETURN_BUTTON_CLASS = cn(
-  "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-accent/55 bg-panel/95 px-3 text-[0.75rem] font-semibold text-accent shadow-sm backdrop-blur [word-break:keep-all]",
+  "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-accent/55 bg-panel/95 px-3 text-[0.75rem] font-semibold text-accent shadow-sm [word-break:keep-all]",
   "transition-colors hover:bg-accent-soft motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );

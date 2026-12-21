@@ -58,7 +58,7 @@ export function StudioContextualLearningPanel({
       <section aria-labelledby="studio-learning-recommendations-title">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-bold tracking-[0.12em] text-fg-3">LEARN → PRACTICE</p>
+            <p className="text-xs font-bold tracking-wide text-fg-3">LEARN → PRACTICE</p>
             <h3 id="studio-learning-recommendations-title" className="mt-1 text-[0.82rem] font-bold text-fg">
               {tx("지금 바로 도움이 되는 강좌와 자료")}
             </h3>

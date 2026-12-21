@@ -26,7 +26,7 @@ export function MembershipActivityPanel({ activities, formatter }: {
             <Coins size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-bold tracking-[0.12em] text-accent">ACTIVITY POINTS</p>
+            <p className="text-xs font-bold tracking-wide text-accent">ACTIVITY POINTS</p>
             <h2 className="mt-1 text-xl font-bold text-fg sm:text-2xl">{t(COPY.activityTitle)}</h2>
           </div>
         </div>

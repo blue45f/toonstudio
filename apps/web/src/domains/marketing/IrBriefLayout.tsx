@@ -29,7 +29,7 @@ export function IrBriefLayout({ children, onPresent }: { readonly children: Reac
   const index = SECTIONS.findIndex(item => item.id === selected), next = SECTIONS[index + 1], prior = SECTIONS[index - 1];
   return <BriefContext.Provider value={selected}>
     <header className="rounded-2xl border border-line bg-card p-5 sm:p-7">
-      <p className="text-xs font-bold tracking-widest text-accent">IR · TOONSTUDIO</p>
+      <p className="text-xs font-bold tracking-wide text-accent">IR · TOONSTUDIO</p>
       <h1 ref={heading} tabIndex={-1} id="ir-brief-title" className="mt-2 text-2xl font-bold tracking-tight text-fg sm:text-4xl">{section ? bi(section.ko, section.en) : bi("ToonStudio 투자 소개", "ToonStudio investor brief")}</h1>
       <p className="mt-3 max-w-3xl text-sm leading-6 text-fg-2">{bi("웹툰 기획부터 연재·운영까지 연결하는 브라우저 제작 OS. 궁금한 주제를 골라 읽어 보세요.", "A browser production OS connecting webtoon planning, publishing and operations. Choose a topic to read.")}</p>
       <div className="mt-4 flex flex-wrap gap-2">

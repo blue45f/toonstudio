@@ -1340,7 +1340,7 @@ export function StudioCompanionReferenceDisplay({
             {displayState === "loading" ? (
               <span
                 aria-hidden
-                className="mt-3 h-1 w-24 overflow-hidden rounded-full bg-raised after:block after:h-full after:w-1/2 after:rounded-full after:bg-accent motion-safe:after:animate-pulse"
+                className="mt-3 h-1 w-24 overflow-hidden rounded-full bg-raised after:block after:h-full after:w-1/2 after:rounded-full after:bg-accent"
               />
             ) : null}
           </span>

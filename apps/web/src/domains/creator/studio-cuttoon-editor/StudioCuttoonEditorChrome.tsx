@@ -431,7 +431,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
         className={cn(canvasOnlyMode && "hidden", mobileImmersive && "h-auto min-h-11 border-0 bg-transparent shadow-none")}
       >
         <Suspense
-          fallback={<div aria-hidden data-studio-menubar-loading="true" className="h-9 min-w-0 flex-1 animate-pulse rounded-lg bg-raised/45 motion-reduce:animate-none" />}
+          fallback={<div aria-hidden data-studio-menubar-loading="true" className="h-9 min-w-0 flex-1 rounded-lg bg-raised/45 motion-reduce:animate-none" />}
         >
           {menubarContent}
         </Suspense>
@@ -512,7 +512,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
         {densityShowsStatusRail && (error || studioStatusNotice) ? (
           <div data-studio-global-status-messages className={cn("flex flex-col gap-1", !mobileImmersive && "absolute inset-x-2 top-0 z-[60]")}>
             {error ? (
-              <div role="alert" className="my-0.5 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-bad/40 bg-panel/95 px-2.5 py-1.5 text-xs text-bad shadow-md backdrop-blur-md">
+              <div role="alert" className="my-0.5 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-bad/40 bg-panel/95 px-2.5 py-1.5 text-xs text-bad shadow-md">
                 <span className="min-w-0 flex-1 break-words">{error}</span>
                 <button type="button" data-studio-status-error-dismiss aria-label="오류 메시지 닫기" className="-mr-1 grid size-11 shrink-0 place-items-center rounded transition hover:bg-bad/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => setError(null)}>
                   <X size={STUDIO_ICON_SIZE.subtab} strokeWidth={2.5} aria-hidden="true" />

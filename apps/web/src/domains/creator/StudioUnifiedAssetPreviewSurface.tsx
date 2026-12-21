@@ -483,7 +483,7 @@ function ThreePreview({
           {state === "loading" ? (
             <span data-slot="skeleton" className="skeleton block size-3/4 max-h-40 max-w-40 rounded-2xl" />
           ) : (
-            <span className="grid size-14 place-items-center rounded-2xl border border-line bg-panel/70 shadow-sm backdrop-blur">
+            <span className="grid size-14 place-items-center rounded-2xl border border-line bg-panel/70 shadow-sm">
               <Box size={24} />
             </span>
           )}
@@ -500,7 +500,7 @@ function ThreePreview({
       ) : null}
       {mode === "thumbnail" && poster && state === "ready" ? (
         <span
-          className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full border border-line bg-panel/80 px-2 py-1 text-xs font-bold text-fg-2 shadow-sm backdrop-blur"
+          className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full border border-line bg-panel/80 px-2 py-1 text-xs font-bold text-fg-2 shadow-sm"
           aria-hidden
         >
           <Rotate3d size={12} />
@@ -517,7 +517,7 @@ function ThreePreview({
             wakeRendererRef.current?.();
           }}
           aria-pressed={autoRotate}
-          className="absolute bottom-3 right-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-panel/85 px-3 text-xs font-semibold text-fg shadow-sm backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="absolute bottom-3 right-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-panel/85 px-3 text-xs font-semibold text-fg shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <Rotate3d size={15} aria-hidden />
           {autoRotate ? "자동 회전 끄기" : "자동 회전"}

@@ -66,9 +66,12 @@ describe("공개·탐색·학습·컷츠·리소스·생태계 테마 일관성 
     const hipCss = read("apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.css");
     expect(reelCss).toContain(':root[data-theme="light"] .home-reel');
     expect(reelCss).toContain("--home-reel-shade: var(--color-canvas);");
-    expect(bandsCss).toContain(':root[data-theme="light"] .creator-home .home-vivid > .hb-stage');
-    expect(bandsCss).toContain("--hb-shade: var(--color-canvas);");
-    expect(hipCss).toContain(':root[data-theme="light"] .hip-pad-demo');
+    expect(bandsCss).toContain(".home-story");
+    expect(bandsCss).toContain("background: var(--color-canvas);");
+    expect(bandsCss).toContain("color: var(--color-fg);");
+    expect(hipCss).toContain(".hip-pad-demo");
+    expect(hipCss).toContain("--hip-paper: oklch(");
+    expect(hipCss).toContain("background: var(--color-panel);");
 
     const playCss = read("apps/web/src/domains/play/play-lab.css");
     const playTsx = read("apps/web/src/domains/play/PlayPage.tsx");

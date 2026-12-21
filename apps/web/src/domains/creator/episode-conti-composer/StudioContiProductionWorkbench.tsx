@@ -520,7 +520,7 @@ export function StudioKaistoryProductionWorkbench({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
             <Compass size={14} aria-hidden="true" /> KAISTORY CREATION & PUBLISHING SUITE
           </p>
           <h2 id="kaistory-workbench-heading" className="mt-1 text-xl font-bold tracking-tight text-fg sm:text-2xl">

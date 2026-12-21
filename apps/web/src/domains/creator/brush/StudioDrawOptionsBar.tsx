@@ -326,7 +326,7 @@ export function StudioDrawOptionsBar({
         data-studio-icon-first="true"
         className={cn(
           "pointer-events-auto flex min-h-[3.25rem] min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden border-b border-line px-2 py-1",
-          "bg-panel/95 backdrop-blur-sm",
+          "bg-panel/95",
           docked && "rounded-lg border shadow-[0_18px_48px_oklch(0.06_0.01_70/0.62)]"
         )}
       >
@@ -572,7 +572,7 @@ export function StudioDrawOptionsBar({
         <div
           data-studio-draw-options-end="true"
           className={cn(
-            "ml-auto flex shrink-0 items-center gap-1 border-l border-line/70 bg-panel/95 pl-1.5 backdrop-blur-sm",
+            "ml-auto flex shrink-0 items-center gap-1 border-l border-line/70 bg-panel/95 pl-1.5",
             "shadow-[-10px_0_12px_-8px_oklch(0.12_0.02_70/0.55)]"
           )}
         >

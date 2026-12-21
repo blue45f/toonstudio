@@ -139,7 +139,7 @@ export function StudioBg3dLiveInkStagePane({
 
       {/* 하단 패스 전환 & 무결성 요약 HUD (실제 캡처 상태가 있을 때 표시) */}
       <div
-        className="pointer-events-auto absolute inset-x-2.5 bottom-2.5 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-panel/92 px-2.5 py-1.5 shadow-sm backdrop-blur-sm"
+        className="pointer-events-auto absolute inset-x-2.5 bottom-2.5 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-panel/92 px-2.5 py-1.5 shadow-sm"
         style={{
           boxShadow: "0 10px 26px -14px color-mix(in oklch, var(--color-cool) 35%, transparent)",
         }}

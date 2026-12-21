@@ -268,7 +268,7 @@ describe("StudioShadingAssistWiredPanel — 그림자·빛 레이어 두 장과 
       light: { dataUrl: "data:image/png;base64,shaded-layer-output", name: "주인공 밑색 자동 명암 · 빛" },
     });
     expect(request && "provenance" in request).toBe(false);
-    expect(screen.getByRole("status").textContent).toContain("그림자·빛 레이어를 만들었어요");
+    expect(screen.getAllByRole("status").map((el) => el.textContent).join(" ")).toContain("그림자·빛 레이어를 만들었어요");
   });
 
   it("바로 합성은 원본 백업 이름과 함께 bake 요청을 보내고, 투명 소스는 칠한 곳이 없다고 알린다", async () => {
@@ -295,7 +295,7 @@ describe("StudioShadingAssistWiredPanel — 그림자·빛 레이어 두 장과 
         backupName: "자동 명암 전 원본",
       });
     });
-    expect(screen.getByRole("status").textContent).toContain("원본은 숨긴 레이어로 남겼어요");
+    expect(screen.getAllByRole("status").map((el) => el.textContent).join(" ")).toContain("원본은 숨긴 레이어로 남겼어요");
 
     unmount();
 
@@ -311,7 +311,7 @@ describe("StudioShadingAssistWiredPanel — 그림자·빛 레이어 두 장과 
 
     fireEvent.click(screen.getByRole("button", { name: "명암 레이어 만들기" }));
     await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toContain("칠한 곳이 없어");
+      expect(screen.getAllByRole("status").map((el) => el.textContent).join(" ")).toContain("칠한 곳이 없어");
     });
   });
 
@@ -328,7 +328,7 @@ describe("StudioShadingAssistWiredPanel — 그림자·빛 레이어 두 장과 
     expect(screen.queryByRole("button", { name: /현재 레이어에 바로 합성/u })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "명암 레이어 만들기" }));
     await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toContain("지금은 문서를 고칠 수 없어요");
+      expect(screen.getAllByRole("status").map((el) => el.textContent).join(" ")).toContain("지금은 문서를 고칠 수 없어요");
     });
   });
 

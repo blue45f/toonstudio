@@ -19,7 +19,7 @@ export function ResultSkeleton({ density }: { density: ReferenceDensity }) {
   return (
     <div className={`grid gap-4 ${density === "compact" ? "sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}`} aria-hidden="true">
       {Array.from({ length: 8 }, (_, index) => (
-        <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel motion-safe:animate-pulse motion-reduce:animate-none">
+        <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel motion-reduce:animate-none">
           <div className={`${density === "compact" ? "aspect-square" : "aspect-[4/3]"} bg-raised`} />
           <div className="space-y-3 p-4">
             <div className="h-3 w-24 rounded bg-raised" />
@@ -64,7 +64,7 @@ export function AssetCard({
         >
           <AssetImage fit="cover" item={item} className={`w-full ${density === "compact" ? "aspect-square" : "aspect-[4/3]"}`} />
         </button>
-        <span className="pointer-events-none absolute left-3 top-3 inline-flex min-h-7 items-center rounded-md border border-line bg-canvas/88 px-2 text-xs font-semibold text-fg backdrop-blur">
+        <span className="pointer-events-none absolute left-3 top-3 inline-flex min-h-7 items-center rounded-md border border-line bg-canvas/88 px-2 text-xs font-semibold text-fg">
           CC0
         </span>
         <span className="absolute right-3 top-3 flex items-center gap-1.5">
@@ -75,7 +75,7 @@ export function AssetCard({
           ) : null}
           <button
             type="button"
-            className={`grid size-9 place-items-center rounded-lg border backdrop-blur transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${compared ? "border-accent bg-accent text-on-accent" : "border-line bg-canvas/88 text-fg hover:bg-canvas"}`}
+            className={`grid size-9 place-items-center rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${compared ? "border-accent bg-accent text-on-accent" : "border-line bg-canvas/88 text-fg hover:bg-canvas"}`}
             aria-pressed={compared}
             aria-label={compared ? "비교에서 제거" : "비교에 추가"}
             title={compared ? "비교에서 제거" : "비교에 추가"}
@@ -84,7 +84,7 @@ export function AssetCard({
             <Check size={16} aria-hidden="true" />
           </button>
         </span>
-        <span className="pointer-events-none absolute bottom-3 right-3 grid size-9 place-items-center rounded-lg border border-line bg-canvas/88 text-fg opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
+        <span className="pointer-events-none absolute bottom-3 right-3 grid size-9 place-items-center rounded-lg border border-line bg-canvas/88 text-fg opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
           <Maximize2 size={16} aria-hidden="true" />
         </span>
       </div>

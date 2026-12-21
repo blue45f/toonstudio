@@ -361,7 +361,7 @@ export const StudioBrushHud = memo(function StudioBrushHud({
         gridTemplateColumns: `repeat(2, ${geometry.cellPx}px)`,
         gridTemplateRows: `repeat(2, ${geometry.cellPx}px)`,
       }}
-      className="z-[48] grid rounded-xl bg-panel/95 shadow-[0_0_0_1px_oklch(0.38_0.01_66),0_10px_30px_oklch(0.06_0.02_70/0.45)] backdrop-blur-md"
+      className="z-[48] grid rounded-xl bg-panel/95 shadow-[0_0_0_1px_oklch(0.38_0.01_66),0_10px_30px_oklch(0.06_0.02_70/0.45)]"
     >
       <StudioInlineScrubber
         surface="brush-size"

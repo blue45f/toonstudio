@@ -267,7 +267,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <FileCheck2 size={14} aria-hidden="true" />{" "}
             {bt("3단계 · 저장·내보내기 점검", "STEP 3 · EXPORT CHECK")}
           </p>

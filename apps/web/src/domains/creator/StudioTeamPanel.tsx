@@ -420,7 +420,7 @@ function UnsavedInvitationInbox({
           <div
             aria-busy="true"
             aria-label={frozenStatus2Text("studio.frozenStatus2.team.invitationsLoading", "받은 팀 초대 불러오는 중")}
-            className="mt-3 space-y-3 motion-safe:animate-pulse motion-reduce:animate-none"
+            className="mt-3 space-y-3 motion-reduce:animate-none"
           >
             {[0, 1].map((index) => (
               <div className="flex items-start gap-3 py-3" key={index}>
@@ -592,7 +592,7 @@ function TeamActivityDetails({
         {loading ? (
           <div aria-busy="true" aria-label={frozenStatus2Text("studio.frozenStatus2.team.activityLoading", "팀 변경 기록 불러오는 중")} className="mt-2 space-y-2">
             {[0, 1, 2].map((index) => (
-              <div className="h-14 animate-pulse rounded-lg bg-raised/70 motion-reduce:animate-none" key={index} />
+              <div className="h-14 rounded-lg bg-raised/70 motion-reduce:animate-none" key={index} />
             ))}
           </div>
         ) : error ? (
@@ -762,7 +762,7 @@ export function StudioTeamPanelView({
 
   if (loading) {
     return (
-      <div aria-busy="true" aria-label={frozenStatus2Text("studio.frozenStatus2.team.workspaceLoading", "팀 작업 공간 불러오는 중")} className="space-y-4 px-4 py-5 motion-safe:animate-pulse motion-reduce:animate-none">
+      <div aria-busy="true" aria-label={frozenStatus2Text("studio.frozenStatus2.team.workspaceLoading", "팀 작업 공간 불러오는 중")} className="space-y-4 px-4 py-5 motion-reduce:animate-none">
         <div className="h-16 rounded-xl bg-raised/70" />
         <div className="space-y-2">
           {[0, 1, 2].map((index) => (

@@ -236,7 +236,7 @@ export function ProductionCommandPalette({
                 const showGroup = index === 0 || filtered[index - 1]?.group !== item.group;
                 return (
                   <div key={item.id}>
-                    {showGroup ? <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-[0.14em] text-fg-3">{item.group}</p> : null}
+                    {showGroup ? <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-fg-3">{item.group}</p> : null}
                     <button
                       id={`production-command-${item.id}`}
                       type="button"

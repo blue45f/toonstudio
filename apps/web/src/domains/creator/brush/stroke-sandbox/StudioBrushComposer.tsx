@@ -371,7 +371,7 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
       <section className={`${CARD} overflow-hidden`} aria-labelledby="brush-v5-preview-heading">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Brush Studio</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-accent">Brush Studio</p>
             <h2 id="brush-v5-preview-heading" className="mt-1 text-xl font-bold text-fg">{draft.name}</h2>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-3">실제 엔진 선택 계획과 물성 조합을 저장하는 새 브러시 프로그램이에요. 아래 캔버스는 조합을 빠르게 비교하기 위한 결정적 미리보기이며, provider 런타임의 최종 픽셀은 Engine Compare에서 검증해요.</p>
           </div>

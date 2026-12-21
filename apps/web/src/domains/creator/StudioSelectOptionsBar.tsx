@@ -152,7 +152,7 @@ export function StudioSelectOptionsBar({
       className={cn(
         "flex h-12 min-h-12 flex-nowrap items-center gap-1.5 overflow-visible px-2",
         docked
-          ? "pointer-events-auto fixed bottom-3 z-[41] hidden -translate-x-1/2 rounded-xl border border-line bg-panel/95 shadow-[0_18px_48px_oklch(0.06_0.01_70/0.58)] backdrop-blur-md lg:flex"
+          ? "pointer-events-auto fixed bottom-3 z-[41] hidden -translate-x-1/2 rounded-xl border border-line bg-panel/95 shadow-[0_18px_48px_oklch(0.06_0.01_70/0.58)] lg:flex"
           : "relative z-[40] shrink-0 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
       )}
@@ -243,7 +243,7 @@ export function StudioSelectOptionsBar({
         </summary>
         <div
           className={cn(
-            "absolute right-0 z-[60] flex w-40 flex-col gap-1 rounded-xl border border-line bg-panel/98 p-1.5 shadow-2xl backdrop-blur-md",
+            "absolute right-0 z-[60] flex w-40 flex-col gap-1 rounded-xl border border-line bg-panel/98 p-1.5 shadow-2xl",
             docked ? "bottom-[calc(100%+0.5rem)]" : "top-[calc(100%+0.5rem)]"
           )}
         >

@@ -136,7 +136,7 @@ export function StudioWorkspaceArrangementControls({
         arranging
           ? "w-[min(42rem,calc(100vw-1.5rem))] flex-col items-stretch gap-1"
           : "w-auto max-w-[calc(100vw-1.5rem)] items-center",
-        "rounded-xl border border-line-strong bg-panel/95 p-1 text-fg shadow-xl backdrop-blur",
+        "rounded-xl border border-line-strong bg-panel/95 p-1 text-fg shadow-xl",
         "lg:flex",
       )}
     >

@@ -314,14 +314,14 @@ export function StudioAsset3dInspectorWorkbench({
       aria-label="3D 스튜디오 인스펙터 워크벤치"
       data-testid="studio-varco3d-inspector-workbench"
       data-active-studio-mode={workbenchMode}
-      className={`flex flex-col gap-3 rounded-2xl border border-line/80 bg-card/95 p-3.5 text-fg shadow-[0px_2px_4px_-1px_rgba(0,0,0,0.28),0px_14px_28px_-6px_rgba(0,0,0,0.24)] backdrop-blur-[20px] ${className}`}
+      className={`flex flex-col gap-3 rounded-2xl border border-line/80 bg-card/95 p-3.5 text-fg shadow-[0px_2px_4px_-1px_rgba(0,0,0,0.28),0px_14px_28px_-6px_rgba(0,0,0,0.24)] ${className}`}
     >
       <StudioAsset3dViewportHud state={hudState} onChange={handleHudStateChange} />
 
       <div
         role="group"
         aria-label="3D 스튜디오 6-모드 스위처"
-        className="flex flex-wrap items-center gap-1 rounded-xl border border-line/70 bg-panel/90 p-1.5 backdrop-blur-[10px]"
+        className="flex flex-wrap items-center gap-1 rounded-xl border border-line/70 bg-panel/90 p-1.5"
       >
         {WORKBENCH_MODES.map((mode) => {
           const active = workbenchMode === mode.id;
@@ -425,7 +425,7 @@ export function StudioAsset3dInspectorWorkbench({
             ) : null}
           </div>
 
-          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card/90 p-2.5 text-xs text-fg-2 backdrop-blur-[10px] [-webkit-backdrop-filter:blur(10px)]">
+          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card/90 p-2.5 text-xs text-fg-2">
             <div>
               <div className="flex items-center justify-between gap-2 font-semibold text-fg">
                 <span>인물 외형과 회전 보기 측정값</span>

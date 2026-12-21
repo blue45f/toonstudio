@@ -447,7 +447,7 @@ export function StudioReviewPanel({
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <ShieldCheck size={14} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.studio.shell.StudioReviewPanel", "en", "REVIEW")}</p>
           <h2 id="review-workspace-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {bt("댓글·수정·승인을 한 흐름으로", "Comments, changes and approval in one flow")}

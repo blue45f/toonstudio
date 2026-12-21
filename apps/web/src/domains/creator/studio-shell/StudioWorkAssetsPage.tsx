@@ -191,7 +191,7 @@ export function StudioWorkAssetsPage({
       <Container size="wide" className="py-7 sm:py-10">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0 max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">
+            <p className="text-xs font-bold uppercase tracking-wide text-accent">
               {remixSourceWorkId ? bt("리믹스 소재", "Remix assets") : bt("작품 소재", "Work assets")}
             </p>
             <h1 className="mt-1 truncate text-2xl font-bold tracking-tight sm:text-3xl" title={workLabel}>
@@ -266,7 +266,7 @@ export function StudioWorkAssetsPage({
             </p>
             <ul aria-hidden="true" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 8 }, (_, index) => (
-                <li key={index} className="overflow-hidden rounded-2xl border border-line bg-card motion-safe:animate-pulse motion-reduce:animate-none">
+                <li key={index} className="overflow-hidden rounded-2xl border border-line bg-card motion-reduce:animate-none">
                   <div className="aspect-[16/10] bg-raised" />
                   <div className="space-y-2 p-3">
                     <div className="h-3 w-2/3 rounded bg-raised" />
@@ -323,7 +323,7 @@ export function StudioWorkAssetsPage({
                     {item.badges.length > 0 ? (
                       <span className="absolute left-2 top-2 flex gap-1">
                         {item.badges.slice(0, 2).map((badge) => (
-                          <span key={badge} className="rounded-full bg-bg/80 px-2 py-0.5 text-xs font-bold text-fg backdrop-blur">
+                          <span key={badge} className="rounded-full bg-bg/80 px-2 py-0.5 text-xs font-bold text-fg">
                             {badge}
                           </span>
                         ))}

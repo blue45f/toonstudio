@@ -412,7 +412,7 @@ export function StudioPinnedReviewSharePage() {
                 draggable={view.downloadPolicy !== "blocked"}
                 onContextMenu={view.downloadPolicy === "blocked" ? (event) => event.preventDefault() : undefined} /> : null}
               {view.watermark && imageUrl ? <div className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden" aria-hidden="true">
-                <span className="rotate-[-22deg] select-none text-5xl font-semibold tracking-[0.3em] text-fg/10 sm:text-7xl">REVIEW</span>
+                <span className="rotate-[-22deg] select-none text-5xl font-semibold tracking-wide text-fg/10 sm:text-7xl">REVIEW</span>
               </div> : null}
             </div>
           </StudioReviewImageViewport> : null}

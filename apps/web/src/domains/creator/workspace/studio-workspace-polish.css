@@ -74,7 +74,7 @@
 .workspace-tour-card:focus{outline:none}
 .workspace-tour-card:focus-visible{outline:2px solid var(--color-accent);outline-offset:3px}
 .workspace-tour-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;
-  margin:0 0 .5rem;font-size:0.75rem;font-weight:900;letter-spacing:.14em;color:var(--color-accent)}
+  margin:0 0 .5rem;font-size:0.75rem;font-weight:900;letter-spacing:0.08em;color:var(--color-accent)}
 .workspace-tour-step{font-variant-numeric:tabular-nums;letter-spacing:.06em}
 .workspace-tour-card h2{margin:0 0 .45rem;font-size:1.12rem;line-height:1.35;letter-spacing:-.02em}
 .workspace-tour-card p{margin:0 0 1rem;font-size:.83rem;line-height:1.7;color:var(--color-fg-2)}

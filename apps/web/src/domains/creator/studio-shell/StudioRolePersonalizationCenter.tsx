@@ -666,7 +666,7 @@ export function StudioRolePersonalizationCenter({
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-accent">
             <Workflow size={16} aria-hidden="true" />
-            <p className="text-xs font-bold uppercase tracking-[0.15em]">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRolePersonalizationCenter", "en", "ROLE OPERATIONS")}</p>
+            <p className="text-xs font-bold uppercase tracking-wide">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRolePersonalizationCenter", "en", "ROLE OPERATIONS")}</p>
           </div>
           <h2 id="role-personalization-title" className="mt-2 text-xl font-bold tracking-tight text-fg">
             {localized(locale, "내 직무·업무 작업실", "My role and work workspace")}

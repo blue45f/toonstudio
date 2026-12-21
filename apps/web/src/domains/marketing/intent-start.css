@@ -50,7 +50,7 @@
   font-family: var(--font-display), sans-serif;
   font-size: 0.75rem;
   font-weight: 760;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -190,8 +190,6 @@
   border-radius: 10px;
   color: white;
   background: oklch(0.16 0.02 282 / 0.72);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 
 .creator-home .cf-intent-card-copy {

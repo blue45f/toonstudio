@@ -446,7 +446,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-accent">
               <Compass size={15} aria-hidden="true" />
-              <p className="text-xs font-bold uppercase tracking-[0.16em]">{translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "ADAPTIVE WORKSPACE")}</p>
+              <p className="text-xs font-bold uppercase tracking-wide">{translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "ADAPTIVE WORKSPACE")}</p>
             </div>
             <Dialog.Title asChild><h1 className="mt-1 text-xl font-bold tracking-tight text-fg sm:text-2xl">
               {localized(locale, "나에게 맞는 작업 환경 만들기", "Build a workspace around how you create")}
@@ -796,7 +796,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 </div>
                 <div className={cn("grid gap-3 p-4 sm:p-5", workspaceMode === "production" ? "lg:grid-cols-[0.8fr_1.2fr]" : "lg:grid-cols-[1fr_1.4fr]")}>
                   <div className="rounded-2xl border border-accent/30 bg-accent-soft/30 p-4">
-                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "PRIMARY ACTION")}</p>
+                    <p className="text-xs font-bold uppercase tracking-wide text-accent">{translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "PRIMARY ACTION")}</p>
                     <p className="mt-2 text-sm font-bold text-fg">{localized(locale, experience.primaryAction.labelKo, experience.primaryAction.labelEn)}</p>
                     {workspaceMode !== "production" ? <p className="mt-1 text-xs leading-5 text-fg-2">{localized(locale, experience.primaryAction.descriptionKo, experience.primaryAction.descriptionEn)}</p> : null}
                   </div>

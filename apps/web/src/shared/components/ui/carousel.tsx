@@ -85,7 +85,7 @@ export function Carousel({
             aria-label="이전"
             disabled={!canPrev}
             onClick={scrollPrev}
-            className="absolute left-1 top-[42%] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-panel/95 text-fg-2 shadow-[0_8px_24px_-12px_oklch(0_0_0/0.5)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)] transition-[opacity,background,color] duration-150 hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-0 sm:-left-2 sm:grid"
+            className="absolute left-1 top-[42%] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-panel/95 text-fg-2 shadow-[0_8px_24px_-12px_oklch(0_0_0/0.5)] transition-[opacity,background,color] duration-150 hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-0 sm:-left-2 sm:grid"
           >
             <ChevronLeft size={18} />
           </button>
@@ -94,7 +94,7 @@ export function Carousel({
             aria-label="다음"
             disabled={!canNext}
             onClick={scrollNext}
-            className="absolute right-1 top-[42%] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-panel/95 text-fg-2 shadow-[0_8px_24px_-12px_oklch(0_0_0/0.5)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)] transition-[opacity,background,color] duration-150 hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-0 sm:-right-2 sm:grid"
+            className="absolute right-1 top-[42%] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-panel/95 text-fg-2 shadow-[0_8px_24px_-12px_oklch(0_0_0/0.5)] transition-[opacity,background,color] duration-150 hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-0 sm:-right-2 sm:grid"
           >
             <ChevronRight size={18} />
           </button>

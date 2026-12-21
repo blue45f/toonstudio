@@ -684,7 +684,7 @@ export function ManuscriptPinFeedback({
             role="dialog"
             aria-label={bt("원고 검수 단축키 안내", "Manuscript review keyboard shortcuts")}
             data-testid="manuscript-pin-shortcuts-popover"
-            className="absolute left-3 top-16 z-30 max-w-xs rounded-xl border border-line bg-panel/95 p-3 text-xs text-fg shadow-lg backdrop-blur-md"
+            className="absolute left-3 top-16 z-30 max-w-xs rounded-xl border border-line bg-panel/95 p-3 text-xs text-fg shadow-lg"
           >
             <div className="flex items-center justify-between gap-2 font-bold">
               <span>{bt("검수 단축키", "Review shortcuts")}</span>

@@ -153,7 +153,7 @@ export function TitlePoster({
       {rank != null && (
         <div
           data-title-poster-rank={rank}
-          className="absolute left-2 top-2 z-[2] rounded-lg border border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.62)] px-1.5 py-1 numeral tabular-nums text-2xl leading-none text-[oklch(0.95_0.01_85)] shadow-[0_8px_18px_-12px_oklch(0.1_0.02_70/0.8)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]"
+          className="absolute left-2 top-2 z-[2] rounded-lg border border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.62)] px-1.5 py-1 numeral tabular-nums text-2xl leading-none text-[oklch(0.95_0.01_85)] shadow-[0_8px_18px_-12px_oklch(0.1_0.02_70/0.8)]"
         >
           {rank}
         </div>

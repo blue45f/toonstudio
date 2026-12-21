@@ -149,7 +149,7 @@ export function StudioVrmBroadcastPreviewOverlay({
       className="pointer-events-none absolute inset-0 z-40"
       data-studio-vrm-broadcast-overlay="true"
     >
-      <div className="pointer-events-auto absolute right-3 top-3 flex items-center gap-2 rounded-lg border border-on-scrim/30 bg-scrim/75 p-2 text-on-scrim shadow-xl backdrop-blur sm:right-4 sm:top-4">
+      <div className="pointer-events-auto absolute right-3 top-3 flex items-center gap-2 rounded-lg border border-on-scrim/30 bg-scrim/75 p-2 text-on-scrim shadow-xl sm:right-4 sm:top-4">
         <span className="hidden items-center gap-1.5 px-1 text-xs font-semibold sm:flex">
           <ShieldCheck size={14} aria-hidden />
           {receipt.background.label} · 세션 전용
@@ -167,7 +167,7 @@ export function StudioVrmBroadcastPreviewOverlay({
         </button>
       </div>
       <p
-        className="absolute bottom-3 left-3 rounded-md border border-on-scrim/25 bg-scrim/70 px-2.5 py-1.5 text-xs font-medium text-on-scrim/90 backdrop-blur sm:bottom-4 sm:left-4"
+        className="absolute bottom-3 left-3 rounded-md border border-on-scrim/25 bg-scrim/70 px-2.5 py-1.5 text-xs font-medium text-on-scrim/90 sm:bottom-4 sm:left-4"
         role="status"
         aria-live="polite"
       >

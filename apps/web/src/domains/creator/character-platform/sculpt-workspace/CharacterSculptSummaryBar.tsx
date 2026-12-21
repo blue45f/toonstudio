@@ -439,7 +439,7 @@ export function CharacterShaperSummaryBar({
   return (
     <header
       data-character-shaper-summary="true"
-      className="relative z-30 flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-line bg-panel/95 px-2.5 py-2 backdrop-blur max-[380px]:flex-wrap md:flex-wrap lg:flex-nowrap sm:gap-3 sm:px-4"
+      className="relative z-30 flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-line bg-panel/95 px-2.5 py-2 max-[380px]:flex-wrap md:flex-wrap lg:flex-nowrap sm:gap-3 sm:px-4"
     >
       <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden max-[380px]:basis-full sm:gap-3">
         {!compact && <StudioToolArtwork tool="character" className="[--studio-tool-art-size:34px]" />}

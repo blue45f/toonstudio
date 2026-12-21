@@ -144,7 +144,7 @@ function ReaderBody({ graph, workId, storage }: ReaderBodyProps): ReactElement |
           <ol aria-label={t("branchingCuttoon.player.cutsLabel")} className="mt-4 grid gap-3">
             {scene.cuts.map((cut, index) => (
               <li key={`${cut.id}-${index}`} className="rounded-xl border border-line bg-panel/55 p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">
+                <p className="text-xs font-bold uppercase tracking-wide text-accent">
                   {t("branchingCuttoon.player.cutOrdinal", { n: index + 1, total: scene.cuts.length })}
                 </p>
                 <p className="mt-1 whitespace-pre-line text-sm leading-7 text-fg [overflow-wrap:anywhere]">

@@ -437,7 +437,7 @@ export function StudioWebtoonAssistantModal({
         data-studio-modal-backdrop="true"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-canvas/80 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-canvas/80"
       />
       <section
         ref={dialogRef}

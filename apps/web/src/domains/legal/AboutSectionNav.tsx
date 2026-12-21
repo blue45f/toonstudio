@@ -79,7 +79,7 @@ export function AboutSectionNav({ className, variant = "full" }: AboutSectionNav
     <nav
       aria-label={bi("ToonStudio 소개 메뉴", "ToonStudio introduction")}
       className={cx(
-        "rounded-3xl border border-line/70 bg-panel/70 shadow-sm backdrop-blur-xl",
+        "rounded-3xl border border-line/70 bg-panel/70 shadow-sm",
         compact ? "p-1.5" : "p-2",
         className,
       )}

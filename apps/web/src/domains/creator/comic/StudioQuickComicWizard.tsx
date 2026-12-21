@@ -150,7 +150,7 @@ function QuickComicPreflightPanel({
           </div>
         </div>
         <div className="rounded-xl border border-line bg-panel px-3 py-2 text-right shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-fg-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">
             가독성
           </p>
           <p className="text-lg font-bold tabular-nums text-fg">

@@ -75,7 +75,7 @@ export function LearningContractChecklistPage() {
       <header>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold tracking-[.16em] text-accent">{bt("계약서 읽기", "READING CONTRACTS")}</p>
+            <p className="text-xs font-bold tracking-wide text-accent">{bt("계약서 읽기", "READING CONTRACTS")}</p>
             <h1 id="learn-contract-checklist-title" className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">
               {bt("웹툰 계약서 검토 체크리스트", "Webtoon contract review checklist")}
             </h1>

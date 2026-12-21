@@ -151,7 +151,7 @@ export function StudioFrameSoundtrackBar({
     <section
       data-testid="frame-soundtrack-bar"
       aria-label="셀 애니메이션 소리"
-      className="absolute bottom-24 right-3 z-40 w-[min(18rem,calc(100%-1.5rem))] rounded-xl border border-line bg-panel/95 p-2 shadow-xl backdrop-blur [word-break:keep-all]"
+      className="absolute bottom-24 right-3 z-40 w-[min(18rem,calc(100%-1.5rem))] rounded-xl border border-line bg-panel/95 p-2 shadow-xl [word-break:keep-all]"
     >
       <div className="flex items-center justify-between gap-1 px-1">
         <p className="text-xs font-semibold text-fg">셀 소리</p>

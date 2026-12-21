@@ -332,7 +332,7 @@ export function StudioPageReviewPanel({
   );
 
   const bulkReviewControls: ReactNode = (
-    <div className="sticky top-0 z-10 mb-3 space-y-2 rounded-xl border border-line bg-panel/95 p-3 shadow-sm backdrop-blur">
+    <div className="sticky top-0 z-10 mb-3 space-y-2 rounded-xl border border-line bg-panel/95 p-3 shadow-sm">
       <div className={isMobile
         ? "grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem]"
         : "grid gap-2 @lg:grid-cols-[minmax(0,1fr)_10rem]"}>
@@ -692,7 +692,7 @@ export function StudioPageReviewPanel({
       aria-modal="true"
       aria-label="페이지 검토와 편집 제한"
       data-studio-page-review-surface="mobile"
-      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg sm:p-4"
     >
       <div className="mx-auto flex h-full w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <header className="flex shrink-0 items-start gap-3 border-b border-line px-4 py-3">

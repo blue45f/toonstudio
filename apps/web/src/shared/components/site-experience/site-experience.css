@@ -142,7 +142,7 @@
 [data-site-experience] .site-theme-art--ink i:nth-child(2) { top: 13rem; left: 8rem; width: 29rem; height: 4.5rem; transform: rotate(16deg); opacity: 0.7; animation: theme-ink-breathe 23s -9s ease-in-out infinite alternate-reverse; }
 [data-site-experience] .site-theme-art--constellation { width: min(56rem, 74vw); height: 31rem; right: -1rem; top: 2rem; overflow: visible; }
 [data-site-experience] .site-theme-art--constellation path { fill: none; stroke: color-mix(in srgb, var(--theme-art-2) 56%, transparent); stroke-width: 1; stroke-dasharray: 5 8; animation: theme-constellation-draw 22s linear infinite; }
-[data-site-experience] .site-theme-art--constellation circle { fill: var(--theme-art-1); filter: drop-shadow(0 0 6px var(--theme-art-1)); animation: theme-star-pulse 3.2s ease-in-out infinite alternate; }
+[data-site-experience] .site-theme-art--constellation circle { fill: var(--theme-art-1); filter: drop-shadow(0 0 6px var(--theme-art-1)); }
 :root[data-design-theme="aurora"] [data-site-experience] :is(.site-theme-art--ribbon, .site-theme-art--orbit),
 :root[data-design-theme="blossom"] [data-site-experience] :is(.site-theme-art--petals, .site-theme-art--paper),
 :root[data-design-theme="starlight"] [data-site-experience] :is(.site-theme-art--constellation, .site-theme-art--orbit),

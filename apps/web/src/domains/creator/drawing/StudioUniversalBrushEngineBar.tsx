@@ -360,7 +360,7 @@ export function StudioUniversalBrushEngineBar({
     <div
       ref={barRef}
       style={{ containerType: "inline-size" }}
-      className="studio-universal-engine-container @container mt-3 rounded-2xl border border-line bg-card/75 px-3.5 py-2.5 shadow-xs backdrop-blur-md"
+      className="studio-universal-engine-container @container mt-3 rounded-2xl border border-line bg-card/75 px-3.5 py-2.5 shadow-xs"
       data-studio-universal-brush-bar="true"
     >
       <style>{`

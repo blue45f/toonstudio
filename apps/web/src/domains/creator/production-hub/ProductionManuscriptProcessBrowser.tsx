@@ -400,7 +400,7 @@ export function ProductionManuscriptProcessBrowser({
   >
     <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
       <div>
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
           <ListFilter className="size-4" aria-hidden="true" /> PROCESS EXPLORER
         </p>
         <h2 id="manuscript-process-list-title" className="mt-2 text-xl font-bold text-fg">

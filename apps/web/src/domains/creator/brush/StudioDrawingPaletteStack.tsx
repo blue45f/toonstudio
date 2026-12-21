@@ -746,7 +746,7 @@ export function StudioDrawingPaletteStack({
               className={cn(
                 "flex min-h-11 shrink-0 items-center gap-1 border-b border-line/70 px-1.5 lg:min-h-9",
                 mobilePrimaryPaletteId &&
-                  "sticky top-0 z-10 bg-panel/95 backdrop-blur lg:static lg:z-auto lg:bg-transparent lg:backdrop-blur-none",
+                  "sticky top-0 z-10 bg-panel/95 lg:static lg:z-auto lg:bg-transparent lg:backdrop-blur-none",
               )}
             >
               <span

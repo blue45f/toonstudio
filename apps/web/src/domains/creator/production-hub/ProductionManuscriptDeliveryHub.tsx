@@ -109,7 +109,7 @@ function ToolCard({ icon: Icon, eyebrow, title, description, children }: {
         <Icon className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-fg-3">{eyebrow}</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{eyebrow}</p>
         <h3 className="mt-1 font-bold text-fg">{title}</h3>
         <p className="mt-1 text-xs leading-5 text-fg-2">{description}</p>
       </div>
@@ -286,7 +286,7 @@ function ProductionManuscriptDeliveryHubForActor({
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="delivery-hub-title">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">SHARE · DELIVERY · EXPORT</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">SHARE · DELIVERY · EXPORT</p>
           <h2 id="delivery-hub-title" className="mt-2 text-xl font-bold text-fg">{hubText("링크 공유, 외부 검토, 공식 전달을 구분해요")}</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
             {hubText("현재 화면 URL은 내부 탐색 위치만 전달해요. 외부 검토는 고정 snapshot, 공식 전달은 승인 원본과 manifest, 일반 내보내기는 목적별 변환 규칙을 사용해요.")}

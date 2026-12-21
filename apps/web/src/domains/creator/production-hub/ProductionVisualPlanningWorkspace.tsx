@@ -341,7 +341,7 @@ export function ProductionVisualPlanningWorkspace({
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <Compass className="size-4 text-accent" aria-hidden="true" />
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Visual Planning Workspace</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-accent">Visual Planning Workspace</p>
         </div>
         <h2 className="mt-1 truncate text-base font-semibold text-fg">
           {selectedEpisode ? formatI18nTemplate(hubText("{v0}화 · {v1}"), { v0: selectedEpisode.episodeNumber, v1: selectedEpisode.title }) : hubText("회차를 선택하세요")}
@@ -410,7 +410,7 @@ export function ProductionVisualPlanningWorkspace({
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">EP {plan.episodeNumber}</span>
+                      <span className="text-xs font-semibold uppercase tracking-wide text-accent">EP {plan.episodeNumber}</span>
                       <span className={cn("rounded-full border px-1.5 py-0.5 text-xs font-bold", statusTone(plan.status))}>{STATUS_LABELS[plan.status]}</span>
                     </div>
                     <p className="mt-2 line-clamp-2 text-sm font-bold leading-5 text-fg">{plan.title}</p>
@@ -505,7 +505,7 @@ export function ProductionVisualPlanningWorkspace({
                                 className="min-w-0 flex-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
                                 onClick={() => setSelectedSceneId(scene.sceneId)}
                               >
-                                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">Scene {scene.order}</p>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-accent">Scene {scene.order}</p>
                                 <p className="mt-1 line-clamp-2 text-sm font-bold leading-5 text-fg">{scene.purpose}</p>
                               </button>
                               <MiniPill>{formatI18nTemplate(hubText("{v0}차"), { v0: scene.revision })}</MiniPill>

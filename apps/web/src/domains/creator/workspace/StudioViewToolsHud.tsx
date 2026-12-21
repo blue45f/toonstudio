@@ -344,7 +344,7 @@ export function StudioViewToolsHud({
       className={cn(
         "pointer-events-auto absolute left-1/2 top-3 z-40 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center",
         "overflow-x-auto rounded-2xl border border-line/90 bg-panel/95 p-1 shadow-[0_10px_30px_oklch(0.08_0.01_70/0.42),inset_0_1px_0_oklch(0.97_0.01_85/0.06)]",
-        "backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
       )}
     >

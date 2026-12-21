@@ -548,7 +548,7 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
       <div className={CARD}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">BRUSH STUDIO · FULL EDIT</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-accent">BRUSH STUDIO · FULL EDIT</p>
             <h2 className="mt-1 text-lg font-bold text-fg">브러시 만들기·전체 편집</h2>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">{BRUSH_STUDIO_V6_CANONICAL_RECIPES.length}개 정본 시작 레시피에서 골라 실제 획을 비교하세요. 기본 편집은 결과 중심으로 단순하게, 전문가 설정은 12슬롯 엔진과 물리까지 단계적으로 열어요.</p>
             <div role="group" aria-label="브러시 편집 깊이" className="mt-3 inline-flex rounded-xl border border-line bg-raised/55 p-1">

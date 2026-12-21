@@ -663,8 +663,8 @@ jobs:
       - name: Preserve validated assistant baseline and all existing test expectations
         run: |
           # Refresh these only after the complete assistant regression and focused lint jobs pass.
-          test "$(git hash-object apps/web/src/domains/creator/assistant/StudioWebtoonAssistantContent.tsx)" = 8cf4e73f13d6ba3b12172dd1592a4a89217cf25f
-          sed 's@from "./StudioWebtoonAssistantContent"@from "./StudioWebtoonAssistantModal"@' apps/web/src/domains/creator/assistant/StudioWebtoonAssistantModal.test.tsx | git hash-object --stdin | grep -Fx ec8ec6811888bb6f15f295827ce8ea053ecf5d63
+          test "$(git hash-object apps/web/src/domains/creator/assistant/StudioWebtoonAssistantContent.tsx)" = aeb592ef45b4fdabe370d2e3c248589ce1c7ef45
+          sed 's@from "./StudioWebtoonAssistantContent"@from "./StudioWebtoonAssistantModal"@' apps/web/src/domains/creator/assistant/StudioWebtoonAssistantModal.test.tsx | git hash-object --stdin | grep -Fx bc10b54e13da092d3015df5613d62d738ba7911e
       - name: Original assistant features, loading lifecycle and existing boundary tests
         run: >-
           pnpm exec vitest run

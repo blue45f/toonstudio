@@ -36,7 +36,7 @@ export function TitleFanWorks({ titleId }: { titleId: string }) {
       {works === null ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-raised/40" />
+            <div key={i} className="aspect-[3/4] rounded-2xl bg-raised/40" />
           ))}
         </div>
       ) : works.length === 0 ? (

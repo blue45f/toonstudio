@@ -63,7 +63,7 @@ export function LazyContractReviewChecklist(props: ContractReviewChecklistProps)
 
   return (
     <div role="status" className="rounded-2xl border border-line bg-card p-4 sm:p-5">
-      <div aria-hidden="true" className="space-y-3 animate-pulse motion-reduce:animate-none">
+      <div aria-hidden="true" className="space-y-3 motion-reduce:animate-none">
         <div className="h-4 w-48 rounded bg-raised" />
         <div className="h-3 w-full max-w-xl rounded bg-raised" />
         <div className="h-3 w-full max-w-lg rounded bg-raised" />

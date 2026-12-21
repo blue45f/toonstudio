@@ -32,7 +32,7 @@ export function ResearchSourceCover({ identity }: { identity: ResearchSourceIden
       <span className="absolute right-3 top-1/2 -translate-y-1/2 select-none text-[5.2rem] font-bold leading-none text-on-scrim/30">
         {identity.glyph}
       </span>
-      <span className="absolute left-3 top-3 max-w-[70%] truncate text-xs font-bold uppercase tracking-[.14em] text-on-scrim/85">
+      <span className="absolute left-3 top-3 max-w-[70%] truncate text-xs font-bold uppercase tracking-wide text-on-scrim/85">
         {identity.name}
       </span>
       <span className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-scrim/35 to-transparent" />
@@ -107,7 +107,7 @@ export function ResearchSourceCardCover({ identity }: { identity: ResearchSource
       <span className="absolute right-3 top-1/2 -translate-y-1/2 select-none text-[5.2rem] font-bold leading-none text-on-scrim/30">
         {identity.glyph}
       </span>
-      <span className="absolute left-4 top-3 max-w-[70%] truncate text-xs font-bold uppercase tracking-[.14em] text-on-scrim/85">
+      <span className="absolute left-4 top-3 max-w-[70%] truncate text-xs font-bold uppercase tracking-wide text-on-scrim/85">
         {identity.name}
       </span>
       <span className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-scrim/35 to-transparent" />

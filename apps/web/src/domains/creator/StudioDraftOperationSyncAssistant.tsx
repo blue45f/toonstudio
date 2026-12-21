@@ -73,7 +73,7 @@ const INLINE_WIDE_CLASS = {
   urgent: "xl:w-44",
   calm: "2xl:w-44",
 } as const;
-const DIALOG_CLASS = "w-[min(34rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel/95 p-4 text-fg shadow-2xl backdrop-blur-xl [scrollbar-gutter:stable]";
+const DIALOG_CLASS = "w-[min(34rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel/95 p-4 text-fg shadow-2xl [scrollbar-gutter:stable]";
 /** 클릭·스트로크 직후 650ms 안에 끝나는 정상 동기화는 깜빡임을 막기 위해 진행 칩 노출을 지연한다. */
 export const TRANSIENT_SYNC_PROGRESS_HOLD_MS = 650;
 

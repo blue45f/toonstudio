@@ -60,12 +60,12 @@ export function StudioLocalAssetInsertButton({ asset, onUse, onUseBg3d }: Props)
         </span>
       )}
       {asset.kind === "bg3d" && (
-        <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded-md border border-line/70 bg-panel/90 px-1 py-px text-xs font-bold leading-none tracking-wide text-fg-2 shadow backdrop-blur-sm">
+        <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded-md border border-line/70 bg-panel/90 px-1 py-px text-xs font-bold leading-none tracking-wide text-fg-2 shadow">
           <BadgeCheck size={8} className="text-good" aria-hidden />
           {t("studio.assetMenu.rightsBadge", "권리 인증")}
         </span>
       )}
-      <span className="pointer-events-none absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-md border border-line/40 bg-panel/90 px-1.5 py-0.5 text-xs font-semibold text-fg shadow-sm backdrop-blur-sm">
+      <span className="pointer-events-none absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-md border border-line/40 bg-panel/90 px-1.5 py-0.5 text-xs font-semibold text-fg shadow-sm">
         <Plus size={10} aria-hidden /> {t("studio.assetMenu.cardAction.add", "추가")}
       </span>
     </button>

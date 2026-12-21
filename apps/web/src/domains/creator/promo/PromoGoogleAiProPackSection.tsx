@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, Coins, Copy, Download, ExternalLink, Layers, Music } from "lucide-react";
+import { Check, Coins, Copy, Download, ExternalLink, Layers, Music, Upload, WalletCards } from "lucide-react";
+import { Link, useInRouterContext } from "react-router-dom";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -22,6 +23,7 @@ export interface PromoGoogleAiProPackSectionProps {
   readonly onAccountChange: (account: FlowAccountBudget) => void;
   readonly disabled?: boolean;
   readonly onNotice?: (message: string) => void;
+  readonly onImportAudioFile?: (file: File) => void | Promise<void>;
 }
 
 const ACTION_BTN_CLASS =
@@ -38,10 +40,12 @@ const FLOW_TEAM_REFERENCE_SCENES = [
 ] as const;
 
 export function PromoGoogleAiProPackSection({
-  project, hookArchetype, applyAtelierArtDirectionLock, account, onAccountChange, disabled = false, onNotice,
+  project, hookArchetype, applyAtelierArtDirectionLock, account, onAccountChange, disabled = false, onNotice, onImportAudioFile,
 }: PromoGoogleAiProPackSectionProps) {
   const bt = useBilingual("PromoGoogleAiProPackSection");
+  const inRouter = useInRouterContext();
   const id = useId();
+  const audioInputRef = useRef<HTMLInputElement | null>(null);
   const [presetId, setPresetId] = useState<FlowBudgetPresetId>("balanced");
   const [safeZoneSelection, setSafeZoneSelection] = useState<{
     readonly ratio: PromoProject["ratio"];
@@ -97,6 +101,28 @@ export function PromoGoogleAiProPackSection({
         <span>{bt("예고편 예산 짜기 · 영상, 이미지, 음악", "Plan trailer resources · video, images and music")}</span>
       </summary>
       <div className="atelier-surface-card ink-frame mt-3 grid gap-4 rounded-xl p-3.5 text-xs">
+        <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel/60 p-2.5 sm:flex-row sm:items-center">
+          <span
+            aria-hidden="true"
+            data-testid="flow-pro-pack-visual-strip"
+            className="block aspect-video w-full shrink-0 rounded-lg bg-raised bg-cover bg-center outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 sm:w-44"
+            style={{
+              backgroundImage:
+                'url("/brand/atelier-editorial/ultra-wallet-flow-video.webp"), url("/brand/atelier-editorial/start-promo-trailer.webp")',
+            }}
+          />
+          <div className="min-w-0 space-y-1.5 [word-break:keep-all]">
+            <p className="m-0 font-semibold text-fg">
+              {bt("영상·이미지·음악 지갑을 분리해 계획해요.", "Plan video, image, and music wallets separately.")}
+            </p>
+            <ol className="m-0 flex list-none flex-wrap gap-1.5 p-0 text-[11px] font-semibold text-fg-2 tabular-nums">
+              <li className="rounded-md border border-line bg-card px-2 py-1">{bt("1. 잔액 입력", "1. Enter balances")}</li>
+              <li className="rounded-md border border-line bg-card px-2 py-1">{bt("2. 명령 복사", "2. Copy commands")}</li>
+              <li className="rounded-md border border-line bg-card px-2 py-1">{bt("3. 음원·영상 합류", "3. Import media")}</li>
+            </ol>
+          </div>
+        </div>
+
         <div className="grid gap-3">
           <h3 className="m-0 flex items-center gap-1.5 text-xs font-bold text-accent [word-break:keep-all]">
             <Coins size={14} aria-hidden="true" />
@@ -115,15 +141,15 @@ export function PromoGoogleAiProPackSection({
             <label htmlFor={`${id}-video`} className="[word-break:keep-all]">
               {bt("영상 잔여 크레딧", "Remaining video credits")}
               <input id={`${id}-video`} type="text" inputMode="numeric" pattern="[0-9]*" className={FIELD_CLASS}
-                value={account.videoCredits ?? ""} disabled={disabled} placeholder={bt("Flow에서 확인 후 입력", "Enter the balance shown in Flow")}
+                value={account.videoCredits ?? ""} disabled={disabled} placeholder={bt("Flow 잔액 입력", "Enter Flow balance")}
                 onChange={(event) => updateBalance("videoCredits", event.target.value)} />
             </label>
           </div>
           <p className="m-0 leading-relaxed text-fg-2 [word-break:keep-all]" data-testid="flow-allotment-note">
             {subscription?.monthlyVideoCredits == null
-              ? bt("계정의 구독과 실제 잔액을 확인해 입력하세요.", "Check and enter your account's plan and actual balance.")
-              : bt(`공개 제공량: 일일 50cr + 월간 ${subscription.monthlyVideoCredits}cr. 실제 남은 잔액은 별도로 입력해요.`,
-                `Published allowance: 50 daily credits + ${subscription.monthlyVideoCredits} monthly credits. Enter the actual remainder separately.`)}
+              ? bt("구독과 실제 잔액을 확인해 입력하세요.", "Check and enter your plan and balance.")
+              : bt(`일일 50cr + 월간 ${subscription.monthlyVideoCredits}cr (직접 입력)`,
+                `50 daily + ${subscription.monthlyVideoCredits} monthly cr (manual entry)`)}
             {" "}<a className={`${ACTION_BTN_CLASS} text-accent underline`} href={FLOW_CREDIT_SOURCE_URL} target="_blank" rel="noopener noreferrer">
               {bt("현재 비용 안내", "Current costs")}<ExternalLink size={12} aria-hidden="true" />
             </a>
@@ -135,7 +161,7 @@ export function PromoGoogleAiProPackSection({
               <input id={`${id}-image`} type="text" inputMode="numeric" pattern="[0-9]*" className={FIELD_CLASS}
                 value={account.imageGenerations ?? ""} disabled={disabled} placeholder={bt("미확인", "Not checked")}
                 onChange={(event) => updateBalance("imageGenerations", event.target.value)} />
-              <span className="mt-1 block text-fg-2">{bt("영상 크레딧 0 · 해상도별 일일 한도", "0 video credits · separate daily limits by resolution")}</span>
+              <span className="mt-1 block text-fg-2">{bt("영상 0cr · 해상도별 일일 한도", "0 video cr · daily cap by size")}</span>
             </label>
             <label htmlFor={`${id}-music`} className="rounded-lg border border-line bg-card p-2.5 [word-break:keep-all]">
               <strong className="block">Flow Music</strong>
@@ -143,13 +169,12 @@ export function PromoGoogleAiProPackSection({
               <input id={`${id}-music`} type="text" inputMode="numeric" pattern="[0-9]*" className={FIELD_CLASS}
                 value={account.musicCredits ?? ""} disabled={disabled} placeholder={bt("미확인", "Not checked")}
                 onChange={(event) => updateBalance("musicCredits", event.target.value)} />
-              <span className="mt-1 block text-fg-2">{bt("별도 음악 지갑 · 트랙별 비용은 서비스에서 확인", "Separate music wallet · check each track's cost in the service")}</span>
+              <span className="mt-1 block text-fg-2">{bt("별도 지갑 · 트랙별 비용 확인", "Separate wallet · check per track")}</span>
             </label>
           </div>
-          <p className="m-0 text-fg-2 [word-break:keep-all]">
-            {bt("영상·이미지·음악은 서로 합산하지 않아요. 입력값은 계정에서 자동 조회한 잔액이 아니에요.",
-              "Video, image and music allowances stay separate. Entered values are not automatically verified account balances.")}
-            {" "}<a href={FLOW_IMAGE_SOURCE_URL} target="_blank" rel="noopener noreferrer" className={`${ACTION_BTN_CLASS} text-accent underline`}>
+          <p className="m-0 flex flex-wrap items-center gap-2 text-fg-2 [word-break:keep-all]">
+            <span>{bt("3개 지갑은 합산하지 않아요(자동 조회 아님).", "3 wallets stay separate (not auto-synced).")}</span>
+            <a href={FLOW_IMAGE_SOURCE_URL} target="_blank" rel="noopener noreferrer" className={`${ACTION_BTN_CLASS} text-accent underline`}>
               {bt("이미지 한도 안내", "Image limits")}
             </a>
           </p>
@@ -182,40 +207,29 @@ export function PromoGoogleAiProPackSection({
               </li>
             ))}
           </ul>
-          <p className="m-0 text-fg-2 [word-break:keep-all]">
-            {bt("8초·표준 우선순위·출력 1개씩 만드는 예상 계획이에요. 실제 생성·결제는 실행하지 않아요. 실행 전 현재 비용을 확인하고 무료·구독 잔액 안에서 사용하세요.",
-              "Estimates for 8-second, standard-priority, single outputs. This plan does not generate or bill anything. Verify the cost before using your free or included balance.")}
-          </p>
-          <button type="button" disabled={disabled} className={ACTION_BTN_CLASS}
-            onClick={() => void handleCopy(budgetText, "영상·이미지·음악 계획을 복사했어요.", "Copied the video, image and music plan.")}>
-            {copiedPayload === budgetText ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-            {bt("제작 계획 복사", "Copy production plan")}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" disabled={disabled} className={ACTION_BTN_CLASS}
+              onClick={() => void handleCopy(budgetText, "영상·이미지·음악 계획을 복사했어요.", "Copied the video, image and music plan.")}>
+              {copiedPayload === budgetText ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              {bt("제작 계획 복사", "Copy production plan")}
+            </button>
+            <details className="rounded-lg border border-line bg-panel/50 px-3 py-0.5">
+              <summary className="flex min-h-11 cursor-pointer items-center text-fg-2 [word-break:keep-all]">
+                {bt("예상 기준 안내", "Estimate rules")}
+              </summary>
+              <p className="m-0 pb-2 text-fg-2 [word-break:keep-all]">
+                {bt("8초·표준·출력 1개 예상치예요. 실행·결제는 하지 않아요.",
+                  "8s, standard-priority, single-output estimate. No generation or billing.")}
+              </p>
+            </details>
+          </div>
         </div>
 
         <div className="grid gap-2.5 border-t border-line pt-3.5" data-testid="flow-reference-pack-section">
           <h3 className="m-0 text-xs font-bold text-accent [word-break:keep-all]">
-            {bt("Flow 참고 자료 · 주인공, 배경, 화풍", "Flow references · character, setting and style")}
+            {bt("Flow 참고 자료 · /image · /animate", "Flow references · /image · /animate")}
           </h3>
-          <ol className="m-0 grid list-none gap-2 p-0">
-            {references.slots.map((slot) => (
-              <li key={slot.kind} className="rounded-lg border border-line bg-card p-2.5 leading-relaxed">
-                <strong className="block font-semibold text-fg [word-break:keep-all]">{bt(slot.labelKo, slot.labelEn)}</strong>
-                <p className="mt-0.5 mb-1 text-fg-2 [word-break:keep-all]">{bt(slot.usageHintKo, slot.usageHintEn)}</p>
-                <p className="m-0 font-mono text-[11px] text-fg [overflow-wrap:anywhere]">{slot.prompt}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={disabled} className={ACTION_BTN_CLASS}
-              onClick={() => void handleCopy(references.clipboardText, "Flow 참고 자료 프롬프트를 복사했어요.", "Copied Flow reference prompts.")}>
-              <Copy size={14} aria-hidden="true" />{bt("참고 자료 복사", "Copy references")}
-            </button>
-            <button type="button" disabled={disabled} className={ACTION_BTN_CLASS} onClick={downloadReferences}>
-              <Download size={14} aria-hidden="true" />{bt("참고 자료 JSON 저장", "Save reference JSON")}
-            </button>
-          </div>
-          <div className="grid gap-2 border-t border-line pt-3" data-testid="flow-direct-commands-section">
+          <div className="grid gap-2" data-testid="flow-direct-commands-section">
             <label htmlFor={`${id}-safe-zone`} className="promo-toggle min-h-11 cursor-pointer text-xs font-semibold text-fg [word-break:keep-all]">
               <input
                 id={`${id}-safe-zone`}
@@ -228,9 +242,6 @@ export function PromoGoogleAiProPackSection({
               />
               <span>{bt("16:9 내 중앙 9:16 안전영역 포함", "Include central 9:16 safe zone inside 16:9")}</span>
             </label>
-            <p className="m-0 leading-relaxed text-fg-2 [word-break:keep-all]" data-testid="flow-direct-command-reminder">
-              {bt(references.directCommands.checklistReminderKo, references.directCommands.checklistReminderEn)}
-            </p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -239,8 +250,8 @@ export function PromoGoogleAiProPackSection({
                 onClick={() =>
                   void handleCopy(
                     references.directCommands.imageSlashCommand,
-                    "Flow /image 명령을 복사했어요. 워터마크 끄기와 Nano Banana 3 0크레딧·일일 한도를 확인하세요.",
-                    "Copied Flow /image command. Confirm watermark OFF and Nano Banana 3 0-credit daily quota.",
+                    "Flow /image 명령을 복사했어요. 워터마크 끄기와 0cr 일일 한도를 확인하세요.",
+                    "Copied Flow /image command. Confirm watermark OFF and 0-credit daily quota.",
                   )
                 }
               >
@@ -260,8 +271,8 @@ export function PromoGoogleAiProPackSection({
                 onClick={() =>
                   void handleCopy(
                     references.directCommands.animateSlashCommand,
-                    "Flow /animate 명령을 복사했어요. 통과한 첫 프레임과 표준 우선순위·출력 1개 비용을 확인하세요.",
-                    "Copied Flow /animate command. Attach the approved start frame and check standard priority / single-output cost.",
+                    "Flow /animate 명령을 복사했어요. 첫 프레임과 표준·1개 출력을 확인하세요.",
+                    "Copied Flow /animate command. Attach the approved start frame and check single-output cost.",
                   )
                 }
               >
@@ -274,7 +285,33 @@ export function PromoGoogleAiProPackSection({
                     : bt("Flow /animate 명령 복사", "Copy Flow /animate command")}
                 </span>
               </button>
+              <button type="button" disabled={disabled} className={ACTION_BTN_CLASS}
+                onClick={() => void handleCopy(references.clipboardText, "Flow 참고 자료 프롬프트를 복사했어요.", "Copied Flow reference prompts.")}>
+                <Copy size={14} aria-hidden="true" />{bt("참고 자료 복사", "Copy references")}
+              </button>
+              <button type="button" disabled={disabled} className={ACTION_BTN_CLASS} onClick={downloadReferences}>
+                <Download size={14} aria-hidden="true" />{bt("참고 자료 JSON 저장", "Save reference JSON")}
+              </button>
             </div>
+            <details className="rounded-lg border border-line bg-panel/50 px-3 py-0.5">
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-fg-2 [word-break:keep-all]">
+                {bt("참고 프롬프트 3종 · 실행 체크리스트 보기", "View 3 reference prompts & checklist")}
+              </summary>
+              <div className="grid gap-2 pb-2.5">
+                <p className="m-0 leading-relaxed text-fg-2 [word-break:keep-all]" data-testid="flow-direct-command-reminder">
+                  {bt(references.directCommands.checklistReminderKo, references.directCommands.checklistReminderEn)}
+                </p>
+                <ol className="m-0 grid list-none gap-2 p-0">
+                  {references.slots.map((slot) => (
+                    <li key={slot.kind} className="rounded-lg border border-line bg-card p-2.5 leading-relaxed">
+                      <strong className="block font-semibold text-fg [word-break:keep-all]">{bt(slot.labelKo, slot.labelEn)}</strong>
+                      <p className="mt-0.5 mb-1 text-fg-2 [word-break:keep-all]">{bt(slot.usageHintKo, slot.usageHintEn)}</p>
+                      <p className="m-0 font-mono text-[11px] text-fg [overflow-wrap:anywhere]">{slot.prompt}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -293,27 +330,86 @@ export function PromoGoogleAiProPackSection({
               </div>
             ))}
           </div>
-          <pre className="m-0 overflow-x-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-[11px] leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
-            <code>{musicPack.musicPrompt}</code>
-          </pre>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={disabled} className={ACTION_BTN_CLASS}
               onClick={() => void handleCopy(musicPack.clipboardText, "Flow Music 프롬프트를 복사했어요.", "Copied the Flow Music prompt.")}>
               <Copy size={14} aria-hidden="true" />{bt("BGM 프롬프트 복사", "Copy soundtrack prompt")}
             </button>
-            <a href={musicPack.musicUrl} target="_blank" rel="noopener noreferrer" className={`${ACTION_BTN_CLASS} text-accent underline`}>
+            <a href={musicPack.musicUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={`${ACTION_BTN_CLASS} text-accent underline`}>
               {bt("Flow Music 열기", "Open Flow Music")}<ExternalLink size={14} aria-hidden="true" />
             </a>
+            {onImportAudioFile ? (
+              <>
+                <input
+                  ref={audioInputRef}
+                  id={`${id}-flow-music-file`}
+                  data-testid="flow-music-quick-import-input"
+                  type="file"
+                  accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,.mp3,.wav,.ogg,.m4a"
+                  disabled={disabled}
+                  className="sr-only"
+                  aria-label={bt("Flow Music 완성 트랙 바로 불러오기", "Quick import finished Flow Music track")}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    void onImportAudioFile(file);
+                    emitNotice(bt(`Flow Music 음원(${file.name})을 BGM으로 연결해요.`, `Connecting Flow Music track (${file.name}) as BGM.`));
+                  }}
+                />
+                <button
+                  type="button"
+                  data-testid="flow-music-quick-import-btn"
+                  disabled={disabled}
+                  className={ACTION_BTN_CLASS}
+                  onClick={() => audioInputRef.current?.click()}
+                >
+                  <Upload size={14} aria-hidden="true" />
+                  <span>{bt("Flow Music 음원 바로 넣기", "Drop in Flow Music audio")}</span>
+                </button>
+              </>
+            ) : null}
+          </div>
+          <details className="rounded-lg border border-line bg-panel/50 px-3 py-0.5">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-fg-2 [word-break:keep-all]">
+              {bt("BGM 프롬프트 원문 보기", "View soundtrack prompt")}
+            </summary>
+            <pre className="mt-0 mb-2.5 overflow-x-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-[11px] leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
+              <code>{musicPack.musicPrompt}</code>
+            </pre>
+          </details>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-fg-2 [word-break:keep-all]" data-testid="flow-ultra-hub-bridge">
+            <span>
+              {bt("Ultra 분리 지갑·16무드 스코어는 연동 허브에서 열어요.", "Open separate wallets and 16-mood scores in the hub.")}
+            </span>
+            {inRouter ? (
+              <Link
+                to="/settings/integrations?view=guide#google-ultra-hub"
+                data-testid="flow-ultra-hub-link"
+                className={`${ACTION_BTN_CLASS} text-accent underline`}
+              >
+                <WalletCards size={14} aria-hidden="true" />
+                <span>{bt("Ultra 6지갑 생태계 허브", "Ultra 6-wallet hub")}</span>
+              </Link>
+            ) : (
+              <a
+                href="/settings/integrations?view=guide#google-ultra-hub"
+                data-testid="flow-ultra-hub-link"
+                className={`${ACTION_BTN_CLASS} text-accent underline`}
+              >
+                <WalletCards size={14} aria-hidden="true" />
+                <span>{bt("Ultra 6지갑 생태계 허브", "Ultra 6-wallet hub")}</span>
+              </a>
+            )}
           </div>
         </div>
 
         <div className="grid gap-2.5 border-t border-line pt-3.5" data-testid="flow-team-reference-scenes">
           <h3 className="m-0 text-xs font-bold text-accent [word-break:keep-all]">
-            {bt("아틀리에 팀 6장면 검수 기준 컷 (생성형 개념 예시)", "Atelier team 6-scene verified stills (AI concept examples)")}
+            {bt("아틀리에 6장면 기준 컷", "Atelier 6-scene reference stills")}
           </h3>
           <p className="m-0 text-fg-2 [word-break:keep-all]">
-            {bt("실제 제품 화면 캡처가 아니라 Google Flow Nano Banana 3로 제작·검수한 기준 컷이에요. 8초 영상 원본은 홍보 영상 자료실에서 미리 볼 수 있어요.",
-              "AI-generated concept stills verified in Google Flow Nano Banana 3 (not live product screenshots). Preview the 8-second motion masters in the promo video library.")}
+            {bt("Nano Banana 3 기준 컷 예시(실제 화면 캡처 아님).", "Nano Banana 3 concept stills (not live UI captures).")}
           </p>
           <div className="grid gap-2 sm:grid-cols-3">
             {FLOW_TEAM_REFERENCE_SCENES.map((scene) => (

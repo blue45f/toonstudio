@@ -26,8 +26,6 @@
   border-bottom-color: var(--reference-line);
   background-color: var(--reference-chrome);
   box-shadow: none;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 :root[data-design-theme="starlight"] .site-header[data-scrolled] {
   border-bottom-color: var(--reference-line-strong);

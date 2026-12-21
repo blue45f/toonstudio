@@ -242,7 +242,7 @@ export function ProductionPmsBlueprintSuite() {
     >
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">
             Multi-Assistant Blueprint &amp; PMS Engine
           </p>
           <h3 className="mt-0.5 text-base font-bold text-fg">

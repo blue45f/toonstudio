@@ -131,7 +131,7 @@ function MetricCard({
   return (
     <div className={cn("rounded-2xl border p-4", toneClass)}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{label}</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{label}</p>
         <Icon className="size-4 text-fg-3" aria-hidden="true" />
       </div>
       <p className="mt-2 text-2xl font-bold tracking-tight text-fg">{value}</p>
@@ -280,7 +280,7 @@ function EpisodeOperationsCard({
         </div>
 
         <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bt("PM 확인 사유", "Schedule checks")}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{bt("PM 확인 사유", "Schedule checks")}</p>
           <ul className="mt-2 space-y-1.5 text-xs leading-5 text-fg-2">
             {row.healthReasons.map((reason) => (
               <li key={reason} className="flex gap-2">

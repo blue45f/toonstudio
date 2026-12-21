@@ -169,7 +169,7 @@ function GuidedHelpHome({
       <section className="overflow-hidden rounded-2xl border border-line bg-card">
         <div className="space-y-4 px-4 py-5 sm:px-6">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
               <Compass size={14} aria-hidden />Contextual guided help
             </span>
             <h2 className="mt-2 text-xl font-bold tracking-tight text-fg sm:text-2xl">막힌 작업을 설명해 보세요</h2>
@@ -365,7 +365,7 @@ function GuidedHelpArticle({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+              <span className="text-xs font-semibold uppercase tracking-wide text-accent">
                 {article.eyebrow}
               </span>
               {currentTool ? <ArticleBadge>현재 도구</ArticleBadge> : null}
@@ -632,7 +632,7 @@ export function StudioGuidedHelpDialog({
   return createPortal(
     <div
       ref={overlayRef}
-      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-scrim/50 px-2 py-2 backdrop-blur-sm sm:px-4 sm:py-[4dvh]`}
+      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-scrim/50 px-2 py-2 sm:px-4 sm:py-[4dvh]`}
       onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => {
         if (event.target === event.currentTarget) onClose();
       }}

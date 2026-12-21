@@ -42,7 +42,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const HUD_BUTTON = cn(
-  "grid size-11 min-h-11 min-w-11 shrink-0 place-items-center rounded-xl border border-line/70 bg-panel/85 text-fg-2 shadow-sm backdrop-blur [-webkit-backdrop-filter:blur(8px)]",
+  "grid size-11 min-h-11 min-w-11 shrink-0 place-items-center rounded-xl border border-line/70 bg-panel/85 text-fg-2 shadow-sm",
   "transition-colors duration-150 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -355,7 +355,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
               title={compactToolsOpen ? bt("보기 도구 접기", "Hide view tools") : bt("보기 도구 펼치기", "Show view tools")}
               onClick={() => setCompactToolsOpen((open) => !open)}
               className={cn(
-                "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-line/70 bg-panel/90 px-3 text-xs font-semibold text-fg-2 shadow-sm backdrop-blur [word-break:keep-all]",
+                "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-line/70 bg-panel/90 px-3 text-xs font-semibold text-fg-2 shadow-sm [word-break:keep-all]",
                 "transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none",
                 STUDIO_FOCUS_RING,
                 compactToolsOpen && HUD_BUTTON_ACTIVE,
@@ -391,7 +391,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
           className={cn(
             compact
               ? compactToolsOpen
-                ? "grid grid-cols-2 gap-1.5 rounded-2xl border border-line-strong/80 bg-panel/95 p-1.5 shadow-lg backdrop-blur"
+                ? "grid grid-cols-2 gap-1.5 rounded-2xl border border-line-strong/80 bg-panel/95 p-1.5 shadow-lg"
                 : "hidden"
               : "flex flex-col gap-1.5",
           )}
@@ -432,7 +432,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
           <div
             data-testid="shaper-hud-context-keycaps"
             aria-label="단축키 안내"
-            className="hidden items-center gap-2 rounded-xl border border-line/60 bg-panel/85 px-2.5 py-1 text-xs font-medium text-fg-2 shadow-sm backdrop-blur xl:flex"
+            className="hidden items-center gap-2 rounded-xl border border-line/60 bg-panel/85 px-2.5 py-1 text-xs font-medium text-fg-2 shadow-sm xl:flex"
           >
             {resolveViewportKeycapStatusGuide({
               tab: paintMode ? "draw" : "camera",

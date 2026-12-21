@@ -100,7 +100,7 @@ export function AnchorSlotCard({
         {filled && previewUrl ? (
           <img src={previewUrl} alt={t("anchorLab.slot.previewAlt", { angle })} className="h-full w-full object-contain" draggable={false} />
         ) : slot.status === "capturing" || slot.status === "queued" ? (
-          <div aria-hidden="true" className="h-full w-full animate-pulse bg-raised motion-reduce:animate-none" />
+          <div aria-hidden="true" className="h-full w-full bg-raised motion-reduce:animate-none" />
         ) : (
           <span className="grid place-items-center gap-1 px-2 text-center text-fg-3">
             <ImageOff size={26} aria-hidden="true" />

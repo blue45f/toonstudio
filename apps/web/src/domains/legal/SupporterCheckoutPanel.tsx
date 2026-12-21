@@ -217,7 +217,7 @@ export function SupporterCheckoutPanel() {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold tracking-wide text-accent">
             SECURE CHECKOUT
           </p>
           <h2

@@ -94,7 +94,7 @@ export function CoverCard({
       {formattedIndex != null && rank == null && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-2 top-2 z-10 rounded-md border border-line/70 bg-canvas/75 px-1.5 py-0.5 font-display text-xs font-medium tabular-nums text-fg backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]"
+          className="pointer-events-none absolute right-2 top-2 z-10 rounded-md border border-line/70 bg-canvas/75 px-1.5 py-0.5 font-display text-xs font-medium tabular-nums text-fg"
         >
           {formattedIndex}
         </span>

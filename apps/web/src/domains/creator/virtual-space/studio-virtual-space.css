@@ -417,7 +417,7 @@
 /* Gather-inspired living town: readable paths, proximity affordances and safe customization. */
 .studio-vspace-customization{display:grid;gap:.8rem;margin-top:.8rem}
 .studio-vspace-customization>header{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-.studio-vspace-customization>header p{margin:0;color:var(--color-accent);font-size:0.75rem;font-weight:950;letter-spacing:.14em}
+.studio-vspace-customization>header p{margin:0;color:var(--color-accent);font-size:0.75rem;font-weight:950;letter-spacing:0.08em}
 .studio-vspace-customization>header h2{margin:.18rem 0 0;font-size:.84rem;font-weight:950}
 .studio-vspace-customization fieldset{display:grid;gap:.45rem;border:1px solid var(--vs2-line);border-radius:.85rem;padding:.65rem;background:color-mix(in srgb,var(--color-fg) 2%,transparent)}
 .studio-vspace-customization legend{padding:0 .25rem;color:var(--vs2-fg);font-size:0.75rem;font-weight:900}

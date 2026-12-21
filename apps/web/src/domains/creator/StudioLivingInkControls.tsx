@@ -245,7 +245,7 @@ export function StudioLivingInkControls({
         >
           <Droplets size={14} aria-hidden />
         </summary>
-        <div className="absolute bottom-[calc(100%+0.55rem)] right-0 z-[80] max-h-[65dvh] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-line bg-panel/98 p-3 shadow-2xl backdrop-blur-xl">
+        <div className="absolute bottom-[calc(100%+0.55rem)] right-0 z-[80] max-h-[65dvh] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-line bg-panel/98 p-3 shadow-2xl">
           <div className="mb-2 flex items-center justify-between gap-2">
             <strong className="text-xs text-fg">물·종이 재질</strong>
             <span role="status" className="text-xs text-fg-3">{stateLabel(state)}</span>

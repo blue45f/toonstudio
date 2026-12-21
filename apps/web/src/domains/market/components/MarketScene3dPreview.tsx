@@ -158,17 +158,17 @@ export function MarketScene3dPreview({ recipe, className }: MarketScene3dPreview
           <polygon points="80,250 160,180 210,210" fill="#3b82f6" opacity="0.15" stroke="#60a5fa" strokeWidth="1" strokeDasharray="3,3" />
         </svg>
 
-        <div className="absolute bottom-3 left-3 flex min-h-6 items-center gap-2 rounded bg-canvas/90 px-2 py-0.5 text-xs text-fg shadow-sm backdrop-blur-sm">
+        <div className="absolute bottom-3 left-3 flex min-h-6 items-center gap-2 rounded bg-canvas/90 px-2 py-0.5 text-xs text-fg shadow-sm">
           <Camera className="h-3 w-3 text-accent" aria-hidden="true" />
           <span>자유 카메라 시점</span>
         </div>
-        <div className="absolute bottom-3 right-3 flex min-h-6 items-center gap-2 rounded bg-canvas/90 px-2 py-0.5 text-xs text-fg shadow-sm backdrop-blur-sm">
+        <div className="absolute bottom-3 right-3 flex min-h-6 items-center gap-2 rounded bg-canvas/90 px-2 py-0.5 text-xs text-fg shadow-sm">
           <Sun className="h-3 w-3 text-warn" aria-hidden="true" />
           <span>{lightPreset === "day" ? "주간 햇살 조명" : lightPreset === "sunset" ? "노을빛 골든아워" : "네온 야간 조명"}</span>
         </div>
 
         {recipe.parameters ? (
-          <div className="absolute right-3 top-3 flex min-h-6 items-center gap-1.5 rounded-md bg-canvas/90 px-2.5 py-1 text-xs font-medium text-fg shadow-sm backdrop-blur-sm">
+          <div className="absolute right-3 top-3 flex min-h-6 items-center gap-1.5 rounded-md bg-canvas/90 px-2.5 py-1 text-xs font-medium text-fg shadow-sm">
             <Layers className="h-3 w-3 text-accent" aria-hidden="true" />
             <span>{Object.keys(recipe.parameters).length}개 씬 환경변수</span>
           </div>

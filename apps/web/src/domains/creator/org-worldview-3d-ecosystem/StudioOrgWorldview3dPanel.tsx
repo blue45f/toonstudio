@@ -380,7 +380,7 @@ export function StudioOrgWorldview3dPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">
             Shared 3D Worldview Ecosystem
           </p>
           <h3 className="mt-1 font-display text-lg font-bold text-fg [text-wrap:balance] [word-break:keep-all]">

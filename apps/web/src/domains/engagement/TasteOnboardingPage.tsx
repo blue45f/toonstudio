@@ -510,8 +510,8 @@ export function TasteOnboardingPage() {
               <div role="status" aria-label={engagementStatusText("engagement.status.taste.listLoadingAria", "작품 목록을 불러오는 중")} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {Array.from({ length: 8 }, (_, index) => (
                   <span key={index} className="flex flex-col items-center rounded-xl border border-line bg-panel p-2" aria-hidden="true">
-                    <span className="aspect-[3/4] w-14 rounded bg-line/60 motion-safe:animate-pulse" />
-                    <span className="mt-2 h-3 w-16 rounded bg-line/50 motion-safe:animate-pulse" />
+                    <span className="aspect-[3/4] w-14 rounded bg-line/60" />
+                    <span className="mt-2 h-3 w-16 rounded bg-line/50" />
                   </span>
                 ))}
               </div>

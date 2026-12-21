@@ -106,7 +106,7 @@ export function StudioEffectsWorkspacePanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">
             효과 작업공간
           </p>
           <h3 id={`${searchId}-title`} className="mt-0.5 text-sm font-bold text-fg">

@@ -144,8 +144,6 @@
   background: var(--mk-media-scrim);
   color: var(--mk-on-media);
   text-align: center;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 
 .product-tour-player__status {
@@ -190,8 +188,6 @@
   font-size: 13px;
   font-weight: 760;
   line-height: 1.35;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 
 .product-tour-player__sound-recovery {

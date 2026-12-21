@@ -250,7 +250,7 @@ export function StudioAssetGovernancePanel({
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="asset-governance-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <ShieldCheck size={14} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.studio.shell.StudioAssetGovernancePanel", "en", "ASSET SAFETY")}</p>
           <h2 id="asset-governance-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {bt("어디에 사용할지만 알려 주세요", "Tell us where the asset will be used")}

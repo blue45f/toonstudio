@@ -116,7 +116,7 @@ export function StudioSubmissionPackagePanel({ projectId, locale, draftStorage, 
   return (
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby={titleId}>
       <header>
-        <p className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.16em] text-accent">
+        <p className="inline-flex items-center gap-2 text-xs font-bold tracking-wide text-accent">
           <PackageOpen aria-hidden="true" className="size-4" />
           {bt("투고 준비", "SUBMISSION PREP")}
         </p>

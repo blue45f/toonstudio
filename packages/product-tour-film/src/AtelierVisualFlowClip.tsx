@@ -50,7 +50,7 @@ export const ATELIER_FLOW_STAGES: readonly [
     pigment: "oklch(0.72 0.175 32)",
     pigmentSoft: "oklch(0.72 0.175 32 / 0.2)",
     pigmentSecondary: "oklch(0.8 0.155 72)",
-    mainArtSrc: "/brand/luminous-atelier-20261114/scene-hero-living-atelier.webp",
+    mainArtSrc: "/brand/atelier-scenes/scene-hero-living-atelier.webp",
     subArtSrc: "/brand/product-tour/03-draw.png",
     emblemSrc: "/assets/studio/vibrant-sprites/emblem-studio.webp",
     badge: { ko: "2D 작화 · 채색", en: "2D Ink & Color" },

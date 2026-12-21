@@ -221,7 +221,7 @@ export function CreatorAnalyticsPage() {
             </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-end gap-x-5 gap-y-3 rounded-2xl border border-accent/20 bg-panel/80 p-3.5 shadow-xs backdrop-blur-md sm:p-4">
+          <div className="mt-6 flex flex-wrap items-end gap-x-5 gap-y-3 rounded-2xl border border-accent/20 bg-panel/80 p-3.5 shadow-xs sm:p-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor={seriesSelectId} className="text-xs font-medium text-fg-2">
                 {t("creatorAnalytics.seriesLabel", "시리즈")}

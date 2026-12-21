@@ -147,7 +147,7 @@ function CreatorMarketplaceReportActionState({
 
         <Dialog.Portal>
           <div role="region" aria-label={`${record.name} 신고 대화상자`}>
-            <Dialog.Overlay className="fixed inset-0 z-[180] bg-[oklch(0.12_0.012_70/0.68)] backdrop-blur-sm" />
+            <Dialog.Overlay className="fixed inset-0 z-[180] bg-[oklch(0.12_0.012_70/0.68)]" />
             <Dialog.Content
               aria-modal="true"
               onOpenAutoFocus={(event) => {

@@ -164,8 +164,6 @@
   padding: 0.6rem 0.85rem;
   border-radius: 0.85rem;
   background: color-mix(in oklch, var(--color-reader-panel, oklch(0.14 0.01 65)) 82%, transparent);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   color: var(--color-on-scrim, oklch(0.97 0.008 85));
   font-size: 0.95rem;
   font-weight: 600;
@@ -227,8 +225,6 @@
   padding: 0.55rem 0.75rem;
   border-radius: 0.85rem;
   background: color-mix(in oklch, var(--color-reader-panel, oklch(0.14 0.01 65)) 84%, transparent);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   color: var(--color-on-scrim, oklch(0.97 0.008 85));
   pointer-events: auto;
   word-break: keep-all;
@@ -269,7 +265,7 @@
 .cuts-action__icon {
   width: 2.75rem; height: 2.75rem; border-radius: 999px;
   background: color-mix(in oklch, var(--art-on, oklch(0.965 0.006 82)) 14%, transparent);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+
   display: inline-flex; align-items: center; justify-content: center;
   transition: transform 0.15s ease, background-color 0.15s ease;
 }

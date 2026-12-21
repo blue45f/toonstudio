@@ -168,23 +168,31 @@ function listIntroducedFiles(root, diffScopeArgs) {
   return gitPaths(root, ["diff", "--no-renames", "--name-only", "--diff-filter=A", "-z", ...diffScopeArgs, "--"]);
 }
 
+const DIFF_PATHSPEC_BATCH_SIZE = 200;
+
 function collectDiffContentViolations(root, diffScopeArgs, expectedFiles) {
   const codeFiles = expectedFiles.filter(isInspectableCodeFile);
   if (codeFiles.length === 0) return [];
-  const diffArgs = ["diff", ...DIFF_SAFE_FLAGS, ...diffScopeArgs, "--"];
-  if (codeFiles.length <= 200) diffArgs.push(...codeFiles);
-  const diff = runGit(root, diffArgs, { extraConfig: DIFF_SAFE_GIT_CONFIG }).stdout;
-  const parsed = parseUnifiedDiff(diff);
-  if (parsed.malformed) {
-    throw new BaselineError("git diff 출력 파싱 실패(비정상 헝크 형식) — Fail-Closed 정책으로 검사를 중단합니다.");
+  const additions = [];
+  const seenFiles = new Set();
+  for (let offset = 0; offset < codeFiles.length; offset += DIFF_PATHSPEC_BATCH_SIZE) {
+    const batch = codeFiles.slice(offset, offset + DIFF_PATHSPEC_BATCH_SIZE);
+    const diffArgs = ["diff", ...DIFF_SAFE_FLAGS, ...diffScopeArgs, "--", ...batch];
+    const diff = runGit(root, diffArgs, { extraConfig: DIFF_SAFE_GIT_CONFIG }).stdout;
+    const parsed = parseUnifiedDiff(diff);
+    if (parsed.malformed) {
+      throw new BaselineError("git diff 출력 파싱 실패(비정상 헝크 형식) — Fail-Closed 정책으로 검사를 중단합니다.");
+    }
+    for (const file of parsed.seenFiles) seenFiles.add(file);
+    additions.push(...parsed.additions);
   }
-  const missing = codeFiles.filter((file) => !parsed.seenFiles.has(file));
+  const missing = codeFiles.filter((file) => !seenFiles.has(file));
   if (missing.length > 0) {
     throw new BaselineError(
       `git diff 파싱 대상 불일치(${missing.length}개 누락: ${missing.slice(0, 5).join(", ")}) — Fail-Closed 정책으로 검사를 중단합니다.`,
     );
   }
-  return parsed.additions.flatMap((add) => checkLineHygiene(add.file, add.line, add.text));
+  return additions.flatMap((add) => checkLineHygiene(add.file, add.line, add.text));
 }
 
 function collectUntrackedContentViolations(root) {

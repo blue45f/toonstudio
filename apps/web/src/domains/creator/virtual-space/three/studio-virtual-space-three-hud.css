@@ -46,8 +46,6 @@
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
   background: var(--surface-hud);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 
 .studio-vspace-three-lighting-hud__segment {
@@ -144,8 +142,6 @@
   white-space: nowrap;
   pointer-events: none;
   cursor: default;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .studio-vspace-three-overlay-badge--zone {

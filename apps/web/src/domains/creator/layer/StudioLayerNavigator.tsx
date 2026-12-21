@@ -1532,7 +1532,7 @@ export function StudioLayerNavigator({
           <div
             role="status"
             data-studio-layer-render-window="true"
-            className="sticky bottom-0 mt-1 rounded-lg border border-line bg-panel/95 p-2 shadow-lg backdrop-blur"
+            className="sticky bottom-0 mt-1 rounded-lg border border-line bg-panel/95 p-2 shadow-lg"
           >
             <p className="text-xs leading-relaxed text-fg-3">
               장시간 작업 보호 · {renderWindow.renderedRowCount.toLocaleString("ko-KR")}/

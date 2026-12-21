@@ -194,7 +194,7 @@ export function ProductionRiskIntelligencePanel({
           <div className="max-w-3xl">
             <div className="flex items-center gap-2 text-accent">
               <Radar className="size-4" aria-hidden="true" />
-              <p className="text-xs font-bold uppercase tracking-[0.12em]">Risk Outlook</p>
+              <p className="text-xs font-bold uppercase tracking-wide">Risk Outlook</p>
             </div>
             <h2 id="predictive-risk-heading" className="mt-2 text-lg font-bold text-fg">{hubText("위험 미리 보기")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-2">

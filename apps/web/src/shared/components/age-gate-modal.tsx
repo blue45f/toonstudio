@@ -25,7 +25,7 @@ export function AgeGateModal() {
       <Dialog.Portal>
         <Dialog.Overlay
           data-slot="dialog-overlay"
-          className="fixed inset-0 z-[180] bg-[oklch(0.12_0.012_70/0.72)] backdrop-blur-sm"
+          className="fixed inset-0 z-[180] bg-[oklch(0.12_0.012_70/0.72)]"
         />
         <Dialog.Content
           data-slot="dialog-content"

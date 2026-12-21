@@ -115,7 +115,7 @@ function FeatureCard({
           <Icon size={18} aria-hidden="true" />
         </span>
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">{eyebrow}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">{eyebrow}</p>
           <h2 className="mt-1 text-xl font-bold tracking-tight text-fg">{title}</h2>
           <p className="mt-1 text-sm leading-6 text-fg-2">{description}</p>
         </div>

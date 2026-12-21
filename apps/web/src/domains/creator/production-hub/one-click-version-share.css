@@ -36,9 +36,7 @@
 }
 
 /* 원클릭 버튼 성공 펄스 */
-.ocvs-hero-button[data-celebrating="true"] {
-  animation: ocvs-success-pulse 0.9s ease-out;
-}
+.ocvs-hero-button[data-celebrating="true"] {}
 
 @keyframes ocvs-success-pulse {
   0% { box-shadow: 0 0 0 0 rgba(var(--color-accent-rgb, 99, 102, 241), 0.55); }

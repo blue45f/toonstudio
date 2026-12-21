@@ -38,7 +38,7 @@ export function StudioBg3dTurntableController({
   const handleToggleDirection = () => updateSpeed(-signedSpeedRpm);
 
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-line bg-card/90 px-2.5 py-1.5 text-xs text-fg shadow-sm backdrop-blur">
+    <div className="flex items-center gap-2 rounded-lg border border-line bg-card/90 px-2.5 py-1.5 text-xs text-fg shadow-sm">
       <button
         type="button"
         disabled={disabled}

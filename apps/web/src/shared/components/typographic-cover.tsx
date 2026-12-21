@@ -36,7 +36,7 @@ export function TypographicCover({
         {glyph}
       </span>
       {eyebrow ? (
-        <span aria-hidden="true" className="absolute left-3 top-3 max-w-[70%] truncate text-xs font-bold uppercase tracking-[.14em] text-on-scrim">
+        <span aria-hidden="true" className="absolute left-3 top-3 max-w-[70%] truncate text-xs font-bold uppercase tracking-wide text-on-scrim">
           {eyebrow}
         </span>
       ) : null}

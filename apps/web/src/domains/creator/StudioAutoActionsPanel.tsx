@@ -213,7 +213,7 @@ export function StudioAutoActionsPanel({
       role="dialog"
       aria-modal="true"
       aria-labelledby="studio-auto-actions-title"
-      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg sm:p-4"
     >
       <div
         ref={dialogRef}

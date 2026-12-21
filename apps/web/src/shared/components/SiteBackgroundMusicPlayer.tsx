@@ -353,7 +353,7 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
       aria-label={korean ? "툰스튜디오 오리지널 OST" : "ToonStudio original OST"}
     >
       {expanded ? (
-        <div ref={panelRef} data-site-ost-panel="true" className={cn("flex w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-2xl backdrop-blur-xl", dock ? "md:absolute md:right-0 md:top-14" : "mb-2")}>
+        <div ref={panelRef} data-site-ost-panel="true" className={cn("flex w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-2xl", dock ? "md:absolute md:right-0 md:top-14" : "mb-2")}>
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.06em] text-accent [word-break:keep-all]">
@@ -455,7 +455,7 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
         </div>
       ) : null}
 
-      {dock ? <button ref={dockToggle} type="button" onClick={toggleExpanded} className="grid size-11 place-items-center rounded-lg border border-line bg-panel text-fg-2" aria-expanded={expanded} aria-label={korean ? "OST 설정" : "OST settings"}><Music2 size={18} aria-hidden="true" /></button> : <div data-site-ost-pill data-site-ost-pill-compact={compactPill || undefined} className={cn("flex items-center gap-1 rounded-full border border-line bg-panel/95 p-1.5 shadow-xl backdrop-blur-xl max-md:w-[6.625rem] max-md:max-w-none", compactPill ? "w-[6.625rem] max-w-none" : "max-w-[min(22rem,calc(100vw-2rem))]")}>
+      {dock ? <button ref={dockToggle} type="button" onClick={toggleExpanded} className="grid size-11 place-items-center rounded-lg border border-line bg-panel text-fg-2" aria-expanded={expanded} aria-label={korean ? "OST 설정" : "OST settings"}><Music2 size={18} aria-hidden="true" /></button> : <div data-site-ost-pill data-site-ost-pill-compact={compactPill || undefined} className={cn("flex items-center gap-1 rounded-full border border-line bg-panel/95 p-1.5 shadow-xl max-md:w-[6.625rem] max-md:max-w-none", compactPill ? "w-[6.625rem] max-w-none" : "max-w-[min(22rem,calc(100vw-2rem))]")}>
         <button type="button" onClick={() => void togglePlayback()} disabled={!hasPublishedOst} className={cn("grid size-11 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", !hasPublishedOst ? "cursor-not-allowed bg-raised text-fg-3" : playing ? "bg-accent text-on-accent" : "bg-raised text-fg-2 hover:text-fg")} aria-label={playing ? (korean ? "OST 일시정지" : "Pause OST") : (korean ? "OST 재생" : "Play OST")} aria-pressed={playing}>
           {playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
         </button>

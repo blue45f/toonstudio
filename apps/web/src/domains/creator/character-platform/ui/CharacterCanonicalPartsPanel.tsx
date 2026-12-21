@@ -264,7 +264,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
                     <div className="grid h-full place-items-center text-xs font-bold tracking-wider text-fg-3">3D PART</div>
                   )}
                   <span className={cn(
-                    "absolute left-2 top-2 rounded-full border px-1.5 py-0.5 text-xs font-extrabold backdrop-blur",
+                    "absolute left-2 top-2 rounded-full border px-1.5 py-0.5 text-xs font-extrabold",
                     option.status === "supported" ? "border-good/45 bg-panel/85 text-good" : "border-warn/45 bg-panel/85 text-warn",
                   )}>
                     {option.status === "supported" ? `Q${Math.round(option.part.quality.minimumScore)}` : creatorSub2StatusText("studio.creatorSub2.status.character.partsPanel.incompatible", "호환 불가")}

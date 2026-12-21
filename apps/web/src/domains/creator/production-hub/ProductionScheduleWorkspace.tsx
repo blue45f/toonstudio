@@ -504,7 +504,7 @@ export function ProductionScheduleWorkspace({
       <header className="border-b border-line bg-panel p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-accent"><CalendarClock className="size-4" aria-hidden="true" /><p className="text-xs font-semibold uppercase tracking-[0.14em]">Production Schedule</p></div>
+            <div className="flex items-center gap-2 text-accent"><CalendarClock className="size-4" aria-hidden="true" /><p className="text-xs font-semibold uppercase tracking-wide">Production Schedule</p></div>
             <h2 className="mt-1 text-lg font-semibold text-fg">{hubText("일정·용량 작업실")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-2">{hubText("마감, 선행 작업, 담당자와 예상 공수를 타임라인, 캘린더, 목록, 워크로드에서 조율해요.")}</p>
           </div>

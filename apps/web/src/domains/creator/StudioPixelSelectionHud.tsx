@@ -224,7 +224,7 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
         transform: "translate3d(-9999px, -9999px, 0)",
         visibility: "hidden",
       }}
-      className="z-[48] flex w-max max-w-[calc(100vw-1rem)] items-center gap-1.5 overflow-x-auto rounded-xl border border-line/90 bg-bg/95 p-1.5 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-bg/85"
+      className="z-[48] flex w-max max-w-[calc(100vw-1rem)] items-center gap-1.5 overflow-x-auto rounded-xl border border-line/90 bg-bg/95 p-1.5 shadow-2xl supports-[backdrop-filter]:bg-bg/85"
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}

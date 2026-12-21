@@ -135,8 +135,8 @@ describe("GalleryToolbar 조건 이름", () => {
 describe("CreateGalleryPage", () => {
   it("첫 화면은 한 문장 가치와 주요 행동 하나·보조 행동 하나로 시작한다", () => {
     renderGallery();
-    const hero = screen.getByRole("region", { name: "창작 갤러리" });
-    expect(within(hero).getByRole("heading", { level: 1, name: "창작 갤러리" })).toBeTruthy();
+    const hero = screen.getByRole("region", { name: "창작 쇼케이스" });
+    expect(within(hero).getByRole("heading", { level: 1, name: "창작 쇼케이스" })).toBeTruthy();
     expect(within(hero).getByRole("link", { name: "웹툰 그리기" }).getAttribute("href")).toBe("/studio");
     expect(within(hero).getByRole("link", { name: "작품 올리기" }).getAttribute("href")).toContain("/studio");
     // 챌린지·승인본 전시는 보조 바로가기로 옮겨 도달 경로를 유지한다.
@@ -144,7 +144,7 @@ describe("CreateGalleryPage", () => {
     expect(within(shortcuts).getByRole("link", { name: "창작 챌린지" }).getAttribute("href")).toBe("/showcase/challenges");
     expect(within(shortcuts).getByRole("link", { name: "승인본 전시" }).getAttribute("href")).toBe("/showcase/reviews");
     // 히어로 예시 일러스트 캡션이 함께 노출된다.
-    expect(within(hero).getByText(/창작 갤러리 예시 일러스트/u)).toBeTruthy();
+    expect(within(hero).getByText(/창작 쇼케이스 예시 일러스트/u)).toBeTruthy();
   });
 
   it("작품 유형 필터는 이름 있는 묶음이고, 팔로잉 탭에서는 정렬·필터를 숨긴다", async () => {

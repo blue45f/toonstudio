@@ -838,7 +838,7 @@ export function StudioCharacterBiblePanel({
       aria-modal="true"
       aria-labelledby="studio-character-bible-title"
       tabIndex={-1}
-      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg backdrop-blur-sm focus:outline-none sm:p-4"
+      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg focus:outline-none sm:p-4"
     >
       <div className="mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <header className="flex shrink-0 items-start gap-3 border-b border-line px-4 py-3 sm:px-5">

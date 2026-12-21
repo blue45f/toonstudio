@@ -188,7 +188,7 @@ export function ProductionFocusedAiWorkflow({
   return <section data-own-control-size="" className="rounded-3xl border border-accent/30 bg-card p-4 sm:p-6" aria-labelledby="focused-ai-title" data-production-focused-ai="">
     <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
       <div>
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
           <Compass className="size-4" aria-hidden="true" /> FOCUSED AI ASSIST
         </p>
         <h2 id="focused-ai-title" className="mt-2 text-xl font-bold text-fg">{hubText("선택 영역 음영·광원 보조를 끝까지 안내해요")}</h2>

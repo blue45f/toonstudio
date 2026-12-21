@@ -147,7 +147,7 @@ export function StudioBg3dViewportReadinessOverlay({
       aria-live="polite"
       data-testid="studio-bg3d-renderer-initializing"
       data-webgpu-canvas-stage={backend === "webgpu" ? stage : undefined}
-      className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-panel/92 p-6 text-center text-sm text-fg backdrop-blur-sm"
+      className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-panel/92 p-6 text-center text-sm text-fg"
     >
       <Loader2
         size={22}

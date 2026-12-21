@@ -24,7 +24,7 @@ export function StudioMarketplaceReturnNotice() {
       <Link
         href={href}
         aria-label={locale === "ko" ? "소재 거리의 원래 리소스로 돌아가기" : "Return to the original marketplace resource"}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card/95 px-3.5 py-2 text-xs font-bold text-fg shadow-lg backdrop-blur-md transition hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card/95 px-3.5 py-2 text-xs font-bold text-fg shadow-lg transition hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         <Store className="size-4 text-accent" aria-hidden="true" />

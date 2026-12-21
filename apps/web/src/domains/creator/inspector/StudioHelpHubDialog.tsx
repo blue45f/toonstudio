@@ -830,7 +830,7 @@ export function StudioHelpHubDialog({
   if (!open) return null;
 
   const content = (
-    <div ref={overlayRef} className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioHelpHubDialog", "en", "fixed inset-0 {v0} flex items-end justify-center bg-canvas/75 backdrop-blur-sm sm:items-center sm:p-5"), { v0: String(STUDIO_Z_CLASS.help) })}>
+    <div ref={overlayRef} className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioHelpHubDialog", "en", "fixed inset-0 {v0} flex items-end justify-center bg-canvas/75 sm:items-center sm:p-5"), { v0: String(STUDIO_Z_CLASS.help) })}>
       <button type="button" tabIndex={-1} aria-label={copy.close} className="absolute inset-0 cursor-default" onClick={onClose} />
       <div
         ref={dialogRef}

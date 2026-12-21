@@ -566,7 +566,7 @@ function CharacterShaperShelfContent({
                       favorites.setFavorite(entry.id, enabled);
                     }}
                     className={cn(
-                      "absolute right-0.5 top-0.5 z-10 grid size-11 place-items-center rounded-full border border-line/80 bg-panel/90 shadow-sm backdrop-blur",
+                      "absolute right-0.5 top-0.5 z-10 grid size-11 place-items-center rounded-full border border-line/80 bg-panel/90 shadow-sm",
                       "transition-opacity duration-150 hover:bg-raised motion-reduce:transition-none",
                       STUDIO_FOCUS_RING,
                       isFavorite

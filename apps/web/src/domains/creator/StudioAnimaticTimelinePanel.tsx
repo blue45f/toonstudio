@@ -511,7 +511,7 @@ export function StudioAnimaticTimelinePanel({
       }
       aria-busy={importBusy || persistenceBusy || workspaceStatus?.busy}
       className={cx(
-        "flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-xl backdrop-blur",
+        "flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-xl",
         className
       )}
     >
@@ -629,7 +629,7 @@ export function StudioAnimaticTimelinePanel({
                   <div className="grid h-full place-items-center text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.anim.emptyNoPreview", "미리 볼 페이지·컷이 없어요.")}</div>
                 )}
                 {sample ? (
-                  <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-between gap-1 rounded-lg bg-panel/85 px-2 py-1 text-xs tabular-nums text-fg-2 backdrop-blur">
+                  <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-between gap-1 rounded-lg bg-panel/85 px-2 py-1 text-xs tabular-nums text-fg-2">
                     <span>
                       {TRANSITION_SHORT_LABELS[sample.transitionKind]} · 줌{" "}
                       {sample.camera.zoom.toFixed(2)}×

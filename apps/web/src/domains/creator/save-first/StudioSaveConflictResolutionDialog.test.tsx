@@ -40,7 +40,7 @@ describe("StudioSaveConflictResolutionDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: /다른 곳의 최신본 불러오기/ }));
     expect(onResolve).toHaveBeenCalledWith("use-remote");
 
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -60,7 +60,7 @@ describe("StudioSaveConflictResolutionDialog", () => {
     );
 
     expect(screen.getByRole("alert").textContent).toContain("사본 저장에 잠시 실패했습니다.");
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).not.toHaveBeenCalled();
   });
 });

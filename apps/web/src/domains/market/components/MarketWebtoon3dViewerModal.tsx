@@ -133,7 +133,7 @@ export function MarketWebtoon3dViewerModal({
         tabIndex={-1}
         data-testid="market-webtoon-3d-viewer-backdrop"
         onClick={onClose}
-        className="absolute inset-0 min-h-11 min-w-11 bg-scrim/75 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]"
+        className="absolute inset-0 min-h-11 min-w-11 bg-scrim/75"
       />
       <div className="relative z-10 flex max-h-[88dvh] w-full max-w-5xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card shadow-2xl sm:h-[88dvh]">
         {/* Header */}
@@ -212,7 +212,7 @@ export function MarketWebtoon3dViewerModal({
           </div>
 
           {/* Floating HUD Bottom Info */}
-          <div className="absolute bottom-4 left-4 rounded-xl border border-on-scrim/10 bg-scrim/70 px-3.5 py-2 text-xs text-on-scrim/80 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]">
+          <div className="absolute bottom-4 left-4 rounded-xl border border-on-scrim/10 bg-scrim/70 px-3.5 py-2 text-xs text-on-scrim/80">
             <div className="flex flex-wrap items-center gap-3 tabular-nums [word-break:keep-all]">
               {validTriangleCount !== undefined ? (
                 <span>삼각형 {formatNumber(validTriangleCount)}개</span>

@@ -88,7 +88,7 @@ export function GenerativeModePicker({
           </div>
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Step 1</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">Step 1</p>
           <h2 id={titleId} className="mt-1 text-2xl font-bold tracking-[-0.03em] text-fg">
             {bt("무엇으로 바꿔 볼까요?", "What would you like to create?")}
           </h2>

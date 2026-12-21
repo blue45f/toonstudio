@@ -1245,7 +1245,7 @@ export function StudioCommentsPanel({
 
           {!composerExpanded ? (
           <>
-          <div className="sticky top-0 z-10 flex flex-col gap-1.5 border-b border-line bg-panel/95 px-4 py-2.5 backdrop-blur-sm sm:px-5">
+          <div className="sticky top-0 z-10 flex flex-col gap-1.5 border-b border-line bg-panel/95 px-4 py-2.5 sm:px-5">
             <div className="flex min-w-0 items-center gap-1.5">
               <div className="relative min-w-0 flex-1">
                 <label className="block">

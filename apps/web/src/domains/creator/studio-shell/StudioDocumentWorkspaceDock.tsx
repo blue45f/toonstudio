@@ -231,7 +231,7 @@ export function StudioDocumentWorkspaceDock() {
           aria-label={triggerLabel}
           className={cn(
             buttonClass({ variant: open ? "solid" : "outline", size: "sm" }),
-            "pointer-events-auto min-h-11 gap-2 rounded-2xl bg-card/95 shadow-lg backdrop-blur-xl",
+            "pointer-events-auto min-h-11 gap-2 rounded-2xl bg-card/95 shadow-lg",
           )}
           onClick={() => setOpen((value) => !value)}
         >
@@ -244,7 +244,7 @@ export function StudioDocumentWorkspaceDock() {
         <aside
           id={panelId}
           aria-label={title}
-          className="fixed inset-x-2 bottom-2 top-16 z-[118] flex flex-col overflow-hidden rounded-3xl border border-line bg-card/95 shadow-2xl backdrop-blur-xl print:hidden sm:left-auto sm:right-3 sm:w-[min(46rem,calc(100vw-1.5rem))]"
+          className="fixed inset-x-2 bottom-2 top-16 z-[118] flex flex-col overflow-hidden rounded-3xl border border-line bg-card/95 shadow-2xl print:hidden sm:left-auto sm:right-3 sm:w-[min(46rem,calc(100vw-1.5rem))]"
           data-studio-document-workspace-dock={workspace}
         >
           <div className="flex min-h-16 shrink-0 items-start gap-3 border-b border-line bg-panel/80 p-4">

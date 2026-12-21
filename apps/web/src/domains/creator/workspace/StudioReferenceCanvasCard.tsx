@@ -118,7 +118,7 @@ export function StudioReferenceCanvasCard({
           <i className="absolute -bottom-1 -left-1 size-2 rounded-[2px] border border-accent bg-panel" />
           <i className="absolute -bottom-1 -right-1 size-2 rounded-[2px] border border-accent bg-panel" />
         </div>
-        <span className="absolute bottom-1.5 right-2 rounded-full border border-line bg-panel/85 px-1.5 py-0.5 text-xs font-medium text-fg-3 backdrop-blur-sm">
+        <span className="absolute bottom-1.5 right-2 rounded-full border border-line bg-panel/85 px-1.5 py-0.5 text-xs font-medium text-fg-3">
           드래그해서 바로 배치
         </span>
       </div>

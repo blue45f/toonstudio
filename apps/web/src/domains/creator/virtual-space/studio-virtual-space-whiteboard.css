@@ -563,8 +563,6 @@
   padding: 1.5rem;
   color: var(--wb-muted);
   background: color-mix(in srgb, var(--wb-surface) 82%, transparent);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
   text-align: left;
 }
 

@@ -178,7 +178,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
 
         <div className="flex gap-5">
           <div className="flex min-w-0 flex-1 flex-col">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+            <p className="text-xs font-semibold uppercase tracking-wide text-accent">
               {bt("처음이라면 여기서 시작", "Start here")}
             </p>
             <h3
@@ -320,7 +320,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
         {/* 휴대폰에서는 시작 버튼이 첫 화면 안에 들도록 목적 → 시작 → 단계 순으로 보이고, 넓은 화면은 목적 → 단계 → 시작 순이다.
             시작 버튼 줄만 초점을 받는 요소라 보이는 순서가 바뀌어도 초점 순서는 어긋나지 않는다. */}
         <div className="flex min-w-0 flex-col">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-semibold uppercase tracking-wide text-accent">
             {bt("처음이라면 여기서 시작", "Start here")}
           </p>
           <h3

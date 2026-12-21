@@ -75,7 +75,7 @@ export function StudioDrawingPracticeBar({
       <div
         role="alert"
         data-studio-drawing-practice-bar="missing"
-        className="pointer-events-auto absolute inset-x-2 bottom-[calc(var(--studio-canvas-bottom-inset,7rem)+0.5rem)] z-40 mx-auto flex w-auto max-w-[680px] flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/40 bg-panel/95 px-3 py-2 shadow-xl backdrop-blur lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-3 lg:w-[min(92vw,680px)] lg:-translate-x-1/2"
+        className="pointer-events-auto absolute inset-x-2 bottom-[calc(var(--studio-canvas-bottom-inset,7rem)+0.5rem)] z-40 mx-auto flex w-auto max-w-[680px] flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/40 bg-panel/95 px-3 py-2 shadow-xl lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-3 lg:w-[min(92vw,680px)] lg:-translate-x-1/2"
       >
         <div className="min-w-0">
           <p className="text-xs font-bold text-fg">{r3c07StatusText("studio.panelStatus.r3c07.drawingPractice.originalNotFound", "따라 그리기 원본을 찾지 못했어요")}</p>
@@ -93,7 +93,7 @@ export function StudioDrawingPracticeBar({
       role="toolbar"
       aria-label="따라 그리기 조작"
       data-studio-drawing-practice-bar={document.status}
-      className="pointer-events-auto absolute inset-x-2 bottom-[calc(var(--studio-canvas-bottom-inset,7rem)+0.5rem)] z-40 mx-auto flex max-h-[min(42dvh,24rem)] w-auto max-w-[980px] flex-wrap items-center gap-1.5 overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel/95 p-2 shadow-xl backdrop-blur lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-3 lg:max-h-none lg:w-[min(96vw,980px)] lg:-translate-x-1/2 lg:overflow-visible"
+      className="pointer-events-auto absolute inset-x-2 bottom-[calc(var(--studio-canvas-bottom-inset,7rem)+0.5rem)] z-40 mx-auto flex max-h-[min(42dvh,24rem)] w-auto max-w-[980px] flex-wrap items-center gap-1.5 overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel/95 p-2 shadow-xl lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-3 lg:max-h-none lg:w-[min(96vw,980px)] lg:-translate-x-1/2 lg:overflow-visible"
     >
       <span
         aria-live="polite"

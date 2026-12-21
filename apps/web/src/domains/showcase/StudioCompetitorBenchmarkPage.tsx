@@ -14,7 +14,7 @@ import { BenchmarkDeviceSpriteCard, type BenchmarkSpectrumDomain } from "./Bench
 import { BenchmarkVisualMatrixSection } from "./BenchmarkVisualMatrixSection";
 import {
   BENCHMARK_AXES, BENCHMARK_DEVICE_CARDS, BENCHMARK_PERSONAS,
-  BENCHMARK_STATUS_META, BENCHMARK_TOOLS,
+  BENCHMARK_STATUS_META, BENCHMARK_TOOLS, STUDIO_BENCHMARK_SNAPSHOT,
   getBenchmarkPersona, getBenchmarkTool,
   type BenchmarkAxisId, type BenchmarkPersonaId, type BenchmarkStatus, type BenchmarkToolId, type BilingualText,
 } from "./competitor-benchmark-data";
@@ -222,6 +222,32 @@ export function StudioCompetitorBenchmarkPage() {
           moreLabel={ko ? "더보기" : "More"}
         />
 
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-panel/60 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="m-0 font-semibold text-fg [word-break:keep-all]">
+              {ko ? "공식 스펙 9축과 타사 강점을 그대로 비교해요." : "9 public-spec axes with candid rival strengths."}
+            </p>
+            <span className="ts-status-pill ts-status-neutral tabular-nums">
+              {ko ? `도구 ${BENCHMARK_TOOLS.length}종` : `${BENCHMARK_TOOLS.length} tools`}
+            </span>
+            <span className="ts-status-pill ts-status-neutral tabular-nums">
+              {ko ? `축 ${visibleAxes.length}/${BENCHMARK_AXES.length}` : `${visibleAxes.length}/${BENCHMARK_AXES.length} axes`}
+            </span>
+            <span className="ts-status-pill ts-status-cool tabular-nums">
+              {STUDIO_BENCHMARK_SNAPSHOT}
+            </span>
+          </div>
+          <details className="min-w-0 rounded-xl border border-line/80 bg-card px-3 py-0.5">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-fg-2 [word-break:keep-all]">
+              <span>{ko ? "비교 기준" : "Methodology"}</span>
+              <ChevronDown size={14} aria-hidden="true" />
+            </summary>
+            <p className="max-w-xl pb-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+              {copy.honestyBody}
+            </p>
+          </details>
+        </div>
+
         <BenchmarkDotPlot
           axes={visibleAxes}
           activeAxisId={activeAxis.id}
@@ -238,7 +264,7 @@ export function StudioCompetitorBenchmarkPage() {
                 data-testid="benchmark-persona-all"
                 aria-pressed={selectedPersona === "all"}
                 onClick={() => handleSelectPersona("all")}
-                className={cn("bench-chip", selectedPersona === "all" && "bench-chip--on")}
+                className={cn("bench-chip min-h-11", selectedPersona === "all" && "bench-chip--on")}
               >
                 {copy.personaAll}
               </button>
@@ -249,7 +275,7 @@ export function StudioCompetitorBenchmarkPage() {
                   data-testid={`benchmark-persona-${persona.id}`}
                   aria-pressed={selectedPersona === persona.id}
                   onClick={() => handleSelectPersona(persona.id)}
-                  className={cn("bench-chip", selectedPersona === persona.id && "bench-chip--on")}
+                  className={cn("bench-chip min-h-11", selectedPersona === persona.id && "bench-chip--on")}
                 >
                   {pick(persona.label, locale)}
                 </button>
@@ -257,16 +283,28 @@ export function StudioCompetitorBenchmarkPage() {
             </div>
             {activePersona ? (
               <article data-testid={`benchmark-persona-spotlight-${activePersona.id}`} className="bench-card">
-                <p className="text-sm font-bold text-fg">{pick(activePersona.label, locale)}</p>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {activePersona.recommendedStack.map((toolId) => (
-                    <span key={toolId} className={cn("ts-status-pill", toolId === "toonstudio" ? "ts-status-good" : "ts-status-neutral")}>
-                      {getBenchmarkTool(toolId).name}
-                    </span>
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="m-0 text-sm font-bold text-fg">{pick(activePersona.label, locale)}</p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {activePersona.recommendedStack.map((toolId) => (
+                      <span key={toolId} className={cn("ts-status-pill", toolId === "toonstudio" ? "ts-status-good" : "ts-status-neutral")}>
+                        {getBenchmarkTool(toolId).name}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <p className="text-sm text-fg-2"><strong className="text-good">{copy.personaWhy}</strong> {pick(activePersona.whyFit, locale)}</p>
-                <p className="text-sm text-fg-2"><strong className="text-warn">{copy.personaTradeoff}</strong> {pick(activePersona.candidTradeoff, locale)}</p>
+                <p className="m-0 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                  <strong className="text-good">{copy.personaWhy}</strong> {pick(activePersona.whyFit, locale)}
+                </p>
+                <details className="rounded-xl border border-line/70 bg-panel/50 px-3 py-0.5">
+                  <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-warn">
+                    <span>{copy.personaTradeoff}</span>
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </summary>
+                  <p className="pb-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                    {pick(activePersona.candidTradeoff, locale)}
+                  </p>
+                </details>
               </article>
             ) : null}
           </BenchFold>
@@ -281,7 +319,7 @@ export function StudioCompetitorBenchmarkPage() {
                   aria-selected={axis.id === activeAxis.id}
                   data-testid={`benchmark-axis-tab-${axis.id}`}
                   onClick={() => handleSelectAxis(axis.id)}
-                  className={cn("bench-chip", axis.id === activeAxis.id && "bench-chip--on")}
+                  className={cn("bench-chip min-h-11", axis.id === activeAxis.id && "bench-chip--on")}
                 >
                   {pick(axis.shortLabel, locale)}
                 </button>
@@ -305,18 +343,34 @@ export function StudioCompetitorBenchmarkPage() {
                         {pick(meta.label, locale)}
                       </span>
                     </div>
-                    <p className="text-sm font-semibold text-fg">{pick(cell.badge, locale)}</p>
-                    <p className="text-xs leading-5 text-fg-2">{pick(cell.note, locale)}</p>
-                    <dl className="space-y-1 border-t border-line/60 pt-2 text-xs text-fg-3">
-                      <div><dt className="inline font-semibold text-fg-2">{copy.toolBilling}: </dt><dd className="inline">{pick(tool.officialBilling, locale)}</dd></div>
-                      <div><dt className="inline font-semibold text-fg-2">{copy.toolInterop}: </dt><dd className="inline">{pick(tool.interopPath, locale)}</dd></div>
-                    </dl>
+                    <p className="m-0 text-sm font-semibold text-fg [word-break:keep-all]">{pick(cell.badge, locale)}</p>
+                    <details className="rounded-lg border border-line/70 bg-panel/40 px-2.5 py-0.5">
+                      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">
+                        <span>{ko ? "세부 메모 · 과금 · 연동" : "Notes · billing · interop"}</span>
+                        <ChevronDown size={14} aria-hidden="true" />
+                      </summary>
+                      <div className="space-y-2 pb-2">
+                        <p className="m-0 text-xs leading-5 text-fg-2 [word-break:keep-all]">{pick(cell.note, locale)}</p>
+                        <dl className="space-y-1 border-t border-line/60 pt-2 text-xs text-fg-3">
+                          <div><dt className="inline font-semibold text-fg-2">{copy.toolBilling}: </dt><dd className="inline">{pick(tool.officialBilling, locale)}</dd></div>
+                          <div><dt className="inline font-semibold text-fg-2">{copy.toolInterop}: </dt><dd className="inline">{pick(tool.interopPath, locale)}</dd></div>
+                        </dl>
+                      </div>
+                    </details>
                   </article>
                 );
               })}
             </div>
-            <p className="font-mono text-xs text-fg-3">{activeAxis.evidencePaths.join(" · ")}</p>
-            <p className="text-xs text-fg-3">{copy.honestyBody}</p>
+            <details className="rounded-xl border border-line bg-panel/50 px-3.5 py-0.5">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">
+                <span>{ko ? "근거 경로 · 투명 비교 원칙" : "Evidence paths & benchmark policy"}</span>
+                <ChevronDown size={14} aria-hidden="true" />
+              </summary>
+              <div className="space-y-1.5 pb-2.5">
+                <p className="m-0 font-mono text-xs text-fg-3 [overflow-wrap:anywhere]">{activeAxis.evidencePaths.join(" · ")}</p>
+                <p className="m-0 text-xs leading-5 text-fg-3 [word-break:keep-all]">{copy.honestyBody}</p>
+              </div>
+            </details>
           </BenchFold>
 
           <BenchFold title={ko ? "더 깊은 비교" : "Deeper comparisons"}>

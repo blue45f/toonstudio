@@ -193,7 +193,7 @@ export function StudioSampleManuscriptCard({
   const content = (<>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-fg-3">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-fg-3">
             <Layers size={13} aria-hidden="true" />
             {bt("연습용 샘플 원고", "Practice sample manuscript")}
           </p>

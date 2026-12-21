@@ -233,7 +233,7 @@ export function StudioMarketplaceSellerPanel({
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="seller-panel-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <Store size={14} aria-hidden="true" /> SELLER CENTER
           </p>
           <h2 id="seller-panel-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">

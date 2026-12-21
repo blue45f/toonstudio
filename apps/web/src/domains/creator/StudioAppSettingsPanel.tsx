@@ -284,7 +284,7 @@ export function StudioAppSettingsPanel({
         tabIndex={-1}
         className="flex max-h-[min(94dvh,52rem)] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-line bg-panel shadow-2xl sm:rounded-2xl"
       >
-        <header className="border-b border-line bg-panel/95 px-4 py-3 backdrop-blur-sm">
+        <header className="border-b border-line bg-panel/95 px-4 py-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-start gap-2.5">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">

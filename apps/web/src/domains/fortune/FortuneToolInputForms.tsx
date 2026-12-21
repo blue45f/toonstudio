@@ -373,7 +373,7 @@ export function FortuneToolInputForms({
                   />
                 ))}
               </div>
-              <p className="text-xs text-fg-3 animate-pulse">카드를 정성껏 섞고 있어요...</p>
+              <p className="text-xs text-fg-3">카드를 정성껏 섞고 있어요...</p>
             </div>
           )}
 

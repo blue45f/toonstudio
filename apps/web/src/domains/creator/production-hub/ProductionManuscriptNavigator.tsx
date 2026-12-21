@@ -110,7 +110,7 @@ export function CapabilityGrid({ aggregate, setView }: {
   return <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="manuscript-capabilities-title">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">CREATIVE OPERATIONS</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-accent">CREATIVE OPERATIONS</p>
         <h2 id="manuscript-capabilities-title" className="mt-2 text-xl font-bold text-fg">{hubText("툰스튜디오에 통합된 제작 기능")}</h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{hubText("별도 원고 복사본을 만들지 않고 Production과 Studio의 동일 프로젝트, revision, 권한을 사용해요.")}</p>
       </div>

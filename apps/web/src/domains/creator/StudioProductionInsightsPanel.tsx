@@ -226,7 +226,7 @@ export function StudioProductionInsightsPanel({
         aria-hidden="true"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.84)] backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.84)]"
       />
       <div
         ref={dialogRef}

@@ -239,7 +239,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
               event.preventDefault();
               dismissActiveMobileSheet();
             }}
-            className="fixed inset-0 z-[59] bg-scrim/45 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-[59] bg-scrim/45 md:hidden"
           />
         )}
         <div id={compact ? "studio-drawing-clarity-panel-pages" : undefined} hidden={compact && clarity.panel !== "pages"}

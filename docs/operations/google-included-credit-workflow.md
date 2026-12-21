@@ -1,10 +1,17 @@
 # 무료·구독 포함 크레딧 운영 지침
 
-검토 기준: 2026-12-20
+검토 기준: 2026-12-21
 
-상태: `current` — 계정별 혜택 확인 기준, 수동 제작 팩·가져오기 경로, 및 `2026-12-20` 실제 Flow 구독 크레딧 소진·검수 기록 반영. `target` — 추가 음원(Flow Music) 등 미로그인 지갑은 사용자 직접 로그인 후 별도 검수한다.
+상태: `current` — 계정별 혜택 확인 기준, 수동 제작 팩·가져오기 경로, `2026-12-20` Flow 영상 크레딧 소진·검수 기록, 및 `2026-12-21` Google AI Ultra 6대 지갑 통합 허브·`Nano Banana 3` 0크레딧 29종 리프레시·NotebookLM 입문 팩·Colab 오프로드 노트북 3종 반영. `target` — 추가 음원(Flow Music) 등 미로그인 지갑은 사용자 직접 로그인 후 별도 검수한다.
 
 이 문서는 실행 정책과 제작 순서다. 문서·프롬프트·CLI 설치·API 키 존재는 계정 검증이나 실제 생성 증거가 아니다. [Google Flow 제작 명세](google-flow-production-brief.md)의 6개 장면은 `2026-12-20` 실제 생성·시각 검수·코드 반영을 완료했으며, 전체 출처와 잔액 변화는 [Google Flow 아틀리에 미디어 원장](../asset-provenance/google-flow-atelier-media.md)에 기록한다.
+
+### 연동 문서·앱 허브 바로가기
+- **앱 내 6대 지갑 통합 허브 (`plan-only`):** `/settings/integrations?view=guide#google-ultra-hub` ([GoogleAiUltraEcosystemHub](../../apps/web/src/domains/integrations/GoogleAiUltraEcosystemHub.tsx))
+- **장편 세계관 Context Caching·Batch 워크벤치:** `/studio/ai-lab#gemini-cache-batch` ([GeminiCacheBatchWorkbench](../../apps/web/src/domains/creator/ai/GeminiCacheBatchWorkbench.tsx))
+- **NotebookLM 입문 소스 팩:** [NotebookLM 온보딩 팩](notebooklm-onboarding-pack.md)
+- **Colab GPU 오프로드 노트북 3종:** [tools/colab/README.md](../../tools/colab/README.md)
+- **모션 웹툰 Flow Music(`Lyria 4`) 스코어·믹스 패널:** `/studio/motion-webtoon` ([MotionWebtoonFlowMusicPanel](../../apps/web/src/domains/creator/motion-webtoon/MotionWebtoonFlowMusicPanel.tsx))
 
 ## 목차
 
@@ -118,3 +125,9 @@ API 모델 지원과 가격은 Flow 웹의 모델 목록과 따로 확인한다.
 - **Flow 영상(`Omni 1.2 Flash 720p` 주력, 초기 보정 `Veo 3.1 - Lite` 10 크레딧):** 14대 경로 데스크톱(`16:9`)·모바일(`9:16`) 배경 영상 28편(`2,592` 크레딧 + 보정 `58` 크레딧), 아틀리에 팀 6장면 8초 영상(`576` 크레딧, `9:16` 안전영역 통과 3편 파생 포함 총 9편 수록), 공방 시그니처 15초 영상 6편(`1,380` 크레딧, 실패 테이크 1건 자동 환불 `60` 크레딧 반영), 잔여분 마스터 아카이브 18팩(`3,951` 크레딧, Flow 클라우드 보관)을 순차 실행해 정확히 `0` 크레딧까지 활용했다.
 - **Flow Music 지갑:** `www.flowmusic.app/pricing` 공개 표기(Ultra 월 30,000 음악 크레딧, 영상 지갑과 분리)만 확인했으며 별도 로그인 상태가 아니므로 잔액은 `null (별도 로그인 필요)`로 남기고 자동 로그인·우회를 수행하지 않았다.
 - **앱 내 `plan-only` 경계 유지:** ToonStudio 앱의 제작 팩·구독 플레이북(`/settings/integrations`, `/showcase/promo`)은 여전히 `executionMode: "plan-only"`, `accountVerified: false`, `billingGuardEnforced: false`를 유지하며, 실제 생성·검수 자산은 정적 번들 및 [Google Flow 아틀리에 미디어 원장](../asset-provenance/google-flow-atelier-media.md)으로만 관리한다.
+
+## 8. 2026-12-21 Google AI Ultra 생태계 확장 기록
+
+- **Flow 이미지(`Nano Banana 3`, `2K`, `생성 시 0 크레딧` 확인):** `/about` 히어로(`creation-world{,-960}.webp`), `/learn/recipes` 3컷 문 시퀀스(`door-{closed,opening,reunion}.webp`), `/discover`·`/production` 샘플 표지(`night-mail-carrier-cover.webp`), 3D 스튜디오 씬 프리뷰 24종(`assets/studio/scene-template-previews/*.webp`) 등 총 29종을 0크레딧으로 생성·풀블리드 크롭·시각 검수 완료했다(영상 지갑 잔액 `0` 변동 없음, 추가 결제 `$0`).
+- **Safari 호환 및 영상 다이어트:** 기존 `brand/page-guides/*.mp4` 8종을 `< 400 KB`(`277–367 KB`)로 경량화하고, 잠금 없는 4대 클립 풀(`brand-clips`, `tool-clips`, `page-clips`, `promo-chapter-loops`)과 `beta-promo`에서 Safari 재생 불가였던 VP9+Opus 61편을 포함한 총 119편을 H.264 `yuv420p` + AAC + `+faststart`로 변환해 `184.99 MiB`(`467.74 → 282.75 MiB`)를 절감했다.
+- **NotebookLM·Colab·Flow Music 상태 분리:** `2026-12-21` 확인 시 `notebook.google.com`과 `colab.research.google.com`은 로그인 상태였고 `www.flowmusic.app`은 미로그인 상태(`null`, 별도 로그인 필요)였다. 앱은 자동 로그인이나 결제 우회를 수행하지 않으며, Colab `.ipynb` 3종(`tools/colab/`), NotebookLM 입문 소스 팩(`docs/operations/notebooklm-onboarding-pack.md`), Motion Webtoon Flow Music 로컬 오디오 가져오기(세션 메모리 전용·Rights BOM 영수증)로 수동 실행과 안전한 로컬 통합을 제공한다.

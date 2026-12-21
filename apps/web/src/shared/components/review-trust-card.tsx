@@ -60,7 +60,7 @@ export function ReviewTrustCard({
         aria-label="리뷰 신뢰 지표 불러오는 중"
         className={cn("rounded-2xl border border-line bg-panel/45 p-4", className)}
       >
-        <div className="space-y-2.5 motion-safe:animate-pulse">
+        <div className="space-y-2.5">
           <div className="h-5 w-40 rounded bg-raised" />
           <div className="h-20 rounded-xl bg-raised/70" />
         </div>

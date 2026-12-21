@@ -108,7 +108,7 @@ export function StudioCompatibilityReportsPanel({
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">
             IMPORT COMPATIBILITY
           </p>
           <h2 id="studio-compatibility-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">

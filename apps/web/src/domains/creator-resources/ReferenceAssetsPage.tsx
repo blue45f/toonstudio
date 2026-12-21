@@ -536,7 +536,7 @@ export function ReferenceAssetsPage() {
       <LocalSaveNotice error={error} writable={writable} saving={saving} />
 
       {comparison.length > 0 ? (
-        <aside className="sticky bottom-[var(--site-float-base,1rem)] z-40 mx-auto flex max-w-4xl flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-canvas/95 p-3 shadow-2xl backdrop-blur" aria-label="레퍼런스 비교 선택">
+        <aside className="sticky bottom-[var(--site-float-base,1rem)] z-40 mx-auto flex max-w-4xl flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-canvas/95 p-3 shadow-2xl" aria-label="레퍼런스 비교 선택">
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Scale size={17} aria-hidden="true" /></span>
             {comparison.map((item) => (

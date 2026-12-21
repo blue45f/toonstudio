@@ -172,7 +172,7 @@ export function StudioCharacterConversionPage() {
   return <section aria-labelledby="character-conversion-title" className="studio-character-conversion min-h-dvh bg-bg px-4 py-8 text-fg sm:px-8">
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl min-w-0 flex-1"><p className="text-xs font-semibold tracking-widest text-fg-3">TOONSTUDIO · CHARACTER LAB</p>
+        <div className="max-w-2xl min-w-0 flex-1"><p className="text-xs font-semibold tracking-wide text-fg-3">TOONSTUDIO · CHARACTER LAB</p>
           <h1 id="character-conversion-title" className="mt-2 text-3xl font-bold">{bt("캐릭터 2D ↔ 3D", "Character 2D ↔ 3D")}</h1>
           <p className="mt-3 text-sm leading-relaxed text-fg-2">{bt("원화의 실루엣과 3D 모델의 구도를 준비하고, 로컬 AI 실행 키트로 변환해요. 브라우저 렌더는 바로 사용할 수 있으며, AI 추론에는 별도 모델·실행 환경이 필요해요.", "Prepare original-art silhouettes and 3D model compositions, then convert with a local AI kit. Browser renders are ready to use; AI inference needs a separate model and runtime.")}</p>
         </div>

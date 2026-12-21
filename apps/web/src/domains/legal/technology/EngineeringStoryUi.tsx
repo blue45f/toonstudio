@@ -131,7 +131,7 @@ export function EngineeringTechNav({ className }: { readonly className?: string 
   return (
     <nav
       aria-label={bi("기술 문서 메뉴", "Engineering documents")}
-      className={cx("relative overflow-hidden rounded-3xl border border-line/75 bg-panel/80 shadow-sm backdrop-blur-xl", className)}
+      className={cx("relative overflow-hidden rounded-3xl border border-line/75 bg-panel/80 shadow-sm", className)}
     >
       <div ref={scrollerRef} className="flex snap-x gap-1 overflow-x-auto overscroll-x-contain p-2 [scrollbar-width:thin]">
         {ENGINEERING_PAGE_GROUPS.map((group, groupIndex) => {
@@ -360,7 +360,7 @@ function EngineeringPageHeroArt({ page }: { readonly page: EngineeringPageEntry 
         decoding="async"
         onError={() => setStage(fallback ? "gone" : "fallback")}
       />
-      <figcaption className="absolute bottom-3 left-3 rounded-full bg-canvas/75 px-2.5 py-1 text-xs font-semibold text-fg backdrop-blur-sm">
+      <figcaption className="absolute bottom-3 left-3 rounded-full bg-canvas/75 px-2.5 py-1 text-xs font-semibold text-fg">
         {bi("아키텍처 설명 장면 일러스트", "Architecture overview scene illustration")}
       </figcaption>
     </figure>

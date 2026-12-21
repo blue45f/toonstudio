@@ -550,7 +550,7 @@ export function ProductionShotGridMediaMatrixSuite() {
         {...({ closedby: "any" } as Record<string, string>)}
         aria-labelledby={slateDialogTitleId}
         data-testid="shotgrid-burnin-slate-dialog"
-        className="m-auto w-full max-w-xl rounded-2xl border border-line bg-card p-5 text-fg shadow-xl backdrop:bg-canvas/70 backdrop:backdrop-blur-xs"
+        className="m-auto w-full max-w-xl rounded-2xl border border-line bg-card p-5 text-fg shadow-xl backdrop:bg-canvas/70"
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between border-b border-line pb-3">

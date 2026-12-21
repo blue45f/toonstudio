@@ -222,7 +222,7 @@ export function StudioProductionEcosystemWorkbench({
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent">
+          <p className="font-display text-xs font-bold uppercase tracking-wide text-accent">
             Production &amp; IP workbenches
           </p>
           <h2

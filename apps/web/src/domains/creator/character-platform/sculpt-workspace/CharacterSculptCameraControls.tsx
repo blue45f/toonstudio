@@ -159,7 +159,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
         "pointer-events-auto flex min-h-11 items-center gap-1.5",
         compact
           ? "w-full min-w-0 flex-wrap gap-y-1.5"
-          : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm backdrop-blur [-webkit-backdrop-filter:blur(8px)]",
+          : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm",
       )}
     >
       <div

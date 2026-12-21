@@ -500,6 +500,7 @@ export function StudioPromoPage() {
               maxPanels={maxPanels}
               disabled={busy}
               onAttachPanel={attachGoogleFlowPanel}
+              onImportAudioFile={(file) => { void uploadAudio(file); }}
               onStatusMessage={(nextMessage) => setMessage(nextMessage)}
             />
             <LazyPromoCardNewsBridge

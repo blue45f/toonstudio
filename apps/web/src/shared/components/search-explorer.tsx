@@ -721,7 +721,7 @@ export function SearchExplorer({
             <button
               type="button"
               aria-label={t("search.explorer.filterClose")}
-              className="fixed inset-0 z-[70] bg-canvas/75 backdrop-blur-sm"
+              className="fixed inset-0 z-[70] bg-canvas/75"
               onClick={() => setShowFilters(false)}
             />
             <section

@@ -43,7 +43,7 @@ export function PersonalCloudConnectionPanel({
     <section className="rounded-2xl border border-line bg-card p-5" aria-labelledby="personal-cloud-title">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <Cloud size={15} aria-hidden="true" /> PERSONAL CLOUD
           </p>
           <h2 id="personal-cloud-title" className="mt-2 text-lg font-bold text-fg">

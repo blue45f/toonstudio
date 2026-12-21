@@ -80,27 +80,27 @@ export function WorkCard({ work, showAuthor = true }: { work: WorkSummary; showA
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[oklch(0.14_0.01_70/0.55)] to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100"
         />
-        <span className="absolute left-2 top-2 inline-flex items-center rounded-full border border-line/60 bg-[oklch(0.16_0.01_70/0.7)] px-2 py-0.5 text-xs font-medium text-fg-2 backdrop-blur-md">
+        <span className="absolute left-2 top-2 inline-flex items-center rounded-full border border-line/60 bg-[oklch(0.16_0.01_70/0.7)] px-2 py-0.5 text-xs font-medium text-fg-2">
           {work.community
             ? CREATOR_COMMUNITY_KIND_LABEL[work.community.kind]
             : FORMAT_LABEL[work.format]}
         </span>
         {/* 시리즈 회차 배지 */}
         {work.seriesId && (
-          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-cool/40 bg-[oklch(0.16_0.01_70/0.75)] px-2 py-0.5 text-xs font-medium text-cool backdrop-blur-md">
+          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-cool/40 bg-[oklch(0.16_0.01_70/0.75)] px-2 py-0.5 text-xs font-medium text-cool">
             <Layers size={10} />
             {work.episodeNo != null ? `${work.episodeNo}화` : "시리즈"}
           </span>
         )}
         {/* 챌린지 참여 배지 */}
         {work.challengeId && (
-          <span className="absolute bottom-2 left-2 inline-flex max-w-[calc(100%-1rem)] items-center gap-1 truncate rounded-full border border-accent/45 bg-[oklch(0.16_0.01_70/0.78)] px-2 py-0.5 text-xs font-medium text-accent backdrop-blur-md">
+          <span className="absolute bottom-2 left-2 inline-flex max-w-[calc(100%-1rem)] items-center gap-1 truncate rounded-full border border-accent/45 bg-[oklch(0.16_0.01_70/0.78)] px-2 py-0.5 text-xs font-medium text-accent">
             <Trophy size={10} className="shrink-0" />
             <span className="truncate">{work.challengeTitle ?? "챌린지"}</span>
           </span>
         )}
         {work.community && (work.community.provenance !== "human" || work.community.portfolio) && (
-          <span className="absolute bottom-2 right-2 inline-flex items-center rounded-full border border-cool/40 bg-[oklch(0.16_0.01_70/0.78)] px-2 py-0.5 text-xs font-medium text-cool backdrop-blur-md">
+          <span className="absolute bottom-2 right-2 inline-flex items-center rounded-full border border-cool/40 bg-[oklch(0.16_0.01_70/0.78)] px-2 py-0.5 text-xs font-medium text-cool">
             {work.community.portfolio
               ? "포트폴리오 · 전시"
               : CREATOR_COMMUNITY_PROVENANCE_LABEL[work.community.provenance]}

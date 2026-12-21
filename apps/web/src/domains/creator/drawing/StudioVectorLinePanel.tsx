@@ -374,19 +374,14 @@ export function StudioVectorLinePanel(): ReactElement {
         @keyframes svl-dash-flow {
           to { stroke-dashoffset: -28; }
         }
-        @keyframes svl-dot-pulse {
-          0%, 100% { opacity: 0.85; }
-          50% { opacity: 0.35; }
-        }
         .svl-range-flow { animation: svl-dash-flow 1.1s linear infinite; }
-        .svl-touch-dot { animation: svl-dot-pulse 1.6s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .svl-range-flow, .svl-touch-dot { animation: none !important; }
+          .svl-range-flow { animation: none !important; }
         }
       `}</style>
 
       <p
-        className="text-xs font-semibold uppercase tracking-[0.18em]"
+        className="text-xs font-semibold uppercase tracking-wide"
         style={{ color: "var(--color-accent)" }}
       >
         {t(COPY.eyebrow)}

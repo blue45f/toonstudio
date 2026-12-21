@@ -443,7 +443,7 @@ export function StudioProjectDeliveryPanel({
     <section className="rounded-3xl border border-line bg-card p-4 pb-24 shadow-sm sm:p-6 sm:pb-6" aria-labelledby="delivery-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <PackageCheck size={14} aria-hidden="true" /> DELIVERY
           </p>
           <h2 id="delivery-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
@@ -491,7 +491,7 @@ export function StudioProjectDeliveryPanel({
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
                   <FileCheck2 size={14} aria-hidden="true" /> 1. PLATFORM CHECK
                 </p>
                 <h3 id="platform-readiness-title" className="mt-1 text-lg font-bold text-fg">
@@ -670,7 +670,7 @@ export function StudioProjectDeliveryPanel({
 
           <section className="border-t border-line pt-5" aria-labelledby="delivery-method-title">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">2. DELIVERY METHOD</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">2. DELIVERY METHOD</p>
               <h3 id="delivery-method-title" className="mt-1 text-lg font-bold text-fg">
                 {bt("검사 결과를 어떻게 전달할까요?", "How should the validated work be delivered?")}
               </h3>

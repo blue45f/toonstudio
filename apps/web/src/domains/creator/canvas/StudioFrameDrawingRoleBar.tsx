@@ -24,7 +24,7 @@ export function StudioFrameDrawingRoleBar({
     <section
       data-testid="frame-drawing-role-bar"
       aria-label="셀 작화 역할"
-      className="absolute bottom-24 left-3 z-40 w-[min(16rem,calc(100%-1.5rem))] rounded-xl border border-line bg-panel/95 p-2 shadow-xl backdrop-blur"
+      className="absolute bottom-24 left-3 z-40 w-[min(16rem,calc(100%-1.5rem))] rounded-xl border border-line bg-panel/95 p-2 shadow-xl"
     >
       <p className="px-1 text-xs font-semibold text-fg">셀 역할</p>
       <div className="mt-1 grid grid-cols-2 gap-1">

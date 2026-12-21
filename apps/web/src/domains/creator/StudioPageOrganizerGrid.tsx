@@ -119,7 +119,7 @@ export function StudioPageOrganizerGrid({
 
             <div className="pointer-events-none relative overflow-hidden rounded-lg border border-line/70 bg-raised/40">
               {renderThumbnail(page)}
-              <span className="absolute left-1.5 top-1.5 rounded-md border border-line/70 bg-panel/90 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg-2 shadow-sm backdrop-blur">
+              <span className="absolute left-1.5 top-1.5 rounded-md border border-line/70 bg-panel/90 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg-2 shadow-sm">
                 {entry.index + 1}
               </span>
               {selected ? (

@@ -433,7 +433,7 @@ export function WorkspaceCafeHubPanel({
       {lightboxImage && (
         <Dialog.Root open onOpenChange={(open) => { if (!open) setLightboxImage(null); }}>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-3 backdrop-blur-xs sm:p-6">
+            <Dialog.Overlay className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-3 sm:p-6">
               <Dialog.Content
                 aria-modal="true"
                 aria-describedby={undefined}

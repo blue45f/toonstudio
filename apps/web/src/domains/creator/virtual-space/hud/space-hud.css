@@ -303,8 +303,6 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
   border-radius: 18px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
 }
 .space-location__text { display: grid; flex: 1 1 auto; min-width: 172px; }
 .space-location__space {
@@ -490,8 +488,6 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 18px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
   animation: space-rise .24s ease-out both;
 }
 .space-proximity__more {
@@ -556,8 +552,6 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   padding-block: 4px;
   font-size: 12px;
   box-shadow: var(--space-shadow);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 /* 좁은 화면은 상단 가운데 칸이 위치 칩·상단 도구 줄 아래에서 시작하므로, 각 상단 좌측 요소 높이만큼 내린다. */
 @media (max-width: 1023.98px) {
@@ -572,8 +566,6 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 18px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
 }
 .space-minimap:not([data-expanded]) { width: auto; }
 .space-minimap__header { display: flex; align-items: center; gap: 2px; }
@@ -648,13 +640,11 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   fill: color-mix(in srgb, var(--color-accent) 28%, transparent);
   transform-box: fill-box;
   transform-origin: center;
-  animation: space-pulse 1.8s ease-in-out infinite;
 }
 .space-minimap__destination-ring {
   fill: color-mix(in srgb, var(--color-accent-2) 28%, transparent);
   transform-box: fill-box;
   transform-origin: center;
-  animation: space-pulse 1.8s ease-in-out infinite;
 }
 .space-minimap__destination-dot {
   fill: var(--color-accent-2);
@@ -903,8 +893,6 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 22px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25);
-  backdrop-filter: blur(16px) saturate(1.25);
 }
 .space-dock__group { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; }
 .space-dock__anchor { position: relative; }
@@ -1450,7 +1438,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   overflow: auto;
   overscroll-behavior: contain;
 }
-.space-hud__authoring .studio-vspace-authoring { margin: 0; background: var(--space-surface-solid); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.space-hud__authoring .studio-vspace-authoring { margin: 0; background: var(--space-surface-solid); }
 /* ── NPC 대화 카드(비모달) ─────────────────────────────────── */
 .space-npc-dialogue {
   position: absolute;
@@ -1690,8 +1678,6 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 16px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25);
-  backdrop-filter: blur(16px) saturate(1.25);
 }
 .space-zoom__step { width: 40px; height: 40px; border-radius: 12px; }
 .space-zoom__level {
@@ -1860,8 +1846,6 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 18px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   text-align: center;
   pointer-events: none;
   animation: space-zone-splash-in 1.2s cubic-bezier(.22, .8, .3, 1) both;
@@ -1869,7 +1853,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-zone-splash__kicker {
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: .14em;
+  letter-spacing: 0.08em;
   color: var(--color-accent);
 }
 .space-zone-splash__title {
@@ -2607,8 +2591,6 @@ button.space-location__pulse:hover {
   border-radius: 14px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   color: var(--color-fg);
   font-size: 12px;
   line-height: 1.4;

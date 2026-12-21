@@ -197,7 +197,7 @@ export function StudioAnimaticTimelineDialog({
         type="button"
         aria-label="애니매틱 배경 닫기"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-canvas/80 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-canvas/80"
       />
       <div
         role="dialog"

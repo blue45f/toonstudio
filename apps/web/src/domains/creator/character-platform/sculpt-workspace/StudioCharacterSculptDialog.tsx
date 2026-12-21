@@ -604,7 +604,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
           title={ui.inspectorOpen ? "정밀 조절 패널 닫기" : "정밀 조절 패널 열기"}
           onClick={() => setInspectorOpen(!ui.inspectorOpen)}
           className={cn(
-            "absolute bottom-14 right-16 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line/70 bg-panel/85 px-3 text-xs font-semibold text-fg-2 shadow-sm backdrop-blur xl:bottom-2",
+            "absolute bottom-14 right-16 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line/70 bg-panel/85 px-3 text-xs font-semibold text-fg-2 shadow-sm xl:bottom-2",
             "transition-colors hover:bg-accent-soft hover:text-accent motion-reduce:transition-none",
             STUDIO_FOCUS_RING,
             ui.inspectorOpen && "border-accent/50 text-accent",

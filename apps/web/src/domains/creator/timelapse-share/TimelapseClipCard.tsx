@@ -110,7 +110,7 @@ export function TimelapseClipDetailModal({
       aria-modal="true"
       role="dialog"
       aria-label={clip.title}
-      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.85)] p-2 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.85)] p-2 sm:p-6"
     >
       <div className="mx-auto flex h-full max-h-full max-w-[480px] flex-col overflow-hidden rounded-2xl border border-line bg-panel">
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">

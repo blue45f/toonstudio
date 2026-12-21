@@ -330,7 +330,7 @@ export function StudioColorDiscPicker({
       </div>
 
       {/* Floating Readout Pill: Exact H, S, V and Current Color Dot */}
-      <div className="flex items-center gap-2 rounded-full border border-line/60 bg-raised/70 px-2.5 py-0.5 shadow-sm backdrop-blur-sm">
+      <div className="flex items-center gap-2 rounded-full border border-line/60 bg-raised/70 px-2.5 py-0.5 shadow-sm">
         <span
           className="size-2.5 rounded-full border border-scrim/20 shadow-sm"
           style={{ backgroundColor: value }}

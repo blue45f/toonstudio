@@ -823,7 +823,7 @@ export function StudioHybridDccModifierInspector({
           aria-atomic="true"
           className="flex min-h-11 items-center gap-2 border-t border-line bg-cool/10 px-3 py-2 text-xs leading-relaxed text-cool"
         >
-          <span className="size-2 shrink-0 animate-pulse rounded-full bg-cool motion-reduce:animate-none" aria-hidden="true" />
+          <span className="size-2 shrink-0 rounded-full bg-cool motion-reduce:animate-none" aria-hidden="true" />
           변형 미리보기를 계산하고 있어요. 현재 설정은 그대로 보존돼요.
         </p>
       ) : null}

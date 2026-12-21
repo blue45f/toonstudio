@@ -69,7 +69,7 @@ export function SupporterTransparencyPanel() {
       <div className="rounded-3xl border border-line bg-card p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold tracking-[0.14em] text-accent">
+            <p className="text-xs font-bold tracking-wide text-accent">
               OPEN OPERATING COSTS
             </p>
             <h2 id="supporter-funding-title" className="mt-1 text-xl font-bold text-fg">
@@ -150,7 +150,7 @@ export function SupporterTransparencyPanel() {
             <HeartHandshake size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-bold tracking-[0.12em] text-accent">THANK YOU</p>
+            <p className="text-xs font-bold tracking-wide text-accent">THANK YOU</p>
             <h2 className="text-lg font-bold text-fg">{t("supportUs.wall.title")}</h2>
           </div>
         </div>

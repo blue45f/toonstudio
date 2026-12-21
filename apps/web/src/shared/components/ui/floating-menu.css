@@ -25,8 +25,6 @@
   box-shadow:
     0 12px 32px -14px color-mix(in oklch, var(--color-fg) 38%, transparent),
     0 2px 8px -4px color-mix(in oklch, var(--color-fg) 22%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 
 /* 인터랙티브 플로팅 버튼: hover/focus 시 위로 살짝 떠오르며 액센트 글로우 */

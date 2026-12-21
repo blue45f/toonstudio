@@ -359,7 +359,7 @@ export function VersionSharePage() {
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
       {panelFilter !== "voice" ? (
         <section className="rounded-3xl border border-line bg-card p-5 sm:p-6" aria-label={bt("공유된 버전 정보", "Shared version details")}>
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">
             {bt("공유된 버전", "Shared version")}
           </p>
           <h2 className="mt-2 text-xl font-bold">{share.snapshot.name}</h2>

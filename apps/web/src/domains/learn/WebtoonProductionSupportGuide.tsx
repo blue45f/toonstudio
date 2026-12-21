@@ -23,7 +23,7 @@ export function WebtoonProductionSupportGuide({ onStartProject }: { readonly onS
           <Workflow size={20} aria-hidden="true" />
         </span>
         <div>
-          <p className="text-xs font-bold tracking-[.14em] text-accent">WORKFLOW → WORKSPACE</p>
+          <p className="text-xs font-bold tracking-wide text-accent">WORKFLOW → WORKSPACE</p>
           <h2 id="site-production-support-title" className="mt-2 text-2xl font-bold sm:text-3xl">
             실제 제작 단계를 사이트의 작업공간과 연결해요.
           </h2>

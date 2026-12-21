@@ -173,7 +173,7 @@ export function StudioLiveCollaborationQuickControls({
         data-studio-live-cursor-visibility={preferences.cursorVisibility}
         title={triggerLabel}
         className={cn(
-          "relative grid size-11 place-items-center rounded-lg border shadow-md backdrop-blur-md transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
+          "relative grid size-11 place-items-center rounded-lg border shadow-md transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
           open || preferences.cursorVisibility === "followed"
             ? "border-accent/50 bg-accent-soft text-accent"
             : preferences.cursorVisibility === "hidden"
@@ -198,7 +198,7 @@ export function StudioLiveCollaborationQuickControls({
           role="dialog"
           aria-label="실시간 협업 보기 설정"
           data-studio-live-quick-controls-panel="true"
-          className="absolute right-0 top-[calc(100%+0.5rem)] z-[80] max-h-[min(75dvh,32rem)] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel/98 text-left break-keep shadow-lg backdrop-blur-xl"
+          className="absolute right-0 top-[calc(100%+0.5rem)] z-[80] max-h-[min(75dvh,32rem)] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel/98 text-left break-keep shadow-lg"
         >
           <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0">

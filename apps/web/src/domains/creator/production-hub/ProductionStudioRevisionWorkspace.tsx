@@ -177,7 +177,7 @@ export function ProductionStudioRevisionWorkspace({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Link2 className="size-4 text-accent" aria-hidden="true" />
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">Production ↔ Studio</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-accent">Production ↔ Studio</p>
           </div>
           <h2 id="studio-revision-link-title" className="mt-2 text-lg font-bold text-fg">
             {hubText("실제 원고 revision 연결")}

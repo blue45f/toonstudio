@@ -716,7 +716,7 @@ function StudioBrushProfileCard({
       data-studio-brush-profile-card={item.id}
       data-studio-brush-engine-family={profile.engineFamilyId}
       className={cn(
-        "mb-2 overflow-hidden rounded-xl border border-line bg-panel/95 p-2 shadow-[0_7px_18px_oklch(0.12_0.02_70/0.18)] backdrop-blur",
+        "mb-2 overflow-hidden rounded-xl border border-line bg-panel/95 p-2 shadow-[0_7px_18px_oklch(0.12_0.02_70/0.18)]",
         sticky ? "sticky top-0 z-20" : "relative z-0",
         compact && "p-1.5",
       )}

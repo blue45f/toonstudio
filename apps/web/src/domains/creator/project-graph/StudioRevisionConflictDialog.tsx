@@ -234,7 +234,7 @@ export function StudioRevisionConflictDialog({
         tabIndex={-1}
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.82)] backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.82)]"
       />
       <section
         ref={dialogRef}
@@ -294,7 +294,7 @@ export function StudioRevisionConflictDialog({
           </p>
         </div>
 
-        <footer className="flex shrink-0 flex-col gap-2 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur sm:flex-row sm:flex-wrap sm:justify-end sm:px-5">
+        <footer className="flex shrink-0 flex-col gap-2 border-t border-line bg-panel/95 px-4 py-3 sm:flex-row sm:flex-wrap sm:justify-end sm:px-5">
           {actions.includes("keep-theirs")
             ? actionButton("keep-theirs", copy.keepTheirs, "quiet", onKeepTheirs)
             : null}

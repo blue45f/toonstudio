@@ -6,14 +6,18 @@ import { EMPTY_AI_CONFIGURATION, type UserAiConfiguration } from "@/shared/ai/us
 
 import { createStarterEasyComicProject } from "./easy-comic-director";
 import {
+  analyzeUploadedCutImageWithGemini,
   auditComicPanelReadability,
   buildGeminiFreeVisionRequest,
   computeCharacterFaceBoxes,
   computeReadabilityAutoFixPatch,
   computeRectIntersection,
   computeSfxStampBounds,
+  CROP_9X16_SAFE_WIDTH_PCT,
+  detectKoreanDialogueTypoHints,
   GEMINI_VISION_FREE_MODEL,
   GEMINI_VISION_MAX_OUTPUT_TOKENS,
+  GEMINI_VISION_QA_RESPONSE_SCHEMA,
   NO_GEMINI_KEY_NOTICE_KO,
   resolveGeminiFreeVisionAvailability,
   runGeminiFreeVisionReadabilityAudit,
@@ -238,5 +242,116 @@ describe("Gemini Free Tier 비전 점검 어댑터", () => {
     const afterBlock = resolveGeminiFreeVisionAvailability();
     expect(afterBlock.available).toBe(false);
     expect(afterBlock.reason).toBe("budget-blocked");
+  });
+
+  it("₩0 로컬 결정론 점검이 시선 흐름 교차·한국어 오탈자·9:16 중앙 안전선(31.640625%) 리뷰 핀을 생성한다", () => {
+    expect(CROP_9X16_SAFE_WIDTH_PCT).toBe(31.640625);
+
+    // 정상 한국어 웹툰 문장부호(?! · …!)는 오탐하지 않고, 실제 오탈자만 탐지한다
+    expect(detectKoreanDialogueTypoHints("진짜?! 마감까지 십 분 남았는데…!")).toEqual([]);
+    const typos = detectKoreanDialogueTypoHints('오늘  "카페에서 만나자 , 진짜..');
+    expect(typos.map((hint) => hint.kind)).toEqual(["double-space", "unclosed-quote", "punctuation"]);
+
+    const project = createStarterEasyComicProject("four-cut-grid");
+    const panelWithIssues = {
+      ...project.panels[0]!,
+      bubble: {
+        ...project.panels[0]!.bubble,
+        speakerSlot: "left" as const,
+        offsetX: 110,
+        offsetY: 0,
+        text: '잠깐  "이쪽이야!',
+      },
+      filterValues: { blurPx: 0, brightnessPct: 55, contrastPct: 60, saturatePct: 100, hueDeg: 0 },
+    };
+
+    const stdAudit = auditComicPanelReadability(panelWithIssues, "four-cut-grid", 1);
+    const stdCategories = stdAudit.pins.map((pin) => pin.category);
+    expect(stdCategories).toContain("eye-flow");
+    expect(stdCategories).toContain("typo");
+    expect(stdCategories).toContain("contrast");
+    expect(stdCategories).not.toContain("crop-9x16");
+
+    const cropAudit = auditComicPanelReadability(panelWithIssues, "four-cut-grid", 1, { checkCrop9x16: true });
+    expect(cropAudit.crop9x16Safe).toBe(false);
+    expect(cropAudit.pins.some((pin) => pin.category === "crop-9x16")).toBe(true);
+    expect(cropAudit.issues.some((issue) => issue.code === "crop-9x16-overflow")).toBe(true);
+    for (const pin of cropAudit.pins) {
+      expect(pin.xPct).toBeGreaterThanOrEqual(4);
+      expect(pin.xPct).toBeLessThanOrEqual(96);
+      expect(pin.yPct).toBeGreaterThanOrEqual(4);
+      expect(pin.yPct).toBeLessThanOrEqual(96);
+    }
+  });
+
+  it("업그레이드된 Gemini 비전 요청은 responseSchema를 포함하고 업로드한 외부 컷 이미지의 구조화 핀을 반환한다", async () => {
+    setUserAiConfiguration(makeGeminiConfig("provider-free-tier", TEST_GEMINI_FREE_KEY));
+    const project = createStarterEasyComicProject("four-cut-grid");
+    const localAudit = auditComicPanelReadability(project.panels[2]!, project.formatId, 3);
+    const spec = buildGeminiFreeVisionRequest({
+      panel: project.panels[2]!,
+      audit: localAudit,
+      panelImageBase64: "AQID",
+      checkCrop9x16: true,
+    });
+    expect(spec.body.generationConfig.responseSchema).toEqual(GEMINI_VISION_QA_RESPONSE_SCHEMA);
+
+    const fetchSpy = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      summaryKo: "중앙 9:16 크롭 시 좌측 말풍선이 살짝 잘려요.",
+                      eyeFlowScore: 84,
+                      crop9x16Safe: false,
+                      pins: [
+                        {
+                          id: "p1",
+                          xPct: 22,
+                          yPct: 18,
+                          category: "crop-9x16",
+                          severity: "warn",
+                          titleKo: "좌측 말풍선 크롭 이탈",
+                          fixKo: "말풍선을 중앙으로 15% 당겨 주세요.",
+                        },
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    const cutFile = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "external-cut.png", { type: "image/png" });
+    const uploadResult = await analyzeUploadedCutImageWithGemini({
+      file: cutFile,
+      checkCrop9x16: true,
+      fetchImpl: fetchSpy as unknown as typeof fetch,
+    });
+    expect(uploadResult.ok).toBe(true);
+    expect(uploadResult.eyeFlowScore).toBe(84);
+    expect(uploadResult.crop9x16Safe).toBe(false);
+    expect(uploadResult.pins).toHaveLength(1);
+    expect(uploadResult.pins[0]?.category).toBe("crop-9x16");
+    expect(uploadResult.pins[0]?.fixKo).toContain("중앙으로 15%");
+
+    // 유료 BYOK 키는 allowUserFundedByok 명시 없이는 업로드 비전 점검에서도 차단된다
+    const paidFetch = vi.fn();
+    const paidBlocked = await analyzeUploadedCutImageWithGemini({
+      file: cutFile,
+      configuration: makeGeminiConfig("user-funded-byok", TEST_GEMINI_PAID_KEY),
+      fetchImpl: paidFetch as unknown as typeof fetch,
+    });
+    expect(paidBlocked.ok).toBe(false);
+    expect(paidBlocked.status).toBe("paid-blocked");
+    expect(paidFetch).not.toHaveBeenCalled();
   });
 });

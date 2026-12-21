@@ -107,8 +107,9 @@ describe("PersonalInferencePage AI hub", () => {
     expect(screen.queryByText("AI Creative Hub")).toBeNull();
     expect(screen.queryByText("SMART AI ASSIST BY STAGE")).toBeNull();
     expect(screen.queryByText("What AI can do")).toBeNull();
-    const step6Cta = screen.getByRole("link", { name: /제작 운영 허브 열기/u });
-    expect(step6Cta.getAttribute("href")).toBe("/production");
+    const step6Ctas = screen.getAllByRole("link", { name: /연재 관리 열기/u });
+    expect(step6Ctas.length).toBeGreaterThanOrEqual(1);
+    for (const cta of step6Ctas) expect(cta.getAttribute("href")).toBe("/production");
     expect(document.querySelector('a[href="/studio/ops"]')).toBeNull();
     // 고급 기능인 내 AI 런타임은 접어 두되, 기능과 주소(#ai-runtime)는 그대로 있다.
     const disclosure = runtimeDisclosure();

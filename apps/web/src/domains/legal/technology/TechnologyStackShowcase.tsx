@@ -274,7 +274,7 @@ function RendererPanel() {
           {RENDER_STAGES.map((stage, index) => (
             <li key={stage.step.ko} className="flex flex-1 flex-col">
               <div className="flex flex-1 flex-col rounded-2xl border border-line/60 bg-card/70 p-4">
-                <span className="font-display text-xs font-bold tracking-[0.16em] text-accent">
+                <span className="font-display text-xs font-bold tracking-wide text-accent">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <p className="mt-2 text-sm font-bold text-fg">{bi(stage.step.ko, stage.step.en)}</p>

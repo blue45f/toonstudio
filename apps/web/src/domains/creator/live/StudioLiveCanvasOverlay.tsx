@@ -982,7 +982,7 @@ export function StudioLiveCanvasOverlay({
                 {chatText ? (
                   <span
                     aria-live="polite"
-                    className="absolute left-5 top-6 z-30 block w-max max-w-56 rounded-xl border border-line-strong bg-panel/98 px-3 py-2 text-xs font-semibold leading-relaxed text-fg shadow-[0_10px_30px_oklch(0.06_0.02_70/0.5)] backdrop-blur-md"
+                    className="absolute left-5 top-6 z-30 block w-max max-w-56 rounded-xl border border-line-strong bg-panel/98 px-3 py-2 text-xs font-semibold leading-relaxed text-fg shadow-[0_10px_30px_oklch(0.06_0.02_70/0.5)]"
                     data-studio-live-cursor-chat="true"
                     role="status"
                   >
@@ -1177,7 +1177,7 @@ export function StudioLivePresenceDock({
     <div
       data-studio-presence-dock="true"
       data-studio-sync-phase={resolvedSync.phase}
-      className="pointer-events-auto flex max-w-[calc(100%-1rem)] flex-wrap items-center justify-end gap-1.5 rounded-xl border border-line/80 bg-panel/95 p-1.5 shadow-xl backdrop-blur-md"
+      className="pointer-events-auto flex max-w-[calc(100%-1rem)] flex-wrap items-center justify-end gap-1.5 rounded-xl border border-line/80 bg-panel/95 p-1.5 shadow-xl"
     >
       {syncStatusSurface !== "dock" ? null : syncPresentation.assertive ? (
         <span aria-atomic="true" aria-live="assertive" className="sr-only" role="alert">

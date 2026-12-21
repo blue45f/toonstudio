@@ -584,7 +584,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
       className="flex min-h-0 flex-col bg-panel"
       aria-labelledby={headingId}
     >
-      <header className="sticky top-0 z-10 shrink-0 border-b border-line bg-panel/95 px-3 py-3 backdrop-blur">
+      <header className="sticky top-0 z-10 shrink-0 border-b border-line bg-panel/95 px-3 py-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h2 id={headingId} className="text-sm font-bold text-fg [word-break:keep-all]">{meta.label}</h2>

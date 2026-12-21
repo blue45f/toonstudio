@@ -35,7 +35,7 @@ export function VoiceGuidePrompt({ scriptId }: VoiceGuidePromptProps) {
     <div
       role="dialog"
       aria-label={ko ? "음성 안내 제안" : "Voice guide suggestion"}
-      className="fixed bottom-6 right-4 z-40 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-line bg-panel/95 p-4 shadow-2xl backdrop-blur-xl sm:right-6"
+      className="fixed bottom-6 right-4 z-40 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-line bg-panel/95 p-4 shadow-2xl sm:right-6"
     >
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent" aria-hidden="true">

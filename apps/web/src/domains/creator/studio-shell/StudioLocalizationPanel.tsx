@@ -415,7 +415,7 @@ export function StudioLocalizationPanel({
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <Languages size={14} aria-hidden="true" /> LOCALIZATION
           </p>
           <h2 id="localization-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">

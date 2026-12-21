@@ -327,7 +327,7 @@ export function StudioModeExperienceBoundary({
         data-studio-mode-experience="true"
       >
         <summary
-          className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong bg-card/95 px-3 py-2 text-xs font-bold text-fg shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+          className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong bg-card/95 px-3 py-2 text-xs font-bold text-fg shadow-lg supports-[backdrop-filter]:bg-card/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           aria-label={locale === "ko" ? `${experienceLabel} 제작 모드 열기` : `Open ${experienceLabel} production mode`}
         >
           <span className="grid size-6 place-items-center rounded-full bg-accent-soft text-accent">
@@ -337,10 +337,10 @@ export function StudioModeExperienceBoundary({
           <span className="hidden font-medium text-fg-3 sm:inline">· {profile.headline[locale]}</span>
         </summary>
 
-        <div className="mt-2 w-[min(38rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-card/98 p-4 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-card/95">
+        <div className="mt-2 w-[min(38rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-card/98 p-4 shadow-xl supports-[backdrop-filter]:bg-card/95">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent">{formatProfile ? "PROJECT FORMAT" : "MODE PROFILE"}</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">{formatProfile ? "PROJECT FORMAT" : "MODE PROFILE"}</p>
               <h2 className="mt-1 text-sm font-bold text-fg">{experienceLabel}</h2>
               <p className="mt-1 text-xs leading-5 text-fg-3">{experienceDescription}</p>
             </div>

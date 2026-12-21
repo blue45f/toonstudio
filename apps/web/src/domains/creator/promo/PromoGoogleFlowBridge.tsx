@@ -40,6 +40,7 @@ export interface PromoGoogleFlowBridgeProps {
   maxPanels: number;
   disabled?: boolean;
   onAttachPanel: (panel: PromoPanel, summary: string) => void;
+  onImportAudioFile?: (file: File) => void | Promise<void>;
   onStatusMessage?: (message: string) => void;
 }
 
@@ -71,6 +72,7 @@ export function PromoGoogleFlowBridge({
   maxPanels,
   disabled = false,
   onAttachPanel,
+  onImportAudioFile,
   onStatusMessage,
 }: PromoGoogleFlowBridgeProps) {
   const bt = useBilingual("PromoGoogleFlowBridge");
@@ -695,6 +697,7 @@ export function PromoGoogleFlowBridge({
         account={accountBudget}
         onAccountChange={setAccountBudget}
         disabled={disabled}
+        onImportAudioFile={onImportAudioFile}
         onNotice={(message) => {
           setBridgeNotice(message);
           onStatusMessage?.(message);

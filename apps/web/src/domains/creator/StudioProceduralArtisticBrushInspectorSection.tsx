@@ -54,7 +54,7 @@ export function StudioProceduralArtisticBrushInspectorSection({
     <Suspense
       fallback={
         <div
-          className="h-14 animate-pulse rounded-xl bg-raised/35 motion-reduce:animate-none"
+          className="h-14 rounded-xl bg-raised/35 motion-reduce:animate-none"
           aria-hidden
         />
       }

@@ -210,7 +210,7 @@ export function StudioAsset3dViewportHud({
     <section
       aria-label="3D 뷰포트 인스펙터 HUD"
       className={cn(
-        "flex flex-col gap-2 rounded-2xl border border-line/80 bg-panel/90 p-2.5 text-fg shadow-[0px_2px_4px_-1px_rgba(0,0,0,0.28),0px_14px_28px_-6px_rgba(0,0,0,0.24)] backdrop-blur-[15px]",
+        "flex flex-col gap-2 rounded-2xl border border-line/80 bg-panel/90 p-2.5 text-fg shadow-[0px_2px_4px_-1px_rgba(0,0,0,0.28),0px_14px_28px_-6px_rgba(0,0,0,0.24)]",
         className,
       )}
     >

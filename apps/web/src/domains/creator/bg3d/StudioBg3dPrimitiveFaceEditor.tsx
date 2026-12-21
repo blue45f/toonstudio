@@ -128,7 +128,7 @@ export function StudioBg3dPrimitiveFaceEditor({ context, onClose, onApply }: Stu
     }
   };
   if (typeof document === "undefined") return null;
-  return createPortal(<div className="fixed inset-0 z-[160] flex items-center justify-center bg-canvas/85 p-0 backdrop-blur-sm sm:p-3">
+  return createPortal(<div className="fixed inset-0 z-[160] flex items-center justify-center bg-canvas/85 p-0 sm:p-3">
     <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} data-studio-shortcut-boundary="true"
       className="flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden border border-line bg-panel text-fg shadow-2xl sm:h-[94dvh] sm:max-w-[1500px] sm:rounded-2xl">
       <header className="flex min-h-14 items-center gap-2 border-b border-line px-3">

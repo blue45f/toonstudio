@@ -242,7 +242,7 @@ export function ProductionEpisodeProcessMatrix({
 
   return <section data-own-control-size="" className="min-w-0 max-w-full overflow-hidden rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="production-matrix-title" data-production-process-matrix="">
     <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-      <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">EPISODE × PROCESS MATRIX</p><h2 id="production-matrix-title" className="mt-2 text-xl font-bold text-fg">{hubText("회차와 공정을 한 표에서 운영해요")}</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{hubText("각 셀에서 담당자, 기한, HEAD, FINAL, 필수 수정을 확인하고, 여러 셀을 선택해 실제 Production 업무를 일괄 갱신해요.")}</p></div>
+      <div><p className="text-xs font-bold uppercase tracking-wide text-accent">EPISODE × PROCESS MATRIX</p><h2 id="production-matrix-title" className="mt-2 text-xl font-bold text-fg">{hubText("회차와 공정을 한 표에서 운영해요")}</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{hubText("각 셀에서 담당자, 기한, HEAD, FINAL, 필수 수정을 확인하고, 여러 셀을 선택해 실제 Production 업무를 일괄 갱신해요.")}</p></div>
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label={hubText("매트릭스 보기 방식")} className="flex overflow-hidden rounded-xl border border-line">
           <button type="button" aria-pressed={!compareMode} onClick={() => setCompareMode(false)} className={cn("min-h-11 min-w-11 px-4 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", !compareMode ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised")}>{hubText("매트릭스")}</button>

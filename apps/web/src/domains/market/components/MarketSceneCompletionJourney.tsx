@@ -57,7 +57,7 @@ export function MarketSceneCompletionJourney({ record, className }: MarketSceneC
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="text-xs font-bold tracking-[0.12em] text-fg-3">STEP {index + 1}</span>
+                  <span className="text-xs font-bold tracking-wide text-fg-3">STEP {index + 1}</span>
                   <strong className="mt-1 block text-sm text-fg group-hover:text-accent">{meta.label}</strong>
                   <span className="mt-1 block text-xs leading-5 text-fg-3">{meta.description}</span>
                   {tag ? <span className="mt-2 inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">#{tag} 연계</span> : null}

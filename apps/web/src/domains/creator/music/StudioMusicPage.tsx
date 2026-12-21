@@ -431,7 +431,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
         </Link>
         <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-end">
           <div className="min-w-0">
-            <p className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-widest text-accent">
+            <p className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wide text-accent">
               <Headphones size={16} aria-hidden />TOONSTUDIO ORIGINAL ANIME OST
             </p>
             <h1 className="text-[1.75rem] font-bold leading-tight sm:text-4xl">

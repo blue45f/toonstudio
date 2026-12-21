@@ -148,7 +148,7 @@ export function CreatorRoleTodayQueue({
         <div>
           <div className="flex items-center gap-2 text-accent">
             <Sunrise className="size-4" aria-hidden="true" />
-            <p className="text-xs font-bold uppercase tracking-[0.14em]">TODAY QUEUE</p>
+            <p className="text-xs font-bold uppercase tracking-wide">TODAY QUEUE</p>
           </div>
           <h2 id="creator-role-today-queue-title" className="mt-1 text-sm font-bold text-fg">
             오늘 내 작업 큐

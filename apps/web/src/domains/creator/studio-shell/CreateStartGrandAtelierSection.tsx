@@ -59,19 +59,20 @@ function PresetQuickStartAction({ quickStart, href, children }: {
 }
 
 // 도형의 비율과 실제 생성 주소는 같은 유효 크기를 쓴다. 원고 내용이나 자동 컷 배치를 가정하지 않는다.
-function CanvasSizePreview({ width, height, testId }: {
+function CanvasSizePreview({ width, height, testId, compact = false }: {
   readonly width: number;
   readonly height: number;
   readonly testId?: string;
+  readonly compact?: boolean;
 }) {
   const scale = Math.min(152 / width, 112 / height);
   const previewWidth = width * scale;
   const previewHeight = height * scale;
   const x = (200 - previewWidth) / 2;
   const y = (144 - previewHeight) / 2;
-  return <span className="create-start-size-preview" aria-hidden="true" data-testid={testId}
+  return <span className={compact ? "block h-8 w-full min-w-0" : "create-start-size-preview"} aria-hidden="true" data-testid={testId}
     data-create-canvas-width={width} data-create-canvas-height={height}>
-    <svg viewBox="0 0 200 144" focusable="false">
+    <svg viewBox="0 0 200 144" focusable="false" className={compact ? "block h-full w-full" : undefined}>
       <rect x={x} y={y} width={previewWidth} height={previewHeight} className="create-start-size-paper" />
       <path className="create-start-size-measure"
         d={`M${x} ${y + previewHeight + 8} h${previewWidth} M${x} ${y + previewHeight + 5} v6 M${x + previewWidth} ${y + previewHeight + 5} v6 M${x + previewWidth + 8} ${y} v${previewHeight} M${x + previewWidth + 5} ${y} h6 M${x + previewWidth + 5} ${y + previewHeight} h6`} />
@@ -106,8 +107,10 @@ export function CreateStartGrandAtelierSection({
     {
       id: "webtoon-standard",
       href: "/studio/new?lane=blank&preset=webtoon-standard&width=800&height=12800&dpi=300",
+      visualSrc: "/brand/atelier-editorial/start-webtoon-vertical.webp",
       title: bt("세로 웹툰", "Vertical webtoon"),
       spec: "800 × 12,800 px",
+      caption: bt("세로 스크롤 원고로 시작", "Open a vertical scroll canvas"),
       width: 800, height: 12800,
       cta: bt("이 규격으로 만들기", "Use this format"),
       quickStart: null,
@@ -115,8 +118,10 @@ export function CreateStartGrandAtelierSection({
     {
       id: "instatoon-square",
       href: "/studio/new?lane=blank&preset=instatoon-square&width=1080&height=1080&dpi=300",
+      visualSrc: "/brand/atelier-editorial/start-cut-storyboard.webp",
       title: bt("4컷 만화", "4-panel comic"),
       spec: "1,080 × 1,080 px",
+      caption: bt("정사각 4컷 원고로 시작", "Start a square 4-panel comic"),
       width: 1080, height: 1080,
       cta: bt("4컷 규격으로 만들기", "Use the 4-panel format"),
       quickStart: null,
@@ -124,8 +129,10 @@ export function CreateStartGrandAtelierSection({
     {
       id: "story-script",
       href: storyHref,
+      visualSrc: "/brand/atelier-editorial/start-story-planning.webp",
       title: bt("이야기", "Story"),
       spec: bt("인물·줄거리", "Characters & plot"),
+      caption: bt("등장인물과 줄거리부터 정리", "Outline cast and plot first"),
       width: null, height: null,
       cta: bt("이야기 정리하기", "Outline my story"),
       quickStart: null,
@@ -133,8 +140,10 @@ export function CreateStartGrandAtelierSection({
     {
       id: "quick-sketch",
       href: "/studio/new?kind=illustration&template=quick-sketch",
+      visualSrc: "/brand/atelier-editorial/start-blank-atelier.webp",
       title: bt("가로 스케치", "Landscape sketch"),
       spec: "1,600 × 1,200 px",
+      caption: bt("넓은 가로 도화지 열기", "Open a wide sketching canvas"),
       width: 1600, height: 1200,
       cta: bt("가로 스케치 열기", "Open landscape sketch"),
       quickStart: "draw",
@@ -144,16 +153,33 @@ export function CreateStartGrandAtelierSection({
   return (
     <div className="space-y-6" data-testid="create-grand-atelier">
       <section aria-label={bt("규격 고르기", "Choose a format")} data-testid="create-grand-atelier-presets">
-        <h2 className="create-start-formats-heading">{bt("원고 규격", "Canvas formats")}</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="create-start-formats-heading">{bt("원고 규격", "Canvas formats")}</h2>
+          <p className="text-xs text-fg-3 [word-break:keep-all]">{bt("원하는 판형을 고르면 바로 열려요.", "Pick a canvas door to open fast.")}</p>
+        </div>
         <div className="create-start-format-grid">
           {presetCards.map((card) => {
             const contents = <>
-              {card.width !== null && card.height !== null
-                ? <CanvasSizePreview width={card.width} height={card.height} />
-                : <WorkflowIllustration kind="story-preview" decorative className="create-start-format-story" />}
+              <span className="relative block aspect-video w-full overflow-hidden bg-raised" aria-hidden="true">
+                <img
+                  src={card.visualSrc}
+                  alt=""
+                  width={1280}
+                  height={720}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+                {card.width !== null && card.height !== null ? (
+                  <span className="pointer-events-none absolute bottom-2 right-2 w-11 rounded-md border border-line bg-panel/95 p-0.5">
+                    <CanvasSizePreview width={card.width} height={card.height} compact />
+                  </span>
+                ) : null}
+              </span>
               <span className="create-start-format-copy">
-                <strong>{card.title}</strong><ArrowRight size={16} aria-hidden="true" />
-                <span>{card.spec}</span>
+                <strong className="[word-break:keep-all]">{card.title}</strong><ArrowRight size={16} aria-hidden="true" />
+                <span className="tabular-nums">{card.spec}</span>
+                <span className="col-span-full text-xs text-fg-3 [word-break:keep-all]">{card.caption}</span>
               </span>
               <span className="sr-only">{card.cta}</span>
             </>;

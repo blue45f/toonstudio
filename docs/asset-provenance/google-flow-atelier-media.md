@@ -1,6 +1,6 @@
 # Google Flow 아틀리에 미디어 출처·검수 원장
 
-- 문서 상태: **current / 출처·시각 검수·크레딧 원장** (`2026-12-20`)
+- 문서 상태: **current / 출처·시각 검수·크레딧 원장** (`2026-12-21`)
 - 상위 정책: [무료·구독 포함 크레딧 운영 지침](../operations/google-included-credit-workflow.md), [툰스튜디오 Google Flow 제작 명세](../operations/google-flow-production-brief.md)
 - 권리 및 성격 고지: 본 원장에 기록된 이미지·영상은 저장소 권리자의 Google AI Ultra 구독 포함 혜택(Google Flow 웹, 워터마크 끔)으로 생성·선별한 **브랜드 개념 아트워크·분위기 영상**이다. CC0 공용 에셋이 아니며, **실제 제품 화면 캡처나 기능 검증 증거로 사용하지 않는다.** 계정 식별 정보(이메일·쿠키·인증 토큰)는 기록하지 않는다.
 
@@ -84,3 +84,30 @@
 - **퇴역 폴더 제거:** 구형 `apps/web/public/brand/lobby-hq-20261003/` (27개 파일) 제거 및 참조 0건 확인.
 - **날짜 스탬프 폴더 정리:** `apps/web/public/brand/luminous-atelier-20261114/` → `apps/web/public/brand/atelier-scenes/` 이동(기능 중심 네이밍 정책 준수).
 - **Flow 클라우드 마스터 아카이브 (Git 비추적):** 잔여 `3,951` 크레딧으로 생성한 계절 아틀리에·세로 릴·공방 질감 18개 마스터 팩은 정적 배포 파일 수·용량 예산 보호를 위해 저장소에 넣지 않고 Google Flow 클라우드 프로젝트 `toonstudio-atelier-refresh`에 보관했다. 추후 계절 캠페인·릴스 제작 시 선별해 경량 인코딩 후 반입할 수 있다.
+
+---
+
+## 4. `2026-12-21` `Nano Banana 3` (`0` 크레딧 `2K`) 리프레시 및 영상 다이어트 기록
+
+### 4.1 0크레딧 정지 아트워크 29종 리프레시 (`Nano Banana 3`, `2K`, 영상 지갑 차감 `0`)
+
+매 생성 직전 Flow UI에서 `생성 시 0 크레딧` 표시를 검증하고, `2496×1664` 원본을 `cwebp -m 6 -sharp_yuv`로 최적화한 뒤 전량 시각 검수(무문자·무워터마크·풀블리드 크롭)를 통과시켰다.
+
+| 묶음 | 저장소 경로 | 규격·수량 | 배선 화면 | 검수 비고 |
+| :--- | :--- | :---: | :--- | :--- |
+| `/about` 히어로 | `apps/web/public/brand/atelier-20260927/creation-world{,-960}.webp` | `1600×1000` · `960×600` (2파일) | `/about` | 4대 공방 구역 파노라마, 무문자 통과 |
+| `/learn/recipes` 3컷 시퀀스 | `apps/web/public/brand/recipe-scenes-20261008/door-{closed,opening,reunion}.webp` | `1200×800` (3파일) | `/learn/recipes` | 테두리 여백 제거 풀블리드 재크롭 통과 |
+| 대표 샘플 표지 | `apps/web/public/brand/production-covers-20261009/night-mail-carrier-cover.webp` | `768×1024` (1파일) | `/discover`, `/production` | 황혼 한옥 골목 표지, 무문자·손 묘사 통과 |
+| 3D 스튜디오 씬 프리뷰 | `apps/web/public/assets/studio/scene-template-previews/*.webp` | `960×640` (24파일) | `/studio/3d` 씬 템플릿 | 기존 `480×320`(4–7 KB) 교체, 3종(`fantasy_dungeon_hall`, `fantasy_tavern`, `forest_path`) 여백 재크롭 후 24/24 풀블리드 통과 |
+
+### 4.2 잠금 없는 영상 풀 Safari 호환(H.264) 및 경량화 (`184.99 MiB` 절감)
+
+SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toonstudio-route-header.mp4`, `promo-shorts/*.mp4`)은 일절 건드리지 않고, 잠금 없는 6개 풀의 166편 중 VP9+Opus(Safari 미재생) 61편과 `> 2.2 MiB` 과대 파일 등 총 **119편**을 H.264 `yuv420p` + AAC + `+faststart`로 표준화했다.
+
+- `brand/page-guides/` (8편): `1,712–2,126 KB` → **`277–367 KB`** (`< 400 KB` 기준 충족, `storyboards.provenance.json` SHA-256 동기화)
+- `brand/brand-clips/` (32편 최적화): `-54.62 MiB`
+- `brand/tool-clips/` (33편 최적화): `-47.09 MiB`
+- `brand/page-clips/` (26편 최적화): `-40.28 MiB`
+- `brand/promo-chapter-loops/` (18편 최적화): `-25.15 MiB`
+- `brand/beta-promo/` (2편 최적화): `portrait` `3.61 → 1.98 MiB`, `landscape` `7.18 → 3.70 MiB`
+- **검증 결과:** 6개 풀 166편 전체 `ffprobe` 전수 점검에서 `non_h264 = 0`, `page_guides_over_400kb = 0`, `PageMotionExplainerBanner.test.tsx` 16/16 통과(구 경로 `luminous-atelier-20261114` 잔여 2건도 `atelier-scenes`로 정리).

@@ -262,7 +262,7 @@ export function StudioFrameAnimationPanel({
   return (
     <section
       aria-label="프레임 애니메이션"
-      className="absolute right-3 top-3 z-40 flex max-h-[calc(100%-5rem)] w-[min(19rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-panel/95 shadow-xl backdrop-blur"
+      className="absolute right-3 top-3 z-40 flex max-h-[calc(100%-5rem)] w-[min(19rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-panel/95 shadow-xl"
     >
       {/* 헤더 */}
       <div className="flex items-center justify-between gap-2 border-b border-line/60 px-3 py-2">

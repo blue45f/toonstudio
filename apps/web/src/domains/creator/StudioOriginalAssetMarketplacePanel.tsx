@@ -281,7 +281,7 @@ function AssetPreviewDialog({
         tabIndex={-1}
         className="relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-lg border border-line bg-panel shadow-2xl"
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-panel/95 px-4 py-3 backdrop-blur">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-panel/95 px-4 py-3">
           <div className="min-w-0">
             <h3 id="original-asset-preview-title" className="truncate text-sm font-bold text-fg">
               {asset.name}

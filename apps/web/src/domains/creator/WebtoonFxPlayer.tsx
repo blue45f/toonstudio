@@ -428,7 +428,7 @@ function FxControlBar({
   const moodLabel = fx.bgmUrl ? "내 음악" : (findBgmMood(fx.bgmMood)?.label ?? "효과음");
 
   return (
-    <div className="pointer-events-auto fixed bottom-[var(--site-float-base,1rem)] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-panel/95 px-3 py-2 shadow-xl backdrop-blur">
+    <div className="pointer-events-auto fixed bottom-[var(--site-float-base,1rem)] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-panel/95 px-3 py-2 shadow-xl">
       <button
         type="button"
         onClick={toggleAutoPlay}

@@ -640,7 +640,7 @@ function ProductionReviewWorkspaceForProject({
       <header className="border-b border-line bg-panel p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-accent"><GitCompareArrows className="size-4" aria-hidden="true" /><p className="text-xs font-bold uppercase tracking-[0.14em]">{bt("검수 작업대", "Visual review")}</p></div>
+            <div className="flex items-center gap-2 text-accent"><GitCompareArrows className="size-4" aria-hidden="true" /><p className="text-xs font-bold uppercase tracking-wide">{bt("검수 작업대", "Visual review")}</p></div>
             <h2 className="mt-1 text-lg font-bold text-fg">{bt("원고 비교, 주석, 승인", "Compare, annotate, approve")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-2">{bt("컷 계획·제출본 정보를 확인하고 컷 위치에 질문을 남겨요. 계획 도식은 실제 원고 이미지나 픽셀 차이가 아니에요.", "Check cut plans and submissions, and leave questions on a cut. Plan diagrams are not real pages or pixel diffs.")}</p>
           </div>
@@ -676,7 +676,7 @@ function ProductionReviewWorkspaceForProject({
 
       <div className="grid min-h-[46rem] xl:grid-cols-[13rem_minmax(0,1fr)_21rem]">
         <aside className="border-b border-line bg-panel/70 p-3 xl:border-b-0 xl:border-r" aria-label={hubText("검수 컷 목록")}>
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{hubText("컷 내비게이터")}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{hubText("컷 내비게이터")}</p>
           <label className="mt-3 block text-xs font-semibold">{bt("컷 검색", "Find cuts")}
             <input type="search" value={cutQuery} maxLength={200} onChange={(event) => setCutQuery(event.target.value)}
               className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm" />

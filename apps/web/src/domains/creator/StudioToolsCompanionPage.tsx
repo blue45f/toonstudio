@@ -1406,7 +1406,7 @@ function StudioToolsCompanionConnectedShell({
       data-presentation-safe-authority={presentationSafeTransport}
       className="flex h-dvh min-h-0 flex-col overflow-x-hidden overflow-y-auto bg-canvas text-fg [--studio-safe-bottom:env(safe-area-inset-bottom)] [--studio-safe-left:env(safe-area-inset-left)] [--studio-safe-right:env(safe-area-inset-right)] [--studio-safe-top:env(safe-area-inset-top)]"
     >
-      <header className="sticky top-0 z-20 border-b border-line bg-panel/95 pb-2 backdrop-blur-xl [padding-left:max(0.75rem,var(--studio-safe-left))] [padding-right:max(0.75rem,var(--studio-safe-right))] [padding-top:max(0.65rem,var(--studio-safe-top))]">
+      <header className="sticky top-0 z-20 border-b border-line bg-panel/95 pb-2 [padding-left:max(0.75rem,var(--studio-safe-left))] [padding-right:max(0.75rem,var(--studio-safe-right))] [padding-top:max(0.65rem,var(--studio-safe-top))]">
         <div className="flex items-start gap-2.5">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent/30 bg-accent-soft text-accent">
             <MonitorSmartphone className="size-[18px]" aria-hidden />

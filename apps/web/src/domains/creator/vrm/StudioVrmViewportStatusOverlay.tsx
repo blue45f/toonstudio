@@ -21,7 +21,7 @@ export function StudioVrmViewportStatusOverlay({
   return (
     <>
       {status === "empty" && presentation === "poser" ? (
-        <div className="absolute inset-0 grid place-items-center bg-card/50 p-6 text-center backdrop-blur-[1px]">
+        <div className="absolute inset-0 grid place-items-center bg-card/50 p-6 text-center">
           <div className="max-w-[22rem]">
             <div className="mx-auto grid size-12 place-items-center rounded-xl border border-accent/35 bg-accent-soft text-accent">
               <Upload size={22} aria-hidden />
@@ -53,7 +53,7 @@ export function StudioVrmViewportStatusOverlay({
 
       {status === "loading" ? (
         <div
-          className="absolute inset-0 grid place-items-center bg-card/45 p-6 text-center backdrop-blur-sm"
+          className="absolute inset-0 grid place-items-center bg-card/45 p-6 text-center"
           role="status"
           aria-live="polite"
         >
@@ -68,7 +68,7 @@ export function StudioVrmViewportStatusOverlay({
 
       {status === "error" ? (
         <div
-          className="absolute inset-x-3 bottom-3 rounded-xl border border-line bg-panel/95 p-3 text-sm shadow-xl backdrop-blur"
+          className="absolute inset-x-3 bottom-3 rounded-xl border border-line bg-panel/95 p-3 text-sm shadow-xl"
           role="alert"
         >
           <div className="flex items-start gap-2">

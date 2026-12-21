@@ -105,7 +105,7 @@ export function StudioCanvasSafeZoneSimulator({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
             <ModeIcon size={13} aria-hidden="true" />
             {eyebrowText}
           </p>

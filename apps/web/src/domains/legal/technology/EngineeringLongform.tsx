@@ -339,7 +339,7 @@ export function EngineeringLongformLayout({
   return (
     <div className="mt-8 grid gap-6 xl:grid-cols-[16.5rem_minmax(0,1fr)] xl:items-start xl:gap-8">
       <div className="hidden xl:sticky xl:top-[calc(var(--site-header-height,5rem)+1rem)] xl:block">
-        <nav aria-label={tocLabel} className="grid gap-3 rounded-3xl border border-line/70 bg-panel/80 p-3 shadow-sm backdrop-blur-xl">
+        <nav aria-label={tocLabel} className="grid gap-3 rounded-3xl border border-line/70 bg-panel/80 p-3 shadow-sm">
           <div className="grid gap-2 px-2 pt-1">
             <p className="flex items-center justify-between gap-2 text-xs font-bold text-fg">
               <span className="inline-flex items-center gap-1.5"><ListTree size={14} className="text-accent" aria-hidden="true" />{bi("이 페이지", "On this page")}</span>
@@ -364,7 +364,7 @@ export function EngineeringLongformLayout({
 
       <details
         ref={mobileRef}
-        className="group/toc sticky top-[calc(var(--site-header-height,4rem)+0.5rem)] z-30 rounded-2xl border border-line/70 bg-panel/95 shadow-sm backdrop-blur-xl xl:hidden"
+        className="group/toc sticky top-[calc(var(--site-header-height,4rem)+0.5rem)] z-30 rounded-2xl border border-line/70 bg-panel/95 shadow-sm xl:hidden"
       >
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <ListTree size={16} className="shrink-0 text-accent" aria-hidden="true" />

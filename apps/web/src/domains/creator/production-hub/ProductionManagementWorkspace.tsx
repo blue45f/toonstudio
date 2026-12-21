@@ -172,7 +172,7 @@ function MetricCard({
   return (
     <div className={cn("rounded-2xl border p-4", productionToneClass(tone))}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em]">{label}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide">{label}</p>
         <Icon className="size-4" aria-hidden="true" />
       </div>
       <p className="mt-2 text-2xl font-semibold tracking-tight text-fg">{value}</p>
@@ -349,7 +349,7 @@ export function ProductionManagementWorkspace({
           <div className={cn("rounded-2xl border p-4", productionToneClass(healthTone(overview.health)))}>
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em]">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "건강 점수 근거")}</p>
+                <p className="text-xs font-semibold uppercase tracking-wide">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "건강 점수 근거")}</p>
                 <p className="mt-1 text-3xl font-semibold text-fg">{overview.healthScore}</p>
               </div>
               <Gauge className="size-8" aria-hidden="true" />
