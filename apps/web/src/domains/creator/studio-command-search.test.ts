@@ -325,7 +325,7 @@ describe("통합 Command Search — 네 검색창이 같은 규칙을 쓴다", (
 
   it.each(SURFACES)("%s (%s) 가 공유 매처를 쓴다", (file) => {
     const source = readFileSync(path.join(__dirname, file), "utf-8");
-    expect(source).toContain('from "./studio-search-text"');
+    expect(source).toContain('from "./workspace/search-text"');
     expect(source).toMatch(/studioSearchTextMatches\(/u);
   });
 

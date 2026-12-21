@@ -37,10 +37,7 @@ afterEach(() => {
 });
 
 function readLocalSource(filename: string): string {
-  return readFileSync(
-    path.resolve(process.cwd(), "apps/web/src/domains/creator/character-platform/silhouette-audit", filename),
-    "utf8",
-  );
+  return readFileSync(path.join(import.meta.dirname, filename), "utf8");
 }
 
 describe("character-shaper-unified-engine", () => {
@@ -310,12 +307,12 @@ describe("character-shaper-unified-engine", () => {
 describe("character-shaper-unified architecture and styling guards", () => {
   it("contains zero imports from character-lab or brush-lab apps/packages", () => {
     for (const file of [
-      "character-shaper-unified-presets.ts",
+      "character-sculpt-unified-presets.ts",
       "page-consolidation-audit-model.ts",
-      "character-shaper-unified-engine.ts",
-      "CharacterShaperSilhouettePreview.tsx",
-      "CharacterShaperAuditTab.tsx",
-      "StudioCharacterShaperUnifiedPanel.tsx",
+      "character-sculpt-unified-engine.ts",
+      "CharacterSculptSilhouettePreview.tsx",
+      "CharacterSculptAuditTab.tsx",
+      "StudioCharacterSculptUnifiedPanel.tsx",
     ]) {
       const source = readLocalSource(file);
       expect(source).not.toMatch(/from\s+["'][^"']*(?:character-lab|brush-lab)/u);
@@ -325,7 +322,7 @@ describe("character-shaper-unified architecture and styling guards", () => {
   });
 
   it("uses OKLCH tokens without raw HEX, rgb, or transition-all and honors reduced motion", () => {
-    const css = readLocalSource("character-shaper-unified.css");
+    const css = readLocalSource("character-sculpt-unified.css");
     expect(css).toContain("oklch(");
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
