@@ -60,7 +60,7 @@ describe("admin lazy i18n loader", () => {
     expect(resolveI18nValue("ko-KR", "admin.title")).toBe("관리자 콘솔");
   });
 
-  it("normalizes a region locale to its available root asset and publishes it", async () => {
+  it("normalizes a region locale to its single root bundle asset and publishes it", async () => {
     const beforeRevision = useI18n.getState().translationBundleRevision;
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ "admin.title": "Console français" }), {
@@ -71,15 +71,45 @@ describe("admin lazy i18n loader", () => {
 
     await loadAdminI18nLocale("fr-CA", "/preview");
 
-    expect(fetchSpy).toHaveBeenCalledTimes(ADMIN_I18N_NAMESPACES.length);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(fetchSpy).toHaveBeenCalledWith(
-      "/preview/i18n/admin/dashboard/fr.json",
+      "/preview/i18n/admin/fr.json",
       {
         cache: "force-cache",
         credentials: "same-origin",
       },
     );
     expect(resolveI18nValue("fr-CA", "admin.title")).toBe("Console français");
+    expect(useI18n.getState().translationBundleRevision).toBe(beforeRevision + 1);
+  });
+
+  it("falls back to namespace assets when the single bundle returns 404", async () => {
+    const beforeRevision = useI18n.getState().translationBundleRevision;
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/preview/i18n/admin/it.json") {
+        return new Response("", { status: 404 });
+      }
+      if (url === "/preview/i18n/admin/dashboard/it.json") {
+        return new Response(JSON.stringify({ "admin.title": "Console italiana" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response("", { status: 404 });
+    });
+
+    await loadAdminI18nLocale("it-IT", "/preview");
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1 + ADMIN_I18N_NAMESPACES.length);
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/preview/i18n/admin/dashboard/it.json",
+      {
+        cache: "force-cache",
+        credentials: "same-origin",
+      },
+    );
+    expect(resolveI18nValue("it-IT", "admin.title")).toBe("Console italiana");
     expect(useI18n.getState().translationBundleRevision).toBe(beforeRevision + 1);
   });
 
@@ -93,7 +123,7 @@ describe("admin lazy i18n loader", () => {
     const first = loadAdminI18nLocale("de-DE", "/preview");
     const second = loadAdminI18nLocale("de-AT", "/preview");
 
-    expect(fetchSpy).toHaveBeenCalledTimes(ADMIN_I18N_NAMESPACES.length);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
 
     resolveResponse(
       new Response(JSON.stringify({ "admin.title": "Admin-Konsole" }), {
@@ -103,21 +133,25 @@ describe("admin lazy i18n loader", () => {
     );
     await Promise.all([first, second]);
 
-    expect(fetchSpy).toHaveBeenCalledTimes(ADMIN_I18N_NAMESPACES.length);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(resolveI18nValue("de-DE", "admin.title")).toBe("Admin-Konsole");
     expect(resolveI18nValue("de-AT", "admin.title")).toBe("Admin-Konsole");
   });
 
   it("starts a fresh request after a transient fetch rejection", async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockRejectedValueOnce(new TypeError("temporary network failure"))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ "admin.title": "Consola de administración" }), {
+    let attempt = 0;
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/preview/i18n/admin/es.json") {
+        attempt += 1;
+        if (attempt === 1) throw new TypeError("temporary network failure");
+        return new Response(JSON.stringify({ "admin.title": "Consola de administración" }), {
           status: 200,
           headers: { "content-type": "application/json" },
-        }),
-      );
+        });
+      }
+      return new Response("", { status: 404 });
+    });
 
     await expect(
       loadAdminI18nLocale("es-MX", "/preview"),
@@ -126,7 +160,7 @@ describe("admin lazy i18n loader", () => {
       loadAdminI18nLocale("es-MX", "/preview"),
     ).resolves.toBeUndefined();
 
-    expect(fetchSpy).toHaveBeenCalledTimes(ADMIN_I18N_NAMESPACES.length);
+    expect(fetchSpy).toHaveBeenCalledTimes(1 + ADMIN_I18N_NAMESPACES.length + 1);
     expect(resolveI18nValue("es-MX", "admin.title")).toBe(
       "Consola de administración",
     );

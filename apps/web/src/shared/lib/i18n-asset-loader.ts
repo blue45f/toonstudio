@@ -30,7 +30,7 @@ export {
 };
 
 /* ------------------------------------------------------------------------ *
- * 앱 셸 로케일 자산 (public/i18n/app/<namespace>/<locale>.json)
+ * 앱 셸 로케일 자산 (public/i18n/app/<locale>.json 우선, 404 시 <namespace>/<locale>.json 폴백)
  *
  * 계약:
  *  1. ko/en 은 번들에 컴파일된다 — 폴백 체인은 절대 I/O 를 기다리지 않는다.
@@ -43,9 +43,9 @@ export {
 const APP_I18N_BUILT_IN_LOCALE_SET: ReadonlySet<string> = new Set(
   APP_I18N_BUILT_IN_LOCALES,
 );
-const APP_I18N_MAX_ASSET_CHARACTERS = 512_000;
-// 병합 사전이 2,153개(분기형 컷툰·앵커 연구실 추가 뒤)라 2,000 상한에 걸려 모든 지연 로케일이 실패했다. 여유를 두고 올린다.
-const APP_I18N_MAX_ENTRY_COUNT = 3_000;
+const APP_I18N_MAX_ASSET_CHARACTERS = 1_024_000;
+// 단일 로케일 번들이 2,964키 이상으로 커져 3,000 상한에 임박했으므로 여유 있게 올린다.
+const APP_I18N_MAX_ENTRY_COUNT = 5_000;
 const APP_I18N_MAX_VALUE_CHARACTERS = 4_000;
 
 export type AppI18nLocaleState =
@@ -103,17 +103,23 @@ function appI18nBaseUrl(): string {
   return baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
 }
 
+function normalizeI18nBaseUrl(baseUrl?: string): string {
+  const configured = baseUrl || appI18nBaseUrl();
+  return configured.endsWith("/") ? configured : `${configured}/`;
+}
+
+function isStringDictionary(data: unknown): data is Record<string, string> {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+  const values = Object.values(data);
+  return values.length > 0 && values.every((value) => typeof value === "string");
+}
+
 export function appI18nAssetUrl(
   assetLocale: string,
   baseUrl?: string,
   namespace = "nav",
 ): string {
-  const normalizedBase = baseUrl
-    ? baseUrl.endsWith("/")
-      ? baseUrl
-      : `${baseUrl}/`
-    : appI18nBaseUrl();
-  return `${normalizedBase}i18n/app/${namespace}/${assetLocale}.json`;
+  return `${normalizeI18nBaseUrl(baseUrl)}i18n/app/${namespace}/${assetLocale}.json`;
 }
 
 /** resolveTranslation 이 이 로케일에 대해 훑는 후보 순서 — 폴백이 암묵적이지 않다는 증거. */
@@ -260,31 +266,43 @@ export async function loadAppI18nLocale(
         if (typeof resolvedFetch !== "function") {
           throw new Error("The Fetch API is unavailable in this runtime.");
         }
-        // Fetch independent namespaces together, then merge in manifest order.
-        const parts = await Promise.all(APP_I18N_NAMESPACES.map(async (namespace) => {
-          const url = appI18nAssetUrl(assetLocale, options.baseUrl, namespace);
-          const response = await resolvedFetch(url, {
-            cache: "force-cache",
-            credentials: "same-origin",
-          });
-          // Optional namespaces are absent for many locales.
-          if (response.status === 404) return null;
-          if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-          const part = parseAppI18nDictionary(await response.text());
-          if (!part) throw new Error(`Malformed app dictionary asset for "${assetLocale}/${namespace}".`);
-          return part;
-        }));
-        const merged: Record<string, string> = {};
-        for (const part of parts) if (part) Object.assign(merged, part);
-        const missingNamespaceCount = parts.filter((part) => part === null).length;
-        if (Object.keys(merged).length === 0) {
-          throw new Error(
-            missingNamespaceCount > 0
-              ? `HTTP 404 for app dictionary namespaces of "${assetLocale}".`
-              : `No app dictionary namespaces published for "${assetLocale}".`,
-          );
+        const normalizedBase = normalizeI18nBaseUrl(options.baseUrl);
+        const bundleUrl = `${normalizedBase}i18n/app/${assetLocale}.json`;
+        const bundleResponse = await resolvedFetch(bundleUrl, {
+          cache: "force-cache",
+          credentials: "same-origin",
+        });
+        if (bundleResponse.ok) {
+          source = await bundleResponse.text();
+        } else if (bundleResponse.status === 404) {
+          // 단일 로케일 번들이 없을 때만 기존 네임스페이스 병렬 fetch로 폴백한다.
+          const parts = await Promise.all(APP_I18N_NAMESPACES.map(async (namespace) => {
+            const url = appI18nAssetUrl(assetLocale, options.baseUrl, namespace);
+            const response = await resolvedFetch(url, {
+              cache: "force-cache",
+              credentials: "same-origin",
+            });
+            // Optional namespaces are absent for many locales.
+            if (response.status === 404) return null;
+            if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+            const part = parseAppI18nDictionary(await response.text());
+            if (!part) throw new Error(`Malformed app dictionary asset for "${assetLocale}/${namespace}".`);
+            return part;
+          }));
+          const merged: Record<string, string> = {};
+          for (const part of parts) if (part) Object.assign(merged, part);
+          const missingNamespaceCount = parts.filter((part) => part === null).length;
+          if (Object.keys(merged).length === 0) {
+            throw new Error(
+              missingNamespaceCount > 0
+                ? `HTTP 404 for app dictionary namespaces of "${assetLocale}".`
+                : `No app dictionary namespaces published for "${assetLocale}".`,
+            );
+          }
+          source = JSON.stringify(merged);
+        } else {
+          throw new Error(`HTTP ${bundleResponse.status} for ${bundleUrl}`);
         }
-        source = JSON.stringify(merged);
       }
 
       const dictionary = parseAppI18nDictionary(source);
@@ -353,12 +371,36 @@ export async function loadStudioAssetIfAvailable(
   const job = (async () => {
     try {
       if (typeof fetch !== "function") return;
-      const baseUrl =
-        typeof window !== "undefined" &&
-        (window as unknown as Record<string, string>).__VITE_BASE_URL__
-          ? (window as unknown as Record<string, string>).__VITE_BASE_URL__
-          : "/";
-      const normBaseUrl = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+      const normBaseUrl = normalizeI18nBaseUrl(
+        typeof window !== "undefined"
+          ? (window as unknown as Record<string, string | undefined>).__VITE_BASE_URL__
+          : undefined,
+      );
+      const registerStudioEntries = (entries: Record<string, string>): void => {
+        if (registerI18nLocaleEntries(assetLocale, entries)) markAuthoredI18nDictionaryLoaded(assetLocale);
+        if (assetLocale !== normalized && registerI18nLocaleEntries(normalized, entries)) {
+          markAuthoredI18nDictionaryLoaded(normalized);
+        }
+        triggerTranslationBundleUpdate();
+      };
+
+      // 단일 로케일 번들을 우선 1회 요청하고, 404 또는 실패 시 네임스페이스 병렬 요청으로 폴백한다.
+      try {
+        const bundleResponse = await fetch(
+          `${normBaseUrl}i18n/studio/${assetLocale}.json`,
+          { cache: "force-cache", credentials: "same-origin" },
+        );
+        if (bundleResponse.ok) {
+          const data: unknown = await bundleResponse.json();
+          if (isStringDictionary(data)) {
+            registerStudioEntries(data);
+            return;
+          }
+        }
+      } catch {
+        // 단일 번들 요청 실패 시 네임스페이스 분할 fetch로 폴백한다.
+      }
+
       // Optional Studio loading keeps available namespaces when another request fails.
       const parts = await Promise.all(STUDIO_I18N_NAMESPACES.map(async (namespace) => {
         try {
@@ -368,9 +410,7 @@ export async function loadStudioAssetIfAvailable(
           );
           if (!response.ok) return null;
           const data: unknown = await response.json();
-          return data && typeof data === "object" && !Array.isArray(data)
-            ? (data as Record<string, string>)
-            : null;
+          return isStringDictionary(data) ? data : null;
         } catch {
           return null;
         }
@@ -378,11 +418,7 @@ export async function loadStudioAssetIfAvailable(
       const merged: Record<string, string> = {};
       for (const part of parts) if (part) Object.assign(merged, part);
       if (Object.keys(merged).length > 0) {
-        if (registerI18nLocaleEntries(assetLocale, merged)) markAuthoredI18nDictionaryLoaded(assetLocale);
-        if (assetLocale !== normalized && registerI18nLocaleEntries(normalized, merged)) {
-          markAuthoredI18nDictionaryLoaded(normalized);
-        }
-        triggerTranslationBundleUpdate();
+        registerStudioEntries(merged);
       }
     } catch {
       // Ignore if fetch not available or file not found

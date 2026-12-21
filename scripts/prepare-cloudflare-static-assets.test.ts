@@ -16,6 +16,7 @@ import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { afterEach, assert, describe, expect, it } from "vitest";
 
 import {
+  CLOUDFLARE_I18N_REDUNDANT_NAMESPACE_IGNORE_PATTERNS,
   CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS,
   CLOUDFLARE_R2_BRAND_MEDIA_IGNORE_PATTERNS,
   CLOUDFLARE_R2_MEDIA_IGNORE_PATTERNS,
@@ -150,8 +151,26 @@ describe("Cloudflare static large asset preparation", () => {
     );
     expect(gunzipSync(readFileSync(gzipPath)).length).toBe(originalBytes);
     expect(readFileSync(join(dist, ".assetsignore"), "utf8")).toBe(
-      `${[...CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS, ...CLOUDFLARE_R2_MEDIA_IGNORE_PATTERNS, ...CLOUDFLARE_R2_BRAND_MEDIA_IGNORE_PATTERNS, "assets/search/**"].join("\n")}\n`,
+      `${[
+        ...CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS,
+        ...CLOUDFLARE_R2_MEDIA_IGNORE_PATTERNS,
+        ...CLOUDFLARE_R2_BRAND_MEDIA_IGNORE_PATTERNS,
+        ...CLOUDFLARE_I18N_REDUNDANT_NAMESPACE_IGNORE_PATTERNS,
+        "assets/search/**",
+      ].join("\n")}\n`,
     );
+  });
+
+  it("excludes redundant i18n namespace files while preserving single-locale bundles", async () => {
+    const dist = temporaryDist();
+    await prepareCloudflareStaticAssets(dist);
+    const ignoreLines = readFileSync(join(dist, ".assetsignore"), "utf8").trim().split("\n");
+    expect(ignoreLines).toContain("i18n/app/*/*.json");
+    expect(ignoreLines).toContain("i18n/studio/*/*.json");
+    expect(ignoreLines).toContain("i18n/admin/*/*.json");
+    expect(ignoreLines).not.toContain("i18n/app/*.json");
+    expect(ignoreLines).not.toContain("i18n/studio/*.json");
+    expect(ignoreLines).not.toContain("i18n/admin/*.json");
   });
 
   it("excludes the range index and its small manifest without compressing the byte ranges", async () => {

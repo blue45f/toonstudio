@@ -9,16 +9,16 @@ import {
   createEdgeApiCacheCoalescer,
   resolveEdgeCacheStore,
   type EdgeCacheInput,
-  type EdgeCacheStore,
   type EdgeExecutionContext,
 } from "../edge-cache-coalescer.mjs";
-import {
-  IMAGE_FORMATS,
-  negotiateImageFormat,
-  serveNegotiatedStaticImage,
-  type NegotiatedAssetCandidate,
-} from "../edge-image-negotiator.mjs";
+import { serveNegotiatedStaticImage } from "../edge-image-negotiator.mjs";
 
+import {
+  handleLargeAssetGatewayRequest,
+  isNegotiableAssetImageRequest,
+  withAssetLaneHeader,
+  type AssetOriginLanesEnv,
+} from "./asset-origin-lanes";
 import { CORE_CLIENT_IP_HEADER, trustedConnectingIp } from "./core-client-ip";
 import {
   createEdgeAiFreeAssistHandler,
@@ -35,7 +35,6 @@ import {
 import {
   createEdgeErrorDiagnostics,
   type EdgeErrorDiagnosticsEnv,
-  type EdgeErrorReporter,
 } from "./edge-error-diagnostics";
 import { handleEdgePolicyOrAnalyticsPrefetch } from "./edge-policy-routes";
 import {
@@ -48,9 +47,7 @@ import {
   isCloudflareBundleV2ReleaseIndexNamespacePath,
   isCloudflareOversizedAssetPath,
   isCloudflareWasmCasNamespacePath,
-  staticMediaFallback,
   type AssetsBinding,
-  type CloudflareLargeAssetDescriptor,
   type R2BucketBinding,
 } from "./large-static-assets";
 import { createNeisCreatorResourceEdge } from "./neis-creator-resource-edge";
@@ -64,16 +61,12 @@ import {
   resolvePublicReadTimeoutMs,
   UpstreamExhaustedError,
 } from "./public-read-circuit-breaker";
-import {
-  readR2ObjectResponse,
-  serveR2LargeAsset,
-} from "./r2-edge-cache";
 import { serveStaticNavigation } from "./static-navigation";
 import { isTurboRemoteCachePath, serveTurboRemoteCache } from "./turbo-remote-cache";
 
 export type { AssetsBinding, R2BucketBinding, R2ObjectBinding, R2ObjectBodyBinding } from "./large-static-assets";
 
-export interface CloudflareStaticEnv extends EdgeErrorDiagnosticsEnv, EdgeAiEnv {
+export interface CloudflareStaticEnv extends EdgeErrorDiagnosticsEnv, EdgeAiEnv, AssetOriginLanesEnv {
   readonly ASSETS: AssetsBinding;
   readonly LARGE_ASSETS?: R2BucketBinding;
   readonly RELEASE_SHA?: string;
@@ -446,56 +439,7 @@ function retryableRead(request: Request, route: DynamicRoute): boolean {
     && !isWebSocketUpgrade(request);
 }
 
-const NEGOTIABLE_IMAGE_PATH_PATTERN = /\.(?:png|jpe?g|webp|avif)$/iu;
-
-function isNegotiableImageRequest(request: Request, url: URL): boolean {
-  const method = request.method.toUpperCase();
-  return (method === "GET" || method === "HEAD") && NEGOTIABLE_IMAGE_PATH_PATTERN.test(url.pathname);
-}
-
 const R2_DECORATORS = { withSecurityHeaders, jsonError } as const;
-
-async function serveNegotiatedR2MediaImage(
-  request: Request,
-  descriptor: CloudflareLargeAssetDescriptor,
-  env: CloudflareStaticEnv,
-  reportError: EdgeErrorReporter,
-  edgeCache: EdgeCacheStore | null = null,
-  ctx?: EdgeExecutionContext,
-): Promise<Response> {
-  const preferredFormat = negotiateImageFormat(request.headers.get("accept"));
-  if (env.LARGE_ASSETS) {
-    let r2Hit = false;
-    const r2Response = await serveNegotiatedStaticImage(
-      request,
-      async (candidate: NegotiatedAssetCandidate, variantRequest: Request) => {
-        if (!candidate.isOriginal && preferredFormat === IMAGE_FORMATS.ORIGINAL && candidate.bucket === null) {
-          return null;
-        }
-        const variantDescriptor = candidate.contentType
-          ? { ...descriptor, contentType: candidate.contentType }
-          : descriptor;
-        const response = await readR2ObjectResponse(
-          variantRequest,
-          candidate.key,
-          variantDescriptor,
-          env,
-          reportError,
-          R2_DECORATORS,
-          edgeCache,
-          ctx,
-        );
-        if (response) r2Hit = true;
-        return response;
-      },
-    );
-    if (r2Hit) return r2Response;
-  }
-  return withSecurityHeaders(await serveNegotiatedStaticImage(
-    request,
-    (_candidate, variantRequest) => env.ASSETS.fetch(variantRequest),
-  ));
-}
 
 export function createCloudflareStaticGateway(
   runtime: GatewayRuntime = DEFAULT_RUNTIME,
@@ -541,11 +485,14 @@ export function createCloudflareStaticGateway(
       return withSecurityHeaders(await serveTurboRemoteCache(request, requestUrl, env));
     }
     if (!isDynamicPath(requestUrl.pathname)) {
-      if (isNegotiableImageRequest(request, requestUrl)) {
-        return withSecurityHeaders(await serveNegotiatedStaticImage(
-          request,
-          (_candidate, variantRequest) => env.ASSETS.fetch(variantRequest),
-        ));
+      if (isNegotiableAssetImageRequest(request, requestUrl)) {
+        return withAssetLaneHeader(
+          withSecurityHeaders(await serveNegotiatedStaticImage(
+            request,
+            (_candidate, variantRequest) => env.ASSETS.fetch(variantRequest),
+          )),
+          "static-assets",
+        );
       }
       return serveStaticNavigation(request, requestUrl, env.ASSETS);
     }
@@ -575,28 +522,17 @@ export function createCloudflareStaticGateway(
 
     const route = classifyDynamicRoute(request, requestUrl);
     if (route === "large-asset") {
-      // 대형 에셋은 R2 원본 그대로만 서빙한다. 압축 sidecar를 Worker가
-      // content-encoding과 함께 돌려주면 엣지가 한 겹 더 압축해 단일 라벨
-      // 이중 압축이 되었고(2026-10-13 운영 실측: 전 경로 이중 brotli),
-      // 어떤 클라이언트도 해제하지 못해 엔진·모델 로딩이 깨졌다.
-      // R2 원본 + 엣지 네이티브 압축 조합은 클라이언트별로 정확히 동작한다.
-      const largeAsset = cloudflareLargeAssetDescriptor(requestUrl.pathname);
-      if (largeAsset?.staticFallback && isNegotiableImageRequest(request, requestUrl)) {
-        return serveNegotiatedR2MediaImage(request, largeAsset, env, reportError, edgeCacheStore, ctx);
-      }
-      const r2Response = await serveR2LargeAsset(request, env, reportError, R2_DECORATORS, edgeCacheStore, ctx);
-      if (r2Response) return r2Response;
-      // R2 미디어 이관 경로는 R2에 아직 없으면 Static Assets로 돌린다(단계 이관·롤백 안전망).
-      if (largeAsset?.staticFallback) return withSecurityHeaders(await staticMediaFallback(request, env.ASSETS));
-      // 동일 출처 전용(bundle-v2) 바이트는 R2에만 있다. 폴백 원본의 응답 헤더(CORS 등)가 가드 계약을 깨지 못하게 닫는다.
-      if (largeAsset?.sameOriginOnly) {
-        const unavailable = jsonError(503, "LARGE_ASSET_UNAVAILABLE", { vary: "Sec-Fetch-Site" });
-        return request.method === "HEAD" ? new Response(null, unavailable) : unavailable;
-      }
-      if (largeAsset?.r2Only) {
-        const missing = jsonError(404, largeAsset.missingCode ?? "WASM_CAS_NOT_FOUND");
-        return request.method === "HEAD" ? new Response(null, missing) : missing;
-      }
+      const assetResponse = await handleLargeAssetGatewayRequest({
+        request,
+        requestUrl,
+        env,
+        fetcher: runtime.fetch,
+        reportError,
+        decorators: R2_DECORATORS,
+        edgeCache: edgeCacheStore,
+        ctx,
+      });
+      if (assetResponse) return assetResponse;
     }
 
     const configuredCoreSecret = env.CORE_ORIGIN_SECRET;

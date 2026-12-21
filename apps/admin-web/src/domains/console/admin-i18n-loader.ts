@@ -172,6 +172,12 @@ export function adminRestStatusText(
 
 const pendingLoads = new Map<string, Promise<void>>();
 
+function isStringDictionary(data: unknown): data is Record<string, string> {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+  const values = Object.values(data);
+  return values.length > 0 && values.every((value) => typeof value === "string");
+}
+
 export function adminI18nAssetUrl(
   locale: string,
   baseUrl = "/",
@@ -194,7 +200,36 @@ export async function loadAdminI18nLocale(
   const existing = pendingLoads.get(assetLocale);
   if (existing) return existing;
 
+  const normBaseUrl = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  const registerAdminEntries = (entries: Record<string, string>): void => {
+    // 화면을 그린 뒤 도착한 사전이면 번역기 참조를 바꿔 기억해 둔 대체 문구를 다시 계산하게 한다.
+    if (registerI18nLocaleEntries(assetLocale, entries)) markAuthoredI18nDictionaryLoaded(assetLocale);
+    if (normalized !== assetLocale && registerI18nLocaleEntries(normalized, entries)) {
+      markAuthoredI18nDictionaryLoaded(normalized);
+    }
+    useI18n.setState((state) => ({
+      translationBundleRevision: state.translationBundleRevision + 1,
+    }));
+  };
+
   const job = (async () => {
+    // 단일 로케일 번들을 우선 1회 요청하고, 404 또는 실패 시 기존 네임스페이스 병렬 요청으로 폴백한다.
+    try {
+      const response = await fetch(`${normBaseUrl}i18n/admin/${assetLocale}.json`, {
+        cache: "force-cache",
+        credentials: "same-origin",
+      });
+      if (response?.ok) {
+        const dictionary: unknown = await response.clone().json();
+        if (isStringDictionary(dictionary)) {
+          registerAdminEntries(dictionary);
+          return;
+        }
+      }
+    } catch {
+      // 단일 번들 요청 실패 시 네임스페이스 분할 fetch로 폴백한다.
+    }
+
     const dictionaries = await Promise.all(ADMIN_I18N_NAMESPACES.map(async (namespace) => {
       try {
         const response = await fetch(adminI18nAssetUrl(assetLocale, baseUrl, namespace), {
@@ -202,10 +237,8 @@ export async function loadAdminI18nLocale(
           credentials: "same-origin",
         });
         if (!response?.ok) return null;
-        const dictionary = await response.clone().json();
-        return dictionary && typeof dictionary === "object" && !Array.isArray(dictionary)
-          ? dictionary as Record<string, string>
-          : null;
+        const dictionary: unknown = await response.clone().json();
+        return isStringDictionary(dictionary) ? dictionary : null;
       } catch {
         return null;
       }
@@ -215,15 +248,10 @@ export async function loadAdminI18nLocale(
       if (dictionary) Object.assign(merged, dictionary);
     }
     if (Object.keys(merged).length > 0) {
-      // 화면을 그린 뒤 도착한 사전이면 번역기 참조를 바꿔 기억해 둔 대체 문구를 다시 계산하게 한다.
-      if (registerI18nLocaleEntries(assetLocale, merged)) markAuthoredI18nDictionaryLoaded(assetLocale);
-      if (normalized !== assetLocale && registerI18nLocaleEntries(normalized, merged)) {
-        markAuthoredI18nDictionaryLoaded(normalized);
-      }
-      useI18n.setState((state) => ({
-        translationBundleRevision: state.translationBundleRevision + 1,
-      }));
+      registerAdminEntries(merged);
+      return;
     }
+    pendingLoads.delete(assetLocale);
   })().catch(() => {
     pendingLoads.delete(assetLocale);
   });

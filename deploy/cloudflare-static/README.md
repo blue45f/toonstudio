@@ -133,6 +133,14 @@ Static Assets 무료 플랜은 배포 버전당 파일 **20,000개**가 한도�
 - 인증: 셸의 `CLOUDFLARE_API_TOKEN`(R2 편집 권한)과, 계정이 여럿 보이면 `CLOUDFLARE_ACCOUNT_ID`.
 - 비용: R2 무료 한도(저장 10 GB·월, 읽기 1,000만 회·월, 송신 무료) 안이다. Worker 요청 수가 늘어나는 점(무료 하루 10만 회)은 이관 경로의 실제 요청량을 보며 관찰한다.
 
+### 5-Lane 무료 분산 오리진 게이트웨이와 중복 `i18n` 제외
+
+- `.assetsignore` 중복 `i18n` 제외: `CLOUDFLARE_I18N_REDUNDANT_NAMESPACE_IGNORE_PATTERNS`(`i18n/app/*/*.json`, `i18n/studio/*/*.json`, `i18n/admin/*/*.json`)로 분할 네임스페이스 JSON 7,520개를 Static Assets 업로드에서 빼고, 단일 로케일 번들(`i18n/{app,studio,admin}/*.json`, 225개)만 배포한다. `apps/web/public/i18n/` 원본은 보존한다. `wrangler.jsonc`의 `run_worker_first` 77개는 늘리지 않는다.
+- 선택형 5-Lane 라우터([`src/asset-origin-lanes.ts`](src/asset-origin-lanes.ts)): `static-assets`, `r2-primary`, `b2-origin`(`B2_PUBLIC_ASSET_ORIGIN`), `open-cdn-origin`(`PUBLIC_OPEN_ASSET_ORIGIN`), `imagekit-origin`(`IMAGEKIT_ASSET_ORIGIN`)을 지원하며 `ASSET_LANE_ROUTING_JSON`으로 접두사별 우선순위를 바꿀 수 있다. 선택 변수가 모두 비어 있으면 기존 R2·Static Assets 경로와 동일하게 동작하고, 모든 Worker 처리 에셋 응답에 `x-toonstudio-asset-lane` 진단 헤더를 덧붙인다(`x-toonstudio-large-asset-source` 계약 유지).
+- fail-closed 경계: `/assets/studio/bundle-v2/`, `/assets/studio/wasm-cas/`, `/assets/search/`, `sameOriginOnly`·`r2Only`·비공개 경로는 어떤 오버라이드가 있어도 `r2-primary` 밖으로 나가지 않는다. `open-cdn-origin`은 `tag2pix`, `whisper`, `opencascade`, `ort-wasm`, `/assets/studio/cc0-20260906/`만 허용한다. 퇴역 호스트, 비-HTTPS, 자격증명 포함 URL, 자기참조 원점은 거부하고 외부 호출에서 인증·세션·IP 헤더를 제거한다.
+- 캐시 쉴드와 폴백: `Range` 없는 `immutable` GET 200 응답은 `__lane-edge-cache/`에 저장해 외부 무료 트랜잭션 한도를 보호한다. 외부 레인이 `429`/`403`/`404`/`5xx`/`3xx`/네트워크 오류/타임아웃을 반환하면 다음 후보(`r2-primary` → `static-assets`)로 넘어간다.
+- 상세 설계·운영 변수·롤백 절차: [`docs/architecture/distributed-static-asset-storage.md`](../../docs/architecture/distributed-static-asset-storage.md).
+
 ## 수동 운영 배포
 
 현재 프로필과 오프라인 점검은 [배포 환경 계약](../../docs/operations/deployment-environment-contract.md)을 먼저 따른다. 아래 명령은 preflight 자체가 아니며 이 변경에서 실행하지 않았다.

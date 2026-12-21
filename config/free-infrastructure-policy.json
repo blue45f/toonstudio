@@ -177,6 +177,7 @@
     },
     "imagekit": {
       "roles": [
+        "public-assets-read",
         "thumbnail-read",
         "thumbnail-write"
       ],
@@ -186,6 +187,7 @@
     },
     "backblaze-b2": {
       "roles": [
+        "public-assets-read",
         "backup-read",
         "backup-write"
       ],
@@ -552,7 +554,9 @@
       "authority": "cloudflare-r2",
       "candidates": [
         "cloudflare-r2",
-        "cloudflare-static-assets"
+        "cloudflare-static-assets",
+        "backblaze-b2",
+        "imagekit"
       ],
       "requiredRoles": [
         "public-assets-read"
