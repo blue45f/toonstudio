@@ -649,7 +649,7 @@ describe("StudioEcosystemService skill router (SKR4+ v6.2)", () => {
               score: 0.21,
               scoreDisplayMode: "numeric",
               displayValue: "5.6 s",
-              details: { items: [{ phase: "elementRenderDelay", sourceLocation: { url: "apps/web/src/HeroBanner.tsx" } }] },
+              details: { items: [{ phase: "elementRenderDelay", sourceLocation: { url: "client/src/HeroBanner.tsx" } }] },
             },
           },
         }),
@@ -659,7 +659,7 @@ describe("StudioEcosystemService skill router (SKR4+ v6.2)", () => {
       actor,
     );
     expect(lighthouseJson.envelopeFormatDetected).toBe("lighthouse-webvitals-json");
-    expect(lighthouseJson.inlineFilesDetected).toContain("apps/web/src/HeroBanner.tsx");
+    expect(lighthouseJson.inlineFilesDetected).toContain("client/src/HeroBanner.tsx");
 
     const dockerBuildkitLog = service.routeStudioSkills(
       {
@@ -667,7 +667,7 @@ describe("StudioEcosystemService skill router (SKR4+ v6.2)", () => {
           "#4 [prisma-check 1/1] RUN npx prisma --version",
           "#4 CACHED",
           "#7 [web-builder 3/4] RUN pnpm --filter web build",
-          "#7 1.18s apps/web/src/gpu/brush-pipeline.ts:19:5 - error: GPUDeviceLostInfo device.lost recovery handler missing in WebGPU pipeline",
+          "#7 1.18s client/src/gpu/brush-pipeline.ts:19:5 - error: GPUDeviceLostInfo device.lost recovery handler missing in WebGPU pipeline",
           "#7 ERROR: process \"/bin/sh -c pnpm --filter web build\" did not complete successfully: exit code: 1",
           "ERROR: failed to solve: process \"/bin/sh -c pnpm --filter web build\" did not complete successfully: exit code: 1",
         ].join("\n"),
@@ -677,7 +677,7 @@ describe("StudioEcosystemService skill router (SKR4+ v6.2)", () => {
       actor,
     );
     expect(dockerBuildkitLog.envelopeFormatDetected).toBe("docker-buildkit-compose-log");
-    expect(dockerBuildkitLog.inlineFilesDetected).toContain("apps/web/src/gpu/brush-pipeline.ts");
+    expect(dockerBuildkitLog.inlineFilesDetected).toContain("client/src/gpu/brush-pipeline.ts");
 
     const sentryEventJson = service.routeStudioSkills(
       {
@@ -699,7 +699,7 @@ describe("StudioEcosystemService skill router (SKR4+ v6.2)", () => {
                       in_app: false,
                     },
                     {
-                      filename: "app:///apps/web/src/gpu/device-recovery.ts",
+                      filename: "app:///client/src/gpu/device-recovery.ts",
                       function: "recoverGpuDevice",
                       in_app: true,
                     },
@@ -715,6 +715,6 @@ describe("StudioEcosystemService skill router (SKR4+ v6.2)", () => {
       actor,
     );
     expect(sentryEventJson.envelopeFormatDetected).toBe("sentry-crashlytics-event-json");
-    expect(sentryEventJson.inlineFilesDetected).toContain("apps/web/src/gpu/device-recovery.ts");
+    expect(sentryEventJson.inlineFilesDetected).toContain("client/src/gpu/device-recovery.ts");
   });
 });

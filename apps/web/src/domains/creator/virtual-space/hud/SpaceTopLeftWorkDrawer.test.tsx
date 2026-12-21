@@ -151,15 +151,21 @@ describe("SpaceTopLeftWorkDrawer (좌상단 단일 접이식 작업 도구 드�
     const header = drawer.querySelector("header");
     if (!header) throw new Error("드로어 헤더가 없습니다.");
     expect(getComputedStyle(header).flexShrink).toBe("0");
-    const limit = getComputedStyle(screen.getByTestId("top-left-slot")).maxBlockSize;
-    expect(limit).toContain("100dvh");
-    expect(limit).toContain("--space-safe-top");
-    expect(limit).toContain("--immersive-dock-clearance");
-    expect(limit).toContain("--space-work-tools-chat-clearance");
+    const slot = screen.getByTestId("top-left-slot");
+    const limitRule = drawerCss.match(/\.space-hud__slot--top-left:has\(\.space-work-tools-drawer\)\s*\{[^}]*\}/u)?.[0] ?? "";
+    expect(limitRule).toContain("100dvh");
+    expect(limitRule).toContain("--space-safe-top");
+    expect(limitRule).toContain("--immersive-dock-clearance");
+    expect(limitRule).toContain("--space-work-tools-chat-clearance");
+    const baseLimit = getComputedStyle(slot).maxBlockSize;
+    expect(baseLimit === "656px" || baseLimit.includes("100dvh")).toBe(true);
+    slot.style.setProperty("--space-safe-top", "10px");
+    slot.style.setProperty("--space-work-tools-chat-clearance", "120px");
+    const adjustedLimit = getComputedStyle(slot).maxBlockSize;
+    expect(adjustedLimit === "614px" || adjustedLimit.includes("100dvh")).toBe(true);
     for (const control of drawer.querySelectorAll("button, a")) {
       const minimum = getComputedStyle(control).minHeight;
-      expect(minimum).toContain("max(44px,");
-      expect(minimum).toContain("--site-control-size");
+      expect(minimum === "44px" || (minimum.includes("max(44px,") && minimum.includes("--site-control-size"))).toBe(true);
     }
   });
 

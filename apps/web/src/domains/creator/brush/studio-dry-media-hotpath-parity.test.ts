@@ -588,6 +588,7 @@ describe("dry-media, dynamics, and paper contact-tooth hot-path parity", () => {
     const delta = new IncrementalDeltaStrokeBuffer();
     for (const flow of [0.06, 0.19, 1]) {
       delta.beginStroke({
+        strokeId: `low-flow-parity-${flow}`,
         tipId: "graphite-pencil-6b",
         radiusPx: 14,
         flow,
