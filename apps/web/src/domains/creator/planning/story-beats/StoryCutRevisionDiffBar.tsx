@@ -10,6 +10,7 @@ import { bakeCutAnamorphicBokehDofOnDevice } from "./story-anamorphic-bokeh-dof-
 import { bakeCutAtmosphericWeatherOnDevice } from "./story-atmospheric-weather-particle-filter";
 import type { PlotrCutCard, PlotrDocumentState } from "./story-beat-types";
 import { bakeCutAnimeRimLightBloomOnDevice } from "./story-cel-rimlight-bloom-filter";
+import { bakeCutAnimeCelShadeOnDevice } from "./story-cel-shade-posterize-filter";
 import { bakeCutCrossHatchEngravingOnDevice } from "./story-crosshatch-engraving-filter";
 import type { RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import {
@@ -140,6 +141,14 @@ export function StoryCutRevisionDiffBar({
     );
   };
 
+  const handleBakeCelShade = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => bakeCutAnimeCelShadeOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}의 먹선 윤곽을 보존한 채 3단 셀 애니메이션 명암으로 정돈했어요.`,
+    );
+  };
+
   return (
     <div className="space-y-2 border-t border-line pt-2 text-xs [word-break:keep-all]">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -257,6 +266,16 @@ export function StoryCutRevisionDiffBar({
             >
               <CloudRain className="size-3.5 text-accent" aria-hidden="true" />
               <span>기후·파티클 공기원근</span>
+            </button>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-cel-shade-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleBakeCelShade}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Sun className="size-3.5 text-accent" aria-hidden="true" />
+              <span>3단 셀 명암 양자화</span>
             </button>
           </>
         ) : null}
