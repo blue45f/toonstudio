@@ -570,6 +570,30 @@ describe("StudioEcosystemService", () => {
       ),
     ).toBe(false);
 
+    const diffAndDefect = service.routeStudioSkills(
+      {
+        query: [
+          "diff --git a/apps/api/src/db/schema.ts b/apps/api/src/db/schema.ts",
+          "--- a/apps/api/src/db/schema.ts",
+          "+++ b/apps/api/src/db/schema.ts",
+          "@@ -1,2 +1,2 @@",
+          "-import { PrismaClient } from '@prisma/client';",
+          "+export const episodes = pgTable('episodes', { id: uuid('id').defaultRandom().primaryKey() });",
+          "메모리 누수나 데드락 없이 마이그레이션 점검",
+        ].join("\n"),
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(diffAndDefect.diffFilesDetected).toContain("apps/api/src/db/schema.ts");
+    expect(diffAndDefect.codeSignaturesDetected).toContain("ast-unified-git-diff");
+    expect(diffAndDefect.codeSignaturesDetected).toContain("ast-drizzle-orm-schema");
+    expect(diffAndDefect.negatedTargets).toEqual(["prisma"]);
+    expect(diffAndDefect.skills[0]?.name).toBe("postgres-drizzle-migrations");
+    expect(diffAndDefect.skills.some((s) => s.name.includes("prisma"))).toBe(false);
+    expect(typeof diffAndDefect.executionPlan?.[0]?.gateCheckKo).toBe("string");
+
     const emailRedacted = service.routeStudioSkills(
       {
         query: "웹툰 브러시 셰이더 문의 creator.lead@example.co.kr",

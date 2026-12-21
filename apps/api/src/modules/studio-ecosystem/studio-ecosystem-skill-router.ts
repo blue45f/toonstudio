@@ -41,6 +41,7 @@ export interface StudioSkillExecutionStep {
   readonly phaseOrder: number;
   readonly phaseId: string;
   readonly phaseKo: string;
+  readonly gateCheckKo?: string;
   readonly skill: string;
   readonly folder: string;
   readonly confidence: number;
@@ -51,6 +52,8 @@ export interface StudioSkillExecutionStep {
 export interface StudioSkillActivationBundle {
   readonly parallelWaves: number;
   readonly maxConcurrency: number;
+  readonly criticalPathSteps: number;
+  readonly parallelSpeedup: number;
   readonly geminiSkills: readonly string[];
   readonly localPaths: readonly string[];
   readonly batchDirective: string;
@@ -68,6 +71,7 @@ export interface StudioSkillRouteOutput {
   readonly negatedTargets: readonly string[];
   readonly pinnedSkills: readonly string[];
   readonly inlineFilesDetected: readonly string[];
+  readonly diffFilesDetected: readonly string[];
   readonly skills: readonly StudioRoutedSkillItem[];
   readonly executionPlan?: readonly StudioSkillExecutionStep[];
   readonly activationBundle?: StudioSkillActivationBundle;
@@ -104,6 +108,7 @@ interface RawExecutionStep {
   readonly phaseOrder: number;
   readonly phaseId: string;
   readonly phaseKo: string;
+  readonly gateCheckKo?: string;
   readonly skill: string;
   readonly folder: string;
   readonly confidence: number;
@@ -114,6 +119,8 @@ interface RawExecutionStep {
 interface RawActivationBundle {
   readonly parallelWaves: number;
   readonly maxConcurrency: number;
+  readonly criticalPathSteps?: number;
+  readonly parallelSpeedup?: number;
   readonly geminiSkills: readonly string[];
   readonly localPaths: readonly string[];
   readonly batchDirective: string;
@@ -141,6 +148,7 @@ interface RawRouterModule {
     readonly negatedTargets?: readonly string[];
     readonly pinnedSkills?: readonly string[];
     readonly inlineFilesDetected?: readonly string[];
+    readonly diffFilesDetected?: readonly string[];
     readonly executionPlan?: readonly RawExecutionStep[];
     readonly activationBundle?: RawActivationBundle;
     readonly virtualHints: readonly {
@@ -199,7 +207,7 @@ function loadRouter(): { repoRoot: string; mod: RawRouterModule } {
 }
 
 export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSkillRouteOutput {
-  const rawQuery = boundedText(input?.query, "스킬 라우팅 요청", 500);
+  const rawQuery = boundedText(input?.query, "스킬 라우팅 요청", 1500);
   const cleanQuery = redactText(rawQuery).trim();
   const inputRedacted = cleanQuery !== rawQuery.trim();
   if (cleanQuery.length < 2) {
@@ -224,6 +232,7 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     negatedTargets,
     pinnedSkills,
     inlineFilesDetected,
+    diffFilesDetected,
     executionPlan,
     activationBundle,
   } = mod.routeInternal(cleanQuery, {
@@ -264,6 +273,7 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
         phaseOrder: step.phaseOrder,
         phaseId: step.phaseId,
         phaseKo: step.phaseKo,
+        ...(step.gateCheckKo ? { gateCheckKo: redactText(step.gateCheckKo) } : {}),
         skill: step.skill,
         folder: step.folder,
         confidence: step.confidence,
@@ -277,6 +287,8 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
       ? {
           parallelWaves: activationBundle.parallelWaves,
           maxConcurrency: activationBundle.maxConcurrency,
+          criticalPathSteps: activationBundle.criticalPathSteps ?? activationBundle.parallelWaves,
+          parallelSpeedup: activationBundle.parallelSpeedup ?? 1,
           geminiSkills: activationBundle.geminiSkills.map((g) => redactText(g)),
           localPaths: activationBundle.localPaths.map((p) => redactText(p)),
           batchDirective: redactText(activationBundle.batchDirective),
@@ -284,7 +296,7 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
       : undefined;
 
   return {
-    engine: "SKR4+ v4.5 Top-48 Min-Heap + Code-AST + Wave-DAG",
+    engine: "SKR4+ v4.6 Unified-Diff + 14-AST + Defect-Guard + Wave-DAG",
     routeUs,
     inputRedacted,
     totalMatched: skills.length,
@@ -295,6 +307,7 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
     negatedTargets: (negatedTargets ?? []).map((n) => redactText(n)),
     pinnedSkills: (pinnedSkills ?? []).map((p) => redactText(p)),
     inlineFilesDetected: (inlineFilesDetected ?? []).map((f) => redactText(f)),
+    diffFilesDetected: (diffFilesDetected ?? []).map((f) => redactText(f)),
     skills,
     ...(sanitizedPlan !== undefined ? { executionPlan: sanitizedPlan } : {}),
     ...(sanitizedBundle !== undefined ? { activationBundle: sanitizedBundle } : {}),

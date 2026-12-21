@@ -145,6 +145,7 @@ export interface StudioSkillExecutionStepView {
   readonly phaseOrder: number;
   readonly phaseId: string;
   readonly phaseKo: string;
+  readonly gateCheckKo?: string;
   readonly skill: string;
   readonly folder: string;
   readonly confidence: number;
@@ -155,6 +156,8 @@ export interface StudioSkillExecutionStepView {
 export interface StudioSkillActivationBundleView {
   readonly parallelWaves: number;
   readonly maxConcurrency: number;
+  readonly criticalPathSteps?: number;
+  readonly parallelSpeedup?: number;
   readonly geminiSkills: readonly string[];
   readonly localPaths: readonly string[];
   readonly batchDirective: string;
@@ -172,6 +175,7 @@ export interface StudioSkillRouteResultView {
   readonly negatedTargets?: readonly string[];
   readonly pinnedSkills?: readonly string[];
   readonly inlineFilesDetected?: readonly string[];
+  readonly diffFilesDetected?: readonly string[];
   readonly gitFilesDetected?: readonly string[];
   readonly skills: readonly {
     readonly name: string;

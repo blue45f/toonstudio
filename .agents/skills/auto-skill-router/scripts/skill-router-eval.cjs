@@ -1,11 +1,12 @@
 'use strict';
 /**
- * skill-router-eval.cjs: 180-Case Deterministic Adversarial & Chaos Evaluation Suite for SKR4+ v4.5.0.
- * Covers 25 adversarial categories including 10-Domain Raw Code-Snippet AST Fingerprinting + Boilerplate Sanitization,
- * Bilingual Temporal Deferral Scope Gates, Slash-Pin Single-Intent Tail Suppression, Inline Paths/Slash Pins,
- * Bounded Multi-Token Korean Noun-Phrase Negation, 9-Domain Diagnostics, and Parallel-Wave Execution DAGs.
+ * skill-router-eval.cjs: 224-Case Deterministic Adversarial & Chaos Evaluation Suite for SKR4+ v4.7.0.
+ * Covers 32 adversarial categories including Multi-Turn Elliptical Session Continuity (priorQuery),
+ * Submodular Already-Loaded Skill Deduplication (alreadyLoadedSkills), 19-Domain Code/Infra/Diagram/Contract ASTs,
+ * Markdown Code-Fence Language Decoding, Unified Git Diff (+/-) Polarity, Defect-Prevention Polarity Guards,
+ * Phase-Lock Intent Steering, Subagent Parallel Work-Packets, and Chained Multi-Ticket Batch Routing.
  */
-const ADVERSARIAL_180 = [
+const ADVERSARIAL_224 = [
   // 1..24: Golden-24 Cross-Lingual, Multi-Facet MMR, Brand Isolation & Noise Abstention
   { id: 'G01', cat: 'ko-graphics', q: '브러시를 웹어셈블리랑 WebGPU 컴퓨트 셰이더로 극한까지 고도화해줘', expectAny: ['webgpu-wgsl-compute-shaders', 'toonstudio-2d-brush-canvas-engine'] },
   { id: 'G02', cat: 'ko-durability', q: '툰스튜디오 OPFS SQLite 영속성 내구성이랑 멀티클라우드 백업 복구 설계', expectAny: ['toonstudio-opfs-sqlite-durability', 'offline-pwa-firebase-sync'] },
@@ -211,14 +212,427 @@ const ADVERSARIAL_180 = [
   { id: 'O178', cat: 'combined-ast-defer-dag', q: "배포는 나중에 하고 export const episodes = pgTable('episodes', { id: uuid('id').defaultRandom().primaryKey() }); 무중단 마이그레이션이랑 ㅍㄹㅇㄹㅇㅌ 접근성 검증", opts: { topK: 3, gemini: true, plan: true }, expectAllInTop3: [['postgres-drizzle-migrations'], ['playwright-ux-verification']], expectCodeAst: 'ast-drizzle-orm-schema', expectNegated: '배포', expectMonotonicPhases: true, expectValidBundle: true },
   { id: 'O179', cat: 'hold-off-on-en-defer', q: 'hold off on Framer Motion animations and refactor React TypeScript state store first', opts: { gemini: true }, expectAny: ['react-ts-architecture', 'zustand-v5-patterns', 'react-best-practices'], forbidAnyInTop3: ['framer-motion', 'motion-micro-interactions'], expectNegated: 'framer' },
   { id: 'O180', cat: 'temporal-noise-abstain-guard', q: '청소는 나중에 하고 일단 저녁 메뉴로 삼겹살 먹을까 김치찌개 먹을까', expectEmpty: true },
+  // 181..187: Unified Git Diff Polarity (`+` Added vs `-` Removed Library Negation & Canonical `b/` Path Extraction)
+  {
+    id: 'UD181',
+    cat: 'diff-prisma-to-drizzle-polarity',
+    q: "diff --git a/apps/api/src/db/schema.ts b/apps/api/src/db/schema.ts\n--- a/apps/api/src/db/schema.ts\n+++ b/apps/api/src/db/schema.ts\n@@ -1,3 +1,3 @@\n-import { PrismaClient } from '@prisma/client';\n-const prisma = new PrismaClient();\n+import { pgTable, uuid } from 'drizzle-orm/pg-core';\n+export const episodes = pgTable('episodes', { id: uuid('id').defaultRandom().primaryKey() });\n스키마 패치 마이그레이션 점검",
+    opts: { gemini: true },
+    expectTop1: 'postgres-drizzle-migrations',
+    forbidAnyInTop3: ['prisma-cli', 'prisma-client-api'],
+    expectCodeAst: 'ast-unified-git-diff',
+    expectNegated: 'prisma',
+    expectDiffFile: 'apps/api/src/db/schema.ts',
+  },
+  {
+    id: 'UD182',
+    cat: 'diff-framer-to-view-transition',
+    q: "--- a/apps/web/src/PageTransition.tsx\n+++ b/apps/web/src/PageTransition.tsx\n@@ -4,3 +4,2 @@\n-import { motion, AnimatePresence } from 'framer-motion';\n-<motion.div initial={{ opacity: 0 }} />\n+document.startViewTransition(() => navigate(nextRoute));\n순수 CSS 뷰 트랜지션 페이지 전환 패치 검증",
+    opts: { gemini: true },
+    expectAny: ['vercel-react-view-transitions', 'page-transitions', 'css-native'],
+    forbidAnyInTop3: ['framer-motion', 'framer-motion-animator', 'motion-micro-interactions'],
+    expectCodeAst: 'ast-unified-git-diff',
+    expectNegated: 'framer',
+    expectDiffFile: 'apps/web/src/PageTransition.tsx',
+  },
+  {
+    id: 'UD183',
+    cat: 'diff-yjs-to-loro-opfs',
+    q: "diff --git a/apps/web/src/sync/collab.ts b/apps/web/src/sync/collab.ts\n--- a/apps/web/src/sync/collab.ts\n+++ b/apps/web/src/sync/collab.ts\n@@ -1,2 +1,3 @@\n-import * as Y from 'yjs';\n-const doc = new Y.Doc();\n+const doc = new LoroDoc();\n+const handle = await fileHandle.createSyncAccessHandle();\nOPFS 내구성 동기화 패치",
+    opts: { gemini: true },
+    expectAny: ['toonstudio-opfs-sqlite-durability', 'toonstudio-domain-suite', 'offline-pwa-firebase-sync'],
+    forbidAnyInTop3: ['yjs-best-practices'],
+    expectCodeAst: 'ast-loro-crdt-opfs',
+    expectNegated: 'yjs',
+    expectDiffFile: 'apps/web/src/sync/collab.ts',
+  },
+  {
+    id: 'UD184',
+    cat: 'diff-wgsl-compute-added',
+    q: "diff --git a/apps/web/src/gpu/dab.wgsl b/apps/web/src/gpu/dab.wgsl\n--- a/apps/web/src/gpu/dab.wgsl\n+++ b/apps/web/src/gpu/dab.wgsl\n@@ -1,2 +1,4 @@\n+@compute @workgroup_size(64, 1, 1)\n+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {}\n컴퓨트 셰이더 워크그룹 최적화",
+    opts: { gemini: true },
+    expectAny: ['webgpu-wgsl-compute-shaders', 'webgpu-impl-performance'],
+    expectCodeAst: 'ast-wgsl-shader',
+    expectDiffFile: 'apps/web/src/gpu/dab.wgsl',
+  },
+  {
+    id: 'UD185',
+    cat: 'diff-threejs-to-canvas2d-chart',
+    q: "--- a/apps/web/src/Chart.tsx\n+++ b/apps/web/src/Chart.tsx\n@@ -1,3 +1,3 @@\n-import * as THREE from 'three';\n-const scene = new THREE.Scene();\n+const ctx = canvas.getContext('2d');\n순수 Canvas2D 데이터 시각화 차트 전환",
+    expectAny: ['canvas2d-data-visualization', 'data-visualization'],
+    forbidAnyInTop3: ['threejs-data-visualization', 'threejs-fundamentals'],
+    expectNegated: 'threejs',
+  },
+  {
+    id: 'UD186',
+    cat: 'diff-firebase-to-supabase-rls',
+    q: "diff --git a/supabase/migrations/009_rls.sql b/supabase/migrations/009_rls.sql\n--- a/src/firebase.ts\n+++ b/supabase/migrations/009_rls.sql\n@@ -1,2 +1,3 @@\n-import { getFirestore } from 'firebase/firestore';\n+ALTER TABLE episodes ENABLE ROW LEVEL SECURITY;\n+CREATE POLICY ep_iso ON episodes USING (owner_id = auth.uid());\n수파베이스 RLS 정책 전환",
+    opts: { gemini: true },
+    expectAny: ['postgres-drizzle-migrations', 'supabase-postgres-best-practices'],
+    forbidAnyInTop3: ['firebase-firestore', 'firestore-rules-creation', 'offline-pwa-firebase-sync'],
+    expectCodeAst: 'ast-postgres-rls-ddl',
+    expectNegated: 'firebase',
+  },
+  {
+    id: 'UD187',
+    cat: 'diff-plus-playwright-wave-dag',
+    q: "diff --git a/src/db/schema.ts b/src/db/schema.ts\n--- a/src/db/schema.ts\n+++ b/src/db/schema.ts\n@@ -1,2 +1,2 @@\n-import { PrismaClient } from '@prisma/client';\n+export const cuts = pgTable('cuts', { id: uuid('id').defaultRandom().primaryKey() });\n드리즐 스키마 패치랑 플레이라이트 접근성 E2E 검증",
+    opts: { topK: 3, gemini: true, plan: true },
+    expectAllInTop3: [['postgres-drizzle-migrations'], ['playwright-ux-verification']],
+    forbidAnyInTop3: ['prisma-cli'],
+    expectMonotonicPhases: true,
+    expectValidBundle: true,
+  },
+  // 188..194: Bilingual Defect-Prevention Polarity Guards ("<증상> 없이" / "without <symptom>")
+  {
+    id: 'DP188',
+    cat: 'defect-ko-memory-leak-free',
+    q: '메모리 누수 없이 WebGPU 스트로크 버퍼 레이아웃 재사용 최적화',
+    opts: { gemini: true },
+    expectAny: ['webgpu-wgsl-memory-layout', 'memory-leak-debugging', 'canvas-webgpu-3d-guard', 'extreme-performance-quality-swarm'],
+    expectZeroNegated: true,
+  },
+  {
+    id: 'DP189',
+    cat: 'defect-ko-register-spill-free',
+    q: '레지스터 스필 없이 WGSL 컴퓨트 셰이더 워크그룹 최적화해줘',
+    opts: { gemini: true },
+    expectAny: ['webgpu-wgsl-compute-shaders', 'webgpu-impl-performance'],
+    expectZeroNegated: true,
+  },
+  {
+    id: 'DP190',
+    cat: 'defect-ko-layout-shift-free',
+    q: '레이아웃 시프트 없이 한글 프리텐다드 다이나믹 서브셋 폰트 최적화',
+    opts: { gemini: true },
+    expectTop1: 'korean-typography',
+    expectZeroNegated: true,
+  },
+  {
+    id: 'DP191',
+    cat: 'defect-ko-race-conflict-free',
+    q: '동시성 경합 없이 툰스튜디오 OPFS SQLite 멀티탭 저장소 동기화',
+    opts: { gemini: true },
+    expectAny: ['toonstudio-opfs-sqlite-durability', 'toonstudio-domain-suite', 'offline-pwa-firebase-sync'],
+    expectZeroNegated: true,
+  },
+  {
+    id: 'DP192',
+    cat: 'defect-en-without-memory-leaks',
+    q: 'optimize WebGPU WGSL compute buffer arena without memory leaks or register spills',
+    opts: { gemini: true },
+    expectAny: ['webgpu-wgsl-memory-layout', 'webgpu-wgsl-compute-shaders', 'memory-leak-debugging'],
+    expectZeroNegated: true,
+  },
+  {
+    id: 'DP193',
+    cat: 'defect-en-without-hydration-mismatch',
+    q: 'refactor Next.js React 19 server components without hydration mismatch',
+    opts: { gemini: true },
+    expectAny: ['react-ts-architecture', 'nextjs', 'react-best-practices'],
+    expectZeroNegated: true,
+  },
+  {
+    id: 'DP194',
+    cat: 'defect-mixed-real-neg-plus-defect-goal',
+    q: 'Prisma 말고 Drizzle ORM으로 데이터 손실이나 데드락 없이 무중단 마이그레이션 설계',
+    opts: { gemini: true },
+    expectAny: ['postgres-drizzle-migrations', 'drizzle-orm-patterns'],
+    forbidAnyInTop3: ['prisma-cli', 'prisma-client-api'],
+    expectNegated: 'prisma',
+  },
+  // 195..200: Extended 14-Domain Manifest/App-Router ASTs & Phase-Locked Audit/Spec Steering
+  {
+    id: 'MP195',
+    cat: 'ast-cargo-toml-cdylib-wgpu',
+    q: '[package]\nname = "brush-core"\nversion = "0.4.2"\nedition = "2021"\n[lib]\ncrate-type = ["cdylib"]\n[dependencies]\nwgpu = "24.0"\nwasm-bindgen = "0.2"\n빌드 크기 및 SIMD 최적화',
+    opts: { gemini: true },
+    expectAny: ['wasm-agent', 'rust-review', 'extreme-performance-quality-swarm'],
+    forbidAnyInTop3: ['version-bump'],
+    expectCodeAst: 'ast-cargo-wasm-manifest',
+  },
+  {
+    id: 'MP196',
+    cat: 'ast-cloudflare-wrangler-d1-r2',
+    q: 'name = "studio-edge"\ncompatibility_date = "2026-10-01"\n[[d1_databases]]\nbinding = "DB"\n[[r2_buckets]]\nbinding = "ASSETS"\n워커 배포 구성 점검',
+    expectAny: ['cloudflare-deploy', 'workers-best-practices', 'workers-development', 'cloudflare'],
+    forbidAnyInTop3: ['version-bump'],
+    expectCodeAst: 'ast-cloudflare-wrangler',
+  },
+  {
+    id: 'MP197',
+    cat: 'ast-nextjs-use-server-action',
+    q: "'use server'; export async function saveEpisode() { revalidatePath('/studio'); return NextResponse.json({ ok: true }); } 캐시 무효화 점검",
+    opts: { gemini: true },
+    expectAny: ['nextjs', 'next-cache-components', 'react-ts-architecture'],
+    forbidAnyInTop3: ['blender-export'],
+    expectCodeAst: 'ast-nextjs-app-router',
+  },
+  {
+    id: 'MP198',
+    cat: 'phase-lock-readonly-redteam-audit',
+    q: '코드는 수정하지 말고 현재 변경분에 대해 레드팀 적대적 검증이랑 프로덕션 준비도 감사만 해줘',
+    opts: { gemini: true },
+    expectAllInTop3: [['adversarial-fresh-verifier'], ['production-readiness-check']],
+  },
+  {
+    id: 'MP199',
+    cat: 'phase-lock-arch-spec-only',
+    q: '직접 코드 구현은 하지 말고 신규 서비스 PRD 기술 스펙이랑 C4 Mermaid 아키텍처 다이어그램만 설계해줘',
+    opts: { gemini: true },
+    expectAny: ['system-architecture-planning', 'c4-architecture', 'design-doc-mermaid'],
+  },
+  {
+    id: 'MP200',
+    cat: 'defect-guard-noise-abstain',
+    q: '후회 없이 오늘 저녁 메뉴로 짬뽕 먹을까 짜장면 먹을까 탕수육 시킬까',
+    expectEmpty: true,
+  },
+  // 201..206: Multi-Turn Elliptical / Anaphoric Session Continuity (priorQuery + Brand/Stack Carryover + Chatter Guard)
+  {
+    id: 'SC201',
+    cat: 'session-carry-wgsl-bottleneck',
+    q: '방금 짠 거 렌더링 병목 점검하고 최적화해줘',
+    opts: { gemini: true, priorQuery: '웹툰 WebGPU WGSL 브러시 컴퓨트 셰이더 파이프라인 구현' },
+    expectTop1: 'webgpu-impl-performance',
+    forbidAnyInTop3: ['ko-text-lint'],
+    expectSessionCarryover: true,
+  },
+  {
+    id: 'SC202',
+    cat: 'session-carry-pgtable-rls',
+    q: '거기에 RLS 테넌트 격리 보안 정책이랑 무중단 인덱스도 추가해줘',
+    opts: { gemini: true, priorQuery: "export const cuts = pgTable('cuts', { id: uuid('id').defaultRandom().primaryKey() });" },
+    expectTop1: 'postgres-drizzle-migrations',
+    expectSessionCarryover: true,
+  },
+  {
+    id: 'SC203',
+    cat: 'session-carry-brand-pilates',
+    q: '이어서 호흡 보이스 큐 리허설 점검해줘',
+    opts: { gemini: true, priorQuery: '필라테스 50분 시퀀스 빌더 설계' },
+    expectAny: ['pilates-flow-domain-suite', 'pilates-voice-cue-rehearsal-engine'],
+    forbidAnyInTop3: ['toonstudio-domain-suite', 'ko-text-lint'],
+    expectSessionCarryover: true,
+  },
+  {
+    id: 'SC204',
+    cat: 'session-carry-en-vrm-retarget',
+    q: 'now optimize humanoid bone retargeting and shader performance on it',
+    opts: { gemini: true, priorQuery: 'Blender VRM 3D 캐릭터 아바타 임포트' },
+    expectAny: ['humanoid-motion-retarget', 'blender-3d-vrm-modeling', 'vrm-avatar-authoring'],
+    expectSessionCarryover: true,
+  },
+  {
+    id: 'SC205',
+    cat: 'session-carry-pivot-kills-prior-neg',
+    q: '방금 거 Prisma 대신 Drizzle ORM으로 마이그레이션해줘',
+    opts: { gemini: true, priorQuery: 'Prisma ORM으로 데이터베이스 스키마 구성' },
+    expectAny: ['drizzle-orm-patterns', 'postgres-drizzle-migrations'],
+    forbidAnyInTop3: ['prisma-cli', 'prisma-client-api'],
+    expectNegated: 'prisma',
+    expectSessionCarryover: true,
+  },
+  {
+    id: 'SC206',
+    cat: 'session-carry-chatter-abstain-guard',
+    q: '방금 점심 먹었는데 오늘 저녁 메뉴로 치킨 먹을까 피자 먹을까',
+    opts: { gemini: true, priorQuery: '웹툰 WebGPU WGSL 브러시 컴퓨트 셰이더 파이프라인 구현' },
+    expectEmpty: true,
+  },
+  // 207..212: Submodular Already-Loaded Skill Deduplication (alreadyLoadedSkills Incremental Conditioning)
+  {
+    id: 'LD207',
+    cat: 'loaded-dedup-db-to-pwa-playwright',
+    q: '수파베이스 드리즐 스키마에 오프라인 PWA 동기화랑 플레이라이트 접근성 검증도 붙여줘',
+    opts: { gemini: true, alreadyLoadedSkills: ['user:postgres-drizzle-migrations', 'drizzle-orm-patterns', 'supabase-postgres-best-practices'] },
+    expectAllInTop3: [['offline-pwa-firebase-sync'], ['playwright-ux-verification']],
+    forbidAnyInTop3: ['postgres-drizzle-migrations', 'drizzle-orm-patterns', 'supabase-postgres-best-practices'],
+    expectDeduped: 'postgres-drizzle-migrations',
+    expectMinCollectiveCov: 80,
+  },
+  {
+    id: 'LD208',
+    cat: 'loaded-dedup-csv-ui-to-typo-redteam',
+    q: '바이브코딩 슬롭 화면 정돈하고 한글 프리텐다드 타이포그래피랑 커밋 전 레드팀 검증 돌려줘',
+    opts: { gemini: true, alreadyLoadedSkills: 'user:unslop, hallmark-taste-anti-slop' },
+    expectAllInTop3: [['korean-typography'], ['adversarial-fresh-verifier']],
+    forbidAnyInTop3: ['unslop', 'hallmark-taste-anti-slop'],
+    expectDeduped: 'unslop',
+  },
+  {
+    id: 'LD209',
+    cat: 'loaded-dedup-psst-to-humanize-grammar',
+    q: '예창패 사업계획서 AI 번역투 윤문하고 국립국어원 맞춤법 최종 교열해줘',
+    opts: { gemini: true, alreadyLoadedSkills: ['business-plan-advancement', 'business-plan-psst', 'korean-startup-grants'] },
+    expectAllInTop3: [['humanize-korean', 'humanizer-ko'], ['korean-grammar-checker', 'ko-text-lint']],
+    forbidAnyInTop3: ['business-plan-advancement', 'business-plan-psst', 'korean-startup-grants'],
+    expectDeduped: 'business-plan-advancement',
+  },
+  {
+    id: 'LD210',
+    cat: 'loaded-dedup-plus-prior-defect-guard',
+    q: '거기에 메모리 누수 없이 스트로크 버퍼 레이아웃 최적화도 해줘',
+    opts: { gemini: true, priorQuery: 'WGSL 컴퓨트 셰이더 커널 작성', alreadyLoadedSkills: ['webgpu-wgsl-compute-shaders'] },
+    expectAny: ['memory-leak-debugging', 'webgpu-wgsl-memory-layout', 'toonstudio-2d-brush-canvas-engine'],
+    forbidAnyInTop3: ['webgpu-wgsl-compute-shaders'],
+    expectDeduped: 'webgpu-wgsl-compute-shaders',
+    expectZeroNegated: true,
+    expectSessionCarryover: true,
+  },
+  {
+    id: 'LD211',
+    cat: 'slash-pin-overrides-loaded-dedup',
+    q: '/unslop 이 화면 간격 다시 한 번만 점검해줘',
+    opts: { gemini: true, alreadyLoadedSkills: ['unslop'] },
+    expectTop1: 'unslop',
+  },
+  {
+    id: 'LD212',
+    cat: 'loaded-dedup-chatter-abstain-guard',
+    q: '오늘 야식으로 라멘 먹을까 떡볶이 먹을까 고민중',
+    opts: { gemini: true, alreadyLoadedSkills: ['postgres-drizzle-migrations', 'playwright-ux-verification'] },
+    expectEmpty: true,
+  },
+  // 213..218: 19-Domain Framework/Diagram/Contract/CI ASTs + Markdown Code-Fence Language Tag Decoder
+  {
+    id: 'FC213',
+    cat: 'ast-nestjs-controller-injectable',
+    q: "@Controller('studio-ecosystem') export class EcoController { constructor(private readonly svc: EcoService) {} } @Injectable() 가드 및 DTO 스키마 검증",
+    opts: { gemini: true },
+    expectTop1: 'nestjs-zod',
+    forbidAnyInTop3: ['blender-export'],
+    expectCodeAst: 'ast-nestjs-decorator',
+  },
+  {
+    id: 'FC214',
+    cat: 'ast-remotion-usecurrentframe',
+    q: 'const frame = useCurrentFrame(); const { fps } = useVideoConfig(); const opacity = interpolate(frame, [0, 30], [0, 1]); 자막 시네마 렌더링',
+    opts: { gemini: true },
+    expectAny: ['remotion-render', 'remotion-captions', 'remotion-best-practices', 'canvas-webgpu-3d-guard'],
+    expectCodeAst: 'ast-remotion-composition',
+  },
+  {
+    id: 'FC215',
+    cat: 'fence-mermaid-c4-container',
+    q: '```mermaid\nC4Container\nContainer(api, "Studio API", "NestJS")\n```\n컨테이너 아키텍처 다이어그램 정리',
+    opts: { gemini: true },
+    expectTop1: 'c4-architecture',
+    forbidAnyInTop3: ['nestjs-zod'],
+    expectCodeAst: 'ast-mermaid-c4-diagram',
+    expectFencedLang: 'mermaid',
+  },
+  {
+    id: 'FC216',
+    cat: 'ast-zod-openapi-no-protein-db',
+    q: 'openapi: "3.1.0" 스펙이랑 const RouteReq = z.object({ query: z.string(), topK: z.number() }); 타입스크립트 스키마 생성',
+    opts: { gemini: true },
+    expectTop1: 'openapi-to-typescript',
+    forbidAnyInTop3: ['string-database'],
+    expectCodeAst: 'ast-zod-openapi-contract',
+  },
+  {
+    id: 'FC217',
+    cat: 'ast-github-actions-workflow-audit',
+    q: 'on: workflow_dispatch:\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n워크플로 보안 권한 감사',
+    opts: { gemini: true },
+    expectTop1: 'agentic-actions-auditor',
+    expectCodeAst: 'ast-github-actions-ci',
+  },
+  {
+    id: 'FC218',
+    cat: 'fence-wgsl-minimal-snippet',
+    q: '```wgsl\nlet out_color = src * alpha;\n```\n이 코드 연산 병목 최적화',
+    opts: { gemini: true },
+    expectAny: ['webgpu-wgsl-fragment-shaders', 'webgpu-impl-performance', 'webgpu-wgsl-compute-shaders'],
+    expectFencedLang: 'wgsl',
+  },
+  // 219..224: Subagent Parallel Work-Packets, Phase-Lock Telemetry & Chained Multi-Ticket Batch Routing
+  {
+    id: 'WP219',
+    cat: 'workpackets-parallel-lanes-dag',
+    q: 'PostgreSQL Drizzle 스키마 설계하고 웹툰 WebGPU 브러시 엔진과 오프라인 OPFS 동기화 구현하고 Playwright 접근성 검증해줘',
+    opts: { topK: 4, gemini: true, plan: true },
+    expectParallelWave: true,
+    expectWorkPacketsMin: 3,
+    expectMonotonicPhases: true,
+  },
+  {
+    id: 'WP220',
+    cat: 'workpackets-phaselock-readonly-audit',
+    q: '코드는 수정하지 말고 현재 변경분에 대해 레드팀 적대적 검증이랑 서비스 완성도 전수 감사만 해줘',
+    opts: { topK: 3, gemini: true, plan: true },
+    expectAllInTop3: [['adversarial-fresh-verifier'], ['service-completeness-gate']],
+    expectPhaseLock: 'readonly-audit',
+    expectAllPacketsReadOnly: true,
+  },
+  {
+    id: 'WP221',
+    cat: 'workpackets-phaselock-arch-only',
+    q: '직접 코드 구현은 하지 말고 신규 서비스 PRD 기술 스펙이랑 C4 Mermaid 아키텍처 다이어그램만 설계해줘',
+    opts: { topK: 3, gemini: true, plan: true },
+    expectAny: ['system-architecture-planning', 'c4-architecture'],
+    expectPhaseLock: 'architecture-only',
+    expectWorkPacketsMin: 1,
+  },
+  {
+    id: 'WP222',
+    cat: 'diff-plus-loaded-dedup-workpackets',
+    q: "diff --git a/src/db/schema.ts b/src/db/schema.ts\n--- a/src/db/schema.ts\n+++ b/src/db/schema.ts\n@@ -1,2 +1,2 @@\n-import { PrismaClient } from '@prisma/client';\n+export const cuts = pgTable('cuts', { id: uuid('id').defaultRandom().primaryKey() });\n드리즐 스키마 패치에 플레이라이트 접근성 테스트랑 커밋 전 레드팀 검증 추가",
+    opts: { topK: 3, gemini: true, plan: true, alreadyLoadedSkills: ['postgres-drizzle-migrations', 'drizzle-orm-patterns'] },
+    expectAllInTop3: [['playwright-ux-verification'], ['adversarial-fresh-verifier']],
+    forbidAnyInTop3: ['prisma-cli', 'postgres-drizzle-migrations', 'drizzle-orm-patterns'],
+    expectDeduped: 'postgres-drizzle-migrations',
+    expectNegated: 'prisma',
+    expectWorkPacketsMin: 2,
+  },
+  {
+    id: 'WP223',
+    cat: 'batch-chained-3turn-zero-overlap',
+    batchQueries: [
+      '수파베이스 드리즐 스키마 설계',
+      '거기에 웹툰 WebGPU 브러시 셰이더 구현',
+      '방금 만든 거 플레이라이트 접근성 검증과 레드팀 감사',
+    ],
+    opts: { topK: 2, gemini: true, chainSession: true, plan: true },
+    expectBatchDisjoint: true,
+  },
+  {
+    id: 'WP224',
+    cat: 'fence-unknown-lang-chatter-abstain',
+    q: '```txt\n치킨 vs 피자\n```\n오늘 야식 메뉴 뭐 시킬지 골라줘',
+    opts: { gemini: true, plan: true },
+    expectEmpty: true,
+  },
 ];
-function evaluateCase(tc, routeInternalFn, routeFn) {
+
+function evaluateCase(tc, routeInternalFn, routeFn, routeBatchFn) {
+  if (tc.batchQueries) {
+    if (typeof routeBatchFn !== 'function') return { pass: false, names: [], reason: 'missing_routeBatch' };
+    const batchOut = routeBatchFn(tc.batchQueries, { ...(tc.opts || {}), noCache: true });
+    if (batchOut.length !== tc.batchQueries.length) return { pass: false, names: [], reason: 'batch_len_mismatch' };
+    const seen = new Set();
+    const flatNames = [];
+    for (let i = 0; i < batchOut.length; i += 1) {
+      const stepNames = batchOut[i].results.map((r) => r.folder || r.name);
+      if (stepNames.length === 0) return { pass: false, names: flatNames, reason: `empty_batch_step:${i + 1}` };
+      for (const n of stepNames) {
+        flatNames.push(n);
+        if (tc.expectBatchDisjoint && seen.has(n)) return { pass: false, names: flatNames, reason: `duplicate_across_chained_batch:${n}` };
+        seen.add(n);
+      }
+      if (i > 0 && !batchOut[i].sessionCarryoverUsed) return { pass: false, names: flatNames, reason: `missing_batch_carryover:${i + 1}` };
+    }
+    return { pass: true, names: flatNames, reason: 'batch_chained_verified' };
+  }
   const opts = { topK: 3, ...(tc.opts || {}), noCache: true };
-  const full = routeInternalFn ? routeInternalFn(tc.q, opts) : { results: routeFn(tc.q, opts), collectiveCoveragePct: 100, uncoveredFacets: [], diagnosticsDetected: [], codeSignaturesDetected: [], negatedTargets: [], executionPlan: [], activationBundle: null };
+  const full = routeInternalFn
+    ? routeInternalFn(tc.q, opts)
+    : { results: routeFn(tc.q, opts), collectiveCoveragePct: 100, uncoveredFacets: [], diagnosticsDetected: [], codeSignaturesDetected: [], fencedLangsDetected: [], negatedTargets: [], dedupedLoadedSkills: [], sessionCarryoverUsed: false, phaseLock: null, diffFilesDetected: [], executionPlan: [], activationBundle: null };
   const res = full.results;
   const names = res.map((r) => r.folder || r.name);
   if (tc.expectEmpty) {
-    const emptyOk = res.length === 0 && (!opts.plan || (full.executionPlan || []).length === 0);
+    const emptyOk = res.length === 0 && !full.sessionCarryoverUsed && (!opts.plan || (full.executionPlan || []).length === 0);
     return { pass: emptyOk, names, reason: emptyOk ? 'clean_abstain' : `unexpected_hit:${names.join(',')}` };
   }
   if (res.length === 0) return { pass: false, names, reason: 'empty_results' };
@@ -232,14 +646,38 @@ function evaluateCase(tc, routeInternalFn, routeFn) {
   if (tc.expectCodeAst && !(full.codeSignaturesDetected || []).includes(tc.expectCodeAst)) {
     return { pass: false, names, reason: `missing_code_ast:${tc.expectCodeAst}` };
   }
+  if (tc.expectFencedLang && !(full.fencedLangsDetected || []).includes(tc.expectFencedLang)) {
+    return { pass: false, names, reason: `missing_fenced_lang:${tc.expectFencedLang}` };
+  }
+  if (tc.expectDeduped && !(full.dedupedLoadedSkills || []).includes(tc.expectDeduped)) {
+    return { pass: false, names, reason: `missing_deduped:${tc.expectDeduped}` };
+  }
+  if (tc.expectSessionCarryover && !full.sessionCarryoverUsed) {
+    return { pass: false, names, reason: 'missing_session_carryover' };
+  }
+  if (tc.expectPhaseLock && full.phaseLock !== tc.expectPhaseLock) {
+    return { pass: false, names, reason: `expected_phase_lock:${tc.expectPhaseLock}:got:${full.phaseLock}` };
+  }
   if (tc.expectNegated && !(full.negatedTargets || []).includes(tc.expectNegated)) {
     return { pass: false, names, reason: `missing_negated:${tc.expectNegated}` };
+  }
+  if (tc.expectZeroNegated && (full.negatedTargets || []).length > 0) {
+    return { pass: false, names, reason: `unexpected_negation:${full.negatedTargets.join(',')}` };
+  }
+  if (tc.expectDiffFile && !(full.diffFilesDetected || []).includes(tc.expectDiffFile)) {
+    return { pass: false, names, reason: `missing_diff_file:${tc.expectDiffFile}` };
   }
   if (tc.expectZeroUncovered && (full.uncoveredFacets || []).length > 0) {
     return { pass: false, names, reason: `unexpected_uncovered:${full.uncoveredFacets.join(',')}` };
   }
   if (tc.expectPlanMinSteps && (!full.executionPlan || full.executionPlan.length < tc.expectPlanMinSteps)) {
     return { pass: false, names, reason: `plan_steps_short:${(full.executionPlan || []).length}` };
+  }
+  if (tc.expectWorkPacketsMin && (!full.activationBundle?.workPackets || full.activationBundle.workPackets.length < tc.expectWorkPacketsMin)) {
+    return { pass: false, names, reason: `workpackets_short:${(full.activationBundle?.workPackets || []).length}` };
+  }
+  if (tc.expectAllPacketsReadOnly && (!(full.activationBundle?.workPackets?.length > 0) || !full.activationBundle.workPackets.every((p) => p.readOnlyAudit === true))) {
+    return { pass: false, names, reason: 'expected_all_packets_readonly' };
   }
   if (tc.expectMonotonicPhases && full.executionPlan) {
     for (let i = 1; i < full.executionPlan.length; i += 1) {
@@ -272,28 +710,28 @@ function evaluateCase(tc, routeInternalFn, routeFn) {
   }
   return { pass: true, names, reason: 'dag_verified' };
 }
-function runEvalSuite({ route, routeInternal }, asJson = false) {
+function runEvalSuite({ route, routeInternal, routeBatch }, asJson = false) {
   const t0 = process.hrtime.bigint();
   let passed = 0;
   const failures = [];
   const byCat = {};
-  for (let i = 0; i < ADVERSARIAL_180.length; i += 1) {
-    const tc = ADVERSARIAL_180[i];
-    const outcome = evaluateCase(tc, routeInternal, route);
-    const p = tc.id[0];
+  for (let i = 0; i < ADVERSARIAL_224.length; i += 1) {
+    const tc = ADVERSARIAL_224[i];
+    const outcome = evaluateCase(tc, routeInternal, route, routeBatch);
+    const p = tc.id.replace(/\d+$/, '');
     byCat[p] = byCat[p] || { total: 0, passed: 0 };
     byCat[p].total += 1;
     if (outcome.pass) { passed += 1; byCat[p].passed += 1; }
-    else failures.push({ id: tc.id, cat: tc.cat, q: tc.q, got: outcome.names, reason: outcome.reason });
+    else failures.push({ id: tc.id, cat: tc.cat, q: tc.q || '[batch]', got: outcome.names, reason: outcome.reason });
   }
   const elapsedMs = Number((Number(process.hrtime.bigint() - t0) / 1e6).toFixed(2));
   const summary = {
-    suite: 'SKR4+ Adversarial-180',
+    suite: 'SKR4+ Adversarial-224',
     passed,
-    total: ADVERSARIAL_180.length,
-    accuracyPct: Number(((passed / ADVERSARIAL_180.length) * 100).toFixed(1)),
+    total: ADVERSARIAL_224.length,
+    accuracyPct: Number(((passed / ADVERSARIAL_224.length) * 100).toFixed(1)),
     totalEvalTimeMs: elapsedMs,
-    avgQueryMs: Number((elapsedMs / ADVERSARIAL_180.length).toFixed(3)),
+    avgQueryMs: Number((elapsedMs / ADVERSARIAL_224.length).toFixed(3)),
     breakdown: {
       golden24: `${byCat.G.passed}/${byCat.G.total}`,
       severeTypos: `${byCat.T.passed}/${byCat.T.total}`,
@@ -320,23 +758,32 @@ function runEvalSuite({ route, routeInternal }, asJson = false) {
       codeAstFingerprints: `${byCat.U.passed}/${byCat.U.total}`,
       temporalDeferralGate: `${byCat.J.passed}/${byCat.J.total}`,
       slashFocusAndHomonymGuard: `${byCat.O.passed}/${byCat.O.total}`,
+      unifiedDiffPolarity: `${byCat.UD.passed}/${byCat.UD.total}`,
+      defectPreventionPolarity: `${byCat.DP.passed}/${byCat.DP.total}`,
+      manifestAstAndPhaseLock: `${byCat.MP.passed}/${byCat.MP.total}`,
+      multiTurnSessionContinuity: `${byCat.SC.passed}/${byCat.SC.total}`,
+      loadedSkillDeduplication: `${byCat.LD.passed}/${byCat.LD.total}`,
+      extended19AstAndCodeFence: `${byCat.FC.passed}/${byCat.FC.total}`,
+      subagentWorkPacketsAndBatch: `${byCat.WP.passed}/${byCat.WP.total}`,
     },
     failures,
   };
   if (asJson) console.log(JSON.stringify(summary, null, 2));
   else {
-    console.log(`[SKR4+ Adversarial-180] ${summary.passed}/${summary.total} (${summary.accuracyPct}%) in ${summary.totalEvalTimeMs} ms (${summary.avgQueryMs} ms/query)`);
+    console.log(`[SKR4+ Adversarial-224] ${summary.passed}/${summary.total} (${summary.accuracyPct}%) in ${summary.totalEvalTimeMs} ms (${summary.avgQueryMs} ms/query)`);
     console.log(`  Golden-24: ${summary.breakdown.golden24} | Typos: ${summary.breakdown.severeTypos} | IME: ${summary.breakdown.imeMistypes} | Loanwords: ${summary.breakdown.koreanLoanwords} | Compounds: ${summary.breakdown.unspacedCompounds} | Negations: ${summary.breakdown.queryNegations} | Virtual+File: ${summary.breakdown.virtualAndFileGuards} | Acronym: ${summary.breakdown.acronymAndChaosGuards}`);
     console.log(`  Jamo-Fuzzy: ${summary.breakdown.koreanJamoTypos} | PhaseDAG: ${summary.breakdown.phaseDagAndTripleChaos} | Choseong: ${summary.breakdown.choseongAndShorthand} | Mixed+CompJamo: ${summary.breakdown.compoundJamoAndMixedGlue} | FileSym: ${summary.breakdown.fileSymbolAndChatterGuards} | ContrastivePivot: ${summary.breakdown.contrastivePivotAndMigration} | Chained2Stage: ${summary.breakdown.chainedTwoStageTransduction} | WaveDAG+LeafCwd: ${summary.breakdown.parallelWaveDagAndLeafCwd}`);
     console.log(`  StacktraceDiag: ${summary.breakdown.stacktraceDiagnostics} | MixedParticle+MultiNeg: ${summary.breakdown.mixedParticleAndMultiNeg} | PhoneticAcronym: ${summary.breakdown.phoneticAcronymAndTelemetry} | InlinePath+Slash: ${summary.breakdown.inlinePathAndSlashPins} | ScopedPhraseNeg: ${summary.breakdown.scopedNounPhraseNegation} | ExtDiag+Abbr: ${summary.breakdown.extendedDiagAndAbbrev} | CodeAST: ${summary.breakdown.codeAstFingerprints} | DeferGate: ${summary.breakdown.temporalDeferralGate} | Slash+Homonym: ${summary.breakdown.slashFocusAndHomonymGuard}`);
+    console.log(`  UnifiedDiffPolarity: ${summary.breakdown.unifiedDiffPolarity} | DefectPreventionGuard: ${summary.breakdown.defectPreventionPolarity} | ManifestAST+PhaseLock: ${summary.breakdown.manifestAstAndPhaseLock} | SessionContinuity: ${summary.breakdown.multiTurnSessionContinuity} | LoadedDedup: ${summary.breakdown.loadedSkillDeduplication} | 19-AST+CodeFence: ${summary.breakdown.extended19AstAndCodeFence} | WorkPackets+Batch: ${summary.breakdown.subagentWorkPacketsAndBatch}`);
     for (const f of failures) console.log(`  FAIL ${f.id} (${f.cat}): got=[${f.got.join(', ')}] reason=${f.reason}`);
   }
   if (failures.length > 0) process.exitCode = 1;
   return summary;
 }
 module.exports = {
-  ADVERSARIAL_56: ADVERSARIAL_180, ADVERSARIAL_72: ADVERSARIAL_180,
-  ADVERSARIAL_90: ADVERSARIAL_180, ADVERSARIAL_108: ADVERSARIAL_180,
-  ADVERSARIAL_126: ADVERSARIAL_180, ADVERSARIAL_144: ADVERSARIAL_180,
-  ADVERSARIAL_162: ADVERSARIAL_180, ADVERSARIAL_180, runEvalSuite,
+  ADVERSARIAL_56: ADVERSARIAL_224, ADVERSARIAL_72: ADVERSARIAL_224,
+  ADVERSARIAL_90: ADVERSARIAL_224, ADVERSARIAL_108: ADVERSARIAL_224,
+  ADVERSARIAL_126: ADVERSARIAL_224, ADVERSARIAL_144: ADVERSARIAL_224,
+  ADVERSARIAL_162: ADVERSARIAL_224, ADVERSARIAL_180: ADVERSARIAL_224,
+  ADVERSARIAL_200: ADVERSARIAL_224, ADVERSARIAL_224, runEvalSuite,
 };

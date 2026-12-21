@@ -188,6 +188,7 @@ test('recovers Korean sub-syllable Jamo typos and synthesizes a monotonic 4-phas
     parsed.executionPlan.map((step) => step.phaseOrder),
     [1, 2, 3, 4],
   );
+  assert.equal(typeof parsed.executionPlan[0]?.gateCheckKo, 'string');
   assert.equal(parsed.executionPlan[0]?.folder, 'postgres-drizzle-schema');
   assert.equal(parsed.executionPlan[1]?.folder, 'webgpu-brush-core');
   assert.equal(parsed.executionPlan[2]?.folder, 'unslop-ui-polish');
@@ -282,6 +283,8 @@ test('handles contrastive migration negations, 2-stage chained IME+Jamo/keydrop 
   const parsed = JSON.parse(waveOut.stdout);
   assert.equal(parsed.activationBundle.maxConcurrency, 2);
   assert.equal(parsed.activationBundle.parallelWaves, 3);
+  assert.equal(parsed.activationBundle.criticalPathSteps, 3);
+  assert.equal(parsed.activationBundle.parallelSpeedup, 1.33);
   const parallelSteps = parsed.executionPlan.filter((s) => s.executionMode === 'parallel');
   assert.equal(parallelSteps.length, 2);
   assert.deepEqual(parallelSteps[0]?.dependsOnSteps, [1]);
@@ -416,5 +419,60 @@ test('fingerprints raw code AST snippets, gates temporal deferrals, and reads bi
   assert.equal(gitParsed.results[0]?.folder, 'webgpu-compute-core');
 });
 
+test('separates unified git diff +/- patch polarity and preserves defect-prevention polarity goals', (t) => {
+  const f = fixture(t);
+  f.add('postgres-drizzle-migrations', skill('postgres-drizzle-migrations', 'postgresql drizzle schema migration sql'));
+  f.add('prisma-orm-legacy', skill('prisma-orm-legacy', 'prisma client schema migration'));
+  f.add('webgpu-memory-layout', skill('webgpu-memory-layout', 'webgpu wgsl memory leak layout buffer register spill'));
+  f.add('wasm-cargo-engine', skill('wasm-cargo-engine', 'rust cargo wasm wgpu optimization'));
+  f.add('version-bump', skill('version-bump', 'version bump semver release tag'));
+  f.add('adversarial-red-audit', skill('adversarial-red-audit', 'adversarial red_team audit verification readiness'));
+  for (let i = 0; i < 10; i++) f.add(`filler-diff-${i}`, skill(`filler-diff-${i}`, 'generic archive ledger'));
+  assert.equal(f.indexedCount(f.command('build')), 16);
 
+  // 1. Unified Git Diff Polarity: deleted `-` Prisma import becomes negatedTargets=['prisma'], canonical `b/` path extracted
+  const diffQuery = [
+    'diff --git a/apps/api/src/db/schema.ts b/apps/api/src/db/schema.ts',
+    '--- a/apps/api/src/db/schema.ts',
+    '+++ b/apps/api/src/db/schema.ts',
+    '@@ -1,3 +1,3 @@',
+    "-import { PrismaClient } from '@prisma/client';",
+    '-const prisma = new PrismaClient();',
+    "+import { pgTable, uuid } from 'drizzle-orm/pg-core';",
+    "+export const cuts = pgTable('cuts', { id: uuid('id').defaultRandom().primaryKey() });",
+    '스키마 마이그레이션 점검',
+  ].join('\n');
+  const diffRes = f.command('plan', diffQuery, '--json');
+  assert.equal(diffRes.status, 0, diffRes.stderr);
+  const diffParsed = JSON.parse(diffRes.stdout);
+  assert.equal(diffParsed.results[0]?.folder, 'postgres-drizzle-migrations');
+  assert.equal(diffParsed.results.some((r) => r.folder === 'prisma-orm-legacy'), false);
+  assert.deepEqual(diffParsed.diffFilesDetected, ['apps/api/src/db/schema.ts']);
+  assert.deepEqual(diffParsed.inlineFilesDetected, ['apps/api/src/db/schema.ts']);
+  assert.ok(diffParsed.codeSignaturesDetected.includes('ast-unified-git-diff'));
+  assert.ok(diffParsed.codeSignaturesDetected.includes('ast-drizzle-orm-schema'));
+  assert.deepEqual(diffParsed.negatedTargets, ['prisma']);
 
+  // 2. Korean & English Defect-Prevention Polarity: "메모리 누수 없이" & "without memory leaks" must NOT negate 'memory'
+  const koDefect = f.command('plan', '메모리 누수 없이 WebGPU 버퍼 레이아웃 최적화', '--json');
+  const koDefectParsed = JSON.parse(koDefect.stdout);
+  assert.equal(koDefectParsed.results[0]?.folder, 'webgpu-memory-layout');
+  assert.equal(koDefectParsed.negatedTargets ?? undefined, undefined);
+
+  const enDefect = f.command('plan', 'optimize WebGPU WGSL buffer layout without memory leaks or register spills', '--json');
+  const enDefectParsed = JSON.parse(enDefect.stdout);
+  assert.equal(enDefectParsed.results[0]?.folder, 'webgpu-memory-layout');
+  assert.equal(enDefectParsed.negatedTargets ?? undefined, undefined);
+
+  // 3. Cargo.toml manifest AST without `version = "0.4.2"` misfiring `version-bump`
+  const cargoQuery = '[package]\nname = "brush"\nversion = "0.4.2"\n[lib]\ncrate-type = ["cdylib"]\n[dependencies]\nwgpu = "24.0"\n최적화';
+  const cargoRes = f.command('plan', cargoQuery, '--json');
+  const cargoParsed = JSON.parse(cargoRes.stdout);
+  assert.equal(cargoParsed.results[0]?.folder, 'wasm-cargo-engine');
+  assert.equal(cargoParsed.results.some((r) => r.folder === 'version-bump'), false);
+  assert.ok(cargoParsed.codeSignaturesDetected.includes('ast-cargo-wasm-manifest'));
+
+  // 4. Phase-Lock Read-Only Audit Steering
+  const lockRes = f.routeJson('코드는 수정하지 말고 현재 변경분 레드팀 적대적 감사만 진행해줘');
+  assert.equal(lockRes[0]?.folder, 'adversarial-red-audit');
+});

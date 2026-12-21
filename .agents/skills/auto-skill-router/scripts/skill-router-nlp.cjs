@@ -2,15 +2,19 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  MODIFIER_ANCHORS, STOP_WORDS, KO_SUFFIXES, TOPIC_CONTAINER_NOUNS, KO_CONCEPT_MAP,
-  NEGATION_FAST_GUARD_RE, QUERY_NEGATION_PATTERNS, NON_NEGATED_NOUNS, RAW_WORD_RE,
+  MODIFIER_ANCHORS, STOP_WORDS, KO_SUFFIXES, KO_CONCEPT_MAP, NON_NEGATED_NOUNS, RAW_WORD_RE,
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
-const { detectQueryDiagnostics, sanitizeCodeSnippetNoise, extractInlinePromptSignals } = require(path.join(__dirname, 'skill-router-diag.cjs'));
+const {
+  analyzeUnifiedDiffPatch, detectPhaseLockIntent, detectQueryDiagnostics,
+  sanitizeCodeSnippetNoise, extractInlinePromptSignals, normalizeLoadedSkillSet, hasAnaphoricFollowUp,
+} = require(path.join(__dirname, 'skill-router-diag.cjs'));
 const { extractTrigrams } = require(path.join(__dirname, 'skill-router-indexer.cjs'));
 const {
   hasCompatJamo, hangulToQwerty, qwertyToHangul,
   createKoreanJamoMatcher, isPureChoseongToken, createChoseongMatcher,
 } = require(path.join(__dirname, 'skill-router-ime.cjs'));
+const { createNegationExtractor } = require(path.join(__dirname, 'skill-router-negation.cjs'));
+
 const KO_CONCEPT_BY_KEY = new Map(KO_CONCEPT_MAP);
 const SORTED_KO_ANCHORS = KO_CONCEPT_MAP
   .map((r) => r[0])
@@ -37,18 +41,24 @@ for (let i = 0; i < KO_CONCEPT_MAP.length; i += 1) {
 const matchKoreanJamoFuzzy = createKoreanJamoMatcher(SORTED_KO_ANCHORS);
 const matchKoreanChoseong = createChoseongMatcher(SORTED_KO_ANCHORS);
 const TECH_ACRONYM_RE = /^(?:[A-Z]{2,10}[0-9]{0,2}|[A-Z][a-z]+[A-Z][A-Za-z0-9]*)$/;
-const BOUNDARY_PREP_RE = /^(?:in|for|on|to|with|using|via|when|while|across|from|by|that|so|because|during|into|at|as)$/i;
-const KO_CLAUSE_CONNECTOR_END_RE = /(?:하고|해서|하며|짜고|만들고|끝내고|마치고|올리고|돌리고|고치고|잡고|니까|지만|는데|면서|거나|뒤에|다음|에서|으로)$/;
-const MULTI_WORD_TECH_SUFFIX_RE = /^(?:js|ts|cli|orm|ui|css|sdk|api|gl|gpu)$/i;
 
 function isTechAcronym(rawWord) {
   return rawWord.length >= 3 && rawWord.length <= 14 && TECH_ACRONYM_RE.test(rawWord);
 }
 function splitMixedScriptGlue(str) {
   if (!str) return '';
-  return str
-    .replace(/([A-Za-z0-9.+_-]{2,})([가-힣ㄱ-ㅎ]{1,})/g, '$1 $2')
-    .replace(/([가-힣ㄱ-ㅎ]{2,})([A-Za-z0-9]{2,})/g, '$1 $2');
+  let hasAscii = false, hasKo = false;
+  for (let i = 0; i < str.length; i += 1) {
+    const c = str.charCodeAt(i);
+    if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)) hasAscii = true;
+    else if ((c >= 0xac00 && c <= 0xd7a3) || (c >= 0x3131 && c <= 0x314e)) hasKo = true;
+    if (hasAscii && hasKo) {
+      return str
+        .replace(/([A-Za-z0-9.+_-]{2,})([가-힣ㄱ-ㅎ]{1,})/g, '$1 $2')
+        .replace(/([가-힣ㄱ-ㅎ]{2,})([A-Za-z0-9]{2,})/g, '$1 $2');
+    }
+  }
+  return str;
 }
 function hash64(str) {
   let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
@@ -180,6 +190,30 @@ function tryDecodeImeTarget(rawToken) {
 }
 function decomposeWord(rawWord) {
   const primary = [], sub = [];
+  const len = rawWord.length;
+  if (len >= 2 && len <= 32) {
+    const c0 = rawWord.charCodeAt(0);
+    if (c0 >= 97 && c0 <= 122) {
+      let pureLowerAscii = true;
+      for (let i = 1; i < len; i += 1) {
+        const c = rawWord.charCodeAt(i);
+        if (!((c >= 97 && c <= 122) || (c >= 48 && c <= 57))) { pureLowerAscii = false; break; }
+      }
+      if (pureLowerAscii) {
+        if (!STOP_WORDS.has(rawWord)) {
+          primary.push(rawWord);
+          const eStem = lightEnglishStem(rawWord);
+          if (eStem && !STOP_WORDS.has(eStem)) sub.push(eStem, eStem);
+          const lastCh = rawWord.charCodeAt(len - 1);
+          if (lastCh >= 48 && lastCh <= 57) {
+            const alphaPrefix = rawWord.match(/^([a-z]{3,})\d+$/);
+            if (alphaPrefix && !STOP_WORDS.has(alphaPrefix[1])) sub.push(alphaPrefix[1]);
+          }
+        }
+        return { primary, sub };
+      }
+    }
+  }
   if (/[가-힣]/.test(rawWord) && !hasCompatJamo(rawWord)) {
     const stemmed = stemKorean(rawWord);
     if (!STOP_WORDS.has(stemmed) && stemmed.length >= 2) primary.push(stemmed);
@@ -237,7 +271,8 @@ function tokenizeDocumentZone(text, includeBigrams = false) {
   }
   return tf;
 }
-function expandConceptTokens(rawWord) {
+const CONCEPT_EXPANSION_CACHE = new Map();
+function computeConceptExpansionUncached(rawWord) {
   const { primary, sub } = decomposeWord(rawWord);
   const anchor = primary[0] || sub[0];
   if (!anchor) return null;
@@ -284,163 +319,34 @@ function expandConceptTokens(rawWord) {
       }
     }
   }
-  return { anchor, anchorLow, tokenWeights, canonicalEnHead };
-}
-function ingestNegatedPhraseList(phrase, ingestTarget) {
-  const chunks = phrase.split(/\s*(?:,|\band\b|\bor\b|\bnor\b)\s*/i);
-  let anyHit = false;
-  const trailingWords = [];
-  for (let c = 0; c < chunks.length; c += 1) {
-    const words = chunks[c].trim().split(/\s+/).filter(Boolean);
-    let stopped = false;
-    for (let w = 0; w < words.length; w += 1) {
-      const isSecondWordOfName = w === 1
-        && ((/^[A-Z]/.test(words[0]) && /^[A-Z]/.test(words[1])) || MULTI_WORD_TECH_SUFFIX_RE.test(words[1]));
-      const allowNeg = !stopped && !BOUNDARY_PREP_RE.test(words[w]) && (w === 0 || isSecondWordOfName);
-      if (allowNeg && ingestTarget(words[w])) anyHit = true;
-      else { stopped = true; trailingWords.push(words[w]); }
-    }
+  const tokenEntries = [];
+  for (const [tok, w] of tokenWeights.entries()) {
+    const [hi, lo] = hash64(tok);
+    tokenEntries.push([tok, w, hi, lo]);
   }
-  return { anyHit, remainder: trailingWords.length > 0 ? ' ' + trailingWords.join(' ') : ' ' };
+  return { anchor, anchorLow, tokenWeights, tokenEntries, canonicalEnHead };
 }
-function isTopicOrClauseBoundaryToken(rawTok) {
-  if (!rawTok || KO_CLAUSE_CONNECTOR_END_RE.test(rawTok)) return true;
-  const decoded = tryDecodeImeTarget(rawTok);
-  const eff = (decoded ? decoded.word : rawTok).toLowerCase();
-  const st = /[가-힣]/.test(eff) ? stemKorean(eff) : (lightEnglishStem(eff) || eff);
-  if (STOP_WORDS.has(eff) || STOP_WORDS.has(st) || MODIFIER_ANCHORS.has(st)
-    || TOPIC_CONTAINER_NOUNS.has(eff) || TOPIC_CONTAINER_NOUNS.has(st)) {
-    return true;
-  }
-  if (/[가-힣]/.test(st)) {
-    for (const tn of TOPIC_CONTAINER_NOUNS) {
-      if (tn.length >= 2 && /[가-힣]/.test(tn) && st.includes(tn)) return true;
-    }
-  }
-  return false;
+for (let i = 0; i < KO_CONCEPT_MAP.length; i += 1) {
+  const k = KO_CONCEPT_MAP[i][0];
+  const built = computeConceptExpansionUncached(k);
+  if (built) CONCEPT_EXPANSION_CACHE.set(k, built);
 }
-function extractQueryNegations(query) {
-  let cleanedQuery = splitMixedScriptGlue(query);
-  const negTokenWeights = new Map();
-  const negRoots = new Set();
-  const negatedLabels = [];
-  const imeNegRecovered = [];
-  const fuzzyNegRecovered = [];
-  if (!NEGATION_FAST_GUARD_RE.test(cleanedQuery)) {
-    return { cleanedQuery, negTokenWeights, negRoots, negatedLabels, imeNegRecovered, fuzzyNegRecovered };
-  }
-  const ingestTarget = (rawT) => {
-    const trimmed = rawT.trim();
-    if (!trimmed || trimmed.length < 2) return false;
-    const decoded = tryDecodeImeTarget(trimmed);
-    const effectiveRaw = decoded ? decoded.word : trimmed;
-    const lowT = effectiveRaw.toLowerCase();
-    const stemT = /[가-힣]/.test(lowT) ? stemKorean(lowT) : (lightEnglishStem(lowT) || lowT);
-    if (STOP_WORDS.has(lowT) || STOP_WORDS.has(stemT) || MODIFIER_ANCHORS.has(stemT) || NON_NEGATED_NOUNS.has(lowT) || NON_NEGATED_NOUNS.has(stemT)) return false;
-    const expanded = expandConceptTokens(effectiveRaw);
-    if (!expanded) return false;
-    if (decoded) {
-      if (decoded.kind === 'ime') imeNegRecovered.push([trimmed, decoded.word]);
-      else fuzzyNegRecovered.push([trimmed, decoded.word]);
-    }
-    if (!negatedLabels.includes(stemT)) negatedLabels.push(stemT);
-    negRoots.add(stemT);
-    for (const [tok, w] of expanded.tokenWeights.entries()) {
-      if (!tok.includes('_') && tok.length >= 2) {
-        if ((negTokenWeights.get(tok) || 0) < w) negTokenWeights.set(tok, w);
-        if (w >= 0.85 && tok.length >= 3 && /^[a-z0-9-]+$/.test(tok)) negRoots.add(tok);
-      }
-    }
-    return true;
-  };
-  cleanedQuery = cleanedQuery.replace(
-    /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*에서\s+((?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s+(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})){0,2})\s*(?:으로|로)\s*(마이그레이션|전환|이전|교체|포팅|이관|바꿔|갈아타)/g,
-    (full, src, dst, verb) => (ingestTarget(src) ? ` ${dst} ${verb}` : full)
-  );
-  cleanedQuery = cleanedQuery.replace(
-    /\breplace\s+([A-Za-z0-9_.-]{2,22}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,22}|\s+[A-Za-z0-9_.-]{2,22})*)\s+with\b/gi,
-    (full, src) => (ingestNegatedPhraseList(src, ingestTarget).anyHit ? ' with' : full)
-  );
-  cleanedQuery = cleanedQuery.replace(
-    /\b(?:drop|ditch|avoid|remove)\s+([A-Za-z0-9_.-]{2,22}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,22}|\s+[A-Za-z0-9_.-]{2,22})*)\s+in\s+favor\s+of\b/gi,
-    (full, src) => (ingestNegatedPhraseList(src, ingestTarget).anyHit ? ' ' : full)
-  );
-  cleanedQuery = cleanedQuery.replace(
-    /\b(migrate|migrating|migration|switch|switching|move|moving|port|porting)\s+(?:away\s+)?from\s+([A-Za-z0-9_.-]{2,22}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,22}|\s+[A-Za-z0-9_.-]{2,22})*)\s+to\b/gi,
-    (full, verb, src) => (ingestNegatedPhraseList(src, ingestTarget).anyHit ? ` ${verb} to` : full)
-  );
-  cleanedQuery = cleanedQuery.replace(
-    /\b(?:without|excluding|except|exclude|instead\s+of|rather\s+than)\s+([A-Za-z0-9_.-]{2,22}(?:\s+[A-Za-z0-9_.-]{2,22})?(?:\s*(?:,|\bor\b|\band\b|\bnor\b)\s*[A-Za-z0-9_.-]{2,22}(?:\s+[A-Za-z0-9_.-]{2,22})?)*)/gi,
-    (full, listStr) => {
-      const { anyHit, remainder } = ingestNegatedPhraseList(listStr, ingestTarget);
-      return anyHit ? remainder : full;
-    }
-  );
-  // English temporal deferral clauses ("skip Playwright E2E tests for now", "defer Blender 3D rigging until later", "hold off on X")
-  const ingestDeferredSpan = (spanStr) => {
-    const toks = String(spanStr || '').split(/[\s,&]+/).filter(Boolean);
-    let hit = false;
-    for (let i = 0; i < toks.length; i += 1) {
-      if (!BOUNDARY_PREP_RE.test(toks[i]) && !/^(?:and|or|nor)$/i.test(toks[i]) && ingestTarget(toks[i])) hit = true;
-    }
-    return hit;
-  };
-  cleanedQuery = cleanedQuery.replace(
-    /\b(?:skip|defer|postpone|delay|shelve)\s+([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+[A-Za-z0-9_.-]{2,24}){0,5}?)\s+(?:for\s+now|until\s+later|for\s+later|for\s+the\s+moment)(?:\s*(?:,|\band\b))?/gi,
-    (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
-  );
-  cleanedQuery = cleanedQuery.replace(
-    /\b(?:hold\s+off\s+on|put\s+off)\s+([A-Za-z0-9_.-]{2,24}(?:\s+[A-Za-z0-9_.-]{2,24}){0,3}?)(?=\s+(?:for\s+now|until\s+later|and\b|while\b|then\b|to\b|first\b)|[,.;]|$)/gi,
-    (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
-  );
-  // Korean temporal deferral clauses ("배포랑 플레이라이트 E2E 테스트는 나중에 하고", "3D 블렌더 리깅은 보류하고", "윤문은 이따가 하고")
-  cleanedQuery = cleanedQuery.replace(
-    /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|\s+)){0,5}(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|이|가|도|을|를)?\s*(?:일단\s*)?(?:(?:나중에|이따가|다음에|추후에)(?:\s*(?:하고|하자|진행하고|처리하고|살펴보고|적용하고|추가하고|돌리고))?|뒤로\s*미루고|미뤄\s*두고|미루고|보류하고|제쳐\s*두고|제쳐두고|건너뛰고)/g,
-    (full, phraseGroup) => {
-      const rawToks = String(phraseGroup || '').trim().split(/[\s,]+/).filter(Boolean);
-      if (rawToks.length === 0) return full;
-      const cleanTok = (w) => w.replace(/(?:이랑|랑|과|와|이나|나)$/, '') || w;
-      if (!ingestTarget(cleanTok(rawToks[rawToks.length - 1]))) return full;
-      let firstDefIdx = rawToks.length - 1;
-      for (let k = rawToks.length - 2; k >= 0; k -= 1) {
-        const tok = rawToks[k];
-        if (tok === '및') { firstDefIdx = k; continue; }
-        if (isTopicOrClauseBoundaryToken(tok)) break;
-        if (ingestTarget(cleanTok(tok))) firstDefIdx = k;
-        else break;
-      }
-      const keptPrefix = rawToks.slice(0, firstDefIdx);
-      return keptPrefix.length > 0 ? ' ' + keptPrefix.join(' ') + ' ' : ' ';
-    }
-  );
-  cleanedQuery = cleanedQuery.replace(
-    /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|이나|나|과|와|이랑|랑|\s+및\s+)([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*말(?:고|아줘|아|며)?|(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*마(?:세요|요)?|안\s*쓰(?:고|며)|하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여|줘)?|빼(?:고|줘|서)|생략하(?:고|여|줘)?|없이(?=\s|$)|대신(?:에)?(?=\s|$)|보다(?:는)?(?=\s|$))/g,
-    (full, a, b) => ((ingestTarget(a) | ingestTarget(b)) ? ' ' : full)
-  );
-  // Bounded right-to-left 1-to-3 token Korean noun-phrase negation (preserves topic/container & prior-clause prefixes)
-  const koPhraseNegRe = QUERY_NEGATION_PATTERNS[0];
-  koPhraseNegRe.lastIndex = 0;
-  cleanedQuery = cleanedQuery.replace(koPhraseNegRe, (full, phraseGroup) => {
-    const toks = String(phraseGroup || '').trim().split(/\s+/).filter(Boolean);
-    if (toks.length === 0) return full;
-    if (!ingestTarget(toks[toks.length - 1])) return full;
-    let firstNegIdx = toks.length - 1;
-    for (let k = toks.length - 2; k >= 0; k -= 1) {
-      if (isTopicOrClauseBoundaryToken(toks[k])) break;
-      if (ingestTarget(toks[k])) firstNegIdx = k;
-      else break;
-    }
-    const keptPrefix = toks.slice(0, firstNegIdx);
-    return keptPrefix.length > 0 ? ' ' + keptPrefix.join(' ') + ' ' : ' ';
-  });
-  return { cleanedQuery, negTokenWeights, negRoots, negatedLabels, imeNegRecovered, fuzzyNegRecovered };
+function expandConceptTokens(rawWord) {
+  const hit = CONCEPT_EXPANSION_CACHE.get(rawWord);
+  if (hit !== undefined) return hit;
+  const built = computeConceptExpansionUncached(rawWord);
+  if (rawWord.length <= 36 && CONCEPT_EXPANSION_CACHE.size < 2048) CONCEPT_EXPANSION_CACHE.set(rawWord, built);
+  return built;
 }
+const { extractQueryNegations } = createNegationExtractor({
+  splitMixedScriptGlue, tryDecodeImeTarget, stemKorean, lightEnglishStem, expandConceptTokens,
+});
 const KO_PURE_PARTICLES = new Set([
   '으로부터', '에서는', '에서도', '으로는', '이랑은', '에게서', '처럼은', '으로', '에서', '에게',
   '까지', '부터', '처럼', '이랑', '이나', '에는', '에도', '만을', '만은', '이고', '이며', '보다', '보다는', '없이',
 ]);
 function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null, hasCodeAst = false) {
-  const sanitizedInput = hasCodeAst ? sanitizeCodeSnippetNoise(query, true) : query;
+  const sanitizedInput = (hasCodeAst || (query && query.includes('```'))) ? sanitizeCodeSnippetNoise(query, hasCodeAst) : query;
   const normalizedQuery = splitMixedScriptGlue(sanitizedInput)
     .replace(/\bType\s+['"`]?[A-Za-z0-9_|<>\[\]\s]+['"`]?\s+is\s+not\s+assignable\s+to\s+(?:parameter\s+of\s+)?type\s+['"`]?[A-Za-z0-9_|<>\[\]]+['"`]?/gi, 'typescript typecheck')
     .replace(/\bserver\s+rendered\s+HTML\s+didn'?t\s+match\s+the\s+client\b/gi, 'ssr mismatch')
@@ -495,8 +401,12 @@ function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null,
     seenPrimary.add(expanded.anchor);
     const isModifier = MODIFIER_ANCHORS.has(expanded.anchorLow);
     const modScale = (isModifier ? 0.38 : 1.0) * discount;
-    const scaledTokens = [];
-    for (const [tok, w] of expanded.tokenWeights.entries()) scaledTokens.push([tok, w * modScale]);
+    const entries = expanded.tokenEntries;
+    const scaledTokens = new Array(entries.length);
+    for (let e = 0; e < entries.length; e += 1) {
+      const te = entries[e];
+      scaledTokens[e] = [te[0], te[1] * modScale, te[2], te[3]];
+    }
     if (scaledTokens.length > 0) {
       let coalesced = false;
       if (!isModifier && expanded.canonicalEnHead && expanded.canonicalEnHead.length >= 5) {
@@ -504,12 +414,14 @@ function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null,
         for (let f = 0; f < facets.length; f += 1) {
           if (facets[f].isModifier || facets[f].isBigram || facets[f].isContext) continue;
           if (facets[f].canonicalHead === head) {
-            const existingMap = new Map(facets[f].tokens);
+            const existingMap = new Map();
+            for (let x = 0; x < facets[f].tokens.length; x += 1) existingMap.set(facets[f].tokens[x][0], facets[f].tokens[x]);
             for (let s = 0; s < scaledTokens.length; s += 1) {
-              const [stTok, stW] = scaledTokens[s];
-              if ((existingMap.get(stTok) || 0) < stW) existingMap.set(stTok, stW);
+              const cur = scaledTokens[s];
+              const prev = existingMap.get(cur[0]);
+              if (!prev || prev[1] < cur[1]) existingMap.set(cur[0], cur);
             }
-            facets[f].tokens = Array.from(existingMap.entries());
+            facets[f].tokens = Array.from(existingMap.values());
             coalesced = true;
             break;
           }
@@ -531,7 +443,8 @@ function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null,
     const a = seqForBigrams[i], b = seqForBigrams[i + 1], bg = a + '_' + b;
     if (a !== b && !seenBigrams.has(bg)) {
       seenBigrams.add(bg);
-      facets.push({ label: bg, rawWord: bg, imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: true, isModifier: false, isContext: false, tokens: [[bg, 1.24]] });
+      const [bHi, bLo] = hash64(bg);
+      facets.push({ label: bg, rawWord: bg, imeFrom: null, jamoFrom: null, canonicalHead: null, isBigram: true, isModifier: false, isContext: false, tokens: [[bg, 1.24, bHi, bLo]] });
     }
   }
   if (diagTokens && diagTokens.length > 0) {
@@ -715,8 +628,10 @@ function readCapsuleOnDemand(filePath) {
   } catch { return ''; }
 }
 module.exports = {
-  hash64, popcount32, isTechAcronym, splitMixedScriptGlue, detectQueryDiagnostics,
-  extractInlinePromptSignals, lightEnglishStem, stemKorean, segmentKoreanCompound,
+  hash64, popcount32, isTechAcronym, splitMixedScriptGlue,
+  analyzeUnifiedDiffPatch, detectPhaseLockIntent, detectQueryDiagnostics,
+  extractInlinePromptSignals, normalizeLoadedSkillSet, hasAnaphoricFollowUp,
+  lightEnglishStem, stemKorean, segmentKoreanCompound,
   segmentKoreanCompoundRich, matchKoreanJamoFuzzy, matchKoreanChoseong, decomposeWord,
   tokenizeDocumentZone, expandConceptTokens, extractQueryNegations, analyzeQueryFacets,
   recoverImeTokens, fuzzyRecoverTerm, readCapsuleOnDemand,

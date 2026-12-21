@@ -1,27 +1,34 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * skill-router (SKR4+ v4.5.0 Zero-Object-Alloc Top-48 Min-Heap Data Plane):
+ * skill-router (SKR4+ v4.7.0 Session-Continuity Delta, 19-Domain AST & Subagent WorkPacket Data Plane):
  * First-Char Bucketed Trie + O(1) Hash CSR + 31-Bit Sparse Bitset Arena + Bounded Top-48 Min-Heap +
- * 9-Domain Diagnostics + 10-Domain Code AST Fingerprints + Temporal Deferral Gate + Pure-JS DIRC Git Sensor +
- * Parallel-Wave Execution DAG MMR.
+ * Multi-Turn Anaphoric Session Continuity + Submodular Loaded-Skill MMR Conditioning + 19-Domain Code/Infra ASTs +
+ * Markdown Code-Fence Decoder + Unified Diff (+/-) Polarity + Defect-Guard + Subagent WorkPacket DAG.
  */
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const REAL_DIR = path.dirname(fs.realpathSync(__filename));
-const { BIT_GENERIC_BRAND_META, ALL_BRAND_MASK } = require(path.join(REAL_DIR, 'skill-router-lexicon.cjs'));
+const { ALL_BRAND_MASK } = require(path.join(REAL_DIR, 'skill-router-lexicon.cjs'));
 const {
   createIndexer, computeDirectoryDigest, cacheHeaderIsValid,
   mountBinaryIndex, decodeSkillMeta, decodeFolderTupleFast, getFolderIdMap, lookupTermO1,
 } = require(path.join(REAL_DIR, 'skill-router-indexer.cjs'));
 const {
-  hash64, popcount32, detectQueryDiagnostics, extractInlinePromptSignals, lightEnglishStem,
-  tokenizeDocumentZone, expandConceptTokens, extractQueryNegations, analyzeQueryFacets,
+  hash64, popcount32, analyzeUnifiedDiffPatch, detectPhaseLockIntent,
+  detectQueryDiagnostics, extractInlinePromptSignals, normalizeLoadedSkillSet, hasAnaphoricFollowUp,
+  lightEnglishStem, tokenizeDocumentZone, expandConceptTokens, extractQueryNegations, analyzeQueryFacets,
   recoverImeTokens, fuzzyRecoverTerm, readCapsuleOnDemand,
 } = require(path.join(REAL_DIR, 'skill-router-nlp.cjs'));
 const {
-  compileVirtualCatalog, detectWorkspaceSignals, detectQueryBrandMask, runBuiltInBench,
+  MAX_ARENA_SKILLS, MAX_ARENA_FACETS, MAX_USABLE_FACETS, MAX_ARENA_TERMS, MAX_QUERY_TERMS,
+  arenaGen, arenaFacetMask, arenaTouched, arenaF1, arenaF2, arenaNeg, arenaMaxIdf,
+  termOwnerGen, termOwnerTouched, termOwnerFacet, termOwnerWeight, termOwnerIdf, domOrdinalScratch,
+  nextArenaGeneration, touchArenaSkillFast, accumulateFacetSlot, scoreAndInsertCandidate, materializeSortedPool,
+} = require(path.join(REAL_DIR, 'skill-router-arena.cjs'));
+const {
+  compileVirtualCatalog, detectWorkspaceSignals, detectQueryBrandMask, extractPriorSessionSignals, runBuiltInBench,
 } = require(path.join(REAL_DIR, 'skill-router-context.cjs'));
 const { detectGitModifiedFiles } = require(path.join(REAL_DIR, 'skill-router-git.cjs'));
 const {
@@ -30,24 +37,10 @@ const {
 const {
   handleMcpRequest, runMcpServer, runStreamServer, runDaemonWorker, handleDaemonCmd,
 } = require(path.join(REAL_DIR, 'skill-router-daemon.cjs'));
+const { atomicWriteOwnerFile } = require(path.join(REAL_DIR, 'skill-router-storage.cjs'));
 function canReadDir(d) { try { fs.accessSync(d, fs.constants.R_OK); return fs.statSync(d).isDirectory(); } catch { return false; } }
 function canReadFile(f) { try { fs.accessSync(f, fs.constants.R_OK); return fs.statSync(f).isFile(); } catch { return false; } }
-function safeWrite(p, d) {
-  if (!p) return false;
-  try {
-    const directory = path.dirname(p);
-    fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
-    const dirStat = fs.lstatSync(directory);
-    if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) return false;
-    try {
-      const existing = fs.lstatSync(p);
-      if (!existing.isFile() || existing.isSymbolicLink()) return false;
-    } catch (error) { if (error?.code !== 'ENOENT') return false; }
-    fs.writeFileSync(p, d, { mode: 0o600 });
-    fs.chmodSync(p, 0o600);
-    return true;
-  } catch { return false; }
-}
+function safeWrite(p, d) { return atomicWriteOwnerFile(p, d); }
 let cachedDefaultPaths = null, cachedEnvKey = '', lastPathResolveMs = 0;
 function resolvePaths() {
   const now = Date.now();
@@ -141,203 +134,65 @@ function loadBinaryIndex(explicitPaths) {
   cachedHeaderValid = true;
   return cachedMountedIndex;
 }
-const MAX_ARENA_SKILLS = 2560, MAX_ARENA_FACETS = 32, MAX_USABLE_FACETS = 31, MAX_ARENA_TERMS = 65536, MAX_QUERY_TERMS = 512, MAX_MMR_POOL = 48;
-const arenaGen = new Uint32Array(MAX_ARENA_SKILLS);
-const arenaFacetMask = new Uint32Array(MAX_ARENA_SKILLS);
-const arenaTouched = new Uint16Array(MAX_ARENA_SKILLS);
-const arenaF1 = new Float32Array(MAX_ARENA_SKILLS * MAX_ARENA_FACETS);
-const arenaF2 = new Float32Array(MAX_ARENA_SKILLS * MAX_ARENA_FACETS);
-const arenaFRest = new Float32Array(MAX_ARENA_SKILLS * MAX_ARENA_FACETS);
-const arenaNeg = new Float32Array(MAX_ARENA_SKILLS);
-const arenaMaxIdf = new Float32Array(MAX_ARENA_SKILLS);
-const poolFScoresArena = new Float32Array(MAX_MMR_POOL * MAX_ARENA_FACETS);
-// Zero-Object-Allocation Top-48 Bounded Min-Heap Buffers
-const heapScore = new Float32Array(MAX_MMR_POOL);
-const heapSkillId = new Int32Array(MAX_MMR_POOL);
-const heapBaseOff = new Int32Array(MAX_MMR_POOL);
-const heapFMask = new Uint32Array(MAX_MMR_POOL);
-const heapFlags = new Uint32Array(MAX_MMR_POOL);
-const heapSigLo = new Uint32Array(MAX_MMR_POOL);
-const heapSigHi = new Uint32Array(MAX_MMR_POOL);
-const heapCovDom = new Uint8Array(MAX_MMR_POOL);
-const heapVirtIdx = new Int16Array(MAX_MMR_POOL);
-const heapCtxMult = new Float32Array(MAX_MMR_POOL);
-const heapSynergy = new Float32Array(MAX_MMR_POOL);
-const heapExact = new Float32Array(MAX_MMR_POOL);
-const heapNeg = new Float32Array(MAX_MMR_POOL);
-const heapFolder = new Array(MAX_MMR_POOL);
-const heapCPref = new Array(MAX_MMR_POOL);
-const termOwnerGen = new Uint32Array(MAX_ARENA_TERMS);
-const termOwnerTouched = new Uint32Array(MAX_QUERY_TERMS);
-const termOwnerFacet = new Uint8Array(MAX_ARENA_TERMS);
-const termOwnerWeight = new Float32Array(MAX_ARENA_TERMS);
-const termOwnerIdf = new Float32Array(MAX_ARENA_TERMS);
-const domOrdinalScratch = new Uint8Array(MAX_ARENA_FACETS);
-let currentArenaGen = 1;
-function touchArenaSkillFast(skillId, gen, touchedCount) {
-  if (arenaGen[skillId] !== gen) {
-    arenaGen[skillId] = gen;
-    arenaFacetMask[skillId] = 0;
-    arenaNeg[skillId] = 0;
-    arenaMaxIdf[skillId] = 0;
-    arenaTouched[touchedCount] = skillId;
-    return touchedCount + 1;
-  }
-  return touchedCount;
-}
-function accumulateFacetSlot(skillId, facetIdx, val) {
-  const slot = skillId * MAX_ARENA_FACETS + facetIdx;
-  const fBit = 1 << facetIdx;
-  if ((arenaFacetMask[skillId] & fBit) === 0) {
-    arenaFacetMask[skillId] |= fBit;
-    arenaF1[slot] = val; arenaF2[slot] = 0; arenaFRest[slot] = 0;
-  } else if (val > arenaF1[slot]) {
-    arenaFRest[slot] += arenaF2[slot]; arenaF2[slot] = arenaF1[slot]; arenaF1[slot] = val;
-  } else if (val > arenaF2[slot]) {
-    arenaFRest[slot] += arenaF2[slot]; arenaF2[slot] = val;
-  } else {
-    arenaFRest[slot] += val;
-  }
-}
-function heapLess(scoreA, folderA, scoreB, folderB) {
-  return scoreA !== scoreB ? scoreA < scoreB : folderA > folderB;
-}
-function pushBoundedPool(
-  hSize, score, skillId, baseOff, fMask, flags, sigLo, sigHi,
-  covDom, virtIdx, ctxMult, synergy, exactBonus, neg, folder, cPref
-) {
-  let pos;
-  if (hSize < MAX_MMR_POOL) {
-    pos = hSize;
-    hSize += 1;
-    while (pos > 0) {
-      const parent = (pos - 1) >>> 1;
-      if (!heapLess(score, folder, heapScore[parent], heapFolder[parent])) break;
-      heapScore[pos] = heapScore[parent]; heapSkillId[pos] = heapSkillId[parent]; heapBaseOff[pos] = heapBaseOff[parent];
-      heapFMask[pos] = heapFMask[parent]; heapFlags[pos] = heapFlags[parent]; heapSigLo[pos] = heapSigLo[parent];
-      heapSigHi[pos] = heapSigHi[parent]; heapCovDom[pos] = heapCovDom[parent]; heapVirtIdx[pos] = heapVirtIdx[parent];
-      heapCtxMult[pos] = heapCtxMult[parent]; heapSynergy[pos] = heapSynergy[parent]; heapExact[pos] = heapExact[parent];
-      heapNeg[pos] = heapNeg[parent]; heapFolder[pos] = heapFolder[parent]; heapCPref[pos] = heapCPref[parent];
-      pos = parent;
-    }
-  } else {
-    if (!heapLess(heapScore[0], heapFolder[0], score, folder)) return hSize;
-    pos = 0;
-    while (true) {
-      const left = (pos << 1) + 1;
-      if (left >= MAX_MMR_POOL) break;
-      const right = left + 1;
-      let smallest = left;
-      if (right < MAX_MMR_POOL && heapLess(heapScore[right], heapFolder[right], heapScore[left], heapFolder[left])) smallest = right;
-      if (!heapLess(heapScore[smallest], heapFolder[smallest], score, folder)) break;
-      heapScore[pos] = heapScore[smallest]; heapSkillId[pos] = heapSkillId[smallest]; heapBaseOff[pos] = heapBaseOff[smallest];
-      heapFMask[pos] = heapFMask[smallest]; heapFlags[pos] = heapFlags[smallest]; heapSigLo[pos] = heapSigLo[smallest];
-      heapSigHi[pos] = heapSigHi[smallest]; heapCovDom[pos] = heapCovDom[smallest]; heapVirtIdx[pos] = heapVirtIdx[smallest];
-      heapCtxMult[pos] = heapCtxMult[smallest]; heapSynergy[pos] = heapSynergy[smallest]; heapExact[pos] = heapExact[smallest];
-      heapNeg[pos] = heapNeg[smallest]; heapFolder[pos] = heapFolder[smallest]; heapCPref[pos] = heapCPref[smallest];
-      pos = smallest;
-    }
-  }
-  heapScore[pos] = score; heapSkillId[pos] = skillId; heapBaseOff[pos] = baseOff;
-  heapFMask[pos] = fMask; heapFlags[pos] = flags; heapSigLo[pos] = sigLo;
-  heapSigHi[pos] = sigHi; heapCovDom[pos] = covDom; heapVirtIdx[pos] = virtIdx;
-  heapCtxMult[pos] = ctxMult; heapSynergy[pos] = synergy; heapExact[pos] = exactBonus;
-  heapNeg[pos] = neg; heapFolder[pos] = folder; heapCPref[pos] = cPref;
-  return hSize;
-}
-function scoreAndInsertCandidate(
-  hSize, baseOff, fMask, domainFacetBitMask, domOrdinals, facetMaxIdf, domainFacetCount,
-  flags, idx, skillId, sigLo, sigHi, negInit, maxIdf, activeBrandMask, stackMask,
-  queryLow, slashPins, negRootsArr, baseMinScore, singleFacetMinScore, virtIdx, vMeta
-) {
-  let folder, fLow, cPref, fSpace;
-  if (virtIdx >= 0) { folder = vMeta.name; fLow = vMeta.fLow; cPref = vMeta.cPref; fSpace = vMeta.fSpace; }
-  else {
-    const hasSlash = slashPins !== null;
-    if (!hasSlash && maxIdf < 1.95 && queryLow.length < 7) return hSize;
-    const tup = decodeFolderTupleFast(idx, skillId);
-    folder = tup[0]; fLow = tup[1]; cPref = tup[2]; fSpace = tup[3];
-    if (!hasSlash && maxIdf < 1.95 && (fSpace === null || fLow.length < 7 || !queryLow.includes(cPref))) return hSize;
-  }
-  const slashBonus = (slashPins !== null && slashPins.has(fLow)) ? 34.0 : 0;
-  if (slashBonus === 0 && domainFacetCount > 0 && (fMask & domainFacetBitMask) === 0) return hSize;
-  const exactBonus = slashBonus + ((fLow.length >= 7 && fSpace !== null && queryLow.length >= fLow.length && (queryLow.includes(fLow) || queryLow.includes(fSpace))) ? 14.0 : 0);
-  if (maxIdf < 1.95 && exactBonus === 0) return hSize;
-  let rawSum = 0, coveredDomainFacets = 0, minDomIdx = 99, maxDomIdx = -1;
-  let m = fMask;
-  while (m !== 0) {
-    const lsb = m & -m;
-    const f = 31 - Math.clz32(lsb);
-    m ^= lsb;
-    const fsVal = arenaF1[baseOff + f] + 0.22 * arenaF2[baseOff + f] + 0.06 * arenaFRest[baseOff + f];
-    rawSum += fsVal;
-    if ((domainFacetBitMask & lsb) !== 0 && fsVal >= 3.2 && facetMaxIdf[f] >= 1.35) {
-      coveredDomainFacets += 1;
-      const ord = domOrdinals[f];
-      if (ord < minDomIdx) minDomIdx = ord;
-      if (ord > maxDomIdx) maxDomIdx = ord;
-    }
-  }
-  if (slashBonus === 0 && domainFacetCount > 0 && coveredDomainFacets === 0) return hSize;
-  let contextMult = (flags & 1) !== 0 ? 1.24 : 1.0;
-  const skillBrand = flags & ALL_BRAND_MASK;
-  if (skillBrand !== 0) {
-    if ((skillBrand & activeBrandMask) !== 0) contextMult *= 1.20;
-    else if (activeBrandMask !== 0) contextMult *= 0.30;
-    else contextMult *= (flags & BIT_GENERIC_BRAND_META) !== 0 ? 0.34 : 0.56;
-  }
-  if (stackMask !== 0 && (flags & stackMask) !== 0) contextMult *= 1.12;
-  const cohesion = coveredDomainFacets >= 2 ? (coveredDomainFacets / (maxDomIdx - minDomIdx + 1)) : 0;
-  const synergy = 1 + 0.12 * Math.min(4, Math.max(0, coveredDomainFacets - 1)) + 0.12 * cohesion;
-  let negTotal = negInit;
-  for (let n = 0; n < negRootsArr.length; n += 1) if (fLow.includes(negRootsArr[n])) negTotal -= 28.0;
-  const totalBase = (rawSum * synergy + exactBonus + negTotal) * contextMult;
-  const minGate = coveredDomainFacets >= 2 || slashBonus > 0 ? baseMinScore : singleFacetMinScore;
-  if (totalBase < minGate) return hSize;
-  if (hSize === MAX_MMR_POOL && totalBase < heapScore[0]) return hSize;
-  return pushBoundedPool(
-    hSize, totalBase, skillId, baseOff, fMask, flags, sigLo, sigHi,
-    coveredDomainFacets, virtIdx, contextMult, synergy, exactBonus, negTotal, folder, cPref
-  );
-}
 function routeInternal(query, opts = {}) {
   const topK = opts.topK || 3, minScoreOpt = opts.minScore, useMmr = opts.useMmr !== false;
   const includeCapsule = Boolean(opts.capsule), wantExplain = Boolean(opts.explain);
   const includeGeminiVirtual = Boolean(opts.gemini), wantPlan = Boolean(opts.plan), noCache = Boolean(opts.noCache);
   const probeFileHeaders = opts.probeFileHeaders !== false, wantGitChanged = probeFileHeaders && Boolean(opts.gitChanged);
-  const emptyBundle = { parallelWaves: 0, maxConcurrency: 0, geminiSkills: [], localPaths: [], batchDirective: '' };
+  const loadedSet = normalizeLoadedSkillSet(opts.alreadyLoadedSkills);
+  const loadedKey = loadedSet ? Array.from(loadedSet).sort().join(',') : '';
+  const priorRaw = opts.priorQuery ? String(opts.priorQuery).trim() : '';
+  const emptyBundle = { parallelWaves: 0, maxConcurrency: 0, criticalPathSteps: 0, parallelSpeedup: 1, geminiSkills: [], localPaths: [], batchDirective: '', workPackets: [] };
   if (!query || !query.trim()) {
-    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: [], codeSignaturesDetected: [], negatedTargets: [], pinnedSkills: [], inlineFilesDetected: [], gitFilesDetected: [], executionPlan: [], activationBundle: emptyBundle };
+    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: [], codeSignaturesDetected: [], fencedLangsDetected: [], negatedTargets: [], pinnedSkills: [], dedupedLoadedSkills: [], sessionCarryoverUsed: false, phaseLock: null, inlineFilesDetected: [], diffFilesDetected: [], gitFilesDetected: [], executionPlan: [], activationBundle: emptyBundle };
   }
   const idx = loadBinaryIndex();
   const gitFilesDetected = (wantGitChanged && opts.cwd && !opts.files) ? detectGitModifiedFiles(opts.cwd, 6) : [];
   const cacheKey = !noCache
-    ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${probeFileHeaders ? 1 : 0}|${gitFilesDetected.join(',')}|${opts.cwd || ''}|${opts.files || ''}|${query}`
+    ? `${idx.fingerprint}|${topK}|${minScoreOpt ?? ''}|${useMmr ? 1 : 0}|${includeCapsule ? 1 : 0}|${wantExplain ? 1 : 0}|${includeGeminiVirtual ? 1 : 0}|${opts.wantVirtualHints ? 1 : 0}|${wantPlan ? 1 : 0}|${probeFileHeaders ? 1 : 0}|${gitFilesDetected.join(',')}|${loadedKey}|${priorRaw}|${opts.cwd || ''}|${opts.files || ''}|${query}`
     : null;
   if (cacheKey) {
     for (let c = 0; c < 64; c += 1) if (queryRingKeys[c] === cacheKey) return queryRingVals[c];
   }
-  const inlineSig = extractInlinePromptSignals(query);
+  const diffInfo = analyzeUnifiedDiffPatch(query);
+  const positiveQuery = diffInfo ? diffInfo.positiveText : query;
+  const diffFilesDetected = diffInfo ? diffInfo.diffFiles : [];
+  const phaseLockOrder = detectPhaseLockIntent(positiveQuery);
+  const phaseLock = phaseLockOrder === 4 ? 'readonly-audit' : (phaseLockOrder === 1 ? 'architecture-only' : null);
+  const inlineSig = extractInlinePromptSignals(positiveQuery, diffFilesDetected.length > 0 ? diffFilesDetected : null);
   const pinnedSkills = inlineSig.slashPins ? Array.from(inlineSig.slashPins) : [];
   const inlineFilesDetected = Array.isArray(inlineSig.inlineFiles) ? inlineSig.inlineFiles : [];
   const effectiveFiles = opts.files || inlineSig.inlineFiles || (gitFilesDetected.length > 0 ? gitFilesDetected : null);
   const ws = detectWorkspaceSignals(opts.cwd, effectiveFiles, { probeFileHeaders });
-  let mergedContextTokens = ws.contextTokens;
+  const cMap = new Map(ws.contextTokens || []);
   if (inlineSig.pkgTokens) {
-    const cMap = new Map(mergedContextTokens || []);
     for (let i = 0; i < inlineSig.pkgTokens.length; i += 1) {
       const [tk, tw] = inlineSig.pkgTokens[i];
       if ((cMap.get(tk) || 0) < tw) cMap.set(tk, tw);
     }
-    mergedContextTokens = Array.from(cMap.entries());
   }
-  const diag = detectQueryDiagnostics(query);
+  const diag = detectQueryDiagnostics(positiveQuery, Boolean(diffInfo));
   const codeSignaturesDetected = (diag && diag.astIds) ? diag.astIds : [];
-  const activeStackMask = ws.stackMask | inlineSig.stackMask | (diag ? diag.stackMask : 0);
-  const { cleanedQuery, negTokenWeights, negRoots, negatedLabels, imeNegRecovered, fuzzyNegRecovered } = extractQueryNegations(query);
-  const facets = analyzeQueryFacets(cleanedQuery, mergedContextTokens, diag ? diag.tokens : null, codeSignaturesDetected.length > 0);
+  const fencedLangsDetected = (diag && diag.fencedLangs) ? diag.fencedLangs : [];
+  const { cleanedQuery, negTokenWeights, negRoots, negatedLabels, imeNegRecovered, fuzzyNegRecovered } = extractQueryNegations(
+    positiveQuery,
+    diffInfo ? diffInfo.removedTargets : null
+  );
+  const priorSession = (priorRaw && hasAnaphoricFollowUp(positiveQuery))
+    ? extractPriorSessionSignals(priorRaw, negTokenWeights, negRoots)
+    : null;
+  if (priorSession) {
+    for (let i = 0; i < priorSession.carryTokens.length; i += 1) {
+      const [tk, tw] = priorSession.carryTokens[i];
+      if ((cMap.get(tk) || 0) < tw) cMap.set(tk, tw);
+    }
+  }
+  const mergedContextTokens = cMap.size > 0 ? Array.from(cMap.entries()) : null;
+  const activeStackMask = ws.stackMask | inlineSig.stackMask | (diag ? diag.stackMask : 0) | (priorSession ? priorSession.stackMask : 0);
+  const hasCodeSignal = codeSignaturesDetected.length > 0 || fencedLangsDetected.length > 0;
+  const facets = analyzeQueryFacets(cleanedQuery, mergedContextTokens, diag ? diag.tokens : null, hasCodeSignal);
   if (facets.length === 0 && !inlineSig.slashPins) {
-    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, negatedTargets: negatedLabels || [], pinnedSkills, inlineFilesDetected, gitFilesDetected, executionPlan: [], activationBundle: emptyBundle };
+    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, fencedLangsDetected, negatedTargets: negatedLabels || [], pinnedSkills, dedupedLoadedSkills: [], sessionCarryoverUsed: false, phaseLock, inlineFilesDetected, diffFilesDetected, gitFilesDetected, executionPlan: [], activationBundle: emptyBundle };
   }
   const F = Math.min(MAX_USABLE_FACETS, facets.length);
   let domainFacetCount = 0, domainFacetBitMask = 0;
@@ -348,8 +203,7 @@ function routeInternal(query, opts = {}) {
       domainFacetCount += 1;
     }
   }
-  currentArenaGen = (currentArenaGen + 1) >>> 0 || 1;
-  const gen = currentArenaGen;
+  const gen = nextArenaGeneration();
   let touchedTermsCount = 0;
   const facetMaxIdf = new Float32Array(F);
   const facetCorrectionRecorded = new Uint8Array(F);
@@ -372,8 +226,11 @@ function routeInternal(query, opts = {}) {
     const toks = facets[f].tokens;
     let facetExactMatched = false;
     for (let t = 0; t < toks.length; t += 1) {
-      const [tok, qWeight] = toks[t];
-      const [hi, lo] = hash64(tok);
+      const entry = toks[t];
+      const tok = entry[0], qWeight = entry[1];
+      let hi, lo;
+      if (entry.length === 4) { hi = entry[2]; lo = entry[3]; }
+      else { const h = hash64(tok); hi = h[0]; lo = h[1]; }
       const termIdx = lookupTermO1(idx, hi, lo);
       if (termIdx >= 0) { facetExactMatched = true; registerResolvedTerm(termIdx, f, qWeight); }
     }
@@ -392,7 +249,7 @@ function routeInternal(query, opts = {}) {
             const [eHi, eLo] = hash64(eTok);
             const eIdx = lookupTermO1(idx, eHi, eLo);
             if (eIdx >= 0 && (!imeRec.requireIndexedExact || idx.termIdfQ[eIdx] >= 2000)) {
-              registerResolvedTerm(eIdx, f, eW); facets[f].tokens.push([eTok, eW]); anyHit = true;
+              registerResolvedTerm(eIdx, f, eW); facets[f].tokens.push([eTok, eW, eHi, eLo]); anyHit = true;
             }
           }
           if (anyHit) {
@@ -418,8 +275,9 @@ function routeInternal(query, opts = {}) {
           if (st) { const [sHi, sLo] = hash64(st); const sIdx = lookupTermO1(idx, sHi, sLo); if (sIdx >= 0) registerResolvedTerm(sIdx, f, effW * 0.94); }
           if (/[가-힣]/.test(recov.word)) {
             const expKo = expandConceptTokens(recov.word);
-            if (expKo) for (const [eTok, eW] of expKo.tokenWeights.entries()) {
-              const [eHi, eLo] = hash64(eTok); const eIdx = lookupTermO1(idx, eHi, eLo);
+            if (expKo) for (let ek = 0; ek < expKo.tokenEntries.length; ek += 1) {
+              const [, eW, eHi, eLo] = expKo.tokenEntries[ek];
+              const eIdx = lookupTermO1(idx, eHi, eLo);
               if (eIdx >= 0) registerResolvedTerm(eIdx, f, eW * recov.discount);
             }
           }
@@ -429,7 +287,8 @@ function routeInternal(query, opts = {}) {
   }
   const N = Math.min(idx.N, MAX_ARENA_SKILLS - 64);
   const queryLow = cleanedQuery.toLowerCase();
-  const activeBrandMask = detectQueryBrandMask(queryLow) | ws.brandMask;
+  const queryBrand = detectQueryBrandMask(queryLow);
+  const activeBrandMask = queryBrand | ws.brandMask | (queryBrand === 0 && priorSession ? priorSession.brandMask : 0);
   const negRootsArr = [];
   for (const nr of negRoots) if (nr.length >= 3) negRootsArr.push(nr);
   let touchedCount = 0;
@@ -482,8 +341,8 @@ function routeInternal(query, opts = {}) {
     hSize = scoreAndInsertCandidate(
       hSize, skillId * MAX_ARENA_FACETS, fMask, domainFacetBitMask, domOrdinalScratch, facetMaxIdf, domainFacetCount,
       idx.skillFlags[skillId], idx, skillId, idx.sigLo[skillId], idx.sigHi[skillId],
-      arenaNeg[skillId], arenaMaxIdf[skillId], activeBrandMask, activeStackMask, queryLow, inlineSig.slashPins, negRootsArr,
-      baseMinScore, singleFacetMinScore, -1, null
+      arenaNeg[skillId], arenaMaxIdf[skillId], activeBrandMask, activeStackMask, phaseLockOrder,
+      queryLow, inlineSig.slashPins, negRootsArr, baseMinScore, singleFacetMinScore, -1, null
     );
   }
   const wantVirtual = includeGeminiVirtual || Boolean(opts.wantVirtualHints);
@@ -505,7 +364,8 @@ function routeInternal(query, opts = {}) {
     for (let f = 0; f < F; f += 1) {
       const fToks = facets[f].tokens;
       for (let t = 0; t < fToks.length; t += 1) {
-        const [tokStr, qWeight] = fToks[t];
+        const entry = fToks[t];
+        const tokStr = entry[0], qWeight = entry[1];
         const postArr = vPostMap ? vPostMap.get(tokStr) : null;
         if (!postArr) continue;
         if (!facetCorrectionRecorded[f]) {
@@ -550,12 +410,11 @@ function routeInternal(query, opts = {}) {
         hSize = scoreAndInsertCandidate(
           hSize, vSlotId * MAX_ARENA_FACETS, arenaFacetMask[vSlotId], domainFacetBitMask, domOrdinalScratch,
           facetMaxIdf, domainFacetCount, vk.flags, idx, vSlotId, vk.sigLo, vk.sigHi,
-          arenaNeg[vSlotId], arenaMaxIdf[vSlotId], activeBrandMask, activeStackMask, queryLow, inlineSig.slashPins, negRootsArr,
-          baseMinScore, singleFacetMinScore, vIdx, vk
+          arenaNeg[vSlotId], arenaMaxIdf[vSlotId], activeBrandMask, activeStackMask, phaseLockOrder,
+          queryLow, inlineSig.slashPins, negRootsArr, baseMinScore, singleFacetMinScore, vIdx, vk
         );
       } else {
         const prevSize = hSize;
-        // Evaluate into hints list without polluting on-disk heap
         let rawSum = 0, covDom = 0, m = arenaFacetMask[vSlotId];
         while (m !== 0) {
           const lsb2 = m & -m, f2 = 31 - Math.clz32(lsb2); m ^= lsb2;
@@ -585,9 +444,14 @@ function routeInternal(query, opts = {}) {
       uncoveredFacets: facets.filter((fc) => !fc.isBigram && !fc.isModifier && !fc.isContext).map((fc) => fc.label),
       diagnosticsDetected: diag ? diag.ids : [],
       codeSignaturesDetected,
+      fencedLangsDetected,
       negatedTargets: negatedLabels || [],
       pinnedSkills,
+      dedupedLoadedSkills: [],
+      sessionCarryoverUsed: false,
+      phaseLock,
       inlineFilesDetected,
+      diffFilesDetected,
       gitFilesDetected,
       executionPlan: [],
       activationBundle: emptyBundle,
@@ -595,39 +459,30 @@ function routeInternal(query, opts = {}) {
     if (cacheKey) { queryRingKeys[queryRingPtr] = cacheKey; queryRingVals[queryRingPtr] = emptyOut; queryRingPtr = (queryRingPtr + 1) & 63; }
     return emptyOut;
   }
-  const order = new Array(hSize);
-  for (let i = 0; i < hSize; i += 1) order[i] = i;
-  order.sort((ia, ib) => (heapScore[ib] !== heapScore[ia] ? heapScore[ib] - heapScore[ia] : (heapFolder[ia] < heapFolder[ib] ? -1 : 1)));
-  const pool = new Array(hSize);
-  for (let i = 0; i < hSize; i += 1) {
-    const hi = order[i];
-    const pBase = i * MAX_ARENA_FACETS;
-    const view = poolFScoresArena.subarray(pBase, pBase + F);
-    view.fill(0);
-    const bOff = heapBaseOff[hi];
-    let m2 = heapFMask[hi];
-    while (m2 !== 0) {
-      const lsb = m2 & -m2, f = 31 - Math.clz32(lsb);
-      m2 ^= lsb;
-      view[f] = arenaF1[bOff + f] + 0.22 * arenaF2[bOff + f] + 0.06 * arenaFRest[bOff + f];
-    }
-    const vIdx = heapVirtIdx[hi];
-    pool[i] = {
-      skillId: heapSkillId[hi], isVirtual: vIdx >= 0, vMeta: vIdx >= 0 ? vCat[vIdx] : null,
-      folder: heapFolder[hi], cPref: heapCPref[hi], flags: heapFlags[hi], fScores: view,
-      sigLo: heapSigLo[hi], sigHi: heapSigHi[hi], coveredDomainFacets: heapCovDom[hi],
-      contextMult: heapCtxMult[hi], synergy: heapSynergy[hi], exactBonus: heapExact[hi],
-      neg: heapNeg[hi], baseScore: heapScore[hi],
-    };
-  }
+  const pool = materializeSortedPool(hSize, F, vCat);
   const top1Base = pool[0].baseScore;
   const selected = [], used = new Uint8Array(hSize), facetUtility = new Float32Array(F).fill(1.0);
+  const dedupedLoadedSkills = [], dedupedCands = [];
+  if (loadedSet) {
+    for (let i = 0; i < hSize; i += 1) {
+      const cand = pool[i];
+      const fLow = cand.folder.toLowerCase();
+      if (loadedSet.has(fLow) && !(inlineSig.slashPins && inlineSig.slashPins.has(fLow))) {
+        used[i] = 1;
+        if (!dedupedLoadedSkills.includes(cand.folder)) dedupedLoadedSkills.push(cand.folder);
+        dedupedCands.push(cand);
+        if (domainFacetCount >= 2) {
+          for (let f = 0; f < F; f += 1) if (cand.fScores[f] >= 6.5) facetUtility[f] *= Math.exp(-cand.fScores[f] / 9.5);
+        }
+      }
+    }
+  }
   for (let slot = 0; slot < Math.min(topK, hSize); slot += 1) {
     let bestIdx = -1, bestMarginal = -Infinity, bestUncov = 0;
     for (let i = 0; i < hSize; i += 1) {
       if (used[i]) continue;
       const cand = pool[i];
-      if (!useMmr || slot === 0) { if (cand.baseScore > bestMarginal) { bestMarginal = cand.baseScore; bestIdx = i; bestUncov = cand.coveredDomainFacets; } continue; }
+      if (!useMmr || (slot === 0 && dedupedCands.length === 0)) { if (cand.baseScore > bestMarginal) { bestMarginal = cand.baseScore; bestIdx = i; bestUncov = cand.coveredDomainFacets; } continue; }
       let uncoveredGain = 0, uncoveredDomainFacets = 0, cNormSq = 0;
       for (let f = 0; f < F; f += 1) {
         uncoveredGain += facetUtility[f] * cand.fScores[f];
@@ -648,15 +503,25 @@ function routeInternal(query, opts = {}) {
         }
         if (pCand.cPref.length >= 4 && pCand.cPref === cand.cPref && (cand.flags & ALL_BRAND_MASK) === 0 && maxSim < 0.45) maxSim = 0.45;
       }
+      if (domainFacetCount >= 2) {
+        for (let d = 0; d < dedupedCands.length; d += 1) {
+          const pCand = dedupedCands[d];
+          if (uncoveredDomainFacets === 0) {
+            const inter = popcount32(cand.sigLo & pCand.sigLo) + popcount32(cand.sigHi & pCand.sigHi);
+            const union = popcount32(cand.sigLo | pCand.sigLo) + popcount32(cand.sigHi | pCand.sigHi);
+            if (union > 0 && inter / union > maxSim) maxSim = inter / union;
+          }
+        }
+      }
       const simLambda = uncoveredDomainFacets >= 1 ? 0.22 : 0.38;
       const marginal = ((uncoveredGain * dynSynergy + cand.exactBonus + cand.neg) * cand.contextMult) * (1 - simLambda * maxSim);
-      if (codeSignaturesDetected.length > 0 && diag.stackMask !== 0 && (cand.flags & diag.stackMask) === 0 && cand.coveredDomainFacets <= 1 && marginal < 45.0) continue;
+      if (hasCodeSignal && diag.stackMask !== 0 && (cand.flags & diag.stackMask) === 0 && cand.coveredDomainFacets <= 1 && marginal < 45.0) continue;
       if (marginal > bestMarginal) { bestMarginal = marginal; bestIdx = i; bestUncov = uncoveredDomainFacets; }
     }
     const isNonPinnedTail = Boolean(inlineSig.slashPins && bestIdx >= 0 && !inlineSig.slashPins.has(pool[bestIdx].folder.toLowerCase()) && (bestUncov === 0 || pool[bestIdx].coveredDomainFacets <= 1));
     const isWeakSingleHomonym = slot > 0 && bestIdx >= 0 && bestUncov === 0 && top1Base >= 125 && pool[bestIdx].coveredDomainFacets <= 1 && bestMarginal < 41.0;
     const secRatio = isNonPinnedTail ? 0.42 : 0.10;
-    if (bestIdx < 0 || isWeakSingleHomonym || (slot > 0 && bestMarginal < Math.max(baseMinScore * 0.55, top1Base * secRatio))) break;
+    if (bestIdx < 0 || isWeakSingleHomonym || (slot === 0 && dedupedCands.length > 0 && bestMarginal < baseMinScore * 0.55) || (slot > 0 && bestMarginal < Math.max(baseMinScore * 0.55, top1Base * secRatio))) break;
     used[bestIdx] = 1;
     const chosen = pool[bestIdx];
     selected.push({ cand: chosen, marginalScore: bestMarginal });
@@ -699,36 +564,64 @@ function routeInternal(query, opts = {}) {
       activation: `lookup_skills("user:${vc.folder}")`, description: vc.description,
     }))
     : [];
-  const cov = computeCollectiveCoverage(facets, F, selected);
+  const cov = computeCollectiveCoverage(facets, F, selected, dedupedCands);
+  const sessionCarryoverUsed = Boolean(priorSession && (results.length > 0 || dedupedLoadedSkills.length > 0));
   const executionPlan = wantPlan ? synthesizeExecutionPlan(results) : [];
-  const activationBundle = wantPlan ? buildActivationBundle(results, executionPlan) : emptyBundle;
+  const activationBundle = wantPlan ? buildActivationBundle(results, executionPlan, phaseLockOrder) : emptyBundle;
   const out = {
     results, virtualHints, collectiveCoveragePct: cov.collectiveCoveragePct, uncoveredFacets: cov.uncoveredFacets,
-    diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, negatedTargets: negatedLabels || [], pinnedSkills, inlineFilesDetected, gitFilesDetected, executionPlan, activationBundle,
+    diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, fencedLangsDetected, negatedTargets: negatedLabels || [],
+    pinnedSkills, dedupedLoadedSkills, sessionCarryoverUsed, phaseLock,
+    inlineFilesDetected, diffFilesDetected, gitFilesDetected, executionPlan, activationBundle,
   };
   if (cacheKey) { queryRingKeys[queryRingPtr] = cacheKey; queryRingVals[queryRingPtr] = out; queryRingPtr = (queryRingPtr + 1) & 63; }
   return out;
 }
 function route(query, opts = {}) { return routeInternal(query, opts).results; }
+function routeBatch(queries, opts = {}) {
+  if (!Array.isArray(queries) || queries.length === 0) return [];
+  const chainSession = Boolean(opts.chainSession);
+  const accumLoaded = new Set();
+  const initLoaded = normalizeLoadedSkillSet(opts.alreadyLoadedSkills);
+  if (initLoaded) for (const s of initLoaded) accumLoaded.add(s);
+  let prevQ = opts.priorQuery || null;
+  const out = [];
+  for (let i = 0; i < Math.min(16, queries.length); i += 1) {
+    const q = String(queries[i] || '');
+    const stepOpts = chainSession
+      ? { ...opts, alreadyLoadedSkills: Array.from(accumLoaded), priorQuery: prevQ }
+      : opts;
+    const res = routeInternal(q, stepOpts);
+    if (chainSession) {
+      for (let r = 0; r < res.results.length; r += 1) accumLoaded.add((res.results[r].folder || res.results[r].name).toLowerCase());
+      if (q.trim()) prevQ = q;
+    }
+    out.push({ step: i + 1, query: q, ...res });
+  }
+  return out;
+}
 function main() {
   const args = process.argv.slice(2), cmd = args[0];
   if (cmd === '__daemon__') { runDaemonWorker({ loadBinaryIndex, compileVirtualCatalog: compileVirtual, routeInternal }); return; }
   if (cmd === 'stream') { runStreamServer({ loadBinaryIndex, compileVirtualCatalog: compileVirtual, routeInternal }); return; }
-  if (cmd === 'mcp') { runMcpServer({ loadBinaryIndex, compileVirtualCatalog: compileVirtual, routeInternal }); return; }
+  if (cmd === 'mcp') { runMcpServer({ loadBinaryIndex, compileVirtualCatalog: compileVirtual, routeInternal, routeBatch }); return; }
   if (!cmd || cmd === 'build') { buildIndex(resolvePaths(), false, args.includes('--full')); return; }
   if (cmd === 'bench') { runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFast, route }); return; }
-  if (cmd === 'eval') { require(path.join(REAL_DIR, 'skill-router-eval.cjs')).runEvalSuite({ route, routeInternal, loadBinaryIndex }, args.includes('--json')); return; }
+  if (cmd === 'eval') { require(path.join(REAL_DIR, 'skill-router-eval.cjs')).runEvalSuite({ route, routeInternal, routeBatch, loadBinaryIndex }, args.includes('--json')); return; }
   if (cmd === 'daemon') { handleDaemonCmd(fs.realpathSync(__filename), args[1] || 'status', args.slice(2), routeInternal); return; }
   if (cmd === 'route' || cmd === 'explain' || cmd === 'plan') {
-    let topK = cmd === 'plan' ? 4 : 3, asJson = false, capsule = false, useMmr = true, gemini = false, wantPlan = cmd === 'plan', noCache = false, gitChanged = false, cwd = null, files = null, minScore;
+    let topK = cmd === 'plan' ? 4 : 3, asJson = false, capsule = false, useMmr = true, gemini = false, wantPlan = cmd === 'plan', noCache = false, gitChanged = false, chainSession = false, cwd = null, files = null, alreadyLoadedSkills = null, priorQuery = null, minScore;
     const batchQueries = [], qParts = [];
     for (let i = 1; i < args.length; i += 1) {
       const a = args[i];
       if (a === '--top' && i + 1 < args.length) topK = Math.max(1, Number.parseInt(args[++i], 10) || 3);
       else if (a === '--cwd' && i + 1 < args.length) cwd = args[++i];
       else if (a === '--files' && i + 1 < args.length) files = args[++i];
+      else if (a === '--loaded' && i + 1 < args.length) alreadyLoadedSkills = args[++i];
+      else if (a === '--prior' && i + 1 < args.length) priorQuery = args[++i];
       else if (a === '--min-score' && i + 1 < args.length) minScore = Number.parseFloat(args[++i]);
       else if (a === '--q' && i + 1 < args.length) batchQueries.push(args[++i]);
+      else if (a === '--chain') chainSession = true;
       else if (a === '--json') asJson = true;
       else if (a === '--capsule') capsule = true;
       else if (a === '--plan') wantPlan = true;
@@ -739,17 +632,28 @@ function main() {
       else qParts.push(a);
     }
     const wantExplain = cmd === 'explain';
-    const opts = { topK, capsule, useMmr, gemini, plan: wantPlan, noCache, gitChanged, wantVirtualHints: !asJson && !wantExplain, cwd, files, minScore, explain: wantExplain };
-    if (batchQueries.length > 0) { console.log(JSON.stringify(batchQueries.map((q) => ({ query: q, results: route(q, opts) })), null, 2)); return; }
+    const opts = { topK, capsule, useMmr, gemini, plan: wantPlan, noCache, gitChanged, chainSession, wantVirtualHints: !asJson && !wantExplain, cwd, files, alreadyLoadedSkills, priorQuery, minScore, explain: wantExplain };
+    if (batchQueries.length > 0) {
+      const batched = chainSession || wantPlan
+        ? routeBatch(batchQueries, opts)
+        : batchQueries.map((q) => ({ query: q, results: route(q, opts) }));
+      console.log(JSON.stringify(batched, null, 2));
+      return;
+    }
     const out = routeInternal(qParts.join(' ').trim(), opts);
     if (asJson || wantExplain) {
       console.log(JSON.stringify(wantPlan ? {
         collectiveCoveragePct: out.collectiveCoveragePct, uncoveredFacets: out.uncoveredFacets,
         ...(out.diagnosticsDetected.length > 0 ? { diagnosticsDetected: out.diagnosticsDetected } : {}),
         ...(out.codeSignaturesDetected.length > 0 ? { codeSignaturesDetected: out.codeSignaturesDetected } : {}),
+        ...(out.fencedLangsDetected.length > 0 ? { fencedLangsDetected: out.fencedLangsDetected } : {}),
         ...(out.negatedTargets.length > 0 ? { negatedTargets: out.negatedTargets } : {}),
         ...(out.pinnedSkills.length > 0 ? { pinnedSkills: out.pinnedSkills } : {}),
+        ...(out.dedupedLoadedSkills.length > 0 ? { dedupedLoadedSkills: out.dedupedLoadedSkills } : {}),
+        ...(out.sessionCarryoverUsed ? { sessionCarryoverUsed: true } : {}),
+        ...(out.phaseLock ? { phaseLock: out.phaseLock } : {}),
         ...(out.inlineFilesDetected.length > 0 ? { inlineFilesDetected: out.inlineFilesDetected } : {}),
+        ...(out.diffFilesDetected.length > 0 ? { diffFilesDetected: out.diffFilesDetected } : {}),
         ...(out.gitFilesDetected.length > 0 ? { gitFilesDetected: out.gitFilesDetected } : {}),
         activationBundle: out.activationBundle, results: out.results, executionPlan: out.executionPlan,
       } : out.results, null, 2));
@@ -767,7 +671,7 @@ function main() {
       if (r.capsule) console.log(`   capsule: ${r.capsule}`);
     }
     if (wantPlan && executionPlan.length > 0) {
-      console.log(`   [execution-dag] collective-coverage=${collectiveCoveragePct}% | waves=${activationBundle.parallelWaves} | max-concurrency=${activationBundle.maxConcurrency}`);
+      console.log(`   [execution-dag] collective-coverage=${collectiveCoveragePct}% | waves=${activationBundle.parallelWaves} | max-concurrency=${activationBundle.maxConcurrency} | speedup=${activationBundle.parallelSpeedup}x`);
       for (let p = 0; p < executionPlan.length; p += 1) {
         const st = executionPlan[p];
         const deps = st.dependsOnSteps.length > 0 ? ` [after:${st.dependsOnSteps.join(',')}]` : '';
@@ -781,7 +685,7 @@ function main() {
     }
     return;
   }
-  console.log('Usage: skill-router build [--full] | route "<query>" [--top 3] [--cwd <dir>] [--files <f1,f2>] [--plan] [--capsule] [--gemini] [--json] | plan "<query>" | explain "<query>" | eval | bench | mcp | stream | daemon <start|stop|status|query>');
+  console.log('Usage: skill-router build [--full] | route "<query>" [--top 3] [--cwd <dir>] [--files <f1,f2>] [--loaded <s1,s2>] [--prior "<prev>"] [--git] [--plan] [--capsule] [--gemini] [--json] | plan "<query>" | explain "<query>" | eval | bench | mcp | stream | daemon <start|stop|status|query>');
 }
 if (require.main === module) main();
-module.exports = { buildIndex, loadBinaryIndex, route, routeInternal, analyzeQueryFacets, extractQueryNegations, handleMcpRequest };
+module.exports = { buildIndex, loadBinaryIndex, route, routeInternal, routeBatch, analyzeQueryFacets, extractQueryNegations, handleMcpRequest };

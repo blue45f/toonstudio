@@ -75,6 +75,12 @@ const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.freeze([
     argsJson:
       '{"query":"배포랑 플레이라이트 테스트는 나중에 하고 export const episodes = pgTable(\'episodes\', { id: uuid(\'id\').defaultRandom().primaryKey() }); 무중단 마이그레이션 점검","topK":3,"includePlan":true}',
   },
+  {
+    id: "git-diff-defect-guard",
+    labelKo: "Git Diff 패치·무결점 가드",
+    argsJson:
+      '{"query":"diff --git a/server/db/schema.ts b/server/db/schema.ts\\n--- a/server/db/schema.ts\\n+++ b/server/db/schema.ts\\n@@ -1,2 +1,2 @@\\n-import { PrismaClient } from \'@prisma/client\';\\n+export const episodes = pgTable(\'episodes\', { id: uuid(\'id\').defaultRandom().primaryKey() });\\n메모리 누수나 데드락 없이 마이그레이션과 플레이라이트 검증","topK":3,"includePlan":true}',
+  },
 ]);
 
 const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
@@ -148,7 +154,7 @@ const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
     name: "studio.skills.route",
     groupKo: "스킬 라우터 · DAG",
     descriptionKo:
-      "초성·두벌식 한영 오타·한글 자모 오타·무공백 복합어·제외 조건과 파일 헤더 심볼을 분석해 직교 전문 스킬과 4단계 실행 DAG를 서브밀리초로 합성해요.",
+      "초성·두벌식 한영 오타·한글 자모 오타·무공백 복합어·Unified Git Diff 패치·증상 방지 조건과 파일 헤더 심볼을 분석해 직교 전문 스킬과 4단계 실행 DAG를 서브밀리초로 합성해요.",
     sampleArgsJson: SKILL_ROUTER_PRESETS[0].argsJson,
   },
 ]);
@@ -187,6 +193,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
     if (!skillRoutePreview) return [];
     const seen = new Set<string>();
     for (const pn of skillRoutePreview.pinnedSkills ?? []) seen.add(`핀 /${pn}`);
+    for (const df of skillRoutePreview.diffFilesDetected ?? []) seen.add(`Diff 경로 ${df}`);
     for (const fp of skillRoutePreview.inlineFilesDetected ?? []) seen.add(`경로 ${fp}`);
     for (const gf of skillRoutePreview.gitFilesDetected ?? []) seen.add(`Git 변경 ${gf}`);
     for (const cs of skillRoutePreview.codeSignaturesDetected ?? []) seen.add(`코드 AST ${cs}`);
@@ -443,6 +450,10 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                       <span className="rounded bg-raised/80 px-2 py-0.5">
                         {skillRoutePreview.activationBundle.parallelWaves}웨이브 · 동시{" "}
                         {skillRoutePreview.activationBundle.maxConcurrency}
+                        {skillRoutePreview.activationBundle.parallelSpeedup &&
+                        skillRoutePreview.activationBundle.parallelSpeedup > 1
+                          ? ` · 가속 ${skillRoutePreview.activationBundle.parallelSpeedup}x`
+                          : ""}
                       </span>
                     )}
                     <span className="rounded bg-raised/80 px-2 py-0.5">
@@ -531,6 +542,11 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                           {step.targetFacets.length > 0 && (
                             <div className="truncate text-xs text-fg-2">
                               패싯: {step.targetFacets.join(" · ")}
+                            </div>
+                          )}
+                          {step.gateCheckKo && (
+                            <div className="truncate text-xs text-fg-3">
+                              게이트: {step.gateCheckKo}
                             </div>
                           )}
                         </li>

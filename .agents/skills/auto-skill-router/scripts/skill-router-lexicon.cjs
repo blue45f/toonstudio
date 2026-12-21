@@ -1,8 +1,8 @@
 'use strict';
 /**
  * skill-router-lexicon.cjs: Cross-lingual KO<->EN concept lattice, phonetic tech-loanword decoder,
- * 9-domain runtime stacktrace & compiler error-code diagnostic signatures, brand/stack bitmasks,
- * bounded noun-phrase contrastive negation grammar, and Gemini virtual user:* skill catalog.
+ * 9-domain runtime stacktrace & 19-domain code/manifest/diff/contract ASTs + Markdown code-fence map,
+ * brand/stack/phase bitmasks, defect-prevention polarity lexicon, negation grammar, and virtual user:* catalog.
  */
 const GEMINI_USER_SKILLS = new Set(
   'adversarial-fresh-verifier auto-skill-router blender-3d-vrm-modeling business-plan-advancement canvas-webgpu-3d-guard codebase-advancement-hardening desktop-commander desktop-commander-terminal editor-chrome-design exhaustive-e2e-qa extreme-performance-quality-swarm focus-my-energy gan-generator-evaluator generate-fresh-ideas get-more-perspectives hallmark-taste-anti-slop humanize-korean humanizer humanizer-ko impeccable-ui-critique korean-grammar-checker korean-style-guide korean-translation-polisher korean-typography loop-graph-engineer match-my-writing-style motion-micro-interactions offline-pwa-firebase-sync pilates-flow-domain-suite playwright-ux-verification postgres-drizzle-migrations prep-for-meetings production-readiness-check rea react-ts-architecture relentless-quality-harness reverse-engineer-anything service-completeness-gate spec-compliance-auditor system-architecture-planning toonstudio-domain-suite ui-ux-simplifier unslop'.split(' ')
@@ -48,6 +48,8 @@ const BRAND_NAMESPACES = [
 ];
 const GENERIC_BRAND_META_RE = /-(?:upgrade|audit|maintenance)$/;
 const BIT_GENERIC_BRAND_META = 1 << 20;
+const BIT_PHASE_SHIFT = 21; // bits 21..22 encode canonical phase (0..3 -> Phase 01..04)
+const BIT_PHASE_TAGGED = 1 << 23;
 const ALL_BRAND_MASK = BRAND_NAMESPACES.reduce((acc, row) => acc | row[1], 0);
 const STACK_RULES = [
   ['rust', 1 << 10, /\b(?:rust|cargo|tokio|axum|wasm|wasm64|crates?|wgpu)\b/],
@@ -61,6 +63,8 @@ const STACK_RULES = [
 const FILE_EXT_SIGNALS = [
   [/\.wgsl$/i, ['wgsl', 'shader', 'webgpu']],
   [/\.rs$/i, ['rust', 'cargo']],
+  [/Cargo\.toml$/i, ['rust', 'cargo', 'wasm']],
+  [/wrangler\.(?:toml|jsonc?)$/i, ['cloudflare', 'workers', 'deploy']],
   [/\.(?:spec|test)\.[cm]?[jt]sx?$/i, ['playwright', 'e2e', 'verification']],
   [/\.(?:tsx|jsx)$/i, ['react', 'component', 'ui']],
   [/\.(?:sql)$/i, ['sql', 'postgres', 'migration']],
@@ -69,10 +73,10 @@ const FILE_EXT_SIGNALS = [
   [/\.py$/i, ['python']],
 ];
 const MODIFIER_ANCHORS = new Set(
-  '고도화 최적화 개선 설계 구현 분석 추가 작성 구축 적용 정리 확인 체크 극한 다듬기 다듬어 다듬어줘 다듬고 깔끔하게 깔끔히 해결 수정 잡아줘 가볍게 빠르게 줄이기 막기 보정 엔진 시스템 모듈 그룹 upgrade optimize improve design build add create analyze polish fix'.split(' ')
+  '고도화 최적화 개선 설계 구현 분석 추가 작성 구축 적용 정리 확인 체크 점검 진단 검토 극한 다듬기 다듬어 다듬어줘 다듬고 깔끔하게 깔끔히 해결 수정 잡아줘 가볍게 빠르게 줄이기 막기 방지 예방 보정 재사용 엔진 시스템 모듈 그룹 패치 리뷰 검수 upgrade optimize improve design build add create analyze polish fix prevent reuse review'.split(' ')
 );
 const STOP_WORDS = new Set(
-  'use used using when whenever the and for with from that this into your user users any all are can not will or to of in on at by as is be it an via also only more most need needs make makes based including includes include support supports tool tools skill skills should must before after across through without within between how what where which who why such other than then them their these those each every both either over under about does did didnt doesnt cannot could would during because failed failure fatal reached out locked domexception uncaught error timeouterror postgreserror runtimeerror target closed serious violation exist exists match matched module listen listening line favor drop ditch avoid undefined assignable await async const let var return true false null ulong usize param later first focus moment now skip defer postpone delay shelve 작업 코드 파일 프로젝트 기반 대한 위한 통해 및 등 수 것 있는 없는 하는 되는 그리고 거나 또는 바탕 모두 전체 새로 오늘 내일 지금 빨리 일단 먼저 나중에 이따가 다음에 추후에 방금 알려줘 해줘 만들어줘 추가해줘 작성해줘 세팅해줘 세팅 준비해줘 준비 기존 나는 같은 것처럼 한 줄도 빠짐없이 직접 말고 마세요 짜고 짜줘 빼줘 잡아줘 깨짐'.split(' ')
+  'use used using when whenever the and for with from that this into your user users any all are can not will or to of in on at by as is be it an via also only more most need needs make makes based including includes include support supports tool tools skill skills should must before after across through without within between how what where which who why such other than then them their these those each every both either over under about does did didnt doesnt cannot could would during because failed failure fatal reached out locked domexception uncaught error timeouterror postgreserror runtimeerror target closed serious violation exist exists match matched module listen listening line favor drop ditch avoid undefined assignable await async const let var return true false null ulong usize param later first focus moment now skip defer postpone delay shelve zero free 작업 코드 파일 프로젝트 기반 대한 위한 통해 및 등 수 것 있는 없는 하는 되는 그리고 거나 또는 바탕 모두 전체 새로 오늘 내일 지금 빨리 일단 먼저 나중에 이따가 다음에 추후에 방금 알려줘 해줘 만들어줘 추가해줘 작성해줘 세팅해줘 세팅 준비해줘 준비 기존 나는 같은 것처럼 한 줄도 빠짐없이 직접 말고 마세요 짜고 짜줘 빼줘 잡아줘 깨짐'.split(' ')
 );
 const KO_SUFFIXES = (
   '으로부터 에서는 이라서 이라도 이라며 이니까 해주고 해줘서 해줄래 다듬어줘 고도화해줘 최적화해줘 추가해줘 설계해줘 분석해줘 검증해줘 감사해줘 교정해줘 단순화해줘 추출해줘 구축해줘 점검해줘 해결해줘 구현해줘 정리해줘 수정해줘 ' +
@@ -96,7 +100,7 @@ const DIAGNOSTIC_SIGNATURES = [
   ['typescript-type-check', /\berror\s+TS(?:2322|2345|2339|2304|2305|2551|2769|7006|7053)\b|is\s+not\s+assignable\s+to\s+(?:parameter\s+of\s+)?type\b/i, ['typescript', 'typecheck', 'refactoring', 'react'], 1 << 12],
   ['v8-oom-memory-leak', /\b(?:JavaScript\s+heap\s+out\s+of\s+memory|Reached\s+heap\s+limit|Allocation\s+failed|ENOMEM)\b/i, ['memory', 'leak', 'debugging', 'performance'], 0],
 ];
-// 10-Domain Raw Code-Snippet & DSL AST Fingerprint Signatures [id, regex, tokens, stackMask]
+// 19-Domain Raw Code-Snippet, Manifest, App-Router, CI, Diagram, Contract & Unified Diff AST Signatures
 const CODE_AST_SIGNATURES = [
   ['ast-wgsl-shader', /@(?:compute|vertex|fragment)\b|@workgroup_size\s*\(|@builtin\s*\(|\bvar<(?:storage|uniform|workgroup)\b|\bvec[234]<(?:f32|u32|i32)>/, ['webgpu', 'wgsl', 'compute', 'shader'], 1 << 11],
   ['ast-postgres-rls-ddl', /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\b|\bCREATE\s+POLICY\b|\bENABLE\s+ROW\s+LEVEL\s+SECURITY\b|\bUSING\s+gin\b|\bjsonb_path_ops\b|\bauth\.uid\s*\(\s*\)/i, ['postgresql', 'drizzle', 'rls', 'migration', 'supabase'], 1 << 13],
@@ -108,19 +112,62 @@ const CODE_AST_SIGNATURES = [
   ['ast-ghidra-reverse-eng', /\b(?:FUN|DAT|LAB)_[0-9a-fA-F]{6,16}\b|\b__(?:fastcall|cdecl|stdcall)\b|\bundefined[1248]\s+[A-Za-z_]|\bWebAssembly\.instantiate(?:Streaming)?\b/, ['ghidra', 'reverse', 'decompile', 'binary', 'rea'], 0],
   ['ast-three-vrm-tsl', /\bTHREE\.[A-Z][A-Za-z0-9_]+|\bVRMLoaderPlugin\b|\buseFrame\s*\(\s*\(/, ['threejs', 'vrm', '3d', 'shader'], 1 << 15],
   ['ast-loro-crdt-opfs', /\bLoro(?:Doc|Map|List)\b|\bcreateSyncAccessHandle\s*\(/, ['opfs', 'sqlite', 'crdt', 'durability'], 1 << 13],
+  ['ast-cargo-wasm-manifest', /\[(?:dependencies|dev-dependencies|workspace\.dependencies)\][\s\S]{0,260}\b(?:wgpu|wasm-bindgen|bytemuck|tokio|axum|rayon)\b|\bcrate-type\s*=\s*\[\s*"cdylib"/, ['rust', 'cargo', 'wasm'], 1 << 10],
+  ['ast-cloudflare-wrangler', /\[\[(?:d1_databases|r2_buckets|kv_namespaces|queues\.producers)\]\]|\bdurable_objects\.bindings\b|\bExportedHandler<\s*Env\s*>/, ['cloudflare', 'workers', 'deploy'], 0],
+  ['ast-nextjs-app-router', /['"]use server['"]|\bNextResponse\.json\s*\(|\bgenerateStaticParams\s*\(|\brevalidate(?:Path|Tag)\s*\(/, ['nextjs', 'cache', 'revalidate', 'ssr'], 1 << 12],
+  ['ast-nestjs-decorator', /@(?:Controller|Injectable|Module|UseGuards)\s*\(|\b(?:CanActivate|ExecutionContext|BadRequestException)\b/, ['nestjs', 'nestjs-zod', 'nestjs-architecture', 'controller'], 0],
+  ['ast-remotion-composition', /\b(?:useCurrentFrame|useVideoConfig)\s*\(\s*\)|<Composition\b[\s\S]{0,160}\bfps=|\binterpolate\s*\(\s*frame\b/, ['remotion', 'remotion-best-practices', 'captions', 'video'], 1 << 12],
+  ['ast-mermaid-c4-diagram', /(?:^|\n)\s*(?:C4Context|C4Container|C4Component|sequenceDiagram|erDiagram|stateDiagram-v2)\b|(?:^|\n)\s*flowchart\s+(?:TD|TB|LR|RL|BT)\b/, ['mermaid', 'c4', 'c4-architecture', 'diagrams'], 0],
+  ['ast-zod-openapi-contract', /\bz\.(?:discriminatedUnion|strictObject)\s*\(|\bz\.object\s*\(\s*\{[\s\S]{0,160}\bz\.(?:string|number|enum|uuid)\s*\(|\bopenapi:\s*['"]3\.[01]\.\d+['"]/, ['openapi', 'openapi-to-typescript', 'nestjs-zod', 'zod'], 0],
+  ['ast-github-actions-ci', /\bruns-on:\s*(?:ubuntu|macos|windows|self-hosted)|\buses:\s*actions\/(?:checkout|cache|setup-node|upload-artifact)@v\d+|\bworkflow_dispatch:/, ['agentic-actions-auditor', 'actions', 'workflow', 'security'], 0],
+  ['ast-unified-git-diff', /(?:^|\n)diff --git a\/\S+ b\/\S+|(?:^|\n)@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/, [], 0],
+];
+// Markdown Code-Fence Language Tag Map (` ```wgsl `, ` ```sql `, ` ```rust `, ` ```mermaid `, etc.)
+const FENCED_CODE_LANG_MAP = new Map([
+  ['wgsl', ['wgsl', ['webgpu', 'wgsl', 'shader'], 1 << 11]],
+  ['glsl', ['glsl', ['shader', 'webgl', 'threejs'], 1 << 11]],
+  ['hlsl', ['hlsl', ['shader', 'webgpu'], 1 << 11]],
+  ['rust', ['rust', ['rust', 'cargo', 'wasm'], 1 << 10]],
+  ['rs', ['rust', ['rust', 'cargo', 'wasm'], 1 << 10]],
+  ['sql', ['sql', ['postgresql', 'sql', 'migration', 'schema'], 1 << 13]],
+  ['pgsql', ['sql', ['postgresql', 'sql', 'migration', 'schema'], 1 << 13]],
+  ['postgresql', ['sql', ['postgresql', 'sql', 'migration', 'schema'], 1 << 13]],
+  ['mermaid', ['mermaid', ['mermaid', 'c4', 'architecture', 'diagrams'], 0]],
+  ['tsx', ['tsx', ['react', 'typescript', 'component'], 1 << 12]],
+  ['jsx', ['jsx', ['react', 'component'], 1 << 12]],
+  ['toml', ['toml', ['cargo', 'rust', 'manifest'], 1 << 10]],
+  ['python', ['python', ['python', 'blender'], 1 << 16]],
+  ['py', ['python', ['python', 'blender'], 1 << 16]],
+  ['wat', ['wat', ['wasm', 'reverse', 'binary'], 1 << 10]],
+  ['diff', ['diff', [], 0]],
+  ['patch', ['diff', [], 0]],
+]);
+// Technology identifiers recognized inside unified git diff `-` removed lines to infer migration-off negations
+const DIFF_REMOVED_TECH_SIGNATURES = [
+  ['prisma', /(?:@prisma\/client|\bPrismaClient\b|\bprisma\.)/i],
+  ['firebase', /(?:firebase\/(?:app|firestore|auth)|@firebase\/|\bfirestore\b)/i],
+  ['framer', /(?:framer-motion|\bmotion\/react\b|<motion\.|\bAnimatePresence\b)/i],
+  ['gsap', /(?:\bgsap\.(?:to|from|timeline)\b|from\s+['"]gsap['"])/i],
+  ['threejs', /(?:from\s+['"]three['"]|@react-three\/fiber|\bTHREE\.[A-Z])/],
+  ['blender', /(?:\bbpy\.(?:ops|context|data)\b|\bbmesh\.)/],
+  ['yjs', /(?:from\s+['"]yjs['"]|\bnew\s+Y\.Doc\b)/],
+  ['redux', /(?:@reduxjs\/toolkit|\bcreateSlice\s*\(|from\s+['"]react-redux['"])/],
 ];
 // 1-to-1 Semantic Concept Lattice + Korean Phonetic Tech-Loanword Transliterations
 const KO_CONCEPT_MAP = (
   '툰스튜디오:toonstudio,webtoon|웹툰:webtoon,toonstudio,lettering,comic|브러시:brush,brushes,2d_brush,stroke,pigment,vello,skia|' +
   '캔버스:canvas,2d,konva,skia|웹어셈블리:wasm,webassembly,wasm64,simd|컴퓨트:compute,workgroup|셰이더:shader,shaders,wgsl,tsl,fragment|' +
   '툰셰이더:npr,toon,shader,cel,vrm|렌더링:rendering,render,pipeline|랜더링:rendering,render,pipeline|파이프라인:pipeline,rendering,architecture|' +
-  '바인딩:binding,bindings,wgsl,webgpu,uniform|병목:bottleneck,performance,optimization,latency|메모리:memory,layout,leak,arena|레이아웃:layout,memory,ui,grid|' +
+  '바인딩:binding,bindings,wgsl,webgpu,uniform|병목:bottleneck,performance,optimization,latency|메모리:memory,layout,leak,arena|누수:leak,leaks,memory,debugging|' +
+  '레이아웃:layout,memory,ui,grid|시프트:cls,layout,typography,subset|' +
   '리타겟팅:retarget,rigging,vrm,humanoid,animation|스트로크:stroke,strokes,brush,2d_brush|멀티탭:multi_tab,sync,crdt,opfs|' +
   '대시보드:dashboard,ui,cards,analytics|간격:spacing,layout,unslop,padding|색감:color,palette,oklch,unslop|튜닝:optimization,performance,query,index|' +
   '데이터베이스:database,postgres,sql,schema|디비:database,postgres,sql,schema|db:database,postgres,sql,schema|' +
   '영속성:durability,persistence,recovery,checkpoint|내구성:durability,persistence,recovery|' +
   '저장소:storage,opfs,sqlite,persistence|백업:backup,multicloud,recovery|예약:booking,copilot,pass|' +
   '동기화:sync,synchronization,realtime|협업:collab,collaboration,yjs,crdt,multi|오프라인:offline,pwa,cache|' +
+  '경합:race,concurrency,sync,crdt|데드락:deadlock,concurrency,sqlite,opfs|불일치:mismatch,hydration,ssr,react|' +
+  '워커:workers,worker,cloudflare|매니페스트:manifest,cargo,plugin|' +
   '예비창업패키지:psst,예비,창업패키지,grant,grants,startup|창업패키지:psst,창업패키지,grant,grants,startup|' +
   '사업계획서:business,business_plan,plan,advancement,psst,pitch|재무모델:financial,modeling,ltv,cac,bep,runway|창업:startup,grant,founder,ir|' +
   '윤문:humanize,humanizer,natural,prose|번역투:humanize,translation|기계적:mechanical,parallel,humanize|' +
@@ -178,7 +225,7 @@ const KO_CONCEPT_MAP = (
   '타입스크립트:typescript,ts|리액트:react,reactjs,jsx|넥스트:nextjs,next|' +
   '기드라:ghidra,reverse,decompile|지드라:ghidra,reverse|프리다:frida,dynamic|세미그렙:semgrep,sast|' +
   '웹소켓:websocket,realtime|서비스워커:service_worker,pwa,offline|도커:docker,container|비테스트:vitest,test|' +
-  '스토리북:storybook,component|머메이드:mermaid,diagram|프레이머:framer,motion|래딕스:radix,primitives'
+  '스토리북:storybook,component|머메이드:mermaid,diagram|프레이머:framer,motion|래딕스:radix,primitives|네스트:nestjs,controller,zod|오픈에이피아이:openapi,schema,typescript'
 ).split('|').map((row) => { const idx = row.indexOf(':'); return [row.slice(0, idx), row.slice(idx + 1).split(',')]; });
 const FILE_CONTENT_SIGNALS = [
   [/(?:navigator\.gpu|GPUDevice|@webgpu\/types|\bwgsl\b|createComputePipeline|three\/webgpu|three\/tsl)/i, ['webgpu', 'wgsl', 'shader'], 1 << 11],
@@ -198,8 +245,12 @@ const QUERY_NEGATION_PATTERNS = [
   /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s+){0,2}(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|을|를|이|가)?\s*(?:(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*말(?:고|아줘|아|며)?|(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*마(?:세요|요)?|안\s*쓰(?:고|며)|하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여|줘)?|빼(?:고|줘|서)|생략하(?:고|여|줘)?|금지(?![어칙])|없이(?=\s|$)|대신(?:에)?(?=\s|$)|보다(?:는)?(?=\s|$))/g,
   /\b(?:without|excluding|except|exclude|instead\s+of|rather\s+than)\s+([a-z0-9_.-]{2,22})(?:\s+(?:or|and)\s+([a-z0-9_.-]{2,22}))?\b/gi,
 ];
+// Defect/symptom nouns where "<domain> <symptom> 없이" or "without <domain> <symptom>" expresses a POSITIVE quality goal, not skill exclusion
+const SYMPTOM_DEFECT_NOUNS = new Set(
+  'leak leaks 누수 spill spills 스필 shift shifts 시프트 drift 드리프트 race races 경합 충돌 deadlock deadlocks 데드락 bottleneck bottlenecks 병목 glitch glitches 글리치 flaky flake flakes 플래키 mismatch mismatches 불일치 overflow 오버플로우 regression regressions 회귀 corruption 깨짐 손상 유실 bloat 비대화 starvation contention thrashing stutter tearing 프리징 블로킹 깜빡임 렉 버그 크래시 타임아웃 드랍'.split(' ')
+);
 const NON_NEGATED_NOUNS = new Set(
-  'jank lag downtime loss allocation allocations gc source reload errors error friction flicker cls blocking mocks mock stubs stub dependencies dependency legacy old current existing previous local remote server client code data state 손실 오류 에러 중단 끊김 지연 할당 누락 빠짐 의존성 기존 예전 레거시 구버전 현재 수동 로컬 서버'.split(' ')
+  'jank lag downtime loss allocation allocations gc source reload errors error friction flicker cls blocking mocks mock stubs stub dependencies dependency legacy old current existing previous local remote server client code data state implementation coding 손실 오류 에러 중단 끊김 지연 할당 누락 빠짐 의존성 기존 예전 레거시 구버전 현재 수동 로컬 서버 구현 코딩'.split(' ')
 );
 const NEG_CLAUSE_RE = /(?:do\s+not\s+(?:use|trigger|apply)|don't\s+use|not\s+(?:intended\s+)?for|skip\s+(?:it\s+)?for|never\s+use|윤문은\s*하지\s*않는다|탐지기가\s*아니다|대신하지\s*않는다|확대\s*적용하지\s*않는다)[^.\n;!]*/gi;
 const HEADING_RE = /^#{1,3}\s+(.+)$/gm;
@@ -210,12 +261,16 @@ module.exports = {
   BRAND_NAMESPACES,
   GENERIC_BRAND_META_RE,
   BIT_GENERIC_BRAND_META,
+  BIT_PHASE_SHIFT,
+  BIT_PHASE_TAGGED,
   ALL_BRAND_MASK,
   STACK_RULES,
   FILE_EXT_SIGNALS,
   FILE_CONTENT_SIGNALS,
   DIAGNOSTIC_SIGNATURES,
   CODE_AST_SIGNATURES,
+  FENCED_CODE_LANG_MAP,
+  DIFF_REMOVED_TECH_SIGNATURES,
   MODIFIER_ANCHORS,
   STOP_WORDS,
   KO_SUFFIXES,
@@ -224,6 +279,7 @@ module.exports = {
   KO_CONCEPT_MAP,
   NEGATION_FAST_GUARD_RE,
   QUERY_NEGATION_PATTERNS,
+  SYMPTOM_DEFECT_NOUNS,
   NON_NEGATED_NOUNS,
   NEG_CLAUSE_RE,
   HEADING_RE,

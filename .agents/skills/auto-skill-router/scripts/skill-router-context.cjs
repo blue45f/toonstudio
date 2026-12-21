@@ -6,9 +6,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  GEMINI_VIRTUAL_CATALOG, BRAND_NAMESPACES, STACK_RULES, FILE_EXT_SIGNALS, FILE_CONTENT_SIGNALS, STOP_WORDS,
+  GEMINI_VIRTUAL_CATALOG, BRAND_NAMESPACES, BIT_PHASE_SHIFT, BIT_PHASE_TAGGED,
+  STACK_RULES, FILE_EXT_SIGNALS, FILE_CONTENT_SIGNALS, STOP_WORDS,
 } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
-const { hash64, tokenizeDocumentZone } = require(path.join(__dirname, 'skill-router-nlp.cjs'));
+const { classifySkillPhaseBits } = require(path.join(__dirname, 'skill-router-plan.cjs'));
+const {
+  hash64, tokenizeDocumentZone, analyzeUnifiedDiffPatch, extractInlinePromptSignals,
+  detectQueryDiagnostics, extractQueryNegations, analyzeQueryFacets,
+} = require(path.join(__dirname, 'skill-router-nlp.cjs'));
 function canReadFile(f) { try { fs.accessSync(f, fs.constants.R_OK); return fs.statSync(f).isFile(); } catch { return false; } }
 function compileVirtualCatalog(idx, decodeFolderTupleFast, lookupTermFast) {
   if (idx.virtualCatalog) return idx.virtualCatalog;
@@ -54,6 +59,7 @@ function compileVirtualCatalog(idx, decodeFolderTupleFast, lookupTermFast) {
     }
     const comb = (name + ' ' + posDesc).toLowerCase();
     for (let s = 0; s < STACK_RULES.length; s += 1) if (STACK_RULES[s][2].test(comb)) flags |= STACK_RULES[s][1];
+    flags |= BIT_PHASE_TAGGED | (classifySkillPhaseBits(name, posDesc) << BIT_PHASE_SHIFT);
     const vIdx = vList.length;
     const fSpace = fLow.includes('-') ? fLow.replace(/-/g, ' ') : null;
     vList.push({
@@ -256,6 +262,50 @@ function detectQueryBrandMask(queryLow) {
   }
   return mask;
 }
+function extractPriorSessionSignals(priorQuery, currentNegWeights, currentNegRoots) {
+  if (!priorQuery || typeof priorQuery !== 'string') return null;
+  const trimmed = priorQuery.trim();
+  if (trimmed.length < 3) return null;
+  const pDiff = analyzeUnifiedDiffPatch(trimmed);
+  const pPos = pDiff ? pDiff.positiveText : trimmed;
+  const pInline = extractInlinePromptSignals(pPos, pDiff ? pDiff.diffFiles : null);
+  const pDiag = detectQueryDiagnostics(pPos, Boolean(pDiff));
+  const pNeg = extractQueryNegations(pPos, pDiff ? pDiff.removedTargets : null);
+  const hasCode = Boolean((pDiag?.astIds?.length || 0) + (pDiag?.fencedLangs?.length || 0));
+  const pFacets = analyzeQueryFacets(pNeg.cleanedQuery, null, pDiag ? pDiag.tokens : null, hasCode);
+  const negRootArr = [];
+  if (currentNegRoots) for (const nr of currentNegRoots) if (nr.length >= 3) negRootArr.push(nr);
+  const isNegatedNow = (tok) => {
+    if (currentNegWeights && currentNegWeights.has(tok)) return true;
+    for (let i = 0; i < negRootArr.length; i += 1) if (tok.includes(negRootArr[i])) return true;
+    return false;
+  };
+  const carryMap = new Map();
+  const bumpCarry = (tok, weight) => {
+    if (!tok || tok.length < 2 || STOP_WORDS.has(tok) || isNegatedNow(tok)) return;
+    const w = Math.min(0.76, weight);
+    if ((carryMap.get(tok) || 0) < w) carryMap.set(tok, w);
+  };
+  if (pInline.pkgTokens) {
+    for (let i = 0; i < pInline.pkgTokens.length; i += 1) bumpCarry(pInline.pkgTokens[i][0], pInline.pkgTokens[i][1] * 0.85);
+  }
+  if (pDiag && pDiag.tokens) {
+    for (let i = 0; i < pDiag.tokens.length; i += 1) bumpCarry(pDiag.tokens[i][0], pDiag.tokens[i][1] * 0.48);
+  }
+  for (let f = 0; f < pFacets.length; f += 1) {
+    const fc = pFacets[f];
+    if (fc.isBigram || fc.isModifier || fc.isContext) continue;
+    const lim = Math.min(4, fc.tokens.length);
+    for (let t = 0; t < lim; t += 1) bumpCarry(fc.tokens[t][0], fc.tokens[t][1] * 0.70);
+  }
+  if (carryMap.size === 0) return null;
+  const carryTokens = Array.from(carryMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  let stackMask = pInline.stackMask | (pDiag ? pDiag.stackMask : 0);
+  const joined = carryTokens.map((x) => x[0]).join(' ');
+  for (let s = 0; s < STACK_RULES.length; s += 1) if (STACK_RULES[s][2].test(joined)) stackMask |= STACK_RULES[s][1];
+  const brandMask = detectQueryBrandMask(pNeg.cleanedQuery.toLowerCase());
+  return { carryTokens, stackMask, brandMask };
+}
 function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFast, route }) {
   const idx = loadBinaryIndex();
   compileVirtual(idx);
@@ -282,13 +332,24 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     'ㅍㄹㅇㄹㅇㅌ 접근성 E2E 테스트',
     '파이어베이스에서 수파배이스드리쥴로 마이그레이션',
   ];
-  for (const q of [...exactQueries, ...fuzzyQueries, ...imeQueries, ...jamoAndChoseongQueries]) route(q, { topK: 3, noCache: true });
+  const diffAndDefectQueries = [
+    '메모리 누수 없이 WebGPU 스트로크 버퍼 재사용 고도화',
+    '--- a/src/db.ts\n+++ b/src/db.ts\n@@ -1,2 +1,2 @@\n-import { PrismaClient } from "@prisma/client";\n+export const episodes = pgTable("episodes", {});',
+  ];
+  const sessionDeltaQueries = [
+    ['방금 짠 거 렌더링 병목 점검하고 최적화해줘', { priorQuery: '웹툰 WebGPU WGSL 브러시 컴퓨트 셰이더 구현', alreadyLoadedSkills: ['webgpu-wgsl-compute-shaders'] }],
+    ['```mermaid\nC4Container\n```\n거기에 아키텍처 다이어그램이랑 접근성 테스트 추가', { alreadyLoadedSkills: ['postgres-drizzle-migrations'] }],
+  ];
+  for (const q of [...exactQueries, ...fuzzyQueries, ...imeQueries, ...jamoAndChoseongQueries, ...diffAndDefectQueries]) route(q, { topK: 3, noCache: true });
+  for (const [q, o] of sessionDeltaQueries) route(q, { topK: 3, noCache: true, ...o });
   const measure = (queries, iters, noCache) => {
     const samples = [];
     for (let iter = 0; iter < iters; iter += 1) {
-      for (const q of queries) {
+      for (const item of queries) {
+        const isPair = Array.isArray(item);
         const t0 = process.hrtime.bigint();
-        route(q, { topK: 3, noCache });
+        if (isPair) route(item[0], { topK: 3, noCache, ...item[1] });
+        else route(item, { topK: 3, noCache });
         samples.push(Number(process.hrtime.bigint() - t0) / 1000);
       }
     }
@@ -300,7 +361,7 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     };
   };
   console.log(JSON.stringify({
-    engine: 'skill-router SKR4+ v4.5.0 (Top-48 Min-Heap + 10-Domain Code AST + Temporal Deferral Gate + Pure-JS DIRC Git Sensor + Wave-DAG)',
+    engine: 'skill-router SKR4+ v4.7.0 (Session-Continuity Delta + 19-Domain AST + Code-Fence + Unified Diff + Subagent WorkPackets)',
     indexedSkills: idx.N,
     virtualGeminiSkills: idx.virtualCatalog ? idx.virtualCatalog.length : 0,
     indexedTerms: idx.T,
@@ -312,7 +373,9 @@ function runBuiltInBench({ loadBinaryIndex, compileVirtual, decodeFolderTupleFas
     uncachedFuzzyTypoRouteLatencyUs: measure(fuzzyQueries, 100, true),
     uncachedImeMistypeRouteLatencyUs: measure(imeQueries, 100, true),
     uncachedKoreanJamoAndChoseongLatencyUs: measure(jamoAndChoseongQueries, 100, true),
+    uncachedDiffAndDefectGuardLatencyUs: measure(diffAndDefectQueries, 100, true),
+    uncachedSessionDeltaAndFenceLatencyUs: measure(sessionDeltaQueries, 100, true),
     cachedHotLoopLatencyUs: measure(exactQueries, 150, false),
   }, null, 2));
 }
-module.exports = { compileVirtualCatalog, detectWorkspaceSignals, detectQueryBrandMask, runBuiltInBench };
+module.exports = { compileVirtualCatalog, detectWorkspaceSignals, detectQueryBrandMask, extractPriorSessionSignals, runBuiltInBench };

@@ -766,4 +766,17 @@ test("21. studio.skills.route가 SKR4+ 무공백 복합어·오탈자·부정 �
     astDeferRes.skills.some((s) => s.name === "playwright-ux-verification" || s.name === "blender-export"),
     false,
   );
+
+  const diffRes = callTool(engine, 14, "studio.skills.route", {
+    query: "diff --git a/apps/api/src/db/schema.ts b/apps/api/src/db/schema.ts\n--- a/apps/api/src/db/schema.ts\n+++ b/apps/api/src/db/schema.ts\n@@ -1,2 +1,2 @@\n-import { PrismaClient } from '@prisma/client';\n+export const episodes = pgTable('episodes', { id: uuid('id').defaultRandom().primaryKey() });\n메모리 누수 없이 마이그레이션 점검",
+    topK: 3,
+    includePlan: true,
+  });
+  assert.equal(diffRes.ok, true);
+  assert.ok(diffRes.diffFilesDetected.includes("apps/api/src/db/schema.ts"));
+  assert.ok(diffRes.codeSignaturesDetected.includes("ast-unified-git-diff"));
+  assert.deepEqual(diffRes.negatedTargets, ["prisma"]);
+  assert.equal(diffRes.skills[0].name, "postgres-drizzle-migrations");
+  assert.equal(typeof diffRes.executionPlan[0].gateCheckKo, "string");
+  assert.equal(typeof diffRes.activationBundle.parallelSpeedup, "number");
 });
