@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * skill-router (SKR4+ v4.7.0 Session-Continuity Delta, 19-Domain AST & Subagent WorkPacket Data Plane):
- * First-Char Bucketed Trie + O(1) Hash CSR + 31-Bit Sparse Bitset Arena + Bounded Top-48 Min-Heap +
- * Multi-Turn Anaphoric Session Continuity + Submodular Loaded-Skill MMR Conditioning + 19-Domain Code/Infra ASTs +
- * Markdown Code-Fence Decoder + Unified Diff (+/-) Polarity + Defect-Guard + Subagent WorkPacket DAG.
+ * skill-router (SKR4+ v4.8.0 Zero-GC Scratch Arena, Contrastive Retention, CLI/URL Decoder & File-Scoped WorkPackets):
+ * First-Char Bucketed Trie + O(1) Hash CSR + 31-Bit Zero-GC Sparse Bitset Arena + Bounded Top-48 Min-Heap +
+ * Multi-Turn Ring-Cached Session Continuity + Submodular Loaded-Skill MMR Conditioning + 19-Domain ASTs +
+ * 12-Domain CLI/URL Signatures + Contrastive Retention Gates + File-Scoped Worktree Isolation WorkPackets.
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -25,6 +25,7 @@ const {
   MAX_ARENA_SKILLS, MAX_ARENA_FACETS, MAX_USABLE_FACETS, MAX_ARENA_TERMS, MAX_QUERY_TERMS,
   arenaGen, arenaFacetMask, arenaTouched, arenaF1, arenaF2, arenaNeg, arenaMaxIdf,
   termOwnerGen, termOwnerTouched, termOwnerFacet, termOwnerWeight, termOwnerIdf, domOrdinalScratch,
+  facetMaxIdfScratch, facetCorrectionScratch, usedPoolScratch, facetUtilityScratch,
   nextArenaGeneration, touchArenaSkillFast, accumulateFacetSlot, scoreAndInsertCandidate, materializeSortedPool,
 } = require(path.join(REAL_DIR, 'skill-router-arena.cjs'));
 const {
@@ -144,7 +145,7 @@ function routeInternal(query, opts = {}) {
   const priorRaw = opts.priorQuery ? String(opts.priorQuery).trim() : '';
   const emptyBundle = { parallelWaves: 0, maxConcurrency: 0, criticalPathSteps: 0, parallelSpeedup: 1, geminiSkills: [], localPaths: [], batchDirective: '', workPackets: [] };
   if (!query || !query.trim()) {
-    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: [], codeSignaturesDetected: [], fencedLangsDetected: [], negatedTargets: [], pinnedSkills: [], dedupedLoadedSkills: [], sessionCarryoverUsed: false, phaseLock: null, inlineFilesDetected: [], diffFilesDetected: [], gitFilesDetected: [], executionPlan: [], activationBundle: emptyBundle };
+    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: [], codeSignaturesDetected: [], cliUrlSignalsDetected: [], fencedLangsDetected: [], negatedTargets: [], pinnedSkills: [], dedupedLoadedSkills: [], sessionCarryoverUsed: false, phaseLock: null, inlineFilesDetected: [], diffFilesDetected: [], gitFilesDetected: [], executionPlan: [], activationBundle: emptyBundle };
   }
   const idx = loadBinaryIndex();
   const gitFilesDetected = (wantGitChanged && opts.cwd && !opts.files) ? detectGitModifiedFiles(opts.cwd, 6) : [];
@@ -173,6 +174,7 @@ function routeInternal(query, opts = {}) {
   }
   const diag = detectQueryDiagnostics(positiveQuery, Boolean(diffInfo));
   const codeSignaturesDetected = (diag && diag.astIds) ? diag.astIds : [];
+  const cliUrlSignalsDetected = (diag && diag.cliUrlIds) ? diag.cliUrlIds : [];
   const fencedLangsDetected = (diag && diag.fencedLangs) ? diag.fencedLangs : [];
   const { cleanedQuery, negTokenWeights, negRoots, negatedLabels, imeNegRecovered, fuzzyNegRecovered } = extractQueryNegations(
     positiveQuery,
@@ -189,10 +191,10 @@ function routeInternal(query, opts = {}) {
   }
   const mergedContextTokens = cMap.size > 0 ? Array.from(cMap.entries()) : null;
   const activeStackMask = ws.stackMask | inlineSig.stackMask | (diag ? diag.stackMask : 0) | (priorSession ? priorSession.stackMask : 0);
-  const hasCodeSignal = codeSignaturesDetected.length > 0 || fencedLangsDetected.length > 0;
+  const hasCodeSignal = codeSignaturesDetected.length > 0 || fencedLangsDetected.length > 0 || cliUrlSignalsDetected.length > 0;
   const facets = analyzeQueryFacets(cleanedQuery, mergedContextTokens, diag ? diag.tokens : null, hasCodeSignal);
   if (facets.length === 0 && !inlineSig.slashPins) {
-    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, fencedLangsDetected, negatedTargets: negatedLabels || [], pinnedSkills, dedupedLoadedSkills: [], sessionCarryoverUsed: false, phaseLock, inlineFilesDetected, diffFilesDetected, gitFilesDetected, executionPlan: [], activationBundle: emptyBundle };
+    return { results: [], virtualHints: [], collectiveCoveragePct: 0, uncoveredFacets: [], diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, cliUrlSignalsDetected, fencedLangsDetected, negatedTargets: negatedLabels || [], pinnedSkills, dedupedLoadedSkills: [], sessionCarryoverUsed: false, phaseLock, inlineFilesDetected, diffFilesDetected, gitFilesDetected, executionPlan: [], activationBundle: emptyBundle };
   }
   const F = Math.min(MAX_USABLE_FACETS, facets.length);
   let domainFacetCount = 0, domainFacetBitMask = 0;
@@ -205,8 +207,10 @@ function routeInternal(query, opts = {}) {
   }
   const gen = nextArenaGeneration();
   let touchedTermsCount = 0;
-  const facetMaxIdf = new Float32Array(F);
-  const facetCorrectionRecorded = new Uint8Array(F);
+  const facetMaxIdf = facetMaxIdfScratch;
+  facetMaxIdf.fill(0, 0, F);
+  const facetCorrectionRecorded = facetCorrectionScratch;
+  facetCorrectionRecorded.fill(0, 0, F);
   const fuzzyCorrections = fuzzyNegRecovered.length > 0 ? fuzzyNegRecovered.slice() : [];
   const imeCorrections = imeNegRecovered.length > 0 ? imeNegRecovered.slice() : [];
   const registerResolvedTerm = (termIdx, f, effWeight) => {
@@ -444,6 +448,7 @@ function routeInternal(query, opts = {}) {
       uncoveredFacets: facets.filter((fc) => !fc.isBigram && !fc.isModifier && !fc.isContext).map((fc) => fc.label),
       diagnosticsDetected: diag ? diag.ids : [],
       codeSignaturesDetected,
+      cliUrlSignalsDetected,
       fencedLangsDetected,
       negatedTargets: negatedLabels || [],
       pinnedSkills,
@@ -461,7 +466,11 @@ function routeInternal(query, opts = {}) {
   }
   const pool = materializeSortedPool(hSize, F, vCat);
   const top1Base = pool[0].baseScore;
-  const selected = [], used = new Uint8Array(hSize), facetUtility = new Float32Array(F).fill(1.0);
+  const selected = [];
+  const used = usedPoolScratch;
+  used.fill(0, 0, hSize);
+  const facetUtility = facetUtilityScratch;
+  facetUtility.fill(1.0, 0, F);
   const dedupedLoadedSkills = [], dedupedCands = [];
   if (loadedSet) {
     for (let i = 0; i < hSize; i += 1) {
@@ -567,10 +576,25 @@ function routeInternal(query, opts = {}) {
   const cov = computeCollectiveCoverage(facets, F, selected, dedupedCands);
   const sessionCarryoverUsed = Boolean(priorSession && (results.length > 0 || dedupedLoadedSkills.length > 0));
   const executionPlan = wantPlan ? synthesizeExecutionPlan(results) : [];
-  const activationBundle = wantPlan ? buildActivationBundle(results, executionPlan, phaseLockOrder) : emptyBundle;
+  let activationBundle = emptyBundle;
+  if (wantPlan) {
+    const candidateFiles = [];
+    const pushCandFile = (fp) => {
+      const clean = String(fp || '').trim();
+      if (clean && candidateFiles.length < 8 && !candidateFiles.includes(clean)) candidateFiles.push(clean);
+    };
+    if (opts.files) {
+      const rawF = Array.isArray(opts.files) ? opts.files : String(opts.files).split(',');
+      for (let i = 0; i < rawF.length; i += 1) pushCandFile(rawF[i]);
+    }
+    for (let i = 0; i < diffFilesDetected.length; i += 1) pushCandFile(diffFilesDetected[i]);
+    for (let i = 0; i < inlineFilesDetected.length; i += 1) pushCandFile(inlineFilesDetected[i]);
+    for (let i = 0; i < gitFilesDetected.length; i += 1) pushCandFile(gitFilesDetected[i]);
+    activationBundle = buildActivationBundle(results, executionPlan, phaseLockOrder, candidateFiles);
+  }
   const out = {
     results, virtualHints, collectiveCoveragePct: cov.collectiveCoveragePct, uncoveredFacets: cov.uncoveredFacets,
-    diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, fencedLangsDetected, negatedTargets: negatedLabels || [],
+    diagnosticsDetected: diag ? diag.ids : [], codeSignaturesDetected, cliUrlSignalsDetected, fencedLangsDetected, negatedTargets: negatedLabels || [],
     pinnedSkills, dedupedLoadedSkills, sessionCarryoverUsed, phaseLock,
     inlineFilesDetected, diffFilesDetected, gitFilesDetected, executionPlan, activationBundle,
   };
@@ -646,6 +670,7 @@ function main() {
         collectiveCoveragePct: out.collectiveCoveragePct, uncoveredFacets: out.uncoveredFacets,
         ...(out.diagnosticsDetected.length > 0 ? { diagnosticsDetected: out.diagnosticsDetected } : {}),
         ...(out.codeSignaturesDetected.length > 0 ? { codeSignaturesDetected: out.codeSignaturesDetected } : {}),
+        ...(out.cliUrlSignalsDetected.length > 0 ? { cliUrlSignalsDetected: out.cliUrlSignalsDetected } : {}),
         ...(out.fencedLangsDetected.length > 0 ? { fencedLangsDetected: out.fencedLangsDetected } : {}),
         ...(out.negatedTargets.length > 0 ? { negatedTargets: out.negatedTargets } : {}),
         ...(out.pinnedSkills.length > 0 ? { pinnedSkills: out.pinnedSkills } : {}),

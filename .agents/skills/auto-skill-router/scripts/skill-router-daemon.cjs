@@ -168,7 +168,7 @@ async function handleDaemonCmd(entryScript, sub, restArgs, routeInternal) {
 const MCP_TOOLS = [
   {
     name: 'skill_router_route',
-    description: 'Route a task query, multi-turn follow-up, code-fence/manifest snippet, or unified git diff across 1,700+ local skills and 24 Gemini user:* skills using SKR4+ v4.7 Session-Continuity Delta + 19-Domain AST + Unified Diff Polarity + Defect-Guard + Subagent WorkPackets.',
+    description: 'Route a task query, multi-turn follow-up, CLI command, docs URL, code-fence/manifest snippet, or unified git diff across 1,700+ local skills and 24 Gemini user:* skills using SKR4+ v4.8 Zero-GC Scratch Arena + Contrastive Retention + 12-Domain CLI/URL Decoder + File-Scoped WorkPackets.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -254,7 +254,7 @@ function handleMcpRequest(req, { idx, routeInternal, routeBatch }) {
       id,
       result: {
         protocolVersion: '2024-11-05',
-        serverInfo: { name: 'auto-skill-router', version: '4.7.0' },
+        serverInfo: { name: 'auto-skill-router', version: '4.8.0' },
         capabilities: { tools: {} },
       },
     };

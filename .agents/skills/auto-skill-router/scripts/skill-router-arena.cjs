@@ -51,6 +51,10 @@ const termOwnerFacet = new Uint8Array(MAX_ARENA_TERMS);
 const termOwnerWeight = new Float32Array(MAX_ARENA_TERMS);
 const termOwnerIdf = new Float32Array(MAX_ARENA_TERMS);
 const domOrdinalScratch = new Uint8Array(MAX_ARENA_FACETS);
+const facetMaxIdfScratch = new Float32Array(MAX_ARENA_FACETS);
+const facetCorrectionScratch = new Uint8Array(MAX_ARENA_FACETS);
+const usedPoolScratch = new Uint8Array(MAX_MMR_POOL);
+const facetUtilityScratch = new Float32Array(MAX_ARENA_FACETS);
 
 let currentArenaGen = 1;
 function nextArenaGeneration() {
@@ -236,5 +240,6 @@ module.exports = {
   MAX_ARENA_SKILLS, MAX_ARENA_FACETS, MAX_USABLE_FACETS, MAX_ARENA_TERMS, MAX_QUERY_TERMS, MAX_MMR_POOL,
   arenaGen, arenaFacetMask, arenaTouched, arenaF1, arenaF2, arenaFRest, arenaNeg, arenaMaxIdf,
   termOwnerGen, termOwnerTouched, termOwnerFacet, termOwnerWeight, termOwnerIdf, domOrdinalScratch,
+  facetMaxIdfScratch, facetCorrectionScratch, usedPoolScratch, facetUtilityScratch,
   nextArenaGeneration, touchArenaSkillFast, accumulateFacetSlot, scoreAndInsertCandidate, materializeSortedPool,
 };

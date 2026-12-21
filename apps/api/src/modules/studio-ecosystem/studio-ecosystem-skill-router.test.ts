@@ -1,0 +1,237 @@
+import { BadRequestException } from "@nestjs/common";
+import { describe, expect, it } from "vitest";
+
+import { StudioEcosystemService } from "./studio-ecosystem.service";
+
+describe("StudioEcosystemService skill router (SKR4+ v4.7)", () => {
+  const actor = "user-router-tester";
+
+  it("자모·초성·한영 연쇄 오타 복구, 방향성 전환 부정, 병렬 웨이브 실행 DAG를 합성한다", () => {
+    const service = new StudioEcosystemService();
+
+    const jamoDag = service.routeStudioSkills(
+      {
+        query: "수파배이스 드리쥴 스키마 설계하고 웹툰 브러쉬 쉐이더 구현하고 플래이라이트 접근성 검증",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(jamoDag.collectiveCoveragePct).toBeGreaterThanOrEqual(60);
+    expect(jamoDag.skills[0]?.fuzzyRecovered).toContain("브러쉬->브러시");
+    expect(jamoDag.skills[0]?.fuzzyRecovered).toContain("쉐이더->셰이더");
+    const phaseOrders = (jamoDag.executionPlan ?? []).map((s) => s.phaseOrder);
+    expect(phaseOrders.length).toBeGreaterThanOrEqual(2);
+    expect(phaseOrders).toEqual([...phaseOrders].sort((a, b) => a - b));
+
+    const migrationWave = service.routeStudioSkills(
+      {
+        query:
+          "Prisma 대신 Drizzle 스키마 설계하고 ㅈ듀혀 브러시와 오프라인 OPFS 구현하고 tkdjqrpghlrtj 재무모델과 ㅍㄹㅇㄹㅇㅌ 접근성 검증",
+        topK: 4,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(migrationWave.skills.some((s) => s.name === "prisma-cli")).toBe(false);
+    expect(
+      migrationWave.skills.some((s) => s.imeRecovered?.includes("ㅈ듀혀->webgpu")),
+    ).toBe(true);
+    expect(migrationWave.activationBundle?.parallelWaves).toBeGreaterThanOrEqual(2);
+    expect(migrationWave.activationBundle?.batchDirective.length).toBeGreaterThan(0);
+    expect(migrationWave.activationBundle?.workPackets.length).toBeGreaterThanOrEqual(3);
+    expect(JSON.stringify(migrationWave).includes("/Users/")).toBe(false);
+  });
+
+  it("스택트레이스 진단, 슬래시 핀, 인라인 경로, Unified Git Diff(+/-) 양극성 및 증상 방지 가드를 처리한다", () => {
+    const service = new StudioEcosystemService();
+
+    const stackDiag = service.routeStudioSkills(
+      {
+        query:
+          "PostgresError: 42P01 relation does not exist 해결하고 drop Prisma and Firebase in favor of Drizzle이랑 PostgreSQL로 스키마 설계",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(stackDiag.diagnosticsDetected).toContain("postgres-drizzle-sqlstate");
+    expect(stackDiag.negatedTargets).toContain("prisma");
+    expect(stackDiag.negatedTargets).toContain("firebase");
+    expect(
+      stackDiag.skills.some((s) => s.name === "prisma-cli" || s.name.includes("firebase")),
+    ).toBe(false);
+
+    const slashInlineScoped = service.routeStudioSkills(
+      {
+        query:
+          "/unslop 대시보드 간격 다듬고 3D 블렌더 모델링 말고 crates/brush-engine/src/lib.rs 메모리 레이아웃 최적화",
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(slashInlineScoped.pinnedSkills).toContain("unslop");
+    expect(slashInlineScoped.inlineFilesDetected).toContain("crates/brush-engine/src/lib.rs");
+    expect(slashInlineScoped.negatedTargets).toContain("블렌더");
+    expect(slashInlineScoped.skills.some((s) => s.name === "unslop")).toBe(true);
+
+    const diffAndDefect = service.routeStudioSkills(
+      {
+        query: [
+          "diff --git a/apps/api/src/db/schema.ts b/apps/api/src/db/schema.ts",
+          "--- a/apps/api/src/db/schema.ts",
+          "+++ b/apps/api/src/db/schema.ts",
+          "@@ -1,2 +1,2 @@",
+          "-import { PrismaClient } from '@prisma/client';",
+          "+export const episodes = pgTable('episodes', { id: uuid('id').defaultRandom().primaryKey() });",
+          "메모리 누수나 데드락 없이 마이그레이션 점검",
+        ].join("\n"),
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(diffAndDefect.diffFilesDetected).toContain("apps/api/src/db/schema.ts");
+    expect(diffAndDefect.codeSignaturesDetected).toContain("ast-unified-git-diff");
+    expect(diffAndDefect.codeSignaturesDetected).toContain("ast-drizzle-orm-schema");
+    expect(diffAndDefect.negatedTargets).toEqual(["prisma"]);
+    expect(diffAndDefect.skills[0]?.name).toBe("postgres-drizzle-migrations");
+    expect(typeof diffAndDefect.executionPlan?.[0]?.gateCheckKo).toBe("string");
+  });
+
+  it("v4.7 멀티턴 priorQuery 문맥 계승, alreadyLoadedSkills 중복 제외, 코드 펜스 및 읽기전용 workPackets를 검증한다", () => {
+    const service = new StudioEcosystemService();
+    const fakeToken = ["ghp", "NeverLeakPriorTurnApiToken999999"].join("_");
+
+    const followUp = service.routeStudioSkills(
+      {
+        query: "방금 짠 거 렌더링 병목 점검하고 최적화해줘",
+        priorQuery: `웹툰 WebGPU WGSL 브러시 컴퓨트 셰이더 구현 ${fakeToken}`,
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(followUp.inputRedacted).toBe(true);
+    expect(followUp.sessionCarryoverUsed).toBe(true);
+    expect(followUp.skills[0]?.name).toBe("webgpu-impl-performance");
+    expect(JSON.stringify(followUp).includes(fakeToken)).toBe(false);
+
+    const dedupFence = service.routeStudioSkills(
+      {
+        query:
+          '```mermaid\nC4Container\nContainer(api, "Studio API", "NestJS")\n```\n수파베이스 드리즐 스키마에 아키텍처 다이어그램이랑 플레이라이트 접근성 검증 붙여줘',
+        alreadyLoadedSkills: [
+          "user:postgres-drizzle-migrations",
+          "drizzle-orm-patterns",
+          "supabase-postgres-best-practices",
+        ],
+        topK: 3,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(dedupFence.dedupedLoadedSkills).toContain("postgres-drizzle-migrations");
+    expect(dedupFence.fencedLangsDetected).toContain("mermaid");
+    expect(dedupFence.codeSignaturesDetected).toContain("ast-mermaid-c4-diagram");
+    expect(
+      dedupFence.skills.some(
+        (s) => s.name === "postgres-drizzle-migrations" || s.name === "drizzle-orm-patterns",
+      ),
+    ).toBe(false);
+    expect(dedupFence.skills.some((s) => s.name === "c4-architecture")).toBe(true);
+    expect(dedupFence.skills.some((s) => s.name === "playwright-ux-verification")).toBe(true);
+    expect(dedupFence.activationBundle?.workPackets.length).toBeGreaterThanOrEqual(2);
+
+    const readOnlyAudit = service.routeStudioSkills(
+      {
+        query: "코드는 수정하지 말고 현재 변경분에 대해 레드팀 적대적 검증이랑 프로덕션 준비도 감사만 해줘",
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(readOnlyAudit.phaseLock).toBe("readonly-audit");
+    expect(
+      readOnlyAudit.activationBundle?.workPackets.every((pkt) => pkt.readOnlyAudit === true),
+    ).toBe(true);
+
+    const emailRedacted = service.routeStudioSkills(
+      {
+        query: "웹툰 브러시 셰이더 문의 creator.lead@example.co.kr",
+        files: "../../../../etc/passwd.ts",
+        topK: 3,
+      },
+      actor,
+    );
+    expect(emailRedacted.inputRedacted).toBe(true);
+    expect(JSON.stringify(emailRedacted).includes("creator.lead@example.co.kr")).toBe(false);
+
+    expect(() =>
+      service.routeStudioSkills(
+        { query: "웹툰 브러시", alreadyLoadedSkills: [123] as never },
+        actor,
+      ),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      service.routeStudioSkills(
+        {
+          query: "웹툰 브러시",
+          alreadyLoadedSkills: Array.from({ length: 25 }, (_, i) => `skill-${i}`),
+        },
+        actor,
+      ),
+    ).toThrow(BadRequestException);
+  });
+
+  it("v4.8 대조 보존 범위 게이트, CLI 시그니처 디코더, 파일 친화도 workPackets 격리 전략을 검증한다", () => {
+    const service = new StudioEcosystemService();
+
+    const retentionCli = service.routeStudioSkills(
+      {
+        query:
+          "파이어베이스 인증은 유지하고 pyftsubset Pretendard.ttf --unicodes=U+AC00-D7A3 --flavor=woff2 한글 프리텐다드 타이포그래피만 다듬어줘",
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(retentionCli.engine).toContain("SKR4+ v4.8");
+    expect(retentionCli.cliUrlSignalsDetected).toContain("cli-pyftsubset-font");
+    expect(retentionCli.negatedTargets).toContain("파이어베이스");
+    expect(retentionCli.skills[0]?.name).toBe("korean-typography");
+    expect(
+      retentionCli.skills.some((s) => s.name.includes("firebase")),
+    ).toBe(false);
+
+    const disjoint = service.routeStudioSkills(
+      {
+        query: "WebGPU WGSL 컴퓨트 셰이더 구현하고 오프라인 PWA 동기화 구현해줘",
+        files: "client/src/gpu/brush.wgsl,client/src/storage/opfs-sync.ts",
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    const pkts = disjoint.activationBundle?.workPackets ?? [];
+    expect(pkts.length).toBe(2);
+    expect(pkts.every((p) => p.isolationMode === "disjoint-files")).toBe(true);
+    expect(pkts.some((p) => p.scopedFiles.includes("client/src/gpu/brush.wgsl"))).toBe(true);
+    expect(pkts.some((p) => p.scopedFiles.includes("client/src/storage/opfs-sync.ts"))).toBe(true);
+
+    const sharedCow = service.routeStudioSkills(
+      {
+        query: "웹툰 WebGPU 브러시 엔진과 오프라인 OPFS 동기화 구현해줘",
+        files: "client/src/core/runtime-bridge.ts",
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(
+      sharedCow.activationBundle?.workPackets.some((p) => p.isolationMode === "cow-worktree"),
+    ).toBe(true);
+  });
+});
+

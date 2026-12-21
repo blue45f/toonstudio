@@ -79,7 +79,7 @@ const STOP_WORDS = new Set(
   'use used using when whenever the and for with from that this into your user users any all are can not will or to of in on at by as is be it an via also only more most need needs make makes based including includes include support supports tool tools skill skills should must before after across through without within between how what where which who why such other than then them their these those each every both either over under about does did didnt doesnt cannot could would during because failed failure fatal reached out locked domexception uncaught error timeouterror postgreserror runtimeerror target closed serious violation exist exists match matched module listen listening line favor drop ditch avoid undefined assignable await async const let var return true false null ulong usize param later first focus moment now skip defer postpone delay shelve zero free 작업 코드 파일 프로젝트 기반 대한 위한 통해 및 등 수 것 있는 없는 하는 되는 그리고 거나 또는 바탕 모두 전체 새로 오늘 내일 지금 빨리 일단 먼저 나중에 이따가 다음에 추후에 방금 알려줘 해줘 만들어줘 추가해줘 작성해줘 세팅해줘 세팅 준비해줘 준비 기존 나는 같은 것처럼 한 줄도 빠짐없이 직접 말고 마세요 짜고 짜줘 빼줘 잡아줘 깨짐'.split(' ')
 );
 const KO_SUFFIXES = (
-  '으로부터 에서는 이라서 이라도 이라며 이니까 해주고 해줘서 해줄래 다듬어줘 고도화해줘 최적화해줘 추가해줘 설계해줘 분석해줘 검증해줘 감사해줘 교정해줘 단순화해줘 추출해줘 구축해줘 점검해줘 해결해줘 구현해줘 정리해줘 수정해줘 ' +
+  '으로부터 에서는 이라서 이라도 이라며 이니까 해주고 해줘서 해줄래 다듬어줘 고도화해줘 최적화해줘 추가해줘 설계해줘 분석해줘 검증해줘 감사해줘 교정해줘 단순화해줘 추출해줘 구축해줘 점검해줘 해결해줘 구현해줘 정리해줘 수정해줘 붙여줘 붙이고 돌려줘 돌리고 줄여줘 고쳐줘 바꿔줘 올려줘 넣어줘 ' +
   '이랑은 으로는 에서도 에게서 까지의 부터의 처럼은 으로 에서 에게 까지 부터 처럼 보다 이랑 하고 하며 해서 해줘 하기 하는 되는 없는 있는 이라 이나 에는 에도 만을 만은 이고 이며 ' +
   '을 를 이 가 은 는 와 과 의 에 로 도 만 랑'
 ).split(' ');
@@ -238,8 +238,23 @@ const FILE_CONTENT_SIGNALS = [
   [/(?:from\s+["']three["']|@react-three\/fiber|@pixiv\/three-vrm|GLTFLoader|VRMLoaderPlugin|HUMANOID_BONE)/i, ['threejs', 'vrm', '3d', 'rigging'], 1 << 15],
   [/(?:brushProgramIR|dynamic\s+brushes|stroke-local\s+coverage|Kubelka)/i, ['brush', 'canvas', 'stroke'], 1 << 11],
 ];
-// Fast trigger guard: skips all negation/deferral regexes in <0.3us when no exclusion/migration/pivot/deferral cue exists
-const NEGATION_FAST_GUARD_RE = /(?:말고|말아|건드리|만지지|바꾸지|변경하지|수정하지|넣지|쓰지\s*마|사용하지\s*마|빼고|빼줘|제외|생략|금지|대신|없이|안\s*쓰|에서\s+\S|보다(?:는)?(?=\s|$)|나중에|이따가|다음에|추후에|보류하|미루고|미뤄|제쳐|건너뛰|\b(?:without|excluding|except|exclude|instead|rather|replace|migrate|migrating|migration|switch|switching|move|moving|port|porting|drop|ditch|avoid|remove|skip|defer|postpone|delay|shelve|hold\s+off|put\s+off)\b)/i;
+// 12-Domain CLI Command-Line & Official Tech-Docs URL Fingerprint Signatures [id, regex, tokens, stackMask]
+const CLI_AND_URL_SIGNATURES = [
+  ['cli-playwright-test', /\b(?:npx|pnpm(?:\s+exec)?|yarn|bunx)\s+playwright\s+(?:test|codegen|show-report)\b|\bplaywright\s+test\s+--project=/i, ['playwright', 'playwright-ux-verification', 'e2e', 'accessibility'], 1 << 14],
+  ['cli-drizzle-supabase', /\bdrizzle-kit\s+(?:generate|migrate|push|studio|check)\b|\bsupabase\s+(?:db\s+(?:push|reset|diff)|migration\s+new)\b/i, ['drizzle', 'postgres-drizzle-migrations', 'postgresql', 'migration'], 1 << 13],
+  ['cli-cargo-wasm-opt', /\bcargo\s+(?:build|check|clippy|test)\b[^\n]{0,80}wasm32|\bwasm-(?:pack|opt|bindgen)\b/i, ['wasm', 'rust', 'cargo', 'wasm-agent'], 1 << 10],
+  ['cli-wrangler-edge', /\bwrangler\s+(?:deploy|dev|d1|r2|kv|queues|tail)\b/i, ['cloudflare', 'workers', 'cloudflare-deploy'], 0],
+  ['cli-pyftsubset-font', /\bpyftsubset\b[^\n]{0,96}(?:--unicodes|--output-file|--flavor=woff2)/i, ['korean-typography', 'typography', 'subset', 'pretendard'], 0],
+  ['cli-ghidra-radare-rea', /\b(?:analyzeHeadless|ghidraRun|r2\s+-[A-Za-z]*A|radare2|objdump\s+-[dD])\b/, ['ghidra', 'reverse', 'decompile', 'rea'], 0],
+  ['url-webgpu-wgsl-spec', /https?:\/\/(?:www\.)?gpuweb\.github\.io\/(?:gpuweb\/)?(?:wgsl\b)?/i, ['webgpu', 'wgsl', 'shader', 'uniformity'], 1 << 11],
+  ['url-drizzle-supabase-docs', /https?:\/\/(?:orm\.drizzle\.team|supabase\.com\/docs)\b/i, ['drizzle', 'postgresql', 'supabase', 'migration'], 1 << 13],
+  ['url-playwright-docs', /https?:\/\/playwright\.dev\/docs\b/i, ['playwright', 'playwright-ux-verification', 'e2e', 'accessibility'], 1 << 14],
+  ['url-remotion-docs', /https?:\/\/(?:www\.)?remotion\.dev\/docs\b/i, ['remotion', 'remotion-best-practices', 'video', 'render'], 1 << 12],
+  ['url-nestjs-docs', /https?:\/\/docs\.nestjs\.com\b/i, ['nestjs', 'nestjs-zod', 'nestjs-architecture', 'controller'], 0],
+  ['url-mermaid-docs', /https?:\/\/mermaid\.js\.org\b/i, ['mermaid', 'mermaid-diagrams', 'c4-architecture', 'diagrams'], 0],
+];
+// Fast trigger guard: skips all negation/deferral/retention regexes in <0.3us when no exclusion/migration/pivot/deferral/retention cue exists
+const NEGATION_FAST_GUARD_RE = /(?:말고|말아|건드리|만지지|바꾸지|변경하지|수정하지|넣지|쓰지\s*마|사용하지\s*마|빼고|빼줘|제외|생략|금지|대신|없이|안\s*쓰|에서\s+\S|보다(?:는)?(?=\s|$)|나중에|이따가|다음에|추후에|보류하|미루고|미뤄|제쳐|건너뛰|그대로|그냥\s*(?:두|놔두)|놔두고|손대지|패스하|스킵하|유지(?:하고|한\s*채)|\b(?:without|excluding|except|exclude|instead|rather|replace|migrate|migrating|migration|switch|switching|move|moving|port|porting|drop|ditch|avoid|remove|skip|defer|postpone|delay|shelve|hold\s+off|put\s+off|keep|leave|pass\s+on)\b)/i;
 // Query-level negative & contrastive replacement patterns (supports 1-to-3 token Korean noun-phrase scope before negation predicates)
 const QUERY_NEGATION_PATTERNS = [
   /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s+){0,2}(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|을|를|이|가)?\s*(?:(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*말(?:고|아줘|아|며)?|(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*마(?:세요|요)?|안\s*쓰(?:고|며)|하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여|줘)?|빼(?:고|줘|서)|생략하(?:고|여|줘)?|금지(?![어칙])|없이(?=\s|$)|대신(?:에)?(?=\s|$)|보다(?:는)?(?=\s|$))/g,
@@ -250,7 +265,7 @@ const SYMPTOM_DEFECT_NOUNS = new Set(
   'leak leaks 누수 spill spills 스필 shift shifts 시프트 drift 드리프트 race races 경합 충돌 deadlock deadlocks 데드락 bottleneck bottlenecks 병목 glitch glitches 글리치 flaky flake flakes 플래키 mismatch mismatches 불일치 overflow 오버플로우 regression regressions 회귀 corruption 깨짐 손상 유실 bloat 비대화 starvation contention thrashing stutter tearing 프리징 블로킹 깜빡임 렉 버그 크래시 타임아웃 드랍'.split(' ')
 );
 const NON_NEGATED_NOUNS = new Set(
-  'jank lag downtime loss allocation allocations gc source reload errors error friction flicker cls blocking mocks mock stubs stub dependencies dependency legacy old current existing previous local remote server client code data state implementation coding 손실 오류 에러 중단 끊김 지연 할당 누락 빠짐 의존성 기존 예전 레거시 구버전 현재 수동 로컬 서버 구현 코딩'.split(' ')
+  'jank lag downtime loss allocation allocations gc source reload errors error friction flicker cls blocking mocks mock stubs stub dependencies dependency legacy old current existing previous local remote server client code data state implementation coding facts numbers meaning behavior compatibility interface api 손실 오류 에러 중단 끊김 지연 할당 누락 빠짐 의존성 기존 예전 레거시 구버전 현재 수동 로컬 서버 구현 코딩 사실 수치 의미 격식 동작 호환성 인터페이스'.split(' ')
 );
 const NEG_CLAUSE_RE = /(?:do\s+not\s+(?:use|trigger|apply)|don't\s+use|not\s+(?:intended\s+)?for|skip\s+(?:it\s+)?for|never\s+use|윤문은\s*하지\s*않는다|탐지기가\s*아니다|대신하지\s*않는다|확대\s*적용하지\s*않는다)[^.\n;!]*/gi;
 const HEADING_RE = /^#{1,3}\s+(.+)$/gm;
@@ -269,6 +284,7 @@ module.exports = {
   FILE_CONTENT_SIGNALS,
   DIAGNOSTIC_SIGNATURES,
   CODE_AST_SIGNATURES,
+  CLI_AND_URL_SIGNATURES,
   FENCED_CODE_LANG_MAP,
   DIFF_REMOVED_TECH_SIGNATURES,
   MODIFIER_ANCHORS,

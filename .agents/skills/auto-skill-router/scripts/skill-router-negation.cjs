@@ -174,24 +174,38 @@ function createNegationExtractor({
       /\b(?:hold\s+off\s+on|put\s+off)\s+([A-Za-z0-9_.-]{2,24}(?:\s+[A-Za-z0-9_.-]{2,24}){0,3}?)(?=\s+(?:for\s+now|until\s+later|and\b|while\b|then\b|to\b|first\b)|[,.;]|$)/gi,
       (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
     );
+    // Bilingual Contrastive Retention & Pass-Through Scope Gates ("keep/leave X untouched/as-is", "pass on X", "X는 그대로 두고 / 놔두고 / 패스하고")
     cleanedQuery = cleanedQuery.replace(
-      /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|\s+)){0,5}(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|이|가|도|을|를)?\s*(?:일단\s*)?(?:(?:나중에|이따가|다음에|추후에)(?:\s*(?:하고|하자|진행하고|처리하고|살펴보고|적용하고|추가하고|돌리고))?|뒤로\s*미루고|미뤄\s*두고|미루고|보류하고|제쳐\s*두고|제쳐두고|건너뛰고)/g,
-      (full, phraseGroup) => {
-        const rawToks = String(phraseGroup || '').trim().split(/[\s,]+/).filter(Boolean);
-        if (rawToks.length === 0) return full;
-        const cleanTok = (w) => w.replace(/(?:이랑|랑|과|와|이나|나)$/, '') || w;
-        if (!ingestTarget(cleanTok(rawToks[rawToks.length - 1]))) return full;
-        let firstDefIdx = rawToks.length - 1;
-        for (let k = rawToks.length - 2; k >= 0; k -= 1) {
-          const tok = rawToks[k];
-          if (tok === '및') { firstDefIdx = k; continue; }
-          if (isTopicOrClauseBoundaryToken(tok)) break;
-          if (ingestTarget(cleanTok(tok))) firstDefIdx = k;
-          else break;
-        }
-        const keptPrefix = rawToks.slice(0, firstDefIdx);
-        return keptPrefix.length > 0 ? ' ' + keptPrefix.join(' ') + ' ' : ' ';
+      /\b(?:keep|leave)\s+(?:the\s+|existing\s+|current\s+)?([A-Za-z0-9_.-]{2,24}(?:\s*(?:,|\band\b|\bor\b)\s*[A-Za-z0-9_.-]{2,24}|\s+[A-Za-z0-9_.-]{2,24}){0,4}?)\s+(?:as[- ]is|untouched|unchanged|alone|intact)(?:\s*(?:,|\band\b|\bwhile\b))?/gi,
+      (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
+    );
+    cleanedQuery = cleanedQuery.replace(
+      /\bpass\s+on\s+([A-Za-z0-9_.-]{2,24}(?:\s+[A-Za-z0-9_.-]{2,24}){0,3}?)(?=\s+(?:for\s+now|and\b|while\b|then\b|to\b|focus\b|only\b)|[,.;]|$)/gi,
+      (full, span) => (ingestDeferredSpan(span) ? ' ' : full)
+    );
+    const applyKoBoundedSpanExclusion = (full, phraseGroup) => {
+      const rawToks = String(phraseGroup || '').trim().split(/[\s,]+/).filter(Boolean);
+      if (rawToks.length === 0) return full;
+      const cleanTok = (w) => w.replace(/(?:이랑|랑|과|와|이나|나)$/, '') || w;
+      if (!ingestTarget(cleanTok(rawToks[rawToks.length - 1]))) return full;
+      let firstDefIdx = rawToks.length - 1;
+      for (let k = rawToks.length - 2; k >= 0; k -= 1) {
+        const tok = rawToks[k];
+        if (tok === '및') { firstDefIdx = k; continue; }
+        if (isTopicOrClauseBoundaryToken(tok)) break;
+        if (ingestTarget(cleanTok(tok))) firstDefIdx = k;
+        else break;
       }
+      const keptPrefix = rawToks.slice(0, firstDefIdx);
+      return keptPrefix.length > 0 ? ' ' + keptPrefix.join(' ') + ' ' : ' ';
+    };
+    cleanedQuery = cleanedQuery.replace(
+      /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|\s+)){0,5}(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|이|가|도|을|를)?\s*(?:일단\s*)?(?:(?:나중에|이따가|다음에|추후에)(?:\s*(?:하고|하자|진행하고|처리하고|살펴보고|적용하고|추가하고|돌리고))?|뒤로\s*미루고|미뤄\s*두고|미루고|보류하고|제쳐\s*두고|제쳐두고|건너뛰고|그대로\s*(?:두고|유지하고|놔두고|둔\s*채(?:로)?)|그냥\s*(?:두고|놔두고)|놔두고|손대지\s*말고|패스하고|스킵하고)/g,
+      applyKoBoundedSpanExclusion
+    );
+    cleanedQuery = cleanedQuery.replace(
+      /((?:(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|\s+)){0,4}(?:[A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18}))\s*(?:은|는|을|를)\s*유지(?:하고|한\s*채(?:로)?)(?=\s+(?:(?!\.\s)[^\n!?]){1,160}?만(?:\s|[.,]|$|해|하|다듬|고도화|최적화|정돈|검증|교열|윤문))/g,
+      applyKoBoundedSpanExclusion
     );
     cleanedQuery = cleanedQuery.replace(
       /([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})(?:\s*,\s*|이나|나|과|와|이랑|랑|\s+및\s+)([A-Za-z0-9_.-]{2,22}|[가-힣ㄱ-ㅎㅏ-ㅣ]{2,18})\s*(?:은|는|을|를|이|가)?\s*(?:(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*말(?:고|아줘|아|며)?|(?:건드리|만지|바꾸|변경하|수정하|넣|쓰|사용하)지\s*마(?:세요|요)?|안\s*쓰(?:고|며)|하지\s*말(?:고|아줘|아|며)?|말고(?!삐|리)|제외하(?:고|여|줘)?|빼(?:고|줘|서)|생략하(?:고|여|줘)?|없이(?=\s|$)|대신(?:에)?(?=\s|$)|보다(?:는)?(?=\s|$))/g,

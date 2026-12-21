@@ -154,7 +154,69 @@ function synthesizeExecutionPlan(results) {
   return plan;
 }
 
-function buildActivationBundle(results, executionPlan, phaseLockOrder = 0) {
+const FILE_DOMAIN_RULES = [
+  [/\.(?:spec|test)\.[cm]?[jt]sx?$|(?:\b|\/)(?:e2e|playwright|tests?|__tests__)(?:\/|$)/i, /(?:playwright|vitest|e2e|qa|test|verif|audit|completeness|readiness)/i, 4],
+  [/(?:\.sql$|drizzle|migration|schema\.ts|supabase|prisma)/i, /(?:postgres|drizzle|supabase|sql|migration|schema|database)/i, 1],
+  [/(?:\.wgsl$|(?:\b|\/)(?:gpu|shaders?|wgsl|brush|canvas)(?:\/|-|_|\b))/i, /(?:webgpu|wgsl|shader|brush|canvas)/i, 2],
+  [/(?:\.rs$|Cargo\.toml$|(?:\b|\/)(?:crates|wasm)(?:\/|$))/i, /(?:rust|wasm|cargo|memory)/i, 2],
+  [/(?:\.(?:vrm|glb|gltf|blend)$|(?:\b|\/)(?:vrm|blender|scene-3d|rig)(?:\/|$))/i, /(?:blender|vrm|3d|three|mesh|rig|retarget)/i, 2],
+  [/(?:opfs|sqlite|sync|collab|loro|crdt|pwa|offline)/i, /(?:opfs|sqlite|offline|pwa|sync|crdt|durability)/i, 2],
+  [/\.(?:tsx|jsx|css)$|(?:\b|\/)(?:ui|components?|panels?|styles?|theme)(?:\/|$)/i, /(?:unslop|simplif|impeccable|hallmark|chrome|typography|motion|react|tailwind)/i, 3],
+  [/\.(?:md|mdx|txt)$/i, /(?:humanize|grammar|style-guide|polisher|lint|business-plan|psst|architecture|c4|mermaid)/i, 3],
+];
+
+function computeFileStepAffinity(filePath, step) {
+  const idKey = String(step.folder || step.skill || '');
+  const facetKey = (step.targetFacets || []).join(' ');
+  let best = 0;
+  for (let i = 0; i < FILE_DOMAIN_RULES.length; i += 1) {
+    const [fileRx, skillRx, preferredPhase] = FILE_DOMAIN_RULES[i];
+    if (fileRx.test(filePath)) {
+      if (skillRx.test(idKey)) best = Math.max(best, 4);
+      else if (skillRx.test(facetKey)) best = Math.max(best, 2.5);
+      else if (step.phaseOrder === preferredPhase) best = Math.max(best, 1);
+    }
+  }
+  if (best === 0 && /\.[cm]?[jt]s$/i.test(filePath) && !/\.(?:spec|test)\./i.test(filePath)) {
+    if (/(?:nestjs|api|controller|zod|react|typescript|refactor|hardening)/i.test(idKey)) best = 3;
+    else if (/(?:nestjs|api|controller|zod|react|typescript|refactor|hardening)/i.test(facetKey)) best = 2;
+    else if (step.phaseOrder === 2) best = 1;
+  }
+  if (best === 0 && step.phaseOrder === 4) best = 0.5;
+  return best;
+}
+
+function partitionFilesAcrossSteps(steps, candidateFiles) {
+  const stepFiles = steps.map(() => []);
+  if (!candidateFiles || candidateFiles.length === 0 || steps.length === 0) return stepFiles;
+  const uniqFiles = [];
+  for (let i = 0; i < candidateFiles.length && uniqFiles.length < 8; i += 1) {
+    const f = String(candidateFiles[i] || '').trim();
+    if (f && !uniqFiles.includes(f)) uniqFiles.push(f);
+  }
+  for (let f = 0; f < uniqFiles.length; f += 1) {
+    const fp = uniqFiles[f];
+    let maxAff = 0;
+    const scores = new Array(steps.length);
+    for (let s = 0; s < steps.length; s += 1) {
+      const sc = computeFileStepAffinity(fp, steps[s]);
+      scores[s] = sc;
+      if (sc > maxAff) maxAff = sc;
+    }
+    if (maxAff <= 0) {
+      for (let s = 0; s < steps.length; s += 1) stepFiles[s].push(fp);
+    } else {
+      for (let s = 0; s < steps.length; s += 1) {
+        if (scores[s] === maxAff || (steps[s].phaseOrder === 4 && maxAff >= 1 && scores[s] >= 0.5 && steps.length <= 4 && /\.(?:spec|test)\./i.test(fp))) {
+          if (!stepFiles[s].includes(fp)) stepFiles[s].push(fp);
+        }
+      }
+    }
+  }
+  return stepFiles;
+}
+
+function buildActivationBundle(results, executionPlan, phaseLockOrder = 0, candidateFiles = null) {
   if (!results || results.length === 0) {
     return { parallelWaves: 0, maxConcurrency: 0, criticalPathSteps: 0, parallelSpeedup: 1, geminiSkills: [], localPaths: [], batchDirective: '', workPackets: [] };
   }
@@ -181,18 +243,43 @@ function buildActivationBundle(results, executionPlan, phaseLockOrder = 0) {
     waveCounts.set(w, cnt);
     if (cnt > maxConcurrency) maxConcurrency = cnt;
   }
-  const workPackets = steps.map((st) => ({
-    laneId: st.laneId || `W${st.wave || st.step}`,
-    wave: st.wave || st.step,
-    executionMode: st.executionMode || 'sequential',
-    dependsOnLanes: (st.dependsOnSteps || []).map((dep) => stepToLane.get(dep) || `W${dep}`),
-    phaseId: st.phaseId,
-    readOnlyAudit: phaseLockOrder === 4 || st.phaseOrder === 4,
-    skill: st.skill,
-    activation: st.activation,
-    scopedFacets: st.targetFacets || [],
-    gateCheckKo: st.gateCheckKo || '',
-  }));
+  const partitionedFiles = partitionFilesAcrossSteps(steps, candidateFiles);
+  const waveWriteFileCounts = new Map();
+  for (let i = 0; i < steps.length; i += 1) {
+    const isReadOnly = phaseLockOrder === 4 || steps[i].phaseOrder === 4;
+    if (isReadOnly || steps[i].executionMode !== 'parallel') continue;
+    const w = steps[i].wave || (i + 1);
+    let fMap = waveWriteFileCounts.get(w);
+    if (!fMap) { fMap = new Map(); waveWriteFileCounts.set(w, fMap); }
+    for (const fp of partitionedFiles[i]) fMap.set(fp, (fMap.get(fp) || 0) + 1);
+  }
+  const workPackets = steps.map((st, idx) => {
+    const readOnlyAudit = phaseLockOrder === 4 || st.phaseOrder === 4;
+    const scopedFiles = partitionedFiles[idx] || [];
+    const w = st.wave || st.step;
+    let isolationMode = 'sequential-main';
+    if (readOnlyAudit) {
+      isolationMode = 'readonly-shared';
+    } else if (st.executionMode === 'parallel') {
+      const fMap = waveWriteFileCounts.get(w);
+      const hasFileOverlap = Boolean(fMap && scopedFiles.some((fp) => (fMap.get(fp) || 0) > 1));
+      isolationMode = hasFileOverlap ? 'cow-worktree' : 'disjoint-files';
+    }
+    return {
+      laneId: st.laneId || `W${w}`,
+      wave: w,
+      executionMode: st.executionMode || 'sequential',
+      isolationMode,
+      dependsOnLanes: (st.dependsOnSteps || []).map((dep) => stepToLane.get(dep) || `W${dep}`),
+      phaseId: st.phaseId,
+      readOnlyAudit,
+      skill: st.skill,
+      activation: st.activation,
+      scopedFacets: st.targetFacets || [],
+      scopedFiles,
+      gateCheckKo: st.gateCheckKo || '',
+    };
+  });
   const effectiveWaves = maxWave || results.length;
   const totalSteps = steps.length > 0 ? steps.length : results.length;
   const parallelSpeedup = effectiveWaves > 0 ? Number((totalSteps / effectiveWaves).toFixed(2)) : 1;
@@ -217,5 +304,6 @@ module.exports = {
   classifySkillPhaseBits,
   computeCollectiveCoverage,
   synthesizeExecutionPlan,
+  partitionFilesAcrossSteps,
   buildActivationBundle,
 };

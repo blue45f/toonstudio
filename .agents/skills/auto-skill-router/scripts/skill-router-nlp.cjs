@@ -346,7 +346,7 @@ const KO_PURE_PARTICLES = new Set([
   '까지', '부터', '처럼', '이랑', '이나', '에는', '에도', '만을', '만은', '이고', '이며', '보다', '보다는', '없이',
 ]);
 function analyzeQueryFacets(query, extraContextTokens = null, diagTokens = null, hasCodeAst = false) {
-  const sanitizedInput = (hasCodeAst || (query && query.includes('```'))) ? sanitizeCodeSnippetNoise(query, hasCodeAst) : query;
+  const sanitizedInput = (hasCodeAst || (query && (query.includes('```') || query.includes('http')))) ? sanitizeCodeSnippetNoise(query, hasCodeAst) : query;
   const normalizedQuery = splitMixedScriptGlue(sanitizedInput)
     .replace(/\bType\s+['"`]?[A-Za-z0-9_|<>\[\]\s]+['"`]?\s+is\s+not\s+assignable\s+to\s+(?:parameter\s+of\s+)?type\s+['"`]?[A-Za-z0-9_|<>\[\]]+['"`]?/gi, 'typescript typecheck')
     .replace(/\bserver\s+rendered\s+HTML\s+didn'?t\s+match\s+the\s+client\b/gi, 'ssr mismatch')

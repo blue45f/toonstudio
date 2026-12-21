@@ -2,13 +2,15 @@
 /**
  * skill-router-diag.cjs: 9-Domain Runtime Stacktrace & Compiler Error-Code Diagnostic Decoder,
  * 19-Domain Code/Manifest/Infra/Diagram/Contract ASTs + Markdown Code-Fence Language Decoder,
- * Unified Git Diff (`+` vs `-`) Polarity Analyzer, Phase-Lock Intent Detector, Multi-Turn Anaphora
- * & Loaded-Skill Normalizer, Inline File-Path / Package Extractor, and Slash-Command Pin Detector.
+ * 12-Domain CLI Command & Official Docs URL Decoder, Unified Git Diff (`+` vs `-`) Polarity Analyzer,
+ * Phase-Lock Intent Detector, Multi-Turn Anaphora & Loaded-Skill Normalizer, Inline File-Path / Package Extractor,
+ * and Slash-Command Pin Detector.
  */
 const path = require('node:path');
 const {
   DIAGNOSTIC_SIGNATURES,
   CODE_AST_SIGNATURES,
+  CLI_AND_URL_SIGNATURES,
   FENCED_CODE_LANG_MAP,
   DIFF_REMOVED_TECH_SIGNATURES,
   FILE_EXT_SIGNALS,
@@ -19,6 +21,8 @@ const {
 const DIAGNOSTIC_FAST_GUARD_RE = /(?:Error\b|Exception\b|FATAL\b|ERR_|EADDR|ECONN|EACCES|EPERM|ENOENT|ENOMEM|WGSL|42P01|42703|23505|23503|42501|SQLITE_|QuotaExceeded|TS2\d{3}\b|TS7\d{3}\b|assignable\s+to\s+type|heap\s+out\s+of\s+memory|drizzle-kit|locator\.|axe-core|AxeBuilder|color-contrast|Hydration\s+failed|re-renders|hook\s+call|error\[E0|cannot\s+borrow|포트\s*충돌)/i;
 
 const CODE_AST_FAST_GUARD_RE = /(?:@compute|@vertex|@fragment|@workgroup_size|@builtin|var<|vec[234]<|CREATE\s+(?:UNIQUE\s+)?INDEX|CREATE\s+POLICY|ROW\s+LEVEL\s+SECURITY|USING\s+gin|jsonb_path_ops|auth\.uid\(|pgTable\s*\(|sqliteTable\s*\(|mysqlTable\s*\(|\.defaultRandom\(|pub\s+unsafe|extern\s+"C"|from_raw_parts|#\[wasm_bindgen|#\[repr\(C\)|std::(?:slice|mem|arch|ptr)|page\.(?:getBy|locator)|toBeVisible\(|toHaveScreenshot\(|useStore\s*\(|useShallow\s*\(|useOptimistic\s*\(|useSyncExternalStore\s*\(|bpy\.(?:ops|context|data)|bmesh\.|\.uv_layers\b|(?:FUN|DAT|LAB)_[0-9a-fA-F]{6,}|__(?:fastcall|cdecl|stdcall)|undefined[1248]\s+|WebAssembly\.instantiate|THREE\.[A-Z]|VRMLoaderPlugin|useFrame\s*\(|Loro(?:Doc|Map|List)|createSyncAccessHandle|\[(?:dependencies|dev-dependencies|workspace\.dependencies)\]|crate-type\s*=|\[\[(?:d1_databases|r2_buckets|kv_namespaces|queues\.producers)\]\]|durable_objects\.bindings|ExportedHandler<|['"]use server['"]|NextResponse\.json\s*\(|generateStaticParams\s*\(|revalidate(?:Path|Tag)\s*\(|@(?:Controller|Injectable|Module|UseGuards)\s*\(|\b(?:CanActivate|ExecutionContext|BadRequestException)\b|\b(?:useCurrentFrame|useVideoConfig)\s*\(|<Composition\b|\binterpolate\s*\(\s*frame\b|\b(?:C4Context|C4Container|C4Component|sequenceDiagram|erDiagram|stateDiagram-v2)\b|\bflowchart\s+(?:TD|TB|LR|RL|BT)\b|\bz\.(?:object|discriminatedUnion|strictObject)\s*\(|\bopenapi:\s*['"]3\.|\bruns-on:|\buses:\s*actions\/|\bworkflow_dispatch:|diff --git a\/|@@ -\d+)/;
+
+const CLI_URL_FAST_GUARD_RE = /(?:https?:\/\/|\b(?:playwright|drizzle-kit|supabase|cargo|wasm-(?:pack|opt|bindgen)|wrangler|pyftsubset|analyzeHeadless|ghidraRun|radare2|objdump|r2\s+-)\b)/i;
 
 const CODE_FENCE_HEADER_RE = /(?:^|\n)[ \t]*```([a-zA-Z0-9_+-]{2,16})(?=[ \t]*(?:\r?\n|$))/g;
 
@@ -45,9 +49,9 @@ const SLASH_ALIASES = new Map([
   ['arch', 'system-architecture-planning'],
 ]);
 
-const PHASE_4_LOCK_RE = /(?:(?:코드|구현|파일|소스|로직)\s*(?:은|는|을|를)?\s*(?:수정하|고치|바꾸|변경하|건드리|만지|작성하)지\s*말고[^.!?\n]{0,56}(?:감사|검증|리뷰|점검|진단|레드팀|준비도|완성도)|(?:구현|수정)\s*(?:없이|말고)\s*(?:레드팀|전수\s*감사|프로덕션\s*준비도|서비스\s*완성도|스펙\s*컴플라이언스)|\b(?:do\s+not|don't|without)\s+(?:modify(?:ing)?|edit(?:ing)?|chang(?:e|ing)|touch(?:ing)?|writ(?:e|ing)|implement(?:ing)?)\s+(?:any\s+)?(?:code|files|source|implementation)\b[^.!?\n]{0,64}\b(?:audit|verify|verification|review|red[- ]team|readiness|completeness|compliance)\b)/i;
+const PHASE_4_LOCK_RE = /(?:(?:코드|구현|파일|소스|로직)\s*(?:은|는|을|를)?\s*(?:수정하|고치|바꾸|변경하|건드리|만지|작성하)지\s*말고(?:(?!\.\s)[^\n!?]){0,80}(?:감사|검증|리뷰|점검|진단|레드팀|준비도|완성도)|(?:구현|수정)\s*(?:없이|말고)(?:(?!\.\s)[^\n!?]){0,48}(?:레드팀|전수\s*감사|프로덕션\s*준비도|서비스\s*완성도|스펙\s*컴플라이언스)|\b(?:do\s+not|don't|without)\s+(?:modify(?:ing)?|edit(?:ing)?|chang(?:e|ing)|touch(?:ing)?|writ(?:e|ing)|implement(?:ing)?)\s+(?:any\s+)?(?:code|files|source|implementation)\b(?:(?!\.\s)[^\n!?]){0,84}\b(?:audit|verify|verification|review|red[- ]team|readiness|completeness|compliance)\b)/i;
 
-const PHASE_1_LOCK_RE = /(?:(?:직접\s*)?(?:코드\s*)?(?:구현|코딩|개발)\s*(?:은|는|을|를)?\s*(?:하지\s*말고|말고|없이|제외하고)[^.!?\n]{0,56}(?:설계|아키텍처|다이어그램|스펙|기획|사업계획서|재무모델|PRD|ADR)|\b(?:without|do\s+not|don't|skip)\s+(?:writing\s+(?:any\s+)?code|implement(?:ing|ation)|coding)\b[^.!?\n]{0,64}\b(?:architecture|design|prd|spec|adr|c4|diagram|schema\s+plan)\b)/i;
+const PHASE_1_LOCK_RE = /(?:(?:직접\s*)?(?:코드\s*)?(?:구현|코딩|개발)\s*(?:은|는|을|를)?\s*(?:하지\s*말고|말고|없이|제외하고)(?:(?!\.\s)[^\n!?]){0,80}(?:설계|아키텍처|다이어그램|스펙|기획|사업계획서|재무모델|PRD|ADR)|\b(?:without|do\s+not|don't|skip)\s+(?:writing\s+(?:any\s+)?code|implement(?:ing|ation)|coding)\b(?:(?!\.\s)[^\n!?]){0,84}\b(?:architecture|design|prd|spec|adr|c4|diagram|schema\s+plan)\b)/i;
 
 function normalizeDiffPath(rawPath) {
   if (!rawPath) return null;
@@ -147,10 +151,12 @@ function detectQueryDiagnostics(query, hasUnifiedDiff = false) {
   const hasErr = Boolean(query && DIAGNOSTIC_FAST_GUARD_RE.test(query));
   const hasAst = Boolean(hasUnifiedDiff || (query && CODE_AST_FAST_GUARD_RE.test(query)));
   const hasFence = Boolean(query && query.includes('```'));
-  if (!hasErr && !hasAst && !hasFence) return null;
+  const hasCliUrl = Boolean(query && CLI_URL_FAST_GUARD_RE.test(query));
+  if (!hasErr && !hasAst && !hasFence && !hasCliUrl) return null;
 
   const ids = [];
   const astIds = [];
+  const cliUrlIds = [];
   const fencedLangs = [];
   const tokenMap = new Map();
   let stackMask = 0;
@@ -167,6 +173,20 @@ function detectQueryDiagnostics(query, hasUnifiedDiff = false) {
         stackMask |= (bit || 0);
         for (let t = 0; t < toks.length; t += 1) {
           const w = t === 0 ? 1.48 : 1.24;
+          if ((tokenMap.get(toks[t]) || 0) < w) tokenMap.set(toks[t], w);
+        }
+      }
+    }
+  }
+
+  if (hasCliUrl && query) {
+    for (let i = 0; i < CLI_AND_URL_SIGNATURES.length; i += 1) {
+      const [sigId, rx, toks, bit] = CLI_AND_URL_SIGNATURES[i];
+      if (rx.test(query)) {
+        cliUrlIds.push(sigId);
+        stackMask |= (bit || 0);
+        for (let t = 0; t < toks.length; t += 1) {
+          const w = t === 0 ? 1.56 : (t === 1 ? 1.36 : 1.18);
           if ((tokenMap.get(toks[t]) || 0) < w) tokenMap.set(toks[t], w);
         }
       }
@@ -205,10 +225,11 @@ function detectQueryDiagnostics(query, hasUnifiedDiff = false) {
     astIds.push('ast-unified-git-diff');
   }
 
-  if (ids.length === 0 && astIds.length === 0 && fencedLangs.length === 0) return null;
+  if (ids.length === 0 && astIds.length === 0 && fencedLangs.length === 0 && cliUrlIds.length === 0) return null;
   return {
     ids,
     astIds,
+    cliUrlIds,
     fencedLangs,
     stackMask,
     tokens: Array.from(tokenMap.entries()),
@@ -217,11 +238,14 @@ function detectQueryDiagnostics(query, hasUnifiedDiff = false) {
 
 function sanitizeCodeSnippetNoise(query, hasAst) {
   if (!query) return query;
-  const deFenced = query.includes('```')
+  let cleaned = query.includes('```')
     ? query.replace(/(?:^|\n)[ \t]*```[a-zA-Z0-9_+-]{0,16}[ \t]*(?=\r?\n|$)/g, '\n')
     : query;
-  if (!hasAst) return deFenced;
-  return deFenced
+  if (cleaned.includes('http')) {
+    cleaned = cleaned.replace(/https?:\/\/\S+/gi, ' ');
+  }
+  if (!hasAst) return cleaned;
+  return cleaned
     // Prevent Ghidra FUN_004012a0 hex symbols from tokenizing as English "fun" (playfulness-fun)
     .replace(/\b(?:FUN|DAT|LAB|PTR)_[0-9a-fA-F]{6,16}\b/g, ' ghidra_decompile ')
     // Prevent JS/TS module `export const/function` from matching 3D `blender-export`
@@ -239,16 +263,19 @@ function sanitizeCodeSnippetNoise(query, hasAst) {
     .replace(/\bauth\.uid\s*\(\s*\)/g, ' rls_tenant ')
     // Scrub Cargo.toml / package.json / wrangler.toml metadata boilerplate (`version = "1.2"` -> avoids `version-bump`)
     .replace(/\b(?:version|edition|compatibility_date)\s*=\s*"[^"\n]{1,32}"/g, ' ')
-    .replace(/"(?:version|name|private|type)"\s*:\s*(?:"[^"\n]{1,48}"|true|false)/g, ' ');
+    .replace(/"(?:version|name|private|type)"\s*:\s*(?:"[^"\n]{1,48}"|true|false)/g, ' ')
+    // Scrub CLI flag boilerplate (`--project=chromium`, `--flavor=woff2`) after CLI signature has decoded
+    .replace(/\s--[a-z0-9_-]+(?:=[^\s"']+)?/gi, ' ');
 }
 
 function extractInlinePromptSignals(query, preExtractedDiffFiles = null) {
   if (!query) return { slashPins: null, inlineFiles: preExtractedDiffFiles, pkgTokens: null, stackMask: 0 };
+  const urlScrubbed = query.includes('http') ? query.replace(/https?:\/\/\S+/gi, ' ') : query;
   let slashPins = null;
-  if (query.includes('/')) {
+  if (urlScrubbed.includes('/')) {
     SLASH_COMMAND_RE.lastIndex = 0;
     let sm;
-    while ((sm = SLASH_COMMAND_RE.exec(query)) !== null) {
+    while ((sm = SLASH_COMMAND_RE.exec(urlScrubbed)) !== null) {
       const rawPin = sm[1].toLowerCase();
       if (rawPin === 'tmp' || rawPin === 'var' || rawPin === 'usr' || rawPin === 'etc' || rawPin === 'dev' || rawPin === 'opt' || rawPin === 'users' || rawPin === 'home') continue;
       if (!slashPins) slashPins = new Set();
@@ -281,10 +308,10 @@ function extractInlinePromptSignals(query, preExtractedDiffFiles = null) {
     for (let i = 0; i < inlineFiles.length; i += 1) applyFileExtSignals(inlineFiles[i]);
   }
 
-  if (query.includes('.') || query.includes('/')) {
+  if (urlScrubbed.includes('.') || urlScrubbed.includes('/')) {
     INLINE_FILE_PATH_RE.lastIndex = 0;
     let fm;
-    while ((fm = INLINE_FILE_PATH_RE.exec(query)) !== null) {
+    while ((fm = INLINE_FILE_PATH_RE.exec(urlScrubbed)) !== null) {
       const fp = (preExtractedDiffFiles && (fm[1].startsWith('a/') || fm[1].startsWith('b/')))
         ? fm[1].slice(2)
         : fm[1];
@@ -296,10 +323,10 @@ function extractInlinePromptSignals(query, preExtractedDiffFiles = null) {
     }
   }
 
-  if (query.includes('@') || query.includes('-') || query.includes('.')) {
+  if (urlScrubbed.includes('@') || urlScrubbed.includes('-') || urlScrubbed.includes('.')) {
     for (let i = 0; i < FILE_CONTENT_SIGNALS.length; i += 1) {
       const [rx, toks, bit] = FILE_CONTENT_SIGNALS[i];
-      if (rx.test(query)) {
+      if (rx.test(urlScrubbed)) {
         stackMask |= bit;
         for (let t = 0; t < toks.length; t += 1) {
           if ((pkgTokenMap.get(toks[t]) || 0) < 0.72) pkgTokenMap.set(toks[t], 0.72);
