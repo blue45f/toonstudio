@@ -8,7 +8,10 @@
  */
 
 import {
-  computeStudioBrushAntiGridSampleJitter,
+  STUDIO_BRUSH_GOLDEN_RATIO_RECIPROCAL,
+  STUDIO_BRUSH_R2_ALPHA_X,
+  STUDIO_BRUSH_R2_ALPHA_Y,
+  resolveStudioBrushR2BlueNoiseOriginInto,
   studioBrushTipUsesAnalyticSoftFalloff,
   studioDynamicBrushUsesFullTextureAuthority,
 } from "./brush/studio-brush-antigrid-parity";
@@ -20,12 +23,10 @@ import {
   type StudioDynamicBrushDab,
 } from "./brush/studio-brush-dynamics";
 import {
-  resolveStudioBrushGrainAlphaAtDabSample,
-  studioBrushMovingGrainSettings,
-} from "./brush/studio-brush-grain-movement-sample";
-import {
   createStudioBrushFootprintGrainKernel,
   evaluateStudioBrushFootprintGrainKernel,
+  evaluateStudioBrushPointGrainAtAnchor,
+  resolveStudioBrushGrainKernelDabAnchorInto,
 } from "./brush/studio-brush-footprint-grain-kernel";
 import {
   resolveNormalizedStudioBrushDabColor,
@@ -65,8 +66,8 @@ import {
 import { flipStudioBrushTipAlphaMap } from "./brush/studio-brush-tip-flip";
 import {
   buildStudioBrushTipAlphaMap,
+  resolveStudioBrushTipStampPackedUnitSamples,
   studioBrushTipUsesSolidEllipse,
-  visitStudioBrushTipStampSamples,
   type NormalizedStudioBrushTipSettings,
   type StudioBrushTipAlphaMap,
 } from "./brush/studio-brush-tip-stamp";
@@ -641,13 +642,6 @@ export type StudioDynamicBrushCoverageRenderResult =
         | "surface-render-failed";
     };
 
-interface MarkBounds {
-  readonly minX: number;
-  readonly minY: number;
-  readonly maxX: number;
-  readonly maxY: number;
-}
-
 interface TileBin {
   readonly tileX: number;
   readonly tileY: number;
@@ -684,7 +678,7 @@ interface CommittedCoverageCacheEntry {
   readonly scale: number;
   readonly plan: TilePlan;
   readonly prepared: readonly PreparedTile[];
-  lastUsed: number;
+  verifiedMarks: WeakSet<readonly StudioDynamicBrushCoverageMark[]> | null;
 }
 
 const TAU = Math.PI * 2;
@@ -694,8 +688,9 @@ const committedCoverageCache = new Map<
   StudioDynamicCoverageCommittedCacheKey,
   Map<number, CommittedCoverageCacheEntry>
 >();
+/** Insertion-ordered O(1) LRU index across all committed coverage entries for multi-hour sessions. */
+const committedCoverageLru = new Map<CommittedCoverageCacheEntry, true>();
 let committedCoverageCacheBytes = 0;
-let committedCoverageCacheClock = 0;
 
 function runtimeCommittedCoverageCacheByteBudget(): number {
   const browserNavigator = typeof globalThis.navigator === "undefined"
@@ -802,6 +797,20 @@ function proceduralSoftTipFalloffExponent(
 
 /** Path2D memo for frozen carrier ribbons, keyed by ribbon identity (see the paint path below). */
 const RIBBON_PATH_CACHE = new WeakMap<object, Path2D>();
+const ALPHA_MAP_MARK_TEXTURE_CACHE = new WeakMap<
+  StudioBrushTipAlphaMap,
+  Readonly<{ readonly kind: "alpha-map"; readonly alphaMap: StudioBrushTipAlphaMap }>
+>();
+function cachedAlphaMapMarkTexture(
+  alphaMap: StudioBrushTipAlphaMap,
+): Readonly<{ readonly kind: "alpha-map"; readonly alphaMap: StudioBrushTipAlphaMap }> {
+  let wrapper = ALPHA_MAP_MARK_TEXTURE_CACHE.get(alphaMap);
+  if (!wrapper) {
+    wrapper = { kind: "alpha-map", alphaMap };
+    ALPHA_MAP_MARK_TEXTURE_CACHE.set(alphaMap, wrapper);
+  }
+  return wrapper;
+}
 
 /**
  * Shared mark compositor for live, bounded committed and direct legacy paths. Keeping procedural
@@ -1243,6 +1252,27 @@ export function planStudioDynamicBrushCoverageMarks(
     )
       ? STUDIO_BRUSH_SOFT_FALLOFF_LINEAR_ACCUMULATION_TONE
       : undefined;
+  const buildValidatedAnalyticFalloff = (
+    tip: NormalizedStudioBrushTipSettings,
+  ): StudioDynamicBrushCoverageMark["falloff"] | null => {
+    const exponent = proceduralSoftTipFalloffExponent(tip);
+    if (!finitePositive(exponent) || exponent < ANALYTIC_FALLOFF_EXPONENT_MIN || exponent > ANALYTIC_FALLOFF_EXPONENT_MAX) {
+      return null;
+    }
+    return softFalloffTone
+      ? { kind: "analytic-radial", exponent, tone: softFalloffTone }
+      : { kind: "analytic-radial", exponent };
+  };
+  const tipAnalyticFalloffs = tipDefinitions.map((tip, tipIndex) =>
+    tipUsesAnalyticFalloff[tipIndex] ? buildValidatedAnalyticFalloff(tip) : null,
+  );
+  const secondaryScreenDualAnalytic =
+    decomposedLegacyScreenDual !== null
+    && decomposedLegacyScreenDual.tip.shape === "soft"
+    && decomposedLegacyScreenDual.tip.alphaMapBase64 === null;
+  const secondaryScreenDualFalloff = secondaryScreenDualAnalytic
+    ? buildValidatedAnalyticFalloff(decomposedLegacyScreenDual.tip)
+    : null;
   const tipUsesEllipse = tipDefinitions.map((tip, tipIndex) => (
     !grainActive && (tipIndex === 0
       ? studioBrushDualTipUsesSolidEllipse(tip, dualBrush)
@@ -1381,16 +1411,6 @@ export function planStudioDynamicBrushCoverageMarks(
     const strokeOriginX = suppliedOrigin?.x ?? firstDab?.sourceX ?? firstDab?.x ?? 0;
     const strokeOriginY = suppliedOrigin?.y ?? firstDab?.sourceY ?? firstDab?.y ?? 0;
     const proceduralGrainActive = dynamics.grain.amount > 0;
-    const movingGrain = studioBrushMovingGrainSettings(dynamics.grain);
-    const grainAt = !proceduralGrainActive && !paperTile
-      ? () => 1
-      : (x: number, y: number, centerX: number, centerY: number) => (
-          (proceduralGrainActive
-            ? resolveStudioBrushGrainAlphaAtDabSample(
-                x, y, centerX, centerY, strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain, movingGrain,
-              )
-            : 1) * paperGainFor(x, y)
-        );
     const footprintGrainKernel = footprintProceduralGrainActive
       ? createStudioBrushFootprintGrainKernel(strokeOriginX, strokeOriginY, dynamicSeed, dynamics.grain)
       : null;
@@ -1413,6 +1433,11 @@ export function planStudioDynamicBrushCoverageMarks(
                 footprintGrainKernel!, x, y, radiusX, radiusY, angleRadians, 0, cosine, sine,
               ) * paperAcrossFootprintWithTrig(x, y, radiusX, radiusY, cosine, sine);
             };
+    const r2OriginsByChannel = new Map<number, Float64Array>();
+    const dabAnchorScratch = new Float64Array(2);
+    const oddStampGrid = stampGrid % 2 === 0 ? stampGrid + 1 : stampGrid;
+    const oddStampHalf = (oddStampGrid - 1) / 2;
+    const antiHalfGrid = Math.max(1, (Math.max(3, stampGrid) - 1) * 0.5);
     const appendSampledTipMap = (
       sampledDab: StudioBrushComposableDab,
       alphaMap: StudioBrushTipAlphaMap,
@@ -1421,32 +1446,68 @@ export function planStudioDynamicBrushCoverageMarks(
       depositionAlpha: number,
       dabColor: string,
     ): "ok" | "invalid-mark" | "mark-budget" => {
-      let failure: "invalid-mark" | "mark-budget" | null = null;
-      let sampleOrdinal = 0;
-      visitStudioBrushTipStampSamples(
-        sampledDab,
-        alphaMap,
-        (dx, dy, alpha, radius) => {
-          if (failure) return;
-          const antiGrid = computeStudioBrushAntiGridSampleJitter({
-            seed: dynamicSeed, dabOrdinal, tipIndex: tipChannel, sampleOrdinal,
-            stampGrid, sampleRadius: radius, dabSize: sampledDab.size, dabRoundness: sampledDab.roundness,
-          });
-          sampleOrdinal += 1;
-          const sampleX = sampledDab.x + dx + antiGrid.jitterX;
-          const sampleY = sampledDab.y + dy + antiGrid.jitterY;
-          const sampledMark: StudioDynamicBrushCoverageMark = {
-            x: sampleX, y: sampleY, radiusX: antiGrid.radius, radiusY: antiGrid.radius,
-            angleRadians: 0,
-            alpha: clampAlpha(depositionAlpha * alpha * grainAt(sampleX, sampleY, sampledDab.x, sampledDab.y)),
-            color: dabColor,
-          };
-          if (!markIsValid(sampledMark)) failure = "invalid-mark";
-          else if (!appendMark(sampledMark)) failure = "mark-budget";
-        },
-        { grid: stampGrid },
-      );
-      return failure ?? "ok";
+      const colorOk = dabColor === stroke ? strokeColorValid : typeof dabColor === "string" && dabColor.length > 0;
+      let r2Origin = r2OriginsByChannel.get(tipChannel);
+      if (!r2Origin) {
+        r2Origin = new Float64Array(3);
+        resolveStudioBrushR2BlueNoiseOriginInto(dynamicSeed, tipChannel, r2Origin);
+        r2OriginsByChannel.set(tipChannel, r2Origin);
+      }
+      const u0 = r2Origin[0]!, v0 = r2Origin[1]!, w0 = r2Origin[2]!;
+      const safeDabOrdinal = Number.isFinite(dabOrdinal) ? Math.max(0, Math.trunc(dabOrdinal)) : 0;
+      const dabBaseStep = safeDabOrdinal * 67 + 1;
+      const safeSize = Number.isFinite(sampledDab.size) ? sampledDab.size : 1;
+      const radius = Math.max(0.25, safeSize / 2);
+      const safeRound = Number.isFinite(sampledDab.roundness) ? sampledDab.roundness : 1;
+      const roundness = Math.min(1, Math.max(0.08, safeRound));
+      const angleRad = (Number.isFinite(sampledDab.angle) ? sampledDab.angle : 0) * Math.PI / 180;
+      const cos = Math.cos(angleRad), sin = Math.sin(angleRad);
+      const cell = radius / Math.max(1, oddStampHalf);
+      const packed = resolveStudioBrushTipStampPackedUnitSamples(alphaMap, oddStampGrid);
+      const baseSampleRadius = packed.fallback ? Math.max(0.25, radius * 0.35) : Math.max(0.2, cell * 0.72);
+      const antiHalfRadius = Math.max(0.25, sampledDab.size * 0.5);
+      const antiMinorHalf = antiHalfRadius * Math.min(1, Math.max(0.08, sampledDab.roundness));
+      const dabJitterCeiling = Math.min((antiHalfRadius / antiHalfGrid) * 0.38, Math.max(0.35, antiMinorHalf * 0.36));
+      let dabAnchorX = 0, dabAnchorY = 0;
+      if (proceduralGrainActive && footprintGrainKernel) {
+        resolveStudioBrushGrainKernelDabAnchorInto(footprintGrainKernel, sampledDab.x, sampledDab.y, dabAnchorScratch);
+        dabAnchorX = dabAnchorScratch[0]!; dabAnchorY = dabAnchorScratch[1]!;
+      }
+      const data = packed.data, count = packed.count, dabX = sampledDab.x, dabY = sampledDab.y, radRound = radius * roundness;
+      const dabSafeFinite =
+        colorOk && Math.abs(dabX) < 1e200 && Math.abs(dabY) < 1e200
+        && radius < 1e100 && Number.isFinite(dabJitterCeiling) && Number.isFinite(depositionAlpha);
+      const grainMode = !proceduralGrainActive ? (paperTile ? 2 : 0) : (paperTile ? 3 : 1);
+      for (let s = 0; s < count; s += 1) {
+        const base = s * 4;
+        const sx = data[base]! * radius, sy = data[base + 1]! * radRound;
+        const dx = sx * cos - sy * sin, dy = sx * sin + sy * cos;
+        const sAlpha = data[base + 2]!, sRad = baseSampleRadius * data[base + 3]!;
+        const step = dabBaseStep + s;
+        const rawU = u0 + STUDIO_BRUSH_R2_ALPHA_X * step, u = rawU - Math.floor(rawU);
+        const rawV = v0 + STUDIO_BRUSH_R2_ALPHA_Y * step, v = rawV - Math.floor(rawV);
+        const rawW = w0 + STUDIO_BRUSH_GOLDEN_RATIO_RECIPROCAL * step, w = rawW - Math.floor(rawW);
+        const maxJit = Math.min(sRad * 0.42, dabJitterCeiling);
+        const radial = Math.sqrt(u) * maxJit, theta = v * TAU;
+        const sampleX = dabX + dx + Math.cos(theta) * radial;
+        const sampleY = dabY + dy + Math.sin(theta) * radial;
+        const jRad = Math.max(0.2, sRad * (0.94 + w * 0.12));
+        const grain = grainMode === 0
+          ? 1
+          : grainMode === 1
+            ? evaluateStudioBrushPointGrainAtAnchor(footprintGrainKernel!, sampleX, sampleY, dabAnchorX, dabAnchorY, 0)
+            : grainMode === 2
+              ? paperGainFor(sampleX, sampleY)
+              : evaluateStudioBrushPointGrainAtAnchor(footprintGrainKernel!, sampleX, sampleY, dabAnchorX, dabAnchorY, 0) * paperGainFor(sampleX, sampleY);
+        const markAlpha = clampAlpha(depositionAlpha * sAlpha * grain);
+        if (!dabSafeFinite && (!colorOk || !Number.isFinite(sampleX) || !Number.isFinite(sampleY) || !(jRad > 0) || !Number.isFinite(jRad) || !Number.isFinite(markAlpha))) {
+          return "invalid-mark";
+        }
+        if (markAlpha <= 0) continue;
+        if (marks.length >= boundedMarkBudget) return "mark-budget";
+        marks.push({ x: sampleX, y: sampleY, radiusX: jRad, radiusY: jRad, angleRadians: 0, alpha: markAlpha, color: dabColor });
+      }
+      return "ok";
     };
     const appendTipDab = (
       composedDab: StudioBrushComposableDab & Readonly<{
@@ -1512,81 +1573,56 @@ export function planStudioDynamicBrushCoverageMarks(
         const radiusX = Math.max(0.25, composedDab.size / 2);
         const radiusY = radiusX * composedDab.roundness;
         const angleRadians = composedDab.angle * Math.PI / 180;
-        const mark = {
-          x: composedDab.x,
-          y: composedDab.y,
-          radiusX,
-          radiusY,
-          angleRadians,
-          alpha: clampAlpha(
-            depositionAlpha * grainAcrossFootprint(
-              composedDab.x,
-              composedDab.y,
-              radiusX,
-              radiusY,
-              angleRadians,
-            ),
-          ),
-          color: dabColor,
-          ...(tipUsesAnalyticFalloff[tipIndex]
-            ? {
-                falloff: {
-                  kind: "analytic-radial" as const,
-                  exponent: proceduralSoftTipFalloffExponent(tip),
-                  ...(softFalloffTone ? { tone: softFalloffTone } : {}),
-                },
-              }
-            : {}),
-        };
-        if (!markIsValid(mark)) return "invalid-mark";
-        if (!appendMark(mark)) return "mark-budget";
+        const colorOk = dabColor === stroke ? strokeColorValid : typeof dabColor === "string" && dabColor.length > 0;
+        const useFalloff = Boolean(tipUsesAnalyticFalloff[tipIndex]);
+        const prebuiltFalloff = useFalloff ? tipAnalyticFalloffs[tipIndex] ?? null : null;
+        const markAlpha = clampAlpha(
+          depositionAlpha * grainAcrossFootprint(composedDab.x, composedDab.y, radiusX, radiusY, angleRadians),
+        );
+        if (
+          !colorOk || !Number.isFinite(composedDab.x) || !Number.isFinite(composedDab.y)
+          || !finitePositive(radiusX) || !finitePositive(radiusY)
+          || !Number.isFinite(angleRadians) || !Number.isFinite(markAlpha)
+          || (useFalloff && prebuiltFalloff === null)
+        ) {
+          return "invalid-mark";
+        }
+        if (markAlpha > 0) {
+          if (marks.length >= boundedMarkBudget) return "mark-budget";
+          marks.push(
+            prebuiltFalloff !== null
+              ? { x: composedDab.x, y: composedDab.y, radiusX, radiusY, angleRadians, alpha: markAlpha, color: dabColor, falloff: prebuiltFalloff }
+              : { x: composedDab.x, y: composedDab.y, radiusX, radiusY, angleRadians, alpha: markAlpha, color: dabColor },
+          );
+        }
         if (tipIndex !== 0 || !decomposedLegacyScreenDual) return "ok";
 
-        const secondaryDab: StudioBrushComposableDab = {
-          ...composedDab,
-          size: Math.max(
-            0.05,
-            composedDab.size * decomposedLegacyScreenDual.settings.sizeRatio,
-          ),
-        };
-        const secondaryRadiusX = Math.max(0.25, secondaryDab.size / 2);
-        const secondaryRadiusY = secondaryRadiusX * secondaryDab.roundness;
-        const secondaryAngleRadians = secondaryDab.angle * Math.PI / 180;
+        const secondarySize = Math.max(0.05, composedDab.size * decomposedLegacyScreenDual.settings.sizeRatio);
         const secondaryTip = decomposedLegacyScreenDual.tip;
-        const secondaryAnalytic = secondaryTip.shape === "soft"
-          && secondaryTip.alphaMapBase64 === null;
-        if (secondaryAnalytic || studioBrushTipUsesSolidEllipse(secondaryTip)) {
-          const secondaryMark: StudioDynamicBrushCoverageMark = {
-            x: secondaryDab.x,
-            y: secondaryDab.y,
-            radiusX: secondaryRadiusX,
-            radiusY: secondaryRadiusY,
-            angleRadians: secondaryAngleRadians,
-            alpha: clampAlpha(
-              depositionAlpha * grainAcrossFootprint(
-                secondaryDab.x,
-                secondaryDab.y,
-                secondaryRadiusX,
-                secondaryRadiusY,
-                secondaryAngleRadians,
-              ),
-            ),
-            color: dabColor,
-            ...(secondaryAnalytic
-              ? {
-                  falloff: {
-                    kind: "analytic-radial" as const,
-                    exponent: proceduralSoftTipFalloffExponent(secondaryTip),
-                    ...(softFalloffTone ? { tone: softFalloffTone } : {}),
-                  },
-                }
-              : {}),
-          };
-          if (!markIsValid(secondaryMark)) return "invalid-mark";
-          return appendMark(secondaryMark) ? "ok" : "mark-budget";
+        if (secondaryScreenDualAnalytic || studioBrushTipUsesSolidEllipse(secondaryTip)) {
+          const secondaryRadiusX = Math.max(0.25, secondarySize / 2);
+          const secondaryRadiusY = secondaryRadiusX * composedDab.roundness;
+          const secondaryAlpha = clampAlpha(
+            depositionAlpha * grainAcrossFootprint(composedDab.x, composedDab.y, secondaryRadiusX, secondaryRadiusY, angleRadians),
+          );
+          if (
+            !finitePositive(secondaryRadiusX) || !finitePositive(secondaryRadiusY)
+            || !Number.isFinite(secondaryAlpha)
+            || (secondaryScreenDualAnalytic && secondaryScreenDualFalloff === null)
+          ) {
+            return "invalid-mark";
+          }
+          if (secondaryAlpha <= 0) return "ok";
+          if (marks.length >= boundedMarkBudget) return "mark-budget";
+          marks.push(
+            secondaryScreenDualFalloff !== null
+              ? { x: composedDab.x, y: composedDab.y, radiusX: secondaryRadiusX, radiusY: secondaryRadiusY, angleRadians, alpha: secondaryAlpha, color: dabColor, falloff: secondaryScreenDualFalloff }
+              : { x: composedDab.x, y: composedDab.y, radiusX: secondaryRadiusX, radiusY: secondaryRadiusY, angleRadians, alpha: secondaryAlpha, color: dabColor },
+          );
+          return "ok";
         }
         return appendSampledTipMap(
-          secondaryDab,
+          { ...composedDab, size: secondarySize },
           decomposedLegacyScreenDual.alphaMap,
           tipIndex + 16,
           composedDab.index ?? paperCompositionDabIndex,
@@ -1654,7 +1690,8 @@ export function planStudioDynamicBrushCoverageMarks(
       );
       if (!Number.isFinite(texturedMarkAlpha)) return "invalid-mark";
       if (texturedMarkAlpha <= 0) return "ok";
-      const texturedMark: StudioDynamicBrushCoverageMark = {
+      if (marks.length >= boundedMarkBudget) return "mark-budget";
+      marks.push({
         x: composedDab.x,
         y: composedDab.y,
         radiusX,
@@ -1662,9 +1699,9 @@ export function planStudioDynamicBrushCoverageMarks(
         angleRadians,
         alpha: texturedMarkAlpha,
         color: dabColor,
-        texture: { kind: "alpha-map", alphaMap: texturedAlphaMap },
-      };
-      return appendMark(texturedMark) ? "ok" : "mark-budget";
+        texture: cachedAlphaMapMarkTexture(texturedAlphaMap),
+      });
+      return "ok";
     };
 
     const kernelTipVisibilityFloor = dryMediaKernelTipMaterial !== null
@@ -1697,25 +1734,27 @@ export function planStudioDynamicBrushCoverageMarks(
           && !tipUsesAnalyticFalloff[0]
           && paperTile !== null
           && 2 * Math.min(radiusX, radiusY) >= STUDIO_PAPER_MIN_FOOTPRINT_TEXELS * paperScale;
+        const directAlpha = clampAlpha(
+          depositionAlpha * (paperWasInsideDiscardedTip
+            ? (footprintGrainKernel
+                ? evaluateStudioBrushFootprintGrainKernel(
+                    footprintGrainKernel, dab.x, dab.y, radiusX, radiusY, angleRadians,
+                  )
+                : 1)
+            : grainAcrossFootprint(dab.x, dab.y, radiusX, radiusY, angleRadians)),
+        );
+        const directColorOk = dabColor === stroke ? strokeColorValid : typeof dabColor === "string" && dabColor.length > 0;
+        if (
+          !directColorOk || !Number.isFinite(dab.x) || !Number.isFinite(dab.y)
+          || !finitePositive(radiusX) || !finitePositive(radiusY)
+          || !Number.isFinite(angleRadians) || !Number.isFinite(directAlpha)
+        ) {
+          return "invalid-mark";
+        }
+        if (competitorDirectFootprint && directAlpha <= 0) return "ok";
         const directMark: StudioDynamicBrushCoverageMark = {
-          x: dab.x,
-          y: dab.y,
-          radiusX,
-          radiusY,
-          angleRadians,
-          alpha: clampAlpha(
-            depositionAlpha * (paperWasInsideDiscardedTip
-              ? (footprintGrainKernel
-                  ? evaluateStudioBrushFootprintGrainKernel(
-                      footprintGrainKernel, dab.x, dab.y, radiusX, radiusY, angleRadians,
-                    )
-                  : 1)
-              : grainAcrossFootprint(dab.x, dab.y, radiusX, radiusY, angleRadians)),
-          ),
-          color: dabColor,
+          x: dab.x, y: dab.y, radiusX, radiusY, angleRadians, alpha: directAlpha, color: dabColor,
         };
-        if (!markIsValid(directMark)) return "invalid-mark";
-        if (competitorDirectFootprint && directMark.alpha <= 0) return "ok";
         if (!appendMark(directMark)) return "mark-budget";
         visiblePrimaryDabs!.push(dab);
         visiblePrimaryMarks!.push(directMark);
@@ -1939,40 +1978,47 @@ export function planStudioDynamicBrushCoverageAndLegacyMarks(
   };
 }
 
-function markBounds(mark: StudioDynamicBrushCoverageMark): MarkBounds {
+const MARK_TILE_RANGE_SCRATCH = new Int32Array(4);
+const TILE_COORD_BIAS = 1_048_576;
+const TILE_COORD_STRIDE = 2_097_152;
+
+function packCoverageTileKey(tileX: number, tileY: number): number | string {
+  if (tileX >= -TILE_COORD_BIAS && tileX < TILE_COORD_BIAS && tileY >= -TILE_COORD_BIAS && tileY < TILE_COORD_BIAS) {
+    return (tileY + TILE_COORD_BIAS) * TILE_COORD_STRIDE + (tileX + TILE_COORD_BIAS);
+  }
+  return `${tileX}:${tileY}`;
+}
+
+function markTileRangeInto(mark: StudioDynamicBrushCoverageMark, scale: number, antialiasPadding: number, out4: Int32Array): number {
+  let minX: number, minY: number, maxX: number, maxY: number;
   if (mark.ribbon) {
-    let minX = Number.POSITIVE_INFINITY;
-    let minY = Number.POSITIVE_INFINITY;
-    let maxX = Number.NEGATIVE_INFINITY;
-    let maxY = Number.NEGATIVE_INFINITY;
+    minX = Number.POSITIVE_INFINITY; minY = Number.POSITIVE_INFINITY;
+    maxX = Number.NEGATIVE_INFINITY; maxY = Number.NEGATIVE_INFINITY;
     for (const points of mark.ribbon.polygons) {
       for (let index = 0; index < points.length; index += 2) {
-        const x = points[index]!;
-        const y = points[index + 1]!;
-        minX = Math.min(minX, x);
-        minY = Math.min(minY, y);
-        maxX = Math.max(maxX, x);
-        maxY = Math.max(maxY, y);
+        const x = points[index]!, y = points[index + 1]!;
+        if (x < minX) minX = x; if (y < minY) minY = y;
+        if (x > maxX) maxX = x; if (y > maxY) maxY = y;
       }
     }
-    return { minX, minY, maxX, maxY };
+  } else if (mark.angleRadians === 0) {
+    const hw = Math.abs(mark.radiusX), hh = Math.abs(mark.radiusY);
+    minX = mark.x - hw; minY = mark.y - hh; maxX = mark.x + hw; maxY = mark.y + hh;
+  } else {
+    const cosine = Math.cos(mark.angleRadians), sine = Math.sin(mark.angleRadians);
+    const halfWidth = mark.texture ? Math.abs(mark.radiusX * cosine) + Math.abs(mark.radiusY * sine) : Math.hypot(mark.radiusX * cosine, mark.radiusY * sine);
+    const halfHeight = mark.texture ? Math.abs(mark.radiusX * sine) + Math.abs(mark.radiusY * cosine) : Math.hypot(mark.radiusX * sine, mark.radiusY * cosine);
+    minX = mark.x - halfWidth; minY = mark.y - halfHeight; maxX = mark.x + halfWidth; maxY = mark.y + halfHeight;
   }
-  const cosine = Math.cos(mark.angleRadians);
-  const sine = Math.sin(mark.angleRadians);
-  // Alpha maps occupy their complete square/rectangular footprint. Ellipse equations under-bound
-  // opaque corner texels after rotation and could omit the neighbouring coverage tile.
-  const halfWidth = mark.texture
-    ? Math.abs(mark.radiusX * cosine) + Math.abs(mark.radiusY * sine)
-    : Math.hypot(mark.radiusX * cosine, mark.radiusY * sine);
-  const halfHeight = mark.texture
-    ? Math.abs(mark.radiusX * sine) + Math.abs(mark.radiusY * cosine)
-    : Math.hypot(mark.radiusX * sine, mark.radiusY * cosine);
-  return {
-    minX: mark.x - halfWidth,
-    minY: mark.y - halfHeight,
-    maxX: mark.x + halfWidth,
-    maxY: mark.y + halfHeight,
-  };
+  const tilePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE;
+  const minTileX = Math.floor((minX - antialiasPadding) * scale / tilePixels);
+  const minTileY = Math.floor((minY - antialiasPadding) * scale / tilePixels);
+  const maxTileX = Math.floor((maxX + antialiasPadding) * scale / tilePixels);
+  const maxTileY = Math.floor((maxY + antialiasPadding) * scale / tilePixels);
+  const columns = maxTileX - minTileX + 1, rows = maxTileY - minTileY + 1, area = columns * rows;
+  if (!Number.isSafeInteger(columns) || !Number.isSafeInteger(rows) || columns <= 0 || rows <= 0 || !Number.isSafeInteger(area)) return -1;
+  out4[0] = minTileX; out4[1] = minTileY; out4[2] = maxTileX; out4[3] = maxTileY;
+  return area;
 }
 
 function destinationPhysicalScale(
@@ -2020,83 +2066,39 @@ function candidateScales(
   ));
 }
 
-interface MarkTileRange {
-  readonly minTileX: number;
-  readonly minTileY: number;
-  readonly maxTileX: number;
-  readonly maxTileY: number;
-  readonly columns: number;
-  readonly rows: number;
-}
-
-function markTileRangeAtScale(
-  mark: StudioDynamicBrushCoverageMark,
-  scale: number,
-): MarkTileRange | null {
-  const bounds = markBounds(mark);
-  const tilePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE;
-  const antialiasPadding = 1 / scale;
-  const minTileX = Math.floor(
-    (bounds.minX - antialiasPadding) * scale / tilePixels,
-  );
-  const minTileY = Math.floor(
-    (bounds.minY - antialiasPadding) * scale / tilePixels,
-  );
-  const maxTileX = Math.floor(
-    (bounds.maxX + antialiasPadding) * scale / tilePixels,
-  );
-  const maxTileY = Math.floor(
-    (bounds.maxY + antialiasPadding) * scale / tilePixels,
-  );
-  const columns = maxTileX - minTileX + 1;
-  const rows = maxTileY - minTileY + 1;
-  if (
-    !Number.isSafeInteger(columns)
-    || !Number.isSafeInteger(rows)
-    || columns <= 0
-    || rows <= 0
-    || !Number.isSafeInteger(columns * rows)
-  ) return null;
-  return {
-    minTileX,
-    minTileY,
-    maxTileX,
-    maxTileY,
-    columns,
-    rows,
-  };
-}
-
 function planTilesAtScale(
   marks: readonly StudioDynamicBrushCoverageMark[],
   scale: number,
   byteBudget: number,
-  tileMarkReferenceBudget: number
+  tileMarkReferenceBudget: number,
 ): TilePlan | "surface-budget" | "tile-mark-budget" {
-  const tilePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE;
-  const bleedPixels = STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS;
-  const surfacePixels = tilePixels + bleedPixels * 2;
+  const surfacePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE + STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS * 2;
   const bytesPerTile = surfacePixels * surfacePixels * 4;
   const maximumTiles = Math.max(1, Math.floor(byteBudget / bytesPerTile));
-  const bins = new Map<string, MutableTileBin>();
+  const antialiasPadding = 1 / scale;
+  const bins = new Map<number | string, MutableTileBin>();
+  let lastKey: number | string = -1, lastBin: MutableTileBin | null = null;
   let tileMarkReferences = 0;
 
-  for (const [markIndex, mark] of marks.entries()) {
-    const range = markTileRangeAtScale(mark, scale);
-    if (
-      !range
-      || range.columns * range.rows
-        > tileMarkReferenceBudget - tileMarkReferences
-    ) return "tile-mark-budget";
-
-    for (let tileY = range.minTileY; tileY <= range.maxTileY; tileY += 1) {
-      for (let tileX = range.minTileX; tileX <= range.maxTileX; tileX += 1) {
-        const key = `${tileX}:${tileY}`;
-        let bin = bins.get(key);
-        if (!bin) {
-          if (bins.size >= maximumTiles) return "surface-budget";
-          bin = { tileX, tileY, markIndexes: [] };
-          bins.set(key, bin);
+  for (let markIndex = 0; markIndex < marks.length; markIndex += 1) {
+    const area = markTileRangeInto(marks[markIndex]!, scale, antialiasPadding, MARK_TILE_RANGE_SCRATCH);
+    if (area < 0 || area > tileMarkReferenceBudget - tileMarkReferences) return "tile-mark-budget";
+    const minTx = MARK_TILE_RANGE_SCRATCH[0]!, minTy = MARK_TILE_RANGE_SCRATCH[1]!;
+    const maxTx = MARK_TILE_RANGE_SCRATCH[2]!, maxTy = MARK_TILE_RANGE_SCRATCH[3]!;
+    for (let tileY = minTy; tileY <= maxTy; tileY += 1) {
+      for (let tileX = minTx; tileX <= maxTx; tileX += 1) {
+        const key = packCoverageTileKey(tileX, tileY);
+        let bin: MutableTileBin | undefined;
+        if (lastBin !== null && key === lastKey) {
+          bin = lastBin;
+        } else {
+          bin = bins.get(key);
+          if (!bin) {
+            if (bins.size >= maximumTiles) return "surface-budget";
+            bin = { tileX, tileY, markIndexes: [] };
+            bins.set(key, bin);
+          }
+          lastKey = key; lastBin = bin;
         }
         bin.markIndexes.push(markIndex);
         tileMarkReferences += 1;
@@ -2105,55 +2107,48 @@ function planTilesAtScale(
   }
 
   return {
-    bins: [...bins.values()].sort((left, right) => (
-      left.tileY - right.tileY || left.tileX - right.tileX
-    )),
+    bins: [...bins.values()].sort((left, right) => left.tileY - right.tileY || left.tileX - right.tileX),
     scale,
     allocatedBytes: bins.size * bytesPerTile,
     tileMarkReferences,
   };
 }
 
-/**
- * Builds an exact committed tile index without the active renderer's surface/reference admission
- * ceilings. Two passes replace append-heavy boxed number arrays with fixed Uint32 storage. The
- * resulting memory is proportional to the finite persisted mark plan and no tile surface is
- * allocated here; large plans are consumed one tile at a time below.
- */
 function planCommittedStreamingTilesAtScale(
   marks: readonly StudioDynamicBrushCoverageMark[],
   scale: number,
 ): TilePlan | null {
   interface CountedBin {
-    readonly tileX: number;
-    readonly tileY: number;
-    count: number;
-    cursor: number;
-    markIndexes: Uint32Array;
+    readonly tileX: number; readonly tileY: number;
+    count: number; cursor: number; markIndexes: Uint32Array;
   }
-
   try {
-    const counted = new Map<string, CountedBin>();
+    const counted = new Map<number | string, CountedBin>();
     const emptyMarkIndexes = new Uint32Array(0);
+    const antialiasPadding = 1 / scale;
+    const markCount = marks.length;
+    const cachedRanges = new Int32Array(markCount * 4);
+    let lastKey: number | string = -1, lastBin: CountedBin | null = null;
     let tileMarkReferences = 0;
 
-    for (const mark of marks) {
-      const range = markTileRangeAtScale(mark, scale);
-      if (!range) return null;
-      for (let tileY = range.minTileY; tileY <= range.maxTileY; tileY += 1) {
-        for (let tileX = range.minTileX; tileX <= range.maxTileX; tileX += 1) {
-          const key = `${tileX}:${tileY}`;
-          const bin = counted.get(key);
-          if (bin) {
-            bin.count += 1;
+    for (let markIndex = 0; markIndex < markCount; markIndex += 1) {
+      const area = markTileRangeInto(marks[markIndex]!, scale, antialiasPadding, MARK_TILE_RANGE_SCRATCH);
+      if (area < 0) return null;
+      const minTx = MARK_TILE_RANGE_SCRATCH[0]!, minTy = MARK_TILE_RANGE_SCRATCH[1]!;
+      const maxTx = MARK_TILE_RANGE_SCRATCH[2]!, maxTy = MARK_TILE_RANGE_SCRATCH[3]!;
+      const rOff = markIndex * 4;
+      cachedRanges[rOff] = minTx; cachedRanges[rOff + 1] = minTy; cachedRanges[rOff + 2] = maxTx; cachedRanges[rOff + 3] = maxTy;
+      for (let tileY = minTy; tileY <= maxTy; tileY += 1) {
+        for (let tileX = minTx; tileX <= maxTx; tileX += 1) {
+          const key = packCoverageTileKey(tileX, tileY);
+          let bin: CountedBin | undefined;
+          if (lastBin !== null && key === lastKey) {
+            bin = lastBin; bin.count += 1;
           } else {
-            counted.set(key, {
-              tileX,
-              tileY,
-              count: 1,
-              cursor: 0,
-              markIndexes: emptyMarkIndexes,
-            });
+            bin = counted.get(key);
+            if (bin) bin.count += 1;
+            else { bin = { tileX, tileY, count: 1, cursor: 0, markIndexes: emptyMarkIndexes }; counted.set(key, bin); }
+            lastKey = key; lastBin = bin;
           }
           tileMarkReferences += 1;
         }
@@ -2161,39 +2156,26 @@ function planCommittedStreamingTilesAtScale(
       if (!Number.isSafeInteger(tileMarkReferences)) return null;
     }
 
-    for (const bin of counted.values()) {
-      bin.markIndexes = new Uint32Array(bin.count);
-    }
-    for (const [markIndex, mark] of marks.entries()) {
-      const range = markTileRangeAtScale(mark, scale);
-      if (!range) return null;
-      for (let tileY = range.minTileY; tileY <= range.maxTileY; tileY += 1) {
-        for (let tileX = range.minTileX; tileX <= range.maxTileX; tileX += 1) {
-          const bin = counted.get(`${tileX}:${tileY}`)!;
+    for (const bin of counted.values()) bin.markIndexes = new Uint32Array(bin.count);
+    for (let markIndex = 0; markIndex < markCount; markIndex += 1) {
+      const rOff = markIndex * 4;
+      const minTx = cachedRanges[rOff]!, minTy = cachedRanges[rOff + 1]!, maxTx = cachedRanges[rOff + 2]!, maxTy = cachedRanges[rOff + 3]!;
+      for (let tileY = minTy; tileY <= maxTy; tileY += 1) {
+        for (let tileX = minTx; tileX <= maxTx; tileX += 1) {
+          const key = packCoverageTileKey(tileX, tileY);
+          const bin = lastBin !== null && key === lastKey ? lastBin : (lastKey = key, lastBin = counted.get(key)!);
           bin.markIndexes[bin.cursor] = markIndex;
           bin.cursor += 1;
         }
       }
     }
 
-    const surfacePixels =
-      STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE
-      + STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS * 2;
-    const bytesPerTile = surfacePixels * surfacePixels * 4;
-    const allocatedBytes = counted.size * bytesPerTile;
+    const surfacePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE + STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS * 2;
+    const allocatedBytes = counted.size * (surfacePixels * surfacePixels * 4);
     if (!Number.isSafeInteger(allocatedBytes)) return null;
-    const bins = [...counted.values()].sort((left, right) => (
-      left.tileY - right.tileY || left.tileX - right.tileX
-    ));
+    const bins = [...counted.values()].sort((left, right) => left.tileY - right.tileY || left.tileX - right.tileX);
     counted.clear();
-    return {
-      bins,
-      scale,
-      // Aggregate bytes describe the equivalent all-at-once plan. The streaming renderer reports
-      // its actual one-surface peak allocation in the public result.
-      allocatedBytes,
-      tileMarkReferences,
-    };
+    return { bins, scale, allocatedBytes, tileMarkReferences };
   } catch {
     // A compact index allocation failure is an actual host allocation failure, not a policy cap.
     return null;
@@ -2232,6 +2214,7 @@ function releasePreparedTiles(tiles: readonly PreparedTile[]): void {
 function removeCommittedCoverageCacheEntry(
   entry: CommittedCoverageCacheEntry,
 ): void {
+  committedCoverageLru.delete(entry);
   const variants = committedCoverageCache.get(entry.key);
   if (variants?.get(entry.scale) === entry) {
     variants.delete(entry.scale);
@@ -2247,16 +2230,8 @@ function removeCommittedCoverageCacheEntry(
 function evictCommittedCoverageCacheToBudget(
   byteBudget = runtimeCommittedCoverageCacheByteBudget(),
 ): void {
-  while (
-    committedCoverageCacheBytes
-      > byteBudget
-  ) {
-    let oldest: CommittedCoverageCacheEntry | null = null;
-    for (const variants of committedCoverageCache.values()) {
-      for (const entry of variants.values()) {
-        if (!oldest || entry.lastUsed < oldest.lastUsed) oldest = entry;
-      }
-    }
+  while (committedCoverageCacheBytes > byteBudget) {
+    const oldest = committedCoverageLru.keys().next().value;
     if (!oldest) {
       committedCoverageCacheBytes = 0;
       return;
@@ -2265,60 +2240,59 @@ function evictCommittedCoverageCacheToBudget(
   }
 }
 
+function singleCoverageMarkEqual(
+  leftMark: StudioDynamicBrushCoverageMark,
+  rightMark: StudioDynamicBrushCoverageMark,
+): boolean {
+  if (leftMark === rightMark) return true;
+  if (
+    leftMark.x !== rightMark.x || leftMark.y !== rightMark.y
+    || leftMark.radiusX !== rightMark.radiusX || leftMark.radiusY !== rightMark.radiusY
+    || leftMark.angleRadians !== rightMark.angleRadians || leftMark.alpha !== rightMark.alpha
+    || leftMark.color !== rightMark.color
+    || leftMark.falloff?.kind !== rightMark.falloff?.kind
+    || leftMark.falloff?.exponent !== rightMark.falloff?.exponent
+    || leftMark.falloff?.tone !== rightMark.falloff?.tone
+    || leftMark.texture?.kind !== rightMark.texture?.kind
+  ) return false;
+  const leftTextureMap = leftMark.texture?.alphaMap, rightTextureMap = rightMark.texture?.alphaMap;
+  if (
+    leftTextureMap !== rightTextureMap
+    && !(
+      leftTextureMap?.revision !== undefined && rightTextureMap?.revision !== undefined
+      && Object.is(leftTextureMap.revision, rightTextureMap.revision)
+      && leftTextureMap.size === rightTextureMap.size
+    )
+  ) return false;
+  const leftRibbon = leftMark.ribbon, rightRibbon = rightMark.ribbon;
+  if (leftRibbon === rightRibbon) return true;
+  if (
+    !leftRibbon || !rightRibbon
+    || leftRibbon.kind !== rightRibbon.kind || leftRibbon.version !== rightRibbon.version
+    || leftRibbon.role !== rightRibbon.role || leftRibbon.polygons.length !== rightRibbon.polygons.length
+  ) return false;
+  for (let pIdx = 0; pIdx < leftRibbon.polygons.length; pIdx += 1) {
+    const lPts = leftRibbon.polygons[pIdx]!, rPts = rightRibbon.polygons[pIdx]!;
+    if (lPts !== rPts) {
+      if (lPts.length !== rPts.length) return false;
+      for (let i = 0; i < lPts.length; i += 1) if (lPts[i] !== rPts[i]) return false;
+    }
+  }
+  return true;
+}
+
 function committedCoverageMarksEqual(
   left: readonly StudioDynamicBrushCoverageMark[],
   right: readonly StudioDynamicBrushCoverageMark[],
 ): boolean {
   if (left === right) return true;
-  if (left.length !== right.length) return false;
-  for (let index = 0; index < left.length; index += 1) {
-    const leftMark = left[index]!;
-    const rightMark = right[index]!;
-    const leftTextureMap = leftMark.texture?.alphaMap;
-    const rightTextureMap = rightMark.texture?.alphaMap;
-    const textureEqual = leftTextureMap === rightTextureMap
-      || (
-        leftTextureMap?.revision !== undefined
-        && rightTextureMap?.revision !== undefined
-        && Object.is(leftTextureMap.revision, rightTextureMap.revision)
-        && leftTextureMap.size === rightTextureMap.size
-      );
-    const leftRibbon = leftMark.ribbon;
-    const rightRibbon = rightMark.ribbon;
-    const ribbonEqual = leftRibbon === rightRibbon
-      || (
-        leftRibbon?.kind === rightRibbon?.kind
-        && leftRibbon?.version === rightRibbon?.version
-        && leftRibbon?.role === rightRibbon?.role
-        && leftRibbon?.polygons.length === rightRibbon?.polygons.length
-        && leftRibbon?.polygons.every(
-          (points, polygonIndex) => (
-            points.length === rightRibbon?.polygons[polygonIndex]?.length
-            && points.every(
-              (point, pointIndex) => (
-                point === rightRibbon?.polygons[polygonIndex]?.[pointIndex]
-              ),
-            )
-          ),
-        )
-      );
-    if (
-      leftMark.x !== rightMark.x
-      || leftMark.y !== rightMark.y
-      || leftMark.radiusX !== rightMark.radiusX
-      || leftMark.radiusY !== rightMark.radiusY
-      || leftMark.angleRadians !== rightMark.angleRadians
-      || leftMark.alpha !== rightMark.alpha
-      || leftMark.color !== rightMark.color
-      || leftMark.falloff?.kind !== rightMark.falloff?.kind
-      || leftMark.falloff?.exponent !== rightMark.falloff?.exponent
-      || leftMark.falloff?.tone !== rightMark.falloff?.tone
-      || leftMark.texture?.kind !== rightMark.texture?.kind
-      || !textureEqual
-      || !ribbonEqual
-    ) {
-      return false;
-    }
+  const len = left.length;
+  if (len !== right.length) return false;
+  if (len === 0) return true;
+  if (!singleCoverageMarkEqual(left[0]!, right[0]!)) return false;
+  if (len > 1 && !singleCoverageMarkEqual(left[len - 1]!, right[len - 1]!)) return false;
+  for (let index = 1; index < len - 1; index += 1) {
+    if (!singleCoverageMarkEqual(left[index]!, right[index]!)) return false;
   }
   return true;
 }
@@ -2331,14 +2305,15 @@ function readCommittedCoverageCache(
   const variants = committedCoverageCache.get(key);
   const entry = variants?.get(scale);
   if (!entry) return null;
-  // React/Konva may reconstruct a deterministic mark array while retaining the same immutable
-  // document element. Compare values before discarding the raster: identity-only validation made
-  // every retained-layer repaint miss even though the planned pixels were byte-for-byte equal.
-  if (!committedCoverageMarksEqual(entry.marks, marks)) {
-    removeCommittedCoverageCacheEntry(entry);
-    return null;
+  if (entry.marks !== marks && !entry.verifiedMarks?.has(marks)) {
+    if (!committedCoverageMarksEqual(entry.marks, marks)) {
+      removeCommittedCoverageCacheEntry(entry);
+      return null;
+    }
+    (entry.verifiedMarks ??= new WeakSet()).add(marks);
   }
-  entry.lastUsed = ++committedCoverageCacheClock;
+  committedCoverageLru.delete(entry);
+  committedCoverageLru.set(entry, true);
   return entry;
 }
 
@@ -2349,24 +2324,16 @@ function writeCommittedCoverageCache(
   prepared: readonly PreparedTile[],
 ): CommittedCoverageCacheEntry | null {
   const byteBudget = runtimeCommittedCoverageCacheByteBudget();
-  if (
-    plan.allocatedBytes <= 0
-    || plan.allocatedBytes
-      > byteBudget
-  ) return null;
+  if (plan.allocatedBytes <= 0 || plan.allocatedBytes > byteBudget) return null;
   const variants = committedCoverageCache.get(key) ?? new Map();
   const previous = variants.get(plan.scale);
   if (previous) removeCommittedCoverageCacheEntry(previous);
   committedCoverageCache.set(key, variants);
   const entry: CommittedCoverageCacheEntry = {
-    key,
-    marks,
-    scale: plan.scale,
-    plan,
-    prepared,
-    lastUsed: ++committedCoverageCacheClock,
+    key, marks, scale: plan.scale, plan, prepared, verifiedMarks: null,
   };
   variants.set(plan.scale, entry);
+  committedCoverageLru.set(entry, true);
   committedCoverageCacheBytes += plan.allocatedBytes;
   evictCommittedCoverageCacheToBudget(byteBudget);
   return variants.get(plan.scale) === entry ? entry : null;
@@ -2378,11 +2345,10 @@ function writeCommittedCoverageCache(
  * scope teardown, before a replacement document can retain the previous document's backing store.
  */
 export function disposeStudioDynamicCoverageCommittedCache(): void {
-  const entries = [...committedCoverageCache.values()]
-    .flatMap((variants) => [...variants.values()]);
+  const entries = [...committedCoverageLru.keys()];
   committedCoverageCache.clear();
+  committedCoverageLru.clear();
   committedCoverageCacheBytes = 0;
-  committedCoverageCacheClock = 0;
   for (const entry of entries) releasePreparedTiles(entry.prepared);
   clearStudioBrushTextureStampCache();
   clearStudioBrushSoftFalloffStampCache();

@@ -114,24 +114,68 @@ function hashLattice(ix: number, iy: number, seed: number): number {
   return (v >>> 0) / 0xffff_ffff;
 }
 
+const OSS_NOISE_SLOTS = 32;
+const OSS_NOISE_UNSET = 0x7fffffff;
+const ossNoiseX0 = new Int32Array(OSS_NOISE_SLOTS).fill(OSS_NOISE_UNSET);
+const ossNoiseY0 = new Int32Array(OSS_NOISE_SLOTS).fill(OSS_NOISE_UNSET);
+const ossNoiseSeed = new Uint32Array(OSS_NOISE_SLOTS);
+const ossNoiseReady = new Uint8Array(OSS_NOISE_SLOTS);
+const ossNoiseCorners = new Float64Array(OSS_NOISE_SLOTS * 4);
+
 /** Smooth value-noise in [0, 1] — Klecks chalk uses simplex; value-noise is the deterministic substitute. */
 export function studioOssValueNoise2d(
   x: number,
   y: number,
   seed: number,
 ): number {
-  const sx = finite(x);
-  const sy = finite(y);
+  const sx = Number.isFinite(x) ? x : 0;
+  const sy = Number.isFinite(y) ? y : 0;
   const x0 = Math.floor(sx);
   const y0 = Math.floor(sy);
   const fx = sx - x0;
   const fy = sy - y0;
   const ux = fx * fx * (3 - 2 * fx);
   const uy = fy * fy * (3 - 2 * fy);
-  const a = hashLattice(x0, y0, seed);
-  const b = hashLattice(x0 + 1, y0, seed);
-  const c = hashLattice(x0, y0 + 1, seed);
-  const d = hashLattice(x0 + 1, y0 + 1, seed);
+  const ix = x0 | 0;
+  const iy = y0 | 0;
+  const uSeed = seed >>> 0;
+  let a: number;
+  let b: number;
+  let c: number;
+  let d: number;
+  if (x0 === ix && y0 === iy && ix !== OSS_NOISE_UNSET && iy !== OSS_NOISE_UNSET) {
+    const slot = uSeed & 31;
+    const base = slot << 2;
+    if (
+      ossNoiseReady[slot] === 1
+      && ossNoiseX0[slot] === ix
+      && ossNoiseY0[slot] === iy
+      && ossNoiseSeed[slot] === uSeed
+    ) {
+      a = ossNoiseCorners[base]!;
+      b = ossNoiseCorners[base + 1]!;
+      c = ossNoiseCorners[base + 2]!;
+      d = ossNoiseCorners[base + 3]!;
+    } else {
+      a = hashLattice(ix, iy, seed);
+      b = hashLattice(ix + 1, iy, seed);
+      c = hashLattice(ix, iy + 1, seed);
+      d = hashLattice(ix + 1, iy + 1, seed);
+      ossNoiseReady[slot] = 1;
+      ossNoiseX0[slot] = ix;
+      ossNoiseY0[slot] = iy;
+      ossNoiseSeed[slot] = uSeed;
+      ossNoiseCorners[base] = a;
+      ossNoiseCorners[base + 1] = b;
+      ossNoiseCorners[base + 2] = c;
+      ossNoiseCorners[base + 3] = d;
+    }
+  } else {
+    a = hashLattice(x0, y0, seed);
+    b = hashLattice(x0 + 1, y0, seed);
+    c = hashLattice(x0, y0 + 1, seed);
+    d = hashLattice(x0 + 1, y0 + 1, seed);
+  }
   return mix(mix(a, b, ux), mix(c, d, ux), uy);
 }
 

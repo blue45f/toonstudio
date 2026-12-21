@@ -13,6 +13,16 @@ export const STUDIO_PROCEDURAL_TIP_RASTER_VERSION = "area-r8-v1";
 
 type SampleGrid = 1 | 2 | 4;
 
+const COORDS_64_X2 = (() => {
+  const arr = new Float64Array(128);
+  const scale = 2 / 64;
+  for (let p = 0; p < 64; p += 1) {
+    arr[p * 2] = (p + 0.25) * scale - 1;
+    arr[p * 2 + 1] = (p + 0.75) * scale - 1;
+  }
+  return arr;
+})();
+
 function validateSize(size: number, samples: number): void {
   if (!Number.isInteger(size) || size < 1 || size > STUDIO_PROCEDURAL_TIP_MAX_SIZE) {
     throw new RangeError("Procedural tip size must be an integer in [1, 64].");
@@ -23,7 +33,7 @@ function validateSize(size: number, samples: number): void {
 }
 
 function clampSample(alpha: number): number {
-  return Number.isFinite(alpha) ? (alpha <= 0 ? 0 : alpha >= 1 ? 1 : alpha) : 0;
+  return alpha > 0 ? (alpha < 1 ? alpha : alpha === Number.POSITIVE_INFINITY ? 0 : 1) : 0;
 }
 
 /** Integrate coverage over each texel instead of point-sampling thin fibres and cut edges. */
@@ -34,12 +44,17 @@ export function rasterizeStudioProceduralTip(
 ): Uint8Array {
   validateSize(size, samples);
   const bytes = new Uint8Array(size * size);
-  const scale = 2 / size;
   const weight = 255 / (samples * samples);
-  const coords = new Float64Array(size * samples);
-  for (let p = 0; p < size; p++) {
-    for (let s = 0; s < samples; s++) {
-      coords[p * samples + s] = (p + (s + 0.5) / samples) * scale - 1;
+  let coords: Float64Array;
+  if (size === 64 && samples === 2) {
+    coords = COORDS_64_X2;
+  } else {
+    const scale = 2 / size;
+    coords = new Float64Array(size * samples);
+    for (let p = 0; p < size; p++) {
+      for (let s = 0; s < samples; s++) {
+        coords[p * samples + s] = (p + (s + 0.5) / samples) * scale - 1;
+      }
     }
   }
   if (samples === 2) {
@@ -48,12 +63,15 @@ export function rasterizeStudioProceduralTip(
       const row = py * size;
       for (let px = 0; px < size; px++) {
         const x0 = coords[px * 2]!, x1 = coords[px * 2 + 1]!;
-        const coverage =
-          clampSample(field(x0, y0))
-          + clampSample(field(x1, y0))
-          + clampSample(field(x0, y1))
-          + clampSample(field(x1, y1));
-        bytes[row + px] = Math.round(coverage * weight);
+        const a00 = field(x0, y0);
+        const c00 = a00 > 0 ? (a00 < 1 ? a00 : a00 === Number.POSITIVE_INFINITY ? 0 : 1) : 0;
+        const a10 = field(x1, y0);
+        const c10 = a10 > 0 ? (a10 < 1 ? a10 : a10 === Number.POSITIVE_INFINITY ? 0 : 1) : 0;
+        const a01 = field(x0, y1);
+        const c01 = a01 > 0 ? (a01 < 1 ? a01 : a01 === Number.POSITIVE_INFINITY ? 0 : 1) : 0;
+        const a11 = field(x1, y1);
+        const c11 = a11 > 0 ? (a11 < 1 ? a11 : a11 === Number.POSITIVE_INFINITY ? 0 : 1) : 0;
+        bytes[row + px] = Math.round((c00 + c10 + c01 + c11) * weight);
       }
     }
     return bytes;
@@ -81,7 +99,7 @@ export interface StudioProceduralTipCacheStats {
   readonly misses: number;
 }
 
-/** Byte-budgeted LRU; callers receive detached bytes and cannot poison a later brush selection. */
+/** Byte-budgeted LRU; external `get()` callers receive detached bytes while internal codecs can read directly. */
 export class StudioProceduralTipCache {
   private readonly entries = new Map<string, Uint8Array>();
   private retainedBytes = 0;
@@ -94,7 +112,7 @@ export class StudioProceduralTipCache {
     }
   }
 
-  get(
+  getReadonly(
     identity: string,
     size: number,
     field: StudioTipCoverageField,
@@ -110,7 +128,7 @@ export class StudioProceduralTipCache {
       this.hits++;
       this.entries.delete(key);
       this.entries.set(key, existing);
-      return existing.slice();
+      return existing;
     }
     this.misses++;
     const bytes = rasterizeStudioProceduralTip(size, field, samples);
@@ -123,9 +141,17 @@ export class StudioProceduralTipCache {
       }
       this.entries.set(key, bytes);
       this.retainedBytes += bytes.byteLength;
-      return bytes.slice();
     }
     return bytes;
+  }
+
+  get(
+    identity: string,
+    size: number,
+    field: StudioTipCoverageField,
+    samples: SampleGrid = 2,
+  ): Uint8Array {
+    return this.getReadonly(identity, size, field, samples).slice();
   }
 
   stats(): StudioProceduralTipCacheStats {

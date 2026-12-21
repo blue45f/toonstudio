@@ -181,16 +181,23 @@ export function compileStudioBrushPackCustomTipEvaluator(
         return Math.max(thinLine, block);
       };
     case "leaf": {
-      const bellyScale = 0.48 + (variant % 4) * 0.055;
-      const veinOuter = 0.045 + (variant % 2) * 0.012;
+      const bellyScale = 0.48 + (variant % 4) * 0.055, veinOuter = 0.045 + (variant % 2) * 0.012;
+      let ry0 = Number.NaN, ry1 = Number.NaN, nextSlot = 0;
+      const cachedBelly = new Float64Array(2), cachedInner = new Float64Array(2), cachedEdgeY = new Float64Array(2);
       return (x, y) => {
         const absY = Math.abs(y);
         if (absY >= 0.96) return 0;
+        let slot = y === ry0 ? 0 : y === ry1 ? 1 : -1;
+        if (slot < 0) {
+          slot = nextSlot; nextSlot ^= 1;
+          if (slot === 0) ry0 = y; else ry1 = y;
+          const b = Math.pow(Math.max(0, 1 - absY / 0.96), 0.58) * bellyScale;
+          cachedBelly[slot] = b; cachedInner[slot] = Math.max(0, b - 0.1); cachedEdgeY[slot] = smoothEdge(absY, 0.82, 0.98);
+        }
         const absX = Math.abs(x);
-        const belly = Math.pow(Math.max(0, 1 - absY / 0.96), 0.58) * bellyScale;
-        const body = smoothEdge(absX, Math.max(0, belly - 0.1), belly);
+        const body = smoothEdge(absX, cachedInner[slot]!, cachedBelly[slot]!);
         const vein = smoothEdge(absX, 0, veinOuter) * 0.35;
-        return clamp01(Math.max(body, vein) * smoothEdge(absY, 0.82, 0.98));
+        return clamp01(Math.max(body, vein) * cachedEdgeY[slot]!);
       };
     }
     case "leaf-cluster":
@@ -202,29 +209,32 @@ export function compileStudioBrushPackCustomTipEvaluator(
         return clamp01(Math.max(left, right, top, stem));
       };
     case "grass": {
-      const count = 3 + (variant % 3);
-      const step = 1.24 / Math.max(1, count - 1);
-      const bendMag = 0.14 + (variant % 5) * 0.018;
-      const bases = new Float64Array(count);
-      const bends = new Float64Array(count);
+      const count = 3 + (variant % 3), step = 1.24 / Math.max(1, count - 1), bendMag = 0.14 + (variant % 5) * 0.018;
+      const bases = new Float64Array(count), bends = new Float64Array(count), targets = new Float64Array(count * 2);
       for (let blade = 0; blade < count; blade += 1) {
-        bases[blade] = -0.62 + blade * step;
-        bends[blade] = (blade % 2 === 0 ? -1 : 1) * bendMag;
+        bases[blade] = -0.62 + blade * step; bends[blade] = (blade % 2 === 0 ? -1 : 1) * bendMag;
       }
+      let ry0 = Number.NaN, ry1 = Number.NaN, nextSlot = 0;
+      const rowMeta = new Float64Array(6);
       return (x, y) => {
         const absY = Math.abs(y);
         if (absY >= 1) return 0;
-        const progress = clamp01((1 - y) / 1.9);
-        const wave = Math.sin(progress * 4 + phase) * 0.025;
-        const width = 0.055 * (1 - progress * 0.72) + 0.012;
-        const inner = width * 0.35;
+        let slot = y === ry0 ? 0 : y === ry1 ? 1 : -1;
+        if (slot < 0) {
+          slot = nextSlot; nextSlot ^= 1;
+          if (slot === 0) ry0 = y; else ry1 = y;
+          const progress = clamp01((1 - y) / 1.9), pSq = progress * progress, wave = Math.sin(progress * 4 + phase) * 0.025;
+          const width = 0.055 * (1 - progress * 0.72) + 0.012, mOff = slot * 3, tOff = slot * count;
+          rowMeta[mOff] = width; rowMeta[mOff + 1] = width * 0.35; rowMeta[mOff + 2] = smoothEdge(absY, 0.82, 1);
+          for (let b = 0; b < count; b += 1) targets[tOff + b] = bases[b]! + bends[b]! * pSq + wave;
+        }
+        const mOff = slot * 3, width = rowMeta[mOff]!, inner = rowMeta[mOff + 1]!, tOff = slot * count;
         let alpha = 0;
-        for (let blade = 0; blade < count; blade += 1) {
-          const targetX = bases[blade]! + bends[blade]! * progress * progress + wave;
-          const a = smoothEdge(Math.abs(x - targetX), inner, width);
+        for (let b = 0; b < count; b += 1) {
+          const a = smoothEdge(Math.abs(x - targets[tOff + b]!), inner, width);
           if (a > alpha) alpha = a;
         }
-        return alpha * smoothEdge(absY, 0.82, 1);
+        return alpha * rowMeta[mOff + 2]!;
       };
     }
     case "checker": {
@@ -237,23 +247,27 @@ export function compileStudioBrushPackCustomTipEvaluator(
       };
     }
     case "hair": {
-      const count = 5 + (variant % 4);
-      const step = 1.36 / Math.max(1, count - 1);
+      const count = 5 + (variant % 4), step = 1.36 / Math.max(1, count - 1);
       const origins = new Float64Array(count), freqs = new Float64Array(count);
-      const phases = new Float64Array(count), widths = new Float64Array(count);
+      const phases = new Float64Array(count), widths = new Float64Array(count), targets = new Float64Array(count * 2);
       for (let strand = 0; strand < count; strand += 1) {
-        origins[strand] = -0.68 + strand * step;
-        freqs[strand] = 2.2 + strand * 0.13;
-        phases[strand] = phase + strand;
-        widths[strand] = 0.018 + ((strand + variant) % 3) * 0.009;
+        origins[strand] = -0.68 + strand * step; freqs[strand] = 2.2 + strand * 0.13;
+        phases[strand] = phase + strand; widths[strand] = 0.018 + ((strand + variant) % 3) * 0.009;
       }
+      let ry0 = Number.NaN, ry1 = Number.NaN, nextSlot = 0;
       return (x, y) => {
         if (x * x + y * y > 1.000001) return 0;
+        let slot = y === ry0 ? 0 : y === ry1 ? 1 : -1;
+        if (slot < 0) {
+          slot = nextSlot; nextSlot ^= 1;
+          if (slot === 0) ry0 = y; else ry1 = y;
+          const tOff = slot * count;
+          for (let s = 0; s < count; s += 1) targets[tOff + s] = origins[s]! + Math.sin(y * freqs[s]! + phases[s]!) * 0.055;
+        }
+        const tOff = slot * count;
         let alpha = 0;
         for (let strand = 0; strand < count; strand += 1) {
-          const targetX = origins[strand]! + Math.sin(y * freqs[strand]! + phases[strand]!) * 0.055;
-          const w = widths[strand]!;
-          const a = smoothEdge(Math.abs(x - targetX), w * 0.25, w);
+          const w = widths[strand]!, a = smoothEdge(Math.abs(x - targets[tOff + strand]!), w * 0.25, w);
           if (a > alpha) alpha = a;
         }
         return alpha * smoothEdge(Math.hypot(x, y), 0.82, 1);
@@ -320,22 +334,26 @@ export function compileStudioBrushPackCustomTipEvaluator(
     case "fold": {
       const count = 3 + (variant % 4), step = 1.36 / Math.max(1, count - 1);
       const origins = new Float64Array(count), freqs = new Float64Array(count);
-      const amps = new Float64Array(count), widths = new Float64Array(count);
+      const amps = new Float64Array(count), widths = new Float64Array(count), curves = new Float64Array(count * 2);
       for (let fold = 0; fold < count; fold += 1) {
-        origins[fold] = -0.68 + fold * step;
-        freqs[fold] = 1.4 + fold * 0.18;
-        amps[fold] = 0.08 + fold * 0.012;
-        widths[fold] = 0.035 + ((fold + variant) % 3) * 0.012;
+        origins[fold] = -0.68 + fold * step; freqs[fold] = 1.4 + fold * 0.18;
+        amps[fold] = 0.08 + fold * 0.012; widths[fold] = 0.035 + ((fold + variant) % 3) * 0.012;
       }
+      let ry0 = Number.NaN, ry1 = Number.NaN, nextSlot = 0;
       return (x, y) => {
         const box = Math.max(Math.abs(x), Math.abs(y));
         if (box >= 0.99) return 0;
-        const yPlus1 = y + 1;
+        let slot = y === ry0 ? 0 : y === ry1 ? 1 : -1;
+        if (slot < 0) {
+          slot = nextSlot; nextSlot ^= 1;
+          if (slot === 0) ry0 = y; else ry1 = y;
+          const yPlus1 = y + 1, cOff = slot * count;
+          for (let f = 0; f < count; f += 1) curves[cOff + f] = Math.sin(yPlus1 * freqs[f]! + phase) * amps[f]!;
+        }
+        const cOff = slot * count;
         let alpha = 0;
         for (let fold = 0; fold < count; fold += 1) {
-          const curve = Math.sin(yPlus1 * freqs[fold]! + phase) * amps[fold]!;
-          const w = widths[fold]!;
-          const a = smoothEdge(Math.abs(x - origins[fold]! - curve), w * 0.35, w);
+          const w = widths[fold]!, a = smoothEdge(Math.abs(x - origins[fold]! - curves[cOff + fold]!), w * 0.35, w);
           if (a > alpha) alpha = a;
         }
         return alpha * smoothEdge(box, 0.84, 0.99);
