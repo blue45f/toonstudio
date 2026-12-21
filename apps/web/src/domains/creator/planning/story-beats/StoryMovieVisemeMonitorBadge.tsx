@@ -3,8 +3,9 @@
  * 조음 동화 립싱크 JSON · 2D 메쉬 리깅 8채널 페이셜 `.motion3.json` ·
  * 한국어 2-포먼트 가이드 보컬 WAV · MaxRects-BSSF 스프라이트 텍스처 아틀라스(`.json` + `.png`) 컨트롤.
  */
-import { AudioWaveform, LayoutGrid, Mic, Smile } from "lucide-react";
+import { AudioWaveform, Captions, LayoutGrid, Mic, Smile } from "lucide-react";
 import type { PlotrDocumentState } from "./story-beat-types";
+import { compileBroadcastKaraokeWebVtt } from "./story-broadcast-cps-karaoke-vtt-master";
 import { compileFacialRigMotion3Json } from "./story-facial-motion3-curve-exporter";
 import {
   buildMovieRhubarbLipSyncJson,
@@ -108,6 +109,22 @@ export function StoryMovieLipSyncExportButtons({
     }
   };
 
+  const handleExportBroadcastKaraokeVtt = () => {
+    if (disabled || timeline.clips.length === 0) return;
+    const compiled = compileBroadcastKaraokeWebVtt(projectTitle, timeline, storyDoc);
+    if (
+      triggerStoryTextDownload(
+        `${safeName}-broadcast.karaoke.vtt`,
+        compiled.karaokeVtt,
+        "text/vtt;charset=utf-8",
+      )
+    ) {
+      onStatus?.(
+        `24fps 컷 가드밴드와 모라 어절 타임태그가 수록된 방송 자막(.karaoke.vtt, 최고 ${compiled.maxCharsPerSecond}CPS)을 내려받았어요.`,
+      );
+    }
+  };
+
   const handleExportFormantGuideWav = () => {
     if (disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0) return;
     const wavBytes = synthesizeKoreanFormantGuideWavBytes(timeline, 11_025, storyDoc);
@@ -157,6 +174,16 @@ export function StoryMovieLipSyncExportButtons({
       >
         <Smile className="size-3.5 text-accent" aria-hidden="true" />
         <span>2D 페이셜 모션(.motion3.json)</span>
+      </button>
+      <button
+        type="button"
+        data-testid="story-movie-export-karaoke-vtt-btn"
+        disabled={disabled || timeline.clips.length === 0}
+        onClick={handleExportBroadcastKaraokeVtt}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <Captions className="size-3.5 text-accent" aria-hidden="true" />
+        <span>방송 카라오케(.karaoke.vtt)</span>
       </button>
       <button
         type="button"

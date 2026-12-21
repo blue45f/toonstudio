@@ -1,9 +1,9 @@
 /**
  * 웹툰 스튜디오 5개 공정별 예상 공수(M/H) · 주경로법(CPM) 5인 분업 병렬 임계경로 스케줄러 ·
  * 준-몬테카를로 PERT(1,024회) 마감 리스크 S-Curve(`.svg`) · 유한 인력 평준화(RCPSP) & EVM 제작원가/손익분기 대시보드(`.svg`) ·
- * 수영레인 간트 공정표(`.svg`) & 어시스턴트 파트 배정 콜시트(`.csv`) 출고 카드.
+ * 25화 시즌 세이브 원고 소진 & Banister 누적 손목/인지 피로(RSI) 런웨이(`.svg`) · 어시스턴트 파트 배정 콜시트(`.csv`) 출고 카드.
  */
-import { BarChart3, CalendarClock, Clock, Download, FileSpreadsheet, TrendingUp } from "lucide-react";
+import { Activity, BarChart3, CalendarClock, Clock, Download, FileSpreadsheet, ShieldCheck, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -24,6 +24,11 @@ import {
   exportStudioRcpspAndEvmDashboardSvg,
   solveStudioRcpspAndEarnedValue,
 } from "./story-rcpsp-budget-evm-optimizer";
+import {
+  exportSeasonBufferRunwaySvg,
+  simulateSeasonBufferAndErgonomics,
+  stabilizeEpisodeForSeasonRunway,
+} from "./story-season-manuscript-buffer-ergonomics";
 
 export interface StoryProductionScheduleCardProps {
   readonly document: PlotrDocumentState;
@@ -52,6 +57,7 @@ export function StoryProductionScheduleCard({
     () => solveStudioRcpspAndEarnedValue(document, { studioConcurrencyCap: 2, cpmReport: cpm }),
     [document, cpm],
   );
+  const seasonRunway = useMemo(() => simulateSeasonBufferAndErgonomics(document), [document]);
 
   const safeBaseName = (document.title.trim() || "studio-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -63,6 +69,14 @@ export function StoryProductionScheduleCard({
     onUpdateDocument(
       (prev) => balanceEpisodeWorkloadForDeadline(prev).nextDocument,
       "클라이맥스·엔딩 임팩트는 유지한 채 중간 설명 컷 구도와 3D 룸 배치를 최적화해 주간 제작 공수를 절감했어요.",
+    );
+  };
+
+  const handleStabilizeSeasonRunway = () => {
+    if (disabled || document.cuts.length === 0) return;
+    onUpdateDocument(
+      (prev) => stabilizeEpisodeForSeasonRunway(prev).nextDocument,
+      "대사 원문과 클라이맥스·엔딩 임팩트는 보존한 채 비핵심 전환 컷 공수를 안정화해 25화 시즌 세이브 런웨이를 연장했어요.",
     );
   };
 
@@ -90,6 +104,16 @@ export function StoryProductionScheduleCard({
     triggerStoryTextDownload(`${safeBaseName}-rcpsp-evm.svg`, svg, "image/svg+xml;charset=utf-8");
   };
 
+  const handleExportSeasonBufferSvg = () => {
+    if (disabled || seasonRunway.trajectory.length === 0) return;
+    const svg = exportSeasonBufferRunwaySvg(document.title, seasonRunway);
+    triggerStoryTextDownload(
+      `${safeBaseName}-season-buffer-runway.svg`,
+      svg,
+      "image/svg+xml;charset=utf-8",
+    );
+  };
+
   const badgeTone =
     report.scheduleRisk === "overloaded"
       ? "text-warn"
@@ -105,9 +129,21 @@ export function StoryProductionScheduleCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
           <Clock className="size-3.5 text-accent" aria-hidden="true" />
-          <span>스튜디오 5파트 공수 · RCPSP 인력 평준화 · EVM 손익분기</span>
+          <span>스튜디오 5파트 공수 · 25화 세이브 런웨이 · RCPSP/EVM 손익분기</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-season-buffer-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              seasonRunway.sustainableFullSeason
+                ? "border-good/40 bg-good/10 text-good"
+                : "border-warn/40 bg-warn/10 text-warn"
+            }`}
+          >
+            {seasonRunway.stockoutEpisodeNumber !== null
+              ? `세이브 ${seasonRunway.stockoutEpisodeNumber}화 소진 · 권장 ${seasonRunway.recommendedInitialReserve}화`
+              : `25화 잔여 ${Math.max(0, seasonRunway.minReserveEpisodes).toFixed(1)}화 · 피로 ${seasonRunway.peakErgonomicFatigueScore}점`}
+          </span>
           <span
             data-testid="story-rcpsp-evm-badge"
             className="rounded border border-good/40 bg-good/10 px-1.5 py-0.5 font-semibold text-good"
@@ -136,7 +172,7 @@ export function StoryProductionScheduleCard({
       </div>
 
       <p className="text-fg-2 tabular-nums">
-        {rcpsp.summaryKo} · {pert.summaryKo}
+        {seasonRunway.summaryKo} · {rcpsp.summaryKo} · {pert.summaryKo}
       </p>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -149,6 +185,26 @@ export function StoryProductionScheduleCard({
         >
           <CalendarClock className="size-3.5 text-accent" aria-hidden="true" />
           <span>주간 마감 공수 밸런싱</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-stabilize-season-runway-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={handleStabilizeSeasonRunway}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
+          <span>25화 세이브 런웨이 안정화</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-export-season-buffer-svg-btn"
+          disabled={disabled || seasonRunway.trajectory.length === 0}
+          onClick={handleExportSeasonBufferSvg}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Activity className="size-3.5 text-accent" aria-hidden="true" />
+          <span>25화 세이브 런웨이(.svg)</span>
         </button>
         <button
           type="button"

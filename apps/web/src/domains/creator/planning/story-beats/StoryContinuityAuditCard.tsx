@@ -3,7 +3,7 @@
  * 다중 에이전트 인식론적 정보 누수·극적 아이러니 서스펜스 및
  * 고전 카메라 연출 문법(180° 시선축·30° 점프컷 방지·샷 스케일 변주)을 통합 감사하는 서사·연출 연속성 카드.
  */
-import { Camera, CheckCircle2, Compass, Eye, GitBranch, TableProperties } from "lucide-react";
+import { Camera, CheckCircle2, ClipboardCheck, Compass, Eye, GitBranch, MapPin, TableProperties } from "lucide-react";
 import { useMemo } from "react";
 import type { PlotrDocumentState } from "./story-beat-types";
 import {
@@ -21,6 +21,11 @@ import {
   harmonizeEpisodeForeshadowAndContinuity,
 } from "./story-foreshadow-continuity-auditor";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
+import {
+  auditSpatialPropAndChronologyState,
+  exportSceneStateContinuityTableTsv,
+  repairSpatialTransitionsAndPropState,
+} from "./story-spatial-continuity-prop-tracker";
 
 export interface StoryContinuityAuditCardProps {
   readonly document: PlotrDocumentState;
@@ -42,6 +47,7 @@ export function StoryContinuityAuditCard({
   const report = useMemo(() => auditEpisodeForeshadowAndContinuity(document), [document]);
   const epistemic = useMemo(() => auditEpistemicKnowledgeAndIrony(document), [document]);
   const cinema = useMemo(() => auditCinematographyAxisAndJumpCuts(document), [document]);
+  const supervisor = useMemo(() => auditSpatialPropAndChronologyState(document), [document]);
 
   const safeBaseName = (document.title.trim() || "story-episode").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
@@ -103,6 +109,18 @@ export function StoryContinuityAuditCard({
           <span>복선 회수 · 인지 알리바이 · 180° 카메라 연출 문법</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-spatial-supervisor-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              supervisor.isSupervisorClean
+                ? "border-good/45 bg-good/10 text-good"
+                : "border-warn/45 bg-warn/10 text-warn"
+            }`}
+          >
+            {supervisor.isSupervisorClean
+              ? "공간·시간·소품 정합"
+              : `공간·소품 주의 ${supervisor.findings.length}건`}
+          </span>
           <span
             data-testid="story-cinema-grammar-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -191,6 +209,43 @@ export function StoryContinuityAuditCard({
         >
           <Compass className="size-3.5 text-accent" aria-hidden="true" />
           <span>부감 카메라 동선도(.svg)</span>
+        </button>
+
+        {!supervisor.isSupervisorClean ? (
+          <button
+            type="button"
+            data-testid="story-repair-spatial-prop-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onUpdateDocument(
+                (prev) => repairSpatialTransitionsAndPropState(prev).nextDocument,
+                `급작 공간 이동 설정샷·시간대 역행·파손 소품 상태 모순 ${supervisor.findings.length}건을 정합했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <MapPin className="size-3.5" aria-hidden="true" />
+            <span>공간·시간·소품 보정 ({supervisor.findings.length}건)</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          data-testid="story-export-supervisor-tsv-btn"
+          disabled={disabled || document.cuts.length === 0}
+          onClick={() => {
+            if (disabled || document.cuts.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-script-supervisor.tsv`,
+              exportSceneStateContinuityTableTsv(supervisor),
+              "text/tab-separated-values;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <ClipboardCheck className="size-3.5 text-accent" aria-hidden="true" />
+          <span>슈퍼바이저 점검표(.tsv)</span>
         </button>
 
         <button

@@ -12,6 +12,7 @@ import { buildEpisodeOklab3dCubeLut } from "./story-anisotropic-kuwahara-and-lut
 import { buildEpub33RegionNavXhtml } from "./story-balloon-spring-and-guided-epub";
 import { auditCharacterConsistencyAcrossCuts } from "./story-beat-character-sheet-model";
 import { buildBpmBeatMarkerCsv } from "./story-bpm-beat-sync-director";
+import { compileBroadcastKaraokeWebVtt } from "./story-broadcast-cps-karaoke-vtt-master";
 import { compileEpisodeC2paJumbfManifestBytes } from "./story-c2pa-jumbf-manifest-packager";
 import { encodeCastPaletteAdobeAseBytes } from "./story-character-ase-and-proportion";
 import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
@@ -23,6 +24,7 @@ import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPip
 import { analyzeDialoguePageRankSociogram, exportCharacterSociogramSvg } from "./story-dialogue-pagerank-sociogram";
 import { analyzeDialogueSubtextAndConflict, exportDialogueConflictSpectrumSvg } from "./story-dialogue-subtext-conflict-analyzer";
 import { auditEpistemicKnowledgeAndIrony, exportEpistemicKnowledgeMatrixSvg } from "./story-epistemic-knowledge-auditor";
+import { analyzeBiomechanicalThumbAndFoldableBreakpoints, exportMultiFormFactorViewportMatrixSvg } from "./story-fitts-thumb-ergonomics-and-svg-slices";
 import { exportFourierDramaturgySpectrumSvg } from "./story-fourier-dramaturgy-harmonizer";
 import { analyzeBayesianSuspenseAndSurpriseArc, exportBayesianSuspenseSurpriseChartSvg } from "./story-information-surprise-bayesian-arc";
 import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
@@ -48,8 +50,10 @@ import { estimateEpisodeProductionWorkload } from "./story-production-workload-e
 import { exportStudioRcpspAndEvmDashboardSvg, solveStudioRcpspAndEarnedValue } from "./story-rcpsp-budget-evm-optimizer";
 import { exportCodexWorldbuildingCompendiumMarkdown } from "./story-scrivenings-codex-continuity-resolver";
 import { exportVerticalScrollPacingStripSvg, simulateWebtoonThumbScrollKinematics } from "./story-scroll-velocity-gutter-director";
+import { exportSeasonBufferRunwaySvg, simulateSeasonBufferAndErgonomics } from "./story-season-manuscript-buffer-ergonomics";
 import { auditScriptSensoryModalities, exportSensoryModalityRadarSvg } from "./story-sensory-modality-cinematic-enricher";
 import { buildSmpteRp219LeaderSlateSvg, compileMovieTimelineLottieJson } from "./story-smpte-bars-and-lottie-exporter";
+import { auditSpatialPropAndChronologyState, exportSceneStateContinuityTableTsv } from "./story-spatial-continuity-prop-tracker";
 import { buildSubmissionSha256ProvenanceManifest } from "./story-submission-sha256-provenance";
 import { buildMovieSubStationAlphaAss } from "./story-substation-alpha-karaoke";
 import { exportSubwayTimelineToIcs } from "./story-subway-causality-solver";
@@ -323,6 +327,7 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "nle/episode-cmx3600.edl", bytes: encoder.encode(buildMovieTimelineCmx3600Edl(doc.title, timeline)) },
     { path: "nle/episode.srt", bytes: encoder.encode(buildMovieTimelineSrt(timeline)) },
     { path: "nle/episode.vtt", bytes: encoder.encode(buildMovieTimelineWebVtt(doc.title, timeline, doc)) },
+    { path: "nle/episode-broadcast.karaoke.vtt", bytes: encoder.encode(compileBroadcastKaraokeWebVtt(doc.title, timeline, doc).karaokeVtt) },
     { path: "nle/episode-karaoke.ass", bytes: encoder.encode(buildMovieSubStationAlphaAss(doc.title, timeline, doc)) },
     { path: "nle/episode-24fps-xsheet.txt", bytes: encoder.encode(formatExposureSheetTableText(xsheet)) },
     { path: "nle/episode-lipsync-cues.json", bytes: encoder.encode(buildMovieRhubarbLipSyncJson(doc.title, timeline, doc)) },
@@ -345,6 +350,9 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "schedule/episode-release-calendar.ics", bytes: encoder.encode(exportSubwayTimelineToIcs(doc.subwayTimeline)) },
     { path: "director/camera-floorplan-180axis.svg", bytes: encoder.encode(exportOverheadFloorplanCameraPlotSvg(doc.title, doc)) },
     { path: "director/scroll-kinematics-pacing.svg", bytes: encoder.encode(exportVerticalScrollPacingStripSvg(doc.title, simulateWebtoonThumbScrollKinematics(doc))) },
+    { path: "director/script-supervisor-continuity.tsv", bytes: encoder.encode(exportSceneStateContinuityTableTsv(auditSpatialPropAndChronologyState(doc))) },
+    { path: "director/multiform-foldable-viewport-qa.svg", bytes: encoder.encode(exportMultiFormFactorViewportMatrixSvg(doc.title, analyzeBiomechanicalThumbAndFoldableBreakpoints(doc))) },
+    { path: "schedule/season-save-buffer-runway.svg", bytes: encoder.encode(exportSeasonBufferRunwaySvg(doc.title, simulateSeasonBufferAndErgonomics(doc))) },
     { path: "schedule/studio-cpm-gantt.svg", bytes: encoder.encode(exportStudioCpmGanttSvg(doc.title, cpmSchedule)) },
     { path: "schedule/studio-pert-risk-scurve.svg", bytes: encoder.encode(exportPertRiskSCurveSvg(doc.title, simulateStudioPertDeadlineRisk(doc, { cpmReport: cpmSchedule }))) },
     { path: "schedule/studio-rcpsp-evm-dashboard.svg", bytes: encoder.encode(exportStudioRcpspAndEvmDashboardSvg(doc.title, solveStudioRcpspAndEarnedValue(doc, { cpmReport: cpmSchedule }))) },
