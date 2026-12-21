@@ -28,6 +28,11 @@ import {
   simulateWebtoonThumbScrollKinematics,
 } from "./story-scroll-velocity-gutter-director";
 import {
+  auditBalloonTailPointerCollisions,
+  exportBalloonTailAttributionSvg,
+  uncrossEpisodeBalloonTailPointers,
+} from "./story-balloon-tail-pointer-collision-solver";
+import {
   auditEpisodeSfxLettering,
   exportEpisodeVectorSfxDecalSheetSvg,
   orchestrateEpisodeSfxLettering,
@@ -62,6 +67,7 @@ export function StorySaccadeHeatmapCard({
     [document],
   );
   const sfxAudit = useMemo(() => auditEpisodeSfxLettering(document), [document]);
+  const tailAudit = useMemo(() => auditBalloonTailPointerCollisions(document), [document]);
   if (document.cuts.length === 0) return null;
 
   const safeBaseName = (document.title.trim() || "webtoon-episode").replace(
@@ -134,6 +140,16 @@ export function StorySaccadeHeatmapCard({
           <span>375px 시선 도약 · 엄지 관성 스크롤 여백 · EPUB 3.3 Guided View</span>
         </span>
         <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+          <span
+            data-testid="story-balloon-tail-collision-badge"
+            className={`rounded border px-1.5 py-0.5 font-semibold ${
+              tailAudit.allTailsUncrossed
+                ? "border-good/45 bg-good/10 text-good"
+                : "border-warn/45 bg-warn/10 text-warn"
+            }`}
+          >
+            {tailAudit.summaryKo}
+          </span>
           <span
             data-testid="story-sfx-lettering-badge"
             className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -333,6 +349,37 @@ export function StorySaccadeHeatmapCard({
         >
           <Eye className="size-3.5 text-accent" aria-hidden="true" />
           <span>의성어 벡터 시트(.sfx.svg)</span>
+        </button>
+        {!tailAudit.allTailsUncrossed ? (
+          <button
+            type="button"
+            data-testid="story-uncross-balloon-tails-btn"
+            onClick={() =>
+              onUpdateDocument(
+                (prev) => uncrossEpisodeBalloonTailPointers(prev).nextDocument,
+                `말풍선 꼬리가 X자로 교차하던 ${tailAudit.crossedTailCutIds.length}컷의 좌우 배우 위치와 카메라 측면을 정합했어요.`,
+              )
+            }
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <MessageSquare className="size-3.5" aria-hidden="true" />
+            <span>말풍선 꼬리 X교차 해소</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-testid="story-export-balloon-tails-svg-btn"
+          onClick={() =>
+            triggerStoryTextDownload(
+              `${safeBaseName}-balloon-tails.svg`,
+              exportBalloonTailAttributionSvg(document),
+              "image/svg+xml;charset=utf-8",
+            )
+          }
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <MessageSquare className="size-3.5 text-accent" aria-hidden="true" />
+          <span>말풍선 꼬리 시트(.svg)</span>
         </button>
         <button
           type="button"

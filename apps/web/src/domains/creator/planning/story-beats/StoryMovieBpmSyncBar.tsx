@@ -38,6 +38,11 @@ import {
   type StoryMovieTimelineState,
 } from "./story-movie-timeline";
 import {
+  applyJCutLCutBridgeToTimeline,
+  exportMovieSplitEditScheduleJson,
+  planMovieJCutLCutTransitions,
+} from "./story-shorts-jcut-lcut-transition-planner";
+import {
   buildSmpteRp219LeaderSlateSvg,
   compileMovieTimelineLottieJson,
 } from "./story-smpte-bars-and-lottie-exporter";
@@ -68,6 +73,10 @@ export function StoryMovieBpmSyncBar({
   const audioTooLong = totalSec > MAX_MOVIE_AUDIO_SECONDS;
   const kenBurns = useMemo(
     () => compileKenBurnsWaapiKeyframes(storyDoc.title, timeline, storyDoc),
+    [storyDoc, timeline],
+  );
+  const splitEdit = useMemo(
+    () => planMovieJCutLCutTransitions(timeline, storyDoc),
     [storyDoc, timeline],
   );
 
@@ -192,6 +201,12 @@ export function StoryMovieBpmSyncBar({
             ? `단조 모션 ${kenBurns.monotonousRunCount}곳`
             : "교차 팬·줌 균형"}
         </span>
+        <span
+          data-testid="story-movie-jcut-lcut-badge"
+          className="rounded border border-line bg-panel px-1.5 py-0.5 font-semibold text-fg-2 tabular-nums"
+        >
+          J-Cut {splitEdit.jCutCount} · L-Cut {splitEdit.lCutCount}
+        </span>
         {MOVIE_BPM_PRESETS.map((preset) => (
           <button
             key={preset.id}
@@ -286,6 +301,40 @@ export function StoryMovieBpmSyncBar({
         >
           <Music2 className="size-3.5 text-accent" aria-hidden="true" />
           <span>라이트모티프 스코어(.mid)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-movie-apply-jcut-lcut-btn"
+          disabled={disabled || timeline.clips.length <= 1}
+          onClick={() => {
+            if (disabled || timeline.clips.length <= 1) return;
+            const bridged = applyJCutLCutBridgeToTimeline(timeline, storyDoc);
+            onApplyTimeline(
+              bridged.timeline,
+              `장소·화자 전환에 J-Cut(${bridged.report.jCutCount}곳)·L-Cut(${bridged.report.lCutCount}곳) 오디오 브리지를 적용했어요.`,
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Film className="size-3.5 text-accent" aria-hidden="true" />
+          <span>J·L컷 오디오 브리지</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-movie-export-split-edit-json-btn"
+          disabled={disabled || timeline.clips.length === 0}
+          onClick={() => {
+            if (disabled || timeline.clips.length === 0) return;
+            triggerStoryTextDownload(
+              `${safeBaseName}-jcut-lcut.split-edit.json`,
+              exportMovieSplitEditScheduleJson(storyDoc.title, timeline, storyDoc),
+              "application/json;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Download className="size-3.5 text-accent" aria-hidden="true" />
+          <span>J·L컷 스케줄(.json)</span>
         </button>
         <button
           type="button"

@@ -13,6 +13,11 @@ import {
   interleaveCounterReactionBeatsInMonologues,
 } from "./story-dialogue-stichomythia-turntaking-solver";
 import {
+  annotateIntentionalRegisterShifts,
+  auditKoreanHonorificRegisterMatrix,
+  exportKoreanHonorificMatrixTsv,
+} from "./story-korean-honorific-register-matrix";
+import {
   analyzeKoreanReadabilityAndExposition,
   exportKoreanReadingPaceCueMarkdown,
   splitOverloadedDialogueIntoVisualBeats,
@@ -67,6 +72,10 @@ export function StoryScriptDramaturgyCard({
   );
   const turnCadence = useMemo(
     () => analyzeScriptTurnTakingCadence(rawScript, format),
+    [rawScript, format],
+  );
+  const honorific = useMemo(
+    () => auditKoreanHonorificRegisterMatrix(rawScript, format),
     [rawScript, format],
   );
 
@@ -221,6 +230,17 @@ export function StoryScriptDramaturgyCard({
           티키타카 {turnCadence.stichomythiaScore}점
           {turnCadence.needsTurnPacingBreak ? ` (독점 ${turnCadence.monologueStreaks.length})` : ""}
         </span>
+        <span
+          data-testid="story-honorific-register-badge"
+          className={`rounded-md border px-2 py-0.5 font-semibold tabular-nums ${
+            honorific.needsRegisterAnnotation
+              ? "border-warn/45 bg-warn/10 text-warn"
+              : "border-good/45 bg-good/10 text-good"
+          }`}
+        >
+          존비어 {honorific.registerConsistencyScore}점
+          {honorific.needsRegisterAnnotation ? ` (급변 ${honorific.drifts.length})` : ""}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -333,6 +353,42 @@ export function StoryScriptDramaturgyCard({
         >
           <MessageSquareCode className="size-3.5 text-accent" aria-hidden="true" />
           <span>대사 티키타카 파형(.svg)</span>
+        </button>
+        {honorific.needsRegisterAnnotation ? (
+          <button
+            type="button"
+            data-testid="story-annotate-honorific-shifts-btn"
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              const res = annotateIntentionalRegisterShifts(rawScript, format);
+              if (res.annotatedCount === 0) return;
+              onApplyStructuredScript(
+                res.transformedScript,
+                `대사 원문은 100% 보존하고 존비어 급변 ${res.annotatedCount}곳에 감정 전환 연기 지문을 주석으로 보강했어요.`,
+              );
+            }}
+            className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
+          >
+            <span>존비어 전환 지문 보강 ({honorific.drifts.length}곳)</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-testid="story-export-honorific-tsv-btn"
+          disabled={disabled || honorific.totalClassifiedUtterances === 0}
+          onClick={() => {
+            if (disabled || honorific.totalClassifiedUtterances === 0) return;
+            triggerStoryTextDownload(
+              `script-honorific-register-${format}.register.tsv`,
+              exportKoreanHonorificMatrixTsv(rawScript, format),
+              "text/tab-separated-values;charset=utf-8",
+            );
+          }}
+          className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+        >
+          <Download className="size-3.5 text-accent" aria-hidden="true" />
+          <span>높임법 호응표(.tsv)</span>
         </button>
 
         {needsVisualStructuring ? (

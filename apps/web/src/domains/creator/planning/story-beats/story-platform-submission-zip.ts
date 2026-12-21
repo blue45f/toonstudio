@@ -6,91 +6,43 @@
  *   24fps FCPXML v1.10 + CMX 3600 EDL + 통합 SRT + 한글 립싱크 X-Sheet + Rights BOM 매니페스트를
  *   단일 `.zip` 바이너리로 즉시 패키징한다.
  */
-import { exportAllenAlibiProofTableTsv, verifyEpisodeAllenAlibiTimeline } from "./story-allen-alibi-timeline-verifier";
 import { buildAnansiComicInfoXml } from "./story-anansi-comicinfo-xml";
-import type { PlotrDocumentState } from "./story-beat-types";
 import { buildEpisodeOklab3dCubeLut } from "./story-anisotropic-kuwahara-and-lut";
 import { buildEpub33RegionNavXhtml } from "./story-balloon-spring-and-guided-epub";
 import { auditCharacterConsistencyAcrossCuts } from "./story-beat-character-sheet-model";
+import type { PlotrDocumentState } from "./story-beat-types";
 import { buildBpmBeatMarkerCsv } from "./story-bpm-beat-sync-director";
 import { compileBroadcastKaraokeWebVtt } from "./story-broadcast-cps-karaoke-vtt-master";
-import { compileEpisodeC2paJumbfManifestBytes } from "./story-c2pa-jumbf-manifest-packager";
 import { encodeCastPaletteAdobeAseBytes } from "./story-character-ase-and-proportion";
 import { exportCharacterCraniofacialHeadGridSvg } from "./story-character-craniofacial-headgrid-svg";
-import { buildEpisodeFountainScreenplay } from "./story-character-dialogue-network";
-import { analyzeCharacterIdiolectAndTriads, exportCastIdiolectAndTriadTsv } from "./story-character-idiolect-triad-balance";
 import { exportCharacterLightingConstancySheetSvg } from "./story-character-lighting-constancy-matrix";
-import { buildVoiceActorDubbingCueSheetTsv } from "./story-character-prosody-tableread";
-import { exportCvdDichromacyProofSheetSvg } from "./story-colorblind-cvd-accessibility-auditor";
 import { exportCharacterOrthographicSheetSvg } from "./story-character-silhouette-turnaround-svg";
 import { auditCharacterWardrobeAndPropContinuity, exportCastWardrobeContinuityMatrixSvg } from "./story-character-wardrobe-continuity-matrix";
-import { exportOverheadFloorplanCameraPlotSvg } from "./story-cinematography-axis-jumpcut-director";
-import { auditChekhovForeshadowingLedger, exportChekhovForeshadowLedgerMarkdown } from "./story-chekhov-foreshadow-payoff-ledger";
-import { exportStudioCallSheetCsv, exportStudioCpmGanttSvg, scheduleStudioCpmPipeline } from "./story-cpm-gantt-pipeline-scheduler";
-import { analyzeDialoguePageRankSociogram, exportCharacterSociogramSvg } from "./story-dialogue-pagerank-sociogram";
-import { analyzeScriptTurnTakingCadence, exportDialogueTurnCadenceChartSvg } from "./story-dialogue-stichomythia-turntaking-solver";
-import { analyzeDialogueSubtextAndConflict, exportDialogueConflictSpectrumSvg } from "./story-dialogue-subtext-conflict-analyzer";
-import { analyzeEnsemblePresenceAndColdStreaks, exportEnsemblePresenceTimelineMatrixSvg } from "./story-ensemble-presence-coldstreak-analyzer";
-import { auditEpistemicKnowledgeAndIrony, exportEpistemicKnowledgeMatrixSvg } from "./story-epistemic-knowledge-auditor";
-import { exportEyelineShotReverseDiagramSvg } from "./story-eyeline-screen-direction-auditor";
-import { analyzeBiomechanicalThumbAndFoldableBreakpoints, exportMultiFormFactorViewportMatrixSvg } from "./story-fitts-thumb-ergonomics-and-svg-slices";
-import { exportFoaAmbixSoundfieldRadarSvg, synthesizeFoaAmbixTimelineWav } from "./story-foa-ambix-spatial-audio-synthesizer";
-import { exportFourierDramaturgySpectrumSvg } from "./story-fourier-dramaturgy-harmonizer";
-import { compileGlobalSimulpubXliff12 } from "./story-global-localization-xliff-exporter";
-import { analyzeBayesianSuspenseAndSurpriseArc, exportBayesianSuspenseSurpriseChartSvg } from "./story-information-surprise-bayesian-arc";
-import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
-import { analyzeAndAutoDuckTimelineDialogueMix, exportSidechainDuckingEnvelopeSvg } from "./story-itu-bs1770-dialogue-autoducker";
 import { compileFacialRigMotion3Json } from "./story-facial-motion3-curve-exporter";
+import { buildStandaloneStoryPitchReaderHtml } from "./story-interactive-pitch-html-exporter";
 import { buildMovieRhubarbLipSyncJson } from "./story-korean-formant-lipsync";
-import { buildGlobalLetteringLocalizationTsv, buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
-import { exportEditorialPitchSynopsisMarkdown } from "./story-logline-beat-architecture-planner";
+import { buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
 import { buildEpisodeSpriteTextureAtlas } from "./story-maxrects-sprite-atlas-exporter";
-import { exportMindmapToGraphvizDot } from "./story-mindmap-betweenness-articulation-dot";
-import { compileMindmapOpml20Xml } from "./story-mindmap-opml-archetype-synthesizer";
-import { exportMindmapToGraphMlXml } from "./story-mindmap-spectral-laplacian";
-import { exportMindmapToJsonCanvas10 } from "./story-mindmap-tutte-barycentric-embedder";
-import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
-import { compileMovieAudioCueIndexSheet } from "./story-movie-breath-pause-cue-master";
 import { compileKenBurnsWaapiKeyframes } from "./story-movie-kenburns-roaming-camera";
-import { compileMovieLeitmotifMidiBytes } from "./story-movie-leitmotif-midi-composer";
 import { buildMovieTimelineFromDocument, buildMovieTimelineSrt } from "./story-movie-timeline";
-import { exportFourEpisodeMiniArcBlueprintJson } from "./story-multi-episode-arc-cliffhanger-planner";
 import { buildEpisodeMultiplaneParallaxRigJson } from "./story-multiplane-parallax-rig-exporter";
 import { buildMovieTimelineCmx3600Edl, buildMovieTimelineFcpxml } from "./story-nle-fcpxml-edl-exporter";
 import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio-exporter";
-import { exportEpisodeColorScriptDtcgTokensJson } from "./story-oklch-color-script-bible-exporter";
 import { buildEpisodeStoryboardPdf14Bytes } from "./story-pdf14-storyboard-exporter";
-import { exportPertRiskSCurveSvg, simulateStudioPertDeadlineRisk } from "./story-pert-deadline-monte-carlo";
 import { exportPlatformLaunchCtrCardJson } from "./story-pitch-title-ctr-phonetics-optimizer";
-import { auditEpisodePlatformCompliance } from "./story-platform-compliance-auditor";
+import { buildSubmissionAnalyticCatalogEntries } from "./story-platform-submission-zip-catalog";
 import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-compositor";
-import { estimateEpisodeProductionWorkload } from "./story-production-workload-estimator";
-import { exportStudioRcpspAndEvmDashboardSvg, solveStudioRcpspAndEarnedValue } from "./story-rcpsp-budget-evm-optimizer";
-import { exportCreatorPostscriptAndPollCardSvg } from "./story-reader-engagement-comment-predictor";
 import { exportCodexWorldbuildingCompendiumMarkdown } from "./story-scrivenings-codex-continuity-resolver";
 import { analyzeScriveningsScenePacing, exportScriveningsSceneRhythmChartSvg } from "./story-scrivenings-scene-pacing-balancer";
-import { exportVerticalScrollPacingStripSvg, simulateWebtoonThumbScrollKinematics } from "./story-scroll-velocity-gutter-director";
-import { exportSeasonBufferRunwaySvg, simulateSeasonBufferAndErgonomics } from "./story-season-manuscript-buffer-ergonomics";
-import { auditScriptSensoryModalities, exportSensoryModalityRadarSvg } from "./story-sensory-modality-cinematic-enricher";
-import { exportEpisodeVectorSfxDecalSheetSvg } from "./story-sfx-vector-lettering-composer";
 import { buildSmpteRp219LeaderSlateSvg, compileMovieTimelineLottieJson } from "./story-smpte-bars-and-lottie-exporter";
-import { auditSpatialPropAndChronologyState, exportSceneStateContinuityTableTsv } from "./story-spatial-continuity-prop-tracker";
-import { exportStudioMgRsSettlementTsv, simulateStudioMgRsSettlement } from "./story-studio-mg-rs-settlement-simulator";
 import { buildSubmissionSha256ProvenanceManifest } from "./story-submission-sha256-provenance";
 import { buildMovieSubStationAlphaAss } from "./story-substation-alpha-karaoke";
-import { exportSubwayMermaidTimelineMd } from "./story-subway-bplot-convergence-analyzer";
-import { exportSubwayTimelineToIcs } from "./story-subway-causality-solver";
-import { exportGenetteAnachronyBraidSvg } from "./story-subway-crossing-minimization-optimizer";
-import { exportSubwayWorldAtlasGeoJson } from "./story-subway-geodesic-world-atlas";
-import { exportTankobonCoverSpineWrapSvg, exportTankobonImpositionBlueprintJson } from "./story-tankobon-imposition-spine-planner";
 import { buildBlenderFourPythonStageScript } from "./story-three-d-camera-rig-blender";
 import { exportThreeDBlockingStageGlbBytes } from "./story-three-d-glb-exporter";
 import { exportThreeDPhotometricRigJson } from "./story-three-d-photometric-ies-rig";
 import { exportThreeDStageOpenUsda } from "./story-three-d-scene-usda-exporter";
 import { compositeVerticalWebtoonEpisodeStrip } from "./story-vertical-webtoon-strip-compositor";
-import { exportWebnovelAdaptationDiffReportMd } from "./story-webnovel-monologue-externalizer";
 import { auditWebtoonMobilePreflight } from "./story-webtoon-mobile-preflight";
-import { optimizeWeibullPaywallCohortAb } from "./story-weibull-paywall-ab-optimizer";
 import { buildAnimationExposureSheet24Fps, formatExposureSheetTableText } from "./story-xsheet-and-contact-sheet";
 
 export type WebtoonSubmissionPlatformId = "naver-690" | "kakao-720" | "global-800";
@@ -154,7 +106,6 @@ export interface ParsedZipDirectoryEntry {
   readonly utf8Flag: boolean;
 }
 
-// 결정론적 MS-DOS 타임스탬프 (2026-01-01 00:00:00)
 const DETERMINISTIC_DOS_TIME = 0;
 const DETERMINISTIC_DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
 const UTF8_GP_FLAG = 0x0800;
@@ -305,8 +256,6 @@ export function buildEpisodeSubmissionMasterZip(
   const timeline = buildMovieTimelineFromDocument(doc, 4);
   const xsheet = buildAnimationExposureSheet24Fps(doc.title, timeline);
   const spriteAtlas = buildEpisodeSpriteTextureAtlas(doc, { maxSpriteSidePx: 96, imageFileName: "episode-sprite-atlas.png" });
-  const epistemicAudit = auditEpistemicKnowledgeAndIrony(doc);
-  const cpmSchedule = scheduleStudioCpmPipeline(doc);
   const defaultStage3d = doc.cuts.find((c) => c.blocking3d)?.blocking3d ?? {
     actors: [{ id: "actor-a" as const, labelKo: doc.assets[0]?.name ?? "주인공", x: 118, z: 74 }, { id: "actor-b" as const, labelKo: doc.assets[1]?.name ?? "상대역", x: 242, z: 74 }],
     cameraAzimuthDeg: -28, cameraElevationDeg: 8, focalLengthMm: 50, roomPreset: "room-studio" as const, hiddenSurfaces: ["south" as const],
@@ -341,42 +290,7 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "bible/worldbuilding-codex-compendium.md", bytes: encoder.encode(exportCodexWorldbuildingCompendiumMarkdown(doc.title, doc.scenes, doc.codexEntries)) },
     { path: "script/scrivenings-valence-arousal-rhythm.svg", bytes: encoder.encode(exportScriveningsSceneRhythmChartSvg(doc.title, analyzeScriveningsScenePacing(doc.scenes))) },
     ...auditCharacterConsistencyAcrossCuts(doc.assets, doc.cuts, doc.codexEntries).profiles.slice(0, 1).flatMap((prof) => [{ path: "bible/lead-orthographic-sheet.svg", bytes: encoder.encode(exportCharacterOrthographicSheetSvg(prof)) }, { path: "bible/lead-lighting-constancy.svg", bytes: encoder.encode(exportCharacterLightingConstancySheetSvg(prof)) }, { path: "bible/lead-craniofacial-head-grid.svg", bytes: encoder.encode(exportCharacterCraniofacialHeadGridSvg(prof)) }]),
-    { path: "mindmap/story-mindmap.graphml", bytes: encoder.encode(exportMindmapToGraphMlXml(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
-    { path: "mindmap/story-mindmap.canvas", bytes: encoder.encode(exportMindmapToJsonCanvas10(doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
-    { path: "mindmap/story-mindmap.dot", bytes: encoder.encode(exportMindmapToGraphvizDot(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
-    { path: "world/world-atlas.geojson", bytes: encoder.encode(exportSubwayWorldAtlasGeoJson(doc.subwayTimeline)) },
-    { path: "world/subway-anachrony-braid.svg", bytes: encoder.encode(exportGenetteAnachronyBraidSvg(doc.subwayTimeline)) },
-    { path: "world/subway-bplot-convergence-mermaid.md", bytes: encoder.encode(exportSubwayMermaidTimelineMd(doc.subwayTimeline)) },
-    { path: "manifest/character-pagerank-sociogram.svg", bytes: encoder.encode(exportCharacterSociogramSvg(doc.title, analyzeDialoguePageRankSociogram(doc))) },
-    { path: "manifest/bayesian-suspense-surprise.svg", bytes: encoder.encode(exportBayesianSuspenseSurpriseChartSvg(doc.title, analyzeBayesianSuspenseAndSurpriseArc(doc))) },
-    { path: "schedule/episode-release-calendar.ics", bytes: encoder.encode(exportSubwayTimelineToIcs(doc.subwayTimeline)) },
-    { path: "director/camera-floorplan-180axis.svg", bytes: encoder.encode(exportOverheadFloorplanCameraPlotSvg(doc.title, doc)) },
-    { path: "director/scroll-kinematics-pacing.svg", bytes: encoder.encode(exportVerticalScrollPacingStripSvg(doc.title, simulateWebtoonThumbScrollKinematics(doc))) },
-    { path: "director/script-supervisor-continuity.tsv", bytes: encoder.encode(exportSceneStateContinuityTableTsv(auditSpatialPropAndChronologyState(doc))) },
-    { path: "director/allen-alibi-verification.tsv", bytes: encoder.encode(exportAllenAlibiProofTableTsv(verifyEpisodeAllenAlibiTimeline(doc))) },
-    { path: "director/eyeline-shot-reverse-diagram.svg", bytes: encoder.encode(exportEyelineShotReverseDiagramSvg(doc.title, doc)) },
-    { path: "director/multiform-foldable-viewport-qa.svg", bytes: encoder.encode(exportMultiFormFactorViewportMatrixSvg(doc.title, analyzeBiomechanicalThumbAndFoldableBreakpoints(doc))) },
-    { path: "lettering/episode-vector-sfx-sheet.svg", bytes: encoder.encode(exportEpisodeVectorSfxDecalSheetSvg(doc)) },
-    { path: "print/tankobon-cover-spine-template.svg", bytes: encoder.encode(exportTankobonCoverSpineWrapSvg(doc)) },
-    { path: "print/tankobon-imposition-plan.json", bytes: encoder.encode(exportTankobonImpositionBlueprintJson(doc)) },
-    { path: "schedule/season-save-buffer-runway.svg", bytes: encoder.encode(exportSeasonBufferRunwaySvg(doc.title, simulateSeasonBufferAndErgonomics(doc))) },
-    { path: "schedule/four-episode-mini-arc.json", bytes: encoder.encode(exportFourEpisodeMiniArcBlueprintJson(doc)) },
-    { path: "schedule/studio-cpm-gantt.svg", bytes: encoder.encode(exportStudioCpmGanttSvg(doc.title, cpmSchedule)) },
-    { path: "schedule/studio-pert-risk-scurve.svg", bytes: encoder.encode(exportPertRiskSCurveSvg(doc.title, simulateStudioPertDeadlineRisk(doc, { cpmReport: cpmSchedule }))) },
-    { path: "schedule/studio-rcpsp-evm-dashboard.svg", bytes: encoder.encode(exportStudioRcpspAndEvmDashboardSvg(doc.title, solveStudioRcpspAndEarnedValue(doc, { cpmReport: cpmSchedule }))) },
-    { path: "schedule/studio-callsheet.csv", bytes: encoder.encode(exportStudioCallSheetCsv(cpmSchedule)) },
-    { path: "schedule/studio-mg-rs-settlement.tsv", bytes: encoder.encode(exportStudioMgRsSettlementTsv(simulateStudioMgRsSettlement(doc))) },
-    { path: "script/episode-pitch-synopsis.md", bytes: encoder.encode(exportEditorialPitchSynopsisMarkdown(doc)) },
-    { path: "script/webnovel-adaptation-audit.md", bytes: encoder.encode(exportWebnovelAdaptationDiffReportMd(doc.title, doc.rawScript, doc.format)) },
-    { path: "script/chekhov-foreshadow-ledger.md", bytes: encoder.encode(exportChekhovForeshadowLedgerMarkdown(doc.title, auditChekhovForeshadowingLedger(doc))) },
-    { path: "script/cast-idiolect-triad-matrix.tsv", bytes: encoder.encode(exportCastIdiolectAndTriadTsv(analyzeCharacterIdiolectAndTriads(doc))) },
-    { path: "script/dialogue-conflict-spectrum.svg", bytes: encoder.encode(exportDialogueConflictSpectrumSvg(doc.title, analyzeDialogueSubtextAndConflict(doc))) },
-    { path: "script/episode-screenplay.fountain", bytes: encoder.encode(buildEpisodeFountainScreenplay(doc.title, doc.cuts, doc.scenes)) },
-    { path: "script/dubbing-cuesheet.tsv", bytes: encoder.encode(buildVoiceActorDubbingCueSheetTsv(doc)) },
-    { path: "color/episode-color-script.tokens.json", bytes: encoder.encode(exportEpisodeColorScriptDtcgTokensJson(doc)) },
     { path: "ebook/ComicInfo.xml", bytes: encoder.encode(buildAnansiComicInfoXml(doc, { readingDirection: "ltr", pages: strip.slices.map((sl, idx) => ({ imageIndex: idx, isCover: idx === 0, widthPx: sl.widthPx, heightPx: sl.heightPx, byteLength: sl.dataUrl.length })), provenanceSignatureHex: computeIEEE8023Crc32(encoder.encode(`${doc.projectId}:${doc.title}`)).toString(16).padStart(8, "0") })) },
-    { path: "localization/lettering-translation-sheet.tsv", bytes: encoder.encode(buildGlobalLetteringLocalizationTsv(doc)) },
-    { path: "localization/episode-simulpub.xlf", bytes: encoder.encode(compileGlobalSimulpubXliff12(doc).xliffXml) },
     { path: "stage3d/blocking-stage.glb", bytes: exportThreeDBlockingStageGlbBytes(defaultStage3d, { sceneName: doc.title || "EpisodeStage", lightingMood: doc.cuts[0]?.lightingMood ?? "sunset" }) },
     { path: "stage3d/blocking-stage.usda", bytes: encoder.encode(exportThreeDStageOpenUsda(defaultStage3d, { stageName: doc.title || "EpisodeStage", lightingMood: doc.cuts[0]?.lightingMood ?? "sunset" })) },
     { path: "stage3d/photometric-3point-rig.json", bytes: encoder.encode(exportThreeDPhotometricRigJson(defaultStage3d, doc.cuts[0]?.lightingMood ?? "sunset")) },
@@ -384,23 +298,7 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "stage3d/blender4-camera-rig.py", bytes: encoder.encode(buildBlenderFourPythonStageScript(defaultStage3d, { document: doc })) },
     { path: "atlas/episode-sprite-atlas.png", bytes: pngDataUrlToBinaryBytes(spriteAtlas.atlasPngDataUrl) },
     { path: "atlas/episode-sprite-atlas.json", bytes: encoder.encode(spriteAtlas.atlasJson) },
-    { path: "script/sensory-modality-radar.svg", bytes: encoder.encode(exportSensoryModalityRadarSvg(doc.title, auditScriptSensoryModalities(doc.rawScript, doc.format))) },
-    { path: "nle/dialogue-sidechain-autoduck.svg", bytes: encoder.encode(exportSidechainDuckingEnvelopeSvg(doc.title, analyzeAndAutoDuckTimelineDialogueMix(timeline, { sampleRate: 11_025 }))) },
-    { path: "nle/episode-soundfield-ambix-radar.svg", bytes: encoder.encode(exportFoaAmbixSoundfieldRadarSvg(doc.title, synthesizeFoaAmbixTimelineWav(timeline, doc, 8_000).clipCues)) },
-    { path: "nle/episode-leitmotif-tempscore.mid", bytes: compileMovieLeitmotifMidiBytes(timeline, { bpm: 120, document: doc }) },
-    { path: "nle/episode-dubbing-index.cue", bytes: encoder.encode(compileMovieAudioCueIndexSheet(doc.title, timeline, { audioFileName: "episode-master-mix.wav", document: doc })) },
-    { path: "script/dialogue-turntaking-cadence.svg", bytes: encoder.encode(exportDialogueTurnCadenceChartSvg(doc.title, analyzeScriptTurnTakingCadence(doc.rawScript, doc.format))) },
-    { path: "mindmap/story-mindmap-outline.opml", bytes: encoder.encode(compileMindmapOpml20Xml({ documentTitle: doc.title, nodes: doc.spatialBoard.nodes, arrows: doc.spatialBoard.arrows }).opmlXml) },
-    { path: "manifest/cast-ensemble-presence-matrix.svg", bytes: encoder.encode(exportEnsemblePresenceTimelineMatrixSvg(doc.title, analyzeEnsemblePresenceAndColdStreaks(doc))) },
-    { path: "accessibility/cast-cvd-dichromacy-proof.svg", bytes: encoder.encode(exportCvdDichromacyProofSheetSvg(doc)) },
-    { path: "engagement/creator-postscript-poll-card.svg", bytes: encoder.encode(exportCreatorPostscriptAndPollCardSvg(doc)) },
-    { path: "manifest/episode-provenance.c2pa.jumbf", bytes: compileEpisodeC2paJumbfManifestBytes(doc).jumbfBytes },
-    { path: "manifest/fourier-dramaturgy-spectrum.svg", bytes: encoder.encode(exportFourierDramaturgySpectrumSvg(doc.title, doc)) },
-    { path: "manifest/epistemic-knowledge-matrix.svg", bytes: encoder.encode(exportEpistemicKnowledgeMatrixSvg(doc.title, epistemicAudit)) },
-    { path: "manifest/weibull-paywall-ab-report.json", bytes: encoder.encode(JSON.stringify(optimizeWeibullPaywallCohortAb(doc), null, 2)) },
-    { path: "manifest/mobile-saccade-eye-flow.json", bytes: encoder.encode(JSON.stringify(analyzeMobileSaccadeEyeFlow(doc), null, 2)) },
-    { path: "manifest/production-workload-schedule.json", bytes: encoder.encode(JSON.stringify(estimateEpisodeProductionWorkload(doc), null, 2)) },
-    { path: "manifest/age-rating-compliance-audit.json", bytes: encoder.encode(JSON.stringify(auditEpisodePlatformCompliance(doc), null, 2)) },
+    ...buildSubmissionAnalyticCatalogEntries(doc, timeline),
     { path: "manifest/submission-preflight-bom.json", bytes: encoder.encode(JSON.stringify({ schemaVersion: 1, platform, projectId: doc.projectId, title: doc.title, cutCount: doc.cuts.length, sliceCount: strip.slices.length, midPanelViolationCount: strip.midPanelViolationCount, bubbleContrastRatio: preflight.bubbleContrastRatio, wcagAaaPassed: preflight.wcagAaaPassed, rightsBomClean: preflight.rightsBomClean }, null, 2)) },
   ];
   files.push({ path: "manifest/sha256-provenance-checksums.json", bytes: encoder.encode(JSON.stringify(buildSubmissionSha256ProvenanceManifest(doc, files), null, 2)) });
