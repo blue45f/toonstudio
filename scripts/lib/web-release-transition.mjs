@@ -304,12 +304,28 @@ async function readLiveLayout(reader, expectedSha, {
 } = {}) {
   const metaBytes = await readInitialBuildMeta(reader, { retryPreviousSha, retryDelaysMs, sleepImpl });
   const data = new Map([["/.vite/build-meta.json", metaBytes]]);
-  const result = await pool(SIDECARS.filter((path) => !data.has(path)), async (path) => data.set(path, await reader.read(path)), concurrency);
-  for (const item of result) if (item.error) throw item.error;
-  const layout = releaseLayout(parseJson(metaBytes, "빌드 메타데이터"), parseJson(data.get("/.vite/manifest.json"), "Vite 매니페스트"),
-    data.get("/sw.js").toString("utf8"), data.get("/studio").toString("utf8"), expectedSha);
-  return { layout, data };
+  let retries = 0;
+  for (;;) {
+    const result = await pool(SIDECARS.filter((path) => path !== "/.vite/build-meta.json"), async (path) => data.set(path, await reader.read(path)), concurrency);
+    for (const item of result) if (item.error) throw item.error;
+    try {
+      const layout = releaseLayout(parseJson(metaBytes, "빌드 메타데이터"), parseJson(data.get("/.vite/manifest.json"), "Vite 매니페스트"),
+        data.get("/sw.js").toString("utf8"), data.get("/studio").toString("utf8"), expectedSha);
+      return { layout, data };
+    } catch (error) {
+      // 새 Worker 버전이 엣지 전체로 퍼지는 몇 초 동안은 새 메타데이터와 이전 Service Worker·HTML이 섞여 올 수 있다.
+      // 메타데이터가 이미 새 SHA일 때만, 같은 전파 재시도 예산 안에서 나머지 sidecar를 다시 읽는다.
+      if (!retryPreviousSha || !STALE_SIDECAR_ERRORS.has(error.message) || retries >= retryDelaysMs.length) throw error;
+      await sleepImpl(retryDelaysMs[retries]);
+      retries += 1;
+    }
+  }
 }
+
+const STALE_SIDECAR_ERRORS = new Set([
+  "Service Worker와 빌드 메타데이터의 buildId가 다릅니다.",
+  "HTML과 Vite 진입점이 일치하지 않습니다.",
+]);
 
 function writeArchivedAsset(archiveDirectory, assetPath, bytes) {
   requireCondition(codePath(assetPath.slice(1)) === assetPath, "보관 자산 경로가 올바르지 않습니다.");

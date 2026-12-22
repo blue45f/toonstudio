@@ -447,6 +447,48 @@ test("build-meta.json 전파 지연 재시도는 readLiveLayout 및 canonical HI
   } finally { await fixture.close(); }
 });
 
+test("새 메타데이터와 이전 Service Worker가 섞인 전파 중에는 sidecar를 다시 읽고, 한도를 넘으면 실패한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    const sleepCalls = [];
+    let staleReads = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/sw.js" || !url.search) return false;
+      staleReads += 1;
+      if (staleReads > 2) return false;
+      response.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-cache", "cf-cache-status": "MISS" });
+      response.end(fixture.versions.a.get("/sw.js"));
+      return true;
+    };
+    const converged = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [10, 20, 30],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(converged.ok, true, converged.error ?? "");
+    assert.deepEqual(sleepCalls, [10, 20]);
+
+    sleepCalls.length = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/sw.js" || !url.search) return false;
+      response.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-cache", "cf-cache-status": "MISS" });
+      response.end(fixture.versions.a.get("/sw.js"));
+      return true;
+    };
+    const exhausted = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [5, 5],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(exhausted.ok, false);
+    assert.deepEqual(sleepCalls, [5, 5]);
+    assert.match(exhausted.error, /Service Worker와 빌드 메타데이터의 buildId가 다릅니다/u);
+  } finally { await fixture.close(); }
+});
+
 test("build-meta.json 재시도 한도 소진 및 비이전 SHA·비HIT·preview 불일치는 fail-closed로 즉시 또는 한도 후 실패한다", async () => {
   const fixture = await createDeployment();
   try {
