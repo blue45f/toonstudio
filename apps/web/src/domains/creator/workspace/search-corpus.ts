@@ -432,7 +432,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       ],
       keywords: ["손떨림", "선 보정", "보정", "stabilization", "smoothing", "streamline", "끝점", "필압"],
       helpNodeId: "help/property/stroke-stabilization",
-      target: { type: "palette", paletteId: "tool-properties" },
+      target: { type: "inspector", primary: "properties", focusTarget: "tool.line-correction" },
     },
     {
       id: "property.pressure-tilt-curve",

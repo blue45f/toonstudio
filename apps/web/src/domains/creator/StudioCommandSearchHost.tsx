@@ -34,6 +34,8 @@ import type {
   StudioCommandSearchCloseReason,
   StudioCommandSearchDialogProps,
 } from "./StudioCommandSearchDialog";
+import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
+import type { StudioInspectorRoute } from "./studio-inspector-layout";
 import type { StudioExpandedEcosystemCommand } from "./shortcuts/studio-expanded-ecosystem-commands";
 import type { StudioEcosystemLoadedModule } from "./studio-cuttoon-editor/studio-ecosystem-lazy-registry";
 import type { ReactNode } from "react";
@@ -94,11 +96,13 @@ function isEditingTarget(target: EventTarget | null): boolean {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
-/** 전역 명령 검색에서 고르면 키를 흉내 내거나 다른 명령을 부르지 않고 바로 열 인스펙터 탭. */
-const INSPECTOR_TAB_BY_PALETTE_TOOL: Readonly<Record<string, "layers" | "properties">> = {
-  "tool-layers": "layers",
-  "tool-alpha-lock": "layers",
-  "tool-work-panel": "properties",
+/** 전역 명령 검색에서 고르면 키를 흉내 내거나 다른 명령을 부르지 않고 바로 열 인스펙터 자리(탭과 펼칠 칸). */
+const PLACE_BY_PALETTE_TOOL: Readonly<Record<string, readonly [StudioInspectorRoute, StudioInspectorFocusTarget?]>> = {
+  "tool-layers": [{ primary: "layers" }],
+  "tool-alpha-lock": [{ primary: "layers" }],
+  "tool-work-panel": [{ primary: "properties" }],
+  "tool-puppet-warp": [{ primary: "properties", image: "transform" }],
+  "tool-streamline": [{ primary: "properties" }, "tool.line-correction"],
 };
 
 /**
@@ -226,12 +230,8 @@ export function StudioCommandSearchHost({
   });
   const inspectPaletteCommand = useEffectEvent(
     (request: { readonly commandId: string; readonly toolId?: string }) => {
-      const inspectorTab = INSPECTOR_TAB_BY_PALETTE_TOOL[request.toolId ?? ""];
-      if (inspectorTab && dialogProps.onNavigateInspector) {
-        return {
-          status: "executable" as const,
-          label: inspectorTab === "layers" ? bt("레이어 패널", "Layers panel") : bt("작업 패널", "Work panel"),
-        };
+      if (PLACE_BY_PALETTE_TOOL[request.toolId ?? ""] && dialogProps.onNavigateInspector) {
+        return { status: "executable" as const };
       }
       const bindings = getStudioCommandExecutionBindings();
       const binding = bindings.get(request.commandId);
@@ -258,9 +258,9 @@ export function StudioCommandSearchHost({
   );
   const executePaletteCommand = useEffectEvent(
     (request: { readonly commandId: string; readonly toolId?: string }) => {
-      const inspectorTab = INSPECTOR_TAB_BY_PALETTE_TOOL[request.toolId ?? ""];
-      if (inspectorTab && dialogProps.onNavigateInspector) {
-        dialogProps.onNavigateInspector({ primary: inspectorTab });
+      const place = PLACE_BY_PALETTE_TOOL[request.toolId ?? ""];
+      if (place && dialogProps.onNavigateInspector) {
+        dialogProps.onNavigateInspector(...place);
         return true;
       }
       const bindings = getStudioCommandExecutionBindings();

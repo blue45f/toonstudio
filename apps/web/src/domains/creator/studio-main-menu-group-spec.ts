@@ -66,6 +66,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     ],
     extras: [
       ours("file/export", "내보내기 / 다운로드 — 현행 배포 동선의 진입점."),
+      ours("file/timelapse", "그리기 과정 타임랩스 — 이 페이지를 그린 과정을 영상(WebM)으로 저장한다."),
       ours("file/copy-image", "이미지를 클립보드로."),
       ours("file/export-json", "백업(.json)."),
       ours("file/publish-preflight", "게시 사전검사 — §15.3 행이 없지만 게시 패키지의 전제다."),

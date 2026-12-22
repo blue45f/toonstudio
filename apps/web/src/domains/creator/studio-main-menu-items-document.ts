@@ -38,6 +38,7 @@ import {
   Triangle,
   Undo2,
   Upload,
+  Video,
 } from "lucide-react";
 
 import { STUDIO_EDIT_MENU_COMMANDS } from "./studio-edit-controls";
@@ -162,6 +163,16 @@ export function buildStudioFileMenuItems({
       disabled: state.projectArchiveBusy || Boolean(state.projectBackupUnavailableReason),
       onSelect: () => {
         void editor.exportProjectArchive();
+      },
+    },
+    {
+      id: "timelapse",
+      commandId: "file.timelapse",
+      label: "그리기 과정 타임랩스…",
+      labelEn: "Drawing time-lapse…",
+      icon: Video,
+      onSelect: () => {
+        ui.openTimelapse();
       },
     },
   ];

@@ -272,7 +272,7 @@ export function buildStudioSearchIndex(
       kind: INSPECTOR_ACTION_KIND[action.kind ?? "panel"],
       label: action.label,
       description: action.description,
-      aliases: [],
+      aliases: mergeCompetitorAliases(`inspector.${action.id}`, []),
       keywords: action.keywords,
       helpNodeId: `help/inspector/${action.id}`,
       requiresSelection: false,

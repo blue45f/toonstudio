@@ -127,7 +127,7 @@ export function useMainMenuSlice({
   } = brushMenuAndSceneAdmissionSlice;
   const {
     setScrollPreviewOpen, setContinuityOpen, setWebtoonAssistantOpen, setAiSuperSuiteOpen, timelapseCapturing,
-    setOnionSkin, openFrameAnimationForSelected
+    setOnionSkin, openFrameAnimationForSelected, setTimelapseOpen
   } = sceneRecoveryTimelineSlice;
   const { setQuickStartOpen, savedStudioView } = quickStartViewportSlice;
   const { commentPlacementActive } = viewportGesturesSlice;
@@ -563,7 +563,7 @@ export function useMainMenuSlice({
       persistStudioWorkspaceState, enterQuickMask, commitQuickMask, setTimelineOpen,
       openFrameAnimationForSelected, setOnionSkin, setAnimaticTimelineOpen, setCommentsOpen,
       setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen: (v) => setCheckpointPanelOpen(v), setWriterRoomOpen,
-      setStoryboardGridOpen, setScrollPreviewOpen, setContinuityOpen, setProductionBibleOpen,
+      setStoryboardGridOpen, setScrollPreviewOpen, setContinuityOpen, setProductionBibleOpen, setTimelapseOpen,
       setWebtoonAssistantOpen, setAiSuperSuiteOpen, sendCurrentPageToCompareReview, setQuickStartOpen,
       setPublishPackageOpen, setPublishPreflightOpen, setAssetRightsAuditOpen, openAutoActions: () => openAutoActions(),
       openInspectorRoute,

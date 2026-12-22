@@ -60,11 +60,11 @@ const FOCUS_TARGET_MOUNTS = {
     ],
   },
   "palette.sub-tools": {
-    path: "./StudioDrawingPaletteStack.tsx",
+    path: "./studio-drawing-palette-focus.ts",
     markers: ['"palette.sub-tools": "sub-tools"'],
   },
   "palette.tool-properties": {
-    path: "./StudioDrawingPaletteStack.tsx",
+    path: "./studio-drawing-palette-focus.ts",
     markers: ['"palette.tool-properties": "tool-properties"'],
   },
   "tool.brush-studio": {
@@ -74,6 +74,10 @@ const FOCUS_TARGET_MOUNTS = {
   "tool.brush-engines": {
     path: "../StudioInspectorDrawingSection.tsx",
     markers: ['sectionId="tool.brush-engines"'],
+  },
+  "tool.line-correction": {
+    path: "../StudioInspectorDrawingSection.tsx",
+    markers: ['sectionId="tool.line-correction"'],
   },
   "brush.saved-library": {
     path: "./StudioBrushLibraryPanel.tsx",

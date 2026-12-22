@@ -120,6 +120,7 @@ function item(
 const SURFACE_ROWS: readonly (readonly [string, string, string])[] = [
   ["file", "quick-start", "openQuickStart"],
   ["file", "checkpoints", "openCheckpoints"],
+  ["file", "timelapse", "openTimelapse"],
   ["file", "publish-preflight", "openPublishPreflight"],
   ["file", "publish-package", "openPublishPackage"],
   ["file", "rights-manifest", "openAssetRightsAudit"],

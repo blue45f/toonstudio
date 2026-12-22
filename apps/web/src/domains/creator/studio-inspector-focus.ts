@@ -29,6 +29,7 @@ export const STUDIO_INSPECTOR_FOCUS_TARGETS = [
   "palette.tool-properties",
   "tool.brush-studio",
   "tool.brush-engines",
+  "tool.line-correction",
   "brush.saved-library",
   "canvas.surface",
   "canvas.resize",

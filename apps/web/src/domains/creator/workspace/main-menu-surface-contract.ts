@@ -81,6 +81,8 @@ export interface StudioMainMenuSurfaceActions {
   openPageReview: () => unknown;
   /** §15.3 File ▸ 버전 체크포인트 — named restore points + revision compare. */
   openCheckpoints: () => unknown;
+  /** File ▸ 그리기 과정 타임랩스 — 이 페이지를 그린 과정을 영상으로 저장하는 창. */
+  openTimelapse: () => unknown;
   /** §15.3 Comic ▸ Script — Writer Room. */
   openWriterRoom: () => unknown;
   /** §15.3 Comic ▸ Shot — storyboard grid with shot/camera tags. */

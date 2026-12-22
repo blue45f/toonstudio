@@ -16,7 +16,6 @@ const SETTING_BY_TOOL: Readonly<Record<string, string>> = {
   "tool-text": "tool-lettering",
   "tool-hand": "tool-hand",
   "tool-zoom": "tool-zoom",
-  "tool-puppet-warp": "tool-transform",
   "tool-liquify": "tool-liquify",
   "tool-flip-canvas": "flip-canvas",
 };

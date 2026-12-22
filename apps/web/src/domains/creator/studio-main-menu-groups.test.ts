@@ -173,6 +173,7 @@ function createUiActions(): StudioMainMenuUiActions {
     toggleDocumentComments: vi.fn(),
     openPageReview: vi.fn(),
     openCheckpoints: vi.fn(),
+    openTimelapse: vi.fn(),
     openWriterRoom: vi.fn(),
     openContinuityCheck: vi.fn(),
     openProductionBible: vi.fn(),

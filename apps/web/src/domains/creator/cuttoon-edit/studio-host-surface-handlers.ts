@@ -406,7 +406,7 @@ export function buildStudioMainMenuSurfaceActions({
   activatePixelSelectionToolFromInspector, setRightPanelOpenWithOverride,
   workspacePersistenceRef, persistStudioWorkspaceState, enterQuickMask, commitQuickMask,
   setTimelineOpen, openFrameAnimationForSelected, setOnionSkin, setAnimaticTimelineOpen,
-  setCommentsOpen, setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen,
+  setCommentsOpen, setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen, setTimelapseOpen,
   setWriterRoomOpen, setStoryboardGridOpen, setScrollPreviewOpen, setContinuityOpen,
   setProductionBibleOpen, setWebtoonAssistantOpen, setAiSuperSuiteOpen,
   sendCurrentPageToCompareReview, setQuickStartOpen, setPublishPackageOpen,
@@ -431,6 +431,7 @@ export function buildStudioMainMenuSurfaceActions({
   readonly setTeamPanelOpen: Dispatch<SetStateAction<boolean>>;
   readonly setPageReviewOpen: Dispatch<SetStateAction<boolean>>;
   readonly setCheckpointPanelOpen: (open: boolean) => void;
+  readonly setTimelapseOpen: Dispatch<SetStateAction<boolean>>;
   readonly setWriterRoomOpen: Dispatch<SetStateAction<boolean>>;
   readonly setStoryboardGridOpen: Dispatch<SetStateAction<boolean>>;
   readonly setScrollPreviewOpen: Dispatch<SetStateAction<boolean>>;
@@ -484,6 +485,7 @@ export function buildStudioMainMenuSurfaceActions({
     toggleDocumentComments: () => { setTeamPanelOpen(false); setCommentsOpen((open) => !open); },
     openPageReview: () => setPageReviewOpen(true),
     openCheckpointPanel: () => setCheckpointPanelOpen(true),
+    openTimelapse: () => setTimelapseOpen(true),
     openWriterRoom: () => setWriterRoomOpen(true),
     openStoryboardGrid: () => setStoryboardGridOpen(true),
     openScrollPreview: () => setScrollPreviewOpen(true),
