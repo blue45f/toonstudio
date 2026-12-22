@@ -1,4 +1,4 @@
-import { AlignCenterHorizontal, Crosshair, Download, Eraser, Sparkles, Upload, Wand2 } from "lucide-react";
+import { AlignCenterHorizontal, Crosshair, Download, Eraser, Upload, UserRound, Wand2 } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -110,7 +110,7 @@ export function StudioSpriteSheetUploadAndPresetsSection({
             onClick={onBakeAvatar}
             className={spriteLabChipClass(false)}
           >
-            <Sparkles size={14} aria-hidden />
+            <UserRound size={14} aria-hidden />
             {bt("내 아바타 파츠로 시트 굽기", "Bake sheet from avatar parts")}
           </button>
           <button

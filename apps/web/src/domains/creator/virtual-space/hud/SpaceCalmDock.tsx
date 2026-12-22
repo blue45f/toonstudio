@@ -1,4 +1,4 @@
-import { Ellipsis, Hand, MessageCircle, Sparkles, UserPlus } from "lucide-react";
+import { Ellipsis, Hand, MessageCircle, UserPlus, UserRound } from "lucide-react";
 import { memo, type RefObject } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -78,7 +78,7 @@ export const SpaceCalmDock = memo(function SpaceCalmDock({
           aria-pressed={characterOpen}
           onClick={onCharacter}
         >
-          <Sparkles size={20} aria-hidden />
+          <UserRound size={20} aria-hidden />
           <span>{bt("캐릭터", "Avatar")}</span>
         </button>
       ) : null}

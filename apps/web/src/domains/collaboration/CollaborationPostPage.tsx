@@ -11,7 +11,7 @@ import type { CollaborationDetail } from "@toonstudio/contracts/collaboration";
 import type { CollaborationAction } from "./collaboration-application-panel";
 import Link from "@/shared/navigation/router-link";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getActiveI18nLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   useDocumentTitle,
   useMetaDescription,
@@ -33,7 +33,6 @@ import { HiringPublicPositions } from "./hiring/HiringPositionsPage";
 import { HiringPostPanel } from "./hiring/HiringPostPanel";
 import { CollaborationMultiHomingBriefSuite } from "./CollaborationMultiHomingBriefSuite";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { getActiveI18nLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 const SCOPE = "domains.collaboration.CollaborationPostPage";
 

@@ -539,7 +539,7 @@
   cursor: grabbing;
 }
 
-/* 2D 공간 우클릭·Q 단축키 퀵 액션 메뉴 (평상시 언마운트 0Hz VDOM, 단일 유리 서피스, 중첩 테두리 카드 금지) */
+/* 2D 공간 우클릭·Q 단축키 퀵 액션 메뉴 (평상시 언마운트 0Hz VDOM, 단일 패널 서피스, 중첩 테두리 카드 금지) */
 .studio-office2d-context-menu {
   position: absolute;
   z-index: 24;
@@ -547,8 +547,7 @@
   padding: 10px;
   border: 1px solid var(--color-line-strong);
   border-radius: 18px;
-  background: color-mix(in oklch, var(--color-panel) 95%, transparent);
-  backdrop-filter: blur(16px);
+  background: color-mix(in oklch, var(--color-panel) 98%, transparent);
   box-shadow: var(--space-shadow, 0 14px 36px color-mix(in oklch, var(--color-fg) 22%, transparent));
   color: var(--color-fg);
   font-family: var(--font-sans);

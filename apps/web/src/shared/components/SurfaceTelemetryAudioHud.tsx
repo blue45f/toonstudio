@@ -17,7 +17,7 @@ export interface SurfaceTelemetrySegment {
 export interface SurfaceTelemetryAudioHudProps {
   readonly title: string;
   readonly segments: readonly SurfaceTelemetrySegment[];
-  readonly locale?: "ko" | "en";
+  readonly locale?: "ko" | "en" | (string & {});
   readonly summaryBadge?: string;
   readonly speechText?: string;
   readonly ariaLabel?: string;
@@ -100,7 +100,7 @@ export function SurfaceTelemetryAudioHud({
   audioButtonTestId = "surface-telemetry-audio-btn",
   className,
 }: SurfaceTelemetryAudioHudProps) {
-  const ko = locale === "ko";
+  const ko = locale === "ko" || locale.toLowerCase().startsWith("ko-");
   const [speaking, setSpeaking] = useState(false);
   const [pulseKey, setPulseKey] = useState(0);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -291,20 +291,33 @@ export function SurfaceTelemetryAudioHud({
         )}
       </svg>
 
-      <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-fg-2">
+      <div
+        role="listbox"
+        aria-label={ko ? `${title} 항목` : `${title} items`}
+        className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-fg-2"
+      >
         {normalized.map((item) => {
           const dimmed = activeFocusId !== null && activeFocusId !== item.id;
           const isPinned = pinnedId === item.id;
           return (
             <span
               key={item.id}
+              role="option"
+              aria-selected={isPinned}
+              tabIndex={0}
               data-segment-id={item.id}
               data-pinned={isPinned ? "true" : undefined}
               onClick={() => togglePin(item.id)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  togglePin(item.id);
+                }
+              }}
               onPointerEnter={() => setHoveredId(item.id)}
               onPointerLeave={() => setHoveredId((prev) => (prev === item.id ? null : prev))}
               className={cn(
-                "inline-flex cursor-pointer select-none items-center gap-1.5 rounded-md px-1 py-0.5 tabular-nums transition-[opacity,background-color] motion-reduce:transition-none",
+                "inline-flex cursor-pointer select-none items-center gap-1.5 rounded-md px-1 py-0.5 tabular-nums transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 motion-reduce:transition-none",
                 isPinned && "bg-accent-soft/75 text-fg ring-1 ring-accent/35",
                 dimmed && "opacity-45",
               )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Compass, Flame, Layers, Lock, Pause, Play, Sparkles, Unlock, Wand2 } from "lucide-react";
+import { Compass, Flame, Layers, Lock, Pause, Play, RefreshCw, Unlock, Wand2 } from "lucide-react";
 
 import {
   StudioVirtualDynamicSpriteAvatar,
@@ -113,7 +113,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
     onApplyToLiveStudio(payload);
     setWs((prev) => ({
       ...prev,
-      lastCollabEventKo: `✨ [가상 스튜디오 동기화] ${payload.summaryKo}`,
+      lastCollabEventKo: `[가상 스튜디오 동기화] ${payload.summaryKo}`,
     }));
     onBannerChange?.(payload.summaryKo);
   };
@@ -212,7 +212,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
               onClick={handleSyncToLiveStudio}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               가상 스튜디오 내 아바타에 즉시 동기화
             </button>
           ) : null}
