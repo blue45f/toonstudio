@@ -224,7 +224,71 @@
       "durationSec": 120,
       "loudnessLufs": -16,
       "source": "NotebookLM ULTRA Korean Audio Overview (Wave 9)"
+    },
+    {
+      "id": "guide-production-serialization",
+      "titleKo": "주간 연재 프로덕션·판매자·얼리액세스 운영 가이드",
+      "titleEn": "Weekly Serialization Production, Seller & Early Access Guide",
+      "badgeKo": "연재·판매",
+      "badgeEn": "Production",
+      "cover": "/brand/notebooklm-studio-av/studio-production-serialization.webp",
+      "src": "/audio/notebooklm-guides/guide-production-serialization.mp3",
+      "captions": "/audio/notebooklm-guides/guide-production-serialization.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "7a141e722d7e56423d9aad506342acc8c96f9677fbd7a49c79acf3aa61fe29be",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-discover-ranking-cuts",
+      "titleKo": "작품 발견·투명 랭킹·컷 스튜디오 가이드",
+      "titleEn": "Discovery, Transparent Ranking & Cuts Studio Guide",
+      "badgeKo": "발견·랭킹",
+      "badgeEn": "Discovery",
+      "cover": "/brand/notebooklm-studio-av/studio-discover-ranking-cuts.webp",
+      "src": "/audio/notebooklm-guides/guide-discover-ranking-cuts.mp3",
+      "captions": "/audio/notebooklm-guides/guide-discover-ranking-cuts.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "6389690828b523d87cc814ffb3cb4f556838edeea9ab4bf587e0f93b80854eee",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-ecosystem-research-fandom",
+      "titleKo": "리서치 데스크·창작 교육·협업 및 팬덤 가이드",
+      "titleEn": "Research Desk, Education, Collaboration & Fandom Guide",
+      "badgeKo": "생태계·협업",
+      "badgeEn": "Ecosystem",
+      "cover": "/brand/notebooklm-comics/slide-ecosystem-research-fandom-cover.webp",
+      "src": "/audio/notebooklm-guides/guide-ecosystem-research-fandom.mp3",
+      "captions": "/audio/notebooklm-guides/guide-ecosystem-research-fandom.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "c32dfb444cad6e292203b069722aa0c2b1cdbec6a863c128896c28f445fd355f",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-automation-developer-api",
+      "titleKo": "내 공간·AI 가드레일·자동화·개발자 API 가이드",
+      "titleEn": "My Space, AI Guardrails, Automation & Developer API Guide",
+      "badgeKo": "연동·API",
+      "badgeEn": "Integrations",
+      "cover": "/brand/notebooklm-comics/slide-automation-developer-api-cover.webp",
+      "src": "/audio/notebooklm-guides/guide-automation-developer-api.mp3",
+      "captions": "/audio/notebooklm-guides/guide-automation-developer-api.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "870be5b706249a711ce9fafe1443b48cd46c483bd7b0dcda5ab25610ac29aaf1",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
     }
   ],
-  "count": 15
+  "count": 19
 }

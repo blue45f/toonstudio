@@ -17,8 +17,9 @@
  *  - 무거운 씬(200k 랜덤 삼각형 수프, closest-hit 만): **0.11 Mrays/s**.
  *    BVH 순회가 지배하는 최악 케이스이며, 실제 메시는 겹침이 적어 이보다 낫다.
  *  - 즉 CPU 티어는 **프리뷰/검증 전용**이다. 1080p 최종 이미지는 이 경로로 뽑지 말 것 —
- *    WGSL 컴퓨트 경로(studio-pathtrace-wgsl)가 그 역할이다. 다만 GPU 성능은 아직
- *    **실측하지 않았다**(verify 스크립트가 후속 작업).
+ *    WGSL 컴퓨트 배치 렌더러(`scene-3d/studio-pathtrace-gpu-renderer.ts`, `studio-pathtrace-wgsl`)가
+ *    그 역할이다. 실 하드웨어(Apple M2 Max Chromium Metal-3 · Safari WebKit, `64×64` @ 24 spp)에서
+ *    CPU 대조 휘도 오차 `0.0000%`(sRGB `0/255`), `furnaceQuad08` 기준 4.1×~4.9× 가속을 실측 확인했다.
  */
 
 import { accumulateStudioPathtraceSample } from "./studio-pathtrace-film";

@@ -9,6 +9,11 @@
  * 신호라, 대칭 보정을 자동으로 켜도 되는지 판단하는 근거가 된다.
  */
 
+import {
+  tryWasmFindLift3dSymmetryAxis,
+  tryWasmSymmetrizeLift3dHeights,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-lift3d-ops";
+
 import { clampStudioLift3dUnit } from "./studio-lift3d-contract";
 
 import type { StudioLift3dMask } from "./studio-lift3d-mask";
@@ -19,6 +24,15 @@ const AXIS_STEP = 0.5;
 const AXIS_SEARCH_SPAN_RATIO = 0.15;
 /** 이 점수 아래면 좌우대칭으로 보기 어렵다(옆모습, 여러 대상, 비대칭 포즈). */
 export const STUDIO_LIFT3D_SYMMETRY_CONFIDENT_SCORE = 0.82;
+/** 실측 벤치마크 기준 축 탐색은 16×16(256셀)부터 3.7~10.8배 빠르다. */
+export const STUDIO_LIFT3D_SYMMETRY_AXIS_WASM_MIN_CELLS = 256;
+/** 실측 벤치마크 기준 높이 대칭 혼합은 48×48(2,304셀)부터 1.6~2.2배 빠르다. */
+export const STUDIO_LIFT3D_SYMMETRIZE_WASM_MIN_CELLS = 2304;
+
+export interface StudioLift3dSymmetryOptions {
+  /** WASM64 가속 경로 선호 여부(`false`면 JS 강제, `true`면 소형 격자도 WASM 시도). */
+  readonly preferWasm?: boolean;
+}
 
 export interface StudioLift3dSymmetry {
   /** 격자 열 좌표. 반 칸 단위라 정수 또는 x.5 다. */
@@ -75,8 +89,23 @@ function symmetryScoreAt(mask: StudioLift3dMask, axisX: number): number {
  */
 export function findStudioLift3dSymmetryAxis(
   mask: StudioLift3dMask,
+  options?: StudioLift3dSymmetryOptions,
 ): StudioLift3dSymmetry | null {
   if (mask.bounds === null) return null;
+  const size = mask.width * mask.height;
+  const useWasm = options?.preferWasm !== false
+    && (options?.preferWasm === true || size >= STUDIO_LIFT3D_SYMMETRY_AXIS_WASM_MIN_CELLS);
+  if (useWasm && mask.width > 0 && mask.height > 0) {
+    const wasm = tryWasmFindLift3dSymmetryAxis({
+      cells: mask.cells,
+      width: mask.width,
+      height: mask.height,
+      confidentScore: STUDIO_LIFT3D_SYMMETRY_CONFIDENT_SCORE,
+    });
+    if (wasm !== null) {
+      return wasm.found ? { axisX: wasm.axisX, score: wasm.score, confident: wasm.confident } : null;
+    }
+  }
   const centroid = maskCentroidX(mask);
   if (centroid === null) return null;
 
@@ -113,6 +142,7 @@ export function symmetrizeStudioLift3dHeights(
   mask: StudioLift3dMask,
   axisX: number,
   strength: number,
+  options?: StudioLift3dSymmetryOptions,
 ): Float64Array {
   const mix = clampStudioLift3dUnit(strength);
   if (mix <= 0) return heights;
@@ -121,6 +151,19 @@ export function symmetrizeStudioLift3dHeights(
   // Fail closed on length mismatch — reading past the buffer would invent thickness.
   if (heights.length !== expected || cells.length !== expected) {
     return heights;
+  }
+  const useWasm = options?.preferWasm !== false
+    && (options?.preferWasm === true || expected >= STUDIO_LIFT3D_SYMMETRIZE_WASM_MIN_CELLS);
+  if (useWasm && width > 0 && height > 0) {
+    const wasm = tryWasmSymmetrizeLift3dHeights({
+      heights,
+      cells,
+      width,
+      height,
+      axisX,
+      strength: mix,
+    });
+    if (wasm !== null) return wasm.heights;
   }
   const out = new Float64Array(heights);
   for (let y = 0; y < height; y += 1) {

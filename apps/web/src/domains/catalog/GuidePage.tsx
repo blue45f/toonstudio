@@ -1,8 +1,13 @@
-import { Scale, Sigma, Gauge, ShieldCheck, ArrowRight, Calculator, Check, Link2, BookOpen, Info, Search, type LucideIcon } from "lucide-react";
+import { Scale, Sigma, Gauge, ShieldCheck, ArrowRight, Calculator, Check, Headphones, Link2, BookOpen, Info, Play, Search, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { PlatformId } from "@/shared/lib/types";
 
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -208,6 +213,17 @@ function reachTierKey(w: number): string {
 }
 
 const VOTE_PRESETS = [10, 800, 10_000] as const;
+const GUIDE_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["reader-guide"];
+const GUIDE_AUDIO_GUIDE =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-discover-ranking-cuts")
+  ?? NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
+const PLATFORM_EN_NAMES: Partial<Record<PlatformId, string>> = {
+  "naver-webtoon": "Naver Webtoon", "naver-series": "Naver Series", "kakao-page": "KakaoPage",
+  "kakao-webtoon": "Kakao Webtoon", ridi: "RIDI", munpia: "Munpia", joara: "Joara",
+  novelpia: "Novelpia", lezhin: "Lezhin Comics", bomtoon: "Bomtoon", toptoon: "Toptoon",
+  postype: "Postype", mrblue: "Mr.Blue", comico: "Comico", toomics: "Toomics",
+  bookcube: "Bookcube", onestory: "Onestory", kyobo: "Kyobo Book", yes24: "YES24", kmas: "KMAS Archive",
+};
 
 export function GuidePage() {
   const t = useT();
@@ -228,6 +244,7 @@ export function GuidePage() {
   const [simRawRating, setSimRawRating] = useState<number>(4.8);
   const [simProvenance, setSimProvenance] = useState<"real" | "estimated">("real");
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const methodRef = useRef<HTMLDetailsElement>(null);
 
   // 목차 앵커나 주소의 #guide-* 로 들어오면 접힌 계산법을 먼저 펼친다.
@@ -279,6 +296,65 @@ export function GuidePage() {
         <PictureTile label={pickLang("그리기", "Draw")} scene="draw" ratio="wide" to="/studio" />
         <PictureTile label={pickLang("도움말", "Help")} scene="story" ratio="wide" to="/help" />
       </PictureGrid>
+
+      <div className="mt-4">
+        <AtelierPageVisualHero
+          testId="guide-atelier-visual-hero"
+          imageSrc={GUIDE_HERO.src}
+          imageAlt={pickLang(GUIDE_HERO.altKo, GUIDE_HERO.altEn)}
+          eyebrow={pickLang(GUIDE_HERO.eyebrowKo, GUIDE_HERO.eyebrowEn)}
+          title={pickLang(GUIDE_HERO.titleKo, GUIDE_HERO.titleEn)}
+          subtitle={pickLang(GUIDE_HERO.subtitleKo, GUIDE_HERO.subtitleEn)}
+          chips={GUIDE_HERO.chips.map((chip) => ({
+            label: pickLang(chip.labelKo, chip.labelEn),
+            value: pickLang(chip.valueKo, chip.valueEn),
+          }))}
+          actions={
+            GUIDE_AUDIO_GUIDE ? (
+              <div className="grid w-full gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="guide-audio-brief-toggle"
+                    aria-pressed={heroAudioOpen}
+                    onClick={() => setHeroAudioOpen((open) => !open)}
+                    className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                      heroAudioOpen
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                    }`}
+                  >
+                    {heroAudioOpen ? <X size={14} aria-hidden="true" className="shrink-0" /> : <Play size={14} aria-hidden="true" className="shrink-0" />}
+                    <Headphones size={14} aria-hidden="true" className="shrink-0" />
+                    <span>
+                      {heroAudioOpen
+                        ? pickLang("오디오 가이드 닫기", "Close audio guide")
+                        : pickLang("랭킹·발견 오디오 가이드 듣기", "Listen to ranking & discovery audio guide")}
+                    </span>
+                  </button>
+                </div>
+                {heroAudioOpen ? (
+                  <audio
+                    controls
+                    preload="none"
+                    src={GUIDE_AUDIO_GUIDE.src}
+                    aria-label={pickLang(GUIDE_AUDIO_GUIDE.titleKo, GUIDE_AUDIO_GUIDE.titleEn)}
+                    className="w-full"
+                  >
+                    <track
+                      kind="captions"
+                      src={GUIDE_AUDIO_GUIDE.captionsSrc}
+                      srcLang="ko"
+                      label={pickLang("한국어 자막", "Korean captions")}
+                      default
+                    />
+                  </audio>
+                ) : null}
+              </div>
+            ) : null
+          }
+        />
+      </div>
 
       <details id="guide-method" ref={methodRef} className="guide-fold mt-4">
         <summary>{t("guide.title")}</summary>
@@ -538,29 +614,7 @@ export function GuidePage() {
                 className="min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs font-medium text-fg"
               >
                 {reachRows.map((row) => {
-                  const enNameMap: Partial<Record<PlatformId, string>> = {
-                    "naver-webtoon": "Naver Webtoon",
-                    "naver-series": "Naver Series",
-                    "kakao-page": "KakaoPage",
-                    "kakao-webtoon": "Kakao Webtoon",
-                    ridi: "RIDI",
-                    munpia: "Munpia",
-                    joara: "Joara",
-                    novelpia: "Novelpia",
-                    lezhin: "Lezhin Comics",
-                    bomtoon: "Bomtoon",
-                    toptoon: "Toptoon",
-                    postype: "Postype",
-                    mrblue: "Mr.Blue",
-                    comico: "Comico",
-                    toomics: "Toomics",
-                    bookcube: "Bookcube",
-                    onestory: "Onestory",
-                    kyobo: "Kyobo Book",
-                    yes24: "YES24",
-                    kmas: "KMAS Archive",
-                  };
-                  const label = isKo ? row.p.name : (enNameMap[row.id] ?? row.p.name);
+                  const label = isKo ? row.p.name : (PLATFORM_EN_NAMES[row.id] ?? row.p.name);
                   return (
                     <option key={row.id} value={row.id}>
                       {label} (×{row.w.toFixed(2)})

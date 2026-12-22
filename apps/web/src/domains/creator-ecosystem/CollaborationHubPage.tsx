@@ -1,17 +1,14 @@
 import { restStatusText } from "../../shared/rest-status-i18n";
-import { Brush, Building2, Compass, Download, Inbox, Search, Send, ShieldCheck } from "lucide-react";
+import { Brush, Building2, Compass, Download, Headphones, Inbox, Play, Search, Send, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { CreatorArtBand } from "./CollaborationCreatorArt";
-import {
-  buildCollaborationCreatorsCsv,
-  downloadCollaborationCsv,
-  filterPublicCreators,
-  parseCollaborationTypeFilter,
-} from "./collaboration-hub-csv";
+import { buildCollaborationCreatorsCsv, downloadCollaborationCsv, filterPublicCreators, parseCollaborationTypeFilter } from "./collaboration-hub-csv";
 import { CollaborationProposalListSection, type CollaborationProposalItem } from "./CollaborationProposalListSection";
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
+import { ATELIER_ECOSYSTEM_PAGE_HEROES_24, NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4 } from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SectionArt } from "@/shared/components/section-art";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
@@ -22,34 +19,22 @@ import { api, getApiErrorMessage } from "@/platform/api";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 
-import type {
-  BusinessVerificationStatus,
-  CollaborationProposalStatus,
-  CollaborationType,
-} from "@/shared/lib/types";
+import type { BusinessVerificationStatus, CollaborationProposalStatus, CollaborationType } from "@/shared/lib/types";
 
 const SCOPE = "domains.creator-ecosystem.CollaborationHubPage";
+const COLLABORATION_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["collaboration-hub"];
+const ECOSYSTEM_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((guide) => guide.id === "guide-ecosystem-research-fandom");
+const HERO_AUDIO_BTN =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const COLLABORATION_TYPE_EN: Record<CollaborationType, string> = {
-  goods: "Goods · merch",
-  video: "Video · short-form",
-  brand: "Brand collab",
-  advertising: "Ads · branded webtoon",
-  publishing: "Publishing · print",
-  animation: "Animation",
-  game: "Game · interactive",
-  popup_event: "Pop-up · exhibition · event",
-  overseas_license: "Overseas license",
-  adaptation: "Film · drama adaptation",
-  other: "Other · IP collab",
+  goods: "Goods · merch", video: "Video · short-form", brand: "Brand collab", advertising: "Ads · branded webtoon",
+  publishing: "Publishing · print", animation: "Animation", game: "Game · interactive", popup_event: "Pop-up · exhibition · event",
+  overseas_license: "Overseas license", adaptation: "Film · drama adaptation", other: "Other · IP collab",
 };
 
-const VERIFICATION_EN: Record<BusinessVerificationStatus, string> = {
-  draft: "Draft",
-  pending: "Under review",
-  verified: "Verified",
-  rejected: "Needs revision",
-};
+const VERIFICATION_EN: Record<BusinessVerificationStatus, string> = { draft: "Draft", pending: "Under review", verified: "Verified", rejected: "Needs revision" };
+const VERIFICATION_KO: Record<BusinessVerificationStatus, string> = { draft: "작성 중", pending: "인증 검토 중", verified: "인증 완료", rejected: "보완 필요" };
 
 interface CreatorDirectoryItem {
   userId: string;
@@ -103,28 +88,8 @@ interface Proposal {
 const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-bold transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-fg";
 const TEXTAREA = "w-full rounded-xl border border-line bg-canvas px-3 py-3 text-sm text-fg";
-
-const VERIFICATION_KO: Record<BusinessVerificationStatus, string> = {
-  draft: "작성 중",
-  pending: "인증 검토 중",
-  verified: "인증 완료",
-  rejected: "보완 필요",
-};
-
-const EMPTY_PREFERENCE: Preference = {
-  discoverable: false,
-  acceptedTypes: [],
-  acceptUnverified: false,
-  note: "",
-};
-
-const EMPTY_BUSINESS: BusinessProfile = {
-  organization: "",
-  website: "",
-  contactEmail: "",
-  evidenceNote: "",
-  verificationStatus: "draft",
-};
+const EMPTY_PREFERENCE: Preference = { discoverable: false, acceptedTypes: [], acceptUnverified: false, note: "" };
+const EMPTY_BUSINESS: BusinessProfile = { organization: "", website: "", contactEmail: "", evidenceNote: "", verificationStatus: "draft" };
 
 export function CollaborationHubPage() {
   const bt = useBilingual(SCOPE);
@@ -158,6 +123,7 @@ export function CollaborationHubPage() {
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
 
   const typeLabel = useCallback((type: CollaborationType) => bt(COLLABORATION_TYPE_LABELS[type], COLLABORATION_TYPE_EN[type]), [bt]);
 
@@ -331,6 +297,54 @@ export function CollaborationHubPage() {
       )}
     >
       <TaskScreenNavigation label={bt("협업 작업 선택", "Collaboration task")} items={screens} activeScreen={activeScreen} defaultScreen="creators" />
+      <AtelierPageVisualHero
+        testId="collaboration-hub-atelier-hero"
+        imageSrc={COLLABORATION_HERO.src}
+        imageAlt={bt(COLLABORATION_HERO.altKo, COLLABORATION_HERO.altEn)}
+        eyebrow={bt(COLLABORATION_HERO.eyebrowKo, COLLABORATION_HERO.eyebrowEn)}
+        title={bt(COLLABORATION_HERO.titleKo, COLLABORATION_HERO.titleEn)}
+        subtitle={bt(COLLABORATION_HERO.subtitleKo, COLLABORATION_HERO.subtitleEn)}
+        chips={COLLABORATION_HERO.chips.map((chip) => ({
+          label: bt(chip.labelKo, chip.labelEn),
+          value: bt(chip.valueKo, chip.valueEn),
+        }))}
+        disclosureLabel={bt("협업 운영 기준 · 오디오 브리핑", "Collaboration norms & audio briefing")}
+        disclosureCount={2}
+      >
+        <p className="m-0">
+          {bt(
+            "직접 공개하고 제안 유형을 선택한 프로필만 표시하며, 기본값은 인증 기업 제안만 받도록 유지해요.",
+            "Only self-published profiles with chosen proposal types appear here, and verified-only intake is the safest default.",
+          )}
+        </p>
+        {ECOSYSTEM_AUDIO_GUIDE ? (
+          <div className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
+                <span className="text-xs font-semibold text-fg [word-break:keep-all]">
+                  {bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="collaboration-hero-audio-toggle"
+                aria-pressed={heroAudioOpen}
+                onClick={() => setHeroAudioOpen((prev) => !prev)}
+                className={`${HERO_AUDIO_BTN} ${heroAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+              >
+                {heroAudioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                <span>{heroAudioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 브리핑 듣기", "Listen to briefing")}</span>
+              </button>
+            </div>
+            {heroAudioOpen ? (
+              <audio data-testid="collaboration-hero-guide-audio" controls preload="none" src={ECOSYSTEM_AUDIO_GUIDE.src} aria-label={bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)} className="w-full">
+                <track kind="captions" src={ECOSYSTEM_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
+              </audio>
+            ) : null}
+          </div>
+        ) : null}
+      </AtelierPageVisualHero>
       {!userId ? (
         <div className="rounded-2xl border border-line bg-panel p-5 text-sm leading-6 text-fg-2">
           {bt(
@@ -344,11 +358,8 @@ export function CollaborationHubPage() {
       {error ? <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-4 text-sm">{error}</p> : null}
 
       <section hidden={activeScreen !== "creators"} className="rounded-2xl border border-line bg-panel p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
-            <p className="mt-2 text-sm text-fg-2">{bt("작가가 직접 공개하고 제안 유형을 선택한 프로필만 표시해요.", "Only profiles creators published themselves, with their chosen proposal types.")}</p>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-bold">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
           <button
             type="button"
             className={BUTTON}
@@ -466,18 +477,11 @@ export function CollaborationHubPage() {
             <Brush size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
             <div className="min-w-0">
               <h2 id="collab-canvas-title" className="text-xl font-bold">{bt("실시간 공동 캔버스", "Live co-drawing canvas")}</h2>
-              <p className="mt-1 text-sm leading-6 text-fg-2">
-                {bt(
-                  "캔버스를 열고 주소를 공유하면 동료와 실시간 공동 드로잉 세션을 바로 시작해요.",
-                  "Open the canvas and share its link to start a live co-drawing session right away.",
-                )}
-              </p>
+              <p className="mt-1 text-sm text-fg-2">{bt("링크 공유로 동료와 실시간 드로잉을 시작해요.", "Share a link to co-draw live.")}</p>
             </div>
           </div>
           <SectionArt image="community" className="hidden h-24 w-44 shrink-0 lg:block" />
-          <Link to="/studio/canvas" className={`${BUTTON} shrink-0 bg-accent text-on-accent`}>
-            {bt("공동 캔버스 열기", "Open the co-drawing canvas")}
-          </Link>
+          <Link to="/studio/canvas" className={`${BUTTON} shrink-0 bg-accent text-on-accent`}>{bt("공동 캔버스 열기", "Open the co-drawing canvas")}</Link>
         </div>
       </section>
 
@@ -508,32 +512,12 @@ export function CollaborationHubPage() {
                 </label>
               ))}
             </div>
-            <label className="mt-4 flex min-h-11 items-start gap-3 py-1 text-sm">
-              <input
-                type="checkbox"
-                checked={preference.acceptUnverified}
-                onChange={(event) => setPreference((value) => ({ ...value, acceptUnverified: event.target.checked }))}
-              />
-              <span>
-                {bt("미인증 기업·단체의 제안도 허용", "Also allow proposals from unverified organizations")}
-                <span className="mt-1 block text-xs text-fg-3">{bt("인증된 제안만 받도록 두는 게 안전해요.", "Safest default: only allow verified proposals.")}</span>
-              </span>
+            <label className="mt-4 flex min-h-11 items-center gap-3 py-1 text-sm">
+              <input type="checkbox" checked={preference.acceptUnverified} onChange={(event) => setPreference((value) => ({ ...value, acceptUnverified: event.target.checked }))} />
+              <span>{bt("미인증 기업·단체의 제안도 허용", "Also allow proposals from unverified organizations")}</span>
             </label>
-            <textarea
-              className={`${TEXTAREA} mt-4 min-h-24`}
-              value={preference.note}
-              maxLength={500}
-              onChange={(event) => setPreference((value) => ({ ...value, note: event.target.value }))}
-              placeholder={bt("예: 국내 굿즈, 비독점 콜라보 우선 검토", "E.g. domestic goods, non-exclusive collabs preferred")}
-            />
-            <button
-              type="button"
-              className={`${BUTTON} mt-4 bg-accent text-on-accent`}
-              disabled={busy === "preference"}
-              onClick={() => void savePreference()}
-            >
-              {bt("수신 설정 저장", "Save settings")}
-            </button>
+            <textarea className={`${TEXTAREA} mt-4 min-h-24`} value={preference.note} maxLength={500} onChange={(event) => setPreference((value) => ({ ...value, note: event.target.value }))} placeholder={bt("예: 국내 굿즈, 비독점 콜라보 우선 검토", "E.g. domestic goods, non-exclusive collabs preferred")} />
+            <button type="button" className={`${BUTTON} mt-4 bg-accent text-on-accent`} disabled={busy === "preference"} onClick={() => void savePreference()}>{bt("수신 설정 저장", "Save settings")}</button>
           </article>
 
           <article hidden={activeScreen !== "business"} className="rounded-2xl border border-line bg-panel p-5">
@@ -542,51 +526,18 @@ export function CollaborationHubPage() {
                 <Building2 size={20} className="text-accent" aria-hidden="true" />
                 <h2 className="text-xl font-bold">{bt("기업 · 단체 인증", "Business · organization verification")}</h2>
               </div>
-              <span className="rounded-full bg-raised px-3 py-1 text-xs font-bold">
-                {bt(VERIFICATION_KO[business.verificationStatus], VERIFICATION_EN[business.verificationStatus])}
-              </span>
+              <span className="rounded-full bg-raised px-3 py-1 text-xs font-bold">{bt(VERIFICATION_KO[business.verificationStatus], VERIFICATION_EN[business.verificationStatus])}</span>
             </div>
             <div className="mt-5 grid gap-3">
-              <input
-                className={INPUT}
-                value={business.organization}
-                onChange={(event) => setBusiness((value) => ({ ...value, organization: event.target.value }))}
-                placeholder={bt("기업·단체명", "Organization name")}
-              />
-              <input
-                className={INPUT}
-                type="url"
-                value={business.website}
-                onChange={(event) => setBusiness((value) => ({ ...value, website: event.target.value }))}
-                placeholder={bt("https:// 공식 웹사이트", "https:// official website")}
-              />
-              <input
-                className={INPUT}
-                type="email"
-                value={business.contactEmail}
-                onChange={(event) => setBusiness((value) => ({ ...value, contactEmail: event.target.value }))}
-                placeholder={bt("업무용 이메일", "Work email")}
-              />
-              <textarea
-                className={`${TEXTAREA} min-h-28`}
-                value={business.evidenceNote}
-                onChange={(event) => setBusiness((value) => ({ ...value, evidenceNote: event.target.value }))}
-                placeholder={bt("사업 분야, 담당 조직, 확인 가능한 공개 정보 등을 적어 주세요.", "Business field, responsible team, verifiable public info, etc.")}
-              />
+              <input className={INPUT} value={business.organization} onChange={(event) => setBusiness((value) => ({ ...value, organization: event.target.value }))} placeholder={bt("기업·단체명", "Organization name")} />
+              <input className={INPUT} type="url" value={business.website} onChange={(event) => setBusiness((value) => ({ ...value, website: event.target.value }))} placeholder={bt("https:// 공식 웹사이트", "https:// official website")} />
+              <input className={INPUT} type="email" value={business.contactEmail} onChange={(event) => setBusiness((value) => ({ ...value, contactEmail: event.target.value }))} placeholder={bt("업무용 이메일", "Work email")} />
+              <textarea className={`${TEXTAREA} min-h-28`} value={business.evidenceNote} onChange={(event) => setBusiness((value) => ({ ...value, evidenceNote: event.target.value }))} placeholder={bt("사업 분야, 담당 조직, 확인 가능한 공개 정보 등을 적어 주세요.", "Business field, responsible team, verifiable public info, etc.")} />
             </div>
-            {business.reviewNote ? (
-              <p className="mt-3 rounded-xl bg-raised p-3 text-xs text-fg-2">{bt("검토 메모", "Review note")}: {business.reviewNote}</p>
-            ) : null}
+            {business.reviewNote ? <p className="mt-3 rounded-xl bg-raised p-3 text-xs text-fg-2">{bt("검토 메모", "Review note")}: {business.reviewNote}</p> : null}
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" className={BUTTON} disabled={busy === "business"} onClick={() => void saveBusiness()}>
-                {bt("정보 저장", "Save info")}
-              </button>
-              <button
-                type="button"
-                className={`${BUTTON} border-accent text-accent`}
-                disabled={busy === "verify" || business.verificationStatus === "pending" || business.verificationStatus === "verified"}
-                onClick={() => void submitVerification()}
-              >
+              <button type="button" className={BUTTON} disabled={busy === "business"} onClick={() => void saveBusiness()}>{bt("정보 저장", "Save info")}</button>
+              <button type="button" className={`${BUTTON} border-accent text-accent`} disabled={busy === "verify" || business.verificationStatus === "pending" || business.verificationStatus === "verified"} onClick={() => void submitVerification()}>
                 <ShieldCheck size={16} className="mr-1" aria-hidden="true" />
                 {bt("인증 요청", "Request verification")}
               </button>
@@ -602,85 +553,23 @@ export function CollaborationHubPage() {
             <h2 className="text-xl font-bold">{bt(`${selectedCreator.name}에게 구조화된 제안 보내기`, `Send a structured proposal to ${selectedCreator.name}`)}</h2>
           </div>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
-            <select
-              className={INPUT}
-              value={proposalType}
-              aria-label={bt("제안 유형", "Proposal type")}
-              onChange={(event) => setProposalType(event.target.value as CollaborationType)}
-            >
-              {selectedCreator.acceptedTypes.map((type) => (
-                <option key={type} value={type}>{typeLabel(type)}</option>
-              ))}
+            <select className={INPUT} value={proposalType} aria-label={bt("제안 유형", "Proposal type")} onChange={(event) => setProposalType(event.target.value as CollaborationType)}>
+              {selectedCreator.acceptedTypes.map((type) => <option key={type} value={type}>{typeLabel(type)}</option>)}
             </select>
-            <input
-              className={INPUT}
-              value={proposalTitle}
-              onChange={(event) => setProposalTitle(event.target.value)}
-              placeholder={bt("제안 제목", "Proposal title")}
-            />
-            <input
-              className={INPUT}
-              type="number"
-              min={0}
-              value={budgetMin}
-              onChange={(event) => setBudgetMin(event.target.value)}
-              placeholder={bt("최소 예산(원)", "Min budget (KRW)")}
-            />
-            <input
-              className={INPUT}
-              type="number"
-              min={0}
-              value={budgetMax}
-              onChange={(event) => setBudgetMax(event.target.value)}
-              placeholder={bt("최대 예산(원)", "Max budget (KRW)")}
-            />
-            <input
-              className={INPUT}
-              value={territories}
-              onChange={(event) => setTerritories(event.target.value)}
-              placeholder={bt("사용 지역, 쉼표 구분", "Territories, comma-separated")}
-            />
-            <input
-              className={INPUT}
-              type="number"
-              min={0}
-              max={120}
-              value={durationMonths}
-              onChange={(event) => setDurationMonths(event.target.value)}
-              placeholder={bt("권리 기간(개월)", "Rights period (months)")}
-            />
-            <input
-              className={INPUT}
-              value={rightsRequested}
-              onChange={(event) => setRightsRequested(event.target.value)}
-              placeholder={bt("필요 권리: 상품화권, 영상화권 등", "Rights needed: merchandising, adaptation, …")}
-            />
-            <input
-              className={INPUT}
-              type="url"
-              value={projectUrl}
-              onChange={(event) => setProjectUrl(event.target.value)}
-              placeholder={bt("https:// 프로젝트 자료 (선택)", "https:// project materials (optional)")}
-            />
+            <input className={INPUT} value={proposalTitle} onChange={(event) => setProposalTitle(event.target.value)} placeholder={bt("제안 제목", "Proposal title")} />
+            <input className={INPUT} type="number" min={0} value={budgetMin} onChange={(event) => setBudgetMin(event.target.value)} placeholder={bt("최소 예산(원)", "Min budget (KRW)")} />
+            <input className={INPUT} type="number" min={0} value={budgetMax} onChange={(event) => setBudgetMax(event.target.value)} placeholder={bt("최대 예산(원)", "Max budget (KRW)")} />
+            <input className={INPUT} value={territories} onChange={(event) => setTerritories(event.target.value)} placeholder={bt("사용 지역, 쉼표 구분", "Territories, comma-separated")} />
+            <input className={INPUT} type="number" min={0} max={120} value={durationMonths} onChange={(event) => setDurationMonths(event.target.value)} placeholder={bt("권리 기간(개월)", "Rights period (months)")} />
+            <input className={INPUT} value={rightsRequested} onChange={(event) => setRightsRequested(event.target.value)} placeholder={bt("필요 권리: 상품화권, 영상화권 등", "Rights needed: merchandising, adaptation, …")} />
+            <input className={INPUT} type="url" value={projectUrl} onChange={(event) => setProjectUrl(event.target.value)} placeholder={bt("https:// 프로젝트 자료 (선택)", "https:// project materials (optional)")} />
           </div>
-          <textarea
-            className={`${TEXTAREA} mt-3 min-h-36`}
-            value={proposalSummary}
-            onChange={(event) => setProposalSummary(event.target.value)}
-            placeholder={bt("프로젝트 목적, 예상 제작물, 일정, 수익배분 또는 지급 방식 등 핵심 조건을 구체적으로 적어 주세요.", "Describe the goal, deliverables, schedule, and revenue/payment terms in detail.")}
-          />
+          <textarea className={`${TEXTAREA} mt-3 min-h-36`} value={proposalSummary} onChange={(event) => setProposalSummary(event.target.value)} placeholder={bt("프로젝트 목적, 예상 제작물, 일정, 수익배분 또는 지급 방식 등 핵심 조건을 구체적으로 적어 주세요.", "Describe the goal, deliverables, schedule, and revenue/payment terms in detail.")} />
           <label className="mt-3 flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" checked={exclusive} onChange={(event) => setExclusive(event.target.checked)} />
             {bt("독점 권리를 요청하는 제안", "This proposal requests exclusive rights")}
           </label>
-          <button
-            type="button"
-            className={`${BUTTON} mt-4 bg-accent text-on-accent`}
-            disabled={busy === "proposal"}
-            onClick={() => void sendProposal()}
-          >
-            {bt("제안 보내기", "Send proposal")}
-          </button>
+          <button type="button" className={`${BUTTON} mt-4 bg-accent text-on-accent`} disabled={busy === "proposal"} onClick={() => void sendProposal()}>{bt("제안 보내기", "Send proposal")}</button>
         </section>
       ) : null}
 

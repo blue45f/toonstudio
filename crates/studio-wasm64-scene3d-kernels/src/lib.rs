@@ -15,6 +15,7 @@ extern crate alloc;
 mod allocator;
 
 pub mod bvh_cull_indirect;
+pub mod lift3d_depth_and_symmetry;
 pub mod live_ink_lt;
 pub mod lt_canonical_stages;
 pub mod lt_fused_pipeline;

@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, Check, Compass, ExternalLink, Link2, MessagesSquare, Newspaper, Search } from "lucide-react";
+import { BookOpen, CalendarClock, Check, Compass, ExternalLink, Film, Headphones, Link2, MessagesSquare, Newspaper, Play, Search, X } from "lucide-react";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -8,11 +8,17 @@ import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { SiteShowMoreButton } from "@/domains/legal/public/site-rail";
 import { useShowMore } from "@/domains/legal/public/site-show-more";
 import { useApiResource } from "@/platform/use-api-resource";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { copyText } from "@/shared/lib/copy-text";
@@ -38,6 +44,14 @@ interface NewsResponse {
 }
 
 const NEWS_PAGE_SIZE = 8;
+const NEWS_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["news-editorial"];
+const NEWS_AUDIO_GUIDE =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-discover-ranking-cuts")
+  ?? NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
+const NEWS_VIDEO_OVERVIEW =
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5.find((item) => item.id === "nbvid-catalog-reading")
+  ?? NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5[0];
+const NEWS_VIDEO_CAPTIONS_SRC = "data:text/vtt;charset=utf-8,WEBVTT";
 
 const CATEGORY_LABEL: Readonly<Record<NewsCategory, readonly [ko: string, en: string]>> = {
   industry: ["산업", "Industry"],
@@ -115,6 +129,7 @@ function NewsRow({ item, categoryLabel, dateLabel, openLabel }: {
 }
 
 export function NewsPage() {
+  useBilingualI18nRevision();
   const bt = useBilingual("NewsPage");
   const { data, loading, error, reload } = useApiResource<NewsResponse>(
     "/data/news.json",
@@ -129,6 +144,8 @@ export function NewsPage() {
   const [q, setQ] = useState(() => urlQuery);
   const [relatedOnly, setRelatedOnly] = useState<boolean>(() => urlRelatedOnly);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [heroVideoOpen, setHeroVideoOpen] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
 
   useEffect(() => {
     setTab(urlTab);
@@ -224,6 +241,108 @@ export function NewsPage() {
         corner={<SiteContextualSubNav pathnameOverride="/news" />}
         action={{ label: bt("읽기", "Read"), icon: Newspaper, href: "#news-latest", disabled: items.length === 0 }}
       />
+
+      <div className="mt-4">
+        <AtelierPageVisualHero
+          testId="news-atelier-visual-hero"
+          imageSrc={NEWS_HERO.src}
+          imageAlt={bt(NEWS_HERO.altKo, NEWS_HERO.altEn)}
+          eyebrow={bt(NEWS_HERO.eyebrowKo, NEWS_HERO.eyebrowEn)}
+          title={bt(NEWS_HERO.titleKo, NEWS_HERO.titleEn)}
+          subtitle={bt(NEWS_HERO.subtitleKo, NEWS_HERO.subtitleEn)}
+          chips={NEWS_HERO.chips.map((chip) => ({
+            label: bt(chip.labelKo, chip.labelEn),
+            value: bt(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={bt("출처 안내 · 시청각 브리핑", "Source notice & audiovisual briefing")}
+          disclosureCount={2}
+        >
+          <p className="m-0">
+            {bt("헤드라인·출처·날짜만 표기하며 본문은 각 발행처에 있어요. 출처: Google News.", "Only headlines, sources and dates are shown; full articles stay with each publisher. Source: Google News.")}
+            {generatedAtLabel ? <span className="tnum"> · {generatedAtLabel} {bt("갱신", "updated")}</span> : null}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {NEWS_VIDEO_OVERVIEW ? (
+              <button
+                type="button"
+                data-testid="news-video-brief-toggle"
+                aria-pressed={heroVideoOpen}
+                onClick={() => setHeroVideoOpen((open) => !open)}
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                  heroVideoOpen
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                }`}
+              >
+                {heroVideoOpen ? <X size={14} aria-hidden="true" className="shrink-0" /> : <Play size={14} aria-hidden="true" className="shrink-0" />}
+                <Film size={14} aria-hidden="true" className="shrink-0" />
+                <span>
+                  {heroVideoOpen
+                    ? bt("동영상 브리핑 닫기", "Close video briefing")
+                    : `${bt(NEWS_VIDEO_OVERVIEW.titleKo, NEWS_VIDEO_OVERVIEW.titleEn)} (${NEWS_VIDEO_OVERVIEW.durationLabel})`}
+                </span>
+              </button>
+            ) : null}
+            {NEWS_AUDIO_GUIDE ? (
+              <button
+                type="button"
+                data-testid="news-audio-guide-toggle"
+                aria-pressed={heroAudioOpen}
+                onClick={() => setHeroAudioOpen((open) => !open)}
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                  heroAudioOpen
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                }`}
+              >
+                {heroAudioOpen ? <X size={14} aria-hidden="true" className="shrink-0" /> : <Play size={14} aria-hidden="true" className="shrink-0" />}
+                <Headphones size={14} aria-hidden="true" className="shrink-0" />
+                <span>
+                  {heroAudioOpen
+                    ? bt("오디오 가이드 닫기", "Close audio guide")
+                    : bt(NEWS_AUDIO_GUIDE.titleKo, NEWS_AUDIO_GUIDE.titleEn)}
+                </span>
+              </button>
+            ) : null}
+          </div>
+          {heroVideoOpen && NEWS_VIDEO_OVERVIEW ? (
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster={NEWS_VIDEO_OVERVIEW.posterSrc}
+              src={NEWS_VIDEO_OVERVIEW.videoSrc}
+              aria-label={bt(NEWS_VIDEO_OVERVIEW.titleKo, NEWS_VIDEO_OVERVIEW.titleEn)}
+              className="aspect-video w-full max-w-md rounded-lg border border-line bg-card"
+            >
+              <track
+                kind="captions"
+                src={NEWS_VIDEO_CAPTIONS_SRC}
+                srcLang="ko"
+                label={bt("한국어 자막", "Korean captions")}
+                default
+              />
+            </video>
+          ) : null}
+          {heroAudioOpen && NEWS_AUDIO_GUIDE ? (
+            <audio
+              controls
+              preload="none"
+              src={NEWS_AUDIO_GUIDE.src}
+              aria-label={bt(NEWS_AUDIO_GUIDE.titleKo, NEWS_AUDIO_GUIDE.titleEn)}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={NEWS_AUDIO_GUIDE.captionsSrc}
+                srcLang="ko"
+                label={bt("한국어 자막", "Korean captions")}
+                default
+              />
+            </audio>
+          ) : null}
+        </AtelierPageVisualHero>
+      </div>
 
       {!loading && !error && items.length > 0 ? (
         <div className="mt-5 flex flex-col gap-3" data-news-filters="">
@@ -361,11 +480,6 @@ export function NewsPage() {
           ))}
         </div>
       </section>
-
-      <p className="mt-6 text-sm leading-relaxed text-fg-2">
-        {bt("헤드라인·출처·날짜만 표기하며 본문은 각 발행처에 있어요. 출처: Google News.", "Only headlines, sources and dates are shown; full articles stay with each publisher. Source: Google News.")}
-        {generatedAtLabel ? <span className="tnum"> · {generatedAtLabel} {bt("갱신", "updated")}</span> : null}
-      </p>
     </Container>
   );
 }

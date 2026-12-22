@@ -2,10 +2,12 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  Headphones,
   Play,
   Save,
   Search,
   Workflow,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -16,7 +18,12 @@ import {
   listeners as authListeners,
   type Session,
 } from "@/domains/auth/public/session/auth-session-state";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -44,6 +51,13 @@ import type {
 } from "./integration-platform-types";
 import { buildAutomationRecipesCsv } from "./automation-recipes-csv";
 
+const AUTOMATION_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["automation-hub"];
+const AUTOMATION_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
+  (item) => item.id === "guide-automation-developer-api",
+);
+const AUDIO_TOGGLE_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
+
 export type AutomationListFilter = "all" | "enabled" | "disabled";
 
 function parseAutomationFilter(raw: string | null): AutomationListFilter {
@@ -66,6 +80,7 @@ export function AutomationHubPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadNonce, setLoadNonce] = useState(0);
+  const [audioOpen, setAudioOpen] = useState(false);
   const [ownerKey, setOwnerKey] = useState(() => getAuthUserId() ?? "guest");
 
   useEffect(() => {
@@ -228,8 +243,71 @@ export function AutomationHubPage() {
           ? "제작 이벤트를 일정·파일·알림·게시 작업과 연결하고 활성화 전 공급자 설정을 검증해요."
           : "Connect production events to calendar, file, notification, and publishing actions with preflight validation."
       }
-      art={{ kind: "ai", caption: ko ? "자동화 파이프라인 흐름 아틀리에 일러스트" : "Automation pipeline workflow illustration" }}
     >
+      <div className="mb-6">
+        <AtelierPageVisualHero
+          testId="automation-hub-atelier-visual-hero"
+          imageSrc={AUTOMATION_HERO.src}
+          imageAlt={ko ? AUTOMATION_HERO.altKo : AUTOMATION_HERO.altEn}
+          eyebrow={ko ? AUTOMATION_HERO.eyebrowKo : AUTOMATION_HERO.eyebrowEn}
+          title={ko ? AUTOMATION_HERO.titleKo : AUTOMATION_HERO.titleEn}
+          subtitle={ko ? AUTOMATION_HERO.subtitleKo : AUTOMATION_HERO.subtitleEn}
+          chips={AUTOMATION_HERO.chips.map((chip) => ({
+            label: ko ? chip.labelKo : chip.labelEn,
+            value: ko ? chip.valueKo : chip.valueEn,
+          }))}
+          disclosureLabel={ko ? "사전 검증 안내 · 오디오 가이드" : "Preflight checks & audio guide"}
+          disclosureCount={2}
+        >
+          <p className="m-0">
+            {ko
+              ? "레시피는 현재 로그인한 계정 범위로 격리해 저장되며, 전체 검증과 JSON·CSV 내보내기로 변경 이력을 남길 수 있어요."
+              : "Recipes are stored strictly per active account partition, with batch preflight checks and JSON/CSV archive export."}
+          </p>
+          {AUTOMATION_AUDIO_GUIDE ? (
+            <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-fg">
+                  {ko ? AUTOMATION_AUDIO_GUIDE.titleKo : AUTOMATION_AUDIO_GUIDE.titleEn}
+                </span>
+                <button
+                  type="button"
+                  data-testid="automation-hub-guide-audio-toggle"
+                  aria-pressed={audioOpen}
+                  onClick={() => setAudioOpen((open) => !open)}
+                  className={`${AUDIO_TOGGLE_BTN_CLASS} ${
+                    audioOpen
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                  }`}
+                >
+                  {audioOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                  <Headphones size={14} aria-hidden="true" />
+                  <span>{audioOpen ? (ko ? "오디오 닫기" : "Close audio") : (ko ? "오디오 가이드 듣기" : "Listen to audio guide")}</span>
+                </button>
+              </div>
+              {audioOpen ? (
+                <audio
+                  data-testid="automation-hub-guide-audio-player"
+                  controls
+                  preload="none"
+                  src={AUTOMATION_AUDIO_GUIDE.src}
+                  aria-label={ko ? AUTOMATION_AUDIO_GUIDE.titleKo : AUTOMATION_AUDIO_GUIDE.titleEn}
+                  className="w-full"
+                >
+                  <track
+                    kind="captions"
+                    src={AUTOMATION_AUDIO_GUIDE.captionsSrc}
+                    srcLang={ko ? "ko" : "en"}
+                    label={ko ? "오디오 가이드 자막" : "Audio guide captions"}
+                    default
+                  />
+                </audio>
+              ) : null}
+            </div>
+          ) : null}
+        </AtelierPageVisualHero>
+      </div>
       {!definition || !catalog ? (
         loadError ? (
           <ErrorState

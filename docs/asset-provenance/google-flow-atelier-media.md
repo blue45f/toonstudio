@@ -228,5 +228,19 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 
 물리 QC 합계(Wave 9 신규 73파일): 빈 파일 `0건`, 중복 SHA-256 `0건`, 전 MP4 `h264`/`yuv420p` 확인, 콘택트 시트 4종 육안 검수 통과.
 
+### 4.12 2026-12-22 24시간 롤링 0크레딧 히어로 24종 · NotebookLM ULTRA 한국어 멀티모달 15종 · 생태계 24개 화면 시청각 개편
+
+`2026-12-22` 7대 Google 구독·무료 표면 재실측에서 유료 초과 과금 **`$0`** 및 CAPTCHA 우회 `0건` 원칙으로 Google Flow 영상 지갑 `0 cr`, Flow Music `0 credits`, Google One AI 크레딧 `0` 상태를 확인한 뒤, 24시간 롤링이 열린 Flow `Nano Banana 3` (`0 cr`)과 NotebookLM `ULTRA`·Gemini Ultra 웹 앱의 가용 멀티모달 할당을 소진해 신규 **56개 파일**을 수록·배선했다. 전 파일 빈 파일 `0건`, 고유 SHA-256 `56/56`, 전 MP4 `h264`/`yuv420p` `+faststart` 및 밀착 시트 3종 육안 검수를 통과했다.
+
+| 묶음 | 저장 경로 | 규격 / 수량 | 출처 및 배선 |
+| --- | --- | --- | --- |
+| 1. 발견·프로덕션·리서치·생태계·계정·연동 전용 히어로 24종 | `apps/web/public/brand/atelier-page-heroes/*.webp` | `960×540` WebP 24종 (누적 `107종`) | Google Flow `Nano Banana 3`(`0 cr` 24시간 롤링 창구) 23종 직접 생성 + `image-generator` 1종(`my-space-hero.webp`) 보완, 4×6 밀착 시트 육안 검수 통과. `/discover`, `/ranking`, `/news`, `/guide`, `/insights`, `/cuts/studio`, `/production`, `/create`, `/showcase`, `/market/seller`, `/market/orders`, `/creator/early-access`, `/research`, `/research/assets`, `/research/checklist`, `/ecosystem/education`, `/ecosystem/collaboration`, `/ecosystem/fandom`, `/my`, `/settings/ai`, `/studio/growth`, `/settings/integrations`, `/automation`, `/developers` 24개 정적 라우트 마운트. |
+| 2. Gemini Ultra 생태계 공예 원화 8종 | `apps/web/public/brand/gemini-ultra-ecosystem-craft/*.webp` | `800×600` WebP 8종 | Gemini Ultra 웹 앱(`gemini.google.com/app`, `이미지 생성하기`) 7종 + `image-generator` 1종(`ecosystem-research-desk.webp`), 4×2 밀착 시트 8/8 육안 검수 통과. `atelier-ecosystem-media-packs.ts`, `CreatorBriefingExtras.tsx` 및 마켓·리서치·AI 설정·연동 화면 배선. |
+| 3. NotebookLM `ULTRA` 한국어 동영상 개요 5편 | `apps/web/public/brand/notebooklm-studio-videos/*.{mp4,webp}` | `960×540` `24fps` `yuv420p/tv` H.264 + AAC `96k` `+faststart` MP4 5편(`1.3–2.1 MB`) + `960×540` WebP 포스터 5종 | 기존 5개 노트북(`nbvid-motion-camera`, `nbvid-brush-spatial`, `nbvid-market-fit-collab`, `nbvid-catalog-reading`, `nbvid-community-career`) 동영상 개요 수확·마스터링. `CreatorBriefingExtras.tsx` 및 컷 스튜디오·연재 관리·쇼케이스·판매자·교육·성장 실험실 클릭 마운트(`<video preload="none">`) 배선. |
+| 4. NotebookLM `ULTRA` 한국어 심층 오디오 브리핑 4편 · 인포그래픽 2종 · 슬라이드 표지 4종 | `audio/notebooklm-guides/guide-*.{mp3,vtt}`, `brand/notebooklm-studio-av/*.webp`, `brand/notebooklm-comics/slide-*-cover.webp` | `-16 LUFS` `48 kHz` `96k` MP3 4편(`120s` + `.vtt`, `manifest.json` 누적 `19편`), `1200×675` 인포그래픽 2종(일일 `ULTRA` 인포그래픽 한도 도달 확인), `1200×675` 슬라이드 표지 4종 | 신규 4개 도메인 노트북(`production-serialization`, `discover-ranking-cuts`, `ecosystem-research-fandom`, `automation-developer-api`)에서 전량 수확(인포그래픽은 2종 생성 후 일일 상한 도달 확인). `atelier-ecosystem-media-packs.ts`, `CreatorBriefingExtras.tsx` 및 24개 정적 라우트 클릭 청음(`<audio preload="none">`) 배선. |
+
+물리 QC 합계(신규 56파일): 빈 파일 `0건`, 중복 SHA-256 `0건`, 전 MP4 `h264`/`yuv420p` 확인, 밀착 시트 3종 육안 검수 통과.
+
+
 
 
