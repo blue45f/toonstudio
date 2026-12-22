@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   avatarSideForHand,
+  bodySideOfHand,
   HAND_LM,
   solveHandToFingerBones,
   type HandLandmark,
@@ -113,14 +114,43 @@ describe("studio-vrm-hand-solver", () => {
     expect(Math.abs(bones.rightThumbMetacarpal[0])).toBeGreaterThan(0.01);
   });
 
-  it("avatarSideForHand: HandLandmarker 라벨은 미러 기준 — 미러면 그대로, 비미러면 스왑", () => {
-    // HandLandmarker handedness 는 셀카(미러) 입력을 가정해 분류되므로 Pose 의 해부학적 라벨과 반대다.
-    // 미러(거울 따라하기): 라벨을 그대로 써야 팔(pose 솔버의 좌↔우 스왑 결과)과 같은 손에 손가락이 얹힌다.
-    expect(avatarSideForHand("Left", true)).toBe("left");
-    expect(avatarSideForHand("Right", true)).toBe("right");
-    // 비미러: 라벨을 스왑해 해부학적 측으로 되돌린다(pose 솔버 non-mirror 와 일치).
-    expect(avatarSideForHand("Left", false)).toBe("right");
-    expect(avatarSideForHand("Right", false)).toBe("left");
+  it("엄지는 손바닥 쪽으로 기울면 어느 손이든 손바닥 쪽으로 돈다", () => {
+    // 카메라가 손바닥을 본다. x=오른쪽, y=아래, z=카메라에서 멀어지는 쪽이라 손바닥 쪽은 -z 다.
+    const palmToCamera = (thumbSide: 1 | -1) => makeHand({
+      [HAND_LM.wrist]: [0, 0, 0],
+      [HAND_LM.indexMcp]: [thumbSide * 0.3, -1, 0],
+      [HAND_LM.middleMcp]: [0, -1.05, 0],
+      [HAND_LM.littleMcp]: [thumbSide * -0.5, -0.88, 0],
+      [HAND_LM.thumbCmc]: [thumbSide * 0.38, -0.42, 0],
+      [HAND_LM.thumbMcp]: [thumbSide * 0.72, -0.78, -0.18],
+      [HAND_LM.thumbIp]: [thumbSide * 0.9, -1.02, -0.24],
+      [HAND_LM.thumbTip]: [thumbSide * 1.02, -1.22, -0.28],
+    });
+    // 손가락을 세우고 손바닥을 보이면 엄지는 몸 가운데 쪽, 곧 왼손은 화면 왼쪽에 오고 오른손은 오른쪽에 온다.
+    const [left, right] = [palmToCamera(-1), palmToCamera(1)];
+    expect(solveHandToFingerBones(left, "left").leftThumbMetacarpal![0]).toBeGreaterThan(0.1);
+    expect(solveHandToFingerBones(right, "right").rightThumbMetacarpal![0]).toBeGreaterThan(0.1);
+    // 거울 따라하기에서는 왼손을 본 점으로 아바타 오른손을 움직인다.
+    expect(solveHandToFingerBones(left, "right", "left").rightThumbMetacarpal![0]).toBeGreaterThan(0.1);
+  });
+
+  it("라벨은 사진 속 사람의 실제 손이라 거울 따라하기일 때만 좌우를 바꾼다", () => {
+    expect(avatarSideForHand("Left", false)).toBe("left");
+    expect(avatarSideForHand("Right", false)).toBe("right");
+    expect(avatarSideForHand("Left", true)).toBe("right");
+    expect(avatarSideForHand("Right", true)).toBe("left");
+  });
+
+  it("손목이 한쪽 팔 끝에 있으면 라벨이 달라도 그 팔의 손이다", () => {
+    const body = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5 }));
+    body[15] = { x: 0.7, y: 0.4 }; // 왼손목
+    body[16] = { x: 0.3, y: 0.4 }; // 오른손목
+    expect(bodySideOfHand("Right", { x: 0.69, y: 0.41 }, body)).toBe("left");
+    expect(bodySideOfHand("Left", { x: 0.31, y: 0.42 }, body)).toBe("right");
+    // 두 손목의 가운데쯤이거나 몸을 못 찾았으면 라벨을 따른다.
+    expect(bodySideOfHand("Right", { x: 0.52, y: 0.4 }, body)).toBe("right");
+    expect(bodySideOfHand("Left", { x: 0.69, y: 0.41 }, undefined)).toBe("left");
+    expect(bodySideOfHand("Left", { x: 0.31, y: 0.42 }, body.slice(0, 16))).toBe("left");
   });
 
   it("랜드마크가 21개 미만이면 빈 맵", () => {

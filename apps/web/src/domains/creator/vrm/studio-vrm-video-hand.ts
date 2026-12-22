@@ -10,11 +10,14 @@
 //    정규화 landmarks 로 폴백한다.
 //  - handedness 는 현행 `handedness` 필드 우선, 구 `handednesses` 폴백.
 //  - handedness 신뢰도가 기준 미만이면 그 손을 버린다(몸통/얼굴 경로는 유지).
+//  - 어느 팔의 손인지는 같은 프레임의 몸 손목 자리를 라벨보다 먼저 본다.
 //  - 같은 아바타 측으로 매핑되는 중복 검출은 그 측 전체를 버린다(배열 순서에
 //    따라 덮어쓰지 않는다 — 사진 경로의 ambiguous-side 와 동일).
 
 import {
   avatarSideForHand,
+  bodySideOfHand,
+  handSideOfLabel,
   solveHandToFingerBones,
   type FingerEulerMap,
   type HandLandmark,
@@ -27,8 +30,10 @@ export const STUDIO_VRM_VIDEO_HAND_DEFAULT_MIN_CONFIDENCE = 0.5 as const;
 export type StudioVrmVideoHandSide = "left" | "right";
 
 export interface StudioVrmVideoHandOptions {
-  /** 셀카 거울 모드. 사진 경로의 mirrorHorizontal 과 같은 의미. */
+  /** 거울 따라하기. 몸 솔버에 준 값과 같아야 손가락이 제 팔에 붙는다. */
   readonly mirror: boolean;
+  /** 같은 영상에서 찾은 몸의 정규화 랜드마크. 손이 어느 팔 끝에 있는지 가린다. */
+  readonly bodyLandmarks?: readonly Readonly<{ x: number; y: number }>[];
   /** handedness 신뢰도 하한(0~1). 기본 0.5. 범위 밖 값은 기본값으로 대체. */
   readonly minimumHandednessConfidence?: number;
 }
@@ -126,15 +131,20 @@ export function createStudioVrmVideoHandFrameResult(
       : [];
 
   const handCount = Math.min(normalizedSets.length, STUDIO_VRM_VIDEO_HAND_MAX_HANDS);
-  const accepted: Array<{ side: StudioVrmVideoHandSide; landmarks: readonly HandLandmark[] }> = [];
+  const accepted: Array<{
+    side: StudioVrmVideoHandSide;
+    label: "Left" | "Right";
+    landmarks: readonly HandLandmark[];
+  }> = [];
   for (let index = 0; index < handCount; index += 1) {
     const label = readHandednessLabel(handednessSets, index, minimumConfidence);
     if (!label) continue;
     // 월드 좌표 우선(사진 경로와 같은 솔버 입력), 무효하면 정규화 좌표로 폴백.
-    const landmarks = copyLandmarkArray(worldSets[index], false)
-      ?? copyLandmarkArray(normalizedSets[index], true);
+    const normalized = copyLandmarkArray(normalizedSets[index], true);
+    const landmarks = copyLandmarkArray(worldSets[index], false) ?? normalized;
     if (!landmarks) continue;
-    accepted.push({ side: avatarSideForHand(label, mirror), landmarks });
+    const bodySide = bodySideOfHand(label, normalized?.[0], options?.bodyLandmarks);
+    accepted.push({ side: avatarSideForHand(bodySide, mirror), label, landmarks });
   }
 
   const counts = new Map<StudioVrmVideoHandSide, number>();
@@ -147,7 +157,10 @@ export function createStudioVrmVideoHandFrameResult(
 
   const fingers: FingerEulerMap = {};
   for (const detection of solved) {
-    Object.assign(fingers, solveHandToFingerBones(detection.landmarks, detection.side));
+    Object.assign(
+      fingers,
+      solveHandToFingerBones(detection.landmarks, detection.side, handSideOfLabel(detection.label)),
+    );
   }
 
   return Object.freeze({

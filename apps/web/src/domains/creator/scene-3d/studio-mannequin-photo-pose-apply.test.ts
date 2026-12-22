@@ -164,8 +164,8 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     const partial = createStudioMannequinPhotoPoseApplyPlan({
       mediaPipeLandmarks: missingArm,
       handDetections: [
-        { side: "left", handedness: "Right", worldLandmarks: palmFacingLeft("left") },
-        { side: "right", handedness: "Left", worldLandmarks: palmFacingLeft("right") },
+        { side: "left", handedness: "Left", worldLandmarks: palmFacingLeft("left") },
+        { side: "right", handedness: "Right", worldLandmarks: palmFacingLeft("right") },
       ],
       jointScope: "arms",
     });
@@ -209,8 +209,8 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
   it("maps validated hand detections to wrist joints", () => {
     const plan = createStudioMannequinPhotoPoseApplyPlan({
       handDetections: [
-        { side: "left", handedness: "Right", worldLandmarks: palmFacingLeft("left") },
-        { side: "right", handedness: "Left", worldLandmarks: palmFacingLeft("right") },
+        { side: "left", handedness: "Left", worldLandmarks: palmFacingLeft("left") },
+        { side: "right", handedness: "Right", worldLandmarks: palmFacingLeft("right") },
       ],
       mirrorMode: false,
     });
@@ -232,8 +232,8 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
   it("fails closed when both detections map to the same wrist side", () => {
     const plan = createStudioMannequinPhotoPoseApplyPlan({
       handDetections: [
-        { side: "left", handedness: "Right", worldLandmarks: openPalm("left") },
-        { side: "left", handedness: "Right", worldLandmarks: openPalm("left") },
+        { side: "left", handedness: "Left", worldLandmarks: openPalm("left") },
+        { side: "left", handedness: "Left", worldLandmarks: openPalm("left") },
       ],
       mirrorMode: false,
     });
@@ -250,7 +250,7 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     const plan = createStudioMannequinPhotoPoseApplyPlan({
       currentPose,
       handDetections: [
-        { side: "left", handedness: "Right", worldLandmarks: openPalm("left").slice(0, 10) },
+        { side: "left", handedness: "Left", worldLandmarks: openPalm("left").slice(0, 10) },
       ],
       mirrorMode: false,
     });

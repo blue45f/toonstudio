@@ -155,8 +155,8 @@ const photoPoseScannerMocks = vi.hoisted(() => {
       ...payload,
       sourceName: "photo-hands.png",
       handDetections: [
-        { side: "left", handedness: "Right", worldLandmarks: rotatedPalm("left") },
-        { side: "right", handedness: "Left", worldLandmarks: rotatedPalm("right") },
+        { side: "left", handedness: "Left", worldLandmarks: rotatedPalm("left") },
+        { side: "right", handedness: "Right", worldLandmarks: rotatedPalm("right") },
       ],
     },
   };

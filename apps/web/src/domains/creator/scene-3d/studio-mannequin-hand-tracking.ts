@@ -27,6 +27,7 @@ import {
 } from "../workspace/mediapipe-vision-init-arbiter";
 import {
   avatarSideForHand,
+  handSideOfLabel,
   HAND_LM,
   type HandLandmark,
 } from "../vrm/studio-vrm-hand-solver";
@@ -190,21 +191,12 @@ export function mirrorStudioMannequinHandEuler(
   return [euler[0], -euler[1], -euler[2]];
 }
 
-/**
- * HandLandmarker 라벨 → 랜드마크 기하 자체의 좌우. 라벨은 셀카(미러) 입력을 가정해
- * 뒤집혀 나오므로, 기하 측을 복원하려면 미러와 무관하게 항상 스왑한다.
- * (`avatarSideForHand(label, false)` 와 같다.)
- */
-function geometrySideForHandLabel(label: "Left" | "Right"): StudioMannequinHandSide {
-  return avatarSideForHand(label, false);
-}
-
 // ── 사진 경로: 검증된 손 검출 → 손목 회전 ────────────────────────────────────
 
 export interface StudioMannequinHandDetectionInput {
   /** 구동할 아바타 관절 측. */
   readonly side: StudioMannequinHandSide;
-  /** 원시 handedness 라벨. 기하 측 복원에 쓴다(셀카 가정으로 뒤집혀 있음). */
+  /** HandLandmarker 라벨. 랜드마크가 어느 손의 모양인지 알려 준다. */
   readonly handedness: "Left" | "Right";
   readonly worldLandmarks: readonly HandLandmark[];
 }
@@ -252,7 +244,7 @@ export function solveMannequinHandWristsFromDetections(
     }
     const euler = solveMannequinHandWristEuler(
       detection.worldLandmarks,
-      geometrySideForHandLabel(handedness),
+      handSideOfLabel(handedness),
     );
     if (!euler) {
       if (!skippedSides.includes(side)) skippedSides.push(side);
@@ -354,11 +346,11 @@ export function createStudioMannequinHandFrameResult(
   for (let index = 0; index < handCount; index += 1) {
     const label = readHandednessLabel(handednessSets, index, minimumConfidence);
     if (!label) continue;
-    // 구동할 관절 측은 미러 모드 기준, 기하 측(엄지 방향)은 라벨의 뒤집힘을 복원한 값.
+    // 구동할 관절 측은 미러 모드 기준, 기하 측(엄지 방향)은 라벨 그대로다.
     // 신체 경로와 같은 "거울 따라하기": 기하 프레임에서 풀고 오일러만 YZ 반사한다.
     // 입력 x 를 뒤집어 재계산하지 않는다(손잡이성이 깨진다는 신체 경로의 경고와 동일).
     const side = avatarSideForHand(label, mirror);
-    const geometrySide = geometrySideForHandLabel(label);
+    const geometrySide = handSideOfLabel(label);
     // 월드 좌표 우선, 무효하면 정규화 좌표로 폴백.
     const landmarks = copyHandLandmarkArray(worldSets[index], false)
       ?? copyHandLandmarkArray(normalizedSets[index], true);

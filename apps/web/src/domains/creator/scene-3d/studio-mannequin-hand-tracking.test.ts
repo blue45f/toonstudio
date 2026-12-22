@@ -71,7 +71,7 @@ function frameResult(
   scores?: readonly number[],
   mutate?: (raw: { landmarks: HandLandmark[][]; worldLandmarks: HandLandmark[][] }) => void,
 ) {
-  // 라벨은 셀카(미러) 가정의 뒤집힌 값: 기하 복원은 avatarSideForHand(label, false).
+  // 라벨은 그림 속 사람의 실제 손이다.
   const landmarks = labels.map((label) => openPalm(avatarSideForHand(label, false)));
   const worldLandmarks = landmarks.map((hand) =>
     hand.map(({ x, y, z }) => ({ x: x * 10, y: y * 10, z: z * 10 })),
@@ -140,7 +140,7 @@ describe("createStudioMannequinHandFrameResult", () => {
     const none = createStudioMannequinHandFrameResult(frameResult([]), { mirror: true });
     expect(none).toMatchObject({ detectedSides: [], droppedSides: [], wrists: {} });
 
-    const one = createStudioMannequinHandFrameResult(frameResult(["Left"]), {
+    const one = createStudioMannequinHandFrameResult(frameResult(["Right"]), {
       mirror: true,
     });
     expect(one.detectedSides).toEqual(["left"]);
@@ -148,7 +148,7 @@ describe("createStudioMannequinHandFrameResult", () => {
     expect(one.wrists.leftHand).toBeDefined();
     expect(one.wrists.rightHand).toBeUndefined();
 
-    const two = createStudioMannequinHandFrameResult(frameResult(["Left", "Right"]), {
+    const two = createStudioMannequinHandFrameResult(frameResult(["Right", "Left"]), {
       mirror: true,
     });
     expect(two.detectedSides).toEqual(["left", "right"]);
@@ -157,10 +157,10 @@ describe("createStudioMannequinHandFrameResult", () => {
   });
 
   it("미러 설정에 따라 handedness 라벨을 마네킹 측으로 매핑한다", () => {
-    const mirrored = createStudioMannequinHandFrameResult(frameResult(["Left"]), {
+    const mirrored = createStudioMannequinHandFrameResult(frameResult(["Right"]), {
       mirror: true,
     });
-    const anatomical = createStudioMannequinHandFrameResult(frameResult(["Left"]), {
+    const anatomical = createStudioMannequinHandFrameResult(frameResult(["Right"]), {
       mirror: false,
     });
     expect(mirrored.detectedSides).toEqual(["left"]);
@@ -173,12 +173,12 @@ describe("createStudioMannequinHandFrameResult", () => {
     const geometric = requireEuler(geometry, "left");
     expect(geometric[1]).toBeCloseTo(-Math.PI / 2, 5);
 
-    // 셀카 가정: 해부학적 왼손 → 라벨 "Right".
+    // 해부학적 왼손의 라벨은 "Left"다.
     const framed = createStudioMannequinHandFrameResult(
       {
         landmarks: [geometry],
         worldLandmarks: [geometry.map(({ x, y, z }) => ({ x: x * 10, y: y * 10, z: z * 10 }))],
-        handedness: [[{ categoryName: "Right", score: 0.9 }]],
+        handedness: [[{ categoryName: "Left", score: 0.9 }]],
       },
       { mirror: true },
     );
@@ -199,11 +199,11 @@ describe("createStudioMannequinHandFrameResult", () => {
       {
         landmarks: [geometry],
         worldLandmarks: [geometry.map(({ x, y, z }) => ({ x: x * 10, y: y * 10, z: z * 10 }))],
-        handedness: [[{ categoryName: "Left", score: 0.9 }]],
+        handedness: [[{ categoryName: "Right", score: 0.9 }]],
       },
       { mirror: false },
     );
-    // 비미러: 라벨 "Left" → 해부학적 오른손 → 아바타 오른쪽.
+    // 비미러: 라벨 "Right" → 해부학적 오른손 → 아바타 오른쪽.
     expect(framed.detectedSides).toEqual(["right"]);
     const wrist = framed.wrists.rightHand;
     if (!wrist) throw new Error("expected right wrist in non-mirror mode");
@@ -213,7 +213,7 @@ describe("createStudioMannequinHandFrameResult", () => {
   });
 
   it("같은 측 중복 검출은 배열 순서 덮어쓰기 대신 그 측을 통째로 버린다", () => {
-    const duplicate = createStudioMannequinHandFrameResult(frameResult(["Left", "Left"]), {
+    const duplicate = createStudioMannequinHandFrameResult(frameResult(["Right", "Right"]), {
       mirror: true,
     });
     expect(duplicate.detectedSides).toEqual([]);
@@ -222,14 +222,14 @@ describe("createStudioMannequinHandFrameResult", () => {
   });
 
   it("신뢰도 미달 손은 버리고 유효한 손은 유지한다", () => {
-    const mixed = createStudioMannequinHandFrameResult(frameResult(["Left", "Right"], [0.9, 0.2]), {
+    const mixed = createStudioMannequinHandFrameResult(frameResult(["Right", "Left"], [0.9, 0.2]), {
       mirror: true,
     });
     expect(mixed.detectedSides).toEqual(["left"]);
     expect(mixed.wrists.leftHand).toBeDefined();
     expect(mixed.wrists.rightHand).toBeUndefined();
 
-    const custom = createStudioMannequinHandFrameResult(frameResult(["Right"], [0.85]), {
+    const custom = createStudioMannequinHandFrameResult(frameResult(["Left"], [0.85]), {
       mirror: true,
       minimumHandednessConfidence: 0.9,
     });
@@ -251,7 +251,7 @@ describe("createStudioMannequinHandFrameResult", () => {
 
   it("21개 미만 랜드마크·비유한 좌표 손은 버린다", () => {
     const short = createStudioMannequinHandFrameResult(
-      frameResult(["Left"], undefined, ({ landmarks, worldLandmarks }) => {
+      frameResult(["Right"], undefined, ({ landmarks, worldLandmarks }) => {
         const normalized = landmarks[0];
         const world = worldLandmarks[0];
         if (normalized) landmarks[0] = normalized.slice(0, 20);
@@ -263,7 +263,7 @@ describe("createStudioMannequinHandFrameResult", () => {
     expect(short.wrists).toEqual({});
 
     const nonFinite = createStudioMannequinHandFrameResult(
-      frameResult(["Left"], undefined, ({ landmarks, worldLandmarks }) => {
+      frameResult(["Right"], undefined, ({ landmarks, worldLandmarks }) => {
         const normalized = landmarks[0];
         const world = worldLandmarks[0];
         const normalizedPoint = normalized?.[0];
@@ -282,7 +282,7 @@ describe("createStudioMannequinHandFrameResult", () => {
   });
 
   it("worldLandmarks 가 손상되면 정규화 landmarks 로 폴백한다", () => {
-    const raw = frameResult(["Left"]);
+    const raw = frameResult(["Right"]);
     const fallback = createStudioMannequinHandFrameResult(
       { ...raw, worldLandmarks: [[{ x: 0, y: 0, z: 0 }]] },
       { mirror: true },
@@ -292,7 +292,7 @@ describe("createStudioMannequinHandFrameResult", () => {
   });
 
   it("deprecated handednesses 필드를 폴백으로 읽는다", () => {
-    const raw = frameResult(["Right"]);
+    const raw = frameResult(["Left"]);
     const legacy = createStudioMannequinHandFrameResult(
       { landmarks: raw.landmarks, handednesses: raw.handedness },
       { mirror: true },
@@ -302,7 +302,7 @@ describe("createStudioMannequinHandFrameResult", () => {
 
   it("3개 이상 손은 처음 2개만 처리한다", () => {
     const three = createStudioMannequinHandFrameResult(
-      frameResult(["Left", "Right", "Left"]),
+      frameResult(["Right", "Left", "Right"]),
       { mirror: true },
     );
     expect(three.detectedSides).toEqual(["left", "right"]);
@@ -310,7 +310,7 @@ describe("createStudioMannequinHandFrameResult", () => {
   });
 
   it("범위 밖 신뢰도 옵션은 기본값(0.5)으로 대체한다", () => {
-    const low = createStudioMannequinHandFrameResult(frameResult(["Left"], [0.4]), {
+    const low = createStudioMannequinHandFrameResult(frameResult(["Right"], [0.4]), {
       mirror: true,
       minimumHandednessConfidence: 99,
     });
@@ -321,8 +321,8 @@ describe("createStudioMannequinHandFrameResult", () => {
 describe("solveMannequinHandWristsFromDetections", () => {
   it("검증된 검출 목록을 손목 관절 회전으로 바꾼다", () => {
     const result = solveMannequinHandWristsFromDetections([
-      { side: "left", handedness: "Right", worldLandmarks: openPalm("left") },
-      { side: "right", handedness: "Left", worldLandmarks: openPalm("right") },
+      { side: "left", handedness: "Left", worldLandmarks: openPalm("left") },
+      { side: "right", handedness: "Right", worldLandmarks: openPalm("right") },
     ]);
     expect(result.appliedSides).toEqual(["left", "right"]);
     expect(result.skippedSides).toEqual([]);
@@ -334,7 +334,7 @@ describe("solveMannequinHandWristsFromDetections", () => {
     const geometry = palmFacingLeft("left");
     const geometric = requireEuler(geometry, "left");
     const result = solveMannequinHandWristsFromDetections([
-      { side: "left", handedness: "Right", worldLandmarks: geometry },
+      { side: "left", handedness: "Left", worldLandmarks: geometry },
     ]);
     const wrist = result.wrists.leftHand;
     if (!wrist) throw new Error("expected left wrist in photo path");
@@ -346,8 +346,8 @@ describe("solveMannequinHandWristsFromDetections", () => {
   it("같은 측 중복 검출은 그 측을 fail-closed 로 버린다", () => {
     // 스캐너는 최대 2손만 보장하므로 현실적인 중복은 2개 검출이 같은 측에 매핑되는 경우.
     const result = solveMannequinHandWristsFromDetections([
-      { side: "left", handedness: "Right", worldLandmarks: openPalm("left") },
-      { side: "left", handedness: "Right", worldLandmarks: openPalm("left") },
+      { side: "left", handedness: "Left", worldLandmarks: openPalm("left") },
+      { side: "left", handedness: "Left", worldLandmarks: openPalm("left") },
     ]);
     expect(result.appliedSides).toEqual([]);
     expect(result.skippedSides).toEqual(["left"]);
@@ -357,8 +357,8 @@ describe("solveMannequinHandWristsFromDetections", () => {
   it("손상된 검출은 건너뛰고 유효한 측만 적용한다", () => {
     const broken = openPalm("left").slice(0, 10);
     const result = solveMannequinHandWristsFromDetections([
-      { side: "left", handedness: "Right", worldLandmarks: broken },
-      { side: "right", handedness: "Left", worldLandmarks: openPalm("right") },
+      { side: "left", handedness: "Left", worldLandmarks: broken },
+      { side: "right", handedness: "Right", worldLandmarks: openPalm("right") },
     ]);
     expect(result.appliedSides).toEqual(["right"]);
     expect(result.skippedSides).toEqual(["left"]);
@@ -368,10 +368,10 @@ describe("solveMannequinHandWristsFromDetections", () => {
     const result = solveMannequinHandWristsFromDetections([
       {
         side: "left",
-        handedness: "Unknown" as "Left",
+        handedness: "Unknown" as "Right",
         worldLandmarks: openPalm("left"),
       },
-      { side: "right", handedness: "Left", worldLandmarks: openPalm("right") },
+      { side: "right", handedness: "Right", worldLandmarks: openPalm("right") },
     ]);
     expect(result.appliedSides).toEqual(["right"]);
     expect(result.skippedSides).toEqual(["left"]);
@@ -384,7 +384,7 @@ describe("solveMannequinHandWristsFromDetections", () => {
     const overflow = solveMannequinHandWristsFromDetections(
       Array.from({ length: STUDIO_MANNEQUIN_HAND_MAX_HANDS + 1 }, () => ({
         side: "left" as const,
-        handedness: "Right" as const,
+        handedness: "Left" as const,
         worldLandmarks: openPalm("left"),
       })),
     );

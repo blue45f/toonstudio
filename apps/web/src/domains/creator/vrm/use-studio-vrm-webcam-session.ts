@@ -259,6 +259,7 @@ export function useStudioVrmWebcamSession({
 
     let active = true;
     let lastVideoTime = -1;
+    let bodyLandmarks: readonly { x: number; y: number }[] | undefined;
     let detectionExpiry: ReturnType<typeof setTimeout> | undefined;
     let requestId: number;
     let videoFrameCallbackId: number | null = null;
@@ -404,6 +405,7 @@ export function useStudioVrmWebcamSession({
               if (!quality || quality.shouldRunPose(frameIndex)) {
                 const poseResult = currentPoseLandmarker.detectForVideo(currentVideo, timestamp);
                 lastPoseBonesRef.current = processPoseResult(poseResult, options.mirrorMode);
+                bodyLandmarks = poseResult?.landmarks?.[0];
               }
               const poseBones = lastPoseBonesRef.current;
 
@@ -497,6 +499,7 @@ export function useStudioVrmWebcamSession({
                   const handResult = handLm.detectForVideo(currentVideo, timestamp);
                   lastFingersRef.current = createStudioVrmVideoHandFrameResult(handResult, {
                     mirror: options.mirrorMode,
+                    bodyLandmarks,
                   }).fingers;
                 }
                 if (lastFingersRef.current) vrmData.fingers = lastFingersRef.current;

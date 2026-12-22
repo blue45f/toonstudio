@@ -137,7 +137,8 @@ export function inferStudioVrmPhotoPoseFromImage(
           rawHandResult = options.handDetector.detect(preprocessed.bitmap);
           assertCurrentGeneration(preprocessed.generationId, options);
           hands = createStudioVrmPhotoHandInferenceResult(rawHandResult, {
-            mirrorHorizontal: preprocessed.output.mirrorHorizontal,
+            mirror: options.mirrorPose ?? false,
+            bodyLandmarks: inference.normalizedLandmarks,
             minimumHandednessConfidence: options.minimumHandednessConfidence,
           });
         } catch (error) {
