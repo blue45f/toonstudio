@@ -8,6 +8,7 @@ import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test
 import { CharacterShaperCameraStyleSelect, CharacterShaperGazeSelect } from "./CharacterSculptCameraControls";
 import { CharacterShaperOrbitControls } from "./CharacterSculptOrbitControls";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterSculptSessionSettingsProvider";
+import { characterCameraContacts } from "./character-camera-contacts";
 import {
   canOrbitCharacterWithLeftMouse,
   characterShaperOrbitMouseButtons,
@@ -26,12 +27,20 @@ const bridge = vi.hoisted(() => ({
 }));
 vi.mock("@react-three/fiber", () => ({ useThree: () => bridge.state }));
 vi.mock("@react-three/drei/core/OrbitControls.js", async () => {
-  const { forwardRef, useImperativeHandle } = await import("react");
-  return { OrbitControls: forwardRef(function TestOrbit(props: Damping, ref) {
+  const { forwardRef, useEffect, useImperativeHandle } = await import("react");
+  const { OrbitControls: Native } = await import("three-stdlib");
+  return { OrbitControls: forwardRef(function TestOrbit({ domElement, ...props }: Damping & { readonly domElement: HTMLElement }, ref) {
     useImperativeHandle(ref, () => {
       bridge.applyDamping(props);
       return bridge.controls;
     });
+    // 실제 컴포넌트처럼 받은 요소에 조작기를 단다.
+    useEffect(() => {
+      const { controls } = bridge;
+      if (!(controls instanceof Native)) return;
+      controls.connect(domElement);
+      return () => controls.dispose();
+    }, [domElement]);
     return null;
   }) };
 });
@@ -50,11 +59,11 @@ function viewportOrbit(width = 357, height = 250) {
   canvas.releasePointerCapture = vi.fn();
   const camera = new PerspectiveCamera(45, width / height, 0.1, 100);
   camera.position.set(0, 1.5, 0.6);
-  const orbit = new NativeOrbitControls(camera, canvas);
+  const orbit = new NativeOrbitControls(camera);
   orbit.target.set(0, 1.5, 0);
   orbit.update();
   bridge.controls = orbit;
-  bridge.state = { camera, gl: { domElement: canvas }, invalidate: vi.fn() };
+  bridge.state = { camera, events: {}, gl: { domElement: canvas }, invalidate: vi.fn() };
   bridge.applyDamping.mockImplementation(({ enableDamping, dampingFactor }) => {
     orbit.enableDamping = enableDamping;
     orbit.dampingFactor = dampingFactor;
@@ -236,9 +245,25 @@ describe("셰이퍼 설정과 실제 카메라 포트 연결", () => {
     } finally { mobile.dispose(); }
   });
 
+  it("편집 도구는 캔버스로 카메라 입구를 찾아, 돌리던 손가락을 놓게 한다", () => {
+    const mobile = viewportOrbit();
+    const { orbit, canvas, pointer } = mobile;
+    try {
+      mobile.reducedMotion(true);
+      pointer("pointerdown", 100);
+      pointer("pointermove", 110);
+      const turned = orbit.getAzimuthalAngle();
+      expect(turned).not.toBe(0);
+      characterCameraContacts(canvas)?.release();
+      pointer("pointermove", 140);
+      expect(orbit.getAzimuthalAngle()).toBe(turned);
+    } finally { mobile.dispose(); }
+    expect(characterCameraContacts(canvas)).toBeNull();
+  });
+
   it("UI 변경 뒤 pointerdown의 modifier가 OrbitControls mouseButtons에 반영된다", () => {
     const canvas = document.createElement("canvas");
-    bridge.state = { camera: new PerspectiveCamera(), gl: { domElement: canvas }, invalidate: vi.fn() };
+    bridge.state = { camera: new PerspectiveCamera(), events: {}, gl: { domElement: canvas }, invalidate: vi.fn() };
     render(<CharacterShaperSessionSettingsProvider>
       <CharacterShaperCameraStyleSelect /><CharacterShaperOrbitControls />
     </CharacterShaperSessionSettingsProvider>);
@@ -257,9 +282,9 @@ describe("셰이퍼 설정과 실제 카메라 포트 연결", () => {
     Object.defineProperties(canvas, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
     canvas.releasePointerCapture = vi.fn();
     const camera = new PerspectiveCamera(45, 4 / 3, 0.1, 100); camera.position.set(0, 2, 5);
-    const native = new NativeOrbitControls(camera, canvas); native.target.set(0, 1, 0); native.update();
+    const native = new NativeOrbitControls(camera); native.target.set(0, 1, 0); native.update();
     bridge.controls = native;
-    bridge.state = { camera, gl: { domElement: canvas }, invalidate: vi.fn() };
+    bridge.state = { camera, events: {}, gl: { domElement: canvas }, invalidate: vi.fn() };
     const view = render(<CharacterShaperSessionSettingsProvider>
       <CharacterShaperCameraStyleSelect /><CharacterShaperOrbitControls />
     </CharacterShaperSessionSettingsProvider>);
@@ -295,7 +320,7 @@ describe("셰이퍼 설정과 실제 카메라 포트 연결", () => {
   it("시선 선택과 F10이 LookAt을 바꾸며 웹캠 재개·unmount가 이전 소유권을 복원한다", () => {
     const camera = new PerspectiveCamera(); const previousTarget = new Object3D();
     const lookAt: CharacterShaperLookAtPort = { target: previousTarget, autoUpdate: false, yaw: 12, pitch: -8, update: vi.fn() };
-    bridge.state = { camera, gl: { domElement: document.createElement("canvas") }, invalidate: vi.fn() };
+    bridge.state = { camera, events: {}, gl: { domElement: document.createElement("canvas") }, invalidate: vi.fn() };
     function App({ paused = false }: { readonly paused?: boolean }) {
       return <CharacterShaperSessionSettingsProvider gazeAvailable={!paused}>
         <CharacterShaperGazeSelect h={vrmPoserHostFixture({ status: "ready", vrm: { lookAt }, webcamActive: paused })} />

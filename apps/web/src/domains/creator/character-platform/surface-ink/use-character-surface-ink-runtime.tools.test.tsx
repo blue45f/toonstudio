@@ -51,6 +51,8 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); bvhGate.hidePeek = false; bv
 const MODEL_KEY = "model-tools";
 
 interface PointerInit {
+  /** 손가락 · 펜의 식별자. 기본 1. */
+  readonly id?: number;
   readonly x: number;
   readonly y?: number;
   readonly time?: number;
@@ -91,7 +93,7 @@ function fixture() {
   const pointer = (type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel" | "lostpointercapture", init: PointerInit) => {
     const event = new MouseEvent(type, { button: 0, clientX: init.x, clientY: init.y ?? 50, bubbles: true, cancelable: true });
     Object.defineProperties(event, {
-      pointerId: { value: 1 },
+      pointerId: { value: init.id ?? 1 },
       pressure: { value: init.pressure ?? 0.5 },
       ...(init.pointerType ? { pointerType: { value: init.pointerType } } : {}),
       ...(init.time === undefined ? {} : { timeStamp: { value: init.time } }),
@@ -188,6 +190,19 @@ describe("3D 펜선 지우개", () => {
     expect(f.ribbonMeshes().every((ribbon) => ribbon.visible)).toBe(true);
     expect(hook.result.current.notice).toContain("지우기를 취소했어요");
     act(() => { f.pointer("pointerup", { x: 25, y: 52 }); });
+    expect(onDocumentChange).not.toHaveBeenCalled();
+  });
+
+  it("문지르다 둘째 손가락이 닿으면 숨긴 리본을 바로 되돌리고, 떼도 지우지 않는다", () => {
+    const f = fixture();
+    const { hook, onDocumentChange } = controlled(f, f.document);
+    act(() => { hook.result.current.setTool("eraser"); hook.result.current.setActive(true); });
+    act(() => { f.pointer("pointerdown", { x: 24, pointerType: "touch" }); f.pointer("pointermove", { x: 25, y: 52, pointerType: "touch" }); });
+    expect(f.ribbonMeshes().filter((ribbon) => ribbon.visible)).toHaveLength(0);
+    act(() => { f.pointer("pointerdown", { id: 2, x: 60, pointerType: "touch" }); });
+    expect(f.ribbonMeshes().every((ribbon) => ribbon.visible)).toBe(true);
+    expect(hook.result.current.notice).toBe("손가락이 하나 더 닿아 지우기를 취소했어요.");
+    act(() => { f.pointer("pointerup", { x: 25, y: 52, pointerType: "touch" }); f.pointer("pointerup", { id: 2, x: 60, pointerType: "touch" }); });
     expect(onDocumentChange).not.toHaveBeenCalled();
   });
 
