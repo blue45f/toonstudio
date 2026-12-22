@@ -42,6 +42,11 @@ describe("clipFolderGroup", () => {
     expect(clipFolderGroup(unnamed, unnamed[0]!, "g")).toEqual({ id: "g", name: "레이어", collapsed: true, hidden: true, locked: true });
   });
 
+  it("이름에 든 제어 문자는 빈칸으로 바꾼다. 실시간 공동 편집은 그런 이름을 받지 않는다", () => {
+    const named = [clipLayer({ index: 0, kind: "folder", name: "1화\r\n배경\u0085" }), clipLayer({ index: 1, kind: "folder", name: "\t\n", parentIndex: 0 })];
+    expect(clipFolderGroup(named, named[1]!, "g").name).toBe("1화 배경  / 폴더");
+  });
+
   it("긴 이름은 안쪽 이름이 남게 앞을 잘라 200자로 맞춘다", () => {
     const nameOf = (outer: number): string => {
       const long = [clipLayer({ index: 0, kind: "folder", name: "바".repeat(outer) }), clipLayer({ index: 1, kind: "folder", name: "안쪽", parentIndex: 0 })];

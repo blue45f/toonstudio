@@ -18,6 +18,12 @@ const MAX_NAME_LENGTH = 200;
 
 export const isClipFolder = ({ kind }: Pick<ClipLayer, "kind">): boolean => kind === "folder" || kind === "frame-folder";
 
+/** 그룹 이름에 쓸 레이어의 이름. 제어 문자가 든 이름은 실시간 공동 편집이 받지 않으므로 빈칸으로 바꾼다. */
+const nameOf = (layer: ClipLayer): string => {
+  const name = layer.name.replace(/\p{Cc}+/gu, " ");
+  return name.trim().length > 0 ? name : isClipFolder(layer) ? "폴더" : "레이어";
+};
+
 /** 레이어가 든 폴더들. 바로 위 폴더부터 바깥으로 간다. */
 export function clipEnclosingFolders(layers: readonly ClipLayer[], layer: ClipLayer): readonly ClipLayer[] {
   const folders: ClipLayer[] = [];
@@ -35,7 +41,7 @@ export function clipEnclosingFolders(layers: readonly ClipLayer[], layer: ClipLa
  */
 export function clipFolderGroup(layers: readonly ClipLayer[], source: ClipLayer, id: string): LayerGroup {
   const path = [source, ...clipEnclosingFolders(layers, source)];
-  const name = path.map((step) => (step.name.trim().length > 0 ? step.name : isClipFolder(step) ? "폴더" : "레이어")).reverse().join(" / ");
+  const name = path.map(nameOf).reverse().join(" / ");
   return {
     id,
     name: name.length <= MAX_NAME_LENGTH ? name : `…${name.slice(1 - MAX_NAME_LENGTH)}`,
