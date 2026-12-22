@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClipBrushStyle, ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document";
-import { CLIP_PLAIN_PAINT, CLIP_SIZE_BY_PRESSURE, clipBrushStyle, clipBrushTips, clipFaintBrushStyle, clipRibbonStyle, clipStroke, clipTipImage, type ClipPointSpec } from "./clip-convert-test-kit";
+import { CLIP_PLAIN_PAINT, CLIP_SIZE_BY_PRESSURE, CLIP_SUBTRACT_TEXTURE, clipBrushStyle, clipFaintBrushStyle, clipFlatTexture, clipRibbonStyle, clipStroke, clipTipImage, clipTipPictures, type ClipPointSpec } from "./clip-convert-test-kit";
 import { convertClipStrokes, createClipVectorBudget, type ClipConvertedStrokes, type ClipStrokeContext } from "./clip-stroke-convert";
 
 const ERASER = 27;
@@ -135,7 +135,7 @@ describe("convertClipStrokes", () => {
   it.each([
     { name: "끝 모양 그림", style: clipBrushStyle({ StyleFlag: 0x10 }) },
     { name: "리본", style: clipBrushStyle({ StyleFlag: 0x20 }) },
-    { name: "종이 질감", style: clipBrushStyle({ TexturePattern: 7 }) },
+    { name: "종이 질감", style: clipBrushStyle({ TexturePattern: 7, TextureFlag: 1 }) },
     { name: "분사", style: clipBrushStyle({ SprayFlag: 1 }) },
     { name: "부드러운 끝", style: clipBrushStyle({}, { Hardness: 0.5 }) },
     { name: "이중 브러시", style: { ...clipBrushStyle(), dualStyleId: 9, dualStyle: clipBrushStyle() } },
@@ -143,10 +143,21 @@ describe("convertClipStrokes", () => {
     expect((await convert([clipStroke(line(0, 0, 100, 0))], { brushStyles: styles([1, style]) })).notes).toEqual([TEXTURE]);
   });
 
+  it("종이 질감은 켰을 때만 획을 옅게 하고, 획의 불투명도를 곱한 덮임에 걸린다", async () => {
+    const densityOf = async (integers: Parameters<typeof clipBrushStyle>[0], opacity: number): Promise<readonly [number, readonly string[]]> => {
+      const converted = await convert([clipStroke(line(0, 0, 100, 0), 20, { opacity })], { brushStyles: styles([1, clipBrushStyle(integers)]), brushPictures: clipFlatTexture(51) });
+      return [Math.round(linesOf(converted)[0]!.density * 1000) / 1000, converted.notes];
+    };
+    expect(await densityOf(CLIP_SUBTRACT_TEXTURE, 1)).toEqual([0.8, [TEXTURE]]);
+    // (0.4 − 0.2) ÷ 0.4: 획의 불투명도는 요소에 따로 곱한다.
+    expect(await densityOf(CLIP_SUBTRACT_TEXTURE, 0.4)).toEqual([0.5, [TEXTURE]]);
+    expect(await densityOf({ ...CLIP_SUBTRACT_TEXTURE, TextureFlag: 0x100 }, 1)).toEqual([1, []]);
+  });
+
   it("그림으로 찍는 획은 그림이 상자를 채우는 만큼만 굵다", async () => {
     const radiusWith = async (PatternStyle: number): Promise<number> => {
       // 10×40 그림을 채우는 넓이 400과 같은 원의 반지름은 11.28이고, 긴 변의 절반은 20이다.
-      const [stroke] = linesOf(await convert([clipStroke(line(0, 0, 100, 0), 20)], { brushStyles: styles([1, clipBrushStyle({ StyleFlag: 0x10, PatternStyle })]), brushTips: clipBrushTips(clipTipImage(10, 40)) }));
+      const [stroke] = linesOf(await convert([clipStroke(line(0, 0, 100, 0), 20)], { brushStyles: styles([1, clipBrushStyle({ StyleFlag: 0x10, PatternStyle })]), brushPictures: clipTipPictures(clipTipImage(10, 40)) }));
       return stroke!.ink.radius[0]!;
     };
     const [known, unknown] = [await radiusWith(1), await radiusWith(2)];
@@ -182,7 +193,7 @@ describe("리본 브러시의 획", () => {
   /** 3번은 리본, 4번은 지우는 리본이다. 그림은 폭 4, 길이 10의 검은 네모다. */
   const context: Partial<ClipStrokeContext> = {
     brushStyles: styles([3, clipRibbonStyle()], [4, clipRibbonStyle({ CompositeMode: ERASER })]),
-    brushTips: clipBrushTips(clipTipImage(4, 10)),
+    brushPictures: clipTipPictures(clipTipImage(4, 10)),
   };
   const ribbon = (points: readonly ClipPointSpec[], brushStyleId = 3, brushSize = 2) => clipStroke(points, brushSize, { brushStyleId });
   /** 획마다 선이면 양 끝의 x, 그림이면 [자리, 크기, 다 보이는 화소의 수]. */
@@ -221,7 +232,7 @@ describe("리본 브러시의 획", () => {
 
   it("그려지는 것이 없는 리본은 조용히 빼고, 끝 모양을 찾지 못한 리본은 선으로 옮긴다", async () => {
     expect(await convert([ribbon([{ x: 5, y: 5 }])], context)).toMatchObject({ strokes: [], notes: [], hasEraser: false });
-    const lost = await convert([ribbon(line(0, 0, 100, 0))], { ...context, brushTips: null });
+    const lost = await convert([ribbon(line(0, 0, 100, 0))], { ...context, brushPictures: null });
     expect([shapes(lost), lost.notes]).toEqual([[[0, 100]], [TEXTURE]]);
   });
 

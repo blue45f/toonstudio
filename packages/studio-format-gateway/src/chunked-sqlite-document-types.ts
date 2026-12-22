@@ -7,7 +7,7 @@
  * 가정인지 필드 설명에 적었다.
  */
 
-import type { ClipBrushTips } from "./chunked-sqlite-brush-tips";
+import type { ClipBrushPictures } from "./chunked-sqlite-brush-tips";
 import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
 import type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 import type { ClipTimelineTransform } from "./chunked-sqlite-keyframe";
@@ -215,10 +215,10 @@ export interface ClipDocumentImportOptions {
    */
   readonly vectorBrushStyles?: boolean;
   /**
-   * 참이면 `vectorBrushStyles`로 읽은 설정이 찍는 끝 모양 묶음을 그림까지 읽어 결과의 `brushTips`에 싣는다(31차 개정, 설계 문서 3.19절).
-   * `decodePixels`가 false여도 읽고, 그림은 `maxDecodedBytes`에 든다. 기본은 false(null).
+   * 참이면 `vectorBrushStyles`로 읽은 설정이 쓰는 끝 모양 묶음과 종이 질감을 그림까지 읽어 결과의 `brushPictures`에 싣는다(31차 개정, 설계 문서
+   * 3.19·3.20절). `decodePixels`가 false여도 읽고, 그림은 `maxDecodedBytes`에 든다. 기본은 false(null).
    */
-  readonly vectorBrushTips?: boolean;
+  readonly vectorBrushPictures?: boolean;
   /**
    * 참이면 벡터 객체가 가리키는 채움 설정(채움 객체와 말풍선 안쪽의 `fillStyleId`)을 읽어 결과의 `fillStyles`에 싣는다(31차 개정, 설계 문서
    * 3.13절). 기본은 false(null).
@@ -778,10 +778,10 @@ export interface ClipDocumentImportResult {
    */
   readonly brushStyles: ReadonlyMap<number, ClipBrushStyle> | null;
   /**
-   * `brushStyles`가 쓰는 끝 모양 묶음(`BrushPatternStyle.MainId` → 묶음, 31차 개정). 브러시 설정의 `PatternStyle`이 가리킨다. 가져오기의
-   * `vectorBrushTips`와 `vectorBrushStyles`가 모두 참일 때만 만들고 아니면 null이다. 사슬에 없는 묶음은 없다(`clip-tip-style-unresolved`).
+   * `brushStyles`가 쓰는 끝 모양 묶음과 종이 질감(31차 개정). 가져오기의 `vectorBrushPictures`와 `vectorBrushStyles`가 모두 참일 때만 만들고 아니면
+   * null이다. 사슬에 없는 것은 없다(`clip-tip-style-unresolved`, `clip-tip-texture-unresolved`).
    */
-  readonly brushTips: ReadonlyMap<number, ClipBrushTips> | null;
+  readonly brushPictures: ClipBrushPictures | null;
   /**
    * 벡터 객체가 가리키는 채움 설정(`FillStyle.MainId` → 설정, 31차 개정). 가져오기의 `vectorFillStyles`가 참일 때만 만들고 아니면 null이다. 브러시
    * 설정처럼 관리자 사슬에 든 설정만 싣고(찾지 못한 번호는 `clip-fill-style-unresolved`), 없는 열과 NULL 칸은 CSP의 기본값이다. CSP는 설정을 찾지

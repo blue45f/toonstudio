@@ -6,7 +6,7 @@ import {
   clipBalloon,
   clipBox,
   clipBrushStyle,
-  clipBrushTips,
+  clipTipPictures,
   clipFaintBrushStyle,
   clipFill,
   clipFillStyle,
@@ -82,7 +82,7 @@ describe("clipVectorArt", () => {
   });
 
   it("여러 목록의 안내를 겹치지 않게 모은다", async () => {
-    const textured = clipBrushStyle({ TexturePattern: 1 });
+    const textured = clipBrushStyle({ TexturePattern: 1, TextureFlag: 1 });
     const stroke = clipStroke(horizontal);
     const { elements, notes } = await convert([clipVectorList("stroke", [stroke]), clipVectorList("stroke", [stroke, clipStroke([{ x: Number.NaN, y: 0 }])])], { brushStyles: new Map([[1, textured]]) });
     expect(elements).toHaveLength(2);
@@ -98,7 +98,7 @@ describe("clipVectorArt", () => {
     const { pieces } = await clipVectorArt([clipVectorList("stroke", [clipStroke(horizontal), clipStroke([{ x: 50, y: 0 }, { x: 50, y: 40 }], 2, { brushStyleId: 4, opacity: 0.25 })])], {
       ...CONTEXT,
       brushStyles: new Map([[1, clipBrushStyle()], [4, clipRibbonStyle()]]),
-      brushTips: clipBrushTips(clipTipImage(4, 10)),
+      brushPictures: clipTipPictures(clipTipImage(4, 10)),
     });
     expect(pieces).toMatchObject([{ kind: "ink" }, { kind: "picture", picture: { x: 48, y: 0, width: 4, height: 38, pixel: 1 }, opacity: 0.25 }]);
   });

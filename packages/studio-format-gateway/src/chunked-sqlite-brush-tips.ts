@@ -9,6 +9,7 @@
 import { nextClipBrushRandom } from "./chunked-sqlite-brush";
 
 import type { ClipBrushTipChoice } from "./chunked-sqlite-brush-stamp";
+import type { ClipBrushTexture } from "./chunked-sqlite-brush-texture";
 import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
 import type { ClipPicture } from "./chunked-sqlite-picture";
 
@@ -30,6 +31,14 @@ export interface ClipBrushTips {
   readonly flips: number;
   /** 고르는 차례대로 놓인 그림. 파일에서 찾거나 풀지 못한 그림의 자리는 null이고, 그 자리도 차례에 든다. */
   readonly images: readonly (ClipBrushTipImage | null)[];
+}
+
+/** 브러시 설정들이 쓰는 그림. */
+export interface ClipBrushPictures {
+  /** 끝 모양 묶음(`BrushPatternStyle.MainId` → 묶음). 브러시 설정의 `PatternStyle`이 가리킨다. */
+  readonly tips: ReadonlyMap<number, ClipBrushTips>;
+  /** 종이 질감 그림(`BrushPatternImage.MainId` → 그림). 브러시 설정의 `TexturePattern`이 가리킨다. */
+  readonly textures: ReadonlyMap<number, ClipBrushTexture>;
 }
 
 /** `BrushPatternStyle.OrderType`의 값(R1). 이름은 이 저장소가 붙였다. */
@@ -84,7 +93,7 @@ function inkRatio({ images }: ClipBrushTips): number {
  * 그림으로 찍는 획을 폭 있는 선으로 옮길 때 쓰는 비율(이 저장소의 어림). 설정이 쓰는 묶음의 그림이 상자를 얼마나 채우는지다. 묶음을 찾지 못하면
  * undefined다. `clipVectorStrokeLine`의 `tipRatio`가 받는다.
  */
-export function clipBrushTipRatio(style: Pick<ClipBrushStyle, "integers"> | null | undefined, brushTips: ReadonlyMap<number, ClipBrushTips> | null): number | undefined {
+export function clipBrushTipRatio(style: Pick<ClipBrushStyle, "integers"> | null | undefined, brushTips: ReadonlyMap<number, ClipBrushTips> | null | undefined): number | undefined {
   const tips = brushTips?.get(style?.integers.PatternStyle ?? 0);
   if (tips === undefined) return undefined;
   const ratio = inkRatios.get(tips) ?? inkRatio(tips);

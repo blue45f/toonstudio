@@ -4,10 +4,10 @@ import type { ClipLayer } from "../../../../../../packages/studio-format-gateway
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
 import type { ImageEl } from "../studio-element-model";
 import { convertClipDocumentToStudioElements, type StudioClipConvertResult } from "./clip-convert";
-import { clipBrushStyle, clipBrushTips, clipDocument, clipIds, clipLayer, clipRibbonStyle, clipStroke, clipTipImage, clipVectorList } from "./clip-convert-test-kit";
+import { clipBrushStyle, clipDocument, clipIds, clipLayer, clipRibbonStyle, clipStroke, clipTipImage, clipTipPictures, clipVectorList } from "./clip-convert-test-kit";
 
 /** 1번은 펜, 2번은 리본이다. 그림은 폭 4, 길이 10의 검은 네모라, 반지름 2로 그으면 화소 하나가 캔버스 1px이다. */
-const STYLES = { brushStyles: new Map([[1, clipBrushStyle()], [2, clipRibbonStyle()]]), brushTips: clipBrushTips(clipTipImage(4, 10)) };
+const STYLES = { brushStyles: new Map([[1, clipBrushStyle()], [2, clipRibbonStyle()]]), brushPictures: clipTipPictures(clipTipImage(4, 10)) };
 /** 화소를 그대로 적는 인코더. */
 const encodePixels = async (rgba: Uint8Array, width: number, height: number): Promise<string> => `${width}x${height}:${[...rgba].join(",")}`;
 const convert = (layers: readonly ClipLayer[], canvasWidth = 1000): Promise<StudioClipConvertResult> =>

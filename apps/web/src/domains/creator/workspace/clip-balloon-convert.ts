@@ -4,7 +4,8 @@
  * CSP는 목록의 안쪽을 모두 칠한 다음 테두리를 모두 그린다. 꼬리와 이어졌거나 합쳐진 말풍선은 서로의 안쪽에 든 테두리를 그리지 않는다. 그래서 테두리는
  * 보이는 부분만 선으로 옮긴다(`clipBalloonOutlinePieces`).
  */
-import { clipBrushTipRatio, type ClipBrushTips } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-tips";
+import { clipBrushGrain } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-texture";
+import { clipBrushTipRatio, type ClipBrushPictures } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-tips";
 import type { ClipBrushStyle } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-types";
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
 import { clipBalloonOutline, clipBalloonOutlinePieces, clipMainBalloons } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-paint";
@@ -14,8 +15,8 @@ import { CLIP_PAGE_TOLERANCE, clipInkStroke, simplifyClipInk, type ClipInkStroke
 
 export interface ClipBalloonContext extends ClipFillContext {
   readonly brushStyles: ReadonlyMap<number, ClipBrushStyle> | null;
-  /** 브러시 설정의 `PatternStyle`이 가리키는 끝 모양 묶음. 읽지 않았으면 null이다. */
-  readonly brushTips: ReadonlyMap<number, ClipBrushTips> | null;
+  /** 브러시 설정이 쓰는 끝 모양 묶음과 종이 질감. 읽지 않았으면 null이다. */
+  readonly brushPictures: ClipBrushPictures | null;
 }
 
 /** 말풍선 테두리의 보이는 부분 하나. */
@@ -36,7 +37,7 @@ const NOTE_TOO_MANY = "말풍선이 너무 많거나 복잡해 테두리를 가�
 const MAX_OUTLINE_VERTICES = 262_144;
 
 function balloonOutlines(objects: readonly ClipVectorObject[], mains: readonly ClipVectorObject[], context: ClipBalloonContext, notes: Set<string>): readonly (readonly ClipBalloonLine[])[] {
-  const { brushStyles, brushTips, budget, scale } = context;
+  const { brushStyles, brushPictures, budget, scale } = context;
   const tolerance = CLIP_PAGE_TOLERANCE / scale;
   const pieces = clipBalloonOutlinePieces(objects, { tolerance });
   if (pieces === null) {
@@ -51,7 +52,12 @@ function balloonOutlines(objects: readonly ClipVectorObject[], mains: readonly C
     if ((brushStyles !== null && style === undefined) || isClipEraserStyle(style)) return [];
     const color = context.colorOf(outline.color);
     return pieces[index]!.flatMap((piece) => {
-      const line = clipVectorStrokeLine(object, piece, style ?? null, outline.size, { tolerance, maxVertices: MAX_OUTLINE_VERTICES, tipRatio: clipBrushTipRatio(style, brushTips) });
+      const line = clipVectorStrokeLine(object, piece, style ?? null, outline.size, {
+        tolerance,
+        maxVertices: MAX_OUTLINE_VERTICES,
+        tipRatio: clipBrushTipRatio(style, brushPictures?.tips),
+        grain: clipBrushGrain(style, brushPictures?.textures),
+      });
       const stroke = line === null ? null : clipInkStroke(line, context);
       if (stroke === null) return [];
       const ink = simplifyClipInk(stroke.ink);

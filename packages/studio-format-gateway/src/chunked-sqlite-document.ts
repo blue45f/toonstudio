@@ -39,7 +39,7 @@
 
 import { readClipLayerAdjustments } from "./chunked-sqlite-adjustment";
 import { readClipBrushStyles } from "./chunked-sqlite-brush-reader";
-import { clipBrushTipStyleIds, readClipBrushTips } from "./chunked-sqlite-brush-tip-reader";
+import { clipBrushPictureIds, readClipBrushPictures } from "./chunked-sqlite-brush-tip-reader";
 import { parseClipContainer, type ClipExternalBlock } from "./chunked-sqlite-container";
 import {
   createClipOffscreenReader,
@@ -405,10 +405,10 @@ export async function importChunkedSqliteDocument(
     // 31차 개정(R1·R0): 채움 객체와 말풍선 안쪽의 채움 설정도 같은 관리자의 사슬에서 찾는다.
     const fillStyles = options.vectorFillStyles === true ? await readClipFillStyles(ctx, unsupported, canvas.id, vectorStyleIds(vectors.values(), "fillStyleId"), { pace }) : null;
     const setup: ClipPixelDecodeSetup = { bytes, externals, externalsComplete, limits, budget: { decoded: 0, work: 0 }, pace, sink: pixelSink };
-    // 31차 개정(R1·R0): 끝 모양 그림으로 찍는 설정이면 그 그림도 읽는다. 그림은 브러시 설정의 일부라 `decodePixels`와 상관없다.
-    const tipStyleIds = options.vectorBrushTips === true && brushStyles !== null ? clipBrushTipStyleIds(brushStyles.values()) : null;
-    const readOffscreens = decodePixels || (tipStyleIds !== null && tipStyleIds.size > 0) ? await createClipOffscreenReader(ctx) : null;
-    const brushTips = tipStyleIds === null ? null : await readClipBrushTips(ctx, unsupported, canvas.id, tipStyleIds, { setup, readOffscreens });
+    // 31차 개정(R1·R0): 끝 모양 그림이나 종이 질감을 쓰는 설정이면 그 그림도 읽는다. 그림은 브러시 설정의 일부라 `decodePixels`와 상관없다.
+    const pictureIds = options.vectorBrushPictures === true && brushStyles !== null ? clipBrushPictureIds(brushStyles.values()) : null;
+    const readOffscreens = decodePixels || (pictureIds !== null && pictureIds.tips.size + pictureIds.textures.size > 0) ? await createClipOffscreenReader(ctx) : null;
+    const brushPictures = pictureIds === null ? null : await readClipBrushPictures(ctx, unsupported, canvas.id, pictureIds, { setup, readOffscreens });
     // 22차 개정(R1·R0): 텍스트 레이어 묶음의 글자 이미지 자리를 CSP처럼 정한다. 자리는 늘 싣고, 놓지 못한 까닭은 픽셀을 풀 때만 알린다.
     const glyphTargets: ClipTextLayerTarget[] = [];
     for (const [index, content] of texts) {
@@ -487,7 +487,7 @@ export async function importChunkedSqliteDocument(
       diagnosticCounts: { warnings: warnings.totals(), unsupported: unsupported.totals() },
       source: { byteLength: bytes.byteLength, sha256 },
       brushStyles,
-      brushTips,
+      brushPictures,
       fillStyles,
       timeline: timeline.timeline,
     };

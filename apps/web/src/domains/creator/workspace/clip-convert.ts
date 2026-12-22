@@ -202,7 +202,7 @@ export async function convertClipDocumentToStudioElements(
     offsetX: layer.placement.layerOffsetX,
     offsetY: layer.placement.layerOffsetY,
     brushStyles: document.brushStyles,
-    brushTips: document.brushTips,
+    brushPictures: document.brushPictures,
     fillStyles: document.fillStyles,
     ...clipDrawnLimits(layer),
     budget,

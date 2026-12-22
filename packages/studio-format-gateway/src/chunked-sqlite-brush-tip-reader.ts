@@ -1,6 +1,7 @@
 /**
  * @file chunked-sqlite-brush-tip-reader.ts
- * @description `.clip`의 끝 모양 묶음(`BrushPatternStyle`)과 끝 모양 그림(`BrushPatternImage`)을 읽는다(31차 개정, 설계 문서 3.19절).
+ * @description `.clip`의 끝 모양 묶음(`BrushPatternStyle`)과 브러시 그림(`BrushPatternImage`: 끝 모양과 종이 질감)을 읽는다(31차 개정, 설계 문서 3.19·
+ * 3.20절).
  *
  * 사실의 출처: CLIP STUDIO PAINT 5.1.5(macOS)의 브러시 관리자 읽기 코드를 정적 분석하고(R1), CELSYS 공식 샘플(R0)의 표와 맞춰 보았다. 디컴파일한
  * 코드는 옮기지 않았다.
@@ -9,10 +10,12 @@
  *   CSP는 캔버스 읽기를 그만둔다. 판독기는 그 묶음만 싣지 않는다.
  * - 사슬에 없는 그림 번호의 자리는 빈 채로 차례에 든다.
  * - `OrderType`·`Reverse2`·`ImageNumber`의 NULL과 없는 열은 0이다. 옛 열 `Reverse`는 CSP 5.1.5가 읽지 않는다.
+ * - 종이 질감은 묶음 없이 브러시 설정의 `TexturePattern`이 그림을 바로 가리키고, 그림의 불투명도만 쓴다.
  * - 그림의 화소는 `Mipmap`이 가리키는 밉맵의 첫 단계에 있다. R0에서는 줄인 단계에 화소가 저장되어 있지 않다.
  */
 
 import { clipBrushInt32 } from "./chunked-sqlite-brush-defaults";
+import { CLIP_BRUSH_TEXTURE_FLAG, type ClipBrushTexture } from "./chunked-sqlite-brush-texture";
 import { chunkClipIds, resolveClipMipmapChains, tableColumns, type ClipOffscreenRow, type ClipOffscreenRowReader, type ClipReaderContext } from "./chunked-sqlite-document-reader";
 import {
   CLIP_SQLITE_MAX_IN_VALUES,
@@ -22,10 +25,10 @@ import {
 } from "./chunked-sqlite-document-types";
 import { clipDiagnosticText, type ClipIssueList } from "./chunked-sqlite-issues";
 import { clipNumberColumn } from "./chunked-sqlite-layer-model";
-import { decodeClipImageOffscreen, type ClipPixelDecodeSetup } from "./chunked-sqlite-pixels";
+import { decodeClipImageOffscreen, releaseClipDecodedBytes, type ClipPixelDecodeSetup } from "./chunked-sqlite-pixels";
 import { CLIP_STYLE_CHAIN_LIMITS, listedClipStyleIds, readClipStyleChain, readClipStyleManager, readClipStyleRows, type ClipStyleReadScope } from "./chunked-sqlite-style-chain";
 
-import type { ClipBrushTipImage, ClipBrushTips } from "./chunked-sqlite-brush-tips";
+import type { ClipBrushPictures, ClipBrushTipImage } from "./chunked-sqlite-brush-tips";
 import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
 
 export const CLIP_BRUSH_TIP_LIMITS = Object.freeze({
@@ -42,15 +45,25 @@ const TIP_IMAGE_FLAG = 0x10;
 /** 한 번에 읽는 오프스크린 행의 수. */
 const OFFSCREEN_BATCH = 16;
 
-/** 브러시 설정들이 찍을 때 쓰는 끝 모양 묶음의 번호. 이중 브러시의 둘째 설정도 본다. */
-export function clipBrushTipStyleIds(styles: Iterable<ClipBrushStyle>): Set<number> {
-  const ids = new Set<number>();
+/** 브러시 설정들이 쓰는 그림의 번호. */
+export interface ClipBrushPictureIds {
+  /** 끝 모양 묶음(`PatternStyle`). */
+  readonly tips: ReadonlySet<number>;
+  /** 종이 질감 그림(`TexturePattern`). */
+  readonly textures: ReadonlySet<number>;
+}
+
+/** 브러시 설정들이 찍을 때 쓰는 끝 모양 묶음과 종이 질감의 번호. 이중 브러시의 둘째 설정도 본다. */
+export function clipBrushPictureIds(styles: Iterable<ClipBrushStyle>): ClipBrushPictureIds {
+  const tips = new Set<number>();
+  const textures = new Set<number>();
   for (const style of styles) {
     for (const { integers } of style.dualStyle === null ? [style] : [style, style.dualStyle]) {
-      if ((integers.StyleFlag & TIP_IMAGE_FLAG) !== 0 && integers.PatternStyle !== 0) ids.add(integers.PatternStyle);
+      if ((integers.StyleFlag & TIP_IMAGE_FLAG) !== 0 && integers.PatternStyle !== 0) tips.add(integers.PatternStyle);
+      if ((integers.TextureFlag & CLIP_BRUSH_TEXTURE_FLAG.enabled) !== 0 && integers.TexturePattern !== 0) textures.add(integers.TexturePattern);
     }
   }
-  return ids;
+  return { tips, textures };
 }
 
 /** 묶음 행 하나. 그림은 번호만 안다. */
@@ -95,17 +108,36 @@ export interface ClipBrushTipPixelSource {
   readonly readOffscreens: ClipOffscreenRowReader | null;
 }
 
-/** 그림 번호마다 화소를 읽는다. 읽지 못한 그림은 알리고 뺀다. */
-async function readImages(scope: ClipStyleReadScope, head: Parameters<typeof readClipStyleChain>[2], ids: readonly number[], source: ClipBrushTipPixelSource): Promise<Map<number, ClipBrushTipImage>> {
+/** RGBA 그림에서 불투명도만 뽑는다. */
+function alphaPlane(pixels: Uint8Array): Uint8Array {
+  const alpha = new Uint8Array(pixels.length / 4);
+  for (let at = 0; at < alpha.length; at += 1) alpha[at] = pixels[at * 4 + 3]!;
+  return alpha;
+}
+
+/** 끝 모양 그림과 종이 질감. */
+interface BrushImages {
+  readonly tips: ReadonlyMap<number, ClipBrushTipImage>;
+  readonly textures: ReadonlyMap<number, ClipBrushTexture>;
+}
+
+/** 끝 모양 그림 `tipIds`와 종이 질감 `textureIds`의 화소를 읽는다. 읽지 못한 그림은 알리고 뺀다. */
+async function readImages(scope: ClipStyleReadScope, head: Parameters<typeof readClipStyleChain>[2], tipIds: ReadonlySet<number>, textureIds: ReadonlySet<number>, source: ClipBrushTipPixelSource): Promise<BrushImages> {
   const { ctx, unsupported } = scope;
-  const images = new Map<number, ClipBrushTipImage>();
+  const tips = new Map<number, ClipBrushTipImage>();
+  const textures = new Map<number, ClipBrushTexture>();
+  if (tipIds.size === 0 && textureIds.size === 0) return { tips, textures };
   const table = await readClipStyleChain(scope, "BrushPatternImage", head);
-  if (table === null) return images;
-  const listed = ids.filter((id) => table.chain.has(id));
-  if (listed.length < ids.length) {
-    ctx.warnings.add("semantic", "clip-tip-image-unresolved", `끝 모양 묶음이 가리키는 그림 ${ids.length - listed.length}장이 관리자 사슬에 없어 그 자리를 비워 두었다`);
+  if (table === null) return { tips, textures };
+  const missing = (ids: ReadonlySet<number>): number => [...ids].filter((id) => !table.chain.has(id)).length;
+  if (missing(tipIds) > 0) {
+    ctx.warnings.add("semantic", "clip-tip-image-unresolved", `끝 모양 묶음이 가리키는 그림 ${missing(tipIds)}장이 관리자 사슬에 없어 그 자리를 비워 두었다`);
   }
-  if (listed.length === 0) return images;
+  if (missing(textureIds) > 0) {
+    ctx.warnings.add("semantic", "clip-tip-texture-unresolved", `브러시 설정이 가리키는 종이 질감 ${missing(textureIds)}장이 관리자 사슬에 없어 싣지 않았다`);
+  }
+  const listed = [...new Set([...tipIds, ...textureIds])].filter((id) => table.chain.has(id)).sort((left, right) => left - right);
+  if (listed.length === 0) return { tips, textures };
   const mipmaps = new Map<number, number>();
   if ((await tableColumns(ctx, "BrushPatternImage"))?.has("Mipmap") === true) {
     await readClipStyleRows(scope, "BrushPatternImage", [clipNumberColumn("Mipmap")], listed, table.rows, (id, row) => {
@@ -115,7 +147,7 @@ async function readImages(scope: ClipStyleReadScope, head: Parameters<typeof rea
   }
   const chains = await resolveClipMipmapChains(ctx, [...mipmaps.values()]);
   const byOffscreen = new Map<number, number[]>();
-  const lost = (id: number, why: string): void => unsupported.add("resource", "clip-tip-image-unreadable", `끝 모양 그림 ${id}을 읽지 못했다: ${why}`);
+  const lost = (id: number, why: string): void => unsupported.add("resource", "clip-tip-image-unreadable", `브러시 그림 ${id}을 읽지 못했다: ${why}`);
   for (const id of listed) {
     const link = chains.get(mipmaps.get(id) ?? 0);
     if (link === undefined || typeof link === "string") lost(id, "화소를 담은 밉맵이나 오프스크린을 찾지 못했다");
@@ -128,30 +160,57 @@ async function readImages(scope: ClipStyleReadScope, head: Parameters<typeof rea
     for (const offscreenId of batch) {
       const row = rows.get(offscreenId);
       const outcome = row === undefined ? null : await decodeClipImageOffscreen(setup, row, INK_GRAY);
-      for (const id of byOffscreen.get(offscreenId)!) {
-        if (outcome === null) lost(id, "오프스크린 행이 없다");
-        else if (!outcome.ok) lost(id, outcome.message);
-        else if (outcome.pixels.pixels !== null) {
-          const { width, height, pixels, kind } = outcome.pixels;
-          images.set(id, { id, width, height, data: pixels, isColored: kind === "rgba" });
-        }
+      const ids = byOffscreen.get(offscreenId)!;
+      if (outcome === null || !outcome.ok) {
+        for (const id of ids) lost(id, outcome === null ? "오프스크린 행이 없다" : outcome.message);
+        continue;
       }
+      const { width, height, pixels, kind } = outcome.pixels;
+      if (pixels === null) continue;
+      const alpha = ids.some((id) => textureIds.has(id)) ? alphaPlane(pixels) : null;
+      for (const id of ids) {
+        if (tipIds.has(id)) tips.set(id, { id, width, height, data: pixels, isColored: kind === "rgba" });
+        if (alpha !== null && textureIds.has(id)) textures.set(id, { id, width, height, alpha });
+      }
+      // 질감은 불투명도만 남기므로 색이 차지하던 몫을 돌려준다.
+      if (!ids.some((id) => tipIds.has(id))) releaseClipDecodedBytes(source.setup, pixels.byteLength - width * height);
     }
   }
-  return images;
+  return { tips, textures };
+}
+
+/** 묶음 행을 읽는다. 사슬에 없거나 풀지 못한 묶음은 알리고 뺀다. */
+async function readTipStyles(scope: ClipStyleReadScope, head: Parameters<typeof readClipStyleChain>[2], ids: readonly number[]): Promise<ReadonlyMap<number, TipStyleRow>> {
+  const styles = new Map<number, TipStyleRow>();
+  if (ids.length === 0) return styles;
+  const table = await readClipStyleChain(scope, "BrushPatternStyle", head);
+  if (table === null) return styles;
+  const listed = listedClipStyleIds(scope, "BrushPatternStyle", table, ids);
+  const present = (await tableColumns(scope.ctx, "BrushPatternStyle")) ?? new Set<string>();
+  const columns: readonly ClipSqliteColumn[] = [
+    ...["ImageNumber", "OrderType", "Reverse2"].map(clipNumberColumn),
+    { name: "ImageIndex", limit: CLIP_BRUSH_TIP_LIMITS.maxImagesPerStyle * IMAGE_ID_BYTES, textLimit: 0 },
+  ].filter(({ name }) => present.has(name));
+  const names = columns.map(({ name }) => name);
+  await readClipStyleRows(scope, "BrushPatternStyle", columns, listed, table.rows, (id, row) => {
+    const style = decodeStyle(scope, id, names, row);
+    if (style !== null) styles.set(id, style);
+  });
+  return new Map(listed.flatMap((id) => (styles.has(id) ? [[id, styles.get(id)!] as const] : [])));
 }
 
 /**
- * 브러시 설정이 쓰는 끝 모양 묶음을 그림과 함께 읽는다(`styleIds`는 `clipBrushTipStyleIds`의 번호). 사슬에 없는 묶음은 `clip-tip-style-unresolved`로
- * 알리고 싣지 않는다. 판독기가 실패하면 `clip-tip-unreadable`을 남기고 빈 결과를 돌려준다(중단 신호는 그대로 던진다).
+ * 브러시 설정이 쓰는 끝 모양 묶음과 종이 질감을 그림과 함께 읽는다(`ids`는 `clipBrushPictureIds`의 번호). 사슬에 없는 것은 `clip-tip-style-unresolved`·
+ * `clip-tip-texture-unresolved`로 알리고 싣지 않는다. 판독기가 실패하면 `clip-tip-unreadable`을 남기고 그때까지 읽은 것도 버린 빈 결과를
+ * 돌려준다(중단 신호는 그대로 던진다).
  */
-export async function readClipBrushTips(
+export async function readClipBrushPictures(
   ctx: ClipReaderContext,
   unsupported: ClipIssueList,
   canvasId: number,
-  styleIds: Iterable<number>,
+  ids: ClipBrushPictureIds,
   source: ClipBrushTipPixelSource,
-): Promise<Map<number, ClipBrushTips>> {
+): Promise<ClipBrushPictures> {
   const scope: ClipStyleReadScope = {
     ctx,
     unsupported,
@@ -162,38 +221,20 @@ export async function readClipBrushTips(
     subject: "끝 모양 묶음",
     pointedBy: "브러시 설정이",
   };
-  const tips = new Map<number, ClipBrushTips>();
-  const wanted = [...new Set(styleIds)].sort((left, right) => left - right);
-  if (wanted.length === 0) return tips;
+  const nothing: ClipBrushPictures = { tips: new Map(), textures: new Map() };
+  if (ids.tips.size === 0 && ids.textures.size === 0) return nothing;
   try {
     const heads = await readClipStyleManager(scope, ["FirstPattern", "FirstPatternImage"]);
-    if (heads === null) return tips;
-    const table = await readClipStyleChain(scope, "BrushPatternStyle", heads[0]);
-    if (table === null) return tips;
-    const listed = listedClipStyleIds(scope, "BrushPatternStyle", table, wanted);
-    const present = (await tableColumns(ctx, "BrushPatternStyle")) ?? new Set<string>();
-    const columns: readonly ClipSqliteColumn[] = [
-      ...["ImageNumber", "OrderType", "Reverse2"].map(clipNumberColumn),
-      { name: "ImageIndex", limit: CLIP_BRUSH_TIP_LIMITS.maxImagesPerStyle * IMAGE_ID_BYTES, textLimit: 0 },
-    ].filter(({ name }) => present.has(name));
-    const names = columns.map(({ name }) => name);
-    const rows = new Map<number, TipStyleRow>();
-    await readClipStyleRows(scope, "BrushPatternStyle", columns, listed, table.rows, (id, row) => {
-      const style = decodeStyle(scope, id, names, row);
-      if (style !== null) rows.set(id, style);
-    });
-    const imageIds = [...new Set([...rows.values()].flatMap((row) => row.imageIds))].sort((left, right) => left - right);
-    const images = imageIds.length === 0 ? new Map<number, ClipBrushTipImage>() : await readImages(scope, heads[1], imageIds, source);
-    for (const id of listed) {
-      const row = rows.get(id);
-      if (row !== undefined) tips.set(id, { id, order: row.order, flips: row.flips, images: row.imageIds.map((image) => images.get(image) ?? null) });
-    }
+    if (heads === null) return nothing;
+    const styles = await readTipStyles(scope, heads[0], [...ids.tips].sort((left, right) => left - right));
+    const images = await readImages(scope, heads[1], new Set([...styles.values()].flatMap(({ imageIds }) => imageIds)), ids.textures, source);
+    const tips = new Map([...styles].map(([id, { order, flips, imageIds }]) => [id, { id, order, flips, images: imageIds.map((image) => images.tips.get(image) ?? null) }] as const));
+    return { tips, textures: images.textures };
   } catch (error) {
     if (error instanceof ClipDocumentError && error.code === "reader-failed") {
-      ctx.warnings.add("semantic", "clip-tip-unreadable", `끝 모양을 읽지 못했다: ${clipDiagnosticText(error.message, 200)}`);
-      return tips;
+      ctx.warnings.add("semantic", "clip-tip-unreadable", `끝 모양과 종이 질감을 읽지 못했다: ${clipDiagnosticText(error.message, 200)}`);
+      return nothing;
     }
     throw error;
   }
-  return tips;
 }

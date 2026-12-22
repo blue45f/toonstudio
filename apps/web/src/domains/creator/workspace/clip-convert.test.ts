@@ -168,7 +168,7 @@ describe("convertClipDocumentToStudioElements", () => {
     ];
     const document = clipDocument(
       [clipLayer({ index: 0, kind: "vector", name: "선화", opacity: 0.5, placement: { ...clipLayer({ index: 0, kind: "vector" }).placement, layerOffsetX: 10, layerOffsetY: 20 }, vector: vectorContent(strokes) })],
-      { brushStyles: new Map([[1, clipBrushStyle({}, {}, { SizeEffector: CLIP_SIZE_BY_PRESSURE })], [2, clipBrushStyle({ TexturePattern: 1 })]]) },
+      { brushStyles: new Map([[1, clipBrushStyle({}, {}, { SizeEffector: CLIP_SIZE_BY_PRESSURE })], [2, clipBrushStyle({ TexturePattern: 1, TextureFlag: 1 })]]) },
     );
     const result = await convert(document, { canvasWidth: 500 });
     expect(result.elements).toHaveLength(2);

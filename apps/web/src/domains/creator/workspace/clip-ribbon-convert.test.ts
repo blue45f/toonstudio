@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { CLIP_PLAIN_PAINT, clipBrushStyle, clipBrushTips, clipRibbonStyle, clipStroke, clipTipImage } from "./clip-convert-test-kit";
+import { CLIP_PLAIN_PAINT, clipBrushStyle, clipRibbonStyle, clipStroke, clipTipImage, clipTipPictures } from "./clip-convert-test-kit";
 import type { ClipPagePicture } from "./clip-page-picture";
 import { clipRibbonPicture, type ClipRibbonContext } from "./clip-ribbon-convert";
 
 /** 폭 4, 길이 10인 검은 그림. 반지름 2로 그으면 그림의 화소 하나가 캔버스 1px이다. */
-const TALL = clipBrushTips(clipTipImage(4, 10));
+const TALL = clipTipPictures(clipTipImage(4, 10));
 const contextOf = (overrides: Partial<ClipRibbonContext> = {}): ClipRibbonContext => ({
   scale: 1,
   offsetX: 0,
   offsetY: 0,
   ...CLIP_PLAIN_PAINT,
-  brushTips: TALL,
+  brushPictures: TALL,
   budget: { pixels: 1_000_000 },
   pace: async () => {},
   ...overrides,
@@ -36,7 +36,7 @@ describe("clipRibbonPicture", () => {
   it("그림의 검은 곳은 획의 주색, 흰 곳은 보조색이고, 그 위에 레이어의 색을 입힌다", async () => {
     const object = { ...down(10), mainColor: { r: 200, g: 0, b: 0 }, subColor: { r: 0, g: 100, b: 0 } };
     const recolor = vi.fn((pixels: Uint8Array) => void (pixels[2] = 77));
-    const picture = await pictureOf(object, clipRibbonStyle(), contextOf({ brushTips: clipBrushTips(clipTipImage(4, 10, [51, 255])), recolor }));
+    const picture = await pictureOf(object, clipRibbonStyle(), contextOf({ brushPictures: clipTipPictures(clipTipImage(4, 10, [51, 255])), recolor }));
     expect([...picture.data.subarray(0, 8)]).toEqual([160, 20, 77, 255, 160, 20, 0, 255]);
     expect(recolor.mock.calls).toEqual([[picture.data]]);
   });
@@ -45,22 +45,22 @@ describe("clipRibbonPicture", () => {
     const edges = async (isAliased: boolean) => [...(await pictureOf(down(10.5), clipRibbonStyle(), contextOf({ isAliased }))).data].flatMap((value, index) => (index < 20 && index % 4 === 3 ? [value] : []));
     expect(await edges(false)).toEqual([128, 255, 255, 255, 128]);
     expect(await edges(true)).toEqual([255, 255, 255, 255, 0]);
-    const faint = await pictureOf(down(10), clipRibbonStyle(), contextOf({ isCoverageOnly: true, brushTips: clipBrushTips(clipTipImage(4, 10, [51, 255])) }));
+    const faint = await pictureOf(down(10), clipRibbonStyle(), contextOf({ isCoverageOnly: true, brushPictures: clipTipPictures(clipTipImage(4, 10, [51, 255])) }));
     expect([...faint.data.subarray(0, 4)]).toEqual([0, 0, 0, 204]);
   });
 
   it("그려지는 것이 없는 획은 empty다", async () => {
     expect(await clipRibbonPicture(clipStroke([{ x: 3, y: 3 }], 2), clipRibbonStyle(), contextOf())).toBe("empty");
-    expect(await clipRibbonPicture(down(10), clipRibbonStyle(), contextOf({ brushTips: clipBrushTips(clipTipImage(4, 10, [0, 0])) }))).toBe("empty");
+    expect(await clipRibbonPicture(down(10), clipRibbonStyle(), contextOf({ brushPictures: clipTipPictures(clipTipImage(4, 10, [0, 0])) }))).toBe("empty");
   });
 
   it.each([
     { name: "설정이 없으면", style: null, context: {} },
     { name: "리본이 아니면", style: clipBrushStyle({ StyleFlag: 0x10, PatternStyle: 1 }), context: {} },
-    { name: "끝 모양을 읽지 않았으면", style: clipRibbonStyle(), context: { brushTips: null } },
+    { name: "끝 모양을 읽지 않았으면", style: clipRibbonStyle(), context: { brushPictures: null } },
     { name: "묶음을 찾지 못했으면", style: clipRibbonStyle({ PatternStyle: 2 }), context: {} },
-    { name: "그림이 모두 비었으면", style: clipRibbonStyle(), context: { brushTips: clipBrushTips(null, null) } },
-    { name: "그림이 하나도 없으면", style: clipRibbonStyle(), context: { brushTips: clipBrushTips() } },
+    { name: "그림이 모두 비었으면", style: clipRibbonStyle(), context: { brushPictures: clipTipPictures(null, null) } },
+    { name: "그림이 하나도 없으면", style: clipRibbonStyle(), context: { brushPictures: clipTipPictures() } },
     { name: "화소의 한도를 다 썼으면", style: clipRibbonStyle(), context: { budget: { pixels: 0 } } },
     { name: "폭이 유한하지 않으면", style: clipRibbonStyle(), context: {}, size: Number.POSITIVE_INFINITY },
   ])("$name null이라 선으로 옮긴다", async ({ style, context, size }) => {
@@ -70,7 +70,7 @@ describe("clipRibbonPicture", () => {
   it("획의 씨앗으로 그림을 고른다", async () => {
     const tips = new Map([[1, { id: 1, order: 3, flips: 0, images: [clipTipImage(4, 10), clipTipImage(4, 10, [100, 255]), clipTipImage(4, 10, [200, 255])] }]]);
     const graysWith = async (seed: number | null) => {
-      const { data, width, height } = await pictureOf({ ...down(10), seed }, clipRibbonStyle(), contextOf({ brushTips: tips }));
+      const { data, width, height } = await pictureOf({ ...down(10), seed }, clipRibbonStyle(), contextOf({ brushPictures: { tips, textures: new Map() } }));
       return Array.from({ length: Math.ceil(height / 10) }, (_value, index) => data[index * 10 * width * 4]);
     };
     expect(await graysWith(3)).toEqual(await graysWith(3));

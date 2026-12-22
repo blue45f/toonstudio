@@ -36,7 +36,7 @@ function read(groups: readonly ClipTextGroup[], objects: readonly ClipVectorObje
     offsetX: 0,
     offsetY: 0,
     brushStyles: new Map([[1, clipBrushStyle()]]),
-    brushTips: null,
+    brushPictures: null,
     fillStyles: new Map([[1, clipFillStyle()]]),
     budget: createClipVectorBudget(),
     colorOf: clipHexColor,
@@ -363,7 +363,7 @@ describe("clipTextArt: 말풍선", () => {
   it("말풍선 목록이 잘렸으면 알린다", () => {
     const notesOf = (vector: ClipLayer["vector"]): readonly string[] => {
       const notes = new Set<string>();
-      const context = { scale: 1, offsetX: 0, offsetY: 0, brushStyles: null, brushTips: null, fillStyles: null, budget: createClipVectorBudget(), colorOf: clipHexColor, resolution: 72, picture: undefined };
+      const context = { scale: 1, offsetX: 0, offsetY: 0, brushStyles: null, brushPictures: null, fillStyles: null, budget: createClipVectorBudget(), colorOf: clipHexColor, resolution: 72, picture: undefined };
       clipTextArt({ text: { groups: [] }, vector }, context, notes);
       return [...notes];
     };

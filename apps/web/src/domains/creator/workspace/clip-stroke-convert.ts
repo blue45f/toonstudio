@@ -5,6 +5,7 @@
  * 옮긴다(`clip-ribbon-convert.ts`). 지우개 획은 남기지 않고 앞선 획에서 그 자리를 지운다(`clip-stroke-eraser.ts`). 잘려 나뉜 획은 선이 여러 개가 된다.
  * 옮기지 못한 것은 레이어마다 한 번씩 이유를 남긴다.
  */
+import { CLIP_BRUSH_TEXTURE_FLAG, clipBrushGrain } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-texture";
 import { clipBrushTipRatio } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-tips";
 import type { ClipBrushStyle } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-types";
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
@@ -69,9 +70,10 @@ const MAX_STROKE_VERTICES = 262_144;
 /** 요소에 실을 수 있는 좌표의 크기(페이지 px). 문서 검사와 같은 한도다. */
 const MAX_COORDINATE = 10_000_000;
 
-/** Studio의 펜으로는 다시 그릴 수 없는 설정인지(끝 모양 그림, 리본, 종이 질감, 부드러운 끝, 이중 브러시, 분사). */
+/** Studio의 펜으로는 무늬를 다시 그릴 수 없는 설정인지(끝 모양 그림, 리본, 종이 질감, 부드러운 끝, 이중 브러시, 분사). */
 function hasBrushTexture({ integers, values, dualStyle }: ClipBrushStyle): boolean {
-  return (integers.StyleFlag & 0x30) !== 0 || integers.TexturePattern !== 0 || integers.SprayFlag !== 0 || dualStyle !== null || values.Hardness < 0.99;
+  const isTextured = (integers.TextureFlag & CLIP_BRUSH_TEXTURE_FLAG.enabled) !== 0 && integers.TexturePattern !== 0;
+  return (integers.StyleFlag & 0x30) !== 0 || isTextured || integers.SprayFlag !== 0 || dualStyle !== null || values.Hardness < 0.99;
 }
 
 /** 지금까지 그린 획 하나. 지우개가 지나가면 남은 것으로 바뀐다. */
@@ -83,7 +85,7 @@ type DrawnStroke = { readonly object: ClipVectorObject } & (
 const isWithinReach = ({ left, top, right, bottom }: Omit<ClipInkBounds, "widest">): boolean => Math.max(-left, -top, right, bottom) <= MAX_COORDINATE;
 
 export async function convertClipStrokes(objects: readonly ClipVectorObject[], context: ClipStrokeContext): Promise<ClipConvertedStrokes> {
-  const { scale, brushStyles, brushTips, budget, pace } = context;
+  const { scale, brushStyles, brushPictures, budget, pace } = context;
   const notes = new Set<string>();
   const drawn: DrawnStroke[] = [];
   let hasEraser = false;
@@ -155,7 +157,15 @@ export async function convertClipStrokes(objects: readonly ClipVectorObject[], c
     }
     const tolerance = CLIP_PAGE_TOLERANCE / scale;
     const path = clipVectorPolyline(object, tolerance, MAX_STROKE_VERTICES);
-    const line = path === null ? null : clipVectorStrokeLine(object, path, style, object.brushSize ?? 0, { tolerance, maxVertices: MAX_STROKE_VERTICES, tipRatio: clipBrushTipRatio(style, brushTips) });
+    const line =
+      path === null
+        ? null
+        : clipVectorStrokeLine(object, path, style, object.brushSize ?? 0, {
+            tolerance,
+            maxVertices: MAX_STROKE_VERTICES,
+            tipRatio: clipBrushTipRatio(style, brushPictures?.tips),
+            grain: clipBrushGrain(style, brushPictures?.textures, object.opacity),
+          });
     if (line === null) {
       notes.add(NOTE.tooMany);
       continue;

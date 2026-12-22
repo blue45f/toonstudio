@@ -23,6 +23,7 @@ import {
 import { importSpec, layerNamed } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
 import { encodeVectorData } from "../../../../tests/corpus/formats/chunked-sqlite-vector-fixtures";
 import { createNodeSqliteOpener, type NodeSqliteOptions } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
+import { type ClipBrushTexture } from "../chunked-sqlite-brush-texture";
 import { CLIP_BRUSH_TIP_LIMITS } from "../chunked-sqlite-brush-tip-reader";
 import { type ClipBrushTips } from "../chunked-sqlite-brush-tips";
 import { type ClipDocumentImportOptions, type ClipDocumentImportResult, type ClipSqliteSelect } from "../chunked-sqlite-document";
@@ -86,6 +87,7 @@ const tipSpec = (styles: readonly number[], afterBuild: (run: BrushRun) => void)
 interface TipRead {
   readonly result: ClipDocumentImportResult;
   readonly tips: ReadonlyMap<number, ClipBrushTips>;
+  readonly textures: ReadonlyMap<number, ClipBrushTexture>;
   readonly warnings: string[][];
   readonly unsupported: string[][];
   readonly requests: readonly ClipSqliteSelect[];
@@ -98,10 +100,11 @@ async function read(change?: (run: BrushRun) => void, reader: NodeSqliteOptions 
     standardTips(run);
     change?.(run);
   });
-  const result = await importSpec(spec, { decodePixels: false, vectorBrushStyles: true, vectorBrushTips: true, ...options, openSqlite: createNodeSqliteOpener({ ...reader, log }) });
+  const result = await importSpec(spec, { decodePixels: false, vectorBrushStyles: true, vectorBrushPictures: true, ...options, openSqlite: createNodeSqliteOpener({ ...reader, log }) });
   return {
     result,
-    tips: result.brushTips!,
+    tips: result.brushPictures?.tips ?? new Map(),
+    textures: result.brushPictures?.textures ?? new Map(),
     warnings: messages(result.warnings),
     unsupported: messages(result.unsupported.filter((issue) => issue.code.startsWith("clip-tip"))),
     requests: log.selects.filter(({ table }) => table.startsWith("BrushPattern")),
@@ -120,7 +123,7 @@ const imageIds = (tips: ClipBrushTips | undefined): (number | null)[] | undefine
 // 읽기
 // ---------------------------------------------------------------------------
 
-describe("importChunkedSqliteDocument: 끝 모양 묶음(vectorBrushTips)", () => {
+describe("importChunkedSqliteDocument: 끝 모양 묶음(vectorBrushPictures)", () => {
   it("브러시 설정이 쓰는 묶음을 차례와 뒤집기, 그림의 화소와 함께 싣는다", async () => {
     const { tips, warnings, unsupported } = await read();
     expect([warnings, unsupported]).toEqual([[], []]);
@@ -138,9 +141,9 @@ describe("importChunkedSqliteDocument: 끝 모양 묶음(vectorBrushTips)", () =
   });
 
   it("옵션이 하나라도 꺼져 있으면 null이고, 그림을 쓰는 설정이 없으면 표를 묻지 않고 빈 결과다", async () => {
-    for (const options of [{ vectorBrushTips: false }, { vectorBrushStyles: false }]) {
+    for (const options of [{ vectorBrushPictures: false }, { vectorBrushStyles: false }]) {
       const { result, requests } = await read(undefined, {}, options);
-      expect([result.brushTips, requests]).toEqual([null, []]);
+      expect([result.brushPictures, requests]).toEqual([null, []]);
     }
     for (const change of [sql("UPDATE BrushStyle SET StyleFlag = 0x20"), sql("UPDATE BrushStyle SET PatternStyle = 0")]) {
       const { tips, requests, warnings } = await read(change);
@@ -241,7 +244,7 @@ describe("importChunkedSqliteDocument: 끝 모양의 사슬과 그림", () => {
   });
 
   it("화소를 찾지 못한 그림의 자리도 비워 두고 알린다", async () => {
-    const lost = (id: number, why: string): string[] => ["clip-tip-image-unreadable", `끝 모양 그림 ${id}을 읽지 못했다: ${why}`];
+    const lost = (id: number, why: string): string[] => ["clip-tip-image-unreadable", `브러시 그림 ${id}을 읽지 못했다: ${why}`];
     const NOT_FOUND = "화소를 담은 밉맵이나 오프스크린을 찾지 못했다";
     for (const [change, why] of [
       [sql("UPDATE BrushPatternImage SET Mipmap = NULL WHERE MainId = 72"), NOT_FOUND],
@@ -296,5 +299,71 @@ describe("importChunkedSqliteDocument: 끝 모양의 사슬과 그림", () => {
       return rows;
     } }, { signal: controller.signal });
     await expect(canceled).rejects.toThrow();
+  });
+});
+
+describe("importChunkedSqliteDocument: 종이 질감", () => {
+  /** 브러시 설정 11과 12가 끝 모양 대신 질감 `first`와 `second`를 쓴다. */
+  const textured =
+    (first: number, second: number, change?: (run: BrushRun) => void) =>
+    (run: BrushRun): void => {
+      addBrushColumns(run, { TexturePattern: "INTEGER", TextureFlag: "INTEGER" });
+      run("UPDATE BrushStyle SET StyleFlag = 0, TextureFlag = 1, TexturePattern = ? WHERE MainId = 11", first);
+      run("UPDATE BrushStyle SET StyleFlag = 0, TextureFlag = 0x311, TexturePattern = ? WHERE MainId = 12", second);
+      change?.(run);
+    };
+
+  it("설정이 바로 가리키는 그림의 불투명도를 묶음 표 없이 읽는다", async () => {
+    const { tips, textures, warnings, unsupported, requests } = await read(textured(71, 72));
+    expect([tips.size, warnings, unsupported]).toEqual([0, [], []]);
+    expect(textures).toEqual(
+      new Map([
+        [71, { id: 71, width: 3, height: 2, alpha: Uint8Array.from([255, 254, 253, 255, 254, 253]) }],
+        [72, { id: 72, width: 2, height: 4, alpha: new Uint8Array(8).fill(200) }],
+      ]),
+    );
+    expect(requests.map(({ table }) => table)).not.toContain("BrushPatternStyle");
+  });
+
+  it("질감을 켜지 않았거나 그림을 가리키지 않는 설정은 그림을 읽지 않는다", async () => {
+    for (const change of [textured(71, 72, sql("UPDATE BrushStyle SET TextureFlag = 0x310")), textured(0, 0)]) {
+      const { textures, requests, warnings } = await read(change);
+      expect([textures, requests, warnings]).toEqual([new Map(), [], []]);
+    }
+  });
+
+  it("한 그림을 끝 모양과 질감이 함께 쓸 수 있다", async () => {
+    const { tips, textures } = await read(textured(73, 73, sql("UPDATE BrushStyle SET StyleFlag = 0x10 WHERE MainId = 12")));
+    expect(imageIds(tips.get(62))).toEqual([73]);
+    expect([...textures]).toEqual([[73, { id: 73, width: 5, height: 1, alpha: Uint8Array.from([0, 50, 100, 150, 200]) }]]);
+  });
+
+  it("이중 브러시의 둘째 설정이 쓰는 질감도 읽는다", async () => {
+    const { textures } = await read(
+      textured(71, 72, (run) => {
+        addBrushColumns(run, { DualStyleIndex: "INTEGER" });
+        run("UPDATE BrushStyle SET TextureFlag = 0, DualStyleIndex = 12 WHERE MainId = 11");
+      }),
+      {},
+      {},
+      [11],
+    );
+    expect([...textures.keys()]).toEqual([72]);
+  });
+
+  it("사슬에 없거나 읽지 못한 질감은 싣지 않고 알린다", async () => {
+    const outside = await read(textured(74, 72));
+    expect([[...outside.textures.keys()], outside.warnings]).toEqual([[72], [["clip-tip-texture-unresolved", "브러시 설정이 가리키는 종이 질감 1장이 관리자 사슬에 없어 싣지 않았다"]]]);
+    const lost = await read(textured(71, 72, sql("DELETE FROM Offscreen WHERE LayerId = 42")));
+    expect([[...lost.textures.keys()], lost.unsupported]).toEqual([[71], [["clip-tip-image-unreadable", "브러시 그림 72을 읽지 못했다: 오프스크린 행이 없다"]]]);
+  });
+
+  it("질감은 불투명도만 남겨 출력 예산을 덜 쓴다", async () => {
+    // 그림 71은 24바이트, 72는 32바이트로 풀린다. 71을 6바이트로 줄여야 72를 풀 자리가 남는다.
+    const limits = { maxDecodedBytes: 38 };
+    const kept = await read(textured(71, 72), {}, { limits });
+    expect([[...kept.textures.keys()], kept.unsupported]).toEqual([[71, 72], []]);
+    const both = await read(textured(71, 72, sql("UPDATE BrushStyle SET StyleFlag = 0x10 WHERE MainId = 11")), {}, { limits });
+    expect(both.unsupported.map(([code]) => code)).toEqual(["clip-tip-image-unreadable"]);
   });
 });

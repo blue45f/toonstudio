@@ -1,5 +1,5 @@
 /** `.clip` 변환기 시험들이 함께 쓰는 문서·레이어·벡터 객체 픽스처. */
-import type { ClipBrushTipImage, ClipBrushTips } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-tips";
+import type { ClipBrushPictures, ClipBrushTipImage } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-tips";
 import {
   CLIP_BRUSH_EFFECTOR_COLUMNS,
   CLIP_BRUSH_EFFECTOR_FLAG,
@@ -101,7 +101,7 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
   };
 }
 
-export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<ClipDocumentImportResult, "brushStyles" | "brushTips" | "fillStyles">> = {}): ClipDocumentImportResult {
+export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<ClipDocumentImportResult, "brushStyles" | "brushPictures" | "fillStyles">> = {}): ClipDocumentImportResult {
   return {
     format: "clip-document",
     specProfile: "clip-secondary-spec",
@@ -114,7 +114,7 @@ export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<
     diagnosticCounts: { warnings: {}, unsupported: {} },
     source: { byteLength: 1234, sha256: "00".repeat(32) },
     brushStyles: null,
-    brushTips: null,
+    brushPictures: null,
     fillStyles: null,
     ...styles,
   };
@@ -124,7 +124,7 @@ export const stubEncoder = async (rgba: Uint8Array, width: number, height: numbe
   `data:image/png;base64,STUB-${width}x${height}-${rgba.length}`;
 
 /** 획을 옮기는 문맥에서, 끝 모양 그림도 레이어의 색도 없는 칸들. */
-export const CLIP_PLAIN_PAINT = { brushTips: null, isAliased: false, isCoverageOnly: false, recolor: () => {} } as const;
+export const CLIP_PLAIN_PAINT = { brushPictures: null, isAliased: false, isCoverageOnly: false, recolor: () => {} } as const;
 
 /** 부를 때마다 `id-1`, `id-2`, …를 준다. */
 export function clipIds(): () => string {
@@ -276,7 +276,11 @@ export function clipTipImage(width: number, height: number, [gray, alpha]: reado
 }
 
 /** 1번 끝 모양 묶음 하나. 적힌 차례대로 되풀이해 쓴다. */
-export const clipBrushTips = (...images: readonly (ClipBrushTipImage | null)[]): ReadonlyMap<number, ClipBrushTips> => new Map([[1, { id: 1, order: 0, flips: 0, images }]]);
+export const clipTipPictures = (...images: readonly (ClipBrushTipImage | null)[]): ClipBrushPictures => ({ tips: new Map([[1, { id: 1, order: 0, flips: 0, images }]]), textures: new Map() });
+/** 어디나 불투명도가 `alpha`인 종이 질감 하나. 번호는 7이다. */
+export const clipFlatTexture = (alpha: number): ClipBrushPictures => ({ tips: new Map(), textures: new Map([[7, { id: 7, width: 1, height: 1, alpha: Uint8Array.of(alpha) }]]) });
+/** 덮임에서 종이 질감 7의 불투명도(÷ 255)를 빼는 설정. 획을 다 쌓은 뒤에 건다. */
+export const CLIP_SUBTRACT_TEXTURE = { TexturePattern: 7, TextureFlag: 0x101, TextureComposite: 2 } as const;
 
 /** 1번 끝 모양 묶음의 그림을 획을 따라 이어 붙이는 리본 설정. */
 export const clipRibbonStyle = (integers: Partial<Record<ClipBrushIntegerColumn, number>> = {}): ClipBrushStyle =>

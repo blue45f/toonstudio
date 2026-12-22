@@ -13,7 +13,8 @@
  * 진하기를 폭으로 적는다. 그래서 폭 × 진하기는 CSP가 칠하는 양과 같다.
  * - 회전이 무작위면 타원의 수직 반지름은 그 범위의 평균에서 시작해, 흐름이 세고 찍기가 촘촘할수록 가장 넓은 쪽으로 다가간다(찍기를 수치로 겹쳐 본
  *   결과에 맞춘 식이다). 끝 모양 그림이 상자를 덮는 크기는 부르는 쪽이 `tipRatio`로 준다.
- * - 넣지 않은 것: 난수 효과(배율의 최대인 1로 본다), 끝 모양 그림의 무늬, 종이 질감, 겹친 둘째 브러시, 뾰족한 끝의 불투명도.
+ * - 종이 질감(`grain`)은 단면의 덮임을 질감 전체에서 평균한 값으로 바꾼다. 무늬는 남지 않는다.
+ * - 넣지 않은 것: 난수 효과(배율의 최대인 1로 본다), 끝 모양 그림의 무늬, 겹친 둘째 브러시, 뾰족한 끝의 불투명도.
  */
 
 import { CLIP_BRUSH_EFFECTOR_FLAG, clipBrushSize } from "./chunked-sqlite-brush";
@@ -22,6 +23,7 @@ import { clipVectorSegmentCurve, type ClipVectorPolyline, type ClipVectorSegment
 import { CLIP_SHARP_END_WIDTH, clipVectorPointPen, clipVectorSegmentPen, type ClipPenPath } from "./chunked-sqlite-vector-pen";
 import { CLIP_VECTOR_POINT_FLAG, CLIP_VECTOR_POINT_VALUE } from "./chunked-sqlite-vector-types";
 
+import type { ClipBrushGrain, ClipBrushTexturePress } from "./chunked-sqlite-brush-texture";
 import type { ClipBrushEffector, ClipBrushEffectorColumn, ClipBrushStyle } from "./chunked-sqlite-brush-types";
 
 /** 폭이 있는 선. 열마다 배열 하나이고 길이가 모두 같다. */
@@ -179,45 +181,64 @@ const SECTION_SPACING = 0.2;
 /** 덮이지 않은 몫이 이보다 작으면 다 덮인 것으로 본다. */
 const COVERED = 1e-3;
 
-/** 가운데에서 `offset`만큼 떨어진 자리에 `gap`마다 놓인 찍기가 겹친 덮임. 자리와 찍기의 어긋남(위상)은 고르게 평균한다. */
-function sectionCover({ flow, edge, hardness, reach }: TipCover, gap: number, buildUp: boolean, offset: number): number {
+const UNTOUCHED: readonly ClipBrushTexturePress[] = [(cover) => cover];
+
+/**
+ * 가운데에서 `offset`만큼 떨어진 자리에 `gap`마다 놓인 찍기가 겹친 덮임. 자리와 찍기의 어긋남(위상)은 고르게 평균한다. `presses`는 찍기 하나의 덮임을
+ * 바꾸는 식들이다(찍을 때마다 거는 질감). 종이의 한 자리는 모든 찍기에 같은 질감을 걸므로, 식마다 따로 겹친 뒤에 평균한다.
+ */
+function sectionCover({ flow, edge, hardness, reach }: TipCover, gap: number, buildUp: boolean, presses: readonly ClipBrushTexturePress[], offset: number): number {
   const half = Math.sqrt(1 - offset * offset);
+  let sum = 0;
   if (edge === 0 && hardness === 1) {
     // 어디서나 같은 덮임이면 겹치는 수는 이웃한 두 정수를 오간다.
     const count = (2 * half) / gap;
     const whole = Math.floor(count);
-    return buildUp ? 1 - (1 - flow) ** whole * (1 - flow * (count - whole)) : flow * Math.min(1, count);
+    for (const press of presses) {
+      const stamp = press(flow);
+      sum += buildUp ? 1 - (1 - stamp) ** whole * (1 - stamp * (count - whole)) : stamp * Math.min(1, count);
+    }
+    return sum / presses.length;
   }
   const phases = Math.max(1, Math.ceil(gap / (2 * SECTION_SPACING)));
   const skip = Math.max(1, half / (gap * SECTION_STAMPS));
   const spacing = (gap * skip) / (2 * phases);
-  // 위상마다 덮이지 않은 몫. 가까운 차례로 놓인 자리의 위상은 0, 1, …, 1, 0이 되풀이된다.
-  const left: number[] = [];
+  // 위상과 식마다 덮이지 않은 몫. 가까운 차례로 놓인 자리의 위상은 0, 1, …, 1, 0이 되풀이된다.
+  const left = new Array<number>(phases * presses.length).fill(1);
   for (let index = 0; ; index += 1) {
     const along = (index + 0.5) * spacing;
     if (!(along < half)) break;
     const distance = Math.sqrt(offset * offset + along * along);
     const rim = edge > 0 ? Math.min(1, (1 - distance) / edge) : 1;
-    const rest = 1 - flow * (hardness < 1 ? rim * clipSoftTipCoverage(distance * reach, hardness) : rim);
+    const stamp = flow * (hardness < 1 ? rim * clipSoftTipCoverage(distance * reach, hardness) : rim);
     const turn = index % (2 * phases);
     const phase = Math.min(turn, 2 * phases - 1 - turn);
-    const before = left[phase] ?? 1;
-    left[phase] = buildUp ? before * rest : Math.min(before, rest);
-    if (phases === 1 && left[0]! < COVERED) break;
+    let open = 0;
+    for (let index = 0; index < presses.length; index += 1) {
+      const at = phase * presses.length + index;
+      const rest = 1 - presses[index]!(stamp);
+      left[at] = buildUp ? left[at]! * rest : Math.min(left[at]!, rest);
+      open = Math.max(open, left[at]!);
+    }
+    if (phases === 1 && open < COVERED) break;
   }
-  let sum = 0;
   for (const rest of left) sum += 1 - (skip > 1 && buildUp ? rest ** skip : rest);
-  return sum / phases;
+  return sum / left.length;
 }
 
 /**
  * 선에 수직으로 자른 단면. 찍기를 단위 원으로 보고(타원은 늘리면 원이 된다) 겹친 덮임(R1: 남은 만큼의 비율로 쌓이고, 쌓지 않는 설정은 가장 진한 값)을
- * 구한다. `width`는 덮임을 가운데에서 끝까지 더한 값(0~1), `peak`는 한가운데의 덮임이다.
+ * 구한다. `width`는 덮임을 가운데에서 끝까지 더한 값(0~1), `peak`는 한가운데의 덮임이다. 둘 다 찍기의 불투명도로 나눈 값이다.
  */
-function strokeSection(cover: TipCover, gap: number, buildUp: boolean): { width: number; peak: number } {
+function strokeSection(cover: TipCover, gap: number, buildUp: boolean, { opacity, textureDensity }: ClipBrushStamp, grain: ClipBrushGrain | null): { width: number; peak: number } {
+  const presses = grain?.per === "stamp" ? grain.presses(textureDensity, opacity) : UNTOUCHED;
+  const coverAt = (offset: number): number => {
+    const laid = sectionCover(cover, gap, buildUp, presses, offset);
+    return grain?.per === "stroke" ? grain.press(opacity * laid) / opacity : laid;
+  };
   let sum = 0;
-  for (let index = 0; index < SECTION_SAMPLES; index += 1) sum += sectionCover(cover, gap, buildUp, (index + 0.5) / SECTION_SAMPLES);
-  return { width: sum / SECTION_SAMPLES, peak: sectionCover(cover, gap, buildUp, 0) };
+  for (let index = 0; index < SECTION_SAMPLES; index += 1) sum += coverAt((index + 0.5) / SECTION_SAMPLES);
+  return { width: sum / SECTION_SAMPLES, peak: coverAt(0) };
 }
 
 interface StrokeWidth {
@@ -228,7 +249,7 @@ interface StrokeWidth {
 const NOTHING: StrokeWidth = Object.freeze({ radius: 0, density: 1 });
 
 /** 찍기 하나의 값에서 그 자리의 폭과 진하기를 구한다. 계산할 수 없으면 null이다. */
-function stampWidth(style: ClipBrushStyle, stamp: ClipBrushStamp, tipRatio: number, dx: number, dy: number): StrokeWidth | null {
+function stampWidth(style: ClipBrushStyle, stamp: ClipBrushStamp, tipRatio: number, grain: ClipBrushGrain | null, dx: number, dy: number): StrokeWidth | null {
   const { StyleFlag } = style.integers;
   const image = (StyleFlag & 0x10) !== 0;
   const hardness = !image && 0.99999999 > style.values.Hardness ? style.values.Hardness : 1;
@@ -237,7 +258,7 @@ function stampWidth(style: ClipBrushStyle, stamp: ClipBrushStamp, tipRatio: numb
   // 선을 따라 잰 반지름은 타원의 넓이 ÷ 수직 반지름이다.
   const gap = (stamp.step * across) / (shape.turned * shape.other);
   if (!(gap > 0) || !(across > 0) || !Number.isFinite(across) || !Number.isFinite(stamp.flow)) return null;
-  const { width, peak } = strokeSection({ flow: stamp.flow, edge: shape.edge / across, hardness, reach: shape.reach }, gap, (StyleFlag & 0x1000) === 0);
+  const { width, peak } = strokeSection({ flow: stamp.flow, edge: shape.edge / across, hardness, reach: shape.reach }, gap, (StyleFlag & 0x1000) === 0, stamp, stamp.opacity > 0 ? grain : null);
   if (!(peak > 0)) return NOTHING;
   return { radius: (across * width) / peak, density: Math.min(1, Math.max(0, stamp.opacity * peak)) };
 }
@@ -249,6 +270,8 @@ export interface ClipVectorStrokeLineOptions {
   readonly maxVertices?: number;
   /** 끝 모양 그림을 쓰는 설정(`StyleFlag` 0x10)에서, 그림과 넓이가 같은 원의 반지름이 그림 긴 변의 절반의 몇 배인지. 기본은 1이다. */
   readonly tipRatio?: number;
+  /** 획에 거는 종이 질감(`clipBrushGrain`). 기본은 질감을 걸지 않는다. */
+  readonly grain?: ClipBrushGrain | null;
 }
 
 /**
@@ -293,7 +316,7 @@ export function clipVectorStrokeLine(object: ClipPenPath, line: ClipVectorPolyli
     if (tip === 0) return NOTHING;
     if (style === null || steady === null) return { radius: tip, density: 1 };
     const stamp = clipBrushStamp(steady, { ...value, direction: clipBrushLineDirection(dx, dy) }, size, { state: 0 }, NO_FLIP);
-    return (typeof stamp === "string" ? null : stampWidth(style, stamp, tipRatio, dx, dy)) ?? { radius: tip, density: 1 };
+    return (typeof stamp === "string" ? null : stampWidth(style, stamp, tipRatio, options.grain ?? null, dx, dy)) ?? { radius: tip, density: 1 };
   };
   const measureAt = (t: number): StrokeWidth => {
     const before = curve(Math.max(0, t - TANGENT_STEP));
