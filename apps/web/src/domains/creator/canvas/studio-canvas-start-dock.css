@@ -7,14 +7,14 @@
   /* 도크가 놓이는 캔버스 열 폭은 패널 구성에 따라 크게 달라지므로 뷰포트가 아닌 도크 폭으로 배치한다. */
   container: studio-canvas-start / inline-size;
   position: absolute;
-  /* 캔버스 우상단 실시간 협업 커서 버튼 줄(약 3rem) 아래에 둔다. */
-  top: 3.6rem;
+  /* 협업 버튼 줄은 화면 구성과 참여 인원에 따라 자리와 높이가 달라지므로 실제로 잰 아래쪽에 맞춘다. */
+  top: var(--studio-canvas-notice-top, 3.6rem);
   left: 50%;
   z-index: 38;
   display: grid;
   width: min(820px, calc(100% - 24px));
   /* 하단 페이지 스트립이 열려 있으면 그 높이만큼 덜 내려온다. */
-  max-height: calc(100% - 4.6rem - var(--studio-page-strip-offset, 0px));
+  max-height: calc(100% - var(--studio-canvas-notice-top, 3.6rem) - 1rem - var(--studio-page-strip-offset, 0px));
   gap: 0.6rem;
   overflow: auto;
   border: 1px solid var(--start-line);
