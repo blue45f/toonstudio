@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_COMMAND_CATALOG } from "../studio-command-catalog";
+import { inspectorSectionLabel } from "../studio-inspector-density";
 import { STUDIO_MAIN_MENU_GROUP_TITLES } from "../studio-main-menu-group-titles";
 import { projectStudioMainMenuToSevenStandardGroups } from "../studio-shell/studio-standard-seven-menu-projection";
 
@@ -70,6 +71,17 @@ describe("검색 결과가 알려 주는 위치", () => {
     const old = entries.filter(({ location }) => /인스펙터|대상|문서|그리기 독|상단 메뉴/u.test(location)).map(({ id, location }) => `${id}: ${location}`);
     expect(old).toEqual([]);
     expect(placeOf("property.layer-mask")).toBe("설정 › 선택 항목 › 이미지 › 가리기");
-    expect(placeOf("property.perspective-ruler-snap")).toBe("설정 › 페이지 › 캔버스 › 가이드");
+    expect(placeOf("inspector.selection-order-align")).toBe("설정 › 선택 항목 › 정렬·순서");
+  });
+
+  it("페이지 설정은 화면의 탭과 구역 이름을 쓴다", () => {
+    expect(placeOf("inspector.canvas")).toBe("설정 › 페이지");
+    expect(placeOf("inspector.grade")).toBe("설정 › 페이지 › 색상 보정");
+    expect(placeOf("inspector.navigator")).toBe("설정 › 페이지 › 긴 원고 미니맵");
+    const sections = entries.flatMap(({ id, location, target }) =>
+      target.type === "inspector" && target.primary === "document" && target.focusTarget
+        ? [{ id, location, section: inspectorSectionLabel(target.focusTarget) }] : []);
+    expect(sections.length).toBeGreaterThan(3);
+    for (const { id, location, section } of sections) expect(location, id).toBe(`설정 › 페이지 › ${section}`);
   });
 });

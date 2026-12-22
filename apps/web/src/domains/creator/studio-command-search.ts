@@ -177,13 +177,9 @@ function koDescription(
   );
 }
 
+/** 경로에 남은 옛 탭 이름 «대상»을 화면의 «선택 항목»으로 바꾼다. */
 function plainInspectorPath(path: string): string {
-  return path
-    .replace(/^대상(?:\s*›\s*)?/u, "선택 항목 › ")
-    .replace(/^문서(?:\s*›\s*)?/u, "페이지 › ")
-    .replace(/^작업 패널(?:\s*›\s*)?/u, "설정 › ")
-    .replace(/마스크/gu, "원본 유지하고 가리기")
-    .replace(/리터치/gu, "보정");
+  return path.replace(/^대상 › /u, "선택 항목 › ");
 }
 
 export function buildStudioSearchIndex(

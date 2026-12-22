@@ -505,7 +505,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       kind: "property",
       label: "원근 자 · 소실점 스냅",
       labelEn: "Perspective ruler and vanishing-point snap",
-      location: "설정 › 페이지 › 캔버스 › 가이드",
+      location: "설정 › 페이지 › 가이드선",
       description: "1·2·3점 투시 소실점을 3D 카메라와 연결하고, 원근 스냅이 켜졌는지 바로 확인해요.",
       aliases: [
         csp("퍼스 자"),
@@ -531,7 +531,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       kind: "property",
       label: "컷 분할 · 프레임 여백과 마스크",
       labelEn: "Panel split, gutter, and cut mask",
-      location: "설정 › 페이지 › 캔버스",
+      location: "설정 › 페이지",
       description: "웹툰 컷 프레임을 나누고 정렬하고 여백을 조절해요. 컷 밖 그리기 제한도 켜고 끌 수 있어요.",
       aliases: [
         csp("컷 테두리 분할"),
