@@ -36,6 +36,8 @@ import type { CommitReference } from "./ReferenceNoteEditor";
 import type { ReferenceField, ReferenceItem, ReferenceQuery, ReferenceResult, ReferenceErrorCode } from "@/shared/lib/kmas-reference";
 import type { FormEvent } from "react";
 
+import { ATELIER_HORIZON_PAGE_HEROES_24 } from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -49,6 +51,7 @@ const FIELDS: ReferenceField[] = ["title", "illustrator", "writer", "publisher",
 const GUIDE_URL = "https://www.kmas.or.kr/guide/openapi";
 const RECENT_REFERENCE_STORAGE_KEY = "toonstudio:reference:recent-queries";
 const MAX_RECENT_REFERENCE_QUERIES = 6;
+const REFERENCE_HERO = ATELIER_HORIZON_PAGE_HEROES_24["catalog-references"];
 type OpenReference = (item: ReferenceItem, trigger: HTMLButtonElement, fromNotes?: boolean) => void;
 export type ReferenceNoteSortMode = "recent" | "title" | "publisher";
 
@@ -515,10 +518,9 @@ export function ReferencePage() {
   };
 
   return <div className="ref-library">
-    <header className="ref-hero"><div>
+    <header className="ref-hero"><div className="col-span-full">
       <div className="ref-hero-top"><span className="ref-source-badge"><BookOpen size={15} aria-hidden="true" />{t("ref.source")}</span><span className="ref-eyebrow">{t("ref.eyebrow")}</span></div>
       <h1>{t("ref.title")}<br /><span>{t("ref.titleAccent")}</span></h1>
-      <p className="ref-intro">{t("ref.intro")}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Link href="/studio" className="ref-text-link inline-flex min-h-11 items-center gap-1">{t("ref.studio")}<ArrowRight size={17} aria-hidden="true" /></Link>
         <Link
@@ -539,10 +541,37 @@ export function ReferencePage() {
           {urlCopied ? bt("주소 복사됨", "Link copied") : bt("현재 주소 복사", "Copy current link")}
         </button>
       </div>
-    </div><aside className="ref-journey" aria-label={t("ref.journeyTitle")}>
-      <p className="ref-eyebrow">{bt("연구 단계 · 01—03", "FIELD NOTES / 01—03")}</p>
-      {REFERENCE_JOURNEY_STEPS.map(({ title, body }, index) => <div key={title}><span className="ref-step-number" aria-hidden="true">0{index + 1}</span><div><h2>{t(title)}</h2><p>{t(body)}</p></div></div>)}
-    </aside></header>
+    </div></header>
+    <div className="mb-6">
+      <AtelierPageVisualHero
+        testId="reference-atelier-visual-hero"
+        imageSrc={REFERENCE_HERO.src}
+        imageAlt={bt(REFERENCE_HERO.altKo, REFERENCE_HERO.altEn)}
+        eyebrow={bt(REFERENCE_HERO.eyebrowKo, REFERENCE_HERO.eyebrowEn)}
+        title={bt(REFERENCE_HERO.titleKo, REFERENCE_HERO.titleEn)}
+        subtitle={bt(REFERENCE_HERO.subtitleKo, REFERENCE_HERO.subtitleEn)}
+        chips={REFERENCE_HERO.chips.map((chip) => ({
+          label: bt(chip.labelKo, chip.labelEn),
+          value: bt(chip.valueKo, chip.valueEn),
+        }))}
+        disclosureLabel={bt(REFERENCE_HERO.disclosureLabelKo, REFERENCE_HERO.disclosureLabelEn)}
+        disclosureCount={REFERENCE_JOURNEY_STEPS.length + 1}
+      >
+        <p className="m-0 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{t("ref.intro")}</p>
+        <aside aria-label={t("ref.journeyTitle")} className="grid gap-3 border-t border-line pt-3 sm:grid-cols-3">
+          <p className="ref-eyebrow m-0 sm:col-span-3">{bt("연구 단계 · 01—03", "FIELD NOTES / 01—03")}</p>
+          {REFERENCE_JOURNEY_STEPS.map(({ title, body }, index) => (
+            <div key={title} className="flex gap-3">
+              <span className="ref-step-number shrink-0" aria-hidden="true">0{index + 1}</span>
+              <div className="min-w-0">
+                <h3 className="m-0 mb-1 text-xs font-semibold text-fg [word-break:keep-all]">{t(title)}</h3>
+                <p className="m-0 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{t(body)}</p>
+              </div>
+            </div>
+          ))}
+        </aside>
+      </AtelierPageVisualHero>
+    </div>
     <nav className="ref-tabs" aria-label={t("ref.nav")}>
       {REFERENCE_VIEWS.map((key) => <button key={key} type="button" className="min-h-11" aria-current={view === key ? "page" : undefined} onClick={() => switchView(key)}>
         {t(REFERENCE_VIEW_TAB_KEYS[key])}{key === "notes" && <span className="ref-tab-count">{storage.notes.length}</span>}

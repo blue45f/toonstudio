@@ -10,6 +10,8 @@ import { ArtBand } from "./ArtBand";
 import { resolveArtBandSrc } from "./art-band-sources";
 import { LocalSaveNotice, ResourceLayout } from "./ResourceLayout";
 import { ResourceCard } from "./ResourceSearchPage";
+import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { TranslatedQueryNotice } from "./TranslatedQueryNotice";
 import { useTranslatedResearchQuery } from "./use-translated-research-query";
@@ -19,6 +21,7 @@ import { RESOURCE_LABELS } from "@/shared/lib/creator-resources";
 import type { CreatorResource } from "@/shared/lib/creator-resources";
 import {
   formatI18nTemplate,
+  getCurrentUiLocale,
   translateCurrentStaticSourceText,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
@@ -49,6 +52,7 @@ const PACK_ART: Readonly<Record<string, string>> = {
 
 export function ContentPacksPage() {
   useBilingualI18nRevision();
+  const heroCopy = resolveAtelierHorizonHeroLocale("content-packs", getCurrentUiLocale());
   const [params, setParams] = useSearchParams();
   const pack = findContentPack(params.get("pack"));
   const provider = packProvider(params.get("provider"));
@@ -161,6 +165,19 @@ export function ContentPacksPage() {
     </section>
   );
   return <ResourceLayout title={tx("오픈 콘텐츠 제작실")} intro={tx("무료 공개 자료를 내 장면의 근거로 바꾸세요. 12개 창작 팩에서 출발해 자료를 검색·저장하고, 출처를 붙인 콘티와 설정집을 만들어요. 가입·유료 AI 호출은 필요하지 않아요.")} heroStage={packStage}>
+    <AtelierPageVisualHero
+      {...heroCopy}
+      disclosureCount={3}
+      testId="content-packs-hero"
+    >
+      <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-3" aria-label={tx("무료 제작 방식")}>
+        {[tx("장면 팩·브리프 조합은 브라우저에서 처리"), tx("공식 자료 검색은 선택한 제공처만 호출"), tx("메타데이터 저장과 이미지 재사용 권한은 별도")].map((text) => (
+          <li key={text} className="rounded-lg border border-line bg-card px-3 py-2 text-xs leading-5 text-fg [word-break:keep-all]">{text}</li>
+        ))}
+      </ul>
+      <p className="m-0 [word-break:keep-all]">{tx("공개 이용 표시가 확인된 자료만 보여줘요. 한글 검색은 제한된 미술 용어 사전으로 확장하며, 일반 번역 서비스는 아니에요.")}</p>
+      <p className="m-0 [word-break:keep-all]">{tx("이 기능은 신규 유료 서비스·인증키·DB 저장 공간을 요구하지 않아요. 기존 호스팅의 함수 호출·전송량 한도까지 무제한 무료라는 의미는 아니에요. 자동 수집이나 주기적 새로고침은 사용하지 않아요.")}</p>
+    </AtelierPageVisualHero>
     {/* 첫 화면 주인공은 장면 팩 아트 그리드다 (디자인 웨이브 7 주인공 교체) —
         안내 문구·외부 링크는 팩을 고른 뒤 읽는 정보라 그리드 아래로 내렸다. */}
     <section className="space-y-4" aria-labelledby="pack-heading">
@@ -192,13 +209,9 @@ export function ContentPacksPage() {
         ))}
       </StaggerReveal>
     </section>
-    <section className="grid gap-3 sm:grid-cols-3" aria-label={tx("무료 제작 방식")}>
-      {[tx("장면 팩·브리프 조합은 브라우저에서 처리"), tx("공식 자료 검색은 선택한 제공처만 호출"), tx("메타데이터 저장과 이미지 재사용 권한은 별도")].map((text) => <p key={text} className="rounded-xl border border-line bg-panel p-4 text-sm leading-7">{text}</p>)}
-    </section>
     <Link className={RESOURCE_BUTTON} to="/research/open-creation">{tx("주제를 직접 정해 캐릭터·홍보·연습 브리프 만들기")}</Link>
     <section className="space-y-4 rounded-2xl border border-line bg-panel p-5" aria-labelledby="pack-search-heading">
       <h2 id="pack-search-heading" className="text-2xl font-bold">{tx("공식 자료 찾기")}</h2>
-      <p className="text-sm leading-7 text-fg-2">{tx("공개 이용 표시가 확인된 자료만 보여줘요. 한글 검색은 제한된 미술 용어 사전으로 확장하며, 일반 번역 서비스는 아니에요.")}</p>
       <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); changeParams({ q: draft.trim(), page: "1" }); }}>
         <label className="sm:w-60">{tx("제공처")}<select className={RESOURCE_INPUT} value={provider} onChange={(event) => changeParams({ provider: event.target.value, q: null, page: null })}>{(["aic", "cleveland", "met"] as const).map((value) => <option key={value} value={value}>{RESOURCE_LABELS[value]}</option>)}</select></label>
         <label className="flex-1">{tx("자료 검색어")}<input className={RESOURCE_INPUT} type="search" onKeyDown={(event) => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }} minLength={2} maxLength={80} required value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={tx("예: 갑옷, 도자기, 정원")} /></label>
@@ -238,6 +251,5 @@ export function ContentPacksPage() {
       <details open><summary className="flex min-h-11 cursor-pointer items-center py-2 font-semibold">{tx("제작 브리프 미리보기")}</summary><pre className="max-h-[36rem] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-raised p-4 text-sm leading-7">{brief}</pre></details>
     </section>
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
-    <p className="text-xs leading-6 text-fg-2">{tx("이 기능은 신규 유료 서비스·인증키·DB 저장 공간을 요구하지 않아요. 기존 호스팅의 함수 호출·전송량 한도까지 무제한 무료라는 의미는 아니에요. 자동 수집이나 주기적 새로고침은 사용하지 않아요.")}</p>
   </ResourceLayout>;
 }

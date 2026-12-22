@@ -2,9 +2,13 @@ import {
   Briefcase,
   Check,
   FileSpreadsheet,
+  Film,
+  Headphones,
   Loader2,
+  Play,
   RotateCcw,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -16,6 +20,12 @@ import { useSiteTabs } from "@/domains/legal/public/site-tabs";
 import { CreatorRoleProfileEditor } from "./CreatorRoleProfileEditor";
 import { buildRoleProfileCsv } from "./role-profile-csv";
 
+import {
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+  NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4,
+  resolveAtelierHorizonHeroLocale,
+} from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageIntro } from "@/shared/components/page-intro";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
@@ -43,10 +53,17 @@ type RoleSettingsTab = "profile" | "workspace";
 
 const ROLE_SETTINGS_TABS: readonly RoleSettingsTab[] = ["profile", "workspace"];
 const TAB_PREFIX = "role-settings";
+const WORKSPACE_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[2];
+const WORKSPACE_VIDEO_OVERVIEW = NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4[2];
+const MEDIA_TOGGLE_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 export function RoleWorkspaceSettingsPage() {
   const lang = useI18n((state) => state.lang);
   const userId = useApp((state) => state.userId);
+  const roleHero = resolveAtelierHorizonHeroLocale("role-workspace", lang);
+  const [audioOpen, setAudioOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
   const { value: tab, select, isMounted } = useSiteTabs({
     ids: ROLE_SETTINGS_TABS,
     fallback: "profile",
@@ -65,10 +82,6 @@ export function RoleWorkspaceSettingsPage() {
           icon={Briefcase}
           eyebrow={bi("설정", "Settings")}
           title={bi("내 직군 · 작업환경", "My role · workspace")}
-          description={bi(
-            "직군은 기능 접근을 막는 권한이 아니라, 자주 쓰는 화면·기본 선택·알림 수준을 내 일에 맞게 바꿔 주는 프리셋이에요. 직군을 바꿔도 모든 기능을 그대로 쓸 수 있어요.",
-            "Your role is not a permission gate — it is a preset that tunes default views, shortcuts and notification levels to your work. Every feature stays available either way.",
-          )}
           aside={
             <div className="flex flex-wrap items-center gap-2">
               <Link
@@ -104,6 +117,106 @@ export function RoleWorkspaceSettingsPage() {
           onChange={select}
           className="mb-6"
         />
+      </div>
+
+      <div className="mb-6">
+        <AtelierPageVisualHero
+          {...roleHero}
+          testId="role-workspace-atelier-hero"
+          disclosureCount={3}
+        >
+          <p className="m-0">
+            {bi(
+              "직군은 기능 접근을 막는 권한이 아니라, 자주 쓰는 화면·기본 선택·알림 수준을 내 일에 맞게 바꿔 주는 프리셋이에요. 직군을 바꿔도 모든 기능을 그대로 쓸 수 있어요.",
+              "Your role is not a permission gate — it is a preset that tunes default views, shortcuts and notification levels to your work. Every feature stays available either way.",
+            )}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {WORKSPACE_AUDIO_GUIDE ? (
+              <button
+                type="button"
+                data-testid="role-workspace-audio-guide-toggle"
+                aria-pressed={audioOpen}
+                onClick={() => setAudioOpen((open) => !open)}
+                className={`${MEDIA_TOGGLE_CLASS} ${
+                  audioOpen
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                }`}
+              >
+                {audioOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                <Headphones size={14} aria-hidden="true" />
+                <span>
+                  {audioOpen
+                    ? bi("오디오 브리핑 닫기", "Close audio briefing")
+                    : bi("한국어 오디오 브리핑 듣기", "Listen to Korean audio briefing")}
+                </span>
+              </button>
+            ) : null}
+            {WORKSPACE_VIDEO_OVERVIEW ? (
+              <button
+                type="button"
+                data-testid="role-workspace-video-brief-toggle"
+                aria-pressed={videoOpen}
+                onClick={() => setVideoOpen((open) => !open)}
+                className={`${MEDIA_TOGGLE_CLASS} ${
+                  videoOpen
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                }`}
+              >
+                {videoOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                <Film size={14} aria-hidden="true" />
+                <span>
+                  {videoOpen
+                    ? bi("동영상 개요 닫기", "Close video overview")
+                    : bi(
+                        `동영상 개요 보기 (${WORKSPACE_VIDEO_OVERVIEW.durationLabel})`,
+                        `Watch video overview (${WORKSPACE_VIDEO_OVERVIEW.durationLabel})`,
+                      )}
+                </span>
+              </button>
+            ) : null}
+          </div>
+          {audioOpen && WORKSPACE_AUDIO_GUIDE ? (
+            <audio
+              data-testid="role-workspace-audio-guide-player"
+              controls
+              preload="none"
+              src={WORKSPACE_AUDIO_GUIDE.src}
+              aria-label={bi(WORKSPACE_AUDIO_GUIDE.titleKo, WORKSPACE_AUDIO_GUIDE.titleEn)}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={WORKSPACE_AUDIO_GUIDE.captionsSrc}
+                srcLang="ko"
+                label={bi("한국어 오디오 브리핑 자막", "Korean audio briefing captions")}
+                default
+              />
+            </audio>
+          ) : null}
+          {videoOpen && WORKSPACE_VIDEO_OVERVIEW && WORKSPACE_AUDIO_GUIDE ? (
+            <video
+              data-testid="role-workspace-video-brief-player"
+              controls
+              preload="none"
+              playsInline
+              poster={WORKSPACE_VIDEO_OVERVIEW.posterSrc}
+              src={WORKSPACE_VIDEO_OVERVIEW.videoSrc}
+              aria-label={bi(WORKSPACE_VIDEO_OVERVIEW.titleKo, WORKSPACE_VIDEO_OVERVIEW.titleEn)}
+              className="aspect-video w-full max-w-lg rounded-xl border border-line bg-card"
+            >
+              <track
+                kind="captions"
+                src={WORKSPACE_AUDIO_GUIDE.captionsSrc}
+                srcLang="ko"
+                label={bi("한국어 동영상 개요 자막", "Korean video overview captions")}
+                default
+              />
+            </video>
+          ) : null}
+        </AtelierPageVisualHero>
       </div>
 
       <SiteTabPanel idPrefix={TAB_PREFIX} id="profile" active={tab === "profile"} mounted={isMounted("profile")}>

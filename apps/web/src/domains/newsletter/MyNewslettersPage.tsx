@@ -6,13 +6,18 @@
  * 게스트에게는 목록 대신 로그인 유도를 보여준다(보호 동작 규칙).
  */
 
-import { FileSpreadsheet, Mail, PenLine, Search, Compass } from "lucide-react";
-import { useMemo } from "react";
+import { Compass, FileSpreadsheet, Headphones, Mail, PenLine, Play, Search, X } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
+import {
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+  resolveAtelierHorizonHeroLocale,
+} from "@/shared/audio/atelier-horizon-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
@@ -26,6 +31,8 @@ import type { NewsletterCadence } from "./newsletter-types";
 
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 
+const NEWSLETTER_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[2];
+
 export type NewsletterCadenceFilter = "all" | NewsletterCadence;
 
 function parseCadenceFilter(raw: string | null): NewsletterCadenceFilter {
@@ -36,6 +43,8 @@ export function MyNewslettersPage() {
   const t = useBilingual("newsletter");
   const lang = useI18n((state) => state.lang);
   const isKo = normalizeLocaleCode(lang) === "ko";
+  const heroCopy = resolveAtelierHorizonHeroLocale("my-newsletters", lang);
+  const [audioOpen, setAudioOpen] = useState(false);
   const dateLocale = isKo ? "ko-KR" : "en-US";
   const [searchParams, setSearchParams] = useSearchParams();
   const cadenceFilter = parseCadenceFilter(searchParams.get("cadence"));
@@ -102,6 +111,81 @@ export function MyNewslettersPage() {
       <SceneHead scene="letters" title={t("소식지", "Newsletter")} titleId="newsletter-title" className="mb-6"
         action={{ label: t("쓰기", "Write"), icon: PenLine, to: "/newsletter/compose" }}
         more={[{ label: t("내 구독", "My subscriptions"), icon: Mail, to: "/newsletter", active: true }]} moreLabel={t("더보기", "More")} />
+
+      <div className="mb-6">
+        <AtelierPageVisualHero
+          {...heroCopy}
+          testId="my-newsletters-atelier-hero"
+          disclosureCount={2}
+        >
+          <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="m-0 flex items-center gap-1.5 text-xs font-semibold text-fg">
+                <PenLine size={14} className="shrink-0 text-accent" aria-hidden="true" />
+                {t("작가로 활동 중이신가요?", "Publishing your own work?")}
+              </p>
+              <p className="m-0 mt-1 text-xs text-fg-2">
+                {t(
+                  "내 구독자에게 새 화 소식 뉴스레터를 보낼 수 있어요.",
+                  "Send a newsletter to your own subscribers when a new episode drops.",
+                )}
+              </p>
+            </div>
+            <Link
+              href="/newsletter/compose"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-4 py-2 text-center text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 [word-break:keep-all]"
+            >
+              {t("뉴스레터 보내기", "Send a newsletter")}
+            </Link>
+          </div>
+          {NEWSLETTER_AUDIO_GUIDE ? (
+            <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-fg">
+                  {t(NEWSLETTER_AUDIO_GUIDE.titleKo, NEWSLETTER_AUDIO_GUIDE.titleEn)}
+                </span>
+                <button
+                  type="button"
+                  data-testid="my-newsletters-audio-guide-toggle"
+                  aria-pressed={audioOpen}
+                  onClick={() => setAudioOpen((open) => !open)}
+                  className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                    audioOpen
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                  }`}
+                >
+                  {audioOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                  <Headphones size={14} aria-hidden="true" />
+                  <span>
+                    {audioOpen
+                      ? t("오디오 브리핑 닫기", "Close audio briefing")
+                      : t("한국어 오디오 브리핑 듣기", "Listen to Korean audio briefing")}
+                  </span>
+                </button>
+              </div>
+              {audioOpen ? (
+                <audio
+                  data-testid="my-newsletters-audio-guide-player"
+                  controls
+                  preload="none"
+                  src={NEWSLETTER_AUDIO_GUIDE.src}
+                  aria-label={t(NEWSLETTER_AUDIO_GUIDE.titleKo, NEWSLETTER_AUDIO_GUIDE.titleEn)}
+                  className="w-full"
+                >
+                  <track
+                    kind="captions"
+                    src={NEWSLETTER_AUDIO_GUIDE.captionsSrc}
+                    srcLang="ko"
+                    label={t("한국어 오디오 브리핑 자막", "Korean audio briefing captions")}
+                    default
+                  />
+                </audio>
+              ) : null}
+            </div>
+          ) : null}
+        </AtelierPageVisualHero>
+      </div>
 
       {!actorId ? (
         <section className="rounded-2xl border border-line bg-panel/50 p-6">
@@ -276,28 +360,6 @@ export function MyNewslettersPage() {
         </div>
       )}
 
-      {actorId && (
-        <section className="mt-10 flex flex-col gap-3 rounded-2xl border border-line bg-panel/50 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
-              <PenLine size={16} className="text-accent" />
-              {t("작가로 활동 중이신가요?", "Publishing your own work?")}
-            </h2>
-            <p className="mt-1 text-sm text-fg-2">
-              {t(
-                "내 구독자에게 새 화 소식 뉴스레터를 보낼 수 있어요.",
-                "Send a newsletter to your own subscribers when a new episode drops.",
-              )}
-            </p>
-          </div>
-          <Link
-            href="/newsletter/compose"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-center text-sm font-medium text-on-accent transition-opacity hover:opacity-90"
-          >
-            {t("뉴스레터 보내기", "Send a newsletter")}
-          </Link>
-        </section>
-      )}
     </Container>
   );
 }

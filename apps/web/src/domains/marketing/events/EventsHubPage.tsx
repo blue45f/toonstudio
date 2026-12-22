@@ -4,15 +4,22 @@ import {
   Check,
   Download,
   Gift,
+  Headphones,
   Link2,
   Megaphone,
   MessagesSquare,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
+import {
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+  resolveAtelierHorizonHeroLocale,
+} from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { copyText } from "@/shared/lib/copy-text";
@@ -56,6 +63,7 @@ type EventsTab = "official" | "guide" | "community";
 
 /** 예전 섹션 앵커(`/events#guide`, `/events#board`)를 탭으로 연다. */
 const EVENTS_TAB_ANCHORS: Readonly<Record<string, EventsTab>> = { "#guide": "guide", "#board": "official" };
+const TOUR_TECH_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[3];
 
 /** 공식 이벤트 카탈로그가 비었을 때의 안내 문구. 카탈로그는 시즌 따라 비워질 수 있다. */
 const OFFICIAL_EMPTY = {
@@ -79,8 +87,10 @@ export function EventsHubPage() {
   const statusFilter = parseEventsStatusFilterParam(searchParams.get("status"));
   const searchQuery = (searchParams.get("q") ?? "").trim();
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showAudioGuide, setShowAudioGuide] = useState(false);
   const language = useI18n((state) => state.lang);
   const isKo = normalizeLocaleCode(language) === "ko";
+  const heroCopy = resolveAtelierHorizonHeroLocale("events-hub", isKo ? "ko" : "en");
   const title = t("page.events.hero.title");
   const description = t("page.events.hero.lede");
 
@@ -166,6 +176,66 @@ export function EventsHubPage() {
           </Link>
         ) : null}
       </header>
+
+      <div className="mk-shell mt-4">
+        <AtelierPageVisualHero
+          {...heroCopy}
+          testId="events-hub-hero"
+          actions={
+            TOUR_TECH_AUDIO_GUIDE ? (
+              <div className="grid w-full gap-2 [word-break:keep-all]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="events-hub-horizon-audio-toggle"
+                    aria-pressed={showAudioGuide}
+                    onClick={() => setShowAudioGuide((open) => !open)}
+                    className={cn(
+                      "inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                      showAudioGuide
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:text-accent",
+                    )}
+                  >
+                    {showAudioGuide ? (
+                      <X size={15} aria-hidden="true" className="shrink-0" />
+                    ) : (
+                      <Headphones size={15} aria-hidden="true" className="shrink-0" />
+                    )}
+                    <span>
+                      {showAudioGuide
+                        ? text({ ko: "오디오 브리핑 닫기", en: "Close audio brief" })
+                        : text({ ko: "한국어 오디오 브리핑 청음", en: "Listen to Korean audio brief" })}
+                    </span>
+                  </button>
+                </div>
+                {showAudioGuide ? (
+                  <div className="rounded-xl border border-line bg-panel p-2.5">
+                    <p className="m-0 mb-2 text-xs font-semibold text-fg [word-break:keep-all]">
+                      {isKo ? TOUR_TECH_AUDIO_GUIDE.titleKo : TOUR_TECH_AUDIO_GUIDE.titleEn}
+                    </p>
+                    <audio
+                      controls
+                      preload="none"
+                      src={TOUR_TECH_AUDIO_GUIDE.src}
+                      aria-label={isKo ? TOUR_TECH_AUDIO_GUIDE.titleKo : TOUR_TECH_AUDIO_GUIDE.titleEn}
+                      className="w-full"
+                    >
+                      <track
+                        kind="captions"
+                        src={TOUR_TECH_AUDIO_GUIDE.captionsSrc}
+                        srcLang="ko"
+                        label={text({ ko: "한국어 자막", en: "Korean captions" })}
+                        default
+                      />
+                    </audio>
+                  </div>
+                ) : null}
+              </div>
+            ) : undefined
+          }
+        />
+      </div>
 
       <CampusObjectSource objects={MARKETING_EVENTS.map((event) => ({
         id: event.id,

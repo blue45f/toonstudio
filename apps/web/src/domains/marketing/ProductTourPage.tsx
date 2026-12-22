@@ -18,6 +18,8 @@ import { useMemo, useRef, useState, type MouseEvent } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
+import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useDocumentTitle, useJsonLd, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
@@ -193,6 +195,13 @@ export function ProductTourPage() {
           <p className="mk-body product-tour__facts">{copy.facts.join(" · ")}</p>
         </div>
       </header>
+
+      <div className="mk-shell mt-4">
+        <AtelierPageVisualHero
+          {...resolveAtelierHorizonHeroLocale("product-tour", locale)}
+          testId="product-tour-hero"
+        />
+      </div>
 
       <section className="product-tour__player-shell" aria-label={copy.watch}>
         <ProductTourPlayer key={tourStartParam} locale={locale} controllerRef={playerController} />

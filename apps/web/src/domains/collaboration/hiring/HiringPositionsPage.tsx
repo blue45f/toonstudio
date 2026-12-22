@@ -1,4 +1,4 @@
-import { ArrowLeft, BriefcaseBusiness, Check, CloudOff, FileSpreadsheet, Link2, Plus, RefreshCw, SlidersHorizontal, Volume2 } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, Check, CloudOff, FileSpreadsheet, Headphones, Link2, Plus, RefreshCw, SlidersHorizontal, Volume2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -18,7 +18,12 @@ import { WebtoonAssistantOutsourcingSuite } from "./WebtoonAssistantOutsourcingS
 import type { HiringPositionPage } from "../../../../../../packages/contracts/src/creator-hiring";
 
 import Link from "@/shared/navigation/router-link";
+import {
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+  resolveAtelierHorizonHeroLocale,
+} from "@/shared/audio/atelier-horizon-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { Container } from "@/shared/components/section";
 import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -27,6 +32,7 @@ import { api, getApiErrorMessage } from "@/platform/api";
 import { type HiringCutBudget, type HiringRateRoleKey, buildHiringEscrowBudgetCsv, buildHiringPositionsCsv } from "./hiring-positions-csv";
 
 const SCOPE = "domains.collaboration.hiring.HiringPositionsPage";
+const ARCHIVE_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[1];
 
 function parseRateRole(raw: string | null): HiringRateRoleKey {
   return raw === "flat-colorist" || raw === "bg3d-lt-artist" || raw === "jp-en-typesetter"
@@ -242,7 +248,10 @@ function playSplitSettlementTone(): void {
 
 export function HiringPositionsPage() {
   const bt = useBilingual(SCOPE);
-  const isEn = getCurrentUiLocale().toLowerCase().startsWith("en");
+  const locale = getCurrentUiLocale();
+  const isEn = locale.toLowerCase().startsWith("en");
+  const heroCopy = resolveAtelierHorizonHeroLocale("hiring-positions", locale);
+  const [guideAudioOpen, setGuideAudioOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const [rolePreset, setRolePreset] = useState<HiringRateRoleKey>(() => parseRateRole(searchParams.get("rateRole")));
@@ -356,6 +365,59 @@ export function HiringPositionsPage() {
       <p className="mt-3 max-w-2xl text-sm leading-7 text-fg-2 sm:text-base">{bt("공개 중인 모집 자리를 역할·도구·보수 기준으로 검색하고 원공고에서 지원해요.", "Search public seats by role, tools, and compensation, then apply on the original post.")}</p>
       <div className="mt-5 flex flex-wrap gap-3"><Link href="/collaborate/new" className={`${collabPrimary} min-w-11`}><Plus size={17} aria-hidden="true" />{bt("공고 올리기", "Post a gig")}</Link></div>
     </header>
+    <AtelierPageVisualHero
+      {...heroCopy}
+      disclosureCount={2}
+      testId="hiring-positions-hero"
+      actions={ARCHIVE_AUDIO_GUIDE ? (
+        <div className="flex w-full flex-col gap-2">
+          <button
+            type="button"
+            data-testid="hiring-positions-guide-audio-toggle"
+            aria-pressed={guideAudioOpen}
+            onClick={() => setGuideAudioOpen((open) => !open)}
+            className={`inline-flex min-h-11 min-w-11 w-fit items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+              guideAudioOpen
+                ? "border-accent bg-accent text-on-accent"
+                : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+            }`}
+          >
+            {guideAudioOpen ? <X size={14} aria-hidden="true" /> : <Headphones size={14} aria-hidden="true" />}
+            <span>{guideAudioOpen ? bt("오디오 브리핑 닫기", "Close audio brief") : bt("한국어 오디오 브리핑 듣기", "Listen to Korean audio brief")}</span>
+          </button>
+          {guideAudioOpen ? (
+            <div className="grid gap-1.5 rounded-xl border border-line bg-panel p-2.5">
+              <p className="m-0 text-xs font-semibold text-fg [word-break:keep-all]">
+                {isEn ? ARCHIVE_AUDIO_GUIDE.titleEn : ARCHIVE_AUDIO_GUIDE.titleKo}
+              </p>
+              <audio
+                data-testid="hiring-positions-guide-audio-player"
+                controls
+                preload="none"
+                src={ARCHIVE_AUDIO_GUIDE.src}
+                aria-label={isEn ? ARCHIVE_AUDIO_GUIDE.titleEn : ARCHIVE_AUDIO_GUIDE.titleKo}
+                className="w-full"
+              >
+                <track
+                  kind="captions"
+                  src={ARCHIVE_AUDIO_GUIDE.captionsSrc}
+                  srcLang="ko"
+                  label={bt("한국어 자막", "Korean captions")}
+                  default
+                />
+              </audio>
+            </div>
+          ) : null}
+        </div>
+      ) : undefined}
+    >
+      <p className="m-0 [word-break:keep-all]">
+        {bt("공개 모집 자리는 원공고에서 직접 확인하고 지원해요. ToonStudio는 결제·에스크로·계약을 중개하지 않아요.", "Review and apply directly on each original post. ToonStudio does not mediate payments, escrow, or contracts.")}
+      </p>
+      <p className="m-0 [word-break:keep-all]">
+        {bt("아래 직무·컷수 예시 계산은 착수 30%·검수 30%·납품 40% 기준 참고용이며, 실제 조건은 양측 합의로 정해요.", "The role and cut-count calculator below is a 30%/30%/40% split reference; actual terms are agreed directly.")}
+      </p>
+    </AtelierPageVisualHero>
     <section
       data-own-control-size=""
       aria-label={bt("직접 정산 예시 계산기", "Direct settlement example calculator")}
