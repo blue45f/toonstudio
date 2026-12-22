@@ -154,6 +154,10 @@ overrides:
   # @capacitor/assets -> node-html-parser -> css-select 경로의 선택자 스택 오버플로와
   # 원시 CSS 구분자 주입을 수정한 8.1.0으로 올린다(Node >=24 require(esm) 호환).
   'css-what@<8.1.0': 8.1.0
+  # GHSA-42h4-gpjh-8xhf(removeSubsets의 과도한 CPU)·GHSA-5pwf-qwq7-cwxj·GHSA-f3vc-4w2g-4762(깊은 문서의 호출 스택 소진)·
+  # GHSA-pvqx-4ghw-x6gp(위치 비교의 제곱 시간): 같은 경로의 domutils. 2.x·3.x에는 수정 릴리스가 없어 4.x로 올린다.
+  # 4.x는 ESM 전용이라 require(esm)으로 읽는다. css-select는 4를 유지한다: 7은 node-html-parser 5의 closest()를 깨뜨린다.
+  'domutils@<4.0.3': 4.1.2
   'body-parser@>=1.0.0 <1.20.9': 1.20.9
   'body-parser@>=2.0.0 <2.4.0': 2.4.0
   'zod@<4.6.6': 4.6.7

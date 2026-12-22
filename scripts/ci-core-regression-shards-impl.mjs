@@ -33,6 +33,7 @@ export const SHARD_COMMANDS = Object.freeze({
           "scripts/qs-security-compat.test.mjs",
           "scripts/deepmerge-security-compat.test.mjs",
           "scripts/plist-security-compat.test.mjs",
+          "scripts/domutils-security-compat.test.mjs",
           "scripts/verify-product-tour-live.test.mjs",
           "&& pnpm run validate:architecture",
           "&& pnpm run verify:csp",
