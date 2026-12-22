@@ -98,4 +98,14 @@ describe("blend modes composite once per element", () => {
     const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
     expect(viewport).toContain('renderWithOwnMask(base.element, base.index, { asMask: true, compositeOverride: "source-over" })');
   });
+
+  it("기준에 잇달아 클리핑한 요소는 페이지에서도 보정 레이어 안에서도 한 장으로 합쳐 기준의 합성 모드로 얹는다", () => {
+    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
+    expect(viewport).toContain("foldStudioClipRuns(nodes, clipBaseAt, isDrawnHere)");
+    expect(viewport).toContain('composite={neutralizeComposite ? "source-over" : studioElementComposite(node.base.element)}');
+    // 묶음에 든 요소도 자기 마스크를 적용한다. 합성 모드는 묶음 그룹이 정해 준 것을 쓴다.
+    expect(viewport).toMatch(/renderElement=\{\(el, idx, compositeOverride\) => renderWithOwnMask\(el, idx, \{ asMask: Boolean\(maskPrefix\), compositeOverride \}\)\}/u);
+    expect(viewport).toContain("const mainEls = renderAdjustmentNodes(hasLiveAdjustments");
+    expect(viewport).toContain("const children = renderAdjustmentNodes(node.children,");
+  });
 });

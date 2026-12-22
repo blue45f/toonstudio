@@ -8,11 +8,9 @@ import { Fragment, Suspense, useLayoutEffect, type ReactNode } from "react";
 import { Group, Shape } from "react-konva/lib/ReactKonvaCore";
 
 import { studioFrameClip } from "@toonstudio/studio-project-model/frame-clip";
+import { StudioClipRunGroup } from "./StudioClipRunGroup";
 import { StudioPanelClipGroup } from "./StudioPanelClipGroup";
-import {
-  isStudioBrushEraserAliasId,
-  studioBrushAliasEffectiveDiameter,
-} from "../brush/studio-brush-alias-profile";
+import { isStudioBrushEraserAliasId, studioBrushAliasEffectiveDiameter } from "../brush/studio-brush-alias-profile";
 import { getSymmetricPoints } from "../brush/studio-draw-rendering";
 import { normalizeShapeParams } from "../brush/studio-stroke-shapes";
 import { StudioDrawElementNode as StudioDrawNode } from "../brush/StudioDrawElementNode";
@@ -21,6 +19,7 @@ import { ClipMaskGroup } from "../workspace/ClipMaskGroup";
 import { shouldApplyLayerMask } from "../layer/studio-layer-mask";
 import { studioLayerMaskElement } from "../layer/studio-layer-mask-element";
 import { createStudioClipBaseResolver } from "../layer/studio-clip-base";
+import { foldStudioClipRuns } from "../layer/studio-clip-runs";
 import { imageFilterCacheKey } from "../render/studio-konva-filter-fields";
 import { studioAdjustmentStackToFilterFields } from "../filter/adjustment-stack";
 import { resolveTimelineComposite, resolveTimelineTransforms } from "../timeline/anim-tracks";
@@ -30,9 +29,7 @@ import { studioLiveTransformPreviewBlockedForElement } from "../live/live-transf
 import { clampFrameIndex, frameIndexOf, onionSkinLayers } from "../timeline/frame-animation";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { MASTER_EDIT_GHOST_OPACITY } from "../workspace/master-page";
-import {
-  StudioOnionSkinImage,
-} from "../studio-page-lazy-ui";
+import { StudioOnionSkinImage } from "../studio-page-lazy-ui";
 import { isEligibleForPanelAutoFit } from "./panel-autofit";
 import { STUDIO_LIVE_TRANSFORM_PREVIEW_ACTIVE_ATTR } from "../studio-selection-chrome-mirror";
 import { materializeStudioAdvancedFillVectorTarget } from "../drawing/vector-fill-reference";
@@ -755,8 +752,9 @@ export function StudioCanvasViewportDocumentLayer({
                       .map((pel, pIdx) => renderEl(pel, pIdx, { asMask: true }))}
                   </Group>
                 ) : null;
-                const clipBaseAt = createStudioClipBaseResolver(canvasRenderElements, (element) =>
-                  !isEffectivelyHidden(element, groups) && !localHiddenElementIds.has(element.id));
+                // 숨긴 레이어/그룹 + "나만 숨기기"는 렌더·내보내기에서 제외
+                const isShown = (el: El) => !isEffectivelyHidden(el, groups) && !localHiddenElementIds.has(el.id);
+                const clipBaseAt = createStudioClipBaseResolver(canvasRenderElements, isShown);
                 // 자기 완결형 마스크(maskSrc)가 있으면 그 알파로 자른 ClipMaskGroup으로 한 번 더 감싼다.
                 // clipBelow와는 별개 축이고 교집합이어야 하므로, 클리핑보다 먼저 적용한다.
                 const renderWithOwnMask = (el: El, idx: number, opts: { asMask?: boolean; compositeOverride?: string } = {}) => {
@@ -780,21 +778,19 @@ export function StudioCanvasViewportDocumentLayer({
                     </ClipMaskGroup>
                   );
                 };
-                const renderDocumentElement = (el: El, idx: number, compositeOverride?: string,
-                  asMask = false, clipBase?: StudioLiveAdjustmentRenderTree) => {
-                  if (isEffectivelyHidden(el, groups) || localHiddenElementIds.has(el.id)) return null; // 숨긴 레이어/그룹 + "나만 숨기기"는 렌더·내보내기에서 제외
+                const isDrawnHere = (el: El) => isShown(el)
                   // A verified raster frame and these vector fallbacks switch in one React commit.
                   // Any stale/gated/error frame yields an empty set, restoring Konva immediately.
-                  if (studioRasterHiddenOperationIds.has(el.id)) return null;
+                  && !studioRasterHiddenOperationIds.has(el.id)
                   // The canonical-vNext dry-media canvas receives authority only after its
                   // RGBA16F producer fence and exact live/final/commit parity receipt complete.
                   // This derived id stays owned when an unavailable specialist carries the exact
                   // last-good WebGPU snapshot. Provider failure therefore cannot reveal Konva as
                   // an automatic renderer fallback.
-                  if (studioCanonicalDryMediaOwnsDocumentElement(
-                    el.id,
-                    canonicalDryMediaHiddenElementId,
-                  )) return null;
+                  && !studioCanonicalDryMediaOwnsDocumentElement(el.id, canonicalDryMediaHiddenElementId);
+                const renderDocumentElement = (el: El, idx: number, compositeOverride?: string,
+                  asMask = false, clipBase?: StudioLiveAdjustmentRenderTree) => {
+                  if (!isDrawnHere(el)) return null;
                   // 알파 정밀 클리핑: 기준 사본(마스크)과 자식(source-in)을 캐시 그룹에 담아 기준의 알파로만 자른다.
                   const elementRevision = (target: El) => [
                     target.id, studioLiveAdjustmentObjectRevision(target),
@@ -828,8 +824,7 @@ export function StudioCanvasViewportDocumentLayer({
                   if (node.kind === "underlay") return <Fragment key={node.id}>{masterUnderlay}</Fragment>;
                   if (node.kind === "content") return renderDocumentElement(node.element, node.index,
                     neutralizeComposite ? "source-over" : undefined, Boolean(maskPrefix), node.clipBase);
-                  const children = node.children.map((child) => renderAdjustmentTree(child,
-                    node.kind === "adjustment" && node.isolatedSource, maskPrefix));
+                  const children = renderAdjustmentNodes(node.children, node.kind === "adjustment" && node.isolatedSource, maskPrefix);
                   if (node.kind === "group") return <Fragment key={node.id}>{children}</Fragment>;
                   if (node.kind === "adjustment-el") return <StudioAdjustmentElLazyBoundary key={node.id} element={node.element}
                     pixelRatio={Math.max(1, effScale * (globalThis.devicePixelRatio || 1))} width={studioPageCanvasWidth(activePage)} height={activePage.canvasH}
@@ -844,14 +839,17 @@ export function StudioCanvasViewportDocumentLayer({
                     {children}
                   </StudioLiveAdjustmentGroup>;
                 };
-                const hasLiveAdjustments = canvasRenderElements.some((element) =>
-                  (isStudioLiveAdjustment(element) || isAdjustmentEl(element)) && !isEffectivelyHidden(element, groups) && !localHiddenElementIds.has(element.id));
-                const mainEls = hasLiveAdjustments
-                  ? buildStudioLiveAdjustmentRenderTree(canvasRenderElements, (element) =>
-                    !isEffectivelyHidden(element, groups) && !localHiddenElementIds.has(element.id),
-                    masterUnderlay ? "studio-master-underlay" : undefined)
-                    .map((node) => renderAdjustmentTree(node))
-                  : canvasRenderElements.map((element, index) => renderDocumentElement(element, index));
+                // 기준에 잇달아 클리핑된 요소는 한 장으로 합쳐 기준의 합성 모드로 얹는다. 묶이지 않는 것만 하나씩 그린다.
+                const renderAdjustmentNodes = (nodes: readonly StudioLiveAdjustmentRenderTree[], neutralizeComposite = false, maskPrefix = ""): ReactNode[] =>
+                  foldStudioClipRuns(nodes, clipBaseAt, isDrawnHere).map((node) => node.kind !== "clip-run"
+                    ? renderAdjustmentTree(node, neutralizeComposite, maskPrefix)
+                    : <StudioClipRunGroup key={node.id} run={node} pointsDraft={nodeEditDraft}
+                        composite={neutralizeComposite ? "source-over" : studioElementComposite(node.base.element)}
+                        renderElement={(el, idx, compositeOverride) => renderWithOwnMask(el, idx, { asMask: Boolean(maskPrefix), compositeOverride })} />);
+                const hasLiveAdjustments = canvasRenderElements.some((element) => (isStudioLiveAdjustment(element) || isAdjustmentEl(element)) && isShown(element));
+                const mainEls = renderAdjustmentNodes(hasLiveAdjustments
+                  ? buildStudioLiveAdjustmentRenderTree(canvasRenderElements, isShown, masterUnderlay ? "studio-master-underlay" : undefined)
+                  : canvasRenderElements.map((element, index) => ({ kind: "content", id: element.id, element, index })));
                 return (
                   <>
                     {!hasLiveAdjustments ? masterUnderlay : null}
