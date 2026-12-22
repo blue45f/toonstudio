@@ -351,6 +351,9 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                         {(skillRoutePreview.activationBundle?.workerLoadSkewPct ?? 0) > 0
                           ? ` (불균형 ${skillRoutePreview.activationBundle?.workerLoadSkewPct}%)`
                           : ""}
+                        {(skillRoutePreview.activationBundle?.idleWorkerSlotSec ?? 0) > 0
+                          ? ` · 유휴슬롯 ${skillRoutePreview.activationBundle?.idleWorkerSlotSec}s`
+                          : ""}
                       </span>
                     )}
                     {skillRoutePreview.activationBundle?.bottleneckLaneId && (
@@ -366,7 +369,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                         예상 ~{skillRoutePreview.activationBundle?.estimatedWallClockSec}s
                         {(skillRoutePreview.activationBundle?.estimatedSequentialSec ?? 0) >
                         (skillRoutePreview.activationBundle?.estimatedWallClockSec ?? 0)
-                          ? ` (직렬 ~${skillRoutePreview.activationBundle?.estimatedSequentialSec}s)`
+                          ? ` (직렬 ~${skillRoutePreview.activationBundle?.estimatedSequentialSec}s${(skillRoutePreview.activationBundle?.realizedSaveSec ?? 0) > 0 ? ` · 절감 -${skillRoutePreview.activationBundle?.realizedSaveSec}s` : ""})`
                           : ""}
                         {(skillRoutePreview.activationBundle?.totalSlackSec ?? 0) > 0
                           ? ` · 총여유 ${skillRoutePreview.activationBundle?.totalSlackSec}s`

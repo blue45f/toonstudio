@@ -218,10 +218,12 @@ const FILE_DOMAIN_RULES = [
   [/\.pbxproj$/i, /(?:xcode|swift|ios)/i, 1],
   [/\.mcpb$/i, /(?:mcpb|mcp|bundle)/i, 2],
   [/dataconnect\.yaml$/i, /(?:firebase-data-connect|dataconnect|firebase|postgres)/i, 1],
+  [/apphosting\.yaml$/i, /(?:firebase-app-hosting|apphosting|firebase)/i, 1],
+  [/\.tf(?:vars)?$/i, /(?:terraform|opentofu|iac|cloud|infra)/i, 1],
   [/(?:^|\/)Dockerfile(?:\.[A-Za-z0-9_.-]+)?$|(?:docker-)?compose\.ya?ml$/i, /(?:devcontainer|docker|deployment)/i, 2],
   [/\.swift$/i, /(?:swiftui|swift|ios|expo-module)/i, 2],
   [/\.kts?$/i, /(?:compose|android|expo)/i, 2],
-  [/(?:\.(?:vrm|glb|gltf|blend)$|(?:\b|\/)(?:vrm|blender|scene-3d|rig)(?:\/|$))/i, /(?:blender|vrm|3d|three|r3f|mesh|rig|retarget)/i, 2],
+  [/(?:\.(?:vrma?|glb|gltf|blend)$|(?:\b|\/)(?:vrma?|blender|scene-3d|rig)(?:\/|$))/i, /(?:blender|vrm|3d|three|r3f|mesh|rig|retarget|humanoid)/i, 2],
   [/(?:opfs|sqlite|sync|collab|loro|crdt|yjs|durable|pwa|offline)/i, /(?:opfs|sqlite|offline|pwa|sync|crdt|yjs|durable)/i, 2],
   [/\.(?:tsx|jsx|css)$|(?:\b|\/)(?:ui|components?|panels?|styles?|theme)(?:\/|$)/i, /(?:unslop|simplif|impeccable|hallmark|chrome|typography|motion|rive|lottie|gsap|shadcn|react|tailwind|figma|token)/i, 3],
   [/\.(?:md|mdx|txt)$/i, /(?:humanize|grammar|style-guide|polisher|lint|business-plan|psst|architecture|c4|mermaid)/i, 3],
@@ -335,6 +337,7 @@ function resolveVerifyCommand(step, scopedFiles) {
   if (/\.swift\b/i.test(joinedFiles) || /(?:^|-)swift(?:ui|pm)?\b/i.test(step.folder || step.skill)) return 'swift test';
   if (/\.(?:rs|toml)\b/i.test(joinedFiles) || /(?:^|-)rust|cargo|wasm|solana-vulnerability|substrate-vulnerability|zeroize-audit/i.test(step.folder || step.skill)) return 'cargo check --workspace';
   if (/\.(?:py|teal|h5ad)\b/i.test(joinedFiles) || /cheminformatics|algorand|airflow-dag|composer-troubleshooting|single-cell-rna|gcp-dataflow/i.test(step.folder || step.skill)) return 'pytest -q';
+  if (/\.tf(?:vars)?\b/i.test(joinedFiles) || /\bterraform\b/i.test(key)) return 'terraform validate';
   if (/\.sql\b|drizzle/i.test(joinedFiles) || /drizzle|postgres/i.test(step.folder || step.skill)) return 'npx drizzle-kit check';
   if (/\.(?:md|mdx|txt)\b/i.test(joinedFiles) || /humanize|grammar|style-guide|polisher|ko-text-lint|psst|business-plan/i.test(key)) return 'korean-prose-and-fact-parity-check';
   return 'npx tsc --noEmit';
@@ -404,6 +407,8 @@ function buildActivationBundle(
       budgetUtilizationPct: contextBudgetTokens ? 0 : null,
       estimatedSequentialSec: 0,
       estimatedWallClockSec: 0,
+      realizedSaveSec: 0,
+      idleWorkerSlotSec: 0,
       totalSlackSec: 0,
       criticalPathLanes: [],
       readyLanes: [],

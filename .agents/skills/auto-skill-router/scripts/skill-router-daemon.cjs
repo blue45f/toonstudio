@@ -168,11 +168,11 @@ async function handleDaemonCmd(entryScript, sub, restArgs, routeInternal) {
 const MCP_TOOLS = [
   {
     name: 'skill_router_route',
-    description: 'Route a task query, 27-format envelope (JSON/YAML/XML/Checklist/Transcript/SARIF/HTTP/JUnit-TAP/NDJSON/GitHub-Actions/OTel-Trace/Playwright-JSON/GitLab-CI/Vitest-Jest-JSON/Cargo-Rustc-JSON/ESLint-Biome-JSON/TSC-Compiler-Log/Pytest-Console-Log/Ruff-Mypy-Pyright/Go-Test-GolangCI/Apple-Crash-IPS/Gradle-Maven-Build/Dependency-Vuln-Audit/Xcodebuild-Swift-Log/Lighthouse-WebVitals-JSON/Docker-BuildKit-Compose/Sentry-Crashlytics-JSON), CLI command, code-fence/manifest snippet, or unified git diff across 1,700+ local skills and 24 Gemini user:* skills using SKR4+ v6.2 76-AST / 51-Diag / 56-CLI + Ceiling-Gap Bottleneck-Share LPT CPM WorkPackets.',
+    description: 'Route a task query, 29-format envelope (JSON/YAML/XML/Checklist/Transcript/SARIF/HTTP/JUnit-TAP/NDJSON/GitHub-Actions/OTel-Trace/Playwright-JSON/GitLab-CI/Vitest-Jest-JSON/Cargo-Rustc-JSON/ESLint-Biome-JSON/TSC-Compiler-Log/Pytest-Console-Log/Ruff-Mypy-Pyright/Go-Test-GolangCI/Apple-Crash-IPS/Gradle-Maven-Build/Dependency-Vuln-Audit/Xcodebuild-Swift-Log/Lighthouse-WebVitals-JSON/Docker-BuildKit-Compose/Sentry-Crashlytics-JSON/Kubernetes-Kubectl-Events/Terraform-IaC-Plan), CLI command, code-fence/manifest snippet, or unified git diff across 1,700+ local skills and 24 Gemini user:* skills using SKR4+ v6.3 80-AST / 54-Diag / 60-CLI + Realized-Save Idle-Slot LPT CPM WorkPackets.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Task description, 21-format envelope, multi-turn follow-up, code/manifest snippet, unified git diff, or stacktrace' },
+        query: { type: 'string', description: 'Task description, 29-format envelope, multi-turn follow-up, code/manifest snippet, unified git diff, or stacktrace' },
         topK: { type: 'number', description: 'Max orthogonal skills to return (default 3)' },
         maxContextTokens: { type: 'number', description: 'Optional context-token budget cap (keeps Top-1 and prunes excess skills into prunedByBudgetSkills)' },
         maxParallelAgents: { type: 'number', description: 'Optional worker-slot concurrency cap (1..8) for CPM wave scheduling' },
@@ -193,7 +193,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'skill_router_plan',
-    description: 'Synthesize a deterministic 4-phase Execution DAG (01 Architecture/Schema -> 02 Core Engine -> 03 UX/Prose Polish -> 04 Verification/Audit) with subagent workPackets, CPM timeline offsets, slack float, concurrency caps, escalation policies, handoff artifact contracts, token budget utilization, and collective coverage.',
+    description: 'Synthesize a deterministic 4-phase Execution DAG (01 Architecture/Schema -> 02 Core Engine -> 03 UX/Prose Polish -> 04 Verification/Audit) with subagent workPackets, CPM timeline offsets, wall-clock savings (realizedSaveSec), idle worker-slot capacity (idleWorkerSlotSec), slack float, concurrency caps, escalation policies, handoff artifact contracts, token budget utilization, and collective coverage.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -260,7 +260,7 @@ function handleMcpRequest(req, { idx, routeInternal, routeBatch }) {
       id,
       result: {
         protocolVersion: '2024-11-05',
-        serverInfo: { name: 'auto-skill-router', version: '6.2.0' },
+        serverInfo: { name: 'auto-skill-router', version: '6.3.0' },
         capabilities: { tools: {} },
       },
     };

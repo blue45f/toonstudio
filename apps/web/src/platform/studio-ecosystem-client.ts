@@ -222,6 +222,8 @@ export interface StudioSkillActivationBundleView {
   readonly budgetUtilizationPct?: number | null;
   readonly estimatedSequentialSec?: number;
   readonly estimatedWallClockSec?: number;
+  readonly realizedSaveSec?: number;
+  readonly idleWorkerSlotSec?: number;
   readonly totalSlackSec?: number;
   readonly criticalPathLanes?: readonly string[];
   readonly readyLanes?: readonly string[];
@@ -266,6 +268,8 @@ export interface StudioSkillRouteResultView {
     | "lighthouse-webvitals-json"
     | "docker-buildkit-compose-log"
     | "sentry-crashlytics-event-json"
+    | "kubernetes-kubectl-events-log"
+    | "terraform-iac-plan-log"
     | null;
   readonly diagnosticsDetected?: readonly string[];
   readonly codeSignaturesDetected?: readonly string[];

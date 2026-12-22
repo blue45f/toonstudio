@@ -134,7 +134,7 @@ test("studio.skills.route v4.9 체크리스트 상태 양극성·멀티턴 대�
     includePlan: true,
   });
   assert.equal(checklist.ok, true);
-  assert.ok(checklist.engine.includes("SKR4+ v6.2"));
+  assert.ok(checklist.engine.includes("SKR4+ v6.3"));
   assert.equal(checklist.envelopeFormatDetected, "markdown-checklist");
   assert.equal(checklist.completedTasksDetected.length, 1);
   assert.equal(
@@ -386,6 +386,16 @@ test("studio.skills.route v5.5 13종 봉투(Playwright JSON/GitLab CI/GitHub Act
   assert.ok(optimalAgents.activationBundle.bottleneckSharePct > 0 && optimalAgents.activationBundle.bottleneckSharePct <= 100);
   assert.ok(optimalAgents.activationBundle.dagSaturationPct > 0 && optimalAgents.activationBundle.dagSaturationPct < 100);
   assert.ok(optimalAgents.activationBundle.totalSlackSec > 0);
+  assert.ok(optimalAgents.activationBundle.realizedSaveSec > 0);
+  assert.ok(optimalAgents.activationBundle.idleWorkerSlotSec > 0);
+  assert.equal(
+    optimalAgents.activationBundle.estimatedWallClockSec + optimalAgents.activationBundle.realizedSaveSec,
+    optimalAgents.activationBundle.estimatedSequentialSec,
+  );
+  assert.equal(
+    optimalAgents.activationBundle.estimatedSequentialSec + optimalAgents.activationBundle.idleWorkerSlotSec,
+    optimalAgents.activationBundle.maxConcurrency * optimalAgents.activationBundle.estimatedWallClockSec,
+  );
 
   const xcodeEnv = callRoute(engine, 57, {
     query: [
@@ -462,4 +472,29 @@ test("studio.skills.route v5.5 13종 봉투(Playwright JSON/GitLab CI/GitHub Act
   assert.equal(sentryEnv.envelopeFormatDetected, "sentry-crashlytics-event-json");
   assert.ok(sentryEnv.inlineFilesDetected.includes("apps/web/src/gpu/device-recovery.ts"));
   assert.equal(sentryEnv.skills.some((s) => s.name === "prisma-cli"), false);
+
+  const k8sEnv = callRoute(engine, 61, {
+    query: [
+      "NAME                          READY   STATUS             RESTARTS   AGE",
+      "studio-prisma-0               1/1     Running            0          3d",
+      "studio-sync-worker-7c9f8d-2k  0/1     CrashLoopBackOff   4          8m",
+      "Events:",
+      "  Warning  BackOff  10s  kubelet  SQLite WASM OPFS offline lock failure in apps/web/src/storage/opfs-sync.ts",
+    ].join("\n"),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(k8sEnv.envelopeFormatDetected, "kubernetes-kubectl-events-log");
+  assert.ok(k8sEnv.inlineFilesDetected.includes("apps/web/src/storage/opfs-sync.ts"));
+
+  const tfEnv = callRoute(engine, 62, {
+    query: [
+      "│ Error: Invalid PostgreSQL Row-Level Security policy expression in Drizzle schema",
+      "│   on infra/postgres_rls.tf line 28, in resource \"postgresql_policy\" \"tenant_isolation\":",
+    ].join("\n"),
+    topK: 2,
+    includePlan: true,
+  });
+  assert.equal(tfEnv.envelopeFormatDetected, "terraform-iac-plan-log");
+  assert.ok(tfEnv.inlineFilesDetected.includes("infra/postgres_rls.tf"));
 });
