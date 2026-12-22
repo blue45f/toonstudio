@@ -53,8 +53,20 @@ const drawColors = ({ drawColorEnabled, drawColor, drawSubColor }: ClipColorSour
   drawColorEnabled ? { main: drawColor ?? BLACK, sub: drawSubColor ?? WHITE } : { main: BLACK, sub: WHITE };
 
 /** 덮임 정도만 저장되는 표현색인지: 그레이나 모노크롬이고 검정과 흰색 가운데 하나만 켜져 있다. */
-const isCoverageOnly = ({ expressionColor }: ClipColorSource): boolean =>
+const isCoverageOnly = ({ expressionColor }: Pick<ClipColorSource, "expressionColor">): boolean =>
   expressionColor !== null && expressionColor.index !== 0 && expressionColor.black !== expressionColor.white;
+
+/** 표현색 때문에 획을 그릴 때 줄어드는 것(R1). */
+export interface ClipDrawnLimits {
+  /** 모노크롬: 획의 가장자리를 옅게 하지 않는다. */
+  readonly isAliased: boolean;
+  /** 검정이나 흰색 하나만 쓴다: 화소에 색이 남지 않고 덮은 정도만 남는다. */
+  readonly isCoverageOnly: boolean;
+}
+
+export function clipDrawnLimits(source: Pick<ClipColorSource, "expressionColor">): ClipDrawnLimits {
+  return { isAliased: source.expressionColor?.index === 2, isCoverageOnly: isCoverageOnly(source) };
+}
 
 /** 저장된 그림과 폴더를 합친 그림에 걸 색. 레이어 컬러가 꺼져 있으면 null이다. 덮임 정도만 저장된 그림은 통째로 주 색이 된다. */
 export function clipStoredColorMap(source: ClipColorSource): ClipColorMap | null {

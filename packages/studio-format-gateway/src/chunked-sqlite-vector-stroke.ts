@@ -17,13 +17,12 @@
  */
 
 import { CLIP_BRUSH_EFFECTOR_FLAG, clipBrushSize } from "./chunked-sqlite-brush";
-import { clipBrushLineDirection, clipBrushStamp, interpolateClipBrushPenAngle, type ClipBrushStamp, type ClipBrushStampPoint } from "./chunked-sqlite-brush-stamp";
+import { clipBrushLineDirection, clipBrushStamp, type ClipBrushStamp, type ClipBrushStampPoint } from "./chunked-sqlite-brush-stamp";
 import { clipVectorSegmentCurve, type ClipVectorPolyline, type ClipVectorSegmentCurve } from "./chunked-sqlite-vector-path";
-import { CLIP_VECTOR_POINT_FLAG, CLIP_VECTOR_POINT_VALUE, type ClipVectorObject } from "./chunked-sqlite-vector-types";
+import { CLIP_SHARP_END_WIDTH, clipVectorPointPen, clipVectorSegmentPen, type ClipPenPath } from "./chunked-sqlite-vector-pen";
+import { CLIP_VECTOR_POINT_FLAG, CLIP_VECTOR_POINT_VALUE } from "./chunked-sqlite-vector-types";
 
 import type { ClipBrushEffector, ClipBrushEffectorColumn, ClipBrushStyle } from "./chunked-sqlite-brush-types";
-
-type ClipStrokePath = Pick<ClipVectorObject, "curve" | "closed" | "points">;
 
 /** 폭이 있는 선. 열마다 배열 하나이고 길이가 모두 같다. */
 export interface ClipVectorStrokeLine {
@@ -46,8 +45,6 @@ export function isClipEraserStyle(style: ClipBrushStyle | null | undefined): boo
   return style?.integers.CompositeMode === ERASE_COMPOSITE;
 }
 
-/** CSP의 뾰족한 끝에서 폭 배율에 곱하는 수(R1). */
-const SHARP_WIDTH = 0.2;
 /** 찍기의 크기가 1보다 작을 때 `StyleFlag` 0x8이 올리는 하한(R1). */
 const FINE_TIP_RADIUS = 0.51;
 /** 찍는 자리가 0인지 보는 여유(R1). */
@@ -60,75 +57,7 @@ const TANGENT_STEP = 1e-3;
 /** 뾰족한 끝의 폭 배율(다른 끝의 배율에 곱한다). 끝 모양 그림은 CSP에서 폭이 0.2배로 줄면서 불투명도가 0으로 사라지므로 0으로 적는다. */
 function sharpRatio(style: ClipBrushStyle | null): number {
   if (style === null || (style.integers.StyleFlag & 0x10) !== 0) return 0;
-  return (1 - style.values.Hardness) * SHARP_WIDTH;
-}
-
-/** 구간의 두 끝에서 쓰는 배율과, 효과가 이미 곱해진 배율인지(R1). `direct`가 한 끝에만 있으면 없는 쪽의 배율을 구간 내내 쓴다. */
-function ratioEnds(startFlags: number, endFlags: number, direct: number, start: number, end: number): readonly [number, number, boolean] {
-  const startDirect = (startFlags & direct) !== 0;
-  const endDirect = (endFlags & direct) !== 0;
-  if (startDirect && !endDirect) return [end, end, false];
-  if (endDirect && !startDirect) return [start, start, false];
-  return [start, end, startDirect];
-}
-
-/** 점 `index`의 칸 `column`. 가져오기가 칸을 싣지 않았으면(`vectorPointDetails`가 거짓) 효과가 없는 값이다. */
-function pointValue(object: ClipStrokePath, index: number, column: "tilt" | "velocity" | "angle" | "fade" | "width" | "opacity"): number {
-  const { details } = object.points;
-  if (details === null) return column === "fade" || column === "width" || column === "opacity" ? 1 : 0;
-  return details.values[index * CLIP_VECTOR_POINT_VALUE.stride + CLIP_VECTOR_POINT_VALUE[column]]!;
-}
-
-/** 점 `index` 자신의 값으로 찍는 점 값(R1: 모서리 연장이 쓴다). */
-function pointPen(object: ClipStrokePath, index: number): ClipBrushStampPoint {
-  const flags = object.points.flags[index]!;
-  return {
-    pressure: object.points.pressure[index]!,
-    tilt: pointValue(object, index, "tilt"),
-    velocity: pointValue(object, index, "velocity"),
-    fade: pointValue(object, index, "fade"),
-    angle: pointValue(object, index, "angle"),
-    direction: 0,
-    width: pointValue(object, index, "width"),
-    opacity: pointValue(object, index, "opacity"),
-    directSize: (flags & CLIP_VECTOR_POINT_FLAG.directWidth) !== 0,
-    directFlow: (flags & CLIP_VECTOR_POINT_FLAG.directOpacity) !== 0,
-  };
-}
-
-/** 구간 `segment`의 자리 t에서 찍기 계산에 드는 점 값(R1). 선의 방향은 0으로 둔다. */
-function segmentPen(object: ClipStrokePath, segment: number, sharp: number): (t: number) => ClipBrushStampPoint {
-  const { count, flags, pressure } = object.points;
-  const end = (segment + 1) % count;
-  const startFlags = flags[segment]!;
-  const endFlags = flags[end]!;
-  const ends = (column: Parameters<typeof pointValue>[2]): readonly [number, number] => [pointValue(object, segment, column), pointValue(object, end, column)];
-  const [startWidth, endWidth] = ends("width");
-  const width = ratioEnds(
-    startFlags,
-    endFlags,
-    CLIP_VECTOR_POINT_FLAG.directWidth,
-    (startFlags & CLIP_VECTOR_POINT_FLAG.sharpStart) !== 0 ? sharp * endWidth : startWidth,
-    (endFlags & CLIP_VECTOR_POINT_FLAG.sharpEnd) !== 0 ? sharp * startWidth : endWidth,
-  );
-  const opacity = ratioEnds(startFlags, endFlags, CLIP_VECTOR_POINT_FLAG.directOpacity, ...ends("opacity"));
-  const tilt = ends("tilt");
-  const velocity = ends("velocity");
-  const fade = ends("fade");
-  const angle = ends("angle");
-  const mix = ([from, to]: readonly [number, number, ...unknown[]], t: number): number => (1 - t) * from + t * to;
-  return (t) => ({
-    pressure: mix([pressure[segment]!, pressure[end]!], t),
-    tilt: mix(tilt, t),
-    velocity: mix(velocity, t),
-    fade: mix(fade, t),
-    angle: interpolateClipBrushPenAngle(angle[0], angle[1], t) ?? 0,
-    direction: 0,
-    width: mix(width, t),
-    opacity: mix(opacity, t),
-    directSize: width[2],
-    directFlow: opacity[2],
-  });
+  return (1 - style.values.Hardness) * CLIP_SHARP_END_WIDTH;
 }
 
 /** 끝 모양의 긴 반지름(px): 크기 효과와 폭 배율, `StyleFlag` 0x8의 하한(R1). 0 이하이거나 유한하지 않으면 0이다. */
@@ -330,7 +259,7 @@ export interface ClipVectorStrokeLineOptions {
  * 폭이 곧게 변하지 않는 구간에는 꼭짓점을 더한다. 모서리 연장(점 플래그 `cornerExtension`)이 그 점의 폭 밖으로 나오면, 점에서 연장의 끝으로 갔다가
  * 돌아오는 꼭짓점 둘을 넣는다(원을 찍으며 따라가면 CSP처럼 뾰족한 모서리가 된다).
  */
-export function clipVectorStrokeLine(object: ClipStrokePath, line: ClipVectorPolyline, style: ClipBrushStyle | null, size: number, options: ClipVectorStrokeLineOptions): ClipVectorStrokeLine | null {
+export function clipVectorStrokeLine(object: ClipPenPath, line: ClipVectorPolyline, style: ClipBrushStyle | null, size: number, options: ClipVectorStrokeLineOptions): ClipVectorStrokeLine | null {
   const { count, flags, details } = object.points;
   const maxVertices = options.maxVertices ?? Infinity;
   const xs: number[] = [];
@@ -343,11 +272,11 @@ export function clipVectorStrokeLine(object: ClipStrokePath, line: ClipVectorPol
 
   let segment = -1;
   let curve: ClipVectorSegmentCurve = () => ({ x: 0, y: 0 });
-  let pen: (t: number) => ClipBrushStampPoint = () => pointPen(object, 0);
+  let pen: (t: number) => ClipBrushStampPoint = () => clipVectorPointPen(object, 0);
   const enter = (next: number): void => {
     segment = next;
     curve = clipVectorSegmentCurve(object, next);
-    pen = segmentPen(object, next, sharp);
+    pen = clipVectorSegmentPen(object, next, { width: sharp });
   };
   /** 꼭짓점을 더한다. 자리와 폭이 앞 꼭짓점과 같으면 더하지 않는다. */
   const push = (x: number, y: number, { radius, density }: StrokeWidth): void => {
@@ -380,7 +309,7 @@ export function clipVectorStrokeLine(object: ClipStrokePath, line: ClipVectorPol
     const y = object.points.y[index]!;
     const toX = x + details.values[at + CLIP_VECTOR_POINT_VALUE.cornerX]! * length;
     const toY = y + details.values[at + CLIP_VECTOR_POINT_VALUE.cornerY]! * length;
-    const own = pointPen(object, index);
+    const own = clipVectorPointPen(object, index);
     const start = measure(own, toX - x, toY - y);
     const tip = measure({ ...own, width: own.width * sharp }, toX - x, toY - y);
     if (!(length + tip.radius > start.radius + options.tolerance) || !Number.isFinite(toX) || !Number.isFinite(toY)) return;
@@ -409,7 +338,7 @@ export function clipVectorStrokeLine(object: ClipStrokePath, line: ClipVectorPol
   if (count === 1 && vertices > 0) {
     const offset = details === null ? 0 : details.values[CLIP_VECTOR_POINT_VALUE.stampOffset]!;
     if (!object.closed && (flags[0]! & CLIP_VECTOR_POINT_FLAG.sharpEnd) === 0 && Math.abs(offset) <= STAMP_EPSILON) {
-      push(line.x[0]!, line.y[0]!, measure(pointPen(object, 0), 0, 0));
+      push(line.x[0]!, line.y[0]!, measure(clipVectorPointPen(object, 0), 0, 0));
       pushExtension(0);
     }
   }

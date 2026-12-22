@@ -14,8 +14,8 @@ import {
   isClipMaterialUpright,
   paintClipMaterial,
   type ClipMaterialLayout,
-  type ClipMaterialPicture,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-material-paint";
+import type { ClipPicture } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-picture";
 import { clipEnclosingFolders } from "./clip-folder-groups";
 
 /** 변환기가 받는 레이어 하나의 픽셀·마스크 원본(가져오기 싱크가 모은 값). */
@@ -65,7 +65,7 @@ const overlap = (a: ClipExtent, b: ClipExtent, axis: "x" | "y", side: "width" | 
 };
 
 /** 저장된 블록만큼 잘려 온 원본을 원래 크기로 편다. */
-function wholeOriginal({ extent, data }: { readonly extent: ClipExtent; readonly data: Uint8Array }, origin: ClipTimelinePoint, width: number, height: number): ClipMaterialPicture {
+function wholeOriginal({ extent, data }: { readonly extent: ClipExtent; readonly data: Uint8Array }, origin: ClipTimelinePoint, width: number, height: number): ClipPicture {
   const [left, top] = [extent.x - origin.x, extent.y - origin.y];
   if (left === 0 && top === 0 && extent.width === width && extent.height === height) return { width, height, data };
   const whole = new Uint8Array(width * height * 4);
