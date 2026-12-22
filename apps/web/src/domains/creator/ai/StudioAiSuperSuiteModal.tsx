@@ -58,6 +58,7 @@ import { StudioAiStoryboardDirectorSection } from "./StudioAiStoryboardDirectorS
 import { buildSuperSuiteChainActions } from "./studio-ai-super-suite-chain";
 import { StudioAiSuperSuiteChainBar } from "./StudioAiSuperSuiteChainBar";
 import { StudioAiSuiteInputNeeded, StudioCopyTextButton } from "./StudioAiSuperSuiteControls";
+import { StudioScriptHistoryBar } from "./StudioScriptHistoryBar";
 import { StudioEmotionBalloonSequencePanel } from "./StudioEmotionBalloonSequencePanel";
 import {
   AI_SUPER_SUITE_TAB_IDS,
@@ -74,6 +75,7 @@ import {
   type GenreHintChoice,
 } from "./studio-ai-super-suite-options";
 
+import { useScriptHistory } from "./use-script-history";
 import { useStoryCanvasConnection } from "./useStoryCanvasConnection";
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
@@ -155,12 +157,13 @@ export function StudioAiSuperSuiteModal({
   const rawPromptReady = rawPromptInput.trim().length >= MIN_IDEA_LENGTH;
 
   // Tab 4: Storyboard Director
-  const [scriptInput, setScriptInput] = useState(
+  const scriptHistory = useScriptHistory(
     `주인공이 무너진 성벽 위에 서서 "드디어 찾았다..."라고 나지막이 읊조린다.
 성문 너머에서 거대한 마수가 포효하며 지면을 뒤흔든다.
 경악하는 기사단의 흔들리는 동공과 굳어버린 표정.
 주인공이 등 뒤의 대검을 뽑아들며 적을 향해 단독 돌진한다.`
   );
+  const { script: scriptInput, apply: applyScript } = scriptHistory;
 
   // Tab 5: Emotion Bubble Matcher
   const bubbleMatcher = useMemo(() => new StudioAiEmotionBubbleMatcher(), []);
@@ -184,12 +187,13 @@ export function StudioAiSuperSuiteModal({
         setActiveTab,
         setUserConceptPrompt,
         setRawPromptInput,
-        setScriptInput,
+        setScriptInput: applyScript,
         setTestDialogue,
         setLastRelaySummary,
       }),
     [
       activeTab,
+      applyScript,
       computedShading.promptInstruction,
       enhancedResult.enhancedPositivePrompt,
       rawPromptInput,
@@ -358,7 +362,7 @@ export function StudioAiSuperSuiteModal({
         <div
           {...studioWorkbenchTabPanelProps(idPrefix, activeTab)}
           className={cn(
-            "min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 text-xs text-fg sm:p-4",
+            "min-h-0 flex-1 scroll-pb-20 overflow-y-auto overscroll-contain p-3 text-xs text-fg sm:p-4",
             STUDIO_FOCUS_RING
           )}
         >
@@ -680,12 +684,13 @@ export function StudioAiSuperSuiteModal({
           )}
 
           {/* TAB 4: Storyboard Director */}
-          {activeTab === "storyboard-director" && (
+          {activeTab === "storyboard-director" && (<>
             <StudioAiStoryboardDirectorSection
               workspaceId={workspaceId ?? storyConnection.workspaceId} onOpenScenes={onOpenScenes ?? storyConnection.onOpenScenes} onGenerateStory={onGenerateStory}
               idPrefix={idPrefix}
               scriptInput={scriptInput}
-              onScriptInputChange={setScriptInput}
+              onScriptInputChange={scriptHistory.type}
+              onApplyScript={applyScript}
               statusForCopy={clipboard.statusFor}
               onCopy={clipboard.copy}
               onApplyPrompt={onApplyPrompt}
@@ -700,7 +705,8 @@ export function StudioAiSuperSuiteModal({
                 setLastRelaySummary("선택한 컷 대사를 감정-말풍선 매처로 전달했어요.");
               }}
             />
-          )}
+            <StudioScriptHistoryBar history={scriptHistory} />
+          </>)}
 
           {/* TAB 5: Emotion Bubble Matcher */}
           {activeTab === "emotion-bubble" && (
@@ -712,7 +718,7 @@ export function StudioAiSuperSuiteModal({
               statusForCopy={clipboard.statusFor}
               onCopy={clipboard.copy}
               onSendSequenceToStoryboard={(linesText) => {
-                setScriptInput((prev) => (prev.trim() ? `${prev.trim()}\n${linesText}` : linesText));
+                applyScript((prev) => (prev.trim() ? `${prev.trim()}\n${linesText}` : linesText));
                 setActiveTab("storyboard-director");
                 setLastRelaySummary("다중 대사 핑퐁 시퀀스를 콘티 자동 디렉터 대본에 반영했어요.");
               }}

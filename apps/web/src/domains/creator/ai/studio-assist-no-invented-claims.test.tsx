@@ -527,6 +527,7 @@ it("추천용 견본 장르와 갈등은 작가가 고르거나 적기 전에는
         idPrefix="claims"
         scriptInput={SCRIPT}
         onScriptInputChange={() => {}}
+        onApplyScript={() => {}}
         statusForCopy={() => null}
         onCopy={() => {}}
       />

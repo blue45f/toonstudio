@@ -183,6 +183,10 @@ describe("4대 카테고리 12대 AI 웹툰·인스타툰 보조 어플 REA 역�
     expect(screen.getByTestId("ecosystem-panel-cat-1")).toBeDefined();
     fireEvent.click(screen.getByTestId("apply-gentoon-worksheet-script-btn"));
     expect(onApplyScript).toHaveBeenCalledTimes(1);
+    // 네 컷 견본은 쓰던 대본 뒤에 붙는다.
+    const [appended] = onApplyScript.mock.calls[0] as [string];
+    expect(appended.startsWith("주은: 오늘이 바로 결전의 날이야.\n")).toBe(true);
+    expect(appended.split("\n")).toHaveLength(5);
 
     // 카테고리 2 탭 전환
     fireEvent.click(screen.getByTestId("ecosystem-tab-cat-2-pro-drawing"));

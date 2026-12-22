@@ -65,6 +65,7 @@ import {
   StudioAiWebtoonCategory3Panel,
   StudioAiWebtoonCategory4Panel,
 } from "./StudioAiWebtoonEcosystemCategory34Panels";
+import { useAppendScriptLine } from "./use-append-script-line";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -113,6 +114,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
   onApplyScript,
 }: StudioAiWebtoonEcosystemWorkbenchPanelProps): ReactElement {
   const [activeTab, setActiveTab] = useState<EcosystemCategoryTabId>("cat-1-all-in-one");
+  const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript);
   const formatLiveOrTemplateBadge = (source: "claude-live" | "deterministic-fallback", model: string): string =>
     source === "claude-live" ? model : ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO;
 
@@ -341,7 +343,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                         : `${gentoonResult.continuitySheet.characterName}: ${p.dialogueLine}`,
                     )
                     .join("\n");
-                  onApplyScript(nextLines);
+                  appendScriptLine(nextLines);
                 }}
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent transition-colors hover:bg-card [word-break:keep-all]",
@@ -349,7 +351,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                   STUDIO_FOCUS_RING,
                 )}
               >
-                4컷 워크시트 대본 반영
+                네 컷 대본을 끝에 추가
               </button>
             </div>
 

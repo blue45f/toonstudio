@@ -61,6 +61,7 @@ import {
   runAssistSwordHiltGuardScabbardLockDirector,
 } from "./assist/ai-creator-domain-assist";
 import { PANEL_CARD_CLASS } from "./studio-ai-super-suite-options";
+import { useAppendScriptLine } from "./use-append-script-line";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -71,11 +72,15 @@ export interface StudioAiWebtoonPlatformSuitePanelProps {
 
 type PlatformSubTab = "gentoon" | "mangotoon" | "llamagen" | "tooning";
 
+/** 대본을 받는 곳이 없으면 대본에 넣는 단추도 보이지 않는다. */
+const noScriptToApply = () => {};
+
 export function StudioAiWebtoonPlatformSuitePanel({
   scriptInput = "",
   onApplyScript,
 }: StudioAiWebtoonPlatformSuitePanelProps): ReactElement {
   const [activeTab, setActiveTab] = useState<PlatformSubTab>("gentoon");
+  const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript ?? noScriptToApply);
 
   // 1. GenToon state
   const [genToonModelId, setGenToonModelId] = useState<GenToonAiModelId>(
@@ -616,14 +621,14 @@ export function StudioAiWebtoonPlatformSuitePanel({
                   type="button"
                   data-testid="apply-tooning-sentence-btn"
                   onClick={() =>
-                    onApplyScript(
+                    appendScriptLine(
                       `${tooningRec.sentence} (${tooningRec.recommendedEmotion} / ${tooningRec.recommendedPose} / ${tooningRec.recommendedBackground})`,
                     )
                   }
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent transition-colors"
                 >
                   <Wand2 size={14} aria-hidden="true" />
-                  대본에 반영
+                  대본 끝에 추가
                 </button>
               ) : null}
             </div>

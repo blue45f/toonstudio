@@ -224,6 +224,12 @@ describe("ai-webtoon-platform-suite (GenToon · Mangotoon · LlamaGen · Tooning
     expect(screen.getByTestId("tooning-workbench-section")).toBeTruthy();
     fireEvent.click(screen.getByTestId("apply-tooning-sentence-btn"));
     expect(onApplyScript).toHaveBeenCalledTimes(1);
+    // 한 문장을 넣는 단추가 쓰던 대본을 지우지 않는다.
+    const [appended] = onApplyScript.mock.calls[0] as [string];
+    expect(appended.split("\n")).toEqual([
+      "1컷 테스트 대사\\n2컷 테스트 대사",
+      expect.stringMatching(/\(.+ \/ .+ \/ .+\)$/u),
+    ]);
 
     expect(screen.getByTestId("wave18-20-domain-consistency-bar")).toBeTruthy();
     fireEvent.click(screen.getByTestId("wave18-run-sword"));

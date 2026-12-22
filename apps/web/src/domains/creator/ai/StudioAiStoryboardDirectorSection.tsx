@@ -62,7 +62,10 @@ const STYLE_GROUPS: ReadonlyArray<{ readonly id: string; readonly trained: boole
 export interface StudioAiStoryboardDirectorSectionProps extends Pick<StudioStoryWorkspaceProps, "workspaceId" | "onOpenScenes" | "onGenerateStory"> {
   readonly idPrefix: string;
   readonly scriptInput: string;
+  /** 작가가 입력칸에서 직접 고칠 때 부른다. */
   readonly onScriptInputChange: (next: string) => void;
+  /** 단추가 대본을 바꿀 때 부른다. 부모가 바꾸기 전 대본을 남긴다. */
+  readonly onApplyScript: (next: string) => void;
   readonly statusForCopy: (id: string) => StudioCopyFeedbackStatus | null;
   readonly onCopy: (id: string, text: string) => void;
   readonly onApplyPrompt?: (prompt: string) => void;
@@ -71,7 +74,7 @@ export interface StudioAiStoryboardDirectorSectionProps extends Pick<StudioStory
 }
 
 export function StudioAiStoryboardDirectorSection({
-  idPrefix, scriptInput, onScriptInputChange, statusForCopy, onCopy, onApplyPrompt,
+  idPrefix, scriptInput, onScriptInputChange, onApplyScript, statusForCopy, onCopy, onApplyPrompt,
   onSendCutToStyleFilter, onSendDialogueToEmotionLab, workspaceId, onOpenScenes, onGenerateStory,
 }: StudioAiStoryboardDirectorSectionProps): ReactElement {
   const t = useT();
@@ -180,12 +183,12 @@ export function StudioAiStoryboardDirectorSection({
   const applyStorylinePackage = (pkg: StorylineDialoguePackage) => {
     const compiled = compileStorylinePackageToScript(pkg);
     const trimmedCurrent = scriptInput.trim();
-    onScriptInputChange(trimmedCurrent ? `${trimmedCurrent}\n${compiled}` : compiled);
+    onApplyScript(trimmedCurrent ? `${trimmedCurrent}\n${compiled}` : compiled);
     setSelectedSketchPresetId(pkg.recommendedSketchPresetId);
   };
 
   const applyFullEpisodeArc = () => {
-    onScriptInputChange(compileEpisodeArcToScript(episodeArc));
+    onApplyScript(compileEpisodeArcToScript(episodeArc));
     const firstPreset = episodeArc.acts[0]?.package.recommendedSketchPresetId;
     if (firstPreset) setSelectedSketchPresetId(firstPreset);
   };
@@ -193,13 +196,13 @@ export function StudioAiStoryboardDirectorSection({
   const generateFromSketchOnly = () => {
     if (freehandAnalysis) {
       const tpl = ROUGH_SKETCH_STROKE_TEMPLATES.find((item) => item.id === selectedStrokeTemplateId);
-      onScriptInputChange(sketchNote.trim() || `${tpl?.label ?? "자유 스케치"} — ${freehandAnalysis.geometryNote}`);
+      onApplyScript(sketchNote.trim() || `${tpl?.label ?? "자유 스케치"} — ${freehandAnalysis.geometryNote}`);
       return;
     }
     const preset =
       STORYBOARD_ROUGH_SKETCH_PRESETS.find((p) => p.id === selectedSketchPresetId) ??
       STORYBOARD_ROUGH_SKETCH_PRESETS[0]!;
-    onScriptInputChange(sketchNote.trim() || `${preset.label} — ${preset.summary}`);
+    onApplyScript(sketchNote.trim() || `${preset.label} — ${preset.summary}`);
   };
 
   const applyDialogueCandidateToCut = (cutNumber: number, candidate: DialogueSuggestionCandidate) => {
@@ -217,7 +220,7 @@ export function StudioAiStoryboardDirectorSection({
       candidate.kind === "narration"
         ? `${baseLine} (나레이션: ${candidate.text})`.trim()
         : `${baseLine} "${candidate.text}"`.trim();
-    onScriptInputChange(lines.join("\n"));
+    onApplyScript(lines.join("\n"));
   };
 
   return (
@@ -536,7 +539,7 @@ export function StudioAiStoryboardDirectorSection({
         creatorLevel={creatorLevel}
         targetLocale={targetLocale}
         activeArtistStyle={activeArtistStyle}
-        onApplyScript={onScriptInputChange}
+        onApplyScript={onApplyScript}
       />
 
       {/* 4. 대본 / 지문 입력 */}
@@ -566,7 +569,7 @@ export function StudioAiStoryboardDirectorSection({
 
       {scriptReady ? (
         <>
-          <StudioContiScrollSimulatorStrip storyboardResult={storyboardResult} scriptInput={scriptInput} onApplyRefinedScript={onScriptInputChange} />
+          <StudioContiScrollSimulatorStrip storyboardResult={storyboardResult} scriptInput={scriptInput} onApplyRefinedScript={onApplyScript} />
           <StudioContiSheetExportBar storyboardResult={storyboardResult} storyGenre={chosenGenre} statusForCopy={statusForCopy} onCopy={onCopy} />
         </>
       ) : null}

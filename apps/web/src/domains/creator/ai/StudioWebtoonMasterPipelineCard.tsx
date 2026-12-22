@@ -446,7 +446,7 @@ export function StudioWebtoonMasterPipelineCard({
             <button
               type="button"
               data-testid="apply-fabulator-chain-script-btn"
-              onClick={() => onApplyScript(fabulatorNarrativeChain.readyToDirectScript)}
+              onClick={() => appendScriptLine(fabulatorNarrativeChain.readyToDirectScript)}
               className={cn(
                 "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent transition-colors hover:bg-raised [word-break:keep-all]",
                 STUDIO_EASE,
@@ -454,7 +454,7 @@ export function StudioWebtoonMasterPipelineCard({
               )}
             >
               <Compass size={13} aria-hidden="true" />
-              페뷸레이터 5단계 대본 적용
+              5단계 대본을 끝에 추가
             </button>
           </div>
           <p className="text-fg-3">{fabulatorNarrativeChain.relationshipSubtextGuide}</p>

@@ -487,13 +487,46 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
 
     // 오노마AI 페뷸레이터 5단계 서사 체인 & 라이언로켓 젠버스 포즈 가이드 & AI 수석 PD 코칭 검증
     expect(master.getByTestId("genvas-pose-guide").textContent).toContain("투시·동세 가이드:");
+    const beforeChain = scriptTextarea.value;
     fireEvent.click(master.getByTestId("apply-fabulator-chain-script-btn"));
-    expect(scriptTextarea.value.split("\n").length).toBeGreaterThanOrEqual(4);
+    // 견본 5단계 대본은 쓰던 대본을 지우지 않고 그 뒤에 붙는다.
+    expect(scriptTextarea.value.startsWith(`${beforeChain}\n`)).toBe(true);
+    expect(scriptTextarea.value.split("\n").length).toBeGreaterThanOrEqual(beforeChain.split("\n").length + 4);
 
     expect(master.getByTestId("claude-storyboard-assist-panel")).toBeTruthy();
     expect(master.getByTestId("ai-assist-cliffhanger-line").textContent).toContain("추천 엔딩 대사:");
     fireEvent.click(master.getByTestId("apply-claude-cliffhanger-btn"));
     expect(scriptTextarea.value).toContain("(클리프행어 훅)");
+  });
+
+  it("단추가 대본을 바꿔도 쓰던 대본을 되돌릴 수 있고, 탭을 옮기거나 창을 닫았다 열어도 이어진다", () => {
+    const authored = "민지: 약속은 지켜.\n준호: 늦었어.";
+    const view = render(<StudioAiSuperSuiteModal open onClose={() => {}} />);
+    const openDirector = () => {
+      const dialog = within(screen.getByRole("dialog", { name: "AI + 스마트 웹툰 제작 스위트" }));
+      fireEvent.click(dialog.getByRole("tab", { name: "콘티 자동 디렉터" }));
+      return within(dialog.getByRole("tabpanel", { name: "콘티 자동 디렉터" }));
+    };
+    const script = () => screen.getByRole("textbox", { name: "대본 / 시나리오 줄글 입력" }) as HTMLTextAreaElement;
+
+    let director = openDirector();
+    fireEvent.change(script(), { target: { value: authored } });
+    fireEvent.click(director.getByTestId("generate-episode-arc-btn"));
+    expect(script().value).not.toContain("약속은 지켜");
+    expect(director.getByTestId("studio-script-history-bar").textContent).toContain("대본 전체를 새 내용으로 바꿨어요.");
+
+    fireEvent.click(screen.getByRole("tab", { name: "감정-말풍선 매처" }));
+    view.rerender(<StudioAiSuperSuiteModal open={false} onClose={() => {}} />);
+    view.rerender(<StudioAiSuperSuiteModal open onClose={() => {}} />);
+    director = openDirector();
+    fireEvent.click(director.getByTestId("script-undo-btn"));
+    expect(script().value).toBe(authored);
+
+    // 스케치만으로 컷을 만들 때도 대본 전체가 바뀐다.
+    fireEvent.click(director.getByRole("button", { name: "스케치 의도만으로 컷 생성" }));
+    expect(script().value).not.toContain("약속은 지켜");
+    fireEvent.click(director.getByTestId("script-undo-btn"));
+    expect(script().value).toBe(authored);
   });
 
   it("4대 원라인 연출 탭을 지연 로딩하고 일괄 적용 시 onApplyDirectorBundle 로 컷 연출 번들을 전달한다", async () => {
